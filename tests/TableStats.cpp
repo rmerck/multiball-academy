@@ -584,6 +584,202 @@ int main(int argc, char** argv) {
     for (const Vec2 p : h.stuckAt) std::printf("    stuck at (%.0f, %.0f)\n", p.x, p.y);
     return 0;
   }
+  if (mode == "b2x") {
+    // B2/B3 diagnosis: the acceptance suite's P2 soak to the step (seed,
+    // plunge, saver and kickback off, one ball), and for each drain the way
+    // it went, its last three touches with the flippers among them (FL/FR, a
+    // trailing * when that button went down within 20 steps of the contact),
+    // whether it was on the turning Prop Wash or let go by the Air Pocket in
+    // its last 2 s, and where it last came down across y 700.
+    //   table_stats b2x <error> <balls> [seed]
+    const int error = argc > 2 ? std::atoi(argv[2]) : 5;
+    const int balls = argc > 3 ? std::atoi(argv[3]) : 5000;
+    const auto seed = static_cast<std::uint64_t>(argc > 4 ? std::atoll(argv[4]) : 21);
+    TableHarness h;
+    h.setLocks(false);
+    h.kickbackOff = true;
+    ReflexBot bot(seed, error);
+    Rng rng(seed ^ 0xABCDEFULL);
+    const auto pull = [&h](int steps) {
+      h.plunger = true;
+      for (int i = 0; i < steps; ++i) h.advance();
+      h.plunger = false;
+    };
+    struct Seq {
+      std::array<std::string, 3> last{};
+      void push(const std::string& s) {
+        if (last[2] == s) return;  // A repeat of the same touch is one.
+        last[0] = last[1];
+        last[1] = last[2];
+        last[2] = s;
+      }
+      [[nodiscard]] std::string text() const {
+        std::string out;
+        for (const std::string& s : last) {
+          if (!s.empty()) out += (out.empty() ? "" : " > ") + s;
+        }
+        return out.empty() ? "(none)" : out;
+      }
+    };
+    struct Tally {
+      int n = 0;
+      std::array<int, 3> way{};
+    };
+    const auto wayIndex = [](Touch t) {
+      return t == Touch::OutlaneLeft ? 1 : (t == Touch::OutlaneRight ? 2 : 0);
+    };
+    std::vector<std::pair<std::string, Tally>> lastBy5, lastBy10, lastAll, seq10, entry10, entryAll;
+    const auto count = [](std::vector<std::pair<std::string, Tally>>& table, const std::string& key,
+                          int way) {
+      for (auto& [k, t] : table) {
+        if (k == key) {
+          ++t.n;
+          ++t.way[static_cast<std::size_t>(way)];
+          return;
+        }
+      }
+      Tally t;
+      t.n = 1;
+      t.way[static_cast<std::size_t>(way)] = 1;
+      table.emplace_back(key, t);
+    };
+    int under5 = 0, under10 = 0, played = 0, propWash10 = 0, airPocket10 = 0, pylon10 = 0;
+    std::array<int, 3> ways{}, ways5{}, ways10{};
+    for (int n = 0; n < balls; ++n) {
+      h.left = h.right = false;
+      for (int i = 0; i < 20; ++i) h.advance();
+      pull(rng.range(60, 125));
+      std::uint64_t start = 0;
+      bool started = false;
+      int waiting = 0;
+      Seq seq;
+      std::array<bool, 2> near{};
+      std::array<std::uint64_t, 2> pressAt{};
+      std::array<bool, 2> wasDown{};
+      std::uint64_t onWash = 0, released = 0;
+      std::uint32_t catches = h.game().airPocketCatches();
+      float crossX = -1.0F, crossVx = 0.0F;
+      Vec2 previous = h.position(0);
+      Touch way = Touch::None;
+      while (true) {
+        if (!started && h.game().ballInPlay(0)) {
+          started = true;
+          start = h.step();
+        }
+        if (started) h.act(bot); else { h.left = h.right = false; }
+        const std::array<bool, 2> down{h.left, h.right};
+        const std::size_t before = h.events.size();
+        const Touch drain = h.advance();
+        const std::uint64_t now = h.step();
+        for (std::size_t f = 0; f < 2; ++f) {
+          if (down[f] && !wasDown[f]) pressAt[f] = now;
+          wasDown[f] = down[f];
+        }
+        for (const TouchEvent& e : std::span(h.events).subspan(before)) {
+          if (e.ball != 0 || e.touch == Touch::Flaps || e.touch == Touch::OutlaneLeft ||
+              e.touch == Touch::OutlaneRight) {
+            continue;
+          }
+          seq.push(touchName(e.touch));
+        }
+        if (drain == Touch::None && h.live(0) && !h.held(0)) {
+          const Vec2 p = h.position(0);
+          const Vec2 v = h.velocity(0);
+          for (std::size_t f = 0; f < 2; ++f) {
+            const bool touching = h.nearFlipper(p, f, 1.0F);
+            if (touching && !near[f]) {
+              const bool active = pressAt[f] != 0 && now - pressAt[f] <= 20;
+              seq.push(std::string(f == 0 ? "FL" : "FR") + (active ? "*" : ""));
+            }
+            near[f] = touching;
+          }
+          const Vec2 r = p - table::kPropWash.center;
+          if (h.game().rules().altitudeKnobs().propWashSpin != 0.0F &&
+              r.x * r.x + r.y * r.y < table::kPropWash.radius * table::kPropWash.radius) {
+            if (now - onWash > 30) seq.push("PropWash");
+            onWash = now;
+          }
+          if (h.game().airPocketCatches() != catches) {
+            catches = h.game().airPocketCatches();
+            released = now;
+            seq.push("AirPocket");
+          }
+          if (previous.y < 700.0F && p.y >= 700.0F && v.y > 0.0F) {
+            crossX = p.x;
+            crossVx = v.x;
+          }
+          previous = p;
+        }
+        if (h.events.size() > 4096) h.events.clear();
+        if (drain != Touch::None && started) {
+          way = drain;
+          break;
+        }
+        if (!started && ++waiting > kHz * 20) {
+          pull(125);
+          waiting = 0;
+        }
+        if (started && now - start > static_cast<std::uint64_t>(kHz) * 60U * 20U) {
+          h.put(0, {table::kFieldCenterX, table::kDrainY + 4.0F}, {}, true);
+          h.advance();
+          break;
+        }
+      }
+      h.events.clear();
+      if (!started || way == Touch::None) continue;
+      ++played;
+      const double t = static_cast<double>(h.step() - start) / kHz;
+      const int w = wayIndex(way);
+      ++ways[static_cast<std::size_t>(w)];
+      const std::string last = seq.last[2].empty() ? "(none)" : seq.last[2];
+      const char* xb = crossX < 0.0F ? "none"
+                       : crossX < 200.0F ? "x<200"
+                       : crossX < 300.0F ? "200-300"
+                       : crossX < 411.0F ? "300-411"
+                       : crossX < 511.0F ? "411-511" : "x>=511";
+      const std::string entry = std::string(xb) + (crossX < 0.0F ? "" : (crossVx < -60.0F ? " moving left" : crossVx > 60.0F ? " moving right" : " straight"));
+      count(lastAll, last, w);
+      count(entryAll, entry, w);
+      if (t < 5.0) {
+        ++under5;
+        ++ways5[static_cast<std::size_t>(w)];
+        count(lastBy5, last, w);
+      }
+      if (t < 10.0) {
+        ++under10;
+        ++ways10[static_cast<std::size_t>(w)];
+        count(lastBy10, last, w);
+        count(seq10, seq.text(), w);
+        count(entry10, entry, w);
+        propWash10 += onWash != 0 && h.step() - onWash <= static_cast<std::uint64_t>(kHz) * 2 ? 1 : 0;
+        airPocket10 += released != 0 && h.step() - released <= static_cast<std::uint64_t>(kHz) * 2 ? 1 : 0;
+        pylon10 += h.game().pylonUp() ? 1 : 0;
+      }
+    }
+    const auto pct = [played](int k) { return 100.0 * k / std::max(played, 1); };
+    std::printf("B2X E=%d seed %llu altitude %d: %d balls, under 5 s %.2f%% (centre %d, left %d, right %d), "
+                "under 10 s %.2f%% (centre %d, left %d, right %d)\n",
+                error, static_cast<unsigned long long>(seed), h.game().rules().altitude(), played,
+                pct(under5), ways5[0], ways5[1], ways5[2], pct(under10), ways10[0], ways10[1], ways10[2]);
+    std::printf("  all drains centre/left/right %.1f/%.1f/%.1f%%\n", pct(ways[0]), pct(ways[1]), pct(ways[2]));
+    std::printf("  under 10 s: on the turning Prop Wash in the last 2 s %d, let go by the Air Pocket in the last 2 s %d, pylon up %d\n",
+                propWash10, airPocket10, pylon10);
+    const auto show = [](const char* title, std::vector<std::pair<std::string, Tally>> table, std::size_t most) {
+      std::ranges::sort(table, [](const auto& a, const auto& b) { return a.second.n > b.second.n; });
+      std::printf("  %s (total, centre/left/right):\n", title);
+      for (std::size_t i = 0; i < table.size() && i < most; ++i) {
+        const Tally& t = table[i].second;
+        std::printf("    %4d  %4d/%4d/%4d  %s\n", t.n, t.way[0], t.way[1], t.way[2], table[i].first.c_str());
+      }
+    };
+    show("last touch, balls under 5 s", lastBy5, 16);
+    show("last touch, balls under 10 s", lastBy10, 16);
+    show("last three touches, balls under 10 s", seq10, 30);
+    show("last crossing of y 700 going down, balls under 10 s", entry10, 16);
+    show("last touch, every drain", lastAll, 16);
+    show("last crossing of y 700 going down, every drain", entryAll, 16);
+    return 0;
+  }
   if (mode == "rebound") {
     // Inlane feeds and drop feeds, every press step, flippers idle after the
     // press: balls turned back just below the Briefing mouth, and of those the

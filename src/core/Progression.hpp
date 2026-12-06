@@ -32,8 +32,9 @@ inline constexpr int kTopLevel = kLevels - 1;
 // beginner: every scale there is 1 and every extra is 0, so a game that
 // never climbs plays exactly as the table's own tuning says.
 struct Knobs {
-  // Moving devices (a patrolling drone, a turntable, a moving target): their
-  // speed as a share of their own.
+  // Moving devices: their speed as a share of their own. The training
+  // drone's patrol and dive run at it (Game::driveDevices); the Prop Wash
+  // has its own spin below.
   float deviceSpeed = 1.0F;
   // Timed windows the player is given (a course's clock, a lit letter's
   // time out, a pop-up's time up): their length as a share of their own.
@@ -137,6 +138,18 @@ inline constexpr std::array<Knobs, kLevels> kKnobs{{
   return kKnobs[kTopLevel].lightEnergy == 1.0F;
 }
 static_assert(knobsClimb(), "progression::kKnobs must start at the plain tuning and only tighten");
+
+// The drone's clock gains at most one tick a step (Game's droneTicks), so a
+// device is never more than twice its own speed.
+[[nodiscard]] constexpr bool deviceSpeedsInRange() noexcept {
+  for (const Knobs& k : kKnobs) {
+    if (!(k.deviceSpeed >= 1.0F && k.deviceSpeed < 2.0F)) {
+      return false;
+    }
+  }
+  return true;
+}
+static_assert(deviceSpeedsInRange(), "progression::Knobs::deviceSpeed must be in [1, 2)");
 
 // The level a game has reached. It only climbs within a game; a new game
 // starts at its floor (0 unless a test or a bench sets one).

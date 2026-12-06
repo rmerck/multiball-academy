@@ -190,10 +190,15 @@ struct Reached {
   int locks = 0;
 };
 
-void fuzzGame(std::uint64_t seed, int steps, bool reflex, Reached& reached) {
+// banksPerLock: 0 for the table's own tuning; otherwise the bench knob, so
+// that a run plays locks whatever the tuning asks of them.
+void fuzzGame(std::uint64_t seed, int steps, bool reflex, Reached& reached, int banksPerLock = 0) {
   pinball::bots::TableHarness harness;
   harness.setSaver(true);
   Game& game = harness.game();
+  if (banksPerLock > 0) {
+    Seam::rules(game).setBanksPerLock(banksPerLock);
+  }
   std::unique_ptr<pinball::bots::Bot> bot;
   if (reflex) {
     bot = std::make_unique<pinball::bots::ReflexBot>(seed, 5);
@@ -309,7 +314,11 @@ void testRuleFuzz() {
   Reached reached;
   fuzzGame(11, 36000, true, reached);
   fuzzGame(12, 36000, false, reached);
-  fuzzGame(13, 24000, true, reached);
+  // One bank per lock (build 4: at six banks the bursts of door hits here
+  // seldom light a lock in a run this long).
+  fuzzGame(13, 24000, true, reached, 1);
   // The runs got somewhere: multiballs were played, balls locked, games ended.
+  std::fprintf(stderr, "rule fuzz games: multiball steps %d, game-over steps %d, locks %d\n",
+               reached.multiballSteps, reached.gamesOver, reached.locks);
   CHECK(reached.multiballSteps > 1000 && reached.gamesOver > 0 && reached.locks > 0);
 }

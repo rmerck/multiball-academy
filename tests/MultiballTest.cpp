@@ -104,11 +104,19 @@ void testMultiball() {
     RulesBench bench = unsaved();
     Rules& rules = bench.rules;
     rules.setBanksPerLock(tuning::kBanksPerLock);
-    static_assert(tuning::kBanksPerLock == 3);
-    for (std::size_t i = 0; i < 3; ++i) {
-      bench.door(i);
+    static_assert(tuning::kBanksPerLock >= 3 && tuning::kBanksPerLock <= 6);
+    static constexpr std::array<std::string_view, 5> kLeft{
+        "BAY DOORS  1 MORE FOR LOCK", "BAY DOORS  2 MORE FOR LOCK", "BAY DOORS  3 MORE FOR LOCK",
+        "BAY DOORS  4 MORE FOR LOCK", "BAY DOORS  5 MORE FOR LOCK"};
+    // Every bank but the last two by the doors, each one saying what is left.
+    for (int bank = 1; bank <= tuning::kBanksPerLock - 2; ++bank) {
+      for (std::size_t i = 0; i < 3; ++i) {
+        bench.door(i);
+      }
+      CHECK(!rules.lockLit() && !rules.doorMarked(0));
+      CHECK(bench.message() ==
+            kLeft[static_cast<std::size_t>(tuning::kBanksPerLock - bank - 1)]);
     }
-    CHECK(!rules.lockLit() && !rules.doorMarked(0));
     CHECK(bench.message() == std::string_view("BAY DOORS  2 MORE FOR LOCK"));
     rules.onHole(table::kCatHole);
     bench.step();
@@ -118,7 +126,7 @@ void testMultiball() {
       bench.door(i);
     }
     bench.step();
-    // The third bank lights the lock.
+    // The last bank lights the lock.
     CHECK(rules.lockLit() && !bench.doorsUp &&
           bench.message() == std::string_view("LOCK IS LIT"));
     CHECK(bench.hangar() == Rules::HoleResult::Lock);
@@ -410,12 +418,13 @@ void testMultiball() {
     bench.runway();
     bench.runway();
     bench.runway();
-    bench.wait(tuning::kComboSeconds);
+    // (A circuit made now is a combo, not a jackpot.)
     bench.circuit(false);
     CHECK(rules.scoreFrom(Feature::Jackpots) == 50'000 + 75'000 + 100'000 + 150'000);
     CHECK(!rules.superJackpotLit() && bench.doorsUp);
-    // Grace 10 s, then it ends at one ball.
-    CHECK(rules.ballSaveActive());
+    // In its grace (tuning::kTurboGraceSeconds) a lost ball is given back;
+    // then it ends at one ball.
+    CHECK(rules.ballSaveActive() && rules.graceSecondsLeft() > tuning::kTurboGraceSeconds - 0.1);
     CHECK(bench.lose());
     bench.wait(tuning::kTurboGraceSeconds);
     CHECK(!rules.ballSaveActive() && rules.multiball() == Multiball::Turbo);

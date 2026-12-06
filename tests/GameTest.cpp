@@ -1071,7 +1071,10 @@ void testConceptA() {
         still.step(idle);
       }
       const float extraDown = Seam::velocity(game, 0).y - Seam::velocity(still, 0).y;
-      CHECK(altitude == 0 ? std::fabs(extraDown) < 1.0e-3F : extraDown > 20.0F);
+      // Turning, it gains most of what the grip allows in the six steps.
+      const float most = table::kPropWashGrip * 6.0F / 120.0F;
+      CHECK(altitude == 0 ? std::fabs(extraDown) < 1.0e-3F
+                          : extraDown > 0.6F * most && extraDown <= most + 1.0F);
     }
   }
 }

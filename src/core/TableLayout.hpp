@@ -71,9 +71,10 @@ inline constexpr float kArchRadiusY = 235.0F;
 //   kShell 3..18    cubic Bezier from (728, 300), control points (728, 130)
 //                   and (607.36, 143.88), to (468.55, 87.02); 16 segments.
 //   kShell 18..58   the arch ellipse from 65 to 180 degrees; 40 segments.
-//   kInnerArch      (623, 536), (623, 300), the arch ellipse from 0 to 67
-//                   degrees in 24 segments; ghosts (671, 584) and the point
-//                   at 70 degrees.
+//   kInnerArch      (623, 556), (623, 300), the arch ellipse from 0 to 67
+//                   degrees in 24 segments; ghosts (671, 604) and the point
+//                   at 70 degrees. (Build 4: the first point and its ghost
+//                   were (623, 536) and (671, 584); see kLaneIsland.)
 //   kLaneIsland     the ellipse with radii 269.5 by 237 from 0 to 28 degrees
 //                   (8 segments), back along radii 279.5 by 247, the lane wall.
 //   kRimLeftArc     the ellipse with radii 210.5 by 175 from 180 to 116.4
@@ -106,24 +107,31 @@ inline constexpr std::array<Vec2, 61> kShell{{
 // The lane island, a closed chain, solid inside: the right circuit wall and
 // the foot of the arch (set 2 units behind the inner arch), back down the
 // arch's outer face, the launch lane wall (faces x 681 and 671) and the right
-// outlane pocket's roof. The roof starts 20 units higher than the left one.
+// outlane pocket's roof. Build 4: the roof is 20 units lower, from
+// (625, 556) to (671, 604), its slope kept, so that the right circuit wall
+// ends where the left one does. It started at (625, 536), and that taller
+// mouth took the balls that left the right circuit lane drifting outwards:
+// the right outlane took 33 to 37 percent of the drains against the left's
+// 19 to 22 (B3, TUNE_B4.md). (The exact mirror of the left roof, ending at
+// (671, 600), threw a late left flip that struck its underside back across
+// the field off the divider's cap: B6b 4.5 percent.)
 inline constexpr std::array<Vec2, 23> kLaneIsland{{
-    {625.00F, 536.00F}, {625.00F, 300.00F}, {624.50F, 285.53F}, {622.99F, 271.12F},
+    {625.00F, 556.00F}, {625.00F, 300.00F}, {624.50F, 285.53F}, {622.99F, 271.12F},
     {620.49F, 256.81F}, {616.99F, 242.66F}, {612.53F, 228.73F}, {607.10F, 215.07F},
     {600.73F, 201.72F}, {593.45F, 188.74F}, {602.28F, 184.04F}, {609.83F, 197.57F},
     {616.44F, 211.48F}, {622.06F, 225.73F}, {626.70F, 240.25F}, {630.32F, 254.99F},
     {632.92F, 269.90F}, {634.48F, 284.92F}, {635.00F, 300.00F}, {681.00F, 340.00F},
-    {681.00F, 1010.00F}, {671.00F, 1010.00F}, {671.00F, 584.00F},
+    {681.00F, 1010.00F}, {671.00F, 1010.00F}, {671.00F, 604.00F},
 }};
 
 // The inner arch, an open one-sided chain, bottom to top: the right circuit
-// wall from (623, 536) to (623, 300), then the arch from 0 to 67 degrees. The
+// wall from (623, 556) to (623, 300), then the arch from 0 to 67 degrees. The
 // first and last points are ghosts: they shape the end normals and are not
 // collided with. Solid from the field; a ball coming up the launch channel
 // behind it passes through. From 28 to 65 degrees it is the launch lane's
 // one-way gate: there is no gate body to switch.
 inline constexpr std::array<Vec2, 28> kInnerArch{{
-    {671.00F, 584.00F}, {623.00F, 536.00F}, {623.00F, 300.00F}, {622.68F, 288.55F},
+    {671.00F, 604.00F}, {623.00F, 556.00F}, {623.00F, 300.00F}, {622.68F, 288.55F},
     {621.73F, 277.14F}, {620.15F, 265.77F}, {617.94F, 254.49F}, {615.10F, 243.31F},
     {611.65F, 232.27F}, {607.59F, 221.39F}, {602.93F, 210.70F}, {597.69F, 200.22F},
     {591.87F, 189.98F}, {585.49F, 179.99F}, {578.56F, 170.29F}, {571.11F, 160.90F},
@@ -183,6 +191,17 @@ inline constexpr float kDividerTopY = 622.0F;
 inline constexpr float kDividerKneeY = 738.1F;
 inline constexpr Capsule kLeftDividerUpper{
     {kDividerX, kDividerTopY}, {kDividerX, kDividerKneeY}, kWallRadius};
+// Build 4: the right divider's top stands 3 higher than the left's. Every
+// plunge's lap delivers the ball to the left inlane, and a late flip from
+// there crosses the field at 35 to 45 degrees into the right outlane's
+// mouth: a higher top turns more of them into the right inlane instead
+// (TUNE_B4.md). Higher still starved the right outlane (B3). Its cap is
+// 36.4 from the right outlane's roof: the outlane's mouth, a ball and a
+// half wide (tests/TableGeometryTest.cpp).
+inline constexpr float kRightDividerTopY = 619.0F;
+inline constexpr Capsule kRightDividerUpper{
+    mirrored(Vec2{kDividerX, kRightDividerTopY}), mirrored(Vec2{kDividerX, kDividerKneeY}),
+    kWallRadius};
 inline constexpr Capsule kLeftDividerLower{
     {kDividerX, kDividerKneeY}, {249.5F, 846.8F}, kWallRadius};
 inline constexpr Capsule kRimLeftStraight{{145.0F, 300.0F}, {145.0F, 420.0F}, kWallRadius};
@@ -357,7 +376,7 @@ inline constexpr Vec2 kDeckSetDownVelocity{100.0F, 0.0F};
 inline constexpr std::array<Capsule, 20> kWalls{{
     kLeftDividerUpper,
     kLeftDividerLower,
-    mirrored(kLeftDividerUpper),
+    kRightDividerUpper,
     mirrored(kLeftDividerLower),
     kRimLeftStraight,
     mirrored(kRimLeftStraight),
@@ -1321,8 +1340,14 @@ inline constexpr double kAirPocketFlipQuietSeconds = 1.5;
 // dragged towards the disc's own surface speed, at most kPropWashGrip px/s
 // per second (friction, not a kick: a fast shot across it bends a little, a
 // slow ball is spun off). Still at FL100; it turns faster with altitude.
+// Build 4: the grip was 700. That much friction, just above the flippers,
+// caught slow balls and threw them sideways into the slingshots and the
+// outlanes: at FL500 two thirds of the balls lost within 10 s had been on
+// the turning disc in their last 2 s (B2a 3.3 to 3.5 percent against 1.7
+// to 1.9 with the disc still). The spin rate was not the cause (at a
+// quarter of the spin it was as bad); the grip was.
 inline constexpr Circle kPropWash{{355.5F, 712.0F}, 38.0F};
-inline constexpr float kPropWashGrip = 700.0F;
+inline constexpr float kPropWashGrip = 350.0F;
 // Its spin (radians per second, clockwise on screen) is the Altitude's:
 // progression::Knobs::propWashSpin.
 

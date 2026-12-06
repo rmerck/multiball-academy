@@ -596,9 +596,11 @@ void testRules() {
     CHECK(rules.comboLevel() == 0);
   }
 
-  {  // 4.11 Ball saver: 15 s from the ball entering play; every drain
-     // inside it comes back, any number of times; its clock stands while no
-     // ball is free.
+  {  // 4.11 Ball saver: Rules::kBallSaveSeconds from the ball entering play
+     // (5 s at FL100 since build 4); every drain inside it comes back, any
+     // number of times; its clock stands while no ball is free; its last
+     // kBallSaveWarningSeconds blink fast.
+    static_assert(Rules::kBallSaveSeconds > Rules::kBallSaveWarningSeconds + 1.0);
     RulesBench bench;
     const Rules& rules = bench.rules;
     CHECK(rules.ballSaveActive());
@@ -608,7 +610,7 @@ void testRules() {
     CHECK(bench.drain() == Rules::DrainResult::BallSaved);
     CHECK(rules.ball() == 1 && bench.message() == std::string_view("BALL SAVED"));
     CHECK(rules.skillShotOffered());
-    bench.wait(5.0);
+    bench.wait(1.0);
     CHECK(bench.drain() == Rules::DrainResult::BallSaved);
     CHECK(bench.drain() == Rules::DrainResult::BallSaved);
     // On the plunger, or in a hold, the clock stands.
@@ -616,10 +618,11 @@ void testRules() {
     bench.wait(60.0);
     CHECK(rules.ballSaveActive());
     bench.balls.free = 1;
-    bench.wait(2.5);
+    // Half a second inside its warning.
+    bench.wait(Rules::kBallSaveSeconds - 1.0 - (Rules::kBallSaveWarningSeconds - 0.5));
     CHECK(rules.ballSaveActive());
     CHECK(rules.lampState(LampId::ShootAgain) == LampState::FastBlink);
-    bench.wait(3.0);
+    bench.wait(Rules::kBallSaveWarningSeconds);
     CHECK(!rules.ballSaveActive());
     CHECK(rules.lampState(LampId::ShootAgain) == LampState::Off);
     CHECK(bench.drain() == Rules::DrainResult::NextBall);

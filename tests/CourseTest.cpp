@@ -918,10 +918,10 @@ void testCourses() {
       mb.hangar();
       CHECK(has(mb.rules.takeSounds(), Sound::SuperJackpot));
     }
-    // An extra ball: lit by the third sortie passed, collected at the
-    // Mission.
+    // An extra ball: lit by the tuning::kSortiesForExtraBall-th sortie
+    // passed (the fourth since build 4), collected at the Mission.
     sounds = 0;
-    for (int i = 0; i < 12 && rules.coursesPassed() < 3; ++i) {
+    for (int i = 0; i < 16 && rules.coursesPassed() < tuning::kSortiesForExtraBall; ++i) {
       bench.wait(tuning::kComboSeconds);
       for (int ramp = 0; ramp < 4 && !rules.briefingLit(); ++ramp) {
         bench.runway();
