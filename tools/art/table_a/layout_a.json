@@ -1,5 +1,5 @@
 {
- "_source": "pinball_layout built from fix/b4-batch (main 24049e1 with BOGEY and RADAR removed, 2026-12-05, read only); refresh when the geometry moves",
+ "_source": "pinball_layout built from tune/b4-gameplay on main 0f3159b (2026-12-05, build 4 tuning: right outlane roof mirrored, right divider top 619); refresh when the geometry moves",
  "airPocket": {
   "c": [
    355.5,
@@ -474,11 +474,11 @@
  "innerArch": [
   [
    671.0,
-   584.0
+   600.0
   ],
   [
    623.0,
-   536.0
+   556.0
   ],
   [
    623.0,
@@ -1420,7 +1420,7 @@
  "laneIsland": [
   [
    625.0,
-   536.0
+   556.0
   ],
   [
    625.0,
@@ -1508,7 +1508,7 @@
   ],
   [
    671.0,
-   584.0
+   600.0
   ]
  ],
  "lockBays": [
@@ -5636,7 +5636,7 @@
   {
    "a": [
     628.0,
-    622.0
+    619.0
    ],
    "b": [
     628.0,

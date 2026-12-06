@@ -46,7 +46,7 @@ f17eac0eaff1f1427618792807f1c8795023f2aac477da4f7f22f48bea59a1fa  packaging/maco
 23790147223342f554fe33cc3da370cc5a454be900c6da7cd7d6d8ea71bced47  src/generated/ArtPalette.hpp
 # Table A (concept A): written by tools/art/table_a/ship.py from the masters in tools/art/table_a/out
 0ab574fa58d288053301ec69c36938b9f857a457059b78fdbb1cdc025f439a51  assets/table_a/altitude_plate.png
-264440ae3c52141997f671c9de51ba291607a38ec5a044ec6319e1c7e670e596  assets/table_a/background.png
+f5c375ecb6cea55721c5e8ef80f5c011b47069531691a7a964e1a1a71fb59cc0  assets/table_a/background.png
 dd16b5cc302dbf836987ca1df8178dbc655574dea494c3ec6246ca98e18dca81  assets/table_a/bay_door.png
 82822839733c976e1a44ead1b9236c74856f272fd6bf5dbae8346faf74b0fe93  assets/table_a/drone.png
 b09e7f0fe535328b4b83990bb297abb6aa30d1142a98163c0bea23212027defb  assets/table_a/flasher_domes.png

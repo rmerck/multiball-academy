@@ -597,9 +597,12 @@ void Rules::addBank() noexcept {
   // has; otherwise kBanksPerLock of them light the lock.
   if (++banks_ < banksPerLock_ && multiballEnabled_ && !multiballRunning()) {
     doorMarked_.fill(false);
-    static constexpr std::array<display::Message, 3> kMore{
-        "BAY DOORS  1 MORE FOR LOCK", "BAY DOORS  2 MORE FOR LOCK", "BAY DOORS  3 MORE FOR LOCK"};
-    say(kMore[static_cast<std::size_t>(std::clamp(banksPerLock_ - banks_, 1, 3) - 1)]);
+    static constexpr std::array<display::Message, 4> kMore{
+        "BAY DOORS  1 MORE FOR LOCK", "BAY DOORS  2 MORE FOR LOCK", "BAY DOORS  3 MORE FOR LOCK",
+        "BAY DOORS  4 MORE FOR LOCK"};
+    static_assert(tuning::kBanksPerLock - 1 <= static_cast<int>(kMore.size()));
+    say(kMore[static_cast<std::size_t>(
+        std::clamp(banksPerLock_ - banks_, 1, static_cast<int>(kMore.size())) - 1)]);
     return;
   }
   banks_ = 0;
@@ -1743,7 +1746,7 @@ void Rules::passCourse() noexcept {
     cue(Sound::RankUp);
   }
   climb(1);
-  if (coursePasses_ == 3) {
+  if (coursePasses_ == tuning::kSortiesForExtraBall) {
     lightExtraBall();
   }
   courseOver();

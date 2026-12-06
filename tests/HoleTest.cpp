@@ -75,7 +75,13 @@ float distance(Vec2 a, Vec2 b) {
 // Build 4: the cut BOGEY and RADAR removed from the code (BOGEY's disabled
 // bodies, the RADAR stand-ups, their lamps, rules and save records): the
 // value is unchanged.
-constexpr std::uint64_t kSoakTrajectory = 0xac1f89d5abf004d7ULL;
+// Build 4 tuning (TUNE_B4.md), re-recorded deliberately for its change set:
+// the right outlane's roof mirrors the left one and the right divider's top
+// is 3 higher (the geometry the ball meets), and the rules' pace changed
+// (SCRAMBLE meter, banks per lock, saver and grace, the extra ball's
+// sortie). The soak stays at FL100, where the Prop Wash's grip and the
+// drone's speed do not differ. Was 0xac1f89d5abf004d7.
+constexpr std::uint64_t kSoakTrajectory = 0x610056e156dfe6d9ULL;
 
 void mixInto(std::uint64_t& hash, std::uint64_t value) noexcept {
   for (unsigned byte = 0; byte < 8U; ++byte) {

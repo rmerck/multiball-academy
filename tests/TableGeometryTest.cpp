@@ -411,9 +411,9 @@ void testTableGeometry() {
       CHECK(near(table::kSlingVaneLeft[i].x + mirror.x, twice) &&
             table::kSlingVaneLeft[i].y == mirror.y);
     }
-    // The walls that come in mirrored pairs: the two runs of each divider,
-    // the rims' straights, the lane posts and every part of the rim arcs.
-    // (The Hangar and the Briefing room in the middle are not symmetric.)
+    // The walls that come in mirrored pairs: the dividers' lower runs, the
+    // rims' straights, the lane posts and every part of the rim arcs. (The
+    // Hangar and the Briefing room in the middle are not symmetric.)
     int mirrored = 0;
     for (const table::Capsule& wall : table::kAllWalls) {
       for (const table::Capsule& other : table::kAllWalls) {
@@ -424,7 +424,21 @@ void testTableGeometry() {
                         : 0;
       }
     }
-    CHECK(mirrored == 2 + 1 + 1 + static_cast<int>(table::kRimArcParts));
+    CHECK(mirrored == 1 + 1 + 1 + static_cast<int>(table::kRimArcParts));
+    // Build 4: the dividers' upper runs are mirrored but for the right one's
+    // top, which stands higher (TUNE_B4.md); both stay above the slingshots.
+    CHECK(near(table::kLeftDividerUpper.a.x + table::kRightDividerUpper.a.x, twice) &&
+          near(table::kLeftDividerUpper.b.x + table::kRightDividerUpper.b.x, twice) &&
+          table::kLeftDividerUpper.b.y == table::kRightDividerUpper.b.y);
+    CHECK(table::kRightDividerTopY <= table::kDividerTopY &&
+          table::kRightDividerTopY > table::kDividerTopY - 30.0F);
+    // The right outlane's roof mirrors the left one's (the lane island's
+    // first and last points against the shell's step), 2 units behind as
+    // the island's whole circuit wall is.
+    CHECK(table::kLaneIsland.front().x == twice - table::kShell[59].x + 2.0F &&
+          table::kLaneIsland.front().y == table::kShell[59].y);
+    CHECK(near(table::kLaneIsland.back().x, twice - table::kShell[60].x) &&
+          table::kLaneIsland.back().y == table::kShell[60].y);
   }
 
   {  // The passages. Flipper gap 36; outlanes 38 wide; inlanes 38 wide at the
