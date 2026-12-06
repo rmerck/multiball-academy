@@ -328,93 +328,337 @@ def pylon():
 
 # ---- the Prop Wash turntable -----------------------------------------------------------------------------------
 PROP_R = L["propWash"]["r"]     # 38
+PROP_CELL = 84                  # the sheets' cell (units)
+PROP_MASTER = "prop_v2.png"     # build 5: a bright propeller on a swirl disc (build 4's prop_v1.png read too dark)
+PROP_REF_DEG = 90.0             # the master's blade that makes all three: the one pointing straight down
+PROP_REF = math.radians(PROP_REF_DEG)
+PROP_HUB = 4.8                  # the spinner (units): the master's chrome cap, magnified over the blade roots
+PROP_HUB_SRC = 0.075            # the master's spinner radius, as a share of its disc's
+PROP_RIM = 36.6                 # the master's chrome rim, from here to the disc's edge (it does not turn)
+PROP_TIPS = 34.6                # the blades end inside this radius (the master's reach 34.1)
+PROP_WIDEN = 1.25               # the blades are drawn this much wider than the master's, so they read at phone size
+PROP_SWIRL = 3.2                # how far the printed swirl winds: 3 t + PROP_SWIRL ln r is constant along an arm
+# The printed disc's colours, from the master (sRGB): its teal middle, indigo edge and the swirl's violet; the arms
+# lean violet and blue, which cost little luminance (the disc is floor paint: check.py FLOOR).
+PROP_DECK = {"mid": "#0E5A6F", "edge": "#1E1452", "teal": "#3FB8BC", "violet": "#6C5CE8", "line": "#BFE8F2"}
+PROP_TIP_RING = (31.0, 33.6)    # where the blades' yellow tips run (units): the blur's bright ring
+PROP_TIP = "#FFC23A"
+# Luminance (relative, knee and ceiling): the disc's paint stays at the floor's level, the blades and the chrome
+# well above it, the blur's still part at the paint's level but for its ring.
+PROP_DECK_LUM = (0.034, 0.057)
+PROP_BLADE_LUM = (0.24, 0.43)
+PROP_CHROME_LUM = (0.22, 0.42)
+PROP_HAZE_LUM = (0.026, 0.036)
+PROP_RING_LUM = (0.10, 0.30)
+# The blur sheet turns at 9 rad/s (FL400 and FL500): 4.3 blade passes a second. WCAG 2.3.1 allows three flashes a
+# second, so no pixel of it may move 0.10 in relative luminance over its frames (tools/fxreel/FlashMeter.hpp
+# counts a change from 0.10; check.py checks the sheet): the trail's swing is held to PROP_BLUR_SWING.
+PROP_BLUR_SWING = 0.085
+PROP_GHOST_SWING = 0.022        # of which the blades' ghost; the rest is the speed lines'
+PROP_TRAIL = 50.0               # degrees of the clockwise turn the ghost behind a blade covers
+PROP_LEAD = 5.0                 # and how far its soft head runs ahead of the blade
+PROP_LINES = (12.0, 19.0, 26.0) # the speed lines' radii (units): on the disc's printed rings
+PROP_LINE_RUN = 46.0            # degrees behind the blade a speed line fades out over
+PROP_LINE = "#D2F6FF"
 
 
-def propwash():
-    """The turntable from one master, made exactly three-fold symmetric (one blade's 120-degree sector,
-    repeated, cross-faded where sectors meet between the blades), so a third of a turn is the whole loop.
-    The disc turns clockwise; its chrome hub and rim do not (they look the same at any angle, and their
-    highlights stay where the light is). The sharp sheet turns it 5 degrees a frame; the blur sheet 10 degrees a
-    frame, each averaging 30 degrees of turn (in polar terms, so the blur is smooth). Graded under the floor's
-    limits (check.py FLOOR)."""
-    src = gem.load("prop_v1.png")
+def prop_master():
+    """The master as float RGB, its disc's centre and radius (pixels), and its spinner's centre."""
+    src = gem.load(PROP_MASTER)
     scx, scy, sr = gem.find_disc(src, 0.06)
-    cell = 84
-    n = cell * PPU
-    R = PROP_R * PPU
-    ss = 2                                               # work at twice the cell's resolution
-    N = n * ss
-    lum = gem.lum(src)
-    # the reference blade: the brightest angle in the blade band, near the top
+    # the spinner: the neutral (chrome) pixels near the middle
     yy, xx = np.mgrid[0:src.shape[0], 0:src.shape[1]].astype(np.float64)
-    rr = np.hypot(xx + 0.5 - scx, yy + 0.5 - scy)
-    th = np.degrees(np.arctan2(yy + 0.5 - scy, xx + 0.5 - scx))
-    band = (rr > 0.45 * sr) & (rr < 0.8 * sr) & (th > -150) & (th < -30)
-    w = lum * band
-    tb = math.degrees(math.atan2((w * np.sin(np.radians(th))).sum(), (w * np.cos(np.radians(th))).sum()))
-    ref = math.radians(tb)
-    fade = math.radians(9.0)
+    near = np.hypot(xx + 0.5 - scx, yy + 0.5 - scy) < PROP_HUB_SRC * sr
+    chrome = near & (np.abs(src[..., 0] - src[..., 2]) < 0.08) & (gem.lum(src) > 0.2)
+    return src, scx, scy, sr, ((xx + 0.5)[chrome].mean(), (yy + 0.5)[chrome].mean())
 
-    def fold(t, centre):
-        rel = gem.angle_wrap(t - centre)
-        return t - np.round(rel / (2 * math.pi / 3)) * (2 * math.pi / 3)
 
-    reach = sr * (cell / 2.0) / PROP_R                   # the master's radius at the cell's edge
-    # one blade's sector, repeated; where those copies meet (between the blades) the sector centred between
-    # the blades takes over, which is whole there. Both maps repeat every 120 degrees: the disc is exactly
-    # three-fold symmetric, so frame 24 (120 degrees) is frame 0 again.
-    near = gem.polar_sample(src, scx, scy, reach, N, lambda r, t: fold(t, ref))
-    between = gem.polar_sample(src, scx, scy, reach, N, lambda r, t: fold(t, ref + math.pi / 3))
-    raw = gem.polar_sample(src, scx, scy, reach, N, lambda r, t: t)
-    _, T = radial(N)
-    rel = gem.angle_wrap(T - ref)
-    dseam = np.abs(np.abs(gem.angle_wrap(rel * 3)) - math.pi) / 3      # angular distance to the nearest seam
-    w = smooth(0.0, fade, dseam)[..., None]
-    disc = near * w + between * (1 - w)
+def prop_fold(t, centre):
+    """Angles folded into the 120-degree sector round `centre`: every blade is the master's blade there."""
+    rel = gem.angle_wrap(t - centre)
+    return t - np.round(rel / (2 * math.pi / 3)) * (2 * math.pi / 3)
+
+
+def prop_deck(ru, t):
+    """The printed disc (sRGB float) at radius ru (units) and screen angle t (radians, clockwise from +x): the
+    master's teal middle fading to its indigo edge, a three-armed airflow swirl in teal and violet that trails the
+    clockwise spin, and three faint rings. Exactly three-fold symmetric, graded to the floor's paint."""
+    k = smooth(5.0, 34.0, ru)[..., None]
+    rgb = gem.hexrgb(PROP_DECK["mid"]) * (1 - k) + gem.hexrgb(PROP_DECK["edge"]) * k
+    phase = 3.0 * t + PROP_SWIRL * np.log(np.maximum(ru, 0.5) / 12.0)
+    env = smooth(PROP_HUB + 0.5, PROP_HUB + 5.0, ru) * (1 - smooth(30.0, 35.5, ru))
+    teal = ((0.5 + 0.5 * np.cos(phase)) ** 4 * env)[..., None] * 0.55
+    violet = ((0.5 + 0.5 * np.cos(phase + math.pi)) ** 3 * env)[..., None] * 0.75
+    rgb = rgb * (1 - teal - violet) + gem.hexrgb(PROP_DECK["teal"]) * teal + gem.hexrgb(PROP_DECK["violet"]) * violet
+    for rr in PROP_LINES:
+        line = (np.clip(1 - np.abs(ru - rr) / 0.4, 0, 1) * 0.25)[..., None]
+        rgb = rgb * (1 - line) + gem.hexrgb(PROP_DECK["line"]) * line
+    return gem.grade_luminance(rgb, gain=0.7, knee=PROP_DECK_LUM[0], ceiling=PROP_DECK_LUM[1])
+
+
+def prop_disc_profile(src, scx, scy, sr):
+    """The master's disc colour at each radius away from its blades (a median per 1/400 of the radius): what a
+    blade's anti-aliased edge is mixed with there, to be taken back out."""
+    yy, xx = np.mgrid[0:src.shape[0], 0:src.shape[1]].astype(np.float64)
+    r = np.hypot(xx + 0.5 - scx, yy + 0.5 - scy) / sr
+    t = np.arctan2(yy + 0.5 - scy, xx + 0.5 - scx)
+    away = np.ones(r.shape, bool)
+    for k in range(3):
+        away &= np.abs(gem.angle_wrap(t - PROP_REF - k * 2 * math.pi / 3)) > math.radians(32)
+    bins = np.clip((r * 400).astype(np.int64), 0, 400)
+    prof = np.zeros((401, 3))
+    for b in range(401):
+        m = away & (bins == b)
+        prof[b] = np.median(src[m], axis=0) if m.any() else prof[b - 1]
+    return prof
+
+
+def prop_blades(master, prof, N, turn):
+    """The three blades turned `turn` radians clockwise, straight-alpha RGBA at N x N: in each 120-degree sector the
+    master's reference blade, cut out by colour (the blades are cream, orange and yellow, the disc under them
+    blue), its edge un-mixed from the master's disc (prof), graded bright."""
+    src, scx, scy, sr, _ = master
+    reach = sr * (PROP_CELL / 2.0) / PROP_R
+    rgb = gem.polar_sample(src, scx, scy, reach, N, lambda r, t: PROP_REF + gem.angle_wrap(
+        prop_fold(t - turn, PROP_REF) - PROP_REF) / PROP_WIDEN)
+    Rr, T = radial(N)
+    ru = Rr / (N / PROP_CELL)
+    rel = np.abs(gem.angle_wrap(prop_fold(T - turn, PROP_REF) - PROP_REF))
+    a = smooth(-0.20, -0.04, rgb[..., 0] - rgb[..., 2])
+    a = a * (1 - smooth(math.radians(22), math.radians(28), rel)) * (1 - smooth(PROP_TIPS - 0.6, PROP_TIPS, ru))
+    a = a * smooth(PROP_HUB - 2.0, PROP_HUB - 1.0, ru)
+    under = prof[np.clip((ru / PROP_R * 400).astype(np.int64), 0, 400)]
+    clean = np.clip((rgb - (1 - a[..., None]) * under) / np.maximum(a[..., None], 0.05), 0, 1)
+    clean = np.where(a[..., None] > 0.05, clean, rgb)
+    clean = gem.grade_luminance(clean, gain=0.85, knee=PROP_BLADE_LUM[0], ceiling=PROP_BLADE_LUM[1], sat=1.5)
+    return rgba(clean, a)
+
+
+def prop_static(master, N):
+    """The parts that do not turn (they look the same at any angle, and their highlights stay where the light is):
+    the chrome spinner, the master's magnified so it covers the blade roots, with its shadow; and the master's
+    chrome rim. Straight-alpha RGBA layers, N x N, bottom first."""
+    src, scx, scy, sr, (hx, hy) = master
+    ppu = N / PROP_CELL
     Rr, _ = radial(N)
-    rr_units = Rr / (ss * PPU)
-    hub_r, rim_r = 0.115 * PROP_R, 0.94 * PROP_R      # the master's chrome hub and rim (blade tips end at 0.92)
-    static = smooth(hub_r - 0.4, hub_r + 0.2, rr_units) * (1 - smooth(rim_r - 0.1, rim_r + 0.3, rr_units))
-    still = raw                                          # hub and rim as the master has them (static)
-    # grade: the floor's paint (the disc) stays dark; the hub and rim highlights are rolled off
-    disc = gem.grade_luminance(disc, gain=1.0, knee=0.12, ceiling=0.36)
-    still = gem.grade_luminance(still, gain=1.0, knee=0.16, ceiling=0.40)
-    alpha = gem.mask_disc(N, N, N / 2.0, N / 2.0, R * ss - 0.5 * ss, soft=0.75 * ss)
-    half = lambda f: gem.resize_premul(f, n, n)  # noqa: E731
+    ru = Rr / ppu
+    hub_rgb = gem.polar_sample(src, hx, hy, PROP_HUB_SRC * sr * (PROP_CELL / 2.0) / PROP_HUB, N, lambda r, t: t)
+    hub_rgb = gem.grade_luminance(hub_rgb, gain=0.85, knee=PROP_CHROME_LUM[0], ceiling=PROP_CHROME_LUM[1])
+    hub_a = gem.mask_disc(N, N, N / 2.0, N / 2.0, PROP_HUB * ppu, soft=0.15 * ppu)
+    shadow = gem.shadow_layer(hub_a, SHADOW_PER_Z[0] * 2.0 * ppu, SHADOW_PER_Z[1] * 2.0 * ppu, 0.7 * ppu, 0.6, SHADOW)
+    rim_rgb = gem.polar_sample(src, scx, scy, sr * (PROP_CELL / 2.0) / PROP_R, N, lambda r, t: t)
+    rim_rgb = gem.grade_luminance(rim_rgb, gain=0.6, knee=PROP_CHROME_LUM[0], ceiling=PROP_CHROME_LUM[1])
+    rim = rgba(rim_rgb, smooth(PROP_RIM - 0.3, PROP_RIM + 0.2, ru))
+    return [shadow, rgba(hub_rgb, hub_a), rim]
 
-    def finish(turning):
-        rgb = turning * static[..., None] + still * (1 - static[..., None])
-        return half(rgba(rgb, alpha))
 
-    sharp = [finish(gem.rotate(rgba(disc, np.ones((N, N))), 5.0 * k)[..., :3]) for k in range(24)]
-    # motion blur: the disc in polar terms (0.1 degree columns), averaged over 30 degrees of turn (a circular
-    # moving average), then turned to each 10-degree step
-    cols = 3600
+def prop_turning(master, prof, N, turn):
+    """The disc and blades turned `turn` radians clockwise, with the blades' shadow on the disc (cast down-right,
+    where the table's light puts it, whatever the turn): float sRGB, N x N."""
+    Rr, T = radial(N)
+    ppu = N / PROP_CELL
+    deck = prop_deck(Rr / ppu, T - turn)
+    blades = prop_blades(master, prof, N, turn)
+    sh = gem.blur(gem.shift(blades[..., 3], int(round(SHADOW_PER_Z[0] * 2.5 * ppu)),
+                            int(round(SHADOW_PER_Z[1] * 2.5 * ppu))), 1.0 * ppu) * 0.6
+    deck = deck * (1 - sh[..., None]) + gem.hexrgb(SHADOW) * sh[..., None]
+    a = blades[..., 3:4]
+    return blades[..., :3] * a + deck * (1 - a)
+
+
+def lum_lin(li):
+    return 0.2126 * li[..., 0] + 0.7152 * li[..., 1] + 0.0722 * li[..., 2]
+
+
+def prop_blur_polar(master, prof, N, cols=3600):
+    """The blur sheet's turning part in polar terms (rows: radius in pixels from the middle, 0.5 apart from 0.5;
+    columns: screen angle in 0.1-degree steps, clockwise from +x), float sRGB, in linear light where it mixes (a
+    blur averages light). Still (the same at every angle): the turning part averaged round each circle, held to
+    the disc's paint, with the blades' yellow tips run into a bright ring. Moving with the blades: a faint ghost of
+    each (what passed a point in the last PROP_TRAIL degrees of the clockwise turn, the newest the most, less that
+    average), and three speed lines behind each blade on the disc's printed rings, bright at the blade and
+    fading behind it, so the way it turns reads at a glance. The moving part's swing in luminance at any point
+    stays under PROP_BLUR_SWING (WCAG 2.3.1)."""
+    ppu = N / PROP_CELL
+    base = gem.to_lin(prop_turning(master, prof, N, 0.0))
     rows = N // 2 + 2
-    rad_ = (np.arange(rows) + 0.5)
+    rad_ = np.arange(rows) + 0.5
     ang = (np.arange(cols) + 0.5) * (2 * math.pi / cols)
     px = N / 2.0 + rad_[:, None] * np.cos(ang)[None, :] - 0.5
     py = N / 2.0 + rad_[:, None] * np.sin(ang)[None, :] - 0.5
-    pol = gem.bilinear(disc, px, py)
-    span = 301                                           # +-15 degrees
-    cs = np.cumsum(np.concatenate([pol[:, -(span // 2):], pol, pol[:, :span // 2]], axis=1), axis=1)
-    cs = np.concatenate([np.zeros((rows, 1, 3)), cs], axis=1)
-    pol_blur = (cs[:, span:] - cs[:, :-span]) / span
+    pol = gem.bilinear(base, px, py)
+    span = int(round(PROP_TRAIL / 360.0 * cols))
+    lead = int(round(PROP_LEAD / 360.0 * cols))
+    m = np.arange(-lead, span)
+    w = np.where(m < 0, (1.0 + m / lead) ** 2, (1.0 - m / span) ** 2)
+    w /= w.sum()
+    kern = np.zeros(cols)
+    kern[m % cols] = w
+    # trail(theta) = sum_m w[m] pol(theta + m): the disc as it stood m columns of turn ago (m < 0: the soft
+    # head, a little ahead), a circular correlation round each circle through the FFT
+    trail = np.fft.irfft(np.fft.rfft(pol, axis=1) * np.conj(np.fft.rfft(kern))[None, :, None], n=cols, axis=1)
+    mean = pol.mean(axis=1, keepdims=True)
+    swing = trail - mean
+    ls = lum_lin(swing)
+    gain = np.minimum(1.0, PROP_GHOST_SWING / np.maximum(ls.max(axis=1) - ls.min(axis=1), 1e-9))
+    k = int(round(ppu))                        # the ghost's strength changes gently with the radius
+    gain = np.array([gain[max(0, i - k):i + k + 1].min() for i in range(rows)])
+    ru = rad_ / ppu
+    ring = (smooth(PROP_TIP_RING[0] - 0.8, PROP_TIP_RING[0] + 0.4, ru) *
+            (1 - smooth(PROP_TIP_RING[1] - 0.4, PROP_TIP_RING[1] + 0.6, ru)))[:, None, None]
+    # the haze: that average, half of it the printed disc's own colours run together (teal in the middle, violet,
+    # indigo at the edge), so the blur keeps the disc's colour rather than going grey
+    kr = smooth(4.0, 20.0, ru)[:, None, None]
+    ke = smooth(22.0, 34.0, ru)[:, None, None]
+    tint = gem.to_lin(gem.hexrgb(PROP_DECK["mid"])) * (1 - kr) + gem.to_lin(gem.hexrgb(PROP_DECK["violet"])) * kr
+    tint = tint * (1 - ke) + gem.to_lin(gem.hexrgb(PROP_DECK["edge"])) * ke
+    haze = gem.grade_luminance(gem.to_srgb(0.5 * mean + 0.5 * tint * (lum_lin(mean) / np.maximum(lum_lin(tint), 1e-6))[..., None]),
+                               gain=1.0, knee=PROP_HAZE_LUM[0], ceiling=PROP_HAZE_LUM[1], sat=1.3)
+    tip = gem.to_srgb(mean * 0.4 + gem.to_lin(gem.hexrgb(PROP_TIP))[None, None, :] * 0.6)
+    tip = gem.grade_luminance(tip, gain=1.0, knee=PROP_RING_LUM[0], ceiling=PROP_RING_LUM[1])
+    out = gem.to_lin(haze) * (1 - ring) + gem.to_lin(tip) * ring + gain[:, None, None] * swing
+    # the speed lines: behind each blade's axis (PROP_REF + 120 k), PROP_LINE_RUN degrees long
+    deg = np.degrees(ang)
+    run = np.zeros(cols)
+    for b in range(3):
+        phi = (PROP_REF_DEG + 120.0 * b - deg + 180.0) % 360.0 - 180.0     # degrees behind the blade's axis
+        run = np.maximum(run, np.where(phi < 0, np.clip(1.0 + phi / 6.0, 0, 1) ** 2,
+                                       np.clip(1.0 - phi / PROP_LINE_RUN, 0, 1) ** 1.5))
+    across = np.zeros(rows)
+    for r0 in PROP_LINES:
+        across = np.maximum(across, np.exp(-0.5 * ((ru - r0) / 0.55) ** 2))
+    line = gem.to_lin(gem.hexrgb(PROP_LINE))
+    out = out + (PROP_BLUR_SWING - PROP_GHOST_SWING) / lum_lin(line) * line[None, None, :] * \
+        (across[:, None] * run[None, :])[..., None]
+    return gem.to_srgb(np.clip(out, 0.0, 1.0))
+
+
+def propwash():
+    """The Prop Wash turntable from prop_v2.png: a bright three-blade propeller on a printed disc, exactly three-fold
+    symmetric (every blade is the master's downward blade; the swirl under it is drawn three-armed), so a third of
+    a turn is the whole loop and frame 24 (120 degrees) is frame 0 again. The disc turns clockwise; the chrome
+    spinner and rim do not. The sharp sheet turns it 5 degrees a frame (FL200 and FL300); the blur sheet, 10
+    degrees a frame (FL400 and FL500), is prop_blur_polar turned. Graded to the floor's limits (check.py FLOOR)."""
+    master = prop_master()
+    prof = prop_disc_profile(*master[:4])
+    n = PROP_CELL * PPU
+    ss = 2
+    N = n * ss
+    R = PROP_R * PPU * ss
+    alpha = gem.mask_disc(N, N, N / 2.0, N / 2.0, R - 0.5 * ss, soft=0.75 * ss)
+    static = prop_static(master, N)
+
+    def finish(turning):
+        img = rgba(turning, np.ones((N, N)))
+        for layer in static:
+            img = gem.over(layer, img)
+        img[..., 3] = alpha
+        return gem.resize_premul(img, n, n)
+
+    sharp = [finish(prop_turning(master, prof, N, math.radians(5.0 * k))) for k in range(24)]
+    cols = 3600
+    pol = prop_blur_polar(master, prof, N, cols)
+    ext = np.concatenate([pol, pol[:, :2]], axis=1)
+    rows = pol.shape[0]
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
     dx, dy = xx + 0.5 - N / 2.0, yy + 0.5 - N / 2.0
     rr_ = np.hypot(dx, dy)
     tt = np.arctan2(dy, dx) % (2 * math.pi)
     blurred = []
     for j in range(12):
-        src_t = (tt - math.radians(10.0 * j)) % (2 * math.pi)
-        cx_ = src_t / (2 * math.pi) * cols - 0.5
-        cy_ = rr_ - 0.5
-        # wrap the angle: sample with an extended polar image
-        ext = np.concatenate([pol_blur, pol_blur[:, :2]], axis=1)
-        turning = gem.bilinear(ext, np.where(cx_ < 0, cx_ + cols, cx_), np.clip(cy_, 0, rows - 1))
+        col = ((tt - math.radians(10.0 * j)) % (2 * math.pi)) / (2 * math.pi) * cols - 0.5
+        turning = gem.bilinear(ext, np.where(col < 0, col + cols, col), np.clip(rr_ - 0.5, 0, rows - 1))
         blurred.append(finish(turning))
-    sheet("propwash", (cell, cell), 6, ["rot%03d" % (k * 5) for k in range(24)], sharp)
-    sheet("propwash_blur", (cell, cell), 6, ["blur%03d" % (k * 10) for k in range(12)], blurred)
+    sheet("propwash", (PROP_CELL, PROP_CELL), 6, ["rot%03d" % (k * 5) for k in range(24)], sharp)
+    sheet("propwash_blur", (PROP_CELL, PROP_CELL), 6, ["blur%03d" % (k * 10) for k in range(12)], blurred)
+
+
+# The Prop Wash's ground ring (build 5; it was a Blender sheet): flush round the turntable, r 38.6 to 48.4, three
+# curved arrows on it pointing the way the disc turns (clockwise), each running from a faint teal tail to the
+# blades' yellow at its head. Flush with the playfield: under check.py's floor limits.
+RING_CELL = 100
+RING_PIT = 38.6                 # the turntable's pit (under the disc; a dark gap shows round its edge)
+RING_BAND = (40.6, 45.2)        # an arrow's body
+RING_HEAD = (39.6, 46.2)        # its head, at its widest
+RING_RIM = (47.2, 48.4)         # the chrome edge
+RING_HEADS = (100.0, 220.0, 340.0)   # where the heads' bases stand (screen degrees, clockwise from +x)
+RING_RUN = 92.0                 # degrees of body behind each head
+RING_TIP = 10.0                 # degrees from a head's base to its point
+
+
+def propwash_ring():
+    """The ground ring: a dark plate round the turntable's pit with a chrome edge, and on it three curved arrows
+    that say which way the disc turns (clockwise, as it always does). Each arrow runs RING_RUN degrees from a
+    faint teal tail to a yellow body, then a head RING_TIP degrees long, with an ink outline. Drawn analytically
+    at twice the cell's resolution, then halved."""
+    ss = 2
+    n = RING_CELL * PPU * ss
+    ppu = PPU * ss
+    Rr, T = radial(n)
+    ru = Rr / ppu
+    deg = np.degrees(T) % 360.0
+    px = 1.0 / ppu                                # a pixel, in units: the soft edge
+
+    def band(r0, r1):
+        return np.clip((ru - r0) / px + 0.5, 0, 1) * np.clip((r1 - ru) / px + 0.5, 0, 1)
+
+    # the plate: ink pit, a dark violet band lighter toward its outer edge, a dark lip at the pit
+    rgb = np.ones((n, n, 3)) * gem.hexrgb(P.INK)
+    plate = band(RING_PIT, RING_RIM[0] + 0.2)[..., None]
+    shade_ = smooth(RING_PIT, RING_RIM[0], ru)[..., None]
+    rgb = rgb * (1 - plate) + (gem.hexrgb("#12143E") * (1 - shade_) + gem.hexrgb("#1E2260") * shade_) * plate
+    lip = band(RING_PIT, RING_PIT + 0.7)[..., None] * 0.8
+    rgb = rgb * (1 - lip) + gem.hexrgb(P.CH_LO) * 0.7 * lip
+    # the arrows: coverage of a body (an annular sector) and a head (a triangle in angle and radius), each with
+    # an ink outline 0.45 units round it
+    mid = (RING_HEAD[0] + RING_HEAD[1]) / 2.0
+    half = (RING_HEAD[1] - RING_HEAD[0]) / 2.0
+
+    def arrow(grow):
+        cover = np.zeros((n, n))
+        along = np.zeros((n, n))                  # 0 at a tail, 1 at a head's base
+        for h in RING_HEADS:
+            phi = (deg - (h - RING_RUN)) % 360.0             # degrees from the tail, clockwise
+            # body: from the tail to the head's base, between RING_BAND's radii
+            ang = np.minimum(phi, RING_RUN - phi) * np.pi / 180.0 * ru     # distance to the ends (units)
+            body = np.clip((ang + grow) / px + 0.5, 0, 1) * band(RING_BAND[0] - grow, RING_BAND[1] + grow)
+            body = np.where(phi <= RING_RUN + 1.0, body, 0.0)
+            # head: its half-width shrinks from `half` at the base to 0 at the point
+            q = phi - RING_RUN                                # degrees past the base
+            w = half * (1.0 - q / RING_TIP)
+            inside = (w + grow) - np.abs(ru - mid)
+            back = q * np.pi / 180.0 * ru + grow             # past the base (units)
+            # the head's slanted sides: distance across them, roughly (the head is small)
+            side = inside / math.sqrt(1.0 + (half / (RING_TIP * np.pi / 180.0 * mid)) ** 2)
+            head = np.clip(side / px + 0.5, 0, 1) * np.clip(back / px + 0.5, 0, 1)
+            head = np.where((q > -1.0) & (q < RING_TIP + 2.0), head, 0.0)
+            c = np.maximum(body, head)
+            cover = np.maximum(cover, c)
+            along = np.where(c > 0, np.clip(phi / RING_RUN, 0, 1), along)
+        return cover, along
+
+    outline, _ = arrow(0.45)
+    cover, along = arrow(0.0)
+    rgb = rgb * (1 - outline[..., None]) + gem.hexrgb(P.INK) * outline[..., None]
+    # colour along an arrow: teal, then yellow from two thirds on; faint at the tail
+    teal, yellow, hot = gem.hexrgb("#1FA2AE"), gem.hexrgb(PROP_TIP), gem.hexrgb("#FF8A2A")
+    k1 = smooth(0.35, 0.80, along)[..., None]
+    col = teal * (1 - k1) + yellow * k1
+    k2 = smooth(0.98, 1.0, along)[..., None] * smooth(RING_HEAD[0], mid, ru)[..., None] * 0.35
+    col = col * (1 - k2) + hot * k2               # the head's inner edge a little hotter
+    fade = (0.25 + 0.75 * smooth(0.0, 0.45, along))[..., None]
+    a = cover[..., None] * fade
+    rgb = rgb * (1 - a) + col * a
+    # the chrome edge, lit from the upper left
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float64)
+    lit = np.clip(0.5 - ((xx - n / 2.0) + (yy - n / 2.0)) / (2 * RING_RIM[1] * ppu), 0, 1)[..., None]
+    chrome = gem.hexrgb(P.CH_LO) * (1 - lit) + gem.hexrgb(P.CH_MID) * lit
+    rim = band(*RING_RIM)[..., None]
+    rgb = rgb * (1 - rim) + chrome * rim
+    rgb = gem.grade_luminance(rgb, gain=1.0, knee=0.22, ceiling=0.40)
+    alpha = np.clip((RING_RIM[1] - ru) / px + 0.5, 0, 1)
+    sheet("propwash_ring", (RING_CELL, RING_CELL), 1, ["ring"], [gem.resize_premul(rgba(rgb, alpha), n // ss, n // ss)],
+          note="flush; baked into the floor round the turntable by make_floor.py")
 
 
 # ---- the Flight Deck ---------------------------------------------------------------------------------------------
@@ -1050,8 +1294,8 @@ def nameplates():
           note="printed plates, own colours; baked into the background's apron by make_floor.py")
 
 
-BUILDERS = {"jet_caps": jet_caps, "drone": drone, "pylon": pylon, "propwash": propwash, "flight_deck": flight_deck,
-            "ramps": ramps, "plastics": plastics, "nameplates": nameplates}
+BUILDERS = {"jet_caps": jet_caps, "drone": drone, "pylon": pylon, "propwash": propwash, "propwash_ring": propwash_ring,
+            "flight_deck": flight_deck, "ramps": ramps, "plastics": plastics, "nameplates": nameplates}
 
 
 def main():

@@ -204,6 +204,23 @@
     "blur110"
    ]
   },
+  "propwash_ring": {
+   "anchor": "centre",
+   "cellPixels": [
+    400,
+    400
+   ],
+   "cellUnits": [
+    100,
+    100
+   ],
+   "columns": 1,
+   "file": "propwash_ring.png",
+   "frames": [
+    "ring"
+   ],
+   "note": "flush; baked into the floor round the turntable by make_floor.py"
+  },
   "pylon": {
    "anchor": "centre",
    "cellPixels": [

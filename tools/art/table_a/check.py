@@ -8,7 +8,11 @@
 #     for unlit lenses): reported per sheet. The check fails, in an unlit frame, if the 75th percentile of
 #     opaque pixels (the paint) is over LUM_DECK_MAX, or the 99.5th (chrome rims, the hub) over LUM_STATIC_MAX.
 #     Specular glints on chrome, under half a percent of a frame, are the only pixels allowed above it;
-#  5. palette.py TABLE_A (and ALTITUDE_GI) match blender/toys.py HEX.
+#  5. palette.py TABLE_A (and ALTITUDE_GI) match blender/toys.py HEX;
+#  6. a sheet the game turns faster than WCAG 2.3.1's three flashes a second cannot flash: the Prop Wash's blur
+#     sheet (FL400 and FL500, 9 rad/s: 4.3 blade passes a second) may not move any opaque pixel's relative luminance
+#     by 0.10 over its frames, the step tools/fxreel/FlashMeter.hpp counts as a change. (The sharp sheet turns at
+#     4.5 rad/s at most, 2.1 blade passes a second: under three.)
 # Needs Python 3 with numpy and Pillow (the art venv).   python3 tools/art/table_a/check.py [--report]
 import hashlib
 import json
@@ -29,6 +33,8 @@ FLOOR = {"propwash": None, "propwash_blur": None, "propwash_ring": None, "flight
          "altitude_plate": ["base"]}
 # whole images flush with the playfield, checked inside the shell (layout_a.json)
 FLOOR_IMAGES = {"floor_a.png": 2}
+# sheets that turn faster than three flashes a second -> the largest luminance swing a pixel may have over them
+FLASH_SAFE = {"propwash_blur": 0.10}
 OTHER_IMAGES = ["background_a.png", "gi_a.png"]
 
 
@@ -125,6 +131,17 @@ def main():
                     problems.append("%s %s: p75 luminance %.3f over %.3f" % (name, label, p75, LUM_DECK_MAX))
                 if p995 > LUM_STATIC_MAX:
                     problems.append("%s %s: p99.5 luminance %.3f over %.3f" % (name, label, p995, LUM_STATIC_MAX))
+        if name in FLASH_SAFE:
+            arr = np.asarray(Image.open(path).convert("RGBA"))
+            cells = [cell for _, cell in frames_of(meta, name, arr)]
+            opaque = np.all([cell[..., 3] >= 250 for cell in cells], axis=0)
+            lums = np.stack([luminance(cell[..., :3]) for cell in cells])
+            swing = (lums.max(axis=0) - lums.min(axis=0))[opaque]
+            if report:
+                print("%-12s frames   luminance swing max %.3f (limit %.2f)" % (name, swing.max(), FLASH_SAFE[name]))
+            if swing.max() >= FLASH_SAFE[name]:
+                problems.append("%s: a pixel's luminance swings %.3f over its frames (it may flash; limit %.2f)" % (
+                    name, swing.max(), FLASH_SAFE[name]))
     shell = json.load(open(os.path.join(HERE, "layout_a.json")))["shell"]
     for file in list(FLOOR_IMAGES) + OTHER_IMAGES:
         path = os.path.join(OUT, file)
