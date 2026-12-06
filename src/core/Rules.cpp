@@ -889,7 +889,7 @@ Rules::HoleResult Rules::onHole(std::size_t index, std::size_t ball) noexcept {
       break;  // Never taken from the field: Game diverts a Skyway to it.
     case CatShot:
       // The ride ends in the Hangar, which Game tells as a Hangar capture of
-      // its own: that ball is locked (CAT SHOT spots a lock).
+      // its own: that ball is locked if the doors are open (see below).
       award(points::kCatShot, Feature::Hangar);
       say(display::Message("CAT SHOT"));
       catBall_ = static_cast<std::uint8_t>(std::min<std::size_t>(ball, 0xFE));
@@ -985,8 +985,8 @@ Rules::HoleResult Rules::onHole(std::size_t index, std::size_t ball) noexcept {
         break;
       }
       award(points::kHangar, Feature::Hangar);
-      // CAT SHOT spots a lock: its ball is locked whatever the doors say
-      // (it came in behind them), while a lock could be lit at all.
+      // A CAT SHOT's ball is locked while the doors are open (its own bank
+      // may just have opened them), as long as a lock could be lit at all.
       const bool catLock =
           cat && doorsOpen_ && multiballEnabled_ && !multiballRunning() && !superLit_;
       if (catLock && locksHeld_ < kLocksNeeded) {
