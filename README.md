@@ -9,7 +9,7 @@ A pinball game in C++23, SDL3 and Box2D.
 
 ## Status
 
-Multiball Academy 2.0 for iPhone and iPad is in beta on TestFlight (build 4). It is not on the App Store yet. It is planned as a paid app at $0.99, available outside the European Union.
+Multiball Academy 2.0 for iPhone and iPad is in beta on TestFlight (build 4). It is not on the App Store yet. It will be free, with no ads, no in-app purchases and no tracking, including in the European Union.
 
 2.0 has a new, original flight-academy table: eight shots, a Flight Deck mini-playfield, Altitude levels from FL100 to FL500 that make the table busier and harder, and three multiballs (Scramble, Squadron and DOGFIGHT). The rules are in [docs/RULES.md](docs/RULES.md).
 
