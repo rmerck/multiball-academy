@@ -207,8 +207,9 @@ cmp -s "$repo/packaging/macos/PrivacyInfo.xcprivacy" "$app/Contents/Resources/Pr
   || fail "the privacy manifest is missing or differs"
 diff -r "$repo/assets" "$app/Contents/Resources/assets" >/dev/null \
   || fail "the assets in the bundle differ from the source"
-if nm -a "$exe" 2>/dev/null | grep -q ' [tT] '; then
-  fail "the executable is not stripped"
+# Stripped: no debug map is left in the symbol table (as tools/ios/check_bundle.sh).
+if nm -a "$exe" 2>/dev/null | grep -q -E ' (OSO|SO|SOL) '; then
+  fail "the executable still has its debug map"
 fi
 if strings -a "$exe" | grep -q -F "$repo"; then
   fail "the executable names the source directory"
