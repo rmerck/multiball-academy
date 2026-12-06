@@ -278,3 +278,20 @@ Image: square, as many pixels as you can. Seen straight down (top-down orthograp
 Reply in two short lines only, no other text. Line 1: the exact model name and version you are running as. Line 2: the exact name of the tool or extension you use to generate images and save them as PNG files, and the largest image size in pixels it can produce.
 ```
 
+
+- 2026-12-06 ~09:16 EST, the build 5 review (a second opinion; no image made). Images: a before/after of the lower
+  centre and two full-table composites, saved under `~/GitHub/gemini-scratch/b5/review/`:
+
+```text
+Do not create or edit any file. Look at these three images on disk: ~/GitHub/gemini-scratch/b5/review/review_before_after.jpg (a before/after of the lower centre of a pinball table: left column the old art, right column the new, top row with the turntable still, bottom row spinning fast), ~/GitHub/gemini-scratch/b5/review/review_after_fl100.jpg and ~/GitHub/gemini-scratch/b5/review/review_after_fl500.jpg (the new full table at two lighting levels, iPhone width). The new pieces are: a turntable with a three-blade propeller (and its motion-blurred version), a ground ring with three curved arrows round it, a teal glow round the ring, and the runway markings below it (the number 36, white bars, edge lines). You are an independent art reviewer for an original mobile pinball game with a 1990s pre-rendered look. Reply with plain text only, at most 12 short bullet points, in three groups:
+1. Resemblance: does any new element look like an existing pinball table, brand, logo, trademark, character, military or airline insignia, aircraft livery, hazard symbol or other well-known mark? Name the element and what it resembles, or say none.
+2. Readability at phone size: does the propeller read instantly as a propeller, does the ring say which way it spins, does anything hide the ball or compete with the lit lamps (name where)?
+3. Quality: the two weakest new pieces and one concrete fix for each.
+```
+
+  Answer, in short: resemblance none (the 36 and bars are standard runway markings; the arrows a generic rotation
+  sign); the still propeller reads at once and the ring says clockwise; the spinning disc read as a ring, not a
+  propeller; the runway paint and the 36 competed a little with the lamps. Acted on: three bright tip arcs over a
+  dimmer tip ring in the blur, the runway paint about 15 percent darker, the 36 less bright, the edge glow halved.
+  Not acted on: replacing the violet swirl with dark metal (the owner asked for a bright disc). The ball measure
+  (`visibility_full.py`) is the gate for the ball; it holds.
