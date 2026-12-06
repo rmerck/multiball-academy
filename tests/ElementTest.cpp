@@ -1363,7 +1363,7 @@ void testDrone() {
       game.setAltitude(level);
       run(game, 2);
       CHECK(game.rules().altitude() == level);
-      const double speed = pinball::progression::knobs(level).deviceSpeed;
+      const double speed = static_cast<double>(pinball::progression::knobs(level).deviceSpeed);
       int diveAt = -1;
       int riseAt = -1;
       float lowest = 1.0e9F;
