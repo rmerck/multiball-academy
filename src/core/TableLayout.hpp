@@ -243,43 +243,10 @@ inline constexpr Capsule kStandupX{{237.0F, 372.0F}, {237.0F, 397.0F}, kWallRadi
 // flipper. They keep the stand-ups' dead bounce.
 inline constexpr std::size_t kTaxiStandups = 4;
 inline constexpr std::size_t kDeckStandupA = 4;
-// Concept A G2: RADAR, three dead stand-ups (lesson 6) on CONCEPT.md's line
-// mirrored, (548, 492) to (538, 552), struck from the left flipper.
-[[nodiscard]] constexpr Capsule bogeyTarget(std::size_t i) noexcept {
-  const float t0 = static_cast<float>(i) / 3.0F + 0.03F;
-  const float t1 = static_cast<float>(i + 1) / 3.0F - 0.03F;
-  return {{163.0F + 10.0F * t0, 492.0F + 60.0F * t0}, {163.0F + 10.0F * t1, 492.0F + 60.0F * t1}, 5.0F};
-}
-// BOGEY itself cannot stand on CONCEPT.md's line: the Hangar's exit lobs
-// its ball down that line to the left inlane. It stands lower and to the
-// right of the lob, (200, 562) to (210, 622), facing the right flipper.
-[[nodiscard]] constexpr Capsule bogeyDrop(std::size_t i) noexcept {
-  const float t0 = static_cast<float>(i) / 3.0F + 0.03F;
-  const float t1 = static_cast<float>(i + 1) / 3.0F - 0.03F;
-  return {{200.0F + 10.0F * t0, 562.0F + 60.0F * t0}, {200.0F + 10.0F * t1, 562.0F + 60.0F * t1}, 5.0F};
-}
-inline constexpr std::array<Capsule, 3> kBogeys{{bogeyDrop(0), bogeyDrop(1), bogeyDrop(2)}};
-// G2: BOGEY is CUT (AGENT_RULES 4: it failed its gate after one tuning
-// pass). With it on the table P2 lost balls fast down the left side: B2a at
-// E=5 1.80 -> 4.13 percent, B2b 6.3 -> 11.2 (dead material); as rubber, 3.73
-// and 11.8. The ids, records and lamps stay; the targets are never on the
-// table and the lock does not ask for them (Rules::lockNeedsBogey).
-inline constexpr bool kBogeyOnTable = false;
-// A struck BOGEY target drops; the bank comes up again kBogeyResetSeconds
-// after the third is down, and (from the Altitude's autoReset level) any
-// target down kBogeyAutoResetSeconds rises on its own. Each rises only when
-// no ball is over it.
-inline constexpr double kBogeyResetSeconds = 3.0;
-inline constexpr double kBogeyAutoResetSeconds = 30.0;
-inline constexpr std::size_t kRadarStandup = 7;  // RADAR are kStandups 7, 8, 9.
-// Final acceptance: RADAR is CUT too (DECISIONS.md 9, one fix). With BOGEY
-// gone, the dead RADAR stand-ups on the right were still the last touch of
-// about half the balls lost within 10 s (P2 E=5: 153 of 363 at FL500, 158 of
-// 289 at FL100; B2a 3.70 / B2b 11.6 percent at FL500). The ids, records and
-// lamps stay (the lamps always dark); the stand-ups are never on the table
-// and T-A-X-I lights FORMATION, as before G2.
-inline constexpr bool kRadarOnTable = false;
-inline constexpr std::array<Capsule, 10> kStandups{{
+// (Concept A G2 also built a BOGEY drop bank and three RADAR stand-ups.
+// Each failed the drain gate B2 and was cut, DECISIONS.md 12 and 13; build 4
+// removed them.)
+inline constexpr std::array<Capsule, 7> kStandups{{
     kRimLeftFoot,
     mirrored(kRimLeftFoot),
     kStandupX,
@@ -287,14 +254,7 @@ inline constexpr std::array<Capsule, 10> kStandups{{
     {{482.0F, 236.0F}, {482.0F, 252.0F}, 4.0F},  // A (G2: 8 lower, the CAT SHOT window 3+ on every feed)
     {{518.5F, 200.5F}, {528.3F, 213.0F}, 4.0F},
     {{538.4F, 228.3F}, {547.2F, 246.3F}, 4.0F},
-    mirrored(bogeyTarget(0)),
-    mirrored(bogeyTarget(1)),
-    mirrored(bogeyTarget(2)),
 }};
-// Whether stand-up i is built (the RADAR ones are cut, kRadarOnTable).
-[[nodiscard]] constexpr bool standupOnTable(std::size_t i) noexcept {
-  return kRadarOnTable || i < kRadarStandup;
-}
 // --- The captive ball (G-force test, revision 3) --------------------------------
 // A ball of its own in a short channel between the nest and the left rim,
 // where phase 1's G-force post stood. It is held to the channel's centre
@@ -1103,12 +1063,6 @@ enum class LampId : std::uint8_t {
   FlapsA,
   FlapsP,
   FlapsS,
-  Bogey1,  // Beside the BOGEY drops and the RADAR stand-ups (G2 builds them).
-  Bogey2,
-  Bogey3,
-  Radar1,
-  Radar2,
-  Radar3,
   SafetyPost,
   Multiball,
   DeckLit,  // The Skyway's diverter sends the next ball to the deck.
@@ -1119,17 +1073,11 @@ enum class LampId : std::uint8_t {
   Count,
 };
 
-// A lamp whose target is cut from the table: always dark (the art's unlit
-// lens). The BOGEY lamps while kBogeyOnTable is false.
-[[nodiscard]] constexpr bool lampCut(LampId id) noexcept {
-  return (!kBogeyOnTable && (id == LampId::Bogey1 || id == LampId::Bogey2 || id == LampId::Bogey3)) ||
-         (!kRadarOnTable && (id == LampId::Radar1 || id == LampId::Radar2 || id == LampId::Radar3));
-}
 struct Lamp {
   LampId id;
   Vec2 position;
 };
-inline constexpr std::array<Lamp, 102> kLamps{{
+inline constexpr std::array<Lamp, 96> kLamps{{
     {LampId::ArrowCircuitLeft, {118.0F, 512.0F}},
     {LampId::ArrowRunway, {204.0F, 470.0F}},
     {LampId::ArrowHangar, {282.0F, 440.0F}},
@@ -1196,8 +1144,8 @@ inline constexpr std::array<Lamp, 102> kLamps{{
     {LampId::Bonus5X, {401.0F, 646.0F}},
     // Concept A (G6). Where the art placed them (lamp_plan.json), except the
     // Afterburner's pips (G1: clear of TurboCharge) and, G2, the altimeter
-    // (x 175, clear of the BOGEY drops), the BOGEY lamps (beside the drops'
-    // new line) and DeckLit (clear of the RADAR stand-ups).
+    // (x 175) and DeckLit (520, 575), moved for the BOGEY and RADAR targets
+    // that were later cut.
     {LampId::LadderCircuitLeft1, {118.0F, 535.0F}},
     {LampId::LadderCircuitLeft2, {118.0F, 548.0F}},
     {LampId::LadderCircuitLeft3, {118.0F, 561.0F}},
@@ -1229,12 +1177,6 @@ inline constexpr std::array<Lamp, 102> kLamps{{
     {LampId::FlapsA, {355.5F, 616.0F}},
     {LampId::FlapsP, {388.0F, 618.0F}},
     {LampId::FlapsS, {420.0F, 626.0F}},
-    {LampId::Bogey1, {226.0F, 575.0F}},
-    {LampId::Bogey2, {230.0F, 595.0F}},
-    {LampId::Bogey3, {234.0F, 615.0F}},
-    {LampId::Radar1, {523.0F, 505.0F}},
-    {LampId::Radar2, {521.0F, 525.0F}},
-    {LampId::Radar3, {519.0F, 545.0F}},
     {LampId::SafetyPost, {355.5F, 904.0F}},
     {LampId::Multiball, {312.0F, 530.0F}},
     {LampId::DeckLit, {520.0F, 575.0F}},
@@ -1406,7 +1348,6 @@ enum class ElementKind : std::uint8_t {
   Standup,      // Revision 3: T-A-X-I (0 to 3).
   CaptiveBall,  // Revision 3: the captive ball (0) struck, its switch (1) closed.
   Pylon,        // Concept A: the pop-up pylon.
-  Bogey,        // Concept A G2: the BOGEY drop targets (0 to 2).
 };
 struct ElementRef {
   ElementKind kind = ElementKind::None;
@@ -1439,8 +1380,6 @@ struct ElementRef {
       return 1;
     case Standup:
       return kStandups.size();
-    case Bogey:
-      return kBogeys.size();
     case CaptiveBall:
       return 2;
     case None:

@@ -401,10 +401,8 @@ std::vector<SDL_Vertex> makePlayfieldMesh() {
   // frame).
   mesh.polyline(table::kBriefingSubway, 2.0F, kMarkColor, false);
   mesh.polyline(table::kLaneGate, kChainWidth, kDeadColor, false);
-  for (std::size_t i = 0; i < table::kStandups.size(); ++i) {
-    if (table::standupOnTable(i)) {
-      mesh.capsule(table::kStandups[i], kSwitchColor);
-    }
+  for (const table::Capsule& standup : table::kStandups) {
+    mesh.capsule(standup, kSwitchColor);
   }
   mesh.capsule(table::kCaptiveSwitch, kSwitchColor);
   // Concept A: the CAT SHOT's rail and the deck drain's subway; the Prop
@@ -863,13 +861,6 @@ void TableRenderer::drawElements(SDL_Renderer* r, const Game& game,
                                  const TableLights& lights) const {
   elements_.clear();
   Mesh mesh(elements_);
-  // Concept A G2: the BOGEY drop targets that stand (placeholder colour);
-  // down, nothing is drawn where they stood.
-  for (std::size_t i = 0; i < table::kBogeys.size(); ++i) {
-    if (game.bogeyUp(i)) {
-      mesh.capsule(table::kBogeys[i], kSwitchColor);
-    }
-  }
   // Doors that have dropped lie flat: an outline where each stood.
   if (!game.doorBankUp()) {
     for (const table::Capsule& door : table::kDropTargets) {
@@ -1688,8 +1679,6 @@ void TableRenderer::drawInsertsA(SDL_Renderer* r, const Game& game, const TableL
         level = art::kAApproach * gi * tail;
         break;
       }
-      case art::AGroup::Bogey:
-      case art::AGroup::Radar:
       case art::AGroup::SafetyPost:
         break;  // Provisional until the geometry builds them (TABLE_A_G1.md): the art's lens alone.
     }
@@ -1823,28 +1812,7 @@ void TableRenderer::drawStandupsA(SDL_Renderer* r, const Game& game) const {
   SDL_Texture* const bar = textures_.bar.get();
   setTint(bar, art::kYellow, 0.85F);
   for (std::size_t i = table::kDeckStandupA; i < table::kStandups.size(); ++i) {
-    if (!table::standupOnTable(i)) {
-      continue;  // RADAR, cut.
-    }
     const table::Capsule& shape = table::kStandups[i];
-    const Vec2 run = shape.b - shape.a;
-    const float length = std::sqrt(run.x * run.x + run.y * run.y);
-    const float width = (kBarSpriteLength + 2.0F * (kBarSpriteRadius + kBarSpriteMargin)) *
-                        (length / kBarSpriteLength);
-    const float height = 2.0F * (shape.radius + kBarSpriteMargin) * 1.1F;
-    const SDL_FRect dst = centred((shape.a + shape.b) * 0.5F, width, height);
-    SDL_RenderTextureRotated(r, bar, nullptr, &dst,
-                             static_cast<double>(std::atan2(run.y, run.x) * kRadiansToDegrees),
-                             nullptr, SDL_FLIP_NONE);
-  }
-  // G2: the BOGEY drop targets, while each stands (down, the art's slot
-  // shows), on the same bar, orange.
-  setTint(bar, art::kOrange, 0.85F);
-  for (std::size_t i = 0; i < table::kBogeys.size(); ++i) {
-    if (!game.bogeyUp(i)) {
-      continue;
-    }
-    const table::Capsule& shape = table::kBogeys[i];
     const Vec2 run = shape.b - shape.a;
     const float length = std::sqrt(run.x * run.x + run.y * run.y);
     const float width = (kBarSpriteLength + 2.0F * (kBarSpriteRadius + kBarSpriteMargin)) *

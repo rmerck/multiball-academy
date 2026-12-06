@@ -51,8 +51,6 @@ enum : std::uint8_t {
   // Concept A (G6).
   kGroupFlaps,
   kGroupAltitude,
-  kGroupBogey,
-  kGroupRadar,
   kGroupDeck,
   kGroupDroneDown,  // Down the Afterburner lane: the drone is beaten.
   kGroupLadder,     // Seven: each shot's pips, farthest first, then its arrow.
@@ -84,8 +82,6 @@ constexpr std::array<Group, kGroupCount> kGroups{{
     {{LampId::AltitudeFL100, LampId::AltitudeFL200, LampId::AltitudeFL300, LampId::AltitudeFL400,
       LampId::AltitudeFL500},
      5},
-    {{LampId::Bogey1, LampId::Bogey2, LampId::Bogey3}, 3},
-    {{LampId::Radar1, LampId::Radar2, LampId::Radar3}, 3},
     {{LampId::DeckLit, LampId::CatShot, LampId::DeckA, LampId::DeckC, LampId::DeckE}, 5},
     {{LampId::DroneArmour5, LampId::DroneArmour4, LampId::DroneArmour3, LampId::DroneArmour2,
       LampId::DroneArmour1, LampId::ArrowTurbine, LampId::LadderTurbine1, LampId::LadderTurbine2},
@@ -256,16 +252,6 @@ constexpr std::array<RunSpeed, 12> kRunSpeeds{{
     {72.0F, 1.0F, 1.0F},   // The deck's letters and CAT SHOT.
 }};
 static_assert(kRunSpeeds.size() == 12);
-
-// Lamps of targets cut from the table stay dark, whatever runs
-// (table::lampCut: the BOGEY drops, cut in G2).
-void darkenCutLamps(std::span<float> levels) noexcept {
-  for (std::size_t i = 0; i < levels.size() && i < table::kLamps.size(); ++i) {
-    if (table::lampCut(table::kLamps[i].id)) {
-      levels[i] = 0.0F;
-    }
-  }
-}
 
 }  // namespace
 
@@ -1635,8 +1621,7 @@ float LightShow::ambientLevel(std::size_t lamp) const noexcept {
   }
   // Concept A. Each shot's pips run up toward its arrow, the shots a beat
   // apart so that a wave crosses the table; the altimeter's rungs still to
-  // climb run upward; the F-L-A-P-S letters and the deck's go round;
-  // BOGEY and RADAR run up their banks.
+  // climb run upward; the F-L-A-P-S letters and the deck's go round.
   if (table::isPipLamp(id)) {
     const std::size_t n = i - lampIndex(LampId::LadderCircuitLeft1);
     const auto arrow = static_cast<float>(n / table::kShotLadderPips);
@@ -1655,10 +1640,6 @@ float LightShow::ambientLevel(std::size_t lamp) const noexcept {
   }
   if (id >= LampId::FlapsF && id <= LampId::FlapsS) {
     return ring(kRunFlaps, lampIndex(LampId::FlapsF), 5);
-  }
-  if (id >= LampId::Bogey1 && id <= LampId::Radar3) {
-    const std::size_t k = (i - lampIndex(LampId::Bogey1)) % 3;
-    return comet(runPhase(kRunPips) * 5.0F, static_cast<float>(2 - k), 5.0F, true);
   }
   if (id >= LampId::DeckA && id <= LampId::CatShot) {
     return ring(kRunDeck, lampIndex(LampId::DeckA), 4);
@@ -1719,7 +1700,6 @@ void LightShow::updateLamps(const Game& game) noexcept {
     for (std::size_t i = 0; i < kLampCount; ++i) {
       levels_[i] = clamp01(std::max(attractLevel(i), kAttractFloor));
     }
-    darkenCutLamps(levels_);
     return;
   }
 
@@ -1814,7 +1794,6 @@ void LightShow::updateLamps(const Game& game) noexcept {
                                          : std::max({hits[i], sweepLevel(i), showLevel(i)});
     levels_[i] = clamp01(std::max(base, overlay));
   }
-  darkenCutLamps(levels_);
 }
 
 float LightShow::lampLevel(table::LampId lamp) const noexcept {

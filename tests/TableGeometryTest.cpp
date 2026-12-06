@@ -51,7 +51,9 @@ static_assert(table::kAllWalls.size() == table::kWalls.size() + 20);
 static_assert(table::kAllWalls[table::kWalls.size() + 1].a.x ==
               2.0F * table::kFieldCenterX - table::kRimLeftArc[0].x);
 static_assert(table::kSkywayRail[8].x == 604.0F && table::kSkywayRail[0].x == 519.0F);
-static_assert(table::kLamps.size() == 102);  // 29 from revision 2, 29 of revision 3, 44 of concept A.
+// 29 from revision 2, 29 of revision 3, 38 of concept A (its 44 less the six
+// BOGEY and RADAR lamps, removed with their cut targets in build 4).
+static_assert(table::kLamps.size() == 96);
 // The shell and the island are wound opposite ways: the table is inside the
 // one and outside the other.
 static_assert(signedArea(table::kShell) * signedArea(table::kLaneIsland) < 0.0F);
@@ -523,7 +525,7 @@ void testTableGeometry() {
   {  // Revision 3: the dead posts are the lane's right flare and the
      // Briefing room's rail, the T-A-X-I stand-ups keep their bounce, and
      // none of them is also a plain wall.
-    CHECK(table::kDeadPosts.size() == 2 && table::kStandups.size() == 10 &&
+    CHECK(table::kDeadPosts.size() == 2 && table::kStandups.size() == 7 &&
           table::kTaxiStandups == 4);
     for (const table::Capsule& post : table::kDeadPosts) {
       for (const table::Capsule& wall : table::kAllWalls) {

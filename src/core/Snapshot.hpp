@@ -38,7 +38,9 @@ namespace pinball::save {
 // 8: the BOGEY drop targets. 9: concept A's rules (G5): sorties, multiballs,
 // Wings Ceremony, Air Show.
 // 10: the lock's BOGEY bank and RADAR letters (DECISIONS.md 10).
-inline constexpr std::uint16_t kFormatVersion = 10;
+// 11: BOGEY and RADAR removed (cut in G2, DECISIONS.md 12 and 13): their
+// records from 8 and 10 are gone.
+inline constexpr std::uint16_t kFormatVersion = 11;
 
 // The longest a build id may be ("2.0.0+123456789" is 15).
 inline constexpr std::size_t kMaxBuildIdLength = 32;
@@ -179,9 +181,6 @@ struct RulesRecord {
   bool finaleBanditDown = false;
   std::uint64_t jackpotAdd = 0;
   std::int32_t banks = 0;
-  std::array<bool, 3> radarLit{};
-  std::array<bool, 3> bogeyMarked{};
-  bool bogeyCleared = false;
 
   std::uint64_t random = 0xD1B54A32D192ED03ULL;
 };
@@ -246,8 +245,6 @@ struct TableRecord {
   float droneX = table::kDroneLeftX;
   bool droneKnocked = false;  // Format 4.
   bool pylonUp = false;       // Format 6 (concept A).
-  std::array<bool, table::kBogeys.size()> bogeyUp{table::kBogeyOnTable, table::kBogeyOnTable,
-                                                  table::kBogeyOnTable};  // Format 8 (cut in G2).
 };
 
 // Format 5 (table revision 3): the captive ball. Its body exactly as Box2D
@@ -300,10 +297,6 @@ struct GameRecord {
   // One more than the step of the latest flipper press; 0 if none (the Air
   // Pocket rests after one).
   std::uint64_t lastFlipStep = 0;
-  // Format 8 (concept A G2): one more than the step each BOGEY target fell
-  // (0: standing), and a new game's reset still to finish.
-  std::array<std::uint64_t, table::kBogeys.size()> bogeyDownStep{};
-  bool bogeyNewGame = false;
   Vec2 droneRecoilDirection{0.0F, -1.0F};
   std::uint32_t droneHitCount = 0;
   std::uint64_t random = 0x9E3779B97F4A7C15ULL;

@@ -33,7 +33,7 @@ inline constexpr Rgb kChLo{43, 53, 80};
 inline constexpr Rgb kBackdrop{18, 18, 58};
 
 // Lamp colours in LampId order: tint for the insert sprite and for its glow.
-inline constexpr std::array<Rgb, 102> kLampColours{{
+inline constexpr std::array<Rgb, 96> kLampColours{{
     {99, 230, 216},  // ArrowCircuitLeft
     {185, 140, 255},  // ArrowRunway
     {255, 107, 26},  // ArrowHangar
@@ -123,12 +123,6 @@ inline constexpr std::array<Rgb, 102> kLampColours{{
     {255, 244, 214},  // FlapsA
     {255, 244, 214},  // FlapsP
     {255, 244, 214},  // FlapsS
-    {255, 107, 26},  // Bogey1
-    {255, 107, 26},  // Bogey2
-    {255, 107, 26},  // Bogey3
-    {99, 230, 216},  // Radar1
-    {99, 230, 216},  // Radar2
-    {99, 230, 216},  // Radar3
     {46, 209, 107},  // SafetyPost
     {255, 210, 60},  // Multiball
     {255, 46, 136},  // DeckLit
@@ -139,8 +133,8 @@ inline constexpr std::array<Rgb, 102> kLampColours{{
 }};
 
 // Colour multiplier for each lamp when lit (light hues are held down so the ball stays the lightest thing).
-inline constexpr std::array<float, 102> kLampLitLevels{{
-    0.82F, 1.00F, 1.00F, 0.81F, 0.95F, 1.00F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.81F, 0.82F, 1.00F, 0.81F, 0.95F, 0.81F, 0.70F, 0.70F, 0.70F, 0.70F, 0.82F, 0.82F, 0.82F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.95F, 0.95F, 0.81F, 1.00F, 1.00F, 0.81F, 0.81F, 0.81F, 0.81F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.81F, 0.81F, 0.81F, 0.95F, 0.95F, 0.95F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 1.00F, 0.70F, 0.81F, 1.00F, 1.00F, 0.70F, 0.70F, 0.70F, 0.70F, 0.70F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 0.95F, 0.81F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F
+inline constexpr std::array<float, 96> kLampLitLevels{{
+    0.82F, 1.00F, 1.00F, 0.81F, 0.95F, 1.00F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.81F, 0.82F, 1.00F, 0.81F, 0.95F, 0.81F, 0.70F, 0.70F, 0.70F, 0.70F, 0.82F, 0.82F, 0.82F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.95F, 0.95F, 0.81F, 1.00F, 1.00F, 0.81F, 0.81F, 0.81F, 0.81F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.81F, 0.81F, 0.81F, 0.95F, 0.95F, 0.95F, 1.00F, 1.00F, 1.00F, 0.82F, 0.82F, 0.82F, 1.00F, 0.70F, 0.81F, 1.00F, 1.00F, 0.70F, 0.70F, 0.70F, 0.70F, 0.70F, 0.95F, 0.81F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F
 }};
 
 // Where each of the seven shot arrows points, in LampId order (playfield units).
@@ -183,7 +177,7 @@ inline constexpr float kBallShadowAlpha = 0.50F;
 inline constexpr float kBallShadowRadii = 1.3F;    // the contact shadow, in ball radii
 
 // Light show: lit lamps in the neon of their colour, LampId order, with the lens level for each.
-inline constexpr std::array<Rgb, 102> kLampNeon{{
+inline constexpr std::array<Rgb, 96> kLampNeon{{
     {30, 235, 255},  // ArrowCircuitLeft
     {196, 92, 255},  // ArrowRunway
     {255, 138, 0},  // ArrowHangar
@@ -273,12 +267,6 @@ inline constexpr std::array<Rgb, 102> kLampNeon{{
     {255, 242, 176},  // FlapsA
     {255, 242, 176},  // FlapsP
     {255, 242, 176},  // FlapsS
-    {255, 138, 0},  // Bogey1
-    {255, 138, 0},  // Bogey2
-    {255, 138, 0},  // Bogey3
-    {30, 235, 255},  // Radar1
-    {30, 235, 255},  // Radar2
-    {30, 235, 255},  // Radar3
     {157, 255, 30},  // SafetyPost
     {255, 234, 40},  // Multiball
     {255, 46, 200},  // DeckLit
@@ -287,8 +275,8 @@ inline constexpr std::array<Rgb, 102> kLampNeon{{
     {255, 46, 200},  // DeckE
     {255, 138, 0},  // CatShot
 }};
-inline constexpr std::array<float, 102> kLampNeonLevels{{
-    0.83F, 1.00F, 1.00F, 0.77F, 0.78F, 1.00F, 0.83F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.77F, 0.83F, 1.00F, 0.77F, 0.78F, 0.77F, 0.74F, 0.74F, 0.74F, 0.74F, 0.83F, 0.83F, 0.83F, 0.83F, 0.96F, 0.96F, 0.96F, 0.96F, 0.96F, 0.78F, 0.78F, 0.77F, 1.00F, 1.00F, 0.77F, 0.77F, 0.77F, 0.77F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 0.83F, 1.00F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.77F, 0.77F, 0.77F, 0.78F, 0.78F, 0.78F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 0.96F, 0.74F, 0.77F, 1.00F, 1.00F, 0.74F, 0.74F, 0.74F, 0.74F, 0.74F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 0.78F, 0.77F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F
+inline constexpr std::array<float, 96> kLampNeonLevels{{
+    0.83F, 1.00F, 1.00F, 0.77F, 0.78F, 1.00F, 0.83F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.77F, 0.83F, 1.00F, 0.77F, 0.78F, 0.77F, 0.74F, 0.74F, 0.74F, 0.74F, 0.83F, 0.83F, 0.83F, 0.83F, 0.96F, 0.96F, 0.96F, 0.96F, 0.96F, 0.78F, 0.78F, 0.77F, 1.00F, 1.00F, 0.77F, 0.77F, 0.77F, 0.77F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 0.83F, 1.00F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F, 0.77F, 0.77F, 0.77F, 0.78F, 0.78F, 0.78F, 1.00F, 1.00F, 1.00F, 0.83F, 0.83F, 0.83F, 0.96F, 0.74F, 0.77F, 1.00F, 1.00F, 0.74F, 0.74F, 0.74F, 0.74F, 0.74F, 0.78F, 0.77F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F
 }};
 
 inline constexpr Rgb kFxCyan{30, 235, 255};
@@ -336,7 +324,7 @@ inline constexpr float kPipDiameter = 8.0F;
 inline constexpr float kHexDiameter = 11.0F;
 inline constexpr float kChevronWidth = 18.0F;
 inline constexpr float kChevronHeight = 9.0F;
-inline constexpr std::array<PlannedLamp, 73> kPlannedLamps{{
+inline constexpr std::array<PlannedLamp, 67> kPlannedLamps{{
     {"DroneArmour1", InsertShape::Hex, 356.0F, 386.0F, {47, 140, 255}, {60, 200, 255}, 1.00F, 0.96F},
     {"DroneArmour2", InsertShape::Hex, 356.0F, 373.5F, {47, 140, 255}, {60, 200, 255}, 1.00F, 0.96F},
     {"DroneArmour3", InsertShape::Hex, 356.0F, 361.0F, {47, 140, 255}, {60, 200, 255}, 1.00F, 0.96F},
@@ -397,12 +385,6 @@ inline constexpr std::array<PlannedLamp, 73> kPlannedLamps{{
     {"FlapsA", InsertShape::Round, 355.5F, 616.0F, {255, 244, 214}, {255, 242, 176}, 0.70F, 0.74F},
     {"FlapsP", InsertShape::Round, 388.0F, 618.0F, {255, 244, 214}, {255, 242, 176}, 0.70F, 0.74F},
     {"FlapsS", InsertShape::Round, 420.0F, 626.0F, {255, 244, 214}, {255, 242, 176}, 0.70F, 0.74F},
-    {"Bogey1", InsertShape::Round, 226.0F, 575.0F, {255, 107, 26}, {255, 138, 0}, 1.00F, 1.00F},
-    {"Bogey2", InsertShape::Round, 230.0F, 595.0F, {255, 107, 26}, {255, 138, 0}, 1.00F, 1.00F},
-    {"Bogey3", InsertShape::Round, 234.0F, 615.0F, {255, 107, 26}, {255, 138, 0}, 1.00F, 1.00F},
-    {"Radar1", InsertShape::Round, 523.0F, 505.0F, {99, 230, 216}, {30, 235, 255}, 0.82F, 0.83F},
-    {"Radar2", InsertShape::Round, 521.0F, 525.0F, {99, 230, 216}, {30, 235, 255}, 0.82F, 0.83F},
-    {"Radar3", InsertShape::Round, 519.0F, 545.0F, {99, 230, 216}, {30, 235, 255}, 0.82F, 0.83F},
     {"SafetyPost", InsertShape::Round, 355.5F, 904.0F, {46, 209, 107}, {157, 255, 30}, 0.95F, 0.78F},
     {"Multiball", InsertShape::Round, 312.0F, 530.0F, {255, 210, 60}, {255, 234, 40}, 0.81F, 0.77F},
     {"DeckLit", InsertShape::Round, 520.0F, 575.0F, {255, 46, 136}, {255, 46, 200}, 1.00F, 1.00F},
@@ -534,7 +516,7 @@ namespace altitude_plate {
 // by the renderer from the game's state (index: the ladder's arrow * 3 + step, the Altitude level, the
 // F-L-A-P-S letter, the approach light's row).
 enum class AShape : std::uint8_t { Arrow, ArrowMission, Pip, Rung, Flaps, Round, Hex, Chevron };
-enum class AGroup : std::uint8_t { Layout, Ladder, Altitude, Flaps, Bogey, Radar, SafetyPost, Multiball, DeckLit, Approach };
+enum class AGroup : std::uint8_t { Layout, Ladder, Altitude, Flaps, SafetyPost, Multiball, DeckLit, Approach };
 struct AInsert {
   AShape shape;
   AGroup group;

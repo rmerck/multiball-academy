@@ -52,9 +52,8 @@ struct Course {
 };
 
 // Balance: times, goals and awards are tuned against the acceptance suite
-// (tests/AcceptanceMain.cpp, the rule rows). Qualifiers while BOGEY and
-// RADAR are not built (geometry G2): Formation by T-A-X-I, Night Landing by
-// the two nest targets.
+// (tests/AcceptanceMain.cpp, the rule rows). Qualifiers: Formation by
+// T-A-X-I, Night Landing by the two nest targets.
 inline constexpr std::array<Course, kCourseCount> kCourses{{
     {"LOOP DRILL", 40.0, 3, 25'000, 125'000, "SHOOT THE LOOPS", 3},
     {"RAMP RUNS", 40.0, 4, 20'000, 125'000, "SHOOT THE LIT RAMP", 4},

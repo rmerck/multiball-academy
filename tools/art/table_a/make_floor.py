@@ -73,9 +73,6 @@ APPROACH_XS = (CX - 44.0, CX - 26.0, CX + 26.0, CX + 44.0)
 # position layout_a.json gives it: the floor's pockets follow the geometry, never a position written here.
 LAMP_NAMES = [n for n, _ in P.LAMPS] + [p[0] for p in P.PLANNED_LAMPS]
 LAMP_AT = {LAMP_NAMES[l["id"]]: tuple(l["c"]) for l in L["lamps"]}
-# Lamps whose target is cut from the table (TableLayout.hpp lampCut: kBogeyOnTable and kRadarOnTable are false):
-# no pocket, no lens, nothing for the game to light.
-CUT_LAMPS = {"Bogey1", "Bogey2", "Bogey3", "Radar1", "Radar2", "Radar3"}
 
 
 def lamp_at(name):
@@ -121,13 +118,6 @@ def lamp_plan():
         plan.append({"id": nid, "name": "Flaps" + ch, "c": lamp_at("Flaps" + ch), "colour": P.CREAM, "shape": "flaps",
                      "letter": ch, "source": "proposed"})
         nid += 1
-    # BOGEY and RADAR: cut from the table (CUT_LAMPS), so no inserts. Then the Safety Post, Multiball, Deck lit.
-    for k in range(3):
-        for name, col in (("Bogey%d" % (k + 1), P.ORANGE), ("Radar%d" % (k + 1), P.AQUA)):
-            if name not in CUT_LAMPS:
-                plan.append({"id": nid, "name": name, "c": lamp_at(name), "colour": col, "shape": "round",
-                             "d": 12.0, "source": "proposed"})
-                nid += 1
     # Approach lights (concept A art, lower third): two pairs of rows up the runway's threshold, lit by the
     # renderer as a running "rabbit" in the Altitude GI colour; not rules lamps (source "decor").
     for k, y in enumerate(APPROACH_ROWS):
@@ -135,6 +125,7 @@ def lamp_plan():
             plan.append({"id": nid, "name": "Approach%d%s" % (k + 1, "L" if x < CX else "R") + ("o" if abs(x - CX) > 30 else "i"),
                          "c": [x, y], "colour": P.CREAM, "shape": "round", "d": 7.0, "source": "decor"})
             nid += 1
+    # Then the Safety Post, Multiball, Deck lit.
     for name, col in (("SafetyPost", P.GREEN), ("Multiball", P.YELLOW), ("DeckLit", P.PINK)):
         plan.append({"id": nid, "name": name, "c": lamp_at(name), "colour": col, "shape": "round", "d": 14.0,
                      "source": "proposed"})

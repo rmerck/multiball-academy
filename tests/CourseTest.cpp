@@ -156,7 +156,7 @@ void downToOne(RulesBench& bench) {
 
 
 // One switch toward this sortie's qualifier, as play reports it (no saved
-// record): with BOGEY cut, NIGHT LANDING is lit by the nest pair.
+// record): FORMATION is lit by T-A-X-I, NIGHT LANDING by the nest pair.
 void qualifyStep(RulesBench& bench, CourseId id, int k) {
   Rules& rules = bench.rules;
   switch (id) {
@@ -173,19 +173,11 @@ void qualifyStep(RulesBench& bench, CourseId id, int k) {
     case CourseId::Gunnery:
       rules.onDrone();
       break;
-    case CourseId::Formation:  // RADAR, or T-A-X-I with RADAR cut.
-      if constexpr (table::kRadarOnTable) {
-        rules.onStandup(table::kRadarStandup + static_cast<std::size_t>(k % 3), 100.0F);
-      } else {
-        rules.onStandup(static_cast<std::size_t>(k % 4), 100.0F);
-      }
+    case CourseId::Formation:
+      rules.onStandup(static_cast<std::size_t>(k % 4), 100.0F);
       break;
     case CourseId::NightLanding:
-      if constexpr (table::kBogeyOnTable) {
-        rules.onBogey(static_cast<std::size_t>(k % 3));
-      } else {
-        rules.onTarget(static_cast<std::size_t>(k % 2));
-      }
+      rules.onTarget(static_cast<std::size_t>(k % 2));
       break;
     case CourseId::Dogfight:
       rules.onCaptiveBall(tuning::kGForceHardSpeed);
@@ -293,7 +285,7 @@ void testCourses() {
     CHECK(rules.course() == idx(CourseId::Gunnery) && rules.coursesStarted() == 1);
   }
 
-  {  // Qualifiers (RADAR for FORMATION, BOGEY for NIGHT LANDING): each sortie is lit by its own shots, which hold the
+  {  // Qualifiers: each sortie is lit by its own shots, which hold the
      // Mission's offer, and the scoop starts the qualified sortie.
     RulesBench bench = single();
     Rules& rules = bench.rules;
@@ -314,8 +306,8 @@ void testCourses() {
     bench.wait(40.0);
     CHECK(!rules.courseRunning() && bench.message() == std::string_view("SORTIE OVER"));
     bench.wait(20.0);
-    // Loops, the Bandit, T-A-X-I (for RADAR), the nest pair (for BOGEY) and
-    // the G-meter's 3G each light their own.
+    // Loops, the Bandit, T-A-X-I, the nest pair and the G-meter's 3G each
+    // light their own.
     bench.circuit(false);
     bench.circuit(true);
     bench.circuit(false);
@@ -324,49 +316,18 @@ void testCourses() {
       rules.onDrone();
     }
     CHECK(rules.courseQualified(idx(CourseId::Gunnery)));
-    if constexpr (table::kRadarOnTable) {
-      for (std::size_t i = 0; i < 4; ++i) {  // T-A-X-I scores and lights nothing.
-        rules.onStandup(i, 100.0F);
-      }
-      CHECK(!rules.courseQualified(idx(CourseId::Formation)));
-      rules.onStandup(table::kRadarStandup, 100.0F);
-      rules.onStandup(table::kRadarStandup, 100.0F);  // A letter lit already counts once.
-      rules.onStandup(table::kRadarStandup + 1, 100.0F);
-      CHECK(rules.radarLit(0) && !rules.courseQualified(idx(CourseId::Formation)));
-      rules.onStandup(table::kRadarStandup + 2, 100.0F);
-      CHECK(rules.courseQualified(idx(CourseId::Formation)) && !rules.radarLit(0));
-    } else {
-      // RADAR cut: a RADAR switch does nothing; T-A-X-I lights FORMATION.
-      for (std::size_t i = 0; i < 3; ++i) {
-        rules.onStandup(table::kRadarStandup + i, 100.0F);
-      }
-      CHECK(!rules.radarLit(0) && !rules.courseQualified(idx(CourseId::Formation)));
-      for (std::size_t i = 0; i < 3; ++i) {
-        rules.onStandup(i, 100.0F);
-      }
-      CHECK(!rules.courseQualified(idx(CourseId::Formation)));
-      rules.onStandup(3, 100.0F);
-      CHECK(rules.courseQualified(idx(CourseId::Formation)));
+    // T-A-X-I lights FORMATION: three letters are not enough.
+    for (std::size_t i = 0; i < 3; ++i) {
+      rules.onStandup(i, 100.0F);
     }
-    if constexpr (table::kBogeyOnTable) {
-      rules.onBogey(0);
-      rules.onBogey(1);
-      CHECK(rules.bogeyMarked(1) && !rules.courseQualified(idx(CourseId::NightLanding)));
-      rules.onBogey(2);
-      CHECK(rules.courseQualified(idx(CourseId::NightLanding)) && rules.bogeyCleared());
-    } else {
-      // BOGEY cut (G2): the nest pair lights NIGHT LANDING, and a BOGEY
-      // switch, were one ever reported, does nothing.
-      rules.onBogey(0);
-      rules.onBogey(1);
-      rules.onBogey(2);
-      CHECK(!rules.bogeyMarked(0) && !rules.bogeyCleared() &&
-            !rules.courseQualified(idx(CourseId::NightLanding)));
-      rules.onTarget(0);
-      CHECK(!rules.courseQualified(idx(CourseId::NightLanding)));
-      rules.onTarget(1);
-      CHECK(rules.courseQualified(idx(CourseId::NightLanding)));
-    }
+    CHECK(!rules.courseQualified(idx(CourseId::Formation)));
+    rules.onStandup(3, 100.0F);
+    CHECK(rules.courseQualified(idx(CourseId::Formation)));
+    // The nest pair lights NIGHT LANDING: one target is not enough.
+    rules.onTarget(0);
+    CHECK(!rules.courseQualified(idx(CourseId::NightLanding)));
+    rules.onTarget(1);
+    CHECK(rules.courseQualified(idx(CourseId::NightLanding)));
     rules.onCaptiveBall(100.0F);
     CHECK(rules.gForce() == 1 && rules.lampState(LampId::GForce1) == LampState::On &&
           rules.lampState(LampId::GForce2) == LampState::Blink);
@@ -1058,31 +1019,21 @@ void testCourses() {
   }
   {  // Every sortie can be qualified by its own switches and won, WINGS
      // CEREMONY lit and flown, and the AIR SHOW reached, with the table as
-     // built (BOGEY and RADAR cut: NIGHT LANDING by the nest pair, FORMATION
-     // by T-A-X-I). No BOGEY or RADAR words are ever shown.
+     // built (NIGHT LANDING lit by the nest pair, FORMATION by T-A-X-I).
     RulesBench bench = single();
     Rules& rules = bench.rules;
-    bool bogeyWords = false;
-    const auto look = [&] {
-      const std::string_view said = rules.message();
-      bogeyWords = bogeyWords || (!table::kBogeyOnTable && said.find("BOGEY") != std::string_view::npos) ||
-                   (!table::kRadarOnTable && said.find("RADAR") != std::string_view::npos);
-    };
     for (std::size_t course = 0; course < pinball::kCourseCount; ++course) {
       const auto id = static_cast<CourseId>(course);
       for (int round = 0; round < 8 && !rules.coursePassed(course); ++round) {
         for (int k = 0; k < 64 && !rules.courseQualified(course) && !rules.coursePassed(course);
              ++k) {
           qualifyStep(bench, id, k);
-          look();
         }
         CHECK(rules.courseQualified(course) || rules.coursePassed(course));
         bench.wait(tuning::kComboSeconds);
         bench.scoop();
-        look();
         if (rules.courseRunning()) {
           finish(bench);
-          look();
         }
         bench.wait(tuning::kComboSeconds);
       }
@@ -1096,7 +1047,7 @@ void testCourses() {
     bench.wait(61.0);
     CHECK(!rules.wingsRunning() && rules.wingsCeremonies() == 1);
     // The Air Show also asks for both multiballs played (their own tests
-    // light them; the lock asks for no BOGEY, MultiballTest) and A-C-E.
+    // light them, MultiballTest) and A-C-E.
     pinball::save::RulesRecord record = rules.record();
     record.academyMultiballs = 1;
     record.turboMultiballs = 1;
@@ -1104,13 +1055,10 @@ void testCourses() {
     rules.restore(record);
     for (std::size_t i = 0; i < 3; ++i) {
       rules.onStandup(table::kDeckStandupA + i, 100.0F);
-      look();
     }
     CHECK(rules.aceDone() && rules.graduationLit());
     bench.wait(tuning::kComboSeconds);
     bench.scoop();
-    look();
     CHECK(rules.graduationRunning() && rules.multiball() == Multiball::Graduation);
-    CHECK(!bogeyWords);
   }
 }

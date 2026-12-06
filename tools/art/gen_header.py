@@ -121,8 +121,7 @@ TABLE_A_OUT = os.path.join(HERE, "table_a", "out")
 TABLE_A_SHIPPED = ["drone", "propwash", "propwash_blur", "pylon", "bay_door", "flight_deck", "ramp_runway",
                    "ramp_skyway", "jet_caps", "flasher_domes", "inserts_arrows", "inserts_flaps", "inserts_altitude",
                    "altitude_plate"]
-TABLE_A_GROUPS = ["Layout", "Ladder", "Altitude", "Flaps", "Bogey", "Radar", "SafetyPost", "Multiball", "DeckLit",
-                  "Approach"]
+TABLE_A_GROUPS = ["Layout", "Ladder", "Altitude", "Flaps", "SafetyPost", "Multiball", "DeckLit", "Approach"]
 
 
 def camel(label):

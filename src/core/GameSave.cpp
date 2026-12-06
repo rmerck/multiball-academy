@@ -104,9 +104,6 @@ save::RulesRecord Rules::record() const noexcept {
   r.finaleBanditDown = finaleBanditDown_;
   r.jackpotAdd = jackpotAdd_;
   r.banks = banks_;
-  r.radarLit = radarLit_;
-  r.bogeyMarked = bogeyMarked_;
-  r.bogeyCleared = bogeyCleared_;
   r.hangarHolding = hangarHolding_;
   r.locksHeld = locksHeld_;
   r.bayFull = bayFull_;
@@ -244,9 +241,6 @@ void Rules::restore(const save::RulesRecord& r) noexcept {
   finaleBanditDown_ = r.finaleBanditDown;
   jackpotAdd_ = r.jackpotAdd;
   banks_ = r.banks;
-  radarLit_ = r.radarLit;
-  bogeyMarked_ = r.bogeyMarked;
-  bogeyCleared_ = r.bogeyCleared;
   hangarHolding_ = r.hangarHolding;
   locksHeld_ = r.locksHeld;
   bayFull_ = r.bayFull;
@@ -360,7 +354,6 @@ void PhysicsWorld::saveTable(save::TableRecord& r) const {
   r.plungerReleaseSpeed = plungerReleaseSpeed_;
   r.doorBankUp = doorBankUp_;
   r.pylonUp = pylonUp_;
-  r.bogeyUp = bogeyUp_;
   r.kickbackArmed = kickbackArmed_;
   r.droneUp = droneUp_;
   r.droneClock = droneClock_;
@@ -469,9 +462,6 @@ void PhysicsWorld::restoreTable(const save::TableRecord& r) {
   b2Body_SetLinearVelocity(plunger_, {0.0F, 0.0F});
   setDoorBank(r.doorBankUp);
   setPylon(r.pylonUp);
-  for (std::size_t i = 0; i < r.bogeyUp.size(); ++i) {
-    setBogey(i, r.bogeyUp[i]);
-  }
   kickbackArmed_ = r.kickbackArmed;
   droneClock_ = r.droneClock;
   droneDownSteps_ = r.droneDownSteps;
@@ -522,8 +512,6 @@ save::Snapshot Game::snapshot() const {
   g.droneMoveStep = droneMoveStep_;
   g.droneHitStep = droneHitStep_;
   g.lastFlipStep = lastFlipStep_;
-  g.bogeyDownStep = bogeyDownStep_;
-  g.bogeyNewGame = bogeyNewGame_;
   g.droneRecoilDirection = droneRecoilDirection_;
   g.droneHitCount = droneHitCount_;
   g.random = random_;
@@ -598,8 +586,6 @@ bool Game::restore(const save::Snapshot& s) {
   droneMoveStep_ = g.droneMoveStep;
   droneHitStep_ = g.droneHitStep;
   lastFlipStep_ = g.lastFlipStep;
-  bogeyDownStep_ = g.bogeyDownStep;
-  bogeyNewGame_ = g.bogeyNewGame;
   droneRecoilDirection_ = g.droneRecoilDirection;
   droneHitCount_ = g.droneHitCount;
   random_ = g.random;
