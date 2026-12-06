@@ -45,7 +45,7 @@ Linux builds from source. Windows is untested.
 | X, ., Up | Nudge from the left, right and bottom |
 | F1 | About and high scores |
 | F2 | New game |
-| F3 | Pause |
+| F3, P | Pause |
 | F4 | Fullscreen |
 | M, N | Mute all sound, toggle music |
 

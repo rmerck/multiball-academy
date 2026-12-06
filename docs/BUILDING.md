@@ -79,6 +79,20 @@ tools/notarize.sh "build-release/Multiball Academy.app" pinball-notary
 
 On Linux the same build is a position-independent executable with full RELRO, stack protection, fortified library calls and control-flow protection. SDL still opens the system's display and audio libraries at run time, as every SDL program does.
 
+## The Mac App Store
+
+The Mac App Store build is the macOS application above, made by Xcode instead of by `codesign`: one universal binary for Apple silicon and Intel Macs, macOS 12.0 or newer (the oldest Xcode 26 builds for), inside the App Sandbox, signed for the App Store and wrapped in an installer package. `-DPINBALL_MAS_TEAM_ID=XXXXXXXXXX` with the Xcode generator and `PINBALL_FETCH_DEPS` selects it (`cmake/MacAppStore.cmake`); like the iOS team id it lives in the build directory alone. The tools and tests are left out of that build, and `PINBALL_CODESIGN_IDENTITY` and the hardened runtime option do not apply (Xcode turns the hardened runtime on itself).
+
+What it adds to the bundle: `packaging/macos/AppStore.entitlements` (the App Sandbox and nothing else: the game reads its own bundle, keeps its scores, settings and saved game in its container, and needs no network, file access, camera or microphone) and `packaging/macos/PrivacyInfo.xcprivacy`. The assets go in through Xcode's resource phase, unchanged, before the bundle is signed. In the sandbox the per-user data directory is `~/Library/Containers/io.github.rmerck.multiballacademy/Data/Library/Application Support/multiball-academy`; the scores of a build from outside the store are not carried over.
+
+One script configures, archives, checks and exports, and prints the upload command:
+
+```sh
+PINBALL_MAS_TEAM_ID=XXXXXXXXXX tools/macos/archive.sh --build build-mas --build-number 1
+```
+
+It refuses a working tree with changes (`--allow-dirty` makes a trial that cannot be uploaded), and checks the exported package: both architectures, the Info.plist values, the assets identical to the source, the privacy manifest, a stripped executable, the application signed by an Apple Distribution certificate of the team with the App Sandbox as its only capability and a Mac App Store profile embedded, and the package signed by the team's Mac installer certificate. Xcode creates the certificates and profile it lacks with `-allowProvisioningUpdates`, using the account signed in to Xcode. The build number counts separately from the iOS one. The bundle identifier is the iOS one, so the Mac version is a second platform of the same App Store record (Universal Purchase).
+
 ## iOS and iPadOS
 
 The same source builds a universal iPhone and iPad application. It needs a Mac with Xcode 26 or newer and CMake's Xcode generator; the minimum system is iOS 26.0, and the build is arm64 only, for devices and for the simulator. SDL3 and Box2D are always the pinned ones (`PINBALL_FETCH_DEPS`), compiled for iOS with the rest. If Xcode is not the active developer directory, put `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in front of the commands.

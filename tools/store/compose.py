@@ -54,6 +54,12 @@ SETS = {
     "ipad-13": {"size": (2064, 2752), "points": 1032, "trim": (0, 0), "what": "iPad 13-inch (required)"},
     "duo-outer": {"size": (1398, 2034), "points": None, "trim": (0, 0), "what": "iPhone Duo, outer display"},
     "duo-inner": {"size": (2007, 2853), "points": None, "trim": (0, 0), "what": "iPhone Duo, inner display"},
+    # The Mac: 16:10, landscape only. The raw frame is the desktop game's 4:3
+    # canvas at two pixels to the point (pinball_snapshot --idiom desktop
+    # --layout 1280x960@2), whatever its size, so "raw" is not checked; the
+    # caption band is drawn smaller to leave the height to the table.
+    "mac": {"size": (1800, 2880), "points": None, "trim": (0, 0), "what": "Mac (16:10)",
+            "any_raw": True, "landscape": True, "band": 0.62},
 }
 
 # Palette (art: tools/art/palette.py).
@@ -224,10 +230,10 @@ def caption_band(w, k, caption, bar, typeface):
 def compose(raw, set_name, caption, bar, backdrop, typeface, trim=None):
     spec = SETS[set_name]
     pw, ph = spec["size"]
-    if raw.size not in ((pw, ph), (ph, pw)):
+    if not spec.get("any_raw") and raw.size not in ((pw, ph), (ph, pw)):
         raise SystemExit("the raw frame is %dx%d; the %s set takes the simulator's native %dx%d "
                          "(or %dx%d in landscape)" % (raw.width, raw.height, set_name, pw, ph, ph, pw))
-    landscape = raw.width > raw.height
+    landscape = spec.get("landscape", raw.width > raw.height)
     w, h = (ph, pw) if landscape else (pw, ph)
     # One measure for everything drawn: the 6.9-inch portrait frame is 1.
     k = min(min(w, h) / 1290.0, max(w, h) / 2796.0)
@@ -244,11 +250,12 @@ def compose(raw, set_name, caption, bar, backdrop, typeface, trim=None):
     corner = halftone(w, h, k, (w, h))
     out.paste(corner, (0, 0), corner)
 
-    band, band_h = caption_band(w, k, caption, bar, typeface)
-    top_y = int(round(30 * k))
+    kb = k * spec.get("band", 1.0)
+    band, band_h = caption_band(w, kb, caption, bar, typeface)
+    top_y = int(round(30 * kb))
 
     margin = int(round(70 * k))
-    box_top = top_y + band_h - int(round(40 * k))
+    box_top = top_y + band_h - int(round(40 * kb))
     box_w = w - 2 * margin
     box_h = h - box_top - margin
     border = max(2, int(round(14 * k)))
