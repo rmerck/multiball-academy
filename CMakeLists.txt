@@ -29,7 +29,20 @@ if(PINBALL_IOS)
   endif()
 elseif(CMAKE_HOST_APPLE AND PINBALL_FETCH_DEPS AND "${CMAKE_OSX_DEPLOYMENT_TARGET}" STREQUAL ""
    AND NOT DEFINED ENV{MACOSX_DEPLOYMENT_TARGET})
-  set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version" FORCE)
+  # The Mac App Store build (below) is made by Xcode, and Xcode 26 and newer
+  # build for macOS 12.0 at the oldest.
+  if("${PINBALL_MAS_TEAM_ID}" STREQUAL "")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version" FORCE)
+  else()
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version" FORCE)
+  endif()
+endif()
+# The Mac App Store build (PINBALL_MAS_TEAM_ID, cmake/MacAppStore.cmake) is
+# one universal application, for Apple silicon and Intel Macs alike. Also
+# read by project().
+if(NOT PINBALL_IOS AND CMAKE_HOST_APPLE AND NOT "${PINBALL_MAS_TEAM_ID}" STREQUAL ""
+   AND "${CMAKE_OSX_ARCHITECTURES}" STREQUAL "")
+  set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Architectures of the macOS build" FORCE)
 endif()
 
 # The game's name, written here and nowhere else: renaming the game is a
@@ -133,11 +146,16 @@ endif()
 # Given on the command line for a signed iOS build and kept in the build
 # directory alone. Empty: nothing is signed (cmake/Ios.cmake).
 set(PINBALL_IOS_TEAM_ID "" CACHE STRING "Apple team id for iOS device builds; never committed")
-string(LENGTH "${PINBALL_IOS_TEAM_ID}" pinball_team_id_length)
-if(NOT PINBALL_IOS_TEAM_ID STREQUAL ""
-   AND (NOT PINBALL_IOS_TEAM_ID MATCHES "^[A-Z0-9]+$" OR NOT pinball_team_id_length EQUAL 10))
-  message(FATAL_ERROR "PINBALL_IOS_TEAM_ID must be an Apple team id: ten capital letters and digits")
-endif()
+# The same for the Mac App Store build of the macOS application
+# (cmake/MacAppStore.cmake). Empty: the ordinary macOS build.
+set(PINBALL_MAS_TEAM_ID "" CACHE STRING "Apple team id for the Mac App Store build; never committed")
+foreach(pinball_team_var IN ITEMS PINBALL_IOS_TEAM_ID PINBALL_MAS_TEAM_ID)
+  string(LENGTH "${${pinball_team_var}}" pinball_team_id_length)
+  if(NOT ${pinball_team_var} STREQUAL ""
+     AND (NOT ${pinball_team_var} MATCHES "^[A-Z0-9]+$" OR NOT pinball_team_id_length EQUAL 10))
+    message(FATAL_ERROR "${pinball_team_var} must be an Apple team id: ten capital letters and digits")
+  endif()
+endforeach()
 
 # PINBALL_IOS was settled above from what the command line said, because the
 # deployment target had to be chosen before project(). A toolchain file or a
@@ -168,6 +186,19 @@ if(APPLE AND NOT PINBALL_IOS)
   set(PINBALL_MACOS ON)
 else()
   set(PINBALL_MACOS OFF)
+endif()
+# The Mac App Store build: the macOS application, sandboxed, signed and
+# archived by Xcode for App Store Connect (cmake/MacAppStore.cmake).
+if(PINBALL_MAS_TEAM_ID)
+  if(NOT PINBALL_MACOS)
+    message(FATAL_ERROR "PINBALL_MAS_TEAM_ID is for the macOS build; iOS has PINBALL_IOS_TEAM_ID")
+  endif()
+  if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
+    message(FATAL_ERROR "The Mac App Store build needs the Xcode generator: add -G Xcode")
+  endif()
+  set(PINBALL_MAS ON)
+else()
+  set(PINBALL_MAS OFF)
 endif()
 
 if(CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
@@ -231,6 +262,24 @@ if(PINBALL_IOS)
     message(FATAL_ERROR "PINBALL_REQUIRE_ALL_TESTS does not apply to iOS: the tests are built "
                         "and then run on a simulator by hand or by CI (docs/BUILDING.md)")
   endif()
+endif()
+if(PINBALL_MAS)
+  # The game alone, self-contained and as it is shipped: the pinned
+  # dependencies, no sanitizers. The tools and tests belong to an ordinary
+  # macOS build.
+  if(NOT PINBALL_FETCH_DEPS)
+    message(FATAL_ERROR "The Mac App Store build compiles SDL3 and Box2D itself: add -DPINBALL_FETCH_DEPS=ON")
+  endif()
+  if(PINBALL_SANITIZE)
+    message(FATAL_ERROR "The Mac App Store build cannot have sanitizers")
+  endif()
+  if(PINBALL_REQUIRE_ALL_TESTS)
+    message(FATAL_ERROR "PINBALL_REQUIRE_ALL_TESTS does not apply to the Mac App Store build, "
+                        "which builds no tests: test an ordinary macOS build (docs/BUILDING.md)")
+  endif()
+  set(BUILD_TESTING OFF CACHE BOOL "Build the tests" FORCE)
+endif()
+if(PINBALL_IOS OR PINBALL_MAS)
   # A Release build keeps its debug information, which Xcode moves into a
   # .dSYM beside the application before it strips the executable
   # (cmake/Ios.cmake). For every target, the dependencies included.
@@ -246,7 +295,7 @@ if(PINBALL_IOS)
   # Only the application goes into an archive, not the static libraries.
   # And an archive build must not strip the libraries on the way: their
   # debug information has to reach the application's .dSYM. The application
-  # itself is stripped (cmake/Ios.cmake).
+  # itself is stripped (cmake/Ios.cmake, cmake/MacAppStore.cmake).
   set(CMAKE_XCODE_ATTRIBUTE_SKIP_INSTALL YES)
   set(CMAKE_XCODE_ATTRIBUTE_STRIP_INSTALLED_PRODUCT NO)
 endif()
@@ -436,6 +485,9 @@ if(PINBALL_MACOS)
     MACOSX_BUNDLE_BUNDLE_VERSION ${PINBALL_BUILD_NUMBER}
     MACOSX_BUNDLE_ICON_FILE AppIcon
     MACOSX_BUNDLE_COPYRIGHT "${PINBALL_COPYRIGHT}")
+  if(PINBALL_MAS)
+    include(cmake/MacAppStore.cmake)
+  endif()
 elseif(PINBALL_IOS)
   # On iOS the system owns the main loop, so the game has another entry
   # point. The bundle's properties, its Info.plist and its resources are
@@ -448,7 +500,7 @@ endif()
 target_link_libraries(pinball PRIVATE pinball_platform)
 # A Release game carries no debug map, so it names no directory of the
 # machine that built it.
-if(PINBALL_MACOS)
+if(PINBALL_MACOS AND NOT PINBALL_MAS)
   target_link_options(pinball PRIVATE $<$<CONFIG:Release>:-Wl,-S>)
 elseif(PINBALL_IOS)
   # Xcode strips the executable, after it has saved the debug information
@@ -530,6 +582,7 @@ PINBALL_BUNDLE_ID='@PINBALL_BUNDLE_ID@'
 PINBALL_VERSION='@PROJECT_VERSION@'
 PINBALL_BUILD_NUMBER='@PINBALL_BUILD_NUMBER@'
 PINBALL_IOS_TEST_EXIT='@pinball_test_exit_text@'
+PINBALL_MAS='@PINBALL_MAS@'
 PINBALL_DEPLOYMENT_TARGET='@CMAKE_OSX_DEPLOYMENT_TARGET@'
 PINBALL_ASSET_MANIFEST='@PINBALL_MANIFEST@'
 ")
@@ -541,8 +594,9 @@ PINBALL_ASSET_MANIFEST='@PINBALL_MANIFEST@'
 # an unused file behind in the build tree, which is harmless (on macOS the
 # manifest check never opens it, but a signed bundle lists it until the next
 # clean build).
-# (Not on iOS, where Xcode copies them into the bundle: cmake/Ios.cmake.)
-if(NOT PINBALL_IOS)
+# (Not on iOS or in the Mac App Store build, where Xcode copies them into the
+# bundle before it signs it: cmake/Ios.cmake, cmake/MacAppStore.cmake.)
+if(NOT PINBALL_IOS AND NOT PINBALL_MAS)
   add_custom_target(pinball_assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
             ${CMAKE_SOURCE_DIR}/assets ${PINBALL_GAME_ASSETS_DIR}
@@ -561,7 +615,7 @@ endif()
 # names a certificate to sign with instead (a Developer ID Application one
 # for a build that is to be notarised: tools/notarize.sh). No entitlements
 # are used: the game needs no network, no JIT and no exemption. (macOS only:
-# an iOS bundle is signed by Xcode.)
+# an iOS bundle, and the Mac App Store build, are signed by Xcode.)
 #
 # The whole bundle is signed, which seals the Info.plist, the icon and the
 # assets with the executable. Signing therefore has to come last, and it is
@@ -569,7 +623,7 @@ endif()
 # the assets are copied: a POST_BUILD step would only run on a relink and
 # leave the seal stale after an asset changed. Anything that alters the
 # bundle afterwards invalidates the signature until the next build.
-if(PINBALL_MACOS)
+if(PINBALL_MACOS AND NOT PINBALL_MAS)
   set(PINBALL_CODESIGN_IDENTITY "" CACHE STRING
     "Code signing identity for the macOS bundle (empty: ad hoc), e.g. Developer ID Application: NAME (TEAMID)")
   set(pinball_sign OFF)
@@ -602,7 +656,7 @@ endif()
 # Development tool that renders a frame offscreen to a PNG. Not part of the
 # game; built with the tests.
 option(PINBALL_BUILD_TOOLS "Build development tools" ON)
-if(PINBALL_IOS)
+if(PINBALL_IOS OR PINBALL_MAS)
   # They are programs for the machine that builds, and an iOS build makes
   # programs for iOS. Use a desktop build for them.
   set(PINBALL_BUILD_TOOLS OFF)

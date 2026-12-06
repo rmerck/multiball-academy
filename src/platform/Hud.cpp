@@ -646,7 +646,7 @@ void drawPanel(SDL_Renderer* r, const HudArt& art, const screen::Layout& layout,
              TextAlign::Center);
     drawText(r, "F1 ABOUT  F2 NEW  F3 PAUSE  F4 FULL", middle, dy + 904.0F, kKeys, kDim,
              TextAlign::Center);
-    drawText(r, "M MUTE   N MUSIC", middle, dy + 926.0F, kKeys, kDim, TextAlign::Center);
+    drawText(r, "P PAUSE   M MUTE   N MUSIC", middle, dy + 926.0F, kKeys, kDim, TextAlign::Center);
   }
 }
 

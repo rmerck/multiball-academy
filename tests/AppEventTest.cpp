@@ -220,6 +220,12 @@ void testDesktopKeys() {
   CHECK(status.steps > stepsAtPause);
   CHECK(!status.input.newGame);
 
+  // P pauses too (a Mac laptop's F3 is Mission Control), and F3 resumes.
+  key(*app, SDLK_P, SDL_SCANCODE_P);
+  CHECK(app->status().paused);
+  key(*app, SDLK_F3, SDL_SCANCODE_F3);
+  CHECK(!app->status().paused);
+
   // F1 opens the About screen and closes it; Escape closes it too. F3 does
   // nothing behind it. The game stands still.
   key(*app, SDLK_F1, SDL_SCANCODE_F1);

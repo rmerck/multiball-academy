@@ -89,8 +89,10 @@ void App::handleKeyDown(const SDL_KeyboardEvent& key) {
     } else {
       goToMainMenu();
     }
-  } else if (key.key == SDLK_F3 && !aboutOpen_) {
+  } else if ((key.key == SDLK_F3 || key.scancode == SDL_SCANCODE_P) && !aboutOpen_) {
     // Not behind the About screen, where the change could not be seen.
+    // P as well as F3: a Mac laptop's F3 is Mission Control unless fn is
+    // held.
     paused_ = !paused_;
     // Nothing pressed during a pause carries into play.
     latched_ = InputState{};
