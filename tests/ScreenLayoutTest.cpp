@@ -317,11 +317,12 @@ void testPresets() {
       {"pad-portrait-11", Composition::Stack, 1.141F, 951.5F, 1362.0F, 120.0F},
       {"phone-max", Composition::Stack, 1.745F, 768.0F, 1669.0F, 309.0F},
       {"duo-outer", Composition::Stack, 2.0373F, 949.4F, 1381.3F, 120.0F},
-      {"duo-inner", Composition::Stack, 1.380F, 923.0F, 1312.0F, 120.0F},
       {"pad-portrait", Composition::Stack, 0.992F, 1016.0F, 1356.0F, 120.0F},
       // The deck is what the safe area leaves under the table: the 24 and
       // 20 point insets come off the 1551 units of the window.
       {"pad-split", Composition::Stack, 1.515F, 768.0F, 1551.0F, 292.0F},
+      // The iPhone Duo unfolded runs the game in landscape.
+      {"duo-inner", Composition::Classic, 1.435F, 1364.7F, 960.0F, 0.0F},
       {"pad-landscape", Composition::Classic, 0.980F, 1338.0F, 1003.0F, 0.0F},
       {"pad-landscape-11", Composition::Classic, 1.215F, 1451.0F, 1013.0F, 0.0F},
   }};
