@@ -88,7 +88,11 @@ float distance(Vec2 a, Vec2 b) {
 // first five-shot chain lights the extra ball again, not extra credit, so
 // that rule never shipped. The value is unchanged by the revert because the
 // soak makes no five-shot chain.
-constexpr std::uint64_t kSoakTrajectory = 0x5e09fdef64860bf1ULL;
+// Build 5 (TUNE_B5.md), re-recorded deliberately: the Briefing roof's left
+// end 1 lower, (394, 340.4), for the D1 seam with the Afterburner gate. The
+// Prop Wash's spool-up changes nothing here (still at FL100):
+// 0x7bacc44c04196867. Was 0x5e09fdef64860bf1.
+constexpr std::uint64_t kSoakTrajectory = 0x7bacc44c04196867ULL;
 
 void mixInto(std::uint64_t& hash, std::uint64_t value) noexcept {
   for (unsigned byte = 0; byte < 8U; ++byte) {

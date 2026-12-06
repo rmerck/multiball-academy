@@ -1056,15 +1056,26 @@ void testConceptA() {
     CHECK(game.airPocketCatches() == 0);
   }
   {  // The Prop Wash: still at FL100; turning, it drags a slow ball on it
-     // round with the disc (clockwise on screen).
+     // round with the disc (clockwise on screen). It rests between balls and
+     // for the first table::kPropWashRestSeconds of each (build 5).
+    const auto rest = static_cast<int>(table::kPropWashRestSeconds * 120.0 + 0.5);
     for (const int altitude : {0, 3}) {
       Game game;
       game.setAltitude(altitude);
+      CHECK(game.propWashSpin() == 0.0F);  // No ball in play.
       Seam::putInPlay(game);
-      const Vec2 start = table::kPropWash.center + Vec2{20.0F, 0.0F};
-      Seam::placeBall(game, 0, start, {});
       Game still;
       Seam::putInPlay(still);
+      // Through the rest, the ball held off the disc: still, and not turned.
+      for (int i = 0; i < rest; ++i) {
+        CHECK(game.propWashSpin() == 0.0F && game.propWashAngle() == 0.0F);
+        Seam::placeBall(game, 0, {300.0F, 560.0F}, {});
+        Seam::placeBall(still, 0, {300.0F, 560.0F}, {});
+        game.step(idle);
+        still.step(idle);
+      }
+      const Vec2 start = table::kPropWash.center + Vec2{20.0F, 0.0F};
+      Seam::placeBall(game, 0, start, {});
       Seam::placeBall(still, 0, start, {});
       for (int i = 0; i < 6; ++i) {
         game.step(idle);
@@ -1075,6 +1086,8 @@ void testConceptA() {
       const float most = table::kPropWashGrip * 6.0F / 120.0F;
       CHECK(altitude == 0 ? std::fabs(extraDown) < 1.0e-3F
                           : extraDown > 0.6F * most && extraDown <= most + 1.0F);
+      CHECK((game.propWashSpin() > 0.0F) == (altitude != 0));
+      CHECK(altitude == 0 ? game.propWashAngle() == 0.0F : game.propWashAngle() > 0.0F);
     }
   }
 }

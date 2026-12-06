@@ -110,9 +110,19 @@ inline constexpr std::array<Knobs, kLevels> kKnobs{{
      .propWashSpin = 9.0F},
 }};
 
+#if defined(PINBALL_LEVERS)
+// The measuring programs only (core/Levers.hpp): their copy of the table,
+// which a lever file may change (knobs.<field>.fl<100 to 500>) before the
+// first game is made.
+inline std::array<Knobs, kLevels> gLeverKnobs = kKnobs;
+[[nodiscard]] inline const Knobs& knobs(int level) noexcept {
+  return gLeverKnobs[static_cast<std::size_t>(clampLevel(level))];
+}
+#else
 [[nodiscard]] constexpr const Knobs& knobs(int level) noexcept {
   return kKnobs[static_cast<std::size_t>(clampLevel(level))];
 }
+#endif
 
 // The knobs only ever tighten (or stay) from one level to the next, and
 // level 0 is the plain tuning.

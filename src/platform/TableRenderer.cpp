@@ -1589,11 +1589,12 @@ void TableRenderer::drawFloorA(SDL_Renderer* r, const Game& game, const LightSho
            {art::kAAltitudePlateX + plate.cellW * 0.5F, art::kAAltitudePlateY + plate.cellH * 0.5F});
   // The Prop Wash: its sheets loop over a third of a turn (three blades),
   // sharp 5 degrees a frame; at FL400 and over, where it spins at its
-  // fastest, the motion-blurred sheet, 10 degrees a frame.
+  // fastest, the motion-blurred sheet, 10 degrees a frame, while it turns
+  // (it rests between balls and as each ball starts).
   constexpr float kPeriod = 120.0F;
   const float degrees = std::fmod(game.propWashAngle() * kRadiansToDegrees, kPeriod);
   const float turn = degrees < 0.0F ? degrees + kPeriod : degrees;
-  const bool blur = altitude >= 3 && game.rules().altitudeKnobs().propWashSpin > 0.0F;
+  const bool blur = altitude >= 3 && game.propWashSpin() > 0.0F;
   const art::Sheet& sheet = blur ? art::sheet::kPropwashBlur : art::sheet::kPropwash;
   const int frame =
       static_cast<int>(turn / kPeriod * static_cast<float>(sheet.frames)) % sheet.frames;

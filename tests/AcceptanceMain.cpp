@@ -1,11 +1,14 @@
 // The full acceptance suite of TABLE.md section 5, as a report.
 //
-//   pinball_acceptance [--quick] [section ...]
+//   pinball_acceptance [--quick] [--levers FILE] [section ...]
 //
 // Sections: launch shots lanes exits rest wedge p1 p2 p2saver kickback stress rules. With none
 // named, all run (well over an hour in one process; name sections to split
 // the work between processes, as the CTest label `acceptance` does). --quick cuts every sample to a
 // fraction, to try the program out; its numbers are not the suite's.
+// --levers FILE sets tuning levers for the run (src/core/Levers.hpp); the
+// report then names them in its second line. A run with levers is a
+// question, not the suite: its rows are judged against the same pins.
 //
 // Each criterion is one line: id, what is measured, the threshold, the
 // measured value and a verdict.
@@ -30,6 +33,7 @@
 #include <vector>
 
 #include "bots/Acceptance.hpp"
+#include "bots/LeverFile.hpp"
 #include "core/Courses.hpp"
 #include "core/Format.hpp"
 #include "core/Rules.hpp"
@@ -109,11 +113,17 @@ constexpr double kPinRulesFactor = 1.10;
 // B2r: B2a under the table's own rules (the kickback lit, the short save
 // after an eject; no saver), the first ball of 30,000 fresh games at each
 // timing error (E = 3, 4, 5, 6, 8). Wanted: the upper end of the 95 percent
-// interval at most 2 percent. Recorded 2.01, 2.01, 1.96, 2.01 and 1.68
-// (standard error 0.08): met at E = 8 only. About two thirds of the lost
-// balls leave through the middle; the rest by the right outlane, none by
-// the left, which the kickback guards. The pin is two standard errors over.
-constexpr std::array<double, 5> kRecordedEarly{2.01, 2.01, 1.96, 2.01, 1.68};
+// interval at most 2 percent. The pin is two standard errors (0.08 near 2
+// percent) over what was recorded, for the Altitude level the bench pins
+// (PINBALL_ALTITUDE): build 4 showed that one level's numbers say nothing
+// of another's (FL100 got better as FL500 got worse, REVIEW_BUILD4 4). The
+// suite measures FL100 and FL500; FL200 to FL400, where the Prop Wash turns
+// as at FL500, are held to FL500's. (Build 1, before the levels, recorded
+// 2.01, 2.01, 1.96, 2.01 and 1.68.) Recorded on build 5 (TUNE_B5.md).
+constexpr std::array<std::array<double, 5>, 2> kRecordedEarly{{
+    {0.35, 0.82, 0.85, 0.84, 1.09},  // FL100 (build 4: 0.38, 0.85, 0.90, 0.88, 1.10).
+    {0.75, 1.24, 1.36, 1.35, 1.64},  // FL500, and FL200 to FL400 (build 4: 2.22 to 2.33).
+}};
 constexpr double kPinEarlyMargin = 0.16;
 
 enum class Kind { Hard, KnownMiss, Info, Deferred };
@@ -841,6 +851,8 @@ void sectionStress(bool quick, std::string_view which) {
 // timing error. Met when the upper end of its 95 percent interval is at
 // most 2 percent.
 void sectionEarly(bool quick, int onlyError) {
+  // The level the bench pins (TableHarness reads PINBALL_ALTITUDE).
+  const int altitude = TableHarness().game().rules().altitude();
   for (const int error : kErrors) {
     if (onlyError != 0 && onlyError != error) {
       continue;
@@ -860,9 +872,11 @@ void sectionEarly(bool quick, int onlyError) {
                 static_cast<unsigned long long>(result.fingerprint));
     const std::size_t level =
         static_cast<std::size_t>(std::ranges::find(kErrors, error) - kErrors.begin());
-    const double pin = kRecordedEarly[std::min(level, kRecordedEarly.size() - 1)] + kPinEarlyMargin;
+    const std::array<double, 5>& recorded = kRecordedEarly[altitude == 0 ? 0 : 1];
+    const double pin = recorded[std::min(level, recorded.size() - 1)] + kPinEarlyMargin;
     pinnedRow(upper <= 2.0, share <= pin, "B2r",
-              text("P2 E=%d, rules: first balls ending within 5 s", error),
+              text("P2 E=%d FL%d, rules: first balls ending within 5 s", error,
+                   pinball::progression::flightLevel(altitude)),
               text("upper 95%% at most 2.00; pinned %.2f", pin),
               text("%.2f%% (s.e. %.2f, upper %.2f) of %d", share, result.standardError(), upper,
                    result.inPlay));
@@ -1025,6 +1039,9 @@ void sectionRules(bool quick, int error) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (!pinball::bots::takeLeverFile(argc, argv)) {
+    return 2;
+  }
   bool quick = false;
   std::vector<std::string_view> sections;
   for (int i = 1; i < argc; ++i) {
@@ -1043,6 +1060,9 @@ int main(int argc, char** argv) {
   }
   std::printf("# Acceptance suite, TABLE.md section 5%s\n",
               quick ? " (QUICK: reduced samples)" : "");
+  if (const std::string levers = pinball::bots::leverSummary(); !levers.empty()) {
+    std::printf("# levers from %s: %s\n", pinball::bots::leverFileName().c_str(), levers.c_str());
+  }
   std::printf("ROW | id   | %-58s | %-34s | %-44s | verdict\n", "criterion", "threshold",
               "measured");
   for (const std::string_view section : sections) {

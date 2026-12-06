@@ -1,5 +1,5 @@
 {
- "_source": "pinball_layout built from tune/b4-gameplay on main 0f3159b (2026-12-05, build 4 tuning: right outlane roof 20 lower, right divider top 619); refresh when the geometry moves",
+ "_source": "pinball_layout built from tune/b5-gameplay on main 0e25402 (2026-12-06, build 5: the Briefing roof's left end 1 lower, (394, 340.4), for the D1 seam); refresh when the geometry moves",
  "airPocket": {
   "c": [
    355.5,
@@ -5746,7 +5746,7 @@
   {
    "a": [
     394.0,
-    339.4
+    340.4
    ],
    "b": [
     473.0,

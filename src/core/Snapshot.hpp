@@ -40,7 +40,9 @@ namespace pinball::save {
 // 10: the lock's BOGEY bank and RADAR letters (DECISIONS.md 10).
 // 11: BOGEY and RADAR removed (cut in G2, DECISIONS.md 12 and 13): their
 // records from 8 and 10 are gone.
-inline constexpr std::uint16_t kFormatVersion = 11;
+// 12: the Prop Wash spools up with each ball (build 5): when the ball went
+// into play, and the angle it has turned to.
+inline constexpr std::uint16_t kFormatVersion = 12;
 
 // The longest a build id may be ("2.0.0+123456789" is 15).
 inline constexpr std::size_t kMaxBuildIdLength = 32;
@@ -305,6 +307,10 @@ struct GameRecord {
   std::uint32_t autoLaunchCount = 0;
   std::uint32_t autoRelaunchCount = 0;
   std::uint32_t captiveSwitchCount = 0;  // Format 5.
+  // Format 12: one more than the step the rules' ball went into play (0
+  // none), and the Prop Wash's angle, radians in [0, 2 pi).
+  std::uint64_t ballInPlayStep = 0;
+  float propWashTurn = 0.0F;
 };
 
 struct Snapshot {

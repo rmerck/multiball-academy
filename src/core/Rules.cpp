@@ -166,11 +166,11 @@ void Rules::startGame() noexcept {
   rollCallLit_.fill(false);
   wingLit_.fill(false);
   turboTargetLit_.fill(false);
-  kickbackLit_ = true;
+  kickbackLit_ = levers::lever(levers::Lever::KickbackLitAtStart, true);
   kickbackRides_ = 0;
   extraCreditLit_ = false;
   turboMeter_ = 0;
-  turboGoal_ = tuning::kTurboMeterFirst;
+  turboGoal_ = levers::lever(levers::Lever::TurboMeterFirst, tuning::kTurboMeterFirst);
   // The bank stands and nothing is locked.
   doorMarked_.fill(false);
   firstBank_ = true;
@@ -1007,7 +1007,8 @@ Rules::HoleResult Rules::onHole(std::size_t index, std::size_t ball) noexcept {
         doorsOpen_ = false;
         jackpotIndex_ = 0;
         jackpotsTowardSuper_ = 0;
-        graceSteps_ = stepsFor(tuning::kAcademyGraceSeconds);
+        graceSteps_ = stepsFor(
+            levers::lever(levers::Lever::AcademyGraceSeconds, tuning::kAcademyGraceSeconds));
         sayAlso(display::Message("SQUADRON MULTIBALL"));
         cue(Sound::MultiballStart);
         checkAirShow();
@@ -1130,7 +1131,8 @@ void Rules::addTurbo(int amount) noexcept {
 
 void Rules::turboFull() noexcept {
   turboMeter_ = 0;
-  turboGoal_ = std::min(turboGoal_ + tuning::kTurboMeterStep, 10'000);
+  turboGoal_ = std::min(
+      turboGoal_ + levers::lever(levers::Lever::TurboMeterStep, tuning::kTurboMeterStep), 10'000);
   if (!multiballEnabled_ || graduationRunning()) {
     // Graduation Day suspends Turbo multiball.
     turboBallRefused();
@@ -1157,7 +1159,9 @@ void Rules::turboBallServed() noexcept {
     ++turboMultiballs_;
     jackpotIndex_ = 0;
   }
-  graceSteps_ = std::max(graceSteps_, stepsFor(tuning::kTurboGraceSeconds));
+  graceSteps_ = std::max(
+      graceSteps_,
+      stepsFor(levers::lever(levers::Lever::TurboGraceSeconds, tuning::kTurboGraceSeconds)));
   say(display::Message("SCRAMBLE MULTIBALL"));
   cue(Sound::MultiballStart);
   checkAirShow();
@@ -1674,7 +1678,9 @@ void Rules::startCourse() noexcept {
           jackpotIndex_ = 0;
         }
         dogfightMultiball_ = true;
-        graceSteps_ = std::max(graceSteps_, stepsFor(tuning::kTurboGraceSeconds));
+        graceSteps_ = std::max(
+            graceSteps_,
+            stepsFor(levers::lever(levers::Lever::TurboGraceSeconds, tuning::kTurboGraceSeconds)));
       }
       break;
     case CourseId::LoopDrill:
@@ -1746,7 +1752,8 @@ void Rules::passCourse() noexcept {
     cue(Sound::RankUp);
   }
   climb(1);
-  if (coursePasses_ == tuning::kSortiesForExtraBall) {
+  if (coursePasses_ ==
+      levers::lever(levers::Lever::SortiesForExtraBall, tuning::kSortiesForExtraBall)) {
     lightExtraBall();
   }
   courseOver();
@@ -1883,7 +1890,9 @@ void Rules::onBallInPlay() noexcept {
     // has what is left of its time.
     saverArmable_ = false;
     saverSteps_ =
-        std::max(saverSteps_, stepsFor(kBallSaveSeconds * altitude_.knobs().ballSaveScale));
+        std::max(saverSteps_,
+                 stepsFor(levers::lever(levers::Lever::BallSaveSeconds, kBallSaveSeconds) *
+                          altitude_.knobs().ballSaveScale));
   }
 }
 

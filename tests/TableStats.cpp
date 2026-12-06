@@ -1,8 +1,8 @@
 // Table review instrument (TABLE_REVIEW_2): where the ball goes, per ball and
 // per minute of play, and where Briefing room entries come from.
 //
-//   table_stats games <p0|p1|p2|hunt> <error> <games> <seed> [target]
-//   table_stats fan
+//   table_stats [--levers FILE] games <p0|p1|p2|hunt> <error> <games> <seed> [target]
+//   table_stats [--levers FILE] fan
 //
 // games: whole games under the real rules (saver, kickback, multiballs), as
 //   playGames does. hunt is a skilled player: it holds both flippers up,
@@ -24,6 +24,7 @@
 
 #include "bots/Acceptance.hpp"
 #include "bots/Bots.hpp"
+#include "bots/LeverFile.hpp"
 #include "bots/TableHarness.hpp"
 #include "core/Rules.hpp"
 #include "core/TableLayout.hpp"
@@ -521,6 +522,13 @@ void report(const char* label, const Stats& st) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // --levers FILE, anywhere: tuning levers for the run (src/core/Levers.hpp).
+  if (!bots::takeLeverFile(argc, argv)) {
+    return 2;
+  }
+  if (const std::string levers = bots::leverSummary(); !levers.empty()) {
+    std::printf("levers from %s: %s\n", bots::leverFileName().c_str(), levers.c_str());
+  }
   const std::string mode = argc > 1 ? argv[1] : "fan";
   const std::string fanL = cradleFan(false, 110);
   const std::string fanR = cradleFan(true, 110);
@@ -778,6 +786,257 @@ int main(int argc, char** argv) {
     show("last crossing of y 700 going down, balls under 10 s", entry10, 16);
     show("last touch, every drain", lastAll, 16);
     show("last crossing of y 700 going down, every drain", entryAll, 16);
+    return 0;
+  }
+  if (mode == "early") {
+    // B2r diagnosis: the acceptance suite's `early` bench to the step (the
+    // first ball of fresh games, the kickback lit, the eject save, no saver;
+    // the same seeds), and for each ball lost within 5 s the way it went,
+    // its last three touches with the flippers among them (FL/FR, * = that
+    // button went down within 20 steps of the contact), whether it was on
+    // the turning Prop Wash or let go by the Air Pocket in its last 2 s,
+    // whether the kickback took it, and where it last came down across y 700.
+    //   table_stats early <error> [games] [seed]
+    const int error = argc > 2 ? std::atoi(argv[2]) : 5;
+    acceptance::EarlyDrainOptions options;
+    options.reflexError = error;
+    options.games = argc > 3 ? std::atoi(argv[3]) : 30000;
+    options.seed = argc > 4 ? static_cast<std::uint64_t>(std::atoll(argv[4]))
+                            : 900U + static_cast<std::uint64_t>(error);
+    struct Ball {
+      std::array<std::string, 3> last{};
+      std::size_t seen = 0;
+      std::array<bool, 2> near{};
+      std::array<bool, 2> wasDown{};
+      std::array<std::uint64_t, 2> pressAt{};
+      std::uint64_t onWash = 0, released = 0, washSteps = 0;
+      double firstWash = -1.0;
+      std::uint32_t catches = 0;
+      std::uint64_t kickbacks = 0;
+      float crossX = -1.0F, crossVx = 0.0F;
+      Vec2 previous{};
+      void push(const std::string& s) {
+        if (last[2] == s) return;
+        last[0] = last[1];
+        last[1] = last[2];
+        last[2] = s;
+      }
+      [[nodiscard]] std::string text() const {
+        std::string out;
+        for (const std::string& s : last) {
+          if (!s.empty()) out += (out.empty() ? "" : " > ") + s;
+        }
+        return out.empty() ? "(none)" : out;
+      }
+    } ball;
+    struct Tally {
+      int n = 0;
+      std::array<int, 3> way{};
+    };
+    std::vector<std::pair<std::string, Tally>> lastTouch, lastThree, entry, pulls;
+    const auto count = [](std::vector<std::pair<std::string, Tally>>& table, const std::string& key,
+                          int way) {
+      for (auto& [k, t] : table) {
+        if (k == key) {
+          ++t.n;
+          ++t.way[static_cast<std::size_t>(way)];
+          return;
+        }
+      }
+      Tally t;
+      t.n = 1;
+      t.way[static_cast<std::size_t>(way)] = 1;
+      table.emplace_back(key, t);
+    };
+    int balls = 0, lost = 0, lostWash = 0, lostPocket = 0, lostKicked = 0;
+    int washed = 0, washedLost = 0, kicked = 0, kickedLost = 0;
+    std::array<int, 3> ways{};
+    options.watch = [&ball](const TableHarness& h, double seconds) {
+      const std::uint64_t now = h.step();
+      if (seconds == 0.0) {
+        ball = {};
+        ball.seen = h.events.size();
+        ball.catches = h.game().airPocketCatches();
+        ball.kickbacks = h.kickbacks;
+        ball.previous = h.position(0);
+      }
+      const std::array<bool, 2> down{h.left, h.right};
+      for (std::size_t f = 0; f < 2; ++f) {
+        if (down[f] && !ball.wasDown[f]) ball.pressAt[f] = now;
+        ball.wasDown[f] = down[f];
+      }
+      for (; ball.seen < h.events.size(); ++ball.seen) {
+        const TouchEvent& e = h.events[ball.seen];
+        if (e.ball != 0 || e.touch == Touch::Flaps || e.touch == Touch::OutlaneLeft ||
+            e.touch == Touch::OutlaneRight) {
+          continue;
+        }
+        ball.push(touchName(e.touch));
+      }
+      if (h.kickbacks != ball.kickbacks) {
+        ball.kickbacks = h.kickbacks;
+        ball.push("KICKBACK");
+      }
+      if (!h.live(0) || h.held(0)) return;
+      const Vec2 p = h.position(0);
+      const Vec2 v = h.velocity(0);
+      for (std::size_t f = 0; f < 2; ++f) {
+        const bool touching = h.nearFlipper(p, f, 1.0F);
+        if (touching && !ball.near[f]) {
+          const bool active = ball.pressAt[f] != 0 && now - ball.pressAt[f] <= 20;
+          ball.push(std::string(f == 0 ? "FL" : "FR") + (active ? "*" : ""));
+        }
+        ball.near[f] = touching;
+      }
+      const Vec2 r = p - table::kPropWash.center;
+      if (h.game().rules().altitudeKnobs().propWashSpin != 0.0F &&
+          r.x * r.x + r.y * r.y < table::kPropWash.radius * table::kPropWash.radius) {
+        if (now - ball.onWash > 30) ball.push("PropWash");
+        if (ball.firstWash < 0.0) ball.firstWash = seconds;
+        ball.onWash = now;
+        ++ball.washSteps;
+      }
+      if (h.game().airPocketCatches() != ball.catches) {
+        ball.catches = h.game().airPocketCatches();
+        ball.released = now;
+        ball.push("AirPocket");
+      }
+      if (ball.previous.y < 700.0F && p.y >= 700.0F && v.y > 0.0F) {
+        ball.crossX = p.x;
+        ball.crossVx = v.x;
+      }
+      ball.previous = p;
+    };
+    options.settle = [&](const TableHarness& h, bool early, Touch way, int pull) {
+      ++balls;
+      const bool wash = ball.firstWash >= 0.0 && ball.firstWash < 5.0;
+      const bool kick = h.kickbacks != 0;
+      washed += wash ? 1 : 0;
+      kicked += kick ? 1 : 0;
+      if (!early) return;
+      ++lost;
+      washedLost += wash ? 1 : 0;
+      kickedLost += kick ? 1 : 0;
+      const int w = way == Touch::OutlaneLeft ? 1 : (way == Touch::OutlaneRight ? 2 : 0);
+      ++ways[static_cast<std::size_t>(w)];
+      const std::uint64_t now = h.step();
+      lostWash += ball.onWash != 0 && now - ball.onWash <= 240 ? 1 : 0;
+      lostPocket += ball.released != 0 && now - ball.released <= 240 ? 1 : 0;
+      lostKicked += kick ? 1 : 0;
+      count(lastTouch, ball.last[2].empty() ? "(none)" : ball.last[2], w);
+      count(lastThree, ball.text(), w);
+      const char* band = ball.crossX < 0.0F ? "none"
+                         : ball.crossX < 200.0F ? "x<200"
+                         : ball.crossX < 300.0F ? "200-300"
+                         : ball.crossX < 411.0F ? "300-411"
+                         : ball.crossX < 511.0F ? "411-511" : "x>=511";
+      count(entry, std::string(band) + (ball.crossX < 0.0F ? "" : (ball.crossVx < -60.0F ? " moving left" : ball.crossVx > 60.0F ? " moving right" : " straight")), w);
+      count(pulls, pull < 80 ? "pull 60-79" : pull < 100 ? "pull 80-99" : pull < 115 ? "pull 100-114" : "pull 115-125", w);
+    };
+    const acceptance::EarlyDrainResult result = acceptance::earlyDrains(options);
+    std::printf("EARLY E=%d seed %llu altitude %d: %d games, %d in play, lost within 5 s %d = %.2f%% "
+                "(s.e. %.2f; centre %d, left %d, right %d); kickbacks %d, eject saves %d; fingerprint %016llx\n",
+                error, static_cast<unsigned long long>(options.seed), TableHarness().game().rules().altitude(),
+                result.games, result.inPlay, result.lost, result.percent(), result.standardError(),
+                result.way[0], result.way[1], result.way[2], result.kickbacks, result.ejectSaves,
+                static_cast<unsigned long long>(result.fingerprint));
+    std::printf("  balls on the turning Prop Wash in their first 5 s %d (lost %d); kickback took %d (lost %d)\n",
+                washed, washedLost, kicked, kickedLost);
+    std::printf("  lost: on the turning Prop Wash in the last 2 s %d, let go by the Air Pocket in the last 2 s %d, "
+                "kickback fired in the ball %d (of %d; ways %d/%d/%d)\n",
+                lostWash, lostPocket, lostKicked, lost, ways[0], ways[1], ways[2]);
+    const auto show = [](const char* title, std::vector<std::pair<std::string, Tally>> table, std::size_t most) {
+      std::ranges::sort(table, [](const auto& a, const auto& b) { return a.second.n > b.second.n; });
+      std::printf("  %s (total, centre/left/right):\n", title);
+      for (std::size_t i = 0; i < table.size() && i < most; ++i) {
+        const Tally& t = table[i].second;
+        std::printf("    %4d  %4d/%4d/%4d  %s\n", t.n, t.way[0], t.way[1], t.way[2], table[i].first.c_str());
+      }
+    };
+    show("last touch, lost balls", lastTouch, 16);
+    show("last three touches, lost balls", lastThree, 30);
+    show("last crossing of y 700 going down, lost balls", entry, 16);
+    show("first plunge, lost balls", pulls, 4);
+    (void)balls;
+    return 0;
+  }
+  if (mode == "seam") {
+    // D1 at the seam where the Afterburner lane's one-way gate meets the
+    // Briefing room's roof (BACKLOG): balls rolled down the gate towards the
+    // seam from a sweep of places and speeds, spinning either way, and balls
+    // dropped onto it from just above; any that a ball search would find
+    // (within 3 units of one place for 4 s) or that stays within 2 ball
+    // radii of the seam for 6 s is a trap. Buttons idle; the drone patrols.
+    const Vec2 seam = table::kLaneGate[2];
+    const Vec2 from = table::kLaneGate[1];
+    Vec2 down = seam - from;
+    const float len = std::sqrt(down.x * down.x + down.y * down.y);
+    down = down * (1.0F / len);
+    const Vec2 normal{down.y, -down.x};  // Up and to the right, off the gate.
+    int sent = 0, kept = 0, searched = 0;
+    const auto run = [&](Vec2 p, Vec2 v, const char* what) {
+      TableHarness h;
+      h.put(0, p, v, true);
+      float moved = 0.0F;
+      Vec2 mark{};
+      for (int i = 0; i < kHz * 8; ++i) {
+        h.advance();
+        if (i == kHz * 2) mark = h.position(0);
+        if (i > kHz * 2 && i <= kHz * 8) {
+          const Vec2 d = h.position(0) - mark;
+          moved = std::max(moved, std::sqrt(d.x * d.x + d.y * d.y));
+        }
+      }
+      ++sent;
+      const Vec2 q = h.position(0);
+      const Vec2 d = q - seam;
+      const bool near = std::sqrt(d.x * d.x + d.y * d.y) < 3.0F * table::kBallRadius;
+      const bool search = h.game().ballSearchCount() > 0;
+      searched += search ? 1 : 0;
+      if ((!h.held(0) && moved < 3.0F && near) || search) {
+        ++kept;
+        if (kept <= 12) {
+          std::printf("  kept at (%.2f, %.2f)%s: %s from (%.2f, %.2f) v (%.1f, %.1f)\n",
+                      static_cast<double>(q.x), static_cast<double>(q.y), search ? " (ball search)" : "",
+                      what, static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(v.x),
+                      static_cast<double>(v.y));
+        }
+      }
+    };
+    // Rolled: set on the gate (a ball's radius off it) from 0.5 to 60 units
+    // up the slope from the seam, moving down it, or up it so that it comes
+    // back down with the spin it rolled up with.
+    const float lift = table::kBallRadius + 0.05F;
+    for (float back = 0.5F; back <= 60.0F; back += 1.25F) {
+      for (float speed = -150.0F; speed <= 150.0F; speed += 10.0F) {
+        run(seam - down * back + normal * lift, down * speed, "rolled");
+      }
+    }
+    // Hopped: balls a little above the gate just short of the seam, moving
+    // slowly onto it or up off it, as a ball bouncing down from the right
+    // bumper arrives (the build 4 search, P2 E=3 at FL100, step 40,972,959,
+    // came to rest from about (391.1, 321.4) moving (24, -68) px/s).
+    for (float x = 384.0F; x <= 397.0F; x += 0.5F) {
+      const float onGate = from.y + (x - from.x) * (down.y / down.x) - table::kBallRadius / down.x;
+      for (const float h : {0.5F, 1.0F, 2.0F, 4.0F}) {
+        for (float vx = -10.0F; vx <= 40.0F; vx += 5.0F) {
+          for (float vy = -80.0F; vy <= 40.0F; vy += 20.0F) {
+            run({x, onGate - h}, {vx, vy}, "hopped");
+          }
+        }
+      }
+    }
+    // Dropped: from 3 units above a ball resting on the seam's line, across
+    // it, falling and drifting either way.
+    for (float dx = -8.0F; dx <= 10.0F; dx += 0.25F) {
+      for (const float vy : {0.0F, 40.0F, 120.0F, 300.0F}) {
+        for (const float vx : {-60.0F, -20.0F, 0.0F, 20.0F, 60.0F}) {
+          run({seam.x + dx, seam.y - table::kBallRadius - 3.0F}, {vx, vy}, "dropped");
+        }
+      }
+    }
+    std::printf("seam: %d balls sent onto the gate's seam with the Briefing roof, %d trapped "
+                "(%d needed a ball search)\n", sent, kept, searched);
     return 0;
   }
   if (mode == "rebound") {

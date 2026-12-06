@@ -333,9 +333,12 @@ class Game {
     return physics_.airPocketCatches();
   }
   // The Air Pocket is pulling (drawing), and the Prop Wash's angle (drawing,
-  // radians; from the step count).
+  // radians, 0 to 2 pi: how far it has turned) and its spin now (radians per
+  // second: the level's, or 0 while it rests between balls and as each ball
+  // starts, table::kPropWashRestSeconds).
   [[nodiscard]] bool airPocketOn() const noexcept { return airPocketOn_; }
-  [[nodiscard]] float propWashAngle() const noexcept;
+  [[nodiscard]] float propWashAngle() const noexcept { return propWashTurn_; }
+  [[nodiscard]] float propWashSpin() const noexcept;
   [[nodiscard]] bool gameOver() const noexcept { return rules_.gameOver(); }
   // 1 just after a slingshot fired, fading to 0.
   [[nodiscard]] float slingshotFlash(std::size_t index) const noexcept {
@@ -580,6 +583,11 @@ class Game {
   std::uint64_t droneMoveStep_ = 0;
   std::uint64_t droneHitStep_ = 0;
   std::uint64_t lastFlipStep_ = 0;  // One more than the latest flipper press's step; 0 none.
+  // One more than the step at which the rules' current ball went into play;
+  // 0 if none has. The Prop Wash rests until kPropWashRestSeconds after it.
+  std::uint64_t ballInPlayStep_ = 0;
+  // How far the Prop Wash has turned, radians in [0, 2 pi) (drawing).
+  float propWashTurn_ = 0.0F;
   Vec2 droneRecoilDirection_{0.0F, -1.0F};
   std::uint32_t droneHitCount_ = 0;
   static constexpr std::size_t kMaxGameEvents = 24;

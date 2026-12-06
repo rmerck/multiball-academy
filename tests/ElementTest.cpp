@@ -2716,7 +2716,50 @@ void testCaptiveBall() {
   }
 }
 
+// D1 at the seam of the Afterburner lane's one-way gate and the Briefing
+// room's roof (TUNE_B5.md). Build 4's full soaks each took one ball search
+// there: a ball hopping down off the right bumper onto the gate's end could
+// settle between the gate's end point and the roof's round end, which stood
+// 0.12 above the gate's line. The traced arrival (P2 E=3 at FL100, build 4,
+// step 40,972,959) and the hops around it that rested on build 4's roof
+// (table_stats seam) must all roll on down the roof: no ball search, and
+// clear of the seam within 4 s.
+void testGateSeam() {
+  const Vec2 seam = table::kLaneGate[2];
+  // The roof's cap is under the gate's line past the gate's end, by more
+  // than Box2D's slop (0.5 units): the ball never touches both at once.
+  const Vec2 along = (table::kLaneGate[3] - seam) * (1.0F / distance(table::kLaneGate[3], seam));
+  const Vec2 up{along.y, -along.x};
+  const Vec2 cap = table::kBriefingRoof.a - seam;
+  CHECK(-(cap.x * up.x + cap.y * up.y) - table::kBriefingRoof.radius >= 0.75F);
+  int sent = 0;
+  int stayed = 0;
+  const auto send = [&](Vec2 p, Vec2 v) {
+    Game game;
+    putBall(game, 0, p, v);
+    run(game, 4 * kSecond);
+    const bool clear = distance(Seam::position(game, 0), seam) > 2.0F * table::kBallRadius;
+    stayed += clear && game.ballSearchCount() == 0 ? 0 : 1;
+    ++sent;
+  };
+  send({391.085F, 321.446F}, {24.18F, -68.44F});
+  for (float x = 390.5F; x <= 392.0F; x += 0.5F) {
+    const float onGate = table::kLaneGate[1].y + (x - table::kLaneGate[1].x) * (along.y / along.x) -
+                         table::kBallRadius / along.x;
+    for (const float h : {0.5F, 1.0F}) {
+      for (const float vx : {15.0F, 20.0F, 25.0F}) {
+        for (const float vy : {-80.0F, -60.0F}) {
+          send({x, onGate - h}, {vx, vy});
+        }
+      }
+    }
+  }
+  std::printf("gate seam: %d balls hopped onto it, %d stayed\n", sent, stayed);
+  CHECK(stayed == 0);
+}
+
 void testElements() {
+  testGateSeam();
   testCaptiveBall();
   testNothingTunnels();
   testDoorBank();

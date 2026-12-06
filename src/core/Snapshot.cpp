@@ -425,6 +425,8 @@ void visit(V& v, GameRecord& g) {
   v.integer(g.autoLaunchCount, 0U, kAnyU32);
   v.integer(g.autoRelaunchCount, 0U, kAnyU32);
   v.integer(g.captiveSwitchCount, 0U, kAnyU32);
+  v.integer(g.ballInPlayStep, std::uint64_t{0}, kMaxStepCount + 1U);
+  v.real(g.propWashTurn, 0.0F, 2.0F * table::kPi);
 }
 
 template <class V>
@@ -883,7 +885,7 @@ bool valid(const Snapshot& snapshot) {
   }
   if (game.lastAutoServeStep > game.stepCount + 1U || game.arrivals > game.stepCount + 1U ||
       game.droneMoveStep > game.stepCount + 1U || game.droneHitStep > game.stepCount + 1U ||
-      game.lastFlipStep > game.stepCount + 1U) {
+      game.lastFlipStep > game.stepCount + 1U || game.ballInPlayStep > game.stepCount + 1U) {
     return false;
   }
   // The spinners: the total is the sum of each one's count (both only ever

@@ -512,6 +512,8 @@ save::Snapshot Game::snapshot() const {
   g.droneMoveStep = droneMoveStep_;
   g.droneHitStep = droneHitStep_;
   g.lastFlipStep = lastFlipStep_;
+  g.ballInPlayStep = ballInPlayStep_;
+  g.propWashTurn = propWashTurn_;
   g.droneRecoilDirection = droneRecoilDirection_;
   g.droneHitCount = droneHitCount_;
   g.random = random_;
@@ -586,6 +588,8 @@ bool Game::restore(const save::Snapshot& s) {
   droneMoveStep_ = g.droneMoveStep;
   droneHitStep_ = g.droneHitStep;
   lastFlipStep_ = g.lastFlipStep;
+  ballInPlayStep_ = g.ballInPlayStep;
+  propWashTurn_ = g.propWashTurn >= 2.0F * table::kPi ? 0.0F : g.propWashTurn;
   droneRecoilDirection_ = g.droneRecoilDirection;
   droneHitCount_ = g.droneHitCount;
   random_ = g.random;

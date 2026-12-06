@@ -1499,6 +1499,7 @@ EarlyDrainResult earlyDrains(const EarlyDrainOptions& options) {
     int waited = 0;
     Touch way = Touch::None;
     bool lost = false;
+    int firstPull = 0;
     const std::uint64_t kickbacksBefore = harness.kickbacks;
     // At most a minute to get the ball into play, then the limit.
     for (int i = 0; i < kStepsPerSecond * 60; ++i) {
@@ -1508,6 +1509,7 @@ EarlyDrainResult earlyDrains(const EarlyDrainOptions& options) {
       waited = game.ballAwaitingLaunch() ? waited + 1 : 0;
       if (pull == 0 && waited > 20) {
         pull = rng.range(60, 125);
+        firstPull = firstPull == 0 ? pull : firstPull;
       }
       harness.plunger = pull > 1;
       pull = pull > 0 ? pull - 1 : 0;
@@ -1528,6 +1530,9 @@ EarlyDrainResult earlyDrains(const EarlyDrainOptions& options) {
       if (start == kNever) {
         continue;
       }
+      if (options.watch) {
+        options.watch(harness, static_cast<double>(harness.step() - start) / kStepsPerSecond);
+      }
       if (rules.ball() != 1 || rules.gameOver()) {
         lost = harness.step() - start <= limit;
         break;
@@ -1538,6 +1543,9 @@ EarlyDrainResult earlyDrains(const EarlyDrainOptions& options) {
     }
     if (start == kNever) {
       continue;
+    }
+    if (options.settle) {
+      options.settle(harness, lost, way, firstPull);
     }
     ++result.inPlay;
     result.kickbacks += static_cast<int>(harness.kickbacks - kickbacksBefore);

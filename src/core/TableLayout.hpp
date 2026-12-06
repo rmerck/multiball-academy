@@ -232,9 +232,16 @@ inline constexpr std::array<Vec2, 4> kLaneGate{
 // to the left) meets its left wall. Its right wall is the old Turbine rail,
 // whose lower end is the stand-up I.
 // Its roof continues the lane's one-way gate down to the rail.
-// (Its top face is flush with the gate's line, 5 below the gate's points.)
+// Build 5: its left end is 1 lower than the gate's end point (394, 334.4)
+// plus its radius, so the roof's round end sits under the gate's line and a
+// ball leaves the gate's end onto the roof's face. With the end at
+// (394, 339.4) the cap stood 0.12 above that line, inside the physics' slop,
+// and a ball hopping down off the right bumper could settle in the shallow
+// well between the gate's end and the cap and stay there until the ball
+// search (D1: P2 E=3, one ball search in each full run of build 4, at
+// (394.2, 322.2) or (395.75, 322.5); TUNE_B5.md).
 inline constexpr Capsule kBriefingLeft{{400.0F, 436.0F}, {418.0F, 346.0F}, kWallRadius};
-inline constexpr Capsule kBriefingRoof{{394.0F, 339.4F}, {473.0F, 357.0F}, kWallRadius};
+inline constexpr Capsule kBriefingRoof{{394.0F, 340.4F}, {473.0F, 357.0F}, kWallRadius};
 inline constexpr Capsule kTurbineRail{{473.0F, 357.0F}, {473.0F, 400.0F}, kWallRadius};
 inline constexpr Capsule kRailEnd{{473.0F, 400.0F}, {473.0F, 430.0F}, kWallRadius};
 
@@ -1350,6 +1357,19 @@ inline constexpr Circle kPropWash{{355.5F, 712.0F}, 38.0F};
 inline constexpr float kPropWashGrip = 350.0F;
 // Its spin (radians per second, clockwise on screen) is the Altitude's:
 // progression::Knobs::propWashSpin.
+// Build 5: it spools up with each ball. It is still while no ball is in play
+// and for the first kPropWashRestSeconds of each ball the player is given
+// (from the moment the rules put it in play; a multiball's added balls do not
+// stop it again), then turns at the level's spin. At FL500 the
+// halved grip had stopped throwing slow first balls into the left outlane,
+// where the start of game kickback returned them, and threw them down the
+// middle and out on the right instead: a fresh game's first ball was lost
+// within 5 s 2.2 to 2.3 percent of the time (B2r; build 3 0.16 to 1.44).
+// With the disc still until the first flip is under way, that is 0.8 to 1.5,
+// and every ball's quick drains at FL500 fall with it (B2a, B2b; TUNE_B5.md).
+// More grip, the other spin or a grip that fades at the rim each mended one
+// of the two and cost the other.
+inline constexpr double kPropWashRestSeconds = 3.0;
 
 // Pylon: a pop-up target in the centre of the insert field. Flush (not in
 // play) unless the rules raise it (sorties and multiballs); it rises only

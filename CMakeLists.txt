@@ -296,7 +296,7 @@ else()
 endif()
 
 # Platform-independent game logic. No SDL dependency so it is unit-testable headless.
-add_library(pinball_core STATIC
+set(PINBALL_CORE_SOURCES
   src/core/Args.cpp
   src/core/AssetManifest.cpp
   src/core/AssetName.cpp
@@ -324,22 +324,30 @@ add_library(pinball_core STATIC
   src/core/Sound.cpp
   src/core/TouchControls.cpp
 )
-target_include_directories(pinball_core PUBLIC src ${PINBALL_VERSION_DIR})
-target_link_libraries(pinball_core PUBLIC box2d::box2d)
-# PUBLIC so the same warnings, hardening and sanitizer flags reach every consumer.
-pinball_apply_hardening(pinball_core PUBLIC)
-# No fused multiply-add: a compiler may otherwise merge a multiply and an add
-# on processors that have the instruction (every arm64, x86-64 with FMA),
-# which rounds differently and sends the ball another way. With this the
-# same input gives the same game on x86-64 and arm64, and the trajectory the
-# tests record holds everywhere. Box2D is already built this way.
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-  pinball_c_options(pinball_core PUBLIC -ffp-contract=off)
-endif()
-if(PINBALL_IOS)
-  # For the few places where the source must tell iOS from macOS.
-  target_compile_definitions(pinball_core PUBLIC PINBALL_IOS=1)
-endif()
+# The core library and everything a consumer compiles against it with. Made
+# once here for the game, the app and the tests, and once more, with the
+# tuning levers compiled in, for the two measuring programs alone
+# (pinball_core_levers, cmake/AcceptanceTests.cmake; src/core/Levers.hpp).
+function(pinball_add_core name)
+  add_library(${name} STATIC ${PINBALL_CORE_SOURCES})
+  target_include_directories(${name} PUBLIC src ${PINBALL_VERSION_DIR})
+  target_link_libraries(${name} PUBLIC box2d::box2d)
+  # PUBLIC so the same warnings, hardening and sanitizer flags reach every consumer.
+  pinball_apply_hardening(${name} PUBLIC)
+  # No fused multiply-add: a compiler may otherwise merge a multiply and an add
+  # on processors that have the instruction (every arm64, x86-64 with FMA),
+  # which rounds differently and sends the ball another way. With this the
+  # same input gives the same game on x86-64 and arm64, and the trajectory the
+  # tests record holds everywhere. Box2D is already built this way.
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    pinball_c_options(${name} PUBLIC -ffp-contract=off)
+  endif()
+  if(PINBALL_IOS)
+    # For the few places where the source must tell iOS from macOS.
+    target_compile_definitions(${name} PUBLIC PINBALL_IOS=1)
+  endif()
+endfunction()
+pinball_add_core(pinball_core)
 
 # SDL-facing code shared by the game and the snapshot tool.
 add_library(pinball_platform STATIC

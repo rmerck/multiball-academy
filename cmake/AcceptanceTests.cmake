@@ -21,13 +21,30 @@
 option(PINBALL_ACCEPTANCE_TESTS
        "Register the table's long acceptance tests with CTest (label: acceptance)" OFF)
 
+#
+# The two measuring programs, pinball_acceptance and table_stats, take a
+# lever file (--levers FILE; src/core/Levers.hpp): a tuning pass is then one
+# binary and many runs. They are linked against their own copy of the core,
+# compiled with PINBALL_LEVERS, which nothing else is: not the game, not the
+# app, not core_tests. Without a lever file they play the shipped game to the
+# step, as the core the game is built from does.
+pinball_add_core(pinball_core_levers)
+target_compile_definitions(pinball_core_levers PUBLIC PINBALL_LEVERS=1)
+
 add_executable(pinball_acceptance
   tests/AcceptanceMain.cpp
   tests/bots/Acceptance.cpp
+  tests/bots/LeverFile.cpp
   tests/bots/TableHarness.cpp
 )
 target_include_directories(pinball_acceptance PRIVATE tests)
-target_link_libraries(pinball_acceptance PRIVATE pinball_core)
+target_link_libraries(pinball_acceptance PRIVATE pinball_core_levers)
+# ...and the game holds none of them.
+add_test(NAME game_has_no_levers
+  COMMAND ${CMAKE_COMMAND} -DGAME=$<TARGET_FILE:pinball>
+          -DCONTROL=$<TARGET_FILE:pinball_acceptance>
+          -P ${CMAKE_SOURCE_DIR}/tests/CheckNoLevers.cmake)
+set_tests_properties(game_has_no_levers PROPERTIES TIMEOUT 60)
 
 # No table of the layout is made with the C library's mathematics, and
 # nothing that moves the ball calls its transcendental functions. (Sound and
@@ -60,9 +77,10 @@ endif()
 # everything else, like pinball_acceptance, so that every CI job compiles it
 # with the project's warnings and -Werror; not in the iOS project, which has
 # no use for it.
-add_executable(table_stats tests/TableStats.cpp tests/bots/TableHarness.cpp tests/bots/Acceptance.cpp)
+add_executable(table_stats tests/TableStats.cpp tests/bots/TableHarness.cpp tests/bots/Acceptance.cpp
+                           tests/bots/LeverFile.cpp)
 target_include_directories(table_stats PRIVATE tests)
-target_link_libraries(table_stats PRIVATE pinball_core)
+target_link_libraries(table_stats PRIVATE pinball_core_levers)
 if(PINBALL_IOS)
   set_target_properties(table_stats PROPERTIES EXCLUDE_FROM_ALL TRUE)
 endif()

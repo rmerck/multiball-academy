@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -348,6 +349,13 @@ struct EarlyDrainOptions {
   int games = 1000;
   std::uint64_t seed = 1;
   double limitSeconds = 5.0;
+  // For diagnosis (table_stats early), never set by the suite and changing
+  // nothing the bench does: watch is called after every step of a game once
+  // its first ball is in play, with the seconds since it entered play;
+  // settle once a game's first ball is done with, with whether it was lost
+  // early, how it left and the first plunge's pull in steps.
+  std::function<void(const TableHarness&, double)> watch;
+  std::function<void(const TableHarness&, bool, Touch, int)> settle;
 };
 struct EarlyDrainResult {
   int games = 0;
