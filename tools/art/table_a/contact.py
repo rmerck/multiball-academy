@@ -24,7 +24,7 @@ def font(n):
 
 def load_meta():
     meta = {}
-    for name in ("sheets.json", "gimp_sheets.json"):
+    for name in ("sheets.json", "gimp_sheets.json", "gemini_sheets.json"):
         meta.update(json.load(open(os.path.join(OUT, name)))["sheets"])
     return meta
 

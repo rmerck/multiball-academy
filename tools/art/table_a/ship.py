@@ -2,10 +2,11 @@
 #   build/art-venv/bin/python tools/art/table_a/ship.py [root]
 # The sheets in out/ are drawn at four pixels per unit; each is halved by a 2 x 2 box on premultiplied alpha (no
 # dark fringes, the same bytes on every platform: plain integer arithmetic), keeping its cell layout, so
-# sheets.json and gimp_sheets.json still describe it with cellPixels halved. background_a.png (two pixels per unit
-# already) and gi_a.png (half a pixel per unit, the light map) are copied as they are. Pieces that are baked into
-# background_a.png (the G-FORCE housing, the sling plastics, the Prop Wash's ground ring, the altimeter's base,
-# the unlit dome bases and inserts) do not ship as sprites; the altimeter's pointer cells are mirrored when the
+# sheets.json, gimp_sheets.json and gemini_sheets.json still describe it with cellPixels halved.
+# background_a.png (two pixels per unit already) and gi_a.png (half a pixel per unit, the light map) are copied
+# as they are. Pieces that are baked into background_a.png (the G-FORCE housing, the sling plastics, the
+# nameplates, the Prop Wash's ground ring, the altimeter's base, the unlit dome bases and inserts) do not ship
+# as sprites; the altimeter's pointer cells are mirrored when the
 # floor bakes its plate mirrored. Then: tools/art/gen_header.py (the renderer's copy of
 # the sheet layout and lamp plan) and tools/art/SHA256SUMS.
 import json

@@ -38,26 +38,6 @@
     ]
    }
   },
-  "decals_nameplates": {
-   "anchor": "centre",
-   "cellPixels": [
-    256,
-    72
-   ],
-   "cellUnits": [
-    64,
-    18
-   ],
-   "columns": 1,
-   "file": "decals_nameplates.png",
-   "frames": [
-    "HANGAR",
-    "MISSION",
-    "AFTERBURNER",
-    "FLIGHT DECK"
-   ],
-   "note": "printed plates, own colours"
-  },
   "inserts_altitude": {
    "anchor": "centre",
    "cellPixels": [
@@ -118,46 +98,6 @@
     "S"
    ],
    "note": "greyscale lenses, tinted by the game; letter in ink"
-  },
-  "plastic_sling_left": {
-   "anchor": [
-    120.0,
-    656.0
-   ],
-   "cellPixels": [
-    400,
-    512
-   ],
-   "cellUnits": [
-    100,
-    128
-   ],
-   "columns": 1,
-   "file": "plastic_sling_left.png",
-   "frames": [
-    "plastic"
-   ],
-   "note": "over slingshots[0], inset 7"
-  },
-  "plastic_sling_right": {
-   "anchor": [
-    491.0,
-    656.0
-   ],
-   "cellPixels": [
-    400,
-    512
-   ],
-   "cellUnits": [
-    100,
-    128
-   ],
-   "columns": 1,
-   "file": "plastic_sling_right.png",
-   "frames": [
-    "plastic"
-   ],
-   "note": "over slingshots[1], mirror of the left"
   }
  }
 }
