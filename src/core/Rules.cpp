@@ -195,9 +195,6 @@ void Rules::startGame() noexcept {
   altitude_.reset();
   bonusTally_ = {};
   taxiLit_.fill(false);
-  radarLit_.fill(false);
-  bogeyMarked_.fill(false);
-  bogeyCleared_ = false;
   aceLit_.fill(false);
   aceDone_ = false;
   aceSets_ = 0;
@@ -410,11 +407,8 @@ void Rules::onTarget(std::size_t index) noexcept {
     extraCreditLit_ = true;
     say(display::Message("EXTRA CREDIT IS LIT"));
     cue(Sound::SetComplete);
-    if constexpr (!table::kBogeyOnTable) {
-      // BOGEY was cut in G2: the nest pair qualifies NIGHT LANDING again, as
-      // it did before the bank was built.
-      qualifyCourse(CourseId::NightLanding);
-    }
+    // The nest pair qualifies NIGHT LANDING.
+    qualifyCourse(CourseId::NightLanding);
   }
   addTurbo(tuning::kTurboPerTarget);
 }
@@ -500,30 +494,7 @@ void Rules::onStandup(std::size_t index, float /*speed*/) noexcept {
       ++laneSetsThisBall_;
       cue(Sound::SetComplete);
       say(display::Message("T-A-X-I COMPLETE"));
-      if constexpr (!table::kRadarOnTable) {
-        // RADAR was cut: T-A-X-I lights FORMATION, as before G2.
-        qualifyCourse(CourseId::Formation);
-      }
-    }
-    return;
-  }
-  if (index >= table::kRadarStandup) {
-    if (!table::kRadarOnTable) {
-      return;  // Cut: never on the table.
-    }
-    // RADAR: all three light FORMATION.
-    const std::size_t letter = index - table::kRadarStandup;
-    award(points::kTaxiLetter, Feature::TurboTargets);
-    if (letter >= radarLit_.size() || radarLit_[letter]) {
-      return;
-    }
-    radarLit_[letter] = true;
-    if (std::ranges::all_of(radarLit_, [](bool lit) { return lit; })) {
-      radarLit_.fill(false);
-      award(points::kTaxiComplete, Feature::TurboTargets);
-      ++laneSetsThisBall_;
-      cue(Sound::SetComplete);
-      say(display::Message("RADAR COMPLETE"));
+      // T-A-X-I qualifies FORMATION.
       qualifyCourse(CourseId::Formation);
     }
     return;
@@ -551,30 +522,6 @@ void Rules::onStandup(std::size_t index, float /*speed*/) noexcept {
     aceDone_ = true;
     checkAirShow();
   }
-}
-
-void Rules::onBogey(std::size_t index) noexcept {
-  // The BOGEY drops: all three cleared light NIGHT LANDING and are what the
-  // lock asks for beside the bay doors (DECISIONS.md 10).
-  if (!table::kBogeyOnTable || dead() || index >= table::kBogeys.size() ||
-      index >= bogeyMarked_.size()) {
-    return;  // Cut in G2: no BOGEY progress, no BOGEY words.
-  }
-  noteSwitch();
-  award(points::kTaxiLetter, Feature::TurboTargets);
-  bogeyMarked_[index] = true;
-  if (!std::ranges::all_of(bogeyMarked_, [](bool marked) { return marked; })) {
-    return;
-  }
-  bogeyMarked_.fill(false);
-  award(points::kTaxiComplete, Feature::TurboTargets);
-  ++laneSetsThisBall_;
-  cue(Sound::SetComplete);
-  const bool wasCleared = bogeyCleared_;
-  bogeyCleared_ = true;
-  say(lockLit() && !wasCleared ? display::Message("BOGEY CLEARED  LOCK IS LIT")
-                               : display::Message("BOGEY CLEARED"));
-  qualifyCourse(CourseId::NightLanding);
 }
 
 void Rules::onPylon() noexcept {
@@ -657,10 +604,6 @@ void Rules::addBank() noexcept {
   }
   banks_ = 0;
   doorsOpen_ = true;
-  if (lockNeedsBogey_ && !bogeyCleared_ && multiballEnabled_ && !multiballRunning()) {
-    say(display::Message("CLEAR BOGEY FOR LOCK"));
-    return;
-  }
   say(lockLit() ? display::Message("LOCK IS LIT") : display::Message("BAY DOORS OPEN"));
 }
 
@@ -1042,8 +985,7 @@ Rules::HoleResult Rules::onHole(std::size_t index, std::size_t ball) noexcept {
       // CAT SHOT spots a lock: its ball is locked whatever the doors say
       // (it came in behind them), while a lock could be lit at all.
       const bool catLock =
-          cat && doorsOpen_ && (bogeyCleared_ || !lockNeedsBogey_) && multiballEnabled_ &&
-          !multiballRunning() && !superLit_;
+          cat && doorsOpen_ && multiballEnabled_ && !multiballRunning() && !superLit_;
       if (catLock && locksHeld_ < kLocksNeeded) {
         return HoleResult::Lock;
       }
@@ -1053,7 +995,6 @@ Rules::HoleResult Rules::onHole(std::size_t index, std::size_t ball) noexcept {
           return HoleResult::Lock;
         }
         // The third ball in: all three go.
-        bogeyCleared_ = false;
         ++hangarHolding_;
         academyMultiball_ = true;
         turboMultiball_ = false;
@@ -1098,7 +1039,6 @@ void Rules::onBallLocked(std::size_t bay, bool served) noexcept {
   }
   locksHeld_ = std::min(locksHeld_ + 1, kLocksNeeded);
   status_.locked = std::min(status_.locked + 1, kLocksNeeded);
-  bogeyCleared_ = false;  // Each lock asks for the BOGEY bank again.
   status_.live = std::max(status_.live - 1, 0);
   // Free balls are live balls (setTable keeps it so; this must too).
   status_.free = std::min(status_.free, status_.live);
@@ -1169,8 +1109,8 @@ bool Rules::dogfightJackpotLit() const noexcept {
 }
 
 bool Rules::lockLit() const noexcept {
-  return doorsOpen_ && (bogeyCleared_ || !lockNeedsBogey_) && multiballEnabled_ && !dead() &&
-         !multiballRunning() && !superLit_ && !dogfightJackpotLit();
+  return doorsOpen_ && multiballEnabled_ && !dead() && !multiballRunning() && !superLit_ &&
+         !dogfightJackpotLit();
 }
 
 // --- Turbo meter, overdrive, awards at the Briefing room -----------------------
@@ -2506,12 +2446,6 @@ LampState Rules::lampState(table::LampId lamp) const noexcept {
     case FlapsA:
     case FlapsP:
     case FlapsS:
-    case Bogey1:
-    case Bogey2:
-    case Bogey3:
-    case Radar1:
-    case Radar2:
-    case Radar3:
     case SafetyPost:
     case Multiball:
     case DeckLit:
@@ -2605,8 +2539,8 @@ LampState conceptLampState(const Rules& rules, table::LampId lamp) noexcept {
       // CAT SHOT rides to the lock.
       return rules.lockLit() ? LampState::Blink : LampState::Off;
     default:
-      // BOGEY, RADAR and the Safety Post wait for G2's targets; the deck's
-      // A-C-E letters for the rules (G5). Unlit, the light show runs them.
+      // The Safety Post waits for its target; the deck's A-C-E letters for
+      // the rules (G5). Unlit, the light show runs them.
       break;
   }
   return LampState::Off;

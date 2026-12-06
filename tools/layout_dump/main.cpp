@@ -360,14 +360,15 @@ int main() {
   // The lane's one-way gate: an open one-sided chain, solid from above; the
   // first and last points are ghosts.
   list("laneGate", table::kLaneGate, [](Vec2 p) { point(p); });
-  // T-A-X-I stand-ups, in switch order (0 T, 1 A, 2 X, 3 I).
+  // The stand-ups, in switch order: T-A-X-I (0 T, 1 A, 2 X, 3 I), then the
+  // deck's A-C-E.
   {
+    static_assert(table::kStandups.size() == 7, "one letter per stand-up");
     std::size_t letter = 0;
     list("standups", table::kStandups, [&letter](const table::Capsule& c) {
       std::printf("{\"shape\": ");
       capsule(c);
-      // T-A-X-I, the deck's A-C-E, RADAR.
-      std::printf(", \"letter\": \"%c\"}", "TAXIACERAD"[letter++ % 10]);
+      std::printf(", \"letter\": \"%c\"}", "TAXIACE"[letter++ % 7]);
     });
   }
   std::printf("  \"drone\": {\"radius\": %.1f, \"y\": %.1f, \"leftX\": %.1f, \"rightX\": %.1f, "
@@ -386,7 +387,6 @@ int main() {
     std::printf(", \"id\": \"%s\"}", name(t.id));
   });
   list("bayDoors", table::kDropTargets, [](const table::Capsule& c) { capsule(c); });
-  list("bogeys", table::kBogeys, [](const table::Capsule& c) { capsule(c); });
   list("lockBays", table::kLockBays, [](Vec2 p) { point(p); });
   list("rollovers", table::kRollovers, [](const table::Rollover& r) {
     const Vec2 half = table::rolloverHalfSize(r);

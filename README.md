@@ -63,7 +63,7 @@ Linux package prerequisites, build options, release builds, signing and notariza
 
 ## Development approach
 
-The code was written with Claude, Anthropic's AI coding assistant. I set the requirements, the priorities and the engineering controls, and the work was held to the same process I would expect of any production codebase.
+I set the requirements, the priorities and the engineering controls, and the work was held to the same process I would expect of any production codebase.
 
 Priorities, in order: security, performance, fidelity to the original table.
 

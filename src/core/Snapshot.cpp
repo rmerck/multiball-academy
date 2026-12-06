@@ -155,6 +155,55 @@ class Reader {
   bool ok_ = true;
 };
 
+// Puts one field, the index-th in the payload's order, at the low or the
+// high end of the range decode accepts for it (setFieldToBound). An element
+// has no order: its low end is none, and its high end leaves it as it is.
+class BoundSetter {
+ public:
+  BoundSetter(std::size_t index, bool high) noexcept : index_(index), high_(high) {}
+
+  [[nodiscard]] bool found() const noexcept { return found_; }
+
+  template <class T>
+  void integer(T& value, T low, T high) noexcept {
+    if (mine()) {
+      value = high_ ? high : low;
+    }
+  }
+  void flag(bool& value) noexcept {
+    if (mine()) {
+      value = high_;
+    }
+  }
+  void real(float& value, float low, float high) noexcept {
+    if (mine()) {
+      value = high_ ? high : low;
+    }
+  }
+  void real(double& value, double low, double high) noexcept {
+    if (mine()) {
+      value = high_ ? high : low;
+    }
+  }
+  void element(table::ElementRef& ref) noexcept {
+    if (mine() && !high_) {
+      ref = {};
+    }
+  }
+
+ private:
+  bool mine() noexcept {
+    const bool hit = at_++ == index_;
+    found_ = found_ || hit;
+    return hit;
+  }
+
+  std::size_t index_;
+  bool high_;
+  std::size_t at_ = 0;
+  bool found_ = false;
+};
+
 // --- Ranges -------------------------------------------------------------------------
 
 constexpr std::int32_t kMaxBalls = static_cast<std::int32_t>(table::kMaxBalls);
@@ -327,9 +376,6 @@ void visit(V& v, RulesRecord& r) {
   v.flag(r.finaleBanditDown);
   v.integer(r.jackpotAdd, std::uint64_t{0}, std::uint64_t{250'000});
   v.integer(r.banks, 0, tuning::kBanksPerLock - 1);
-  visit(v, r.radarLit);
-  visit(v, r.bogeyMarked);
-  v.flag(r.bogeyCleared);
 
   // xorshift never leaves 0, and never reaches it.
   v.integer(r.random, std::uint64_t{1}, std::numeric_limits<std::uint64_t>::max());
@@ -370,10 +416,6 @@ void visit(V& v, GameRecord& g) {
   v.integer(g.droneMoveStep, std::uint64_t{0}, kMaxStepCount + 1U);
   v.integer(g.droneHitStep, std::uint64_t{0}, kMaxStepCount + 1U);
   v.integer(g.lastFlipStep, std::uint64_t{0}, kMaxStepCount + 1U);
-  for (std::uint64_t& down : g.bogeyDownStep) {
-    v.integer(down, std::uint64_t{0}, kMaxStepCount + 1U);
-  }
-  v.flag(g.bogeyNewGame);
   // A unit vector (or near enough).
   visit(v, g.droneRecoilDirection, -1.001F, 1.001F);
   v.integer(g.droneHitCount, 0U, kAnyU32);
@@ -396,7 +438,6 @@ void visit(V& v, TableRecord& t) {
   v.real(t.plungerReleaseSpeed, 0.0F, kMaxPlungerSpeedPixels * 1.01F);
   v.flag(t.doorBankUp);
   v.flag(t.pylonUp);
-  visit(v, t.bogeyUp);
   v.flag(t.kickbackArmed);
   v.flag(t.droneUp);
   v.integer(t.droneClock, 0U, 120U * 3600U);
@@ -756,6 +797,12 @@ std::optional<Snapshot> decodePayload(std::span<const std::uint8_t> bytes) {
   return snapshot;
 }
 
+bool setFieldToBound(Snapshot& snapshot, std::size_t index, bool high) noexcept {
+  BoundSetter setter(index, high);
+  visit(setter, snapshot);
+  return setter.found();
+}
+
 std::string encode(const Snapshot& snapshot) { return encode(snapshot, currentBuildId()); }
 
 std::string encode(const Snapshot& snapshot, std::string_view buildId) {
@@ -836,15 +883,14 @@ bool valid(const Snapshot& snapshot) {
   }
   if (game.lastAutoServeStep > game.stepCount + 1U || game.arrivals > game.stepCount + 1U ||
       game.droneMoveStep > game.stepCount + 1U || game.droneHitStep > game.stepCount + 1U ||
-      game.lastFlipStep > game.stepCount + 1U ||
-      std::ranges::any_of(game.bogeyDownStep,
-                          [&game](std::uint64_t s) { return s > game.stepCount + 1U; })) {
+      game.lastFlipStep > game.stepCount + 1U) {
     return false;
   }
   // The spinners: the total is the sum of each one's count (both only ever
   // grow, a step at a time, together), each turns one way or the other, and
   // one that pays only going up the table (a circuit's) has only turned up.
-  std::uint32_t spins = 0;
+  // Summed wide, so that counts near 2^32 cannot wrap round to the total.
+  std::uint64_t spins = 0;
   for (std::size_t i = 0; i < table::kSpinners.size(); ++i) {
     spins += game.spinCounts[i];
     if (game.spinDirection[i] == 0 ||
@@ -893,13 +939,6 @@ bool valid(const Snapshot& snapshot) {
   }
   if (active == 0 || active + game.queuedBalls > table::kMaxBalls) {
     return false;
-  }
-  // A BOGEY target stands exactly when it has no step it fell at.
-  for (std::size_t i = 0; i < table::kBogeys.size(); ++i) {
-    const bool up = snapshot.game.bogeyDownStep[i] == 0 && table::kBogeyOnTable;
-    if (snapshot.table.bogeyUp[i] != up) {
-      return false;
-    }
   }
   return captiveConsistent(snapshot.captive);
 }

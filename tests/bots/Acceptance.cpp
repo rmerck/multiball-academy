@@ -539,7 +539,7 @@ std::string deckFan(int variant) {
       const auto standups = harness.standupHits;
       const std::size_t before = harness.events.size();
       harness.advance();
-      for (std::size_t s = table::kDeckStandupA; s < table::kRadarStandup; ++s) {
+      for (std::size_t s = table::kDeckStandupA; s < table::kStandups.size(); ++s) {
         if (harness.standupHits[s] > standups[s] && i >= press) {
           got = "ACE"[s - table::kDeckStandupA];
         }
@@ -849,7 +849,6 @@ LockBurstResult lockBursts(int bursts) {
     // Open the Hangar with the lock lit, as three door hits do (one bank
     // lighting the lock here).
     GameTestAccess::rules(game).setBanksPerLock(1);
-    GameTestAccess::rules(game).setLockNeedsBogey(false);
     for (std::size_t door = 0; door < table::kDropTargets.size(); ++door) {
       GameTestAccess::rules(game).onDropTarget(door);
     }

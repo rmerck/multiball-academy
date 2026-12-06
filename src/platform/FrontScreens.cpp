@@ -10,6 +10,7 @@
 #include "core/Format.hpp"
 #include "core/FrontLayout.hpp"
 #include "core/HowToText.hpp"
+#include "core/Rules.hpp"
 #include "core/TextWrap.hpp"
 #include "core/Version.hpp"
 #include "generated/ArtPalette.hpp"
@@ -172,7 +173,10 @@ Marquee marqueeFor(const HighScores* scores, bool keyboard) {
   // Not the name: the logo above says it.
   m.add(keyboard ? "PRESS ENTER" : "PRESS PLAY");
   m.add("SIX SORTIES");
-  m.add("LOCK 3 BALLS");
+  // The balls the Hangar holds before multiball (the next one in starts
+  // it), as the rules count them.
+  static_assert(Rules::kLocksNeeded >= 2, "the line says BALLS");
+  m.add("LOCK " + std::to_string(Rules::kLocksNeeded) + " BALLS");
   if (scores != nullptr && scores->size() > 0) {
     m.add("HIGH SCORES");
     for (std::size_t i = 0; i < scores->size() && m.count < m.messages.size(); ++i) {
