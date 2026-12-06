@@ -28,6 +28,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..")))
+sys.path.insert(0, os.path.join(HERE, "gemini"))
+import gem  # noqa: E402
 import palette as P  # noqa: E402
 from common import (C, Stage, blur, chrome_sweep, fill, font, hexrgb, lin, mix, ordered_dither, plus,  # noqa: E402,F401
                     poly_path, rad, ramp, save_png, shade, stroke, text_path)
@@ -40,7 +42,7 @@ SHELL = [tuple(p) for p in L["shell"]]
 SHADOW = "#04030E"
 SPRITES = {}
 META = {}
-for name in ("sheets.json", "gimp_sheets.json"):
+for name in ("sheets.json", "gimp_sheets.json", "gemini_sheets.json"):
     META.update(json.load(open(os.path.join(OUT, name)))["sheets"])
 
 # ---- floor tones (all under palette.LUM_DECK_MAX) -------------------------------------------------------
@@ -68,6 +70,9 @@ AIM = {"ArrowCircuitLeft": (118.0, 440.0), "ArrowRunway": (192.0, 425.0), "Arrow
 ALT_PLATE_AT = P.TABLE_A_ALT_PLATE   # top-left of the altimeter plate (units)
 ALT_PLATE_MIRROR = P.TABLE_A_ALT_PLATE_MIRROR
 APPROACH_ROWS = (848.0, 866.0, 884.0, 902.0, 920.0, 938.0)
+# The nameplates' centres: on the apron, below the inlane guides and outside the flippers (no ball reaches there).
+NAMEPLATE_AT = {"HANGAR": (148.0, 880.0), "MISSION": (160.0, 906.0),
+                "AFTERBURNER": (2 * 355.5 - 148.0, 880.0), "FLIGHT DECK": (2 * 355.5 - 160.0, 906.0)}
 APPROACH_XS = (CX - 44.0, CX - 26.0, CX + 26.0, CX + 44.0)
 # Every lamp of table/a-geometry's kLamps by name (LampId order: palette.py LAMPS, then PLANNED_LAMPS) at the
 # position layout_a.json gives it: the floor's pockets follow the geometry, never a position written here.
@@ -235,34 +240,59 @@ class Floor:
         self.c = st.reopen()
 
     def base(self):
-        """Dark at the flippers, lighter toward the top, a soft spot over the mid-field, a panel grid."""
+        """The Gemini floor painting (masters/floor_paint_v2.png: clouds seen from above over a night field)
+        stretched over the playfield, graded to the floor's budget: lifted a little where it is near black,
+        highlights rolled off, a little less chroma (the GI tints the floor in the Altitude's colour), darkest
+        at the flippers as before. Then a faint panel grid in the lower field, the airfield's seams."""
         st = self.st
         hw, hh = st.w // st.ss, st.h // st.ss
-        ys, xs = np.mgrid[0:hh, 0:hw].astype(np.float32)
+        paint = gem.resize(gem.load("floor_paint_v2.png"), hw, hh)
+        ys, xs = np.mgrid[0:hh, 0:hw].astype(np.float64)
         xs = (xs + 0.5) / st.scale
         ys = (ys + 0.5) / st.scale
         t = np.clip((ys - 80.0) / 860.0, 0, 1)
-        col = ramp([(0, FLOOR_TOP), (0.55, mix(FLOOR_TOP, FLOOR_BOTTOM, 0.45)), (1, FLOOR_BOTTOM)], t)
-        spot = np.exp(-(((xs - CX) / 300.0) ** 2 + ((ys - 470.0) / 380.0) ** 2))
-        col = col + spot[..., None] * np.array([3, 5, 12], np.float32)
-        gx = np.abs(((xs - CX) / 24.0 + 0.5) % 1.0 - 0.5) * 24.0
-        gy = np.abs(((ys - 300.0) / 24.0 + 0.5) % 1.0 - 0.5) * 24.0
-        line = np.clip(1.0 - np.minimum(gx, gy) / 0.7, 0, 1)
+        li = gem.to_lin(paint)
+        lift = np.array([0.0040, 0.0052, 0.0105])[None, None, :] * (1.0 - 0.55 * t)[..., None]
+        li = li * (1.55 - 0.45 * t)[..., None] + lift
+        paint = gem.grade_luminance(gem.to_srgb(li), gain=1.0, knee=0.07, ceiling=0.17, sat=0.88)
+        col = paint * 255.0
         gxm = np.abs(((xs - CX) / 96.0 + 0.5) % 1.0 - 0.5) * 96.0
         gym = np.abs(((ys - 300.0) / 96.0 + 0.5) % 1.0 - 0.5) * 96.0
-        major = np.clip(1.0 - np.minimum(gxm, gym) / 0.9, 0, 1)
-        col = col + line[..., None] * (np.array(hexrgb(GRID), np.float32) - col) * 0.5
-        col = col + major[..., None] * (np.array(hexrgb(GRID_MAJOR), np.float32) - col) * 0.6
-        rng = np.random.default_rng(1994)
-        col = col + rng.normal(0, 0.9, (hh, 1, 1)).astype(np.float32)
-        im = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8), "RGB").resize((st.w, st.h), Image.BILINEAR)
+        major = np.clip(1.0 - np.minimum(gxm, gym) / 0.9, 0, 1) * np.clip((ys - 480.0) / 120.0, 0, 1)
+        col = col + major[..., None] * (np.array(hexrgb(GRID_MAJOR), np.float32) - col) * 0.35
+        im = Image.fromarray(np.clip(np.round(col), 0, 255).astype(np.uint8), "RGB").resize((st.w, st.h),
+                                                                                            Image.BILINEAR)
         st.put(np.asarray(im), clip=self.shell)
         self.c = st.c
 
     def runway(self):
         c = self.c
         x0, x1, y0, y1 = CX - 58, CX + 58, 455.0, 945.0
-        c.drawRect(skia.Rect.MakeLTRB(x0, y0, x1, y1), fill(C(RUNWAY, 150)))
+        # the strip: the Gemini tarmac master (masters/tarmac_v1.png) made tileable, 160 units a tile, graded
+        # darker than the field round it and toned to the table's navy
+        st = self.st
+        k = st.k
+        tex = gem.make_seamless(gem.load("tarmac_v1.png"))
+        tw = int(round(160.0 * k))
+        tex = gem.resize(tex, tw, tw)
+        w, h = int(round((x1 - x0) * k)), int(round((y1 - y0) * k))
+        strip = gem.tile(tex, w, h, ox=tw // 3, oy=tw // 5)
+        navy = gem.to_lin(gem.hexrgb(RUNWAY))
+        g = gem.lum(strip)[..., None]
+        strip = gem.to_srgb(np.clip(g * navy / max(0.2126 * navy[0] + 0.7152 * navy[1] + 0.0722 * navy[2], 1e-6) *
+                                    0.62, 0, 1))
+        strip = gem.grade_luminance(strip, gain=1.0, knee=0.025, ceiling=0.05)
+        a = np.ones((h, w))
+        edge = 3.0 * k                                    # soft shoulders
+        xx = np.arange(w)[None, :]
+        yy = np.arange(h)[:, None]
+        a = a * np.clip(np.minimum(xx, w - 1 - xx) / edge, 0, 1) * np.clip(np.minimum(yy, h - 1 - yy) / edge, 0, 1)
+        full = np.zeros((st.h, st.w, 4))
+        ox, oy = int(round(x0 * k)), int(round(y0 * k))
+        full[oy:oy + h, ox:ox + w, :3] = strip
+        full[oy:oy + h, ox:ox + w, 3] = a
+        st.put(gem.to_u8(full), clip=self.shell)
+        self.c = c = st.c
         for x in (x0 + 3, x1 - 3):
             c.drawLine(x, y0, x, y1, stroke(C(PAINT_W), 2.0, cap=skia.Paint.kButt_Cap))
         y = y0 + 10
@@ -299,40 +329,38 @@ class Floor:
             c.drawPath(poly_path(pts, close=False), stroke(C(colr), 2.2, join=skia.Paint.kMiter_Join))
 
     def compass(self):
-        c = self.c
+        """The Air Pocket's compass medallion: the Gemini master (masters/compass_v1.png) fitted to a disc of
+        50 units round the Air Pocket, graded dim (it is floor paint under ball paths), and our N above it."""
         x, y = L["airPocket"]["c"]
         R = 50.0
-        c.drawCircle(x, y, R, stroke(C(PAINT_A), 2.0))
-        c.drawCircle(x, y, R - 7, stroke(C(PAINT_A), 1.0))
-        for k in range(72):
-            a = math.radians(k * 5)
-            r0 = R - (6 if k % 9 == 0 else 3)
-            c.drawLine(x + r0 * math.cos(a), y + r0 * math.sin(a), x + R * math.cos(a), y + R * math.sin(a),
-                       stroke(C(PAINT_A), 1.0, cap=skia.Paint.kButt_Cap))
-        for k in range(8):
-            a = math.radians(-90 + 45 * k)
-            r = R - 9 if k % 2 == 0 else R - 22
-            w = 7.0 if k % 2 == 0 else 5.0
-            tip = (x + r * math.cos(a), y + r * math.sin(a))
-            l = (x + w * math.cos(a - math.pi / 2), y + w * math.sin(a - math.pi / 2))
-            rr = (x + w * math.cos(a + math.pi / 2), y + w * math.sin(a + math.pi / 2))
-            c.drawPath(poly_path([tip, l, (x, y)]), fill(C(mix(PAINT_A, P.INK, 0.2))))
-            c.drawPath(poly_path([tip, rr, (x, y)]), fill(C(PAINT_A)))
-        stencil(c, "N", x, y - R - 4, PAINT_A, 11)
+        self.disc_master("compass_v1.png", x, y, R, gain=0.42, knee=0.025, ceiling=0.075, sat=0.85)
+        stencil(self.c, "N", x, y - R - 4, PAINT_A, 11)
+
+    def disc_master(self, name, x, y, R, gain, knee, ceiling, sat=1.0, feather=1.2):
+        """A round Gemini master (a disc on black) laid on the floor at (x, y), radius R units, graded."""
+        st = self.st
+        k = st.k
+        src = gem.load(name)
+        scx, scy, sr = gem.find_disc(src, 0.06)
+        n = int(round(2 * R * k))
+        half = sr
+        crop = src[int(round(scy - half)):int(round(scy + half)), int(round(scx - half)):int(round(scx + half))]
+        disc = gem.resize(crop, n, n)
+        disc = gem.grade_luminance(disc, gain=gain, knee=knee, ceiling=ceiling, sat=sat)
+        a = gem.mask_disc(n, n, n / 2.0, n / 2.0, n / 2.0 - feather * k, soft=feather * k)
+        full = np.zeros((st.h, st.w, 4))
+        ox, oy = int(round((x - R) * k)), int(round((y - R) * k))
+        x0c, y0c = max(0, ox), max(0, oy)
+        x1c, y1c = min(st.w, ox + n), min(st.h, oy + n)
+        full[y0c:y1c, x0c:x1c, :3] = disc[y0c - oy:y1c - oy, x0c - ox:x1c - ox]
+        full[y0c:y1c, x0c:x1c, 3] = a[y0c - oy:y1c - oy, x0c - ox:x1c - ox]
+        st.put(gem.to_u8(full), clip=self.shell)
+        self.c = st.c
 
     def radar(self):
-        c = self.c
-        x, y = CX, 222.0
-        c.save(); c.clipPath(self.shell, skia.ClipOp.kIntersect, True)
-        for r in (52.0, 92.0, 132.0):
-            c.drawCircle(x, y, r, stroke(C(PAINT_A), 1.6, PathEffect=skia.DashPathEffect.Make([10, 6], 0)))
-        wedge = skia.Path()
-        wedge.moveTo(x, y)
-        wedge.arcTo(skia.Rect.MakeLTRB(x - 132, y - 132, x + 132, y + 132), -150, 40, False)
-        wedge.close()
-        c.drawPath(wedge, shade(skia.GradientShader.MakeSweep(x, y, [C(PAINT_A, 0), C(PAINT_A, 0), C(PAINT_A, 120)],
-                                                              [0.0, 0.58, 0.69])))
-        c.restore()
+        """The radar scope under the jets: the Gemini master (masters/radar_v1.png) fitted to the old rings'
+        132 units round (CX, 222), graded deck-dark, its sweep and rings kept faint."""
+        self.disc_master("radar_v1.png", CX, 222.0, 132.0, gain=0.38, knee=0.03, ceiling=0.09, sat=0.9, feather=2.0)
 
     def taxi_lines(self):
         c = self.c
@@ -388,6 +416,11 @@ class Floor:
     def inserts(self):
         c = self.c
         lvl = P.UNLIT_LEVEL
+        # each insert sits in a dark pocket cut into the art, so a lens reads against the painting
+        for e in self.plan:
+            (x, y), shape = e["c"], e["shape"]
+            r = {"arrow": 15.0, "arrow_mission": 18.0, "rung": 14.0, "flaps": 11.0}.get(shape, e.get("d", 12.0) * 0.7)
+            c.drawCircle(x, y, r, blur(fill(C(P.INK, 120)), r * 0.35))
         for e in self.plan:
             (x, y), col, shape = e["c"], e["colour"], e["shape"]
             if shape in ("arrow", "arrow_mission"):
@@ -477,6 +510,9 @@ class Floor:
                  "left_arch"]
         for (x, y), n in zip(domes, names):
             draw_frame(c, "flasher_domes", n + "_off", x, y)
+        # the nameplates (gemini/compose.py), mounted on the apron below the inlane guides, clear of play
+        for name, (x, y) in NAMEPLATE_AT.items():
+            draw_frame(c, "decals_nameplates", name, x, y)
         sh = self.shell
         c.drawPath(sh, stroke(C(P.INK), 9.0)); c.drawPath(sh, stroke(C(P.CH_LO), 6.6)); c.drawPath(sh, stroke(C(P.CH_MID), 4.2))
 

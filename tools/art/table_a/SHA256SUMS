@@ -1,48 +1,55 @@
-# SHA-256 of the Table A masters (tools/art/table_a/out) and their sources (.blend, .xcf).
+# SHA-256 of the Table A masters (tools/art/table_a/out) and their sources (.blend, .xcf, Gemini masters).
 # Blender and GIMP files: made on macOS arm64 (Blender 5.3.0 Cycles CPU, GIMP 3.2); re-running blender/toys.py or
 # gimp/finish.py there reproduces them byte for byte (verified, and from the .blend files alone).
-# floor_a.png, background_a.png, gi_a.png, lamp_plan.json: made by make_floor.py on Linux x86_64 with the hash-pinned
+# gemini/masters/*.png: the image generator's files as it wrote them (build 4; PROVENANCE.md); never regenerated.
+# The sheets gemini/compose.py makes from them (out/gemini_sheets.json lists them), and floor_a.png,
+# background_a.png, gi_a.png, lamp_plan.json (make_floor.py): made on Linux x86_64 with the hash-pinned
 # tools/art/requirements.txt (CPython 3.13); byte-identical on re-run there. Other platforms: check by eye.
 54d5efaacf6f7d465a9e42d44c819f5553c10625a1303b725629760ecadc1704  tools/art/table_a/blender/bay_door.blend
-9abffe64fd762eaf7c49c8e8d9dd2a08fa4702ebbc9fda2ee407b210fb24022a  tools/art/table_a/blender/drone.blend
 b70b17aa61ecea071e5cc372493de17090dc248b7b9fea502e42f307dc64a7a6  tools/art/table_a/blender/flasher_domes.blend
-30933b9adc0aba70bb366264f08b988da87f8e06abb2a31d75f42ee12ed98b99  tools/art/table_a/blender/flight_deck.blend
 001e062799bb483e59cf0fa16f5ddfcf79eba6289cc7520c261cd6ce4eeeabe5  tools/art/table_a/blender/gforce.blend
-c2c7295d757d9698db8856a98b53facfb1955780e1d366f3b53698b856e9c015  tools/art/table_a/blender/jet_caps.blend
-cf6d2deb8151b7c4fd4e3464e91ac9a463c8b4a8cfeee155f779b66c1d81abbf  tools/art/table_a/blender/propwash.blend
 e65156990a4d37054a81e2acc82033493a5dd3cf0236c7d7eda83814e41c93e9  tools/art/table_a/blender/propwash_ring.blend
-a258c228069996a023f62c535345dfc95d9d35a1c811b4255dfef4489a82944e  tools/art/table_a/blender/pylon.blend
-f43bce851f12b3a7a447699da604b407211867c7ef55bd229d79a406071b51ec  tools/art/table_a/blender/ramp_runway.blend
-37a3523b96b4a562433ef00220f6fe511b45d51ae24f5e9d9b8be7aa1c39167d  tools/art/table_a/blender/ramp_skyway.blend
+b445ce91a843f0b77559ef351653a70e02bbd899e3ca96e5baffd00303367add  tools/art/table_a/gemini/masters/acrylic_v1.png
+d6c3940237fe71647fd1a37d51540e4637cf6361831335438b2cdb9f4d2980d0  tools/art/table_a/gemini/masters/armour_v1.png
+ef09e0c7d2bf15929bbef016e9eacecf1bd841187bc8e7476294fac91caeb0f4  tools/art/table_a/gemini/masters/compass_v1.png
+39b473f325d84b51fef5b1cca58420152c0d1ec5a5fbd3cd8d4756aac69818dc  tools/art/table_a/gemini/masters/deckplate_v1.png
+65fb2475d74606f10aea9cba3b135d0120e566f0da30d701269d0ee676dbd0e0  tools/art/table_a/gemini/masters/drone_v4.png
+eb270a0e1065da3955167b9fe77d6de75737b6a35699ec978a4d4f3e797736b4  tools/art/table_a/gemini/masters/floor_paint_v2.png
+81bfabeefc8ca43c424b982f2dfbb07486d0a302713b60cc78a8ab75619bdf6c  tools/art/table_a/gemini/masters/jetcaps_v1.png
+ff51642517a2f08c982937b5af74f2c6ad91300b622938d682551373575dc52f  tools/art/table_a/gemini/masters/nameplate_v1.png
+6d27feacbcfff6a0d8108df331575d2c72b45d1c921f7e10d9f2e5d97344928c  tools/art/table_a/gemini/masters/prop_v1.png
+cdbebd39ac2d2bb656e56533f7fff72914088e302cbca83d4aabd376e304d1f4  tools/art/table_a/gemini/masters/pylon_v1.png
+8aae80b3c3097e1ac784813153d1adb75e12538c08559ad77587bf7c9c77d2b0  tools/art/table_a/gemini/masters/radar_v1.png
+18a5b40eb0a63d678f39c97e567166abca1568ffd463f62a010ebfff5e069175  tools/art/table_a/gemini/masters/ramp_decal_v1.png
+d7f7a0b543c7298e93e2ed9696f65a253167d5c2cb3be8e490decaeea0fa53f3  tools/art/table_a/gemini/masters/sling_art_v1.png
+6b1099bd83a863e3b6dadefee0d4a65581038e0ff9693c0db5b5ede57166602a  tools/art/table_a/gemini/masters/tarmac_v1.png
 aa4d8cdf7e777effec15312f444f9d1f35a60437aa474736e944b81cb16d0b57  tools/art/table_a/gimp/xcf/altitude_plate.xcf
-34669aa1eba3c257c04231ecbb2b42924a2812cf7cd953e73017fe8b59d550a1  tools/art/table_a/gimp/xcf/decals_nameplates.xcf
 e5c19c5c8231956e229c06251312da382ab49d077a21e413ed9c0fc7e4090487  tools/art/table_a/gimp/xcf/inserts_altitude.xcf
 4c79d7f4ab4643a606ba30ced0872144efd74c962e2372d945384cdc94aff04e  tools/art/table_a/gimp/xcf/inserts_arrows.xcf
 a13a1d736819d48d2e787c6be2f6d62ef0ba99f7db208256717da5eea1f54072  tools/art/table_a/gimp/xcf/inserts_flaps.xcf
-6fe7b8e37be136e5844d5f05ab361f287407891e0c8e2d9785fb5f5642d2a9ca  tools/art/table_a/gimp/xcf/plastic_sling_left.xcf
-d8edaff2531200016bd701f8aed2aa4cfdc7b4c2f4c613349cd6813abb051075  tools/art/table_a/gimp/xcf/plastic_sling_right.xcf
 11b9bc3a7655b8009556c89ed3b328669dbc168204d0409fdc54ebd415ecc182  tools/art/table_a/out/altitude_plate.png
-264440ae3c52141997f671c9de51ba291607a38ec5a044ec6319e1c7e670e596  tools/art/table_a/out/background_a.png
+6161cd86aa14c6d78df93bfc1bff4f14dca602026e376fddcf8314d61e94c45a  tools/art/table_a/out/background_a.png
 e55a9b0e2640ce8f9a6bdcd144a4ed223cd1a8e9e00944e4e59dfabd67e2d59c  tools/art/table_a/out/bay_door.png
-fbe432b83883a518b6322dda2aaa92f4fd0fc577568d5436fbf47b0d4b0ac145  tools/art/table_a/out/decals_nameplates.png
-4c7a1d29fca780f2fe85dabaa4d13223dd6b5bd4a07485d5e8b9df40f87f62b9  tools/art/table_a/out/drone.png
+3d8d291ea944b0d70f0b831b14eacea822e2a363ddd004b862c79f5af310a2ca  tools/art/table_a/out/decals_nameplates.png
+9ece0e5db938d51f56ba57d55b2717a9e96ce2ec454054586a1eeb953074fb18  tools/art/table_a/out/drone.png
 a221609df9611a9dc9e8c83240b7b9cb664639eef670f793bf97d9173af98100  tools/art/table_a/out/flasher_domes.png
-7a8c0598d1e212da62a894f0f6ea71c9e18eb96b2e4d062d2f7b5e0a054cf1dd  tools/art/table_a/out/flight_deck.png
-307f01cccbbc9fb1573164e4cc6644e8170d9d25eac1ef3786c17987ab621f15  tools/art/table_a/out/floor_a.png
+246efa0bb37baaef00e2472a12bb2fa6fe436709c5444ac037c17f67d453377c  tools/art/table_a/out/flight_deck.png
+ddaad128322fcdfd7d82798b2c1b9e827cd986e9f22786efe8369d011aa725e9  tools/art/table_a/out/floor_a.png
+b7d7ee5539aa934f1f4972740d32ed596ff7512ee6e97a9e3c209d5aee244a6e  tools/art/table_a/out/gemini_sheets.json
 f6d65994108c08d3b3cacbb2cc5b1a3d52b75e841e7f5846abfa00189af9549f  tools/art/table_a/out/gforce.png
 a28c4bd3f10215336711d98803637eeeecc89a3915a8a7ba3cd04309743e35e0  tools/art/table_a/out/gi_a.png
-6e8076d68130588846bb99bf115c89f308f1a2005d460524310c03487dddb699  tools/art/table_a/out/gimp_sheets.json
+d9653c61ad137c281c019a583486ced48eb879d568e24028c4a21d1c33f2e963  tools/art/table_a/out/gimp_sheets.json
 b1d74b2556eb16a92ec8801b61fea9d452bde1321a0718a85a60694427aaee70  tools/art/table_a/out/inserts_altitude.png
 ea2f0fde0a8a0497da37eed3f201bd878be0b7af06218ce8626fba643b493023  tools/art/table_a/out/inserts_arrows.png
 ca88e9f5795457038707a2ec0485a90f1204942096dd9b282fa51a6fb5a87b34  tools/art/table_a/out/inserts_flaps.png
-6dda880f24fed229953d5eb009c7f0bd3ca30295b333716a0fe3c4739a9d0fd9  tools/art/table_a/out/jet_caps.png
+5c972894b366873d368a45493741d77f33234c1c98ea82cba07a902cc46ec8c8  tools/art/table_a/out/jet_caps.png
 3b5f637ac7809575afd3f1e239726d600bd420f221da6406289998830d5a1109  tools/art/table_a/out/lamp_plan.json
-c50e5d08475f7c122de8abeb474e9887efb8be32bf385df8f558e24877ac6aa4  tools/art/table_a/out/plastic_sling_left.png
-f399616add0fdafe76037ce14d8d8ecd1a8cc56735408089bebdaed0d32fa47d  tools/art/table_a/out/plastic_sling_right.png
-88d3061c7f9c7356591e54899b3e0ce218bde10fe6c9be8bf3a95228fbeef305  tools/art/table_a/out/propwash.png
-152c9fbb3eb5b5a1befcd3ce57cf671ed8bb5a6bb2a628be62c9517088b35e17  tools/art/table_a/out/propwash_blur.png
+9a254b36240059242c484479115d6964c33b42f17c79ce9dc5eb74440690fbd5  tools/art/table_a/out/plastic_sling_left.png
+99ac6fdd3b6380445b7c45c598cac38b2ab08cb5cc3b0d611203eea462f6e429  tools/art/table_a/out/plastic_sling_right.png
+394fe638014b7f65c0bfe0c75a5652873cf2b9cd68accef30938da0fcaf55956  tools/art/table_a/out/propwash.png
+19f044d8ee279404080e21f33f6c79f09c9628e493ef383f29929b1a4044d554  tools/art/table_a/out/propwash_blur.png
 b5f768c3ee9b0d382dd87c757f5759567705f43c5bbe2e9ae82591d7dc78926b  tools/art/table_a/out/propwash_ring.png
-d5a959295916accee9bff807163839ea8aeadf740441484e4eea9fd48d7da1c0  tools/art/table_a/out/pylon.png
-da5b5e7feb189e44f697e4f96f0f18bba1586d4e9bd635718d5fffd4a2773367  tools/art/table_a/out/ramp_runway.png
-4fd30188d01af089ce5df5a89fb282657f0f44127debbf73f7692328678097a6  tools/art/table_a/out/ramp_skyway.png
-23ca0a783b5fbabf6f3adf6f12c14e0745c1dd294421e813c9930608568f7cb3  tools/art/table_a/out/sheets.json
+63e06ed9280436458241347c2e7b622d569b56a14501454f812bd2ca7d29d69d  tools/art/table_a/out/pylon.png
+6f8f6ec987fadb4ab7f8dd00efd20faca0de8985a0e6cdb8c9733e0ee532e69b  tools/art/table_a/out/ramp_runway.png
+d3e86a5f4007c09bf4ced1e3eb040a8db62475fe0d397d225a6aa82a57660acc  tools/art/table_a/out/ramp_skyway.png
+e5262919a60c09560b059c7f800eede0c402cf4e4652cfe17f50373cf81c0e89  tools/art/table_a/out/sheets.json

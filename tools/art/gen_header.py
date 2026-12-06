@@ -133,7 +133,7 @@ def table_a():
     import json
     import math
     sheets = {}
-    for name in ("sheets.json", "gimp_sheets.json"):
+    for name in ("sheets.json", "gimp_sheets.json", "gemini_sheets.json"):
         with open(os.path.join(TABLE_A_OUT, name)) as f:
             sheets.update(json.load(f)["sheets"])
     with open(os.path.join(TABLE_A_OUT, "lamp_plan.json")) as f:
@@ -165,7 +165,7 @@ def table_a():
             sh["columns"], len(sh["frames"]), "true" if centred else "false", x, y))
     lines.append("}  // namespace sheet")
     radii = sheets["jet_caps"]["radii"]
-    lines.append("// The bumper radius each jet cap cell was rendered for (sheets.json).")
+    lines.append("// The bumper radius each jet cap cell was made for (gemini_sheets.json).")
     lines.append("inline constexpr std::array<float, %d> kAJetCapRadii{%s};" % (
         len(radii), ", ".join("%.1fF" % r for r in radii)))
     for name in TABLE_A_SHIPPED:

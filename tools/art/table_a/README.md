@@ -7,15 +7,19 @@ outside the repository (`board/ios/art-A/STYLE.md`).
 
 | Path | What |
 |---|---|
-| `blender/toys.py` | Models, lights and renders every toy (Cycles, CPU, fixed seed, no denoiser, 8 threads), then packs the sprite sheets. Each state is a keyframe, so a `.blend` alone holds every frame |
+| `gemini/masters/*.png` | Build 4's Gemini masters (sources): the image generator's PNGs exactly as it wrote them. Prompts, model, dates and hashes: `PROVENANCE.md` |
+| `gemini/compose.py` | Builds the jet caps, the BANDIT drone, the Pylon, the Prop Wash turntable (sharp and blur sheets), the Flight Deck, the Runway and Skyway ramps, the sling plastics and the nameplates from the masters, cut to the layout's exact shapes (numpy, Pillow, skia; the pinned art venv, Linux), and writes `out/gemini_sheets.json` |
+| `gemini/gem.py` | Its helpers (cut-outs, grading to the luminance limits, polar resampling, masks) |
+| `blender/toys.py` | Models, lights and renders the bay doors, G-FORCE housing, flasher domes and the Prop Wash's ground ring (Cycles, CPU, fixed seed, no denoiser, 8 threads), then packs the sprite sheets. Each state is a keyframe, so a `.blend` alone holds every frame |
 | `blender/*.blend` | The saved scenes (sources), one per sheet |
-| `gimp/finish.py` | GIMP 3.2 finishing pass, headless: F-L-A-P-S inserts, Altitude ladder and plate, shot arrows, sling plastics, nameplates |
+| `gimp/finish.py` | GIMP 3.2 finishing pass, headless: F-L-A-P-S inserts, Altitude ladder and plate, shot arrows |
 | `gimp/xcf/*.xcf` | The layered sources of the GIMP pass |
 | `out/*.png` | The masters: 8-bit RGBA, straight alpha, IHDR/IDAT/IEND only, 4 pixels per playfield unit |
-| `out/sheets.json`, `out/gimp_sheets.json` | Per sheet: cell size (units and pixels), columns, frame labels in order, anchor (`"centre"` = centred on the toy; `[x, y]` = the cell's top-left corner in playfield units) |
+| `out/sheets.json`, `out/gimp_sheets.json`, `out/gemini_sheets.json` | Per sheet (each sheet in one of them: Blender, GIMP, Gemini): cell size (units and pixels), columns, frame labels in order, anchor (`"centre"` = centred on the toy; `[x, y]` = the cell's top-left corner in playfield units) |
 | `layout_a.json` | Snapshot of `pinball_layout` from `table/a-geometry` (see `_source`); the ramps, G-FORCE and plastics are drawn from it. Refresh it when the geometry moves |
-| `make_floor.py` | Playfield base (skia, the pinned art venv, Linux): `floor_a.png` (flush only), `background_a.png` (plus raised static parts), `gi_a.png` (greyscale GI light map), `lamp_plan.json` (98 inserts: 58 from `kLamps`, 40 proposed). Needs the Blender/GIMP masters in `out/` |
-| `check.py` | Hashes against `SHA256SUMS`, PNG chunks and sizes, and the floor-luminance budget for flush pieces and `floor_a.png` |
+| `make_floor.py` | Playfield base (skia, the pinned art venv, Linux): `floor_a.png` (flush only: the Gemini floor painting, tarmac runway, radar scope and compass under the exact markings, cups and inserts), `background_a.png` (plus raised static parts, the plastics and the apron nameplates), `gi_a.png` (greyscale GI light map), `lamp_plan.json`. Needs the Blender, GIMP and Gemini sheets in `out/` |
+| `check.py` | Hashes against `SHA256SUMS` (the Gemini masters too), PNG chunks and sizes, each sheet in one manifest, and the floor-luminance budget for flush pieces and `floor_a.png` |
+| `PROVENANCE.md` | Every Gemini output of build 4 (used, unused, rejected): the request verbatim, the model as the tool reported it, date, SHA-256, licence note |
 | `composite.py` | Full-table preview at iPhone 18 Pro width (1206 px), `fl100` or `fl500` sample state; not shipped. `render()` is also the table `tools/art/visibility_full.py --table-a` measures the ball against |
 | `ship.py` | The shipped copies: `assets/table_a/` (sheets halved to 2 px per unit on premultiplied alpha; `background.png` and `gi.png` copied) |
 | `contact.py` | Review contact sheet (every sheet, the floor images, a composite); not shipped |
@@ -33,6 +37,7 @@ GIMP3_DIRECTORY=$(mktemp -d) /Applications/GIMP.app/Contents/MacOS/gimp-console-
    --gimprc=/tmp/table_a.gimprc --batch-interpreter=python-fu-eval \
    -b "TABLE_A_ROOT='$R'; exec(open('$R/tools/art/table_a/gimp/finish.py').read())" --quit
 # then, on Linux with the pinned venv (tools/art/README.md):
+build/art-venv/bin/python tools/art/table_a/gemini/compose.py
 build/art-venv/bin/python tools/art/table_a/make_floor.py
 build/art-venv/bin/python tools/art/table_a/check.py --report
 build/art-venv/bin/python tools/art/table_a/composite.py /tmp/composite_fl500.png fl500
@@ -48,7 +53,7 @@ python3 tools/art/check_sums.py
 Reproducibility, as verified on the reference Mac (Blender 5.3.0, GIMP 3.2):
 - Building from the script and re-rendering from the saved `.blend` files give byte-identical sheets.
 - Two GIMP runs give byte-identical PNGs.
-- Two `make_floor.py` runs (Linux x86_64, pinned venv) give byte-identical files.
+- Two `make_floor.py` runs (Linux x86_64, pinned venv) give byte-identical files; so do two `gemini/compose.py` runs.
 - Other platforms or versions are expected to differ in anti-aliased edges, as with skia (`docs/ASSETS.md`).
   The committed files are the reference.
 
@@ -56,5 +61,6 @@ Reproducibility, as verified on the reference Mac (Blender 5.3.0, GIMP 3.2):
 The `.xcf` files and the `.blend` files are sources: their hashes are recorded, but re-saving them is not
 expected to give the same bytes.
 
-Fonts: only the SIL OFL fonts in `tools/art/sources/fonts`. No image, texture or element comes from outside
-these scripts.
+Fonts: only the SIL OFL fonts in `tools/art/sources/fonts`. The only images from outside these scripts are the
+Gemini masters in `gemini/masters` (build 4), recorded in `PROVENANCE.md`; the generator is not run by any script
+here, and the masters are never regenerated: they are sources, like the `.blend` files.
