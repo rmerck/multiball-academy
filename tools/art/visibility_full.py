@@ -1,6 +1,6 @@
-# Ball visibility over the whole playfield, on the shipped background and sprites, at real device scales.
-# Worst case: every lamp lit, every thruster flashing, doors up and marked, both targets lit.
-#   python3 visibility_full.py [out_dir]    writes visibility_full.md (and worst-case crops in visibility_full.png)
+# Ball visibility over the whole playfield of Table A, at real device scales.
+#   python3 visibility_full.py [--fx [--bare]] [--fl100] [out_dir]
+# writes visibility_full.md (and worst-case crops in visibility_full.png).
 import math
 import os
 import sys
@@ -8,14 +8,13 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-# --table-a [--fl100]: Table A (concept A), drawn as the game draws it from the masters (tools/art/table_a/
-# composite.py render(), worst case: every insert lit, jets and domes on, the deck open, at FL500 unless --fl100),
-# on its own layout (tools/art/table_a/layout_a.json unless PINBALL_LAYOUT says otherwise). A ball under a ramp is
-# measured under the ramp's plastic, as the game draws it; a ball riding a ramp over it. Needs the art venv (skia).
-TABLE_A = "--table-a" in sys.argv[1:]
-if TABLE_A:
-    os.environ.setdefault("PINBALL_LAYOUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "table_a",
-                                                         "layout_a.json"))
+# The table is drawn as the game draws it from the masters (tools/art/table_a/composite.py render(), worst case:
+# every insert lit, jets and domes on, the deck open, at FL500 unless --fl100), on its own layout
+# (tools/art/table_a/layout_a.json unless PINBALL_LAYOUT says otherwise). A ball under a ramp is measured under the
+# ramp's plastic, as the game draws it; a ball riding a ramp over it. Needs the art venv (skia). --table-a is
+# accepted and changes nothing: revision 3's table, the other choice once, is gone.
+os.environ.setdefault("PINBALL_LAYOUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "table_a",
+                                                     "layout_a.json"))
 
 import palette as P  # noqa: E402
 import render_sim as R  # noqa: E402
@@ -182,17 +181,11 @@ def measure(empty, layer, pos, scale, bs=1.0, overlay=None, through=None):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    overlay = None
-    if TABLE_A:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "table_a"))
-        import composite as A
-        level = "fl100" if "--fl100" in sys.argv[1:] else "fl500"
-        empty = np.asarray(A.render(level, K, worst=True, balls=False, ramps=False).convert("RGB")).astype(np.float32)
-        overlay = np.asarray(A.ramp_layer(level, K)).astype(np.float32)
-    else:
-        sim = R.Sim(K)
-        sim.furniture(lit="all", flash=(0, 1, 2), doors_up=True, marked=(0, 1, 2))
-        empty = np.asarray(sim.im).astype(np.float32)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "table_a"))
+    import composite as A
+    level = "fl100" if "--fl100" in sys.argv[1:] else "fl500"
+    empty = np.asarray(A.render(level, K, worst=True, balls=False, ramps=False).convert("RGB")).astype(np.float32)
+    overlay = np.asarray(A.ramp_layer(level, K)).astype(np.float32)
     layers = {1.0: ball_layer(1.0), 1.15: ball_layer(1.15)}
     throughs = {1.0: ball_only(1.0, P.TABLE_A_BALL_THROUGH), 1.15: ball_only(1.15, P.TABLE_A_BALL_THROUGH)}
     pts = [(x, y, 1.0, "field") for y in range(70, 950, 9) for x in range(46, 724, 9) if reachable(x, y)]
@@ -201,15 +194,15 @@ def main():
     for r in ("runwayRail", "skywayRail"):
         pts += [R.rail_point(L[r], t) + (1.15, "on rail") for t in np.linspace(0.0, 1.0, 60)]
     md = ["# Ball visibility: the whole playfield", "",
-          "Shipped background and sprites, drawn as the game draws them (tools/art/render_sim.py). Every lamp lit (revision 3's",
-          "new inserts, stand-ups and flasher domes too), all three thrusters flashing, doors up and marked, the drone mid-patrol. %d ball positions: a 9-unit grid of every place a ball's centre can be" % len(pts),
+          "Table A drawn as the game draws it (tools/art/table_a/composite.py), worst case: every insert lit, jets and",
+          "domes on, the deck open; the ball from the shipped sprites (tools/art/render_sim.py). %d ball positions: a 9-unit grid of every place a ball's centre can be" % len(pts),
           "(%d), both lock bays, both rail landings, and 60 points along each ramp rail at the raised scale 1.15." % sum(1 for p in pts if p[3] == "field"),
           "Luminance is relative (0 to 1); contrast is (lighter + 0.05) / (darker + 0.05). Columns as in visibility.md.", ""]
     allres = {}
     for sname, scale in SCALES:
         res = []
         for (x, y, sc, kind) in pts:
-            under = kind != "on rail" and overlay is not None
+            under = kind != "on rail"
             mres = measure(empty, layers[sc], (x, y), scale, sc, overlay if under else None,
                            throughs[sc] if under else None)
             if mres:

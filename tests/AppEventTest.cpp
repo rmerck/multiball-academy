@@ -348,8 +348,6 @@ void testQuitAtThePromptKeepsTheScore() {
   CHECK(!app->status().entryOpen);
 }
 
-// A scratch directory for the game's files (AppOptions::dataDirectory), so
-// that no test reads or writes the player's own. Removed at the end.
 // This process's id, for names no other process makes.
 std::uint64_t processId() {
 #if defined(_WIN32)
@@ -359,6 +357,8 @@ std::uint64_t processId() {
 #endif
 }
 
+// A scratch directory for the game's files (AppOptions::dataDirectory), so
+// that no test reads or writes the player's own. Removed at the end.
 class ScratchDir {
  public:
   explicit ScratchDir(const char* name) {

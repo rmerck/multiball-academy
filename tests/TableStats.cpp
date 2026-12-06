@@ -59,8 +59,8 @@ std::string cradleFan(bool rightSide, int maxPress) {
       const Touch drain = h.advance();
       if (std::getenv("TRACE_FAN") != nullptr && i >= press && (i % 6 == 0 || std::getenv("TRACE_EVERY") != nullptr) &&
           std::atoi(std::getenv("TRACE_FAN")) == press && rightSide == (std::getenv("TRACE_R") != nullptr)) {
-        std::printf("  k=%d i=%d p=(%.0f,%.0f) v=(%.0f,%.0f)\n", press, i, h.position(0).x, h.position(0).y,
-                    h.velocity(0).x, h.velocity(0).y);
+        std::printf("  k=%d i=%d p=(%.0f,%.0f) v=(%.0f,%.0f)\n", press, i, static_cast<double>(h.position(0).x), static_cast<double>(h.position(0).y),
+                    static_cast<double>(h.velocity(0).x), static_cast<double>(h.velocity(0).y));
       }
       if (i < press) {
         continue;
@@ -308,7 +308,7 @@ Stats playGames(const std::string& kind, int error, int games, std::uint64_t see
           const float y = p.y;
           ++st.zone[y < 300 ? 0 : y < 480 ? 1 : y < 760 ? 2 : 3];
           const float sp = std::sqrt(v.x * v.x + v.y * v.y);
-          st.speedSum += sp;
+          st.speedSum += static_cast<double>(sp);
           ++st.speedSamples;
           if (sp < 25.0F && y > 760) ++st.cradledSteps;
           if (y > 430.0F && y < 446.0F && p.x > 316.0F && p.x < 396.0F && v.y > 0.0F &&
@@ -441,7 +441,7 @@ Stats playGames(const std::string& kind, int error, int games, std::uint64_t see
     h.left = h.right = h.plunger = false;
     h.advance();
   }
-  if (auto* hunter = dynamic_cast<HunterBot*>(bot.get())) st.hunterShots = hunter->shots;
+  if (auto* hunter = dynamic_cast<HunterBot*>(bot.get())) st.hunterShots = static_cast<std::uint64_t>(hunter->shots);
   return st;
 }
 
@@ -463,41 +463,41 @@ void report(const char* label, const Stats& st) {
     const auto c = static_cast<double>(st.count[static_cast<std::size_t>(t)]);
     std::printf("   %-14s %9.0f %8.2f %8.2f\n", touchName(t), c, c / st.balls, c / minutes);
   }
-  std::printf("   stand-ups T/A/X/I/G: %llu/%llu/%llu/%llu/%llu\n", (unsigned long long)st.standup[0],
-              (unsigned long long)st.standup[1], (unsigned long long)st.standup[2],
-              (unsigned long long)st.standup[3], (unsigned long long)st.standup[4]);
+  std::printf("   stand-ups T/A/X/I/G: %llu/%llu/%llu/%llu/%llu\n", static_cast<unsigned long long>(st.standup[0]),
+              static_cast<unsigned long long>(st.standup[1]), static_cast<unsigned long long>(st.standup[2]),
+              static_cast<unsigned long long>(st.standup[3]), static_cast<unsigned long long>(st.standup[4]));
   const double b = static_cast<double>(st.briefing);
   std::printf("   Briefing entries by source (%llu):", static_cast<unsigned long long>(st.briefing));
   for (std::size_t i = 0; i < kSources; ++i) {
-    std::printf(" %s %.1f%%%s", kSourceNames[i], 100.0 * st.source[i] / std::max(1.0, b),
+    std::printf(" %s %.1f%%%s", kSourceNames[i], 100.0 * static_cast<double>(st.source[i]) / std::max(1.0, b),
                 i + 1 < kSources ? "," : "\n");
   }
   std::printf("   turned back just below the Briefing mouth: %llu (%.2f/min); then down the centre untouched %llu\n",
-              static_cast<unsigned long long>(st.gateBounces), st.gateBounces / minutes,
+              static_cast<unsigned long long>(st.gateBounces), static_cast<double>(st.gateBounces) / minutes,
               static_cast<unsigned long long>(st.gateThroughGap));
   std::printf("   flipper shots into Briefing: left %llu, right %llu\n",
               static_cast<unsigned long long>(st.flipShotBy[0]),
               static_cast<unsigned long long>(st.flipShotBy[1]));
   std::printf("   repeats: within 5 s of the same ball's last Briefing kick-out %.1f%%, within 10 s %.1f%%, "
               "no flipper touch since %.1f%%\n",
-              100.0 * st.briefingRepeat5 / std::max(1.0, b),
-              100.0 * st.briefingRepeat10 / std::max(1.0, b),
-              100.0 * st.briefingRepeatNoFlip / std::max(1.0, b));
+              100.0 * static_cast<double>(st.briefingRepeat5) / std::max(1.0, b),
+              100.0 * static_cast<double>(st.briefingRepeat10) / std::max(1.0, b),
+              100.0 * static_cast<double>(st.briefingRepeatNoFlip) / std::max(1.0, b));
   std::vector<float> sp = st.entrySpeed;
   std::ranges::sort(sp);
   if (!sp.empty()) {
-    std::printf("   entry speed px/s: p10 %.0f, median %.0f, p90 %.0f\n", sp[sp.size() / 10],
-                sp[sp.size() / 2], sp[sp.size() * 9 / 10]);
+    std::printf("   entry speed px/s: p10 %.0f, median %.0f, p90 %.0f\n", static_cast<double>(sp[sp.size() / 10]),
+                static_cast<double>(sp[sp.size() / 2]), static_cast<double>(sp[sp.size() * 9 / 10]));
   }
   const double drains = static_cast<double>(st.drains[0] + st.drains[1] + st.drains[2]);
-  std::printf("   drains centre/left/right %.1f/%.1f/%.1f%%\n", 100 * st.drains[0] / drains,
-              100 * st.drains[1] / drains, 100 * st.drains[2] / drains);
+  std::printf("   drains centre/left/right %.1f/%.1f/%.1f%%\n", static_cast<double>(100 * st.drains[0]) / drains,
+              static_cast<double>(100 * st.drains[1]) / drains, static_cast<double>(100 * st.drains[2]) / drains);
   {
     double total = 0;
     for (auto z : st.zone) total += static_cast<double>(z);
     std::printf("   ball time: top %.1f%%, shot band %.1f%%, mid-field %.1f%%, flipper zone %.1f%% (of it at rest %.1f%%), held in a hole %.1f%%, on a ramp rail %.1f%%; mean speed %.0f px/s\n",
-                100 * st.zone[0] / total, 100 * st.zone[1] / total, 100 * st.zone[2] / total,
-                100 * st.zone[3] / total, 100 * st.cradledSteps / total, 100 * st.zone[4] / total, 100 * st.zone[5] / total,
+                static_cast<double>(100 * st.zone[0]) / total, static_cast<double>(100 * st.zone[1]) / total, static_cast<double>(100 * st.zone[2]) / total,
+                static_cast<double>(100 * st.zone[3]) / total, static_cast<double>(100 * st.cradledSteps) / total, static_cast<double>(100 * st.zone[4]) / total, static_cast<double>(100 * st.zone[5]) / total,
                 st.speedSum / static_cast<double>(st.speedSamples));
     std::vector<double> gp = st.gaps;
     std::ranges::sort(gp);
@@ -512,9 +512,9 @@ void report(const char* label, const Stats& st) {
     const auto shots = static_cast<double>(st.hunterShots);
     std::printf("   hunter: %llu aimed shots; per shot: Briefing %.2f, Runway %.2f, Skyway %.2f\n",
                 static_cast<unsigned long long>(st.hunterShots),
-                st.count[static_cast<std::size_t>(Touch::Briefing)] / shots,
-                st.count[static_cast<std::size_t>(Touch::Runway)] / shots,
-                st.count[static_cast<std::size_t>(Touch::Skyway)] / shots);
+                static_cast<double>(st.count[static_cast<std::size_t>(Touch::Briefing)]) / shots,
+                static_cast<double>(st.count[static_cast<std::size_t>(Touch::Runway)]) / shots,
+                static_cast<double>(st.count[static_cast<std::size_t>(Touch::Skyway)]) / shots);
   }
 }
 
@@ -580,8 +580,8 @@ int main(int argc, char** argv) {
       if (lastBy10[t] > 0) std::printf("    %-14s %4d %4d\n", touchName(static_cast<Touch>(t)), lastBy5[t], lastBy10[t]);
     }
     std::printf("  TAXI by letter T/A/X/I: %d/%d/%d/%d\n", standup10[0], standup10[1], standup10[2], standup10[3]);
-    std::printf("  stuck %llu, searches %u\n", (unsigned long long)h.stuck, h.game().ballSearchCount());
-    for (const Vec2 p : h.stuckAt) std::printf("    stuck at (%.0f, %.0f)\n", p.x, p.y);
+    std::printf("  stuck %llu, searches %u\n", static_cast<unsigned long long>(h.stuck), h.game().ballSearchCount());
+    for (const Vec2 p : h.stuckAt) std::printf("    stuck at (%.0f, %.0f)\n", static_cast<double>(p.x), static_cast<double>(p.y));
     return 0;
   }
   if (mode == "b2x") {
@@ -857,7 +857,7 @@ int main(int argc, char** argv) {
           if (drain != Touch::None && first == Touch::None) first = drain;
         }
         for (std::size_t j = 0; j < path.size(); j += 2) {
-          std::printf("%d,%d,%s,%.1f,%.1f\n", side, k, touchName(first), path[j].x, path[j].y);
+          std::printf("%d,%d,%s,%.1f,%.1f\n", side, k, touchName(first), static_cast<double>(path[j].x), static_cast<double>(path[j].y));
         }
       }
     }
@@ -893,7 +893,7 @@ int main(int argc, char** argv) {
         for (const TouchEvent& e : h.events) {
           if (e.step > static_cast<std::uint64_t>(k + 5) && e.touch != Touch::InlaneLeft && e.touch != Touch::InlaneRight && e.touch != Touch::Flaps) { first = e.touch; break; }
         }
-        std::printf("%c k=%2d x@440=%6.1f v=(%6.0f,%6.0f) first=%s\n", side ? 'R' : 'L', k, cross, vx, vy, touchName(first));
+        std::printf("%c k=%2d x@440=%6.1f v=(%6.0f,%6.0f) first=%s\n", side ? 'R' : 'L', k, static_cast<double>(cross), static_cast<double>(vx), static_cast<double>(vy), touchName(first));
       }
     }
     return 0;

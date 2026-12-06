@@ -56,8 +56,13 @@ if(PINBALL_ACCEPTANCE_TESTS)
   endforeach()
 endif()
 
-# Table review instrument (local only).
+# Table review instrument (run locally, never by a test). Built with
+# everything else, like pinball_acceptance, so that every CI job compiles it
+# with the project's warnings and -Werror; not in the iOS project, which has
+# no use for it.
 add_executable(table_stats tests/TableStats.cpp tests/bots/TableHarness.cpp tests/bots/Acceptance.cpp)
 target_include_directories(table_stats PRIVATE tests)
 target_link_libraries(table_stats PRIVATE pinball_core)
-set_target_properties(table_stats PROPERTIES EXCLUDE_FROM_ALL TRUE)
+if(PINBALL_IOS)
+  set_target_properties(table_stats PROPERTIES EXCLUDE_FROM_ALL TRUE)
+endif()

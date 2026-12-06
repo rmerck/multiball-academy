@@ -11,7 +11,7 @@ Multiball Academy is a flight academy on a pinball table. You have three balls t
 | Hangar | Left of centre, behind three bay doors | Locks balls for Squadron multiball; super jackpot; DOGFIGHT jackpot; the Air Show finale |
 | Afterburner | The centre lane, under the Bandit drone | Spins, the boost meter, starts overdrive. The Bandit above it takes hits |
 | Mission | The scoop right of centre (left flipper) | Starts sorties; hands out the extra ball and extra credit; starts Wings Ceremony and the Air Show |
-| Flight Deck | Top right, with its own flipper (right button) | Reached by the Skyway when its diverter is lit. A-C-E stand-ups; the CAT SHOT rides the ball to the Hangar and locks it |
+| Flight Deck | Top right, with its own flipper (right button) | Reached by the Skyway when its diverter is lit. A-C-E stand-ups; the CAT SHOT rides the ball to the Hangar, counts as a bank, and locks the ball when the lock is lit |
 | R-A-D lanes | Three lanes at the top | Skill shot; all three light overdrive |
 | Jets | Under the R-A-D lanes | Boost meter; choose the sortie on offer |
 | Nest targets | Two, beside the jets | Boost meter; both light extra credit and NIGHT LANDING |
@@ -66,7 +66,7 @@ Ramps and loops are lit for jackpots: 50,000, 75,000, 100,000, then 150,000. A p
 
 ## The Flight Deck
 
-Two ramp shots light the Skyway's diverter (`FLIGHT DECK IS LIT`); the next Skyway takes the ball up to the deck. Use the deck flipper (right button) on A-C-E (5,000 a letter; all three 50,000, then 25,000 more each time) and the CAT SHOT (5,000, a lock and a boost). The deck drain returns the ball to the left inlane.
+Two ramp shots light the Skyway's diverter (`FLIGHT DECK IS LIT`); the next Skyway takes the ball up to the deck. Use the deck flipper (right button) on A-C-E (5,000 a letter; all three 50,000, then 25,000 more each time) and the CAT SHOT (5,000, a bank toward the lock and a boost). The deck drain returns the ball to the left inlane.
 
 ## Combos
 

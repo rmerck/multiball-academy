@@ -7,7 +7,7 @@ physics uses. No image editor, no generated painting, no pixels from outside the
     python3 -m venv build/art-venv
     build/art-venv/bin/python -m pip install --require-hashes -r tools/art/requirements.txt
     build/pinball_layout > build/layout.json
-    build/art-venv/bin/python tools/art/make_all.py      # assets/, both icons, src/generated/ArtPalette.hpp
+    build/art-venv/bin/python tools/art/make_all.py      # assets/sprites, assets/ui, both icons, ArtPalette.hpp
     python3 tools/check_assets.py assets
     python3 tools/art/check_sums.py                      # the files are what SHA256SUMS records
 
@@ -19,15 +19,16 @@ pip refuse anything else, including a package the list does not name.
   `src/generated/ArtPalette.hpp`; `gen_header.py --check` (ctest `art_palette`) fails if the two disagree.
   It needs only Python.
 - `common.py`: canvas, gradients, deck plates, ordered dither, luminance, metadata-free PNG writer.
-- `make_sprites.py`, `make_table.py`, `make_ui.py`, `make_icons.py`: the generators. Each can be run alone
-  with an output path. `make_table.py` bakes the unlit lamp inserts from `assets/sprites`, so run
-  `make_sprites.py` first (`make_all.py` does).
+- `make_sprites.py`, `make_ui.py`, `make_icons.py`: the generators. Each can be run alone with an output path.
+- `table_a/`: Table A's art (`assets/table_a`), made from its own masters by `table_a/ship.py`, not by
+  `make_all.py` (`table_a/README.md`).
 - The display windows are not defined here: `make_ui.py` draws them where the game has them (`strip` and
   `panel` in `layout.json`, from `strip::` and `panel::` in the C++ headers).
-- `render_sim.py`: draws the table as `TableRenderer` does, from the shipped files.
-- `check_sums.py`, `SHA256SUMS`: the hashes of everything `make_all.py` writes. ctest `art_sums` checks
-  the committed files against them; run on a scratch root it checks a regeneration.
-- `visibility_full.py`: the ball-visibility test over the whole playfield at five device scales
+- `render_sim.py`: draws the ball as `TableRenderer` does, from the shipped sprites, for `visibility_full.py`.
+- `check_sums.py`, `SHA256SUMS`: the hashes of everything `make_all.py` and `table_a/ship.py` write. ctest
+  `art_sums` checks the committed files against them; `check_sums.py --make-all <scratch_root>` checks a
+  regeneration by `make_all.py <scratch_root>`.
+- `visibility_full.py`: the ball-visibility test over Table A's whole playfield at five device scales
   (writes `build/art-review/visibility_full.md` and `.png`).
 - `sources/fonts`: Russo One, Audiowide, Saira Stencil One and Silkscreen, each with its SIL Open Font
   Licence text (`OFL-*.txt`). Only outlines drawn from them end up in images; no font file ships in the
@@ -35,8 +36,8 @@ pip refuse anything else, including a package the list does not name.
 
 Geometry and sizes (ball radius, flipper, plunger, every wall, lamp and window, the app name on the title)
 are read from `layout.json`, so art and physics cannot disagree. Set `PINBALL_LAYOUT` to use another file.
-Lamp inserts are baked into the table background: a lamp that moves in `src/core/TableLayout.hpp` needs
-`make_all.py` run again.
+Lamp inserts are baked into Table A's floor: a lamp that moves in `src/core/TableLayout.hpp` needs the floor
+made again (`table_a/README.md`).
 
 Reproducible: fixed seeds, no timestamps, PNGs hold IHDR, IDAT and IEND only, and the packages in
 `requirements.txt` are pinned by hash. The committed files are the reference; regeneration is a check, not a build

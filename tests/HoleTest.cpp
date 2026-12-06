@@ -84,6 +84,10 @@ float distance(Vec2 a, Vec2 b) {
 // credit, and the right roof keeping its slope, ending at (671, 604)):
 // 0x5e09fdef64860bf1. The soak stays at FL100, where the Prop Wash's grip
 // and the drone's speed do not differ. Was 0xac1f89d5abf004d7.
+// Build 4's close-out (74a86bc) then reverted the five-combo rule: the
+// first five-shot chain lights the extra ball again, not extra credit, so
+// that rule never shipped. The value is unchanged by the revert because the
+// soak makes no five-shot chain.
 constexpr std::uint64_t kSoakTrajectory = 0x5e09fdef64860bf1ULL;
 
 void mixInto(std::uint64_t& hash, std::uint64_t value) noexcept {
