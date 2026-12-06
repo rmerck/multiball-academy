@@ -2,7 +2,8 @@
 #
 # Build 4: the drone, the pylon, the Prop Wash turntable, the Flight Deck, the Runway and Skyway ramps and the jet
 # bumper caps are no longer modelled here; they are built from Gemini masters by tools/art/table_a/gemini/compose.py.
-# This script makes the bay doors, the G-FORCE housing, the flasher domes and the Prop Wash's ground ring.
+# Build 5: so is the Prop Wash's ground ring (drawn there, with arrows that show the way the disc turns).
+# This script makes the bay doors, the G-FORCE housing and the flasher domes.
 #
 # Build every toy, save its .blend, render its frames and pack the sheet:
 #   Blender --background --factory-startup --python tools/art/table_a/blender/toys.py -- [--toy NAME] [--samples N]
@@ -61,7 +62,6 @@ def lin(hexstr, a=1.0):
 # playfield units (pieces drawn in table coordinates, such as the ramps).
 GI_LEVELS = ["DAY", "CLEAR", "DUSK", "SUNSET", "NIGHTV"]   # FL100..FL500 (palette.py ALTITUDE_GI)
 SHEETS = {
-    "propwash_ring": {"cell": (100, 100), "cols": 1, "anchor": "centre", "frames": ["ring"]},
     "bay_door": {"cell": (40, 32), "cols": 3, "anchor": "centre", "frames": ["closed", "dropping", "open"]},
     "gforce": {"cell": (88, 88), "cols": 1, "anchor": [128.0, 224.0], "frames": ["housing"]},
     "flasher_domes": {"cell": (28, 28), "cols": 10, "anchor": "centre",
@@ -346,30 +346,6 @@ def key_emit(m, frame, strength):
 
 
 # ---- toys --------------------------------------------------------------------------------------------
-def build_propwash_ring():
-    """The static ground ring round the turntable (r 39-47): floor-dark, twelve chevrons pointing clockwise
-    (the turntable's normal sense; mirror the sprite for Dogfight's reverse)."""
-    cyl(47.0, 0.6, (0, 0, -0.3), 128, mat("RingFloor", HEX["F_RINGBG"], rough=0.6))
-    cyl(47.6, 0.5, (0, 0, -0.35), 128, chrome(True))
-    hole = cyl(38.6, 1.0, (0, 0, -0.2), 128, mat("Hole", HEX["INK"], rough=0.9))
-    paint = plastic("F_PAINT_Y", 0.6, 0.0)
-    for k in range(12):
-        a = math.radians(30 * k)
-        # a chevron at radius 43, pointing clockwise (towards decreasing angle seen from above)
-        tip = (43.0 * math.cos(a - 0.10), 43.0 * math.sin(a - 0.10))
-        arms = []
-        for side in (-1, 1):
-            rr = 43.0 + side * 2.6
-            back = (rr * math.cos(a + 0.05), rr * math.sin(a + 0.05))
-            arms.append(back)
-        for back in arms:
-            dx, dy = tip[0] - back[0], tip[1] - back[1]
-            L = math.hypot(dx, dy)
-            box((L + 1.2, 1.3, 0.12), ((tip[0] + back[0]) / 2, (tip[1] + back[1]) / 2, 0.06), paint,
-                rot=(0, 0, math.atan2(dy, dx)))
-    _ = hole
-
-
 def build_bay_door():
     """One Hangar bay door (drop target, 13.5 + 2 x 5 wide): ribbed hangar shutter, light grey so the game can
     tint it (as door.png)."""
@@ -460,10 +436,9 @@ def build_flasher_domes():
 
 
 BUILD = {
-    "bay_door": build_bay_door, "propwash_ring": build_propwash_ring,
-    "gforce": build_gforce, "flasher_domes": build_flasher_domes,
+    "bay_door": build_bay_door, "gforce": build_gforce, "flasher_domes": build_flasher_domes,
 }
-NO_SHADOW_CATCHER = {"propwash_ring"}   # a floor piece is the floor
+NO_SHADOW_CATCHER = set()   # a floor piece is the floor (none here since build 5)
 
 
 def cell_centre(name):

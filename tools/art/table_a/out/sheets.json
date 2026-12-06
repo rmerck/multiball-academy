@@ -85,22 +85,6 @@
    "frames": [
     "housing"
    ]
-  },
-  "propwash_ring": {
-   "anchor": "centre",
-   "cellPixels": [
-    400,
-    400
-   ],
-   "cellUnits": [
-    100,
-    100
-   ],
-   "columns": 1,
-   "file": "propwash_ring.png",
-   "frames": [
-    "ring"
-   ]
   }
  }
 }
