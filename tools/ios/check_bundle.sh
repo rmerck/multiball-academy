@@ -292,9 +292,10 @@ if [ "$release" = yes ]; then
   fi
   # A Release application ignores its launch arguments (src/main_ios.cpp):
   # the code that reads them is compiled out, and with it the options'
-  # names (--frames, --scene). Only a build configured for tests
+  # names (--frames, --scene, --altitude). Only a build configured for tests
   # (PINBALL_IOS_TEST_EXIT) keeps them.
-  if [ "$PINBALL_IOS_TEST_EXIT" = OFF ] && grep -q -e '--frames' -e '--scene' <<<"$all_strings"; then
+  if [ "$PINBALL_IOS_TEST_EXIT" = OFF ] &&
+    grep -q -e '--frames' -e '--scene' -e '--altitude' <<<"$all_strings"; then
     fail "the executable reads launch arguments, but the build was not configured for tests"
   fi
   # The debug symbols are beside the bundle and are this executable's.
