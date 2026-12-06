@@ -91,7 +91,28 @@ The PRIVACY POLICY button on the About screen asks the system to open the policy
 
 ## Screenshots
 
-Captured with tools/store/capture.sh and framed with tools/store/compose.py, in the order of tools/store/shots.txt: the 6.3-inch and 6.9-inch iPhone sets and the 13-inch iPad set (the required ones), plus the iPhone Duo inner and outer displays. To be captured from the final build 5 table; this file is updated with the set when they are made.
+All under store/screenshots/, framed PNGs (RGB, no alpha, no metadata chunks) at the native size of each set. The contact sheet store/screenshots/contact.png shows all of them.
+
+| # | File | Caption | What the frame shows |
+|---|------|---------|----------------------|
+| 01 | 01-multiball.png | THREE BALLS AT ONCE | Squadron multiball just started: SQUADRON MULTIBALL on the display, three balls on the table |
+| 02 | 02-hangar.png | LOCK IT IN THE HANGAR | BALL 1 LOCKED, a ball parked in the Hangar, a new ball on the plunger |
+| 03 | 03-course.png | SIX SORTIES TO FLY | the Gunnery sortie running (HIT THE BANDIT in the course window), ball in play |
+| 04 | 04-graduation.png | FLY THE AIR SHOW | the Air Show, the graduation round, reached in play: AIR SHOW on the display, three balls |
+| 05 | 05-table.png | ONE ORIGINAL TABLE | a new game: LAUNCH THE BALL, ball on the plunger |
+| 06 | 06-about.png | NO ADS. NO ACCOUNTS. | the ABOUT tab: privacy statement, version 2.0.0, BUILD 5, PRIVACY POLICY |
+
+| Set | Simulator | Size | Files |
+|-----|-----------|------|-------|
+| iphone-6.3 | iPhone 18 Pro | 1206 x 2622 | 01 to 06 |
+| iphone-6.9 | iPhone 18 Pro Max | 1320 x 2868 | 01 to 06 |
+| ipad-13 | iPad Pro 13-inch (M5) | 2064 x 2752 | 01 to 06 |
+| duo-outer | iPhone Duo, outer display | 1398 x 2034 | 05-table.png |
+| duo-inner | iPhone Duo, inner display | 2007 x 2853 | not made yet: see below |
+
+How they were made: every frame is the Release build 5 app running in the simulator with the real rules; nothing in the gameplay is drawn or composited. The table and About frames come from a fresh launch. For the multiball, Hangar, sortie and Air Show frames, the reflex bot from tests/bots played whole games on pinball_core (built with the same build number). A short time before each moment, the game was written as an ordinary save file with save::encode. Each save was checked by restoring it in a fresh game and playing on with no buttons until the moment came again. The save was then copied into the app's container and resumed with CONTINUE, and the moment happened live in the app. tools/store/capture.sh burst recorded each one, the best frame was picked by eye, and tools/store/compose.py batch added the caption band and backdrop. The Air Show is a genuine one the bot reached, so the COMBO 3X fallback was not needed.
+
+The iPhone Duo inner display (table and multiball) still needs to be captured. That needs the simulated hinge opened, and it can only be opened from the simulator panel or Device Hub on the Mac. capture.sh already picks the right Duo display by its size. Once the hinge is open, start duo-inner, take table and multiball the same way, then run compose.py batch.
 
 ## Owner checklist in App Store Connect
 

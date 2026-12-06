@@ -228,10 +228,21 @@ print(sum(1 for ds in json.load(sys.stdin)["devices"].values() for d in ds if d.
       [[ $interval =~ ^[0-9]+(\.[0-9]+)?$ ]] || fail "the interval is a number of seconds"
     fi
     mkdir -p "$raw/$set"
+    # A device with two displays (the iPhone Duo) needs the one asked for:
+    # simctl names them, with their sizes, when none is given.
+    display=()
+    listing=$(xcrun simctl io "$udid" screenshot --type=png "$state_dir/probe.png" 2>&1 >/dev/null || true)
+    rm -f "$state_dir/probe.png"
+    if [[ $listing == *"--display="* ]]; then
+      id=$(awk -v a="$size" -v b="${size#*x}x${size%x*}" \
+        '$NF == a || $NF == b { sub(/--display=/, "", $1); print $1; exit }' <<<"$listing")
+      [ -n "$id" ] || fail "no display of $size on $name"
+      display=(--display="$id")
+    fi
     take() {
       local out=$1 got
       # --mask=ignored: the whole rectangle, no rounded-corner alpha.
-      xcrun simctl io "$udid" screenshot --type=png --mask=ignored "$out" >/dev/null 2>&1
+      xcrun simctl io "$udid" screenshot --type=png --mask=ignored ${display[@]+"${display[@]}"} "$out" >/dev/null 2>&1
       got=$(sips -g pixelWidth -g pixelHeight "$out" | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w "x" h}')
       if [ "$got" != "$size" ] && [ "$got" != "${size#*x}x${size%x*}" ]; then
         rm -f "$out"
