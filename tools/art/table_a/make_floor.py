@@ -54,9 +54,9 @@ PAINT_W, PAINT_Y, PAINT_A = "#3A4270", "#57491E", "#173E50"
 # bright paint, its 36 in chunky lettering on a hot-pink drop shadow, a teal wash of light round the turntable's
 # ring, livelier halftone and zigzags. Thin marks and soft light only: the floor's p75 stays under LUM_DECK_MAX
 # and its brightest half percent under LUM_STATIC_MAX (check.py), and every lamp pocket stays where it was.
-MARK_W = "#9A9EC4"                   # the runway's white paint
+MARK_W = "#868AB0"                   # the runway's white paint
 MARK_EDGE = "#2C8E9C"                # its edge lines' teal glow
-MARK_36, MARK_36_DROP = "#F0E2B4", "#B8226A"
+MARK_36, MARK_36_DROP = "#DCCDA0", "#A41E5E"
 WASH = "#22B4C0"                     # the light round the Prop Wash
 WASH_R = (47.0, 74.0)                # from the ring's edge out to here (units)
 
@@ -306,7 +306,7 @@ class Floor:
         c = self.c
         # the edge lines: white paint over a soft teal glow
         for x in (x0 + 3, x1 - 3):
-            c.drawLine(x, y0, x, y1, blur(stroke(C(MARK_EDGE, 110), 5.0, cap=skia.Paint.kButt_Cap), 2.0))
+            c.drawLine(x, y0, x, y1, blur(stroke(C(MARK_EDGE, 60), 5.0, cap=skia.Paint.kButt_Cap), 2.0))
             c.drawLine(x, y0, x, y1, stroke(C(MARK_W), 2.0, cap=skia.Paint.kButt_Cap))
         # the centreline, clear of the turntable and its 36
         y = y0 + 10

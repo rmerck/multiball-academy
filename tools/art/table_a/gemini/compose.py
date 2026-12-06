@@ -349,7 +349,7 @@ PROP_DECK_LUM = (0.034, 0.057)
 PROP_BLADE_LUM = (0.24, 0.43)
 PROP_CHROME_LUM = (0.22, 0.42)
 PROP_HAZE_LUM = (0.026, 0.036)
-PROP_RING_LUM = (0.10, 0.30)
+PROP_RING_LUM = (0.035, 0.06)  # the tips' still ring, dimmer: the tip arcs run over it
 # The blur sheet turns at 9 rad/s (FL400 and FL500): 4.3 blade passes a second. WCAG 2.3.1 allows three flashes a
 # second, so no pixel of it may move 0.10 in relative luminance over its frames (tools/fxreel/FlashMeter.hpp
 # counts a change from 0.10; check.py checks the sheet): the trail's swing is held to PROP_BLUR_SWING.
@@ -360,6 +360,7 @@ PROP_LEAD = 5.0                 # and how far its soft head runs ahead of the bl
 PROP_LINES = (12.0, 19.0, 26.0) # the speed lines' radii (units): on the disc's printed rings
 PROP_LINE_RUN = 46.0            # degrees behind the blade a speed line fades out over
 PROP_LINE = "#D2F6FF"
+PROP_TIP_RUN = 75.0             # degrees behind a blade its tip's bright arc fades out over
 
 
 def prop_master():
@@ -474,7 +475,7 @@ def prop_blur_polar(master, prof, N, cols=3600):
     """The blur sheet's turning part in polar terms (rows: radius in pixels from the middle, 0.5 apart from 0.5;
     columns: screen angle in 0.1-degree steps, clockwise from +x), float sRGB, in linear light where it mixes (a
     blur averages light). Still (the same at every angle): the turning part averaged round each circle, held to
-    the disc's paint, with the blades' yellow tips run into a bright ring. Moving with the blades: a faint ghost of
+    the disc's paint, with the blades' yellow tips run into a ring; on that ring a bright arc behind each tip. Moving with the blades: a faint ghost of
     each (what passed a point in the last PROP_TRAIL degrees of the clockwise turn, the newest the most, less that
     average), and three speed lines behind each blade on the disc's printed rings, bright at the blade and
     fading behind it, so the way it turns reads at a glance. The moving part's swing in luminance at any point
@@ -519,17 +520,25 @@ def prop_blur_polar(master, prof, N, cols=3600):
     out = gem.to_lin(haze) * (1 - ring) + gem.to_lin(tip) * ring + gain[:, None, None] * swing
     # the speed lines: behind each blade's axis (PROP_REF + 120 k), PROP_LINE_RUN degrees long
     deg = np.degrees(ang)
-    run = np.zeros(cols)
-    for b in range(3):
-        phi = (PROP_REF_DEG + 120.0 * b - deg + 180.0) % 360.0 - 180.0     # degrees behind the blade's axis
-        run = np.maximum(run, np.where(phi < 0, np.clip(1.0 + phi / 6.0, 0, 1) ** 2,
-                                       np.clip(1.0 - phi / PROP_LINE_RUN, 0, 1) ** 1.5))
+    def behind(length):
+        """How bright a mark that trails each blade's axis (PROP_REF + 120 k) by up to `length` degrees is."""
+        run = np.zeros(cols)
+        for b in range(3):
+            phi = (PROP_REF_DEG + 120.0 * b - deg + 180.0) % 360.0 - 180.0     # degrees behind the blade's axis
+            run = np.maximum(run, np.where(phi < 0, np.clip(1.0 + phi / 6.0, 0, 1) ** 2,
+                                           np.clip(1.0 - phi / length, 0, 1) ** 1.5))
+        return run
+    run = behind(PROP_LINE_RUN)
     across = np.zeros(rows)
     for r0 in PROP_LINES:
         across = np.maximum(across, np.exp(-0.5 * ((ru - r0) / 0.55) ** 2))
     line = gem.to_lin(gem.hexrgb(PROP_LINE))
     out = out + (PROP_BLUR_SWING - PROP_GHOST_SWING) / lum_lin(line) * line[None, None, :] * \
         (across[:, None] * run[None, :])[..., None]
+    # the three tips: a bright yellow arc over the still ring behind each, so the spin keeps its three blades
+    tip_lin = gem.to_lin(gem.hexrgb(PROP_TIP))
+    out = out + (PROP_BLUR_SWING - PROP_GHOST_SWING) / lum_lin(tip_lin) * tip_lin[None, None, :] * \
+        (ring[:, :, 0] * behind(PROP_TIP_RUN)[None, :])[..., None]
     return gem.to_srgb(np.clip(out, 0.0, 1.0))
 
 
