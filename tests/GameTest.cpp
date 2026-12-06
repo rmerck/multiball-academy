@@ -908,8 +908,8 @@ void testSeveralBalls() {
                  static_cast<double>(deepest), longestOverlap, worstStill, game.ballSearchCount());
     CHECK(sound);
     // Balls were served at most of the twelve top-ups: how many depends on
-    // how long balls last (G2's BOGEY, door bank and deck set-down keep them
-    // a little longer: 11 of 12).
+    // how long balls last (G2's door bank and deck set-down keep them a
+    // little longer: 11 of 12).
     CHECK(added >= 10);
     CHECK(threeBallSteps > 120 * 10);
     CHECK(deepest <= 2.0F);

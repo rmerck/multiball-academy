@@ -530,6 +530,9 @@ void App::handleEvent(const SDL_Event& event) {
     case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
       handleLayoutChange();
       break;
+    case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+      handleLayoutChange(true);
+      break;
     case SDL_EVENT_WILL_ENTER_BACKGROUND:
     case SDL_EVENT_DID_ENTER_BACKGROUND:
     case SDL_EVENT_WILL_ENTER_FOREGROUND:
@@ -555,7 +558,21 @@ void App::handleEvent(const SDL_Event& event) {
   syncScreen();
 }
 
-void App::handleLayoutChange() {
+namespace {
+
+// The table on the screen grew or shrank by more than this share of its
+// size: as far from under the player's hands as a turn of the tablet.
+constexpr float kRescaleShare = 0.2F;
+
+bool rescaled(const screen::Layout& before, const screen::Layout& after) noexcept {
+  const float a = before.pointsPerUnit;
+  const float b = after.pointsPerUnit;
+  return std::abs(a - b) > kRescaleShare * std::min(a, b);
+}
+
+}  // namespace
+
+void App::handleLayoutChange(bool movedDisplay) {
   if (layout_.idiom != screen::Idiom::Touch) {
     // The desktop's canvas is fixed; SDL fits it to the window.
     return;
@@ -566,15 +583,18 @@ void App::handleLayoutChange() {
   touch_.cancelAll();
   overlayTaps_.cancel();
   latched_ = InputState{};
-  const bool recomposed = next.composition != layout_.composition;
+  // The table has moved from under the player's hands: another
+  // composition (a turned tablet), another screen or a much different size
+  // (a foldable folded or unfolded).
+  const bool moved =
+      movedDisplay || next.composition != layout_.composition || rescaled(layout_, next);
   layout_ = next;
   if (!applyPresentation(renderer_.get(), layout_)) {
     noteRenderFailure("SDL_SetRenderLogicalPresentation");
   }
   aboutPage_.licencePage = std::min(aboutPage_.licencePage, licencePageCount(layout_) - 1);
-  // The table has moved from under the player's hands (a turned tablet):
-  // the ball does not run on while they find the controls again.
-  if (recomposed && !halted() && !game_.gameOver()) {
+  // The ball does not run on while they find the controls again.
+  if (moved && !halted() && !game_.gameOver()) {
     interrupt();
   }
 }

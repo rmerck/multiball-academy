@@ -359,7 +359,9 @@ class App {
   // show itself is drawn.
   [[nodiscard]] TableLights attractLights(const Game& attract) const;
   // The window changed size or safe area: the touch layout follows it.
-  void handleLayoutChange();
+  // movedDisplay: the window is on another screen now (a foldable folded or
+  // unfolded).
+  void handleLayoutChange(bool movedDisplay = false);
   // In AppLifecycle.cpp: the window gained or lost focus, or was minimised
   // or restored.
   void handleFocusChange(Uint32 type);

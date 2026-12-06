@@ -83,9 +83,11 @@ float distance(Vec2 a, Vec2 b) {
 // banks, grace 3 / 6 s, the meter's step 800, the five-combo lighting extra
 // credit, and the right roof keeping its slope, ending at (671, 604)):
 // 0x5e09fdef64860bf1. The soak stays at FL100, where the Prop Wash's grip
-// and the drone's speed do not differ. Was 0xac1f89d5abf004d7. (Its close-out
-// put back the five-combo's extra ball; the soak makes no five-shot chain,
-// so the value held.)
+// and the drone's speed do not differ. Was 0xac1f89d5abf004d7.
+// Build 4's close-out (74a86bc) then reverted the five-combo rule: the
+// first five-shot chain lights the extra ball again, not extra credit, so
+// that rule never shipped. The value is unchanged by the revert because the
+// soak makes no five-shot chain.
 // Build 5 (TUNE_B5.md), re-recorded deliberately: the Briefing roof's left
 // end 1 lower, (394, 340.4), for the D1 seam with the Afterburner gate. The
 // Prop Wash's spool-up changes nothing here (still at FL100):

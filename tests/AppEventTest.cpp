@@ -348,8 +348,6 @@ void testQuitAtThePromptKeepsTheScore() {
   CHECK(!app->status().entryOpen);
 }
 
-// A scratch directory for the game's files (AppOptions::dataDirectory), so
-// that no test reads or writes the player's own. Removed at the end.
 // This process's id, for names no other process makes.
 std::uint64_t processId() {
 #if defined(_WIN32)
@@ -359,6 +357,8 @@ std::uint64_t processId() {
 #endif
 }
 
+// A scratch directory for the game's files (AppOptions::dataDirectory), so
+// that no test reads or writes the player's own. Removed at the end.
 class ScratchDir {
  public:
   explicit ScratchDir(const char* name) {
@@ -1263,6 +1263,31 @@ void testWindowChanges() {
   CHECK(!app->status().paused);
   CHECK(app->status().layout.composition == pinball::screen::Composition::Classic);
   CHECK(frames(*app, 3));
+
+  // A foldable: the outer display, then unfolded to the inner one. Both are
+  // Stack, but the table is a third smaller or larger: the game pauses.
+  resized.window.type = SDL_EVENT_WINDOW_RESIZED;
+  CHECK(SDL_SetWindowSize(window, 466, 678));
+  app->handleEvent(resized);
+  CHECK(app->status().paused);
+  tap(*app, centreOf(pinball::screen::menuLayout(app->status().layout).resume));
+  CHECK(!app->status().paused);
+  CHECK(frames(*app, 2));
+  const float outerScale = app->status().layout.pointsPerUnit;
+  CHECK(SDL_SetWindowSize(window, 669, 951));
+  app->handleEvent(resized);
+  status = app->status();
+  CHECK(status.layout.composition == pinball::screen::Composition::Stack);
+  CHECK(status.layout.pointsPerUnit != outerScale);
+  CHECK(status.paused && status.interrupted);
+  tap(*app, centreOf(pinball::screen::menuLayout(status.layout).resume));
+  CHECK(!app->status().paused);
+  CHECK(frames(*app, 2));
+  // Moved to another screen at the same size: paused too.
+  resized.window.type = SDL_EVENT_WINDOW_DISPLAY_CHANGED;
+  app->handleEvent(resized);
+  CHECK(app->status().paused && app->status().interrupted);
+  CHECK(frames(*app, 2));
 }
 
 void testTimedRun() {
@@ -1762,8 +1787,8 @@ void testAboutAccessibility() {
   CHECK(findItem(items, "PRIVACY POLICY", Role::Button) == nullptr);
   CHECK(findItem(items, "LICENCE PAGE", Role::Button) == nullptr);
 
-  // ABOUT: the version, the build and support, the privacy statement and
-  // the button to the policy, where the button is drawn.
+  // ABOUT: the version, the build, the privacy statement and the button to
+  // the policy, where the button is drawn. No contact address is shown.
   tap(*app, centreOf(about.tabs[1]));
   CHECK(frames(*app, 1));
   CHECK(app->status().about.page == AboutPage::About);
@@ -1774,6 +1799,10 @@ void testAboutAccessibility() {
   common(items);
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, std::string("BUILD ") + pinball::kBuildNumber, Role::Text) != nullptr);
+  for (const App::AccessItem& item : items) {
+    CHECK(item.label.find('@') == std::string::npos);
+    CHECK(item.label.find("SUPPORT") == std::string::npos);
+  }
   CHECK(findItem(items, "YOUR PRIVACY", Role::Header) != nullptr);
   CHECK(findItem(items, "THIS GAME COLLECTS NOTHING AND SENDS NOTHING", Role::Text) != nullptr);
   const App::AccessItem* const policy = findItem(items, "PRIVACY POLICY", Role::Button);

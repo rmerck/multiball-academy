@@ -47,7 +47,7 @@ enum class TextureSet : std::uint8_t { Desktop, All };
 
 // Draws the game onto the logical canvas. Owns every texture.
 //
-// The playfield itself is art (table/background.png) when the build has it.
+// The playfield itself is art (table_a/background.png) when the build has it.
 // When the asset manifest does not list that file, the table is drawn from
 // src/core/TableLayout.hpp instead, in plain colours: every wall, lane,
 // element outline and lamp where the physics has it, once, into a texture
@@ -118,9 +118,8 @@ class TableRenderer {
     TexturePtr glow;
     TexturePtr flare;  // The light show's flasher bursts.
     TexturePtr ring;   // And its shock rings.
-    TexturePtr gi;     // And the general illumination's light map.
+    TexturePtr gi;     // And the general illumination's light map (Table A's; null without it).
     TexturePtr pool;   // And the dark pool round each ball.
-    TexturePtr flasherDome;  // Revision 3's flasher domes, lit (unlit, they are in the art).
     TexturePtr bar;
     TexturePtr door;
     TexturePtr plunger;

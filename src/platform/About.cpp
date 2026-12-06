@@ -166,8 +166,9 @@ constexpr float kScoreRowStep = 36.0F;
 // Lettering of size 3, the size of the page titles and the score rows.
 constexpr float kLargeTextHeight = 21.0F;
 
-// Where drawFacts puts its parts from y down: the build and support lines,
-// the privacy title and the statement.
+// Where drawFacts puts its parts from y down: the build line, the privacy
+// title and the statement. The game shows no contact address; help is on
+// the support page, which the privacy policy links to.
 struct FactsPlace {
   float build;
   float privacyTitle;
@@ -175,7 +176,7 @@ struct FactsPlace {
 };
 
 FactsPlace factsPlace(const Body& body, float y) noexcept {
-  const float title = y + body.step + 7.0F * body.size + 20.0F;
+  const float title = y + 7.0F * body.size + 20.0F;
   return {y, title, title + kScoreTitleGap};
 }
 
@@ -233,10 +234,6 @@ void drawFacts(SDL_Renderer* r, const Body& body, float middle, float y, float w
   std::array<char, 48> build{};
   drawText(r, formatText(build.data(), build.size(), "BUILD %s", kBuildNumber), middle,
            place.build, body.size, kDim, TextAlign::Center);
-  // Where to write for help: the one contact detail the game shows.
-  std::array<char, 64> support{};
-  drawText(r, formatText(support.data(), support.size(), "SUPPORT  %s", kSupportEmail), middle,
-           place.build + body.step, body.size, kAmber, TextAlign::Center);
   drawNeonText(r, "YOUR PRIVACY", middle, place.privacyTitle, 3.0F, kWhite, kCyan, kViolet,
                TextAlign::Center);
   y = drawParagraph(r, body, kPrivacy, middle, place.statement, width, kWhite) + 14.0F;
@@ -456,9 +453,7 @@ std::vector<AboutReadout> aboutReadout(const HighScores& scores, const screen::L
       const FactsPlace place = factsPlace(text, heading.below);
       std::string facts = "BUILD ";
       facts += kBuildNumber;
-      facts += ". SUPPORT: ";
-      facts += kSupportEmail;
-      out.push_back({Kind::Text, std::move(facts), block(place.build, text.step + 7.0F * text.size)});
+      out.push_back({Kind::Text, std::move(facts), block(place.build, 7.0F * text.size)});
       out.push_back({Kind::Title, "YOUR PRIVACY", block(place.privacyTitle, kLargeTextHeight)});
       out.push_back({Kind::Text, std::string(kPrivacy),
                      block(place.statement, lines(kPrivacy) * text.step)});
