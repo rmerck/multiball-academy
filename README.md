@@ -2,13 +2,24 @@
 
 A pinball game in C++23, SDL3 and Box2D.
 
-Release 1.0.0 was published as Space Cadet Pinball, and this page describes that release; from the next version the game is named Multiball Academy.
+<p align="center">
+  <img src="docs/screenshot-iphone.png" width="258" alt="Multiball Academy on iPhone: Squadron multiball, three balls in play at FL500">
+  <img src="docs/screenshot-ipad.png" width="420" alt="Multiball Academy on iPad: the table at FL100, ball in the plunger lane">
+</p>
+
+## Status
+
+Multiball Academy 2.0 for iPhone and iPad is in beta on TestFlight (build 4). It is not on the App Store yet. It is planned as a paid app at $0.99, available outside the European Union.
+
+2.0 has a new, original flight-academy table: eight shots, a Flight Deck mini-playfield, Altitude levels from FL100 to FL500 that make the table busier and harder, and three multiballs (Scramble, Squadron and DOGFIGHT). The rules are in [docs/RULES.md](docs/RULES.md).
+
+Release 1.0.0 for macOS was published as Space Cadet Pinball, with a different table. The Download, Controls, Development approach and Known limitations sections below describe that release.
 
 The purpose of this project was to take a piece of software from an empty repository to a signed, notarized release using AI-assisted development, with secure coding and secure design as the first priority. The game is the deliverable. The process behind it is the point.
 
-![The table in play](docs/screenshot.png)
-
 ## Download
+
+The only public download is the 1.0.0 macOS release. There is no macOS download of 2.0.
 
 [Space Cadet Pinball 1.0.0 for macOS](https://github.com/rmerck/multiball-academy/releases/download/v1.0.0/SpaceCadetPinball-1.0.0-arm64.dmg) (9 MB, Apple Silicon, macOS 11 or newer)
 
@@ -20,6 +31,10 @@ shasum -a 256 SpaceCadetPinball-1.0.0-arm64.dmg
 ```
 
 Linux builds from source. Windows is untested.
+
+<img src="docs/screenshot.png" width="480" alt="Space Cadet Pinball 1.0.0 on macOS">
+
+*The 1.0.0 table (Space Cadet Pinball for macOS).*
 
 ## Controls
 
@@ -34,7 +49,7 @@ Linux builds from source. Windows is untested.
 | F4 | Fullscreen |
 | M, N | Mute all sound, toggle music |
 
-Keys are read by physical position, so they match a US keyboard on any layout. The rules of the game (courses and rank, the two multiballs, combos, overdrive, Graduation Day and the scoring table) are in [docs/RULES.md](docs/RULES.md).
+Keys are read by physical position, so they match a US keyboard on any layout. [docs/RULES.md](docs/RULES.md) has the rules of the 2.0 table (sorties and rank, Altitude, the three multiballs, the Flight Deck, the Air Show and the scoring table).
 
 ## Build
 
