@@ -2,21 +2,26 @@
 # and every PNG under assets/ is listed. Needs nothing but Python (ctest art_sums).
 #   python3 tools/art/check_sums.py [repo_root]
 # After regenerating into a scratch root, the same file tells whether this platform draws the same bytes:
-#   python3 tools/art/check_sums.py <scratch_root>
+#   python3 tools/art/check_sums.py --make-all <scratch_root>
+# --make-all checks only what make_all.py writes: Table A's files (assets/table_a, written by
+# tools/art/table_a/ship.py from its masters) are left out.
 import hashlib
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TABLE_A = "assets/table_a/"
 
 
-def main(root):
+def main(root, make_all_only=False):
     listed = {}
     with open(os.path.join(HERE, "SHA256SUMS")) as f:
         for line in f:
             if line.startswith("#") or not line.strip():
                 continue
             digest, name = line.rstrip("\n").split("  ", 1)
+            if make_all_only and name.startswith(TABLE_A):
+                continue
             listed[name] = digest
     problems = []
     for name, digest in sorted(listed.items()):
@@ -31,6 +36,8 @@ def main(root):
     for base, _, files in os.walk(assets):
         for file in files:
             name = os.path.relpath(os.path.join(base, file), root).replace(os.sep, "/")
+            if make_all_only and name.startswith(TABLE_A):
+                continue
             if name.endswith(".png") and name not in listed:
                 problems.append("not in SHA256SUMS: " + name)
     if problems:
@@ -39,4 +46,5 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(HERE, "..", "..")))
+    args = [a for a in sys.argv[1:] if a != "--make-all"]
+    main(args[0] if args else os.path.normpath(os.path.join(HERE, "..", "..")), "--make-all" in sys.argv[1:])

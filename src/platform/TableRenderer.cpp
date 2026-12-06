@@ -672,9 +672,11 @@ std::unique_ptr<TableRenderer> TableRenderer::create(SDL_Renderer* renderer,
   t.glow = required("sprites/glow.png");
   t.flare = required("sprites/flare.png");
   t.ring = required("sprites/ring.png");
-  t.gi = required(t.tableA ? "table_a/gi.png" : "sprites/gi.png");
+  if (t.tableA) {
+    // The general illumination's light map. The layout drawing has none.
+    t.gi = required("table_a/gi.png");
+  }
   t.pool = required("sprites/pool.png");
-  t.flasherDome = required("sprites/flasher_dome.png");
   t.bar = required("sprites/bar.png");
   t.door = required("sprites/door.png");
   t.plunger = required("sprites/plunger.png");
@@ -718,11 +720,13 @@ std::unique_ptr<TableRenderer> TableRenderer::create(SDL_Renderer* renderer,
   SDL_SetTextureBlendMode(t.glow.get(), SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(t.flare.get(), SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(t.ring.get(), SDL_BLENDMODE_ADD);
-  SDL_SetTextureBlendMode(t.gi.get(), SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(t.pool.get(), SDL_BLENDMODE_BLEND);
-  SDL_SetTextureScaleMode(t.gi.get(), SDL_SCALEMODE_LINEAR);
+  if (t.gi) {
+    SDL_SetTextureBlendMode(t.gi.get(), SDL_BLENDMODE_ADD);
+    SDL_SetTextureScaleMode(t.gi.get(), SDL_SCALEMODE_LINEAR);
+  }
   if (const char* name = SDL_GetRendererName(renderer);
-      name != nullptr && std::string_view(name) == SDL_SOFTWARE_RENDERER) {
+      t.gi && name != nullptr && std::string_view(name) == SDL_SOFTWARE_RENDERER) {
     // The software renderer blends a texture drawn at its own size far
     // faster than one it must scale: the light map, which covers the
     // whole playfield, is made again at one pixel to the unit, the size
@@ -755,7 +759,6 @@ TableRenderer::TableRenderer(Textures textures, std::vector<SDL_Vertex> outside)
                         .ring = textures_.ring.get(),
                         .gi = textures_.gi.get(),
                         .pool = textures_.pool.get(),
-                        .dome = textures_.flasherDome.get(),
                         .domeSheet = textures_.a.domes.get(),
                         .giGrey = textures_.tableA});
 }

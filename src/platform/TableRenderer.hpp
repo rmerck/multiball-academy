@@ -118,9 +118,8 @@ class TableRenderer {
     TexturePtr glow;
     TexturePtr flare;  // The light show's flasher bursts.
     TexturePtr ring;   // And its shock rings.
-    TexturePtr gi;     // And the general illumination's light map.
+    TexturePtr gi;     // And the general illumination's light map (Table A's; null without it).
     TexturePtr pool;   // And the dark pool round each ball.
-    TexturePtr flasherDome;  // Revision 3's flasher domes, lit (unlit, they are in the art).
     TexturePtr bar;
     TexturePtr door;
     TexturePtr plunger;

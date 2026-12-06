@@ -472,23 +472,6 @@ void TableEffects::drawShow(SDL_Renderer* r, const Game& game, std::span<const B
       SDL_RenderTexture(r, textures_.domeSheet, &src, &dst);
     }
     SDL_SetTextureAlphaMod(textures_.domeSheet, 255);
-  } else if (textures_.dome != nullptr) {
-    for (const fx::BurstView& b : bursts.span()) {
-      const table::FlasherId dome = fx::domeOf(b.where);
-      if (dome == table::FlasherId::Count) {
-        continue;
-      }
-      const auto k = static_cast<std::size_t>(dome);
-      const art::Rgb c = art::kFlasherDomes[k].neon;
-      SDL_SetTextureColorMod(textures_.dome, c.r, c.g, c.b);
-      SDL_SetTextureAlphaModFloat(textures_.dome, std::min(1.0F, b.level * 1.4F));
-      const float half = art::kFlasherDomeUnits * 0.5F;
-      const Vec2 at = table::kFlasherDomes[k];
-      const SDL_FRect dst{at.x - half, at.y - half, half * 2.0F, half * 2.0F};
-      SDL_RenderTexture(r, textures_.dome, nullptr, &dst);
-    }
-    SDL_SetTextureAlphaMod(textures_.dome, 255);
-    SDL_SetTextureColorMod(textures_.dome, 255, 255, 255);
   }
   // The flasher domes' light.
   for (const fx::BurstView& b : bursts.span()) {
