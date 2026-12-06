@@ -1392,15 +1392,8 @@ void Rules::flowShot(Shot shot) noexcept {
     comboShot_ = kNoShot;
     comboSteps_ = 0;
     if (!fiveComboMade_) {
-      // Build 4: the first five-shot chain of a game lights extra credit at
-      // the Mission (it lit the extra ball, the commonest one a game; the
-      // extra ball is now the fourth sortie's alone: TUNE_B4.md).
       fiveComboMade_ = true;
-      if (!extraCreditLit_) {
-        extraCreditLit_ = true;
-        sayThen(display::Message("EXTRA CREDIT IS LIT"));
-        cue(Sound::Lit);
-      }
+      lightExtraBall();
     }
   }
 }

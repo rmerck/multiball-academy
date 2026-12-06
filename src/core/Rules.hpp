@@ -133,10 +133,9 @@ inline constexpr double kGraduationGraceSeconds = 30.0;
 inline constexpr double kComboSeconds = 4.0;
 inline constexpr double kOverdriveSeconds = 20.0;
 inline constexpr double kSuperSkillSeconds = 5.0;
-// The sortie won that lights the extra ball (the only way to it since build
-// 4: the first five-shot combo chain lights extra credit instead). It was
-// the third, and with an extra ball in every second game (most from the
-// combo) a game ran some 80 s longer.
+// The sortie won that lights the extra ball (with the first five-shot combo
+// chain of a game). Build 4: the fourth; it was the third, and with one
+// extra ball in every second game a game ran some 80 s longer.
 inline constexpr int kSortiesForExtraBall = 4;
 // A circuit: the mouth crossed going up at this speed or more, then the top
 // of the arch or a roll call lane by the same ball within this long.

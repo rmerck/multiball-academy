@@ -70,7 +70,7 @@ Two ramp shots light the Skyway's diverter (`FLIGHT DECK IS LIT`); the next Skyw
 
 ## Combos
 
-Flow shots are the two loops, the two ramps and the Afterburner. A flow shot made within 4 seconds of a different flow shot is a combo: 20,000, 40,000, 80,000 and 150,000 for the second to fifth shot (`COMBO 2X` to `COMBO 5X`). The first five-shot chain of a game lights extra credit.
+Flow shots are the two loops, the two ramps and the Afterburner. A flow shot made within 4 seconds of a different flow shot is a combo: 20,000, 40,000, 80,000 and 150,000 for the second to fifth shot (`COMBO 2X` to `COMBO 5X`). The first five-shot chain of a game lights the extra ball.
 
 ## Overdrive
 
@@ -78,8 +78,8 @@ Light all three R-A-D lanes, then shoot the Afterburner: `OVERDRIVE 2X` doubles 
 
 ## Extra credit and extra balls
 
-- Extra credit: light both nest targets (or make the first five-shot combo chain of a game), then shoot the Mission. One of: 25,000, 50,000, kickback relit, bonus multiplier +1, 10 seconds of ball saver, boost meter +15, overdrive lit.
-- Extra ball: lit at the Mission by the fourth sortie won. At most one a game; otherwise 100,000.
+- Extra credit: light both nest targets, then shoot the Mission. One of: 25,000, 50,000, kickback relit, bonus multiplier +1, 10 seconds of ball saver, boost meter +15, overdrive lit.
+- Extra ball: lit at the Mission by the fourth sortie won and the first five-shot combo chain. At most one a game; otherwise 100,000.
 
 ## Saves
 
