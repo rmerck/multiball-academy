@@ -1012,6 +1012,20 @@ int main(int argc, char** argv) {
         run(seam - down * back + normal * lift, down * speed, "rolled");
       }
     }
+    // Hopped: balls a little above the gate just short of the seam, moving
+    // slowly onto it or up off it, as a ball bouncing down from the right
+    // bumper arrives (the build 4 search, P2 E=3 at FL100, step 40,972,959,
+    // came to rest from about (391.1, 321.4) moving (24, -68) px/s).
+    for (float x = 384.0F; x <= 397.0F; x += 0.5F) {
+      const float onGate = from.y + (x - from.x) * (down.y / down.x) - table::kBallRadius / down.x;
+      for (const float h : {0.5F, 1.0F, 2.0F, 4.0F}) {
+        for (float vx = -10.0F; vx <= 40.0F; vx += 5.0F) {
+          for (float vy = -80.0F; vy <= 40.0F; vy += 20.0F) {
+            run({x, onGate - h}, {vx, vy}, "hopped");
+          }
+        }
+      }
+    }
     // Dropped: from 3 units above a ball resting on the seam's line, across
     // it, falling and drifting either way.
     for (float dx = -8.0F; dx <= 10.0F; dx += 0.25F) {

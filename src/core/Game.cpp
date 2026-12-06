@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "core/Levers.hpp"
 #include "core/TableLayout.hpp"
 
 namespace pinball {
@@ -586,8 +587,10 @@ void Game::enterPlay() {
       gamesBegun_ = 1;
     }
   }
-  // Once per ball: the rules arm the ball save when they hear it.
+  // Once per ball: the rules arm the ball save when they hear it, and the
+  // Prop Wash's rest starts.
   if (!rules_.ballInPlay()) {
+    ballInPlayStep_ = stepCount_ + 1;
     rules_.onBallInPlay();
   }
 }
@@ -1238,16 +1241,30 @@ void Game::driveDevices(bool playable) {
     }
   }
   airPocketOn_ = mode == AirPocket::Pull;
-  physics_.setDevices(mode, kick, knobs.propWashSpin);
+  const float spin = propWashSpin();
+  physics_.setDevices(mode, kick, spin);
+  // The angle it is drawn at follows the spin it has, step by step.
+  constexpr float kTurn = 2.0F * table::kPi;
+  propWashTurn_ += spin * static_cast<float>(kStepSeconds);
+  if (propWashTurn_ >= kTurn) {
+    propWashTurn_ -= kTurn;
+  } else if (propWashTurn_ < 0.0F) {
+    propWashTurn_ += kTurn;
+  }
+  if (!(propWashTurn_ >= 0.0F && propWashTurn_ < kTurn)) {
+    propWashTurn_ = 0.0F;
+  }
   physics_.setDroneTicks(droneTicks(knobs.deviceSpeed, stepCount_ + 1));
 }
 
-float Game::propWashAngle() const noexcept {
-  const float spin = rules_.altitudeKnobs().propWashSpin;
-  const double turns = static_cast<double>(spin) * static_cast<double>(stepCount_) * kStepSeconds /
-                       (2.0 * static_cast<double>(table::kPi));
-  return static_cast<float>((turns - static_cast<double>(static_cast<std::int64_t>(turns))) * 2.0 *
-                            static_cast<double>(table::kPi));
+float Game::propWashSpin() const noexcept {
+  // Still between balls, and spooling up for the first moments of each:
+  // a ball is never thrown by it before its first flip is under way.
+  const std::uint32_t rest =
+      stepsIn(levers::lever(levers::Lever::PropWashRestSeconds, table::kPropWashRestSeconds));
+  const bool resting = !rules_.ballInPlay() || ballInPlayStep_ == 0 ||
+                       stepCount_ + 1 - ballInPlayStep_ < rest;
+  return resting ? 0.0F : rules_.altitudeKnobs().propWashSpin;
 }
 
 DroneView Game::drone() const noexcept {

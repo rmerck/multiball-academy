@@ -31,6 +31,7 @@ namespace pinball::levers {
 
 enum class Lever : std::uint8_t {
   PropWashGrip,
+  PropWashRestSeconds,
   BallSaveSeconds,
   TurboGraceSeconds,
   AcademyGraceSeconds,
@@ -58,6 +59,7 @@ struct Spec {
 // would be fair.
 inline constexpr std::array<Spec, kLeverCount> kLevers{{
     {Lever::PropWashGrip, "prop_wash.grip", Kind::Real, 0.0, 10'000.0},
+    {Lever::PropWashRestSeconds, "prop_wash.rest_seconds", Kind::Real, 0.0, 60.0},
     {Lever::BallSaveSeconds, "rules.ball_save_seconds", Kind::Real, 0.0, 60.0},
     {Lever::TurboGraceSeconds, "rules.turbo_grace_seconds", Kind::Real, 0.0, 60.0},
     {Lever::AcademyGraceSeconds, "rules.academy_grace_seconds", Kind::Real, 0.0, 60.0},

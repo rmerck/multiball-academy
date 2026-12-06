@@ -52,7 +52,7 @@ Six sorties, each lit by its own kind of shot and started at the Mission. At the
 
 ## Altitude
 
-The game climbs from FL100 to FL500, one level for each sortie won and to the top after the Air Show. It never comes down within a game. Each level makes the table busier and harder: the devices run faster (the Bandit patrols up to 1.6 times as fast, the Prop Wash spins at FL200, the Air Pocket pulls at FL300), the Bandit takes more hits to knock down (3, 4, 4, 5, 6), sortie clocks and the ball saver get shorter (the saver is 5 seconds at FL100 and 2 at FL500), F-L-A-P-S letters time out from FL300. The lights move from day blue to night violet.
+The game climbs from FL100 to FL500, one level for each sortie won and to the top after the Air Show. It never comes down within a game. Each level makes the table busier and harder: the devices run faster (the Bandit patrols up to 1.6 times as fast, the Prop Wash spins at FL200, spooling up 3 seconds into each ball, the Air Pocket pulls at FL300), the Bandit takes more hits to knock down (3, 4, 4, 5, 6), sortie clocks and the ball saver get shorter (the saver is 5 seconds at FL100 and 2 at FL500), F-L-A-P-S letters time out from FL300. The lights move from day blue to night violet.
 
 ## Scramble multiball (two balls)
 
