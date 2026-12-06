@@ -14,7 +14,7 @@ the record is complete.
 - Model, as the tool reports it: for every image, "exact image model name not exposed by the `generate_image`
   tool; C2PA metadata reports 'Google Generative AI'". The `ask-gemini` session itself reported its model as
   "Gemini 4 Neon" (2026-12-05 20:20 EST); the owner's first test on 2026-11-15 reported "Gemini 4 Carbon".
-- Date: 2026-12-05, 20:22-20:53 EST (the files' modification times on the Mac).
+- Date: 2026-12-05, 20:22-21:49 EST (the files' modification times on the Mac).
 - Files: PNG, 8-bit RGB, with `sRGB`, `eXIf` (resolution and pixel size only) and `pHYs` chunks; no C2PA chunk
   in the PNG. They are sources, like the `.blend` and `.xcf` files: nothing ships as generated. The scripts
   (`gemini/compose.py`, `make_floor.py`) cut each one to an exact shape from `layout_a.json`, grade it to the
@@ -30,6 +30,11 @@ the record is complete.
 - Every output was looked at before use. Rejected: three drones (two read as the radiation-hazard trefoil,
   one as a well-known retail bullseye mark). None of the used masters shows text, a logo, an insignia, a
   livery, a character, an aircraft or a real table. Every requested image asked for none of those.
+- A second opinion on the finished table (the same connector, asked to review a contact sheet and two
+  composites for resemblance, readability and quality; no image made) flagged two pieces carried over from
+  phase 1: the sling plastics' wings emblem (read as an aviator's wings badge) and the Pylon's chequered
+  cap (read as a well-known eight-segment mark). Both are gone: the plastics carry no emblem, and the Pylon
+  is rebuilt from `pylon_v1.png`.
 - The only words in the art (HANGAR, MISSION, AFTERBURNER, FLIGHT DECK, RUNWAY, SKYWAY, 36, N) are ours,
   drawn by the scripts with the SIL OFL fonts in `tools/art/sources/fonts`.
 
@@ -54,6 +59,7 @@ the record is complete.
 | 15 | `ramp_decal_v1.png` | used | Runway and Skyway ramp decal print (compose.py) | 768x1376 | 20:49:28 | `18a5b40eb0a63d678f39c97e567166abca1568ffd463f62a010ebfff5e069175` |
 | 16 | `nameplate_v1.png` | used | nameplates HANGAR, MISSION, AFTERBURNER, FLIGHT DECK (compose.py; lettering is ours) | 1376x768 | 20:52:06 | `ff51642517a2f08c982937b5af74f2c6ad91300b622938d682551373575dc52f` |
 | 17 | `acrylic_v1.png` | used | clear-plastic reflections and scratches on the ramps (compose.py) | 768x1376 | 20:53:23 | `b445ce91a843f0b77559ef351653a70e02bbd899e3ca96e5baffd00303367add` |
+| 18 | `pylon_v1.png` | used | Pylon pop-up (compose.py); replaces phase 1's chequered cap, which read like a well-known eight-segment mark | 1024x1024 | 21:48:53 | `cdbebd39ac2d2bb656e56533f7fff72914088e302cbca83d4aabd376e304d1f4` |
 
 ## The requests, verbatim
 
@@ -199,4 +205,35 @@ Image: wide landscape 16:9, as many pixels as you can. One blank sign plate for 
 Use your image generator to create ONE image and save it as a PNG file at ~/GitHub/gemini-scratch/b4/acrylic_v1.png . Do not ask questions and do not create any other file. When done, reply with one line: the saved path, the image size in pixels, and the exact name of the image model that made it.
 
 Image: portrait 9:16 (tall), as many pixels as you can. A texture seen straight on: a sheet of perfectly clear glossy acrylic plastic photographed against pure black, showing only what light does on it: soft long studio reflection streaks running lengthwise, faint fine scratches and polishing swirls, a few tiny specks of dust. Greyscale white-on-black only, mostly black. No perspective, no edges of the sheet visible, no frame. Absolutely no text, letters, numbers, logos or objects.
+```
+
+### 18. pylon_v1.png (used)
+
+```text
+Use your image generator to create ONE image and save it as a PNG file at ~/GitHub/gemini-scratch/b4/pylon_v1.png . Do not ask questions and do not create any other file. When done, reply with one line: the saved path, the image size in pixels, and the exact name of the image model that made it.
+
+Image: square, as many pixels as you can. One small pinball toy seen from directly above (top-down orthographic view), centred: an original pop-up post shaped like a smooth rounded dome of glossy coral-orange candy plastic, with a thin polished chrome ring round its base and a small glowing amber beacon lens at the very top. Rendered in 1990s pre-rendered 3D (ray-traced plastic and chrome), soft studio light from the upper left with a crisp specular highlight. Perfectly circular, filling about 80% of the square. Background: one flat, even, pure black, no shadow. One colour of plastic only: no stripes, no bands, no rings of other colours, no wedges, no checks, no segments. Absolutely no text, letters, numbers, logos, symbols or insignia.
+```
+
+## Other requests to the connector (no image made)
+
+- 2026-12-05 20:20 EST:
+
+```text
+Reply in two short lines only, no other text. Line 1: the exact model name and version you are running as. Line 2: the exact name of the tool or extension you use to generate images and save them as PNG files, and the largest image size in pixels it can produce.
+```
+
+- 2026-12-05 21:46 (refused by the tool: @file outside its project directory; nothing ran) EST:
+
+```text
+@~/GitHub/gemini-scratch/b4/review/review_contact.jpg @~/GitHub/gemini-scratch/b4/review/review_after_fl100.jpg @~/GitHub/gemini-scratch/b4/review/review_after_fl500.jpg You are an independent art reviewer ... (as below)
+```
+
+- 2026-12-05 21:47 EST:
+
+```text
+Do not create or edit any file. Look at these three images on disk: ~/GitHub/gemini-scratch/b4/review/review_contact.jpg (a before/after contact sheet: left old art, right new art), ~/GitHub/gemini-scratch/b4/review/review_after_fl100.jpg and ~/GitHub/gemini-scratch/b4/review/review_after_fl500.jpg (the new full table at two lighting levels, iPhone width). You are an independent art reviewer for an original mobile pinball game with a 1990s pre-rendered look. Reply with plain text only, at most 12 short bullet points, in three groups:
+1. Resemblance: does any new element look like an existing pinball table, brand, logo, trademark, character, military or airline insignia, aircraft livery, hazard symbol or other well-known mark? Name the element and what it resembles, or say none.
+2. Readability at phone size: anything that hides the ball, competes with the lit lamps, or is hard to read (name where).
+3. Quality: the two weakest new pieces and one concrete fix for each.
 ```

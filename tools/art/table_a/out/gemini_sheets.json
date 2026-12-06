@@ -5,11 +5,11 @@
   "decals_nameplates": {
    "anchor": "centre",
    "cellPixels": [
-    256,
+    288,
     72
    ],
    "cellUnits": [
-    64,
+    72,
     18
    ],
    "columns": 1,
@@ -202,6 +202,25 @@
     "blur090",
     "blur100",
     "blur110"
+   ]
+  },
+  "pylon": {
+   "anchor": "centre",
+   "cellPixels": [
+    256,
+    256
+   ],
+   "cellUnits": [
+    64,
+    64
+   ],
+   "columns": 4,
+   "file": "pylon.png",
+   "frames": [
+    "down",
+    "rise1",
+    "rise2",
+    "up"
    ]
   },
   "ramp_runway": {

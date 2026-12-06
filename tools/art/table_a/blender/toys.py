@@ -1,8 +1,8 @@
 # Table A toys: pre-rendered sprite sheets (Blender, Cycles CPU, headless).
 #
-# Build 4: the drone, the Prop Wash turntable, the Flight Deck, the Runway and Skyway ramps and the jet bumper
-# caps are no longer modelled here; they are built from Gemini masters by tools/art/table_a/gemini/compose.py.
-# This script makes the pylon, the bay doors, the G-FORCE housing, the flasher domes and the Prop Wash's ground ring.
+# Build 4: the drone, the pylon, the Prop Wash turntable, the Flight Deck, the Runway and Skyway ramps and the jet
+# bumper caps are no longer modelled here; they are built from Gemini masters by tools/art/table_a/gemini/compose.py.
+# This script makes the bay doors, the G-FORCE housing, the flasher domes and the Prop Wash's ground ring.
 #
 # Build every toy, save its .blend, render its frames and pack the sheet:
 #   Blender --background --factory-startup --python tools/art/table_a/blender/toys.py -- [--toy NAME] [--samples N]
@@ -62,7 +62,6 @@ def lin(hexstr, a=1.0):
 GI_LEVELS = ["DAY", "CLEAR", "DUSK", "SUNSET", "NIGHTV"]   # FL100..FL500 (palette.py ALTITUDE_GI)
 SHEETS = {
     "propwash_ring": {"cell": (100, 100), "cols": 1, "anchor": "centre", "frames": ["ring"]},
-    "pylon": {"cell": (64, 64), "cols": 4, "anchor": "centre", "frames": ["down", "rise1", "rise2", "up"]},
     "bay_door": {"cell": (40, 32), "cols": 3, "anchor": "centre", "frames": ["closed", "dropping", "open"]},
     "gforce": {"cell": (88, 88), "cols": 1, "anchor": [128.0, 224.0], "frames": ["housing"]},
     "flasher_domes": {"cell": (28, 28), "cols": 10, "anchor": "centre",
@@ -371,32 +370,6 @@ def build_propwash_ring():
     _ = hole
 
 
-def build_pylon():
-    """Pylon pop-up (r 10): an air-race pylon that rises through a chrome bezel."""
-    bezel = cyl(11.8, 0.6, (0, 0, 0.3), 64, chrome())
-    pit = cyl(10.4, 0.7, (0, 0, 0.32), 64, mat("Pit", HEX["INK"], rough=0.8))
-    parts = []
-    H = 26.0
-    body = cyl(10.0, H, (0, 0, H / 2), 64, plastic("CORAL", 0.2), r2=7.0)
-    smooth(body)
-    parts.append(body)
-    for z in (6.0, 14.0):
-        rb = 10.0 - 3.0 * z / H
-        band = cyl(rb + 0.08, 3.0, (0, 0, z), 64, plastic("WHITE", 0.2), r2=rb - 0.35 + 0.08)
-        parts.append(band)
-    # chequered cap
-    for k in range(8):
-        a0, a1 = math.radians(45 * k), math.radians(45 * (k + 1))
-        tri = [(0, 0), (6.8 * math.cos(a0), 6.8 * math.sin(a0)), (6.8 * math.cos(a1), 6.8 * math.sin(a1))]
-        parts.append(prism(tri, H, H + 0.6, plastic("WHITE" if k % 2 else "INK", 0.25), "Cheq%d" % k))
-    parts.append(cyl(1.6, 1.4, (0, 0, H + 0.6), 24, chrome()))
-    root = group(parts, "Pylon")
-    tops = {"down": 0.6, "rise1": 9.0, "rise2": 17.5, "up": H + 0.6}
-    for f, label in enumerate(SHEETS["pylon"]["frames"], start=1):
-        key(root, "location", f, (0, 0, tops[label] - (H + 0.6)))
-    _ = (bezel, pit)
-
-
 def build_bay_door():
     """One Hangar bay door (drop target, 13.5 + 2 x 5 wide): ribbed hangar shutter, light grey so the game can
     tint it (as door.png)."""
@@ -487,7 +460,7 @@ def build_flasher_domes():
 
 
 BUILD = {
-    "pylon": build_pylon, "bay_door": build_bay_door, "propwash_ring": build_propwash_ring,
+    "bay_door": build_bay_door, "propwash_ring": build_propwash_ring,
     "gforce": build_gforce, "flasher_domes": build_flasher_domes,
 }
 NO_SHADOW_CATCHER = {"propwash_ring"}   # a floor piece is the floor

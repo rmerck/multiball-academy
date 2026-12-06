@@ -1,5 +1,5 @@
-# Table A sheets built from the Gemini masters (build 4): the jet bumper caps, the BANDIT drone, the Prop Wash
-# turntable, the Flight Deck, the Runway and Skyway ramps, the slingshot plastics and the nameplates.
+# Table A sheets built from the Gemini masters (build 4): the jet bumper caps, the BANDIT drone, the Pylon, the
+# Prop Wash turntable, the Flight Deck, the Runway and Skyway ramps, the slingshot plastics and the nameplates.
 #
 #   build/art-venv/bin/python tools/art/table_a/gemini/compose.py [--only name,name]
 #
@@ -25,10 +25,9 @@ sys.path.insert(0, ART)
 sys.path.insert(0, HERE)
 import gem  # noqa: E402
 import palette as P  # noqa: E402
-from common import save_png  # noqa: E402
+from common import font as art_font, save_png  # noqa: E402
 
 OUT = os.path.join(TA, "out")
-FONTS = os.path.join(ART, "sources", "fonts")
 PPU = 4
 L = json.load(open(os.path.join(TA, "layout_a.json")))
 SHEETS = {}
@@ -221,7 +220,9 @@ def drone():
             if (6 - idx) <= count:
                 img = gem.over(plate_layer(*plates[e], tints[col]), img)
         if flash:
-            img[..., :3] = img[..., :3] * 0.18 + 0.82 * gem.hexrgb("#FFF8EC")[None, None, :]
+            r_ = np.clip(r / (DRONE_ARMOUR * PPU), 0, 1)
+            k_ = (0.62 + 0.36 * (1 - r_) ** 2)[..., None]
+            img[..., :3] = img[..., :3] * (1 - k_) + k_ * gem.hexrgb("#FFF8EC")[None, None, :]
         return img
 
     def with_shadow(img, z=3.0, strength=0.55):
@@ -272,6 +273,57 @@ def drone():
         cells.append(with_shadow(d, z=1.5, strength=0.45))
         frames.append(label)
     sheet("drone", (cell, cell), 6, frames, cells)
+
+
+# ---- the Pylon -----------------------------------------------------------------------------------------------------
+def pylon():
+    """The Pylon pop-up (layout pylon, r 10) from one master: a glossy coral dome with a chrome base ring and an
+    amber beacon, seen from above, rising through a chrome bezel in the floor. Down: the dome sunk in its pit,
+    dark. Rising and up: the dome lit, a little larger as it nears the eye, its shadow longer with its height.
+    (It replaces phase 1's pylon, whose chequered cap read like a well-known eight-segment mark.)"""
+    cell = 64
+    n = cell * PPU
+    R = L["pylon"]["r"] * PPU
+    src = gem.load("pylon_v1.png")
+    scx, scy, sr = gem.find_disc(src, 0.08)
+    half = int(math.ceil(sr * 1.02))
+    crop = src[int(round(scy)) - half:int(round(scy)) + half, int(round(scx)) - half:int(round(scx)) + half]
+    c = n / 2.0
+    r, _ = radial(n)
+
+    def dome(scale, light):
+        size = int(round(2 * half * R * scale / sr))
+        d = gem.resize(crop, size, size) * light
+        rgb = np.zeros((n, n, 3))
+        o = (n - size) // 2
+        rgb[o:o + size, o:o + size] = d
+        a = gem.mask_disc(n, n, c, c, R * scale - 0.4)
+        return rgba(rgb, a)
+
+    # the bezel: a chrome ring (r 10.4-11.8) round a dark pit, flush with the floor
+    ring_a = gem.mask_disc(n, n, c, c, 11.8 * PPU) * (1 - gem.mask_disc(n, n, c, c, 10.4 * PPU))
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float64)
+    lit_side = np.clip(0.5 - ((xx - c) + (yy - c)) / (2 * 11.8 * PPU), 0, 1)       # brighter toward the upper left
+    ring_rgb = (gem.hexrgb(P.CH_LO) * (1 - lit_side[..., None]) + gem.hexrgb(P.CH_HI) * lit_side[..., None])
+    bezel = rgba(ring_rgb, ring_a)
+    pit = rgba(np.ones((n, n, 3)) * gem.hexrgb("#0C0A20"), gem.mask_disc(n, n, c, c, 10.6 * PPU))
+    cells = []
+    for label, z, scale, light in (("down", 0.0, 0.94, 0.42), ("rise1", 9.0, 1.0, 1.0), ("rise2", 17.5, 1.04, 1.0),
+                                   ("up", 26.6, 1.08, 1.0)):
+        img = gem.over(bezel, pit)
+        if z > 0:
+            # the post's shadow: its disc swept from the base to the top's shadow, down-right with its height
+            sh = np.zeros((n, n))
+            steps = 12
+            for k in range(steps + 1):
+                t = k / steps
+                sh = np.maximum(sh, gem.mask_disc(n, n, c + RAMP_SHADOW[0] * z * t * PPU, c + RAMP_SHADOW[1] * z * t * PPU,
+                                                   R * (0.9 + 0.1 * t)))
+            shadow = rgba(np.ones((n, n, 3)) * gem.hexrgb(SHADOW), gem.blur(sh, 0.9 * PPU) * 0.55)
+            img = gem.over(shadow, img)
+        img = gem.over(dome(scale, light), img)
+        cells.append(img)
+    sheet("pylon", (cell, cell), 4, ["down", "rise1", "rise2", "up"], cells)
 
 
 # ---- the Prop Wash turntable -----------------------------------------------------------------------------------
@@ -540,8 +592,7 @@ def flight_deck():
             x = 483.0 + k * 8
             p.drawLine(x, 302.0, x + 4, 305.0, paint_stroke(P.TABLE_A["F_PAINT_Y"], 1.2, cap=skia.Paint.kButt_Cap))
         # the stencil, reading up the deck's left side
-        tf = skia.Typeface.MakeFromFile(os.path.join(FONTS, "SairaStencilOne-Regular.ttf"))
-        f = skia.Font(tf, 7.0)
+        f = art_font("SairaStencilOne-Regular.ttf", 7.0)
         p.save()
         p.translate(cx - hw + 15.5, cy + 2)
         p.rotate(-90)
@@ -577,6 +628,11 @@ def flight_deck():
             sh.setShader(skia.GradientShader.MakeLinear([(hx - ax, hy - ay), (hx, hy)],
                                                         [C(P.INK, 230), C(P.INK, 0)]))
             c.drawRRect(inner, sh)
+            wall = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=1.6)
+            wall.setShader(skia.GradientShader.MakeLinear([(hx - ax, hy - ay), (hx + ax, hy + ay)],
+                                                          [C("#2C3A7C", 0), C("#2C3A7C", 0), C("#46548E", 230)],
+                                                          [0.0, 0.55, 1.0]))
+            c.save(); c.clipRRect(inner, skia.ClipOp.kIntersect, True); c.drawRRect(inner, wall); c.restore()
         # deck lights: dark lenses; lit, in the Altitude's GI colour with a small glow
         lit = label != "off"
         col = P.ALTITUDE_GI[int(label[-3]) - 1] if lit else None
@@ -765,7 +821,7 @@ def ramp_cells(name, rail, colour, label, anchor, cell, frames, deck=None):
         dv = 1200.0 - (su - 3.0) / 47.0 * 840.0
         inside = (su > 3.0) & (su < 50.0) & (np.abs(sv) < 15.0)
         ink = gem.lum(gem.bilinear(decal, np.clip(du, 0, dw - 1), np.clip(dv, 0, dh - 1))) * inside
-        fade = smooth(3.0, 9.0, su) * (1 - smooth(44.0, 50.0, su))
+        fade = smooth(13.0, 18.0, su) * (1 - smooth(44.0, 50.0, su))
         ink = ink * fade
         chev = ink * ((dv > 470) & (dv < 950) & (np.abs(du - dw / 2) < dw * 0.14))
         print_col = 0.45 * shot + 0.55
@@ -791,17 +847,12 @@ def ramp_cells(name, rail, colour, label, anchor, cell, frames, deck=None):
             c.save(); c.translate(-0.25, -0.3); c.drawPath(line, paint_stroke("#FFFFFF", 0.7, 215)); c.restore()
         for d in (-11.5, 11.5):
             c.drawPath(poly_path(offset(plastic, d), close=False), paint_stroke(shot_hex, 1.3))
-        # the name, along the channel's last stretch before the apex, reading up the ramp
-        tf = skia.Typeface.MakeFromFile(os.path.join(FONTS, "RussoOne-Regular.ttf"))
-        f = skia.Font(tf, 6.6)
-        (p1x, p1y), (p2x, p2y) = rail[2], rail[3]
-        mx, my = (p1x + p2x) / 2, (p1y + p2y) / 2
-        ang = math.degrees(math.atan2(p2y - p1y, p2x - p1x))
+        # the name, across the channel just inside the mouth, where no wire crosses it
+        f = art_font("RussoOne-Regular.ttf", 5.6)
         wtxt = f.measureText(label)
-        for (dx, dy, col_, a_) in ((0.45, 0.45, P.INK, 200), (0.0, 0.0, "#FFF4D6", 235)):
-            c.save(); c.translate(mx + dx, my + dy); c.rotate(ang + 90 if ang < 0 else ang - 90)
-            c.drawString(label, -wtxt / 2, 2.3, f, paint_fill(col_, a_))
-            c.restore()
+        nx_, ny_ = ax_ + ux * 9.0, ay_ + uy * 9.0
+        for (dx, dy, col_, a_) in ((0.45, 0.45, P.INK, 220), (0.0, 0.0, "#FFF4D6", 240)):
+            c.drawString(label, nx_ - wtxt / 2 + dx, ny_ + 2.0 + dy, f, paint_fill(col_, a_))
         # the mouth: a floor-chrome apron with hazard bars in the shot colour, and a chrome lip
         def at(u, v_):
             return (ax_ + ux * u + vx * v_, ay_ + uy * u + vy * v_)
@@ -889,10 +940,10 @@ def inset_triangle(tri, d):
 
 def plastic_cell(tri, anchor, mirror):
     """A slingshot plastic over the layout's triangle inset 7 units: the sling art master cut to it (mirrored
-    for the right), the academy wings (ours: two swept chevrons and a hub; no star, roundel or badge), a
-    polished bevelled edge lit from the upper left, a gloss sheen, and its cast shadow."""
+    for the right), a polished bevelled edge lit from the upper left, a gloss sheen, and its cast shadow. (No
+    emblem: the phase 1 wings could be read as an aviator's wings badge.)"""
     cw, ch = 100, 128
-    pts, (ix, iy) = inset_triangle(tri, 7.0)
+    pts, _ = inset_triangle(tri, 7.0)
     cv = Canvas(cw, ch, anchor)
     c = cv.c
     path = poly_path(pts)
@@ -908,22 +959,6 @@ def plastic_cell(tri, anchor, mirror):
     ox, oy = int(round((bx0 - anchor[0]) * cv.k)), int(round((by0 - anchor[1]) * cv.k))
     full[oy:oy + t.shape[0], ox:ox + t.shape[1]] = t[:cv.h - oy, :cv.w - ox]
     cv.put(rgba(full, np.ones((cv.h, cv.w))), clip=path)
-    # the academy wings, cream with an ink shadow, inside the plastic
-    wx, wy = ix, iy - 1.5
-    wings = skia.Path()
-    wings.addCircle(wx, wy + 1.0, 3.0)
-    for side in (-1, 1):
-        q = [(0, 0), (17.5, -8.5), (23.0, -7.5), (7.5, 1.0), (15.0, -1.5), (3.0, 5.5)]
-        wing = skia.Path()
-        wing.addPoly([(wx + side * x, wy + y) for x, y in q], True)
-        wings = skia.Op(wings, wing, skia.PathOp.kUnion_PathOp)
-    inner, _ = inset_triangle(tri, 10.0)
-    c.save()
-    c.clipPath(poly_path(inner), skia.ClipOp.kIntersect, True)
-    c.save(); c.translate(1.25, 1.5); c.drawPath(wings, paint_fill(P.INK, 200, blur_sigma=0.3)); c.restore()
-    c.drawPath(wings, paint_fill(P.CREAM))
-    c.drawPath(wings, paint_stroke(P.INK, 0.35))
-    c.restore()
     # gloss sheen across the upper left
     sheen = skia.Paint(AntiAlias=True)
     sheen.setShader(skia.GradientShader.MakeLinear([(bx0, by0), (bx0 + 0.5 * (bx1 - bx0), by0 + 0.5 * (by1 - by0))],
@@ -954,7 +989,7 @@ NAMEPLATES = [("HANGAR", P.ORANGE), ("MISSION", P.YELLOW), ("AFTERBURNER", P.AQU
 
 
 def nameplates():
-    """Four plates from the blank plate master (stretched to 61 x 15.5 units by its middle, its rounded ends
+    """Four plates from the blank plate master (stretched to 69 x 15.5 units by its middle, its rounded ends
     kept), the pink pinstripe turned to each name's shot colour, and our lettering: Russo One in cream with a
     hot offset shadow and an ink shadow (the 90s treatment of STYLE.md). Baked into the background's apron by
     make_floor.py."""
@@ -964,9 +999,9 @@ def nameplates():
     plate = src[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     key = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1].astype(np.float64)
     ph, pw = plate.shape[:2]
-    cw, ch = 64, 18
+    cw, ch = 72, 18
     k = PPU * 2
-    W, H = int(round(61 * k)), int(round(15.5 * k))
+    W, H = int(round(69 * k)), int(round(15.5 * k))
     cap = int(ph * 0.42)
     scale = H / ph
     capw = int(round(cap * scale))
@@ -984,7 +1019,6 @@ def nameplates():
     r, g, b = body[..., 0], body[..., 1], body[..., 2]
     hue = (np.degrees(np.arctan2(math.sqrt(3) * (g - b), 2 * r - g - b)) + 360) % 360
     stripe = smooth(0.35, 0.5, sat) * (1 - smooth(18, 30, np.abs(hue - 330))) * smooth(0.45, 0.6, mx)
-    tf = skia.Typeface.MakeFromFile(os.path.join(FONTS, "RussoOne-Regular.ttf"))
     cells = []
     for name, accent in NAMEPLATES:
         acc = gem.hexrgb(accent)
@@ -999,13 +1033,13 @@ def nameplates():
         full[oy:oy + H, ox:ox + W] = plate_rgba
         cv.put(gem.over(full, sh))
         size = 9.0
-        f = skia.Font(tf, size)
+        f = art_font("RussoOne-Regular.ttf", size)
         wtxt = f.measureText(name)
-        while wtxt > 49.0:
+        while wtxt > 56.0:
             size -= 0.25
-            f = skia.Font(tf, size)
+            f = art_font("RussoOne-Regular.ttf", size)
             wtxt = f.measureText(name)
-        x = 1.0 + 30.5 - wtxt / 2
+        x = 1.0 + 34.5 - wtxt / 2
         y = 0.8 + 7.75 + size * 0.36
         hot = P.VIOLET if accent == P.PINK else P.PINK
         c.drawString(name, x + 1.0, y + 1.0, f, paint_fill(P.INK, 230))
@@ -1016,7 +1050,7 @@ def nameplates():
           note="printed plates, own colours; baked into the background's apron by make_floor.py")
 
 
-BUILDERS = {"jet_caps": jet_caps, "drone": drone, "propwash": propwash, "flight_deck": flight_deck,
+BUILDERS = {"jet_caps": jet_caps, "drone": drone, "pylon": pylon, "propwash": propwash, "flight_deck": flight_deck,
             "ramps": ramps, "plastics": plastics, "nameplates": nameplates}
 
 

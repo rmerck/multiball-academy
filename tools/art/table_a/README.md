@@ -8,9 +8,9 @@ outside the repository (`board/ios/art-A/STYLE.md`).
 | Path | What |
 |---|---|
 | `gemini/masters/*.png` | Build 4's Gemini masters (sources): the image generator's PNGs exactly as it wrote them. Prompts, model, dates and hashes: `PROVENANCE.md` |
-| `gemini/compose.py` | Builds the jet caps, the BANDIT drone, the Prop Wash turntable (sharp and blur sheets), the Flight Deck, the Runway and Skyway ramps, the sling plastics and the nameplates from the masters, cut to the layout's exact shapes (numpy, Pillow, skia; the pinned art venv, Linux), and writes `out/gemini_sheets.json` |
+| `gemini/compose.py` | Builds the jet caps, the BANDIT drone, the Pylon, the Prop Wash turntable (sharp and blur sheets), the Flight Deck, the Runway and Skyway ramps, the sling plastics and the nameplates from the masters, cut to the layout's exact shapes (numpy, Pillow, skia; the pinned art venv, Linux), and writes `out/gemini_sheets.json` |
 | `gemini/gem.py` | Its helpers (cut-outs, grading to the luminance limits, polar resampling, masks) |
-| `blender/toys.py` | Models, lights and renders the pylon, bay doors, G-FORCE housing, flasher domes and the Prop Wash's ground ring (Cycles, CPU, fixed seed, no denoiser, 8 threads), then packs the sprite sheets. Each state is a keyframe, so a `.blend` alone holds every frame |
+| `blender/toys.py` | Models, lights and renders the bay doors, G-FORCE housing, flasher domes and the Prop Wash's ground ring (Cycles, CPU, fixed seed, no denoiser, 8 threads), then packs the sprite sheets. Each state is a keyframe, so a `.blend` alone holds every frame |
 | `blender/*.blend` | The saved scenes (sources), one per sheet |
 | `gimp/finish.py` | GIMP 3.2 finishing pass, headless: F-L-A-P-S inserts, Altitude ladder and plate, shot arrows |
 | `gimp/xcf/*.xcf` | The layered sources of the GIMP pass |
