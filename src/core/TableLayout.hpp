@@ -1358,8 +1358,9 @@ inline constexpr float kPropWashGrip = 350.0F;
 // Its spin (radians per second, clockwise on screen) is the Altitude's:
 // progression::Knobs::propWashSpin.
 // Build 5: it spools up with each ball. It is still while no ball is in play
-// and for the first kPropWashRestSeconds of each ball (from the moment the
-// rules put it in play), then turns at the level's spin. At FL500 the
+// and for the first kPropWashRestSeconds of each ball the player is given
+// (from the moment the rules put it in play; a multiball's added balls do not
+// stop it again), then turns at the level's spin. At FL500 the
 // halved grip had stopped throwing slow first balls into the left outlane,
 // where the start of game kickback returned them, and threw them down the
 // middle and out on the right instead: a fresh game's first ball was lost
