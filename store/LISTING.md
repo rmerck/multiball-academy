@@ -33,7 +33,7 @@ A flight academy pinball table
 ## Promotional text (170)
 
 ```
-Fly six sorties, climb from FL100 to FL500 and earn your wings. Three multiballs, one original table. Free, with no ads, no in-app purchases and no tracking.
+Fly six sorties, climb from FL100 to FL500 and earn your wings. Two multiballs, a two-ball Dogfight, one table. Free, with no ads, no in-app purchases and no tracking.
 ```
 
 ## Description (4000)
@@ -42,16 +42,16 @@ Fly six sorties, climb from FL100 to FL500 and earn your wings. Three multiballs
 Multiball Academy is a flight academy on a pinball table. You have three balls to fly six sorties, earn rank, climb from FL100 to FL500 and, if you are good enough, earn your wings and fly the Air Show.
 
 ONE ORIGINAL TABLE
-Eight shots: two loops round the arch, the Runway and Skyway ramps, the Hangar behind its bay doors, the Afterburner lane, the Mission scoop and the Flight Deck, a mini-playfield with its own flipper. R-A-D lanes for the skill shot, jets, a captive G-FORCE ball, a kickback and a Bandit drone that patrols the field.
+Seven shots: two loops round the arch, the Runway and Skyway ramps, the Hangar behind its bay doors, the Afterburner lane and the Mission scoop. The Flight Deck, a mini-playfield with its own flipper. R-A-D lanes for the skill shot, jets, a captive G-FORCE ball, a kickback and a Bandit drone that patrols the field.
 
-THREE MULTIBALLS
-Lock balls in the Hangar for Squadron. Fill the boost meter for Scramble. Pull 3G on the G-FORCE ball for DOGFIGHT. Jackpots, a super jackpot and the Air Show finale for the best pilots.
+MULTIBALL
+Lock balls in the Hangar for Squadron multiball. Fill the boost meter for Scramble. Pull 3G on the G-FORCE ball to light DOGFIGHT, a two-ball sortie. Jackpots, a super jackpot and the Air Show finale for the best pilots.
 
 SIX SORTIES AND RANK
 Each sortie is a timed task, started at the Mission scoop. Pass them to climb the ranks from Rookie, and to climb the Altitude: every level makes the table busier and harder, with faster devices, shorter clocks and the lights moving from day blue to night violet.
 
 MADE FOR TOUCH
-Hold anywhere on the left or right half of the screen to flip. Launch, nudge and pause buttons sit under your thumbs. It plays in portrait on iPhone, and in any orientation and window size on iPad. A game you leave is kept and can be continued later.
+Hold anywhere on the left or right half of the screen to flip. Launch, nudge and pause buttons sit under your thumbs. It plays in portrait on iPhone, beside its panel on the unfolded iPhone Duo, and in any orientation and window size on iPad. A game you leave is kept and can be continued later.
 
 NO ADS. NO ACCOUNTS.
 The game is free. It has no ads, no in-app purchases, no accounts and no tracking, makes no network connections and asks for no permissions. Your high scores and settings stay on your device.
@@ -68,7 +68,7 @@ pinball,arcade,flipper,multiball,table,retro,flight,pilot,plane,offline,classic,
 ## What's new in this version (4000)
 
 ```
-A new, original flight-academy table with three multiballs, six sorties and Altitude levels from FL100 to FL500.
+A new, original flight-academy table with two multiballs, a two-ball Dogfight, six sorties and Altitude levels from FL100 to FL500.
 ```
 
 ## App Privacy
