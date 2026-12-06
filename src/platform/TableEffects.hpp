@@ -80,8 +80,8 @@ class TableEffects {
     // their light still is.
     SDL_Texture* domeSheet = nullptr;
     // Table A: gi is a greyscale light map (table_a/gi.png), drawn in the
-    // Altitude's GI colour at art::kAGiStrength; otherwise it carries its
-    // own colours.
+    // Altitude's GI colour at art::kAGiStrength. (Otherwise it would carry
+    // its own colours; no shipped map does since revision 3's was removed.)
     bool giGrey = false;
   };
 

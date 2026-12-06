@@ -47,7 +47,7 @@ enum class TextureSet : std::uint8_t { Desktop, All };
 
 // Draws the game onto the logical canvas. Owns every texture.
 //
-// The playfield itself is art (table/background.png) when the build has it.
+// The playfield itself is art (table_a/background.png) when the build has it.
 // When the asset manifest does not list that file, the table is drawn from
 // src/core/TableLayout.hpp instead, in plain colours: every wall, lane,
 // element outline and lamp where the physics has it, once, into a texture
