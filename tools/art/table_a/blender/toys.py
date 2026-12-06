@@ -1,5 +1,9 @@
 # Table A toys: pre-rendered sprite sheets (Blender, Cycles CPU, headless).
 #
+# Build 4: the drone, the Prop Wash turntable, the Flight Deck, the Runway and Skyway ramps and the jet bumper
+# caps are no longer modelled here; they are built from Gemini masters by tools/art/table_a/gemini/compose.py.
+# This script makes the pylon, the bay doors, the G-FORCE housing, the flasher domes and the Prop Wash's ground ring.
+#
 # Build every toy, save its .blend, render its frames and pack the sheet:
 #   Blender --background --factory-startup --python tools/art/table_a/blender/toys.py -- [--toy NAME] [--samples N]
 # Re-render from a committed .blend (the .blend alone holds every state as a keyframe):
@@ -57,34 +61,16 @@ def lin(hexstr, a=1.0):
 # playfield units (pieces drawn in table coordinates, such as the ramps).
 GI_LEVELS = ["DAY", "CLEAR", "DUSK", "SUNSET", "NIGHTV"]   # FL100..FL500 (palette.py ALTITUDE_GI)
 SHEETS = {
-    "drone": {"cell": (48, 48), "cols": 6, "anchor": "centre",
-              "frames": ["armour6", "armour5", "armour4", "armour3", "armour2", "armour1", "armour0",
-                         "hit", "dive", "down1", "down2"]},
-    # rendered at 2.5 degree steps over the 120-degree period (48 timeline frames); the sharp sheet takes every
-    # second one, the blur sheet averages 13 of them (30 degrees) round each 10-degree step. Both loop.
-    "propwash": {"cell": (84, 84), "cols": 6, "anchor": "centre", "timeline": 48,
-                 "frames": ["rot%03d" % (k * 5) for k in range(24)]},
-    "propwash_blur": {"cell": (84, 84), "cols": 6, "anchor": "centre", "derived": "propwash",
-                      "frames": ["blur%03d" % (k * 10) for k in range(12)]},
     "propwash_ring": {"cell": (100, 100), "cols": 1, "anchor": "centre", "frames": ["ring"]},
     "pylon": {"cell": (64, 64), "cols": 4, "anchor": "centre", "frames": ["down", "rise1", "rise2", "up"]},
     "bay_door": {"cell": (40, 32), "cols": 3, "anchor": "centre", "frames": ["closed", "dropping", "open"]},
-    "flight_deck": {"cell": (112, 184), "cols": 3, "anchor": [465.0, 140.0],
-                    "frames": ["off"] + ["lit_fl%d00" % (k + 1) for k in range(5)]},
-    "ramp_runway": {"cell": (176, 412), "cols": 2, "anchor": [40.0, 276.0], "frames": ["normal", "lit"]},
-    "ramp_skyway": {"cell": (176, 452), "cols": 2, "anchor": [495.0, 236.0],
-                    "frames": ["normal", "lit", "to_deck", "to_deck_lit"]},
     "gforce": {"cell": (88, 88), "cols": 1, "anchor": [128.0, 224.0], "frames": ["housing"]},
-    "jet_caps": {"cell": (56, 56), "cols": 2, "anchor": "centre",
-                 "frames": ["jet1_off", "jet1_on", "jet2_off", "jet2_on", "jet3_off", "jet3_on"]},
     "flasher_domes": {"cell": (28, 28), "cols": 10, "anchor": "centre",
                       "frames": ["%s_%s" % (n, s) for s in ("off", "on") for n in
                                  ("hangar", "mission", "afterburner", "runway", "skyway", "nest",
                                   "sling_left", "sling_right", "deck", "left_arch")]},
 }
 DOME_COLOURS = ["ORANGE", "YELLOW", "GREEN", "ORCHID", "PINK", "CREAM", "AQUA", "AQUA", "AQUA", "ORCHID"]
-JET_RADII = [24.0, 20.0, 24.0]          # layout bumpers 0, 1, 2
-JET_ACCENT = ["PINK", "AQUA", "YELLOW"]
 
 
 # ---- PNG: decode Blender's 8-bit RGBA, write IHDR/IDAT/IEND only -----------------------------------
@@ -360,138 +346,7 @@ def key_emit(m, frame, strength):
     sock.keyframe_insert("default_value", frame=frame)
 
 
-def T(x, y, z=0.0):
-    """Playfield units (y down) to Blender (y up)."""
-    return (x, -y, z)
-
-
 # ---- toys --------------------------------------------------------------------------------------------
-def key_colour(m, frame, hexstr):
-    """Keyframe a material's emission colour (lit variants in different colours from one scene)."""
-    sock = m.node_tree.nodes.get("Principled BSDF").inputs["Emission Color"]
-    sock.default_value = lin(hexstr)
-    sock.keyframe_insert("default_value", frame=frame)
-
-
-def key_base(m, frame, hexstr):
-    sock = m.node_tree.nodes.get("Principled BSDF").inputs["Base Color"]
-    sock.default_value = lin(hexstr)
-    sock.keyframe_insert("default_value", frame=frame)
-
-
-def hexagon(r, rot_deg=-90.0):
-    return [(r * math.cos(math.radians(rot_deg + 60 * k)), r * math.sin(math.radians(rot_deg + 60 * k)))
-            for k in range(6)]
-
-
-def build_drone():
-    """BANDIT, simplified for 15 units of radius: a bold hexagon (ink rim, cream cap, three hot-orange wedges,
-    a big pink eye) and its armour as six pips round the cap, coloured by how much is left (aqua 6-4, yellow
-    3-2, coral 1, dark when gone). Hit = a white flash over the cap. A corner points down the table."""
-    parts = []
-    rim = prism(hexagon(15.0), 2.0, 11.0, mat("DroneRim", HEX["INK"], rough=0.35, coat=0.6), "Rim")
-    smooth(rim, 0.9)
-    parts.append(rim)
-    cap = prism(hexagon(13.2), 11.0, 11.6, plastic("CREAM", 0.25, 0.8), "Cap")
-    parts.append(cap)
-    for k in range(0, 6, 2):
-        a0, a1 = math.radians(-90 + 60 * k), math.radians(-90 + 60 * (k + 1))
-        tri = [(0, 0), (8.6 * math.cos(a0), 8.6 * math.sin(a0)), (8.6 * math.cos(a1), 8.6 * math.sin(a1))]
-        parts.append(prism(tri, 11.6, 11.9, plastic("ORANGE", 0.25), "Wedge%d" % k))
-    eye_m = mat("Eye", HEX["PINK"], rough=0.05, coat=1.0, emit=HEX["PINK"], strength=2.0)
-    eye = sphere(4.6, (0, 0, 11.9), eye_m)
-    eye.scale = (1, 1, 0.55)
-    parts.append(eye)
-    parts.append(cyl(5.4, 0.7, (0, 0, 11.95), 48, chrome()))
-    root = group(parts, "Drone")
-    pips, pip_m = [], []
-    for k in range(6):
-        a0, a1 = math.radians(-90 + 60 * k + 7), math.radians(-90 + 60 * (k + 1) - 7)
-        ri, ro = 9.4, 12.6
-        quad = [(ri * math.cos(a0), ri * math.sin(a0)), (ro * math.cos(a0), ro * math.sin(a0)),
-                (ro * math.cos(a1), ro * math.sin(a1)), (ri * math.cos(a1), ri * math.sin(a1))]
-        m = mat("Pip%d" % k, "#1A1A30", rough=0.2, coat=0.8, emit=HEX["AQUA"], strength=0.0)
-        p = prism(quad, 11.6, 12.1, m, "Pip%d" % k)
-        p.parent = root
-        pips.append(p)
-        pip_m.append(m)
-    flash = prism(hexagon(15.4), 12.3, 12.5, mat("Flash", HEX["WHITE"], emit=HEX["WHITE"], strength=6.0,
-                                                  alpha=0.85), "Flash")
-    flash.parent = root
-    order = [0, 5, 1, 4, 2, 3]          # front corners lose armour first
-    for f, label in enumerate(SHEETS["drone"]["frames"], start=1):
-        n = int(label[-1]) if label.startswith("armour") else (6 if label == "hit" else 0)
-        col = "AQUA" if n >= 4 else ("YELLOW" if n >= 2 else "CORAL")
-        for i, k in enumerate(order):
-            on = (6 - i) <= n
-            key_base(pip_m[k], f, HEX[col] if on else "#1A1A30")
-            key_colour(pip_m[k], f, HEX[col])
-            key_emit(pip_m[k], f, 1.1 if on else 0.0)
-        key_show(flash, f, label == "hit")
-        if label.startswith("down"):
-            sink = 4.0 if label == "down1" else 8.0
-            key(root, "location", f, (0, 0, -sink))
-            key(root, "rotation_euler", f, (math.radians(-10), math.radians(14), 0))
-            key_emit(eye_m, f, 0.0)
-        elif label == "dive":
-            key(root, "location", f, (0, 0, 1.0))
-            key(root, "rotation_euler", f, (math.radians(-24), 0, 0))
-            key_emit(eye_m, f, 5.0)
-        else:
-            key(root, "location", f, (0, 0, 0))
-            key(root, "rotation_euler", f, (0, 0, 0))
-            key_emit(eye_m, f, 2.0)
-
-
-def build_propwash():
-    """Prop Wash: a flush turntable (r 38) with a three-blade prop: dark blades with a painted lighter leading
-    edge, coral tips with an amber band, a chrome spinner hub with three bolts. 48 timeline frames, 2.5 degrees
-    apart, over the 120-degree period."""
-    R = 38.0
-    rot = bpy.data.objects.new("Turntable", None)
-    bpy.context.scene.collection.objects.link(rot)
-    # matte disc: a clear-coated disc lit by the key rendered twice as bright as the floor round it
-    parts = [cyl(R, 1.0, (0, 0, -0.5), 128, mat("Disc", HEX["F_DECK"], rough=0.8, coat=0.0, spec=0.2)),
-             cyl(R, 1.2, (0, 0, -0.4), 128, chrome(True)),
-             cyl(R - 2.2, 1.6, (0, 0, -0.4), 128, mat("Disc2", HEX["NIGHT"], rough=0.8, coat=0.0, spec=0.2))]
-    for k, rr in enumerate((14.0, 22.0, 30.0)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=rr, minor_radius=0.55, major_segments=96, minor_segments=8,
-                                         location=(0, 0, 0.42))
-        t = bpy.context.active_object
-        t.scale = (1, 1, 0.15)
-        assign(t, plastic(("F_RING1", "F_RING2", "F_RING3")[k], 0.4, 0.2))
-        parts.append(t)
-    blade = [(0, -3.2), (12, -4.8), (24, -5.4), (31, -4.4), (34.5, -1.6), (34, 1.8), (30, 3.6), (20, 3.8),
-             (10, 3.4), (0, 3.0)]
-    edge = [(6, 3.1), (12, 3.4), (20, 3.8), (30, 3.6), (30, 2.4), (20, 2.5), (12, 2.2), (6, 2.0)]
-    for k in range(3):
-        a = math.radians(90 + 120 * k)
-        ca, sa = math.cos(a), math.sin(a)
-
-        def rotp(p, ca=ca, sa=sa):
-            return (p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca)
-
-        b = prism([rotp(p) for p in blade], 0.5, 2.2, plastic("F_BLADE", 0.3, 0.4), "Blade%d" % k)
-        smooth(b, 0.4)
-        parts.append(b)
-        parts.append(prism([rotp(p) for p in edge], 2.15, 2.35, plastic("F_EDGE", 0.3, 0.5), "Edge%d" % k))
-        band = [rotp(p) for p in [(22, -5.6), (25, -5.5), (25, 4.0), (22, 4.0)]]
-        parts.append(prism(band, 2.15, 2.35, plastic("F_BAND", 0.3, 0.4), "Band%d" % k))
-        tip = [rotp(p) for p in [(28, -4.9), (31, -4.5), (34.6, -1.6), (34.1, 1.9), (30, 3.7), (28, 3.7)]]
-        parts.append(prism(tip, 2.15, 2.4, plastic("F_TIP", 0.25, 0.6), "Tip%d" % k))
-    hub = cyl(7.5, 7.0, (0, 0, 5.0), 64, chrome(), r2=1.2)
-    smooth(hub)
-    parts += [hub, cyl(8.2, 1.8, (0, 0, 1.6), 64, chrome(True))]
-    for k in range(3):
-        a = math.radians(30 + 120 * k)
-        parts.append(cyl(1.1, 0.8, (7.6 * math.cos(a), 7.6 * math.sin(a), 2.6), 16, chrome()))
-    for p in parts:
-        p.parent = rot
-    n = SHEETS["propwash"]["timeline"]
-    for f in range(1, n + 1):
-        key(rot, "rotation_euler", f, (0, 0, -math.radians(120.0 * (f - 1) / n)))
-
-
 def build_propwash_ring():
     """The static ground ring round the turntable (r 39-47): floor-dark, twelve chevrons pointing clockwise
     (the turntable's normal sense; mirror the sprite for Dogfight's reverse)."""
@@ -563,283 +418,10 @@ def build_bay_door():
     _ = (slot, rim)
 
 
-def build_flight_deck():
-    """The Flight Deck (centre 521,232, 90 x 160): a raised carrier-style deck, 6 units high with a chamfered
-    metal edge and a cast shadow, so it reads as a mini-playfield above the table. On top: dark non-skid
-    plate, an angled landing area (dim edge lines, dashed centreline) lit by runway lights, a catapult track
-    to the CAT SHOT, recessed CAT SHOT and deck-drain cups, hazard chevrons, and 14 deck-edge lights.
-    Frames: off, and lit in each Altitude GI colour (the deck is open)."""
-    cx, cy = 521.0, 232.0
-    hw, hh = 45.0, 80.0
-    Z = 6.0
-    pts = []
-    rc = 8.0
-    for qx, qy, a0 in ((hw - rc, hh - rc, 0), (-hw + rc, hh - rc, 90), (-hw + rc, -hh + rc, 180),
-                       (hw - rc, -hh + rc, 270)):
-        for s in range(9):
-            a = math.radians(a0 + s * 90 / 8)
-            pts.append((cx + qx + rc * math.cos(a), -cy + qy + rc * math.sin(a)))
-    side = prism(pts, 0.0, Z - 0.4, mat("DeckSide", "#3A4258", metallic=0.9, rough=0.32), "DeckSide")
-    smooth(side, 1.6, 3)
-    deck_m = mat("DeckPlate", HEX["F_DECK"], rough=0.75)
-    nodes = deck_m.node_tree.nodes
-    noise = nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 0.9
-    noise.inputs["Detail"].default_value = 6.0
-    bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.25
-    deck_m.node_tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    deck_m.node_tree.links.new(bump.outputs["Normal"], nodes.get("Principled BSDF").inputs["Normal"])
-    inset = [(cx + (x - cx) * 0.965, -cy + (y + cy) * 0.978) for x, y in pts]
-    prism(inset, Z - 0.6, Z, deck_m, "Deck")
-    paint_w = plastic("F_PAINT_W", 0.6, 0.0)
-    paint_y = plastic("F_PAINT_Y", 0.6, 0.0)
-    zt = Z + 0.05
-
-    def stripe(x0, y0, x1, y1, w, m, z=zt):
-        dx, dy = x1 - x0, y1 - y0
-        L = math.hypot(dx, dy)
-        return box((L, w, 0.1), ((x0 + x1) / 2, -(y0 + y1) / 2, z), m, rot=(0, 0, math.atan2(-dy, dx)))
-
-    sx, sy, ex, ey = 532.0, 300.0, 495.0, 160.0
-    ang = math.atan2(ey - sy, ex - sx)
-    nx, ny = -math.sin(ang), math.cos(ang)
-    for sd in (-1, 1):
-        stripe(sx + sd * 16 * nx, sy + sd * 16 * ny, ex + sd * 16 * nx, ey + sd * 16 * ny, 1.4, paint_y)
-    for k in range(9):
-        t0, t1 = k / 9.0, k / 9.0 + 0.055
-        stripe(sx + (ex - sx) * t0, sy + (ey - sy) * t0, sx + (ex - sx) * t1, sy + (ey - sy) * t1, 1.6, paint_w)
-    # threshold bars at the landing end (piano keys)
-    for k in range(-3, 4):
-        if k == 0:
-            continue
-        o = k * 4.0
-        stripe(sx + o * nx - 4 * math.cos(ang), sy + o * ny - 4 * math.sin(ang),
-               sx + o * nx + 4 * math.cos(ang), sy + o * ny + 4 * math.sin(ang), 1.8, paint_w)
-    stripe(532.0, 252.0, 498.0, 212.0, 2.4, chrome(True), zt + 0.03)
-    stripe(532.0, 252.0, 498.0, 212.0, 1.0, mat("TrackSlot", HEX["INK"], rough=0.9), zt + 0.07)
-    for (hx, hy, ax, ay) in ((495.0, 196.0, 14.0, 16.0), (495.0, 292.0, 14.0, 12.0)):
-        box((2 * ax + 3, 2 * ay + 3, 0.3), (hx, -hy, zt), chrome(True))
-        box((2 * ax, 2 * ay, 0.4), (hx, -hy, zt + 0.05), mat("Recess", HEX["INK"], rough=0.95))
-    for k in range(4):
-        x = 483.0 + k * 8
-        stripe(x, 306.0, x + 4, 309.0, 1.2, paint_y)
-    # lights: runway edge lights along both landing lines, centreline lights between dashes, deck-edge lights
-    light_m = mat("Lights", "#1E3048", rough=0.2, coat=0.6, emit=HEX["DAY"], strength=0.0)
-    for sd in (-1, 1):
-        for k in range(8):
-            t = (k + 0.5) / 8
-            x = sx + (ex - sx) * t + sd * 19.5 * nx
-            y = sy + (ey - sy) * t + sd * 19.5 * ny
-            sphere(1.15, (x, -y, zt), light_m, 16).scale = (1, 1, 0.5)
-    for k in range(8):
-        t = (k + 1.0) / 9 - 0.028
-        sphere(0.95, (sx + (ex - sx) * t, -(sy + (ey - sy) * t), zt), light_m, 16).scale = (1, 1, 0.5)
-    for k in range(7):
-        y = cy - hh + 14 + k * (2 * hh - 28) / 6
-        for x in (cx - hw + 4.5, cx + hw - 4.5):
-            sphere(1.5, (x, -y, zt), light_m, 16).scale = (1, 1, 0.5)
-    text("FLIGHT DECK", 7.0, (cx - hw + 11, -cy, zt), mat("Stencil", HEX["F_STENCIL"], rough=0.6),
-         font="SairaStencilOne-Regular.ttf", rot=(0, 0, math.radians(90)))
-    for f, label in enumerate(SHEETS["flight_deck"]["frames"], start=1):
-        if label == "off":
-            key_colour(light_m, f, HEX["DAY"])
-            key_emit(light_m, f, 0.0)
-        else:
-            k = int(label[-3]) - 1
-            key_colour(light_m, f, HEX[GI_LEVELS[k]])
-            key_emit(light_m, f, 2.2)
-
-
-def _offset(pts, d):
-    out = []
-    for i, (x, y, z) in enumerate(pts):
-        a = pts[max(i - 1, 0)]
-        b = pts[min(i + 1, len(pts) - 1)]
-        tx, ty = b[0] - a[0], b[1] - a[1]
-        n = math.hypot(tx, ty) or 1.0
-        out.append((x - ty / n * d, y + tx / n * d, z))
-    return out
-
-
-def _curve(name, pts, m, bevel=0.0, profile=None):
-    cu = bpy.data.curves.new(name, "CURVE")
-    cu.dimensions = "3D"
-    cu.twist_mode = "Z_UP"
-    sp = cu.splines.new("POLY")
-    sp.points.add(len(pts) - 1)
-    for p, (x, y, z) in zip(sp.points, pts):
-        p.co = (x, y, z, 1.0)
-    if profile is not None:
-        cu.bevel_mode = "OBJECT"
-        cu.bevel_object = profile
-        cu.use_fill_caps = True
-    else:
-        cu.bevel_depth = bevel
-        cu.bevel_resolution = 4
-        cu.use_fill_caps = True
-    o = bpy.data.objects.new(name, cu)
-    bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(m)
-    return o
-
-
-def _densify(pts, step=6.0):
-    out = []
-    for (a, b) in zip(pts[:-1], pts[1:]):
-        L = math.hypot(b[0] - a[0], b[1] - a[1])
-        n = max(1, int(L / step))
-        for k in range(n):
-            t = k / n
-            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
-    out.append(pts[-1])
-    return out
-
-
-def _ramp(rail, name, colour, label, plastic_until=4, height=34.0, decal_side=1):
-    """A ramp along a layout rail (playfield units): clear plastic channel from the mouth to the apex, then
-    a two-wire chrome rail down to the inlane, on chrome posts."""
-    pts = _densify(rail)
-    s = [0.0]
-    for a, b in zip(pts[:-1], pts[1:]):
-        s.append(s[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-    # apex = the layout rail's point plastic_until
-    apex_xy = rail[plastic_until]
-    s_apex = min(range(len(pts)), key=lambda i: math.hypot(pts[i][0] - apex_xy[0], pts[i][1] - apex_xy[1]))
-    S_ap, S_end = s[s_apex], s[-1]
-
-    def z_at(si):
-        if si <= S_ap:
-            t = si / S_ap
-            return 1.5 + height * (3 * t * t - 2 * t * t * t)
-        t = (si - S_ap) / (S_end - S_ap)
-        return 1.5 + height * (1 - t) ** 1.3
-
-    P = [(x, -y, z_at(si)) for (x, y), si in zip(pts, s)]
-    plastic_pts = P[:s_apex + 1]
-    wire_pts = P[s_apex:]
-
-    def profile(nm, pts2):
-        prof = bpy.data.curves.new(nm, "CURVE")
-        sp = prof.splines.new("POLY")
-        sp.points.add(len(pts2) - 1)
-        for p, (a, b) in zip(sp.points, pts2):
-            p.co = (a, b, 0, 1)
-        sp.use_cyclic_u = True
-        o = bpy.data.objects.new(nm, prof)
-        bpy.context.scene.collection.objects.link(o)
-        o.hide_render = True
-        return o
-
-    # clear plastic: a light-tinted floor, side walls tinted deeper (more plastic in the line of sight, as
-    # refraction would show it), and a glossy rim highlight along each wall top
-    floor_prof = profile(name + "_FloorP", [(-15.6, 0.8), (15.6, 0.8), (15.6, 0.0), (-15.6, 0.0)])
-    wall_prof = profile(name + "_WallP", [(-0.7, 9.0), (0.7, 9.0), (0.7, 0.0), (-0.7, 0.0)])
-    _curve(name + "_Floor", plastic_pts, clear_plastic(colour, 0.35, alpha=0.22), profile=floor_prof)
-    wall_m = clear_plastic(colour, 0.70, alpha=0.45)
-    rim_m = mat(name + "_Rim", "#FFFFFF", rough=0.05, coat=1.0, alpha=0.85)
-    stripe_m = mat(name + "_Stripe", HEX[colour], rough=0.35, coat=0.5)
-    for d in (-15.4, 15.4):
-        _curve(name + "_Wall%+d" % d, _offset(plastic_pts, d), wall_m, profile=wall_prof)
-        _curve(name + "_Rim%+d" % d, [(x, y, z + 9.0) for x, y, z in _offset(plastic_pts, d)], rim_m, bevel=0.55)
-    for d in (-11.5, 11.5):
-        _curve(name + "_Edge%+d" % d, [(x, y, z + 0.95) for x, y, z in _offset(plastic_pts, d)], stripe_m,
-               bevel=0.7)
-    cm = chrome()
-    # wire rail: two floor wires and two side wires
-    for d, dz in ((-7.0, 0.0), (7.0, 0.0), (-12.0, 7.0), (12.0, 7.0)):
-        q = [(x, y, z + dz) for x, y, z in _offset(wire_pts, d)]
-        _curve(name + "_Wire%+d_%d" % (d, dz), q, cm, bevel=1.1)
-    acc = 0.0
-    for i in range(1, len(wire_pts)):
-        a, b = wire_pts[i - 1], wire_pts[i]
-        acc += math.hypot(b[0] - a[0], b[1] - a[1])
-        if acc >= 70.0 and b[2] > 6:
-            acc = 0.0
-            for d in (-12.0, 12.0):
-                x, y, z = _offset([a, b], d)[1]
-                cyl(0.9, z, (x, y, z / 2), 12, cm)
-    tan = (P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2])
-    yaw = math.atan2(tan[1], tan[0])
-    pitch = math.atan2(tan[2], math.hypot(tan[0], tan[1]))
-    fx, fy = math.cos(yaw), math.sin(yaw)
-    nx, ny = -fy, fx
-    # entrance flap: a floor-chrome apron in front of the mouth with hazard bars in the shot colour, and a
-    # raised lip where the plastic starts
-    x0, y0, _ = P[0]
-
-    def at(u, v):
-        return (x0 + fx * u + nx * v, y0 + fy * u + ny * v)
-
-    prism([at(-11, -19), at(0, -16.5), at(0, 16.5), at(-11, 19)], 0.0, 0.7, chrome(True), name + "_Apron")
-    haz = mat(name + "_Hazard", HEX[colour], rough=0.4, coat=0.3)
-    for k in range(-3, 4):
-        v = k * 4.6
-        prism([at(-10, v - 1.0), at(-1, v + 1.6), at(-1, v + 3.4), at(-10, v + 0.8)], 0.7, 0.85, haz,
-              name + "_Haz%d" % k)
-    lip = box((34, 2.4, 1.6), (0, 0, 0), cm)
-    lip.location = (x0, y0, 0.8)
-    lip.rotation_euler = (0, 0, yaw + math.pi / 2)
-    ink = mat(name + "_Ink", HEX["INK"], rough=0.5)
-
-    def flat(obj, i, lift):
-        obj.rotation_mode = "ZYX"
-        obj.location = (P[i][0], P[i][1], P[i][2] + lift)
-        obj.rotation_euler = (0, -pitch, yaw)
-        return obj
-
-    # the lit arrow (emission keyed per frame) just inside the mouth, then the name
-    arrow_m = mat(name + "_Arrow", HEX[colour], rough=0.2, coat=0.8, emit=HEX[colour], strength=0.0)
-    arrow = [(-7, -2.2), (1, -2.2), (1, -5.6), (8.5, 0), (1, 5.6), (1, 2.2), (-7, 2.2)]
-    flat(prism([(x + 0.5, y - 0.5) for x, y in arrow], 0.0, 0.1, ink, name + "_ArrowShadow"), 2, 0.9)
-    arrow_obj = flat(prism(arrow, 0.0, 0.15, arrow_m, name + "_ArrowLit"), 2, 1.0)
-    for (dx, dy, dz, m) in ((0.5, -0.5, -0.05, ink), (0.0, 0.0, 0.0, stripe_m)):
-        t = text(label, 6.0, (0, 0, 0), m)
-        flat(t, 6, 1.2 + dz)
-        t.location = (t.location[0] + dx, t.location[1] + dy, t.location[2])
-    sheet = "ramp_" + name.lower()
-    for f, lab in enumerate(SHEETS[sheet]["frames"], start=1):
-        key_emit(arrow_m, f, 6.0 if lab.endswith("lit") else 0.0)
-    _ = arrow_obj
-    return P
-
-
 def load_layout():
     path = os.environ.get("PINBALL_LAYOUT", os.path.join(TA, "layout_a.json"))
     with open(path) as f:
         return json.load(f)
-
-
-def build_ramp_runway():
-    lay = load_layout()
-    _ramp(lay["runwayRail"], "Runway", "ORCHID", "RUNWAY", plastic_until=3)
-
-
-def build_ramp_skyway():
-    lay = load_layout()
-    _ramp(lay["skywayRail"], "Skyway", "PINK", "SKYWAY", plastic_until=3)
-    # the deck branch: wire rail from the diverter to the deck set-down
-    deck = _densify(lay["deckRail"][1:])
-    n = len(deck)
-    z0 = 9.7
-    P = []
-    for k, (x, y) in enumerate(deck):
-        t = k / (n - 1)
-        P.append((x, -y, (1 - t) * z0 + 1.5 * t + 14.0 * math.sin(math.pi * t)))
-    cm = chrome()
-    for d in (-7.0, 7.0):
-        _curve("Deck_Wire%+d" % d, _offset(P, d), cm, bevel=1.0)
-    for d in (-12.0, 12.0):
-        _curve("Deck_Side%+d" % d, [(x, y, z + 7) for x, y, z in _offset(P, d)], cm, bevel=1.0)
-    # diverter flap at the split (519, 372): turned across the Skyway in "to_deck"
-    hinge = bpy.data.objects.new("DiverterHinge", None)
-    bpy.context.scene.collection.objects.link(hinge)
-    hinge.location = T(519.0 - 13.0, 380.0, 10.5)
-    flap = box((22.0, 2.0, 7.0), (11.0, 0.0, 3.5), plastic("DUSK", 0.25))
-    flap.parent = hinge
-    cyl(1.6, 9.0, (0, 0, 4.0), 16, cm).parent = hinge
-    for f, label in enumerate(SHEETS["ramp_skyway"]["frames"], start=1):
-        key(hinge, "rotation_euler", f, (0, 0, math.radians(35 if label.startswith("to_deck") else 0)))
 
 
 def build_gforce():
@@ -880,41 +462,6 @@ def build_gforce():
     _ = (stop, lab)
 
 
-def build_jet_caps():
-    """Three jet bumper caps (r 24, 20, 24): jet-intake caps, a different accent per jet; on = the cap's ring
-    and fan glow."""
-    cm = chrome()
-    roots = []
-    for j, (R, acc) in enumerate(zip(JET_RADII, JET_ACCENT)):
-        parts = []
-        parts.append(cyl(R, 3.0, (0, 0, 13.0), 96, cm))
-        ring_m = mat("JetRing%d" % j, HEX[acc], rough=0.15, coat=0.8, emit=HEX[acc], strength=0.0, trans=0.3)
-        parts.append(cyl(R - 1.6, 3.4, (0, 0, 13.4), 96, ring_m))
-        parts.append(cyl(R - 5.0, 3.6, (0, 0, 13.6), 96, mat("Intake%d" % j, HEX["INK"], rough=0.5)))
-        fan_m = mat("Fan%d" % j, "#C8D4E6", metallic=0.9, rough=0.25, emit=HEX[acc], strength=0.0)
-        nb = 14
-        for k in range(nb):
-            a = 2 * math.pi * k / nb
-            bl = box(((R - 7.0) * 0.82, 1.6, 0.5), (0, 0, 0), fan_m)
-            bl.location = ((R - 6) * 0.48 * math.cos(a), (R - 6) * 0.48 * math.sin(a), 15.6)
-            bl.rotation_euler = (math.radians(30), 0, a)
-            parts.append(bl)
-        cone = cyl(R * 0.3, 5.0, (0, 0, 17.6), 48, cm, r2=0.6)
-        smooth(cone)
-        parts.append(cone)
-        parts.append(cyl(R * 0.3 + 0.6, 0.8, (0, 0, 15.3), 48, plastic(acc, 0.2)))
-        root = group(parts, "Jet%d" % j)
-        roots.append((root, ring_m, fan_m))
-    frames = SHEETS["jet_caps"]["frames"]
-    for f, label in enumerate(frames, start=1):
-        j = int(label[3]) - 1
-        on = label.endswith("_on")
-        for k, (root, ring_m, fan_m) in enumerate(roots):
-            key_show(root, f, k == j)
-            key_emit(ring_m, f, 5.0 if (on and k == j) else 0.0)
-            key_emit(fan_m, f, 0.8 if (on and k == j) else 0.0)
-
-
 def build_flasher_domes():
     """Flasher domes (16 units drawn): chrome base, coloured glass dome; on = lit from inside, white-hot core."""
     cm = chrome()
@@ -940,11 +487,10 @@ def build_flasher_domes():
 
 
 BUILD = {
-    "drone": build_drone, "propwash": build_propwash, "pylon": build_pylon, "bay_door": build_bay_door,
-    "flight_deck": build_flight_deck, "propwash_ring": build_propwash_ring, "ramp_runway": build_ramp_runway, "ramp_skyway": build_ramp_skyway,
-    "gforce": build_gforce, "jet_caps": build_jet_caps, "flasher_domes": build_flasher_domes,
+    "pylon": build_pylon, "bay_door": build_bay_door, "propwash_ring": build_propwash_ring,
+    "gforce": build_gforce, "flasher_domes": build_flasher_domes,
 }
-NO_SHADOW_CATCHER = {"propwash", "propwash_ring", "jet_caps"}   # floor pieces are the floor; caps sit on the bumper
+NO_SHADOW_CATCHER = {"propwash_ring"}   # a floor piece is the floor
 
 
 def cell_centre(name):
@@ -1004,32 +550,8 @@ def pack(name, frames):
     png_write(os.path.join(OUT, name + ".png"), sheet)
 
 
-def blur_frames(sharp, step, span):
-    """Motion blur from the fine rotation: frame j averages `span` consecutive renders centred on j * step
-    (cyclic, so the sheet loops), in premultiplied alpha, rounded once."""
-    n = len(sharp)
-    out = []
-    for j in range(0, n, step):
-        acc = np.zeros(sharp[0].shape, dtype=np.float64)
-        for d in range(-(span // 2), span // 2 + 1):
-            px = sharp[(j + d) % n].astype(np.float64)
-            a = px[..., 3:4] / 255.0
-            acc[..., :3] += px[..., :3] * a
-            acc[..., 3:4] += px[..., 3:4]
-        acc /= float(2 * (span // 2) + 1)
-        a = acc[..., 3:4]
-        rgb = np.where(a > 0, acc[..., :3] * 255.0 / np.maximum(a, 1e-9), 0.0)
-        out.append(np.clip(np.rint(np.concatenate([rgb, a], axis=2)), 0, 255).astype(np.uint8))
-    return out
-
-
 def render_and_pack(name, tmp):
-    frames = render_frames(name, tmp)
-    if name == "propwash":
-        pack("propwash", frames[::2])                          # 5-degree steps
-        pack("propwash_blur", blur_frames(frames, 4, 13))      # 10-degree steps, 30 degrees of blur
-    else:
-        pack(name, frames)
+    pack(name, render_frames(name, tmp))
 
 
 def write_manifest():
@@ -1038,7 +560,6 @@ def write_manifest():
         meta["sheets"][name] = {"file": name + ".png", "cellUnits": list(sh["cell"]),
                                 "cellPixels": [sh["cell"][0] * PPU, sh["cell"][1] * PPU], "columns": sh["cols"],
                                 "anchor": sh["anchor"], "frames": sh["frames"]}
-    meta["sheets"]["jet_caps"]["radii"] = JET_RADII
     meta["sheets"]["flasher_domes"]["colours"] = DOME_COLOURS
     with open(os.path.join(OUT, "sheets.json"), "w") as f:
         json.dump(meta, f, indent=1, sort_keys=True)
@@ -1055,7 +576,6 @@ def main():
     if "--samples" in argv:
         samples = int(argv[argv.index("--samples") + 1])
     tmp = os.environ.get("TABLE_A_TMP", "/tmp/table_a_frames")
-    toys = [t for t in toys if "derived" not in SHEETS[t]]
     for name in toys:
         if not from_blend:
             build(name, samples, HERE)

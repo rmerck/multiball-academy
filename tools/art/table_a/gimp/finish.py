@@ -1,16 +1,15 @@
-# Table A finishing pass in GIMP 3.2 (headless): playfield insert art, the Altitude ladder, shot arrows,
-# slingshot plastics and nameplate decals. Every piece is built from layers by this script, saved as a layered
-# .xcf (tools/art/table_a/gimp/xcf/) and exported flattened to tools/art/table_a/out/ as a PNG holding IHDR,
-# IDAT and IEND only. Fonts: the OFL fonts in tools/art/sources/fonts (font-path in the gimprc below).
+# Table A finishing pass in GIMP 3.2 (headless): playfield insert art, the Altitude ladder and shot arrows
+# (build 4: the slingshot plastics and nameplates come from tools/art/table_a/gemini/compose.py). Every piece
+# is built from layers by this script, saved as a layered .xcf (tools/art/table_a/gimp/xcf/) and exported
+# flattened to tools/art/table_a/out/ as a PNG holding IHDR, IDAT and IEND only. Fonts: the OFL fonts in tools/art/sources/fonts (font-path in the gimprc below).
 #
 #   R=$PWD; printf '(font-path "%s")\n' "$R/tools/art/sources/fonts" > /tmp/table_a.gimprc
 #   GIMP3_DIRECTORY=$(mktemp -d) gimp-console-3.2 -i -n --gimprc=/tmp/table_a.gimprc \
 #       --batch-interpreter=python-fu-eval -b "TABLE_A_ROOT='$R'; exec(open('$R/tools/art/table_a/gimp/finish.py').read())" --quit
 #
 # Scale: 4 pixels per playfield unit. Inserts and arrows are drawn in greys, so the game tints them (lit and
-# unlit) as it does insert_round.png and insert_arrow.png; plastics and decals carry their own colours.
+# unlit) as it does insert_round.png and insert_arrow.png.
 import json
-import math
 import os
 import struct
 import zlib
@@ -364,144 +363,7 @@ def make_arrows():
           note="greyscale lenses pointing up (rotate to the shot); arrow 28 long, Mission 34, pip 10")
 
 
-# ---- slingshot plastics: the sling triangle inset 7 units, violet-to-pink plastic, wings and halftone ----
-def make_plastics():
-    tri = [(146.0, 668.0), (129.0, 722.0), (211.0, 776.0)]   # layout slingshots[0]
-    (ax, ay), (bx, by), (cx_, cy_) = tri
-    la = math.hypot(bx - cx_, by - cy_)
-    lb = math.hypot(ax - cx_, ay - cy_)
-    lc = math.hypot(ax - bx, ay - by)
-    ix = (la * ax + lb * bx + lc * cx_) / (la + lb + lc)
-    iy = (la * ay + lb * by + lc * cy_) / (la + lb + lc)
-    s2 = (la + lb + lc) / 2
-    area = math.sqrt(s2 * (s2 - la) * (s2 - lb) * (s2 - lc))
-    rin = area / s2
-    k = (rin - 7.0) / rin
-    inset = [(ix + (x - ix) * k, iy + (y - iy) * k) for x, y in tri]
-    x0, y0 = 120.0, 656.0           # anchor (playfield units) of the left plastic's cell
-    cw, ch = 100, 128
-    W, H = cw * PPU, ch * PPU
-    P = [((x - x0) * PPU, (y - y0) * PPU) for x, y in inset]
-    img = new_image(W, H)
-
-    def shape(op):
-        poly(img, P, op)
-
-    xs = [p[0] for p in P]
-    ys = [p[1] for p in P]
-    shadow = layer(img, "cast shadow", 55.0)
-    poly(img, [(x + 14, y + 20) for x, y in P])
-    fill_sel(shadow, INK)
-    none(img)
-    blur(shadow, 6)
-    body = layer(img, "plastic")
-    shape(Gimp.ChannelOps.REPLACE)
-    gradient_sel(body, PAL["VIOLET"], PAL["PINK"], min(xs), min(ys), max(xs), max(ys))
-    dots = layer(img, "halftone", 60.0)
-    none(img)
-    step = 16
-    for yy in range(int(min(ys)), int(max(ys)), step):
-        for xx in range(int(min(xs)), int(max(xs)), step):
-            t = (yy - min(ys)) / (max(ys) - min(ys))
-            r = 1.0 + 5.0 * t
-            off = step / 2 if (yy // step) % 2 else 0
-            img.select_ellipse(Gimp.ChannelOps.ADD, xx + off - r, yy - r, 2 * r, 2 * r)
-    shape(Gimp.ChannelOps.INTERSECT)
-    fill_sel(dots, PAL["AQUA"])
-    stripes = layer(img, "speed stripes")
-    shape(Gimp.ChannelOps.REPLACE)
-    Gimp.Selection.shrink(img, 10)
-    inside = Gimp.Selection.save(img)
-    for j, col in enumerate((PAL["YELLOW"], PAL["AQUA"], CREAM)):
-        o = j * 30
-        poly(img, [(min(xs) + 40 + o, max(ys)), (min(xs) + 58 + o, max(ys)), (min(xs) + 150 + o, min(ys) + 60),
-                   (min(xs) + 132 + o, min(ys) + 60)])
-        img.select_item(Gimp.ChannelOps.INTERSECT, inside)
-        if not Gimp.Selection.is_empty(img):
-            fill_sel(stripes, col)
-    img.remove_channel(inside)
-    none(img)
-    # academy wings: two swept chevrons (original emblem; no roundel, star or insignia)
-    wx, wy = ix * 1.0, iy
-    wx, wy = (wx - x0) * PPU, (wy - y0) * PPU - 6
-    wings = layer(img, "wings")
-    for side in (-1, 1):
-        poly(img, [(wx, wy), (wx + side * 70, wy - 34), (wx + side * 92, wy - 30), (wx + side * 30, wy + 4),
-                   (wx + side * 60, wy - 6), (wx + side * 12, wy + 22)], Gimp.ChannelOps.ADD)
-    img.select_ellipse(Gimp.ChannelOps.ADD, wx - 12, wy - 6, 24, 24)
-    emblem = Gimp.Selection.save(img)
-    shape(Gimp.ChannelOps.REPLACE)
-    Gimp.Selection.shrink(img, 12)
-    img.select_item(Gimp.ChannelOps.INTERSECT, emblem)
-    img.remove_channel(emblem)
-    fill_sel(wings, CREAM)
-    none(img)
-    shadow_of(img, wings, 5, 6, INK, "wings shadow")
-    edge = layer(img, "polished edge")
-    ring(img, shape, 7)
-    fill_sel(edge, "#FFD0F0")
-    hi = layer(img, "edge light", 80.0)
-    ring(img, shape, 3)
-    img.select_rectangle(Gimp.ChannelOps.INTERSECT, 0, 0, W * 0.6, H * 0.6)
-    fill_sel(hi, "#FFFFFF")
-    none(img)
-    save(img, "plastic_sling_left")
-    img.flip(Gimp.OrientationType.HORIZONTAL)
-    # the mirror's cast shadow must still fall down-right: rebuild it on the flipped image
-    for lyr in img.get_layers():
-        if lyr.get_name() == "cast shadow":
-            lyr.fill(Gimp.FillType.TRANSPARENT)
-            poly(img, [(W - x + 14, y + 20) for x, y in P])
-            fill_sel(lyr, INK)
-            none(img)
-            blur(lyr, 6)
-    save(img, "plastic_sling_right")
-    sheet("plastic_sling_left", (cw, ch), 1, ["plastic"], anchor=[x0, y0], note="over slingshots[0], inset 7")
-    sheet("plastic_sling_right", (cw, ch), 1, ["plastic"], anchor=[round(2 * 355.5 - x0 - cw, 1), y0],
-          note="over slingshots[1], mirror of the left")
-
-
-# ---- nameplate decals: chunky 90s lettering on a gradient plate ----------------------------------------------
-def make_decals():
-    cw, ch = 64, 18
-    W, H = cw * PPU, ch * PPU
-    names = [("HANGAR", "ORANGE"), ("MISSION", "YELLOW"), ("AFTERBURNER", "AQUA"), ("FLIGHT DECK", "PINK")]
-    img = new_image(W, H * len(names))
-    for i, (nm, acc) in enumerate(names):
-        oy = i * H
-
-        def plate(op, oy=oy):
-            img.select_round_rectangle(op, 6, oy + 6, W - 12, H - 12, 22, 22)
-
-        sh = layer(img, nm + " shadow", 60.0)
-        img.select_round_rectangle(Gimp.ChannelOps.REPLACE, 12, oy + 12, W - 12, H - 12, 22, 22)
-        fill_sel(sh, INK)
-        none(img)
-        blur(sh, 3)
-        base = layer(img, nm + " plate")
-        plate(Gimp.ChannelOps.REPLACE)
-        gradient_sel(base, PAL["DAY"], PAL["VIOLET"], 0, oy, 0, oy + H)
-        zz = layer(img, nm + " zigzag", 70.0)
-        none(img)
-        for k in range(0, W, 24):
-            poly(img, [(k, oy + H - 18), (k + 12, oy + H - 30), (k + 24, oy + H - 18), (k + 24, oy + H - 12),
-                       (k + 12, oy + H - 24), (k, oy + H - 12)], Gimp.ChannelOps.ADD)
-        plate(Gimp.ChannelOps.INTERSECT)
-        fill_sel(zz, PAL[acc])
-        rim = layer(img, nm + " rim")
-        ring(img, plate, 5)
-        gradient_sel(rim, "#F4FAFF", "#2B3550", 0, oy, 0, oy + H)
-        none(img)
-        t = text_layer(img, nm, "Russo One Regular", 10 * PPU, CREAM, W / 2, oy + H / 2 - 2, nm + " text",
-                       max_w=W - 56)
-        t2 = shadow_of(img, t, 4, 4, PAL["PINK"] if acc != "PINK" else PAL["VIOLET"], nm + " hot shadow")
-        shadow_of(img, t, 7, 7, INK, nm + " ink shadow")
-        _ = t2
-    save(img, "decals_nameplates")
-    sheet("decals_nameplates", (cw, ch), 1, [n for n, _ in names], note="printed plates, own colours")
-
-
-for fn in (make_flaps, make_altitude, make_arrows, make_plastics, make_decals):
+for fn in (make_flaps, make_altitude, make_arrows):
     fn()
     print("table_a gimp:", fn.__name__, "done", flush=True)
 with open(os.path.join(OUT, "gimp_sheets.json"), "w") as f:

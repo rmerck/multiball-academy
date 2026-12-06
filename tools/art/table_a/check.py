@@ -2,7 +2,7 @@
 #  1. every file listed in tools/art/table_a/SHA256SUMS has that hash, and every PNG in out/ is listed;
 #  2. every PNG holds IHDR, IDAT and IEND only (no text, time, profile or EXIF), 8-bit RGBA, no edge over
 #     4096 pixels (the game's own limits, tools/check_assets.py);
-#  3. sheet sizes match out/sheets.json and out/gimp_sheets.json;
+#  3. sheet sizes match out/sheets.json, out/gimp_sheets.json and out/gemini_sheets.json (each sheet in one);
 #  4. floor pieces (flush with the playfield, under ball paths) keep to the deck's luminance budget
 #     (tools/art/palette.py LUM_DECK_MAX for paint, LUM_STATIC_MAX for baked highlights, LUM_UNLIT_LENS
 #     for unlit lenses): reported per sheet. The check fails, in an unlit frame, if the 75th percentile of
@@ -80,9 +80,17 @@ def main():
         rel = "tools/art/table_a/out/" + file
         if file.endswith(".png") and rel not in listed:
             problems.append("not in SHA256SUMS: " + rel)
+    masters = os.path.join(HERE, "gemini", "masters")
+    for file in sorted(os.listdir(masters)):
+        rel = "tools/art/table_a/gemini/masters/" + file
+        if rel not in listed:
+            problems.append("Gemini master not in SHA256SUMS: " + rel)
     meta = {"sheets": {}}
-    for name in ("sheets.json", "gimp_sheets.json"):
-        meta["sheets"].update(json.load(open(os.path.join(OUT, name)))["sheets"])
+    for name in ("sheets.json", "gimp_sheets.json", "gemini_sheets.json"):
+        for k, v in json.load(open(os.path.join(OUT, name)))["sheets"].items():
+            if k in meta["sheets"]:
+                problems.append("sheet %s is in two manifests" % k)
+            meta["sheets"][k] = v
     for name, sh in sorted(meta["sheets"].items()):
         path = os.path.join(OUT, sh["file"])
         names, ihdr = chunks(path)

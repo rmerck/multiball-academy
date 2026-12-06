@@ -459,7 +459,7 @@ inline constexpr Sheet kPylon{"table_a/pylon.png", 64.0F, 64.0F, 4, 4, true, 0.0
 inline constexpr Sheet kBayDoor{"table_a/bay_door.png", 40.0F, 32.0F, 3, 3, true, 0.0F, 0.0F};
 inline constexpr Sheet kFlightDeck{"table_a/flight_deck.png", 112.0F, 184.0F, 3, 6, false, 465.0F, 140.0F};
 inline constexpr Sheet kRampRunway{"table_a/ramp_runway.png", 176.0F, 412.0F, 2, 2, false, 40.0F, 276.0F};
-inline constexpr Sheet kRampSkyway{"table_a/ramp_skyway.png", 176.0F, 452.0F, 2, 4, false, 495.0F, 236.0F};
+inline constexpr Sheet kRampSkyway{"table_a/ramp_skyway.png", 176.0F, 476.0F, 2, 4, false, 495.0F, 212.0F};
 inline constexpr Sheet kJetCaps{"table_a/jet_caps.png", 56.0F, 56.0F, 2, 6, true, 0.0F, 0.0F};
 inline constexpr Sheet kFlasherDomes{"table_a/flasher_domes.png", 28.0F, 28.0F, 10, 20, true, 0.0F, 0.0F};
 inline constexpr Sheet kInsertsArrows{"table_a/inserts_arrows.png", 48.0F, 48.0F, 3, 3, true, 0.0F, 0.0F};
@@ -467,7 +467,7 @@ inline constexpr Sheet kInsertsFlaps{"table_a/inserts_flaps.png", 32.0F, 32.0F, 
 inline constexpr Sheet kInsertsAltitude{"table_a/inserts_altitude.png", 48.0F, 16.0F, 5, 5, true, 0.0F, 0.0F};
 inline constexpr Sheet kAltitudePlate{"table_a/altitude_plate.png", 64.0F, 112.0F, 6, 6, true, 0.0F, 0.0F};
 }  // namespace sheet
-// The bumper radius each jet cap cell was rendered for (sheets.json).
+// The bumper radius each jet cap cell was made for (gemini_sheets.json).
 inline constexpr std::array<float, 3> kAJetCapRadii{24.0F, 20.0F, 24.0F};
 namespace drone {
   inline constexpr int kArmour6 = 0; inline constexpr int kArmour5 = 1; inline constexpr int kArmour4 = 2; inline constexpr int kArmour3 = 3; inline constexpr int kArmour2 = 4; inline constexpr int kArmour1 = 5; inline constexpr int kArmour0 = 6; inline constexpr int kHit = 7; inline constexpr int kDive = 8; inline constexpr int kDown1 = 9; inline constexpr int kDown2 = 10;

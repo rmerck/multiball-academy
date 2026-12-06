@@ -1,0 +1,250 @@
+{
+ "note": "made by tools/art/table_a/gemini/compose.py from the Gemini masters (tools/art/table_a/PROVENANCE.md); cells left to right, top to bottom, in frame order",
+ "pixelsPerUnit": 4,
+ "sheets": {
+  "decals_nameplates": {
+   "anchor": "centre",
+   "cellPixels": [
+    256,
+    72
+   ],
+   "cellUnits": [
+    64,
+    18
+   ],
+   "columns": 1,
+   "file": "decals_nameplates.png",
+   "frames": [
+    "HANGAR",
+    "MISSION",
+    "AFTERBURNER",
+    "FLIGHT DECK"
+   ],
+   "note": "printed plates, own colours; baked into the background's apron by make_floor.py"
+  },
+  "drone": {
+   "anchor": "centre",
+   "cellPixels": [
+    192,
+    192
+   ],
+   "cellUnits": [
+    48,
+    48
+   ],
+   "columns": 6,
+   "file": "drone.png",
+   "frames": [
+    "armour6",
+    "armour5",
+    "armour4",
+    "armour3",
+    "armour2",
+    "armour1",
+    "armour0",
+    "hit",
+    "dive",
+    "down1",
+    "down2"
+   ]
+  },
+  "flight_deck": {
+   "anchor": [
+    465.0,
+    140.0
+   ],
+   "cellPixels": [
+    448,
+    736
+   ],
+   "cellUnits": [
+    112,
+    184
+   ],
+   "columns": 3,
+   "file": "flight_deck.png",
+   "frames": [
+    "off",
+    "lit_fl100",
+    "lit_fl200",
+    "lit_fl300",
+    "lit_fl400",
+    "lit_fl500"
+   ]
+  },
+  "jet_caps": {
+   "anchor": "centre",
+   "cellPixels": [
+    224,
+    224
+   ],
+   "cellUnits": [
+    56,
+    56
+   ],
+   "columns": 2,
+   "file": "jet_caps.png",
+   "frames": [
+    "jet1_off",
+    "jet1_on",
+    "jet2_off",
+    "jet2_on",
+    "jet3_off",
+    "jet3_on"
+   ],
+   "radii": [
+    24.0,
+    20.0,
+    24.0
+   ]
+  },
+  "plastic_sling_left": {
+   "anchor": [
+    120.0,
+    656.0
+   ],
+   "cellPixels": [
+    400,
+    512
+   ],
+   "cellUnits": [
+    100,
+    128
+   ],
+   "columns": 1,
+   "file": "plastic_sling_left.png",
+   "frames": [
+    "plastic"
+   ],
+   "note": "over slingshots[0], inset 7"
+  },
+  "plastic_sling_right": {
+   "anchor": [
+    491.0,
+    656.0
+   ],
+   "cellPixels": [
+    400,
+    512
+   ],
+   "cellUnits": [
+    100,
+    128
+   ],
+   "columns": 1,
+   "file": "plastic_sling_right.png",
+   "frames": [
+    "plastic"
+   ],
+   "note": "over slingshots[1], the left one's mirror"
+  },
+  "propwash": {
+   "anchor": "centre",
+   "cellPixels": [
+    336,
+    336
+   ],
+   "cellUnits": [
+    84,
+    84
+   ],
+   "columns": 6,
+   "file": "propwash.png",
+   "frames": [
+    "rot000",
+    "rot005",
+    "rot010",
+    "rot015",
+    "rot020",
+    "rot025",
+    "rot030",
+    "rot035",
+    "rot040",
+    "rot045",
+    "rot050",
+    "rot055",
+    "rot060",
+    "rot065",
+    "rot070",
+    "rot075",
+    "rot080",
+    "rot085",
+    "rot090",
+    "rot095",
+    "rot100",
+    "rot105",
+    "rot110",
+    "rot115"
+   ]
+  },
+  "propwash_blur": {
+   "anchor": "centre",
+   "cellPixels": [
+    336,
+    336
+   ],
+   "cellUnits": [
+    84,
+    84
+   ],
+   "columns": 6,
+   "file": "propwash_blur.png",
+   "frames": [
+    "blur000",
+    "blur010",
+    "blur020",
+    "blur030",
+    "blur040",
+    "blur050",
+    "blur060",
+    "blur070",
+    "blur080",
+    "blur090",
+    "blur100",
+    "blur110"
+   ]
+  },
+  "ramp_runway": {
+   "anchor": [
+    40.0,
+    276.0
+   ],
+   "cellPixels": [
+    704,
+    1648
+   ],
+   "cellUnits": [
+    176,
+    412
+   ],
+   "columns": 2,
+   "file": "ramp_runway.png",
+   "frames": [
+    "normal",
+    "lit"
+   ]
+  },
+  "ramp_skyway": {
+   "anchor": [
+    495.0,
+    212.0
+   ],
+   "cellPixels": [
+    704,
+    1904
+   ],
+   "cellUnits": [
+    176,
+    476
+   ],
+   "columns": 2,
+   "file": "ramp_skyway.png",
+   "frames": [
+    "normal",
+    "lit",
+    "to_deck",
+    "to_deck_lit"
+   ]
+  }
+ }
+}
