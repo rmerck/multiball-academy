@@ -108,11 +108,11 @@ All under store/screenshots/, framed PNGs (RGB, no alpha, no metadata chunks) at
 | iphone-6.9 | iPhone 18 Pro Max | 1320 x 2868 | 01 to 06 |
 | ipad-13 | iPad Pro 13-inch (M5) | 2064 x 2752 | 01 to 06 |
 | duo-outer | iPhone Duo, outer display | 1398 x 2034 | 05-table.png |
-| duo-inner | iPhone Duo, inner display | 2007 x 2853 | not made yet: see below |
+| duo-inner | iPhone Duo, inner display (unfolded, landscape) | 2853 x 2007 | 01-multiball.png, 05-table.png |
 
 How they were made: every frame is the Release build 5 app running in the simulator with the real rules; nothing in the gameplay is drawn or composited. The table and About frames come from a fresh launch. For the multiball, Hangar, sortie and Air Show frames, the reflex bot from tests/bots played whole games on pinball_core (built with the same build number). A short time before each moment, the game was written as an ordinary save file with save::encode. Each save was checked by restoring it in a fresh game and playing on with no buttons until the moment came again. The save was then copied into the app's container and resumed with CONTINUE, and the moment happened live in the app. tools/store/capture.sh burst recorded each one, the best frame was picked by eye, and tools/store/compose.py batch added the caption band and backdrop. The Air Show is a genuine one the bot reached, so the COMBO 3X fallback was not needed.
 
-The iPhone Duo inner display (table and multiball) still needs to be captured. That needs the simulated hinge opened, and it can only be opened from the simulator panel or Device Hub on the Mac. capture.sh already picks the right Duo display by its size. Once the hinge is open, start duo-inner, take table and multiball the same way, then run compose.py batch.
+The iPhone Duo inner frames were taken with the simulated hinge open (flat), where the game lays out its table beside the panel in landscape; App Store Connect takes them at 2853 x 2007. The small square in the left margin of those frames is the game's left flipper pad, drawn as an outline where the margin is too narrow for a key.
 
 ## Owner checklist in App Store Connect
 
