@@ -624,11 +624,14 @@ void PhysicsWorld::driveDrone(float stepSeconds) {
     --droneDownSteps_;
     return;
   }
+  // Its clock runs at the Altitude's device speed (setDroneTicks): one tick
+  // a step at its own speed, two on the steps a faster drone gains one.
+  const std::uint32_t ticks = droneTicks_;
   if (!droneUp_) {
     // Down: rise at the start of the next patrol, or at once after being
     // knocked down, if the spot is clear.
-    if (!droneKnocked_ && droneClock_ + 1U < cycle) {
-      ++droneClock_;
+    if (!droneKnocked_ && droneClock_ + ticks < cycle) {
+      droneClock_ += ticks;
       return;
     }
     if (!droneSpotClear(start)) {
@@ -643,7 +646,7 @@ void PhysicsWorld::driveDrone(float stepSeconds) {
     droneKnocked_ = false;
     return;
   }
-  ++droneClock_;
+  droneClock_ += ticks;
   if (droneClock_ >= patrol) {
     droneUp_ = false;
     b2Body_SetLinearVelocity(drone_, {0.0F, 0.0F});

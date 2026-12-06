@@ -227,6 +227,11 @@ class PhysicsWorld {
   [[nodiscard]] bool droneKnocked() const noexcept { return droneKnocked_; }
   // Steps of a knock-down still to run (0 once it may rise).
   [[nodiscard]] std::uint32_t droneDownSteps() const noexcept { return droneDownSteps_; }
+  // How far its patrol clock runs in the next step: 1 at its own speed, 2
+  // on the steps a faster drone gains one (the Altitude's device speed;
+  // Game sets it every step from the step count, so it keeps no state).
+  // Its knock-down time is the rules' and does not follow it.
+  void setDroneTicks(std::uint32_t ticks) noexcept { droneTicks_ = ticks < 1U ? 1U : ticks; }
 
   // The captive ball (table::kCaptiveHome): a body of its own, not one of
   // the slots, held to its channel by a prismatic joint. Struck by a ball it
@@ -399,12 +404,14 @@ class PhysicsWorld {
   // return to the table as one.
   b2BodyId doorBank_{};
   bool doorBankUp_ = true;
-  // The drone. The clock counts steps through one patrol and dive.
+  // The drone. The clock counts ticks through one patrol and dive: one a
+  // step at its own speed (droneTicks_, set every step, is not saved).
   b2BodyId drone_{};
   bool droneUp_ = true;
   std::uint32_t droneClock_ = 0;
   std::uint32_t droneDownSteps_ = 0;
   bool droneKnocked_ = false;
+  std::uint32_t droneTicks_ = 1;
   Vec2 dronePosition_{table::kDroneLeftX, table::kDroneY};
   // The captive ball, the shapeless static body its joint is anchored to,
   // and the joint (made afresh each step).

@@ -1354,6 +1354,53 @@ void testDrone() {
     CHECK(highest > table::kDroneRightX - 0.5F && highest <= table::kDroneRightX);
   }
 
+  {  // Build 4: it patrols at the Altitude's device speed. At each level its
+     // patrol and its dive take their time over that speed, to a step or
+     // two, on the same line and over the same range, and it moves no more
+     // than a fast patrol's step at a time (no jump).
+    for (int level = 0; level < pinball::progression::kLevels; ++level) {
+      Game game;
+      game.setAltitude(level);
+      run(game, 2);
+      CHECK(game.rules().altitude() == level);
+      const double speed = pinball::progression::knobs(level).deviceSpeed;
+      int diveAt = -1;
+      int riseAt = -1;
+      float lowest = 1.0e9F;
+      float highest = -1.0e9F;
+      float lastX = game.drone().position.x;
+      float largestMove = 0.0F;
+      for (int i = 0; i < kPatrolSteps + kDiveSteps + kSecond; ++i) {
+        Seam::placeBall(game, 0, kParked, {0.0F, 0.0F});
+        game.step(idle);
+        const pinball::DroneView drone = game.drone();
+        CHECK(drone.position.y == table::kDroneY);
+        if (findEvent(game, GameEvent::Type::DroneDive) != nullptr && diveAt < 0) {
+          diveAt = i;
+        }
+        if (findEvent(game, GameEvent::Type::DroneRise) != nullptr && diveAt >= 0 && riseAt < 0) {
+          riseAt = i;
+        }
+        if (diveAt < 0) {
+          lowest = std::min(lowest, drone.position.x);
+          highest = std::max(highest, drone.position.x);
+          largestMove = std::max(largestMove, std::fabs(drone.position.x - lastX));
+          lastX = drone.position.x;
+        }
+      }
+      const int patrol = static_cast<int>(kPatrolSteps / speed + 0.5);
+      const int dive = static_cast<int>(kDiveSteps / speed + 0.5);
+      CHECK(std::abs(diveAt - (patrol - 3)) <= 2);
+      CHECK(riseAt > diveAt && std::abs(riseAt - diveAt - dive) <= 2);
+      CHECK(lowest < table::kDroneLeftX + 0.5F && highest > table::kDroneRightX - 0.5F &&
+            highest <= table::kDroneRightX);
+      // The eased patrol's fastest step at this speed, with room for a tick
+      // gained: never a jump.
+      const float range = table::kDroneRightX - table::kDroneLeftX;
+      CHECK(largestMove <= 2.0F * 1.5F * 2.0F * range / static_cast<float>(kPatrolSteps));
+    }
+  }
+
   {  // It comes up only when its place is clear: a ball held where it rises
      // keeps it down; the step after the ball has gone, it is up.
     Game game;

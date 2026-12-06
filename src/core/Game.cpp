@@ -1172,6 +1172,21 @@ constexpr std::array<Vec2, 5> kKickDirections{{
     {0.573576F, -0.819152F},
     {0.422618F, -0.906308F},
 }};
+
+// The drone patrols at the Altitude's device speed (progression::Knobs):
+// its clock runs one tick a step and gains one more on the steps where the
+// step count times the speed's excess over 1 passes a whole number. Worked
+// in whole thousandths from the step count alone, so it is the same on
+// every platform and a restored game ticks exactly as the original did,
+// with nothing new to save.
+[[nodiscard]] std::uint32_t droneTicks(float deviceSpeed, std::uint64_t step) noexcept {
+  const auto milli = static_cast<std::uint64_t>(deviceSpeed * 1000.0F + 0.5F);
+  if (milli <= 1000U) {
+    return 1U;
+  }
+  const std::uint64_t excess = milli - 1000U;  // Under 1000: progression::kKnobs.
+  return 1U + static_cast<std::uint32_t>((step + 1U) * excess / 1000U - step * excess / 1000U);
+}
 }  // namespace
 
 bool Game::deckFlipperAllowed() {
@@ -1224,6 +1239,7 @@ void Game::driveDevices(bool playable) {
   }
   airPocketOn_ = mode == AirPocket::Pull;
   physics_.setDevices(mode, kick, knobs.propWashSpin);
+  physics_.setDroneTicks(droneTicks(knobs.deviceSpeed, stepCount_ + 1));
 }
 
 float Game::propWashAngle() const noexcept {
