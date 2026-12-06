@@ -121,8 +121,8 @@ constexpr double kPinRulesFactor = 1.10;
 // as at FL500, are held to FL500's. (Build 1, before the levels, recorded
 // 2.01, 2.01, 1.96, 2.01 and 1.68.) Recorded on build 5 (TUNE_B5.md).
 constexpr std::array<std::array<double, 5>, 2> kRecordedEarly{{
-    {0.38, 0.85, 0.90, 0.88, 1.10},  // FL100.
-    {2.29, 2.32, 2.33, 2.22, 2.25},  // FL500, and FL200 to FL400.
+    {0.35, 0.82, 0.85, 0.84, 1.09},  // FL100 (build 4: 0.38, 0.85, 0.90, 0.88, 1.10).
+    {0.75, 1.24, 1.36, 1.35, 1.64},  // FL500, and FL200 to FL400 (build 4: 2.22 to 2.33).
 }};
 constexpr double kPinEarlyMargin = 0.16;
 
