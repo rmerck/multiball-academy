@@ -99,6 +99,11 @@ inline constexpr std::array<Knobs, kLevels> kKnobs{{
      .airPocketPeriod = 5.0,
      .propWashSpin = 9.0F},
     // FL500: night flying.
+    // Build 5 length pass: the Prop Wash at 16 (was 9). With build 5's
+    // spool-up fewer FL500 balls went in their first seconds, and the ball
+    // and the game grew long (C2c E=5 342 s, C6 spread 7.2, B3b E=6 10.9);
+    // the faster disc, once a ball is under way, gives them back (291 s,
+    // 9.4, 10.2) without touching the first seconds (B2r as before).
     {.deviceSpeed = 1.60F,
      .timerScale = 0.80,
      .ballSaveScale = 0.40,
@@ -107,7 +112,7 @@ inline constexpr std::array<Knobs, kLevels> kKnobs{{
      .autoReset = true,
      .lightEnergy = 1.00F,
      .airPocketPeriod = 3.0,
-     .propWashSpin = 9.0F},
+     .propWashSpin = 16.0F},
 }};
 
 #if defined(PINBALL_LEVERS)
