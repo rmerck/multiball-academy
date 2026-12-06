@@ -1263,6 +1263,31 @@ void testWindowChanges() {
   CHECK(!app->status().paused);
   CHECK(app->status().layout.composition == pinball::screen::Composition::Classic);
   CHECK(frames(*app, 3));
+
+  // A foldable: the outer display, then unfolded to the inner one. Both are
+  // Stack, but the table is a third smaller or larger: the game pauses.
+  resized.window.type = SDL_EVENT_WINDOW_RESIZED;
+  CHECK(SDL_SetWindowSize(window, 466, 678));
+  app->handleEvent(resized);
+  CHECK(app->status().paused);
+  tap(*app, centreOf(pinball::screen::menuLayout(app->status().layout).resume));
+  CHECK(!app->status().paused);
+  CHECK(frames(*app, 2));
+  const float outerScale = app->status().layout.pointsPerUnit;
+  CHECK(SDL_SetWindowSize(window, 669, 951));
+  app->handleEvent(resized);
+  status = app->status();
+  CHECK(status.layout.composition == pinball::screen::Composition::Stack);
+  CHECK(status.layout.pointsPerUnit != outerScale);
+  CHECK(status.paused && status.interrupted);
+  tap(*app, centreOf(pinball::screen::menuLayout(status.layout).resume));
+  CHECK(!app->status().paused);
+  CHECK(frames(*app, 2));
+  // Moved to another screen at the same size: paused too.
+  resized.window.type = SDL_EVENT_WINDOW_DISPLAY_CHANGED;
+  app->handleEvent(resized);
+  CHECK(app->status().paused && app->status().interrupted);
+  CHECK(frames(*app, 2));
 }
 
 void testTimedRun() {
