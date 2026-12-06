@@ -1,6 +1,6 @@
-# Table A: Gemini masters (build 4), provenance
+# Table A: Gemini masters (builds 4 and 5), provenance
 
-Every image the generator made for build 4, in the order it made them, with the request sent, what the tool
+Build 5 is recorded at the end ("Build 5"). Every image the generator made for build 4, in the order it made them, with the request sent, what the tool
 reported about the model, the date and the SHA-256 of the file it wrote. Masters marked **used** are committed,
 byte for byte as the tool wrote them, in `tools/art/table_a/gemini/masters/` (their hashes are also in
 `tools/art/table_a/SHA256SUMS`). Rejected and unused outputs are not in the repository; they are listed here so
@@ -48,7 +48,7 @@ the record is complete.
 | 4 | `compass_v1.png` | used | compass medallion at the Air Pocket (make_floor.py) | 1024x1024 | 20:28:38 | `ef09e0c7d2bf15929bbef016e9eacecf1bd841187bc8e7476294fac91caeb0f4` |
 | 5 | `drone_v1.png` | rejected | BANDIT drone | 1024x1024 | 20:31:38 | `f3801f4c5505aa68f548a33c652b7b3239c4e5e022279a5d25da5321b8b4c74a` |
 | 6 | `jetcaps_v1.png` | used | jet bumper caps, pink / aqua / yellow (compose.py) | 1376x768 | 20:33:21 | `81bfabeefc8ca43c424b982f2dfbb07486d0a302713b60cc78a8ab75619bdf6c` |
-| 7 | `prop_v1.png` | used | Prop Wash turntable (compose.py) | 1024x1024 | 20:34:51 | `6d27feacbcfff6a0d8108df331575d2c72b45d1c921f7e10d9f2e5d97344928c` |
+| 7 | `prop_v1.png` | used in build 4; retired in build 5 (replaced by `prop_v2.png`, removed from the repository) | Prop Wash turntable (compose.py) | 1024x1024 | 20:34:51 | `6d27feacbcfff6a0d8108df331575d2c72b45d1c921f7e10d9f2e5d97344928c` |
 | 8 | `drone_v2.png` | rejected | BANDIT drone | 1024x1024 | 20:37:00 | `59797ad8502953043985128829bde03c91d98e990d250fa6c3bee55eed4cc59e` |
 | 9 | `deckplate_v1.png` | used | Flight Deck plate surface (compose.py) | 768x1376 | 20:38:18 | `39b473f325d84b51fef5b1cca58420152c0d1ec5a5fbd3cd8d4756aac69818dc` |
 | 10 | `armour_v1.png` | used | BANDIT armour plates (compose.py) | 1024x1024 | 20:39:25 | `d6c3940237fe71647fd1a37d51540e4637cf6361831335438b2cdb9f4d2980d0` |
@@ -237,3 +237,61 @@ Do not create or edit any file. Look at these three images on disk: ~/GitHub/gem
 2. Readability at phone size: anything that hides the ball, competes with the lit lamps, or is hard to read (name where).
 3. Quality: the two weakest new pieces and one concrete fix for each.
 ```
+
+## Build 5
+
+The owner found the Prop Wash disc, and the floor round it above the flippers, dark and hard to read. One new
+master; the rest of the build 5 art (the disc's three-armed swirl, the blur sheet, the ground ring and its arrows,
+the runway paint, the 36, the wash of light) is drawn by the scripts.
+
+- Tool, as for build 4: the gemini-cli MCP connector's `ask-gemini` (Antigravity CLI backend). The image was
+  written to `~/GitHub/gemini-scratch/b5/`. One request, no reference image.
+- Model, as the tool reported it: "image model name not exposed by the built-in `generate_image` tool (C2PA
+  metadata: 'Created by Google Generative AI')". The session reported itself as "Gemini 4 Neon", its image tool as
+  the "`image-generator` subagent (via `invoke_subagent`)", size limit not stated (2026-12-06 08:53 EST).
+- File: PNG, 8-bit RGB with `sRGB`, `eXIf` and `pHYs` chunks, no C2PA chunk; a source, never shipped as made.
+- Looked at before use: a cream three-blade propeller with yellow tips and an orange band, a chrome spinner, a teal
+  and violet swirl disc and a chrome rim. No text, logo, insignia, livery, character or aircraft. Its blades are
+  broad rounded paddles, not pointed spokes, so it does not read as a three-pointed star in a ring, nor (narrow,
+  cream on teal) as the radiation-hazard trefoil.
+- Licence: as for build 4 (above).
+
+| # | File | Status | Used for | Pixels | Made (EST) | SHA-256 |
+|---|---|---|---|---|---|---|
+| 19 | `prop_v2.png` | used | Prop Wash turntable, sharp and blur sheets (compose.py): its downward blade (all three blades), spinner and rim; the disc's colours | 1024x1024 | 2026-12-06 08:23:31 | `938ccd5ca7ecda36927a73faf551c689f2b05c72e00b39670dcdc8cb97b428d3` |
+
+### 19. prop_v2.png (used)
+
+(Save path shown with the home directory as `~`.)
+
+```text
+Use your image generator to create ONE image and save it as a PNG file at ~/GitHub/gemini-scratch/b5/prop_v2.png . Do not ask questions and do not create any other file. When done, reply with one line: the saved path, the image size in pixels, and the exact name of the image model that made it.
+
+Image: square, as many pixels as you can. Seen straight down (top-down orthographic view), centred: a round turntable disc set flush into a dark pinball playfield floor, original design, rendered in glossy 1990s pre-rendered 3D (ray-traced plastic and chrome). On the disc lies a bright three-blade aircraft propeller: three identical blades exactly 120 degrees apart, each a broad flat paddle with a visible twist, slightly curved, widest about two thirds of the way out and ending in a rounded tip well inside the disc's edge; glossy cream-white enamel blades with sunny yellow tips and a thin hot-orange band just inside each tip, crisp specular highlights along each blade; a large polished chrome pointed spinner cone at the centre. The disc under the propeller is glossy deep teal blending to indigo at its edge, printed with soft airbrushed spiral airflow swirls in aqua and violet and a few faint concentric rings; a thin polished chrome rim round the disc. The blades are much brighter than the disc and stand out clearly; they are propeller paddles, not thin spokes. Perfectly circular, centred, filling about 90% of the square; pure flat black outside the circle; soft studio light from the upper left, no cast shadow outside the disc. Absolutely no text, letters, numbers, logos, emblems, insignia, stars or symbols.
+```
+
+### Other build 5 requests (no image made)
+
+- 2026-12-06 08:53 EST:
+
+```text
+Reply in two short lines only, no other text. Line 1: the exact model name and version you are running as. Line 2: the exact name of the tool or extension you use to generate images and save them as PNG files, and the largest image size in pixels it can produce.
+```
+
+
+- 2026-12-06 ~09:16 EST, the build 5 review (a second opinion; no image made). Images: a before/after of the lower
+  centre and two full-table composites, saved under `~/GitHub/gemini-scratch/b5/review/`:
+
+```text
+Do not create or edit any file. Look at these three images on disk: ~/GitHub/gemini-scratch/b5/review/review_before_after.jpg (a before/after of the lower centre of a pinball table: left column the old art, right column the new, top row with the turntable still, bottom row spinning fast), ~/GitHub/gemini-scratch/b5/review/review_after_fl100.jpg and ~/GitHub/gemini-scratch/b5/review/review_after_fl500.jpg (the new full table at two lighting levels, iPhone width). The new pieces are: a turntable with a three-blade propeller (and its motion-blurred version), a ground ring with three curved arrows round it, a teal glow round the ring, and the runway markings below it (the number 36, white bars, edge lines). You are an independent art reviewer for an original mobile pinball game with a 1990s pre-rendered look. Reply with plain text only, at most 12 short bullet points, in three groups:
+1. Resemblance: does any new element look like an existing pinball table, brand, logo, trademark, character, military or airline insignia, aircraft livery, hazard symbol or other well-known mark? Name the element and what it resembles, or say none.
+2. Readability at phone size: does the propeller read instantly as a propeller, does the ring say which way it spins, does anything hide the ball or compete with the lit lamps (name where)?
+3. Quality: the two weakest new pieces and one concrete fix for each.
+```
+
+  Answer, in short: resemblance none (the 36 and bars are standard runway markings; the arrows a generic rotation
+  sign); the still propeller reads at once and the ring says clockwise; the spinning disc read as a ring, not a
+  propeller; the runway paint and the 36 competed a little with the lamps. Acted on: three bright tip arcs over a
+  dimmer tip ring in the blur, the runway paint about 15 percent darker, the 36 less bright, the edge glow halved.
+  Not acted on: replacing the violet swirl with dark metal (the owner asked for a bright disc). The ball measure
+  (`visibility_full.py`) is the gate for the ball; it holds.

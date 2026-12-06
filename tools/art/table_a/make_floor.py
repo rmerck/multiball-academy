@@ -50,6 +50,15 @@ FLOOR_TOP, FLOOR_BOTTOM = "#1A2258", "#0B0E2C"
 GRID, GRID_MAJOR = "#1C2560", "#232E70"
 RUNWAY = "#141B4A"
 PAINT_W, PAINT_Y, PAINT_A = "#3A4270", "#57491E", "#173E50"
+# Build 5 (owner: the Prop Wash and the floor round it, above the flippers, read dark): the runway's own marks in
+# bright paint, its 36 in chunky lettering on a hot-pink drop shadow, a teal wash of light round the turntable's
+# ring, livelier halftone and zigzags. Thin marks and soft light only: the floor's p75 stays under LUM_DECK_MAX
+# and its brightest half percent under LUM_STATIC_MAX (check.py), and every lamp pocket stays where it was.
+MARK_W = "#868AB0"                   # the runway's white paint
+MARK_EDGE = "#2C8E9C"                # its edge lines' teal glow
+MARK_36, MARK_36_DROP = "#DCCDA0", "#A41E5E"
+WASH = "#22B4C0"                     # the light round the Prop Wash
+WASH_R = (47.0, 74.0)                # from the ring's edge out to here (units)
 
 
 # ---- the lamp plan ------------------------------------------------------------------------------------------
@@ -293,28 +302,53 @@ class Floor:
         full[oy:oy + h, ox:ox + w, 3] = a
         st.put(gem.to_u8(full), clip=self.shell)
         self.c = c = st.c
+        self.wash()
+        c = self.c
+        # the edge lines: white paint over a soft teal glow
         for x in (x0 + 3, x1 - 3):
-            c.drawLine(x, y0, x, y1, stroke(C(PAINT_W), 2.0, cap=skia.Paint.kButt_Cap))
+            c.drawLine(x, y0, x, y1, blur(stroke(C(MARK_EDGE, 60), 5.0, cap=skia.Paint.kButt_Cap), 2.0))
+            c.drawLine(x, y0, x, y1, stroke(C(MARK_W), 2.0, cap=skia.Paint.kButt_Cap))
+        # the centreline, clear of the turntable and its 36
         y = y0 + 10
         while y < y1 - 30:
-            c.drawLine(CX, y, CX, y + 20, stroke(C(PAINT_W), 3.0, cap=skia.Paint.kButt_Cap))
+            if not (674.0 - 20.0 < y < 792.0):
+                c.drawLine(CX, y, CX, y + 20, stroke(C(MARK_W), 3.0, cap=skia.Paint.kButt_Cap))
             y += 42
         for k in range(8):                       # threshold piano keys above the flipper gap
             x = x0 + 12 + k * 13.3
             if abs(x + 3 - CX) < 8:
                 continue
-            c.drawRect(skia.Rect.MakeXYWH(x, 792, 6, 34), fill(C(PAINT_W)))
-        stencil(c, "36", CX, 778, PAINT_W, 22)
+            c.drawRect(skia.Rect.MakeXYWH(x, 792, 6, 34), fill(C(MARK_W)))
+        self.designator(c, "36", CX, 781.0, 24.0)
         for k in range(3):                       # aiming-point blocks
             for sd in (-1, 1):
                 c.drawRect(skia.Rect.MakeXYWH(CX + sd * 30 - 5, 560 + k * 60, 10, 22), fill(C(RUNWAY)))
                 c.drawRect(skia.Rect.MakeXYWH(CX + sd * 30 - 4, 561 + k * 60, 8, 20), stroke(C(PAINT_W, 120), 1.0))
 
+    def designator(self, c, txt, x, y, size):
+        """The runway's number in chunky 90s lettering: cream, an ink outline, a hot-pink drop shadow down-right."""
+        f = font("SairaStencilOne-Regular.ttf", size)
+        p, _ = text_path(txt, f, 0, 0, 1.5, "center")
+        c.save(); c.translate(x, y)
+        c.save(); c.translate(1.6, 1.8); c.drawPath(p, stroke(C(P.INK), 2.4)); c.drawPath(p, fill(C(MARK_36_DROP))); c.restore()
+        c.drawPath(p, stroke(C(P.INK), 1.8))
+        c.drawPath(p, fill(C(MARK_36)))
+        c.restore()
+
+    def wash(self):
+        """The Prop Wash lights the floor round it: a soft teal glow from its ring's edge outward, strongest beside
+        the ring and gone by WASH_R[1] (the compass medallion, drawn later, covers the top of it)."""
+        x, y = L["propWash"]["c"]
+        r0, r1 = WASH_R
+        stops = [C(WASH, 0), C(WASH, 0), C(WASH, 110), C(WASH, 0)]
+        pos = [0.0, (r0 - 2.0) / r1, r0 / r1, 1.0]
+        p = skia.Paint(AntiAlias=True, Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), r1, stops, pos))
+        self.c.drawCircle(x, y, r1, p)
+
     def halftone(self):
         """90s halftone print in the lower third, beside the runway: dots that grow toward the flippers, in
         floor-dark paint (F_RING2), flush, under the budget."""
         c = self.c
-        col = C("#2A4A82", 215)
         for side in (-1, 1):
             for j, y in enumerate(np.arange(668.0, 940.0, 9.0)):
                 t = (y - 668.0) / 272.0
@@ -322,9 +356,11 @@ class Floor:
                     x = CX + side * (d + (4.5 if j % 2 else 0.0))
                     r = 0.6 + 2.2 * t * (1.0 - (d - 66.0) / 130.0)
                     if r > 0.5:
-                        c.drawCircle(x, y, r, fill(col))
-        # a zigzag band in the shot colours' floor tones across the runway's foot
-        for k, colr in enumerate(("#164A52", "#3A2C66")):
+                        # build 5: teal beside the runway, turning violet outward
+                        u = min(1.0, (d - 66.0) / 100.0)
+                        c.drawCircle(x, y, r, fill(C(mix("#2C7FA8", "#5A3FB4", u), 220)))
+        # a zigzag band in the shot colours across the runway's foot (build 5: brighter)
+        for k, colr in enumerate(("#1E8A96", "#5E40B8")):
             pts = [(CX - 58 + 8 * i, 952.0 - 6 * k + (4 if i % 2 else -4)) for i in range(15)]
             c.drawPath(poly_path(pts, close=False), stroke(C(colr), 2.2, join=skia.Paint.kMiter_Join))
 
@@ -333,7 +369,7 @@ class Floor:
         50 units round the Air Pocket, graded dim (it is floor paint under ball paths), and our N above it."""
         x, y = L["airPocket"]["c"]
         R = 50.0
-        self.disc_master("compass_v1.png", x, y, R, gain=0.42, knee=0.025, ceiling=0.075, sat=0.85)
+        self.disc_master("compass_v1.png", x, y, R, gain=0.62, knee=0.03, ceiling=0.095, sat=1.0)
         stencil(self.c, "N", x, y - R - 4, PAINT_A, 11)
 
     def disc_master(self, name, x, y, R, gain, knee, ceiling, sat=1.0, feather=1.2):

@@ -73,21 +73,29 @@ def lit_lamp(c, e):
         glow(c, x, y, d * 1.2, n, 0.4)
 
 
-def flipper(c, f, col):
-    (px, py), a, L_, rb, rt = f["pivot"], f["rest"], f["length"], f["baseRadius"], f["tipRadius"]
-    tx, ty = px + L_ * math.cos(a), py + L_ * math.sin(a)
-    nx, ny = -math.sin(a), math.cos(a)
-    body = skia.Path()
-    body.moveTo(px + nx * rb, py + ny * rb); body.lineTo(tx + nx * rt, ty + ny * rt)
-    body.lineTo(tx - nx * rt, ty - ny * rt); body.lineTo(px - nx * rb, py - ny * rb); body.close()
-    body.addCircle(px, py, rb); body.addCircle(tx, ty, rt)
-    c.save(); c.translate(4, 6); c.drawPath(body, blur(fill(C("#04030E", 160)), 2.5)); c.restore()
-    c.drawPath(body, fill(C(P.INK)))
-    c.save(); c.scale(1, 1)
-    c.drawPath(body, shade(F.lin((px, py - rb), (px, py + rb), [C(mix(col, P.WHITE, 0.35)), C(col), C(mix(col, P.INK, 0.4))])))
+FLIPPER_MARGIN = 9.0    # TableRenderer.cpp kFlipperSpriteMargin: the sprite's room for the bat's halo
+
+
+def flipper(c, f, mirror):
+    """A flipper at rest as the game draws it (TableRenderer::drawFlippers): assets/sprites/flipper.png, its pivot
+    at the base circle's centre, scaled by the bat's length (the deck's bat is the same sprite smaller), turned to
+    the rest angle, and mirrored top to bottom when the bat points left."""
+    fl = L["flipper"]
+    w = FLIPPER_MARGIN * 2.0 + fl["baseRadius"] + fl["length"] + fl["tipRadius"]
+    h = FLIPPER_MARGIN * 2.0 + fl["baseRadius"] * 2.0
+    s = f["length"] / fl["length"]
+    im = Image.open(os.path.join(ROOT, "assets", "sprites", "flipper.png")).convert("RGBA")
+    img = skia.Image.fromarray(np.ascontiguousarray(np.asarray(im)), colorType=skia.kRGBA_8888_ColorType,
+                               alphaType=skia.kUnpremul_AlphaType)
+    px, py = FLIPPER_MARGIN + fl["baseRadius"], h / 2.0
+    c.save()
+    c.translate(*f["pivot"])
+    c.rotate(math.degrees(f["rest"]))
+    if mirror:
+        c.scale(1.0, -1.0)
+    c.drawImageRect(img, skia.Rect.MakeXYWH(-px * s, -py * s, w * s, h * s),
+                    skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kNone), skia.Paint(AntiAlias=True))
     c.restore()
-    c.drawPath(body, stroke(C(P.INK), 1.4))
-    c.drawCircle(px, py, rb * 0.45, shade(F.chrome_sweep(px, py)))
 
 
 def main(dst, level):
@@ -179,8 +187,8 @@ def render(level, scale, worst=False, balls=True, ramps=True):
         if worst or (top and n in ("hangar", "skyway", "nest")):
             draw_frame(c, "flasher_domes", n + "_on", x, y)
             glow(c, x, y, 34, neon(dome_col[n]), 0.4)
-    for f, col in zip(L["flippers"], (P.PINK, P.PINK, P.AQUA)):
-        flipper(c, f, col)
+    for i, f in enumerate(L["flippers"]):
+        flipper(c, f, mirror=i != 0)
     cb = L["captiveBall"]
     sprite_file(c, os.path.join(sprites, "ball.png"), cb["home"][0], cb["home"][1], 2 * cb["r"] * 4 / 3)
     # balls: one on the floor, one passing under the Runway's plastic; three in play at FL500

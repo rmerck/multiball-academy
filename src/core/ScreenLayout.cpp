@@ -143,7 +143,9 @@ constexpr std::array<Preset, 12> kPresets{{
     {"phone-max", {440.0F, 956.0F, 62.0F, 34.0F, 0.0F, 0.0F}, Idiom::Touch},
     // The insets the simulator reports for the outer display in portrait.
     {"duo-outer", {466.0F, 678.0F, 0.0F, 34.0F, 0.0F, 84.0F}, Idiom::Touch},
-    {"duo-inner", {669.0F, 951.0F, 0.0F, 0.0F, 0.0F, 0.0F}, Idiom::Touch},
+    // The inner display as the device runs the game: landscape, though the
+    // game asks for portrait on a phone.
+    {"duo-inner", {951.0F, 669.0F, 0.0F, 0.0F, 0.0F, 0.0F}, Idiom::Touch},
     {"pad-portrait", {1024.0F, 1366.0F, 24.0F, 20.0F, 0.0F, 0.0F}, Idiom::Touch},
     {"pad-portrait-11", {834.0F, 1194.0F, 24.0F, 20.0F, 0.0F, 0.0F}, Idiom::Touch},
     {"pad-split", {507.0F, 1024.0F, 24.0F, 20.0F, 0.0F, 0.0F}, Idiom::Touch},
