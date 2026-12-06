@@ -155,6 +155,55 @@ class Reader {
   bool ok_ = true;
 };
 
+// Puts one field, the index-th in the payload's order, at the low or the
+// high end of the range decode accepts for it (setFieldToBound). An element
+// has no order: its low end is none, and its high end leaves it as it is.
+class BoundSetter {
+ public:
+  BoundSetter(std::size_t index, bool high) noexcept : index_(index), high_(high) {}
+
+  [[nodiscard]] bool found() const noexcept { return found_; }
+
+  template <class T>
+  void integer(T& value, T low, T high) noexcept {
+    if (mine()) {
+      value = high_ ? high : low;
+    }
+  }
+  void flag(bool& value) noexcept {
+    if (mine()) {
+      value = high_;
+    }
+  }
+  void real(float& value, float low, float high) noexcept {
+    if (mine()) {
+      value = high_ ? high : low;
+    }
+  }
+  void real(double& value, double low, double high) noexcept {
+    if (mine()) {
+      value = high_ ? high : low;
+    }
+  }
+  void element(table::ElementRef& ref) noexcept {
+    if (mine() && !high_) {
+      ref = {};
+    }
+  }
+
+ private:
+  bool mine() noexcept {
+    const bool hit = at_++ == index_;
+    found_ = found_ || hit;
+    return hit;
+  }
+
+  std::size_t index_;
+  bool high_;
+  std::size_t at_ = 0;
+  bool found_ = false;
+};
+
 // --- Ranges -------------------------------------------------------------------------
 
 constexpr std::int32_t kMaxBalls = static_cast<std::int32_t>(table::kMaxBalls);
@@ -756,6 +805,12 @@ std::optional<Snapshot> decodePayload(std::span<const std::uint8_t> bytes) {
   return snapshot;
 }
 
+bool setFieldToBound(Snapshot& snapshot, std::size_t index, bool high) noexcept {
+  BoundSetter setter(index, high);
+  visit(setter, snapshot);
+  return setter.found();
+}
+
 std::string encode(const Snapshot& snapshot) { return encode(snapshot, currentBuildId()); }
 
 std::string encode(const Snapshot& snapshot, std::string_view buildId) {
@@ -844,7 +899,8 @@ bool valid(const Snapshot& snapshot) {
   // The spinners: the total is the sum of each one's count (both only ever
   // grow, a step at a time, together), each turns one way or the other, and
   // one that pays only going up the table (a circuit's) has only turned up.
-  std::uint32_t spins = 0;
+  // Summed wide, so that counts near 2^32 cannot wrap round to the total.
+  std::uint64_t spins = 0;
   for (std::size_t i = 0; i < table::kSpinners.size(); ++i) {
     spins += game.spinCounts[i];
     if (game.spinDirection[i] == 0 ||

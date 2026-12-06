@@ -802,6 +802,12 @@ void testRejectsBadFields() {
     s.game.spinCounts[table::kCircuitSpinnerRight] += 1;
   });
   refused("a spin total past the counts", [](S& s) { s.game.spinCount += 1; });
+  // Counts whose sum wraps round to the total in 32 bits do not add up.
+  refused("spin counts that wrap round to the total", [](S& s) {
+    s.game.spinCounts[0] = 0xFFFFFFFFU;
+    s.game.spinCounts[1] = 1U;
+    s.game.spinCounts[2] = s.game.spinCount;
+  });
   refused("a recoil of half a unit", [](S& s) { s.game.droneRecoilDirection = {0.0F, -0.5F}; });
   refused("a blade past its turn", [](S& s) {
     s.game.spinnerTicks[0] = 2U * static_cast<std::uint32_t>(table::kSpinPayoutSteps);
@@ -959,6 +965,69 @@ void testRejectsBadFields() {
                accepted, payload.size());
 }
 
+// Every field of the records at either end of the range decode accepts for
+// it, in states from real play (a ball in play, multiball, the Hangar's
+// locks, a sortie, Graduation): whatever the validator lets through, Game
+// restores, and it plays on without harm (the sanitizers watch) and without
+// its score going down. The parser fuzzer stops at the validator; this is
+// the step after it.
+void testBoundaryFieldsPlayOn() {
+  std::vector<save::Snapshot> states(1);
+  (void)goodFile(states.data());
+  for (const pinball::Scene scene :
+       {pinball::Scene::Multiball, pinball::Scene::Hangar, pinball::Scene::Course,
+        pinball::Scene::Graduation}) {
+    Player player(static_cast<std::uint64_t>(scene) + 51U);
+    CHECK(pinball::stageScene(player.harness.game(), scene));
+    for (int i = 0; i < 120 * 3; ++i) {
+      player.step();
+    }
+    const Game& game = player.harness.game();
+    CHECK(game.inProgress());
+    if (game.inProgress()) {
+      states.push_back(game.snapshot());
+    }
+  }
+  std::size_t fields = 0;
+  int restored = 0;
+  int refused = 0;
+  for (const save::Snapshot& state : states) {
+    CHECK(save::valid(state));
+    std::size_t field = 0;
+    for (bool more = true; more; ++field) {
+      for (const bool high : {false, true}) {
+        save::Snapshot bound = state;
+        if (!save::setFieldToBound(bound, field, high)) {
+          more = false;
+          break;
+        }
+        if (bound == state) {
+          continue;  // Already at that end.
+        }
+        if (!save::valid(bound)) {
+          ++refused;
+          continue;
+        }
+        Game game;
+        CHECK(game.restore(bound));
+        const std::uint64_t score = game.rules().score();
+        for (int i = 0; i < 240 && !game.gameOver(); ++i) {
+          game.step(scripted(i));
+        }
+        CHECK(game.rules().score() >= score);
+        ++restored;
+      }
+    }
+    fields = std::max(fields, field - 1);
+  }
+  std::fprintf(stderr,
+               "saved games: %zu fields at their bounds in %zu states: %d restored and played "
+               "on, %d refused by the validator\n",
+               fields, states.size(), restored, refused);
+  CHECK(fields > 400);
+  CHECK(restored > 1500);
+}
+
 // The Altitude is part of the game: saved, read back and restored, and the
 // restored game's lights and knobs follow it.
 void testAltitude() {
@@ -1020,6 +1089,7 @@ void testSaveGame() {
   testEveryStateSaves();
   testRestoreIsDeterministic(0);
   testRestoreIsDeterministic(4);
+  testBoundaryFieldsPlayOn();
   testAltitude();
   testFast();
 }

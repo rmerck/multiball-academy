@@ -359,6 +359,11 @@ inline constexpr std::size_t kMaxFileBytes = 8192;
 [[nodiscard]] std::string encodePayload(const Snapshot& snapshot);
 [[nodiscard]] std::optional<Snapshot> decodePayload(std::span<const std::uint8_t> bytes);
 [[nodiscard]] std::size_t payloadSize() noexcept;
+// For the tests: puts the index-th field of the payload (in the order it is
+// stored) at the low or the high end of the range decode accepts for it,
+// whether or not the records stay consistent. False, and nothing changed,
+// once the index is past the last field.
+bool setFieldToBound(Snapshot& snapshot, std::size_t index, bool high) noexcept;
 
 // Every field within its range and the records consistent with each other:
 // what decode() checks after reading. (The records have no "game over":
