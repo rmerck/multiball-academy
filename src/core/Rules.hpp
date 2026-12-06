@@ -8,6 +8,7 @@
 
 #include "core/Courses.hpp"
 #include "core/DisplayText.hpp"
+#include "core/Levers.hpp"
 #include "core/Progression.hpp"
 #include "core/Sound.hpp"
 #include "core/TableLayout.hpp"
@@ -911,7 +912,7 @@ class Rules {
   bool finaleBanditDown_ = false;
   std::uint64_t jackpotAdd_ = 0;
   int banks_ = 0;
-  int banksPerLock_ = tuning::kBanksPerLock;
+  int banksPerLock_ = levers::lever(levers::Lever::BanksPerLock, tuning::kBanksPerLock);
 
   // The rules' own source of chance: the same events give the same game.
   std::uint64_t random_ = 0xD1B54A32D192ED03ULL;

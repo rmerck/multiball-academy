@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/Levers.hpp"
 #include "core/TableLayout.hpp"
 
 namespace pinball {
@@ -573,7 +574,8 @@ void PhysicsWorld::driveDevices(float seconds, bool endOfStep) {
         const Vec2 surface{-propWashSpin_ * r.y, propWashSpin_ * r.x};
         const Vec2 slip = surface - v;
         const float slipSpeed = std::sqrt(slip.x * slip.x + slip.y * slip.y);
-        const float most = table::kPropWashGrip * seconds;
+        const float most =
+            levers::lever(levers::Lever::PropWashGrip, table::kPropWashGrip) * seconds;
         if (slipSpeed > 1.0e-3F) {
           const float scale = slipSpeed <= most ? 1.0F : most / slipSpeed;
           v = v + slip * scale;
