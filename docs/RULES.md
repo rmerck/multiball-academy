@@ -52,15 +52,15 @@ Six sorties, each lit by its own kind of shot and started at the Mission. At the
 
 ## Altitude
 
-The game climbs from FL100 to FL500, one level for each sortie won and to the top after the Air Show. It never comes down within a game. Each level makes the table busier and harder: the devices run faster (the Bandit patrols up to 1.6 times as fast, the Prop Wash spins at FL200, the Air Pocket pulls at FL300), the Bandit takes more hits to knock down (3, 4, 4, 5, 6), sortie clocks and the ball saver get shorter (the saver is 8 seconds at FL100 and 3.2 at FL500), F-L-A-P-S letters time out from FL300. The lights move from day blue to night violet.
+The game climbs from FL100 to FL500, one level for each sortie won and to the top after the Air Show. It never comes down within a game. Each level makes the table busier and harder: the devices run faster (the Bandit patrols up to 1.6 times as fast, the Prop Wash spins at FL200, the Air Pocket pulls at FL300), the Bandit takes more hits to knock down (3, 4, 4, 5, 6), sortie clocks and the ball saver get shorter (the saver is 5 seconds at FL100 and 2 at FL500), F-L-A-P-S letters time out from FL300. The lights move from day blue to night violet.
 
 ## Scramble multiball (two balls)
 
-Jets, spins, Bandit hits, the nest targets and CAT SHOTs fill the boost meter (a CAT SHOT adds 30 of the first meter's 150). Full: a second ball launches, `SCRAMBLE MULTIBALL`, with 4 seconds of grace. The meter asks for 500 more each time. The ramps are lit for jackpots, and the Flight Deck stays open. With three balls already on the table a full meter pays `SCRAMBLE BONUS` 25,000 instead.
+Jets, spins, Bandit hits, the nest targets and CAT SHOTs fill the boost meter (a CAT SHOT adds 30 of the first meter's 150). Full: a second ball launches, `SCRAMBLE MULTIBALL`, with 3 seconds of grace. The meter asks for 800 more each time. The ramps are lit for jackpots, and the Flight Deck stays open. With three balls already on the table a full meter pays `SCRAMBLE BONUS` 25,000 instead.
 
 ## Squadron multiball (three balls)
 
-Hit all three bay doors to complete a bank. Five banks drop the doors and light the lock (`BAY DOORS  4 MORE FOR LOCK`, down to 1 more, then `LOCK IS LIT`). A ball shot into it is locked in view (`BALL 1 LOCKED`) and you get a new ball; the doors come back up and the next lock needs five banks again. A CAT SHOT from the Flight Deck counts as a bank, and when the lock is lit its own ball, arriving by the rail, is locked. With two locked, the third ball in starts `SQUADRON MULTIBALL`: all three are let go, with 8 seconds of grace.
+Hit all three bay doors to complete a bank. Six banks drop the doors and light the lock (`BAY DOORS  5 MORE FOR LOCK`, down to 1 more, then `LOCK IS LIT`). A ball shot into it is locked in view (`BALL 1 LOCKED`) and you get a new ball; the doors come back up and the next lock needs six banks again. A CAT SHOT from the Flight Deck counts as a bank, and when the lock is lit its own ball, arriving by the rail, is locked. With two locked, the third ball in starts `SQUADRON MULTIBALL`: all three are let go, with 6 seconds of grace.
 
 Ramps and loops are lit for jackpots: 50,000, 75,000, 100,000, then 150,000. A pylon hit adds 25,000 to the next. Knock down the Bandit (or make three jackpots) and the Hangar is lit for the `SUPER JACKPOT`, 500,000.
 
@@ -70,7 +70,7 @@ Two ramp shots light the Skyway's diverter (`FLIGHT DECK IS LIT`); the next Skyw
 
 ## Combos
 
-Flow shots are the two loops, the two ramps and the Afterburner. A flow shot made within 4 seconds of a different flow shot is a combo: 20,000, 40,000, 80,000 and 150,000 for the second to fifth shot (`COMBO 2X` to `COMBO 5X`). The first five-shot chain of a game lights the extra ball.
+Flow shots are the two loops, the two ramps and the Afterburner. A flow shot made within 4 seconds of a different flow shot is a combo: 20,000, 40,000, 80,000 and 150,000 for the second to fifth shot (`COMBO 2X` to `COMBO 5X`). The first five-shot chain of a game lights extra credit.
 
 ## Overdrive
 
@@ -78,12 +78,12 @@ Light all three R-A-D lanes, then shoot the Afterburner: `OVERDRIVE 2X` doubles 
 
 ## Extra credit and extra balls
 
-- Extra credit: light both nest targets, then shoot the Mission. One of: 25,000, 50,000, kickback relit, bonus multiplier +1, 10 seconds of ball saver, boost meter +15, overdrive lit.
-- Extra ball: lit at the Mission by the fourth sortie won and the first five-shot combo chain. At most one a game; otherwise 100,000.
+- Extra credit: light both nest targets (or make the first five-shot combo chain of a game), then shoot the Mission. One of: 25,000, 50,000, kickback relit, bonus multiplier +1, 10 seconds of ball saver, boost meter +15, overdrive lit.
+- Extra ball: lit at the Mission by the fourth sortie won. At most one a game; otherwise 100,000.
 
 ## Saves
 
-- Ball saver: a ball that drains within its first 8 seconds of play (less at higher Altitude) is given back.
+- Ball saver: a ball that drains within its first 5 seconds of play (less at higher Altitude) is given back.
 - A ball that drains within 2.5 seconds of being returned by the Mission or the Hangar is given back.
 - Kickback: lit at the start of the game; W-I-N-G relights it, or raises the bonus multiplier if it is lit.
 

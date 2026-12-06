@@ -553,14 +553,15 @@ void testRules() {
     CHECK(gained() == points::kCircuit + points::kCombo[1] && rules.comboLevel() == 3);
     bench.turbine();
     CHECK(gained() == points::kCombo[2] && rules.comboLevel() == 4);
-    CHECK(!rules.extraBallLit());
+    CHECK(!rules.extraBallLit() && !rules.extraCreditLit());
     bench.step();
     bench.circuit(true);
     CHECK(gained() == points::kCircuit + points::kCombo[3]);
     CHECK(bench.message() == std::string_view("COMBO 5X"));
-    // The chain is over: the first 5X of a game lights the extra ball, and
-    // the next flow shot is the first of a new chain.
-    CHECK(rules.comboLevel() == 0 && rules.extraBallLit());
+    // The chain is over: the first 5X of a game lights extra credit (build
+    // 4: it lit the extra ball), and the next flow shot is the first of a
+    // new chain.
+    CHECK(rules.comboLevel() == 0 && rules.extraCreditLit() && !rules.extraBallLit());
     bench.runway();
     CHECK(gained() == points::kRamp && rules.comboLevel() == 1);
     CHECK(rules.scoreFrom(Feature::Combos) == 290'000);
@@ -579,26 +580,28 @@ void testRules() {
     CHECK(rules.comboLevel() == 0);
     bench.runway();
     CHECK(gained() == points::kRamp && rules.comboLevel() == 1);
-    // A second 5X chain lights no second extra ball.
+    // A second 5X chain lights nothing more.
     bench.wait(tuning::kComboSeconds);
-    bench.scoop();  // Collect the first (and start a course).
-    CHECK(!rules.extraBallLit() && rules.extraBalls() == 1);
+    bench.scoop();  // Collect the extra credit (and start a course).
+    CHECK(!rules.extraCreditLit() && !rules.extraBallLit() && rules.extraBalls() == 0);
     bench.wait(tuning::kComboSeconds);
     bench.runway();
     bench.skyway();
     bench.runway();
     bench.skyway();
     bench.runway();
-    CHECK(rules.comboLevel() == 0 && !rules.extraBallLit());
+    CHECK(rules.comboLevel() == 0 && !rules.extraBallLit() && !rules.extraCreditLit());
     // Down the Turbine lane is not the shot.
     bench.wait(tuning::kComboSeconds);
     bench.rules.onSensor(table::kSpinnerSensor, -1, 900.0F, 0);
     CHECK(rules.comboLevel() == 0);
   }
 
-  {  // 4.11 Ball saver: 15 s from the ball entering play; every drain
-     // inside it comes back, any number of times; its clock stands while no
-     // ball is free.
+  {  // 4.11 Ball saver: Rules::kBallSaveSeconds from the ball entering play
+     // (5 s at FL100 since build 4); every drain inside it comes back, any
+     // number of times; its clock stands while no ball is free; its last
+     // kBallSaveWarningSeconds blink fast.
+    static_assert(Rules::kBallSaveSeconds > Rules::kBallSaveWarningSeconds + 1.0);
     RulesBench bench;
     const Rules& rules = bench.rules;
     CHECK(rules.ballSaveActive());
@@ -608,7 +611,7 @@ void testRules() {
     CHECK(bench.drain() == Rules::DrainResult::BallSaved);
     CHECK(rules.ball() == 1 && bench.message() == std::string_view("BALL SAVED"));
     CHECK(rules.skillShotOffered());
-    bench.wait(5.0);
+    bench.wait(1.0);
     CHECK(bench.drain() == Rules::DrainResult::BallSaved);
     CHECK(bench.drain() == Rules::DrainResult::BallSaved);
     // On the plunger, or in a hold, the clock stands.
@@ -616,10 +619,11 @@ void testRules() {
     bench.wait(60.0);
     CHECK(rules.ballSaveActive());
     bench.balls.free = 1;
-    bench.wait(2.5);
+    // Half a second inside its warning.
+    bench.wait(Rules::kBallSaveSeconds - 1.0 - (Rules::kBallSaveWarningSeconds - 0.5));
     CHECK(rules.ballSaveActive());
     CHECK(rules.lampState(LampId::ShootAgain) == LampState::FastBlink);
-    bench.wait(3.0);
+    bench.wait(Rules::kBallSaveWarningSeconds);
     CHECK(!rules.ballSaveActive());
     CHECK(rules.lampState(LampId::ShootAgain) == LampState::Off);
     CHECK(bench.drain() == Rules::DrainResult::NextBall);
@@ -645,15 +649,16 @@ void testRules() {
     CHECK(bench.drain(DrainInfo{.afterEject = true}) == Rules::DrainResult::NextBall);
   }
 
-  {  // 4.10 Extra balls: lit by the first 5X chain, collected at the
-     // Briefing room, played after the ball ends. One held at most.
+  {  // 4.10 Extra balls: lit by the fourth sortie won (tuning::
+     // kSortiesForExtraBall; CourseTest wins them), collected at the
+     // Briefing room, played after the ball ends. One held at most. Lit here
+     // through the rules' own record. (A first 5X chain lights extra credit
+     // since build 4: 4.4.)
     RulesBench bench = unsaved();
     const Rules& rules = bench.rules;
-    bench.runway();
-    bench.skyway();
-    bench.runway();
-    bench.skyway();
-    bench.runway();
+    pinball::save::RulesRecord lit = rules.record();
+    lit.extraBallsLit = 1;
+    bench.rules.restore(lit);
     CHECK(rules.extraBallLit() && rules.lampState(LampId::ExtraBall) == LampState::Blink);
     bench.scoop();
     CHECK(rules.extraBalls() == 1 && !rules.extraBallLit());

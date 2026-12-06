@@ -1,5 +1,5 @@
 {
- "_source": "pinball_layout built from tune/b4-gameplay on main 0f3159b (2026-12-05, build 4 tuning: right outlane roof mirrored, right divider top 619); refresh when the geometry moves",
+ "_source": "pinball_layout built from tune/b4-gameplay on main 0f3159b (2026-12-05, build 4 tuning: right outlane roof 20 lower, right divider top 619); refresh when the geometry moves",
  "airPocket": {
   "c": [
    355.5,
@@ -474,7 +474,7 @@
  "innerArch": [
   [
    671.0,
-   600.0
+   604.0
   ],
   [
    623.0,
@@ -1508,7 +1508,7 @@
   ],
   [
    671.0,
-   600.0
+   604.0
   ]
  ],
  "lockBays": [

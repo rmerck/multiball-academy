@@ -104,10 +104,10 @@ void testMultiball() {
     RulesBench bench = unsaved();
     Rules& rules = bench.rules;
     rules.setBanksPerLock(tuning::kBanksPerLock);
-    static_assert(tuning::kBanksPerLock >= 3 && tuning::kBanksPerLock <= 5);
-    static constexpr std::array<std::string_view, 4> kLeft{
+    static_assert(tuning::kBanksPerLock >= 3 && tuning::kBanksPerLock <= 6);
+    static constexpr std::array<std::string_view, 5> kLeft{
         "BAY DOORS  1 MORE FOR LOCK", "BAY DOORS  2 MORE FOR LOCK", "BAY DOORS  3 MORE FOR LOCK",
-        "BAY DOORS  4 MORE FOR LOCK"};
+        "BAY DOORS  4 MORE FOR LOCK", "BAY DOORS  5 MORE FOR LOCK"};
     // Every bank but the last two by the doors, each one saying what is left.
     for (int bank = 1; bank <= tuning::kBanksPerLock - 2; ++bank) {
       for (std::size_t i = 0; i < 3; ++i) {

@@ -86,14 +86,14 @@ inline constexpr std::uint64_t kWingsShot = 100'000;  // 2X of an Air Show shot.
 // the acceptance suite (tests/AcceptanceMain.cpp).
 namespace tuning {
 // The turbo (SCRAMBLE) meter fills at this, then at this much more each
-// time (150, 650, 1150). Build 4 (owner: multiball came too easily, games
+// time (150, 950, 1750). Build 4 (owner: multiball came too easily, games
 // ran too long): at 60 and 200 more, concept A's three spinners and CAT
 // SHOT filled the first meter in a median 44 s in 99 percent of games and
 // there were two a game. Now the first is earned in most games after a
 // minute and a half or so (C3a: at least 60 percent of games, under
 // 120 s), and a second one is a long way off.
 inline constexpr int kTurboMeterFirst = 150;
-inline constexpr int kTurboMeterStep = 500;
+inline constexpr int kTurboMeterStep = 800;
 inline constexpr int kTurboPerBumper = 1;
 inline constexpr int kTurboPerSpin = 1;
 inline constexpr int kTurboPerTarget = 5;
@@ -113,27 +113,30 @@ inline constexpr bool kFirstBankAnyThreeHits = false;
 // three had an Academy multiball; at 0, one in eight.)
 inline constexpr int kFirstMultiballOpenLocks = 0;
 // The lock is lit by this many completed bay-door banks (a CAT SHOT counts
-// as one). G5: 3 (Squadron had been in 96.8% of games). Build 4: 5, for
-// C3b (15 to 40 percent of games; at 3 it was 60 to 65).
-inline constexpr int kBanksPerLock = 5;
+// as one). G5: 3 (Squadron had been in 96.8% of games). Build 4: 6, for
+// C3b (15 to 40 percent of games; at 3 it was 60 to 65, and with the
+// build 4 geometry's longer balls 37 at 5).
+inline constexpr int kBanksPerLock = 6;
 inline constexpr int kJackpotsForSuper = 3;
-// At FL100; the Altitude's ballSaveScale shortens it (3.2 s at FL500).
+// At FL100; the Altitude's ballSaveScale shortens it (2 s at FL500).
 // Build 4: 10 s was the second longest lever on a game's length (with no
 // saver at all the median game was 85 s shorter); quick drains are fewer
-// now (the geometry), so a shorter saver gives back less.
-inline constexpr double kBallSaveSeconds = 8.0;
+// now (the geometry), so a shorter saver gives back less. A ball cannot
+// reach the drain in its first 2 or 3 s, so at FL500 it is all but gone.
+inline constexpr double kBallSaveSeconds = 5.0;
 inline constexpr double kExtraCreditSaveSeconds = 10.0;
 // The grace that starts a multiball (a ball lost in it is given back).
 // Build 4: 6 and 10 s before.
-inline constexpr double kTurboGraceSeconds = 4.0;
-inline constexpr double kAcademyGraceSeconds = 8.0;
+inline constexpr double kTurboGraceSeconds = 3.0;
+inline constexpr double kAcademyGraceSeconds = 6.0;
 inline constexpr double kGraduationGraceSeconds = 30.0;
 inline constexpr double kComboSeconds = 4.0;
 inline constexpr double kOverdriveSeconds = 20.0;
 inline constexpr double kSuperSkillSeconds = 5.0;
-// The sortie won that lights the extra ball (with the first five-shot combo
-// chain of a game). Build 4: the fourth; it was the third, and with one
-// extra ball in every second game a game ran some 80 s longer.
+// The sortie won that lights the extra ball (the only way to it since build
+// 4: the first five-shot combo chain lights extra credit instead). It was
+// the third, and with an extra ball in every second game (most from the
+// combo) a game ran some 80 s longer.
 inline constexpr int kSortiesForExtraBall = 4;
 // A circuit: the mouth crossed going up at this speed or more, then the top
 // of the arch or a roll call lane by the same ball within this long.

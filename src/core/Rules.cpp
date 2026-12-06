@@ -597,9 +597,9 @@ void Rules::addBank() noexcept {
   // has; otherwise kBanksPerLock of them light the lock.
   if (++banks_ < banksPerLock_ && multiballEnabled_ && !multiballRunning()) {
     doorMarked_.fill(false);
-    static constexpr std::array<display::Message, 4> kMore{
+    static constexpr std::array<display::Message, 5> kMore{
         "BAY DOORS  1 MORE FOR LOCK", "BAY DOORS  2 MORE FOR LOCK", "BAY DOORS  3 MORE FOR LOCK",
-        "BAY DOORS  4 MORE FOR LOCK"};
+        "BAY DOORS  4 MORE FOR LOCK", "BAY DOORS  5 MORE FOR LOCK"};
     static_assert(tuning::kBanksPerLock - 1 <= static_cast<int>(kMore.size()));
     say(kMore[static_cast<std::size_t>(
         std::clamp(banksPerLock_ - banks_, 1, static_cast<int>(kMore.size())) - 1)]);
@@ -1392,8 +1392,15 @@ void Rules::flowShot(Shot shot) noexcept {
     comboShot_ = kNoShot;
     comboSteps_ = 0;
     if (!fiveComboMade_) {
+      // Build 4: the first five-shot chain of a game lights extra credit at
+      // the Mission (it lit the extra ball, the commonest one a game; the
+      // extra ball is now the fourth sortie's alone: TUNE_B4.md).
       fiveComboMade_ = true;
-      lightExtraBall();
+      if (!extraCreditLit_) {
+        extraCreditLit_ = true;
+        sayThen(display::Message("EXTRA CREDIT IS LIT"));
+        cue(Sound::Lit);
+      }
     }
   }
 }

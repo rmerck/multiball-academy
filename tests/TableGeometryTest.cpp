@@ -186,9 +186,20 @@ constexpr Opening kNestSide{
     {210.0F, 150.0F},
     {260.0F, 200.0F},
     40.5F};
+// Build 4: the right outlane's mouth, between the right divider's cap (3
+// higher than the left's) and the island's roof (20 lower), is narrower
+// than a lane on purpose (TUNE_B4.md): still a ball and a half, far from a
+// wedge (TABLE_LESSONS 8: 2.2 ball radii).
+constexpr Opening kRightOutlane{
+    "right outlane",
+    "A lane, 38 wide, whose mouth is 36.4: the divider's cap 3 higher and the roof 20 lower "
+    "than build 3's, to turn cross-field flips into the inlane.",
+    mirroredOpening(kOutlane).low,
+    mirroredOpening(kOutlane).high,
+    36.0F};
 constexpr std::array kOpenings{
     kOutlane,
-    mirroredOpening(kOutlane),
+    kRightOutlane,
     kInlane,
     mirroredOpening(kInlane),
     kNestSide,
@@ -432,13 +443,14 @@ void testTableGeometry() {
           table::kLeftDividerUpper.b.y == table::kRightDividerUpper.b.y);
     CHECK(table::kRightDividerTopY <= table::kDividerTopY &&
           table::kRightDividerTopY > table::kDividerTopY - 30.0F);
-    // The right outlane's roof mirrors the left one's (the lane island's
-    // first and last points against the shell's step), 2 units behind as
-    // the island's whole circuit wall is.
+    // The right outlane's roof starts where the left one does (the lane
+    // island's first point against the shell's step, 2 units behind as the
+    // island's whole circuit wall is) and keeps its own slope: it is the
+    // build 3 roof, (625, 536) to (671, 584), lowered 20.
     CHECK(table::kLaneIsland.front().x == twice - table::kShell[59].x + 2.0F &&
           table::kLaneIsland.front().y == table::kShell[59].y);
-    CHECK(near(table::kLaneIsland.back().x, twice - table::kShell[60].x) &&
-          table::kLaneIsland.back().y == table::kShell[60].y);
+    CHECK(table::kLaneIsland.back().x == 671.0F && table::kLaneIsland.back().y == 604.0F &&
+          table::kInnerArch.front().x == 671.0F && table::kInnerArch.front().y == 604.0F);
   }
 
   {  // The passages. Flipper gap 36; outlanes 38 wide; inlanes 38 wide at the
