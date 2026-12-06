@@ -1762,8 +1762,8 @@ void testAboutAccessibility() {
   CHECK(findItem(items, "PRIVACY POLICY", Role::Button) == nullptr);
   CHECK(findItem(items, "LICENCE PAGE", Role::Button) == nullptr);
 
-  // ABOUT: the version, the build and support, the privacy statement and
-  // the button to the policy, where the button is drawn.
+  // ABOUT: the version, the build, the privacy statement and the button to
+  // the policy, where the button is drawn. No contact address is shown.
   tap(*app, centreOf(about.tabs[1]));
   CHECK(frames(*app, 1));
   CHECK(app->status().about.page == AboutPage::About);
@@ -1774,6 +1774,10 @@ void testAboutAccessibility() {
   common(items);
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, std::string("BUILD ") + pinball::kBuildNumber, Role::Text) != nullptr);
+  for (const App::AccessItem& item : items) {
+    CHECK(item.label.find('@') == std::string::npos);
+    CHECK(item.label.find("SUPPORT") == std::string::npos);
+  }
   CHECK(findItem(items, "YOUR PRIVACY", Role::Header) != nullptr);
   CHECK(findItem(items, "THIS GAME COLLECTS NOTHING AND SENDS NOTHING", Role::Text) != nullptr);
   const App::AccessItem* const policy = findItem(items, "PRIVACY POLICY", Role::Button);
