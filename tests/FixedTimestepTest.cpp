@@ -124,16 +124,20 @@ void testFixedTimestep() {
   {  // The halted loop sleeps only when nothing needs it awake.
     using pinball::kMaxHaltedBusyFrames;
     using pinball::sleepsWhileHalted;
-    CHECK(sleepsWhileHalted(true, false, false, 1));
+    CHECK(sleepsWhileHalted(true, false, false, 1, false));
     // Never while the game runs, whatever else holds.
-    CHECK(!sleepsWhileHalted(false, false, false, 0));
-    CHECK(!sleepsWhileHalted(false, false, true, kMaxHaltedBusyFrames + 1));
+    CHECK(!sleepsWhileHalted(false, false, false, 0, false));
+    CHECK(!sleepsWhileHalted(false, false, true, kMaxHaltedBusyFrames + 1, false));
     // Never in a timed run: its frames must keep counting.
-    CHECK(!sleepsWhileHalted(true, true, false, 1));
-    CHECK(!sleepsWhileHalted(true, true, false, kMaxHaltedBusyFrames + 1));
+    CHECK(!sleepsWhileHalted(true, true, false, 1, false));
+    CHECK(!sleepsWhileHalted(true, true, false, kMaxHaltedBusyFrames + 1, false));
     // A sound's tail keeps it awake, but not for ever.
-    CHECK(!sleepsWhileHalted(true, false, true, 1));
-    CHECK(!sleepsWhileHalted(true, false, true, kMaxHaltedBusyFrames));
-    CHECK(sleepsWhileHalted(true, false, true, kMaxHaltedBusyFrames + 1));
+    CHECK(!sleepsWhileHalted(true, false, true, 1, false));
+    CHECK(!sleepsWhileHalted(true, false, true, kMaxHaltedBusyFrames, false));
+    CHECK(sleepsWhileHalted(true, false, true, kMaxHaltedBusyFrames + 1, false));
+    // Not while the title moves or its tune plays, however long it has
+    // been up: the tune is no tail that must end.
+    CHECK(!sleepsWhileHalted(true, false, false, 1, true));
+    CHECK(!sleepsWhileHalted(true, false, true, kMaxHaltedBusyFrames + 1, true));
   }
 }

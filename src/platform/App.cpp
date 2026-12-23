@@ -344,7 +344,8 @@ int App::run() {
     haltedFrames_ = halted() ? haltedFrames_ + 1 : 0;
     SDL_Event event;
     if (sleepsWhileHalted(halted(), options_.frameLimit.has_value(),
-                          audio_ != nullptr && mixer_.busy(), haltedFrames_) &&
+                          audio_ != nullptr && mixer_.busy(), haltedFrames_,
+                          needsFrames()) &&
         SDL_WaitEventTimeout(&event, kHaltedWaitMs)) {
       handleEvent(event);
     }
@@ -448,10 +449,7 @@ FrameResult App::iterate(bool restWhenStill) {
   // system forbids it.
   const bool cursorLit = (nowMs() / kCursorBlinkMs) % 2U == 0U;
   const bool blinked = entry_ && !aboutOpen_ && cursorLit != cursorWasLit_;
-  // The title moves while it is up: its intro, its dot display, attract
-  // mode. With less motion asked for, only the dot display's pages change.
-  const bool animating = frontOpen_ && (front_.state().page == FrontPage::Title || !reduceMotion_);
-  const bool still = isHalted && halted() && redrawsDue_ == 0 && !blinked && !animating;
+  const bool still = isHalted && halted() && redrawsDue_ == 0 && !blinked && !frontAnimates();
   if (!backgrounded_ && (!restWhenStill || options_.frameLimit || !still)) {
     // The accumulator is frozen while halted, so alpha is stable and nothing snaps.
     render(timestep_.alpha(), cursorLit);
