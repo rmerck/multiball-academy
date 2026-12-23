@@ -2426,12 +2426,22 @@ std::uint32_t framesDrawnByRun(App& app, Uint32 ms) {
   return app.status().drawnFrames - before;
 }
 
+// Frames drawn in ms of real time when nothing naps: what this machine and
+// build can draw of the screen the application is on.
+std::uint32_t framesDrawnWithoutNaps(App& app, Uint32 ms) {
+  const std::uint32_t before = app.status().drawnFrames;
+  const Uint64 until = SDL_GetTicks() + ms;
+  while (SDL_GetTicks() < until) {
+    CHECK(app.frame() == FrameResult::Continue);
+  }
+  return app.status().drawnFrames - before;
+}
+
 // The desktop loop naps while nothing moves. The title is not such a time:
 // attract mode and the dot display move on it. No audio device here, so no
 // sound is what keeps the loop awake.
 void testLoopRate() {
-  // A nap is 100 ms, so a napping loop draws about 10 frames a second and a
-  // running one 60 or more: two seconds tell them apart on a slow machine.
+  // A nap is 100 ms, so a napping loop draws at most 10 frames a second.
   constexpr Uint32 kRunMs = 2000;
   constexpr std::uint32_t kBetween = 40;
   setAudioDriver("no-such-driver");
@@ -2439,7 +2449,10 @@ void testLoopRate() {
     const std::unique_ptr<App> app = App::create(titleOptions(pinball::screen::Idiom::Desktop));
     CHECK(app != nullptr);
     if (app) {
-      CHECK(framesDrawnByRun(*app, kRunMs) > kBetween);
+      // A sanitizer build may not draw 20 frames a second at all, so the
+      // bar comes down to most of what it can draw.
+      const std::uint32_t able = framesDrawnWithoutNaps(*app, kRunMs);
+      CHECK(framesDrawnByRun(*app, kRunMs) > std::min(kBetween, able * 3 / 4));
     }
   }
   {  // A paused game is a still picture, and the loop still rests on it.
