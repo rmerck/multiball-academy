@@ -36,11 +36,17 @@ inline constexpr std::uint32_t kMaxHaltedBusyFrames = 600;
 //   soundAudible  something is still playing through an open audio device;
 //                 its tail needs the loop at frame rate to play without gaps
 //   haltedFrames  frames spent halted so far, this one included
+//   needsFrames   the simulation stands still but the picture or the tune
+//                 does not (the title and the screens in front of the game)
+// A nap is far longer than the sound kept queued, so a tune needs the loop
+// awake for as long as it plays.
 // A sound that outlasts kMaxHaltedBusyFrames is taken to be a device that
 // stopped accepting audio, and the loop sleeps anyway.
 [[nodiscard]] constexpr bool sleepsWhileHalted(bool halted, bool timedRun, bool soundAudible,
-                                               std::uint32_t haltedFrames) noexcept {
-  return halted && !timedRun && (!soundAudible || haltedFrames > kMaxHaltedBusyFrames);
+                                               std::uint32_t haltedFrames,
+                                               bool needsFrames) noexcept {
+  return halted && !timedRun && !needsFrames &&
+         (!soundAudible || haltedFrames > kMaxHaltedBusyFrames);
 }
 
 }  // namespace pinball

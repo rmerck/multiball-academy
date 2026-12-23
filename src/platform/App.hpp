@@ -288,6 +288,17 @@ class App {
   bool halted() const noexcept {
     return paused_ || autoPaused_ || aboutOpen_ || entry_.has_value() || frontOpen_ || guideOpen_;
   }
+  // The title moves while it is up: its intro, its dot display, attract
+  // mode. With less motion asked for, only the dot display's pages change.
+  bool frontAnimates() const noexcept {
+    return frontOpen_ && (front_.state().page == FrontPage::Title || !reduceMotion_);
+  }
+  // Halted, yet not to be napped through: something in front of the game
+  // moves, or its tune is playing.
+  bool needsFrames() const noexcept {
+    const bool tune = frontOpen_ && audio_ != nullptr && musicOn_ && !mixer_.muted();
+    return !backgrounded_ && (frontAnimates() || tune);
+  }
   // Key presses while the initials prompt is up.
   void handleEntryKey(SDL_Keycode key, SDL_Keymod modifiers);
   // Enters the finished game in the table under the entered initials. Does

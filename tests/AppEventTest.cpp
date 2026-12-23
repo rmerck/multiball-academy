@@ -2405,7 +2405,70 @@ void testHapticsReachTheDevice() {
   }
 }
 
+// Runs the desktop loop itself for ms of real time, then quits it as closing
+// the window would, and says how many frames it drew.
+std::uint32_t framesDrawnByRun(App& app, Uint32 ms) {
+  const std::uint32_t before = app.status().drawnFrames;
+  const SDL_TimerID timer = SDL_AddTimer(
+      ms,
+      [](void*, SDL_TimerID, Uint32) -> Uint32 {
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        SDL_PushEvent(&quit);
+        return 0;
+      },
+      nullptr);
+  CHECK(timer != 0);
+  if (timer == 0) {
+    return 0;
+  }
+  CHECK(app.run() == 0);
+  return app.status().drawnFrames - before;
+}
+
+// Frames drawn in ms of real time when nothing naps: what this machine and
+// build can draw of the screen the application is on.
+std::uint32_t framesDrawnWithoutNaps(App& app, Uint32 ms) {
+  const std::uint32_t before = app.status().drawnFrames;
+  const Uint64 until = SDL_GetTicks() + ms;
+  while (SDL_GetTicks() < until) {
+    CHECK(app.frame() == FrameResult::Continue);
+  }
+  return app.status().drawnFrames - before;
+}
+
+// The desktop loop naps while nothing moves. The title is not such a time:
+// attract mode and the dot display move on it. No audio device here, so no
+// sound is what keeps the loop awake.
+void testLoopRate() {
+  // A nap is 100 ms, so a napping loop draws at most 10 frames a second.
+  constexpr Uint32 kRunMs = 2000;
+  constexpr std::uint32_t kBetween = 40;
+  setAudioDriver("no-such-driver");
+  {
+    const std::unique_ptr<App> app = App::create(titleOptions(pinball::screen::Idiom::Desktop));
+    CHECK(app != nullptr);
+    if (app) {
+      // A sanitizer build may not draw 20 frames a second at all, so the
+      // bar comes down to most of what it can draw.
+      const std::uint32_t able = framesDrawnWithoutNaps(*app, kRunMs);
+      CHECK(framesDrawnByRun(*app, kRunMs) > std::min(kBetween, able * 3 / 4));
+    }
+  }
+  {  // A paused game is a still picture, and the loop still rests on it.
+    const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Desktop));
+    CHECK(app != nullptr);
+    if (app) {
+      key(*app, SDLK_P, SDL_SCANCODE_P);
+      CHECK(app->status().paused);
+      CHECK(framesDrawnByRun(*app, kRunMs) < kBetween);
+    }
+  }
+  setAudioDriver("dummy");
+}
+
 void runFront() {
+  testLoopRate();
   testTitleReduceMotion();
   testTitleKeys();
   testTitleTouch();
