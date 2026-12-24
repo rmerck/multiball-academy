@@ -65,7 +65,7 @@ The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `u
 
 ## Saved games
 
-A game on any table can be left and resumed: `PackGame::save` and `load`. A script writes all it remembers in `archive`. A save is good only for the table it was made on (its parts, their places and names).
+A game on any table can be left and resumed: `PackGame::save` and `load`. A script writes all it remembers in `archive`. A save is good only for the table it was made on (its parts, their places and names). The app keeps one per table, `savedgame-<id>.bin`, written when a game is paused, left for the tables, or the app closes; the picker then offers CONTINUE, the game comes back paused, and the file is gone once read.
 
 ## Sprites and lamps
 

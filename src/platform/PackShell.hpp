@@ -17,6 +17,7 @@
 #include "core/pack/PackLayout.hpp"
 #include "platform/Assets.hpp"
 #include "platform/PackSkin.hpp"
+#include "platform/SaveStore.hpp"
 #include "platform/ScoreStore.hpp"
 
 // Everything for the tables that come from files (assets/tables/<id>/): the
@@ -68,8 +69,9 @@ class PackShell {
   void pause() noexcept;
   // Every texture died with the graphics device.
   void reloadTextures();
-  // Keeps the score of a game being abandoned.
-  void keepScore();
+  // The application is closing: an unfinished game is saved for next time,
+  // or, where it cannot be, its score is kept.
+  void suspend();
 
  private:
   enum class Screen : std::uint8_t { Closed, Picker, Playing, Paused, Over };
@@ -93,6 +95,13 @@ class PackShell {
   void choose(int item);
   bool start(const Entry& entry);
   void unload() noexcept;
+  // Keeps the score of a game being given up or finished.
+  void keepScore();
+  [[nodiscard]] SaveStore savedGame(const std::string& id) const;
+  // Saves the game on screen if it is unfinished. False if there is none or
+  // it could not be written.
+  bool saveGame();
+  void forgetSavedGame();
   void loadTextures();
   void press(SDL_FingerID finger, float x, float y);
   void release(SDL_FingerID finger, float x, float y, bool cancelled);

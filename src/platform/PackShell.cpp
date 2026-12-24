@@ -142,8 +142,33 @@ void PackShell::openPicker() {
   focus_ = 0;
 }
 
+SaveStore PackShell::savedGame(const std::string& id) const {
+  return SaveStore(dataDirectory_, "savedgame-" + id + ".bin");
+}
+
+bool PackShell::saveGame() {
+  if (!keepScores_ || !game_ || game_->gameOver() || scoreKept_ ||
+      (screen_ != Screen::Playing && screen_ != Screen::Paused)) {
+    return false;
+  }
+  const std::vector<std::uint8_t> bytes = game_->save();
+  return savedGame(playingEntry_.id)
+      .writeBytes(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+}
+
+void PackShell::forgetSavedGame() {
+  if (keepScores_) {
+    (void)savedGame(playingEntry_.id).remove();
+  }
+}
+
+void PackShell::suspend() {
+  if (!saveGame()) {
+    keepScore();
+  }
+}
+
 void PackShell::unload() noexcept {
-  keepScore();
   releaseControls();
   clipMixer_ = {};  // Before the clips it points into.
   clips_.clear();
@@ -196,6 +221,18 @@ bool PackShell::start(const Entry& entry) {
   scoreKept_ = false;
   newBest_ = false;
   screen_ = Screen::Playing;
+  // An unfinished game comes back paused, once: the file goes as it is read.
+  if (keepScores_) {
+    SaveStore store = savedGame(entry.id);
+    const std::vector<std::uint8_t> bytes = store.readBytes();
+    if (!bytes.empty() && store.take() && game_->load(bytes)) {
+      screen_ = Screen::Paused;
+      focus_ = 0;
+      flipped_ = true;
+    } else if (!bytes.empty()) {
+      (void)store.remove();
+    }
+  }
   return true;
 }
 
@@ -238,6 +275,8 @@ void PackShell::pause() noexcept {
     screen_ = Screen::Paused;
     focus_ = 0;
   }
+  // The system may end the application without another word.
+  (void)saveGame();
 }
 
 void PackShell::releaseControls() noexcept {
@@ -347,7 +386,8 @@ std::vector<std::string> PackShell::items() const {
     case Screen::Picker: {
       std::vector<std::string> out{kClassicTitle};
       for (const Entry& entry : entries_) {
-        out.push_back(entry.title);
+        const bool waiting = keepScores_ && savedGame(entry.id).present();
+        out.push_back(waiting ? "CONTINUE " + entry.title : entry.title);
       }
       return out;
     }
@@ -410,14 +450,21 @@ void PackShell::choose(int item) {
       break;
     case Screen::Paused:
       if (item == 0) {
+        // Played on, the saved copy is out of date and is not offered again.
+        forgetSavedGame();
         screen_ = Screen::Playing;
       } else if (item == 1) {
         keepScore();
+        forgetSavedGame();
         game_->newGame();
         scoreKept_ = false;
         newBest_ = false;
         screen_ = Screen::Playing;
       } else {
+        // The game waits for the next visit.
+        if (saveGame()) {
+          game_.reset();
+        }
         openPicker();
       }
       break;
@@ -616,7 +663,7 @@ void PackShell::handleEvent(const SDL_Event& event) {
     case SDL_EVENT_TERMINATING:
       pause();
       if (event.type == SDL_EVENT_TERMINATING) {
-        keepScore();
+        suspend();
       }
       break;
     default:
@@ -704,6 +751,7 @@ PackShell::Cues PackShell::frame(double seconds) {
   }
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
+    forgetSavedGame();
     releaseControls();
     screen_ = Screen::Over;
     overSeconds_ = 0.0;

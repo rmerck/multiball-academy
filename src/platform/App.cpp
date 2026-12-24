@@ -506,7 +506,7 @@ FrameResult App::iterate(bool restWhenStill) {
 
 int App::finish() {
   if (packs_) {
-    packs_->keepScore();
+    packs_->suspend();
   }
   // Quitting at the initials prompt keeps the score, under the letters shown.
   commitInitials();
