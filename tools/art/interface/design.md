@@ -1,67 +1,52 @@
-# Multiball Academy — Sculpted Arcade Interface Design
+# Multiball Academy — Refined Sculpted Interface Design (v3)
 
-## 1. Creative Direction: Tactile Physical Hardware, Zero Flat UI
+## 1. Visual Direction: Sleek Tactile Controls Over Quiet Hardware
 
-Every control, marquee, button, jewel lamp, frame, and letterform in **Multiball Academy** is authored as **photorealistic sculpted 3D arcade hardware** matching the richness, saturation, cast shadows, and glossy material fidelity of the table style bibles. There are **no flat rectangles, no scripted UI gradients, and no system-font labels** anywhere in the player-facing interface.
-
-### Material Grammar
-- **Structural Chassis:** Mirror-polished riveted chrome, tarnished antique brass filigree, carved scallop-shell & coral scrollwork, and knurled mechanical bezels lit consistently from the **upper-left**.
-- **Luminous Elements:** Bent electric-cyan (`#00F6FF`), hot-magenta (`#FF1EA8`), acid-lime (`#B8FF1A`), ultraviolet (`#B42AFF`), and amber-gold (`#FFD040`) glass neon tubes paired with warm incandescent carnival marquee bulbs.
-- **Display Optics:** Deep recessed dark smoked-sapphire glass bays (`#050B1C`) that frame glowing artwork glyph strings at crisp high contrast without visual clutter.
-- **Color-Coded Ergonomics:**
-  - **Left Flipper:** Bioluminescent electric-cyan jellyfish glass paddle with chrome pinball bat inlay.
-  - **Right Flipper:** Hot-magenta jellyfish glass paddle with chrome pinball bat inlay.
-  - **Launch Medallion:** Faceted emerald-gold torpedo dome ringed by cyan neon and incandescent carnival bulbs.
-  - **Left / Right Nudge:** Beveled chrome-and-brass chevron actuators housing faceted ultraviolet amethyst crystals.
-  - **Pause Medallion:** Circular riveted chrome-and-brass medallion with hot-magenta crystal pause bars.
+Every UI element is authored as photorealistic 3D arcade hardware (`gemini-nano-banana-3`, `thinkingLevel=HIGH`, native transparent RGBA) — **zero flat PIL rectangles, zero scripted gradients, zero system fonts** — refined to maximize instant functional clarity:
+- **Unmistakable Interactive Controls:** Sleek, uncluttered brushed-chrome and satin antique-brass bezels framing large, high-contrast translucent colored push-lenses with bold white-chrome functional icons:
+  - **Left Flipper:** Electric-cyan translucent paddle + gleaming chrome flipper bat inlay.
+  - **Right Flipper:** Hot-magenta translucent paddle + gleaming chrome flipper bat inlay.
+  - **Launch:** Machined dark-chrome ring + faceted emerald-gold dome + bold white-chrome launch rocket.
+  - **Left / Right Nudge:** Satin gunmetal & brass beveled shields + amethyst crystal + bold chrome `<<` / `>>` chevrons.
+  - **Pause:** Circular brushed-steel & brass button + vivid magenta dome + bold chrome `||` bars.
+- **Quieter Control Chassis (`hud_deck.png`):** Low-noise dark satin gunmetal & riveted brass lockdown bar so the illuminated tactile buttons pop forward unmistakably as interactive controls rather than decorative artwork.
+- **Strict Clean Alpha:** Every transparent RGBA export is threshold-cleaned (`alpha <= 10 -> 0`) with programmatically verified `alpha == 0` corners.
 
 ---
 
-## 2. Dynamic Typography: Sculpted Artwork Glyph Sheets
+## 2. Complete ASCII 32–95 Artwork Glyph Pipeline
 
-All changing numbers and labels (scores, ball counts, multipliers, active modes, button labels, and table titles) render on their own transparent layer from two pre-rendered 3D RGBA glyph atlases with exact pixel metrics in [`export/glyphs_metrics.json`](export/glyphs_metrics.json):
-
-1. **`score_gold` (`export/glyphs_score.png`):** Riveted brushed-steel housings with incandescent warm-gold neon tube numerals `0-9`, `,`, `:`, `+`, `X` for scores, jackpots, and multipliers.
-2. **`arcade_cyan` (`export/glyphs_arcade.png`):** Beveled mirror-chrome and electric-cyan backlit display alphabet `A-Z`, `0-9`, `!`, `-`, `/`, `:`, `+`, `.` (supports additive jewel tinting for magenta/gold/lime callouts).
-
----
-
-## 3. Adaptive Device Layouts & Touch Ergonomics
-
-All exact coordinates, recessed text bays, and touch hitboxes live in [`ui.json`](ui.json). Every interactive touch area is validated programmatically to be **`>= 44 x 44 pt`** and strictly outside the notch / Dynamic Island and home-indicator safe areas:
-
-### iPhone Portrait (`1320 x 2868` px / `440 x 956` pt @3x)
-- **Top Safe Margin (`0..62 pt`):** Clear of Dynamic Island; bioluminescent surround fills full bleed behind the notch.
-- **Top Scoreboard Marquee (`hud_strip.png`):** Seated directly below safe area (`62..182 pt`), containing the cyan Score Bay, magenta Ball/Multiplier Bay, 7 live sculpted jewel indicator lamps, and the seated Pause medallion (`56 x 56 pt` hitbox).
-- **Playfield (`4:5`, `1320 x 1650` px):** Full edge-to-edge width (`y = 186..736 pt`) with zero HUD overlap.
-- **Bottom Lockdown Control Deck (`hud_deck.png`):** Seated flush below the playfield (`734..922 pt`), ending `34 pt` above the bottom edge (clear of home indicator). Houses the angled Left/Right Flipper paddles (`153 x 125 pt` hitboxes extending to screen edges), center Launch medallion (`110 x 110 pt`), and upper-pocket Left/Right Nudge chevrons (`64 x 52 pt`).
-
-### iPad Portrait (`2064 x 2752` px / `1032 x 1376` pt @2x)
-- Framed by full-bleed Abyss Carnival surround art on both flanks.
-- Top `hud_strip.png` centered over the `1440 x 1800` px playfield, with the sculpted `hud_deck.png` lockdown bridge flush underneath and `26 pt` clear above the `20 pt` home indicator.
-
-### iPad Landscape (`2752 x 2064` px / `1376 x 1032` pt @2x)
-- **Playfield (`1544 x 1930` px):** Anchored left-of-center with full vertical height.
-- **Side Backbox Scoreboard Tower (`hud_panel.png`):** Full-height sculpted vertical backbox on the right containing four stacked smoked-glass bays (Score, Ball/Mult, Mode Banner, Mission Progress), 6 live jewel indicator lamps, and a brushed-steel lower hardware dock housing the Launch (`110 x 110 pt`) and Pause (`92 x 92 pt`) medallions.
-- **Flanking Thumb Controls:** Sculpted Left Flipper + Left Nudge anchored in the lower-left surround (`>= 120 x 85 pt`), and Right Flipper + Right Nudge anchored below the scoreboard tower in the lower-right thumb zone.
-
-### Title & Table Select (`title_ipad` / `title_iphone`)
-- Full-bleed 4K **Grand Arcade Cathedral** (`title_backdrop.png`) crowned by the sculpted 3D **`MULTIBALL ACADEMY`** pinball-bumper crest (`title_logo.png`).
-- **Carousel Stage:** Selected table backglass art sits physically *behind* the genuine alpha-cutout window of **`table_card_frame.png`**, flanked on iPad by dimmed adjacent tables (`Molten Sugar Kingdom`, `Neon Monster Jam`).
-- **Action Push-Bars:** Golden-emerald hero **`btn_play`** (`PLAY`) paired with sapphire-cyan **`btn_menu`** push-bars (`TABLES`, `SCORES`, `OPTIONS`) in `normal`, `focused`, and `pressed` states.
+All changing text and numbers live on their own dynamic overlay layer driven by [`export/glyphs_metrics.json`](export/glyphs_metrics.json):
+- **`score_gold` (`export/glyphs_score.png`):** Riveted steel & warm-gold neon tube numerals `0-9 , : + X`.
+- **`arcade_cyan` (`export/glyphs_arcade.png`):** Complete sculpted chrome-and-cyan display font covering **Space (ASCII 32) and EVERY printable ASCII character 33 through 95** (`!` through `_`, including quotes, brackets, commas, `&`, `@`, `*`, `<`, `>`, `/`, `\`, `^`, `_`), verified 63/63 glyphs.
 
 ---
 
-## 4. Motion, Tactile Feedback & Transitions
+## 3. All 12 Target Screen Layouts (`ui.json`)
 
-- **Button & Paddle Actuation:** Swap `normal -> pressed` sprites immediately on touch-down (0 ms latency, pixel-locked registration) with subtle `-1.5%` physical press scale on medallions and `+2 px` downward travel on marquee push-bars; spring back over `90 ms` (`easeOutBack`) on release.
-- **Launch Medallion Charge:** While held/pulled, pulse the emerald-gold dome bloom smoothly (`<= 2.5 Hz` max — strictly under the 3 Hz photosensitivity cap) as spring tension rises, flashing `ctrl_launch_pressed` on fire.
-- **Nudge Impulse:** Brief `60 ms` horizontal chassis recoil (`±4 pt`) synced with `ctrl_nudge_*_pressed` amethyst crystal flare.
-- **Score Roll-Up & Jewel Lamps:** Numerals roll smoothly using `score_gold` glyphs; jewel lamps step cleanly across `hud_jewels.png` frames (`unlit`, `cyan`, `magenta`, `lime`, `gold`, `ultraviolet`) with `<= 2 Hz` slow carnival chase during Multiball.
-- **Screen Transitions:** Title -> Table launches with an iris/spotlight zoom into the selected `table_card_frame` (`320 ms` cubic ease) as the `hud_strip` drops gently from above and `hud_deck` slides smoothly up into cabinet lock. Pause opens `dialog_frame.png` at `92% -> 100%` scale over a `55%` darkened playfield vignette.
+Every screen layout in [`ui.json`](ui.json) defines exact `playfieldRectPx`, exact changing-text bays (`scoreBayPx`/`Pt`, `statusBayPx`/`Pt`, and `modeBayPx`/`Pt` + `missionBayPx`/`Pt` on side panels), exact `artSizePx`/`artSizePt` for every control, and programmatically verified `>= 44 x 44 pt` safe-area-clear touch hitboxes:
+
+| Screen Key in `ui.json` | Points (`W x H`) | Mode | Key Safe-Area / Ergonomic Guarantees |
+|---|---|---|---|
+| `iphone_se` | `375 x 667` | Stacked Portrait | Tightest screen fit; compact strip + `3:5` table + full tactile deck; all hitboxes `>= 46 pt`. |
+| `iphone_15` | `393 x 852` | Stacked Portrait | Clears `59 pt` Dynamic Island & `34 pt` home indicator. |
+| `iphone_16_pro` | `402 x 874` | Stacked Portrait | Clears `62 pt` Dynamic Island & `34 pt` home indicator. |
+| `iphone_16_pro_max` | `440 x 956` | Stacked Portrait | Full-width flagship cabinet stack; `34 pt` bottom clearance. |
+| `iphone_duo_outer` | `466 x 678` | Stacked Portrait | Strictly clears **`84 pt` on the right** and **`34 pt` at the bottom** (all UI & table inside `382 x 624 pt` usable area). |
+| `iphone_duo_inner` | `951 x 669` | Landscape Side-Panel | Full-height `3:5` table + side scoreboard tower + flanking left/right thumb controls. |
+| `ipad_11_portrait` | `834 x 1194` | Stacked Portrait | Centered cabinet over full-bleed Abyss surround; all text bays defined. |
+| `ipad_11_landscape` | `1194 x 834` | Landscape Side-Panel | Full-height table + vertical backbox tower + lower-corner thumb controls. |
+| `ipad_13_portrait` | `1024 x 1366` | Stacked Portrait | Centered deluxe cabinet with lush surround flanks. |
+| `ipad_13_landscape` | `1366 x 1024` | Landscape Side-Panel | Flagship tablet landscape showcase. |
+| `ipad_split_view` | `507 x 1024` | Stacked Portrait | Fills 94% of Split View width cleanly with full tactile deck. |
+| `desktop_mac_linux` | `1280 x 960` | Desktop Keyboard | Full-height table + sculpted vertical backbox tower + sculpted ASCII keyboard legend (`[Z] / [/]`, `[SPACE]`, `[X] / [.]`, `[ESC]`); zero touch clutter. |
 
 ---
 
-## 5. Multi-Table Skinning Contract
+## 4. Build Usage (External Masters Archive)
 
-When adding **Molten Sugar Kingdom** and **Neon Monster Jam**, the layout engine reuses `ui.json`, `glyphs_score.png`, `glyphs_arcade.png`, `title_logo.png`, `table_card_frame.png`, and `dialog_frame.png` unchanged, swapping only `tableSkins.<slug>` (`hud_strip`, `hud_deck`, `hud_panel`, and the 6 normal/pressed control layers).
+Large 2K/4K masters live outside git so the public repository stays lean. Rebuild all interface exports and previews by passing `--masters-dir`:
+
+```bash
+python tools/art/interface/build_interface.py --masters-dir <path-to-pinball-art-masters>
+```

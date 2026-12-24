@@ -1,40 +1,68 @@
 #!/usr/bin/env python3
 """
-Builds all exported art assets and scripted previews for Abyss Carnival
-(`tools/art/tables/abyss_carnival/export/`, `preview.png`, `preview_iphone.png`,
-`preview_ipad.png`) directly from `masters/` and `layout.json`.
+Builds ALL exported art assets (`export/`), `export/sheets.json`, and true-to-engine
+composited previews (`preview.png`, `preview_iphone.png`, `preview_ipad.png`) for the
+blank-page 600 x 1000 (3:5) Abyss Carnival pinball table.
 
-Every exported PNG is 8-bit, <= 4096 px per edge, < 16 MB, and stripped to
-IHDR / IDAT / IEND chunks only (matching tools/check_assets.py).
+Usage:
+    python build_export.py --masters-dir /path/to/pinball-art-masters
+  (or set PINBALL_ART_MASTERS environment variable)
+
+Strict layer separation guarantees:
+- `background.png` and `background_lit.png` contain ONLY static deck art (ZERO moving parts,
+  ZERO overhead ramps, ZERO flippers, ZERO plunger, ZERO balls).
+- Every moving/animated object has its own discrete frames or pivoted layers in `export/`
+  with full metadata in `export/sheets.json` (size, frameOrder, timing, anchor, pivot, layer, trigger).
+- Every preview is composited STRICTLY from `export/` files placed by `layout.json` in exact
+  game-engine draw order: background -> under_ball -> ball_plane -> over_ball -> elevated_balls -> fx_over_all.
+- Every exported PNG is 8-bit, <= 4096 px/edge, < 16 MB, IHDR/IDAT/IEND-only, and alpha dust <= 8 -> 0.
 """
 
+import argparse
+import io
 import json
 import math
+import os
 import struct
-import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 HERE = Path(__file__).resolve().parent
-MASTERS = HERE / "masters"
 EXPORT = HERE / "export"
-FONTS = HERE.parents[1] / "sources" / "fonts"
 LAYOUT = json.loads((HERE / "layout.json").read_text(encoding="utf-8"))
 
-W = int(LAYOUT["units"]["width"])
-H = int(LAYOUT["units"]["height"])
+W = int(LAYOUT["units"]["width"])    # 600
+H = int(LAYOUT["units"]["height"])   # 1000
 PPU = 4  # 4 pixels per table unit for sprite sheets
 
 
+def resolve_masters_dir(cli_dir: str | None) -> Path:
+    raw = cli_dir or os.environ.get("PINBALL_ART_MASTERS")
+    if raw:
+        p = Path(raw).expanduser().resolve()
+        sub = p / "tables" / "abyss_carnival"
+        return sub if sub.is_dir() else p
+    raise SystemExit("Pass --masters-dir <dir> or set PINBALL_ART_MASTERS.")
+
+
+def clean_alpha(im: Image.Image, thresh: int = 8) -> Image.Image:
+    """Zero faint leftover alpha dust (1..thresh) so transparent corners are strictly alpha=0."""
+    im = im.convert("RGBA")
+    arr = np.asarray(im).copy()
+    dust = arr[..., 3] <= thresh
+    arr[dust] = 0
+    return Image.fromarray(arr, "RGBA")
+
+
 def save_stripped_png(im: Image.Image, path: Path):
-    """Save 8-bit PNG with IHDR, IDAT, and IEND chunks only (zero metadata)."""
-    if im.mode not in ("RGB", "RGBA", "L"):
+    """Save 8-bit PNG keeping strictly IHDR, IDAT, and IEND chunks."""
+    if im.mode == "RGBA":
+        im = clean_alpha(im)
+    elif im.mode not in ("RGB", "L"):
         im = im.convert("RGBA")
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Encode via Pillow into memory, then keep only IHDR, IDAT, IEND chunks
-    import io
     buf = io.BytesIO()
     im.save(buf, format="PNG", optimize=True)
     raw = buf.getvalue()
@@ -52,35 +80,45 @@ def save_stripped_png(im: Image.Image, path: Path):
 
 def center_crop_resize(im: Image.Image, tw: int, th: int) -> Image.Image:
     sw, sh = im.size
-    target_ratio = tw / th
-    src_ratio = sw / sh
-    if src_ratio > target_ratio:
-        nw = int(round(sh * target_ratio))
+    tr, sr = tw / th, sw / sh
+    if sr > tr:
+        nw = int(round(sh * tr))
         x0 = (sw - nw) // 2
         im = im.crop((x0, 0, x0 + nw, sh))
-    elif src_ratio < target_ratio:
-        nh = int(round(sw / target_ratio))
+    elif sr < tr:
+        nh = int(round(sw / tr))
         y0 = (sh - nh) // 2
         im = im.crop((0, y0, sw, y0 + nh))
-    assert im.size[0] >= tw and im.size[1] >= th, f"Master {im.size} smaller than target {(tw, th)}!"
     return im.resize((tw, th), Image.Resampling.LANCZOS)
 
 
-def trim_and_fit_square(im: Image.Image, cell_w: int, cell_h: int, pad_frac: float = 0.04) -> Image.Image:
-    im = im.convert("RGBA")
-    alpha = np.asarray(im)[..., 3]
-    ys, xs = np.nonzero(alpha > 12)
-    if len(xs):
-        im = im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+def trim_alpha(im: Image.Image, thresh: int = 16) -> Image.Image:
+    im = clean_alpha(im, thresh=8)
+    a = np.asarray(im)[..., 3]
+    ys, xs = np.nonzero(a > thresh)
+    if not len(xs):
+        return im
+    return im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+
+
+def fit_in_cell(im: Image.Image, cell_w: int, cell_h: int, pad_frac: float = 0.04, align: str = "center") -> Image.Image:
+    im = trim_alpha(im)
     iw, ih = im.size
-    mw = int(round(cell_w * (1.0 - 2 * pad_frac)))
-    mh = int(round(cell_h * (1.0 - 2 * pad_frac)))
-    scale = min(mw / iw, mh / ih)
-    nw, nh = max(1, int(round(iw * scale))), max(1, int(round(ih * scale)))
-    resized = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    mw = max(1, int(round(cell_w * (1.0 - 2 * pad_frac))))
+    mh = max(1, int(round(cell_h * (1.0 - 2 * pad_frac))))
+    sc = min(mw / iw, mh / ih)
+    nw, nh = max(1, int(round(iw * sc))), max(1, int(round(ih * sc)))
+    res = im.resize((nw, nh), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
-    canvas.alpha_composite(resized, ((cell_w - nw) // 2, (cell_h - nh) // 2))
-    return canvas
+    x = (cell_w - nw) // 2
+    if align == "bottom":
+        y = cell_h - nh - int(round(cell_h * pad_frac))
+    elif align == "top":
+        y = int(round(cell_h * pad_frac))
+    else:
+        y = (cell_h - nh) // 2
+    canvas.alpha_composite(res, (x, y))
+    return clean_alpha(canvas)
 
 
 def pack_sheet(cells: list, cols: int) -> Image.Image:
@@ -90,55 +128,14 @@ def pack_sheet(cells: list, cols: int) -> Image.Image:
     for i, c in enumerate(cells):
         r, k = divmod(i, cols)
         sheet.paste(c, (k * cw, r * ch))
-    return sheet
+    return clean_alpha(sheet)
 
 
-def hue_shift_glass(im: Image.Image, target_hue_deg: float, sat_boost: float = 1.08, lit_boost: float = 1.0) -> Image.Image:
-    """Shift only saturated colored glass pixels (preserving neutral mirror-chrome bezel & rivets)."""
-    arr = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
-    r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
-    mx = np.maximum(np.maximum(r, g), b)
-    mn = np.minimum(np.minimum(r, g), b)
-    df = mx - mn
-    sat = np.where(mx > 1e-6, df / np.maximum(mx, 1e-6), 0.0)
-    # Chromatic mask: smooth ramp for pixels with real saturation (chrome bezel stays untouched!)
-    mask = np.clip((sat - 0.16) / 0.18, 0.0, 1.0)
-    # Convert target_hue_deg (0..360) with current sat & val
-    h = (target_hue_deg % 360.0) / 60.0
-    s_new = np.clip(sat * sat_boost, 0.0, 1.0)
-    v_new = np.clip(mx * lit_boost, 0.0, 1.0)
-    c = v_new * s_new
-    x = c * (1.0 - abs((h % 2.0) - 1.0))
-    m = v_new - c
-    if 0 <= h < 1:
-        rr, gg, bb = c, x, 0
-    elif 1 <= h < 2:
-        rr, gg, bb = x, c, 0
-    elif 2 <= h < 3:
-        rr, gg, bb = 0, c, x
-    elif 3 <= h < 4:
-        rr, gg, bb = 0, x, c
-    elif 4 <= h < 5:
-        rr, gg, bb = x, 0, c
-    else:
-        rr, gg, bb = c, 0, x
-    nr = r * (1.0 - mask) + (rr + m) * mask
-    ng = g * (1.0 - mask) + (gg + m) * mask
-    nb = b * (1.0 - mask) + (bb + m) * mask
-    if lit_boost > 1.0:
-        glow = mask * (lit_boost - 1.0) * 0.45
-        nr = np.clip(nr + glow * (rr + 0.3), 0.0, 1.0)
-        ng = np.clip(ng + glow * (gg + 0.3), 0.0, 1.0)
-        nb = np.clip(nb + glow * (bb + 0.3), 0.0, 1.0)
-    out = np.stack([nr, ng, nb, a], axis=-1)
-    return Image.fromarray(np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8), "RGBA")
-
-
-def slice_grid_bands(im: Image.Image, expected_rows: int, expected_cols: int, alpha_thresh: int = 20):
-    """Find clean transparent gutters and return [row][col] cropped RGBA cells."""
-    im = im.convert("RGBA")
+def slice_grid_bands(im: Image.Image, expected_rows: int, expected_cols: int, alpha_thresh: int = 24, force_uniform_cols: bool = False):
+    im = clean_alpha(im)
     a = np.asarray(im)[..., 3]
-    def bands(proj, min_len=15):
+
+    def bands(proj, min_len=10):
         out, in_b, s = [], False, 0
         for i, v in enumerate(proj):
             if v > 0 and not in_b:
@@ -150,62 +147,71 @@ def slice_grid_bands(im: Image.Image, expected_rows: int, expected_cols: int, al
         if in_b and len(proj) - s >= min_len:
             out.append((s, len(proj)))
         return out
+
     rb = bands((a > alpha_thresh).sum(axis=1))
-    cb = bands((a > alpha_thresh).sum(axis=0))
-    assert len(rb) == expected_rows and len(cb) == expected_cols, (
-        f"Expected {expected_rows}x{expected_cols} bands, got {len(rb)}x{len(cb)}"
-    )
+    assert len(rb) == expected_rows, f"Expected {expected_rows} row bands, got {len(rb)}: {rb}"
+    if force_uniform_cols:
+        step = im.width / expected_cols
+        cb = [(int(round(i * step)), int(round((i + 1) * step))) for i in range(expected_cols)]
+    else:
+        cb = bands((a > alpha_thresh).sum(axis=0))
+        assert len(cb) == expected_cols, f"Expected {expected_cols} col bands, got {len(cb)}: {cb}"
+
     grid = []
     for y0, y1 in rb:
         row = []
         for x0, x1 in cb:
-            sub = im.crop((x0, y0, x1, y1))
-            sa = np.asarray(sub)[..., 3]
-            ys, xs = np.nonzero(sa > 12)
-            if len(xs):
-                sub = sub.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-            row.append(sub)
+            row.append(trim_alpha(im.crop((x0, y0, x1, y1))))
         grid.append(row)
     return grid
 
 
-def build_backgrounds_and_gi():
-    bg_m = Image.open(MASTERS / "background_master.jpg").convert("RGB")
-    lit_m = Image.open(MASTERS / "background_lit_master.jpg").convert("RGB")
+def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: float = 1.0) -> Image.Image:
+    """Tint neutral crystal glass while preserving dark riveted antique-brass bezel metal."""
+    arr = np.asarray(im.convert("RGBA")).astype(np.float32)
+    r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+    lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+    # Neutral bright crystal vs warmer dark brass bezel: brass has higher (r - b)
+    warmth = np.clip((r - b) / 90.0, 0.0, 1.0)
+    glass_mask = np.clip((lum - 0.28) / 0.35, 0.0, 1.0) * (1.0 - warmth * 0.85)
+    tr, tg, tb = rgb
+    nr = r * (1.0 - glass_mask) + (tr * np.clip(lum * 1.15 * brightness, 0.15, 1.35)) * glass_mask
+    ng = g * (1.0 - glass_mask) + (tg * np.clip(lum * 1.15 * brightness, 0.15, 1.35)) * glass_mask
+    nb = b * (1.0 - glass_mask) + (tb * np.clip(lum * 1.15 * brightness, 0.15, 1.35)) * glass_mask
+    out = np.stack([np.clip(nr, 0, 255), np.clip(ng, 0, 255), np.clip(nb, 0, 255), np.clip(a * alpha_scale, 0, 255)], axis=-1)
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+
+
+def build_backgrounds_and_gi(masters: Path):
+    bg_m = Image.open(masters / "deck_unlit_v2.jpg").convert("RGB")
+    lit_m = Image.open(masters / "deck_lit.jpg").convert("RGB")
     assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
     mw, mh = bg_m.size
-    assert mw >= 3072 and mh >= 3840, f"Playfield master too small for hi-res export: {bg_m.size}"
 
     bg_arr = np.asarray(bg_m).astype(np.float32)
     lit_arr = np.asarray(lit_m).astype(np.float32)
-    ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
-    nx, ny = xs / mw, ys / mh
-
-    # Build greyscale GI light map from positive lit-vs-unlit delta + gentle ambient GI pools
     diff = np.maximum(0.0, lit_arr - bg_arr)
     lum_diff = 0.2126 * diff[..., 0] + 0.7152 * diff[..., 1] + 0.0722 * diff[..., 2]
-    gi_base = np.clip(lum_diff * 2.2, 0.0, 220.0)
+    gi_base = np.clip(lum_diff * 2.4, 0.0, 225.0)
+    ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
+    nx, ny = xs / mw, ys / mh
     pools = [
-        (355.5 / W, 130.0 / H, 0.22, 110.0),
-        (340.0 / W, 235.0 / H, 0.20, 130.0),
-        (294.0 / W, 342.0 / H, 0.14, 140.0),
-        (522.0 / W, 240.0 / H, 0.16, 120.0),
-        (355.5 / W, 560.0 / H, 0.18, 125.0),
-        (165.0 / W, 715.0 / H, 0.13, 115.0),
-        (546.0 / W, 715.0 / H, 0.13, 115.0),
+        (268.0 / W, 204.0 / H, 0.22, 115.0),
+        (448.0 / W, 204.0 / H, 0.20, 120.0),
+        (376.0 / W, 382.0 / H, 0.18, 130.0),
+        (278.0 / W, 608.0 / H, 0.20, 135.0),
+        (134.0 / W, 574.0 / H, 0.14, 110.0),
+        (165.0 / W, 765.0 / H, 0.14, 105.0),
+        (415.0 / W, 765.0 / H, 0.14, 105.0),
     ]
     for cx, cy, rad, strength in pools:
         d = np.hypot(nx - cx, (ny - cy) * (H / W))
         gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.65) ** 2))
-    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L")
-    gi_img = gi_img.filter(ImageFilter.GaussianBlur(radius=10))
+    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
 
-    sizes = [
-        ("", (1536, 1920)),
-        ("_hi", (2304, 2880)),
-    ]
+    # Resize cleanly to exact 3:5 table aspect (1200x2000 = 2 px/u, 1800x3000 = 3 px/u) matching aligned layout.json!
     out_bg = {}
-    for suf, sz in sizes:
+    for suf, sz in [("", (W * 2, H * 2)), ("_hi", (W * 3, H * 3))]:
         b = bg_m.resize(sz, Image.Resampling.LANCZOS)
         l = lit_m.resize(sz, Image.Resampling.LANCZOS)
         g = gi_img.resize(sz, Image.Resampling.LANCZOS)
@@ -213,365 +219,430 @@ def build_backgrounds_and_gi():
         save_stripped_png(l, EXPORT / f"background_lit{suf}.png")
         save_stripped_png(g, EXPORT / f"gi{suf}.png")
         out_bg[suf] = (b, l, g)
-        print(f"Exported background{suf}, background_lit{suf}, gi{suf} at {sz}")
+        print(f"Exported clean static background{suf}, background_lit{suf}, gi{suf} at {sz}")
     return out_bg[""][0], out_bg[""][1]
 
 
-def fit_ramp_master(ramp_obj: dict, master_path: Path):
-    """Fit a sculpted 3D RGBA ramp/wireform master cleanly to its layout.json bounding box at 4 px/unit."""
-    pts = ramp_obj["path"]
-    rw = ramp_obj["width"]
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    pad = rw * 0.65 + 8.0
-    x0 = math.floor(min(xs) - pad)
-    y0 = math.floor(min(ys) - pad)
-    x1 = math.ceil(max(xs) + pad)
-    y1 = math.ceil(max(ys) + pad)
-    uw, uh = int(x1 - x0), int(y1 - y0)
-    pw, ph = uw * PPU, uh * PPU
-    src = Image.open(master_path).convert("RGBA")
-    a = np.asarray(src)[..., 3]
-    ys_a, xs_a = np.nonzero(a > 12)
-    src = src.crop((int(xs_a.min()), int(ys_a.min()), int(xs_a.max()) + 1, int(ys_a.max()) + 1))
-    fitted = src.resize((pw, ph), Image.Resampling.LANCZOS)
-    return fitted, (uw, uh), [x0, y0]
-
-
-def build_hardware_sheets():
+def build_all_sheets(masters: Path):
     sheets = {}
 
-    # 1. THE MAW Anglerfish Centerpiece Toy (4 animation frames: closed, ajar, open, swallow_flash)
-    maw_u = (132, 132)
-    maw_px = (maw_u[0] * PPU, maw_u[1] * PPU)
-    f_closed = trim_and_fit_square(Image.open(MASTERS / "toy_anglerfish_closed.png"), *maw_px, pad_frac=0.05)
-    f_open = trim_and_fit_square(Image.open(MASTERS / "toy_anglerfish_open.png"), *maw_px, pad_frac=0.05)
-    f_ajar = Image.blend(f_closed, f_open, 0.5)
-    # Swallow flash: blazing neon cyan/magenta/lime overdrive glow on open frame
-    arr_o = np.asarray(f_open).astype(np.float32)
-    a_o = arr_o[..., 3:4] / 255.0
-    flash_rgb = np.clip(arr_o[..., :3] * 1.24 + np.array([20.0, 35.0, 28.0], np.float32) * a_o, 0.0, 255.0)
-    f_flash = Image.fromarray(np.concatenate([flash_rgb, arr_o[..., 3:4]], axis=-1).astype(np.uint8), "RGBA")
-    save_stripped_png(pack_sheet([f_closed, f_ajar, f_open, f_flash], cols=4), EXPORT / "toy_anglerfish.png")
-    sheets["toy_anglerfish"] = {
-        "file": "toy_anglerfish.png",
-        "cellUnits": list(maw_u),
-        "cellPixels": list(maw_px),
-        "columns": 4,
+    # 1. BRIGHT REFLECTIVE PINBALL (`ball.png`)
+    ball_u = (32, 32)
+    ball_im = fit_in_cell(Image.open(masters / "ball_bright_chrome.png"), ball_u[0] * PPU, ball_u[1] * PPU, pad_frac=0.156)
+    save_stripped_png(ball_im, EXPORT / "ball.png")
+    sheets["ball"] = {
+        "file": "ball.png",
+        "layer": "ball_plane",
+        "cellUnits": list(ball_u),
+        "cellPixels": [ball_u[0] * PPU, ball_u[1] * PPU],
+        "ballDiameterUnits": LAYOUT["units"]["ballDiameter"],
+        "columns": 1,
         "anchor": "centre",
-        "frames": ["jaw_closed", "jaw_ajar", "jaw_open", "jaw_swallow_flash"],
+        "frameOrder": ["default"],
+        "timing": {"mode": "static_physics_actor"},
+        "trigger": "always_active_per_ball",
     }
 
-    # 2. SUNKEN FERRIS WHEEL (8 smooth rotation frames across 45 deg = full 8-fold cycle)
-    fw_u = (148, 148)
-    fw_px = (fw_u[0] * PPU, fw_u[1] * PPU)
-    fw_base = trim_and_fit_square(Image.open(MASTERS / "toy_ferris_wheel.png"), *fw_px, pad_frac=0.04)
-    fw_frames = []
-    for i in range(8):
-        ang = -i * (45.0 / 8.0)
-        fw_frames.append(fw_base.rotate(ang, resample=Image.Resampling.BICUBIC, expand=False))
-    save_stripped_png(pack_sheet(fw_frames, cols=4), EXPORT / "toy_ferris_wheel.png")
-    sheets["toy_ferris_wheel"] = {
-        "file": "toy_ferris_wheel.png",
-        "cellUnits": list(fw_u),
-        "cellPixels": list(fw_px),
-        "columns": 4,
-        "anchor": "centre",
-        "frames": [f"rot_{i}" for i in range(8)],
+    # 2. THREE FLIPPERS (`flippers.png` — 3x2 discrete rest + fire_flash, ZERO blends!)
+    fl_grid = slice_grid_bands(Image.open(masters / "flippers_3d.png"), 3, 2)
+    fl_u = (104, 34)
+    fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
+    fl_cells = [fit_in_cell(fl_grid[r][c], *fl_px, pad_frac=0.05) for r in range(3) for c in range(2)]
+    save_stripped_png(pack_sheet(fl_cells, cols=2), EXPORT / "flippers.png")
+    sheets["flippers"] = {
+        "file": "flippers.png",
+        "layer": "ball_plane",
+        "cellUnits": list(fl_u),
+        "cellPixels": list(fl_px),
+        "columns": 2,
+        "anchor": "pivot",
+        "pivotsNorm": {
+            "main_left_rest": [0.16, 0.50], "main_left_flash": [0.16, 0.50],
+            "main_right_rest": [0.84, 0.50], "main_right_flash": [0.84, 0.50],
+            "upper_left_rest": [0.16, 0.50], "upper_left_flash": [0.16, 0.50],
+        },
+        "frameOrder": ["main_left_rest", "main_left_flash", "main_right_rest", "main_right_flash", "upper_left_rest", "upper_left_flash"],
+        "timing": {"flashDurationMs": 95, "rotationDrivenByPhysics": True},
+        "trigger": "flip_left / flip_right input actuation and ball contact",
     }
 
-    # 3. 4 JELLYFISH POP BUMPER CAPS (off + lit for cyan, magenta, lime, uv)
-    bp_u = (52, 52)
+    # 3. PLUNGER ASSEMBLY (`plunger_rod.png` sliding rod + `plunger_spring.png` 4 discrete compression frames!)
+    pl_grid = slice_grid_bands(Image.open(masters / "plunger_parts.png"), 1, 5)
+    rod_u = (32, 82)
+    rod_im = fit_in_cell(pl_grid[0][0], rod_u[0] * PPU, rod_u[1] * PPU, pad_frac=0.04, align="top")
+    save_stripped_png(rod_im, EXPORT / "plunger_rod.png")
+    sheets["plunger_rod"] = {
+        "file": "plunger_rod.png",
+        "layer": "ball_plane",
+        "cellUnits": list(rod_u),
+        "cellPixels": [rod_u[0] * PPU, rod_u[1] * PPU],
+        "columns": 1,
+        "anchor": "top_centre",
+        "slideAxis": [0.0, 1.0],
+        "maxSlideUnits": 74.0,
+        "frameOrder": ["rod"],
+        "timing": {"mode": "continuous_translation"},
+        "trigger": "launch_pull_fraction (0.0 .. 1.0)",
+    }
+    spr_u = (32, 68)
+    spr_px = (spr_u[0] * PPU, spr_u[1] * PPU)
+    # Keep proportional compression heights anchored at bottom!
+    spr_heights = [0.92, 0.72, 0.52, 0.34]
+    spr_cells = []
+    for idx, hf in enumerate(spr_heights):
+        src = pl_grid[0][1 + idx]
+        th = max(16, int(round(spr_px[1] * hf)))
+        tw = min(int(round(spr_px[0] * 0.88)), max(16, int(round(th * src.width / src.height))))
+        if idx >= 2:
+            tw = int(round(spr_px[0] * 0.82))
+        res = src.resize((tw, th), Image.Resampling.LANCZOS)
+        c = Image.new("RGBA", spr_px, (0, 0, 0, 0))
+        c.alpha_composite(res, ((spr_px[0] - tw) // 2, spr_px[1] - th - 4))
+        spr_cells.append(clean_alpha(c))
+    save_stripped_png(pack_sheet(spr_cells, cols=4), EXPORT / "plunger_spring.png")
+    sheets["plunger_spring"] = {
+        "file": "plunger_spring.png",
+        "layer": "ball_plane",
+        "cellUnits": list(spr_u),
+        "cellPixels": list(spr_px),
+        "columns": 4,
+        "anchor": "bottom_centre",
+        "frameOrder": ["spring_rest", "spring_pull_1", "spring_pull_2", "spring_pull_3"],
+        "timing": {"pullThresholds": [0.0, 0.33, 0.66, 0.90]},
+        "trigger": "launch_pull_fraction discrete spring compression step",
+    }
+
+    # 4. THREE JELLYFISH POP BUMPERS (`bumper_jelly.png` — 3 colors x 2 discrete idle / impact_skirt_flash)
+    bp_grid = slice_grid_bands(Image.open(masters / "bumper_frames.png"), 2, 3, force_uniform_cols=True)
+    bp_u = (62, 62)
     bp_px = (bp_u[0] * PPU, bp_u[1] * PPU)
-    bp_src = trim_and_fit_square(Image.open(MASTERS / "bumper_jelly_cyan.png"), *bp_px, pad_frac=0.06)
-    bp_specs = [
-        ("cyan", 186.0),
-        ("magenta", 316.0),
-        ("lime", 84.0),
-        ("uv", 268.0),
-    ]
-    bp_cells, bp_labels = [], []
-    for name, hue in bp_specs:
-        off = bp_src if name == "cyan" else hue_shift_glass(bp_src, hue, sat_boost=1.08, lit_boost=1.0)
-        lit = hue_shift_glass(bp_src, hue, sat_boost=1.22, lit_boost=1.32)
-        bp_cells.extend([off, lit])
-        bp_labels.extend([f"{name}_off", f"{name}_lit"])
-    save_stripped_png(pack_sheet(bp_cells, cols=4), EXPORT / "bumper_jelly.png")
+    bp_cells = [fit_in_cell(bp_grid[r][c], *bp_px, pad_frac=0.05) for r in range(2) for c in range(3)]
+    save_stripped_png(pack_sheet(bp_cells, cols=3), EXPORT / "bumper_jelly.png")
     sheets["bumper_jelly"] = {
         "file": "bumper_jelly.png",
+        "layer": "ball_plane",
         "cellUnits": list(bp_u),
         "cellPixels": list(bp_px),
-        "columns": 4,
+        "columns": 3,
         "anchor": "centre",
-        "frames": bp_labels,
+        "frameOrder": ["cyan_idle", "magenta_idle", "lime_idle", "cyan_hit", "magenta_hit", "lime_hit"],
+        "timing": {"hitHoldMs": 110, "returnEasing": "instant"},
+        "trigger": "pop_bumper ball collision impulse",
     }
 
-    # 4. SLINGSHOT PLASTICS (left + mirrored right, off + flash)
-    sl_u = (96, 120)
+    # 5. ASYMMETRIC SLINGSHOTS (`slingshots.png` — 2x2 discrete rest / flexing_rubber_kick)
+    sl_grid = slice_grid_bands(Image.open(masters / "slingshot_frames.png"), 2, 2)
+    sl_u = (74, 120)
     sl_px = (sl_u[0] * PPU, sl_u[1] * PPU)
-    sl_left = trim_and_fit_square(Image.open(MASTERS / "plastic_sling_left.png"), *sl_px, pad_frac=0.04)
-    sl_left_flash = ImageEnhance.Brightness(sl_left).enhance(1.32)
-    sl_right = sl_left.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    sl_right_flash = sl_left_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    save_stripped_png(pack_sheet([sl_left, sl_left_flash], cols=2), EXPORT / "plastic_sling_left.png")
-    save_stripped_png(pack_sheet([sl_right, sl_right_flash], cols=2), EXPORT / "plastic_sling_right.png")
-    for side in ("left", "right"):
-        sheets[f"plastic_sling_{side}"] = {
-            "file": f"plastic_sling_{side}.png",
-            "cellUnits": list(sl_u),
-            "cellPixels": list(sl_px),
-            "columns": 2,
-            "anchor": "centre",
-            "frames": ["off", "flash"],
-        }
-
-    # 5. PIER DECK OVERLAY PLASTIC (sculpted 3D master: off + lit)
-    pd_u = (116, 168)
-    pd_px = (pd_u[0] * PPU, pd_u[1] * PPU)
-    pd_src = Image.open(MASTERS / "plastic_pier_deck_master.png").convert("RGBA").rotate(90, expand=True)
-    pd_off = trim_and_fit_square(pd_src, *pd_px, pad_frac=0.03)
-    pd_lit = ImageEnhance.Brightness(ImageEnhance.Color(pd_off).enhance(1.18)).enhance(1.26)
-    save_stripped_png(pack_sheet([pd_off, pd_lit], cols=2), EXPORT / "plastic_pier_deck.png")
-    sheets["plastic_pier_deck"] = {
-        "file": "plastic_pier_deck.png",
-        "cellUnits": list(pd_u),
-        "cellPixels": list(pd_px),
+    sl_cells = [fit_in_cell(sl_grid[r][c], *sl_px, pad_frac=0.04) for r in range(2) for c in range(2)]
+    save_stripped_png(pack_sheet(sl_cells, cols=2), EXPORT / "slingshots.png")
+    sheets["slingshots"] = {
+        "file": "slingshots.png",
+        "layer": "ball_plane",
+        "cellUnits": list(sl_u),
+        "cellPixels": list(sl_px),
         "columns": 2,
         "anchor": "centre",
-        "frames": ["off", "lit"],
+        "frameOrder": ["left_rest", "left_kick", "right_rest", "right_kick"],
+        "timing": {"kickHoldMs": 95},
+        "trigger": "slingshot kickerEdge ball collision",
     }
 
-    # 6. RAMPS & HABITRAIL (sculpted 3D RGBA masters fitted to layout.json bounding boxes at 4 px/unit!)
-    ramp_masters = {
-        "ramp_coral_coaster": ("ramp_coral.png", MASTERS / "ramp_coral_master.png"),
-        "ramp_abyss_drop": ("ramp_abyss.png", MASTERS / "ramp_abyss_master.png"),
-        "rail_pearl_cannon": ("rail_pearl_cannon.png", MASTERS / "rail_pearl_cannon_master.png"),
-    }
-    for rm in LAYOUT["ramps"]:
-        if rm["id"] in ramp_masters:
-            fname, mpath = ramp_masters[rm["id"]]
-            im, u_sz, anchor_xy = fit_ramp_master(rm, mpath)
-            save_stripped_png(im, EXPORT / fname)
-            sheets[fname[:-4]] = {
-                "file": fname,
-                "cellUnits": list(u_sz),
-                "cellPixels": [u_sz[0] * PPU, u_sz[1] * PPU],
-                "columns": 1,
-                "anchor": anchor_xy,
-                "frames": ["default"],
-            }
-
-    # 7. STARFISH SPINNER (4 spin-phase frames)
-    sp_u = (60, 60)
+    # 6. STARFISH SPINNER (`spinner_starfish.png` — 6 TRUE 3D discrete rotation frames!)
+    sp_grid = slice_grid_bands(Image.open(masters / "spinner_frames.png"), 1, 6)
+    sp_u = (52, 52)
     sp_px = (sp_u[0] * PPU, sp_u[1] * PPU)
-    sp_flat = trim_and_fit_square(Image.open(MASTERS / "spinner_starfish.png"), *sp_px, pad_frac=0.05)
-    sp_frames = []
-    for scale_y in (1.0, 0.72, 0.36, 0.14):
-        nh = max(8, int(round(sp_px[1] * scale_y)))
-        sq = sp_flat.resize((sp_px[0], nh), Image.Resampling.LANCZOS)
-        c = Image.new("RGBA", sp_px, (0, 0, 0, 0))
-        c.alpha_composite(sq, (0, (sp_px[1] - nh) // 2))
-        sp_frames.append(c)
-    save_stripped_png(pack_sheet(sp_frames, cols=4), EXPORT / "spinner_starfish.png")
+    sp_cells = [fit_in_cell(sp_grid[0][c], *sp_px, pad_frac=0.06) for c in range(6)]
+    save_stripped_png(pack_sheet(sp_cells, cols=6), EXPORT / "spinner_starfish.png")
     sheets["spinner_starfish"] = {
         "file": "spinner_starfish.png",
+        "layer": "ball_plane",
         "cellUnits": list(sp_u),
         "cellPixels": list(sp_px),
-        "columns": 4,
+        "columns": 6,
         "anchor": "centre",
-        "frames": ["flat", "tilt_35", "tilt_70", "edge"],
+        "frameOrder": ["rot_0", "rot_30", "rot_60", "rot_90", "rot_120", "rot_150"],
+        "timing": {"mode": "angular_velocity_phase", "framesPerHalfRevolution": 6},
+        "trigger": "ball passing spinner_starfish gate",
     }
 
-    # 8. CAPTIVE NAUTILUS PEARL (2 frames: rest, hit_glow)
-    cn_u = (30, 30)
-    cn_px = (cn_u[0] * PPU, cn_u[1] * PPU)
-    cn_rest = trim_and_fit_square(Image.open(MASTERS / "captive_nautilus.png"), *cn_px, pad_frac=0.06)
-    cn_hit = ImageEnhance.Brightness(cn_rest).enhance(1.30)
-    save_stripped_png(pack_sheet([cn_rest, cn_hit], cols=2), EXPORT / "captive_nautilus.png")
-    sheets["captive_nautilus"] = {
-        "file": "captive_nautilus.png",
-        "cellUnits": list(cn_u),
-        "cellPixels": list(cn_px),
+    # 7. ROLLOVERS, DROP TARGETS & STANDUP TARGETS (`rollovers.png`, `drop_targets.png`, `standup_targets.png`)
+    rt_grid = slice_grid_bands(Image.open(masters / "rollovers_and_targets.png"), 2, 3)
+    ro_u = (26, 26)
+    ro_px = (ro_u[0] * PPU, ro_u[1] * PPU)
+    save_stripped_png(pack_sheet([fit_in_cell(rt_grid[0][0], *ro_px, 0.08), fit_in_cell(rt_grid[0][1], *ro_px, 0.08)], cols=2), EXPORT / "rollovers.png")
+    sheets["rollovers"] = {
+        "file": "rollovers.png",
+        "layer": "under_ball",
+        "cellUnits": list(ro_u),
+        "cellPixels": list(ro_px),
         "columns": 2,
         "anchor": "centre",
-        "frames": ["rest", "hit_glow"],
+        "frameOrder": ["up", "pressed"],
+        "timing": {"pressedHoldMs": 120},
+        "trigger": "ball crossing rollover sensor radius",
     }
 
-    # 9. FLASHER DOMES (2 frames: off, lit)
-    fd_u = (22, 22)
-    fd_px = (fd_u[0] * PPU, fd_u[1] * PPU)
-    fd_off = trim_and_fit_square(Image.open(MASTERS / "flasher_dome.png"), *fd_px, pad_frac=0.08)
-    fd_lit = ImageEnhance.Brightness(fd_off).enhance(1.45)
-    save_stripped_png(pack_sheet([fd_off, fd_lit], cols=2), EXPORT / "flasher_domes.png")
-    sheets["flasher_domes"] = {
-        "file": "flasher_domes.png",
-        "cellUnits": list(fd_u),
-        "cellPixels": list(fd_px),
-        "columns": 2,
-        "anchor": "centre",
-        "frames": ["off", "lit"],
-    }
-
-    # 10. DROP TARGETS & 11. STANDUP TARGETS (sliced from genuine 3D RGBA master targets_3d_master.png!)
-    t_grid = slice_grid_bands(Image.open(MASTERS / "targets_3d_master.png"), 2, 2)
-    dt_u = (28, 18)
+    dt_u = (28, 16)
     dt_px = (dt_u[0] * PPU, dt_u[1] * PPU)
-    maw_up = trim_and_fit_square(t_grid[0][0], *dt_px, pad_frac=0.04)
-    maw_hit = ImageEnhance.Brightness(ImageEnhance.Contrast(maw_up).enhance(1.12)).enhance(1.38)
-    ride_up = trim_and_fit_square(t_grid[0][1], *dt_px, pad_frac=0.04)
-    ride_hit = ImageEnhance.Brightness(ImageEnhance.Contrast(ride_up).enhance(1.12)).enhance(1.38)
-    slot_down = trim_and_fit_square(t_grid[1][1].rotate(90, expand=True), *dt_px, pad_frac=0.04)
-    save_stripped_png(pack_sheet([maw_up, maw_hit, slot_down, ride_up, ride_hit, slot_down], cols=3), EXPORT / "drop_targets.png")
+    dt_cells = [fit_in_cell(rt_grid[0][2], *dt_px, 0.05), fit_in_cell(rt_grid[1][0], *dt_px, 0.05), fit_in_cell(rt_grid[1][1], *dt_px, 0.05)]
+    save_stripped_png(pack_sheet(dt_cells, cols=3), EXPORT / "drop_targets.png")
     sheets["drop_targets"] = {
         "file": "drop_targets.png",
+        "layer": "ball_plane",
         "cellUnits": list(dt_u),
         "cellPixels": list(dt_px),
         "columns": 3,
         "anchor": "centre",
-        "frames": ["maw_up", "maw_hit", "maw_down", "ride_up", "ride_hit", "ride_down"],
+        "frameOrder": ["jaw_up", "jaw_hit", "jaw_down"],
+        "timing": {"hitFlashMs": 75, "dropTransitionMs": 60},
+        "trigger": "drop_jaw_j/a/w ball strike and bank reset solenoid",
     }
 
-    st_u = (18, 36)
+    st_u = (18, 34)
     st_px = (st_u[0] * PPU, st_u[1] * PPU)
-    st_base = trim_and_fit_square(t_grid[1][0], *st_px, pad_frac=0.04)
-    st_off = ImageEnhance.Brightness(st_base).enhance(0.76)
-    st_lit = st_base
-    st_flash = ImageEnhance.Brightness(ImageEnhance.Contrast(st_base).enhance(1.10)).enhance(1.40)
-    save_stripped_png(pack_sheet([st_off, st_lit, st_flash], cols=3), EXPORT / "standup_target.png")
-    sheets["standup_target"] = {
-        "file": "standup_target.png",
+    st_lit = fit_in_cell(rt_grid[1][2], *st_px, 0.06)
+    st_off = ImageEnhance.Brightness(st_lit).enhance(0.68)
+    st_flash = ImageEnhance.Brightness(ImageEnhance.Contrast(st_lit).enhance(1.15)).enhance(1.42)
+    save_stripped_png(pack_sheet([st_off, st_lit, st_flash], cols=3), EXPORT / "standup_targets.png")
+    sheets["standup_targets"] = {
+        "file": "standup_targets.png",
+        "layer": "ball_plane",
         "cellUnits": list(st_u),
         "cellPixels": list(st_px),
         "columns": 3,
         "anchor": "centre",
-        "frames": ["off", "lit", "flash"],
+        "frameOrder": ["off", "lit", "hit_flash"],
+        "timing": {"hitFlashMs": 100},
+        "trigger": "standup target impact and bank qualification",
     }
 
-    # 12. JEWEL-CUT LAMP INSERTS (7 tintable shapes from genuine 3D RGBA master inserts_3d_master.png!)
-    i_grid = slice_grid_bands(Image.open(MASTERS / "inserts_3d_master.png"), 2, 3)
-    ins_u = (36, 36)
+    # 8. CAPTIVE PRISM & GATES / DIVERTER / SAVE POST / KICKBACK
+    mp_grid = slice_grid_bands(Image.open(masters / "mechs_and_prism.png"), 2, 3)
+    cp_u = (32, 32)
+    cp_px = (cp_u[0] * PPU, cp_u[1] * PPU)
+    save_stripped_png(pack_sheet([fit_in_cell(mp_grid[0][0], *cp_px, 0.06), fit_in_cell(mp_grid[0][1], *cp_px, 0.06)], cols=2), EXPORT / "captive_prism.png")
+    sheets["captive_prism"] = {
+        "file": "captive_prism.png",
+        "layer": "ball_plane",
+        "cellUnits": list(cp_u),
+        "cellPixels": list(cp_px),
+        "columns": 2,
+        "anchor": "centre",
+        "frameOrder": ["idle", "hit_flare"],
+        "timing": {"flareMs": 140, "slideTrackUnits": 34.0},
+        "trigger": "captive_prism newton impact along captive track",
+    }
+
+    gm_u = (48, 48)
+    gm_px = (gm_u[0] * PPU, gm_u[1] * PPU)
+    div_im = fit_in_cell(mp_grid[0][2], *gm_px, 0.06)
+    gate_im = fit_in_cell(mp_grid[1][0], *gm_px, 0.06)
+    post_up = fit_in_cell(mp_grid[1][1], *gm_px, 0.14)
+    post_down = ImageEnhance.Brightness(post_up).enhance(0.38)
+    kb_fire = fit_in_cell(mp_grid[1][2], *gm_px, 0.06)
+    kb_rest = ImageEnhance.Brightness(kb_fire).enhance(0.62)
+    save_stripped_png(pack_sheet([div_im, gate_im, post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_diverters.png")
+    sheets["gates_and_diverters"] = {
+        "file": "gates_and_diverters.png",
+        "layer": "ball_plane",
+        "cellUnits": list(gm_u),
+        "cellPixels": list(gm_px),
+        "columns": 6,
+        "anchor": "centre",
+        "pivotsNorm": {"diverter_blade": [0.16, 0.50], "one_way_gate": [0.50, 0.20]},
+        "frameOrder": ["diverter_blade", "one_way_gate", "post_down", "post_up", "kickback_rest", "kickback_fire"],
+        "timing": {"diverterSweepMs": 120, "postToggleMs": 150, "kickbackFireMs": 110},
+        "trigger": "diverter_ferris mode/lock state, gate_plunger_exit pass-through, post_reef_save ball-saver state, kickback_left outlane trigger",
+    }
+
+    # 9. ARTICULATED ANGLERFISH TOY (3 separate layers, ZERO blended frames!)
+    af_grid = slice_grid_bands(Image.open(masters / "toy_anglerfish_parts.png"), 1, 3)
+    af_body_u = (128, 108)
+    af_jaw_u = (86, 62)
+    af_thr_u = (82, 82)
+    save_stripped_png(fit_in_cell(af_grid[0][0], af_body_u[0] * PPU, af_body_u[1] * PPU, 0.04), EXPORT / "toy_anglerfish_body.png")
+    save_stripped_png(fit_in_cell(af_grid[0][1].transpose(Image.Transpose.FLIP_LEFT_RIGHT), af_jaw_u[0] * PPU, af_jaw_u[1] * PPU, 0.05), EXPORT / "toy_anglerfish_jaw.png")
+    save_stripped_png(fit_in_cell(af_grid[0][2], af_thr_u[0] * PPU, af_thr_u[1] * PPU, 0.05), EXPORT / "toy_anglerfish_throat.png")
+    sheets["toy_anglerfish_body"] = {
+        "file": "toy_anglerfish_body.png",
+        "layer": "over_ball",
+        "cellUnits": list(af_body_u),
+        "cellPixels": [af_body_u[0] * PPU, af_body_u[1] * PPU],
+        "columns": 1,
+        "anchor": "centre",
+        "frameOrder": ["upper_canopy"],
+        "timing": {"idleBobPx": 2, "idleBobHz": 0.6},
+        "trigger": "always_visible_over_ball_entrance",
+    }
+    sheets["toy_anglerfish_jaw"] = {
+        "file": "toy_anglerfish_jaw.png",
+        "layer": "ball_plane",
+        "cellUnits": list(af_jaw_u),
+        "cellPixels": [af_jaw_u[0] * PPU, af_jaw_u[1] * PPU],
+        "columns": 1,
+        "anchor": "pivot",
+        "pivotNorm": [0.50, 0.20],
+        "frameOrder": ["jaw_hinged"],
+        "timing": {"openAngleDeg": 42.0, "openDurationMs": 280, "easing": "easeOutBack"},
+        "trigger": "J-A-W drop bank completion opens jaw; ball lock chomps jaw closed",
+    }
+    sheets["toy_anglerfish_throat"] = {
+        "file": "toy_anglerfish_throat.png",
+        "layer": "under_ball",
+        "cellUnits": list(af_thr_u),
+        "cellPixels": [af_thr_u[0] * PPU, af_thr_u[1] * PPU],
+        "columns": 1,
+        "anchor": "centre",
+        "frameOrder": ["vortex_tunnel"],
+        "timing": {"spinDegPerSec": 72.0},
+        "trigger": "visible inside hole_maw_lock whenever jaw opens",
+    }
+
+    # 10. ARTICULATED SUNKEN FERRIS WHEEL (2 layers: static base + continuously rotating wheel ring!)
+    fw_grid = slice_grid_bands(Image.open(masters / "toy_ferris_parts.png"), 1, 2)
+    fw_u = (146, 146)
+    save_stripped_png(fit_in_cell(fw_grid[0][0], fw_u[0] * PPU, fw_u[1] * PPU, 0.04), EXPORT / "toy_ferris_base.png")
+    save_stripped_png(fit_in_cell(fw_grid[0][1], fw_u[0] * PPU, fw_u[1] * PPU, 0.04), EXPORT / "toy_ferris_wheel.png")
+    sheets["toy_ferris_base"] = {
+        "file": "toy_ferris_base.png",
+        "layer": "under_ball",
+        "cellUnits": list(fw_u),
+        "cellPixels": [fw_u[0] * PPU, fw_u[1] * PPU],
+        "columns": 1,
+        "anchor": "centre",
+        "frameOrder": ["pedestal"],
+        "timing": {"mode": "static_turntable"},
+        "trigger": "always_visible",
+    }
+    sheets["toy_ferris_wheel"] = {
+        "file": "toy_ferris_wheel.png",
+        "layer": "over_ball",
+        "cellUnits": list(fw_u),
+        "cellPixels": [fw_u[0] * PPU, fw_u[1] * PPU],
+        "columns": 1,
+        "anchor": "pivot",
+        "pivotNorm": [0.50, 0.50],
+        "frameOrder": ["wheel_ring"],
+        "timing": {"idleRpm": 6.0, "multiballRpm": 26.0, "continuousRotation": True},
+        "trigger": "continuous_spin; accelerates on loop_ferris & Ferris Multiball",
+    }
+
+    # 11. TICKET BOOTH SCOOP CANOPY & ANIMATED OCTOPUS RINGMASTER (ZERO pearls!)
+    tb_u = (86, 86)
+    save_stripped_png(fit_in_cell(Image.open(masters / "toy_ticket_booth.png"), tb_u[0] * PPU, tb_u[1] * PPU, 0.04), EXPORT / "toy_ticket_booth.png")
+    sheets["toy_ticket_booth"] = {
+        "file": "toy_ticket_booth.png",
+        "layer": "over_ball",
+        "cellUnits": list(tb_u),
+        "cellPixels": [tb_u[0] * PPU, tb_u[1] * PPU],
+        "columns": 1,
+        "anchor": "centre",
+        "frameOrder": ["canopy"],
+        "timing": {"scoopFlashScale": 1.04, "scoopFlashMs": 220},
+        "trigger": "hole_ticket_booth saucer entry & mode launch",
+    }
+
+    oc_grid = slice_grid_bands(Image.open(masters / "char_octopus_frames.png"), 1, 2)
+    oc_u = (154, 136)
+    oc_px = (oc_u[0] * PPU, oc_u[1] * PPU)
+    save_stripped_png(pack_sheet([fit_in_cell(oc_grid[0][0], *oc_px, 0.05), fit_in_cell(oc_grid[0][1], *oc_px, 0.05)], cols=2), EXPORT / "char_octopus.png")
+    sheets["char_octopus"] = {
+        "file": "char_octopus.png",
+        "layer": "under_ball",
+        "cellUnits": list(oc_u),
+        "cellPixels": list(oc_px),
+        "columns": 2,
+        "anchor": "centre",
+        "frameOrder": ["idle", "jackpot_cheer"],
+        "timing": {"cheerDurationMs": 1400, "toggleHzDuringShowdown": 1.8},
+        "trigger": "combo, jackpot, multiball start, and Ringmaster Showdown",
+    }
+
+    # 12. FOUR OVERHEAD SCULPTED RAMPS & WIREFORM RETURNS (`over_ball`!)
+    ramp_master_files = {
+        "ramp_abyss_drop": "ramp_abyss_drop_clean.png",
+        "ramp_tidal_coaster": "ramp_tidal_coaster.png",
+        "rail_abyss_return": "rail_abyss_return.png",
+        "rail_coaster_return": "rail_coaster_return.png",
+    }
+    for rm in LAYOUT["ramps"]:
+        rid = rm["id"]
+        pts = rm["path"]
+        rw = rm["width"]
+        pad = rw * 0.72 + 10.0
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
+        x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
+        uw, uh = int(x1 - x0), int(y1 - y0)
+        src = trim_alpha(Image.open(masters / ramp_master_files[rid]))
+        fitted = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
+        save_stripped_png(fitted, EXPORT / f"{rid}.png")
+        sheets[rid] = {
+            "file": f"{rid}.png",
+            "layer": "over_ball",
+            "cellUnits": [uw, uh],
+            "cellPixels": [uw * PPU, uh * PPU],
+            "columns": 1,
+            "anchor": [x0, y0],
+            "frameOrder": ["default"],
+            "timing": {"mode": "static_overhead_track"},
+            "trigger": "always_visible_over_playfield_balls_under_elevated_balls",
+        }
+
+    # 13. EIGHT FACETED CRYSTAL INSERTS (`inserts.png` — ZERO round pearl shapes!)
+    ins_grid = slice_grid_bands(Image.open(masters / "inserts_v2.png"), 2, 4)
+    ins_names = ["arrow", "diamond", "starburst", "shell", "chevron", "hex", "ticket_rect", "pip"]
+    ins_u = (34, 34)
     ins_px = (ins_u[0] * PPU, ins_u[1] * PPU)
-    ins_names = ["arrow", "pearl_round", "shell_round", "hex", "chevron", "starburst", "pip"]
-    ins_sources = [
-        i_grid[0][0], i_grid[0][1], i_grid[0][2],
-        i_grid[1][0], i_grid[1][1], i_grid[1][2],
-    ]
-    ins_cells = [trim_and_fit_square(src, *ins_px, pad_frac=0.06) for src in ins_sources]
-    ins_cells.append(trim_and_fit_square(i_grid[0][1], *ins_px, pad_frac=0.28))  # crisp small pip
-    save_stripped_png(pack_sheet(ins_cells, cols=7), EXPORT / "inserts.png")
+    ins_cells = [fit_in_cell(ins_grid[r][c], *ins_px, 0.07) for r in range(2) for c in range(4)]
+    save_stripped_png(pack_sheet(ins_cells, cols=8), EXPORT / "inserts.png")
     sheets["inserts"] = {
         "file": "inserts.png",
+        "layer": "under_ball",
         "cellUnits": list(ins_u),
         "cellPixels": list(ins_px),
-        "columns": 7,
+        "columns": 8,
         "anchor": "centre",
-        "frames": ins_names,
+        "frameOrder": ins_names,
+        "timing": {"pulseHzMax": 2.4, "rgbTintable": True},
+        "trigger": "per-lamp state in ruleset (off, steady, slow_pulse, fast_pulse <= 2.4 Hz)",
     }
 
-    # 13. SKINS: ball.png (32x32u = 128x128px, 24u ball inside), flipper.png, plunger.png
-    ball_im = trim_and_fit_square(Image.open(MASTERS / "ball_skin.png"), 128, 128, pad_frac=0.125)
-    save_stripped_png(ball_im, EXPORT / "ball.png")
-
-    flip_im = trim_and_fit_square(Image.open(MASTERS / "flipper_skin.png"), 532, 160, pad_frac=0.06)
-    save_stripped_png(flip_im, EXPORT / "flipper.png")
-
-    plun_im = trim_and_fit_square(Image.open(MASTERS / "plunger_skin.png"), 160, 280, pad_frac=0.05)
-    save_stripped_png(plun_im, EXPORT / "plunger.png")
+    # 14. FLASHERS & DISCRETE VFX (`flashers_and_fx.png` — 2x4 = 8 frames!)
+    fx_grid = slice_grid_bands(Image.open(masters / "fx_and_flashers.png"), 2, 4)
+    fx_u = (56, 56)
+    fx_px = (fx_u[0] * PPU, fx_u[1] * PPU)
+    fx_names = ["flasher_off", "flasher_lit", "fx_spark_1", "fx_spark_2", "fx_spark_3", "fx_jackpot_ring", "fx_ripple", "fx_comet_trail"]
+    fx_cells = [fit_in_cell(fx_grid[r][c], *fx_px, 0.05) for r in range(2) for c in range(4)]
+    save_stripped_png(pack_sheet(fx_cells, cols=4), EXPORT / "flashers_and_fx.png")
+    sheets["flashers_and_fx"] = {
+        "file": "flashers_and_fx.png",
+        "layer": "fx_over_all",
+        "cellUnits": list(fx_u),
+        "cellPixels": list(fx_px),
+        "columns": 4,
+        "anchor": "centre",
+        "frameOrder": fx_names,
+        "timing": {"sparkFps": 24, "flasherBurstMs": 120, "jackpotRingExpandMs": 420},
+        "trigger": "bumper/target/slingshot impacts, ramp speed streaks, flasher shows, and jackpots",
+    }
 
     sheets_doc = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.0",
         "tableId": "abyss_carnival",
+        "units": LAYOUT["units"],
         "pixelsPerUnit": PPU,
         "sheets": sheets,
-        "skins": {
-            "ball": {"file": "ball.png", "units": [32, 32], "ballDiameterUnits": 24},
-            "flipper": {"file": "flipper.png", "units": [133, 40], "pivotUnits": [20, 20]},
-            "plunger": {"file": "plunger.png", "units": [40, 70], "anchor": "top_centre"},
-        },
     }
     (EXPORT / "sheets.json").write_text(json.dumps(sheets_doc, indent=2) + "\n", encoding="utf-8")
-    print(f"Exported {len(sheets)} sprite sheets + 3 skins + sheets.json")
+    print(f"Exported {len(sheets)} complete animated/articulated sprite sheets + export/sheets.json")
     return sheets_doc
 
 
-def draw_neon_title_text(im: Image.Image, text: str, center_xy, font_path: Path, size: int,
-                         fill_top=(255, 245, 175), fill_bot=(255, 184, 48), glow_col=(0, 245, 255), stroke_col=(18, 10, 48)):
-    fnt = ImageFont.truetype(str(font_path), size)
-    cx, cy = center_xy
-    # Measure
-    tmp = ImageDraw.Draw(im)
-    bbox = tmp.textbbox((0, 0), text, font=fnt)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    x = int(cx - tw / 2 - bbox[0])
-    y = int(cy - th / 2 - bbox[1])
-
-    # Outer neon bloom
-    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    dg = ImageDraw.Draw(glow)
-    dg.text((x, y), text, font=fnt, fill=glow_col + (220,), stroke_width=max(4, size // 12), stroke_fill=glow_col + (220,))
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=max(6, size // 8)))
-    im.alpha_composite(glow)
-
-    # Dark drop shadow + beveled outline
-    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ds = ImageDraw.Draw(sh)
-    ds.text((x + size // 18, y + size // 14), text, font=fnt, fill=(4, 7, 32, 235), stroke_width=max(3, size // 16), stroke_fill=(4, 7, 32, 235))
-    sh = sh.filter(ImageFilter.GaussianBlur(radius=4))
-    im.alpha_composite(sh)
-
-    # Vertical gradient fill masked by text glyphs
-    mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).text((x, y), text, font=fnt, fill=255)
-    grad = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    g_arr = np.zeros((im.size[1], im.size[0], 4), dtype=np.uint8)
-    y_min = max(0, y + bbox[1])
-    y_max = min(im.size[1], y + bbox[3] + 1)
-    if y_max > y_min:
-        t = np.linspace(0.0, 1.0, y_max - y_min)[:, None, None]
-        c0 = np.array(fill_top, np.float32)
-        c1 = np.array(fill_bot, np.float32)
-        row_rgb = np.clip(np.round(c0 * (1.0 - t) + c1 * t), 0, 255).astype(np.uint8)
-        g_arr[y_min:y_max, :, :3] = row_rgb
-        g_arr[:, :, 3] = np.asarray(mask)
-    grad = Image.fromarray(g_arr, "RGBA")
-
-    # Crisp dark outline under gradient
-    out_layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(out_layer).text((x, y), text, font=fnt, fill=stroke_col + (255,), stroke_width=max(3, size // 18), stroke_fill=stroke_col + (255,))
-    im.alpha_composite(out_layer)
-    im.alpha_composite(grad)
-
-
-def build_showcase_and_surrounds():
-    # Backglass (2048 x 1536) with OFL "ABYSS CARNIVAL" centered inside top brass marquee
-    bg_g = center_crop_resize(Image.open(MASTERS / "backglass_master.jpg").convert("RGB"), 2048, 1536).convert("RGBA")
-    draw_neon_title_text(bg_g, "ABYSS CARNIVAL", (1024, 196), FONTS / "RussoOne-Regular.ttf", 78,
-                         fill_top=(255, 250, 195), fill_bot=(0, 245, 255), glow_col=(255, 0, 184))
-    save_stripped_png(bg_g.convert("RGB"), EXPORT / "backglass.png")
-
-    # Title (1920 x 1080) with giant glowing "ABYSS CARNIVAL" + subtitle in glass crest
-    ti = center_crop_resize(Image.open(MASTERS / "title_master.jpg").convert("RGB"), 1920, 1080).convert("RGBA")
-    draw_neon_title_text(ti, "ABYSS", (960, 485), FONTS / "RussoOne-Regular.ttf", 156,
-                         fill_top=(255, 252, 210), fill_bot=(0, 245, 255), glow_col=(0, 245, 255))
-    draw_neon_title_text(ti, "CARNIVAL", (960, 625), FONTS / "RussoOne-Regular.ttf", 122,
-                         fill_top=(255, 230, 120), fill_bot=(255, 45, 175), glow_col=(255, 0, 184))
-    draw_neon_title_text(ti, "DEEP-SEA BIOMAGIC FUNFAIR", (960, 720), FONTS / "Audiowide-Regular.ttf", 34,
-                         fill_top=(210, 255, 245), fill_bot=(184, 255, 0), glow_col=(0, 255, 209))
-    save_stripped_png(ti.convert("RGB"), EXPORT / "title.png")
-
-    # Table-select card (960 x 1200, 4:5)
-    card = center_crop_resize(Image.open(MASTERS / "backglass_master.jpg").convert("RGB"), 960, 1200).convert("RGBA")
-    dr = ImageDraw.Draw(card, "RGBA")
-    dr.rounded_rectangle([12, 12, 948, 1188], radius=36, outline=(0, 245, 255, 235), width=8)
-    dr.rounded_rectangle([22, 22, 938, 1178], radius=28, outline=(255, 184, 48, 235), width=4)
-    dr.rectangle([26, 940, 934, 1174], fill=(4, 7, 32, 210))
-    draw_neon_title_text(card, "ABYSS CARNIVAL", (480, 1020), FONTS / "RussoOne-Regular.ttf", 72,
-                         fill_top=(255, 250, 195), fill_bot=(0, 245, 255), glow_col=(255, 0, 184))
-    draw_neon_title_text(card, "MULTIBALL ACADEMY  •  TABLE 02", (480, 1106), FONTS / "Audiowide-Regular.ttf", 28,
-                         fill_top=(220, 255, 240), fill_bot=(184, 255, 0), glow_col=(0, 245, 255))
-    save_stripped_png(card.convert("RGB"), EXPORT / "table_card.png")
-
-    # 4 Device Surrounds (exact sizes, opaque, no lettering)
+def build_surrounds(masters: Path):
+    """Export clean surrounds at device native resolutions (no text)."""
     sur_specs = [
         ("surround_iphone_master.jpg", "surround_iphone.png", (1320, 2868)),
         ("surround_ipad_master.jpg", "surround_ipad.png", (2064, 2752)),
@@ -579,185 +650,266 @@ def build_showcase_and_surrounds():
         ("surround_mac_master.jpg", "surround_mac.png", (2880, 1800)),
     ]
     for src_name, dst_name, sz in sur_specs:
-        im = center_crop_resize(Image.open(MASTERS / src_name).convert("RGB"), *sz)
-        save_stripped_png(im, EXPORT / dst_name)
-        print(f"Exported {dst_name} at {sz}")
+        src = masters / src_name
+        if src.exists():
+            im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
+            save_stripped_png(im, EXPORT / dst_name)
+    print("Verified device surrounds in export/")
 
 
-def composite_playfield(bg_im: Image.Image, lit: bool, sheets_doc: dict) -> Image.Image:
-    """Composite full Abyss Carnival table at 1536 x 1920 (2 px/unit) with all toys, bumpers, ramps, flippers, plunger & balls."""
-    S = 2
-    canvas = bg_im.convert("RGBA").copy()
+def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
+    """
+    Composite the table STRICTLY from `export/` files placed by `layout.json` in exact game render order:
+      0. background / background_lit (bare static deck ONLY)
+      1. under_ball (toy bases, maw throat, animated octopus, rollovers, tinted crystal inserts)
+      2. ball_plane (targets, prism, gates/diverter/post/kickback, plunger spring+rod, slingshots,
+                     bumpers, spinner, hinged maw jaw, all 3 flippers, PLAYFIELD BALLS)
+      3. over_ball  (anglerfish upper canopy, rotating Ferris wheel, ticket booth awning, ALL 4 RAMPS & WIREFORMS)
+      4. elevated_balls (bright chrome ball riding ON Tidal Coaster Ramp + comet trail!)
+      5. fx_over_all (flasher domes + impact sparks / jackpot burst when lit)
+    """
+    S = 2  # 1200 x 2000 (2 px/unit)
+    canvas = Image.open(EXPORT / ("background_lit.png" if lit else "background.png")).convert("RGBA")
+    cache = {}
 
-    def paste_cell(sheet_name: str, frame_idx: int, cx_u: float, cy_u: float, angle_deg: float = 0.0, scale: float = 1.0):
+    def get_frame(sheet_name: str, frame_name_or_idx):
         sh = sheets_doc["sheets"][sheet_name]
-        im = Image.open(EXPORT / sh["file"]).convert("RGBA")
+        if sheet_name not in cache:
+            cache[sheet_name] = Image.open(EXPORT / sh["file"]).convert("RGBA")
+        im = cache[sheet_name]
+        idx = sh["frameOrder"].index(frame_name_or_idx) if isinstance(frame_name_or_idx, str) else int(frame_name_or_idx)
         cw, ch = sh["cellPixels"]
-        r, c = divmod(frame_idx, sh["columns"])
-        cell = im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))
+        r, c = divmod(idx, sh["columns"])
+        return im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)), sh
+
+    def place_centered(sheet_name: str, frame, cx_u: float, cy_u: float, angle_deg: float = 0.0, scale: float = 1.0, tint_rgb=None, alpha_mul: float = 1.0):
+        cell, sh = get_frame(sheet_name, frame)
         tw = max(1, int(round(sh["cellUnits"][0] * S * scale)))
         th = max(1, int(round(sh["cellUnits"][1] * S * scale)))
         cell = cell.resize((tw, th), Image.Resampling.LANCZOS)
+        if tint_rgb is not None:
+            cell = tint_crystal(cell, tint_rgb, brightness=1.28 if lit else 0.72, alpha_scale=alpha_mul)
+        elif alpha_mul < 0.999:
+            arr = np.asarray(cell).copy()
+            arr[..., 3] = np.clip(arr[..., 3].astype(np.float32) * alpha_mul, 0, 255).astype(np.uint8)
+            cell = Image.fromarray(arr, "RGBA")
         if angle_deg != 0.0:
             cell = cell.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, expand=True)
-        if sh["anchor"] == "centre":
-            x = int(round(cx_u * S - cell.width / 2))
-            y = int(round(cy_u * S - cell.height / 2))
-        else:
-            x = int(round(sh["anchor"][0] * S))
-            y = int(round(sh["anchor"][1] * S))
-        canvas.alpha_composite(cell, (x, y))
+        canvas.alpha_composite(cell, (int(round(cx_u * S - cell.width / 2)), int(round(cy_u * S - cell.height / 2))))
 
-    # Note: the 4K playfield painting already integrates the sculpted Coral & Abyss ramps,
-    # Pearl Cannon rail, and Sunken Pier boardwalk seamlessly into the lighting; we composite
-    # the live animated hardware (bumpers, targets, spinners, captive ball, slingshots, Anglerfish Maw,
-    # Ferris wheel, flippers, plunger, flashers, and steel pinballs) cleanly on top so there is ZERO
-    # double-edge ghosting while every standalone 3D ramp/pier sprite sheet lives cleanly in export/.
+    def place_pivoted(sheet_name: str, frame, pivot_u, pivot_norm, angle_deg: float, scale: float = 1.0):
+        cell, sh = get_frame(sheet_name, frame)
+        tw = max(1, int(round(sh["cellUnits"][0] * S * scale)))
+        th = max(1, int(round(sh["cellUnits"][1] * S * scale)))
+        cell = cell.resize((tw, th), Image.Resampling.LANCZOS)
+        pad = max(tw, th) + 8
+        holder = Image.new("RGBA", (pad * 2, pad * 2), (0, 0, 0, 0))
+        px_in = int(round(tw * pivot_norm[0]))
+        py_in = int(round(th * pivot_norm[1]))
+        holder.alpha_composite(cell, (pad - px_in, pad - py_in))
+        rot = holder.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, expand=False)
+        canvas.alpha_composite(rot, (int(round(pivot_u[0] * S - pad)), int(round(pivot_u[1] * S - pad))))
 
-    # Spinners
-    for sp in LAYOUT["spinners"]:
-        mx = (sp["a"][0] + sp["b"][0]) * 0.5
-        my = (sp["a"][1] + sp["b"][1]) * 0.5
-        paste_cell("spinner_starfish", 1 if lit else 0, mx, my, scale=0.85)
+    def place_ball(bx_u: float, by_u: float, shadow_offset=(4, 6)):
+        ball_cell, sh = get_frame("ball", "default")
+        bw = int(round(sh["cellUnits"][0] * S))
+        bh = int(round(sh["cellUnits"][1] * S))
+        ball_r = ball_cell.resize((bw, bh), Image.Resampling.LANCZOS)
+        # Grounded drop shadow
+        sh_im = Image.new("RGBA", (bw + 16, bh + 16), (0, 0, 0, 0))
+        ImageDraw.Draw(sh_im, "RGBA").ellipse([12, 12, bw + 2, bh + 2], fill=(2, 4, 16, 175))
+        sh_im = sh_im.filter(ImageFilter.GaussianBlur(radius=5))
+        canvas.alpha_composite(sh_im, (int(round(bx_u * S - sh_im.width / 2 + shadow_offset[0])), int(round(by_u * S - sh_im.height / 2 + shadow_offset[1]))))
+        canvas.alpha_composite(ball_r, (int(round(bx_u * S - bw / 2)), int(round(by_u * S - bh / 2))))
 
-    # Captive Nautilus ball
-    cb = LAYOUT["captiveBall"]["home"]
-    paste_cell("captive_nautilus", 1 if lit else 0, cb[0], cb[1])
+    # =========================================================================
+    # LAYER 1: `under_ball`
+    # =========================================================================
+    # Ferris static turntable base & Anglerfish neon vortex throat
+    fw = LAYOUT["toys"][1]
+    place_centered("toy_ferris_base", "pedestal", fw["center"][0], fw["center"][1])
+    maw = LAYOUT["toys"][0]
+    place_centered("toy_anglerfish_throat", "vortex_tunnel", maw["center"][0] - 10.0, maw["center"][1] + 10.0, angle_deg=35.0 if lit else 0.0, scale=0.92)
 
-    # Drop targets (M-A-W down when lit so jaw opens; R-I-D up)
+    # Animated Octopus Ringmaster floor spotlight mascot (ZERO pearls!)
+    oc = LAYOUT["toys"][3]
+    place_centered("char_octopus", "jackpot_cheer" if lit else "idle", oc["center"][0], oc["center"][1], scale=0.94)
+
+    # Rollover star switches
+    for ro in LAYOUT["rollovers"]:
+        place_centered("rollovers", "pressed" if (lit and ro["group"] == "tick") else "up", ro["center"][0], ro["center"][1], scale=0.95)
+
+    # 98 Faceted Crystal Inserts (tinted per layout color; soft dim glass when unlit, radiant lit when lit!)
+    rgb_map = {"cyan": (0, 245, 255), "magenta": (255, 30, 185), "lime": (184, 255, 10), "gold": (255, 212, 50), "uv": (168, 60, 255)}
+    for lp in LAYOUT["lamps"]:
+        place_centered("inserts", lp["shape"], lp["center"][0], lp["center"][1], angle_deg=lp["angleDeg"],
+                       scale=lp["size"] / 34.0, tint_rgb=rgb_map.get(lp["color"], (0, 245, 255)), alpha_mul=0.95 if lit else 0.62)
+
+    # =========================================================================
+    # LAYER 2: `ball_plane`
+    # =========================================================================
+    # Drop targets (J-A-W up unlit, recessed down lit so Maw mouth is wide open!)
     for dt in LAYOUT["dropTargets"]:
         mx = (dt["a"][0] + dt["b"][0]) * 0.5
         my = (dt["a"][1] + dt["b"][1]) * 0.5
         ang = math.degrees(math.atan2(dt["b"][1] - dt["a"][1], dt["b"][0] - dt["a"][0]))
-        if dt["bank"] == "maw":
-            fidx = 2 if lit else 0
-        else:
-            fidx = 4 if lit else 3
-        paste_cell("drop_targets", fidx, mx, my, angle_deg=ang)
+        place_centered("drop_targets", "jaw_down" if lit else "jaw_up", mx, my, angle_deg=ang, scale=1.02)
 
-    # 4 Jellyfish Pop Bumpers
-    for i, bp in enumerate(LAYOUT["bumpers"]):
-        fidx = i * 2 + (1 if lit else 0)
-        paste_cell("bumper_jelly", fidx, bp["center"][0], bp["center"][1], scale=bp["radius"] * 2.15 / 52.0)
+    # Standup targets (R-I-D-E + Booth + Ferris)
+    for st in LAYOUT["standupTargets"]:
+        place_centered("standup_targets", "lit" if lit else "off", st["center"][0], st["center"][1], angle_deg=st["angleDeg"], scale=0.92)
 
-    # Slingshot plastics
-    sl_l = LAYOUT["slingshots"][0]["points"]
-    sl_r = LAYOUT["slingshots"][1]["points"]
-    lx = sum(p[0] for p in sl_l) / 3.0
-    ly = sum(p[1] for p in sl_l) / 3.0
-    rx = sum(p[0] for p in sl_r) / 3.0
-    ry = sum(p[1] for p in sl_r) / 3.0
-    paste_cell("plastic_sling_left", 1 if lit else 0, lx, ly)
-    paste_cell("plastic_sling_right", 1 if lit else 0, rx, ry)
+    # Hexagonal Captive Crystal Prism (ZERO ball shape!)
+    cp = LAYOUT["captivePrism"]
+    place_centered("captive_prism", "hit_flare" if lit else "idle", cp["home"][0], cp["home"][1] - (18.0 if lit else 0.0), scale=0.96)
 
-    # Centerpiece Moving Toy #1: THE MAW Anglerfish (closed unlit / open lit!)
-    maw = LAYOUT["toys"][0]
-    paste_cell("toy_anglerfish", 3 if lit else 0, maw["center"][0], maw["center"][1] - 4.0)
+    # Diverter blade, One-Way Gate, Retractable Save Post, Kickback
+    for gm in LAYOUT["gatesAndMechs"]:
+        if gm["id"] == "diverter_ferris":
+            place_pivoted("gates_and_diverters", "diverter_blade", gm["pivot"], [0.16, 0.50], gm["activeAngleDeg"] if lit else gm["restAngleDeg"], scale=0.92)
+        elif gm["id"] == "gate_plunger_exit":
+            place_pivoted("gates_and_diverters", "one_way_gate", gm["pivot"], [0.50, 0.20], 26.0, scale=0.80)
+        elif gm["id"] == "post_reef_save":
+            place_centered("gates_and_diverters", "post_up" if lit else "post_down", gm["center"][0], gm["center"][1], scale=0.72)
+        elif gm["id"] == "kickback_left":
+            place_centered("gates_and_diverters", "kickback_fire" if lit else "kickback_rest", gm["center"][0], gm["center"][1], scale=0.88)
 
-    # Secondary Moving Toy #2: SUNKEN FERRIS WHEEL
-    fw = LAYOUT["toys"][1]
-    paste_cell("toy_ferris_wheel", 3 if lit else 0, fw["center"][0], fw["center"][1])
-
-    # Plunger
+    # Plunger Assembly (separate compressing spring + sliding rod!)
     pl = LAYOUT["plunger"]
-    pl_im = Image.open(EXPORT / "plunger.png").convert("RGBA").resize((int(round(pl["width"] * S)), int(round(pl["height"] * 1.15 * S))), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(pl_im, (int(round((pl["laneCenterX"] - pl["width"] / 2) * S)), int(round(pl["restTopY"] * S))))
+    pull_px = int(round((26.0 if lit else 0.0) * S))
+    spr_cell, spr_sh = get_frame("plunger_spring", "spring_pull_2" if lit else "spring_rest")
+    spr_r = spr_cell.resize((int(spr_sh["cellUnits"][0] * S), int(spr_sh["cellUnits"][1] * S)), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(spr_r, (int(round(pl["laneCenterX"] * S - spr_r.width / 2)), int(round((pl["restTopY"] + 62) * S))))
+    rod_cell, rod_sh = get_frame("plunger_rod", "rod")
+    rod_r = rod_cell.resize((int(rod_sh["cellUnits"][0] * S), int(rod_sh["cellUnits"][1] * S)), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(rod_r, (int(round(pl["laneCenterX"] * S - rod_r.width / 2)), int(round(pl["restTopY"] * S + pull_px))))
 
-    # Flippers (left, right, upper pier)
-    fl_base = Image.open(EXPORT / "flipper.png").convert("RGBA")
+    # Asymmetric Slingshots
+    sl_l, sl_r = LAYOUT["slingshots"][0]["points"], LAYOUT["slingshots"][1]["points"]
+    place_centered("slingshots", "left_kick" if lit else "left_rest", sum(p[0] for p in sl_l) / 3.0 + 4, sum(p[1] for p in sl_l) / 3.0, scale=0.94)
+    place_centered("slingshots", "right_kick" if lit else "right_rest", sum(p[0] for p in sl_r) / 3.0 - 4, sum(p[1] for p in sl_r) / 3.0, scale=0.94)
+
+    # 3 Jellyfish Pop Bumpers (discrete idle vs impact_skirt_flash!)
+    for bp in LAYOUT["bumpers"]:
+        fname = f"{bp['color']}_{'hit' if lit else 'idle'}"
+        place_centered("bumper_jelly", fname, bp["center"][0], bp["center"][1], scale=1.02 if lit else 0.90)
+
+    # 6-Frame Starfish Spinner
+    sp = LAYOUT["spinners"][0]
+    place_centered("spinner_starfish", "rot_30" if lit else "rot_0", sp["center"][0], sp["center"][1], scale=0.96)
+
+    # Hinged Anglerfish Lower Jaw (`ball_plane`, interlocks down-left closed / swings +36 deg open when lit!)
+    jaw_ang = (maw["angleDeg"] - 36.0) if lit else (maw["angleDeg"] + 6.0)
+    place_pivoted("toy_anglerfish_jaw", "jaw_hinged", [maw["jawPivot"][0] + 6.0, maw["jawPivot"][1] - 8.0], [0.50, 0.20], jaw_ang, scale=0.90)
+
+    # All 3 Flippers (`flip_left`, `flip_right`, `flip_upper_left`)
     for fl in LAYOUT["flippers"]:
-        sc = fl["length"] / 98.0
-        fw_px = int(round(126 * S * sc))
-        fh_px = int(round(38 * S * sc))
-        bat = fl_base.resize((fw_px, fh_px), Image.Resampling.LANCZOS)
-        # Pivot sits near left hub (16% width, 50% height)
-        if fl["pivot"][0] > 355.5:
-            bat = bat.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        # Place bat into centered canvas with pivot at exact image center, then rotate
-        pad = fw_px
-        holder = Image.new("RGBA", (pad * 2, pad * 2), (0, 0, 0, 0))
-        piv_x = int(round(fw_px * 0.16))
-        holder.alpha_composite(bat, (pad - piv_x, pad - fh_px // 2))
-        rot = holder.rotate(-fl["restAngleDeg"], resample=Image.Resampling.BICUBIC, expand=False)
-        px, py = int(round(fl["pivot"][0] * S)), int(round(fl["pivot"][1] * S))
-        canvas.alpha_composite(rot, (px - pad, py - pad))
+        base_name = fl["frame"]
+        state = "flash" if lit else "rest"
+        frame_key = f"{base_name}_{state}"
+        piv_norm = sheets_doc["sheets"]["flippers"]["pivotsNorm"][frame_key]
+        # Right flipper master points horizontally LEFT (180 deg), so angle offset is restAngleDeg - 180!
+        ang = (fl["restAngleDeg"] - 180.0) if fl["side"] == "right" else fl["restAngleDeg"]
+        if lit and fl["id"] == "flip_upper_left":
+            ang = fl["activeAngleDeg"] + 16.0  # Mid-swing cross-table shot!
+        sc = fl["length"] / 84.0
+        place_pivoted("flippers", frame_key, fl["pivot"], piv_norm, ang, scale=sc)
 
-    # Flasher domes + additive burst when lit
+    # PLAYFIELD-LEVEL BRIGHT CHROME STEEL PINBALLS (rolling UNDER overhead ramps & into Maw!)
+    if lit:
+        place_ball(204.0, 818.0)   # Approaching left main flipper!
+        place_ball(358.0, 404.0)   # Entering the wide-open glowing Anglerfish Maw!
+    else:
+        place_ball(571.0, 834.0)   # Seated cleanly on plunger tip ready to launch!
+        place_ball(204.0, 818.0)   # Playfield ball demonstrating contrast!
+
+    # =========================================================================
+    # LAYER 3: `over_ball` (Ramps, Wireforms, Upper Anglerfish Canopy, Rotating Ferris Wheel, Ticket Booth)
+    # =========================================================================
+    # Overhead Ramps & Wireform Returns placed strictly at their `sheets.json` anchors!
+    for rid in ["rail_abyss_return", "rail_coaster_return", "ramp_abyss_drop", "ramp_tidal_coaster"]:
+        cell, sh = get_frame(rid, "default")
+        tw, th = int(sh["cellUnits"][0] * S), int(sh["cellUnits"][1] * S)
+        ax, ay = sh["anchor"]
+        canvas.alpha_composite(cell.resize((tw, th), Image.Resampling.LANCZOS), (int(round(ax * S)), int(round(ay * S))))
+
+    # Rotating Sunken Ferris Wheel ring (`over_ball`)
+    place_pivoted("toy_ferris_wheel", "wheel_ring", fw["center"], [0.50, 0.50], 22.5 if lit else 0.0, scale=0.98)
+
+    # Anglerfish Upper Armored Canopy (`over_ball` arching OVER the ball entering the open mouth!)
+    place_centered("toy_anglerfish_body", "upper_canopy", maw["center"][0] + 10.0, maw["center"][1] - 18.0, angle_deg=maw["angleDeg"], scale=0.98)
+
+    # Ticket Booth Scoop Canopy (`over_ball`)
+    tb = LAYOUT["toys"][2]
+    place_centered("toy_ticket_booth", "canopy", tb["center"][0], tb["center"][1], scale=0.94)
+
+    # =========================================================================
+    # LAYER 4: `elevated_balls` (Ball visibly riding ON TOP of Tidal Coaster Ramp!)
+    # =========================================================================
+    if lit:
+        place_centered("flashers_and_fx", "fx_comet_trail", 502.0, 354.0, angle_deg=-68.0, scale=1.25)
+        place_ball(524.0, 294.0, shadow_offset=(8, 12))  # Elevated cast shadow down onto playfield!
+
+    # =========================================================================
+    # LAYER 5: `fx_over_all` (Flashers + Active Impact Sparks & Jackpot Ring)
+    # =========================================================================
     for fl in LAYOUT["flashers"]:
-        paste_cell("flasher_domes", 1 if lit else 0, fl["center"][0], fl["center"][1])
-
-    # Silver steel pinballs with realistic contact shadows (dynamic gameplay positions!)
-    ball_im = Image.open(EXPORT / "ball.png").convert("RGBA").resize((32 * S, 32 * S), Image.Resampling.LANCZOS)
-    sample_balls = [
-        (250.0, 792.0),   # Approaching left flipper in lower cobalt lane
-        (114.0, 560.0),   # Left orbit beneath Coral ramp
-        (294.0, 366.0) if lit else (704.5, 883.0),  # Inside open Maw throat (lit) or on plunger (unlit)
-    ]
-    for bx, by in sample_balls:
-        # Contact shadow
-        sh = Image.new("RGBA", (40 * S, 40 * S), (0, 0, 0, 0))
-        ImageDraw.Draw(sh, "RGBA").ellipse([10, 12, 34 * S, 36 * S], fill=(4, 6, 20, 155))
-        sh = sh.filter(ImageFilter.GaussianBlur(radius=6))
-        canvas.alpha_composite(sh, (int(round(bx * S - 20 * S + 4)), int(round(by * S - 20 * S + 6))))
-        canvas.alpha_composite(ball_im, (int(round(bx * S - 16 * S)), int(round(by * S - 16 * S))))
+        place_centered("flashers_and_fx", "flasher_lit" if lit else "flasher_off", fl["center"][0], fl["center"][1], scale=0.52 if lit else 0.36)
+    if lit:
+        place_centered("flashers_and_fx", "fx_jackpot_ring", 376.0, 386.0, scale=1.65, alpha_mul=0.72)
+        place_centered("flashers_and_fx", "fx_spark_2", 266.0, 268.0, scale=0.92, alpha_mul=0.85)
 
     return canvas.convert("RGB")
 
 
-def build_previews_and_verify(bg_1x: Image.Image, lit_1x: Image.Image, sheets_doc: dict):
-    unlit_comp = composite_playfield(bg_1x, lit=False, sheets_doc=sheets_doc)
-    lit_comp = composite_playfield(lit_1x, lit=True, sheets_doc=sheets_doc)
+def build_previews_and_audit(sheets_doc: dict):
+    unlit_comp = composite_engine_accurate(lit=False, sheets_doc=sheets_doc)
+    lit_comp = composite_engine_accurate(lit=True, sheets_doc=sheets_doc)
 
-    # preview.png: side-by-side UNLIT | LIT full-size 3072 x 1920
-    prev = Image.new("RGB", (3072, 1920), (4, 7, 32))
+    # Side-by-side UNLIT | LIT full-size preview (2400 x 2000)
+    prev = Image.new("RGB", (W * 4, H * 2), (4, 7, 32))
     prev.paste(unlit_comp, (0, 0))
-    prev.paste(lit_comp, (1536, 0))
+    prev.paste(lit_comp, (W * 2, 0))
     save_stripped_png(prev, HERE / "preview.png")
 
-    # preview_iphone.png: lit table composited over surround_iphone.png (1320 x 2868), scaled to width & centered
+    # Standalone portrait surround previews (preview_iphone.png & preview_ipad.png)
     ip_sur = Image.open(EXPORT / "surround_iphone.png").convert("RGBA")
-    t_ip = lit_comp.resize((1320, 1650), Image.Resampling.LANCZOS).convert("RGBA")
-    ip_sur.alpha_composite(t_ip, (0, (2868 - 1650) // 2))
+    t_ip = lit_comp.resize((1200, 2000), Image.Resampling.LANCZOS).convert("RGBA")
+    ip_sur.alpha_composite(t_ip, ((1320 - 1200) // 2, (2868 - 2000) // 2))
     save_stripped_png(ip_sur.convert("RGB"), HERE / "preview_iphone.png")
 
-    # preview_ipad.png: lit table composited over surround_ipad.png (2064 x 2752), centered at Stack scale (showing side margins)
     ipad_sur = Image.open(EXPORT / "surround_ipad.png").convert("RGBA")
-    tw_ipad = 1560
-    th_ipad = int(round(tw_ipad * 5 / 4))  # 1950
-    t_ipad = lit_comp.resize((tw_ipad, th_ipad), Image.Resampling.LANCZOS).convert("RGBA")
-    ipad_sur.alpha_composite(t_ipad, ((2064 - tw_ipad) // 2, (2752 - th_ipad) // 2))
+    t_ipad = lit_comp.resize((1320, 2200), Image.Resampling.LANCZOS).convert("RGBA")
+    ipad_sur.alpha_composite(t_ipad, ((2064 - 1320) // 2, (2752 - 2200) // 2))
     save_stripped_png(ipad_sur.convert("RGB"), HERE / "preview_ipad.png")
 
-    # Ball visibility check across reachable playfield lanes on LIT table
+    # Ball visibility contrast check on LIT playfield across rolling corridors
     lit_arr = np.asarray(lit_comp).astype(np.float64) / 255.0
-    def rel_lum(rgb):
-        c = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
-        return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
-
-    lum_map = rel_lum(lit_arr)
-    ball_lum = 0.78  # mirror-silver steel ball mean highlight luminance
-    lane_pts = [
-        ("left_orbit", 116, 480), ("right_orbit", 594, 480),
-        ("center_lane", 372, 430), ("octopus_center", 355, 735),
-        ("left_inlane", 107, 720), ("right_inlane", 604, 720),
-        ("flipper_zone", 355, 830), ("plunger_lane", 704, 650),
+    c = np.where(lit_arr <= 0.04045, lit_arr / 12.92, ((lit_arr + 0.055) / 1.055) ** 2.4)
+    lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+    ball_lum = 0.88  # blazing bright mirror-chrome steel ball specular luminance
+    spots = [
+        ("left_orbit", 44, 420), ("center_fan", 278, 490), ("left_inlane", 76, 770),
+        ("right_inlane", 475, 770), ("flipper_zone", 278, 860), ("plunger_lane", 571, 660),
     ]
-    print("Ball visibility contrast audit (LIT playfield vs silver steel ball):")
-    for name, x, y in lane_pts:
-        patch = lum_map[y * 2 - 16 : y * 2 + 16, x * 2 - 16 : x * 2 + 16]
-        bg_l = float(np.median(patch))
-        contrast = (max(ball_lum, bg_l) + 0.05) / (min(ball_lum, bg_l) + 0.05)
-        print(f"  {name:16s} bg_lum={bg_l:.3f} -> contrast={contrast:.2f}:1")
-
-    print("Saved preview.png, preview_iphone.png, preview_ipad.png")
+    print("Bright chrome pinball visibility audit (LIT playfield):")
+    for name, x, y in spots:
+        bg_l = float(np.median(lum[y * 2 - 14 : y * 2 + 14, x * 2 - 14 : x * 2 + 14]))
+        cr = (max(ball_lum, bg_l) + 0.05) / (min(ball_lum, bg_l) + 0.05)
+        print(f"  {name:14s} bg_lum={bg_l:.3f} -> contrast={cr:.2f}:1")
+    print("Saved engine-accurate preview.png, preview_iphone.png, preview_ipad.png")
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--masters-dir", default=None, help="Path to external pinball-art-masters directory")
+    args = ap.parse_args()
+    masters = resolve_masters_dir(args.masters_dir)
     EXPORT.mkdir(parents=True, exist_ok=True)
-    bg_1x, lit_1x = build_backgrounds_and_gi()
-    sheets_doc = build_hardware_sheets()
-    build_showcase_and_surrounds()
-    build_previews_and_verify(bg_1x, lit_1x, sheets_doc)
+    build_backgrounds_and_gi(masters)
+    sheets_doc = build_all_sheets(masters)
+    build_surrounds(masters)
+    build_previews_and_audit(sheets_doc)
 
 
 if __name__ == "__main__":

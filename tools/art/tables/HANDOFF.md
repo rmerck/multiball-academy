@@ -1,42 +1,44 @@
-# Multiball Academy — Art & Design Handoff (`art/new-tables`)
+# Multiball Academy — Art, Layout & Interface Handoff (`art/new-tables`)
 
-## Current Milestone Status (STOP-GATE FOR USER REVIEW)
+## Current Stop-Gate Status (Blank-Page Abyss Carnival v2 + Refined Interface v3)
 
-- **Branch:** `art/new-tables` (branched from `origin/main` `08f1bf8`; zero files touched outside `tools/art/tables/` and `tools/art/interface/`).
-- **Paid Gemini API Spend:** **`$8.90 / $100.00`** (`$91.10` remaining — `gemini-nano-banana-3` `HIGH` thinking 2K/4K artwork + `lyria-4` original music).
-- **Approved Style Bibles (All 3 Tables, 4K `3634 x 4544`):**
-  - `tools/art/tables/abyss_carnival/masters/style_bible.jpg`
-  - `tools/art/tables/molten_sugar_kingdom/masters/style_bible.jpg`
-  - `tools/art/tables/neon_monster_jam/masters/style_bible.jpg`
-- **Completed & Reworked for Review:**
-  1. **Abyss Carnival (Full Table Rework — `tools/art/tables/abyss_carnival/`):**
-     - Replaced the earlier dark-bordered playfield with full-bleed 4K (`3634 x 4544`) `background_master.jpg` and pixel-locked `background_lit_master.jpg` (zero Ferris wheel scale drift, crisp unlit crystal inserts lighting into blazing jewel fire, verified exact alignment against `layout_guide.png`).
-     - Replaced **every** earlier PIL-drawn hardware piece (`ramp_coral`, `ramp_abyss`, `rail_pearl_cannon`, `plastic_pier_deck`, `drop_targets`, `standup_target`, `inserts`) with genuine 2K sculpted 3D RGBA Nano Banana 3 renders (`masters/*_master.png`, exported at 4 px/unit in `export/` + `sheets.json`).
-     - Complete rules (`design.md`), audio spec (`sound.md`), 214-ID validated `layout.json`, 3 looping 48 kHz WAV tracks via `lyria-4` + 13 synthesized 48 kHz WAV SFX (`audio/` + `audio.json`), 4 device surrounds (`surround_iphone.png`, `surround_ipad.png`, `surround_ipad_landscape.png`, `surround_mac.png`), and updated `preview.png`, `preview_iphone.png`, `preview_ipad.png`.
-  2. **Brand-New Sculpted Arcade Interface (`tools/art/interface/`):**
-     - Rejected and removed both earlier flat-PIL interface directions (`direction_a_arcade_palace` and `direction_b_synthwave_prism`).
-     - Authored 100% sculpted 3D RGBA image-model artwork (`gemini-nano-banana-3`, `HIGH` thinking) for every button, paddle, medallion, nudge chevron, scoreboard marquee, lockdown deck, vertical backbox tower, modal dialog frame, table backbox frame, jewel indicator lamp, title emblem, and 4K cathedral backdrop.
-     - Removed all wing-like side flourishes during originality self-audit (replaced with baroque brass scallop shells, coral branches, pearl rosettes, and chrome pinball bumper/plunger finials).
-     - Delivered two sculpted 3D RGBA artwork glyph sheets (`export/glyphs_score.png` + `export/glyphs_arcade.png`) with exact per-character metrics in `export/glyphs_metrics.json`.
-     - Delivered `ui.json` with exact coordinates and programmatically validated `>= 44 pt` safe-area-clear touch hitboxes for iPhone Portrait, iPad Portrait, iPad Landscape, and Title screens (`preview_title_ipad.png`, `preview_title_iphone.png`, `preview_gameplay_iphone.png`, `preview_gameplay_ipad_portrait.png`, `preview_gameplay_ipad_landscape.png`, `preview_controls_sheet.png`).
-- **Awaiting User Approval Before Next Phase:**
-  - **Molten Sugar Kingdom** and **Neon Monster Jam** full tables + their matching sculpted HUD/control skins are intentionally paused until the user reviews and approves the reworked Abyss Carnival and new sculpted interface.
+- **Branch:** `art/new-tables` (zero files touched outside `tools/art/tables/` and `tools/art/interface/`; history intact, zero force-pushes, **zero new/changed masters committed to git** — all new masters archived externally and passed via `--masters-dir`).
+- **Paid Gemini API Spend:** **`$13.10 / $100.00`** (`$86.90` remaining for **Molten Sugar Kingdom** & **Neon Monster Jam**).
+- **Awaiting User Approval Before Next Tables:** Molten Sugar Kingdom and Neon Monster Jam are paused until Ryan approves the blank-page **Abyss Carnival** layout, engine-accurate previews, and refined sculpted controls.
 
 ---
 
-## Asset Verification & Quality Checks
-
-- **67 / 67** exported and preview PNGs across `tools/art/tables/abyss_carnival/` and `tools/art/interface/` verified as 8-bit, `<= 4096 px` per edge, `< 16 MB`, strictly `IHDR`/`IDAT`/`IEND` chunks, and `[a-z0-9_-]` lowercase filenames.
-- **Note on High-Res Playfield Naming:** `background_hi.png`, `background_lit_hi.png`, and `gi_hi.png` are exported at `2304 x 2880` (`~11.1–11.5 MB`) from the `3634 x 4544` 4K masters so every PNG stays strictly under the 16 MB repo limit and obeys `[a-z0-9_-]` naming (no `@` character). Full 4K masters remain untouched in `masters/`.
-- **Touch & Safe-Area Audit (`ui.json`):** Every required action (`flip_left`, `flip_right`, `launch`, `nudge_left`, `nudge_right`, `pause`) is always accessible with hitboxes `>= 48 x 48 pt` (flippers `>= 150 x 125 pt`) and strictly outside Dynamic Island (`62 pt`) and home-indicator (`34 pt` iPhone / `20 pt` iPad) insets.
+## 1. Research Foundation (`tools/art/tables/RESEARCH.md`)
+Synthesizes layout flow, fan geometry, upper-flipper vectors, articulated mechanical toys, stackable rulesets (Lyman Sheats principles), widebody vs. standard playfield dimensions, light-show color guidance, and audio priority from IPDB Top 300, Pinside Top 100, and TWIPY Award winners — applied to 100% original table architectures with zero copying of any existing table or legacy `TableLayout.hpp`.
 
 ---
 
-## Engine Handoff Notes (New Behavior Needed in Code)
+## 2. Blank-Page **Abyss Carnival** (`tools/art/tables/abyss_carnival/`)
+- **Original Widebody Architecture (`600 x 1000` units = `3:5`, ball diameter `22` u, min lane `38` u):**
+  - **Zero legacy Space Cadet / Table A reuse:** Asymmetric 3-lane left lower (Outlane w/ physical Kickback + Combo Inlane + Safe Inlane) vs. 2-lane right lower, Retractable Center Save Post (`post_reef_save`), **Floating Mid-Left Upper Flipper (`flip_upper_left`)**, unobstructed Left Orbit through a 6-frame spinning **Starfish Spinner**, elevated **Abyss Drop Ramp**, cross-playfield **Tidal Coaster Ramp**, angled right-center articulated **Anglerfish Maw** (`J-A-W` drops -> hinged lower jaw -> subway lock -> `hole_geyser_vuk`), rotating **Sunken Ferris Wheel** with active track diverter, **Ticket Booth Scoop**, `R-I-D-E` standup bank, hexagonal **Captive Crystal Prism**, and animated **Octopus Ringmaster**.
+  - **Ball Clarity & Zero Pearls:** Blazingly bright mirror-chrome steel pinball (`export/ball.png`) with dark Fresnel rim; zero pearl/sphere props anywhere on the deck (replaced by faceted crystals, starfish, coral, shells, diamond tickets, and brass bells).
+- **Strict Static vs. Moving Layer Separation:**
+  - `export/background.png` & `export/background_lit.png` (`1200 x 2000` & `_hi` `1800 x 3000`) contain **ONLY bare static playfield deck art** — zero baked-in flippers, plunger, balls, bumpers, slingshots, ramps, wireforms, anglerfish, Ferris wheel, or animated characters.
+  - **25 separate exported sprite sheets** documented in `export/sheets.json` with exact `cellUnits`, `cellPixels`, `frameOrder`, `timing`, `anchor`/`pivotNorm`, `layer` (`under_ball`, `ball_plane`, `over_ball`, `fx_over_all`), and `trigger` — **zero cross-faded/blended frames** (all discrete poses or pivoted modular layers!).
+  - `preview.png`, `preview_iphone.png`, and `preview_ipad.png` are composited **strictly from `export/` files placed by `layout.json`** in exact engine draw order (`background -> under_ball -> ball_plane -> over_ball -> elevated_balls -> fx_over_all`), including all 4 overhead ramps & wireforms!
 
-1. **Bitmap Glyph-Sheet Renderer:** Load `tools/art/interface/export/glyphs_metrics.json` to draw dynamic scores (`score_gold`) and HUD/button strings (`arcade_cyan` with optional additive RGB tint) into the recessed bays defined in `tools/art/interface/ui.json`.
-2. **State-Swapped Sculpted Controls:** Bind `normal` / `pressed` / `focused` RGBA sprites from `ui.json` using the documented `artCenterPx` and `angleDeg` transforms (0 ms swap on touch-down; subtle press scale/recoil; `<= 2.5 Hz` launch-charge glow pulse).
-3. **Abyss Carnival Table Engine Hooks (from `tables/abyss_carnival/layout.json` & `design.md`):**
-   - 3-ball lock + multiball support (note: `Abyssal Carnival Wizard Mode` specifies optional 4-ball mode if engine cap increases beyond 3 balls; graceful 3-ball fallback noted in `design.md`).
-   - Animated 2-toy state machines (`toy_anglerfish` 4-frame jaw open/swallow; `toy_ferris_wheel` 8-frame continuous rotation) and `plastic_pier_deck` elevated upper flipper mini-playfield.
-   - `audio/audio.json` event triggers and seamless sample-accurate WAV loop points.
+---
+
+## 3. Refined Sculpted Interface (`tools/art/interface/`)
+- **Clearer, Less-Busy Tactile Controls:** Sleek brushed-chrome & satin-brass push-buttons (`flip_left`, `flip_right`, `launch`, `nudge_left`, `nudge_right`, `pause`, each with pixel-locked `normal` & `pressed` states) mounted over a quieter dark satin-gunmetal lockdown console (`hud_deck.png`) so interactive controls read unmistakably as functional hardware.
+- **Zero Stray Alpha:** Every transparent RGBA export is cleaned (`alpha <= 10 -> 0`) and verified `alpha == 0` in all corners.
+- **Complete ASCII 32–95 Lettering:** `export/glyphs_arcade.png` + `export/glyphs_metrics.json` cover Space and EVERY printable ASCII 33..95 (`!` through `_`), alongside `export/glyphs_score.png` (`0-9 , : + X`).
+- **All 12 Target Device Screens in `ui.json`:** Exact validated layouts (`>= 44 pt` hitboxes, exact `artSizePx`/`artSizePt` for every control, exact changing-text bay rectangles on every screen, and responsive mode selection rules) for:
+  - iPhone: `375x667`, `393x852`, `402x874`, `440x956` pt
+  - iPhone Duo: outer `466x678` pt (strictly clearing `34 pt` bottom & `84 pt` right!) and inner `951x669` pt
+  - iPad: `834x1194` & `1024x1366` pt (both orientations) + Split View `507x1024` pt
+  - Mac & Linux: `1280x960` keyboard layout (zero touch buttons + sculpted ASCII key legend)
+
+---
+
+## 4. Rebuilding from External Masters
+Both scripts accept `--masters-dir <dir>` (or `PINBALL_ART_MASTERS`) without hardcoding private paths:
+```bash
+python tools/art/tables/abyss_carnival/build_export.py --masters-dir <masters-root>
+python tools/art/interface/build_interface.py --masters-dir <masters-root>
+```
