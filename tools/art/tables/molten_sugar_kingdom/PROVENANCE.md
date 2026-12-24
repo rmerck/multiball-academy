@@ -15,9 +15,9 @@ Complete record of every generated image and audio asset for **Molten Sugar King
 |---|---|---|---|---|---|---|---|---|
 | 1 | `` | `title_master.jpg` | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 14:37:43 | **used** | `9b8bcd3f83926cd22ee4fc5463bb4303bebbae575ed589ccff3edead39266239` |
 | 2 | `` | `surround_iphone.jpg` | `gemini-nano-banana-3` | 4K (9:16) | 3060x5440 | 2026-12-24 14:37:43 | **used** | `6c5e7c2013391f7be7e8878bba19d4444adea09602e9797b90573b8cc5d9c8bb` |
-| 3 | `` | `surround_ipad.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 14:37:45 | **used** | `ed339a808571ea4985f5879b36d7312ce1e33a22e69fc7a8a700386db28469e2` |
+| 3 | `` | `surround_ipad.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 14:37:45 | **superseded/ref** | `ed339a808571ea4985f5879b36d7312ce1e33a22e69fc7a8a700386db28469e2` |
 | 4 | `` | `surround_ipad_land.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 14:37:47 | **used** | `313ac16ec0c034f9634b5e06d4494be4d76ff9ae6fca4f657b23b62e5f225613` |
-| 5 | `` | `backglass_master.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 14:37:56 | **used** | `d11060256442ea7c0bfe8514f95d559d47274a2d055e5051b0cb90aeefb77577` |
+| 5 | `` | `backglass_master.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 14:37:56 | **superseded/ref** | `d11060256442ea7c0bfe8514f95d559d47274a2d055e5051b0cb90aeefb77577` |
 | 6 | `` | `music_main_loop.wav` | `lyria-4` | 48kHz stereo | 2894144 bytes raw | 2026-12-24 14:38:05 | **used** | `94ee31e40513251debc899360d4a145966618126797fc6d8448eaefd44f0dccb` |
 | 7 | `` | `music_multiball.wav` | `lyria-4` | 48kHz stereo | 4976384 bytes raw | 2026-12-24 14:38:08 | **used** | `9a29a91b036187cfe4d49136aabcca9ef1563db204b49d83ffcfa0668d7df25b` |
 | 8 | `` | `music_wizard_mode.wav` | `lyria-4` | 48kHz stereo | 4699904 bytes raw | 2026-12-24 14:38:10 | **used** | `2d6fcaebfe84abc4e84c6d051be3e0193b6096ebb95fb530ade6afd2864889a1` |
@@ -61,8 +61,14 @@ Complete record of every generated image and audio asset for **Molten Sugar King
 | 46 | `molten_deck_lit_v2` | `deck_lit_v2.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 15:41:30 | **superseded/ref** | `24cc13b5de5aef672fd7ae34d5ff101568532b28daa552813d4538af9e7ec9ed` |
 | 47 | `molten_deck_unlit_v2b` | `deck_unlit_v2b.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 15:57:09 | **superseded/ref** | `7abe79d9de040d2292f986611747b6f5ca61a4fefc2b2014c459484c32677f8b` |
 | 48 | `molten_deck_lit_v2b` | `deck_lit_v2b.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 15:59:58 | **superseded/ref** | `c2b9f9965b1b49b839693f3425a6f3eee42e6e5a8d703457225e0aff9cba5c7c` |
-| 49 | `molten_deck_unlit_v2c` | `deck_unlit_v2c.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 16:08:07 | **used** | `549caaab4b889bb352ee48d0179e6f2e2ec5097bf49ced79dff2f0e8eb38c7f1` |
-| 50 | `molten_deck_lit_v2c` | `deck_lit_v2c.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 16:10:42 | **used** | `ce7b9209fc911a37ce4f483588497814e7ad79ed4a3d202d00882b2ce75c2c21` |
+| 49 | `molten_deck_unlit_v2c` | `deck_unlit_v2c.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 16:08:07 | **superseded/ref** | `549caaab4b889bb352ee48d0179e6f2e2ec5097bf49ced79dff2f0e8eb38c7f1` |
+| 50 | `molten_deck_lit_v2c` | `deck_lit_v2c.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 16:10:42 | **superseded/ref** | `ce7b9209fc911a37ce4f483588497814e7ad79ed4a3d202d00882b2ce75c2c21` |
+| 51 | `molten_deck_unlit_v3` | `deck_unlit_v3.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 17:41:50 | **superseded/ref** | `50328fdf64af513c658385a3d7ea19592ef3302b54a8e5038972877918f4db5d` |
+| 52 | `molten_backglass_v2` | `backglass_master_v2.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 17:44:08 | **used** | `649d285b550ece245d8453b3dea8869f260493ab8ac4896bd3add557e8fc8879` |
+| 53 | `molten_deck_unlit_v3b` | `deck_unlit_v3b.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 17:44:12 | **used** | `7dc624a762055d9713fc04bce6bf21acfa83250396d7e641fdafcae8f39e18e5` |
+| 54 | `molten_surround_ipad_v2` | `surround_ipad_v2.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 17:44:20 | **used** | `e0d9b49003d033821177f19e46adf21d76f16e2e421b647d1bc49c6957326282` |
+| 55 | `molten_deck_lit_v3b` | `deck_lit_v3b.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 17:46:42 | **superseded/ref** | `d1b1f556e1222846d0f8ea7d6e58414ab5f4630fa4920fce6629261502a69209` |
+| 56 | `molten_deck_lit_v3c` | `deck_lit_v3c.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 17:48:10 | **used** | `6365ef4f826b02df3a2ab74139b1b26dca1618f607b937094689521326633c1a` |
 
 ## 2. Exported Audio Files (`audio/` — 48 kHz 16-bit Stereo PCM WAV, Loop Seams <= 0.11 dB)
 

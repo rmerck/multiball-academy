@@ -1,114 +1,126 @@
-# Molten Sugar Kingdom — Blank-Page Table & Ruleset Design (v2)
+# Molten Sugar Kingdom — Blank-Page Table, Hardware & Ruleset Design (v3)
 
 ## 1. World, Theme & Aesthetic
-- **Theme:** A blazing subterranean candy foundry built inside an erupting caramel volcano — hammered-copper lava cauldrons, a towering **Crowned Rock-Candy Sugar Golem** you literally bash apart layer-by-layer, a spinning **Peppermint Foundry Gear**, **Twisted Licorice Spiral** and **Molten Caramel Jump** crossing ramps, mischievous copper-helmeted **Candy Forge Imps** guarding a Chocolate Vault, and an armored **Gingerbread Guard**.
-- **Palette:** Molten Lava Orange (`#FF6400`), Hot Berry Pink (`#FF1A8C`), Lemon Butterscotch Gold (`#FFD826`), Electric Mint Turquoise (`#00F0D8`), Hammered Burnished Copper (`#C87A3C`), Deep Obsidian Espresso Basalt (`#1D0E14` rolling lanes for razor-sharp mirror-chrome ball tracking).
-- **Ball Clarity Rule:** Zero round gumball, pearl, or silver-ball-like unlit flasher props anywhere on the playfield, toys, surrounds, backglass, title, or HUD frames — unlit flashers are dark smoked amber-bronze bezels, and all decorative candies are angular faceted rock-candy crystals, peppermint gears, twisted licorice strands, chocolate bars, and gold crowns so the **bright mirror-chrome steel pinball** (`22 u`) stands out cleanly everywhere.
-- **Coordinate System:** **`720 x 960` table units (`3:4` chunky widebody proportion)**, origin top-left, `+y` down, ball diameter **`22.0` units**, minimum path clearance **`34.0` units**.
-- **100% Unique Blank-Page Architecture (Top to Bottom — Including a Radically Unique Lower Third!):**
-  - **LEFT-SIDE Volcanic Plunger Chute (`x=14..58`)** firing upward left-to-right!
-  - **ZERO Classic Mirrored Triangular Slingshots!**
-  - **STAGGERED ASYMMETRIC LOWER FLIPPERS:** `flip_left` (`[268, 864]`, length `100 u`) paired with `flip_right` staggered **`22 u` HIGHER** (`[504, 842]`, length `102 u`)!
-  - **LOWER-LEFT WING FLIPPER (`flip_left_wing` at `[112, 728]`)** replacing the left slingshot! Catches balls off the Chocolate Vault and fires dead-center cross-foundry power shots at `drop_fud_f/u/d`, `drop_melt_m/e/l/t`, `captive_sugar_cube`, and `ramp_licorice_spiral`!
-  - **LOWER-RIGHT GIANT CANDY KICKER BUMPER (`bumper_lower_kicker` at `[556, 728]`, `r=27 u`) + `F-U-D` 3-Drop Bank** replacing the right slingshot!
-  - **5 Rock-Candy Pop Bumpers** (3 Upper-Left Lava Gorge + 1 Mid-Right Rogue Lemon + 1 Giant Lower-Right Kicker), **1 High-Speed Peppermint Spinner** (`spinner_peppermint_gorge`), **UPPER-CENTER CALDERA Rising Volcanic Sugar Anvil** (`rising_lava_anvil` at `[324, 194]`), and a **Vertical Volcanic Eruption Thermometer Ladder** up the lower-center spine!
+- **Full Name:** Always written **Molten Sugar Kingdom** across every visual, menu, HUD, and document.
+- **Theme:** A blazing subterranean hammered-copper candy foundry built inside an erupting caramel volcano — an asymmetric stepped copper blast-furnace cabinet, a towering **King Caramel Golem** defended by three real solid break-apart armor plates, a **Bubbling Copper Cauldron** where players pour and overboil royal candy batches, an **Upper-Caldera Rising Lava Anvil** that tempers permanent ball multipliers, a spinning **Peppermint Foundry Gear**, **Twisted Licorice Spiral** and **Molten Caramel Jump** crossing ramps, mischievous copper-helmeted **Candy Forge Imps** guarding a Chocolate Vault, and an armored **Gingerbread Guard**.
+- **Palette:** Molten Lava Orange (`#FF6400`), Hot Berry Pink (`#FF1A8C`), Lemon Butterscotch Gold (`#FFD826`), Electric Mint Turquoise (`#00F0D8`), Hammered Burnished Copper (`#C87A3C`), Deep Obsidian Espresso Basalt (`#1D0E14` rolling lanes for razor-sharp bright mirror-chrome ball tracking).
+- **Ball Clarity Rule:** Zero gumballs, pearls, or chrome-ball lookalikes anywhere on the playfield, toys, surrounds, backglass, title, or HUD frames; unlit flashers are dark matte smoked-bronze bezels, and decorative candies are angular faceted rock-candy crystals, peppermint gears, twisted licorice strands, chocolate bars, and gold crowns.
+- **Coordinate System:** **`720 x 960` table units (`3:4` stepped copper-boiler widebody)**, origin top-left, `+y` down, ball diameter **`22.0` units**, minimum path clearance **`34.0` units**.
+- **100% Original Cabinet Silhouette & Lower Architecture:**
+  - **Asymmetric Stepped & Chamfered Copper Boiler Frame:** Inset left elevated boiler-piston plunger chamber (`x=30..76`, `laneCenterX=53.0`, `restTopY=656.0`, `maxPullUnits=52.0`, `width=34.0`, `rodHeight=62.0`, `springHeight=52.0`), convex right-skewed Volcanic Caldera Dome crowning at `(508, 22)`, faceted tapered right copper boiler flank (`x=658..686`), and deep double-chamfered copper boiler apron (`wall_apron_left`, `wall_apron_right`).
+  - **ZERO Mirrored Triangular Slingshots!** Replaced by the Lower-Left Wing Flipper (`flip_left_wing` at `[134, 720]`) and Lower-Right Giant Candy Kicker Bumper (`bumper_lower_kicker` at `[546, 718]`, `r=27 u`) + angled `F-U-D` 3-Drop Bank (`drop_fud_f/u/d`).
+  - **Four Staggered Asymmetric Flippers:** `flip_left` (`[274, 868]`, `100 u`) paired with `flip_right` staggered **`24 u` higher** (`[508, 844]`, `102 u`), plus `flip_left_wing` (`[134, 720]`, `72 u`) and mid-right cross-fire `flip_mid_right` (`[628, 496]`, `72 u`).
+  - **Zero Ramp Occlusion:** All 5 pop bumpers (`bumper_lava_orange`, `bumper_berry_pink`, `bumper_mint_turq`, `bumper_lemon_rogue`, `bumper_lower_kicker`), `toy_peppermint_gear`, `rising_lava_anvil`, all drop/standup targets, and all 77 single-source lamp inserts sit cleanly in the open.
 
 ---
 
-## 2. Numbered Shot Map (4-Flipper Staggered Cross-Fire Foundry)
+## 2. Numbered Shot Map (4-Flipper Cross-Fire Foundry)
 
 | # | Shot / Feature | Primary Flipper | Layout IDs | Feed / Flow Behavior |
 |---|---|---|---|---|
-| **1** | **Left Lava Arch & Diverter** | Right Main (`flip_right`) | `diverter_lava_gate`, `bumper_lava_orange`, `bumper_berry_pink`, `bumper_mint_turq` | Sends balls up the left volcanic chute past `diverter_lava_gate` into the 3-bumper Lava Gorge and Upper Caldera. |
-| **2** | **Center-Right Peppermint Gorge Spinner** | Left Main (`flip_left`) | `spinner_peppermint_gorge`, `hole_foundry_scoop` | Wide-open ballistic line from `flip_left` ripping straight through the 6-frame Peppermint Disc Spinner directly into `hole_foundry_scoop` (which starts Foundry Modes and ejects cleanly toward `flip_left`!). |
-| **3** | **Sweeping Licorice Spiral Ramp** | Right Main (`flip_right`) or Lower-Left Wing (`flip_left_wing`) | `ramp_licorice_spiral`, `rail_caramel_cross` | Center-mid entrance (`[318, 444]`) climbing behind the Sugar Golem, sweeping around `toy_peppermint_gear`, and returning down `rail_caramel_cross` cleanly into `roll_right_funnel` onto the elevated `flip_right`! |
-| **4** | **Crowned Sugar Golem & `M-E-L-T` Barricade** | Left Main (`flip_left`), Right Main (`flip_right`), or Lower-Left Wing (`flip_left_wing`) | `drop_melt_m`, `drop_melt_e`, `drop_melt_l`, `drop_melt_t`, `toy_sugar_golem` | Knocking down all 4 horizontal `M-E-L-T` drop targets cracks off the Sugar Golem's crystal `chest_armor` (exposing `magma_core`), raises **`rising_lava_anvil`**, and lights `lamp_golem_cracked`; bashing the exposed Golem pops his hinged gold `crown` (`0° -> -28°`) to launch **Sugar Golem Siege Multiball**! |
-| **5** | **Cross-Table Molten Cauldron Jump Ramp** | Mid-Right Upper (`flip_mid_right`) | `ramp_cauldron_jump`, `hole_cauldron_lock`, `hole_chocolate_vuk` | Signature diagonal jump shot fired leftward from `flip_mid_right` (`restAngleDeg: 140°`, dead-center sweet spot!) launching balls straight into the **Bubbling Copper Cauldron Lock (`hole_cauldron_lock`)**! Locked balls ride the under-deck subway to `hole_chocolate_vuk` (`[182, 456]`), which ejects cleanly right across to **`flip_right`** for immediate `ramp_licorice_spiral` combos! |
-| **6** | **Lower-Right `F-U-D` 3-Drop Bank & Giant Kicker Bumper** | Lower-Left Wing (`flip_left_wing`) or Left Main (`flip_left`) | `drop_fud_f`, `drop_fud_u`, `drop_fud_d`, `bumper_lower_kicker`, `bumper_lemon_rogue` | Cross-table wing-flipper target wall! Completing `F-U-D` advances the 3-step Wing Combo Ladder (`lamp_wing_combo_1..3`), boosts `bumper_lower_kicker` to `250K/hit`, and raises `post_magma_save` for 15 s! |
-| **7** | **Mid-Right Captive Sugar Cube** | Mid-Right Upper (`flip_mid_right`), Lower-Left Wing (`flip_left_wing`), or Left Main (`flip_left`) | `captive_sugar_cube` | Angled faceted turquoise sugar cube sliding on a short brass track. Every 2 bash hits advances **Boiler Heat Multiplier** (`lamp_heat_1..3`: `2X -> 3X -> 5X`). |
-| **8** | **Left Chocolate Vault `B-A-K-E` & Caldera Standups** | Right Main (`flip_right`) / Lower-Left Wing (`flip_left_wing`) | `target_bake_b`, `target_bake_a`, `target_bake_k`, `target_bake_e`, `target_caldera_1`, `target_caldera_2`, `char_forge_imps` | 4 vertical targets along the Chocolate Vault doors plus 2 mid-left Caldera Crystal targets. Completing `B-A-K-E` lights **`kickback_lava_left`**, cheers `char_forge_imps`, and qualifies the next Foundry Mode at `hole_foundry_scoop`. |
-| **9** | **Asymmetric Lower Lanes, Wing Shelf & Magma Save Post** | Automatic / Nudge | `roll_left_wing_feed`, `roll_left_escape`, `roll_right_funnel`, `roll_right_outlane`, `post_magma_save`, `kickback_lava_left` | Left balls drop onto `flip_left_wing` (`roll_left_wing_feed`) or down the Lava Escape chute (`roll_left_escape` guarded by `kickback_lava_left`). Right balls funnel past `bumper_lower_kicker` through `roll_right_funnel` onto the staggered-high `flip_right`. `post_magma_save` (`[388, 844]`) pops cleanly above the flipper gap so saved balls deflect right onto a flipper and never wedge. |
+| **1** | **Left Lava Arch & Diverter** | Right Main (`flip_right`) | `diverter_lava_gate`, `bumper_lava_orange`, `bumper_berry_pink`, `bumper_mint_turq` | Sends balls up the left volcanic chute past `diverter_lava_gate` into the open 3-bumper Lava Gorge (`MAGMA BRITTLE` batch) or, when open, straight into the Upper Caldera Overflow express. |
+| **2** | **Peppermint Gorge Spinner & Overboil Vent** | Left Main (`flip_left`) | `spinner_peppermint_gorge`, `hole_overboil_vent` | Wide-open ballistic line from `flip_left` ripping straight through the 6-frame Peppermint Spinner (`CITRUS CRYSTALS` batch) into `hole_overboil_vent` (stokes Press-Your-Luck Overboil `1X -> 2X -> 4X -> 6X` & collects Extra Ball; ejects cleanly with zero collisions onto `flip_right`!). |
+| **3** | **Sweeping Licorice Spiral Ramp** | Right Main (`flip_right`), Left Main (`flip_left`), or Wing (`flip_left_wing`) | `ramp_licorice_spiral`, `rail_caramel_cross` | Center-mid entrance (`[328, 462]`) climbing behind King Caramel (`CARAMEL GLAZE` batch) and returning down `rail_caramel_cross` cleanly through `roll_right_funnel` onto the staggered-high `flip_right`. |
+| **4** | **King Caramel Golem Throne & Radial Bash-Armor** | All 4 Flippers | `target_golem_left_fist`, `target_golem_chest_core`, `target_golem_right_fist`, `toy_sugar_golem` | Solid circular-faceted volcanic throne (`wall_panel_golem_throne`) ringed by 3 exposed radial solid armor bash standups (ZERO angular drop-guarded pockets!). Cracking all 3 shatters King Caramel's armor and erupts 3-Ball **King Caramel Shatter Multiball** immediately! |
+| **5** | **Cross-Table Molten Cauldron Jump Ramp** | Mid-Right Cross-Fire (`flip_mid_right`) | `ramp_cauldron_jump`, `hole_cauldron_pour`, `hole_chocolate_vuk` | Signature diagonal jump fired leftward from `flip_mid_right` (`restAngleDeg: 140°`) into the **Bubbling Copper Cauldron (`hole_cauldron_pour`)** to **POUR & CASH** Ready Candy Batches (or launch The Great Sugar Eruption). Ball routes through the under-deck subway to `hole_chocolate_vuk` (`[214, 488]`), which ejects cleanly with zero collisions directly onto `flip_right`! |
+| **6** | **Lower-Right `F-U-D` 3-Drop Bank & Giant Kicker** | Lower-Left Wing (`flip_left_wing`) or Left Main (`flip_left`) | `drop_fud_f`, `drop_fud_u`, `drop_fud_d`, `bumper_lower_kicker`, `bumper_lemon_rogue` | Angled wing-flipper target wall flush along the right boiler flank. Completing `F-U-D` pours `+50%` into `ROYAL FUDGE`, boosts `bumper_lower_kicker` to `220K/hit`, and raises `post_magma_save` for `14 s`. |
+| **7** | **Mid-Right Captive Sugar Cube** | Mid-Right (`flip_mid_right`), Wing (`flip_left_wing`), or Left Main (`flip_left`) | `captive_sugar_cube` | Faceted turquoise sugar cube on a short brass track. Each bash adds **`+350,000`** directly to the **Forge Pot** (cashed on Golden Temper Supernova!), toggles `diverter_lava_gate`, and every 3rd hit arms `kickback_caramel_left`. |
+| **8** | **Left Chocolate Vault `B-A-K-E` & Caldera Crystals** | Right Main (`flip_right`) / Wing (`flip_left_wing`) | `target_bake_b`, `target_bake_a`, `target_bake_k`, `target_bake_e`, `target_caldera_1`, `target_caldera_2`, `char_forge_imps` | 4 vertical Chocolate Vault standups (`+50%` `ROYAL FUDGE` + arms `kickback_caramel_left` on completion) plus 2 mid-left Caldera Crystal standups (`+8` Citrus Crystals progress each). |
+| **9** | **Asymmetric Lower Lanes, Sticky Caramel Kicker & Magma Save Post** | Automatic / Nudge | `roll_left_wing_feed`, `roll_left_escape`, `roll_right_funnel`, `roll_right_outlane`, `post_magma_save`, `kickback_caramel_left` | Left balls drop onto `flip_left_wing` (`roll_left_wing_feed`) or down `roll_left_escape` (guarded by `kickback_caramel_left`). Right balls funnel past `bumper_lower_kicker` through `roll_right_funnel` onto `flip_right`. `post_magma_save` (`[392, 846]`) rises cleanly above the staggered flipper gap. |
 
 ---
 
-## 3. Scoring, Modes, Multiballs & Rules
+## 3. Original Volcanic Candy-Forging Ruleset (Zero Overlap With Any Other Table)
 
-### Skill Shots (Left-Side Plunger Launch)
-- **Vent Plunge (`roll_skill_vent`, `lamp_roll_skill_vent`):** Soft launch clipping the upper-left volcanic vent -> `300,000` pts + `kickback_lava_left` lit.
-- **Caldera Peak (`roll_skill_peak`, `lamp_roll_skill_peak`):** Medium launch across the top arch into a flashing `H-O-T` chute (`roll_hot_h/o/t`) -> `650,000` pts + `+1` Bonus Multiplier step.
-- **Peppermint Mill Super Skill Shot (`roll_skill_mill`, `lamp_roll_skill_mill` -> immediate `flip_mid_right -> ramp_cauldron_jump` within 5 s):** `2,000,000` pts + Instant Lock 1 (`lamp_lock_1`)!
+### Unique Skill Shots — Thermometer Sweet-Spot & Forge Snap
+- **Thermometer Sweet-Spot Plunge (`skill_shot:sweet_spot`):** While the ball rests in the inset Left Boiler-Piston Cannon (`plunger_main`), a bright turquoise Sweet-Spot sweeps back and forth across the 3 upper-arch pressure gauge sensors (`roll_gauge_low`, `roll_gauge_mid`, `roll_gauge_high`, `lamp_roll_gauge_*`). Plunging through the currently lit gauge gate awards **`750,000` pts + instant `+50%` Ingredients on the next incomplete Candy Batch + `10 s` `+1X` Magma Heat Boost**!
+- **Boiler Forge Snap (`skill_shot:forge_snap`):** Plunge full power all the way around the right-skewed Caldera Dome straight down to `flip_mid_right` and one-touch snap up `ramp_cauldron_jump` before touching any lower flipper or bumper -> **`1,750,000` pts + instant `100%` Batch Ready + arms `kickback_caramel_left`!**
 
-### Combos & Boiler Heat Multiplier
-- **Royal Confection Combo (`3,000,000` pts):** Chain **`flip_right -> ramp_licorice_spiral -> rail_caramel_cross -> flip_mid_right` (or `flip_right`) -> `ramp_cauldron_jump -> hole_cauldron_lock`** within 6.0 s! Triggers cheer animations on `char_forge_imps` and `char_gingerbread_guard`!
-- **Wing-Shot Combo (`lamp_wing_combo_1..3`):** Back-to-back shots fired off `flip_left_wing` into `drop_fud_f/u/d`, `drop_melt_m/e/l/t`, `captive_sugar_cube`, or `ramp_licorice_spiral` climb `350K -> 750K -> 1,500,000`!
-- **Boiler Heat (`captive_sugar_cube`, `lamp_heat_1..3`):** Every 2 bash hits raises active Playfield Scoring Multiplier (`2X` for 20 s -> `3X` -> `5X`), stacking over all Modes & Multiballs.
+### Press-Your-Luck Royal Recipe Forge (4 Simultaneous Untimed Candy Batches — NO 6 Timed Scoop Modes!)
+Fill all **4 Candy Batches** (`lamp_batch_*` vertical spine) in **ANY order** with **ZERO timers while collecting ingredients**:
+1. **`CARAMEL GLAZE` (`lamp_batch_caramel_glaze`):** 3 shots up `ramp_licorice_spiral` (`250K / 400K / 600K`) = `100%` Ready.
+2. **`MAGMA BRITTLE` (`lamp_batch_magma_brittle`):** 12 hits on the 5 Rock-Candy Pop Bumpers (`45K` each; `bumper_lower_kicker` = `110K`) = `100%` Ready.
+3. **`CITRUS CRYSTALS` (`lamp_batch_citrus_crystals`):** 24 half-turns on `spinner_peppermint_gorge` (`28K`/half-turn) OR hits on `target_caldera_1/2` (`+8` turns each) = `100%` Ready.
+4. **`ROYAL FUDGE` (`lamp_batch_royal_fudge`):** Complete `B-A-K-E` (`+50%`) and/or `F-U-D` (`+50%`) (`95K`/target) = `100%` Ready.
 
-### Rising Under-Table Obstacle: **THE RISING VOLCANIC SUGAR ANVIL (`rising_lava_anvil`)**
-- **Location:** **Upper-Center Caldera** (`opening`: `[324, 194]` radius `36 u`; active `solid`: radius `26 u`) — completely distinct in position and play role from Abyss Carnival's lower-center hatch!
-- **Hidden State (DOWN):** Flush riveted hammered-copper volcanic vent hatch (`hatch_closed`) — balls roll cleanly through the upper caldera without collision. On the `ball_plane` anvil layer, frame 0 (`anvil_hidden`) is fully transparent so painted emergence growth (`anvil_hidden -> anvil_emerging -> anvil_up_idle -> anvil_up_hit`) runs purely frame-by-frame at constant scale (`0.74`) with zero runtime scale interpolation needed.
-- **Raise Trigger & Score Thresholds:** Raises at **`2,000,000`, `5,500,000`, `9,000,000`, ...** (initial `2.0M`, repeating every `+3.5M` — thresholds crossed by the anvil's own bonus do not re-trigger), OR start of **Cauldron Boil / Sugar Golem Siege / Peppermint Overdrive / Grand Volcanic Sugar Eruption Multiball**, OR completing **`M-E-L-T`** drops. Waits until no ball overlaps `opening`, vents steam (`sfx_lava_anvil_rise.wav`), and plays the painted emergence frames in `0.48 s`.
-- **Re-Trigger, Timer Pause, Non-Stacking Surge, Ball-Drain Persistence & Lamps:**
-  - Re-triggering while UP resets the `35 s` hold timer to `35 s` and preserves the current bash hit count.
-  - Ultra-bouncy upper-caldera ricochet anvil (`reboundImpulse = 640`) awarding **`600,000` pts per slam** (`sfx_lava_anvil_hit.wav`) and activating a non-stacking **`+1X` Boiler Heat surge for `12 s`** (each slam refreshes the `12 s` timer).
-  - Six slams detonates a **`6,000,000` MOLTEN ANVIL ERUPTION** (`sfx_jackpot.wav`) and lowers flush (`sfx_lava_anvil_lower.wav`); otherwise stays raised for `35 s` (timer paused during the 4 primary/wizard multiballs, not add-a-ball).
-  - Both raised state and hit count persist across ball drains (resetting on a new game).
-  - **Anvil Lamps (`"lamps"` list: `lamp_wizard_eruption`, `lamp_lock_1..3`):** While the anvil is UP, these 4 lamps run a synchronized molten amber-lemon chase (fast-blinking during the final `6 s` warning) and strobe together on every anvil slam before returning to normal lock/wizard states when lowered.
+**Press-Your-Luck Pour, Overboil & Royal Blend Rules:**
+- **POUR & CASH (`batch_poured`):** As soon as any Batch hits `100%` (`batch_ready`), shoot `ramp_cauldron_jump -> hole_cauldron_pour` to pour and cash **`2,400,000` x Batch Overboil Heat (`1X/2X/4X/6X`) x Ball Forge Temper (`1X..5X`)** — AND immediately trigger the **Rising Lava Anvil**!
+- **PUSH YOUR LUCK AT THE OVERBOIL VENT (`batch_overboil`):** Before pouring, shoot `hole_overboil_vent` to stoke the boiler! Each stoke escalates active Ready Batch Heat **`1X -> 2X -> 4X -> 6X`** (`lamp_overboil_2x/4x/6x`), pays **`+850,000`**, raises `post_magma_save` for `14 s`, and starts/resets a volatile **`15 s` Boil-Over Timer** (`batch_boilover_warn` during final `4 s`).
+  - Pour into the Cauldron BEFORE the `15 s` timer expires to cash up to **`14,400,000` x Forge Temper**!!
+  - If the `15 s` timer runs out (`batch_boilover`), steam vents off and Batch Heat drops back to **`1X`**, while your Batch stays **`100%` Ready** (never lost!) so you can pour safely or stoke again.
+- **ROYAL BLEND BONUS (`batch_royal_blend`):** Pouring 2, 3, or all 4 Ready Batches in a single Cauldron shot awards ALL of them simultaneously with **`+50%` Royal Blend Bonus per extra batch** (`1.5X / 2.0X / 2.5X` total pour!).
 
-### 6 Stackable Foundry Modes (Vertical Thermometer Ladder `lamp_mode_*`, started at `hole_foundry_scoop`)
-1. **Taffy Flood (`lamp_mode_taffy_flood`, 35 s):** `spinner_peppermint_gorge` blazes turquoise at `95,000`/rev; every 18 spins lights a `3,000,000` Taffy Jackpot on `ramp_licorice_spiral`.
-2. **Imp Chocolate Heist (`lamp_mode_imp_heist`, 35 s):** `target_bake_b/a/k/e` + `hole_chocolate_vuk` flash lava-orange; hit all 4 `B-A-K-E` targets (`350K` each) then shoot `ramp_cauldron_jump` for `3,500,000` Vault Heist bonus!
-3. **Peppermint Whirl (`lamp_mode_mint_whirl`, 35 s):** `toy_peppermint_gear` spins at `34 RPM`; all **5** Rock-Candy Pop Bumpers (including `bumper_lower_kicker`!) surge to `140,000`/hit; 18 bumper hits pays `3,200,000`.
-4. **Golem Crackdown (`lamp_mode_golem_crack`, 35 s):** `drop_melt_m/e/l/t` reset immediately on completion; every drop pays `300K`, and exposing the Golem's core pays `4,000,000`!
-5. **Caramel Ramp Rush (`lamp_mode_caramel_rush`, 35 s):** Alternating `ramp_licorice_spiral` and `ramp_cauldron_jump` escalates `800K -> 1.6M -> 2.8M -> 4.5M`.
-6. **Gingerbread Siege (`lamp_mode_ginger_siege`, 40 s):** `drop_fud_f/u/d`, `target_caldera_1`, `target_caldera_2`, and `captive_sugar_cube` flash hot-pink in a 4-stage hurry-up (`3,500,000 -> 5,000,000`) while `char_gingerbread_guard` cheers on every stage!
+### Multiball #1 — KING CARAMEL SHATTER MULTIBALL (3-Ball Instant Radial Bash-to-Shatter!)
+- Bash King Caramel Golem's **3 radial solid armor plates** ringing his circular volcanic throne (`target_golem_left_fist`, `target_golem_chest_core`, `target_golem_right_fist`; `120K` each, `golem_armor_crack`) — zero angular drop-guarded pockets!
+- Cracking the 3rd radial armor plate **SHATTERS** his rock-candy torso, pops his gold crown (`0° -> -28°`), exposes his blazing `magma_core`, and **IMMEDIATELY erupts 3-Ball King Caramel Shatter Multiball** (`multiball_start:shatter`, `750,000` start, `16 s` Ball Save)!
+- **Molten Shard & Mega-Crack Wave Escalation:**
+  - All 6 lit shot arrows pay **`1,400,000` Molten Shard Jackpots** (`+350K` each, uncapped, multiplied by Ball Forge Temper, `jackpot:shard`).
+  - Direct bashes on King Caramel's exposed **`target_golem_chest_core`** or gauntlets (`target_golem_left_fist` / `target_golem_right_fist`) score a **MEGA-CRACK CORE JACKPOT (`3,600,000` x Wave Number, `jackpot:core`)**!
+  - Every **3 Core Jackpots** triggers an **Armor Regeneration Wave (`golem_wave_regen`, `+2,500,000`)**: all 3 radial armor plates re-energize; shattering them mid-multiball boosts Core Jackpots to `Wave 2 (7.2M)`, `Wave 3 (10.8M)`, and beyond!
 
-### 3 Tiered Multiballs
-1. **CAULDRON BOIL MULTIBALL (3-Ball Primary):** Shoot `ramp_cauldron_jump` (via `flip_mid_right`) to lock 3 balls in `hole_cauldron_lock` (`lamp_lock_1..3`; each lock routes through `hole_chocolate_vuk` onto `flip_right`). Launches 3-ball frenzy where all 6 shot arrows pay **`1,600,000` Lava Jackpots** (`+400K` each); 3 Jackpots lights **CAULDRON SUPER JACKPOT (`5,500,000` x Boiler Heat)** via `ramp_cauldron_jump` (`lamp_super_jackpot`)!
-2. **SUGAR GOLEM SIEGE MULTIBALL (2-Ball / 3-Ball Add-A-Ball):** Knock down `M-E-L-T` twice and bash the exposed Sugar Golem (`toy_sugar_golem`) 4 times to pop his hinged gold crown! Starts 2-ball siege where every Golem hit pays `1,250,000`, both ramps pay `2,200,000` Crown Jackpots, and completing `B-A-K-E` adds a 3rd ball!
-3. **PEPPERMINT OVERDRIVE MULTIBALL (3-Ball Mini-Wizard):** Complete 3 Thermometer Modes + 1 Multiball. `toy_peppermint_gear` spins at `34 RPM`, `post_magma_save` rises for 20 s, `spinner_peppermint_gorge` pays `3X`, and `hole_foundry_scoop` + both ramps pay **`3,200,000` Overdrive Jackpots**.
+### Multiball #2 — CALDERA OVERFLOW MULTIBALL (2-Ball Escalating up to 5 Simultaneous Balls!)
+- Every switch, spinner spin, bumper hit, and Sugar Chain fills the **Magma Thermometer (`lamp_thermo_1..4`: `25% / 50% / 75% / 100%`, `thermometer_step`)**.
+- At `100%` (`caldera_primed`), `diverter_lava_gate` swings open (`58°`). Shooting the Left Lava Arch or either ramp immediately erupts **Caldera Overflow Multiball** (`multiball_start:caldera`, `800,000` start, `14 s` Ball Save), beginning with **2 balls**!
+- **Auto-Escalating Eruption (`caldera_escalate`):** Every **6 lit shots** automatically blasts **+1 MORE BALL** from the left boiler cannon up to **5 simultaneous balls** (`2 -> 3 -> 4 -> 5`) AND doubles every **Volcano Jackpot (`jackpot:volcano`: `1,100,000 -> 2,200,000 -> 4,400,000 -> 8,800,000`)**! Stacks fully with King Caramel Shatter Multiball!
 
-### Wizard Mode: **GRAND VOLCANIC SUGAR ERUPTION** *(supports 4-ball if cap expands; 3-ball default)*
-- **Qualification:** Play all 6 Thermometer Modes (`lamp_mode_*`) + start both Cauldron Boil and Sugar Golem Siege -> `lamp_wizard_eruption` blazes lemon-gold at top of the spine (`[384, 534]`). Shoot `hole_foundry_scoop` or `ramp_cauldron_jump` to erupt!
-- **Rules (60 s, 20 s Ball Save):** Every major arrow + Sugar Golem blazes gold for `2,500,000` Eruption Jackpots; every 3 Jackpots lights a **`12,000,000` Crown Eruption Super Jackpot** inside `hole_cauldron_lock`; 2 Super Jackpots triggers **Victory Meltdown** (`5,000,000`/ramp).
+### Rising Under-Table Obstacle — THE RISING LAVA ANVIL (`rising_lava_anvil`)
+- **Location:** Wide-open Upper-Center Caldera (`opening: [323.5, 196.5]` `r=38 u`; active `solid: r=27 u`).
+- **Distinct Physics & Timing:** Rises in **`0.62 s`**, holds for **`42.0 s`**, `reboundImpulse = 685.0 u/s`.
+- **Raise Triggers:** Pouring ANY Candy Batch at `hole_cauldron_pour`, OR passing accelerating score milestones **`2,500,000`, `6,000,000`, `10,500,000`, `16,000,000`, ...** (`+3.5M, +4.5M, +5.5M, +6.5M...`; milestones crossed by Golden Temper Supernova do not re-trigger), OR starting **The Great Sugar Eruption**. Engine vents steam (`tower_rise`) and waits until no ball overlaps `opening` before raising (`up:rising_lava_anvil`).
+- **4 Heavy Forge Strikes -> Permanent Ball Temper & Golden Temper Supernova:**
+  - Each heavy strike (`hit:rising_lava_anvil`) pays **`750,000` pts**, pours **`+1,250,000`** into the **Forge Pot** (starts at `3,000,000` per ball), and **PERMANENTLY adds `+1X` Ball Forge Temper** (up to `5X` for the rest of the current ball — multiplying all Batch Pours & Jackpots!).
+  - The **4th Forge Strike** detonates **`GOLDEN TEMPER SUPERNOVA`** (`bonus:golden_temper`): cashes **`100%` of the Forge Pot** (minimum **`8,000,000`**, climbing far higher with Captive Sugar Cube hits!), injects an **`18 s` 2-Ball Forge-Spark Add-A-Ball** (`multiball_start:forge_spark`, if `< 5` balls in play), and lowers the Anvil flush!
+  - **Timer & Drain Rules:** `42 s` timer runs live during standard play and regular multiballs, pausing only during **The Great Sugar Eruption**. Re-triggering while UP adds **`+15 s`** (capped at `42 s`) and keeps strike count. On ball drain, the Anvil retracts flush while **50% of the Forge Pot carries over** to the next ball (and permanent Ball Forge Temper resets to `1X`).
 
-### End-of-Ball Bonus, Kickback & Extra Balls
-- **Bonus Multiplier (`lamp_mult_2x`, `lamp_mult_3x`, `lamp_mult_5x`, `lamp_mult_8x`, `lamp_mult_10x`):** Completing upper-right `H-O-T` chutes (`roll_hot_h/o/t`, flipper lane-change supported) steps `2X -> 3X -> 5X -> 8X -> 10X`.
-- **Kickback (`kickback_lava_left`):** Lit on Ball 1 (`lamp_kickback_ready`), relit via `B-A-K-E` or Vent Skill Shot.
-- **Extra Ball (`lamp_extra_ball`):** Lit at `hole_chocolate_vuk` / `hole_foundry_scoop` on 2nd Multiball or 4th Thermometer Mode (max 2 per game).
+### Sugar Chain Combos, Captive Forge Cube, Saves, Bonus & Extra Balls
+- **Sugar Chain (`4.2 s` window):** Alternating flipper shots (`flip_right -> ramp_licorice_spiral -> flip_mid_right -> ramp_cauldron_jump`, or `flip_left_wing -> F-U-D -> flip_left -> spinner_peppermint_gorge`) climb **`2X -> 3X -> 5X -> 8X`** (`combo:chain_2x/3x/5x/8x`, awarding **`450K / 900K / 1.8M / 3.6M`** and multiplying the chaining shot!).
+- **Captive Sugar Cube (`captive_sugar_cube`):** Every bash (`forge_pot_feed`) scores `75,000` pts, feeds **`+350,000`** into the **Forge Pot**, toggles `diverter_lava_gate`, and every 3rd bash arms `kickback_caramel_left`.
+- **Sticky Caramel Kicker (`kickback_caramel_left`):** Starts **UNLIT** on Ball 1; armed by completing `B-A-K-E`, 3 hits on `captive_sugar_cube`, or `skill_shot:forge_snap` (`kickback_lit`). Firing awards `150,000` pts (`enter:kickback_caramel_left`).
+- **Magma Save Post (`post_magma_save`):** Rises for **`14 s`** on `F-U-D` completion or Overboil stoke (`post_up` / `post_down`).
+- **Bonus Multiplier (`lamp_mult_2x/4x/6x/9x/12x`):** Completing `H-O-T` (`roll_hot_h/o/t`, flipper lane-change supported) awards `180,000` pts and steps **`2X -> 4X -> 6X -> 9X -> 12X`** (`bank:hot`).
+- **Extra Ball (`lamp_extra_ball`):** Lit at `hole_overboil_vent` (`extra_ball:lit`) on pouring your **3rd unique Candy Batch** OR reaching **Wave 2** of King Caramel Shatter Multiball (max **2** per game; excess awards **`4,500,000` Royal Reserve Bonus**, `extra_ball:reserve_points`).
+
+### Grand Finale — `THE GREAT SUGAR ERUPTION` (Untimed 5-Ball Volcano Boss Battle!)
+- **Qualification (`wizard_lit`):** Pour all **4 Candy Batches** + Shatter **King Caramel** at least once + detonate **1 Golden Temper Supernova** -> `lamp_wizard_eruption` blazes gold! Shoot `hole_cauldron_pour` or `hole_overboil_vent` to erupt!
+- **Rules (`mode_start:wizard`):** **Untimed 5-Ball Drain-Down Boss Battle** (`22 s` opening Ball Save, Rising Lava Anvil locked UP at `1,500,000`/strike!).
+  - The erupting **Volcano Core** starts at **`100%` HP (`20` pips)**. Every lit shot arrow/ramp damages **`-5%` HP** (`2,800,000` Eruption Jackpot, `jackpot:eruption`), and every direct bash on King Caramel's core (`target_golem_chest_core`) or `rising_lava_anvil` slam damages **`-10%` HP** (`5,600,000`!).
+  - Reaching **`0%` HP** detonates **`ROYAL CROWN SUPERNOVA` (`25,000,000` pts, `jackpot:crown_supernova`)** and starts endless **Victory Eruption Laps** (`mode_complete:eruption_victory`, **`4,500,000`** per ramp/core hit, `jackpot:victory_lap`) until only 1 ball remains (`wizard_end`).
 
 ---
 
-## 4. Engine Behavior Notes
-- **Left-Side Plunger:** `plunger_main` sits at `laneCenterX = 36.0`, launching upward past `gate_plunger_left` left-to-right around the top volcanic arch.
-- **4 Asymmetric Flippers:** Left button actuates `flip_left` + `flip_left_wing` simultaneously; Right button actuates staggered-high `flip_right` + `flip_mid_right` simultaneously (optional two-stage button hold supported).
-- **Zero Triangular Slingshots:** `slingshots` is intentionally empty `[]`; lower-left kick/flow is driven by `flip_left_wing` and lower-right ricochet energy is driven by `bumper_lower_kicker` (`r=27 u`) + `drop_fud_f/u/d`.
-- **3-Layer Destructible Toy (`toy_sugar_golem`):** `magma_core` (`under_ball`) pulses beneath `chest_armor` (`over_ball`) while `crown` (`over_ball`) tilts `0° -> -28°` on bash impacts.
-- **Exact Placement Contract:** Every rendered part and toy layer includes `"placement"` and every flipper includes measured `"baseRadius"`/`"tipRadius"` in `layout.json`. All 72 single-source lamps match painted dark copper sockets 1:1 with 0% occlusion.
+## 4. Hardware Reset, Mechanics & Exact Base Point Table (Zero Engine Guesswork)
 
----
+### Exact Reset & Mechanism Rules
+- **King Caramel Radial Bash-Armor (`target_golem_left_fist`, `target_golem_chest_core`, `target_golem_right_fist`):** Reset intact when Shatter Multiball ends, upon every Armor Regeneration Wave (every 3 Core Jackpots), and on new game; armor cracks carry across single-ball drains.
+- **King Caramel Hit Geometry:** Hits register strictly via the 3 radial solid armor bash standups mounted directly around King Caramel's circular-faceted volcanic basalt throne (`wall_panel_golem_throne`) — zero angular pockets and zero drop-guarded holes.
+- **`F-U-D` Drops (`drop_fud_f/u/d`):** Reset UP `1.2 s` after all 3 drop targets fall, and at the start of every ball.
+- **`B-A-K-E` Standups (`target_bake_b/a/k/e`):** Reset OFF `1.2 s` after all 4 targets light, and at the start of every ball.
+- **`diverter_lava_gate`:** Rest CLOSED (`92°`, routing left-arch shots into the 3-bumper Lava Gorge); swings OPEN (`58°`) for `8.0 s` when `captive_sugar_cube` is hit or stays OPEN while Caldera Overflow is primed (`100%` Thermometer), returning CLOSED once a ball triggers Caldera Overflow.
 
-## 5. Complete Base Point Values, Timers, Bonus Formula & 120 Hz Show Architecture (Zero Code Guesswork)
-
-### Base Switch & Feature Points (All Multiplied by Active Boiler Heat)
-| Switch / Action | Base Points | Notes |
+### Base Switch Points & End-of-Ball Bonus Formula
+| Switch / Feature | Base Points | Notes |
 |---|---|---|
-| Left Lava Arch (`diverter_lava_gate` / gorge loop) | `30,000` | Feeds 3-bumper Lava Gorge |
-| Licorice Spiral Ramp (`rail:ramp_licorice_spiral`) | `125,000` | Returns via `rail_caramel_cross` to `roll_right_funnel` -> `flip_right` |
-| Molten Cauldron Jump (`rail:ramp_cauldron_jump`) | `175,000` | Signature `flip_mid_right` shot feeding `hole_cauldron_lock` |
-| Rock-Candy Pop Bumpers (`bumper_*`) | `30,000` | `bumper_lower_kicker` upgrades to `250,000` after `F-U-D`; all 5 surge to `140,000` in Peppermint Whirl |
-| Rollover Lanes (`roll_hot_*`, lower lanes) | `5,000` | Completing `H-O-T` pays `150,000` + `+1` Bonus X |
-| Standup Targets (`target_bake_*`, `target_caldera_*`) | `20,000` | Completing `B-A-K-E` pays `300,000` + lights `kickback_lava_left` + qualifies Foundry Mode |
-| Drop Targets (`drop_melt_*`, `drop_fud_*`) | `35,000` | `M-E-L-T` completion pays `250,000` + cracks Golem armor + raises `rising_lava_anvil`; `F-U-D` pays `250,000` + raises `post_magma_save` 15 s |
-| Captive Sugar Cube (`captive_sugar_cube`) | `60,000` | Advances Boiler Heat (`2X -> 3X -> 5X`) and counts toward Wing Combos |
-| Peppermint Spinner (`spinner_peppermint_gorge`) | `6,000` / half-rev | Rising pitch `+0.35` semitones/rev (max `+6 st`); `95,000`/rev during Taffy Flood |
-| Foundry Scoop / Chocolate VUK (`hole_*`) | `50,000` | Starts Foundry Mode / ejects locked balls to `flip_right` |
-| Cauldron Lock (`hole_cauldron_lock`) | `250,000` | Virtual locks 1–2; Lock 3 launches Cauldron Boil Multiball |
-| Multiball Start Award | `600,000` (Cauldron/Golem), `1,000,000` (Overdrive/Eruption) | Ball saves: `15 s` Cauldron, `12 s` Golem, `15 s` Overdrive, `20 s` Grand Eruption |
-| Ball Save / Mode Start Save Post | `12 s` ball save at ball start (paused in left plunger lane); `10 s` `post_magma_save` on Mode Start | `3` balls per game; tilt warns on nudges 1–2 (`"BOILER WARNING!"`) and tilts on nudge 3 |
+| Left Lava Arch (`diverter_lava_gate`) | `40,000` | Feeds Lava Gorge or Caldera Overflow |
+| Licorice Spiral Ramp (`rail:ramp_licorice_spiral`) | `250,000` | Advances `CARAMEL GLAZE` (`250K / 400K / 600K`) |
+| Cauldron Jump Ramp (`rail:ramp_cauldron_jump`) | `220,000` | Feeds `hole_cauldron_pour` for Batch Pour / Royal Blend |
+| Rock-Candy Pop Bumpers (`bumper_*`) | `45,000` | `bumper_lower_kicker` pays `110,000` (`220,000` after `F-U-D`) |
+| Rollover Lanes (`roll_*`) | `8,000` | Completing `H-O-T` pays `180,000` + steps Bonus X (`2/4/6/9/12X`) |
+| Standups (`target_golem_*`, `target_bake_*`, `target_caldera_*`) | `120,000` (`golem`), `95,000` (`bake`/`caldera`) | Cracking all 3 radial Golem plates erupts Shatter Multiball; `B-A-K-E` pays `400,000` + arms `kickback_caramel_left` |
+| Drops (`drop_fud_*`) | `95,000` | `F-U-D` completion pays `350,000` + `14 s` `post_magma_save` |
+| Captive Sugar Cube (`captive_sugar_cube`) | `75,000` | `+350,000` Forge Pot + toggles `diverter_lava_gate` |
+| Peppermint Spinner (`spinner_peppermint_gorge`) | `28,000` / half-turn | Advances `CITRUS CRYSTALS`; pitch rises `+0.38 st`/rev |
+| Holes (`hole_cauldron_pour`, `hole_chocolate_vuk`, `hole_overboil_vent`) | `60,000` | Plus Pour / Overboil (`+850K`) / Royal Blend |
 
-### End-of-Ball Bonus Formula (Rhythmic Animated Tally)
-`Base Bonus = (Shots x 30,000) + (Rollovers x 2,500) + (Standups x 5,000) + (Drops x 12,000) + (Bumpers x 1,500) + (Locks x 60,000) + (Anvil Slams x 60,000)`, multiplied by active Bonus Multiplier (`1X / 2X / 3X / 5X / 8X / 10X`), tallied bottom-up along `lamp_mult_*` before serving the next ball.
+**End-of-Ball Bonus:** `Base Bonus = (Batches Poured x 150,000) + (Major Shots x 35,000) + (Armor/F-U-D Drops x 18,000) + (Standups x 9,000) + (Bumpers x 2,500) + (Anvil Strikes x 90,000) + (Rollovers x 3,000)`, multiplied by Bonus Multiplier (`1X / 2X / 4X / 6X / 9X / 12X`).
 
-### 120 Hz Show & Choreography Specification (`layout.json["presentation"]` & `layout.json["shows"]`)
-- **Complete Volcanic Foundry Show Suite (`check_shows.py`: `0 points`, `0` unassigned parts, `0` unassigned events)** covering `attract`, `start`, `ball`, `launch`, `skill_shot`, `flip:left/right`, all 5 color-coded rock-candy bumpers (incl. giant lower-right pink kicker!), `M-E-L-T` & `F-U-D` drops + Sugar Golem crown pop, `B-A-K-E` & Caldera standups, `H-O-T` & lower rollovers, Peppermint spinner & gear, captive sugar cube, both ramps/wireform, Royal & Wing combos, all 3 holes, `mode_start`, `mode_complete`, `tower_rise` / `up:` / `hit:` / `sunk:rising_lava_anvil`, `multiball_start`, `jackpot`, `mode_start:wizard`, `extra_ball`, `ball_save`, `enter:kickback_lava_left`, `multiballEnd`, `bonus`, `tilt`, `drain`, and `game_over`.
-- **Extended Track Types:** Uses identical 120 Hz `"toy"` (`angle`/`rpm` + `"ease"`), `"ballTrail"`, `"message"` (2-line HUD banner inside spotless smoked-glass bay), and `"mode_start:wizard"` conventions documented in Abyss Carnival, strictly obeying `<= 2.4 Hz` large-flash seizure safety and smooth Reduce Motion fade rules.
+---
+
+## 5. 120 Hz Presentation, LED Status Board Choreography & Overlap Contract
+- **Zero Playfield Text Popups (Pure Physical Pinball Sightlines):** `presentation.playfieldPopupsEnabled: false`. Zero floating score numbers or banner boxes cover the rolling steel pinball. Every score award, recipe readout, Overboil timer, Anvil Forge Strike, Multiball reveal, and Volcano Boss HP readout is delivered on the sculpted copper **LED Status Board** (wide side panel on desktop/landscape iPad/Duo inner, and 2-bay `hud_strip` on phones/portrait iPad!).
+- **Wide Panel & Portrait Strip Contract (`show_overlap_policy.json` v2.1):**
+  - **High-Contrast Obsidian LED Glass (`>= 12:1` contrast):** Every active LED glass bay uses a deep `#030610` obsidian LED-matrix backdrop with a vivid colored perimeter neon rim, bright `#FFFDF5` hero titles, `#FFF4A6` payoff lines, and `#D6FCFF` telemetry tickers — NEVER same-hue fill behind same-hue text!
+  - **True 3-Window Full-Board Takeover (tiers 7–10, `1.6–2.4 s`):** Major moments (`GOLEM SHATTER!`, `CALDERA OVERFLOW!`, `CORE MEGA-CRACK!`, `LAVA ANVIL UP!`, `GOLDEN TEMPER!`, `ROYAL BLEND!`, `GREAT SUGAR ERUPTION`, `CROWN SUPERNOVA!`, `BOILER TILT!`, `GAME OVER`) transform ALL THREE wide-panel windows simultaneously (giant 52–62 px hero title in Window 1, bold payoff in Window 2, live rolling `score_gold` + telemetry ticker in Window 3) AND transform BOTH bays of the portrait phone strip (`stripTitle` in Left Bay, `stripSubtitle` badge in Right Bay) before cleanly wiping back to live score!
+  - **Mid-Tier Strip Banners (tiers 5–6, `1.2–1.5 s`) & Message Bay (tiers 1–4):** Wide panel keeps Score in Window 1 and Ball/Mult in Window 2 while Window 3 renders high-contrast 2-line messages (`line1YNorm: 0.562`, `line2YNorm: 0.678`, clearing `[0.604, 0.638]`). Portrait strip flips cleanly only for tiers 5–6+.
+- **Shared Overlap Policy:** `layout.json["presentation"]["overlap"]` references `../../interface/show_overlap_policy.json` (`version: "2.1"`, dynamic GI baseline restoration, per-lamp priority release to `rules.lampStates`, `ball_serve` cancelled immediately on `launch`/`tilt`/`game_over`, `drain` suppressed when `ballsInPlay > 1` or `tiltLocked`, `cooldownSec: 0.42` on rapid anvil/jackpot flashes, `<= 2.4 Hz` safe + Reduce Motion smooth cosine fade).
+- **100% Live `{value}` Text & Complete Lamp Rules:** Every single base and custom moment in `layout.json["moments"]` has a dedicated 120 Hz show with live `{brace}` values documented in `momentValues`, zero fixed numbers, and 100% lamp coverage in `rules.lampStates`.
+- **Extended Track Primitives:** Uses smooth 120 Hz `"toy"` (`angle`/`rpm` + `"ease"`) and `"ballTrail"` (rendered on `elevated_balls` above ramps when riding ramps!).

@@ -99,12 +99,12 @@
       "file": "plunger_rod.png",
       "layer": "ball_plane",
       "cellUnits": [
-        32,
-        82
+        36,
+        68
       ],
       "cellPixels": [
-        128,
-        328
+        144,
+        272
       ],
       "columns": 1,
       "anchor": "top_centre",
@@ -112,7 +112,7 @@
         0.0,
         1.0
       ],
-      "maxSlideUnits": 64.0,
+      "maxSlideUnits": 52.0,
       "frameOrder": [
         "rod"
       ],
@@ -125,12 +125,12 @@
       "file": "plunger_spring.png",
       "layer": "ball_plane",
       "cellUnits": [
-        32,
-        68
+        36,
+        56
       ],
       "cellPixels": [
-        128,
-        272
+        144,
+        224
       ],
       "columns": 4,
       "anchor": "bottom_centre",
@@ -249,7 +249,7 @@
       "timing": {
         "hitFlashMs": 75
       },
-      "trigger": "drop_melt_m/e/l/t impact"
+      "trigger": "drop_fud_f/u/d impact"
     },
     "standup_targets": {
       "file": "standup_targets.png",
@@ -353,7 +353,7 @@
       "timing": {
         "mode": "articulated_layer"
       },
-      "trigger": "exposed magma core when M-E-L-T drops shatter armor"
+      "trigger": "exposed magma core when radial armor plates shatter"
     },
     "toy_sugar_golem_armor": {
       "file": "toy_sugar_golem_armor.png",
@@ -374,7 +374,7 @@
       "timing": {
         "mode": "articulated_layer"
       },
-      "trigger": "faceted rock-candy golem torso & fists"
+      "trigger": "faceted rock-candy King Caramel torso & both complete fists"
     },
     "toy_sugar_golem_crown": {
       "file": "toy_sugar_golem_crown.png",
@@ -416,7 +416,7 @@
       "timing": {
         "pulseHz": 1.2
       },
-      "trigger": "hole_cauldron_lock ball capture"
+      "trigger": "hole_cauldron_pour batch pour & royal blend"
     },
     "toy_peppermint_gear": {
       "file": "toy_peppermint_gear.png",
@@ -470,7 +470,7 @@
         "secondsPerFrame": 0.12,
         "hitHoldMs": 130
       },
-      "trigger": "rising_lava_anvil score threshold / multiball / M-E-L-T"
+      "trigger": "rising_lava_anvil batch pour / score milestones / 4 forge strikes"
     },
     "char_forge_imps": {
       "file": "char_forge_imps.png",
@@ -520,17 +520,17 @@
       "file": "ramp_licorice_spiral.png",
       "layer": "over_ball",
       "cellUnits": [
-        378,
-        364
+        324,
+        336
       ],
       "cellPixels": [
-        1512,
-        1456
+        1296,
+        1344
       ],
       "columns": 1,
       "anchor": [
-        277,
-        121
+        302,
+        142
       ],
       "frameOrder": [
         "default"
@@ -544,16 +544,16 @@
       "file": "rail_caramel_cross.png",
       "layer": "over_ball",
       "cellUnits": [
-        88,
+        82,
         490
       ],
       "cellPixels": [
-        352,
+        328,
         1960
       ],
       "columns": 1,
       "anchor": [
-        563,
+        557,
         261
       ],
       "frameOrder": [
@@ -568,17 +568,17 @@
       "file": "ramp_cauldron_jump.png",
       "layer": "over_ball",
       "cellUnits": [
-        356,
-        252
+        336,
+        230
       ],
       "cellPixels": [
-        1424,
-        1008
+        1344,
+        920
       ],
       "columns": 1,
       "anchor": [
-        198,
-        184
+        188,
+        230
       ],
       "frameOrder": [
         "default"
