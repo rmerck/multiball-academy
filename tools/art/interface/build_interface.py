@@ -942,8 +942,8 @@ def build_all_screens_and_ui_json(masters_root: Path, assets: dict, fonts: dict)
     ti_ipad = assets["title_backdrop"].convert("RGBA").copy()
     logo_ipad = assets["title_logo"].resize((1520, int(round(1520 * assets["title_logo"].height / assets["title_logo"].width))), Image.Resampling.LANCZOS)
     paste_centered(ti_ipad, logo_ipad, 1376, 240)
-    paste_centered(ti_ipad, compose_framed_table_card(assets, fonts, molten_card_art, "MOLTEN SUGAR", 780, dim_factor=0.72), 480, 1020)
-    paste_centered(ti_ipad, compose_framed_table_card(assets, fonts, neon_card_art, "NEON MONSTER JAM", 780, dim_factor=0.72), 2272, 1020)
+    paste_centered(ti_ipad, compose_framed_table_card(assets, fonts, molten_card_art, "MOLTEN SUGAR KINGDOM", 780, dim_factor=0.72), 480, 1020)
+    paste_centered(ti_ipad, compose_framed_table_card(assets, fonts, neon_card_art, "VOLTAGE FANG FESTIVAL", 780, dim_factor=0.72), 2272, 1020)
     paste_centered(ti_ipad, compose_framed_table_card(assets, fonts, abyss_bg, "ABYSS CARNIVAL", 1180, title_y_frac=0.355, title_h_frac=0.044, title_max_w_frac=0.25), 1376, 975)
     paste_centered(ti_ipad, compose_labeled_button(assets["btn_menu_normal"], fonts, "SCORES", 680, tint_rgb=(175, 250, 255)), 535, 1795)
     paste_centered(ti_ipad, compose_labeled_button(assets["btn_menu_normal"], fonts, "OPTIONS", 680, tint_rgb=(175, 250, 255)), 2217, 1795)
@@ -1034,12 +1034,35 @@ def build_all_screens_and_ui_json(masters_root: Path, assets: dict, fonts: dict)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--masters-dir", default=None, help="Path to external art masters root directory")
+    ap.add_argument(
+        "--mode",
+        choices=["menus", "all", "gameplay"],
+        default="menus",
+        help="menus (default): build shared menu assets, menuScreens in ui.json (preserving tableSkins & gameplay layouts), and menu previews; all: rebuild gameplay + menus; gameplay: legacy table HUD only.",
+    )
     args = ap.parse_args()
     root = resolve_masters_root(args.masters_dir)
     masters_ui = root / "interface"
     fonts = build_glyph_sheets(masters_ui)
-    assets = export_shared_and_skin_assets(masters_ui, "abyss_carnival")
-    build_all_screens_and_ui_json(root, assets, fonts)
+    if args.mode in ("all", "gameplay"):
+        assets = export_shared_and_skin_assets(masters_ui, "abyss_carnival")
+        build_all_screens_and_ui_json(root, assets, fonts)
+    if args.mode in ("all", "menus"):
+        import sys
+        if str(HERE) not in sys.path:
+            sys.path.insert(0, str(HERE))
+        from menu_builder import build_menus_package
+        helpers = {
+            "clean_alpha": clean_alpha,
+            "save_stripped_png": save_stripped_png,
+            "trim_alpha": trim_alpha,
+            "trim_group_locked": trim_group_locked,
+            "center_crop_resize": center_crop_resize,
+            "slice_grid_bands": slice_grid_bands,
+            "render_glyph_string": render_glyph_string,
+            "paste_centered": paste_centered,
+        }
+        build_menus_package(root, fonts, helpers)
 
 
 if __name__ == "__main__":

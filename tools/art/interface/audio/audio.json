@@ -1,0 +1,358 @@
+{
+  "schemaVersion": "1.0",
+  "scope": "shared_menus_and_interface",
+  "originalityNote": "100% original menu music (lyria-4) and bespoke menu SFX (48 kHz 16-bit stereo PCM WAV). Zero files shared with any table or the classic game.",
+  "sampleRateHz": 48000,
+  "bitDepth": 16,
+  "channels": 2,
+  "music": [
+    {
+      "id": "menu_theme_main",
+      "file": "music_menu_theme.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "bpm": 112,
+      "key": "F Major / D Minor7",
+      "loop": true,
+      "loopStartSec": 0.0,
+      "loopEndSec": 34.286,
+      "loopStartSample": 0,
+      "loopEndSample": 1645714,
+      "durationSec": 34.286,
+      "approxLufs": -16.52,
+      "seamStep50msDb": 0.016,
+      "triggers": [
+        "title_screen",
+        "high_scores",
+        "how_to_play",
+        "settings",
+        "about",
+        "pause_menu_quiet"
+      ],
+      "description": "Lush original Neon Arcade Conservatory lounge theme \u2014 warm Rhodes, sparkling glass celesta arpeggios, smooth brass synth pads, inviting 112 BPM pocket groove",
+      "model": "lyria-4"
+    },
+    {
+      "id": "menu_theme_table_select",
+      "file": "music_table_select.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "bpm": 118,
+      "key": "G Major / E Minor9",
+      "loop": true,
+      "loopStartSec": 0.0,
+      "loopEndSec": 32.542,
+      "loopStartSample": 0,
+      "loopEndSample": 1562034,
+      "durationSec": 32.542,
+      "approxLufs": -16.5,
+      "seamStep50msDb": 0.042,
+      "triggers": [
+        "table_select",
+        "initials_entry"
+      ],
+      "description": "Upbeat original Arcade Hall Showcase groove \u2014 glossy chrome synth leads, shimmering glass bells, crisp upbeat rhythm for browsing the 4 pinball tables",
+      "model": "lyria-4"
+    }
+  ],
+  "sfx": [
+    {
+      "file": "sfx_title_intro.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.38,
+      "approxLufs": -15.5,
+      "triggers": [
+        "title_intro_reveal",
+        "app_launch_fanfare"
+      ],
+      "description": "Shimmering ascending conservatory celesta & warm brass chord reveal for title intro",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_focus_move.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.075,
+      "approxLufs": -21.0,
+      "triggers": [
+        "menu_focus_move",
+        "list_navigate",
+        "tab_focus_move"
+      ],
+      "description": "Crisp feathery brass micro-detent & soft glass tick for keyboard/focus movement",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_page_turn.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.18,
+      "approxLufs": -18.5,
+      "triggers": [
+        "how_to_page_turn",
+        "about_tab_switch",
+        "licence_page_turn",
+        "high_scores_table_tab"
+      ],
+      "description": "Airy velvet-glass slide & warm crystal harmonic for page and tab changes",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_table_switch.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.24,
+      "approxLufs": -17.05,
+      "triggers": [
+        "table_select_next",
+        "table_select_prev"
+      ],
+      "description": "Tactile brass stage-carousel click & resonant fifth crystal chime when cycling tables",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_button_confirm.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.17,
+      "approxLufs": -16.61,
+      "triggers": [
+        "menu_open_screen",
+        "button_activate",
+        "dialog_ok"
+      ],
+      "description": "Illuminated tactile arcade micro-switch snap with dual-harmonic sapphire chime",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_play_start.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.64,
+      "approxLufs": -14.51,
+      "triggers": [
+        "menu_play_start",
+        "menu_continue_start",
+        "table_launch_enter",
+        "game_over_play_again"
+      ],
+      "description": "Exhilarating solenoid start kick & ascending neon-crystal major-9th launch fanfare",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_back_close.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.18,
+      "approxLufs": -17.52,
+      "triggers": [
+        "menu_back",
+        "dialog_close",
+        "about_close",
+        "touch_guide_dismiss"
+      ],
+      "description": "Gentle descending warm brass-glass release chime for Back and Close actions",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_toggle_on.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.15,
+      "approxLufs": -16.66,
+      "triggers": [
+        "setting_toggle_on"
+      ],
+      "description": "Crisp tactile rocker click with rising bright emerald harmonic for ON state",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_toggle_off.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.15,
+      "approxLufs": -17.66,
+      "triggers": [
+        "setting_toggle_off"
+      ],
+      "description": "Cushioned rocker click with soft falling slate-brass tone for OFF state",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_volume_step.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.11,
+      "approxLufs": -16.92,
+      "triggers": [
+        "setting_volume_step"
+      ],
+      "description": "Clean calibrated crystal-bell chime played at the updated volume gain for level feedback",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_disabled_bump.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.12,
+      "approxLufs": -19.05,
+      "triggers": [
+        "button_disabled_tap",
+        "range_limit_bump"
+      ],
+      "description": "Muted polite low brass bump for disabled buttons or first/last page boundaries",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_warning_arm.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.26,
+      "approxLufs": -16.02,
+      "triggers": [
+        "confirm_reset_arm",
+        "confirm_new_game_arm",
+        "confirm_leave_arm"
+      ],
+      "description": "Attentive amber dual-chime signaling armed two-step confirmation",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_reset_confirmed.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.46,
+      "approxLufs": -16.5,
+      "triggers": [
+        "high_scores_reset_done"
+      ],
+      "description": "Clean descending brass-vault clear cadence confirming high scores were reset",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_pause_open.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.26,
+      "approxLufs": -17.0,
+      "triggers": [
+        "pause_open"
+      ],
+      "description": "Smooth glass-shutter hush & warm settling chord when pausing gameplay",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_pause_resume.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.28,
+      "approxLufs": -16.0,
+      "triggers": [
+        "pause_resume"
+      ],
+      "description": "Crisp ascending three-note energizing crystal chime on resuming play",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_initials_step.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.065,
+      "approxLufs": -20.04,
+      "triggers": [
+        "initials_letter_step",
+        "initials_slot_select"
+      ],
+      "description": "Tactile mechanical split-flap drum click when stepping A-Z initials",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_initials_lock.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.52,
+      "approxLufs": -15.0,
+      "triggers": [
+        "initials_confirm_ok"
+      ],
+      "description": "Sparkling Hall-of-Fame brass-crystal triad locking in player initials",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_new_high_score.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.3,
+      "approxLufs": -14.86,
+      "triggers": [
+        "new_high_score_celebrate",
+        "initials_screen_enter"
+      ],
+      "description": "Grand conservatory celebration fanfare for achieving a New High Score",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_game_over_curtain.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.08,
+      "approxLufs": -16.0,
+      "triggers": [
+        "game_over_screen_enter"
+      ],
+      "description": "Warm dignified descending conservatory cadence when Game Over appears",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_error_alert.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.32,
+      "approxLufs": -16.01,
+      "triggers": [
+        "table_load_error",
+        "save_corrupted_alert",
+        "dialog_error_open"
+      ],
+      "description": "Distinct polite two-tone amber alert chime for load or save failure messages",
+      "source": "original_menu_dsp"
+    },
+    {
+      "file": "sfx_transition_curtain.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.34,
+      "approxLufs": -19.0,
+      "triggers": [
+        "transition_menu_to_table",
+        "transition_table_to_menu"
+      ],
+      "description": "Silky brass theater-wing shutter glide for Menu <-> Playfield transitions",
+      "source": "original_menu_dsp"
+    }
+  ]
+}

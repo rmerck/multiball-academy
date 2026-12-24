@@ -1,60 +1,79 @@
-# Multiball Academy — Art, Layout & Interface Handoff (`art/new-tables`)
+# Multiball Academy — Master Art, Layout, Audio & 120 Hz Show Choreography Handoff (`art/new-tables`)
 
 ## Status Overview
-- **Branch:** `art/new-tables` (strictly inside `tools/art/tables/` and `tools/art/interface/`; history intact, zero force-pushes, zero new/changed masters committed to git — all 2K/4K masters live externally and are passed via `--masters-dir`).
-- **Paid Gemini API Spend (Cumulative Across All 4 Workstreams):** **`$31.25 / $95.00`** (`Parent share [Abyss + Molten + early shared]: $22.44 / $55.00`; `Neon Monster Jam: $3.72 / $20.00`; `Shared Menus: $5.08 / $20.00`).
-- **Table & Interface Delivery Pipeline:**
-  1. **Abyss Carnival (v5 — COMPLETE & PUSHED):** Full critic resolution pass (`H1–H7`, `M1–M4`, `L1–L5`, plus all `3:41 PM` / `3:44 PM` / `3:49 PM` engine checks) complete, audited, and committed on its own.
-  2. **Molten Sugar Kingdom (v2 — READY FOR COMMIT NEXT):** Radically original 3:4 (`720 x 960`) volcanic candy foundry with left plunger, zero slingshots, 4 staggered asymmetric flippers, lower-right giant kicker bumper, upper-center rising anvil, and `0` checker problems — committing on its own immediately after Abyss Carnival.
-  3. **Neon Monster Jam (`576 x 980` faceted rock arena):** Settled blank-page board (`1/30` overlap vs original, `2/33` vs Abyss, `2/34` vs Molten), Batch 1 & Batch 2 complete, finalizing Batch 3 & exports.
-  4. **Shared Menus (`tools/art/interface/`):** All 19 screens × 12 devices, bright mirror-chrome spinner, full ASCII 32–95 lettering, and menu audio completing final `check_menus.py` polish pass.
+- **Branch:** `art/new-tables` (all committed deliverables strictly inside `tools/art/tables/` and `tools/art/interface/`; 2K/4K masters & 30 fps motion proof sequences live externally outside git; completions logged in external `FINISHED.md` per 4:04 PM workflow — zero git commands run by agents).
+- **Paid Gemini API Spend (Cumulative Across All 4 Workstreams):** **`$35.03 / $95.00`** (`Parent share: $23.15 / $55.00`; `Voltage Fang Festival share: $4.89 / $20.00`; `Shared Menus share: $6.99 / $20.00`).
+- **All Three Original Pinball Tables — 100% COMPLETE, ZERO-PROBLEM ACROSS ALL 7 CHECKERS:**
+  1. **Abyss Carnival (`tools/art/tables/abyss_carnival/`)** — `640 x 960` (`2:3`) Bioluminescent Deep-Sea Funfair:
+     - `check_layout.py`: **`No problems found`, `GUARDED`** | `check_rails.py`: **`ok` (both rails)** | `check_painting.py`: **`74/74` sockets (`0` missing, `0` off-center)** | `check_frames.py`: **`0 lines`** | `check_export.py`: **`0` real problems** (only allowed empty `spire_hidden`) | `check_shows.py`: **`37 shows, 0 points, 0 quiet parts, 0 quiet events`** | `audit_table_release.py`: **`58/58` PNGs, `36/36` WAVs (`14.82 MB`, `0.06 dB` seam), ball `150.6/255`, `0` leaks**.
+     - **6 visually verified 30 fps motion clips (`544` frames + `motion.json`)** rendered in external `motion/abyss_carnival/` (`attract`, `multiball_start`, `jackpot`, `tower_rise`, `kraken_super_and_submerge`, `ramp_abyss_run`).
+  2. **Molten Sugar Kingdom (`tools/art/tables/molten_sugar_kingdom/`)** — `720 x 960` (`3:4`) Volcanic Candy Foundry (left-side plunger, zero slingshots, 4 staggered asymmetric flippers, lower-right giant candy kicker bumper + `F-U-D` drops, upper-center rising anvil, vertical thermometer spine):
+     - `check_layout.py`: **`No problems found`, ALL 22/22 shots directly hittable** | `check_rails.py`: **`ok`** | `check_painting.py`: **`72/72` sockets (`0` missing, `0` off-center)** | `check_frames.py`: **`0 lines`** | `check_export.py`: **`0` real problems** (only allowed empty `anvil_hidden`) | `check_shows.py`: **`34 shows, 0 points, 0 quiet parts, 0 quiet events`** | `audit_table_release.py`: **`55/55` PNGs, `37/37` WAVs (`14.81 MB`, `0.04 dB` seam, `music_main`/`music_multiball`/`music_wizard` IDs + stereo mix policy), ball `159.1/255`, `0` leaks**.
+     - **7 visually verified 30 fps motion clips (`604` frames + `motion.json`)** rendered in external `motion/molten_sugar_kingdom/` (`attract`, `multiball_start`, `jackpot`, `anvil_rise`, `anvil_eruption_bonus`, `ramp_licorice_run`, `ramp_cauldron_jump_run`).
+  3. **Voltage Fang Festival (`tools/art/tables/neon_monster_jam/`)** — `576 x 980` Rooftop Kaiju Rock Concert (official Ryan-chosen name stamped cleanly into `title.png` & `backglass.png`, zero player-facing occurrences of old name; `1/30` overlap vs original, `2/33` vs Abyss, `2/34` vs Molten):
+     - `check_layout.py`: **`No problems found`, `GUARDED`** | `check_rails.py`: **`ok` (both rails)** | `check_frames.py`: **`0 lines`** | `check_export.py`: **`0` real problems** (only allowed empty `pyro_hidden`) | `check_shows.py`: **`41 shows, 0 points, 0 quiet parts, 0 quiet events`** | `audit_table_release.py`: **`57/57` PNGs, `35/35` WAVs (`14.35 MB`, `0.00 dB` seam, stereo mix policy), ball `160.9/255`, `63/63` dark sockets, `0` leaks**.
+     - **12 visually verified 30 fps motion clips (`996` frames + `motion.json`)** rendered in external `motion/neon_monster_jam/` (`attract`, `skill_shot`, `ramp_guitar_shred`, `ramp_crowd_surf`, `ball_lock_kaiju`, `pyro_riser_rise`, `pyro_riser_super_bonus`, `kaiju_roar_multiball_start`, `jackpot_encore`, `wizard_encore_start`, `tilt_short_circuit`, `game_over_curtain`).
+     - Full detail in `tools/art/tables/neon_monster_jam/HANDOFF_NEON.md`.
+  4. **Shared Menus, Flight Academy Sculpted HUD & Menu Motion (`tools/art/interface/`):**
+     - Wing-free sapphire-crystal Flight Academy HUD & Art Deco rank medals, exact canonical privacy URL, `BUMP` center control, ASCII 32–95 sculpted glyphs, `23/23` menu WAVs, `VOLTAGE FANG FESTIVAL` rename & Flight Academy 6-lamp alignment, plus full 120 Hz soup-to-nuts menu motion/transition choreography (see `tools/art/interface/HANDOFF.md`).
 
 ---
 
-## 1. Abyss Carnival v5 (`tools/art/tables/abyss_carnival/`)
+## 1. Abyss Carnival (`tools/art/tables/abyss_carnival/`) — Final Settlement & Self-Critique
 
-### Key Highlights
-- **`640 x 960` (`2:3`) widebody deep-sea funfair**, ball diameter `22 u`, minimum path clearance `34 u`.
-- **Single-source 74 lamps:** 74/74 verified dark recessed antique-brass sockets (`<= 80/255` interior, `0` overlapping lamp pairs, `0` ramp/hatch occlusion, `0` legacy orphan painted sockets).
-- **Zero baked moving/overhead parts:** `background.png` (`1280 x 1920`), `background_hi.png` (`1920 x 2880`), `background_lit*.png`, and `gi*.png` contain strictly static deck art matching `layout.json` walls 1:1.
-- **Audio (`audio/`, 36 WAVs):** 3 exact 64-beat `lyria-4` loops (`14.82 MB` combined `< 25 MB`, `<= 0.06 dB` seam step, zero stumble on repeat) + 33 DSP SFX with 15 ms cosine tail fade-outs (`0` abrupt tails, `0` orphan WAVs).
-- **Marquee Lettering:** Sculpted arcade glyph titles composited cleanly inside the ornate plaques on `export/backglass.png` and `export/title.png`.
-
-### Settlement of Every Reviewer & Engine Finding (`abyss_carnival_69d597b` + Notes)
-
-| ID | Finding | Resolution | Verification |
-|---|---|---|---|
-| **Claude #1** | Unlit flasher domes looked silver/glittery like 19 u pinballs | **Fixed** | Repainted `flasher_off` as dark smoked obsidian-indigo brass bezel (`mean lum = 68.4/255` vs gleaming `150.6/255` chrome pinball). |
-| **H1 / H7** | Upper-left flipper couldn't make Tidal Coaster (`74°`); Grand Midway Combo route broken | **Fixed** | Re-routed Tidal Coaster primary shot cleanly to `flip_left` (`3+3` real engine straight shots!) and updated Grand Midway Combo to `flip_right -> ramp_abyss_drop -> rail_abyss_return -> roll_left_combo -> flip_left -> ramp_tidal_coaster -> rail_coaster_return -> roll_right_inlane -> flip_right -> hole_ticket_booth / hole_maw_lock` (`0 NO SHOT`). |
-| **H2** | `J-A-W` drop bank did not guard `hole_maw_lock`; `A`/`W` only hittable from above | **Fixed** | Moved `drop_jaw_j/a/w` diagonally across the front approach (`[359,386]..[413,426]`), all 3 directly hittable from `flip_left` (`11+6`, `8+3`, `9+3`), sealing `hole_maw_lock` 100% when up (`check_layout.py`: `GUARDED`). |
-| **H3** | 17 of 64 lamps had no painted socket | **Fixed** | Repainted bare deck (`deck_unlit_v5c.jpg`) + `reinforce_dark_sockets()` so **74/74** lamps sit on dark recessed antique-brass sockets (`<= 80/255` verified in socket audit contact sheet). |
-| **H4** | Wizard lamp, skill rollovers/lamps, hurry-up, and spinners hidden under ramps/hatch | **Fixed** | Moved `lamp_wizard_carnival` above hatch (`[299, 530]`), moved all 6 mode lamps onto outer compass ring (`r=54 > 40`), relocated skill shots, `lamp_hurry_up_left`, and both spinners cleanly out from under ramps (`0 COVERED`). |
-| **H5 / 3:41 PM** | Slingshot sprites extended 18 u below collision; stray painted sling posts; geyser rail reached `x=145`; top-left fin; left booth edge `10–18 u` low; 8 legacy painted sockets | **Fixed** | Repainted `deck_unlit_v5c.jpg` removing all 6 stray sling posts, trimming geyser rail to `x=112`, removing top-left fin, erasing all 8 legacy sockets, shortening lower-left combo rail to `(134, 766)`, and aligning `wall_panel_left_side` top edge to `[14, 506] -> [112, 534]` 1:1. Slingshot sprites scaled/offset via `layout.json` `placement` to match collision corners cleanly. |
-| **H6** | `design.md` named undefined IDs (`lamp_combo_1..4`, `lamp_voltage_1..4`, `lamp_ferris_pod_1..8`, `lamp_mult_4x/6x`, `loop_ferris`) | **Fixed** | Added `loop_ferris`, `lamp_ferris_pod_1..4`, `lamp_combo_1..3`, `lamp_voltage_1..3` to `layout.json` and synced every name in `design.md` (`0 NAME` in `check_layout.py`). |
-| **M1** | Drawn vs collision size mismatches on targets, bumpers, spire, hatch, spinner, prism, left combo rail | **Fixed** | Tuned `placement.scale` directly in `layout.json` (read identically by `build_export.py` and engine) so drawn diameters/lengths match physics collision bounds within ~1–2 u. |
-| **M2** | `post_down` still looked raised; `kickback_rest` sparked identically to fire; spinner jumped at `rot_150 -> rot_0` | **Fixed** | Generated fresh `anim_fixes_v5.png` (flush closed brass `post_down`, calm spark-free `kickback_rest`) and 100% double-sided symmetrical 6-frame `spinner_starfish_sym_v5.png` (seamless 360° loop). |
-| **M3** | 4 internal design contradictions (3 vs 4 bumpers; 36° vs 42° jaw; virtual vs physical lock; undefined Ticket/Mystery Steps) | **Fixed** | Unified to 4 bumpers, `42°` jaw angle across all docs/JSON, explicit subway virtual lock eject to `hole_geyser_vuk`, and explicit Ticket Steps + 4-step Mystery ladder in `design.md`. |
-| **M4** | Too similar to earlier drafts of Molten & Neon | **Fixed (on sibling tables)** | Abyss Carnival board kept as approved; Molten Sugar Kingdom and Neon Monster Jam were both redesigned from a blank page (`2/33` overlap Neon vs Abyss; left plunger, 0 slingshots, 4 staggered flippers on Molten). |
-| **L1** | 6 orphan v1 WAVs + missing-file refs in `PROVENANCE.md` | **Fixed** | Deleted all 6 orphan WAVs (`0` orphans verified) and updated `PROVENANCE.md` marking legacy v1 paths clearly as superseded while recording all v5 SHA-256 hashes. |
-| **L2** | Missing sound triggers (`skill_shot`, `combo`, `mode_complete`, `multiplier_advance`, `gate_plunger_exit`, `loop_ferris`) | **Fixed** | Added `sfx_skill_shot.wav`, `sfx_combo_chime.wav`, `sfx_mode_complete.wav` and wired every missing event in `audio.json` and `sound.md`. |
-| **L3 / 3:44 PM** | Music loop seam steps & repeated `make_audio.py` cropping | **Fixed** | Restored exact 64-beat loops from `69d597b` (`28.2353 s`, `25.2632 s`, `23.7037 s`, `14.82 MB` total), equalized seam RMS in-place to `<= 0.06 dB`, and removed destructive re-cutting from `make_audio.py`. |
-| **L4** | Historical masters committed earlier on branch | **Documented** | Zero new/changed masters committed since the external-masters policy took effect (per no-history-rewrite rule, earlier commits remain intact; all new masters live outside git via `--masters-dir`). |
-| **L5** | Ball could rest against `post_reef_save` at `(285, 868)` when up | **Fixed** | Raised `post_reef_save` cleanly above the flipper rest line to `[299, 844]`; verified `0` stuck spots even with the post treated as solid. |
-| **3:49 PM (`FLAT` & Shots)** | Level top edge on `wall_captive_corridor` `(244,322)-(280,322)`; no straight shot to `target_ferris_2` / `spinner_ferris_orbit`; 7 Kraken Spire engine questions | **Fixed / Settled** | Sloped `wall_captive_corridor` top into a pitched peak `[244,328]->[262,314]->[280,328]` in both `layout.json` and `deck_unlit_v5c.jpg` (`0 FLAT`); shifted `target_ferris_1/2` so both have direct engine shots (`5+2`, `2+0`); kept `spinner_ferris_orbit` cleanly inside the open upper Ferris orbit loop (`0%` ramp occlusion, fed by orbit & bumper rebounds); documented all 7 Kraken Spire engine behaviors in `design.md` and added transparent `spire_hidden` frame (`toy_rising_kraken.png`, 6 frames) so emergence growth plays purely frame-by-frame at constant `0.80` scale! |
-
-### Abyss Carnival v5 Quality Checklist & Self-Critique
-- [x] `check_layout.py`: **`No problems found`**, **`GUARDED hole_maw_lock`**, `0 FLAT`, `0 STUCK`, `0 OPEN`, `0 COVERED`, `0 NO SHOT`, `0 NAME`.
-- [x] Visual & overlay audit: Verified `preview.png`, `preview_gameplay_iphone_16_pro_max.png`, `preview_gameplay_ipad_13_portrait.png`, `backglass.png`, `title.png`, `/tmp/abyss_final_overlay.jpg`, and `/tmp/abyss_sockets_audit.png` (`74/74` dark sockets).
-- [x] Release audit: `56/56` PNGs 8-bit `<=4096 px` `<16 MB` stripped with `0` corner alpha; `36/36` WAVs 48 kHz 16-bit stereo PCM (`14.82 MB` music, `0.06 dB` max seam, `0` abrupt SFX tails); ball brightness `150.6/255`; unlit flasher `68.4/255`; zero private paths or secrets.
-- **Honest Self-Critique:**
-  - `spinner_ferris_orbit` sits in the upper-right Ferris orbit channel (`[426, 212]`) behind the Anglerfish Maw and Tidal Coaster entrance, so it is fed by orbit loops and bumper rebounds rather than a first-flight flipper straight shot; that matches classic pinball orbit-spinner design and keeps it 100% unoccluded.
-  - `hole_ticket_booth` has `0+2` first-flight straight hits from `flip_right` (fast-ball skill shot, intentionally flanked by `target_booth_left`/`right` guards), plus easy rebound/cradle access off `flip_upper_left` and left bank shots.
-  - Five minor `NARROW` informational notices (`25–33 u` vs `22 u` ball) remain in tight trim zones (e.g. `25 u` between `sling_right` and `wall_right_inlane_div`, `32 u` center drain gap between main flippers) — all strictly wider than the `22 u` ball with zero stuck spots.
+### Settlement of All Reviewer, 4:07 PM, 4:20 PM, 4:46–5:02 PM Findings
+- **4:20 PM & 4:52 PM Polish:**
+  - `check_frames.py` -> **0 lines** via `fit_solid_matched()` (solid core `alpha > 235` locked 1:1 across rest/idle vs flash/hit/kick/fire on `flippers`, `bumper_jelly`, `slingshots`, `drop_targets`, `gates_and_diverters`, `toy_rising_kraken`; outer glow softly feathered inside padded cells).
+  - `check_export.py` -> **0 `HIDDEN`, 0 `SIZE`** (`rail_coaster_return`, `shot_ferris_loop`, `loop_ferris` nudged clear; `roll_right_inlane` placed at `[480, 738]` r=`13` so `check_rails.py` passes **0–8 u -> `flip_right`**!).
+  - Added standalone `preview_midgame_down.png` and `preview_fullshow_down.png`.
+- **4:36–5:02 PM Soup-to-Nuts 120 Hz Shows & Code-Default Closures:**
+  - Populated `layout.json["presentation"]` + **`37` shows** (`layout.json["shows"]`, generated by `build_shows.py`): dramatic GI blackouts -> full-table blazes, additive lamp & starburst flasher blooms, ball comet trails, damped camera micro-shakes, floating sculpted score popups, 120 Hz eased toy/wheel/jaw choreography, seizure-safe `<= 2.4 Hz`, and explicit Reduce Motion fades.
+  - Settled all 4 open Abyss Carnival questions: steady `jackpot_cheer` on Octopus during Showdown/Finale (`1.5 s` on individual jackpots; `sheets.json` synced), `sfx_mode_complete.wav` confirmed, Prism Surge resets `+1.5M` above previous start (`4.0M -> 5.5M -> 7.0M`), and complete base switch points + end-of-ball bonus formula documented in `design.md` Section 5.
+  - **5:02 PM Wide HUD Divider Fix:** Verified across all 6 motion storyboards that Line 1 sits cleanly in the upper glass bay (`0.562`) and Line 2 cleanly in the lower glass bay (`0.678`), 100% clear of the `0.630` horizontal gold ornament!
+  - Added explicit stereo `mix` block (24 voices, ducking, crossfade, priority `mechanical > callout > music`) to `audio/audio.json`.
+- **Self-Critique:** `spinner_ferris_orbit` is an orbit-fed spinner rather than a straight-from-flipper shot; `hole_ticket_booth` is an intentionally tight `0+2` guarded skill shot (also reachable via rebounds and `flip_upper_left`). All 6 rendered 30 fps clips were inspected via `contact_sheet.jpg` for blackout contrast, popup legibility, HUD clearance, and ball trail clarity.
 
 ---
 
-## 2. Rebuild Commands
+## 2. Molten Sugar Kingdom (`tools/art/tables/molten_sugar_kingdom/`) — Final Settlement & Self-Critique
+
+### Settlement of All 4:20 PM, 4:46 PM & 4:58 PM Findings
+- **4:20 PM Polish:**
+  - `check_frames.py` -> **0 lines** via `fit_solid_matched()` + matched hammered-copper cannon `kickback_rest`/`kickback_fire` pair.
+  - `check_export.py` -> **0 `SIZE`, 0 `HIDDEN`**: 9-slice horizontal blade elongation keeps all 4 copper pivot gear medallions 100% circular while matching exact `3.95:1` collision proportions (`114.5x29`, `116.8x29.6`, `85.2x22.4`, `83x22`); rotated candy standup targets upright to exact `22 u`; cleared `drop_melt_t`, `lamp_shot_licorice_ramp_arrow`, `lamp_drop_fud_f/u/d`, `lamp_roll_skill_mill`, and `lamp_golem_cracked` (`0%` occlusion).
+  - Fixed all portrait (`hud_strip`), wide (`hud_panel` seamless obsidian smoked glass with vertical center bar removed, `"SCORE"` clear of orange light bar), and Mac (`desktop_mac_linux` riveted obsidian keyboard legend nameplate) score displays.
+  - Added standalone `preview_midgame_down.png` and `preview_fullshow_down.png`.
+- **4:46–4:58 PM Audio IDs & 120 Hz Volcanic Show Choreography:**
+  - Added required `"id"` fields (`music_main`, `music_multiball`, `music_wizard`) plus stereo `mix` policy to `audio/audio.json`.
+  - Populated `layout.json["presentation"]` + **`34` volcanic shows** (`build_shows.py`: bottom-up thermometer spine embers, upper-caldera rising anvil eruptions, King Caramel hinged gold crown pops + turquoise plasma shockwaves, left-vent fireball launches, `check_shows.py`: `0 points`, `0` quiet parts/events) and complete base points/bonus/timers in `design.md` Section 5.
+- **Self-Critique:** One informational `NARROW 29 u` clearance sits between `rising_lava_anvil` (UP) and `wall_panel_golem_pedestal` (`29 u > 22 u` ball, zero stuck spots in both states). All 7 rendered 30 fps motion clips were visually inspected for legibility, dramatic furnace lighting, and spotless HUD bays.
+
+---
+
+## 3. Voltage Fang Festival (`tools/art/tables/neon_monster_jam/`) — Summary & Self-Critique
+- **Official Rename:** Stamped sculpted glowing **`VOLTAGE FANG FESTIVAL`** lettering cleanly onto `export/title.png` & `export/backglass.png` and verified zero player-facing occurrences of the old name.
+- **Zero-Error Polish:** Sleek 4.4:1 electric-guitar flippers (`flippers_3d_v2.png`), upright 22 u speaker standups, exact 49 u vinyl/lightning spinners, `0` `check_frames.py` shrink lines, `0` `check_export.py` real problems, `0` `check_rails.py` issues, `41` 120 Hz concert shows (`check_shows.py`: `0 points`, `0` quiet parts/events), 49 crisp 2-line messages, complete base points/bonus rules, stereo `mix` policy in `audio/audio.json`, and 12 visually verified 30 fps motion clips.
+- **Self-Critique:** `target_amp_m`, `target_speaker_hi`, `target_speaker_sub`, and `hole_stage_vuk` are intentionally rebound/orbit/eject targets rather than straight-from-flipper shots; full breakdown in `tools/art/tables/neon_monster_jam/HANDOFF_NEON.md`.
+
+---
+
+## 4. Rebuild & Motion Rendering Commands
 ```bash
+# Tables (pass external masters dir via --masters-dir)
+python tools/art/tables/abyss_carnival/make_layout_guide.py
 python tools/art/tables/abyss_carnival/build_export.py --masters-dir <masters-dir>
 python tools/art/tables/abyss_carnival/build_gameplay_previews.py
+
+python tools/art/tables/molten_sugar_kingdom/make_layout_guide.py
+python tools/art/tables/molten_sugar_kingdom/build_export.py --masters-dir <masters-dir>
+python tools/art/tables/molten_sugar_kingdom/build_gameplay_previews.py --masters-dir <masters-dir>
+
+python tools/art/tables/neon_monster_jam/make_layout_guide.py
+python tools/art/tables/neon_monster_jam/build_export.py --masters-dir <masters-dir>
+python tools/art/tables/neon_monster_jam/build_ui_neon.py --masters-dir <masters-dir>
+
+# Shared 30 FPS Engine-Faithful Show Renderer (writes outside git to --out-root)
+python tools/art/tables/render_shows.py --table tools/art/tables/abyss_carnival --out-root <motion-dir> --fps 30
+python tools/art/tables/render_shows.py --table tools/art/tables/molten_sugar_kingdom --out-root <motion-dir> --fps 30
+python tools/art/tables/render_shows.py --table tools/art/tables/neon_monster_jam --out-root <motion-dir> --fps 30
 ```
