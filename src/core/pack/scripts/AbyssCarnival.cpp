@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/pack/Archive.hpp"
 #include "core/pack/PackGame.hpp"
 
 namespace pinball::pack {
@@ -43,6 +44,7 @@ class AbyssCarnival final : public TableScript {
  public:
   void event(PackGame& game, std::string_view name) override;
   void step(PackGame& game) override;
+  void archive(Archive& a) override;
 
  private:
   [[nodiscard]] bool running(const PackGame& game, Mode m) const {
@@ -158,6 +160,73 @@ class AbyssCarnival final : public TableScript {
   double cheerUntil_ = 0.0;
   std::string music_;
 };
+
+void AbyssCarnival::archive(Archive& a) {
+  a(tick_);
+  a(ride_);
+  a(made_);
+  a(modeEnds_);
+  a(played_);
+  a(flashUntil_);
+  a(bonusStep_);
+  a(bonus_);
+  a(voltage_);
+  a(prismHits_);
+  a(voltageEnds_);
+  a(combo_);
+  a(last_);
+  a(comboEnds_);
+  a(grandReady_);
+  a(modeReady_);
+  a(modeCount_);
+  a(ticketSteps_);
+  a(mystery_);
+  a(raveHits_);
+  a(superRave_);
+  a(rushShots_);
+  a(rushLast_);
+  a(frenzyPods_);
+  a(surgeValue_);
+  a(surgeTaken_);
+  a(litStandups_);
+  a(depth_);
+  a(locks_);
+  a(jawOpen_);
+  a(mawStarts_);
+  a(mawBall_);
+  a(mawValue_);
+  a(mawJackpots_);
+  a(superLit_);
+  a(pods_);
+  a(ferrisBall_);
+  a(addedBall_);
+  a(ferrisStarts_);
+  a(showdown_);
+  a(showdownPlayed_);
+  a(postUpUntil_);
+  a(wizardLit_);
+  a(wizard_);
+  a(wizardEnds_);
+  a(wizardJackpots_);
+  a(wizardSupers_);
+  a(wizardMawLit_);
+  a(kickbackLit_);
+  a(kickFired_);
+  a(extraBallLit_);
+  a(extraBalls_);
+  a(skillLive_);
+  a(launched_);
+  a(blastAt_);
+  a(coasterDouble_);
+  a(cheerUntil_);
+  a(music_);
+  // Numbers that are used to look things up.
+  if (bonusStep_ < 0 || bonusStep_ > static_cast<int>(kBonusSteps.size()) || depth_ < 0 ||
+      depth_ >= static_cast<int>(kDive.size()) || combo_ < 0 || combo_ > 4 || rushShots_ < 0 ||
+      modeCount_ < 0 || mystery_ < 0 || last_ > kShots || rushLast_ > kShots) {
+    a.fail();
+  }
+}
 
 void AbyssCarnival::start(PackGame& game) {
   game.playMusic("main");

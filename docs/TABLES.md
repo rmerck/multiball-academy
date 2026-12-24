@@ -63,6 +63,10 @@ A `riser` is stored under the table and rises into play. The ball rolls over it 
 
 The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `up:<id>` and `sunk:<id>` follow, and sounds named `riserUp`, `riserDown` or for the riser itself play. A sprite that follows it shows its frames in order as it rises; it is hidden while down unless it has a `downFrame`. `score:<n>` is an event: the score has reached n.
 
+## Saved games
+
+A game on any table can be left and resumed: `PackGame::save` and `load`. A script writes all it remembers in `archive`. A save is good only for the table it was made on (its parts, their places and names).
+
 ## Sprites and lamps
 
 A sprite is a sheet of `columns` by `rows` frames (`frames`, `fps`, `loop`) drawn at `x`, `y`, `w`, `h` on `layer` 0 (under the balls) or 1 (over the playfield balls). `follow` names an element, or `plunger`, and the sprite moves and turns with it; draw it as that part stands at rest. Otherwise it may have its own `motion`. `pivot` is what turning turns about. `hidden` sprites show only when a rule plays them.

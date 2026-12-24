@@ -407,6 +407,40 @@ void packCheckRisers() {
   CHECK(!game.isRaised("wreck"));
 }
 
+void packCheckSavedGames() {
+  // Saved in the middle of things and read into another game, it goes on
+  // the same way.
+  pack::PackGame first(mechanisms());
+  first.addScore(6000);
+  run(first, 0.6);
+  first.placeBall(0, {450, 300}, {-40, -200});
+  run(first, 0.1);
+  CHECK(first.ballCount() == 1);
+  const std::vector<std::uint8_t> saved = first.save();
+  pack::PackGame second(mechanisms());
+  CHECK(second.load(saved));
+  CHECK(second.score() == first.score());
+  CHECK(second.ball() == first.ball());
+  CHECK(second.isRaised("wreck") == first.isRaised("wreck"));
+  CHECK(second.riserHeight(8) == first.riserHeight(8));
+  CHECK(second.save() == saved);
+  run(first, 0.5);
+  run(second, 0.5);
+  CHECK(first.ballCount() == second.ballCount());
+  CHECK(std::abs(first.balls().at(0).position.x - second.balls().at(0).position.x) < 2.0F);
+  CHECK(std::abs(first.balls().at(0).position.y - second.balls().at(0).position.y) < 2.0F);
+  // Anything cut short or altered is refused, and leaves a new game.
+  for (std::size_t n = 0; n < saved.size(); n += 7) {
+    CHECK(!second.load(std::span(saved).first(n)));
+  }
+  for (std::size_t n = 0; n < saved.size(); n += 11) {
+    std::vector<std::uint8_t> altered = saved;
+    altered[n] ^= 0x41U;
+    CHECK(!second.load(altered));
+  }
+  CHECK(second.load(saved));
+}
+
 void packCheckCuesWithoutFiles() {
   pack::PackGame game(fixture());
   InputState held;
@@ -488,4 +522,5 @@ void testPack() {
   packCheckCuesWithoutFiles();
   packCheckInterface();
   packCheckRisers();
+  packCheckSavedGames();
 }

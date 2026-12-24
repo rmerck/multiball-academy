@@ -19,6 +19,7 @@
 // input always gives the same game. No SDL, so it is tested headless.
 namespace pinball::pack {
 
+class Archive;
 class TableScript;
 
 struct Ball {
@@ -113,6 +114,11 @@ class PackGame {
   [[nodiscard]] bool isRaised(std::string_view id) const noexcept;  // Up or on its way.
   [[nodiscard]] float riserHeight(std::size_t element) const noexcept;  // 0 down, 1 up.
 
+  // The game in progress as bytes, and back. load() answers false, leaving a
+  // new game, for anything but a whole saved game of this very table.
+  [[nodiscard]] std::vector<std::uint8_t> save();
+  [[nodiscard]] bool load(std::span<const std::uint8_t> bytes);
+
   // For tests: puts a ball somewhere, moving.
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);
 
@@ -161,6 +167,7 @@ class PackGame {
 
   [[nodiscard]] float metres(float units) const noexcept { return units / unitsPerMetre_; }
   void build();
+  void archive(Archive& a);
   void serve(std::size_t slot);
   void drain(std::size_t slot);
   void driveParts(const InputState& input);

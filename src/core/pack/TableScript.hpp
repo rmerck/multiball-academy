@@ -9,6 +9,7 @@
 // only clock is PackGame::seconds().
 namespace pinball::pack {
 
+class Archive;
 class PackGame;
 
 class TableScript {
@@ -22,6 +23,8 @@ class TableScript {
   virtual void event(PackGame& game, std::string_view name) = 0;
   // Once every step, after the events.
   virtual void step(PackGame& game) = 0;
+  // Everything the script remembers, for a saved game.
+  virtual void archive(Archive& a) = 0;
 };
 
 // The script of that name, or nothing.
