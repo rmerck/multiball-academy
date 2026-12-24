@@ -70,6 +70,10 @@ class PackShows {
   // began in the step just observed, for what the cue is about, has a sound
   // of its own.
   [[nodiscard]] bool replaces(const PackGame& game, std::size_t cue) const noexcept;
+  // A show with a sound of its own began for the moment at this place.
+  [[nodiscard]] bool voiced(std::size_t moment) const noexcept {
+    return moment < 64 && (voiced_ >> moment & 1U) != 0;
+  }
   // For another game or table.
   void reset() noexcept;
   void observe(const PackGame& game);

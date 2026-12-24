@@ -63,7 +63,7 @@ namespace {
 // Opens and starts the default playback device. The audio subsystem must be
 // up. Returns null, after logging a warning, if there is no usable device.
 SDL_AudioStream* openStream() {
-  const SDL_AudioSpec spec{.format = SDL_AUDIO_F32, .channels = 1, .freq = SoundMixer::kSampleRate};
+  const SDL_AudioSpec spec{.format = SDL_AUDIO_F32, .channels = 2, .freq = SoundMixer::kSampleRate};
   SDL_AudioStream* stream =
       SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
   if (stream == nullptr) {
@@ -123,7 +123,16 @@ void AudioOutput::resume() {
 }
 
 void AudioOutput::pump(SoundMixer& mixer) {
-  pump([&mixer](std::span<float> out) { mixer.render(out); });
+  pump([&mixer](std::span<float> out) { spread(mixer, out); });
+}
+
+void AudioOutput::spread(SoundMixer& mixer, std::span<float> stereo) {
+  const std::size_t frames = stereo.size() / 2;
+  mixer.render(stereo.first(frames));
+  // From the back, so nothing is written over before it is read.
+  for (std::size_t i = frames; i-- > 0;) {
+    stereo[i * 2] = stereo[i * 2 + 1] = stereo[i];
+  }
 }
 
 void AudioOutput::pump(const std::function<void(std::span<float>)>& fill) {
@@ -138,22 +147,22 @@ void AudioOutput::pump(const std::function<void(std::span<float>)>& fill) {
         SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream_), &device, &deviceFrames);
     targetFrames_ = known ? targetFor(deviceFrames, device.freq) : kMinQueuedFrames;
   }
-  // Bytes in the format the stream is fed in: mono float, so four a frame.
+  // Bytes in the format the stream is fed in: stereo float, so eight a frame.
   const int queuedBytes = SDL_GetAudioStreamQueued(stream_);
   if (queuedBytes < 0) {
     return;
   }
-  const int queuedFrames = queuedBytes / static_cast<int>(sizeof(float));
+  const int queuedFrames = queuedBytes / static_cast<int>(2 * sizeof(float));
   if (queuedFrames >= targetFrames_) {
     return;
   }
   // The queue is only ever topped up to the target, so a hitch costs a gap
   // of silence and never a delay that grows.
   const auto frames = static_cast<std::size_t>(targetFrames_ - queuedFrames);
-  std::array<float, kMaxFramesPerPump> buffer{};
-  fill(std::span<float>(buffer).first(frames));
+  std::array<float, std::size_t{kMaxFramesPerPump} * 2> buffer{};
+  fill(std::span<float>(buffer).first(frames * 2));
   // If this fails the sound for one frame is lost; nothing else depends on it.
-  SDL_PutAudioStreamData(stream_, buffer.data(), static_cast<int>(frames * sizeof(float)));
+  SDL_PutAudioStreamData(stream_, buffer.data(), static_cast<int>(frames * 2 * sizeof(float)));
 }
 
 AudioOpener::~AudioOpener() {

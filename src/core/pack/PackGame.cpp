@@ -322,6 +322,7 @@ void PackGame::newGame() {
   counts_.clear();
   pending_.clear();
   sounds_.clear();
+  cuesAt_.clear();
   music_.clear();
   message_.clear();
   score_ = 0;
@@ -574,20 +575,36 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
   return state;
 }
 
-void PackGame::cue(std::string_view name) {
-  // Reported whether or not the table has a file for it: the shell plays the
-  // synthesised sound where it has none, and the haptics follow every one.
-  if (std::ranges::find(sounds_, name) == sounds_.end()) {
+void PackGame::cue(std::string_view name, float speed, float x) {
+  // Reported whether or not the table has a file for it: the shell plays what
+  // the table has, and the haptics follow every one.
+  const auto found = std::ranges::find(sounds_, name);
+  if (found == sounds_.end()) {
     sounds_.emplace_back(name);
+    cuesAt_.push_back({speed, x});
     cueElement_.emplace_back();
     cueMoment_.push_back(-1);
+  } else {
+    CueAt& at = cuesAt_[static_cast<std::size_t>(found - sounds_.begin())];
+    at.speed = std::max(at.speed, speed);
   }
 }
 
-void PackGame::cue(std::string_view kind, std::string_view element) {
+void PackGame::cue(std::string_view kind, std::string_view element, float speed) {
   const bool own = !element.empty() && hasSound(element);
+  float x = -1.0F;
+  if (const int found = spec_.findElement(element); !element.empty() && found >= 0) {
+    const Element& e = spec_.elements[static_cast<std::size_t>(found)];
+    x = e.center.x;
+    if (!e.points.empty() && e.kind != Element::Kind::Rail) {
+      x = 0.0F;
+      for (const Vec2 p : e.points) {
+        x += p.x / static_cast<float>(e.points.size());
+      }
+    }
+  }
   const std::size_t before = sounds_.size();
-  cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind));
+  cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind), speed, x);
   if (sounds_.size() > before) {
     // The table's own id, which outlives the step.
     const int found = spec_.findElement(element);
@@ -595,6 +612,31 @@ void PackGame::cue(std::string_view kind, std::string_view element) {
       cueElement_.back() = spec_.elements[static_cast<std::size_t>(found)].id;
     }
   }
+}
+
+Rolling PackGame::rolling() const noexcept {
+  Rolling rolling;
+  for (const Slot& ball : slots_) {
+    if (!ball.active || ball.hole >= 0) {
+      continue;
+    }
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+    if (ball.rail >= 0) {
+      if (std::abs(ball.speed) > rolling.railSpeed) {
+        rolling.railSpeed = std::abs(ball.speed);
+        rolling.railX = p.x * unitsPerMetre_;
+        rolling.rail = ball.rail;
+      }
+      continue;
+    }
+    const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
+    const float speed = lengthOf(v) * unitsPerMetre_;
+    if (speed > rolling.speed) {
+      rolling.speed = speed;
+      rolling.x = p.x * unitsPerMetre_;
+    }
+  }
+  return rolling;
 }
 
 bool PackGame::hasSound(std::string_view name) const noexcept {
@@ -616,12 +658,14 @@ void PackGame::playSound(std::string_view name) {
   }
 }
 
-void PackGame::cueRiser(std::string_view kind, const std::string& id, std::string_view what) {
+void PackGame::cueRiser(std::string_view kind, const std::string& id, std::string_view what,
+                        float speed) {
   const std::string name = id + ':' + std::string(what);
   if (hasSound(name)) {
-    cue(std::string(kind) + ':' + name);
+    const Element& e = spec_.elements[static_cast<std::size_t>(spec_.findElement(id))];
+    cue(std::string(kind) + ':' + name, speed, e.center.x);
   } else {
-    cue(kind, id);
+    cue(kind, id, speed);
   }
 }
 
@@ -681,6 +725,7 @@ std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
 
 void PackGame::step(const InputState& input) {
   sounds_.clear();
+  cuesAt_.clear();
   cueElement_.clear();
   cueMoment_.clear();
   momentCount_ = 0;
@@ -1214,7 +1259,7 @@ void PackGame::driveCaptives() {
     }
     for (const int turns = static_cast<int>(part.spin / kTurn); part.turns < turns;) {
       ++part.turns;
-      cue("spinner", spec_.elements[i].id);
+      cue("spinner", spec_.elements[i].id, parts_[i].spinSpeed * 14.0F);
       if (!tilted_) {
         fire("spin:" + spec_.elements[i].id);
       }
@@ -1335,7 +1380,7 @@ void PackGame::driveParts(const InputState& input) {
         if (ball.active && ball.hole < 0 && ball.level == 0 && dx * dx + dy * dy < near * near) {
           b2Body_SetLinearVelocity(
               ball.body, {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
-          cue("launch");
+          cue("launch", speed * unitsPerMetre_, spec_.ballStart.x);
           fire("launch");
         }
       }
@@ -1426,6 +1471,7 @@ void PackGame::readContacts() {
       }
       part.cooldown = kCooldown;
       part.struck = steps_ + 1;
+      const float strike = std::sqrt(slot->was.x * slot->was.x + slot->was.y * slot->was.y);
       const bool throws = e.kind == Element::Kind::Bumper || e.kind == Element::Kind::Kicker ||
                           (e.kind == Element::Kind::Riser && e.kick > 0.0F);
       if (throws) {
@@ -1466,14 +1512,14 @@ void PackGame::readContacts() {
           b2Body_SetLinearVelocity(slot->body, {away.x / length * speed, away.y / length * speed});
         }
         if (e.kind != Element::Kind::Riser) {
-          cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker", e.id);
+          cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker", e.id, strike);
         }
       } else if (e.kind == Element::Kind::Target || e.kind == Element::Kind::Drop ||
                  e.kind == Element::Kind::Captive) {
-        cue("target", e.id);
+        cue("target", e.id, strike);
       }
       if (e.kind == Element::Kind::Riser && (throws || hasSound(e.id + ":hit"))) {
-        cueRiser("bumper", e.id, "hit");
+        cueRiser("bumper", e.id, "hit", strike);
       }
       if (!e.id.empty()) {
         fire("hit:" + e.id);
@@ -1556,7 +1602,7 @@ void PackGame::driveBalls() {
         ball.level = 1;
         b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
         b2Body_Disable(ball.body);
-        cue("rail", e.id);
+        cue("rail", e.id, speed);
         if (!tilted_) {
           fire("enter:" + e.id);
         }
@@ -1589,6 +1635,7 @@ void PackGame::driveBalls() {
         continue;
       }
       parts_[i].struck = steps_ + 1;
+      const float arrived = lengthOf(b2Body_GetLinearVelocity(ball.body)) * unitsPerMetre_;
       if (!tilted_) {
         fire("enter:" + e.id);
       }
@@ -1599,10 +1646,10 @@ void PackGame::driveBalls() {
         b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
                             b2Rot{1.0F, 0.0F});
         b2Body_Disable(ball.body);
-        cue("holeIn", e.id);
+        cue("holeIn", e.id, arrived);
         break;
       }
-      cue("sensor", e.id);
+      cue("sensor", e.id, arrived);
       if (e.toLevel) {
         ball.level = *e.toLevel;
         setLevelFilter(ball.shape, ball.level);

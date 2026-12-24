@@ -2,7 +2,7 @@
 
 A folder `assets/tables/<id>/` with a `table.json` adds a table to the game. With at least one, the game opens on a list of tables, and the classic title has a TABLES button (T on a keyboard). With none, nothing changes. The classic table is not read from a file.
 
-Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Pictures and sounds carry no metadata (`tools/check_assets.py`). Sound plays in mono.
+Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Pictures and sounds carry no metadata (`tools/check_assets.py`).
 
 Coordinates are the table's own units, x right and y down. Angles are degrees, positive clockwise. `tests/PackFixture.hpp` holds a small complete table.
 
@@ -84,7 +84,30 @@ Lamps are drawn within the light show's limits: a blinking lamp blinks twice a s
 
 ## Sounds
 
-`{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's samples. An effect named `flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall` or `gameOver` plays when that happens; where a table has no file for one, the game's own synthesised sound plays.
+`sounds` is a list of `{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's frames. Files play in stereo at 48 kHz (other rates are resampled); a mono file plays in the middle. The output is limited to just under full scale. Keys the game does not know are ignored.
+
+A sound's name is an element's `id`, a cue (`flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall`, `gameOver`, or one a rule asks for) or a moment (see Light shows). A moment plays the sound of its full name (`lock:1`), or else of its short one (`lock`), except that `tilt:warn_1`, `tilt:warn_2` and `ball_save:ending` are only warnings and take no short name's sound. A sound that several names share is heard once in a step. A script's own `jackpot` sound gives way to a moment that has one; any other sound a script names stands, and the short name stays quiet. A table with any effect of its own is silent where it has none; only a table with no effects gets the game's synthesised ones.
+
+All of these are optional. The format is new and may change.
+
+| Key | Meaning |
+|-----|---------|
+| `takes` | Files instead of `file`; one is chosen at random, never the one just played. (`file`, if also given, is the name light shows know it by) |
+| `strength` | Bands by the ball's speed, table units a second, slowest first: `[{"from": 0, "takes": [...]}, {"from": 500, "takes": [...]}]`. These decide the take; `takes` beside them only lists the files. With no speed known, the last |
+| `gainByStrength` | `[at a standstill, at full speed]`, in place of `gain`, when the speed is known. Full speed is the plunger's `maxSpeed` |
+| `pitchJitter` | Up to this much faster or slower each time, 0 to 0.5 |
+| `pan` | -1 (left) to 1 (right), or `"element"`: where the part that sounded is across the table |
+| `layers` | Up to four sounds that go with it: `[{"file", "delayMs", "gain"}]` |
+| `duckMusic` | `{"db": -4.5, "attack": 0.04, "release": 0.35}`, seconds: the music comes down while it plays |
+| `priority` | -100 to 100, default 0. With every voice taken, a sound takes one of no higher rank and priority, or is dropped |
+
+A spoken line has `"callout": true`, a moment or cue as its name, `gain`, `pan`, `priority`, `duckMusic` and `cooldownSec` (not said again sooner). In a step the line of highest priority is said; while as many as `maxConcurrentCallouts` are speaking, one of higher priority takes over and any other is dropped.
+
+A loop has `"loop": true` and the name `ball_rolling` (the fastest ball loose on the table), `rail_rolling:<id>` (a ball on that rail or ramp) or `rail_rolling` (on any). It takes `file`, `gain`, `loopStart`, `loopEnd`, `pan`, and `gainBySpeed` and `pitchBySpeed`: `[at a standstill, at full speed]`, the first in place of `gain`. Full speed on a rail is its `maxSpeed`.
+
+Music has `"music": true`.
+
+`mix`, at the table's top level: `sfxGain`, `musicGain`, `voiceGain`, `loopGain` (each times the sound's own), `musicCrossfadeSec` or `crossfade` (equal power, default 0.5), `pauseFadeSec` (0.05), `maxVoices` (24, up to 32), `maxConcurrentCallouts` (1), `duckMusicDbOnCallout`, `duckAttackSec` and `duckReleaseSec` (for a line with no `duckMusic`), and `priorityOrder`: of `callout` and `mechanical`, the one named first gives way last.
 
 ## Rules
 

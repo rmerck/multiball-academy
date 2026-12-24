@@ -12,7 +12,6 @@ layout does not give are in EFFECTS below, and what the game knows about a
 table that the design does not say is in TABLES. Only the pictures and sounds
 the table needs are copied.
 """
-import array
 import json
 import math
 import shutil
@@ -148,7 +147,8 @@ class Builder:
         self.over()
         self.inserts()
 
-        sounds = self.sounds()
+        audio = json.loads((self.design / "audio/audio.json").read_text())
+        sounds = self.sounds(audio)
         self.files.add(("export/background.png", "background.png"))
         self.files.add(("export/background_lit.png", "background_lit.png"))
         ball = self.sheets["ball"]
@@ -164,6 +164,7 @@ class Builder:
                     "ballSize": ball["cellUnits"][0]},
             **TABLES.get(d["tableId"], {}),
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
+            **({"mix": audio["mix"]} if "mix" in audio else {}),
             "sounds": sounds, "rules": [],
             **self.shows(),
         }
@@ -233,7 +234,7 @@ class Builder:
         # A show names a sound by the design's id; the table by its file.
         audio = json.loads((self.design / "audio/audio.json").read_text())
         files = {m["id"]: m["file"].rsplit(".", 1)[0]
-                 for m in audio.get("sfx", []) + audio.get("music", []) if "id" in m}
+                 for m in audio.get("sfx", []) + audio.get("music", []) if "id" in m and "file" in m}
         missing = sorted({t["sound"] for show in out["shows"] for t in show.get("tracks", [])
                           if t.get("sound") in NOT_YET and t["sound"] not in files})
         for show in out["shows"]:
@@ -263,19 +264,32 @@ class Builder:
         out["aliases"] = {k: v for k, v in self.aliases.items() if k not in ids}
         return out
 
-    def sounds(self):
-        audio = json.loads((self.design / "audio/audio.json").read_text())
+    def sounds(self, audio):
         out = []
-        for fx in audio["sfx"]:
-            self.files.add(("audio/" + fx["file"], fx["file"]))
-            # Named for what sets them off: an element's id, or a cue.
-            out += [{"name": TRIGGERS.get(t, t), "file": fx["file"], "gain": 0.9}
-                    for t in fx["triggers"]]
+
+        def wanted(entry):
+            """Lists the files an entry, band or layer names."""
+            for name in entry.get("takes", []) + ([entry["file"]] if "file" in entry else []):
+                self.files.add(("audio/" + name, name))
+
+        # Every key of an entry goes over as written; the game reads the ones
+        # it knows (TABLES.md, "Sounds") and leaves the rest.
+        for kind, extra in (("sfx", {}), ("voices", {"callout": True})):
+            for fx in audio.get(kind, []):
+                for part in [fx] + fx.get("strength", []) + fx.get("layers", []):
+                    wanted(part)
+                how = {k: v for k, v in fx.items() if k != "triggers"}
+                # Named for what sets them off: an element's id, a cue, a moment.
+                out += [{**how, **extra, "name": TRIGGERS.get(t, t)} for t in fx["triggers"]]
+        for loop in audio.get("loops", []):
+            wanted({"file": loop["loop"]})
+            out.append({**loop, "name": loop["while"], "file": loop["loop"], "loop": True})
         music = {m["id"]: m for m in audio["music"]}
         for name, ident in MUSIC.items():
             m = music[ident]
-            self.files.add(("audio/" + m["file"], m["file"]))
-            out.append({"name": name, "file": m["file"], "gain": 0.7, "music": True,
+            wanted(m)
+            out.append({**{k: v for k, v in m.items() if k != "loop"},
+                        "name": name, "music": True,
                         "loopStart": m.get("loopStartSample") or 0,
                         "loopEnd": m.get("loopEndSample") or 0})
         return out
@@ -592,22 +606,25 @@ class Builder:
                       offAlpha=UNLIT_ALPHA, offShade=UNLIT_SHADE, glow=LIT_GLOW)
 
 
-def to_mono(source: Path, target: Path) -> None:
-    """The game plays in mono, so only that is shipped: half the size."""
+def ship_wav(source: Path, target: Path) -> None:
+    """Stereo is kept; a file whose two sides are the same ships as mono."""
     with wave.open(str(source), "rb") as w:
         channels, width, rate = w.getnchannels(), w.getsampwidth(), w.getframerate()
         data = w.readframes(w.getnframes())
-    if width != 2:
-        raise SystemExit(f"{source.name}: expected 16 bit sound")
-    samples = array.array("h", data)
-    if channels > 1:
-        samples = array.array("h", (sum(samples[i:i + channels]) // channels
-                                    for i in range(0, len(samples), channels)))
+    if width not in (2, 3) or channels not in (1, 2):
+        raise SystemExit(f"{source.name}: expected 16 or 24 bit mono or stereo sound")
+    if channels == 2:
+        step = width * 2
+        frames = range(0, len(data), step)
+        if all(data[i:i + width] == data[i + width:i + step] for i in frames):
+            data = b"".join(data[i:i + width] for i in frames)
+            channels = 1
+    # Written afresh, so that no metadata goes along.
     with wave.open(str(target), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
+        w.setnchannels(channels)
+        w.setsampwidth(width)
         w.setframerate(rate)
-        w.writeframes(samples.tobytes())
+        w.writeframes(data)
 
 
 def main() -> int:
@@ -626,7 +643,7 @@ def main() -> int:
             old.unlink()
     for source, name in sorted(builder.files):
         if name.endswith(".wav"):
-            to_mono(design / source, out / name)
+            ship_wav(design / source, out / name)
         else:
             shutil.copyfile(design / source, out / name)
     (out / "table.json").write_text(json.dumps(table, separators=(",", ":")) + "\n")

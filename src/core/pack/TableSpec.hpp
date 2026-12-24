@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/Vec2.hpp"
+#include "core/pack/ClipMixer.hpp"
 #include "core/pack/ShowSpec.hpp"
 
 // A table read from a file: its own size, ball, geometry, art, lamps,
@@ -186,6 +187,48 @@ struct Rule {
   std::vector<Action> actions;
 };
 
+// A value that follows the ball's speed: `from` standing still, `to` at full
+// speed (the plunger's, or on a rail that rail's limit), in proportion between.
+struct SpeedCurve {
+  float from = 1.0F;
+  float to = 1.0F;
+  bool set = false;
+
+  [[nodiscard]] float at(float part) const noexcept {
+    return from + (to - from) * (part < 0.0F ? 0.0F : part > 1.0F ? 1.0F : part);
+  }
+};
+
+// The takes for a strike of this speed or faster, table units a second.
+struct SoundBand {
+  float atLeast = 0.0F;
+  float gain = 1.0F;
+  std::vector<std::string> takes;
+};
+
+// A second sound that goes with an effect.
+struct SoundLayer {
+  float delaySeconds = 0.0F;
+  float gain = 1.0F;
+  std::vector<std::string> takes;
+};
+
+// What the table says of its sound as a whole (table.json "mix").
+struct SoundMix {
+  float sfxGain = 1.0F;
+  float musicGain = 1.0F;
+  float voiceGain = 1.0F;
+  float loopGain = 1.0F;
+  float crossfadeSeconds = ClipMixer::kCrossfadeSeconds;
+  float pauseFadeSeconds = ClipMixer::kPauseFadeSeconds;
+  int maxVoices = static_cast<int>(ClipMixer::kVoices);
+  int maxCallouts = 1;
+  Duck calloutDuck{};  // For a spoken line that names none of its own.
+  // Which gives way when every voice is taken: the lower of these first.
+  int calloutRank = 0;
+  int effectRank = 0;
+};
+
 struct SoundFile {
   std::string name;  // What Action::Sound and the built-in events call it.
   std::string file;
@@ -193,6 +236,21 @@ struct SoundFile {
   bool music = false;
   std::uint32_t loopStart = 0;  // Frames, music only.
   std::uint32_t loopEnd = 0;    // 0: the end of the file.
+  // All optional; see docs/TABLES.md. `takes` holds `file` if none is named.
+  std::vector<std::string> takes{};
+  std::vector<SoundBand> bands{};
+  std::vector<SoundLayer> layers{};
+  SpeedCurve gainByStrength{};
+  SpeedCurve gainBySpeed{};  // Loops.
+  SpeedCurve pitchBySpeed{};
+  float pitchJitter = 0.0F;
+  float pan = 0.0F;
+  bool panByElement = false;
+  bool loop = false;     // Held while a ball rolls, not played once.
+  bool callout = false;  // A spoken line.
+  float cooldownSeconds = 0.0F;
+  int priority = 0;
+  Duck duck{};
 };
 
 struct TableSpec {
@@ -225,6 +283,7 @@ struct TableSpec {
   std::vector<Lamp> lamps;
   std::vector<Rule> rules;
   std::vector<SoundFile> sounds;
+  SoundMix mix{};
 
   // What the light shows are made of (core/pack/ShowSpec.hpp). The picture
   // only: no part of the game, and no part of a saved game.
