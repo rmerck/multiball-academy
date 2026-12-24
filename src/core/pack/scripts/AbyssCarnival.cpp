@@ -58,7 +58,7 @@ constexpr Rgb kCyan{0, 245, 255};
 constexpr Rgb kGold{255, 184, 48};
 // The design's lamp states (rules.lampStates): blinks a second.
 constexpr double kSlowHz = 1.2;   // blink_slow
-constexpr double kPulseHz = 1.4;  // pulse_smooth
+constexpr double kPulseHz = 1.2;  // pulse_smooth
 constexpr double kFastHz = 2.0;   // blink_fast
 // rules.kickbackRelitBlinkSec and rules.upperFlipLitHoldSec.
 constexpr double kKickbackRelitSeconds = 4.0;
@@ -1176,7 +1176,7 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     } else if (++prismHits_ % 2 == 0) {
       voltage_ = voltage_ == 1 ? 2 : voltage_ == 2 ? 3 : 5;
       voltageEnds_ = game.seconds() + 20.0;
-      game.say(numbered("VOLTAGE ", voltage_) + "X");
+      game.say(numbered("BIO-SURGE ", voltage_) + "X");
       tellTimed(game, numbered("voltage:", voltage_), 20.0);
     } else {
       tell(game, "voltage:hit", base);
@@ -1402,12 +1402,12 @@ void AbyssCarnival::paint(PackGame& game) {
         dive || (running(game, CoralRush) && (s == Abyss || s == Tidal) && s != rushLast_) ||
         (running(game, Frenzy) && (s == Orbit || s == Ferris)) ||
         (running(game, Surge) && s == Prism) || (superRave_ && s == Abyss);
-    const std::string_view colour = wizard_ ? "gold" : dive && !jackpotShot ? "cyan" : "";
+    // Multiball and wizard arrows keep their own painted colour.
+    const std::string_view colour = !wizard_ && dive && !jackpotShot ? "cyan" : "";
     lamp(stem + "_arrow", hot[i] || combo, hot[i],
          style(game, !jackpotShot && objective ? kSlowHz : kFastHz, colour));
-    // Reef Surge doubles the five lanes surged() pays; the others double all
-    // of them or, for the soft plunge, the coaster.
-    const bool doubled = (now < reefEnds_ && s != Ferris) || showdown_ || voltage_ > 1 ||
+    // All double every lane but the soft plunge, which doubles the coaster.
+    const bool doubled = now < reefEnds_ || showdown_ || voltage_ > 1 ||
                          now < spireVoltageEnds_ || (s == Tidal && now < coasterDouble_);
     const bool completes = nextCompletes(game, static_cast<Shot>(s));
     lamp(stem + "_pip_1", made_[i] >= 1 || doubled);

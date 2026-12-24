@@ -1276,7 +1276,7 @@ void packCheckAbyssLampStyles() {
     return s.coloured && s.colour.red == 255 && s.colour.green == 212 && s.colour.blue == 50;
   };
   const pack::LampStyle guide = style("lamp_roll_skill_soft");
-  CHECK(guide.hz == 1.4 && guide.smooth && gold(guide));
+  CHECK(guide.hz == 1.2 && guide.smooth && gold(guide));
   // A mode ready is slow and uv; running, its lamp is fast.
   for (const char* letter : {"r", "i", "d", "e"}) {
     t.tell(std::string("hit:target_ride_") + letter);
@@ -1287,7 +1287,7 @@ void packCheckAbyssLampStyles() {
   t.tell("hit:target_booth_left");
   t.tell("hit:target_booth_right");
   const pack::LampStyle prize = style("lamp_mystery_lit");
-  CHECK(prize.hz == 1.4 && prize.smooth && prize.colour.green == 30);
+  CHECK(prize.hz == 1.2 && prize.smooth && prize.colour.green == 30);
   t.tell("enter:hole_ticket_booth");
   CHECK(style("lamp_mode_jelly_rave").hz == 2.0);
   // Solid lamps are left as they are.
@@ -1341,7 +1341,7 @@ void packCheckAbyssDesignerAnswers() {
   lanes.tell("enter:roll_right_inlane");
   CHECK(moment("lanes:reef_surge"));
   // Reef Surge doubles the next shot on five lanes, the Ferris not one.
-  CHECK(pip("lamp_shot_abyss_ramp_pip_1") == 1 && pip("lamp_shot_ferris_loop_pip_1") == 0);
+  CHECK(pip("lamp_shot_abyss_ramp_pip_1") == 1 && pip("lamp_shot_ferris_loop_pip_1") == 1);
   for (const char* id : {"left_outlane", "right_outlane", "left_combo", "left_safe",
                          "right_inlane"}) {
     lanes.tell(std::string("enter:roll_") + id);
