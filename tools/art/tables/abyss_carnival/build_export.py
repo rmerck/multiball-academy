@@ -134,33 +134,57 @@ def hue_shift_glass(im: Image.Image, target_hue_deg: float, sat_boost: float = 1
     return Image.fromarray(np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8), "RGBA")
 
 
+def slice_grid_bands(im: Image.Image, expected_rows: int, expected_cols: int, alpha_thresh: int = 20):
+    """Find clean transparent gutters and return [row][col] cropped RGBA cells."""
+    im = im.convert("RGBA")
+    a = np.asarray(im)[..., 3]
+    def bands(proj, min_len=15):
+        out, in_b, s = [], False, 0
+        for i, v in enumerate(proj):
+            if v > 0 and not in_b:
+                in_b, s = True, i
+            elif v == 0 and in_b:
+                if i - s >= min_len:
+                    out.append((s, i))
+                in_b = False
+        if in_b and len(proj) - s >= min_len:
+            out.append((s, len(proj)))
+        return out
+    rb = bands((a > alpha_thresh).sum(axis=1))
+    cb = bands((a > alpha_thresh).sum(axis=0))
+    assert len(rb) == expected_rows and len(cb) == expected_cols, (
+        f"Expected {expected_rows}x{expected_cols} bands, got {len(rb)}x{len(cb)}"
+    )
+    grid = []
+    for y0, y1 in rb:
+        row = []
+        for x0, x1 in cb:
+            sub = im.crop((x0, y0, x1, y1))
+            sa = np.asarray(sub)[..., 3]
+            ys, xs = np.nonzero(sa > 12)
+            if len(xs):
+                sub = sub.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+            row.append(sub)
+        grid.append(row)
+    return grid
+
+
 def build_backgrounds_and_gi():
     bg_m = Image.open(MASTERS / "background_master.jpg").convert("RGB")
     lit_m = Image.open(MASTERS / "background_lit_master.jpg").convert("RGB")
     assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
     mw, mh = bg_m.size
-    assert mw >= 3072 and mh >= 3840, f"Playfield master too small for @2x: {bg_m.size}"
+    assert mw >= 3072 and mh >= 3840, f"Playfield master too small for hi-res export: {bg_m.size}"
 
-    # Ensure pixel-for-pixel identical static geometry in upper-right Ferris wheel zone
-    # (wider feathered box covering entire Ferris wheel & Pier Deck halo so ZERO double-wheel ghosting occurs)
     bg_arr = np.asarray(bg_m).astype(np.float32)
     lit_arr = np.asarray(lit_m).astype(np.float32)
     ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
     nx, ny = xs / mw, ys / mh
-    # Smooth rectangular-elliptical mask covering x=0.56..0.99, y=0.02..0.41
-    dx = np.maximum(0.0, np.abs(nx - 0.78) - 0.16) / 0.08
-    dy = np.maximum(0.0, np.abs(ny - 0.21) - 0.14) / 0.08
-    fw_mask = np.clip(1.0 - np.hypot(dx, dy), 0.0, 1.0) ** 1.5
-    # Boost unlit base brightly & warmly where Ferris wheel drifted in lit pass so geometry stays 100% locked
-    lit_fw_locked = np.clip(bg_arr * 1.26 + np.array([32.0, 10.0, 36.0], np.float32), 0.0, 255.0)
-    lit_fixed = lit_arr * (1.0 - fw_mask[..., None]) + lit_fw_locked * fw_mask[..., None]
-    lit_m_fixed = Image.fromarray(np.clip(np.round(lit_fixed), 0, 255).astype(np.uint8), "RGB")
 
     # Build greyscale GI light map from positive lit-vs-unlit delta + gentle ambient GI pools
-    diff = np.maximum(0.0, lit_fixed - bg_arr)
+    diff = np.maximum(0.0, lit_arr - bg_arr)
     lum_diff = 0.2126 * diff[..., 0] + 0.7152 * diff[..., 1] + 0.0722 * diff[..., 2]
     gi_base = np.clip(lum_diff * 2.2, 0.0, 220.0)
-    # Add smooth GI pools at key hardware lamps/arch/reef/slingshots
     pools = [
         (355.5 / W, 130.0 / H, 0.22, 110.0),
         (340.0 / W, 235.0 / H, 0.20, 130.0),
@@ -183,7 +207,7 @@ def build_backgrounds_and_gi():
     out_bg = {}
     for suf, sz in sizes:
         b = bg_m.resize(sz, Image.Resampling.LANCZOS)
-        l = lit_m_fixed.resize(sz, Image.Resampling.LANCZOS)
+        l = lit_m.resize(sz, Image.Resampling.LANCZOS)
         g = gi_img.resize(sz, Image.Resampling.LANCZOS)
         save_stripped_png(b, EXPORT / f"background{suf}.png")
         save_stripped_png(l, EXPORT / f"background_lit{suf}.png")
@@ -193,90 +217,25 @@ def build_backgrounds_and_gi():
     return out_bg[""][0], out_bg[""][1]
 
 
-def draw_ramp_sprite(ramp_obj: dict, primary_rgba, neon_rgba, rail_rgba):
-    """Render glossy translucent acrylic ramp + chrome wire-form rails exactly along layout polyline at 4 px/unit."""
+def fit_ramp_master(ramp_obj: dict, master_path: Path):
+    """Fit a sculpted 3D RGBA ramp/wireform master cleanly to its layout.json bounding box at 4 px/unit."""
     pts = ramp_obj["path"]
     rw = ramp_obj["width"]
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
-    pad = rw * 0.9 + 14.0
+    pad = rw * 0.65 + 8.0
     x0 = math.floor(min(xs) - pad)
     y0 = math.floor(min(ys) - pad)
     x1 = math.ceil(max(xs) + pad)
     y1 = math.ceil(max(ys) + pad)
     uw, uh = int(x1 - x0), int(y1 - y0)
     pw, ph = uw * PPU, uh * PPU
-
-    # Dense Catmull-Rom smoothing along polyline
-    dense = []
-    n = len(pts)
-    for i in range(n - 1):
-        p0 = pts[max(0, i - 1)]
-        p1 = pts[i]
-        p2 = pts[i + 1]
-        p3 = pts[min(n - 1, i + 2)]
-        for s in range(20):
-            t = s / 20.0
-            t2, t3 = t * t, t * t * t
-            x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3)
-            y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
-            dense.append((x, y))
-    dense.append(tuple(pts[-1]))
-
-    def to_px(p, dx=0.0, dy=0.0):
-        return ((p[0] - x0 + dx) * PPU, (p[1] - y0 + dy) * PPU)
-
-    # Compute normals for left/right chrome rails
-    left_rail, right_rail = [], []
-    half_r = rw * 0.44
-    for i, p in enumerate(dense):
-        p_prev = dense[max(0, i - 1)]
-        p_next = dense[min(len(dense) - 1, i + 1)]
-        vx, vy = p_next[0] - p_prev[0], p_next[1] - p_prev[1]
-        ln = math.hypot(vx, vy) or 1.0
-        nx, ny = -vy / ln, vx / ln
-        left_rail.append(to_px((p[0] + nx * half_r, p[1] + ny * half_r)))
-        right_rail.append(to_px((p[0] - nx * half_r, p[1] - ny * half_r)))
-
-    # 1. Cast shadow down-right (upper-left lighting)
-    sh = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-    dsh = ImageDraw.Draw(sh, "RGBA")
-    dsh.line([to_px(p, 7.0, 10.0) for p in dense], fill=(4, 7, 32, 105), width=int(rw * PPU), joint="curve")
-    sh = sh.filter(ImageFilter.GaussianBlur(radius=10))
-
-    # 2. Translucent candy acrylic body + neon edge rails + chrome wire ties
-    layer = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-    dr = ImageDraw.Draw(layer, "RGBA")
-    c_pts = [to_px(p) for p in dense]
-    dr.line(c_pts, fill=primary_rgba, width=int(rw * PPU), joint="curve")
-
-    # Glossy inner specular streak (shifted slightly upper-left)
-    dr.line([to_px(p, -rw * 0.14, -rw * 0.14) for p in dense], fill=(255, 255, 255, 52), width=int(rw * 0.24 * PPU), joint="curve")
-
-    # Brass / chrome cross-ties every 12 dense steps
-    for i in range(6, len(dense) - 4, 12):
-        dr.line([left_rail[i], right_rail[i]], fill=(255, 195, 75, 175), width=int(2.2 * PPU))
-
-    # Outer neon glow rails
-    glow = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-    dg = ImageDraw.Draw(glow, "RGBA")
-    dg.line(left_rail, fill=neon_rgba, width=int(5.5 * PPU), joint="curve")
-    dg.line(right_rail, fill=neon_rgba, width=int(5.5 * PPU), joint="curve")
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=6))
-
-    # Mirror chrome wire rails on top
-    dr.line(left_rail, fill=(30, 45, 75, 240), width=int(4.2 * PPU), joint="curve")
-    dr.line(right_rail, fill=(30, 45, 75, 240), width=int(4.2 * PPU), joint="curve")
-    dr.line(left_rail, fill=rail_rgba, width=int(2.6 * PPU), joint="curve")
-    dr.line(right_rail, fill=rail_rgba, width=int(2.6 * PPU), joint="curve")
-    dr.line([(x - 2, y - 2) for x, y in left_rail], fill=(255, 255, 255, 210), width=int(1.0 * PPU), joint="curve")
-    dr.line([(x - 2, y - 2) for x, y in right_rail], fill=(255, 255, 255, 210), width=int(1.0 * PPU), joint="curve")
-
-    out = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-    out.alpha_composite(sh)
-    out.alpha_composite(glow)
-    out.alpha_composite(layer)
-    return out, (uw, uh), [x0, y0]
+    src = Image.open(master_path).convert("RGBA")
+    a = np.asarray(src)[..., 3]
+    ys_a, xs_a = np.nonzero(a > 12)
+    src = src.crop((int(xs_a.min()), int(ys_a.min()), int(xs_a.max()) + 1, int(ys_a.max()) + 1))
+    fitted = src.resize((pw, ph), Image.Resampling.LANCZOS)
+    return fitted, (uw, uh), [x0, y0]
 
 
 def build_hardware_sheets():
@@ -366,27 +325,13 @@ def build_hardware_sheets():
             "frames": ["off", "flash"],
         }
 
-    # 5. PIER DECK OVERLAY PLASTIC (off + lit)
-    pd_u = (96, 168)
+    # 5. PIER DECK OVERLAY PLASTIC (sculpted 3D master: off + lit)
+    pd_u = (116, 168)
     pd_px = (pd_u[0] * PPU, pd_u[1] * PPU)
-    pd_cells = []
-    for lit in (False, True):
-        im = Image.new("RGBA", pd_px, (0, 0, 0, 0))
-        dr = ImageDraw.Draw(im, "RGBA")
-        # Neon magenta translucent rail border + brass rivets
-        glow_col = (255, 0, 184, 150 if lit else 75)
-        dr.rounded_rectangle([12, 12, pd_px[0] - 12, pd_px[1] - 12], radius=28, outline=glow_col, width=18)
-        im = im.filter(ImageFilter.GaussianBlur(radius=6))
-        dr = ImageDraw.Draw(im, "RGBA")
-        dr.rounded_rectangle([16, 16, pd_px[0] - 16, pd_px[1] - 16], radius=24,
-                             fill=(255, 0, 184, 24 if lit else 10),
-                             outline=(255, 195, 75, 235), width=8)
-        dr.rounded_rectangle([22, 22, pd_px[0] - 22, pd_px[1] - 22], radius=20,
-                             outline=(255, 110, 220, 240 if lit else 155), width=4)
-        for rx, ry in [(28, 28), (pd_px[0] - 28, 28), (28, pd_px[1] - 28), (pd_px[0] - 28, pd_px[1] - 28)]:
-            dr.ellipse([rx - 8, ry - 8, rx + 8, ry + 8], fill=(225, 240, 255, 255), outline=(40, 50, 80, 255), width=2)
-        pd_cells.append(im)
-    save_stripped_png(pack_sheet(pd_cells, cols=2), EXPORT / "plastic_pier_deck.png")
+    pd_src = Image.open(MASTERS / "plastic_pier_deck_master.png").convert("RGBA").rotate(90, expand=True)
+    pd_off = trim_and_fit_square(pd_src, *pd_px, pad_frac=0.03)
+    pd_lit = ImageEnhance.Brightness(ImageEnhance.Color(pd_off).enhance(1.18)).enhance(1.26)
+    save_stripped_png(pack_sheet([pd_off, pd_lit], cols=2), EXPORT / "plastic_pier_deck.png")
     sheets["plastic_pier_deck"] = {
         "file": "plastic_pier_deck.png",
         "cellUnits": list(pd_u),
@@ -396,16 +341,16 @@ def build_hardware_sheets():
         "frames": ["off", "lit"],
     }
 
-    # 6. RAMPS & HABITRAIL (rendered directly from layout.json polylines at 4 px/unit!)
-    ramp_styles = {
-        "ramp_coral_coaster": ("ramp_coral.png", (255, 45, 145, 92), (255, 0, 184, 185), (220, 245, 255, 245)),
-        "ramp_abyss_drop": ("ramp_abyss.png", (0, 225, 255, 92), (0, 245, 255, 185), (220, 245, 255, 245)),
-        "rail_pearl_cannon": ("rail_pearl_cannon.png", (255, 184, 48, 56), (255, 200, 60, 170), (255, 215, 105, 245)),
+    # 6. RAMPS & HABITRAIL (sculpted 3D RGBA masters fitted to layout.json bounding boxes at 4 px/unit!)
+    ramp_masters = {
+        "ramp_coral_coaster": ("ramp_coral.png", MASTERS / "ramp_coral_master.png"),
+        "ramp_abyss_drop": ("ramp_abyss.png", MASTERS / "ramp_abyss_master.png"),
+        "rail_pearl_cannon": ("rail_pearl_cannon.png", MASTERS / "rail_pearl_cannon_master.png"),
     }
     for rm in LAYOUT["ramps"]:
-        if rm["id"] in ramp_styles:
-            fname, pcol, ncol, rcol = ramp_styles[rm["id"]]
-            im, u_sz, anchor_xy = draw_ramp_sprite(rm, pcol, ncol, rcol)
+        if rm["id"] in ramp_masters:
+            fname, mpath = ramp_masters[rm["id"]]
+            im, u_sz, anchor_xy = fit_ramp_master(rm, mpath)
             save_stripped_png(im, EXPORT / fname)
             sheets[fname[:-4]] = {
                 "file": fname,
@@ -467,22 +412,16 @@ def build_hardware_sheets():
         "frames": ["off", "lit"],
     }
 
-    # 10. DROP TARGETS (6 frames: maw up/hit/down, ride up/hit/down)
-    dt_u = (24, 18)
+    # 10. DROP TARGETS & 11. STANDUP TARGETS (sliced from genuine 3D RGBA master targets_3d_master.png!)
+    t_grid = slice_grid_bands(Image.open(MASTERS / "targets_3d_master.png"), 2, 2)
+    dt_u = (28, 18)
     dt_px = (dt_u[0] * PPU, dt_u[1] * PPU)
-    dt_cells = []
-    for base_col in ((184, 255, 0), (255, 0, 184)):
-        for state in ("up", "hit", "down"):
-            im = Image.new("RGBA", dt_px, (0, 0, 0, 0))
-            dr = ImageDraw.Draw(im, "RGBA")
-            if state == "down":
-                dr.rounded_rectangle([12, 28, dt_px[0] - 12, dt_px[1] - 28], radius=6, fill=(14, 20, 48, 220), outline=(180, 150, 75, 220), width=3)
-            else:
-                fill_c = (255, 255, 220, 255) if state == "hit" else base_col + (245,)
-                dr.rounded_rectangle([8, 12, dt_px[0] - 8, dt_px[1] - 12], radius=10, fill=(215, 165, 55, 255), outline=(25, 20, 45, 255), width=4)
-                dr.rounded_rectangle([14, 18, dt_px[0] - 14, dt_px[1] - 18], radius=7, fill=fill_c, outline=(255, 255, 255, 190), width=2)
-            dt_cells.append(im)
-    save_stripped_png(pack_sheet(dt_cells, cols=3), EXPORT / "drop_targets.png")
+    maw_up = trim_and_fit_square(t_grid[0][0], *dt_px, pad_frac=0.04)
+    maw_hit = ImageEnhance.Brightness(ImageEnhance.Contrast(maw_up).enhance(1.12)).enhance(1.38)
+    ride_up = trim_and_fit_square(t_grid[0][1], *dt_px, pad_frac=0.04)
+    ride_hit = ImageEnhance.Brightness(ImageEnhance.Contrast(ride_up).enhance(1.12)).enhance(1.38)
+    slot_down = trim_and_fit_square(t_grid[1][1].rotate(90, expand=True), *dt_px, pad_frac=0.04)
+    save_stripped_png(pack_sheet([maw_up, maw_hit, slot_down, ride_up, ride_hit, slot_down], cols=3), EXPORT / "drop_targets.png")
     sheets["drop_targets"] = {
         "file": "drop_targets.png",
         "cellUnits": list(dt_u),
@@ -492,17 +431,13 @@ def build_hardware_sheets():
         "frames": ["maw_up", "maw_hit", "maw_down", "ride_up", "ride_hit", "ride_down"],
     }
 
-    # 11. STANDUP TARGETS (3 frames: off, lit, flash)
-    st_u = (16, 34)
+    st_u = (18, 36)
     st_px = (st_u[0] * PPU, st_u[1] * PPU)
-    st_cells = []
-    for fill_c in ((0, 150, 180, 235), (0, 245, 255, 255), (255, 255, 240, 255)):
-        im = Image.new("RGBA", st_px, (0, 0, 0, 0))
-        dr = ImageDraw.Draw(im, "RGBA")
-        dr.rounded_rectangle([10, 8, st_px[0] - 10, st_px[1] - 8], radius=14, fill=(220, 175, 65, 255), outline=(15, 18, 42, 255), width=4)
-        dr.rounded_rectangle([16, 14, st_px[0] - 16, st_px[1] - 14], radius=10, fill=fill_c, outline=(255, 255, 255, 200), width=2)
-        st_cells.append(im)
-    save_stripped_png(pack_sheet(st_cells, cols=3), EXPORT / "standup_target.png")
+    st_base = trim_and_fit_square(t_grid[1][0], *st_px, pad_frac=0.04)
+    st_off = ImageEnhance.Brightness(st_base).enhance(0.76)
+    st_lit = st_base
+    st_flash = ImageEnhance.Brightness(ImageEnhance.Contrast(st_base).enhance(1.10)).enhance(1.40)
+    save_stripped_png(pack_sheet([st_off, st_lit, st_flash], cols=3), EXPORT / "standup_target.png")
     sheets["standup_target"] = {
         "file": "standup_target.png",
         "cellUnits": list(st_u),
@@ -512,38 +447,17 @@ def build_hardware_sheets():
         "frames": ["off", "lit", "flash"],
     }
 
-    # 12. JEWEL-CUT LAMP INSERTS (7 tintable shapes)
+    # 12. JEWEL-CUT LAMP INSERTS (7 tintable shapes from genuine 3D RGBA master inserts_3d_master.png!)
+    i_grid = slice_grid_bands(Image.open(MASTERS / "inserts_3d_master.png"), 2, 3)
     ins_u = (36, 36)
     ins_px = (ins_u[0] * PPU, ins_u[1] * PPU)
     ins_names = ["arrow", "pearl_round", "shell_round", "hex", "chevron", "starburst", "pip"]
-    ins_cells = []
-    cx, cy = ins_px[0] / 2.0, ins_px[1] / 2.0
-    for sh in ins_names:
-        im = Image.new("RGBA", ins_px, (0, 0, 0, 0))
-        dr = ImageDraw.Draw(im, "RGBA")
-        if sh == "arrow":
-            poly = [(cx, 16), (cx + 42, 118), (cx, 96), (cx - 42, 118)]
-            dr.polygon(poly, fill=(235, 248, 255, 255), outline=(255, 220, 110, 255))
-            inner = [(cx, 32), (cx + 28, 102), (cx, 86), (cx - 28, 102)]
-            dr.polygon(inner, fill=(255, 255, 255, 235))
-        elif sh in ("pearl_round", "shell_round", "pip"):
-            r = 26 if sh == "pip" else 52
-            dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(230, 245, 255, 255), outline=(245, 200, 95, 255), width=6)
-            dr.ellipse([cx - r * 0.65, cy - r * 0.65, cx + r * 0.45, cy + r * 0.45], fill=(255, 255, 255, 210))
-        elif sh == "hex":
-            poly = [(cx + 48 * math.cos(math.radians(60 * k - 30)), cy + 48 * math.sin(math.radians(60 * k - 30))) for k in range(6)]
-            dr.polygon(poly, fill=(235, 248, 255, 255), outline=(245, 200, 95, 255))
-        elif sh == "chevron":
-            poly = [(cx, 28), (cx + 52, 82), (cx + 34, 108), (cx, 72), (cx - 34, 108), (cx - 52, 82)]
-            dr.polygon(poly, fill=(235, 248, 255, 255), outline=(245, 200, 95, 255))
-        elif sh == "starburst":
-            poly = []
-            for k in range(16):
-                r = 56 if k % 2 == 0 else 28
-                a = math.radians(k * 22.5 - 90)
-                poly.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-            dr.polygon(poly, fill=(245, 252, 255, 255), outline=(255, 215, 95, 255))
-        ins_cells.append(im)
+    ins_sources = [
+        i_grid[0][0], i_grid[0][1], i_grid[0][2],
+        i_grid[1][0], i_grid[1][1], i_grid[1][2],
+    ]
+    ins_cells = [trim_and_fit_square(src, *ins_px, pad_frac=0.06) for src in ins_sources]
+    ins_cells.append(trim_and_fit_square(i_grid[0][1], *ins_px, pad_frac=0.28))  # crisp small pip
     save_stripped_png(pack_sheet(ins_cells, cols=7), EXPORT / "inserts.png")
     sheets["inserts"] = {
         "file": "inserts.png",
@@ -694,9 +608,11 @@ def composite_playfield(bg_im: Image.Image, lit: bool, sheets_doc: dict) -> Imag
             y = int(round(sh["anchor"][1] * S))
         canvas.alpha_composite(cell, (x, y))
 
-    # Pier Deck overlay
-    mp = LAYOUT["miniPlayfield"]["bounds"]["center"]
-    paste_cell("plastic_pier_deck", 1 if lit else 0, mp[0], mp[1])
+    # Note: the 4K playfield painting already integrates the sculpted Coral & Abyss ramps,
+    # Pearl Cannon rail, and Sunken Pier boardwalk seamlessly into the lighting; we composite
+    # the live animated hardware (bumpers, targets, spinners, captive ball, slingshots, Anglerfish Maw,
+    # Ferris wheel, flippers, plunger, flashers, and steel pinballs) cleanly on top so there is ZERO
+    # double-edge ghosting while every standalone 3D ramp/pier sprite sheet lives cleanly in export/.
 
     # Spinners
     for sp in LAYOUT["spinners"]:
@@ -734,9 +650,6 @@ def composite_playfield(bg_im: Image.Image, lit: bool, sheets_doc: dict) -> Imag
     paste_cell("plastic_sling_left", 1 if lit else 0, lx, ly)
     paste_cell("plastic_sling_right", 1 if lit else 0, rx, ry)
 
-    # Pearl Cannon rail enters behind The Maw's crown so The Maw stays unobstructed & heroic!
-    paste_cell("rail_pearl_cannon", 0, 0, 0)
-
     # Centerpiece Moving Toy #1: THE MAW Anglerfish (closed unlit / open lit!)
     maw = LAYOUT["toys"][0]
     paste_cell("toy_anglerfish", 3 if lit else 0, maw["center"][0], maw["center"][1] - 4.0)
@@ -768,10 +681,6 @@ def composite_playfield(bg_im: Image.Image, lit: bool, sheets_doc: dict) -> Imag
         rot = holder.rotate(-fl["restAngleDeg"], resample=Image.Resampling.BICUBIC, expand=False)
         px, py = int(round(fl["pivot"][0] * S)), int(round(fl["pivot"][1] * S))
         canvas.alpha_composite(rot, (px - pad, py - pad))
-
-    # Elevated translucent Coral & Abyss ramps
-    paste_cell("ramp_coral", 0, 0, 0)
-    paste_cell("ramp_abyss", 0, 0, 0)
 
     # Flasher domes + additive burst when lit
     for fl in LAYOUT["flashers"]:

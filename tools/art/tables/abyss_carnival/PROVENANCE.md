@@ -403,3 +403,21 @@ Straight top-down vertical chrome coil plunger shaft topped by riveted brass and
 ```text
 Straight top-down circular diamond-faceted clear-white crystal pinball flasher dome in riveted mirror-chrome base collar. Transparent PNG, style_bible.jpg reference.
 ```
+
+---
+
+## Rework Pass (2026-12-24 — Style Bible Bar Upgrade)
+
+Following art direction review against `masters/style_bible.jpg`, the playfield paintings were upgraded to true full-bleed 4K masters with zero dark margin strips and zero Ferris-wheel scale drift, and every previously scripted hardware sprite (`ramp_coral`, `ramp_abyss`, `rail_pearl_cannon`, `plastic_pier_deck`, `drop_targets`, `standup_target`, `inserts`) was replaced with native 2K transparent RGBA `gemini-nano-banana-3` (`thinkingLevel=HIGH`) renders:
+
+| File (`masters/`) | Model | Size | Mode | SHA-256 | Status & Notes |
+|---|---|---|---|---|---|
+| `background_master.jpg` | `gemini-nano-banana-3` | `3634x4544` | RGB | `2471cf8c7b384624f67de78da869eabdf8597e134b7127c1f94d2b075744a9fc` | **Used** (full-bleed 4K v1 winner; unlit faceted crystal inserts; pixel-verified against `layout_guide.png`). |
+| `background_lit_master.jpg` | `gemini-nano-banana-3` | `3634x4544` | RGB | `e69fe1587159d787835d3c4911440630a573f52702ffa5fd44e86a3303491f9e` | **Used** (pixel-locked 4K show-mode lit pass edited directly from `background_master.jpg`; zero Ferris wheel drift). |
+| `ramp_coral_master.png` | `gemini-nano-banana-3` | `1664x2496` | RGBA | `9ce08c7d137ede85bf9dea3812ec82eaec25d609ad402f1dc465baefee4e9e5f` | **Used** (sculpted translucent hot-pink coral acrylic hairpin ramp + mirror-chrome rails). |
+| `ramp_abyss_master.png` | `gemini-nano-banana-3` | `1664x2496` | RGBA | `90434129067c168f0a8e5ba0a563972fecbf0222ec8eeaf9c88564ad35cfaac8` | **Used** (sculpted translucent electric-cyan crystal acrylic hairpin ramp + pearl brass brackets). |
+| `rail_pearl_cannon_master.png` | `gemini-nano-banana-3` | `1664x2496` | RGBA | `b7082987f796faac7d0fbeec25dc645f0eb3ddb1f6ca39269c3aec9447fb9089` | **Used** (sculpted bent chrome & brass twin-wire S-curve habitrail with scalloped funnels & neon underside tracers). |
+| `plastic_pier_deck_master.png` | `gemini-nano-banana-3` | `2336x1752` | RGBA | `64abaa2aa604192638c44d07ebef6bb23269a6788487a914b3dbbce85036393e` | **Used** (sculpted sunken boardwalk & smoky-violet acrylic Pier Deck plate with neon lane trim & warm marquee bulbs). |
+| `targets_3d_master.png` | `gemini-nano-banana-3` | `2048x2048` | RGBA | `506a8ba247951092ea4d1f803f3a3639a182ccd4578e3704e65b04a30575a156` | **Used** (2x2 sculpted RGBA sheet: lime/magenta brass drop targets, chrome-bracketed cyan standup target, recessed drop slot). |
+| `inserts_3d_master.png` | `gemini-nano-banana-3` | `2496x1664` | RGBA | `d377b3b65ce924317e5506815ad4aa9228e8478101ca1fed76fb5ba3f593b732` | **Used** (2x3 sculpted neutral faceted crystal-glass inserts in riveted antique-brass bezels: arrow, pearl, shell, hex, chevron, starburst). |
+| `bg_rework_4k_v2.jpg` (scratch) | `gemini-nano-banana-3` | `3634x4544` | RGB | `fa2c749a99885d0bc16b43d8ca24f30a311a053ea07e7f6f1401357447c0903c` | **Rejected** (oversized anglerfish obscured pop bumper nest). |

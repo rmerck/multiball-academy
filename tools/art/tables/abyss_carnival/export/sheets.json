@@ -105,11 +105,11 @@
     "plastic_pier_deck": {
       "file": "plastic_pier_deck.png",
       "cellUnits": [
-        96,
+        116,
         168
       ],
       "cellPixels": [
-        384,
+        464,
         672
       ],
       "columns": 2,
@@ -122,17 +122,17 @@
     "ramp_coral": {
       "file": "ramp_coral.png",
       "cellUnits": [
-        232,
-        476
+        200,
+        444
       ],
       "cellPixels": [
-        928,
-        1904
+        800,
+        1776
       ],
       "columns": 1,
       "anchor": [
-        15,
-        245
+        31,
+        261
       ],
       "frames": [
         "default"
@@ -141,17 +141,17 @@
     "ramp_abyss": {
       "file": "ramp_abyss.png",
       "cellUnits": [
-        210,
-        444
+        178,
+        412
       ],
       "cellPixels": [
-        840,
-        1776
+        712,
+        1648
       ],
       "columns": 1,
       "anchor": [
-        473,
-        277
+        489,
+        293
       ],
       "frames": [
         "default"
@@ -160,17 +160,17 @@
     "rail_pearl_cannon": {
       "file": "rail_pearl_cannon.png",
       "cellUnits": [
-        284,
-        346
+        258,
+        320
       ],
       "cellPixels": [
-        1136,
-        1384
+        1032,
+        1280
       ],
       "columns": 1,
       "anchor": [
-        253,
-        51
+        266,
+        64
       ],
       "frames": [
         "default"
@@ -232,11 +232,11 @@
     "drop_targets": {
       "file": "drop_targets.png",
       "cellUnits": [
-        24,
+        28,
         18
       ],
       "cellPixels": [
-        96,
+        112,
         72
       ],
       "columns": 3,
@@ -253,12 +253,12 @@
     "standup_target": {
       "file": "standup_target.png",
       "cellUnits": [
-        16,
-        34
+        18,
+        36
       ],
       "cellPixels": [
-        64,
-        136
+        72,
+        144
       ],
       "columns": 3,
       "anchor": "centre",

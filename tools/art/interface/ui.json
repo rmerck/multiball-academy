@@ -1,0 +1,607 @@
+{
+  "schemaVersion": "2.0",
+  "artDirection": "Grand Sculpted Arcade Hardware (Abyss Carnival Skinned Suite)",
+  "glyphMetrics": "export/glyphs_metrics.json",
+  "sharedLayers": {
+    "titleLogo": "export/title_logo.png",
+    "titleBackdrop": "export/title_backdrop.png",
+    "tableCardFrame": {
+      "file": "export/table_card_frame.png",
+      "windowNorm": [
+        0.155,
+        0.305,
+        0.692,
+        0.533
+      ]
+    },
+    "dialogFrame": {
+      "file": "export/dialog_frame.png",
+      "contentNorm": [
+        0.18,
+        0.23,
+        0.64,
+        0.6
+      ]
+    },
+    "hudJewels": {
+      "file": "export/hud_jewels.png",
+      "cellPx": [
+        128,
+        128
+      ],
+      "frames": [
+        "unlit",
+        "cyan",
+        "magenta",
+        "lime",
+        "gold",
+        "ultraviolet"
+      ]
+    },
+    "buttons": {
+      "play": {
+        "normal": "export/btn_play_normal.png",
+        "pressed": "export/btn_play_pressed.png",
+        "labelBayNorm": [
+          0.28,
+          0.31,
+          0.44,
+          0.38
+        ],
+        "font": "arcade_cyan"
+      },
+      "menu": {
+        "normal": "export/btn_menu_normal.png",
+        "focused": "export/btn_menu_focused.png",
+        "pressed": "export/btn_menu_pressed.png",
+        "labelBayNorm": [
+          0.28,
+          0.31,
+          0.44,
+          0.38
+        ],
+        "font": "arcade_cyan"
+      }
+    }
+  },
+  "tableSkins": {
+    "abyss_carnival": {
+      "hudStrip": "export/abyss_carnival/hud_strip.png",
+      "hudDeck": "export/abyss_carnival/hud_deck.png",
+      "hudPanel": "export/abyss_carnival/hud_panel.png",
+      "controls": {
+        "flip_left": {
+          "normal": "export/abyss_carnival/ctrl_flip_left_normal.png",
+          "pressed": "export/abyss_carnival/ctrl_flip_left_pressed.png"
+        },
+        "flip_right": {
+          "normal": "export/abyss_carnival/ctrl_flip_right_normal.png",
+          "pressed": "export/abyss_carnival/ctrl_flip_right_pressed.png"
+        },
+        "launch": {
+          "normal": "export/abyss_carnival/ctrl_launch_normal.png",
+          "pressed": "export/abyss_carnival/ctrl_launch_pressed.png"
+        },
+        "nudge_left": {
+          "normal": "export/abyss_carnival/ctrl_nudge_left_normal.png",
+          "pressed": "export/abyss_carnival/ctrl_nudge_left_pressed.png"
+        },
+        "nudge_right": {
+          "normal": "export/abyss_carnival/ctrl_nudge_right_normal.png",
+          "pressed": "export/abyss_carnival/ctrl_nudge_right_pressed.png"
+        },
+        "pause": {
+          "normal": "export/abyss_carnival/ctrl_pause_normal.png",
+          "pressed": "export/abyss_carnival/ctrl_pause_pressed.png"
+        }
+      }
+    }
+  },
+  "layouts": {
+    "iphone_portrait": {
+      "canvasPx": [
+        1320,
+        2868
+      ],
+      "scaleFactor": 3,
+      "safeInsetsPt": {
+        "top": 62,
+        "bottom": 34,
+        "left": 0,
+        "right": 0
+      },
+      "playfieldRectPx": [
+        0,
+        569,
+        1320,
+        1650
+      ],
+      "hudStrip": {
+        "rectPx": [
+          16,
+          186,
+          1288,
+          377
+        ],
+        "scoreBayPx": [
+          248,
+          331,
+          522,
+          115
+        ],
+        "statusBayPx": [
+          853,
+          331,
+          225,
+          115
+        ],
+        "jewelCentersPx": [
+          [
+            459,
+            522
+          ],
+          [
+            526,
+            522
+          ],
+          [
+            593,
+            522
+          ],
+          [
+            660,
+            522
+          ],
+          [
+            727,
+            522
+          ],
+          [
+            794,
+            522
+          ],
+          [
+            861,
+            522
+          ]
+        ]
+      },
+      "hudDeck": {
+        "rectPx": [
+          22,
+          2213,
+          1275,
+          553
+        ]
+      },
+      "controls": {
+        "pause": {
+          "artCenterPx": [
+            1193,
+            418
+          ],
+          "artSizePx": [
+            143,
+            143
+          ],
+          "touchRectPt": [
+            369.74,
+            111.29,
+            56.0,
+            56.0
+          ]
+        },
+        "flip_left": {
+          "artCenterPx": [
+            269,
+            2505
+          ],
+          "angleDeg": 38.0,
+          "touchRectPt": [
+            0.0,
+            797.67,
+            153.33,
+            124.33
+          ]
+        },
+        "flip_right": {
+          "artCenterPx": [
+            1050,
+            2505
+          ],
+          "angleDeg": -38.0,
+          "touchRectPt": [
+            286.67,
+            797.67,
+            153.33,
+            124.33
+          ]
+        },
+        "launch": {
+          "artCenterPx": [
+            660,
+            2509
+          ],
+          "artSizePx": [
+            312,
+            312
+          ],
+          "touchRectPt": [
+            164.83,
+            781.28,
+            110.0,
+            110.0
+          ]
+        },
+        "nudge_left": {
+          "artCenterPx": [
+            359,
+            2383
+          ],
+          "angleDeg": -14.0,
+          "touchRectPt": [
+            87.53,
+            768.44,
+            64.0,
+            52.0
+          ]
+        },
+        "nudge_right": {
+          "artCenterPx": [
+            960,
+            2383
+          ],
+          "angleDeg": 14.0,
+          "touchRectPt": [
+            288.13,
+            768.44,
+            64.0,
+            52.0
+          ]
+        }
+      }
+    },
+    "ipad_portrait": {
+      "canvasPx": [
+        2064,
+        2752
+      ],
+      "scaleFactor": 2,
+      "safeInsetsPt": {
+        "top": 24,
+        "bottom": 20,
+        "left": 0,
+        "right": 0
+      },
+      "playfieldRectPx": [
+        312,
+        450,
+        1440,
+        1800
+      ],
+      "hudStrip": {
+        "rectPx": [
+          362,
+          48,
+          1340,
+          392
+        ]
+      },
+      "hudDeck": {
+        "rectPx": [
+          506,
+          2244,
+          1051,
+          456
+        ]
+      },
+      "controls": {
+        "pause": {
+          "artCenterPx": [
+            1587,
+            289
+          ],
+          "touchRectPt": [
+            757.38,
+            108.54,
+            72.0,
+            72.0
+          ]
+        },
+        "flip_left": {
+          "artCenterPx": [
+            710,
+            2485
+          ],
+          "angleDeg": 38.0,
+          "touchRectPt": [
+            173.0,
+            1197.0,
+            260.0,
+            153.0
+          ]
+        },
+        "flip_right": {
+          "artCenterPx": [
+            1353,
+            2485
+          ],
+          "angleDeg": -38.0,
+          "touchRectPt": [
+            598.5,
+            1197.0,
+            260.0,
+            153.0
+          ]
+        },
+        "launch": {
+          "artCenterPx": [
+            1032,
+            2488
+          ],
+          "touchRectPt": [
+            448.25,
+            1176.48,
+            135.0,
+            135.0
+          ]
+        },
+        "nudge_left": {
+          "artCenterPx": [
+            783,
+            2384
+          ],
+          "angleDeg": -14.0,
+          "touchRectPt": [
+            355.73,
+            1160.22,
+            72.0,
+            64.0
+          ]
+        },
+        "nudge_right": {
+          "artCenterPx": [
+            1280,
+            2384
+          ],
+          "angleDeg": 14.0,
+          "touchRectPt": [
+            603.77,
+            1160.22,
+            72.0,
+            64.0
+          ]
+        }
+      }
+    },
+    "ipad_landscape": {
+      "canvasPx": [
+        2752,
+        2064
+      ],
+      "scaleFactor": 2,
+      "safeInsetsPt": {
+        "top": 24,
+        "bottom": 20,
+        "left": 0,
+        "right": 0
+      },
+      "playfieldRectPx": [
+        304,
+        67,
+        1544,
+        1930
+      ],
+      "hudPanel": {
+        "rectPx": [
+          1884,
+          66,
+          781,
+          1520
+        ]
+      },
+      "controls": {
+        "flip_left": {
+          "artCenterPx": [
+            152,
+            1790
+          ],
+          "angleDeg": 12.0,
+          "touchRectPt": [
+            0.0,
+            810.0,
+            150.0,
+            190.0
+          ]
+        },
+        "nudge_left": {
+          "artCenterPx": [
+            152,
+            1545
+          ],
+          "angleDeg": 0.0,
+          "touchRectPt": [
+            16.0,
+            722.5,
+            120.0,
+            85.0
+          ]
+        },
+        "flip_right": {
+          "artCenterPx": [
+            2555,
+            1790
+          ],
+          "angleDeg": -12.0,
+          "touchRectPt": [
+            1195.0,
+            810.0,
+            181.0,
+            190.0
+          ]
+        },
+        "nudge_right": {
+          "artCenterPx": [
+            2240,
+            1790
+          ],
+          "angleDeg": 0.0,
+          "touchRectPt": [
+            1060.0,
+            845.0,
+            120.0,
+            100.0
+          ]
+        },
+        "launch": {
+          "artCenterPx": [
+            2185,
+            1407
+          ],
+          "touchRectPt": [
+            1037.34,
+            648.32,
+            110.0,
+            110.0
+          ]
+        },
+        "pause": {
+          "artCenterPx": [
+            2396,
+            1407
+          ],
+          "touchRectPt": [
+            1151.78,
+            657.32,
+            92.0,
+            92.0
+          ]
+        }
+      }
+    },
+    "title_ipad": {
+      "canvasPx": [
+        2752,
+        2064
+      ],
+      "scaleFactor": 2,
+      "elements": {
+        "title_logo": {
+          "centerPx": [
+            1376,
+            240
+          ],
+          "widthPx": 1520
+        },
+        "card_hero": {
+          "centerPx": [
+            1376,
+            975
+          ],
+          "widthPx": 1180
+        },
+        "btn_play": {
+          "centerPx": [
+            1376,
+            1785
+          ],
+          "widthPx": 880,
+          "touchRectPt": [
+            468.0,
+            837.5,
+            440.0,
+            110.0
+          ]
+        },
+        "btn_scores": {
+          "centerPx": [
+            535,
+            1795
+          ],
+          "widthPx": 680,
+          "touchRectPt": [
+            97.5,
+            852.5,
+            340.0,
+            90.0
+          ]
+        },
+        "btn_options": {
+          "centerPx": [
+            2217,
+            1795
+          ],
+          "widthPx": 680,
+          "touchRectPt": [
+            938.5,
+            852.5,
+            340.0,
+            90.0
+          ]
+        }
+      }
+    },
+    "title_iphone": {
+      "canvasPx": [
+        1320,
+        2868
+      ],
+      "scaleFactor": 3,
+      "elements": {
+        "title_logo": {
+          "centerPx": [
+            660,
+            415
+          ],
+          "widthPx": 1180
+        },
+        "card_hero": {
+          "centerPx": [
+            660,
+            1275
+          ],
+          "widthPx": 1160
+        },
+        "btn_play": {
+          "centerPx": [
+            660,
+            2060
+          ],
+          "widthPx": 1100,
+          "touchRectPt": [
+            36.67,
+            643.33,
+            366.67,
+            86.67
+          ]
+        },
+        "btn_tables": {
+          "centerPx": [
+            660,
+            2325
+          ],
+          "widthPx": 980,
+          "touchRectPt": [
+            56.67,
+            735.0,
+            326.67,
+            80.0
+          ]
+        },
+        "btn_scores": {
+          "centerPx": [
+            660,
+            2575
+          ],
+          "widthPx": 980,
+          "touchRectPt": [
+            56.67,
+            818.33,
+            326.67,
+            80.0
+          ]
+        }
+      }
+    }
+  }
+}
