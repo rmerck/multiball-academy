@@ -1,0 +1,190 @@
+#include "core/pack/LedBoard.hpp"
+
+#include <algorithm>
+#include <cstring>
+#include <string_view>
+
+#include "core/pack/PackGame.hpp"
+
+namespace pinball::pack {
+
+namespace {
+
+std::string_view text(const std::array<char, 48>& words) noexcept { return words.data(); }
+
+bool same(const BoardItem& a, const BoardItem& b) noexcept {
+  return a.mode == b.mode && text(a.title) == text(b.title) &&
+         text(a.subtitle) == text(b.subtitle) && text(a.stripTitle) == text(b.stripTitle) &&
+         text(a.stripSubtitle) == text(b.stripSubtitle) &&
+         text(a.stripBadge) == text(b.stripBadge);
+}
+
+// The end of a ball's bonus, and the ball it is shown before.
+bool isBonus(const BoardItem& i) noexcept { return text(i.name) == "bonus"; }
+bool isShootAgain(const BoardItem& i) noexcept { return text(i.name) == "shoot_again"; }
+
+}  // namespace
+
+void LedBoard::reset() noexcept {
+  incomingCount_ = waitingCount_ = 0;
+  up_ = false;
+  view_ = {};
+}
+
+void LedBoard::post(const BoardItem& item) noexcept {
+  if (incomingCount_ < incoming_.size()) {
+    incoming_[incomingCount_++] = item;
+  }
+}
+
+void LedBoard::remove(std::size_t at) noexcept {
+  std::copy(waiting_.begin() + static_cast<std::ptrdiff_t>(at) + 1,
+            waiting_.begin() + static_cast<std::ptrdiff_t>(waitingCount_),
+            waiting_.begin() + static_cast<std::ptrdiff_t>(at));
+  --waitingCount_;
+}
+
+void LedBoard::begin(const BoardItem& item, std::uint64_t step) noexcept {
+  current_ = item;
+  up_ = true;
+  began_ = step;
+}
+
+float LedBoard::hold() const noexcept {
+  return strip_ ? current_.stripHold : current_.seconds;
+}
+
+// Tiers of 5 and under are passing readouts: the newest of them that matters
+// no less takes the place, and none waits behind a greater one. From 6 up they
+// wait their turn (behind 9 and 10 only from 7 up). 10 ends everything.
+void LedBoard::admit(const BoardItem& item, const BoardRules& rules, std::uint64_t step) noexcept {
+  if (rules.dedup) {
+    const BoardItem* last = waitingCount_ > 0 ? &waiting_[waitingCount_ - 1]
+                            : up_             ? &current_
+                                              : nullptr;
+    if (last != nullptr && same(*last, item)) {
+      // Said again while it is up (a looping show): it stays, unmoved.
+      if (last == &current_) {
+        const auto in = static_cast<std::uint64_t>(
+            rules.motion[static_cast<std::size_t>(current_.transition)].enter /
+            static_cast<float>(PackGame::kStepSeconds)) + 1;
+        began_ = std::max(began_, step > in ? step - in : 0);
+      }
+      return;
+    }
+  }
+  if (item.priority >= 10) {
+    // Two of these (game over after a tilt): the later one is what is true.
+    waitingCount_ = 0;
+    begin(item, step);
+    return;
+  }
+  // The most important thing up or waiting.
+  int top = up_ ? current_.priority : -1;
+  for (std::size_t i = 0; i < waitingCount_; ++i) {
+    top = std::max(top, waiting_[i].priority);
+  }
+  if (item.priority <= 5) {
+    if (top > item.priority) {
+      return;
+    }
+    for (std::size_t i = waitingCount_; i-- > 0;) {
+      if (waiting_[i].priority <= item.priority) {
+        remove(i);
+      }
+    }
+  } else if (top >= 9 && item.priority < 7) {
+    return;
+  }
+  const std::size_t room =
+      std::min(static_cast<std::size_t>(std::max(0, rules.queue)), waiting_.size() - 1);
+  waiting_[waitingCount_++] = item;
+  // What is about to go up does not count against the queue's depth.
+  if (waitingCount_ > room + (up_ ? 0U : 1U)) {
+    std::size_t least = 0;
+    for (std::size_t i = 1; i < waitingCount_; ++i) {
+      if (waiting_[i].priority <= waiting_[least].priority) {
+        least = i;
+      }
+    }
+    remove(least);
+  }
+}
+
+void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMotion) noexcept {
+  // The most important of the step first; those of a kind as they came.
+  while (incomingCount_ > 0) {
+    std::size_t next = 0;
+    for (std::size_t i = 1; i < incomingCount_; ++i) {
+      if (incoming_[i].priority > incoming_[next].priority) {
+        next = i;
+      }
+    }
+    admit(incoming_[next], rules, step);
+    std::copy(incoming_.begin() + static_cast<std::ptrdiff_t>(next) + 1,
+              incoming_.begin() + static_cast<std::ptrdiff_t>(incomingCount_),
+              incoming_.begin() + static_cast<std::ptrdiff_t>(next));
+    --incomingCount_;
+  }
+
+  const auto spec = [&](const BoardItem& item) -> const BoardRules::Motion& {
+    return rules.motion[static_cast<std::size_t>(reduceMotion ? BoardTransition::Fade
+                                                              : item.transition)];
+  };
+  const auto aged = [&] {
+    return static_cast<float>(static_cast<double>(step - began_) * PackGame::kStepSeconds);
+  };
+  if (up_ && aged() >= hold() + spec(current_).exit) {
+    up_ = false;
+  }
+
+  if (waitingCount_ > 0) {
+    std::size_t next = 0;
+    for (std::size_t i = 1; i < waitingCount_; ++i) {
+      if (waiting_[i].priority > waiting_[next].priority) {
+        next = i;
+      }
+    }
+    if (rules.bonusFirst && isShootAgain(waiting_[next])) {
+      for (std::size_t i = 0; i < waitingCount_; ++i) {
+        if (isBonus(waiting_[i])) {
+          next = i;
+          break;
+        }
+      }
+    }
+    const BoardItem& candidate = waiting_[next];
+    // Below 6 the newest takes over from an equal; from 6 up only a greater
+    // one interrupts. Either way what is up has had its least time.
+    const bool interrupts =
+        up_ && aged() >= rules.minHold &&
+        (candidate.priority > current_.priority ||
+         (candidate.priority <= 5 && candidate.priority == current_.priority));
+    if (!up_ || interrupts) {
+      begin(candidate, step);
+      remove(next);
+    }
+  }
+
+  view_ = {};
+  if (!up_) {
+    return;
+  }
+  const BoardRules::Motion& motion = spec(current_);
+  view_.item = &current_;
+  view_.age = aged();
+  view_.transition = reduceMotion ? BoardTransition::Fade : current_.transition;
+  view_.ease = motion.ease;
+  view_.scalePeak = motion.scalePeak;
+  if (view_.age < motion.enter) {
+    view_.phase = Phase::Enter;
+    view_.u = view_.age / motion.enter;
+  } else if (view_.age < hold()) {
+    view_.phase = Phase::Hold;
+  } else {
+    view_.phase = Phase::Exit;
+    view_.u = motion.exit > 0.0F ? std::min(1.0F, (view_.age - hold()) / motion.exit) : 1.0F;
+  }
+}
+
+}  // namespace pinball::pack

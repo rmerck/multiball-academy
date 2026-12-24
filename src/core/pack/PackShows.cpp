@@ -133,6 +133,9 @@ void PackShows::reset() noexcept {
   ducked_ = 0.0F;
   winners_.fill({});
   nextWinner_ = 0;
+  board_.reset();
+  boarded_ = false;
+  tilted_ = wasTilted_ = false;
   nextLargeFx_ = 0;
   largeFxAt_ = 0;
 }
@@ -248,6 +251,8 @@ void PackShows::coalesce(const PackGame& game) {
         silences(policy, name, active_.name.data())) {
       active_.used = false;
     }
+    board_.drop([&](const BoardItem& item) { return silences(policy, name, item.name.data()); },
+                game.stepCount() > window ? game.stepCount() - window : 0);
   }
 }
 
@@ -343,7 +348,7 @@ bool PackShows::start(const PackGame& game, std::size_t show, const Moment* mome
     }
     fill(game, *into, t.subwords, filled_);
     copy(filled_, into->subwords[popup - 1]);
-    if (t.banner && policy.banners && !into->muted && words[0] != '\0') {
+    if (t.banner && policy.banners && !policy.popupsOff && !into->muted && words[0] != '\0') {
       Banner next;
       next.used = true;
       next.track = &t;
@@ -377,7 +382,8 @@ bool PackShows::trigger(const PackGame& game, const Moment& moment) {
   }
   bool voiced = false;
   for (std::size_t i = 0; i < shows.size(); ++i) {
-    if (answers(shows[i], name) && start(game, i, &moment, false, at)) {
+    if (answers(shows[i], name) && !(shows[i].notWhileTilted && (tilted_ || wasTilted_)) &&
+        start(game, i, &moment, false, at)) {
       voiced = voiced || std::ranges::any_of(shows[i].tracks, [](const Track& t) {
                  return t.kind == Track::Kind::Sound;
                });
@@ -396,9 +402,13 @@ void PackShows::observe(const PackGame& game) {
       text->reserve(256);
     }
     lamps_.assign(spec.lamps.size(), {});
+    boarded_ = std::ranges::any_of(spec.messages,
+                                   [](const Message& m) { return m.board != BoardMode::None; });
     sprites_.assign(spec.sprites.size(), {});
   }
   step_ = step;
+  wasTilted_ = tilted_;
+  tilted_ = game.tilted();
 
   for (Running& r : running_) {
     if (!r.used) {
@@ -425,6 +435,17 @@ void PackShows::observe(const PackGame& game) {
       }
     }
   }
+  // A callout goes with the state it speaks of ("until"), and attract's with
+  // attract mode.
+  board_.drop([&](const BoardItem& item) {
+    const Show& s = spec.shows[item.show];
+    return (!attract_ && std::ranges::find(s.triggers, "attract") != s.triggers.end()) ||
+           std::ranges::any_of(game.moments(), [&](const Moment& m) {
+             const std::string_view name = m.name;
+             return std::ranges::find(s.until, name) != s.until.end() ||
+                    std::ranges::find(s.until, name.substr(0, name.find(':'))) != s.until.end();
+           });
+  });
   voiced_ = 0;
   coalesce(game);
   for (std::size_t i = 0; i < game.moments().size(); ++i) {
@@ -488,6 +509,7 @@ void PackShows::observe(const PackGame& game) {
     s.angle = s.held;
   }
   banner(game);
+  board_.step(step, policy.board, reduceMotion_);
 }
 
 // Within a show the brighter wins; a show that matters more wins outright.
@@ -681,7 +703,7 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
         const char* const words = running.words[which].data();
         const Policy& rules = spec.presentation.policy;
         const bool still = reduceMotion_ && t.moving;
-        if (!within || *words == '\0' || (still && !rules.popupFade) ||
+        if (rules.popupsOff || !within || *words == '\0' || (still && !rules.popupFade) ||
             (t.atEvent && !running.at) || running.muted || (t.banner && rules.banners)) {
           break;
         }
@@ -749,6 +771,9 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
           fill(game, running, written.ballText, said_.ballText);
           said_.jewels = written.jewels;
           message_ = &said_;
+          if (begins && written.board != BoardMode::None && !running.muted) {
+            post(game, running, written);
+          }
         }
         break;
       case Track::Kind::Music:
@@ -772,6 +797,49 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
       (shake.x != 0.0F || shake.y != 0.0F)) {
     shake_ = shake;
   }
+}
+
+void PackShows::post(const PackGame& game, const Running& running, const Message& written) {
+  BoardItem item;
+  item.priority = game.spec().shows[running.show].priority;
+  item.mode = written.board;
+  item.transition = written.transition;
+  item.replacesScore = written.replacesScore;
+  item.replacesWide = written.replacesWide;
+  item.stripHold = written.stripHold;
+  item.tube = written.tube;
+  item.tubeHz = written.tubeHz;
+  item.fxSheet = written.fxSheet;
+  item.fxFrame = written.fxFrame;
+  item.name = running.name;
+  item.show = running.show;
+  item.serial = ++serial_;
+  for (const Track& t : game.spec().shows[running.show].tracks) {
+    if (t.kind == Track::Kind::Message) {
+      item.seconds = t.seconds;
+      break;
+    }
+  }
+  const auto say = [&](const std::string& words, BoardWords& into) {
+    fill(game, running, words, filled_);
+    copy(filled_, into);
+  };
+  if (written.replacesWide && written.wideHold > 0.0F) {
+    item.seconds = written.wideHold;
+  }
+  // A looping show's line stays up for as long as it goes round: a little
+  // over one round, so that the next one finds it still there.
+  if (const Show& s = game.spec().shows[running.show]; s.loop) {
+    item.seconds = std::max(item.seconds, s.seconds + 0.25F);
+    item.stripHold = std::max(item.stripHold, s.seconds + 0.25F);
+  }
+  say(written.title, item.title);
+  say(written.subtitle, item.subtitle);
+  say(written.ballText, item.ballText);
+  say(written.stripTitle, item.stripTitle);
+  say(written.stripSubtitle, item.stripSubtitle);
+  say(written.stripBadge, item.stripBadge);
+  board_.post(item);
 }
 
 void PackShows::banner(const PackGame& game) {

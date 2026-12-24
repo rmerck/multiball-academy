@@ -14,6 +14,7 @@
 
 #include "core/ScreenLayout.hpp"
 #include "core/pack/Interface.hpp"
+#include "core/pack/LedBoard.hpp"
 #include "core/pack/ShowSpec.hpp"
 #include "platform/Assets.hpp"
 
@@ -38,6 +39,12 @@ class PackSkin {
     float pull = 0.0F;  // The plunger, 0 to 1.
     bool waiting = false;
     bool keys = false;  // A keyboard player: say which keys do what.
+    // A table with an LED board (else rules is null and message says it all).
+    const pack::BoardRules* rules = nullptr;
+    pack::LedBoard::View board{};
+    SDL_Texture* boardFx = nullptr;  // The callout's burst, and its frame.
+    SDL_FRect boardFxFrom{};
+    bool reduceMotion = false;
   };
 
   // `tints`: the colours popups() will be asked for.
@@ -54,7 +61,7 @@ class PackSkin {
   // The loader given to load() must outlive this.
   void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where);
   // Everything in front of it.
-  void drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now) const;
+  void drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now);
 
   // A light show's popup: the words centred on (x, y), a smaller line under
   // them, sizes in the window's points. The layout of the words is kept for
@@ -125,11 +132,37 @@ class PackSkin {
     Line sub;
   };
   [[nodiscard]] static Line layOut(const Font& font, std::string_view words) noexcept;
+  // squash: its height only, for a flip.
   static void write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
-                    float width, const Style& style, float alpha);
+                    float width, const Style& style, float alpha, float squash = 1.0F);
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
-            float width, const Style& style) const;
+            float width, const Style& style, float alpha = 1.0F, float squash = 1.0F) const;
+  // For a table with an LED board: all that the upright bar, or the tall
+  // panel's windows, say.
+  void drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now);
+  void drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now);
+  // A phrase, and the same broken in two for a window too narrow for it.
+  struct Phrase {
+    Line whole;
+    Line upper;
+    Line lower;
+  };
+  // The callout's words, laid out once for each callout.
+  struct Callout {
+    std::uint32_t serial = 0;
+    bool strip = false;
+    Phrase title;
+    Phrase sub;
+  };
+  const Callout& callout(const pack::BoardItem& item, bool strip,
+                         const pack::BoardRules& rules) noexcept;
+  [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
+  // Centred in the window, at this height if it fits, else in two lines if
+  // that reads larger.
+  static void say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
+                  float height, const Style& style, float alpha, float squash);
+  [[nodiscard]] const Font& fontOf(pack::Tone tone) const noexcept;
 
   pack::InterfaceDesign design_;
   const AssetLoader* assets_ = nullptr;
@@ -143,6 +176,7 @@ class PackSkin {
   Font amber_;
   std::vector<std::pair<pack::Tone, Font>> tinted_;
   std::array<Laid, 64> laid_{};
+  Callout callout_{};
   std::map<std::string, TexturePtr> art_;
   std::array<std::array<Button, 2>, pack::kControls> buttons_;  // Normal, pressed.
   std::array<Shadow, pack::kControls> shadows_;
