@@ -346,9 +346,9 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
 }
 
 void PackGame::cue(const char* name) {
-  const bool known = std::ranges::any_of(
-      spec_.sounds, [name](const SoundFile& s) { return !s.music && s.name == name; });
-  if (known && std::ranges::find(sounds_, name) == sounds_.end()) {
+  // Reported whether or not the table has a file for it: the shell plays the
+  // synthesised sound where it has none, and the haptics follow every one.
+  if (std::ranges::find(sounds_, name) == sounds_.end()) {
     sounds_.emplace_back(name);
   }
 }

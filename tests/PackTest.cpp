@@ -213,6 +213,15 @@ std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
   return out;
 }
 
+void packCheckCuesWithoutFiles() {
+  pack::PackGame game(fixture());
+  InputState held;
+  held.leftFlipper = true;
+  game.step(held);
+  // The test table has no flipper file; the cue is still reported.
+  CHECK(std::ranges::find(game.sounds(), std::string("flipper")) != game.sounds().end());
+}
+
 void packCheckAudio() {
   const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
   std::vector<std::uint8_t> file = wav(raw);
@@ -279,4 +288,5 @@ void testPack() {
   packCheckFlippersAndDrains();
   packCheckTiltAndSprites();
   packCheckSameGameTwice();
+  packCheckCuesWithoutFiles();
 }
