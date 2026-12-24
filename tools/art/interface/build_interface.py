@@ -579,21 +579,25 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         ln_cx = dock_x_pt + dock_w_pt * 0.500
         ln_cy = dock_y_pt + dock_h_pt * 0.515
 
-        # Non-overlapping touch zones aligned directly over the 5 sculpted wells (>= 44x44 pt, >= 4 pt vertical gap!):
+        # Non-overlapping touch zones aligned directly over the 5 sculpted wells (>= 44x44 pt, ZERO overlap!):
         nd_tw = max(44.0, nd_art_d)
         nd_th = 44.0 if dock_h_pt < 124.0 else 48.0
-        nd_tcy = dock_y_pt + 2.0 + nd_th / 2.0
+        top_pad = 1.0 if dock_h_pt < 100.0 else 2.0
+        mid_gap = 1.5 if dock_h_pt < 100.0 else 4.0
+        bot_pad = 0.5 if dock_h_pt < 100.0 else 2.0
+        nd_tcy = dock_y_pt + top_pad + nd_th / 2.0
 
-        fl_ty0 = dock_y_pt + 2.0 + nd_th + 4.0
-        fl_th = max(48.0, (dock_y_pt + dock_h_pt - 2.0) - fl_ty0)
+        fl_ty0 = dock_y_pt + top_pad + nd_th + mid_gap
+        fl_th = max(44.0, (dock_y_pt + dock_h_pt - bot_pad) - fl_ty0)
         fl_tw = max(100.0, dock_w_pt * 0.315)
         fl_tcy = fl_ty0 + fl_th / 2.0
         fl_tcx = dock_x_pt + 4.0 + fl_tw / 2.0
         fr_tcx = dock_x_pt + dock_w_pt - 4.0 - fl_tw / 2.0
-        ln_td = max(56.0, ln_art_d)
+        ln_td = max(54.0, ln_art_d)
 
+        pa_tcy = strip_y_pt + strip_h_pt / 2.0
         return {
-            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt,  pa_d_pt,  46.0, 46.0),
+            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt,  pa_d_pt,  0.0,  0.0,  touch_override=(pa_cx_pt, pa_tcy, 46.0, 44.0)),
             "flip_left":   mk_ctrl(fl_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=32.0,  touch_override=(fl_tcx, fl_tcy, fl_tw, fl_th)),
             "flip_right":  mk_ctrl(fr_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=-32.0, touch_override=(fr_tcx, fl_tcy, fl_tw, fl_th)),
             "nudge_left":  mk_ctrl(nl_cx,    nl_cy,    nd_art_d, nd_art_d, 0.0,  0.0,  touch_override=(nl_cx, nd_tcy, nd_tw, nd_th)),
@@ -655,7 +659,15 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "controls": {},
         }
         if keyboard_only:
-            layout["keyboardBindings"] = {"flip_left": ["Z", "LeftShift"], "flip_right": ["/", "RightShift"], "launch": ["Space", "Enter"], "nudge_left": ["X"], "nudge_right": ["."], "pause": ["Escape", "P"]}
+            layout["keyboardBindings"] = {
+                "flip_left": ["Z", "LeftShift"],
+                "flip_right": ["/", "RightShift"],
+                "launch": ["Space"],
+                "nudge_left": ["X"],
+                "nudge_right": ["."],
+                "bump_up": ["Up"],
+                "pause": ["Escape", "P", "F3"],
+            }
             return layout
 
         fl_w_pt = min(142.0, max(116.0, left_wing_pt - 20.0))
@@ -695,17 +707,26 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     # -------------------------------------------------------------------------
     # ALL PORTRAIT MODES SHARE THE ULTRA-SLIM TOP LED SCOREBOARD BAR (`hud_strip_slim`)
-    # Sized generously (`50-66 pt`) so LED Status Board callouts stay bold & legible even on iPhone SE!
+    # Sized generously (`48-60 pt`) so LED Status Board callouts stay bold (>= 8.3 pt caps) while maximizing playfield!
     # -------------------------------------------------------------------------
-    strip_w_pt = min(uw_pt, 640.0 if uw_pt > 680.0 else uw_pt)
-    strip_h_pt = max(50.0, min(66.0, strip_w_pt / 7.35))
+    is_compact_portrait = (uw_pt / uh_pt < 0.62) and ((uh_pt - 50.0 - (uw_pt / pf_ar)) < 104.0)
+    is_ipad_portrait = (uw_pt / uh_pt >= 0.62)
+    strip_w_pt = min(uw_pt, 580.0 if uw_pt > 680.0 else uw_pt)
+    if is_compact_portrait:
+        strip_h_pt = 48.0
+        gap_pt = 2.0
+    elif is_ipad_portrait:
+        strip_h_pt = 54.0
+        gap_pt = 2.0
+    else:
+        strip_h_pt = max(50.0, min(60.0, strip_w_pt / 7.35))
+        gap_pt = 4.0
     strip_x_pt = ux0_pt + (uw_pt - strip_w_pt) / 2.0
     strip_y_pt = uy0_pt
-    gap_pt = 4.0
 
     def mk_strip_meta():
-        sb = [strip_x_pt + strip_w_pt * 0.072, strip_y_pt + strip_h_pt * 0.24, strip_w_pt * 0.515, strip_h_pt * 0.60]
-        st = [strip_x_pt + strip_w_pt * 0.614, strip_y_pt + strip_h_pt * 0.24, strip_w_pt * 0.236, strip_h_pt * 0.60]
+        sb = [strip_x_pt + strip_w_pt * 0.055, strip_y_pt + strip_h_pt * 0.24, strip_w_pt * 0.525, strip_h_pt * 0.63]
+        st = [strip_x_pt + strip_w_pt * 0.612, strip_y_pt + strip_h_pt * 0.24, strip_w_pt * 0.246, strip_h_pt * 0.63]
         return {
             "rectPx": [int(round(strip_x_pt * scale)), int(round(strip_y_pt * scale)), int(round(strip_w_pt * scale)), int(round(strip_h_pt * scale))],
             "scoreBayPx": [int(round(v * scale)) for v in sb], "scoreBayPt": [round(v, 2) for v in sb],
@@ -720,18 +741,18 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     # -------------------------------------------------------------------------
     # MODE 3: IPAD UPRIGHT DOCKED (`0.62 <= uw/uh < 1.05` — iPad 11 & 13 Portrait!)
-    # Huge playfield strictly ABOVE a centered sculptural 5-well `hud_deck` clear of 32pt corners!
+    # Maximized playfield (~87-89% usable height!) strictly ABOVE a sleek 94pt 5-well `hud_deck` well clear of 32pt corners!
     # -------------------------------------------------------------------------
-    if uw_pt / uh_pt >= 0.62:
-        dock_w_pt = min(uw_pt - 76.0, 620.0)
-        dock_h_pt = min(152.0, max(124.0, dock_w_pt / 3.9))
+    if is_ipad_portrait:
+        dock_w_pt = min(uw_pt - 96.0, 396.0)
+        dock_h_pt = 94.0
         dock_x_pt = ux0_pt + (uw_pt - dock_w_pt) / 2.0
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - gap_pt) - (strip_y_pt + strip_h_pt + gap_pt)
         pf_h_pt = pf_avail_h_pt
         pf_w_pt = pf_h_pt * pf_ar
-        if pf_w_pt > uw_pt * 0.94:
-            pf_w_pt = uw_pt * 0.94
+        if pf_w_pt > uw_pt * 0.96:
+            pf_w_pt = uw_pt * 0.96
             pf_h_pt = pf_w_pt / pf_ar
         pf_x_pt = ux0_pt + (uw_pt - pf_w_pt) / 2.0
         pf_y_pt = strip_y_pt + strip_h_pt + gap_pt + (pf_avail_h_pt - pf_h_pt) / 2.0
@@ -760,7 +781,7 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     if spare_h_pt >= 104.0:
         dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
         dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
-        dock_h_pt = min(spare_h_pt - 2.0, 152.0)
+        dock_h_pt = min(spare_h_pt - 2.0, 148.0)
         dock_y_pt = pf_y_pt + pf_h_pt + (spare_h_pt - dock_h_pt) / 2.0
         return {
             "mode": "portrait_docked",
@@ -772,10 +793,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "controls": mk_deck_controls(dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt),
         }
     else:
-        # Tight portrait (iPhone SE, Duo Outer): 104pt 5-well sculpted dock strictly BELOW playfield!
+        # Tight portrait (iPhone SE, Duo Outer): compact 90pt 5-well sculpted dock strictly BELOW maximized playfield!
         dock_x_pt = ux0_pt
         dock_w_pt = uw_pt
-        dock_h_pt = 104.0
+        dock_h_pt = 90.0
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - gap_pt) - (strip_y_pt + strip_h_pt + gap_pt)
         pf_h_pt = pf_avail_h_pt

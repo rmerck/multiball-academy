@@ -321,7 +321,14 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "table_launch": {
                 "nominalFastLoadDurationSec": 1.12,
                 "showcaseReferenceDurationSec": 1.50,
+                "skippable": False,
+                "skipRule": (
+                    "The table launch curtain close, async loading hold, and curtain open reveal are NOT skippable "
+                    "by taps or key presses; menu inputs are ignored until the table finishes loading and opens "
+                    "(or returns to the caller's error banner/dialog on load failure)."
+                ),
                 "asyncLoadingStateMachine": {
+                    "skippable": False,
                     "startAsyncLoadAtSec": 0.00,
                     "buttonActuateSec": 0.14,
                     "wingCloseSec": 0.36,
@@ -799,11 +806,27 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "2.1",
+        "schemaVersion": "2.2",
         "overlapPolicyFile": "show_overlap_policy.json",
         "playfieldPopupsEnabled": False,
+        "pauseBehavior": {
+            "policy": "freeze_all_shows_and_queue",
+            "description": (
+                "When the player pauses mid-game, every running show clock, lamp/GI/flasher envelope, "
+                "playfield FX timer, and HUD queue/takeover timer freezes in place without dropping messages; "
+                "resuming restores exact timestamps. Leaving to Table Select, Main Menu, or Restart clears all "
+                "active shows, lamp overrides, and HUD queues immediately."
+            ),
+        },
+        "priorityMatchingRule": {
+            "policy": "exact_event_beats_wildcard",
+            "description": (
+                "An exact event match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / "
+                "'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match."
+            ),
+        },
         "ledStatusBoardRole": (
-            "Per show_overlap_policy.json v2.1, playfield scoring/banner popups are DISABLED. "
+            "Per show_overlap_policy.json v2.2, playfield scoring/banner popups are DISABLED. "
             "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
             "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
         ),
@@ -834,7 +857,33 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ],
             "reduceMotion": {"instant": True, "scalePeak": 1.00},
         },
-        "maxCharsPerLine": {"widePanel": 20, "portraitStrip": 18},
+        "maxCharsPerLine": {
+            "widePanelTitle": 20,
+            "widePanelSubtitle": 20,
+            "portraitStripTitle": 16,
+            "portraitStripSubtitle": 18,
+            "portraitStripBadge": 9,
+        },
+        "textOverflowRule": {
+            "policy": "horizontal_scale_then_marquee",
+            "minHorizontalScale": 0.84,
+            "marqueeSpeedPtPerSec": 48.0,
+            "marqueeHoldStartSec": 0.35,
+        },
+        "phoneStripScoreVisibilityRule": {
+            "minStripGlyphHeightPt": 10.0,
+            "stripSingleLinePerBayOnly": True,
+            "maxSingleStripTakeoverSec": 1.8,
+            "maxContinuousScoreHiddenSec": 3.6,
+            "scoreRevealBreatherSec": 1.2,
+            "phaseSplitSec": 0.90,
+            "description": (
+                "Portrait phone strips NEVER stack two tiny lines inside one bay. Both Left Bay and Right Bay render "
+                "single-line >= 10.0 pt caps at all times; Left Bay displays stripTitle for 0.90 s then flips to "
+                "single-line stripSubtitle while Right Bay holds stripBadge. Across back-to-back queued takeovers, "
+                "score and ball stay hidden for at most 3.6 s continuously before a mandatory 1.2 s live score breather."
+            ),
+        },
         "transitions": {
             "wipe_left":     {"enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic"},
             "zoom_slam":     {"enterSec": 0.22, "exitSec": 0.16, "scalePeak": 1.18, "easing": "easeOutBack"},
@@ -853,90 +902,104 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "showTiers": [5, 6],
                 "replacesScoreOnWidePanel": False,
                 "replacesScoreOnPortraitStrip": True,
-                "stripHoldSec": [1.2, 1.5],
+                "stripHoldSec": [1.1, 1.4],
                 "transition": "vertical_flip",
-                "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with glowing neon perimeter rim + #030610 obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay from score to crisp #FFFDF5 title and Right Bay to #FFF4A6 value/status for 1.2-1.5 s, then flips cleanly back to score.",
+                "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with glowing neon perimeter rim + #030610 obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >= 10 pt stripTitle (or 2-phase title -> subtitle) and Right Bay to >= 10 pt stripBadge for 1.1-1.4 s, then flips cleanly back to score.",
             },
             "full_board_takeover": {
-                "showTiers": [7, 8, 9, 10],
+                "showTiers": [7, 8, 9, 10, 11],
                 "replacesScoreOnWidePanel": True,
                 "widePanelTakeoverAllWindows": True,
                 "widePanelTakeoverHoldSec": [1.6, 2.4],
                 "widePanelTakeoverMapping": {
                     "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
-                    "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS LOOSE!', '+3,000,000!', 'HIT SPIRE 5X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
+                    "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS - ARROWS!', '+3,000,000!', 'HIT SPIRE 6X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
                     "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
-                    "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'SHOOT JACKPOTS!', yNorm 0.678, below divider) in crisp #D6FCFF.",
+                    "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF.",
                 },
                 "replacesScoreOnPortraitStrip": True,
-                "stripHoldSec": [1.6, 2.4],
+                "stripHoldSec": [1.4, 1.8],
                 "portraitStripTakeoverMapping": {
-                    "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + HUGE #FFFDF5 HERO TITLE filling full bay height (>= 14:1 contrast).",
-                    "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + BOLD #FFF4A6 SHORT PAYOFF/BADGE (e.g. '3 BALLS!', '+3.0M!', 'HIT 5X!', 'COMBO!').",
+                    "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (Phase 1: 0..0.90 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (Phase 2: 0.90..end) whenever stripSubtitle adds distinct info.",
+                    "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + SINGLE-LINE >= 10.0 pt #FFF4A6 stripBadge (e.g. '3 BALLS!', '+3.0M!', '6 HITS!', 'COMBO!').",
                 },
                 "transitions": ["zoom_slam", "wipe_left", "iris_burst"],
                 "supportsBoardFxOverlay": True,
                 "ledPerimeterRimPulse": True,
                 "minStripCapPt": 10.0,
-                "description": "Showstopper LED Status Board takeover (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel AND BOTH bays of the portrait phone strip transform simultaneously for 1.6-2.4 s, then wipe cleanly back to normal score layout.",
+                "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s and BOTH bays of the portrait phone strip transform in single-line >= 10 pt 2-phase mode for 1.4-1.8 s, then wipe cleanly back to normal score layout.",
             },
         },
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
             "arbitration": "priority_queue_aligned_with_show_overlap_policy",
+            "priorityMatchingRule": "exact_event_beats_wildcard",
             "maxQueueDepth": 3,
+            "stripMaxQueueDepth": 2,
+            "queueOverflowRule": "drop_lowest_tier_then_oldest",
+            "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
             "dedupConsecutiveIdentical": True,
             "sameFrameCoalescingWindowSec": 0.12,
             "minHoldBeforeInterruptSec": 0.45,
+            "bonusDurationSec": 2.2,
+            "bonusSkippableByFlipper": True,
             "bonusBeforeShootAgainRule": True,
+            "bonusBeforeGameOverRule": True,
+            "canonicalSharedCopy": {
+                "tilt": {"title": "TILT!", "subtitle": "BONUS LOST", "durationSec": 2.2},
+                "ball_save": {"title": "BALL SAVED!", "subtitle": "SHOOT AGAIN", "durationSec": 1.8},
+            },
+            "noMessageShowRule": "Shows without a 'message'/'hud' track leave the LED Status Board message bay untouched and NEVER render internal show IDs.",
             "enter": {"durationSec": 0.22, "easing": "easeOutBack", "offsetXPt": [38.0, 0.0], "scale": [1.10, 1.00]},
             "exit":  {"durationSec": 0.18, "easing": "easeInCubic", "offsetXPt": [0.0, -28.0], "alpha": [1.0, 0.0]},
             "reduceMotion": {"enterSec": 0.16, "exitSec": 0.14, "mode": "fade"},
             "priorities": [
                 {
-                    "tier": 5, "showPriorityTiers": [10, 9], "boardMode": "full_board_takeover",
+                    "tier": 5, "showPriorityTiers": [11, 10, 9], "boardMode": "full_board_takeover",
                     "durationSec": 2.4, "interruptsUpToTier": 5,
-                    "note": "Matches show_overlap_policy.json exclusive_takeover (10) and grand_ceremony (9).",
-                    "events": ["tilt", "game_over", "mode_start:wizard", "wizard:start", "wizard:end", "jackpot:wizard_super", "jackpot:super"],
+                    "note": "Matches show_overlap_policy.json v2.2 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+                    "events": ["game_over", "tilt", "mode_start:wizard", "wizard:start", "wizard:end", "jackpot:wizard_super", "jackpot:super"],
                 },
                 {
                     "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
                     "durationSec": 2.0, "interruptsUpToTier": 4,
-                    "note": "Matches show_overlap_policy.json major_event (8) and feature_event (7). End-of-ball bonus ALWAYS finishes before shoot_again begins.",
+                    "note": "Matches show_overlap_policy.json v2.2 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s) ALWAYS finishes before shoot_again or game_over begins.",
                     "events": [
                         "multiball_start", "multiball_start:*", "extra_ball", "combo:grand",
                         "bonus:tower_super", "wizard:victory", "wizard:lit",
                         "jackpot", "jackpot:*", "mode_complete", "mode_complete:*",
-                        "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus",
+                        "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus",
                     ],
                 },
                 {
                     "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
                     "durationSec": 1.6, "interruptsUpToTier": 3,
-                    "note": "Matches show_overlap_policy.json mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+                    "note": "Matches show_overlap_policy.json v2.2 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
                     "events": [
                         "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
-                        "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "multiballEnd", "drain",
+                        "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*",
+                        "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain",
                     ],
                 },
                 {
                     "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
                     "durationSec": 1.3, "interruptsUpToTier": 2,
-                    "note": "Matches show_overlap_policy.json progression_step (5); never interrupts >= tier 3 banners.",
+                    "note": "Matches show_overlap_policy.json v2.2 progression_step (5); never interrupts >= tier 3 banners.",
                     "events": [
                         "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
-                        "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "combo:*",
-                        "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:lit",
-                        "post:up", "post:down", "diverter:open", "sunk:*",
+                        "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*",
+                        "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*",
+                        "post:up", "post:down", "diverter:*", "sunk:*",
                     ],
                 },
                 {
                     "tier": 1, "showPriorityTiers": [4, 3], "boardMode": "message_bay",
                     "durationSec": 1.1, "interruptsUpToTier": 1,
-                    "note": "Matches show_overlap_policy.json shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
+                    "note": "Matches show_overlap_policy.json v2.2 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
                     "events": [
-                        "rail:*", "enter:hole_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "spin:*",
-                        "hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "launch", "nudge",
+                        "rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*",
+                        "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "spin:*",
+                        "hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "enter:gate_*", "launch", "nudge",
                     ],
                 },
             ],
@@ -963,7 +1026,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "font": "arcade_cyan", "tintRgb": [255, 232, 90], "minCapPt": 9.5,
             },
             "rule": (
-                "Matches show_overlap_policy.json v2.0 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and "
+                "Matches show_overlap_policy.json v2.2 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and "
                 "Line 2 (y=0.678, default tint #FFE85A) ALWAYS use the full ASCII 32..95 arcade_cyan glyph atlas "
                 "strictly clear of the ornamental divider [0.604..0.638]. score_gold is used strictly for pure numeric score readouts."
             ),
@@ -972,15 +1035,14 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "container": "hud_strip_center_bay",
             "statusSlotContainer": "hud_strip_status_bay",
             "stripTakeoverMinTier": 5,
-            "maxCharsPerLine": 18,
-            "tier3to4Behavior": "Updates the dedicated status/ticker bay for 1.0-1.2 s without covering the live score.",
-            "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces center bay with bold 2-line stripTitle/stripSubtitle (>= 8.5 pt caps, arcade_cyan) for 1.2-1.6 s, then flips back to rolling score.",
-            "tier7to10Behavior": "Full-strip LED takeover (zoom_slam, wipe_left, or iris_burst; colored LED glow backdrop + optional additive boardFx spark/ring burst) displays huge stripTitle/stripSubtitle (>= 10.0 pt caps, arcade_cyan) for 1.6-2.4 s, then wipes cleanly back to rolling score.",
-            "line1TopFrac": [0.06, 0.49],
-            "line1Font": "arcade_cyan",
-            "line2BottomFrac": [0.51, 0.94],
-            "line2Font": "arcade_cyan",
-            "line2TintDefault": "#FFE85A",
+            "stripSingleLinePerBayOnly": True,
+            "minStripGlyphHeightPt": 10.0,
+            "maxContinuousScoreHiddenSec": 3.6,
+            "scoreRevealBreatherSec": 1.2,
+            "phaseSplitSec": 0.90,
+            "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
+            "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays with single-line >= 10.0 pt stripTitle + stripBadge for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
+            "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.4-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
             "restoreTarget": "Live comma-grouped score and status telemetry.",
         },
         "statusTelemetryFormat": {
@@ -1030,7 +1092,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "jewelStripWave": True,
         },
         "ball_save": {
-            "banner": {"line1": "BALL SAVED", "line2": "SHOOT AGAIN", "durationSec": 1.6, "uiMessageTier": 3},
+            "banner": {"line1": "BALL SAVED!", "line2": "SHOOT AGAIN", "durationSec": 1.8, "uiMessageTier": 3},
             "hudRimPulseSec": 1.2,
             "autoLaunchDelaySec": 0.65,
         },
@@ -1039,10 +1101,11 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "suppressDrainWhenBallsInPlayGt1": True,
             "keepTiltDarkWhenTiltLocked": True,
             "settleDelaySec": 0.35,
-            "bonusCountDurationSec": 1.40,
+            "bonusCountDurationSec": 2.20,
             "bonusSkippableWithBothFlippers": True,
             "bonusBanner": {"line1": "BONUS {base} X {bonus_x}", "line2": "{total}", "uiMessageTier": 4},
             "shootAgainFollowsBonus": True,
+            "bonusBeforeGameOverRule": True,
             "shootAgainBanner": {"line1": "SHOOT AGAIN", "line2": "BALL {ball}", "durationSec": 1.00, "uiMessageTier": 4},
             "nextBallBeatSec": 0.35,
         },
@@ -1052,7 +1115,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "hudRimPulseSec": 1.6,
         },
         "tilt": {
-            "banner": {"line1": "TILT", "line2": "BONUS LOST", "durationSec": 2.6, "uiMessageTier": 5},
+            "banner": {"line1": "TILT!", "line2": "BONUS LOST", "durationSec": 2.2, "uiMessageTier": 5},
             "warn1Banner": {"line1": "DANGER", "line2": "CAREFUL NUDGE", "durationSec": 1.2, "uiMessageTier": 3},
             "warn2Banner": {"line1": "DANGER DANGER", "line2": "LAST WARNING", "durationSec": 1.4, "uiMessageTier": 3},
             "hudRimDimAlpha": 0.08,
@@ -1062,6 +1125,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "pause": {
             "screen": "pause_menu",
             "enterSec": 0.20,
+            "showAndQueueBehavior": "freeze_all_shows_and_queue",
             "autoPauseOnBackgroundOrResizePct": 20.0,
             "autoPauseScreen": "pause_interrupted",
             "musicDuckDb": -8.0,
@@ -1231,8 +1295,11 @@ def _alpha_paste_xform(dst: Image.Image, src: Image.Image, cx: float, cy: float,
     dst.alpha_composite(im, (x0, y0))
 
 
-def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts: dict, helpers: dict, fps: int = 30):
-    """Render 5 signature 30 fps motion reference sequences + `motion.json` audio manifest."""
+def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts: dict, helpers: dict,
+                            fps: int = 30, only_clip: str | None = None):
+    """Render signature 30 fps motion reference sequences + `motion.json` audio manifest.
+    When `only_clip` is given (e.g. 'how_to_play_switch'), renders strictly that clip and merges
+    its entry cleanly into existing `motion.json` while leaving all other clips untouched."""
     render_glyph_string = helpers["render_glyph_string"]
     center_crop_resize = helpers["center_crop_resize"]
 
@@ -1342,6 +1409,15 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
     def save_jpg(im: Image.Image, path: Path):
         im.convert("RGB").save(path, format="JPEG", quality=92, optimize=True)
 
+    manifest_path = out_dir / "motion.json"
+    existing_clips = {}
+    if only_clip and manifest_path.exists():
+        try:
+            old_m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            existing_clips = {c["name"]: c for c in old_m.get("clips", [])}
+        except Exception:
+            existing_clips = {}
+
     manifest: dict[str, Any] = {
         "schemaVersion": "1.1",
         "fps": fps,
@@ -1350,127 +1426,262 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         "clips": [],
     }
 
+    def want(clip_name: str) -> bool:
+        return (only_clip is None) or (only_clip == clip_name)
+
     # =========================================================================
     # CLIP 1: `title_intro` (3.0 s = 90 frames) — Strictly driven by `ui.json` coordinates!
     # =========================================================================
-    d1 = out_dir / "title_intro"
-    d1.mkdir(parents=True, exist_ok=True)
-    n1 = int(round(3.0 * fps))
-    logo_cx, logo_cy, logo_w, logo_h = _rect_center_size(dt_title_els["title_logo"])
-    logo_sz = logo_raw.resize((logo_w, logo_h), Image.Resampling.LANCZOS)
-    mq_cx, mq_cy, mq_w, mq_h = _rect_center_size(dt_title_els["marquee_ticker"])
-    mq_im = marquee_bar.resize((mq_w, mq_h), Image.Resampling.LANCZOS).copy()
-    mq_g = render_glyph_string(loaded_fonts, "body_ice", "ARROWS & ENTER TO CHOOSE  -  F2 PLAY NOW  -  T TABLES", 12, max_w=int(mq_w * 0.88), tint_rgb=(255, 226, 130))
-    mq_im.alpha_composite(mq_g, ((mq_w - mq_g.width) // 2, (mq_h - mq_g.height) // 2))
-    foot_cx, foot_cy, _, _ = _rect_center_size(dt_title_els["footer_text"])
-    foot_g = render_glyph_string(loaded_fonts, "body_ice", "F1 ABOUT   F2 PLAY   T TABLES   M SOUND   N MUSIC   F4 FULL", 12, max_w=780, tint_rgb=(170, 215, 245))
-    fc_cx, fc_cy, fc_w, fc_h = _rect_center_size(dt_title_els["featured_table_card"])
-    fc_im = card_composed["flight_academy"].resize((fc_w, fc_h), Image.Resampling.LANCZOS)
+    if want("title_intro"):
+        d1 = out_dir / "title_intro"
+        d1.mkdir(parents=True, exist_ok=True)
+        n1 = int(round(3.0 * fps))
+        logo_cx, logo_cy, logo_w, logo_h = _rect_center_size(dt_title_els["title_logo"])
+        logo_sz = logo_raw.resize((logo_w, logo_h), Image.Resampling.LANCZOS)
+        mq_cx, mq_cy, mq_w, mq_h = _rect_center_size(dt_title_els["marquee_ticker"])
+        mq_im = marquee_bar.resize((mq_w, mq_h), Image.Resampling.LANCZOS).copy()
+        mq_g = render_glyph_string(loaded_fonts, "body_ice", "ARROWS & ENTER TO CHOOSE  -  F2 PLAY NOW  -  T TABLES", 12, max_w=int(mq_w * 0.88), tint_rgb=(255, 226, 130))
+        mq_im.alpha_composite(mq_g, ((mq_w - mq_g.width) // 2, (mq_h - mq_g.height) // 2))
+        foot_cx, foot_cy, _, _ = _rect_center_size(dt_title_els["footer_text"])
+        foot_g = render_glyph_string(loaded_fonts, "body_ice", "F1 ABOUT   F2 PLAY   T TABLES   M SOUND   N MUSIC   F4 FULL", 12, max_w=780, tint_rgb=(170, 215, 245))
+        fc_cx, fc_cy, fc_w, fc_h = _rect_center_size(dt_title_els["featured_table_card"])
+        fc_im = card_composed["flight_academy"].resize((fc_w, fc_h), Image.Resampling.LANCZOS)
 
-    title_btn_specs = [
-        ("btn_play",     "export/btn_play_focused.png",     "PLAY",        (255, 245, 175), "FLIGHT ACADEMY", True),
-        ("btn_tables",   "export/btn_menu_normal.png",      "TABLES",      (210, 250, 255), None, False),
-        ("btn_scores",   "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255), None, False),
-        ("btn_howto",    "export/btn_menu_normal.png",      "HOW TO PLAY", (210, 250, 255), None, False),
-        ("btn_settings", "export/btn_secondary_normal.png", "SETTINGS",    (225, 232, 255), None, False),
-        ("btn_about",    "export/btn_secondary_normal.png", "ABOUT",       (255, 200, 240), None, False),
-    ]
-    title_btns = []
-    for bid, asset_rel, lbl, tint, sub, foc in title_btn_specs:
-        bcx, bcy, bw, bh = _rect_center_size(dt_title_els[bid])
-        title_btns.append((get_btn(asset_rel, bw, bh, lbl, tint, sub, focused=foc), bcx, bcy))
-    play_cx, play_cy, play_w, _ = _rect_center_size(dt_title_els["btn_play"])
-    marker_x = play_cx - play_w / 2.0 - 26.0
-    # Deterministic sparkle motes for ambient phase
-    motes = [(140 + (i * 157) % 1000, 220 + (i * 211) % 620, 0.4 + (i % 4) * 0.22, (i * 0.41) % 1.0) for i in range(10)]
+        title_btn_specs = [
+            ("btn_play",     "export/btn_play_focused.png",     "PLAY",        (255, 245, 175), "FLIGHT ACADEMY", True),
+            ("btn_tables",   "export/btn_menu_normal.png",      "TABLES",      (210, 250, 255), None, False),
+            ("btn_scores",   "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255), None, False),
+            ("btn_howto",    "export/btn_menu_normal.png",      "HOW TO PLAY", (210, 250, 255), None, False),
+            ("btn_settings", "export/btn_secondary_normal.png", "SETTINGS",    (225, 232, 255), None, False),
+            ("btn_about",    "export/btn_secondary_normal.png", "ABOUT",       (255, 200, 240), None, False),
+        ]
+        title_btns = []
+        for bid, asset_rel, lbl, tint, sub, foc in title_btn_specs:
+            bcx, bcy, bw, bh = _rect_center_size(dt_title_els[bid])
+            title_btns.append((get_btn(asset_rel, bw, bh, lbl, tint, sub, focused=foc), bcx, bcy))
+        play_cx, play_cy, play_w, _ = _rect_center_size(dt_title_els["btn_play"])
+        marker_x = play_cx - play_w / 2.0 - 26.0
+        motes = [(140 + (i * 157) % 1000, 220 + (i * 211) % 620, 0.4 + (i % 4) * 0.22, (i * 0.41) % 1.0) for i in range(10)]
 
-    for fi in range(n1):
-        t = fi / fps
-        frame = Image.new("RGBA", (W, H), (5, 7, 20, 255))
-        u_bg = ease_out_cubic(seg(t, 0.00, 0.40))
-        _alpha_paste_xform(frame, backdrop, W / 2, H / 2, scale=lerp(1.04, 1.00, u_bg), alpha=u_bg)
+        for fi in range(n1):
+            t = fi / fps
+            frame = Image.new("RGBA", (W, H), (5, 7, 20, 255))
+            u_bg = ease_out_cubic(seg(t, 0.00, 0.40))
+            _alpha_paste_xform(frame, backdrop, W / 2, H / 2, scale=lerp(1.04, 1.00, u_bg), alpha=u_bg)
 
-        if t > 0.35:
-            breath = 0.5 + 0.5 * math.sin((t - 0.35) * 2.0 * math.pi / 3.0)
-            a_aura = seg(t, 0.35, 1.10) * lerp(0.16, 0.32, breath)
-            _additive_paste(frame, fx["bloom"], W * 0.50, H * 0.42, scale=4.2, alpha=a_aura, tint_rgb=(46, 180, 255))
+            if t > 0.35:
+                breath = 0.5 + 0.5 * math.sin((t - 0.35) * 2.0 * math.pi / 3.0)
+                a_aura = seg(t, 0.35, 1.10) * lerp(0.16, 0.32, breath)
+                _additive_paste(frame, fx["bloom"], W * 0.50, H * 0.42, scale=4.2, alpha=a_aura, tint_rgb=(46, 180, 255))
 
-        if t >= 0.72:
-            u_c = ease_out_back(seg(t, 0.72, 1.22))
-            u_ca = ease_out_cubic(seg(t, 0.72, 1.02))
-            ccx, ccy = fc_cx, fc_cy + lerp(32.0, 0.0, u_c)
-            csc = lerp(0.88, 1.00, u_c)
-            _alpha_paste_xform(frame, fc_im, ccx, ccy, scale=csc, alpha=u_ca)
-            if t >= 1.15:
-                draw_card_bulbs(frame, ccx, ccy, fc_w * csc, fc_h * csc, t, (255, 210, 110), (70, 225, 255))
+            if t >= 0.72:
+                u_c = ease_out_back(seg(t, 0.72, 1.22))
+                u_ca = ease_out_cubic(seg(t, 0.72, 1.02))
+                ccx, ccy = fc_cx, fc_cy + lerp(32.0, 0.0, u_c)
+                csc = lerp(0.88, 1.00, u_c)
+                _alpha_paste_xform(frame, fc_im, ccx, ccy, scale=csc, alpha=u_ca)
+                if t >= 1.15:
+                    draw_card_bulbs(frame, ccx, ccy, fc_w * csc, fc_h * csc, t, (255, 210, 110), (70, 225, 255))
 
-        if t >= 0.14:
-            u_l = ease_out_back(seg(t, 0.14, 0.72))
-            u_la = ease_out_cubic(seg(t, 0.14, 0.44))
-            ly = logo_cy + lerp(-52.0, 0.0, u_l)
-            lsc = lerp(0.84, 1.00, u_l)
-            _alpha_paste_xform(frame, logo_sz, logo_cx, ly, scale=lsc, alpha=u_la)
-            for s0, s1 in [(0.56, 1.36), (2.30, 2.96)]:
-                if s0 <= t <= s1:
-                    us = ease_in_out_sine(seg(t, s0, s1))
-                    sx = logo_cx + lerp(-logo_w * 0.42, logo_w * 0.42, us)
-                    sa = math.sin(us * math.pi) * 0.80
-                    _additive_paste(frame, sheen_raw, sx, ly, scale=0.38, alpha=sa)
+            if t >= 0.14:
+                u_l = ease_out_back(seg(t, 0.14, 0.72))
+                u_la = ease_out_cubic(seg(t, 0.14, 0.44))
+                ly = logo_cy + lerp(-52.0, 0.0, u_l)
+                lsc = lerp(0.84, 1.00, u_l)
+                _alpha_paste_xform(frame, logo_sz, logo_cx, ly, scale=lsc, alpha=u_la)
+                for s0, s1 in [(0.56, 1.36), (2.30, 2.96)]:
+                    if s0 <= t <= s1:
+                        us = ease_in_out_sine(seg(t, s0, s1))
+                        sx = logo_cx + lerp(-logo_w * 0.42, logo_w * 0.42, us)
+                        sa = math.sin(us * math.pi) * 0.80
+                        _additive_paste(frame, sheen_raw, sx, ly, scale=0.38, alpha=sa)
 
-        if 0.30 <= t <= 0.96:
-            ut = ease_out_cubic(seg(t, 0.30, 0.92))
-            p0x, p0y = logo_cx - logo_w * 0.48, logo_cy + logo_h * 0.32
-            p1x, p1y = logo_cx, logo_cy - logo_h * 0.24
-            p2x, p2y = logo_cx + logo_w * 0.48, logo_cy - logo_h * 0.34
-            bx = (1 - ut) ** 2 * p0x + 2 * (1 - ut) * ut * p1x + ut ** 2 * p2x
-            by = (1 - ut) ** 2 * p0y + 2 * (1 - ut) * ut * p1y + ut ** 2 * p2y
-            a_tr = math.sin(clamp01(ut) * math.pi)
-            _additive_paste(frame, fx["comet"], bx - 44, by + 12, scale=1.08, alpha=min(1.0, a_tr * 1.15), angle_deg=-18.0)
-            pbf = pb_frames[int(t * 14) % 4]
-            _alpha_paste_xform(frame, pbf, bx, by, scale=0.24, alpha=min(1.0, a_tr * 1.7), angle_deg=t * 420.0)
-        if 0.60 <= t <= 1.12:
-            ui_s = seg(t, 0.60, 1.08)
-            _additive_paste(frame, fx["sparks"], logo_cx + 28, logo_cy - 8, scale=lerp(0.35, 1.15, ease_out_cubic(ui_s)), alpha=(1.0 - ui_s) * 0.95)
-            _additive_paste(frame, fx["glint"], logo_cx + 28, logo_cy - 8, scale=lerp(0.25, 1.05, ease_out_cubic(ui_s)), alpha=math.sin(ui_s * math.pi), angle_deg=lerp(-12, 24, ui_s))
+            if 0.30 <= t <= 0.96:
+                ut = ease_out_cubic(seg(t, 0.30, 0.92))
+                p0x, p0y = logo_cx - logo_w * 0.48, logo_cy + logo_h * 0.32
+                p1x, p1y = logo_cx, logo_cy - logo_h * 0.24
+                p2x, p2y = logo_cx + logo_w * 0.48, logo_cy - logo_h * 0.34
+                bx = (1 - ut) ** 2 * p0x + 2 * (1 - ut) * ut * p1x + ut ** 2 * p2x
+                by = (1 - ut) ** 2 * p0y + 2 * (1 - ut) * ut * p1y + ut ** 2 * p2y
+                a_tr = math.sin(clamp01(ut) * math.pi)
+                _additive_paste(frame, fx["comet"], bx - 44, by + 12, scale=1.08, alpha=min(1.0, a_tr * 1.15), angle_deg=-18.0)
+                pbf = pb_frames[int(t * 14) % 4]
+                _alpha_paste_xform(frame, pbf, bx, by, scale=0.24, alpha=min(1.0, a_tr * 1.7), angle_deg=t * 420.0)
+            if 0.60 <= t <= 1.12:
+                ui_s = seg(t, 0.60, 1.08)
+                _additive_paste(frame, fx["sparks"], logo_cx + 28, logo_cy - 8, scale=lerp(0.35, 1.15, ease_out_cubic(ui_s)), alpha=(1.0 - ui_s) * 0.95)
+                _additive_paste(frame, fx["glint"], logo_cx + 28, logo_cy - 8, scale=lerp(0.25, 1.05, ease_out_cubic(ui_s)), alpha=math.sin(ui_s * math.pi), angle_deg=lerp(-12, 24, ui_s))
 
-        if t >= 0.68:
-            um = ease_out_cubic(seg(t, 0.68, 1.08))
-            _alpha_paste_xform(frame, mq_im, mq_cx, mq_cy + lerp(16.0, 0.0, um), alpha=um)
+            if t >= 0.68:
+                um = ease_out_cubic(seg(t, 0.68, 1.08))
+                _alpha_paste_xform(frame, mq_im, mq_cx, mq_cy + lerp(16.0, 0.0, um), alpha=um)
 
-        for bi, (bim, bx_c, by_c) in enumerate(title_btns):
-            bs = 0.86 + bi * 0.065
-            if t >= bs:
-                ub = ease_out_back(seg(t, bs, bs + 0.34))
-                uba = ease_out_cubic(seg(t, bs, bs + 0.22))
-                _alpha_paste_xform(frame, bim, bx_c, by_c + lerp(24.0, 0.0, ub), scale=lerp(0.93, 1.00, ub), alpha=uba)
-        if t >= 1.20:
-            umk = ease_out_cubic(seg(t, 1.20, 1.44))
-            bob = 2.2 * math.sin(t * 2.0 * math.pi * 1.2)
-            _alpha_paste_xform(frame, pb_frames[int(t * 10) % 4], marker_x, play_cy + bob, scale=0.145, alpha=umk, angle_deg=t * 180.0)
+            for bi, (bim, bx_c, by_c) in enumerate(title_btns):
+                bs = 0.86 + bi * 0.065
+                if t >= bs:
+                    ub = ease_out_back(seg(t, bs, bs + 0.34))
+                    uba = ease_out_cubic(seg(t, bs, bs + 0.22))
+                    _alpha_paste_xform(frame, bim, bx_c, by_c + lerp(24.0, 0.0, ub), scale=lerp(0.93, 1.00, ub), alpha=uba)
+            if t >= 1.20:
+                umk = ease_out_cubic(seg(t, 1.20, 1.44))
+                bob = 2.2 * math.sin(t * 2.0 * math.pi * 1.2)
+                _alpha_paste_xform(frame, pb_frames[int(t * 10) % 4], marker_x, play_cy + bob, scale=0.145, alpha=umk, angle_deg=t * 180.0)
 
-        if t >= 1.10:
-            _alpha_paste_xform(frame, foot_g, foot_cx, foot_cy, alpha=ease_out_cubic(seg(t, 1.10, 1.45)))
-        if t >= 1.35:
-            am_in = ease_out_cubic(seg(t, 1.35, 1.85))
-            for mx0, my0, msc, mph in motes:
-                mt = ((t - 1.35) * 0.33 + mph) % 1.0
-                _additive_paste(frame, fx["sparks"], mx0 + 10 * math.sin(mt * 6.28), my0 - mt * 60.0,
-                                scale=msc * 0.22, alpha=am_in * math.sin(mt * math.pi) * 0.42)
+            if t >= 1.10:
+                _alpha_paste_xform(frame, foot_g, foot_cx, foot_cy, alpha=ease_out_cubic(seg(t, 1.10, 1.45)))
+            if t >= 1.35:
+                am_in = ease_out_cubic(seg(t, 1.35, 1.85))
+                for mx0, my0, msc, mph in motes:
+                    mt = ((t - 1.35) * 0.33 + mph) % 1.0
+                    _additive_paste(frame, fx["sparks"], mx0 + 10 * math.sin(mt * 6.28), my0 - mt * 60.0,
+                                    scale=msc * 0.22, alpha=am_in * math.sin(mt * math.pi) * 0.42)
 
-        save_jpg(frame, d1 / f"{fi + 1:04d}.jpg")
-    manifest["clips"].append({
-        "name": "title_intro",
-        "dir": "title_intro",
-        "frames": n1,
-        "seconds": 3.0,
-        "description": "Title screen drop-in, chrome pinball comet trail, logo sheen, staggered button spring-in, and ambient marquee bulb loop.",
-        "audio": [
-            {"file": "sfx_title_intro.wav", "t": 0.00, "gain": 0.92},
-            {"file": "music_menu_theme.wav", "t": 0.35, "gain": 0.55, "fadeIn": 1.0},
-            {"file": "sfx_page_turn.wav", "t": 0.62, "gain": 0.50},
-            {"file": "sfx_focus_move.wav", "t": 0.92, "gain": 0.40},
-        ],
-    })
+            save_jpg(frame, d1 / f"{fi + 1:04d}.jpg")
+        manifest["clips"].append({
+            "name": "title_intro",
+            "dir": "title_intro",
+            "frames": n1,
+            "seconds": 3.0,
+            "description": "Title screen drop-in, chrome pinball comet trail, logo sheen, staggered button spring-in, and ambient marquee bulb loop.",
+            "audio": [
+                {"file": "sfx_title_intro.wav", "t": 0.00, "gain": 0.92},
+                {"file": "music_menu_theme.wav", "t": 0.35, "gain": 0.55, "fadeIn": 1.0},
+                {"file": "sfx_page_turn.wav", "t": 0.62, "gain": 0.50},
+                {"file": "sfx_focus_move.wav", "t": 0.92, "gain": 0.40},
+            ],
+        })
+    elif "title_intro" in existing_clips:
+        manifest["clips"].append(existing_clips["title_intro"])
+
+    # Helper for Clip 6: `how_to_play_switch` (live layout.json howToPlay + balanced wrapping + exact dynamic pips!)
+    def render_htp_switch_clip() -> dict[str, Any]:
+        d6 = out_dir / "how_to_play_switch"
+        d6.mkdir(parents=True, exist_ok=True)
+        n6 = int(round(2.5 * fps))
+        cab_local = cab_wide.resize((1020, 840), Image.Resampling.LANCZOS)
+        htp_bg = backdrop.copy()
+        htp_bg.alpha_composite(Image.new("RGBA", (W, H), (6, 9, 26, 148)), (0, 0))
+        tab_act = Image.open(EXPORT / "tab_active_normal.png").convert("RGBA").resize((164, 44), Image.Resampling.LANCZOS)
+        tab_ina = Image.open(EXPORT / "tab_inactive_normal.png").convert("RGBA").resize((164, 44), Image.Resampling.LANCZOS)
+        ic_prev = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
+        ic_next = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
+        btn_bk = get_btn("export/btn_secondary_focused.png", 210, 50, "BACK", (255, 205, 242), focused=True)
+        htp_hdr = render_glyph_string(loaded_fonts, "arcade_cyan", "HOW TO PLAY", 24, max_w=380, tint_rgb=(255, 238, 150), glow_rgba=(255, 210, 70, 80))
+
+        def load_live_page(tid: str, short_lbl: str, full_nm: str, page_idx: int) -> tuple:
+            if tid == "flight_academy":
+                pg_list = ui_doc["howToPlayData"]["flight_academy"]["pages"]
+                idx = min(page_idx, len(pg_list) - 1)
+                pg = pg_list[idx]
+                title_s = str(pg["title"]).upper()
+                body_s = str(pg.get("textDesktop") or pg.get("textTouch", "")).upper()
+                return (tid, short_lbl, full_nm, title_s, body_s, idx, len(pg_list))
+            lp = TABLES_DIR / tid / "layout.json"
+            ld = json.loads(lp.read_text(encoding="utf-8"))
+            pg_list = ld.get("howToPlay", [])
+            idx = min(page_idx, len(pg_list) - 1)
+            pg = pg_list[idx]
+            title_s = str(pg.get("title", "")).upper()
+            body_s = str(pg.get("text", "")).upper()
+            return (tid, short_lbl, full_nm, title_s, body_s, idx, len(pg_list))
+
+        pages = [
+            load_live_page("flight_academy",       "FLIGHT", "FLIGHT ACADEMY",       0),  # 1/6 (6 pips)
+            load_live_page("abyss_carnival",       "ABYSS",  "ABYSS CARNIVAL",       1),  # 2/4 (4 pips)
+            load_live_page("molten_sugar_kingdom", "MOLTEN", "MOLTEN SUGAR KINGDOM", 2),  # 3/5 (5 pips)
+            load_live_page("neon_monster_jam",     "FANG",   "VOLTAGE FANG FESTIVAL", 3), # 4/5 (5 pips)
+        ]
+
+        import menu_builder as mb_mod
+        def render_page_panel(pg_idx: int) -> Image.Image:
+            tid, _, full_nm, sub_t, body_t, pip_i, total_pips = pages[pg_idx]
+            th = themes[tid]
+            pl = Image.new("RGBA", (680, 300), (0, 0, 0, 0))
+            g_nm = render_glyph_string(loaded_fonts, "body_ice", full_nm, 15, max_w=640, tint_rgb=tuple(th["accentRgb"]))
+            g_sb = render_glyph_string(loaded_fonts, "arcade_cyan", sub_t, 20, max_w=640, tint_rgb=(255, 240, 150), glow_rgba=(*th["primaryRgb"], 95))
+            pl.alpha_composite(g_nm, ((680 - g_nm.width) // 2, 4))
+            pl.alpha_composite(g_sb, ((680 - g_sb.width) // 2, 26))
+            pip_gap = 26
+            pip_span = (total_pips - 1) * pip_gap + 16
+            px0_p = (680 - pip_span) // 2
+            for pi in range(total_pips):
+                pl.alpha_composite(jewels[1 if pi == pip_i else 0].resize((16, 16), Image.Resampling.LANCZOS), (px0_p + pi * pip_gap, 56))
+            lines = mb_mod.wrap_balanced(body_t, loaded_fonts, "body_ice", 15, 624)
+            cy_l = 86
+            step_y = 22 if len(lines) <= 8 else 19
+            for line in lines:
+                if cy_l + 15 > 296:
+                    break
+                if line:
+                    gl = render_glyph_string(loaded_fonts, "body_ice", line, 15, max_w=624, tint_rgb=(236, 248, 255))
+                    pl.alpha_composite(gl, (28, cy_l))
+                cy_l += step_y
+            return pl
+
+        pg_imgs = [render_page_panel(i) for i in range(4)]
+        switch_times = [0.55, 1.20, 1.85]
+
+        for fi in range(n6):
+            t = fi / fps
+            cur, prev, u_sw = 0, 0, 1.0
+            for idx_s, st in enumerate(switch_times):
+                if t >= st:
+                    prev = idx_s
+                    cur = idx_s + 1
+                    u_sw = seg(t, st, st + 0.24)
+            frame = htp_bg.copy()
+            th_p, th_c = themes[pages[prev][0]], themes[pages[cur][0]]
+            wash_c = lerp_rgb(tuple(th_p["ambientWashRgb"]), tuple(th_c["ambientWashRgb"]), ease_in_out_sine(u_sw))
+            _additive_paste(frame, fx["bloom"], W / 2, H / 2, scale=4.8, alpha=0.38, tint_rgb=wash_c)
+            _alpha_paste_xform(frame, cab_local, W / 2, H / 2)
+            _alpha_paste_xform(frame, htp_hdr, W / 2, 286)
+
+            tx0 = W / 2 - (164 * 4 + 12 * 3) / 2.0 + 82.0
+            for ti, (_, short_lbl, _, _, _, _, _) in enumerate(pages):
+                tx_c = tx0 + ti * 176.0
+                active = (ti == cur)
+                _alpha_paste_xform(frame, tab_act if active else tab_ina, tx_c, 336)
+                gt = render_glyph_string(loaded_fonts, "body_ice", short_lbl, 14, max_w=120,
+                                         tint_rgb=(255, 242, 165) if active else (185, 225, 248))
+                _alpha_paste_xform(frame, gt, tx_c, 336)
+                if active and u_sw < 0.99:
+                    _additive_paste(frame, fx["glint"], tx_c, 336, scale=0.22 + 0.55 * math.sin(u_sw * math.pi), alpha=0.85)
+
+            if u_sw < 0.999 and prev != cur:
+                ue = ease_out_cubic(u_sw)
+                _alpha_paste_xform(frame, pg_imgs[prev], W / 2 + lerp(0.0, -34.0, ue), 516, alpha=1.0 - ue)
+                _alpha_paste_xform(frame, pg_imgs[cur],  W / 2 + lerp(34.0, 0.0, ue),  516, alpha=ue)
+            else:
+                _alpha_paste_xform(frame, pg_imgs[cur], W / 2, 516)
+
+            _alpha_paste_xform(frame, ic_prev, W / 2 - 310, 694)
+            _alpha_paste_xform(frame, btn_bk, W / 2, 694)
+            _alpha_paste_xform(frame, ic_next, W / 2 + 310, 694)
+            save_jpg(frame, d6 / f"{fi + 1:04d}.jpg")
+
+        return {
+            "name": "how_to_play_switch",
+            "dir": "how_to_play_switch",
+            "frames": n6,
+            "seconds": 2.5,
+            "description": "Multi-table HOW TO PLAY switching smoothly across live layout.json pages for Flight Academy (6p) -> Abyss Carnival (4p) -> Molten Sugar Kingdom (5p) -> Voltage Fang Festival (5p) with balanced wrapping, exact dynamic page pips, tab glint, and theme wash.",
+            "audio": [
+                {"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.48},
+                {"file": "sfx_page_turn.wav", "t": 0.55, "gain": 0.85},
+                {"file": "sfx_page_turn.wav", "t": 1.20, "gain": 0.85},
+                {"file": "sfx_page_turn.wav", "t": 1.85, "gain": 0.85},
+            ],
+        }
+
+    # Fast-path return when rendering ONLY `how_to_play_switch` (preserves clips 1-5 verbatim!)
+    if only_clip == "how_to_play_switch":
+        for cname in ("table_select_switch", "table_launch", "new_high_score", "game_over_rank"):
+            if cname in existing_clips:
+                manifest["clips"].append(existing_clips[cname])
+        manifest["clips"].append(render_htp_switch_clip())
+        (out_dir / "motion.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        print(f"Re-rendered ONLY how_to_play_switch -> {len(manifest['clips'])} clips preserved in motion.json!")
+        return
 
     # =========================================================================
     # CLIP 2: `table_select_switch` (2.5 s = 75 frames) — Molten -> Voltage Fang -> Abyss!
@@ -1872,130 +2083,10 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         ],
     })
 
-    # =========================================================================
-    # CLIP 6: `how_to_play_switch` (2.5 s = 75 frames) — Multi-Table HOW TO PLAY Tab Switching!
-    # =========================================================================
-    def render_htp_switch_clip() -> dict[str, Any]:
-        d6 = out_dir / "how_to_play_switch"
-        d6.mkdir(parents=True, exist_ok=True)
-        n6 = int(round(2.5 * fps))
-        htp_bg = backdrop.copy()
-        htp_bg.alpha_composite(Image.new("RGBA", (W, H), (6, 9, 26, 148)), (0, 0))
-        tab_act = Image.open(EXPORT / "tab_active_normal.png").convert("RGBA").resize((164, 44), Image.Resampling.LANCZOS)
-        tab_ina = Image.open(EXPORT / "tab_inactive_normal.png").convert("RGBA").resize((164, 44), Image.Resampling.LANCZOS)
-        ic_prev = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
-        ic_next = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
-        btn_bk = get_btn("export/btn_secondary_focused.png", 210, 50, "BACK", (255, 205, 242), focused=True)
-        htp_hdr = render_glyph_string(loaded_fonts, "arcade_cyan", "HOW TO PLAY", 24, max_w=380, tint_rgb=(255, 238, 150), glow_rgba=(255, 210, 70, 80))
-
-        pages = [
-            ("flight_academy", "FLIGHT", "FLIGHT ACADEMY", "1/6: CONTROLS",
-             "Z AND /: FLIPPERS. SPACE: HOLD TO PULL THE PLUNGER, LET GO TO SHOOT.\n"
-             "X AND .: NUDGE LEFT AND RIGHT. UP: BUMP (NUDGE UP). THREE QUICK NUDGES TILT.\n"
-             "ESC, P OR F3: PAUSE / RESUME. F1 ABOUT. F2 NEW GAME. M SOUND. N MUSIC. T TABLES.", 0),
-            ("abyss_carnival", "ABYSS", "ABYSS CARNIVAL", "2/5: THE MAW MULTIBALL",
-             "KNOCK DOWN J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK.\n"
-             "LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR\n"
-             "JACKPOTS, THEN STRIKE THE MAW FOR THE SUPER JACKPOT. HIT THE RISING SPIRE FOR 5M!", 1),
-            ("molten_sugar_kingdom", "MOLTEN", "MOLTEN SUGAR KINGDOM", "3/5: SUGAR GOLEM SIEGE",
-             "SPELL B-A-K-E STANDUPS AND RIDE THE LICORICE SPIRAL TO HEAT THE ROYAL FOUNDRY!\n"
-             "BLAST M-E-L-T DROP TARGETS TO CRACK THE RISING SUGAR GOLEM'S CANDY ARMOR AND\n"
-             "TRIGGER CAULDRON MULTIBALL WITH DOUBLE BOILER HEAT MULTIPLIERS.", 2),
-            ("neon_monster_jam", "FANG", "VOLTAGE FANG FESTIVAL", "4/5: ENCORE STAGE SHOW",
-             "SHRED THE GUITAR FRETBOARD RAMP AND SPIN THE TURNTABLE TO POWER THE STAGE AMPS!\n"
-             "SPELL A-M-P AND S-O-L-O TO RAISE THE STAGE TOWER AND LAUNCH HIGH-VOLTAGE\n"
-             "ENCORE MULTIBALL. ROCK EVERY LIT SHOT FOR SUPER ENCORE JACKPOTS!", 3),
-        ]
-
-        # Pre-render body blocks cleanly
-        import menu_builder as mb_mod
-        def render_page_panel(pg_idx: int) -> Image.Image:
-            tid, _, full_nm, sub_t, body_t, pip_i = pages[pg_idx]
-            th = themes[tid]
-            pl = Image.new("RGBA", (680, 290), (0, 0, 0, 0))
-            g_nm = render_glyph_string(loaded_fonts, "body_ice", full_nm, 15, max_w=640, tint_rgb=tuple(th["accentRgb"]))
-            g_sb = render_glyph_string(loaded_fonts, "arcade_cyan", sub_t, 20, max_w=640, tint_rgb=(255, 240, 150), glow_rgba=(*th["primaryRgb"], 95))
-            pl.alpha_composite(g_nm, ((680 - g_nm.width) // 2, 4))
-            pl.alpha_composite(g_sb, ((680 - g_sb.width) // 2, 26))
-            # 6 jewel page pips
-            for pi in range(6):
-                px_p = 340 - 65 + pi * 26
-                pl.alpha_composite(jewels[1 if pi == pip_i else 0].resize((16, 16), Image.Resampling.LANCZOS), (px_p, 56))
-            lines = mb_mod._wrap_text(body_t, loaded_fonts, "body_ice", 16, 636)
-            cy_l = 88
-            for line in lines:
-                if line:
-                    gl = render_glyph_string(loaded_fonts, "body_ice", line, 16, max_w=636, tint_rgb=(236, 248, 255))
-                    pl.alpha_composite(gl, (22, cy_l))
-                cy_l += 24
-            return pl
-
-        pg_imgs = [render_page_panel(i) for i in range(4)]
-        switch_times = [0.55, 1.20, 1.85]  # 0->1, 1->2, 2->3
-
-        for fi in range(n6):
-            t = fi / fps
-            cur = 0
-            prev = 0
-            u_sw = 1.0
-            for idx_s, st in enumerate(switch_times):
-                if t >= st:
-                    prev = idx_s
-                    cur = idx_s + 1
-                    u_sw = seg(t, st, st + 0.24)
-            frame = htp_bg.copy()
-            # Table-tinted ambient conservatory glow behind cabinet
-            th_p = themes[pages[prev][0]]
-            th_c = themes[pages[cur][0]]
-            wash_c = lerp_rgb(tuple(th_p["ambientWashRgb"]), tuple(th_c["ambientWashRgb"]), ease_in_out_sine(u_sw))
-            _additive_paste(frame, fx["bloom"], W / 2, H / 2, scale=4.8, alpha=0.38, tint_rgb=wash_c)
-            _alpha_paste_xform(frame, cab_im, W / 2, H / 2)
-            _alpha_paste_xform(frame, htp_hdr, W / 2, 286)
-
-            # 4 Table Tabs (`FLIGHT`, `ABYSS`, `MOLTEN`, `FANG`)
-            tx0 = W / 2 - (164 * 4 + 12 * 3) / 2.0 + 82.0
-            for ti, (_, short_lbl, _, _, _, _) in enumerate(pages):
-                tx_c = tx0 + ti * 176.0
-                active = (ti == cur)
-                _alpha_paste_xform(frame, tab_act if active else tab_ina, tx_c, 336)
-                gt = render_glyph_string(loaded_fonts, "body_ice", short_lbl, 14, max_w=120,
-                                         tint_rgb=(255, 242, 165) if active else (185, 225, 248))
-                _alpha_paste_xform(frame, gt, tx_c, 336)
-                if active and u_sw < 0.99:
-                    _additive_paste(frame, fx["glint"], tx_c, 336, scale=0.22 + 0.55 * math.sin(u_sw * math.pi), alpha=0.85)
-
-            # Cross-gliding page content!
-            if u_sw < 0.999 and prev != cur:
-                ue = ease_out_cubic(u_sw)
-                _alpha_paste_xform(frame, pg_imgs[prev], W / 2 + lerp(0.0, -34.0, ue), 516, alpha=1.0 - ue)
-                _alpha_paste_xform(frame, pg_imgs[cur],  W / 2 + lerp(34.0, 0.0, ue),  516, alpha=ue)
-            else:
-                _alpha_paste_xform(frame, pg_imgs[cur], W / 2, 516)
-
-            # Bottom navigation bar (`[<] [BACK] [>]`)
-            _alpha_paste_xform(frame, ic_prev, W / 2 - 310, 694)
-            _alpha_paste_xform(frame, btn_bk, W / 2, 694)
-            _alpha_paste_xform(frame, ic_next, W / 2 + 310, 694)
-            save_jpg(frame, d6 / f"{fi + 1:04d}.jpg")
-
-        return {
-            "name": "how_to_play_switch",
-            "dir": "how_to_play_switch",
-            "frames": n6,
-            "seconds": 2.5,
-            "description": "Multi-table HOW TO PLAY switching smoothly across Flight Academy -> Abyss Carnival -> Molten Sugar Kingdom -> Voltage Fang Festival with tab glint, theme wash, and content glide.",
-            "audio": [
-                {"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.48},
-                {"file": "sfx_page_turn.wav", "t": 0.55, "gain": 0.85},
-                {"file": "sfx_page_turn.wav", "t": 1.20, "gain": 0.85},
-                {"file": "sfx_page_turn.wav", "t": 1.85, "gain": 0.85},
-            ],
-        }
-
     manifest["clips"].append(render_htp_switch_clip())
 
     (out_dir / "motion.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Rendered {len(manifest['clips'])} motion reference clips ({sum(c['frames'] for c in manifest['clips'])} total 30fps frames) + motion.json!")
+    print(f"Rendered motion reference clip(s) -> {len(manifest['clips'])} clips listed in motion.json!")
 
 
 if __name__ == "__main__":
@@ -2006,6 +2097,7 @@ if __name__ == "__main__":
     ap.add_argument("--masters-dir", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--only-clip", default=None, help="Optional single clip name to re-render (e.g. how_to_play_switch)")
     args = ap.parse_args()
 
     masters_root = Path(args.masters_dir)
@@ -2022,4 +2114,4 @@ if __name__ == "__main__":
         "paste_centered": bi.paste_centered,
     }
     fonts["body_ice"] = mb.build_body_glyph_font(masters_root / "interface" / "menus", EXPORT / "glyphs_metrics.json", helpers)
-    render_motion_sequences(ui_doc, Path(args.out_dir), fonts, helpers, fps=args.fps)
+    render_motion_sequences(ui_doc, Path(args.out_dir), fonts, helpers, fps=args.fps, only_clip=args.only_clip)

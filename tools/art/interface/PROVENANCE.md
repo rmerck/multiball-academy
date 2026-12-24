@@ -123,13 +123,12 @@ All shared menu audio assets were generated on **2026-12-24** via Google's `gemi
 | `foley_chrome_pinball_spin.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `816167c7f64718e9` | `sfx_loading_spin.wav` (primary seamless orbiting chrome-on-crystal loop) |
 | `foley_spin_loop_v2.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `e86ce0639a27f02b` | `sfx_loading_spin.wav` (secondary smoothed brass-gyro shimmer) |
 | `lyria_title_intro.wav` | `lyria-4` | 2026-12-24 | `8d162147102a2c64` | `sfx_title_intro.wav` |
-| `lyria_play_start.wav` | `lyria-4` | 2026-12-24 | `40381cf710bdba12` | `sfx_play_start.wav` |
-| `lyria_high_score.wav` | `lyria-4` | 2026-12-24 | `9312bb485afcaff8` | `sfx_new_high_score.wav` |
+| `lyria_high_score.wav` | `lyria-4` | 2026-12-24 | `9312bb485afcaff8` | `sfx_new_high_score.wav`, `sfx_play_start.wav` |
 | `lyria_rank_up.wav` | `lyria-4` | 2026-12-24 | `e782780d001570cc` | `sfx_rank_up.wav`, `sfx_initials_lock.wav` |
 | `lyria_game_over_clean.wav` | `lyria-4` | 2026-12-24 | `4f92b9a11cef65f9` | `sfx_game_over_curtain.wav`, `sfx_disabled_bump_{1..3}` |
 | `lyria_ui_chimes.wav` | `lyria-4` | 2026-12-24 | `899d590e31823b61` | Conservatory celesta/vibraphone harmonic polish across tactile menu cues |
 
-Unused/superseded menu studio take archived outside git: `lyria_game_over.wav` (`7964217613b5dd6f`, `lyria-4`, 2026-12-24 — superseded by cleaner standalone phrases in `lyria_game_over_clean.wav`).
+Unused/superseded menu studio takes archived outside git: `lyria_game_over.wav` (`7964217613b5dd6f`, `lyria-4`, 2026-12-24 — superseded by cleaner standalone phrases in `lyria_game_over_clean.wav`), `lyria_play_start.wav` (`40381cf710bdba12`, `lyria-4`, 2026-12-24 — superseded by cleaner zero-cymbal-wash harp & brass phrase in `lyria_high_score.wav`).
 
 ---
 
@@ -144,3 +143,15 @@ Unused/superseded menu studio take archived outside git: `lyria_game_over.wav` (
 - `anim_transition_wing_right.png` (`89c06159...`) — Replaced by `anim_transition_wing_right_v2.png` for exact interlocking symmetry with the left wing.
 - `initials_slot_{normal,selected,focused}.png` (`d9287a11...`, `1465440e...`, `df2d33f1...`) — Replaced by sleeker, uncluttered `initials_slot_v2_*` matching the clean machined hardware language.
 - Older v1/v2 ornate pearl-trimmed `btn_play_*` & `btn_menu_*` — Superseded by v5 sleek, pearl-free, wider-bay 4-state push-button families.
+
+## Unified Shared Announcer Voice Audition Candidates (2026-12-24)
+Generated via Google Gemini Paid API (`gemini-3.8-flash-tts`, original paid commercial API output, no third-party voice clones, no imitation of any existing game or brand) for unified cross-table announcer auditioning prior to full-set recording:
+
+| Tag | Model / Voice | Date | SHA-256 (Raw 48 kHz WAV) | Role / Status |
+|---|---|---|---|---|
+| `menus_announcer_cand_3_enceladus` | `gemini-3.8-flash-tts` (`Enceladus`) | 2026-12-24 | `c4abf2422350ff96012007addbb6650fcefca754a130d6dad1d8bc9afb9cdc82` | Audition Voice 1 — Close-Mic Smoky Cinema Bass (audition clip) |
+| `menus_announcer_cand_2_orus` | `gemini-3.8-flash-tts` (`Orus`) | 2026-12-24 | `64c859571910313dc43ddae1d09ccb29abda2dfe7b675e02d780ed112e15523a` | Audition Voice 2 — Velvety Monumental Theatrical Baritone (audition clip) |
+| `menus_announcer_cand_4_gacrux` | `gemini-3.8-flash-tts` (`Gacrux`) | 2026-12-24 | `ec38d8f942e3aa55cb13170e9903384ce167ff5c167c660e1a66984f2b7e1246` | Audition Voice 3 — Stately Concert-Hall Titan (audition clip) |
+| `menus_announcer_cand_5_schedar` | `gemini-3.8-flash-tts` (`Schedar`) | 2026-12-24 | `0c5a12a238757cc56fd2ad18b212e7d18cacc9b43c6ba37933e81b8338a6a155` | Audition Voice 4 — Punchy Broadcast Stadium Bass-Baritone (audition clip) |
+| `menus_announcer_cand_1_alnilam` | `gemini-3.8-flash-tts` (`Alnilam`) | 2026-12-24 | `183ca51ede35b86cef9eccd1238a00f3e9a7cbf8588f2565dba32f2fc51411e1` | Evaluated candidate (held as backup; Schedar selected for slot 4) |
+| `menus_announcer_slate` | `gemini-3.8-flash-tts` (`Kore`) | 2026-12-24 | `f86691d4b2c5494e34aa72c2a5f0dbd417121f6f8746ddd106c42648c9d19b84` | Neutral producer voice slating Voice 1–4 and in-play mix demo (audition only) |
