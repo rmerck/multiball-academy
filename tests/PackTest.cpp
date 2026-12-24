@@ -16,6 +16,8 @@
 #include "core/pack/Json.hpp"
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
+#include "core/pack/PackLights.hpp"
+#include "core/pack/TableScript.hpp"
 #include "core/pack/Wav.hpp"
 
 namespace {
@@ -675,6 +677,219 @@ void packCheckSpireSaved() {
   CHECK(!second.isRaised("rising_kraken_spire"));
 }
 
+// The script's rules, told of events directly, on a table with its lamps.
+pack::TableSpec rulesTable(bool lamps) {
+  std::string text = R"json({"format": 1, "id": "rules", "title": "Rules",
+"width": 640, "height": 960, "ballDiameter": 22,
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "sensor", "id": "loop_ferris", "center": [500,200], "radius": 10},
+ {"type": "riser", "id": "rising_kraken_spire", "center": [299,584], "radius": 32,
+  "seconds": 0.48, "hold": 35, "kick": 620}
+],
+"lamps": [)json";
+  if (lamps) {
+    for (const char* id :
+         {"lamp_wizard_carnival", "lamp_mode_jelly_rave", "lamp_mode_coral_rush",
+          "lamp_mode_ferris_frenzy", "lamp_mode_prism_surge", "lamp_mode_ticket_blitz",
+          "lamp_mode_abyss_dive", "lamp_combo_1", "lamp_combo_2", "lamp_combo_3",
+          "lamp_voltage_1", "lamp_voltage_2", "lamp_voltage_3", "lamp_ferris_pod_1",
+          "lamp_ferris_pod_4", "lamp_mystery_lit", "flasher_top_left"}) {
+      text += std::string(R"({"id": ")") + id +
+              R"(", "image": "a.png", "x": 0, "y": 0, "w": 20, "h": 20, "tint": [1,2,3]},)";
+    }
+    text.pop_back();
+  }
+  text += "]}";
+  std::string error;
+  auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+struct Scripted {
+  explicit Scripted(bool lamps = true)
+      : game(rulesTable(lamps)), script(pack::makeScript("abyss_carnival")) {
+    tell("start");
+    tell("ball");
+  }
+  // What the event scored.
+  std::uint64_t tell(std::string_view event) {
+    const std::uint64_t before = game.score();
+    script->event(game, event);
+    script->step(game);
+    return game.score() - before;
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {610, 900}, {});
+      game.step({});
+      script->step(game);
+    }
+  }
+  [[nodiscard]] bool on(std::string_view lamp) const { return game.lampOn(lamp); }
+  pack::PackGame game;
+  std::unique_ptr<pack::TableScript> script;
+};
+
+void packCheckAbyssCombos() {
+  Scripted t;
+  CHECK(t.tell("rail:ramp_abyss_drop") == 50'000);
+  CHECK(!t.on("lamp_combo_1"));
+  CHECK(t.tell("rail:ramp_tidal_coaster") == 75'000 + 200'000);
+  CHECK(t.on("lamp_combo_1") && !t.on("lamp_combo_2"));
+  // The third shot of the Grand Midway Combo, into the booth.
+  CHECK(t.tell("enter:hole_ticket_booth") == 25'000 + 2'500'000);
+  CHECK(t.on("lamp_combo_3"));
+  t.wait(6.0);
+  CHECK(!t.on("lamp_combo_1"));
+  // Too late for a combo; the orbit is not a combo shot.
+  CHECK(t.tell("enter:spinner_starfish") == 25'000);
+  CHECK(t.tell("enter:loop_ferris") >= 0);
+  CHECK(!t.on("lamp_combo_1"));
+  CHECK(t.on("lamp_ferris_pod_1") && !t.on("lamp_ferris_pod_4"));
+  for (int i = 0; i < 3; ++i) {
+    t.tell("enter:spinner_ferris_orbit");
+  }
+  CHECK(t.game.message() == "FERRIS WHEEL MULTIBALL");
+}
+
+void packCheckAbyssVoltageAndSkill() {
+  Scripted t;
+  for (int i = 0; i < 6; ++i) {
+    t.tell("hit:captive_prism");
+  }
+  CHECK(t.on("lamp_voltage_3"));
+  CHECK(t.tell("rail:ramp_abyss_drop") == 250'000);  // At 5X.
+  Scripted skill;
+  skill.tell("launch");
+  skill.tell("enter:roll_skill_blast");
+  skill.wait(4.5);
+  CHECK(skill.tell("rail:ramp_abyss_drop") == 50'000 + 1'500'000);
+}
+
+void packCheckAbyssTicketsAndMystery() {
+  Scripted t;
+  t.tell("hit:target_booth_left");
+  CHECK(!t.on("lamp_mystery_lit"));
+  t.tell("hit:target_booth_right");
+  CHECK(t.on("lamp_mystery_lit"));  // Prize ready.
+  t.tell("hit:target_booth_left");  // The third hit: a ticket step.
+  CHECK(t.game.message() == "TICKET BOOTH IS OPEN");
+  // One visit collects both.
+  CHECK(t.tell("enter:hole_ticket_booth") == 25'000 + 500'000);
+  CHECK(t.on("lamp_mode_jelly_rave") && !t.on("lamp_mystery_lit"));
+}
+
+void packCheckSpireLamps() {
+  Scripted t;
+  pack::PackLights lights;
+  lights.observe(t.game);
+  const auto wait = [&](double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      t.wait(pack::PackGame::kStepSeconds * 1.5);
+      lights.observe(t.game);
+    }
+  };
+  constexpr std::size_t kWizard = 0;
+  constexpr std::size_t kFirstMode = 1;
+  t.game.addScore(1'500'000);
+  t.wait(0.6);
+  lights.observe(t.game);
+  CHECK(t.game.lampRun(kFirstMode).on && !t.game.lampRun(kWizard).on);
+  CHECK(!t.game.lampRun(kFirstMode).urgent);
+  // No lamp of the chase comes on more than the chase limit allows.
+  const auto onsets = [&](std::size_t lamp, double seconds) {
+    int count = 0;
+    bool was = lights.look(lamp).level > 0.5F;
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      wait(pack::PackGame::kStepSeconds);
+      const bool now = lights.look(lamp).level > 0.5F;
+      count += now && !was ? 1 : 0;
+      was = now;
+    }
+    return count;
+  };
+  CHECK(onsets(kFirstMode, 4.0) <= 10);
+  // A hit flashes all seven white, and a second one soon after does not.
+  t.tell("hit:rising_kraken_spire");
+  t.game.step({});
+  t.script->step(t.game);
+  lights.observe(t.game);
+  for (std::size_t i = kWizard; i <= 6; ++i) {
+    CHECK(lights.look(i).level == 1.0F && lights.look(i).blue == 255 && lights.look(i).red == 255);
+  }
+  wait(0.3);
+  t.tell("hit:rising_kraken_spire");
+  wait(pack::PackGame::kStepSeconds);
+  CHECK(lights.look(kWizard).red != 255);
+  // Its time running out.
+  wait(29.0);
+  CHECK(t.game.lampRun(kFirstMode).urgent);
+  CHECK(onsets(kFirstMode, 2.0) <= 5);
+  // Down again: the lamps' own states.
+  wait(8.0);
+  CHECK(!t.game.lampRun(kFirstMode).on);
+  CHECK(lights.look(kFirstMode).level == 0.0F && lights.look(kFirstMode).red == 1);
+}
+
+void packCheckReducedMotionLamps() {
+  Scripted t;
+  pack::PackLights lights;
+  lights.setReduceMotion(true);
+  lights.observe(t.game);
+  t.game.addScore(1'500'000);
+  t.wait(0.6);  // The script starts the chase; after this the test has the lamps.
+  t.game.setLamp("lamp_combo_1", 2);
+  constexpr std::size_t kFirstMode = 1;
+  constexpr std::size_t kCombo = 7;
+  constexpr std::size_t kFlasher = 16;
+  float most = 0.0F;  // The largest change of any lamp in a step.
+  std::array<float, 17> last{};
+  int flashes = 0;  // Times the flasher starts to light.
+  bool rising = false;
+  for (int i = 0; i < 600; ++i) {
+    // A flasher and a lamp switched on and off five times a second.
+    if (i % 12 == 0) {
+      const int on = (i / 12) % 2;
+      t.game.setLamp("flasher_top_left", on);
+      t.game.setLamp("lamp_mystery_lit", on);
+    }
+    if (i == 300) {
+      t.game.flashLamp("lamp_mode_jelly_rave");
+    }
+    t.game.step({});
+    lights.observe(t.game);
+    for (std::size_t lamp = 0; lamp < last.size(); ++lamp) {
+      const float level = lights.look(lamp).level;
+      most = std::max(most, std::abs(level - last[lamp]));
+      last[lamp] = level;
+    }
+    const bool up = lights.look(kFlasher).level > 0.05F;
+    flashes += up && !rising ? 1 : 0;
+    rising = up;
+    // The toggled lamp holds steady once it is up.
+    CHECK(i < 60 || lights.look(15).level == 1.0F);
+  }
+  CHECK(most <= 1.0F / 20.0F);
+  CHECK(lights.look(kCombo).level > 0.4F);
+  CHECK(flashes >= 1 && flashes <= 5);  // Once in 150 steps at the most.
+  CHECK(lights.look(kFirstMode).level == 1.0F);  // The chase, held.
+}
+
+void packCheckAbyssWithoutLamps() {
+  Scripted t(false);
+  t.tell("rail:ramp_abyss_drop");
+  t.tell("rail:ramp_tidal_coaster");
+  t.tell("hit:captive_prism");
+  t.tell("hit:rising_kraken_spire");
+  CHECK(t.game.score() > 0);
+}
+
 void packCheckCuesWithoutFiles() {
   pack::PackGame game(fixture());
   InputState held;
@@ -760,5 +975,11 @@ void testPack() {
   packCheckSpireScore();
   packCheckSpireTimeAndMultiball();
   packCheckSpireSaved();
+  packCheckAbyssCombos();
+  packCheckAbyssVoltageAndSkill();
+  packCheckAbyssTicketsAndMystery();
+  packCheckSpireLamps();
+  packCheckReducedMotionLamps();
+  packCheckAbyssWithoutLamps();
   packCheckSavedGames();
 }

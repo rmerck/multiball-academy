@@ -80,6 +80,8 @@ Further sprite keys: `angle` (degrees, turned about the pivot), `frame` (shown w
 
 A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the lamp is lit. It may be one cell of a row (`columns`, `frame`), turned (`angle`), coloured (`tint` [red, green, blue]) and faintly shown while unlit (`offAlpha`, 0 to 1).
 
+Lamps are drawn within the light show's limits: a blinking lamp blinks twice a second, and a lamp named `flasher_...` flashes no more often than a hit does on the classic table. With reduce motion nothing switches: blinking lamps breathe, chases and toggling lamps hold steady, and flashes rise and fall softly. A script may lay a colour and level over a lamp (`runLamp`) or flash it (`flashLamp`).
+
 ## Sounds
 
 `{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's samples. An effect named `flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall` or `gameOver` plays when that happens; where a table has no file for one, the game's own synthesised sound plays.

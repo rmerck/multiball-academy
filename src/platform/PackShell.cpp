@@ -212,6 +212,7 @@ bool PackShell::start(const Entry& entry) {
     problem_ = entry.title + " COULD NOT BE LOADED";
     return false;
   }
+  lights_.reset();
   scoreStore_.reset();
   scores_ = {};
   if (keepScores_) {
@@ -234,6 +235,7 @@ bool PackShell::start(const Entry& entry) {
       (void)store.remove();
     }
   }
+  lights_.observe(*game_);
   return true;
 }
 
@@ -370,7 +372,9 @@ PackSkin::Readout PackShell::readout() const {
   std::size_t jewel = 0;
   for (std::size_t i = 0; i < spec.lamps.size() && jewel < pack::kJewels; ++i) {
     if (spec.lamps[i].id.starts_with("lamp_mode_")) {
-      now.jewels[jewel++] = game_->lampLit(i);
+      // Steady with reduce motion; otherwise as the lamp itself is drawn.
+      now.jewels[jewel++] = lights_.reduceMotion() ? game_->lampState(i) != 0
+                                                   : lights_.look(i).level > 0.5F;
     }
   }
   const InputState in = input();
@@ -692,8 +696,9 @@ InputState PackShell::input() const noexcept {
   return in;
 }
 
-PackShell::Cues PackShell::frame(double seconds) {
+PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   Cues cues;
+  lights_.setReduceMotion(reduceMotion);
   // A phone or tablet whose screen becomes a much different one (folded,
   // unfolded, turned) has moved the flippers from under the player's hands:
   // the ball waits, as on the classic table.
@@ -718,6 +723,7 @@ PackShell::Cues PackShell::frame(double seconds) {
   const pack::TableSpec& spec = game_->spec();
   for (int i = 0; i < count; ++i) {
     game_->step(screen_ == Screen::Playing ? input() : InputState{});
+    lights_.observe(*game_);
     latched_ = {};
     for (const std::string& cue : game_->sounds()) {
       // "kind:element" plays the element's own sound and feels like its kind.
@@ -802,8 +808,8 @@ void PackShell::drawTable(const SDL_FRect& area) {
     sprites(true);
     for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
       const pack::Lamp& lamp = spec.lamps[i];
-      const bool lit = game_->lampLit(i);
-      if (lamp.layer != level || (!lit && lamp.offAlpha <= 0.0F)) {
+      const pack::LampLook look = lights_.look(i);
+      if (lamp.layer != level || (look.level <= 0.0F && lamp.offAlpha <= 0.0F)) {
         continue;
       }
       SDL_Texture* const art = texture(lamp.image);
@@ -815,8 +821,8 @@ void PackShell::drawTable(const SDL_FRect& area) {
       const float cell = w / static_cast<float>(lamp.columns);
       const SDL_FRect from{cell * static_cast<float>(lamp.frame), 0.0F, cell, h};
       const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
-      SDL_SetTextureColorMod(art, lamp.red, lamp.green, lamp.blue);
-      SDL_SetTextureAlphaModFloat(art, lit ? 1.0F : lamp.offAlpha);
+      SDL_SetTextureColorMod(art, look.red, look.green, look.blue);
+      SDL_SetTextureAlphaModFloat(art, lamp.offAlpha + (1.0F - lamp.offAlpha) * look.level);
       SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
                                nullptr, SDL_FLIP_NONE);
       // The same picture may be shown elsewhere in its own colours.

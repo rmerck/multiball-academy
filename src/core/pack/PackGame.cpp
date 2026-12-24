@@ -110,6 +110,8 @@ PackGame::PackGame(TableSpec spec) : spec_(std::move(spec)) {
   unitsPerMetre_ = spec_.ballRadius / kBallMetres;
   parts_.resize(spec_.elements.size());
   lamps_.assign(spec_.lamps.size(), 0);
+  runs_.assign(spec_.lamps.size(), {});
+  flashed_.assign(spec_.lamps.size(), 0);
   played_.assign(spec_.sprites.size(), 0);
   looks_.assign(spec_.sprites.size(), {});
   build();
@@ -275,6 +277,8 @@ void PackGame::newGame() {
     }
   }
   std::ranges::fill(lamps_, std::int8_t{0});
+  std::ranges::fill(runs_, LampRun{});
+  std::ranges::fill(flashed_, std::uint64_t{0});
   std::ranges::fill(played_, std::uint64_t{0});
   std::ranges::fill(looks_, Look{});
   for (std::size_t i = 0; i < parts_.size(); ++i) {
@@ -386,8 +390,40 @@ bool PackGame::lampLit(std::size_t lamp) const noexcept {
   if (lamp >= lamps_.size()) {
     return false;
   }
-  // Blinking: four flashes a second.
-  return lamps_[lamp] == 1 || (lamps_[lamp] == 2 && (steps_ / 15U) % 2U == 0U);
+  // Blinking: twice a second, as on the classic table.
+  return lamps_[lamp] == 1 || (lamps_[lamp] == 2 && (steps_ / 30U) % 2U == 0U);
+}
+
+int PackGame::lampState(std::size_t lamp) const noexcept {
+  return lamp < lamps_.size() ? lamps_[lamp] : 0;
+}
+
+const LampRun& PackGame::lampRun(std::size_t lamp) const noexcept {
+  static constexpr LampRun kNone{};
+  return lamp < runs_.size() ? runs_[lamp] : kNone;
+}
+
+std::uint64_t PackGame::lampFlashed(std::size_t lamp) const noexcept {
+  return lamp < flashed_.size() ? flashed_[lamp] : 0;
+}
+
+void PackGame::runLamp(std::string_view id, const LampRun& run) {
+  if (const int found = spec_.findLamp(id); found >= 0) {
+    runs_[static_cast<std::size_t>(found)] = run;
+  }
+}
+
+void PackGame::flashLamp(std::string_view id) {
+  if (const int found = spec_.findLamp(id); found >= 0) {
+    flashed_[static_cast<std::size_t>(found)] = steps_ + 1;
+  }
+}
+
+double PackGame::riserSecondsLeft(std::string_view id) const noexcept {
+  const int found = spec_.findElement(id);
+  return found < 0 ? 0.0
+                   : static_cast<double>(parts_[static_cast<std::size_t>(found)].stays) *
+                         kStepSeconds;
 }
 
 bool PackGame::dropDown(std::size_t element) const noexcept {

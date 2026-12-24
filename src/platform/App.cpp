@@ -391,7 +391,7 @@ FrameResult App::iterate(bool restWhenStill) {
   serviceAudio();
   if (tablesOpen()) {
     const PackShell::Cues cues =
-        backgrounded_ ? PackShell::Cues{} : packs_->frame(frameSeconds);
+        backgrounded_ ? PackShell::Cues{} : packs_->frame(frameSeconds, reduceMotion_);
     packs_->setVolumes(settings_.sound, musicOn_);
     mixer_.trigger(cues.synth);
     playHaptics(cues.felt);
