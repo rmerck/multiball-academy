@@ -787,6 +787,38 @@ void packCheckAbyssTicketsAndMystery() {
   CHECK(t.on("lamp_mode_jelly_rave") && !t.on("lamp_mystery_lit"));
 }
 
+// A ball resting anywhere on the kickback's sensor is thrown back up.
+void packCheckAbyssKickback() {
+  for (const float y : {788.0F, 800.0F, 812.0F}) {
+    Scripted t;
+    for (const char* target : {"hit:target_ride_r", "hit:target_ride_i", "hit:target_ride_d",
+                               "hit:target_ride_e"}) {
+      t.tell(target);
+    }
+    t.game.placeBall(0, {35, y}, {0, 300});
+    t.tell("enter:kickback_left");
+    CHECK(t.game.message() == "KICKBACK");
+    t.game.step({});
+    CHECK(t.game.balls().front().position.y < y - 5.0F);
+  }
+}
+
+// The bonus multiplier climbs to 10X and stays there.
+void packCheckAbyssBonusCap() {
+  Scripted t;
+  std::string last;
+  for (int round = 0; round < 8; ++round) {
+    for (const char* lane : {"enter:roll_tick_t", "enter:roll_tick_i", "enter:roll_tick_c",
+                             "enter:roll_tick_k"}) {
+      t.tell(lane);
+      if (t.game.message().starts_with("BONUS X")) {
+        last = t.game.message();
+      }
+    }
+  }
+  CHECK(last == "BONUS X10");
+}
+
 void packCheckSpireLamps() {
   Scripted t;
   pack::PackLights lights;
@@ -1018,6 +1050,8 @@ void testPack() {
   packCheckAbyssVoltageAndSkill();
   packCheckAbyssTicketsAndMystery();
   packCheckSpireLamps();
+  packCheckAbyssKickback();
+  packCheckAbyssBonusCap();
   packCheckReducedMotionLamps();
   packCheckAbyssWithoutLamps();
   packCheckSavedGames();

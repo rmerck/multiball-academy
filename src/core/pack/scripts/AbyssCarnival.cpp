@@ -30,12 +30,12 @@ constexpr std::array<double, kModes> kModeSeconds{35.0, 35.0, 40.0, 30.0, 35.0, 
 constexpr std::array<const char*, 4> kTick{"t", "i", "c", "k"};
 constexpr std::array<const char*, 4> kRide{"r", "i", "d", "e"};
 constexpr std::array<const char*, 3> kJaw{"drop_jaw_j", "drop_jaw_a", "drop_jaw_w"};
-constexpr std::array<int, 7> kBonusSteps{2, 3, 5, 8, 10};
+constexpr std::array<int, 5> kBonusSteps{2, 3, 5, 8, 10};
 constexpr std::array<std::int64_t, 3> kCombo{200'000, 500'000, 1'000'000};
 constexpr std::array<std::int64_t, 4> kRush{750'000, 1'500'000, 2'500'000, 4'000'000};
 constexpr std::array<Shot, 4> kDive{Abyss, Maw, Tidal, Ferris};
 constexpr float kJawOpen = -42.0F;  // From shut, as the layout draws it.
-constexpr Vec2 kKickback{34.0F, 834.0F};
+constexpr Vec2 kKickback{35.0F, 800.0F};  // The kickback_left sensor.
 // The Rising Kraken Bell-Tower. A table without it loses nothing else.
 constexpr const char* kSpire = "rising_kraken_spire";
 constexpr std::uint64_t kSpireFirstMark = 1'500'000;
