@@ -1,359 +1,283 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "3.0",
   "tableId": "abyss_carnival",
-  "format": "48 kHz 16-bit PCM WAV (stereo)",
-  "files": [
+  "sampleRateHz": 48000,
+  "bitDepth": 16,
+  "music": [
     {
+      "id": "music_main",
       "file": "music_main_loop.wav",
-      "category": "music",
-      "source": "lyria-4",
-      "description": "136 BPM D Dorian bioluminescent deep-sea carnival main loop",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "bpm": 136.0,
-      "loopable": true,
+      "bpm": 136,
+      "key": "D Dorian",
+      "loop": true,
       "loopStartSample": 0,
-      "loopEndSample": 1355294,
-      "triggerEvents": [
-        "gameplay_main",
-        "mode_default"
-      ],
-      "samples": 1355294,
-      "durationSeconds": 28.2353,
-      "rmsDbfs": -14.07,
-      "peakDbfs": -0.35,
-      "approxLufs": -14.67
+      "targetLufs": -14.0,
+      "trigger": "base_gameplay",
+      "model": "lyria-4"
     },
     {
+      "id": "music_multiball",
       "file": "music_multiball.wav",
-      "category": "music",
-      "source": "lyria-4",
-      "description": "152 BPM E Minor high-adrenaline multiball loop",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "bpm": 152.0,
-      "loopable": true,
+      "bpm": 152,
+      "key": "E Minor",
+      "loop": true,
       "loopStartSample": 0,
-      "loopEndSample": 1212632,
-      "triggerEvents": [
-        "multiball_feeding_frenzy",
-        "multiball_tidal_surge",
-        "multiball_carousel_chaos"
-      ],
-      "samples": 1212632,
-      "durationSeconds": 25.2632,
-      "rmsDbfs": -12.99,
-      "peakDbfs": -0.35,
-      "approxLufs": -13.59
+      "targetLufs": -13.0,
+      "trigger": "maw_multiball / ferris_multiball / ringmaster_showdown",
+      "model": "lyria-4"
     },
     {
+      "id": "music_wizard",
       "file": "music_wizard_mode.wav",
-      "category": "music",
-      "source": "lyria-4",
-      "description": "162 BPM F# Minor -> A Major Grand Abyss Parade wizard loop",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "bpm": 162.0,
-      "loopable": true,
+      "bpm": 162,
+      "key": "F# Minor -> A Major",
+      "loop": true,
       "loopStartSample": 0,
-      "loopEndSample": 1137778,
-      "triggerEvents": [
-        "wizard_grand_abyss_parade"
-      ],
-      "samples": 1137778,
-      "durationSeconds": 23.7037,
-      "rmsDbfs": -12.88,
-      "peakDbfs": -0.35,
-      "approxLufs": -13.48
-    },
+      "targetLufs": -12.5,
+      "trigger": "grand_abyssal_carnival_finale",
+      "model": "lyria-4"
+    }
+  ],
+  "sfx": [
     {
       "file": "sfx_bumper_jelly.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Electric jellyfish zap-boing with bubbly FM overtone and glass chime",
-      "sampleRate": 48000,
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
+      "durationSec": 0.15,
+      "targetLufs": -8.0,
+      "triggers": [
         "bumper_jelly_cyan",
         "bumper_jelly_magenta",
-        "bumper_jelly_lime",
-        "bumper_jelly_uv"
+        "bumper_jelly_lime"
       ],
-      "samples": 11520,
-      "durationSeconds": 0.24,
-      "rmsDbfs": -14.04,
-      "peakDbfs": -0.35,
-      "approxLufs": -14.64
+      "source": "deterministic_python_dsp"
     },
     {
       "file": "sfx_slingshot.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Pneumatic arcade rubber snap plus rising brass-marimba chirp",
-      "sampleRate": 48000,
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "slingshot_left",
-        "slingshot_right"
+      "durationSec": 0.13,
+      "targetLufs": -7.5,
+      "triggers": [
+        "sling_left",
+        "sling_right"
       ],
-      "samples": 8640,
-      "durationSeconds": 0.18,
-      "rmsDbfs": -14.94,
-      "peakDbfs": -0.35,
-      "approxLufs": -15.54
+      "source": "deterministic_python_dsp"
     },
     {
-      "file": "sfx_ramp_whoosh.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Rising liquid-neon sweep with sparkling 7-note D Dorian bell cascade",
-      "sampleRate": 48000,
+      "file": "sfx_upper_flipper.wav",
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "ramp_coral_coaster",
+      "durationSec": 0.11,
+      "targetLufs": -9.0,
+      "triggers": [
+        "flip_upper_left"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_spinner_starfish.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.06,
+      "targetLufs": -10.5,
+      "triggers": [
+        "spinner_starfish"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_ramp_abyss.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.64,
+      "targetLufs": -7.0,
+      "triggers": [
         "ramp_abyss_drop",
-        "ramp_pier_diverter"
+        "rail_abyss_return"
       ],
-      "samples": 37440,
-      "durationSeconds": 0.78,
-      "rmsDbfs": -14.25,
-      "peakDbfs": -2.35,
-      "approxLufs": -14.85
+      "source": "deterministic_python_dsp"
     },
     {
-      "file": "sfx_anglerfish_jaw.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Riveted brass gear groan, cavernous sub-bass gulp, and neon lure arc",
-      "sampleRate": 48000,
+      "file": "sfx_ramp_coaster.wav",
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "toy_anglerfish_open",
-        "toy_anglerfish_bash"
+      "durationSec": 0.72,
+      "targetLufs": -7.0,
+      "triggers": [
+        "ramp_tidal_coaster",
+        "rail_coaster_return"
       ],
-      "samples": 34560,
-      "durationSeconds": 0.72,
-      "rmsDbfs": -12.86,
-      "peakDbfs": -0.35,
-      "approxLufs": -13.46
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_jaw_drop.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.19,
+      "targetLufs": -7.5,
+      "triggers": [
+        "drop_jaw_j",
+        "drop_jaw_a",
+        "drop_jaw_w"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_ride_standup.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.16,
+      "targetLufs": -8.5,
+      "triggers": [
+        "target_ride_r",
+        "target_ride_i",
+        "target_ride_d",
+        "target_ride_e",
+        "target_booth_left",
+        "target_booth_right",
+        "target_ferris_1",
+        "target_ferris_2"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_captive_prism.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.32,
+      "targetLufs": -7.0,
+      "triggers": [
+        "captive_prism"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_ticket_booth.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.52,
+      "targetLufs": -7.5,
+      "triggers": [
+        "hole_ticket_booth",
+        "toy_ticket_booth"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_ferris_diverter.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.33,
+      "targetLufs": -8.0,
+      "triggers": [
+        "diverter_ferris",
+        "toy_ferris_wheel"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_geyser_vuk.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.38,
+      "targetLufs": -7.0,
+      "triggers": [
+        "hole_geyser_vuk"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_maw_jaw_open.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.65,
+      "targetLufs": -6.5,
+      "triggers": [
+        "toy_anglerfish"
+      ],
+      "source": "deterministic_python_dsp"
     },
     {
       "file": "sfx_ball_lock.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Mechanical throat lock clunk into triumphant 4-note brass carnival fanfare",
-      "sampleRate": 48000,
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "hole_maw_lock",
-        "hole_pearl_cannon"
+      "durationSec": 0.82,
+      "targetLufs": -6.0,
+      "triggers": [
+        "hole_maw_lock"
       ],
-      "samples": 57600,
-      "durationSeconds": 1.2,
-      "rmsDbfs": -15.56,
-      "peakDbfs": -2.44,
-      "approxLufs": -16.16
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_save_post_kickback.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.28,
+      "targetLufs": -7.0,
+      "triggers": [
+        "post_reef_save",
+        "kickback_left"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_rollover_tick.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.09,
+      "targetLufs": -10.0,
+      "triggers": [
+        "roll_tick_t",
+        "roll_tick_i",
+        "roll_tick_c",
+        "roll_tick_k",
+        "roll_skill_soft",
+        "roll_skill_mid",
+        "roll_skill_blast",
+        "roll_left_outlane",
+        "roll_left_combo",
+        "roll_left_safe",
+        "roll_right_inlane",
+        "roll_right_outlane"
+      ],
+      "source": "deterministic_python_dsp"
     },
     {
       "file": "sfx_jackpot.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Explosive arcade brass stab with sparkling 10-bell waterfall and neon sweep",
-      "sampleRate": 48000,
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "multiball_jackpot",
-        "multiball_super_jackpot",
-        "wizard_super_jackpot"
+      "durationSec": 1.1,
+      "targetLufs": -5.5,
+      "triggers": [
+        "jackpot",
+        "super_jackpot",
+        "grand_midway_combo",
+        "char_octopus_ringmaster"
       ],
-      "samples": 71040,
-      "durationSeconds": 1.48,
-      "rmsDbfs": -14.69,
-      "peakDbfs": -0.35,
-      "approxLufs": -15.29
-    },
-    {
-      "file": "sfx_spinner_tick.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Crisp metallic brass starfish click (pitch-shifted per spin by engine)",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "spinner_left_orbit",
-        "spinner_center_jelly"
-      ],
-      "samples": 2640,
-      "durationSeconds": 0.055,
-      "rmsDbfs": -14.62,
-      "peakDbfs": -0.35,
-      "approxLufs": -15.22
-    },
-    {
-      "file": "sfx_drop_target.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Punchy brass-and-wood carnival target knock with glassy resonance",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "drop_maw_m",
-        "drop_maw_a",
-        "drop_maw_w",
-        "drop_ride_r",
-        "drop_ride_i",
-        "drop_ride_d"
-      ],
-      "samples": 7680,
-      "durationSeconds": 0.16,
-      "rmsDbfs": -12.52,
-      "peakDbfs": -1.21,
-      "approxLufs": -13.12
-    },
-    {
-      "file": "sfx_standup_target.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Bright crystalline sea-shell target ping",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "standup_c",
-        "standup_a1",
-        "standup_r",
-        "standup_n",
-        "standup_i",
-        "standup_v",
-        "standup_a2",
-        "standup_l",
-        "standup_fun_f",
-        "standup_fun_u",
-        "standup_fun_n"
-      ],
-      "samples": 7200,
-      "durationSeconds": 0.15,
-      "rmsDbfs": -11.37,
-      "peakDbfs": -1.54,
-      "approxLufs": -11.97
-    },
-    {
-      "file": "sfx_captive_nautilus.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Resonant submarine sonar and nautilus bell strike",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "captive_nautilus"
-      ],
-      "samples": 18240,
-      "durationSeconds": 0.38,
-      "rmsDbfs": -12.65,
-      "peakDbfs": -0.35,
-      "approxLufs": -13.25
-    },
-    {
-      "file": "sfx_kickback.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Pressurized hydraulic piston kick plus upward neon laser whip",
-      "sampleRate": 48000,
-      "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
-        "kickback_left"
-      ],
-      "samples": 16320,
-      "durationSeconds": 0.34,
-      "rmsDbfs": -13.41,
-      "peakDbfs": -0.35,
-      "approxLufs": -14.01
+      "source": "deterministic_python_dsp"
     },
     {
       "file": "sfx_drain.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Descending bubbly underwater trombone glissando into rising bubbles",
-      "sampleRate": 48000,
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
+      "durationSec": 0.62,
+      "targetLufs": -7.5,
+      "triggers": [
         "ball_drain"
       ],
-      "samples": 53760,
-      "durationSeconds": 1.12,
-      "rmsDbfs": -13.19,
-      "peakDbfs": -4.5,
-      "approxLufs": -13.79
+      "source": "deterministic_python_dsp"
     },
     {
       "file": "sfx_game_over.wav",
-      "category": "sfx",
-      "source": "python_dsp_synth (make_audio.py)",
-      "description": "Descending fairground calliope cadence resolving into deep ocean-trench gong",
-      "sampleRate": 48000,
+      "sampleRateHz": 48000,
       "channels": 2,
-      "bitDepth": 16,
-      "loopable": false,
-      "loopStartSample": null,
-      "loopEndSample": null,
-      "triggerEvents": [
+      "durationSec": 1.4,
+      "targetLufs": -7.0,
+      "triggers": [
         "game_over"
       ],
-      "samples": 112800,
-      "durationSeconds": 2.35,
-      "rmsDbfs": -14.75,
-      "peakDbfs": -0.7,
-      "approxLufs": -15.35
+      "source": "deterministic_python_dsp"
     }
   ]
 }

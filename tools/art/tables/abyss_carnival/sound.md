@@ -1,57 +1,36 @@
-# Abyss Carnival — Audio, Music & Sound Design
+# Abyss Carnival — Sound & Music Specification (v3)
 
-**Table ID:** `abyss_carnival`  
-**Audio Format:** Delivered in `tools/art/tables/abyss_carnival/audio/` as **48 kHz, 16-bit PCM WAV** (music tracks in stereo; SFX in stereo/mono as appropriate), indexed in `audio/audio.json` with exact sample loop points, integrated loudness (LUFS / peak dBFS), and gameplay trigger IDs.
-
----
-
-## 1. Musical Identity
-
-**Abyss Carnival** fuses **early-1990s arcade FM/wavetable pinball spectacle** with a **bioluminescent underwater Victorian funfair**: sparkling calliope organ chimes, rubbery electric-cyan synth basslines, punchy crisp arcade drum machines, brassy fairground fanfares, and shimmering liquid-chorus arpeggios. 100% original compositions — zero imitation of any existing game, film, or band.
-
-### Soundtrack Tracks (Seamless Loops)
-
-| File | Event / State | Tempo & Meter | Key & Mode | Instrumentation & Arrangement | Loop Design |
-|---|---|---|---|---|---|
-| `music_main_loop.wav` | Normal playfield play, Attraction Mode background | **136 BPM**, 4/4 | **D Dorian** | Bubbly FM electric-piano & marimba ostinato, bouncy octave synth-bass, playful brass-and-calliope carnival lead motif, crisp gated-snare arcade drums, sparkling sonar ping countermelody | Clean seamless beat-aligned loop (`audio.json` exact sample start/end), target `-14.0 LUFS` |
-| `music_multiball.wav` | **Feeding Frenzy**, **Tidal Surge**, and **Carousel Chaos** Multiballs | **152 BPM**, 4/4 | **E Minor / Phrygian bursts** | Driving double-time synth bass, urgent swirling calliope-brass stabs, blazing electric-lead arpeggios, shimmering hi-hat cascades, deep sub-bass pulse on downbeats | High-energy seamless loop, target `-12.5 LUFS` |
-| `music_wizard_mode.wav` | **GRAND ABYSS PARADE** Wizard Mode | **162 BPM**, 4/4 | **F# Minor -> A Major** triumph lift | Full carnival fanfare brass swells, triumphant blazing arcade synth melody, rapid harmonic arpeggio fireworks, thunderous timpani-meets-arcade-kick percussion, glittering bell chimes | Climax-sustaining seamless loop, target `-12.0 LUFS` |
+All audio assets in `tools/art/tables/abyss_carnival/audio/` are delivered as **48 kHz 16-bit stereo WAV** files with sample-accurate loop metadata and trigger bindings in [`audio/audio.json`](audio/audio.json). Priority order follows modern pinball hierarchy: **0 ms mechanical/switch SFX > punchy voice/fanfare cues > layered music**.
 
 ---
 
-## 2. Sound Effects Catalogue
+## 1. Original Dynamic Music Loops (`lyria-4`, 48 kHz Stereo WAV)
+1. **`music_main_loop.wav` (136 BPM, D Dorian, 4/4):** Bouncy underwater calliope, shimmering marimba/celesta arpeggios, crisp arcade bassline, and punchy drums driving the base midway flow.
+2. **`music_multiball.wav` (152 BPM, E Minor, 4/4):** Urgent double-time synth bass, fairground brass stabs, sparkling neon arpeggios, and driving snares for **Maw Multiball**, **Ferris Multiball**, and **Ringmaster Showdown**.
+3. **`music_wizard_mode.wav` (162 BPM, F# Minor -> A Major, 4/4):** Explosive grand finale brass fanfares, relentless arcade percussion, and cascading crystal lead lines for **Grand Abyssal Carnival Finale**.
 
-All SFX live in `audio/` at **48 kHz WAV** and are designed for tight zero-latency pinball feel (instant transient attack `< 3 ms`, clean decay tails that cut through music without muddying the low end).
+---
 
-| File | Trigger Event (`layout.json` / `design.md`) | Sonic Shape & Synthesis Spec |
+## 2. Synchronized Sound Effects (`audio/sfx_*.wav` — Every v3 Layout Element Covered!)
+
+| File | Trigger Element / Event (`layout.json`) | Sonic Character |
 |---|---|---|
-| `sfx_bumper_jelly.wav` | `bumper_jelly_cyan/magenta/lime/uv` | Electric bioluminescent "zapp-boing!" — snappy 800->180 Hz resonant sine pitch-drop + bubbly watery FM harmonic burst + crisp 3.5 kHz glass chime transient (~210 ms) |
-| `sfx_slingshot.wav` | `slingshot_left/right` | Taut pneumatic arcade rubber snap + bright rising marimba-brass double-chirp (~160 ms) |
-| `sfx_ramp_whoosh.wav` | `ramp_coral_coaster`, `ramp_abyss_drop`, `ramp_pier_diverter` | Sweeping liquid-neon filter whoosh rising across 300 Hz -> 4.2 kHz accompanied by sparkling ascending glass-bell arpeggio (~750 ms) |
-| `sfx_anglerfish_jaw.wav` | `toy_anglerfish` jaw opening / bash hit | Heavy riveted brass-gear groan + cavernous low-pass sub-bass sea-monster gulp (120 -> 45 Hz) + crackling electric-lime neon arc (~680 ms) |
-| `sfx_ball_lock.wav` | `hole_maw_lock` (Ball 1 / Ball 2 locked) | Satisfying mechanical ratchet-clunk into a dramatic rising 4-note brass-and-bell carnival fanfare in D Dorian with shimmering underwater reverb (~1.15 s) |
-| `sfx_jackpot.wav` | Multiball Jackpot / Super Jackpot (`lamp_super_jackpot`) | Explosive arcade brass chord stab + rapid gleaming xylophone/FM-bell waterfall + celebratory neon laser sweep (~1.45 s) |
-| `sfx_spinner_tick.wav` | `spinner_left_orbit`, `spinner_center_jelly` | Ultra-crisp 45 ms metallic brass-starfish click with watery pitch sparkle (code pitches up sequentially per spin!) |
-| `sfx_drop_target.wav` | `drop_maw_*`, `drop_ride_*` | Punchy wooden-brass carnival booth knock + glassy harmonic pop (~140 ms) |
-| `sfx_standup_target.wav` | `standup_*` (`C-A-R-N-I-V-A-L`, `F-U-N`) | Bright crystalline shell ping with quick pitch envelope (~130 ms) |
-| `sfx_captive_nautilus.wav` | `captive_nautilus` | Resonant hollow conch-shell / submarine sonar bell strike with ascending harmonic ring (~360 ms) |
-| `sfx_kickback.wav` | `kickback_left` | Pressurized hydraulic piston punch + upward electric aqua laser whip (~320 ms) |
-| `sfx_drain.wav` | Ball past `drainY` | Comic-dramatic descending bubbling trombone-synth glissando (440 -> 70 Hz) dissolving into rising underwater bubbles (~1.10 s) |
-| `sfx_game_over.wav` | Final ball drained, Game Over | Wistful descending fairground calliope cadence resolving onto a deep resonant ocean-trench gong & fading bubble shimmer (~2.40 s) |
-
----
-
-## 3. Voice Callout Script (Reference for Future Speech / TTS Integration)
-
-Delivered here as exact lines & emotional delivery notes for the Octopus Ringmaster carnival barker (theatrical, buoyant, gravelly-playful underwater showman with light cavernous chamber reverb):
-- **Skill Shot:** *"Step right up — bullseye in the deep!"*
-- **Maw Jaw Opens:** *"Open wide! Feed the Maw!"*
-- **Ball Locked (1 / 2):** *"Pearl one swallowed!"* / *"Two down the hatch — one more for frenzy!"*
-- **Feeding Frenzy Multiball:** *"FEEDING FRENZY! ALL HANDS ON THE FLIPPERS!"*
-- **Tidal Surge Multiball:** *"MAXIMUM VOLTAGE! TIDAL SURGE!"*
-- **Carousel Chaos Multiball:** *"HOLD ONTO YOUR HATS — CAROUSEL CHAOS!"*
-- **Pier Deck Open:** *"Ride the Abyss to the Pier Deck!"*
-- **Jackpot / Super Jackpot:** *"COLOSSAL JACKPOT!"* / *"SUPER JACKPOT FROM THE TRENCH!"*
-- **Grand Abyss Parade:** *"LADIES AND LEVIATHANS — THE GRAND ABYSS PARADE!"*
-- **Tilt:** *"Easy there, sailor — don't rock the carnival!"*
-- **Game Over:** *"The tide rolls out... come back to the Abyss!"*
+| `sfx_bumper_jelly.wav` | `bumper_jelly_cyan`, `bumper_jelly_magenta`, `bumper_jelly_lime` | Punchy resonant sub-thump + watery electric harmonic chirp (`140 ms`). |
+| `sfx_slingshot.wav` | `sling_left`, `sling_right` | Crisp mechanical solenoid snap + elastic neon whip (`120 ms`). |
+| `sfx_upper_flipper.wav` | `flip_upper_left` actuation / cross-shot hit | High-tension brass-coil snick + bright cyan shimmer (`110 ms`). |
+| `sfx_spinner_starfish.wav` | `spinner_starfish` per half-revolution | Crisp pitch-rising crystalline tick (`55 ms`, escalates with combo count). |
+| `sfx_ramp_abyss.wav` | `ramp_abyss_drop` -> `rail_abyss_return` | Rising aqua-crystal arpeggio whoosh + metallic wireform clatter (`620 ms`). |
+| `sfx_ramp_coaster.wav` | `ramp_tidal_coaster` -> `rail_coaster_return` | Exhilarating carnival rollercoaster chord glissando + neon bell ping (`680 ms`). |
+| `sfx_jaw_drop.wav` | `drop_jaw_j`, `drop_jaw_a`, `drop_jaw_w` | Sharp heavy drop-target clack + rising acid-lime synth stab (`190 ms`). |
+| `sfx_ride_standup.wav` | `target_ride_r/i/d/e`, `target_booth_*`, `target_ferris_*` | Bright metallic carnival chime hit (`150 ms`). |
+| `sfx_captive_prism.wav` | `captive_prism` impact | Sparkling crystalline diamond shatter chord + voltage hum (`310 ms`). |
+| `sfx_ticket_booth.wav` | `hole_ticket_booth` scoop entry & mode start | Vintage mechanical carnival ticket punch + festive calliope triad (`540 ms`). |
+| `sfx_ferris_diverter.wav` | `diverter_ferris` actuation & `toy_ferris_wheel` pod advance | Pneumatic brass latch clunk + ascending carousel bell (`260 ms`). |
+| `sfx_geyser_vuk.wav` | `hole_geyser_vuk` upward launch onto `flip_upper_left` | Pressurized hydro-cannon thoomp + sparkling rising rush (`380 ms`). |
+| `sfx_maw_jaw_open.wav` | `toy_anglerfish` jaw swinging open (`0 -> 36 deg`) | Deep brass hydraulic groan + dramatic neon power-up swell (`650 ms`). |
+| `sfx_ball_lock.wav` | `hole_maw_lock` ball capture | Dramatic chomp-clack + resonant abyssal fanfare chord (`820 ms`). |
+| `sfx_save_post_kickback.wav` | `post_reef_save` pop-up / `kickback_left` fire | Heavy solenoid clunk + urgent protective lime laser zap (`280 ms`). |
+| `sfx_rollover_tick.wav` | `roll_tick_t..k`, `roll_skill_*`, lower lane rollovers | Clean tactile micro-switch ping (`90 ms`). |
+| `sfx_jackpot.wav` | Jackpots, Super Jackpots & Grand Midway Combo | Full layered brass-and-crystal carnival explosion fanfare (`1100 ms`). |
+| `sfx_drain.wav` | Ball drain | Descending chromatic calliope slide + hollow abyssal splash (`620 ms`). |
+| `sfx_game_over.wav` | Final ball end | Theatrical minor carnival organ cadence fading into gentle ocean echo (`1400 ms`). |

@@ -2,11 +2,11 @@
   "schemaVersion": "2.0",
   "tableId": "abyss_carnival",
   "units": {
-    "width": 600,
-    "height": 1000,
-    "aspect": "3:5",
+    "width": 640,
+    "height": 960,
+    "aspect": "2:3",
     "ballDiameter": 22.0,
-    "minPathWidth": 36.0
+    "minPathWidth": 34.0
   },
   "pixelsPerUnit": 4,
   "sheets": {
@@ -171,12 +171,12 @@
       "file": "slingshots.png",
       "layer": "ball_plane",
       "cellUnits": [
-        74,
-        120
+        66,
+        112
       ],
       "cellPixels": [
-        296,
-        480
+        264,
+        448
       ],
       "columns": 2,
       "anchor": "centre",
@@ -515,17 +515,17 @@
       "file": "ramp_abyss_drop.png",
       "layer": "over_ball",
       "cellUnits": [
-        214,
-        268
+        222,
+        272
       ],
       "cellPixels": [
-        856,
-        1072
+        888,
+        1088
       ],
       "columns": 1,
       "anchor": [
-        3,
-        113
+        5,
+        109
       ],
       "frameOrder": [
         "default"
@@ -539,17 +539,17 @@
       "file": "rail_abyss_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        98,
-        466
+        97,
+        446
       ],
       "cellPixels": [
-        392,
-        1864
+        388,
+        1784
       ],
       "columns": 1,
       "anchor": [
-        9,
-        283
+        11,
+        275
       ],
       "frameOrder": [
         "default"
@@ -564,16 +564,16 @@
       "layer": "over_ball",
       "cellUnits": [
         200,
-        392
+        400
       ],
       "cellPixels": [
         800,
-        1568
+        1600
       ],
       "columns": 1,
       "anchor": [
-        365,
-        75
+        401,
+        73
       ],
       "frameOrder": [
         "default"
@@ -587,16 +587,16 @@
       "file": "rail_coaster_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        164,
-        646
+        162,
+        620
       ],
       "cellPixels": [
-        656,
-        2584
+        648,
+        2480
       ],
       "columns": 1,
       "anchor": [
-        373,
+        409,
         97
       ],
       "frameOrder": [

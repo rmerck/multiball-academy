@@ -1,43 +1,38 @@
 # Multiball Academy — Art, Layout & Interface Handoff (`art/new-tables`)
 
-## Current Stop-Gate Status (Blank-Page Abyss Carnival v2 + Refined Interface v3)
-
-- **Branch:** `art/new-tables` (zero files touched outside `tools/art/tables/` and `tools/art/interface/`; history intact, zero force-pushes, **zero new/changed masters committed to git** — all new masters archived externally and passed via `--masters-dir`).
-- **Paid Gemini API Spend:** **`$13.10 / $100.00`** (`$86.90` remaining for **Molten Sugar Kingdom** & **Neon Monster Jam**).
-- **Awaiting User Approval Before Next Tables:** Molten Sugar Kingdom and Neon Monster Jam are paused until Ryan approves the blank-page **Abyss Carnival** layout, engine-accurate previews, and refined sculpted controls.
-
----
-
-## 1. Research Foundation (`tools/art/tables/RESEARCH.md`)
-Synthesizes layout flow, fan geometry, upper-flipper vectors, articulated mechanical toys, stackable rulesets (Lyman Sheats principles), widebody vs. standard playfield dimensions, light-show color guidance, and audio priority from IPDB Top 300, Pinside Top 100, and TWIPY Award winners — applied to 100% original table architectures with zero copying of any existing table or legacy `TableLayout.hpp`.
+## Status Overview
+- **Branch:** `art/new-tables` (strictly inside `tools/art/tables/` and `tools/art/interface/`; history intact, zero force-pushes, **zero new/changed masters committed to git** — all new masters stored externally and passed via `--masters-dir`).
+- **Paid Gemini API Spend:** **`$15.05 / $100.00`** (`$84.95` remaining for **Molten Sugar Kingdom** & **Neon Monster Jam**).
+- **Table Pipeline:**
+  1. **Abyss Carnival (v3 — COMPLETE & PUSHED):** Maximized `640 x 960` (`2:3`), calmer cobalt rolling lanes, pearl-free across all art/surrounds/frames, all 8 Claude technical items resolved, exact `"placement"` + `"baseRadius"`/`"tipRadius"` in `layout.json`, `0` playability/checker issues.
+  2. **Molten Sugar Kingdom:** In progress (complete blank-page redesign next — zero structural reuse of Abyss Carnival or legacy table!).
+  3. **Neon Monster Jam:** Queued immediately after Molten Sugar Kingdom.
 
 ---
 
-## 2. Blank-Page **Abyss Carnival** (`tools/art/tables/abyss_carnival/`)
-- **Original Widebody Architecture (`600 x 1000` units = `3:5`, ball diameter `22` u, min lane `38` u):**
-  - **Zero legacy Space Cadet / Table A reuse:** Asymmetric 3-lane left lower (Outlane w/ physical Kickback + Combo Inlane + Safe Inlane) vs. 2-lane right lower, Retractable Center Save Post (`post_reef_save`), **Floating Mid-Left Upper Flipper (`flip_upper_left`)**, unobstructed Left Orbit through a 6-frame spinning **Starfish Spinner**, elevated **Abyss Drop Ramp**, cross-playfield **Tidal Coaster Ramp**, angled right-center articulated **Anglerfish Maw** (`J-A-W` drops -> hinged lower jaw -> subway lock -> `hole_geyser_vuk`), rotating **Sunken Ferris Wheel** with active track diverter, **Ticket Booth Scoop**, `R-I-D-E` standup bank, hexagonal **Captive Crystal Prism**, and animated **Octopus Ringmaster**.
-  - **Ball Clarity & Zero Pearls:** Blazingly bright mirror-chrome steel pinball (`export/ball.png`) with dark Fresnel rim; zero pearl/sphere props anywhere on the deck (replaced by faceted crystals, starfish, coral, shells, diamond tickets, and brass bells).
-- **Strict Static vs. Moving Layer Separation:**
-  - `export/background.png` & `export/background_lit.png` (`1200 x 2000` & `_hi` `1800 x 3000`) contain **ONLY bare static playfield deck art** — zero baked-in flippers, plunger, balls, bumpers, slingshots, ramps, wireforms, anglerfish, Ferris wheel, or animated characters.
-  - **25 separate exported sprite sheets** documented in `export/sheets.json` with exact `cellUnits`, `cellPixels`, `frameOrder`, `timing`, `anchor`/`pivotNorm`, `layer` (`under_ball`, `ball_plane`, `over_ball`, `fx_over_all`), and `trigger` — **zero cross-faded/blended frames** (all discrete poses or pivoted modular layers!).
-  - `preview.png`, `preview_iphone.png`, and `preview_ipad.png` are composited **strictly from `export/` files placed by `layout.json`** in exact engine draw order (`background -> under_ball -> ball_plane -> over_ball -> elevated_balls -> fx_over_all`), including all 4 overhead ramps & wireforms!
+## 1. Abyss Carnival v3 Fixes & Upgrades (`tools/art/tables/abyss_carnival/`)
+- **1:1 Wall & Lamp Agreement:** Every solid painted boardwalk panel has an exact closed wall in `layout.json`, and all 64 lamps exist once as dark unlit circular deck sockets with matching `layout.json` dynamic crystal inserts (`under_ball`). Zero painted moving hardware, zero baked lit arrows.
+- **Exact Engine Placement Contract:** Every rendered item and every articulated toy layer carries `"placement": {"scale", "offset", "angle"}` (plus `"inset"` on slingshots and `"closed"`/`"open"` angles on hinged jaws/diverters) and every flipper carries measured `"baseRadius"` & `"tipRadius"`. `build_export.py` reads the exact same `layout.json` values so previews and game match 1:1.
+- **Zero Stuck / Zero Blocked:** Verified `No problems found` on `layout.json` (fixed left inlane clearance, top-pivoted non-blocking `diverter_ferris`, `drop_jaw_w` clearance, tall `1:2` slingshots with locked rest/kick housing scale, `plunger_rod`/`plunger_spring` sheet refs, curved chrome/brass lips on `ramp_tidal_coaster`, and 19 synced 48 kHz WAV SFX in `audio/audio.json`).
+- **Hi-Res Export Coverage:** `background_hi.png` / `background_lit_hi.png` / `gi_hi.png` exported at **`1920 x 2880`** (`3 px/u`), exceeding the largest rendered table pixel footprint across every supported iPhone, iPad, Duo, and Desktop display while staying `<= 4096 px` and `< 16 MB`.
 
 ---
 
-## 3. Refined Sculpted Interface (`tools/art/interface/`)
-- **Clearer, Less-Busy Tactile Controls:** Sleek brushed-chrome & satin-brass push-buttons (`flip_left`, `flip_right`, `launch`, `nudge_left`, `nudge_right`, `pause`, each with pixel-locked `normal` & `pressed` states) mounted over a quieter dark satin-gunmetal lockdown console (`hud_deck.png`) so interactive controls read unmistakably as functional hardware.
-- **Zero Stray Alpha:** Every transparent RGBA export is cleaned (`alpha <= 10 -> 0`) and verified `alpha == 0` in all corners.
-- **Complete ASCII 32–95 Lettering:** `export/glyphs_arcade.png` + `export/glyphs_metrics.json` cover Space and EVERY printable ASCII 33..95 (`!` through `_`), alongside `export/glyphs_score.png` (`0-9 , : + X`).
-- **All 12 Target Device Screens in `ui.json`:** Exact validated layouts (`>= 44 pt` hitboxes, exact `artSizePx`/`artSizePt` for every control, exact changing-text bay rectangles on every screen, and responsive mode selection rules) for:
-  - iPhone: `375x667`, `393x852`, `402x874`, `440x956` pt
-  - iPhone Duo: outer `466x678` pt (strictly clearing `34 pt` bottom & `84 pt` right!) and inner `951x669` pt
-  - iPad: `834x1194` & `1024x1366` pt (both orientations) + Split View `507x1024` pt
-  - Mac & Linux: `1280x960` keyboard layout (zero touch buttons + sculpted ASCII key legend)
+## 2. Maximized 12-Screen Sculpted Interface (`tools/art/interface/`)
+- **Huge Table Area Jump Across All 12 Screens:** Replaced the tall baroque top strip with the sleek low-profile `hud_strip.png` (`~46–64 pt`), moved iPad Upright controls cleanly onto lower flanks/dead apron corners, and anchored tight-phone controls cleanly over dead apron corners:
+  - **iPhone SE / Duo Outer:** **`87%`** usable screen area (`99–100%` width, `87–88%` height; up from `27–36%`!).
+  - **iPhone 15 / 16 Pro / 16 Pro Max / iPad Split View:** **`77–78%`** usable screen area (`100%` width, dedicated dock below with zero playfield overlap!).
+  - **iPad 11 / 13 Upright:** **`71–74%`** usable screen area (`78–83%` width, `90–91%` height; up from `28–29%`!).
+  - **iPhone Duo Inner / iPad Landscape / Mac & Linux:** **`98%`** usable height!
+- **Exact Hardware & OS Compliance:**
+  - Fixed iPhone Duo scale to **`3 px/pt`** and exact margins (`0/34/0/84` outer, `0/0/0/0` inner).
+  - Programmatically verified **ZERO touch rects intersect iPadOS's `32 x 32 pt` bottom-left or bottom-right corners** on all iPad layouts.
+  - All touch hitboxes `>= 46 x 46 pt`, drawn controls `>= 42 pt`, simultaneous dual-flipper input supported, responsive rules included for arbitrary intermediate iPad windows.
+  - Pearl-free `hud_panel.png`, `table_card_frame.png`, `dialog_frame.png`; full ASCII 32–95 `glyphs_arcade.png` + `glyphs_score.png`; zero corner alpha (`alpha == 0`) verified on every RGBA export.
 
 ---
 
-## 4. Rebuilding from External Masters
-Both scripts accept `--masters-dir <dir>` (or `PINBALL_ART_MASTERS`) without hardcoding private paths:
+## 3. Rebuild Commands
 ```bash
 python tools/art/tables/abyss_carnival/build_export.py --masters-dir <masters-root>
 python tools/art/interface/build_interface.py --masters-dir <masters-root>

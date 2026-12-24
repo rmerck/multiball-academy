@@ -1,10 +1,11 @@
-# Abyss Carnival — Blank-Page Table & Ruleset Design (v2)
+# Abyss Carnival — Blank-Page Table & Ruleset Design (v3)
 
 ## 1. World, Theme & Aesthetic
-- **Theme:** A sunken Victorian-neon deep-sea funfair glowing inside an abyssal ocean trench — bioluminescent jellyfish rides, a colossal brass-and-chrome Anglerfish archway ride (**The Maw**), a spinning **Sunken Ferris Wheel**, coral rollercoaster ramps, a neon **Carnival Ticket Booth**, and the grinning purple **Octopus Ringmaster** juggling glowing faceted diamond tickets and brass carnival bells.
-- **Palette:** Electric Cyan (`#00F5FF`), Bio-Aqua (`#00FFD1`), Hot Reef Magenta (`#FF00B8`), Ultraviolet (`#8A2BFF`), Acid Lime (`#B8FF00`), Carnival Gold/Brass (`#FFB830`), Mirror Chrome (`#E8F7FF`), Deep Trench Cobalt (`#081840` rolling lanes).
-- **Ball Clarity Rule:** Zero spherical pearl props on the playfield — all decorative collectibles use unmistakably non-spherical faceted diamonds, starfish, brass tickets, scallop shells, and coral spires so the **blazing mirror-chrome silver steel pinball** (`22 u` diameter) is never confused with scenery.
-- **Coordinate System:** **`600 x 1000` table units (`3:5` sleek widebody proportion)**, origin top-left, `+y` down, ball diameter **`22.0` units**, minimum ball path clearance **`38.0` units** (`1.73x` ball diameter).
+- **Theme:** A sunken Victorian-neon deep-sea funfair glowing inside an abyssal ocean trench — bioluminescent jellyfish rides, a colossal brass-and-chrome Anglerfish archway ride (**The Maw**), a spinning **Sunken Ferris Wheel**, coral rollercoaster ramps, a neon **Carnival Ticket Booth**, and the grinning purple **Octopus Ringmaster** juggling glowing faceted diamond crystals and brass carnival stars.
+- **Palette:** Electric Cyan (`#00F5FF`), Bio-Aqua (`#00FFD1`), Hot Reef Magenta (`#FF00B8`), Ultraviolet (`#8A2BFF`), Acid Lime (`#B8FF00`), Carnival Gold/Brass (`#FFB830`), Mirror Chrome (`#E8F7FF`), Calmer Deep Trench Cobalt (`#071A42` rolling lanes).
+- **Ball Clarity & Calm Deck Rule:** Zero spherical pearl props anywhere on the table, surrounds, title, backglass, or HUD frames — all decorative collectibles use unmistakably angular faceted crystals, stars, brass tickets, scallop shells, and coral spires so the **blazing mirror-chrome silver steel pinball** (`22 u` diameter) is never confused with scenery. Playfield busyness is dialed down ~15% from v2 via cleaner rolling corridors and 64 curated single-source lamp inserts (`layout.json` 1:1 with unlit deck sockets).
+- **Coordinate System:** **`640 x 960` table units (`2:3` maximized widebody proportion)**, origin top-left, `+y` down, ball diameter **`22.0` units**, minimum ball path clearance **`34.0` units**.
+- **Exact Placement Contract:** Every movable or placed element (and every layer of an articulated toy) specifies `"placement": {"scale", "offset", "angle"}` (plus `"inset"` on slingshots and `"closed"`/`"open"` angles on jaws/diverters) and every flipper specifies measured `"baseRadius"` and `"tipRadius"` directly in `layout.json`. `build_export.py` reads the exact same values so previews and engine render identically.
 
 ---
 
@@ -64,4 +65,5 @@ All 6 modes illuminate their corresponding diamond insert on the central Carniva
 - **Strict Layer Separation:** `background.png` and `background_lit.png` contain ONLY static deck artwork — zero baked-in moving parts, zero overhead ramps, zero flippers, zero balls.
 - **Articulated Pivots:** `toy_anglerfish_jaw`, `toy_ferris_wheel`, `diverter_ferris`, `gate_plunger_exit`, and all 3 `flippers` rotate cleanly around exact `layout.json` / `sheets.json` pivot coordinates.
 - **Retractable Center Post & Physical Kickback:** `post_reef_save` toggles collision radius (`8 u`) synced to its `post_up`/`post_down` frames; `kickback_left` fires an upward impulse along `[0, -1]` synced to `kickback_fire`.
-- **Sliding Plunger Assembly:** `plunger_rod` translates vertically by `pullFrac * maxPullUnits` (`74 u`) while `plunger_spring` steps across its 4 discrete compression frames (`spring_0..3`).
+- **Ferris Wheel Carnival Multiball:** `diverter_ferris` pivots at `[582, 232]` (`90°` flush open -> `124°` deflecting balls inward around the Ferris Wheel without ever trapping the ball in either position; no extra ramp path needed because it deflects on the playfield).
+- **Strict Lamp Singularity:** All 64 lamps exist once — unlit circular sockets in `background.png`/`background_lit.png` with matching `layout.json` crystal inserts overlaid in `under_ball`.

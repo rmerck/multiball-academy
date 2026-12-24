@@ -452,3 +452,19 @@ Following design research (`tools/art/tables/RESEARCH.md`) and technical review,
 | `rail_coaster_return.png` | `gemini-nano-banana-3` | `1530x2720` | RGBA | `e44e52b0d93875f6333ee81f8e18ad5b74ce74af1ec6b8ccb67893665a81143e` | **Used** — Layout-locked over-ball open-center twin-wire chrome/brass return habitrail feeding Right Inlane. |
 | `deck_unlit_v1.jpg` | `gemini-nano-banana-3` | `3060x5440` | RGB | `f66ae637fa48404678a564ff3c2bff3fa786a7c0f02817999d9e75777972c7d4` | **Rejected** — `deck_unlit_v2.jpg` achieved tighter socket alignment and richer underwater carnival detail. |
 | `ramp_abyss_drop.png` | `gemini-nano-banana-3` | `1664x2496` | RGBA | `864e177db34bf3b29982324eafaeca22968a41fd5126eedff279d63853986510` | **Rejected** — Contained a painted silver pinball in upper U-turn; replaced by `ramp_abyss_drop_clean.png`. |
+
+---
+
+## 5. Abyss Carnival v3 (`640 x 960` Maximized 2:3, Calmer Deck, Pearl-Free, Synced Audio & Exact Placements)
+
+Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Paid Gemini API Additional Terms of Service `https://ai.google.dev/terms`). All v3 2K/4K masters are stored externally outside git and consumed via `--masters-dir`.
+
+| Asset | Role | Model | Spec | True Size | Status | SHA-256 |
+|---|---|---|---|---|---|---|
+| `deck_unlit_v3_23.jpg` | Initial 2:3 bare unlit deck (superseded after removing left-inlane mini-triangle & shooter rod tip) | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | **unused (ref)** | `recorded in external archive` |
+| `deck_unlit_v3_clean.jpg` | Final 2:3 bare static unlit deck -> `export/background.png` (`1280x1920`), `export/background_hi.png` (`1920x2880`) | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | **used** | `abfd364d9c931894e28cf0b6cbe089f25f952f3257c0934eb1bb4228785c9be8` |
+| `deck_lit_v3_clean.jpg` | Pixel-locked 2:3 GI lit deck -> `export/background_lit.png`, `export/background_lit_hi.png`, `gi*.png` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | **used** | `c0d5197199a701c713db7a6a2e3813c19daa23ba169bfabca8191f6ade3f260a` |
+| `slingshot_frames_v2.png` | Tall 1:2 seahorse slingshots (rest + kick, locked scale) -> `export/slingshots.png` | `gemini-nano-banana-3` | 2K RGBA | 2496x1664 | **used** | `external archive (v3)` |
+| `ramp_tidal_coaster_v2.png` | Curved chrome-and-brass lipped Tidal Coaster ramp -> `export/ramp_tidal_coaster.png` | `gemini-nano-banana-3` | 2K RGBA | 1530x2720 | **used** | `external archive (v3)` |
+| `surround_iphone_v2.jpg`, `surround_ipad_v2.jpg`, `surround_ipad_land_v2.jpg`, `surround_mac_v2.jpg`, `backglass_master_v2.jpg`, `title_master_v2.jpg` | Pearl-free 4K surrounds, backglass & title (faceted crystals & stars replacing all pearl orbs) | `gemini-nano-banana-3` | 4K | 3060x5440 / 3504x4672 / 4672x3504 / 5440x3060 | **used** | `external archive (v3)` |
+| `audio/sfx_*.wav` (19 files) | Rebuilt 48 kHz 16-bit stereo WAV SFX matching EVERY v3 hardware ID (`sfx_ticket_booth`, `sfx_ferris_diverter`, `sfx_geyser_vuk`, `sfx_upper_flipper`, `sfx_captive_prism`, `sfx_save_post_kickback`, etc.) | `python_dsp_synth (make_audio.py)` | 48 kHz WAV | 19 files | **used** | `see audio/audio.json` |
