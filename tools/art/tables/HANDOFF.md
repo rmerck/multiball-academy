@@ -2,7 +2,6 @@
 
 ## Status Overview
 - **Branch:** `art/new-tables` (all committed deliverables strictly inside `tools/art/tables/` and `tools/art/interface/`; 2K/4K masters & 30 fps motion proof sequences live externally outside git; completions logged in external `FINISHED.md` per 4:04 PM workflow — zero git commands run by agents).
-- **Paid Gemini API Spend (Cumulative Across All 4 Workstreams):** **`$35.03 / $95.00`** (`Parent share: $23.15 / $55.00`; `Voltage Fang Festival share: $4.89 / $20.00`; `Shared Menus share: $6.99 / $20.00`).
 - **All Three Original Pinball Tables — 100% COMPLETE, ZERO-PROBLEM ACROSS ALL 7 CHECKERS:**
   1. **Abyss Carnival (`tools/art/tables/abyss_carnival/`)** — `640 x 960` (`2:3`) Bioluminescent Deep-Sea Funfair:
      - `check_layout.py`: **`No problems found`, `GUARDED`** | `check_rails.py`: **`ok` (both rails)** | `check_painting.py`: **`74/74` sockets (`0` missing, `0` off-center)** | `check_frames.py`: **`0 lines`** | `check_export.py`: **`0` real problems** (only allowed empty `spire_hidden`) | `check_shows.py`: **`37 shows, 0 points, 0 quiet parts, 0 quiet events`** | `audit_table_release.py`: **`58/58` PNGs, `36/36` WAVs (`14.82 MB`, `0.06 dB` seam), ball `150.6/255`, `0` leaks**.

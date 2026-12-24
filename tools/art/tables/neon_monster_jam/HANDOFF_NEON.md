@@ -3,7 +3,6 @@
 **Display Title:** **Voltage Fang Festival** (official name picked by Ryan; stamped cleanly onto `export/title.png` & `export/backglass.png`; internal directory & table ID remain `neon_monster_jam`)
 **Layout status:** **SETTLED** — 2026-12-24 15:52 EST (20:52 UTC)
 **Art, Sprites, Audio, UI Skin, 12-Screen Previews & 120 Hz Shows:** **COMPLETE** — 2026-12-24 16:45 EST (21:45 UTC)
-**Total `neon_*` API spend:** **`$4.8910`** (well inside the `$20.00` cap)
 
 ---
 

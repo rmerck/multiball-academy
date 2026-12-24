@@ -5,7 +5,6 @@
 All shared menus, Flight Academy sculpted gameplay HUD & active-play `BUMP` control, transitions, animations, dual ASCII 32–95 lettering, and original menu audio are complete, audited, and exported in `tools/art/interface/` while keeping sibling table skins (`export/abyss_carnival/`, `ui.json["tableSkins"]["abyss_carnival"]`, `ui.json["layouts"]`, `preview_gameplay_*.png`) untouched.
 
 - **`check_menus.py` Result:** **`0 place(s) found on 12 devices, 20 screens`** (240 validated screen specs!).
-- **Exact `menus_` API Spend:** **`$6.9885`** across **84 paid calls** (`82` `gemini-nano-banana-3` HIGH-thinking masters + `2` `lyria-4` music tracks) — **$13.01 under** the `$20.00` cap.
 - **Zero command refusals** occurred during execution.
 - **Zero private paths, secrets, or bare trademarked names** exist in any committed file.
 

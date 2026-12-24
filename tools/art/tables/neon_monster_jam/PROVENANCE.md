@@ -8,7 +8,6 @@ Every generated image and music master for **Voltage Fang Festival** (internal I
 - **Music loops:** Google Paid Gemini API (`lyria-4`), converted from untouched raw masters to exact 64-beat 48 kHz 16-bit stereo PCM WAV loops with equal-power loop crossfade (`0.00 dB` seam step, `14.35 MB` combined < 25 MB).
 - **Sound effects (32 WAVs):** Deterministic Python DSP (`make_audio.py`), 48 kHz 16-bit stereo PCM WAV with 2 ms fade-in and 18 ms cosine tail fade-out (zero abrupt tails, zero shared sounds).
 - **Originality & cleanliness review:** Every generated image was visually inspected before export for zero text/letters/numbers/logos (empty plaques on title & backglass so the final display name can be dropped in cleanly later), zero pearls/silver-ball lookalikes, zero real-world franchises or real pinball table reuse, and 1:1 alignment against `layout.json`.
-- **Total `neon_*` API spend:** `$4.8910` (within `$20.00` cap).
 
 ## Generated assets
 
