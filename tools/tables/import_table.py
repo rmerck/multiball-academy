@@ -366,7 +366,7 @@ class Builder:
             # The frames it runs through as it rises; a struck one is apart.
             run = [f for f in layer["frames"] if not f.endswith("_hit")]
             more = {"order": -1} if layer["layer"] == "under_ball" else {}
-            if layer["placement"]["down"]["scale"] == 0:
+            if layer["placement"]["down"]["scale"] == 0 or run[0].endswith("_hidden"):
                 run = run[1:]  # Not there while down: no picture for that.
             else:
                 more["downFrame"] = self.frame(sheet, run[0])
