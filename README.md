@@ -9,7 +9,7 @@ A pinball game in C++23, SDL3 and Box2D.
 
 ## Status
 
-Multiball Academy 2.0 for iPhone and iPad is in beta on TestFlight (build 4). It is not on the App Store yet. It will be free, with no ads, no in-app purchases and no tracking, including in the European Union.
+Multiball Academy 2.0 is [on the App Store](https://apps.apple.com/app/id6834599597) for iPhone and iPad, iOS and iPadOS 26.0 or newer. It is free, with no ads, no in-app purchases and no tracking.
 
 2.0 has a new, original flight-academy table: eight shots, a Flight Deck mini-playfield, Altitude levels from FL100 to FL500 that make the table busier and harder, and three multiballs (Scramble, Squadron and DOGFIGHT). The rules are in [docs/RULES.md](docs/RULES.md).
 
@@ -19,7 +19,9 @@ The purpose of this project was to take a piece of software from an empty reposi
 
 ## Download
 
-The only public download is the 1.0.0 macOS release. There is no macOS download of 2.0.
+**iPhone and iPad:** [Multiball Academy on the App Store](https://apps.apple.com/app/id6834599597).
+
+**macOS:** the only download here is the 1.0.0 release below. 2.0 builds from source.
 
 [Space Cadet Pinball 1.0.0 for macOS](https://github.com/rmerck/multiball-academy/releases/download/v1.0.0/SpaceCadetPinball-1.0.0-arm64.dmg) (9 MB, Apple Silicon, macOS 11 or newer)
 
@@ -85,7 +87,7 @@ Priorities, in order: security, performance, fidelity to the original table.
 Controls applied throughout:
 
 - No direct commits to `main`. Every change went through a pull request with an independent review.
-- Seven required CI jobs on every pull request, across macOS and Linux, with GCC and clang, and with warnings treated as errors.
+- Eight required CI jobs on every pull request, across macOS, Linux and the iOS simulator, with GCC and clang, and with warnings treated as errors.
 - Game logic is separated from the platform layer. Physics, rules, audio synthesis and score handling in `src/core` have no SDL dependency and are unit tested without a display or audio device.
 - Table geometry has a single source. Physics, rendering and art generation all read the same definitions.
 
@@ -114,7 +116,7 @@ The application has no network code. Its attack surface is the files it reads, t
 
 Limits of these controls: the asset manifest is stored in the executable, so its integrity depends on the integrity of the executable. Code signing addresses this on macOS. Linux builds are unsigned. The project has not had a third-party audit.
 
-Report security issues through "Report a vulnerability" on the repository's Security tab.
+Report security issues through "Report a vulnerability" on the repository's Security tab, or by email to <dev@mrck.app>.
 
 ## Known limitations
 
@@ -131,10 +133,12 @@ Report security issues through "Report a vulnerability" on the repository's Secu
 - [docs/DESIGN.md](docs/DESIGN.md): design priorities, score file handling, audio, physics and source layout
 - [docs/ASSETS.md](docs/ASSETS.md): art generation and asset integrity
 - [docs/RESUME.md](docs/RESUME.md): saving a game in progress and resuming it
+- [docs/PRIVACY.md](docs/PRIVACY.md): the privacy policy
+- [docs/SUPPORT.md](docs/SUPPORT.md): help, common questions and how to report a problem
 
 ## License
 
-Copyright (c) 2026 Ryan Merck. The source may be used, modified and distributed for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX: `PolyForm-Noncommercial-1.0.0`); the App Store version is sold by the author. Earlier releases, including v1.0.0 for macOS, were published under the MIT licence and remain under those terms.
+Copyright (c) 2026 Ryan Merck. The source may be used, modified and distributed for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX: `PolyForm-Noncommercial-1.0.0`); the App Store version is distributed by the author. Earlier releases, including v1.0.0 for macOS, were published under the MIT licence and remain under those terms.
 
 The game's code, art and audio are original. Box2D (MIT) and SDL (zlib, with its yuv2rgb code under BSD-3-Clause), which are built into the game, keep their own licences. The four fonts in `tools/art/sources/fonts` (Audiowide, Russo One, Saira Stencil One, Silkscreen) remain under the SIL Open Font License 1.1; they are used only to draw the art, and no font file ships in the game. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
