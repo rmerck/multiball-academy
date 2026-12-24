@@ -40,7 +40,9 @@ constexpr std::uint64_t kFirstGateBit = 0x8U;  // One each for one-way walls.
 constexpr float kTurn = 6.28318530717959F;
 constexpr float kRailLeast = 120.0F;  // Units a second once over the crest.
 constexpr float kSpinDecay = 0.985F;  // Of a spinner's speed, each step.
-constexpr float kTurnRate = 420.0F;   // Degrees a second a turned sprite moves.
+constexpr float kTurnRate = 420.0F;
+constexpr float kKickerSpeed = 90.0F;  // Units a second into a slingshot to fire it.
+constexpr std::uint32_t kStuckSteps = 720;  // Six seconds in one place.   // Degrees a second a turned sprite moves.
 
 // A triangle wave from 0 to 1 and back once a period, eased at both ends.
 float swingAt(double seconds, float period) noexcept {
@@ -319,6 +321,8 @@ void PackGame::placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int lev
   ball.hole = -1;
   ball.held = 0;
   ball.rail = -1;
+  ball.rested = position;
+  ball.still = 0;
   ball.level = level == 1 ? 1 : 0;
   b2Filter filter = b2Shape_GetFilter(ball.shape);
   filter.maskBits = kBallBit | kLevelBits[ball.level];
@@ -515,6 +519,12 @@ void PackGame::step(const InputState& input) {
   }
 
   driveParts(input);
+  for (Slot& ball : slots_) {
+    if (ball.active) {
+      const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
+      ball.was = {v.x * unitsPerMetre_, v.y * unitsPerMetre_};
+    }
+  }
   const float slice = static_cast<float>(kStepSeconds) / kSlices;
   for (int i = 0; i < kSlices; ++i) {
     b2World_Step(world_, slice, kSubSteps);
@@ -523,6 +533,7 @@ void PackGame::step(const InputState& input) {
   driveRails();
   driveBalls();
   driveCaptives();
+  searchForStuckBalls(input);
 
   // Multiball balls come to the plunger one at a time and are launched for
   // the player.
@@ -847,6 +858,51 @@ void PackGame::driveCaptives() {
   }
 }
 
+// A ball that has come to rest somewhere it cannot leave is shaken loose, as
+// a machine's ball search would, and in the end brought back to the plunger.
+void PackGame::searchForStuckBalls(const InputState& input) {
+  const bool held = input.leftFlipper || input.rightFlipper;
+  for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
+    Slot& ball = slots_[slot];
+    if (!ball.active || ball.hole >= 0 || ball.rail >= 0) {
+      continue;
+    }
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+    const Vec2 at{p.x * unitsPerMetre_, p.y * unitsPerMetre_};
+    const float dx = at.x - ball.rested.x;
+    const float dy = at.y - ball.rested.y;
+    const float sx = at.x - spec_.ballStart.x;
+    const float sy = at.y - spec_.ballStart.y;
+    const float reach = spec_.ballRadius * 2.0F + spec_.plungerTravel;
+    // Waiting on the plunger, or caught on a raised flipper, is not stuck.
+    if (held || sx * sx + sy * sy < reach * reach ||
+        dx * dx + dy * dy > spec_.ballRadius * spec_.ballRadius) {
+      ball.rested = at;
+      ball.still = 0;
+      continue;
+    }
+    if (++ball.still < kStuckSteps) {
+      continue;
+    }
+    ball.still = 0;
+    // The count runs on while it keeps coming to rest in the same trap.
+    const float tx = at.x - ball.trap.x;
+    const float ty = at.y - ball.trap.y;
+    if (tx * tx + ty * ty > 36.0F * spec_.ballRadius * spec_.ballRadius) {
+      ball.searches = 0;
+      ball.trap = at;
+    }
+    if (++ball.searches > 3) {
+      ball.searches = 0;
+      placeBall(slot, spec_.ballStart, {}, 0);
+    } else {
+      const float side = ball.searches % 2 == 0 ? -1.6F : 1.6F;
+      b2Body_SetLinearVelocity(ball.body, {side, -2.6F});
+      cue("nudge");
+    }
+  }
+}
+
 void PackGame::driveParts(const InputState& input) {
   const float dt = static_cast<float>(kStepSeconds);
   const bool left = input.leftFlipper && !tilted_;
@@ -962,6 +1018,22 @@ void PackGame::readContacts() {
       Part& part = parts_[index];
       if (part.cooldown > 0 || part.down || e.kind == Element::Kind::Flipper || tilted_) {
         continue;
+      }
+      if (e.kind == Element::Kind::Kicker) {
+        // A slingshot needs to be struck: a ball leaning on one stays put.
+        const Vec2 face{-(e.points[1].y - e.points[0].y), e.points[1].x - e.points[0].x};
+        const float length = std::sqrt(face.x * face.x + face.y * face.y);
+        const float into = std::abs(slot->was.x * face.x + slot->was.y * face.y);
+        // Nor do its ends, where the rubber turns over a post.
+        const b2Vec2 at = b2ToVec2(b2Body_GetPosition(slot->body));
+        const float where = length <= 0.0F
+                                ? 0.0F
+                                : ((at.x * unitsPerMetre_ - e.points[0].x) * face.y -
+                                   (at.y * unitsPerMetre_ - e.points[0].y) * face.x) /
+                                      (length * length);
+        if (into < kKickerSpeed * length || where < 0.1F || where > 0.9F) {
+          continue;
+        }
       }
       part.cooldown = kCooldown;
       part.struck = steps_ + 1;

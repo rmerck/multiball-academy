@@ -311,6 +311,17 @@ void packCheckMechanisms() {
   CHECK(game.sprite(0).pose.angle < -0.4F);
 }
 
+void packCheckStuckBall() {
+  pack::PackGame game(mechanisms());
+  game.setDown("post", false);
+  // Balanced on top of the post: it cannot leave by itself.
+  game.placeBall(0, {300, 828.5F}, {});
+  run(game, 3.0);
+  CHECK(game.balls().at(0).position.y > 820.0F);
+  run(game, 4.0);
+  CHECK(std::abs(game.balls().at(0).position.x - 300.0F) > 15.0F);
+}
+
 void packCheckAudio() {
   const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
   std::vector<std::uint8_t> file = wav(raw);
@@ -379,4 +390,5 @@ void testPack() {
   packCheckSameGameTwice();
   packCheckRails();
   packCheckMechanisms();
+  packCheckStuckBall();
 }

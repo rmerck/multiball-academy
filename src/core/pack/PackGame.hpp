@@ -119,6 +119,11 @@ class PackGame {
     int hole = -1;             // The hole holding it.
     std::uint32_t held = 0;    // Steps left.
     std::vector<bool> inside;  // Per element: already in this sensor or hole.
+    Vec2 was{};                // Speed before the physics step, units a second.
+    Vec2 rested{};             // Where the ball was last seen to have moved,
+    std::uint32_t still = 0;   // for how many steps it has stayed there,
+    int searches = 0;          // and how often it has been shaken loose
+    Vec2 trap{};               // from around here.
     int rail = -1;             // The rail carrying it,
     bool diverted = false;     // by which path,
     float along = 0.0F;        // how far along it is,
@@ -157,6 +162,7 @@ class PackGame {
   void setBallDown(std::size_t element, bool down);
   void driveRails();
   void driveCaptives();
+  void searchForStuckBalls(const InputState& input);
   void runScript(const std::string& event);
   void award(std::uint64_t points);
 
