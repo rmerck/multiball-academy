@@ -137,6 +137,8 @@ struct Lamp {
   std::uint8_t green = 255;
   std::uint8_t blue = 255;
   float offAlpha = 0.0F;  // How much of it shows while unlit.
+  float offShade = 1.0F;  // How bright its colour is while unlit.
+  float glow = 0.0F;      // How much of it is added again, as light, when lit.
 };
 
 struct Action {
@@ -206,6 +208,9 @@ struct TableSpec {
 
   std::string background;  // Image files, relative to the table's folder.
   std::string overlay;     // Drawn over the balls of level 0; may be empty.
+  // The background with its lights on, blended over it as far as
+  // PackGame::deckLight says; may be empty.
+  std::string backgroundLit;
   std::string ballImage;
   float ballImageSize = 0.0F;  // Drawn this wide: the picture may have a margin.
   // The name of rules written in code (core/pack/TableScript.hpp), used with

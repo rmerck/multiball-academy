@@ -821,10 +821,21 @@ void PackShell::drawTable(const SDL_FRect& area) {
       const float cell = w / static_cast<float>(lamp.columns);
       const SDL_FRect from{cell * static_cast<float>(lamp.frame), 0.0F, cell, h};
       const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
-      SDL_SetTextureColorMod(art, look.red, look.green, look.blue);
+      const float shade = lamp.offShade + (1.0F - lamp.offShade) * look.level;
+      const auto shaded = [shade](std::uint8_t c) {
+        return static_cast<std::uint8_t>(static_cast<float>(c) * shade + 0.5F);
+      };
+      SDL_SetTextureColorMod(art, shaded(look.red), shaded(look.green), shaded(look.blue));
       SDL_SetTextureAlphaModFloat(art, lamp.offAlpha + (1.0F - lamp.offAlpha) * look.level);
       SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
                                nullptr, SDL_FLIP_NONE);
+      if (lamp.glow > 0.0F && look.level > 0.0F) {
+        SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+        SDL_SetTextureAlphaModFloat(art, lamp.glow * look.level);
+        SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
+                                 nullptr, SDL_FLIP_NONE);
+        SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+      }
       // The same picture may be shown elsewhere in its own colours.
       SDL_SetTextureColorMod(art, 255, 255, 255);
       SDL_SetTextureAlphaModFloat(art, 1.0F);
@@ -843,6 +854,11 @@ void PackShell::drawTable(const SDL_FRect& area) {
                       static_cast<int>(std::ceil(area.w)), static_cast<int>(std::ceil(area.h))};
   SDL_SetRenderClipRect(renderer_, &clip);
   SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
+  if (!spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
+    SDL_Texture* const lit = texture(spec.backgroundLit);
+    SDL_SetTextureAlphaModFloat(lit, lights_.deck());
+    SDL_RenderTexture(renderer_, lit, nullptr, &area);
+  }
   layer(0);
   if (!spec.overlay.empty()) {
     SDL_RenderTexture(renderer_, texture(spec.overlay), nullptr, &area);

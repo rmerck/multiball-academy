@@ -24,7 +24,11 @@ from pathlib import Path
 EFFECTS = {"flasher_off": 0.85, "flasher_lit": 1.18, "spark": 0.9, "ring": 1.55}
 TINTS = {"cyan": [0, 245, 255], "magenta": [255, 30, 185], "lime": [184, 255, 10],
          "gold": [255, 212, 50], "uv": [168, 60, 255]}
-UNLIT_ALPHA = 0.56
+# Lamps as the design's previews draw them: unlit dim and part clear, lit
+# brighter than the tint alone.
+UNLIT_ALPHA = 0.42
+UNLIT_SHADE = 0.48
+LIT_GLOW = 0.28
 # The slowest shot, in units a second, that still gets over a ramp's crest.
 RAMP_SHOT = 620.0
 # Speed the plunger gives at full draw.
@@ -129,6 +133,7 @@ class Builder:
 
         sounds = self.sounds()
         self.files.add(("export/background.png", "background.png"))
+        self.files.add(("export/background_lit.png", "background_lit.png"))
         ball = self.sheets["ball"]
         self.files.add(("export/" + ball["file"], ball["file"]))
         return {
@@ -137,7 +142,8 @@ class Builder:
             "ballDiameter": d["units"]["ballDiameter"], "balls": 3, "ballSaveSeconds": 12,
             "plunger": {"ball": [plunger["laneCenterX"], plunger["restTopY"] - ball_radius],
                         "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED},
-            "art": {"background": "background.png", "ball": ball["file"],
+            "art": {"background": "background.png", "backgroundLit": "background_lit.png",
+                    "ball": ball["file"],
                     "ballSize": ball["cellUnits"][0]},
             **TABLES.get(d["tableId"], {}),
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
@@ -452,8 +458,9 @@ class Builder:
         # Bursts the rules set off: a spark on a struck bumper, a ring at the lock.
         fx = "flashers_and_fx"
         for b in self.layout["bumpers"]:
-            self.sprite("spark_" + b["id"], fx, b["center"], frame=self.frame(fx, "fx_spark_2"),
-                        scale=EFFECTS["spark"], hidden=True, loop=False, **above)
+            self.sprite("spark_" + b["id"], fx, b["center"], frame=self.frame(fx, "fx_spark_1"),
+                        scale=EFFECTS["spark"], hidden=True, loop=False, frames=3, fps=18,
+                        **above)
         for h in self.layout["holes"]:
             if h["type"] == "lock_hole":
                 self.sprite("jackpot_ring", fx, h["center"],
@@ -464,7 +471,7 @@ class Builder:
         for lamp in self.layout["lamps"]:
             self.lamp(lamp["id"], "inserts", lamp["shape"], lamp["center"], lamp["size"],
                       angle=lamp["angleDeg"], tint=TINTS.get(lamp["color"], TINTS["cyan"]),
-                      offAlpha=UNLIT_ALPHA)
+                      offAlpha=UNLIT_ALPHA, offShade=UNLIT_SHADE, glow=LIT_GLOW)
 
 
 def to_mono(source: Path, target: Path) -> None:

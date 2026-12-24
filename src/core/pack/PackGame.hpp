@@ -112,6 +112,9 @@ class PackGame {
   [[nodiscard]] bool lampOn(std::string_view id) const noexcept;  // On or blinking.
   void runLamp(std::string_view id, const LampRun& run);  // {} ends it.
   void flashLamp(std::string_view id);
+  // How far the deck's lights are up, 0 to 1: see TableSpec::backgroundLit.
+  void setDeckLight(float level) noexcept { deckLight_ = level; }
+  [[nodiscard]] float deckLight() const noexcept { return deckLight_; }
   // Seconds a riser has left before it sinks by itself; 0 if it will not.
   [[nodiscard]] double riserSecondsLeft(std::string_view id) const noexcept;
   void say(std::string text);
@@ -228,6 +231,7 @@ class PackGame {
   b2BodyId anchor_{};  // What captive targets slide against.
   std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.
   std::vector<LampRun> runs_;          // Per lamp,
+  float deckLight_ = 0.0F;
   std::vector<std::uint64_t> flashed_;  // and when it was last to flash.
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;

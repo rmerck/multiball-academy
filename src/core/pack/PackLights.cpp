@@ -29,6 +29,18 @@ void PackLights::observe(const PackGame& game) {
     lamps_.assign(spec.lamps.size(), {});
   }
   step_ = step;
+  // Up in a fifth of a second, down in half of one, and held up long enough
+  // that rises in quick succession cannot make the whole deck pulse.
+  const float wanted = game.deckLight();
+  if (fresh) {
+    deck_ = wanted;
+    deckHeld_ = 0;
+  } else if (wanted > deck_) {
+    deck_ = std::min(wanted, deck_ + kRise);
+    deckHeld_ = step + fx::kMinLargeFadeSteps;
+  } else if (step >= deckHeld_) {
+    deck_ = std::max(wanted, deck_ - kFall);
+  }
   const bool soft = reduceMotion_;
   const std::uint64_t gap = soft ? fx::kMinLargeFadeSteps : fx::kMinHitSteps;
   for (std::size_t i = 0; i < lamps_.size(); ++i) {

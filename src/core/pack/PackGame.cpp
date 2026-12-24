@@ -278,6 +278,7 @@ void PackGame::newGame() {
   }
   std::ranges::fill(lamps_, std::int8_t{0});
   std::ranges::fill(runs_, LampRun{});
+  deckLight_ = 0.0F;
   std::ranges::fill(flashed_, std::uint64_t{0});
   std::ranges::fill(played_, std::uint64_t{0});
   std::ranges::fill(looks_, Look{});
@@ -527,15 +528,16 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
       const double since = static_cast<double>(steps_ - (started - 1)) * kStepSeconds;
       const auto frame = static_cast<std::int64_t>(since * static_cast<double>(s.fps));
       if (s.loop) {
-        state.frame = static_cast<int>(frame % s.frames);
+        state.frame = s.frame + static_cast<int>(frame % s.frames);
       } else if (frame < s.frames) {
-        state.frame = static_cast<int>(frame);
+        state.frame = s.frame + static_cast<int>(frame);
       } else {
         state.visible = state.visible && !s.hiddenUntilPlayed;
       }
     } else if (s.loop) {
-      state.frame =
-          static_cast<int>(static_cast<std::int64_t>(now * static_cast<double>(s.fps)) % s.frames);
+      state.frame = s.frame + static_cast<int>(static_cast<std::int64_t>(
+                                  now * static_cast<double>(s.fps)) %
+                              s.frames);
     }
   } else if (s.hiddenUntilPlayed && started != 0 && !s.loop &&
              steps_ - (started - 1) > steps(0.25)) {

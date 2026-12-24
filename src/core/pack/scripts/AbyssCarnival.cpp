@@ -1026,6 +1026,11 @@ void AbyssCarnival::paint(PackGame& game) {
   spireLamps(game);
   lamp("lamp_geyser_ready", jawOpen_, true);
 
+  // The deck's lights as the design's previews show them: under half up in
+  // play, all up for the shows, and down for the Abyssal Dive.
+  const bool show = game.multiball() || wizard_ || showdown_ || now < cheerUntil_;
+  game.setDeckLight(show ? 1.0F : running(game, Dive) ? 0.225F : 0.45F);
+
   static constexpr std::array<const char*, 10> kFlashers{
       "flasher_top_left",    "flasher_top_right",    "flasher_reef_center",
       "flasher_ferris_crown", "flasher_abyss_ramp",  "flasher_maw_crown",

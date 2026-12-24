@@ -384,6 +384,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   const Json& art = doc["art"];
   t.background = r.text(art["background"], "art.background");
   t.overlay = r.text(art["overlay"], "art.overlay", false);
+  t.backgroundLit = r.text(art["backgroundLit"], "art.backgroundLit", false);
   t.ballImage = r.text(art["ball"], "art.ball");
   t.ballImageSize = r.optional(art["ballSize"], "art.ballSize", static_cast<double>(t.ballRadius) * 2.0, 1.0, 2000.0);
   t.script = r.text(doc["script"], "script", false);
@@ -455,6 +456,8 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     l.frame = r.integer(v["frame"], "lamp.frame", 0, 0, l.columns - 1);
     l.angle = r.optional(v["angle"], "lamp.angle", 0.0, -360.0, 360.0);
     l.offAlpha = r.optional(v["offAlpha"], "lamp.offAlpha", 0.0, 0.0, 1.0);
+    l.offShade = r.optional(v["offShade"], "lamp.offShade", 1.0, 0.0, 1.0);
+    l.glow = r.optional(v["glow"], "lamp.glow", 0.0, 0.0, 1.0);
     if (const Json& tint = v["tint"]; !tint.isNull()) {
       if (!tint.isArray() || tint.items().size() != 3) {
         r.fail("lamp.tint: not [red, green, blue]");
@@ -561,6 +564,9 @@ std::vector<std::string> tableFiles(const TableSpec& spec) {
   std::vector<std::string> files{spec.background, spec.ballImage};
   if (!spec.overlay.empty()) {
     files.push_back(spec.overlay);
+  }
+  if (!spec.backgroundLit.empty()) {
+    files.push_back(spec.backgroundLit);
   }
   for (const Sprite& s : spec.sprites) {
     files.push_back(s.image);

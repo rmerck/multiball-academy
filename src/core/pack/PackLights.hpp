@@ -27,6 +27,8 @@ class PackLights {
   [[nodiscard]] bool reduceMotion() const noexcept { return reduceMotion_; }
   // For another game or table.
   void reset() noexcept { lamps_.clear(); }
+  // The deck's lights, eased so that they never switch.
+  [[nodiscard]] float deck() const noexcept { return deck_; }
   // Call after every step, and once for a game just started or restored.
   void observe(const PackGame& game);
   [[nodiscard]] LampLook look(std::size_t lamp) const noexcept;
@@ -44,6 +46,8 @@ class PackLights {
 
   std::vector<Lamp> lamps_;
   std::uint64_t step_ = 0;
+  float deck_ = 0.0F;
+  std::uint64_t deckHeld_ = 0;  // No falling before this step.
   bool reduceMotion_ = false;
 };
 
