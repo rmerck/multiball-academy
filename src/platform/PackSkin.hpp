@@ -16,11 +16,17 @@
 #include "core/pack/Interface.hpp"
 #include "core/pack/ShowSpec.hpp"
 #include "platform/Assets.hpp"
+#include "platform/Uploads.hpp"
 
 // A table's designed score display and controls (assets/tables/interface/),
 // drawn as tools/art/interface draws its previews. A table without them
 // keeps the plain ones.
 namespace pinball {
+
+// The design's colouring of its chrome lettering, on RGBA32 pixels.
+void tintChrome(SDL_Surface& s, SDL_Color to) noexcept;
+// Half the size, each pixel the average of four, weighted by how solid.
+[[nodiscard]] SurfacePtr halveSurface(const SDL_Surface& s);
 
 class PackSkin {
  public:
@@ -40,11 +46,23 @@ class PackSkin {
     bool keys = false;  // A keyboard player: say which keys do what.
   };
 
-  // `tints`: the colours popups() will be asked for.
+  // The screen the skin will first be drawn on.
+  struct Screen {
+    screen::Surface surface{};
+    screen::Idiom idiom = screen::Idiom::Desktop;
+    bool tablet = false;
+    float tableWidth = 768.0F;
+    float tableHeight = 960.0F;
+  };
+
+  // `tints`: the colours popups() will be asked for. Makes no textures, so
+  // that it can run off the main thread: they are left in `uploads`, and the
+  // skin is not to be drawn until all of those are made. Null, and nothing
+  // left, if a picture is missing or unusable.
   [[nodiscard]] static std::unique_ptr<PackSkin> load(const AssetLoader& assets,
-                                                      SDL_Renderer* renderer,
                                                       const std::string& table,
-                                                      std::span<const pack::Tone> tints = {});
+                                                      std::span<const pack::Tone> tints,
+                                                      const Screen& on, Uploads& uploads);
 
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
                                            float tableWidth, float tableHeight,

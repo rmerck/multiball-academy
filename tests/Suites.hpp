@@ -17,6 +17,7 @@ void testHighScores();
 void testHoles();
 void testLightShow();
 void testLaunch();
+void testLoadCurtain();
 void testCourses();
 void testMultiball();
 void testNudge();

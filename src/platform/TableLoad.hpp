@@ -1,0 +1,44 @@
+#pragma once
+
+#include <atomic>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+
+#include "core/pack/TableSpec.hpp"
+#include "core/pack/Wav.hpp"
+#include "platform/Assets.hpp"
+#include "platform/PackSkin.hpp"
+#include "platform/Uploads.hpp"
+
+// Reading and decoding a table's files. Nothing here touches the renderer or
+// the shell, so all of it may run off the main thread.
+namespace pinball {
+
+// What a table is made of. The textures are null until `uploads` has been
+// emptied, on the main thread.
+struct TableParts {
+  std::optional<pack::TableSpec> spec;
+  std::map<std::string, pack::Clip> clips;    // By file.
+  std::map<std::string, TexturePtr> textures;  // By file.
+  std::unique_ptr<PackSkin> skin;              // Null: the plain display and buttons.
+  TexturePtr softGlow;
+  TexturePtr starGlow;
+  Uploads uploads;
+  bool ok = false;
+};
+
+[[nodiscard]] std::optional<pack::TableSpec> readSpec(const AssetLoader& assets,
+                                                      const std::string& id, std::string& error);
+
+// The pictures of a table already read, the glows and the designed skin.
+void decodeArt(const AssetLoader& assets, const std::string& id, const pack::TableSpec& spec,
+               const PackSkin::Screen& on, TableParts& out,
+               const std::atomic<bool>& cancelled);
+
+// Everything: the table, its sounds and its art.
+void decodeTable(const AssetLoader& assets, const std::string& id, PackSkin::Screen on,
+                 TableParts& out, const std::atomic<bool>& cancelled);
+
+}  // namespace pinball

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <atomic>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -18,6 +19,8 @@ namespace {
 
 constexpr std::string_view kRoot = "tables/";
 constexpr std::string_view kSpecFile = "/table.json";
+// Of a 120 Hz frame's 8.3 ms, what making textures may take.
+constexpr Uint64 kUploadNs = 4'000'000;
 constexpr const char* kClassicTitle = "FLIGHT ACADEMY";
 constexpr SDL_Color kText{255, 255, 255, 255};
 constexpr SDL_Color kQuiet{170, 180, 220, 255};
@@ -54,23 +57,6 @@ void button(SDL_Renderer* renderer, const SDL_FRect& r, std::string_view label, 
                          lit ? kAccent.b : 190, 255);
   SDL_RenderRect(renderer, &r);
   line(renderer, label, r.x + r.w * 0.5F, r.y + r.h * 0.5F - 7.0F, 2.0F, r.w - 8.0F, kText);
-}
-
-std::vector<std::uint8_t> bytesOf(const AssetLoader& assets, const std::string& name) {
-  return assets.loadBytes(name);
-}
-
-std::optional<pack::TableSpec> readSpec(const AssetLoader& assets, const std::string& id,
-                                        std::string& error) {
-  const std::vector<std::uint8_t> bytes =
-      bytesOf(assets, std::string(kRoot) + id + std::string(kSpecFile));
-  auto spec = pack::loadTable(
-      std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()), error);
-  if (spec && spec->id != id) {
-    error = "the table's id is not its folder's name";
-    return std::nullopt;
-  }
-  return spec;
 }
 
 Sound synthFor(std::string_view cue) noexcept {
@@ -138,8 +124,41 @@ PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom i
 
 void PackShell::openPicker() {
   unload();
+  tableJob_.reset();
+  parts_.reset();
+  motion_.stop();
   screen_ = Screen::Picker;
   focus_ = 0;
+  // Its pictures are read ahead, so that they are there when a table is chosen.
+  if (!curtain_) {
+    curtain_ = std::make_unique<Curtain>();
+    startCurtainJob();
+  }
+}
+
+void PackShell::startCurtainJob() {
+  curtainJob_.reset();
+  // Here, not in the job: a texture half filled is this thread's to free.
+  curtain_->uploads() = {};
+  curtainJob_ = std::make_unique<BackgroundJob>(
+      [art = curtain_.get(), assets = &assets_](const std::atomic<bool>& cancelled) {
+        art->decode(*assets, cancelled);
+      });
+}
+
+PackSkin::Screen PackShell::skinScreen() const noexcept {
+  return {surface(), idiom_, SDL_IsTablet()};
+}
+
+void PackShell::startTableJob() {
+  tableJob_.reset();
+  parts_ = std::make_unique<TableParts>();
+  tableJob_ = std::make_unique<BackgroundJob>(
+      [out = parts_.get(), assets = &assets_,
+       id = entries_[static_cast<std::size_t>(chosen_ - 1)].id,
+       on = skinScreen()](const std::atomic<bool>& cancelled) {
+        decodeTable(*assets, id, on, *out, cancelled);
+      });
 }
 
 SaveStore PackShell::savedGame(const std::string& id) const {
@@ -187,39 +206,97 @@ void PackShell::unload() noexcept {
   showMusic_ = false;
 }
 
-bool PackShell::start(const Entry& entry) {
-  std::string error;
-  auto spec = readSpec(assets_, entry.id, error);
-  if (!spec) {
-    problem_ = entry.title + " COULD NOT BE LOADED";
-    return false;
-  }
+void PackShell::beginLoad(int item) {
   unload();
+  chosen_ = item;
+  focus_ = item;
+  chosenTitle_ = entries_[static_cast<std::size_t>(item - 1)].title;
+  problem_.clear();
+  pauseOnArrival_ = false;
+  sounds_ = 0;
+  fresh_ = true;
+  startTableJob();
+  motion_.start(reduceMotion_);
+  screen_ = Screen::Loading;
+}
+
+void PackShell::stepLoading(double seconds) {
+  const Uint64 started = SDL_GetTicksNS();
+  if (curtainJob_ && curtainJob_->done()) {
+    Uploads& art = curtain_->uploads();
+    if (!art.upload(renderer_, kUploadNs) || art.done()) {
+      curtainJob_.reset();
+    }
+  }
+  if (!motion_.active()) {
+    return;
+  }
+  auto load = pack::LoadCurtain::Load::Ready;
+  if (screen_ == Screen::Loading) {
+    load = pack::LoadCurtain::Load::Pending;
+    if (tableJob_->done()) {
+      Uploads& art = parts_->uploads;
+      const Uint64 spent = SDL_GetTicksNS() - started;
+      if (parts_->ok && !curtainJob_ && spent < kUploadNs) {
+        (void)art.upload(renderer_, kUploadNs - spent);
+      }
+      if (!parts_->ok || art.failed()) {
+        load = pack::LoadCurtain::Load::Failed;
+      } else if (!curtainJob_ && art.done()) {
+        load = pack::LoadCurtain::Load::Ready;
+      }
+    }
+  }
+  // A frame that was held up does not throw the curtain across the screen.
+  sounds_ |= motion_.step(fresh_ ? 0.0 : std::clamp(seconds, 0.0, 0.05), load);
+  fresh_ = false;
+  if ((sounds_ & pack::LoadCurtain::kReveal) != 0) {
+    sounds_ &= ~pack::LoadCurtain::kReveal;
+    if (motion_.failed()) {
+      loadFailed();
+    } else {
+      arrive();
+    }
+  }
+  if (!curtainJob_) {
+    const auto play = [this](const pack::Clip& clip) {
+      if (!clip.samples.empty()) {
+        clipMixer_.play(clip, 1.0F);
+      }
+    };
+    if ((sounds_ & pack::LoadCurtain::kPressSound) != 0) {
+      play(curtain_->pressSound);
+    }
+    if ((sounds_ & pack::LoadCurtain::kCurtainSound) != 0) {
+      play(curtain_->curtainSound);
+    }
+    sounds_ = 0;
+  }
+}
+
+void PackShell::loadFailed() {
+  problem_ = chosenTitle_ + " COULD NOT BE LOADED";
+  tableJob_.reset();
+  parts_.reset();
+  screen_ = Screen::Picker;
+  focus_ = chosen_;
+  if (!curtainJob_ && !curtain_->errorSound.samples.empty()) {
+    clipMixer_.play(curtain_->errorSound, 1.0F);
+  }
+}
+
+void PackShell::arrive() {
+  const Entry& entry = entries_[static_cast<std::size_t>(chosen_ - 1)];
+  releaseControls();
+  tableJob_.reset();
+  const std::unique_ptr<TableParts> parts = std::move(parts_);
   playingEntry_ = entry;
-  const std::string folder = std::string(kRoot) + entry.id + "/";
-  for (const pack::SoundFile& sound : spec->sounds) {
-    if (clips_.contains(sound.file)) {
-      continue;
-    }
-    auto clip = pack::decodeWav(bytesOf(assets_, folder + sound.file));
-    if (!clip) {
-      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Sound %s of table %s is not usable",
-                   sound.file.c_str(), entry.id.c_str());
-      problem_ = entry.title + " COULD NOT BE LOADED";
-      return false;
-    }
-    clips_.emplace(sound.file, std::move(*clip));
-  }
-  game_ = std::make_unique<pack::PackGame>(std::move(*spec));
-  loadTextures();
-  const auto missing =
-      std::ranges::any_of(textures_, [](const auto& item) { return item.second == nullptr; });
-  if (missing) {
-    game_.reset();
-    textures_.clear();
-    problem_ = entry.title + " COULD NOT BE LOADED";
-    return false;
-  }
+  clips_ = std::move(parts->clips);
+  textures_ = std::move(parts->textures);
+  skin_ = std::move(parts->skin);
+  softGlow_ = std::move(parts->softGlow);
+  starGlow_ = std::move(parts->starGlow);
+  game_ = std::make_unique<pack::PackGame>(std::move(*parts->spec));
   lights_.reset();
   shows_.reset();
   trail_.reset();
@@ -230,11 +307,11 @@ bool PackShell::start(const Entry& entry) {
   }
   scoreStore_.reset();
   scores_ = {};
+  focus_ = 0;
   if (keepScores_) {
     scoreStore_ = std::make_unique<ScoreStore>(dataDirectory_, "scores-" + entry.id + ".txt");
     scores_ = scoreStore_->load();
   }
-  problem_.clear();
   scoreKept_ = false;
   newBest_ = false;
   screen_ = Screen::Playing;
@@ -250,44 +327,47 @@ bool PackShell::start(const Entry& entry) {
       (void)store.remove();
     }
   }
+  if (pauseOnArrival_) {
+    screen_ = Screen::Paused;
+    focus_ = 0;
+  }
   shows_.observe(*game_);
   lights_.observe(*game_, &shows_);
   shownScore_ = static_cast<double>(game_->score());
   rolledFrom_ = game_->score();
-  return true;
 }
 
+// All at once, for a game already on the table.
 void PackShell::loadTextures() {
   textures_.clear();
   skin_.reset();
   if (!game_) {
     return;
   }
-  // Every colour a popup is written in.
-  std::vector<pack::Tone> tints;
-  for (const pack::Show& show : game_->spec().shows) {
-    for (const pack::Track& track : show.tracks) {
-      if (track.kind != pack::Track::Kind::Popup) {
-        continue;
-      }
-      for (const pack::Tone tone : {track.colour, track.accent}) {
-        if (std::ranges::find(tints, tone) == tints.end()) {
-          tints.push_back(tone);
-        }
-      }
-    }
-  }
-  skin_ = PackSkin::load(assets_, renderer_, playingEntry_.id, tints);
-  makeGlows();
-  const std::string folder = std::string(kRoot) + playingEntry_.id + "/";
-  for (const std::string& file : pack::tableFiles(game_->spec())) {
-    if (file.ends_with(".png")) {
-      textures_.emplace(file, assets_.loadTexture(renderer_, folder + file));
-    }
-  }
+  const pack::TableSpec& spec = game_->spec();
+  PackSkin::Screen on = skinScreen();
+  on.tableWidth = spec.width;
+  on.tableHeight = spec.height;
+  TableParts parts;
+  const std::atomic<bool> cancelled{false};
+  decodeArt(assets_, playingEntry_.id, spec, on, parts, cancelled);
+  (void)parts.uploads.upload(renderer_, 0);
+  textures_ = std::move(parts.textures);
+  skin_ = std::move(parts.skin);
+  softGlow_ = std::move(parts.softGlow);
+  starGlow_ = std::move(parts.starGlow);
 }
 
-void PackShell::reloadTextures() { loadTextures(); }
+void PackShell::reloadTextures() {
+  if (curtain_) {
+    startCurtainJob();
+  }
+  if (screen_ == Screen::Loading) {
+    startTableJob();
+  } else {
+    loadTextures();
+  }
+}
 
 SDL_Texture* PackShell::texture(const std::string& file) const noexcept {
   const auto it = textures_.find(file);
@@ -307,6 +387,7 @@ void PackShell::keepScore() {
 
 void PackShell::pause() noexcept {
   releaseControls();
+  pauseOnArrival_ = pauseOnArrival_ || screen_ == Screen::Loading;
   if (screen_ == Screen::Playing) {
     screen_ = Screen::Paused;
     focus_ = 0;
@@ -443,7 +524,8 @@ PackSkin::Readout PackShell::readout() const {
 
 std::vector<std::string> PackShell::items() const {
   switch (screen_) {
-    case Screen::Picker: {
+    case Screen::Picker:
+    case Screen::Loading: {
       std::vector<std::string> out{kClassicTitle};
       for (const Entry& entry : entries_) {
         const bool waiting = keepScores_ && savedGame(entry.id).present();
@@ -505,7 +587,7 @@ void PackShell::choose(int item) {
       if (item == 0) {
         screen_ = Screen::Closed;
       } else {
-        (void)start(entries_[static_cast<std::size_t>(item - 1)]);
+        beginLoad(item);
       }
       break;
     case Screen::Paused:
@@ -539,6 +621,7 @@ void PackShell::choose(int item) {
       }
       break;
     case Screen::Closed:
+    case Screen::Loading:
     case Screen::Playing:
       break;
   }
@@ -546,6 +629,11 @@ void PackShell::choose(int item) {
 
 std::vector<PackShell::Control> PackShell::controls() const {
   std::vector<Control> out;
+  if (screen_ == Screen::Loading) {
+    const screen::Surface s = surface();
+    out.push_back({"LOADING " + chosenTitle_ + ".", {0.0F, 0.0F, s.width, s.height}});
+    return out;
+  }
   if (screen_ == Screen::Playing) {
     const pack::PackLayout where = layout();
     out.push_back({"Pause", where.pause});
@@ -581,6 +669,9 @@ void PackShell::activate(int index) {
 }
 
 void PackShell::press(SDL_FingerID finger, float x, float y) {
+  if (screen_ == Screen::Loading) {
+    return;
+  }
   Touch touch{finger, Hold::None, -1};
   if (screen_ == Screen::Playing) {
     const pack::PackLayout where = layout();
@@ -670,7 +761,7 @@ void PackShell::key(const SDL_KeyboardEvent& event) {
     }
     return;
   }
-  if (!down || event.repeat) {
+  if (!down || event.repeat || screen_ == Screen::Loading) {
     return;
   }
   const auto count = static_cast<int>(items().size());
@@ -771,13 +862,14 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   }
   shownWidth_ = now.width;
   shownHeight_ = now.height;
+  stepLoading(seconds);
   clipMixer_.setPaused(screen_ == Screen::Paused);
   if (screen_ == Screen::Over) {
     overSeconds_ += std::clamp(seconds, 0.0, 0.1);
   }
   // As on the classic table (PauseClock): the first frame after standing
   // still, or after loading a table, adds no time.
-  const bool halted = !game_ || still();
+  const bool halted = !game_ || screen_ == Screen::Paused || screen_ == Screen::Picker;
   const double simulated = clock_.simulated(seconds, halted);
   if (halted) {
     return cues;
@@ -910,40 +1002,6 @@ void PackShell::rollScore(double seconds) {
   } else {
     shownScore_ = std::min(
         target, shownScore_ + static_cast<double>(pres.scoreRollSpeed) * std::clamp(seconds, 0.0, 0.1));
-  }
-}
-
-void PackShell::makeGlows() {
-  // The design's glow: a wide soft fall-off with a hot middle, and for a
-  // flasher a star of rays.
-  constexpr int kSide = 256;
-  for (int star = 0; star < 2; ++star) {
-    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(kSide * kSide) * 4U, 255);
-    for (int y = 0; y < kSide; ++y) {
-      for (int x = 0; x < kSide; ++x) {
-        const float half = (kSide - 1) * 0.5F;
-        const float dx = (static_cast<float>(x) - half) / half;
-        const float dy = (static_cast<float>(y) - half) / half;
-        const float d = std::hypot(dx, dy);
-        float g = std::exp(-d * d / 0.22F) * 0.72F + std::exp(-d * d / 0.045F) * 0.45F;
-        if (star != 0) {
-          const float a = std::atan2(dy, dx);
-          g += (std::pow(std::abs(std::cos(a * 2.0F)), 14.0F) +
-                std::pow(std::abs(std::cos(a * 2.0F + 0.7854F)), 18.0F) * 0.65F) *
-               std::exp(-d * d / 0.38F) * 0.6F;
-        }
-        g *= std::clamp(1.0F - d, 0.0F, 1.0F);
-        pixels[static_cast<std::size_t>(y * kSide + x) * 4U + 3U] =
-            static_cast<std::uint8_t>(std::clamp(g, 0.0F, 1.0F) * 255.0F);
-      }
-    }
-    TexturePtr& into = star != 0 ? starGlow_ : softGlow_;
-    into.reset(SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC,
-                                 kSide, kSide));
-    if (into) {
-      SDL_UpdateTexture(into.get(), nullptr, pixels.data(), kSide * 4);
-      SDL_SetTextureScaleMode(into.get(), SDL_SCALEMODE_LINEAR);
-    }
   }
 }
 
@@ -1274,7 +1332,7 @@ void PackShell::drawHud(const pack::PackLayout& where) {
 
 void PackShell::drawMenu() {
   const screen::Surface s = surface();
-  if (screen_ != Screen::Picker) {
+  if (screen_ != Screen::Picker && screen_ != Screen::Loading) {
     fill(renderer_, {0.0F, 0.0F, s.width, s.height}, 6, 6, 24, 200);
   }
   const std::vector<SDL_FRect> boxes = itemBoxes();
@@ -1322,6 +1380,35 @@ void PackShell::drawTransition(float width, float height) {
   }
 }
 
+void PackShell::drawScene(float density) {
+  // As the wings open the table settles back from a little larger.
+  const float grown = motion_.active() ? motion_.view().scale : 1.0F;
+  if (grown > 1.0F) {
+    const screen::Surface s = surface();
+    SDL_SetRenderScale(renderer_, density * grown, density * grown);
+    const float back = (1.0F / grown - 1.0F) * 0.5F;
+    const SDL_Rect port{static_cast<int>(std::lround(back * s.width)),
+                        static_cast<int>(std::lround(back * s.height)),
+                        static_cast<int>(std::ceil(s.width)),
+                        static_cast<int>(std::ceil(s.height))};
+    SDL_SetRenderViewport(renderer_, &port);
+  }
+  const pack::PackLayout where = layout();
+  if (skin_) {
+    const pack::DesignScreen d = designed();
+    skin_->drawBack(renderer_, d);
+    drawTable(box(where.table));
+    skin_->drawFront(renderer_, d, readout());
+  } else {
+    drawTable(box(where.table));
+    drawHud(where);
+  }
+  if (grown > 1.0F) {
+    SDL_SetRenderViewport(renderer_, nullptr);
+    SDL_SetRenderScale(renderer_, density, density);
+  }
+}
+
 void PackShell::render() {
   // Draw in the window's own points, whatever the classic table had set.
   const screen::Surface s = surface();
@@ -1340,9 +1427,10 @@ void PackShell::render() {
       const pack::Transitions& all = game_->spec().transitions;
       if (screen_ == Screen::Over) {
         transition_ = &all.gameOver;
-      } else if (drawnScreen_ == Screen::Picker && screen_ != Screen::Closed) {
+      } else if (drawnScreen_ == Screen::Picker && screen_ != Screen::Closed &&
+                 screen_ != Screen::Loading) {
         transition_ = &all.toTable;
-      } else if (screen_ == Screen::Paused) {
+      } else if (screen_ == Screen::Paused && drawnScreen_ != Screen::Loading) {
         transition_ = &all.pause;
       }
     }
@@ -1363,22 +1451,22 @@ void PackShell::render() {
     SDL_SetRenderViewport(renderer_, &port);
   }
   if (game_ && screen_ != Screen::Picker) {
-    const pack::PackLayout where = layout();
-    if (skin_) {
-      const pack::DesignScreen d = designed();
-      skin_->drawBack(renderer_, d);
-      drawTable(box(where.table));
-      skin_->drawFront(renderer_, d, readout());
-    } else {
-      drawTable(box(where.table));
-      drawHud(where);
-    }
+    drawScene(density);
   }
   if (screen_ != Screen::Playing) {
     drawMenu();
   }
   drawTransition(s.width, s.height);
   SDL_SetRenderViewport(renderer_, nullptr);
+  if (motion_.active() && !curtainJob_) {
+    const std::vector<SDL_FRect> boxes = itemBoxes();
+    SDL_FPoint press{s.width * 0.5F, s.height * 0.5F};
+    if (screen_ == Screen::Loading && static_cast<std::size_t>(chosen_) < boxes.size()) {
+      const SDL_FRect& b = boxes[static_cast<std::size_t>(chosen_)];
+      press = {b.x + b.w * 0.5F, b.y + b.h * 0.5F};
+    }
+    curtain_->draw(renderer_, motion_.view(), s.width, s.height, press, chosenTitle_);
+  }
   SDL_SetRenderScale(renderer_, 1.0F, 1.0F);
 }
 

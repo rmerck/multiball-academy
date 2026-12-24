@@ -15,7 +15,12 @@ import sys
 from pathlib import Path
 
 SHARED = ["ui.json", "export/glyphs_metrics.json", "export/glyphs_score.png",
-          "export/glyphs_arcade.png", "export/hud_jewels.png"]
+          "export/glyphs_arcade.png", "export/hud_jewels.png",
+          # The way from the menu to a table: the loading curtain.
+          "export/glyphs_body.png", "export/anim_transition_wing_left.png",
+          "export/anim_transition_wing_right.png", "export/anim_pinball_spin.png",
+          "export/menu_fx.png", "audio/sfx_play_start.wav",
+          "audio/sfx_transition_curtain.wav", "audio/sfx_error_alert.wav"]
 SKIN = (["hud_strip", "hud_deck", "hud_panel"]
         + [f"ctrl_{c}_{s}" for c in ("flip_left", "flip_right", "launch", "nudge_left",
                                      "nudge_right", "pause") for s in ("normal", "pressed")])
