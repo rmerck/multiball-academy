@@ -35,6 +35,11 @@ constexpr std::array<std::int64_t, 4> kRush{750'000, 1'500'000, 2'500'000, 4'000
 constexpr std::array<Shot, 4> kDive{Orbit, Abyss, Maw, Tidal};
 constexpr float kJawOpen = -42.0F;  // From shut, as the layout draws it.
 constexpr Vec2 kKickback{34.0F, 834.0F};
+// The Rising Kraken Bell-Tower. A table without it loses nothing else.
+constexpr const char* kSpire = "rising_kraken_spire";
+constexpr std::uint64_t kSpireFirstMark = 1'500'000;
+constexpr std::uint64_t kSpireMarkEvery = 3'000'000;
+constexpr int kSpireHits = 6;
 
 std::string numbered(std::string_view stem, int n) {
   return std::string(stem) + std::to_string(n);
@@ -52,12 +57,14 @@ class AbyssCarnival final : public TableScript {
   }
   void score(PackGame& game, std::int64_t points) const {
     const int twice = showdown_ ? 2 : 1;
-    game.addScore(static_cast<std::uint64_t>(points * voltage_ * twice));
+    const int voltage = voltage_ + (game.seconds() < spireVoltageEnds_ ? 1 : 0);
+    game.addScore(static_cast<std::uint64_t>(points * voltage * twice));
   }
-  void jackpot(PackGame& game, std::int64_t points, const char* text) {
+  void jackpot(PackGame& game, std::int64_t points, const char* text,
+               std::string_view sound = "jackpot") {
     score(game, points);
     game.say(text);
-    game.playSound("jackpot");
+    game.playSound(sound);
     game.playSprite("jackpot_ring");
     cheerUntil_ = game.seconds() + 1.5;
     flashAll(game, 1.2);
@@ -70,6 +77,9 @@ class AbyssCarnival final : public TableScript {
   }
 
   void start(PackGame& game);
+  void raiseSpire(PackGame& game);
+  void passScoreMarks(PackGame& game);
+  void spireHit(PackGame& game);
   void newBall(PackGame& game);
   void shot(PackGame& game, Shot which);
   void rollover(PackGame& game, std::string_view id);
@@ -159,6 +169,10 @@ class AbyssCarnival final : public TableScript {
   double coasterDouble_ = 0.0;
   double cheerUntil_ = 0.0;
   std::string music_;
+
+  std::uint64_t spireMark_ = kSpireFirstMark;  // The next score that raises it.
+  int spireHits_ = 0;                          // Since it last came up.
+  double spireVoltageEnds_ = 0.0;              // Its +1X.
 };
 
 void AbyssCarnival::archive(Archive& a) {
@@ -220,10 +234,14 @@ void AbyssCarnival::archive(Archive& a) {
   a(coasterDouble_);
   a(cheerUntil_);
   a(music_);
+  a(spireMark_);
+  a(spireHits_);
+  a(spireVoltageEnds_);
   // Numbers that are used to look things up.
   if (bonusStep_ < 0 || bonusStep_ > static_cast<int>(kBonusSteps.size()) || depth_ < 0 ||
       depth_ >= static_cast<int>(kDive.size()) || combo_ < 0 || combo_ > 4 || rushShots_ < 0 ||
-      modeCount_ < 0 || mystery_ < 0 || last_ > kShots || rushLast_ > kShots) {
+      modeCount_ < 0 || mystery_ < 0 || last_ > kShots || rushLast_ > kShots ||
+      spireMark_ < kSpireFirstMark || spireHits_ < 0 || spireHits_ >= kSpireHits) {
     a.fail();
   }
 }
@@ -234,12 +252,48 @@ void AbyssCarnival::start(PackGame& game) {
   game.spinSprite("ferris_wheel", 6.0F);
 }
 
+// Raising one already up starts its time again and keeps its count of hits.
+void AbyssCarnival::raiseSpire(PackGame& game) {
+  if (!game.isRaised(kSpire)) {
+    spireHits_ = 0;
+  }
+  game.raise(kSpire);
+}
+
+void AbyssCarnival::passScoreMarks(PackGame& game) {
+  if (game.score() < spireMark_) {
+    return;
+  }
+  spireMark_ += ((game.score() - spireMark_) / kSpireMarkEvery + 1) * kSpireMarkEvery;
+  raiseSpire(game);
+}
+
+void AbyssCarnival::spireHit(PackGame& game) {
+  // The hit pays at the multiplier there was, then adds to it.
+  score(game, 500'000);
+  spireVoltageEnds_ = game.seconds() + 10.0;
+  if (++spireHits_ < kSpireHits) {
+    return;
+  }
+  spireHits_ = 0;
+  constexpr std::string_view kOwn = "rising_kraken_spire:super_bonus";
+  const bool own = std::ranges::any_of(game.spec().sounds,
+                                       [kOwn](const SoundFile& s) { return s.name == kOwn; });
+  jackpot(game, 5'000'000, "KRAKEN BELL SUPER BONUS 5,000,000",
+          own ? kOwn : std::string_view("jackpot"));
+  // A score mark passed by these points is passed while it is still up, so it
+  // does not bring the spire straight back.
+  passScoreMarks(game);
+  game.lower(kSpire);
+}
+
 void AbyssCarnival::newBall(PackGame& game) {
   made_.fill(0);
   tick_.fill(false);
   bonus_ = 0;
   bonusStep_ = 0;
   voltage_ = 1;
+  spireVoltageEnds_ = 0.0;
   prismHits_ = 0;
   combo_ = 0;
   skillLive_ = true;
@@ -449,6 +503,7 @@ void AbyssCarnival::standup(PackGame& game, std::string_view id) {
         kickbackLit_ = true;
         score(game, 100'000);
         game.say("RIDE! TICKET BOOTH IS OPEN");
+        raiseSpire(game);
       }
       return;
     }
@@ -556,6 +611,7 @@ void AbyssCarnival::startMawMultiball(PackGame& game) {
   game.startMultiball(3);
   game.saveBall(12.0);
   jackpot(game, 500'000, "THE MAW MULTIBALL");
+  raiseSpire(game);
 }
 
 void AbyssCarnival::startFerrisMultiball(PackGame& game) {
@@ -566,6 +622,7 @@ void AbyssCarnival::startFerrisMultiball(PackGame& game) {
   game.startMultiball(2);
   game.saveBall(10.0);
   jackpot(game, 500'000, "FERRIS WHEEL MULTIBALL");
+  raiseSpire(game);
 }
 
 void AbyssCarnival::startShowdown(PackGame& game) {
@@ -575,6 +632,7 @@ void AbyssCarnival::startShowdown(PackGame& game) {
   game.startMultiball(3);
   game.saveBall(20.0);
   jackpot(game, 1'000'000, "RINGMASTER SHOWDOWN");
+  raiseSpire(game);
 }
 
 void AbyssCarnival::startWizard(PackGame& game) {
@@ -587,6 +645,7 @@ void AbyssCarnival::startWizard(PackGame& game) {
   game.startMultiball(3);
   game.saveBall(20.0);
   jackpot(game, 1'000'000, "GRAND ABYSSAL CARNIVAL FINALE");
+  raiseSpire(game);
 }
 
 void AbyssCarnival::lockBall(PackGame& game) {
@@ -689,6 +748,8 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
     }
   } else if (verb == "hit" && id.starts_with("target_")) {
     standup(game, id);
+  } else if (name == "hit:rising_kraken_spire") {
+    spireHit(game);
   } else if (name == "hit:captive_prism") {
     score(game, 25'000);
     ++made_[Prism];
@@ -729,6 +790,7 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
 
 void AbyssCarnival::step(PackGame& game) {
   const double now = game.seconds();
+  passScoreMarks(game);
   if (voltage_ > 1 && now >= voltageEnds_) {
     voltage_ = 1;
   }

@@ -407,6 +407,65 @@ void packCheckRisers() {
   CHECK(!game.isRaised("wreck"));
 }
 
+// A hole that lets out, and a rail that ends, where a riser comes up.
+constexpr std::string_view kExitTable = R"json({
+"format": 1, "id": "exits", "title": "Exits",
+"width": 600, "height": 1000, "ballDiameter": 22,
+"plunger": {"ball": [570, 940]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[5,5],[595,5],[595,995],[5,995]]},
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,900], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,980], "size": [560,20]},
+ {"type": "hole", "id": "cup", "center": [100,200], "radius": 20, "hold": 0.3,
+  "exit": [300,500], "exitVelocity": [0,400]},
+ {"type": "rail", "id": "ramp", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
+  "points": [[500,700],[500,500],[300,500]]},
+ {"type": "riser", "id": "wreck", "center": [300,500], "radius": 25, "seconds": 0.5}
+]
+})json";
+
+void packCheckRiserExits() {
+  std::string error;
+  const auto spec = pack::loadTable(kExitTable, error);
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  constexpr std::size_t kWreck = 5;
+  // Held in the cup or carried on the rail, the ball is waited for.
+  for (const auto& [from, velocity] : {std::pair{Vec2{100, 200}, Vec2{0, 0}},
+                                       std::pair{Vec2{500, 710}, Vec2{0, -500}}}) {
+    pack::PackGame game(*spec);
+    game.placeBall(0, from, velocity);
+    run(game, 0.05);
+    game.raise("wreck");
+    run(game, 0.2);
+    CHECK(game.isRaised("wreck"));
+    CHECK(game.riserHeight(kWreck) == 0.0F);
+    run(game, 1.6);
+    CHECK(game.riserHeight(kWreck) == 1.0F);
+  }
+  // Already on its way up when the ball drops in: it gives way, and is not
+  // there when the ball comes out.
+  pack::PackGame game(*spec);
+  game.placeBall(0, {450, 300}, {});
+  game.raise("wreck");
+  run(game, 0.1);
+  const float partly = game.riserHeight(kWreck);
+  CHECK(partly > 0.0F && partly < 1.0F);
+  game.placeBall(0, {100, 200}, {});
+  run(game, 0.3);
+  CHECK(game.riserHeight(kWreck) < partly + 0.05F);
+  run(game, 0.05);
+  // Out at the exit speed, straight through where the riser would be.
+  CHECK(game.balls().at(0).position.y > 505.0F);
+  CHECK(std::abs(game.balls().at(0).position.x - 300.0F) < 1.0F);
+  run(game, 0.8);
+  CHECK(game.riserHeight(kWreck) == 1.0F);
+}
+
 void packCheckSavedGames() {
   // Saved in the middle of things and read into another game, it goes on
   // the same way.
@@ -439,6 +498,181 @@ void packCheckSavedGames() {
     CHECK(!second.load(altered));
   }
   CHECK(second.load(saved));
+}
+
+constexpr std::string_view kSpireTable = R"json({
+"format": 1, "id": "spire", "title": "Spire", "script": "abyss_carnival",
+"width": 640, "height": 960, "ballDiameter": 22,
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[5,5],[635,5],[635,955],[5,955]]},
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "hole", "id": "hole_maw_lock", "center": [100,200], "radius": 20, "hold": 0.2,
+  "exit": [100,300], "exitVelocity": [0,100]},
+ {"type": "riser", "id": "rising_kraken_spire", "center": [299,584], "radius": 28,
+  "opening": [[341,584],[320,620],[278,620],[257,584],[278,548],[320,548]],
+  "seconds": 0.48, "hold": 35, "kick": 620}
+],
+"sprites": [
+ {"id": "spire", "image": "s.png", "columns": 5, "frames": 5, "follow": "rising_kraken_spire",
+  "downFrame": 0, "hitFrame": 4, "x": 257, "y": 542, "w": 84, "h": 84}
+],
+"sounds": [
+ {"name": "rising_kraken_spire:rise", "file": "r.wav"},
+ {"name": "rising_kraken_spire:hit", "file": "h.wav"},
+ {"name": "rising_kraken_spire:lower", "file": "l.wav"},
+ {"name": "rising_kraken_spire:super_bonus", "file": "b.wav"}
+]
+})json";
+
+constexpr std::size_t kSpire = 4;
+
+pack::TableSpec spireTable() {
+  std::string error;
+  auto spec = pack::loadTable(kSpireTable, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+bool heard(const pack::PackGame& game, std::string_view cue) {
+  return std::ranges::find(game.sounds(), cue) != game.sounds().end();
+}
+
+// Runs until the cue is heard, for no longer than `most` seconds.
+bool hears(pack::PackGame& game, std::string_view cue, double most) {
+  for (int i = 0; i < static_cast<int>(most / pack::PackGame::kStepSeconds); ++i) {
+    game.step({});
+    if (heard(game, cue)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// One strike on the spire from above; the points it gave.
+std::uint64_t slam(pack::PackGame& game) {
+  run(game, 0.2);
+  const std::uint64_t before = game.score();
+  game.placeBall(0, {299, 535}, {0, 500});
+  CHECK(hears(game, "bumper:rising_kraken_spire:hit", 0.2));
+  return game.score() - before;
+}
+
+// The ball is left resting clear of the spire, where nothing scores.
+void park(pack::PackGame& game) { game.placeBall(0, {500, 300}, {}); }
+
+void packCheckSpireScore() {
+  pack::PackGame game(spireTable());
+  run(game, 0.1);
+  game.addScore(1'499'999);
+  run(game, 0.1);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  CHECK(game.sprite(0).visible && game.sprite(0).frame == 0);  // The shut hatch.
+  game.addScore(1);
+  CHECK(hears(game, "riserUp:rising_kraken_spire:rise", 0.1));
+  park(game);
+  run(game, 0.6);
+  CHECK(game.riserHeight(kSpire) == 1.0F);
+  CHECK(game.sprite(0).frame == 3);  // Up and idle, not the hit picture.
+
+  // Thrown back up at the kick's speed, for 500,000 and then +1X.
+  CHECK(slam(game) == 500'000);
+  CHECK(game.sprite(0).frame == 4);
+  const float y = game.balls().at(0).position.y;
+  run(game, 0.05);
+  CHECK(game.balls().at(0).position.y < y - 20.0F);
+  park(game);
+  CHECK(slam(game) == 1'000'000);
+  park(game);
+  run(game, 10.0);  // The +1X runs out.
+  CHECK(slam(game) == 500'000);
+  for (int i = 0; i < 2; ++i) {
+    park(game);
+    CHECK(slam(game) == 1'000'000);
+  }
+  // The sixth: the bonus, and down it goes.
+  park(game);
+  run(game, 0.2);
+  const std::uint64_t before = game.score();
+  game.placeBall(0, {299, 535}, {0, 500});
+  CHECK(hears(game, "sound:rising_kraken_spire:super_bonus", 0.2));
+  CHECK(heard(game, "riserDown:rising_kraken_spire:lower"));
+  CHECK(!heard(game, "jackpot"));
+  CHECK(game.score() - before == 1'000'000 + 10'000'000);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  // Its own points passed 4,500,000 and more without bringing it back.
+  park(game);
+  run(game, 1.0);
+  CHECK(game.riserHeight(kSpire) == 0.0F);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  // The next mark does: 1,500,000 and then every 3,000,000.
+  const std::uint64_t mark = 1'500'000 + ((game.score() - 1'500'000) / 3'000'000 + 1) * 3'000'000;
+  game.addScore(mark - game.score() - 1);
+  run(game, 0.1);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  game.addScore(1);
+  run(game, 0.1);
+  CHECK(game.isRaised("rising_kraken_spire"));
+}
+
+void packCheckSpireTimeAndMultiball() {
+  pack::PackGame game(spireTable());
+  run(game, 0.1);
+  // A ball just clear of the opening does not hold it down.
+  game.placeBall(0, {243, 584}, {});
+  game.addScore(1'500'000);
+  CHECK(hears(game, "riserUp:rising_kraken_spire:rise", 0.02));
+  park(game);
+  run(game, 0.6);
+  CHECK(game.riserHeight(kSpire) == 1.0F);
+  run(game, 34.0);
+  CHECK(game.isRaised("rising_kraken_spire"));
+  run(game, 1.1);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  run(game, 1.0);
+
+  // The third lock starts the Maw multiball, which raises it.
+  for (int i = 0; i < 3; ++i) {
+    CHECK(!game.isRaised("rising_kraken_spire"));
+    game.placeBall(0, {100, 200}, {});
+    run(game, 0.1);
+    if (i < 2) {
+      run(game, 0.3);
+      park(game);
+    }
+  }
+  CHECK(game.multiball());
+  CHECK(game.isRaised("rising_kraken_spire"));
+  // Its time stands still while the multiball lasts.
+  game.startMultiball(2);
+  for (int i = 0; i < 80 && game.multiball(); ++i) {
+    game.saveBall(10.0);
+    run(game, 0.5);
+  }
+  CHECK(game.multiball());
+  CHECK(game.isRaised("rising_kraken_spire"));
+}
+
+void packCheckSpireSaved() {
+  pack::PackGame first(spireTable());
+  run(first, 0.1);
+  first.addScore(1'500'000);
+  park(first);
+  run(first, 0.6);
+  for (int i = 0; i < 5; ++i) {
+    CHECK(slam(first) > 0);
+    park(first);
+  }
+  const std::vector<std::uint8_t> saved = first.save();
+  pack::PackGame second(spireTable());
+  CHECK(second.load(saved));
+  CHECK(second.save() == saved);
+  // The sixth hit is still the sixth.
+  CHECK(slam(second) > 10'000'000);
+  CHECK(!second.isRaised("rising_kraken_spire"));
 }
 
 void packCheckCuesWithoutFiles() {
@@ -522,5 +756,9 @@ void testPack() {
   packCheckCuesWithoutFiles();
   packCheckInterface();
   packCheckRisers();
+  packCheckRiserExits();
+  packCheckSpireScore();
+  packCheckSpireTimeAndMultiball();
+  packCheckSpireSaved();
   packCheckSavedGames();
 }

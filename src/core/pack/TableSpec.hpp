@@ -58,7 +58,7 @@ struct Element {
   float radius = 0.0F;       // Circles; half the thickness of walls and segments.
   Vec2 size{};               // Drain (center, size).
   float restitution = 0.4F;
-  float kick = 0.0F;           // Bumper, Kicker: speed given, table units a second.
+  float kick = 0.0F;           // Bumper, Kicker, Riser: speed given, table units a second.
   int level = 0;               // 0 the playfield, 1 overhead.
   std::optional<int> toLevel;  // Sensor, Hole: moves the ball to this level.
   float holdSeconds = 1.0F;    // Hole.
@@ -84,7 +84,8 @@ struct Element {
   // Riser. Solid is the closed outline `points`, or the circle of `radius` at
   // `center`. It waits to rise until no ball is over `opening` (the same
   // outline if none is given), takes `riseSeconds`, and sinks again after
-  // `holdSeconds` (0: when the rules say).
+  // `holdSeconds` (0: when the rules say), not counting time in multiball. Up,
+  // it throws the ball off like a bumper if it has a `kick`.
   std::vector<Vec2> opening;
   float riseSeconds = 0.6F;
   Vec2 rise{};  // Where its picture travels from down to up.
