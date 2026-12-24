@@ -56,12 +56,17 @@ A `riser` is stored under the table and rises into play. The ball rolls over it 
 | Key | Meaning |
 |-----|---------|
 | `points` or `center` + `radius` | the solid outline once it is up (a closed run of 3 or more points, or a circle) |
-| `opening` | outline it comes through; default the solid outline. It waits until no ball is on it |
+| `opening` | outline it comes through; default the solid outline. It waits until no ball is on it, or due out on it from a hole or a rail |
 | `seconds` | time to rise or sink (0.6) |
-| `hold` | seconds it stays up; 0 (the default) until a rule lowers it |
+| `hold` | seconds it stays up, not counting time in multiball; 0 (the default) until a rule lowers it |
+| `kick` | speed it throws the ball off at, as a bumper does, once fully up (0: it is only solid) |
 | `rise` | how far its picture moves from down to up |
 
-The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `up:<id>` and `sunk:<id>` follow, and sounds named `riserUp`, `riserDown` or for the riser itself play. A sprite that follows it shows its frames in order as it rises; it is hidden while down unless it has a `downFrame`. `score:<n>` is an event: the score has reached n.
+The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `up:<id>` and `sunk:<id>` follow. A ball striking it once it is fully up is `hit:<id>`; while it is still rising it is solid but is not struck. A ball that goes into a hole or onto a rail ending on the opening while the riser is rising makes it stop and give way until that ball has gone. One already up stays up, so no hole or rail should let out inside its solid outline. Raising one that is up starts its `hold` again. `score:<n>` is an event: the score has reached n.
+
+It sounds `<id>:rise`, `<id>:lower` and `<id>:hit` where the table has files of those names; otherwise, as it rises and sinks, a sound named for the riser itself, or `riserUp` and `riserDown`, and when a riser with a `kick` is struck, as a bumper does.
+
+A sprite that follows it shows its frames in order as it rises; it is hidden while down unless it has a `downFrame`. A `hitFrame` among those frames ends the run: the frames before it are the way up, and it shows only for a hit.
 
 ## Saved games
 

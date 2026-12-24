@@ -435,7 +435,12 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
       // While down it is hidden unless it has a picture of its own there.
       state.visible = part.height > 0.0F || s.downFrame >= 0;
       state.pose.offset = {e.rise.x * part.height, e.rise.y * part.height};
-      shown = s.frame + static_cast<int>(part.height * static_cast<float>(s.frames - 1) + 0.5F);
+      // A hit frame among them is for hits, not one of the steps on the way up.
+      int last = s.frames - 1;
+      if (s.hitFrame > s.frame && s.hitFrame <= s.frame + last) {
+        last = s.hitFrame - s.frame - 1;
+      }
+      shown = s.frame + static_cast<int>(part.height * static_cast<float>(last) + 0.5F);
       if (part.height <= 0.0F && s.downFrame >= 0) {
         shown = s.downFrame;
       }
@@ -515,10 +520,32 @@ void PackGame::cue(std::string_view name) {
 }
 
 void PackGame::cue(std::string_view kind, std::string_view element) {
-  const bool own = !element.empty() && std::ranges::any_of(spec_.sounds, [&](const SoundFile& s) {
-    return !s.music && s.name == element;
-  });
+  const bool own = !element.empty() && hasSound(element);
   cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind));
+}
+
+bool PackGame::hasSound(std::string_view name) const noexcept {
+  return std::ranges::any_of(
+      spec_.sounds, [name](const SoundFile& s) { return !s.music && s.name == name; });
+}
+
+void PackGame::playSound(std::string_view name) {
+  // Cues are read as "kind:name", split at the first colon, so a sound whose
+  // own name has one is given a kind in front.
+  if (name.find(':') != std::string_view::npos) {
+    cue("sound:" + std::string(name));
+  } else {
+    cue(name);
+  }
+}
+
+void PackGame::cueRiser(std::string_view kind, const std::string& id, std::string_view what) {
+  const std::string name = id + ':' + std::string(what);
+  if (hasSound(name)) {
+    cue(std::string(kind) + ':' + name);
+  } else {
+    cue(kind, id);
+  }
 }
 
 void PackGame::award(std::uint64_t points) {
@@ -692,7 +719,7 @@ void PackGame::run(const Action& a) {
       lower(a.target);
       break;
     case Action::Type::Sound:
-      cue(a.target.c_str());
+      playSound(a.target);
       break;
     case Action::Type::Music:
       music_ = a.target;
@@ -865,7 +892,7 @@ void PackGame::lower(std::string_view id) {
   if (moved) {
     // Out of the way at once: a ball against it rolls on over the lid.
     setBallDown(i, true);
-    cue("riserDown", spec_.elements[i].id);
+    cueRiser("riserDown", spec_.elements[i].id, "lower");
   }
 }
 
@@ -882,41 +909,66 @@ float PackGame::riserHeight(std::size_t element) const noexcept {
   return element < parts_.size() ? parts_[element].height : 0.0F;
 }
 
-// Whether any playfield ball touches the riser's opening.
-bool PackGame::ballOver(const Element& riser) const noexcept {
+// Whether a ball there would touch the riser's opening.
+bool PackGame::covers(const Element& riser, Vec2 at) const noexcept {
   const std::vector<Vec2>& outline = riser.opening.empty() ? riser.points : riser.opening;
-  const float clear = spec_.ballRadius + riser.radius + 2.0F;
+  // `radius` thickens the solid outline only, not an opening given apart.
+  const float clear = spec_.ballRadius + (riser.opening.empty() ? riser.radius : 0.0F) + 2.0F;
+  const auto squared = [](float x, float y) { return x * x + y * y; };
+  if (outline.empty()) {
+    const float reach = riser.radius + spec_.ballRadius + 2.0F;
+    return squared(at.x - riser.center.x, at.y - riser.center.y) < reach * reach;
+  }
+  bool inside = false;
+  for (std::size_t k = 0; k < outline.size(); ++k) {
+    const Vec2 a = outline[k];
+    const Vec2 b = outline[(k + 1) % outline.size()];
+    const float dx = b.x - a.x;
+    const float dy = b.y - a.y;
+    const float length = dx * dx + dy * dy;
+    const float t = length > 0.0F
+                        ? std::clamp(((at.x - a.x) * dx + (at.y - a.y) * dy) / length, 0.0F, 1.0F)
+                        : 0.0F;
+    if (squared(at.x - a.x - dx * t, at.y - a.y - dy * t) < clear * clear) {
+      return true;
+    }
+    if ((a.y > at.y) != (b.y > at.y) && at.x < a.x + dx * (at.y - a.y) / dy) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+bool PackGame::ballDueOn(const Element& riser) const noexcept {
   return std::ranges::any_of(slots_, [&](const Slot& ball) {
+    if (!ball.active) {
+      return false;
+    }
+    if (ball.hole >= 0) {
+      const Element& hole = spec_.elements[static_cast<std::size_t>(ball.hole)];
+      return hole.toLevel.value_or(hole.level) == riser.level && covers(riser, hole.exit);
+    }
+    if (ball.rail >= 0) {
+      // Off the far end, or, short of the crest, perhaps back out of the mouth.
+      const Element& rail = spec_.elements[static_cast<std::size_t>(ball.rail)];
+      const std::vector<Vec2>& path = ball.diverted ? rail.altPoints : rail.points;
+      return riser.level == 0 && (covers(riser, path.back()) ||
+                                  (ball.along < rail.crest && covers(riser, path.front())));
+    }
+    return false;
+  });
+}
+
+// Whether any ball is on the riser's opening, or about to be put there.
+bool PackGame::ballOver(const Element& riser) const noexcept {
+  const bool resting = std::ranges::any_of(slots_, [&](const Slot& ball) {
     if (!ball.active || ball.hole >= 0 || ball.rail >= 0 || ball.level != riser.level) {
       return false;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
-    const Vec2 at{p.x * unitsPerMetre_, p.y * unitsPerMetre_};
-    const auto squared = [](float x, float y) { return x * x + y * y; };
-    if (outline.empty()) {
-      const float reach = riser.radius + spec_.ballRadius + 2.0F;
-      return squared(at.x - riser.center.x, at.y - riser.center.y) < reach * reach;
-    }
-    bool inside = false;
-    for (std::size_t k = 0; k < outline.size(); ++k) {
-      const Vec2 a = outline[k];
-      const Vec2 b = outline[(k + 1) % outline.size()];
-      const float dx = b.x - a.x;
-      const float dy = b.y - a.y;
-      const float length = dx * dx + dy * dy;
-      const float t =
-          length > 0.0F
-              ? std::clamp(((at.x - a.x) * dx + (at.y - a.y) * dy) / length, 0.0F, 1.0F)
-              : 0.0F;
-      if (squared(at.x - a.x - dx * t, at.y - a.y - dy * t) < clear * clear) {
-        return true;
-      }
-      if ((a.y > at.y) != (b.y > at.y) && at.x < a.x + dx * (at.y - a.y) / dy) {
-        inside = !inside;
-      }
-    }
-    return inside;
+    return covers(riser, {p.x * unitsPerMetre_, p.y * unitsPerMetre_});
   });
+  return resting || ballDueOn(riser);
 }
 
 void PackGame::driveRisers() {
@@ -930,14 +982,21 @@ void PackGame::driveRisers() {
     if (part.lift == Lift::Waiting && !ballOver(e)) {
       part.lift = Lift::Rising;
       setBallDown(i, false);
-      cue("riserUp", e.id);
+      if (part.height <= 0.0F) {
+        cueRiser("riserUp", e.id, "rise");
+      }
+    } else if (part.lift == Lift::Rising && ballDueOn(e)) {
+      // A ball has since gone into a hole or onto a rail that lets it out
+      // here: stand aside where it is, and go on once that ball has left.
+      part.lift = Lift::Waiting;
+      setBallDown(i, true);
     } else if (part.lift == Lift::Rising) {
       part.height = std::min(1.0F, part.height + by);
       if (part.height >= 1.0F) {
         part.lift = Lift::Up;
         fire("up:" + e.id);
       }
-    } else if (part.lift == Lift::Up && part.stays > 0 && --part.stays == 0) {
+    } else if (part.lift == Lift::Up && part.stays > 0 && !multiball_ && --part.stays == 0) {
       lower(e.id);
     } else if (part.lift == Lift::Lowering) {
       part.height = std::max(0.0F, part.height - by);
@@ -1197,6 +1256,10 @@ void PackGame::readContacts() {
       if (part.cooldown > 0 || part.down || e.kind == Element::Kind::Flipper || tilted_) {
         continue;
       }
+      // A riser still coming up is solid, but only one that is up is struck.
+      if (e.kind == Element::Kind::Riser && part.lift != Lift::Up) {
+        continue;
+      }
       if (e.kind == Element::Kind::Kicker) {
         // A slingshot needs to be struck: a ball leaning on one stays put.
         const Vec2 face{-(e.points[1].y - e.points[0].y), e.points[1].x - e.points[0].x};
@@ -1215,13 +1278,27 @@ void PackGame::readContacts() {
       }
       part.cooldown = kCooldown;
       part.struck = steps_ + 1;
-      if (e.kind == Element::Kind::Bumper || e.kind == Element::Kind::Kicker) {
+      const bool throws = e.kind == Element::Kind::Bumper || e.kind == Element::Kind::Kicker ||
+                          (e.kind == Element::Kind::Riser && e.kick > 0.0F);
+      if (throws) {
         const b2Vec2 p = b2ToVec2(b2Body_GetPosition(slot->body));
         b2Vec2 away{};
         if (e.kind == Element::Kind::Bumper) {
           const Pose pose = poseOf(e.motion, static_cast<double>(steps_) * kStepSeconds);
           away = {p.x - metres(e.center.x + pose.offset.x),
                   p.y - metres(e.center.y + pose.offset.y)};
+        } else if (e.kind == Element::Kind::Riser) {
+          // From its middle: the centre of a circle, or of an outline's points.
+          Vec2 middle = e.center;
+          if (!e.points.empty()) {
+            middle = {};
+            for (const Vec2 q : e.points) {
+              middle = {middle.x + q.x, middle.y + q.y};
+            }
+            const auto count = static_cast<float>(e.points.size());
+            middle = {middle.x / count, middle.y / count};
+          }
+          away = {p.x - metres(middle.x), p.y - metres(middle.y)};
         } else {
           // Across the kicker's face, towards the ball's side.
           away = {-(e.points[1].y - e.points[0].y), e.points[1].x - e.points[0].x};
@@ -1230,7 +1307,7 @@ void PackGame::readContacts() {
             away = {-away.x, -away.y};
           }
         }
-        if (e.kind == Element::Kind::Bumper) {
+        if (e.kind != Element::Kind::Kicker) {
           // A real bumper never throws quite straight: without this a ball can
           // bounce between one and a lane above it for ever.
           const float lean = static_cast<float>(static_cast<int>(steps_ % 7U) - 3) * 0.06F;
@@ -1241,10 +1318,15 @@ void PackGame::readContacts() {
           const float speed = metres(e.kick);
           b2Body_SetLinearVelocity(slot->body, {away.x / length * speed, away.y / length * speed});
         }
-        cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker", e.id);
+        if (e.kind != Element::Kind::Riser) {
+          cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker", e.id);
+        }
       } else if (e.kind == Element::Kind::Target || e.kind == Element::Kind::Drop ||
                  e.kind == Element::Kind::Captive) {
         cue("target", e.id);
+      }
+      if (e.kind == Element::Kind::Riser && (throws || hasSound(e.id + ":hit"))) {
+        cueRiser("bumper", e.id, "hit");
       }
       if (!e.id.empty()) {
         fire("hit:" + e.id);

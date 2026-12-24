@@ -90,7 +90,7 @@ class PackGame {
   void setLamp(std::string_view id, int state);  // 0 off, 1 on, 2 blink.
   [[nodiscard]] bool lampOn(std::string_view id) const noexcept;  // On or blinking.
   void say(std::string text);
-  void playSound(std::string_view name) { cue(name); }
+  void playSound(std::string_view name);
   void playMusic(std::string_view name) { music_ = name; }
   void saveBall(double seconds);
   void startMultiball(int ballsInPlay);
@@ -178,10 +178,16 @@ class PackGame {
   void cue(std::string_view name);
   // "kind:element" when the table has a sound named for that element.
   void cue(std::string_view kind, std::string_view element);
+  // A riser's sound "<id>:<what>" if the table has it, felt as `kind`.
+  void cueRiser(std::string_view kind, const std::string& id, std::string_view what);
+  [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
   void driveRisers();
   [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
+  // Whether a ball in a hole or on a rail is going to come out on it.
+  [[nodiscard]] bool ballDueOn(const Element& riser) const noexcept;
+  [[nodiscard]] bool covers(const Element& riser, Vec2 at) const noexcept;
   void driveCaptives();
   void searchForStuckBalls(const InputState& input);
   void runScript(const std::string& event);
