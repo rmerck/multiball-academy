@@ -3701,6 +3701,12 @@
       "showdown": 15.0,
       "wizard": 20.0
     },
+    "multiballStartAwardPoints": {
+      "maw": 500000,
+      "ferris": 500000,
+      "showdown": 1000000,
+      "wizard": 1000000
+    },
     "jawResetRule": "Drop bank J-A-W stays DOWN while hole_maw_lock is open for a Lock or Super Jackpot. Pops back UP after Lock 1 and Lock 2 are captured; stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP when single-ball play resumes or on a new ball if no lock is open.",
     "voltageTimersSec": {
       "2x": 20.0,
@@ -3728,8 +3734,8 @@
     "upperFlipLitHoldSec": 3.5,
     "wizardTimerRule": "The 60.0 s countdown applies strictly to the Main Finale phase (earning 2 Grand Super Jackpots). Entering Victory Laps (wizard:victory) STOPS the 60.0 s timer; Victory Laps then run untimed until a single ball remains (ballsInPlay <= 1), at which point wizard:end fires.",
     "shotPipRules": {
-      "upgraded2xPip1": "Pip 1 lights solid on 1+ hit in current mode/ball OR whenever that lane is upgraded to 2X: ramp_tidal_coaster during Soft Skill Shot 2X (15.0 s), all 5 main shot lanes during Reef Surge Double-Next-Shot (8.0 s), Playfield Voltage >= 2X, or Ringmaster Showdown (2X all).",
-      "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ticket_booth_pip_2 (wizard:lit, extra_ball:lit, or Grand Midway leg 3); shot_ferris_loop_pip_2 (3/4 Ferris pods -> Ferris Multiball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2)."
+      "upgraded2xPip1": "Pip 1 lights solid on 1+ hit in current mode/ball OR whenever that lane is upgraded to 2X: ramp_tidal_coaster during Soft Skill Shot 2X (10.0 s), all 6 shot lanes with pips (left_orbit, abyss_ramp, captive_prism, maw_lock, tidal_coaster, ferris_loop) during Reef Surge Double-Next-Shot (8.0 s), Playfield Bio-Surge >= 2X, or Ringmaster Showdown (2X all).",
+      "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective across the 6 pip lanes: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ferris_loop_pip_2 (3/4 Ferris pods -> Ferris Multiball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 / shot_left_orbit_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2)."
     },
     "prismSurgeResetRule": "Each Captive Prism collection during Prism Surge resets the hurry-up countdown +1,500,000 higher than the previous starting value (4.0M -> 5.5M -> 7.0M, up to 3 collections).",
     "lampStates": {
@@ -3737,11 +3743,11 @@
         "off": "No combo, mode, or jackpot active on this lane.",
         "solid": "Lane qualifies for active Carnival Flow Combo step.",
         "blink_slow": "1.2 Hz: Active Attraction Mode objective shot.",
-        "blink_fast": "2.0 Hz: Active Multiball or Wizard Jackpot shot (gold/cyan)."
+        "blink_fast": "2.0 Hz: Active Multiball or Wizard Jackpot shot (each shot arrow keeps its own painted color)."
       },
       "group:shot_pips": {
         "off": "Lane progress 0 and not upgraded.",
-        "solid": "Pip 1 lit = 1 hit made in current mode/ball OR lane currently upgraded to 2X (Soft Skill Shot Coaster 2X, Reef Surge Double-Next-Shot 8.0 s, Voltage >= 2X, or Showdown 2X); Pip 2 solid = 2+ hits in current mode/ball.",
+        "solid": "Pip 1 lit = 1 hit made in current mode/ball OR lane currently upgraded to 2X (Soft Skill Shot Coaster 2X 10.0 s, Reef Surge Double-Next-Shot 8.0 s across all 6 pip lanes, Bio-Surge >= 2X, or Showdown 2X); Pip 2 solid = 2+ hits in current mode/ball.",
         "blink_slow": "1.2 Hz on Pip 2: Next hit on this specific shot completes a live objective (see rules.shotPipRules.nextHitCompletesObjectivePip2)."
       },
       "group:modes": {
@@ -3777,7 +3783,7 @@
       },
       "group:skill_shot": {
         "off": "Ball already in play past skill-shot window.",
-        "pulse_smooth": "1.4 Hz gold: Active skill-shot tier guide while ball waits at plunger or climbs shooter lane."
+        "pulse_smooth": "1.2 Hz gold: Active skill-shot tier guide while ball waits at plunger or climbs shooter lane."
       },
       "group:bank_ride": {
         "off": "Standup target not yet hit in current R-I-D-E set.",
@@ -3834,9 +3840,14 @@
       },
       "lamp_mystery_lit": {
         "off": "Neither Attraction Mode nor Mystery Prize ready.",
-        "blink_slow": "1.2 Hz uv: Qualified Attraction Mode ready at hole_ticket_booth.",
-        "pulse_smooth": "1.4 Hz magenta: Mystery Carnival Prize ready at hole_ticket_booth.",
-        "blink_fast": "2.0 Hz gold: Grand Abyssal Finale or Extra Ball ready at hole_ticket_booth."
+        "priorityOrder": [
+          "gold",
+          "magenta",
+          "uv"
+        ],
+        "blink_slow": "1.2 Hz uv: Qualified Attraction Mode ready at hole_ticket_booth (lowest priority).",
+        "pulse_smooth": "1.2 Hz magenta: Mystery Carnival Prize ready at hole_ticket_booth (overrides uv).",
+        "blink_fast": "2.0 Hz gold: Grand Abyssal Finale or Extra Ball ready at hole_ticket_booth (highest priority, overrides magenta and uv)."
       },
       "lamp_geyser_ready": {
         "off": "Maw subway idle.",
@@ -3859,24 +3870,61 @@
         "points",
         "bonus_x"
       ]
+    },
+    {
+      "event": "multiball_start:maw",
+      "when": "Third lock captured, The Maw Multiball starts (+500,000 start award, 3 balls)",
+      "values": [
+        "balls",
+        "points"
+      ]
+    },
+    {
+      "event": "multiball_start:ferris",
+      "when": "4th Ferris pod lit, Ferris Wheel Multiball starts (+500,000 start award, 2 balls)",
+      "values": [
+        "balls",
+        "points"
+      ]
+    },
+    {
+      "event": "multiball_start:showdown",
+      "when": "Octopus Ringmaster Showdown starts (+1,000,000 start award, 3 balls)",
+      "values": [
+        "balls",
+        "points"
+      ]
+    },
+    {
+      "event": "mode_start:wizard",
+      "when": "Grand Abyssal Carnival Finale starts (+1,000,000 start award, 3 balls, 60 s)",
+      "values": [
+        "balls",
+        "seconds",
+        "points"
+      ]
     }
   ],
   "howToPlay": [
     {
-      "title": "1/4  ABYSS CARNIVAL BASICS",
-      "text": "PLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR DOUBLE COASTER, FLASHING T-I-C-K LANE FOR BONUS X, OR FULL BLAST INTO A RAMP IN 5S. USE LEFT, RIGHT AND UPPER-LEFT FLIPPERS TO CHAIN RAMPS, ORBITS AND TARGETS. COMPLETE TOP T-I-C-K LANES TO RAISE BONUS UP TO 10X AND BASH THE CENTER PRISM TO BOOST VOLTAGE UP TO 5X."
+      "title": "1/5  CONTROLS & SKILL SHOTS",
+      "text": "PULL AND RELEASE THE PLUNGER FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT T-I-C-K LANE FOR BONUS X, OR FULL BLAST INTO A RAMP IN 5S. LEFT FLIPPER ALSO FIRES THE UPPER-LEFT FLIPPER FED BY THE GEYSER VUK. USE BUMP BUTTONS OR X/. TO NUDGE (2 WARNINGS BEFORE TILT) AND PAUSE ANYTIME TOP-RIGHT."
     },
     {
-      "title": "2/4  THE MAW & FERRIS WHEEL",
-      "text": "KNOCK DOWN THE J-A-W DROP TARGETS TO SWING OPEN THE ANGLERFISH JAW. LOCK 3 BALLS INSIDE THE MAW TO LAUNCH 3-BALL MAW MULTIBALL; HIT 3 ARROW JACKPOTS TO LIGHT THE MAW SUPER JACKPOT. SHOOT THE FERRIS SPINNER, LOOP AND TARGETS TO LIGHT ALL 4 PODS FOR FERRIS WHEEL MULTIBALL WITH ADD-A-BALL."
+      "title": "2/5  LANES & BIO-SURGE",
+      "text": "USE FLIPPERS TO LANE-CHANGE TOP T-I-C-K LANES FOR BONUS X UP TO 10X AND LOWER LANES FOR REEF SURGE (3 INLANES = DOUBLE NEXT SHOT) OR TRENCH SWEEP (ALL 5 = +1 BONUS X). BASH THE CENTER CAPTIVE PRISM TO RAISE PLAYFIELD BIO-SURGE UP TO 5X FOR 20 SECONDS."
     },
     {
-      "title": "3/4  RIDES & KRAKEN TOWER",
-      "text": "SPELL R-I-D-E ON THE RIGHT WALL TO QUALIFY 6 STACKABLE ATTRACTION MODES AT THE TICKET BOOTH AND RELIGHT LEFT KICKBACK. PASSING SCORE MARKS, STARTING MULTIBALL OR SPELLING R-I-D-E RAISES THE RISING KRAKEN BELL-TOWER FROM BELOW THE DECK. BASH IT 6 TIMES FOR A 5M SUPER BONUS AND +1X VOLTAGE SURGE."
+      "title": "3/5  THE MAW & FERRIS WHEEL",
+      "text": "KNOCK DOWN J-A-W DROP TARGETS TO SWING OPEN THE ANGLERFISH JAW. LOCK 3 BALLS INSIDE THE MAW FOR 3-BALL MAW MULTIBALL (+500K START); HIT 3 ARROW JACKPOTS TO LIGHT THE MAW SUPER JACKPOT. SHOOT THE FERRIS SPINNER, LOOP AND TARGETS TO LIGHT ALL 4 PODS FOR FERRIS MULTIBALL WITH ADD-A-BALL."
     },
     {
-      "title": "4/4  COMBOS & GRAND FINALE",
-      "text": "CHAIN ABYSS DROP RAMP -> TIDAL COASTER RAMP -> TICKET BOOTH FOR THE GRAND MIDWAY COMBO. PLAY 3 MODES + 1 MULTIBALL FOR OCTOPUS RINGMASTER SHOWDOWN. PLAY ALL 6 MODES AND BOTH MULTIBALLS TO LIGHT THE GRAND ABYSSAL CARNIVAL FINALE AT THE TICKET BOOTH FOR 60 SECONDS OF ALL-LIT JACKPOTS AND VICTORY LAPS."
+      "title": "4/5  RIDES & KRAKEN TOWER",
+      "text": "SPELL R-I-D-E ON THE RIGHT WALL TO QUALIFY 6 STACKABLE ATTRACTION MODES AT THE TICKET BOOTH AND RELIGHT LEFT KICKBACK. PASSING SCORE MARKS, STARTING MULTIBALL OR SPELLING R-I-D-E RAISES THE KRAKEN BELL-TOWER FROM BELOW THE DECK. EVERY DIRECT HIT ADDS +1X BIO-SURGE FOR 10S; 6 HITS PAY A 5M SUPER BONUS."
+    },
+    {
+      "title": "5/5  COMBOS & GRAND FINALE",
+      "text": "CHAIN ABYSS DROP RAMP -> TIDAL COASTER RAMP -> TICKET BOOTH FOR THE GRAND MIDWAY COMBO. PLAY 3 MODES + 1 MULTIBALL FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL). PLAY ALL 6 MODES AND BOTH MULTIBALLS TO LIGHT THE 60S GRAND ABYSSAL FINALE AT THE TICKET BOOTH PLUS UNTIMED VICTORY LAPS."
     }
   ],
   "presentation": {
@@ -3911,7 +3959,7 @@
       "uv": "#8A2BFF",
       "lime": "#B8FF00",
       "gold": "#FFD740",
-      "amber": "#FF8C1A",
+      "amber": "#FFB830",
       "red": "#FF2442",
       "white": "#FFFFFF"
     },
@@ -3921,15 +3969,22 @@
       "maxFlashHz": 1.2,
       "repeatingTrackRateCapHz": 1.2,
       "repeatingTrackEnvelope": "smooth_cosine_fade",
+      "singleLargeGiJumpMaxDeltaPerSec": 0.55,
+      "singleLargeGiJumpMinRampSec": 0.36,
+      "singleLargeGiJumpRule": "Any single GI step larger than 0.25 delta ramps smoothly over at least 0.36 s (max 0.55 GI/s).",
+      "playfieldFxParticleScale": 0.35,
+      "playfieldFxMaxSimultaneous": 6,
+      "fxSparksAndRingsRule": "Replace rapid spark bursts and expanding shockwave rings with a single soft alpha-faded glow halo (0.28 s fade in/out, max opacity 0.45); disable repeating emitters.",
+      "boardPerimeterRimRule": "Replace pulsing LED perimeter neon rim animations with a steady dimmed colored rim glow (opacity 0.55, 0 Hz pulse).",
       "popupMotion": "alpha_fade_in_place_0_18s",
       "continuousToySpinScale": 0.35,
       "ballTrailAlphaScale": 0.45
     },
     "giBaseline": {
-      "attract": 0.34,
+      "attract": 0.45,
       "ballAtPlunger": 0.44,
       "idlePlay": 0.5,
-      "modeActive": 0.62,
+      "modeActive": 0.66,
       "multiballActive": 0.82,
       "wizardActive": 0.94,
       "tilt": 0.08,
@@ -4206,7 +4261,7 @@
             "transition": "fade",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
-            "stripHoldSec": 1.2,
+            "stripHoldSec": 1.1,
             "stripTitle": "ABYSS CARNIVAL",
             "stripSubtitle": "BEST {best}"
           }
@@ -4321,7 +4376,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "ABYSS CARNIVAL",
             "stripSubtitle": "READY BALL {ball}",
             "boardFx": "fx_spark_1"
@@ -4391,7 +4446,7 @@
         {
           "message": {
             "title": "READY TO LAUNCH",
-            "subtitle": "BONUS {bonus_x}X  VOLT {mult}X",
+            "subtitle": "BONUS {bonus_x}X  SURGE {mult}X",
             "t": 0.0,
             "seconds": 1.6,
             "tubePulseColor": "gold",
@@ -4403,9 +4458,9 @@
             "transition": "fade",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
-            "stripHoldSec": 1.2,
+            "stripHoldSec": 1.1,
             "stripTitle": "READY TO LAUNCH",
-            "stripSubtitle": "BONUS {bonus_x}X  VOLT {mult}X"
+            "stripSubtitle": "BONUS {bonus_x}X  SURGE {mult}X"
           }
         }
       ]
@@ -4584,7 +4639,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.19,
+            "stripHoldSec": 1.12,
             "stripTitle": "DANGER!",
             "stripSubtitle": "TILT WARNING",
             "boardFx": "fx_spark_1"
@@ -4669,7 +4724,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.27,
+            "stripHoldSec": 1.2,
             "stripTitle": "LAST WARNING!",
             "stripSubtitle": "ONE MORE = TILT",
             "boardFx": "fx_spark_1"
@@ -4767,7 +4822,7 @@
         {
           "message": {
             "title": "TILT!",
-            "subtitle": "TABLE BLACKOUT",
+            "subtitle": "BONUS LOST",
             "t": 0.0,
             "seconds": 2.2,
             "tubePulseColor": "red",
@@ -4779,9 +4834,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.8,
+            "stripHoldSec": 1.58,
             "stripTitle": "TILT!",
-            "stripSubtitle": "TABLE BLACKOUT",
+            "stripSubtitle": "BONUS LOST",
             "stripBadge": "TILT!",
             "boardFx": "fx_spark_3"
           }
@@ -4884,7 +4939,7 @@
         {
           "message": {
             "title": "SOFT SKILL SHOT!",
-            "subtitle": "+{points} COASTER {seconds}S",
+            "subtitle": "+{points} ({seconds}S)",
             "t": 0.0,
             "seconds": 1.9,
             "tubePulseColor": "magenta",
@@ -4895,9 +4950,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "SOFT SKILL SHOT!",
-            "stripSubtitle": "+{points} COASTER {seconds}S",
+            "stripSubtitle": "+{points} ({seconds}S)",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
@@ -5010,9 +5065,10 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "PRECISION SKILL!",
             "stripSubtitle": "+{points}  BONUS {bonus_x}X",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -5091,8 +5147,8 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.27,
-            "stripTitle": "SUPER SKILL ARMED",
+            "stripHoldSec": 1.2,
+            "stripTitle": "SUPER SKILL!",
             "stripSubtitle": "HIT RAMP IN {seconds}S!",
             "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
@@ -5204,7 +5260,7 @@
         {
           "message": {
             "title": "SUPER SKILL SHOT!",
-            "subtitle": "+{points} + LOCK LIT",
+            "subtitle": "+{points} LOCK LIT",
             "t": 0.0,
             "seconds": 2.3,
             "tubePulseColor": "gold",
@@ -5216,9 +5272,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.89,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.89,
-            "stripTitle": "SUPER SKILL SHOT!",
-            "stripSubtitle": "+{points} + LOCK LIT",
+            "stripHoldSec": 1.66,
+            "stripTitle": "SUPER SKILL!",
+            "stripSubtitle": "LOCK LIT!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
@@ -5282,7 +5338,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.19,
+            "stripHoldSec": 1.12,
             "stripTitle": "BALL SAVE ENDING",
             "stripSubtitle": "{seconds}S REMAINING",
             "stripBadge": "{seconds}S!"
@@ -5293,7 +5349,7 @@
     {
       "id": "ball_save",
       "trigger": "ball_save",
-      "seconds": 1.9,
+      "seconds": 1.8,
       "loop": false,
       "priority": 6,
       "demoValues": {
@@ -5315,7 +5371,7 @@
               0.92
             ],
             [
-              1.6,
+              1.55,
               0.5
             ]
           ],
@@ -5350,7 +5406,7 @@
               "cyan"
             ],
             [
-              1.8,
+              1.75,
               0.9,
               "magenta"
             ]
@@ -5397,20 +5453,21 @@
         {
           "message": {
             "title": "BALL SAVED!",
-            "subtitle": "AUTO-LAUNCH BALL {ball}",
+            "subtitle": "SHOOT AGAIN",
             "t": 0.0,
-            "seconds": 1.9,
+            "seconds": 1.8,
             "tubePulseColor": "cyan",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "ballText": "BALL {ball}",
             "boardMode": "strip_banner",
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "BALL SAVED!",
-            "stripSubtitle": "RE-LAUNCH BALL {ball}",
+            "stripSubtitle": "SHOOT AGAIN",
             "boardFx": "fx_spark_1"
           }
         }
@@ -5500,7 +5557,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.8,
+            "stripHoldSec": 1.58,
             "stripTitle": "SHOOT AGAIN!",
             "stripSubtitle": "EXTRA BALL {ball}",
             "boardFx": "fx_spark_3"
@@ -5594,7 +5651,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "KICKBACK LIT!",
             "stripSubtitle": "LEFT OUTLANE ARMED"
           }
@@ -5678,7 +5735,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "KICKBACK SAVE!",
             "stripSubtitle": "BALL LAUNCHED BACK",
             "boardFx": "fx_spark_1"
@@ -5763,7 +5820,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "REEF POST UP!",
             "stripSubtitle": "CENTER SAVE {seconds}S",
             "stripBadge": "{seconds}S!"
@@ -5822,7 +5879,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "REEF POST DOWN",
             "stripSubtitle": "WATCH THE CENTER"
           }
@@ -5882,7 +5939,7 @@
         {
           "message": {
             "title": "FERRIS DIVERTER!",
-            "subtitle": "SKY-WHEEL LANE OPEN",
+            "subtitle": "SKY-WHEEL OPEN!",
             "t": 0.0,
             "seconds": 1.25,
             "tubePulseColor": "gold",
@@ -5893,9 +5950,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "FERRIS DIVERTER!",
-            "stripSubtitle": "SKY-WHEEL LANE OPEN"
+            "stripSubtitle": "FERRIS OPEN!"
           }
         }
       ]
@@ -5994,7 +6051,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.57,
+            "stripHoldSec": 1.4,
             "stripTitle": "EXTRA BALL LIT!",
             "stripSubtitle": "SHOOT TICKET BOOTH",
             "stripBadge": "+1 BALL!"
@@ -6119,7 +6176,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.13,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.13,
+            "stripHoldSec": 1.8,
             "stripTitle": "EXTRA BALL!",
             "stripSubtitle": "EARNED: {extra_balls}",
             "stripBadge": "+1 BALL!",
@@ -6213,7 +6270,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.19,
+            "stripHoldSec": 1.12,
             "stripTitle": "MYSTERY READY!",
             "stripSubtitle": "SHOOT TICKET BOOTH"
           }
@@ -6295,7 +6352,7 @@
         {
           "message": {
             "title": "MYSTERY PRIZE!",
-            "subtitle": "+{points} + KICKBACK",
+            "subtitle": "+{points} KICKBACK",
             "t": 0.0,
             "seconds": 2.0,
             "tubePulseColor": "lime",
@@ -6306,9 +6363,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
-            "stripSubtitle": "+{points} + KICKBACK",
+            "stripSubtitle": "KICKBACK LIT!",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
@@ -6394,7 +6451,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "BONUS {bonus_x}X + POST UP",
             "boardFx": "fx_spark_1"
@@ -6465,7 +6522,7 @@
         {
           "message": {
             "title": "MYSTERY PRIZE!",
-            "subtitle": "+{points} + LOCK {locks}",
+            "subtitle": "+{points} LOCK {locks}",
             "t": 0.0,
             "seconds": 2.1,
             "tubePulseColor": "magenta",
@@ -6476,9 +6533,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
-            "stripSubtitle": "+{points} + LOCK {locks}",
+            "stripSubtitle": "LOCK {locks} LIT!",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
@@ -6579,7 +6636,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "EXTRA BALL LIT!",
             "boardFx": "fx_spark_1"
@@ -6670,7 +6727,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY JACKPOT!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -7292,7 +7349,7 @@
         {
           "message": {
             "title": "THE MAW OPENS!",
-            "subtitle": "+{points} - SHOOT MAW",
+            "subtitle": "+{points} MAW OPEN",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "magenta",
@@ -7303,9 +7360,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.4,
+            "stripHoldSec": 1.32,
             "stripTitle": "THE MAW OPENS!",
-            "stripSubtitle": "+{points} - SHOOT MAW",
+            "stripSubtitle": "SHOOT THE MAW!",
             "stripBadge": "+{points}"
           }
         }
@@ -7618,9 +7675,10 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.36,
-            "stripTitle": "T-I-C-K COMPLETE!",
-            "stripSubtitle": "BONUS {bonus_x}X  +{points}"
+            "stripHoldSec": 1.28,
+            "stripTitle": "T-I-C-K DONE!",
+            "stripSubtitle": "BONUS {bonus_x}X  +{points}",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -7631,6 +7689,9 @@
       "seconds": 1.35,
       "loop": false,
       "priority": 5,
+      "demoValues": {
+        "points": "100,000"
+      },
       "tracks": [
         {
           "sound": "sfx_voltage_up",
@@ -7656,7 +7717,8 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "aqua"
+          "tint": "aqua",
+          "releaseToBaseline": true
         },
         {
           "lamps": "group:lower_lanes",
@@ -7669,17 +7731,20 @@
         },
         {
           "flashers": [
-            "flasher_left_inlane",
-            "flasher_right_inlane"
+            "flasher_sling_left",
+            "flasher_sling_right"
           ],
+          "order": "simultaneous",
           "t": 0.0,
           "hold": 0.14,
           "fadeOut": 0.24,
           "intensity": 0.86,
-          "color": "aqua"
+          "color": "aqua",
+          "bloomRadius": 84
         },
         {
           "fx": "fx_spark_1",
+          "sheet": "flashers_and_fx",
           "at": [
             299.0,
             748.0
@@ -7694,12 +7759,13 @@
             0.95,
             0.0
           ],
-          "color": "aqua"
+          "color": "aqua",
+          "additive": true
         },
         {
           "message": {
             "title": "REEF SURGE!",
-            "subtitle": "+{points} - DOUBLE NEXT!",
+            "subtitle": "+{points} DOUBLE!",
             "t": 0.0,
             "seconds": 1.35,
             "tubePulseColor": "aqua",
@@ -7710,9 +7776,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "REEF SURGE!",
-            "stripSubtitle": "+{points} - DOUBLE NEXT!",
+            "stripSubtitle": "DOUBLE ALL!",
             "stripBadge": "+{points}"
           }
         }
@@ -7724,6 +7790,10 @@
       "seconds": 1.65,
       "loop": false,
       "priority": 6,
+      "demoValues": {
+        "points": "250,000",
+        "bonus_x": "4"
+      },
       "tracks": [
         {
           "sound": "sfx_mode_complete",
@@ -7749,7 +7819,8 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "gold"
+          "tint": "gold",
+          "releaseToBaseline": true
         },
         {
           "lamps": "group:lower_lanes",
@@ -7773,18 +7844,21 @@
         },
         {
           "flashers": [
-            "flasher_left_inlane",
-            "flasher_right_inlane",
+            "flasher_sling_left",
+            "flasher_sling_right",
             "flasher_reef_center"
           ],
+          "order": "simultaneous",
           "t": 0.0,
           "hold": 0.16,
           "fadeOut": 0.28,
           "intensity": 0.94,
-          "color": "gold"
+          "color": "gold",
+          "bloomRadius": 90
         },
         {
           "fx": "fx_jackpot_ring",
+          "sheet": "flashers_and_fx",
           "at": [
             299.0,
             748.0
@@ -7799,12 +7873,13 @@
             0.95,
             0.0
           ],
-          "color": "gold"
+          "color": "gold",
+          "additive": true
         },
         {
           "message": {
             "title": "TRENCH SWEEP!",
-            "subtitle": "+{points} - BONUS {bonus_x}X",
+            "subtitle": "+{points} BONUS {bonus_x}X",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "gold",
@@ -7815,9 +7890,10 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.4,
+            "stripHoldSec": 1.32,
             "stripTitle": "TRENCH SWEEP!",
-            "stripSubtitle": "+{points} - BONUS {bonus_x}X",
+            "stripSubtitle": "BONUS {bonus_x}X!",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -7870,7 +7946,7 @@
         {
           "message": {
             "title": "R-I-D-E COMPLETE!",
-            "subtitle": "+{points} - BOOTH LIT",
+            "subtitle": "+{points} BOOTH",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "magenta",
@@ -7881,9 +7957,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.4,
-            "stripTitle": "R-I-D-E COMPLETE!",
-            "stripSubtitle": "+{points} - BOOTH LIT",
+            "stripHoldSec": 1.32,
+            "stripTitle": "R-I-D-E DONE!",
+            "stripSubtitle": "SHOOT BOOTH!",
             "stripBadge": "+{points}"
           }
         }
@@ -7941,7 +8017,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "ATTRACTION READY",
             "stripSubtitle": "{mode}"
           }
@@ -8163,7 +8239,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "FERRIS POD {count}!",
             "stripSubtitle": "{left} TO MULTIBALL"
           }
@@ -8287,11 +8363,86 @@
       ]
     },
     {
+      "id": "captive_prism_impact",
+      "trigger": "hit:captive_prism",
+      "seconds": 0.65,
+      "loop": false,
+      "priority": 4,
+      "tracks": [
+        {
+          "sound": "sfx_captive_prism",
+          "t": 0.0
+        },
+        {
+          "sprite": "captive_prism",
+          "frame": "hit_flare",
+          "t": 0.0,
+          "seconds": 0.24
+        },
+        {
+          "lamps": [
+            "lamp_shot_captive_prism_arrow",
+            "lamp_hurry_up_left"
+          ],
+          "keys": [
+            [
+              0.0,
+              1.0,
+              "lime"
+            ],
+            [
+              0.6,
+              0.3,
+              "lime"
+            ]
+          ],
+          "ease": "easeOutQuad"
+        },
+        {
+          "flashers": [
+            "flasher_reef_center"
+          ],
+          "order": "simultaneous",
+          "t": 0.0,
+          "hold": 0.12,
+          "fadeOut": 0.18,
+          "color": "lime",
+          "intensity": 0.84,
+          "bloomRadius": 84
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            262,
+            372
+          ],
+          "t": 0.0,
+          "seconds": 0.5,
+          "scale": [
+            0.35,
+            1.8
+          ],
+          "alpha": [
+            0.96,
+            0.0
+          ],
+          "color": "lime",
+          "additive": true
+        },
+        {
+          "shake": {
+            "units": 2.8,
+            "seconds": 0.14,
+            "t": 0.0,
+            "freqHz": 28
+          }
+        }
+      ]
+    },
+    {
       "id": "captive_prism_hit",
-      "triggers": [
-        "hit:captive_prism",
-        "voltage:hit"
-      ],
+      "trigger": "voltage:hit",
       "seconds": 0.9,
       "loop": false,
       "priority": 5,
@@ -8382,7 +8533,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "PRISM CHARGE!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}"
@@ -8455,8 +8606,8 @@
         },
         {
           "message": {
-            "title": "VOLTAGE {mult}X!",
-            "subtitle": "SURGE ACTIVE {seconds}S",
+            "title": "BIO-SURGE {mult}X!",
+            "subtitle": "ALL SHOTS {seconds}S",
             "t": 0.0,
             "seconds": 1.55,
             "tubePulseColor": "lime",
@@ -8467,9 +8618,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.32,
-            "stripTitle": "VOLTAGE {mult}X!",
-            "stripSubtitle": "SURGE ACTIVE {seconds}S",
+            "stripHoldSec": 1.24,
+            "stripTitle": "BIO-SURGE {mult}X!",
+            "stripSubtitle": "BOOSTED {seconds}S",
             "stripBadge": "{seconds}S!"
           }
         }
@@ -8543,8 +8694,8 @@
         },
         {
           "message": {
-            "title": "VOLTAGE {mult}X!",
-            "subtitle": "SURGE ACTIVE {seconds}S",
+            "title": "BIO-SURGE {mult}X!",
+            "subtitle": "ALL SHOTS {seconds}S",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "lime",
@@ -8555,9 +8706,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.4,
-            "stripTitle": "VOLTAGE {mult}X!",
-            "stripSubtitle": "SURGE ACTIVE {seconds}S",
+            "stripHoldSec": 1.32,
+            "stripTitle": "BIO-SURGE {mult}X!",
+            "stripSubtitle": "BOOSTED {seconds}S",
             "stripBadge": "{seconds}S!"
           }
         }
@@ -8670,7 +8821,7 @@
         },
         {
           "message": {
-            "title": "MAX VOLTAGE {mult}X!",
+            "title": "MAX BIO-SURGE {mult}X!",
             "subtitle": "OVERDRIVE {seconds}S",
             "t": 0.0,
             "seconds": 1.85,
@@ -8682,9 +8833,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.57,
-            "stripTitle": "MAX VOLTAGE {mult}X!",
-            "stripSubtitle": "OVERDRIVE {seconds}S",
+            "stripHoldSec": 1.4,
+            "stripTitle": "MAX SURGE {mult}X!",
+            "stripSubtitle": "MAX {seconds}S!",
             "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
@@ -8721,8 +8872,8 @@
         },
         {
           "message": {
-            "title": "VOLTAGE COOLED",
-            "subtitle": "BASH PRISM TO CHARGE",
+            "title": "BIO-SURGE COOLED",
+            "subtitle": "BASH PRISM AGAIN",
             "t": 0.0,
             "seconds": 1.1,
             "tubePulseColor": "cyan",
@@ -8733,9 +8884,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
-            "stripTitle": "VOLTAGE COOLED",
-            "stripSubtitle": "BASH PRISM"
+            "stripHoldSec": 1.1,
+            "stripTitle": "BIO-SURGE COOLED",
+            "stripSubtitle": "BASH PRISM!"
           }
         }
       ]
@@ -8918,7 +9069,7 @@
             "transition": "fade",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
-            "stripHoldSec": 1.2,
+            "stripHoldSec": 1.1,
             "stripTitle": "ABYSS DROP RAMP",
             "stripSubtitle": "COMBO LIT ON LEFT"
           }
@@ -9127,7 +9278,7 @@
         {
           "message": {
             "title": "TIDAL COASTER!",
-            "subtitle": "SHOOT BOOTH FOR COMBO",
+            "subtitle": "SHOOT BOOTH COMBO",
             "t": 0.0,
             "seconds": 1.4,
             "tubePulseColor": "magenta",
@@ -9138,7 +9289,7 @@
             "transition": "fade",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
-            "stripHoldSec": 1.2,
+            "stripHoldSec": 1.1,
             "stripTitle": "TIDAL COASTER!",
             "stripSubtitle": "SHOOT BOOTH!"
           }
@@ -9224,7 +9375,7 @@
         {
           "message": {
             "title": "CARNIVAL COMBO!",
-            "subtitle": "+{points} - CHAIN NEXT",
+            "subtitle": "+{points} NEXT",
             "t": 0.0,
             "seconds": 1.35,
             "tubePulseColor": "cyan",
@@ -9235,9 +9386,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "CARNIVAL COMBO!",
-            "stripSubtitle": "+{points} - CHAIN NEXT",
+            "stripSubtitle": "CHAIN NEXT!",
             "stripBadge": "+{points}"
           }
         }
@@ -9289,7 +9440,7 @@
         {
           "message": {
             "title": "DOUBLE COMBO!",
-            "subtitle": "+{points} - KEEP FLOW",
+            "subtitle": "+{points} FLOW",
             "t": 0.0,
             "seconds": 1.45,
             "tubePulseColor": "magenta",
@@ -9300,9 +9451,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "DOUBLE COMBO!",
-            "stripSubtitle": "+{points} - KEEP FLOW",
+            "stripSubtitle": "KEEP FLOW!",
             "stripBadge": "+{points}"
           }
         }
@@ -9394,7 +9545,7 @@
         {
           "message": {
             "title": "TRIPLE COMBO!",
-            "subtitle": "+{points} - CHAIN NEXT",
+            "subtitle": "+{points} NEXT",
             "t": 0.0,
             "seconds": 1.6,
             "tubePulseColor": "gold",
@@ -9405,9 +9556,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.36,
+            "stripHoldSec": 1.28,
             "stripTitle": "TRIPLE COMBO!",
-            "stripSubtitle": "+{points} - CHAIN NEXT",
+            "stripSubtitle": "CHAIN NEXT!",
             "stripBadge": "+{points}"
           }
         }
@@ -9415,10 +9566,7 @@
     },
     {
       "id": "combo_grand_midway",
-      "triggers": [
-        "combo:grand",
-        "char_octopus_ringmaster"
-      ],
+      "trigger": "combo:grand",
       "seconds": 2.3,
       "loop": false,
       "priority": 8,
@@ -9535,7 +9683,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.89,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.89,
+            "stripHoldSec": 1.66,
             "stripTitle": "GRAND MIDWAY!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -9924,7 +10072,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.57,
+            "stripHoldSec": 1.4,
             "stripTitle": "BALL {locks} LOCKED!",
             "stripSubtitle": "FEED THE MAW AGAIN",
             "boardFx": "fx_spark_1"
@@ -10092,7 +10240,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "BALL {locks} LOCKED!",
             "stripSubtitle": "ONE MORE = MAW MB!",
             "boardFx": "fx_spark_1"
@@ -10110,7 +10258,8 @@
       "demoScoreEnd": 19725000,
       "demoRisingState": "spire_up_idle",
       "demoValues": {
-        "balls": "3"
+        "balls": "3",
+        "points": "500,000"
       },
       "demoBalls": [
         {
@@ -10389,7 +10538,7 @@
         {
           "message": {
             "title": "MAW MULTIBALL!",
-            "subtitle": "{balls} BALLS - ARROWS LIT",
+            "subtitle": "+{points} ARROWS!",
             "t": 0.0,
             "seconds": 3.4,
             "tubePulseColor": "magenta",
@@ -10402,9 +10551,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.4,
+            "stripHoldSec": 1.8,
             "stripTitle": "MAW MULTIBALL!",
-            "stripSubtitle": "{balls} BALLS - ARROWS LIT",
+            "stripSubtitle": "ARROWS LIT!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
@@ -10418,7 +10567,8 @@
       "loop": false,
       "priority": 8,
       "demoValues": {
-        "balls": "2"
+        "balls": "2",
+        "points": "500,000"
       },
       "tracks": [
         {
@@ -10569,7 +10719,7 @@
         {
           "message": {
             "title": "FERRIS MULTIBALL!",
-            "subtitle": "{balls} BALLS - COASTER LIT",
+            "subtitle": "+{points} COASTER!",
             "t": 0.0,
             "seconds": 3.2,
             "tubePulseColor": "gold",
@@ -10582,9 +10732,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.4,
-            "stripTitle": "FERRIS MULTIBALL!",
-            "stripSubtitle": "{balls} BALLS - COASTER LIT",
+            "stripHoldSec": 1.8,
+            "stripTitle": "FERRIS MB!",
+            "stripSubtitle": "COASTER LIT!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
@@ -10598,7 +10748,8 @@
       "loop": false,
       "priority": 8,
       "demoValues": {
-        "balls": "3"
+        "balls": "3",
+        "points": "1,000,000"
       },
       "tracks": [
         {
@@ -10736,7 +10887,7 @@
         {
           "message": {
             "title": "RINGMASTER SHOWDOWN",
-            "subtitle": "{balls} BALLS - DOUBLE ALL",
+            "subtitle": "+{points} DOUBLE!",
             "t": 0.0,
             "seconds": 3.4,
             "tubePulseColor": "uv",
@@ -10749,9 +10900,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.4,
-            "stripTitle": "RINGMASTER SHOW!",
-            "stripSubtitle": "{balls} BALLS - DOUBLE ALL",
+            "stripHoldSec": 1.8,
+            "stripTitle": "RINGMASTER!",
+            "stripSubtitle": "DOUBLE ALL!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
@@ -10832,9 +10983,9 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.56,
+            "widePanelTakeoverHoldSec": 1.6,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.56,
+            "stripHoldSec": 1.4,
             "stripTitle": "ADD-A-BALL!",
             "stripSubtitle": "{balls} BALLS ACTIVE",
             "stripBadge": "{balls} BALLS!",
@@ -10968,7 +11119,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.72,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.72,
+            "stripHoldSec": 1.51,
             "stripTitle": "MAW JACKPOT!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -11057,7 +11208,7 @@
         {
           "message": {
             "title": "SUPER JACKPOT LIT",
-            "subtitle": "SHOOT MAW - {points}",
+            "subtitle": "MAW PAYS {points}",
             "t": 0.0,
             "seconds": 1.7,
             "tubePulseColor": "gold",
@@ -11067,11 +11218,11 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.5,
+            "widePanelTakeoverHoldSec": 1.6,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.5,
-            "stripTitle": "SUPER JACKPOT LIT",
-            "stripSubtitle": "SHOOT MAW - {points}",
+            "stripHoldSec": 1.4,
+            "stripTitle": "SUPER JP LIT!",
+            "stripSubtitle": "SHOOT MAW!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
@@ -11207,8 +11358,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.13,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.13,
-            "stripTitle": "MAW SUPER JACKPOT!",
+            "stripHoldSec": 1.8,
+            "stripTitle": "MAW SUPER JP!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
@@ -11351,7 +11502,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.64,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.64,
+            "stripHoldSec": 1.44,
             "stripTitle": "SKY-WHEEL JP!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -11475,8 +11626,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.72,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.72,
-            "stripTitle": "SHOWTIME JACKPOT!",
+            "stripHoldSec": 1.51,
+            "stripTitle": "SHOWTIME JP!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
@@ -11584,7 +11735,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.8,
+            "stripHoldSec": 1.58,
             "stripTitle": "FINALE LIT!",
             "stripSubtitle": "SHOOT TICKET BOOTH",
             "boardFx": "fx_jackpot_ring"
@@ -11603,7 +11754,8 @@
       "demoRisingState": "spire_up_idle",
       "demoValues": {
         "balls": "3",
-        "seconds": "60"
+        "seconds": "60",
+        "points": "1,000,000"
       },
       "tracks": [
         {
@@ -11777,7 +11929,7 @@
         {
           "message": {
             "title": "ABYSSAL FINALE!",
-            "subtitle": "{balls} BALLS - {seconds}S!",
+            "subtitle": "+{points} ({seconds}S)",
             "t": 0.0,
             "seconds": 3.5,
             "tubePulseColor": "gold",
@@ -11790,9 +11942,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.4,
+            "stripHoldSec": 1.8,
             "stripTitle": "ABYSSAL FINALE!",
-            "stripSubtitle": "{balls} BALLS - {seconds}S!",
+            "stripSubtitle": "+{points} ({seconds}S)",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
@@ -11907,7 +12059,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.64,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.64,
+            "stripHoldSec": 1.44,
             "stripTitle": "FINALE JACKPOT!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -11998,7 +12150,7 @@
         {
           "message": {
             "title": "GRAND SUPER LIT!",
-            "subtitle": "SHOOT MAW - {points}",
+            "subtitle": "MAW PAYS {points}",
             "t": 0.0,
             "seconds": 1.8,
             "tubePulseColor": "gold",
@@ -12008,11 +12160,11 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.5,
+            "widePanelTakeoverHoldSec": 1.6,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.5,
+            "stripHoldSec": 1.4,
             "stripTitle": "GRAND SUPER LIT!",
-            "stripSubtitle": "SHOOT MAW - {points}",
+            "stripSubtitle": "SHOOT MAW!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
@@ -12151,7 +12303,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.3,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.3,
+            "stripHoldSec": 1.8,
             "stripTitle": "GRAND SUPER!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -12227,7 +12379,7 @@
         {
           "message": {
             "title": "VICTORY LAPS!",
-            "subtitle": "RAMPS PAY {points}",
+            "subtitle": "RAMPS {points}",
             "t": 0.0,
             "seconds": 2.4,
             "tubePulseColor": "cyan",
@@ -12239,9 +12391,9 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
+            "stripHoldSec": 1.73,
             "stripTitle": "VICTORY LAPS!",
-            "stripSubtitle": "RAMPS PAY {points}",
+            "stripSubtitle": "SHOOT RAMPS!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
@@ -12320,9 +12472,9 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.56,
+            "widePanelTakeoverHoldSec": 1.6,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.56,
+            "stripHoldSec": 1.4,
             "stripTitle": "VICTORY LAP!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
@@ -12401,7 +12553,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.13,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.13,
+            "stripHoldSec": 1.8,
             "stripTitle": "FINALE COMPLETE!",
             "stripSubtitle": "TOTAL +{total}",
             "boardFx": "fx_jackpot_ring"
@@ -12643,7 +12795,7 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.3,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.3,
+            "stripHoldSec": 1.8,
             "stripTitle": "KRAKEN TOWER UP!",
             "stripSubtitle": "{left} HITS FOR SUPER",
             "stripBadge": "{left} HITS!",
@@ -12705,7 +12857,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.19,
+            "stripHoldSec": 1.12,
             "stripTitle": "TOWER SUBMERGING",
             "stripSubtitle": "{seconds}S LEFT TO BASH",
             "stripBadge": "{seconds}S!"
@@ -12871,7 +13023,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 0.95,
-            "stripTitle": "KRAKEN BELL SLAM!",
+            "stripTitle": "KRAKEN SLAM!",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
           }
@@ -13072,9 +13224,10 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
+            "stripHoldSec": 1.73,
             "stripTitle": "KRAKEN SUPER!",
             "stripSubtitle": "+{points} BONUS",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -13153,7 +13306,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "TOWER SUBMERGED",
             "stripSubtitle": "HATCH SEALED"
           }
@@ -13228,7 +13381,7 @@
         {
           "message": {
             "title": "RAVE FINALE LIT!",
-            "subtitle": "ABYSS RAMP {points}",
+            "subtitle": "ABYSS {points}",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "cyan",
@@ -13239,9 +13392,9 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.4,
+            "stripHoldSec": 1.32,
             "stripTitle": "RAVE FINALE LIT!",
-            "stripSubtitle": "ABYSS RAMP {points}",
+            "stripSubtitle": "ABYSS RAMP!",
             "stripBadge": "+{points}"
           }
         }
@@ -13303,7 +13456,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "{mode}",
             "stripSubtitle": "{seconds}S HURRY!",
             "stripBadge": "{seconds}S!"
@@ -13374,7 +13527,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.27,
+            "stripHoldSec": 1.2,
             "stripTitle": "SINGLE BALL PLAY",
             "stripSubtitle": "SINGLE BALL",
             "boardFx": "fx_spark_1"
@@ -13442,7 +13595,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "BALL {ball} DRAINED",
             "stripSubtitle": "TALLYING BONUS",
             "boardFx": "fx_spark_1"
@@ -13507,9 +13660,10 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.8,
-            "stripTitle": "BONUS {base} X {bonus_x}",
+            "stripHoldSec": 1.58,
+            "stripTitle": "BONUS {bonus_x}X!",
             "stripSubtitle": "TOTAL +{total}",
+            "stripBadge": "BONUS {bonus_x}X",
             "boardFx": "fx_spark_3"
           }
         }
@@ -13589,21 +13743,23 @@
         {
           "message": {
             "title": "GAME OVER",
-            "subtitle": "BEST {best}",
+            "subtitle": "SCORE {total}",
             "t": 0.0,
             "seconds": 3.0,
             "tubePulseColor": "uv",
             "tubePulseHz": 0.7,
             "jewelPattern": "chase",
             "marqueeHz": 1.0,
+            "ballText": "BEST {best}",
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 2.4,
+            "stripHoldSec": 1.8,
             "stripTitle": "GAME OVER",
-            "stripSubtitle": "BEST {best}",
+            "stripSubtitle": "SCORE {total}",
+            "stripBadge": "FINAL!",
             "boardFx": "fx_spark_3"
           }
         }
@@ -13616,7 +13772,7 @@
       "loop": false,
       "priority": 6,
       "demoValues": {
-        "mode": "JELLYFISH RAVE",
+        "mode": "JELLY RAVE",
         "seconds": "35"
       },
       "tracks": [
@@ -13749,8 +13905,8 @@
         },
         {
           "message": {
-            "title": "JELLYFISH RAVE",
-            "subtitle": "BASH BUMPERS FOR {seconds}S",
+            "title": "JELLY RAVE",
+            "subtitle": "BASH BUMPERS {seconds}S",
             "t": 0.0,
             "seconds": 2.2,
             "tubePulseColor": "cyan",
@@ -13761,9 +13917,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
-            "stripTitle": "JELLYFISH RAVE",
-            "stripSubtitle": "BASH BUMPERS FOR {seconds}S",
+            "stripHoldSec": 1.4,
+            "stripTitle": "JELLY RAVE",
+            "stripSubtitle": "BASH BUMPERS {seconds}S",
             "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
@@ -13777,7 +13933,7 @@
       "loop": false,
       "priority": 5,
       "demoValues": {
-        "mode": "JELLYFISH RAVE",
+        "mode": "JELLY RAVE",
         "points": "750,000",
         "count": "2",
         "left": "2",
@@ -13847,7 +14003,7 @@
         },
         {
           "message": {
-            "title": "JELLYFISH RAVE",
+            "title": "JELLY RAVE",
             "subtitle": "+{points} ({left} LEFT)",
             "t": 0.0,
             "seconds": 1.25,
@@ -13859,8 +14015,8 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
-            "stripTitle": "JELLYFISH RAVE",
+            "stripHoldSec": 1.1,
+            "stripTitle": "JELLY RAVE",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
           }
@@ -13874,7 +14030,7 @@
       "loop": false,
       "priority": 7,
       "demoValues": {
-        "mode": "JELLYFISH RAVE",
+        "mode": "JELLY RAVE",
         "points": "3,500,000"
       },
       "tracks": [
@@ -13999,7 +14155,7 @@
         },
         {
           "message": {
-            "title": "JELLYFISH RAVE CLEAR!",
+            "title": "JELLY RAVE CLEAR!",
             "subtitle": "+{points}",
             "t": 0.0,
             "seconds": 2.4,
@@ -14012,8 +14168,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
-            "stripTitle": "JELLYFISH RAVE CLEAR!",
+            "stripHoldSec": 1.73,
+            "stripTitle": "RAVE CLEAR!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
@@ -14028,7 +14184,7 @@
       "loop": false,
       "priority": 5,
       "demoValues": {
-        "mode": "JELLYFISH RAVE"
+        "mode": "JELLY RAVE"
       },
       "tracks": [
         {
@@ -14079,7 +14235,7 @@
         },
         {
           "message": {
-            "title": "JELLYFISH RAVE",
+            "title": "JELLY RAVE",
             "subtitle": "TIME EXPIRED",
             "t": 0.0,
             "seconds": 1.45,
@@ -14091,8 +14247,8 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
-            "stripTitle": "JELLYFISH RAVE",
+            "stripHoldSec": 1.16,
+            "stripTitle": "JELLY RAVE",
             "stripSubtitle": "TIME EXPIRED"
           }
         }
@@ -14238,7 +14394,7 @@
         {
           "message": {
             "title": "CORAL RUSH",
-            "subtitle": "ALTERNATE RAMPS {seconds}S",
+            "subtitle": "SWAP RAMPS {seconds}S",
             "t": 0.0,
             "seconds": 2.2,
             "tubePulseColor": "magenta",
@@ -14249,9 +14405,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "CORAL RUSH",
-            "stripSubtitle": "ALTERNATE RAMPS {seconds}S",
+            "stripSubtitle": "SWAP RAMPS {seconds}S",
             "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
@@ -14347,7 +14503,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "CORAL RUSH",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
@@ -14500,8 +14656,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
-            "stripTitle": "CORAL RUSH CLEAR!",
+            "stripHoldSec": 1.73,
+            "stripTitle": "CORAL CLEAR!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
@@ -14579,7 +14735,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "CORAL RUSH",
             "stripSubtitle": "TIME EXPIRED"
           }
@@ -14737,7 +14893,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "FERRIS FRENZY",
             "stripSubtitle": "LIGHT PODS {seconds}S",
             "stripBadge": "{seconds}S!",
@@ -14835,7 +14991,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "FERRIS FRENZY",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
@@ -14988,8 +15144,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
-            "stripTitle": "FERRIS FRENZY CLEAR!",
+            "stripHoldSec": 1.73,
+            "stripTitle": "FERRIS CLEAR!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
@@ -15067,7 +15223,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "FERRIS FRENZY",
             "stripSubtitle": "TIME EXPIRED"
           }
@@ -15225,7 +15381,7 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "BASH PRISM {seconds}S",
             "stripBadge": "{seconds}S!",
@@ -15323,7 +15479,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
@@ -15476,8 +15632,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
-            "stripTitle": "PRISM SURGE CLEAR!",
+            "stripHoldSec": 1.73,
+            "stripTitle": "PRISM CLEAR!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
@@ -15555,7 +15711,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "TIME EXPIRED"
           }
@@ -15702,7 +15858,7 @@
         {
           "message": {
             "title": "TICKET BLITZ",
-            "subtitle": "SPINNERS + TARGETS {seconds}S",
+            "subtitle": "HIT TARGETS {seconds}S",
             "t": 0.0,
             "seconds": 2.2,
             "tubePulseColor": "uv",
@@ -15713,9 +15869,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "TICKET BLITZ",
-            "stripSubtitle": "SPINNERS + TARGETS {seconds}S",
+            "stripSubtitle": "HIT TARGETS {seconds}S",
             "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
@@ -15811,7 +15967,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "TICKET BLITZ",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
@@ -15964,8 +16120,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
-            "stripTitle": "TICKET BLITZ CLEAR!",
+            "stripHoldSec": 1.73,
+            "stripTitle": "BLITZ CLEAR!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
@@ -16043,7 +16199,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "TICKET BLITZ",
             "stripSubtitle": "TIME EXPIRED"
           }
@@ -16191,7 +16347,7 @@
         {
           "message": {
             "title": "ABYSSAL DIVE",
-            "subtitle": "FOLLOW CYAN ARROWS {seconds}S",
+            "subtitle": "CYAN ARROWS {seconds}S",
             "t": 0.0,
             "seconds": 2.2,
             "tubePulseColor": "aqua",
@@ -16202,9 +16358,9 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.6,
+            "stripHoldSec": 1.4,
             "stripTitle": "ABYSSAL DIVE",
-            "stripSubtitle": "FOLLOW CYAN ARROWS {seconds}S",
+            "stripSubtitle": "CYAN ARROWS {seconds}S",
             "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
@@ -16300,7 +16456,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.15,
+            "stripHoldSec": 1.1,
             "stripTitle": "ABYSSAL DIVE",
             "stripSubtitle": "+{points} ({left} LEFT)",
             "stripBadge": "+{points}"
@@ -16453,8 +16609,8 @@
             "replacesScoreOnWidePanel": true,
             "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.97,
-            "stripTitle": "ABYSSAL DIVE CLEAR!",
+            "stripHoldSec": 1.73,
+            "stripTitle": "DIVE CLEAR!",
             "stripSubtitle": "+{points}",
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
@@ -16532,7 +16688,7 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripHoldSec": 1.23,
+            "stripHoldSec": 1.16,
             "stripTitle": "ABYSSAL DIVE",
             "stripSubtitle": "TIME EXPIRED"
           }

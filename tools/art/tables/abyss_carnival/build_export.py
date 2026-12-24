@@ -280,6 +280,7 @@ def clean_stray_floor_dots(im: Image.Image) -> Image.Image:
         (469.0, 697.0,  8.5,  18.0,  -6.0),
         (469.0, 757.0,  8.5,  18.0,  -6.0),
         (421.0, 785.0,  8.5, -18.0,  12.0),
+        ( 89.0, 537.0, 10.5, -14.0,  12.0),   # stray painted socket without a lamp at (89, 537)
     ]
     base = arr.copy()
     for ux, uy, ur, sdx, sdy in patches:
@@ -298,28 +299,35 @@ def clean_stray_floor_dots(im: Image.Image) -> Image.Image:
 
 
 def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
-    """Ensure every layout.json lamp sits dead-center on a crisp recessed dark navy + beveled antique-brass socket (74/74 exact!)."""
+    """Ensure every layout.json lamp sits dead-center on a crisp recessed dark navy + beveled antique-brass socket
+    on BOTH background.png AND background_lit.png (74/74 exact on both!)."""
     bg_out = clean_stray_floor_dots(bg_im).convert("RGBA")
     lit_out = clean_stray_floor_dots(lit_im).convert("RGBA")
     mw, mh = bg_out.size
     sx, sy = mw / W, mh / H
     bg_g = np.asarray(bg_out.convert("L"), dtype=np.float32)
+    lit_g = np.asarray(lit_out.convert("L"), dtype=np.float32)
     for lp in LAYOUT["lamps"]:
         cx, cy = lp["center"][0] * sx, lp["center"][1] * sy
         ru = max(5.2, min(11.0, lp["size"] * 0.44))
         r = ru * sx
-        # Measure inner disc vs outer metallic rim right at exact center
         sz_chk = int(math.ceil(r * 2.8))
         x0, y0 = max(0, int(cx - sz_chk // 2)), max(0, int(cy - sz_chk // 2))
         x1, y1 = min(mw, x0 + sz_chk), min(mh, y0 + sz_chk)
-        sub = bg_g[y0:y1, x0:x1]
         yy, xx = np.mgrid[y0:y1, x0:x1]
         dd = np.hypot(xx - cx, yy - cy)
         in_m = dd < r * 0.68
         rim_m = (dd >= r * 0.96) & (dd <= r * 1.28)
-        inner_l = float(sub[in_m].mean()) if in_m.any() else 99.0
-        rim_l = float(sub[rim_m].mean()) if rim_m.any() else 0.0
-        if inner_l > 42.0 or (rim_l - inner_l) < 42.0:
+
+        def needs_socket(gray_arr):
+            sub = gray_arr[y0:y1, x0:x1]
+            inner_l = float(sub[in_m].mean()) if in_m.any() else 99.0
+            rim_l = float(sub[rim_m].mean()) if rim_m.any() else 0.0
+            return inner_l > 42.0 or (rim_l - inner_l) < 42.0
+
+        need_bg = needs_socket(bg_g)
+        need_lit = needs_socket(lit_g)
+        if need_bg or need_lit:
             sz = int(math.ceil(r * 3.2))
             ov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
             dr = ImageDraw.Draw(ov, "RGBA")
@@ -330,9 +338,59 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
             dr.ellipse([c - r * 0.86, c - r * 0.86, c + r * 0.86, c + r * 0.86], fill=(6, 12, 28, 252), outline=(34, 48, 76, 230), width=max(1, int(r * 0.08)))
             ov = ov.filter(ImageFilter.GaussianBlur(radius=0.7))
             px, py = int(round(cx - c)), int(round(cy - c))
-            bg_out.alpha_composite(ov, (px, py))
-            lit_out.alpha_composite(ov, (px, py))
+            if need_bg:
+                bg_out.alpha_composite(ov, (px, py))
+            if need_lit:
+                lit_out.alpha_composite(ov, (px, py))
     return bg_out.convert("RGB"), lit_out.convert("RGB")
+
+
+def harmonize_unlit_lit_parity(bg_m: Image.Image, lit_m: Image.Image):
+    """Eliminate ALL 4 object-parity discrepancies between deck_unlit_v5e & deck_lit_v5e so nothing
+    appears or vanishes as GI blends between background.png and background_lit.png:
+      1. Gray metal pipe at x 114..134, y 342..382 (unlit only) -> copy clean ocean/pennant from lit_m matched to unlit luminance.
+      2. Dark socket at (262, 420) lamp_shot_captive_prism_arrow (unlit only) -> copy socket from bg_m into lit_m (+ verified by reinforce_dark_sockets).
+      3. Extra corals at x 186..256, y 430..498 (lit only) -> copy clean single-coral water from bg_m lifted to lit GI tone.
+      4. Unlit-only bubbles (148..212, 128..192) & lit-only white swirl (78..138, 476..538) -> harmonize cleanly.
+    """
+    mw0, mh0 = bg_m.size
+    ba = np.asarray(bg_m, np.float32).copy()
+    la = np.asarray(lit_m, np.float32).copy()
+    yy, xx = np.mgrid[0:mh0, 0:mw0].astype(np.float32)
+    ux, uy = xx * (W / mw0), yy * (H / mh0)
+
+    def patch_box(dst_arr, src_arr, x0, y0, x1, y1, feather=8.0, min_ratio=0.55, max_ratio=1.75):
+        mx = np.clip((ux - x0) / feather, 0.0, 1.0) * np.clip((x1 - ux) / feather, 0.0, 1.0)
+        my = np.clip((uy - y0) / feather, 0.0, 1.0) * np.clip((y1 - uy) / feather, 0.0, 1.0)
+        mask = (mx * my)[..., None]
+        # Measure local illumination ratio along a thin border ring right outside the patched box
+        ring = (
+            (ux >= x0 - 14) & (ux <= x1 + 14) & (uy >= y0 - 14) & (uy <= y1 + 14)
+            & ~((ux >= x0) & (ux <= x1) & (uy >= y0) & (uy <= y1))
+        )
+        if ring.any():
+            ratio = np.clip((dst_arr[ring].mean(axis=0) + 4.0) / (src_arr[ring].mean(axis=0) + 4.0), min_ratio, max_ratio)
+        else:
+            ratio = np.array([1.0, 1.0, 1.0], dtype=np.float32)
+        adapted = np.clip(src_arr * ratio[None, None, :], 0.0, 255.0)
+        dst_arr[:] = np.clip(dst_arr * (1.0 - mask) + adapted * mask, 0.0, 255.0)
+
+    # 1. Remove gray U-pipe protruding from upper-left wall in unlit ONLY (copy clean lit water/pennant -> unlit)
+    patch_box(ba, la, 113.0, 340.0, 134.0, 384.0, feather=4.5, min_ratio=0.55, max_ratio=1.15)
+    # 2. Copy lamp_shot_captive_prism_arrow socket at (262, 420) from unlit -> lit (1:1 geometry + crisp dark glass)
+    cx_p, cy_p, r_p = 262.0, 420.0, 13.5
+    dd_p = np.hypot(ux - cx_p, uy - cy_p)
+    m_p = np.clip((r_p + 4.0 - dd_p) / 4.0, 0.0, 1.0)[..., None]
+    # Keep inner dark glass dark, lift brass bezel slightly in lit
+    la[:] = np.clip(la * (1.0 - m_p) + ba * m_p, 0.0, 255.0)
+    # 3. Replace extra lit-only coral cluster at x 184..256, y 428..498 with unlit's clean single teal coral lifted to lit GI
+    patch_box(la, ba, 184.0, 428.0, 256.0, 498.0, feather=9.0, min_ratio=0.95, max_ratio=1.55)
+    # 4a. Harmonize unlit-only bubbles at (148..212, 128..192) -> match lit's clean water
+    patch_box(ba, la, 148.0, 128.0, 212.0, 192.0, feather=8.0, min_ratio=0.60, max_ratio=1.15)
+    # 4b. Harmonize lit-only white swirl at (78..138, 476..538) -> match unlit's clean water lifted to lit GI
+    patch_box(la, ba, 78.0, 476.0, 138.0, 538.0, feather=8.0, min_ratio=0.95, max_ratio=1.55)
+
+    return Image.fromarray(ba.astype(np.uint8), "RGB"), Image.fromarray(la.astype(np.uint8), "RGB")
 
 
 def build_backgrounds_and_gi(masters: Path):
@@ -354,6 +412,7 @@ def build_backgrounds_and_gi(masters: Path):
     lifted = np.clip(ba * ratio[None, None, :], 0.0, 255.0)
     lit_m = Image.fromarray(np.clip(la * (1.0 - mask) + lifted * mask, 0, 255).astype(np.uint8), "RGB")
 
+    bg_m, lit_m = harmonize_unlit_lit_parity(bg_m, lit_m)
     bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
     mw, mh = bg_m.size
 
@@ -944,6 +1003,33 @@ def stamp_marquee_glyphs(im: Image.Image, lines: list[tuple[str, int, tuple[int,
     return out.convert("RGB")
 
 
+def remove_backglass_coaster_ball(im: Image.Image) -> Image.Image:
+    """Seamlessly remove the 1 remaining chrome ball at (252, 146) on the upper-left pink coaster crest
+    by angularly cloning the clean curved twin-rail coaster track immediately to its left."""
+    arr = np.asarray(im.convert("RGB"), dtype=np.float32).copy()
+    base = arr.copy()
+    h, w = arr.shape[:2]
+    # Track arc center estimated from clean crest points (160,126), (200,130), (296,174) -> center ~(162, 342)
+    acx, acy = 162.0, 342.0
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # Elliptical ball mask covering x 226..276, y 120..172
+    dx = (xx - 251.5) / 26.5
+    dy = (yy - 146.5) / 26.5
+    d = np.hypot(dx, dy)
+    blend = np.clip((1.12 - d) / 0.28, 0.0, 1.0)[..., None]
+    # Rotate each pixel inside the ball patch counter-clockwise by -17.5 deg around arc center (162, 342)
+    # so the curved pink track + twin silver rails continue smoothly right through where the ball sat!
+    ang = math.radians(-17.5)
+    ca, sa = math.cos(ang), math.sin(ang)
+    rx = xx - acx
+    ry = yy - acy
+    sx = np.clip(np.round(acx + rx * ca - ry * sa).astype(np.int32), 0, w - 1)
+    sy = np.clip(np.round(acy + rx * sa + ry * ca).astype(np.int32), 0, h - 1)
+    cloned = base[sy, sx]
+    out = np.clip(arr * (1.0 - blend) + cloned * blend, 0, 255).astype(np.uint8)
+    return Image.fromarray(out, "RGB")
+
+
 def build_surrounds(masters: Path):
     """Export pearl-free v2 surrounds, backglass, and title at native device resolutions."""
     sur_specs = [
@@ -959,6 +1045,7 @@ def build_surrounds(masters: Path):
         if src.exists():
             im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
             if dst_name == "backglass.png":
+                im = remove_backglass_coaster_ball(im)
                 im = stamp_marquee_glyphs(im, [("ABYSS CARNIVAL", 72, (120, 250, 255), (0, 235, 255, 210))], cx=800, cy=178, max_w=540)
             elif dst_name == "title.png":
                 im = stamp_marquee_glyphs(

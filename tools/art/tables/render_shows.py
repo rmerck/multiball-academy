@@ -379,9 +379,15 @@ class ShowRenderer:
             sur_path = self.export_dir / "surround_ipad_landscape.png"
         self.surround_f32 = np.asarray(center_crop_resize(Image.open(sur_path).convert("RGB"), self.CW, self.CH), dtype=np.float32)
 
-        # Load playfield backgrounds & GI mask at exact viewport size
-        self.bg_unlit = np.asarray(Image.open(self.export_dir / "background.png").convert("RGB").resize((self.pf_w, self.pf_h), Image.Resampling.LANCZOS), dtype=np.float32)
-        self.bg_lit = np.asarray(Image.open(self.export_dir / "background_lit.png").convert("RGB").resize((self.pf_w, self.pf_h), Image.Resampling.LANCZOS), dtype=np.float32)
+        # Load playfield backgrounds & GI mask at exact viewport size (supports transparent RGBA shaped cabinets like Voltage Fang Flying-V!)
+        bg_u_im = Image.open(self.export_dir / "background.png").convert("RGBA").resize((self.pf_w, self.pf_h), Image.Resampling.LANCZOS)
+        bg_l_im = Image.open(self.export_dir / "background_lit.png").convert("RGBA").resize((self.pf_w, self.pf_h), Image.Resampling.LANCZOS)
+        bg_u_arr = np.asarray(bg_u_im, dtype=np.float32)
+        bg_l_arr = np.asarray(bg_l_im, dtype=np.float32)
+        self.bg_unlit = bg_u_arr[..., :3]
+        self.bg_lit = bg_l_arr[..., :3]
+        self.pf_alpha = (bg_u_arr[..., 3:4] / 255.0)
+        self.has_pf_alpha = bool(np.min(bg_u_arr[..., 3]) < 250)
         gi_l = np.asarray(Image.open(self.export_dir / "gi.png").convert("L").resize((self.pf_w, self.pf_h), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
         self.gi_mask = np.clip(0.35 + 0.65 * gi_l, 0.0, 1.0)[..., None]
 
@@ -999,7 +1005,11 @@ class ShowRenderer:
         dx0, dy0 = max(0, px0), max(0, py0)
         bw, bh = min(self.pf_w - sx0, self.CW - dx0), min(self.pf_h - sy0, self.CH - dy0)
         if bw > 0 and bh > 0:
-            frame[dy0:dy0 + bh, dx0:dx0 + bw] = pf_clamped[sy0:sy0 + bh, sx0:sx0 + bw]
+            if self.has_pf_alpha:
+                pa = self.pf_alpha[sy0:sy0 + bh, sx0:sx0 + bw]
+                frame[dy0:dy0 + bh, dx0:dx0 + bw] = frame[dy0:dy0 + bh, dx0:dx0 + bw] * (1.0 - pa) + pf_clamped[sy0:sy0 + bh, sx0:sx0 + bw] * pa
+            else:
+                frame[dy0:dy0 + bh, dx0:dx0 + bw] = pf_clamped[sy0:sy0 + bh, sx0:sx0 + bw]
 
         # Animated LED Status Board on the right (show_overlap_policy.json v2.1: true 3-window full_board_takeover + >=12:1 contrast!)
         hud_rgba = self.hud_panel_res.copy()
@@ -1040,8 +1050,9 @@ class ShowRenderer:
         hd_dur = max(0.2, float(hd.get("seconds", show["seconds"])))
         trans = hd.get("transition", "fade")
         bmode = hd.get("boardMode", "message_bay")
-        # Showstoppers take over ALL THREE windows of the LED Status Board!
-        is_takeover = (bmode == "full_board_takeover") and bool(hd)
+        # Showstoppers take over ALL THREE windows for widePanelTakeoverHoldSec, then return cleanly to normal score layout!
+        takeover_hold = float(hd.get("widePanelTakeoverHoldSec", min(2.4, hd_dur)))
+        is_takeover = (bmode == "full_board_takeover") and bool(hd) and (hd_t0 <= t <= hd_t0 + takeover_hold)
         accent_rgb = rgb_of(hd.get("tubePulseColor", "gold" if is_takeover else "cyan"))
         pulse_hz = float(hd.get("tubePulseHz", 2.0))
         enter_frac = min(1.0, (t - hd_t0) / 0.22) if t >= hd_t0 else 0.0
@@ -1058,8 +1069,10 @@ class ShowRenderer:
             led_sc = 1.0
             led_dx = 0.0
 
-        title_line = fmt_live(hd.get("title", show["id"].replace("_", " ").upper()))
-        sub_line = fmt_live(hd.get("subtitle", ""))
+        # Never invent internal show IDs when a show has no message track (6:25 PM rule):
+        # shows without a message/hud track hold live telemetry untouched!
+        title_line = fmt_live(hd.get("title", "")) if hd else ""
+        sub_line = fmt_live(hd.get("subtitle", "")) if hd else ""
         ball_line = fmt_live(hd.get("ballText", "BALL 2  3X"))
 
         if is_takeover:
@@ -1132,7 +1145,8 @@ class ShowRenderer:
             th1 = max(16, int(kh * 0.032 * led_sc))
             th2 = max(14, int(kh * 0.028 * led_sc))
             # Crisp #FFFDF5 Line 1 + #FFF4A6 Line 2 over deep obsidian #030610 -> >= 14:1 contrast!
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
+            if title_line:
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
             if sub_line:
                 paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y)
 
@@ -1310,17 +1324,21 @@ class ShowRenderer:
             st_t = max(0.0, min(sh_dur - 1e-4, gt - pre_s))
             # Render playfield at native desktop size, then crop just the playfield rect and scale cleanly to iPhone rect!
             full_fr = self.render_frame(show, st_t, fi)
-            pf_crop = full_fr.crop((self.pf_x, self.pf_y, self.pf_x + self.pf_w, self.pf_y + self.pf_h)).resize((pw, ph), Image.Resampling.LANCZOS)
+            pf_crop = full_fr.crop((self.pf_x, self.pf_y, self.pf_x + self.pf_w, self.pf_y + self.pf_h)).resize((pw, ph), Image.Resampling.LANCZOS).convert("RGBA")
+            if self.has_pf_alpha:
+                a_mask = Image.fromarray(np.clip(self.pf_alpha[..., 0] * 255.0, 0, 255).astype(np.uint8), "L").resize((pw, ph), Image.Resampling.LANCZOS)
+                pf_crop.putalpha(a_mask)
             canvas = base_canvas.copy()
-            canvas.alpha_composite(pf_crop.convert("RGBA"), (px, py))
+            canvas.alpha_composite(pf_crop, (px, py))
             for cim, ccx, ccy in ctrl_draws:
                 canvas.alpha_composite(cim, (ccx - cim.width // 2, ccy - cim.height // 2))
 
-            # Build LIVE animated portrait LED Status Strip!
+            # Build LIVE animated portrait LED Status Strip (show_overlap_policy.json v2.2: single-line >=10 pt 2-phase swap!)
             strip = hud_strip_base.copy()
             st = self.evaluate_show(show, st_t)
             hd = st["hud"] or {}
-            in_takeover = (pre_s <= gt < pre_s + min(sh_dur, 2.2)) and bool(hd)
+            strip_hold = min(1.8, float(hd.get("stripHoldSec", min(sh_dur, 1.8))))
+            in_takeover = (pre_s <= gt < pre_s + strip_hold) and bool(hd)
             score_u = max(0.0, min(1.0, (gt - pre_s) / max(0.4, sh_dur * 0.85)))
             score_now = int(round(lerp(score0, score1, score_u)))
             accent_rgb = rgb_of(hd.get("tubePulseColor", "gold"))
@@ -1333,14 +1351,20 @@ class ShowRenderer:
                 strip.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
 
             if in_takeover:
-                ent = min(1.0, (gt - pre_s) / 0.20)
+                rel_t = gt - pre_s
+                ent = min(1.0, rel_t / 0.20)
                 sc_pop = 0.72 + 0.34 * apply_ease(ent, "easeOutBack") if ent < 1.0 else (1.0 + 0.03 * math.sin(2.0 * math.pi * 2.2 * gt))
                 draw_led_window(strip, lb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
                 draw_led_window(strip, rb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
-                t_txt = fmt_live(hd.get("stripTitle") or hd.get("title") or show["id"].replace("_", " ").upper())
-                b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or ""), hd, show["id"])
-                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", t_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)
-                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(13, int(rb_h * 0.70 * min(1.06, sc_pop))), int(rb_w * 0.92), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2), rb_cx, rb_cy)
+                t_txt = fmt_live(hd.get("stripTitle") or hd.get("title") or "")
+                s_txt = fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or "")
+                b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(s_txt, hd, show["id"])
+                # 2-phase single-line swap (>= 10.0 pt caps at all times; NEVER stacks tiny 4 pt second lines!)
+                use_phase2 = (rel_t >= 0.90) and bool(s_txt) and (s_txt.upper() != t_txt.upper()) and (s_txt.upper() != b_txt.upper())
+                left_txt = s_txt if use_phase2 else t_txt
+                left_tint = (255, 244, 166) if use_phase2 else (255, 253, 245)
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", left_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=left_tint, glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.74 * min(1.06, sc_pop))), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2), rb_cx, rb_cy)
             else:
                 draw_led_window(strip, lb, (0, 245, 255), gt, pulse_hz=1.0, active_rim=False, radius=6)
                 draw_led_window(strip, rb, (255, 40, 180), gt, pulse_hz=1.0, active_rim=False, radius=6)

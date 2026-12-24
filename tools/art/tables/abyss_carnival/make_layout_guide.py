@@ -482,6 +482,10 @@ def build_layout():
         "moments": [
             {"event": "lanes:reef_surge", "when": "All 3 lower inlanes completed (roll_left_combo, roll_left_safe, roll_right_inlane)", "values": ["points"]},
             {"event": "lanes:trench_sweep", "when": "All 5 lower lanes completed (both outlanes + all 3 inlanes)", "values": ["points", "bonus_x"]},
+            {"event": "multiball_start:maw", "when": "Third lock captured, The Maw Multiball starts (+500,000 start award, 3 balls)", "values": ["balls", "points"]},
+            {"event": "multiball_start:ferris", "when": "4th Ferris pod lit, Ferris Wheel Multiball starts (+500,000 start award, 2 balls)", "values": ["balls", "points"]},
+            {"event": "multiball_start:showdown", "when": "Octopus Ringmaster Showdown starts (+1,000,000 start award, 3 balls)", "values": ["balls", "points"]},
+            {"event": "mode_start:wizard", "when": "Grand Abyssal Carnival Finale starts (+1,000,000 start award, 3 balls, 60 s)", "values": ["balls", "seconds", "points"]},
         ],
         "howToPlay": build_how_to_play(),
         "presentation": build_presentation(),

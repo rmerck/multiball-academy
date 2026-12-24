@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.1",
+  "schemaVersion": "2.2",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -8,8 +8,12 @@
     "flight_academy",
     "shared_menus"
   ],
-  "description": "Canonical 120 Hz show arbitration, channel blending, LED Status Board (wide panel & portrait strip) presentation, post-show restoration, and Reduce Motion specification shared across all tables and the interface. Per Ryan's 5:25 PM direction, playfield scoring/banner popups are DISABLED: all scoring, callouts, awards, modes, jackpots, and big-moment graphics live on the LED Status Board while the playfield stays 100% unobstructed for lighting, toys, VFX, and the chrome pinball.",
+  "description": "Canonical 120 Hz show arbitration, channel blending, LED Status Board (wide panel & portrait strip) presentation, pause/queue/overflow rules, post-show restoration, and Reduce Motion specification shared across all tables and the interface. Playfield scoring/banner popups are DISABLED: 100% of scoring, callouts, awards, modes, jackpots, and big-moment graphics live on the LED Status Board while the playfield stays unobstructed for lighting, toys, VFX, and the chrome pinball.",
   "playfieldPopupsEnabled": false,
+  "pauseBehavior": {
+    "policy": "freeze_all_shows_and_queue",
+    "description": "When the player pauses mid-game, every running show clock, lamp/GI/flasher envelope, playfield FX timer, and HUD queue/takeover timer freezes in place without dropping messages; resuming restores exact timestamps. Leaving to Table Select, Main Menu, or Restart clears all active shows, lamp overrides, and HUD queues immediately."
+  },
   "channels": {
     "gi": {
       "arbitration": "highest_priority_wins_with_smooth_blend",
@@ -36,7 +40,12 @@
       "arbitration": "per_lamp_highest_priority_wins",
       "releaseSec": 0.18,
       "releaseEasing": "easeOutQuad",
-      "baselineFormula": "Each lamp released by a show smoothly interpolates back to its live rules.lampStates state (off, solid, blink_slow 1.2 Hz, blink_fast 2.2 Hz, pulse_smooth 1.0 Hz). While tiltLocked is true, all lamps remain off until the next ball starts."
+      "ratesHz": {
+        "blink_slow": 1.2,
+        "blink_fast": 2.0,
+        "pulse_smooth": 1.2
+      },
+      "baselineFormula": "Each lamp released by a show smoothly interpolates back to its live rules.lampStates state (off, solid, blink_slow 1.2 Hz, blink_fast 2.0 Hz, pulse_smooth 1.2 Hz). While tiltLocked is true, all lamps remain off until the next ball starts."
     },
     "flashers": {
       "arbitration": "additive_capped_at_1_0",
@@ -63,12 +72,45 @@
       "arbitration": "priority_queue_aligned_with_ui_json",
       "role": "Primary arcade LED Status Board (DMD-style) owning all live scores, awards, mode/multiball callouts, timers, animated sprite overlays, color wipes, and marquee choreography on both wide panels and compact portrait strips.",
       "maxQueueDepth": 3,
+      "stripMaxQueueDepth": 2,
+      "queueOverflowRule": "drop_lowest_tier_then_oldest",
+      "queueOverflowDetail": "When the queue is at capacity and a new HUD message arrives: if incoming tier > lowest queued tier, evict the lowest-tier item (tie-break: oldest queued); if incoming tier == lowest queued tier and incoming tier >= 7, evict the oldest equal-tier queued item so fresh jackpots/multiballs win; otherwise drop the incoming lower-priority item.",
+      "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
+      "queuedShowChannelSplitDetail": "When an event's HUD banner waits behind a higher-tier LED takeover, its playfield lamps, flashers, physical toys, VFX, and SFX STILL execute immediately on impact (subject to per-lamp priority); ONLY its HUD message waits in the LED queue so playfield feedback never lags behind the ball.",
       "dedupConsecutiveIdentical": true,
       "minHoldBeforeInterruptSec": 0.45,
+      "bonusDurationSec": 2.2,
+      "bonusSkippableByFlipper": true,
       "bonusBeforeShootAgainRule": true,
+      "bonusBeforeGameOverRule": true,
+      "bonusBeforeGameOverDetail": "On the final ball's drain (when tiltLocked is false), end-of-ball bonus runs to completion (2.2 s, or skipped immediately on flipper press) BEFORE game_over fires; game_over never truncates a live bonus tally. When tiltLocked is true, bonus is forfeited (0) and game_over triggers directly after drain.",
+      "canonicalSharedCopy": {
+        "tilt": { "title": "TILT!", "subtitle": "BONUS LOST", "durationSec": 2.2 },
+        "ball_save": { "title": "BALL SAVED!", "subtitle": "SHOOT AGAIN", "durationSec": 1.8 }
+      },
+      "noMessageShowRule": "Shows without a 'message'/'hud' track (such as flipper snaps, bumper pops, slingshots, and launches) leave the LED Status Board message bay untouched (continuing to show the current active mode/status or idle readout) and NEVER render internal show IDs.",
       "maxCharsPerLine": {
-        "widePanel": 20,
-        "portraitStrip": 18
+        "widePanelTitle": 20,
+        "widePanelSubtitle": 20,
+        "portraitStripTitle": 16,
+        "portraitStripSubtitle": 18,
+        "portraitStripBadge": 9
+      },
+      "textOverflowRule": {
+        "policy": "horizontal_scale_then_marquee",
+        "minHorizontalScale": 0.84,
+        "marqueeSpeedPtPerSec": 48.0,
+        "marqueeHoldStartSec": 0.35,
+        "description": "Author all titles/subtitles within maxCharsPerLine. If a live formatted value (e.g. a 10+ digit score) still exceeds bay width, condense horizontally down to 0.84x while keeping vertical glyph height >= minGlyphHeightPt; if still wider, scroll smoothly left at 48 pt/s after a 0.35 s lead-in hold."
+      },
+      "phoneStripScoreVisibilityRule": {
+        "minStripGlyphHeightPt": 10.0,
+        "stripSingleLinePerBayOnly": true,
+        "maxSingleStripTakeoverSec": 1.8,
+        "maxContinuousScoreHiddenSec": 3.6,
+        "scoreRevealBreatherSec": 1.2,
+        "phaseSplitSec": 0.90,
+        "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay (which shrinks caps below 5 pt). Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. When a big moment carries both a hero title and a critical instruction/subtitle (e.g. 'ARROWS LIT' or 'SHOOT MAW!'), Left Bay displays stripTitle for the first 0.90 s and cleanly flips to single-line stripSubtitle for the remaining 0.90 s while Right Bay holds stripBadge (e.g. '3 BALLS!', '+3.0M!'). Across back-to-back queued takeovers, score and ball count may stay hidden for AT MOST 3.6 s continuously before the strip inserts a mandatory 1.2 s live score + ball breather."
       },
       "transitions": {
         "wipe_left": { "enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic" },
@@ -94,27 +136,27 @@
           "replacesScoreOnPortraitStrip": false
         },
         "strip_banner": {
-          "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay from score to crisp #FFFDF5 title and Right Bay to #FFF4A6 value/status for 1.2-1.5 s, then flips cleanly back to score.",
+          "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >=10 pt stripTitle (or 2-phase title -> subtitle) and Right Bay to >=10 pt stripBadge for 1.1-1.4 s, then flips cleanly back to score.",
           "replacesScoreOnWidePanel": false,
           "replacesScoreOnPortraitStrip": true,
-          "stripHoldSec": [1.2, 1.5]
+          "stripHoldSec": [1.1, 1.4]
         },
         "full_board_takeover": {
-          "description": "Showstopper LED Status Board takeover (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel AND BOTH bays of the portrait phone strip transform simultaneously for 1.6-2.4 s, then wipe cleanly back to normal score layout.",
+          "description": "Showstopper LED Status Board takeover (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s (while Window 3 still displays live rolling score!) and BOTH bays of the portrait phone strip transform in single-line >=10 pt 2-phase mode for 1.4-1.8 s, then wipe cleanly back to normal score layout.",
           "replacesScoreOnWidePanel": true,
           "widePanelTakeoverAllWindows": true,
           "widePanelTakeoverHoldSec": [1.6, 2.4],
           "widePanelTakeoverMapping": {
             "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
-            "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS LOOSE!', '+3,000,000!', 'HIT SPIRE 5X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
+            "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS - ARROWS!', '+3,000,000!', 'HIT SPIRE 6X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
             "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
-            "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'SHOOT JACKPOTS!', yNorm 0.678, below divider) in crisp #D6FCFF."
+            "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF."
           },
           "replacesScoreOnPortraitStrip": true,
-          "stripHoldSec": [1.6, 2.4],
+          "stripHoldSec": [1.4, 1.8],
           "portraitStripTakeoverMapping": {
-            "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + HUGE #FFFDF5 HERO TITLE filling full bay height (>= 14:1 contrast).",
-            "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + BOLD #FFF4A6 SHORT PAYOFF/BADGE (e.g. '3 BALLS!', '+3.0M!', 'HIT 5X!', 'COMBO!')."
+            "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (Phase 1: 0..0.90 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (Phase 2: 0.90..end) whenever stripSubtitle adds distinct info.",
+            "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + SINGLE-LINE >= 10.0 pt #FFF4A6 stripBadge (e.g. '3 BALLS!', '+3.0M!', '6 HITS!', 'COMBO!')."
           }
         }
       },
@@ -131,9 +173,9 @@
         "container": "hud_strip_center_bay",
         "statusSlotContainer": "hud_strip_status_bay",
         "stripTakeoverMinTier": 5,
-        "tier3to4Behavior": "Updates the dedicated status/ticker bay for 1.0-1.2 s without covering the live score.",
-        "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces center bay with bold 2-line stripTitle/stripSubtitle for 1.2-1.6 s, then flips back to rolling score.",
-        "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left, colored LED glow backdrop + optional boardFx spark/ring burst) displays huge stripTitle/stripSubtitle for 1.6-2.4 s, then wipes back to rolling score.",
+        "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
+        "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays with single-line >= 10.0 pt stripTitle + stripBadge for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
+        "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.4-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
         "restoreTarget": "Live comma-grouped score and status telemetry."
       }
     },
@@ -148,14 +190,26 @@
       "musicCrossfadeSec": 0.35
     }
   },
+  "priorityMatchingRule": {
+    "policy": "exact_event_beats_wildcard",
+    "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
+  },
   "priorityTiers": [
+    {
+      "tier": 11,
+      "uiMessageTier": 5,
+      "boardMode": "full_board_takeover",
+      "name": "game_over_curtain",
+      "behavior": "Highest exclusive state strictly above tilt. Fires ONLY after end-of-ball bonus finishes (unless tiltLocked forfeited bonus). Cancels all shows <= 10, clears HUD queue, enters game_over baseline.",
+      "events": ["game_over"]
+    },
     {
       "tier": 10,
       "uiMessageTier": 5,
       "boardMode": "full_board_takeover",
-      "name": "exclusive_takeover",
-      "behavior": "Immediately cancels all shows <= 9 on all channels, clears HUD queue, enters tiltLocked or game_over baseline.",
-      "events": ["tilt", "game_over"]
+      "name": "tilt_lockout",
+      "behavior": "Immediately cancels all shows <= 9 on all channels, clears HUD queue, forfeits bonus, enters tiltLocked baseline until next ball or game_over.",
+      "events": ["tilt"]
     },
     {
       "tier": 9,
@@ -179,15 +233,15 @@
       "boardMode": "full_board_takeover",
       "name": "feature_event",
       "behavior": "Preempts <= 6 on gi/lamps/hud; queues behind >= 8 LED takeovers.",
-      "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus"]
+      "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus"]
     },
     {
       "tier": 6,
       "uiMessageTier": 3,
       "boardMode": "strip_banner",
       "name": "mode_and_lock",
-      "behavior": "Preempts <= 5 on gi/lamps/hud; drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active.",
-      "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "multiballEnd", "drain"]
+      "behavior": "Preempts <= 5 on gi/lamps/hud; drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 (e.g. mystery:lit, mode_start:wizard) resolve via exact_event_beats_wildcard.",
+      "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain"]
     },
     {
       "tier": 5,
@@ -195,7 +249,7 @@
       "boardMode": "strip_banner",
       "name": "progression_step",
       "behavior": "Updates LED board if idle or <= 5; never interrupts >= 6 LED banners or major GI shows.",
-      "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:lit", "post:up", "post:down", "diverter:open", "sunk:*"]
+      "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*", "post:up", "post:down", "diverter:*", "sunk:*"]
     },
     {
       "tier": 4,
@@ -203,7 +257,7 @@
       "boardMode": "message_bay",
       "name": "shot_and_switch",
       "behavior": "Short local playfield FX + status-slot HUD readout; suppressed on HUD when superseded by a same-frame higher event.",
-      "events": ["rail:*", "enter:hole_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "spin:*"]
+      "events": ["rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "spin:*"]
     },
     {
       "tier": 3,
@@ -211,7 +265,7 @@
       "boardMode": "message_bay",
       "name": "tactile_hit",
       "behavior": "Local playfield FX, brief lamp accent, and audio only; never overrides >= 5 GI or LED board banners.",
-      "events": ["hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "launch", "nudge"]
+      "events": ["hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "enter:gate_*", "launch", "nudge"]
     },
     {
       "tier": 2,
@@ -226,8 +280,8 @@
       "uiMessageTier": 0,
       "boardMode": "message_bay",
       "name": "ambient_state",
-      "behavior": "Loops only while in matching state; ball_serve cancels immediately on launch, tilt, or game_over; attract cancels immediately on start.",
-      "events": ["attract", "start", "ball"]
+      "behavior": "Loops only while in matching state; ball/ball_serve cancels immediately on launch, tilt, or game_over; attract cancels immediately on start.",
+      "events": ["attract", "start", "ball", "ball_serve"]
     }
   ],
   "sameFrameCoalescing": {
@@ -235,16 +289,18 @@
     "rules": [
       { "winner": "multiball_start:*", "suppresses": ["lock:*", "rail:*", "enter:hole_*"] },
       { "winner": "bonus:tower_super", "suppresses": ["hit:rising_*", "sunk:*"] },
-      { "winner": "jackpot:super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*", "combo:1", "combo:2", "combo:3"] },
-      { "winner": "jackpot:wizard_super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*", "combo:1", "combo:2", "combo:3"] },
-      { "winner": "jackpot:*", "suppresses": ["rail:*", "combo:1", "combo:2", "combo:3"] },
+      { "winner": "jackpot:super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*"] },
+      { "winner": "jackpot:wizard_super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*"] },
+      { "winner": "jackpot:*", "suppresses": ["rail:*"] },
       { "winner": "combo:grand", "suppresses": ["rail:*", "combo:1", "combo:2", "combo:3"] },
+      { "winner": "voltage:*", "suppresses": ["hit:captive_*"] },
       { "winner": "mode_complete:*", "suppresses": ["mode_step:*", "rail:*", "enter:hole_*"] },
       { "winner": "mode_start:*", "suppresses": ["enter:hole_*"] },
       { "winner": "mystery:*", "suppresses": ["enter:hole_*"] },
       { "winner": "skill_shot:*", "suppresses": ["enter:roll_*", "rail:*"] },
       { "winner": "tilt", "suppresses": ["tilt:warn_1", "tilt:warn_2", "nudge"] }
     ],
+    "comboOnJackpotRule": "Combo steps (combo:1..3) earned on the same shot as a jackpot are NOT suppressed: the jackpot owns the immediate hero takeover and appends '+ COMBO' to Window 3 telemetry (or queues the combo banner cleanly behind the jackpot) so combo awards are always visible to the player.",
     "note": "Suppression cancels only the redundant HUD/GI override of the superseded precursor; physical toy animations and distinct mechanical hits still run."
   },
   "stateGuards": {
@@ -257,11 +313,20 @@
     "minIntervalBetweenBigFlashesSec": 0.38,
     "bigFlashThresholdDeltaGI": 0.35,
     "bigFlashMinSimultaneousFlashers": 3,
+    "flashGuardAction": "clamp_and_delay_with_smooth_fade",
+    "flashGuardDetail": "When a scheduled big flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, do NOT hard-strobe and do NOT silently discard its cue: clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade, and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
     "reduceMotion": {
       "maxFlashHz": 1.2,
       "minIntervalBetweenPulsesSec": 0.72,
       "repeatingTrackRateCapHz": 1.2,
       "repeatingTrackEnvelope": "smooth_cosine_fade",
+      "singleLargeGiJumpMaxDeltaPerSec": 0.55,
+      "singleLargeGiJumpMinRampSec": 0.36,
+      "singleLargeGiJumpRule": "Any single GI step larger than 0.25 delta ramps smoothly over at least 0.36 s (max 0.55 GI/s) rather than snapping.",
+      "playfieldFxParticleScale": 0.35,
+      "playfieldFxMaxSimultaneous": 6,
+      "fxSparksAndRingsRule": "Replace high-velocity spark bursts and rapid expanding shockwave rings with a single soft alpha-faded glow halo (0.28 s smooth fade in/out, max alpha 0.45); disable repeating spark emitters.",
+      "boardPerimeterRimRule": "Replace pulsing LED perimeter neon rim animations with a steady dimmed colored rim glow (opacity 0.55, 0 Hz pulse).",
       "shakeScale": 0.0,
       "hudTransition": "fade_0_16s",
       "continuousToySpinScale": 0.35
@@ -273,6 +338,7 @@
       "easeInQuad": "t*t",
       "easeOutQuad": "1 - (1 - t)^2",
       "easeInOutQuad": "t < 0.5 ? 2*t*t : 1 - (-2*t + 2)^2 / 2",
+      "easeInOutSine": "0.5 - 0.5*cos(pi*t)",
       "easeInCubic": "t^3",
       "easeOutCubic": "1 - (1 - t)^3",
       "easeInOutCubic": "t < 0.5 ? 4*t^3 : 1 - (-2*t + 2)^3 / 2",
@@ -302,12 +368,17 @@
       "all": "All lamps in layout.json['lamps'].",
       "group:<name>": "All lamps whose 'group' field equals <name>.",
       "ring": "All lamps in group 'mode_ring' (or table-defined presentation.ringCenter/ringGroup), ordered clockwise around presentation.ringCenter [cx, cy].",
+      "simultaneous": "All listed lamps or flashers animate simultaneously on the exact same keyframe timeline (step = 0).",
       "clockwise": "Lamps sorted by atan2(y - cy, x - cx) clockwise around presentation.ringCenter [cx, cy] (default [width/2, height*0.52]).",
-      "counterclockwise": "Reverse of clockwise around presentation.ringCenter.",
+      "counterclockwise": "Reverse of clockwise around presentation.ringCenter [cx, cy].",
+      "counter_clockwise": "Canonical alias of counterclockwise (reverse of clockwise around presentation.ringCenter).",
       "bottom_up": "Lamps sorted by descending y.",
       "top_down": "Lamps sorted by ascending y.",
       "left_to_right": "Lamps sorted by ascending x.",
-      "radial": "Lamps sorted by distance from presentation.ringCenter [cx, cy].",
+      "left_right": "Canonical alias of left_to_right (sorted by ascending x).",
+      "right_left": "Reverse of left_to_right (sorted by descending x).",
+      "radial": "Lamps sorted outward by increasing distance from presentation.ringCenter [cx, cy] (or track 'origin').",
+      "radial_out": "Canonical alias of radial (sorted outward from track 'origin' or presentation.ringCenter).",
       "alternating": "Even-indexed lamps illuminate on phase [0.0..0.5], odd-indexed lamps on phase [0.5..1.0], fading smoothly between halves."
     }
   }
