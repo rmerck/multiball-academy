@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Exports the Neon Monster Jam UI skin into `tools/art/interface/export/neon_monster_jam/`,
+Exports the Voltage Fang Festival UI skin into `tools/art/interface/export/neon_monster_jam/`,
 writes `tools/art/tables/neon_monster_jam/ui_neon.json` (identical schema to `tools/art/interface/ui.json`,
 maximized for Neon's 576 x 980 playfield across ALL 12 reference device screens!),
 and renders ONE normal mid-game gameplay preview for EVERY SINGLE ONE of the 12 screens into
@@ -370,111 +370,104 @@ def compute_layout(w_pt, h_pt, scale, safe, assets, is_ipad=False, keyboard_only
     avail_h_pt = uh_pt - strip_h_pt - gap_pt
 
     if uw_pt / uh_pt >= 0.62:
-        pf_h_pt = avail_h_pt * 0.955
+        # iPad Portrait (`ipad_portrait_docked`): slim top strip + huge playfield + clean 5-well bottom dock (ZERO overlap & clear of 32pt iPad corners!)
+        dock_w_pt = min(uw_pt - 72.0, 560.0)
+        dock_h_pt = min(132.0, dock_w_pt * (assets["hud_deck"].height / assets["hud_deck"].width))
+        dock_x_pt = ux0_pt + (uw_pt - dock_w_pt) / 2.0
+        dock_y_pt = min(uy1_pt - dock_h_pt - 8.0, h_pt - 34.0 - dock_h_pt)
+        pf_avail_h = dock_y_pt - (strip_y_pt + strip_h_pt + gap_pt) - 6.0
+        pf_h_pt = pf_avail_h
         pf_w_pt = pf_h_pt * PF_AR
-        if pf_w_pt > uw_pt * 0.88:
-            pf_w_pt = uw_pt * 0.88
+        if pf_w_pt > uw_pt * 0.92:
+            pf_w_pt = uw_pt * 0.92
             pf_h_pt = pf_w_pt / PF_AR
         pf_x_pt = ux0_pt + (uw_pt - pf_w_pt) / 2.0
-        pf_y_pt = strip_y_pt + strip_h_pt + gap_pt + (avail_h_pt - pf_h_pt) * 0.35
-        fl_w_pt = min(148.0, max(124.0, uw_pt * 0.145))
+        pf_y_pt = strip_y_pt + strip_h_pt + gap_pt + (pf_avail_h - pf_h_pt) * 0.5
+        fl_w_pt = dock_w_pt * 0.255
         fl_h_pt = fl_w_pt * flip_ar
-        nd_pt = min(64.0, max(52.0, uw_pt * 0.062))
-        ln_d_pt = min(74.0, max(60.0, uw_pt * 0.072))
-        fl_cy_pt = uy1_pt - max(fl_h_pt / 2.0 + 36.0, 74.0)
-        fl_cx_pt = ux0_pt + max(fl_w_pt / 2.0 + 38.0, pf_x_pt * 0.54)
-        fr_cx_pt = ux1_pt - max(fl_w_pt / 2.0 + 38.0, pf_x_pt * 0.54)
-        nl_cx_pt = ux0_pt + max(nd_pt / 2.0 + 18.0, pf_x_pt * 0.54)
-        nl_cy_pt = fl_cy_pt - fl_h_pt * 0.62 - nd_pt * 0.60 - 16.0
-        nr_cx_pt = ux1_pt - max(nd_pt / 2.0 + 18.0, pf_x_pt * 0.54)
+        nd_pt = dock_h_pt * 0.40
+        ln_d_pt = dock_h_pt * 0.64
         return {
-            "mode": "ipad_portrait_flanked",
+            "mode": "ipad_portrait_docked",
             "canvasPt": [w_pt, h_pt], "canvasPx": [W_px, H_px], "scaleFactor": scale, "safeInsetsPt": safe,
             "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
             "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
             "hudStrip": mk_strip_meta(),
+            "hudDeck": {"rectPx": [int(round(dock_x_pt * scale)), int(round(dock_y_pt * scale)), int(round(dock_w_pt * scale)), int(round(dock_h_pt * scale))]},
             "controls": {
                 "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 48.0,  48.0),
-                "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, 128.0, 82.0, angle_deg=18.0),
-                "flip_right":  mk_ctrl(fr_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, 128.0, 82.0, angle_deg=-18.0),
-                "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   58.0,  58.0),
-                "nudge_right": mk_ctrl(nr_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   58.0,  58.0),
-                "launch":      mk_ctrl(ux0_pt + uw_pt / 2.0, uy1_pt - ln_d_pt / 2.0 - 10.0, ln_d_pt, ln_d_pt, 68.0, 68.0),
+                "flip_left":   mk_ctrl(dock_x_pt + dock_w_pt * 0.165, dock_y_pt + dock_h_pt * 0.54, fl_w_pt, fl_h_pt, 118.0, 68.0, angle_deg=21.0),
+                "flip_right":  mk_ctrl(dock_x_pt + dock_w_pt * 0.835, dock_y_pt + dock_h_pt * 0.54, fl_w_pt, fl_h_pt, 118.0, 68.0, angle_deg=-21.0),
+                "nudge_left":  mk_ctrl(dock_x_pt + dock_w_pt * 0.278, dock_y_pt + dock_h_pt * 0.31, nd_pt,   nd_pt,   48.0,  48.0),
+                "nudge_right": mk_ctrl(dock_x_pt + dock_w_pt * 0.722, dock_y_pt + dock_h_pt * 0.31, nd_pt,   nd_pt,   48.0,  48.0),
+                "launch":      mk_ctrl(dock_x_pt + dock_w_pt * 0.500, dock_y_pt + dock_h_pt * 0.50, ln_d_pt, ln_d_pt, 64.0,  64.0),
             },
         }
 
+    # All Portrait Phones & iPad Split View: 100% NON-OVERLAPPING 5-well bottom `hud_deck.png`!
+    deck_ar = assets["hud_deck"].height / assets["hud_deck"].width
+    dock_w_pt = uw_pt - (66.0 if is_ipad else 0.0)
+    dock_x_pt = ux0_pt + (uw_pt - dock_w_pt) / 2.0
+    dock_h_pt = max(86.0, min(122.0, dock_w_pt * deck_ar))
+    dock_y_pt = uy1_pt - dock_h_pt - (14.0 if is_ipad else 0.0)
+    if is_ipad and dock_y_pt + dock_h_pt > h_pt - 33.0:
+        dock_y_pt = h_pt - 33.0 - dock_h_pt
+    pf_avail_h = dock_y_pt - (strip_y_pt + strip_h_pt + gap_pt) - 4.0
     pf_w_pt = uw_pt
     pf_h_pt = pf_w_pt / PF_AR
-    if pf_h_pt > avail_h_pt * 0.96:
-        pf_h_pt = avail_h_pt * 0.96
+    if pf_h_pt > pf_avail_h:
+        pf_h_pt = pf_avail_h
         pf_w_pt = pf_h_pt * PF_AR
     pf_x_pt = ux0_pt + (uw_pt - pf_w_pt) / 2.0
-    pf_y_pt = strip_y_pt + strip_h_pt + gap_pt
-    spare_h_pt = uy1_pt - (pf_y_pt + pf_h_pt)
-
-    if spare_h_pt >= 104.0:
-        dock_h_pt = min(spare_h_pt - 2.0, 152.0)
-        dock_y_pt = pf_y_pt + pf_h_pt + (spare_h_pt - dock_h_pt) / 2.0
-        fl_w_pt = min(146.0, max(112.0, uw_pt * 0.295))
-        fl_h_pt = fl_w_pt * flip_ar
-        ln_d_pt = min(76.0, max(56.0, dock_h_pt * 0.56))
-        nd_pt = min(54.0, max(44.0, uw_pt * 0.115))
-        edge_inset = 36.0 if is_ipad else 8.0
-        fl_cy_pt = dock_y_pt + dock_h_pt * 0.56
-        if is_ipad and fl_cy_pt + max(fl_h_pt, 62.0) / 2.0 > h_pt - 32.0:
-            fl_cy_pt = min(fl_cy_pt, (h_pt - 33.0) - max(fl_h_pt, 62.0) / 2.0)
-        fl_cx_pt = ux0_pt + max(fl_w_pt / 2.0 + edge_inset, uw_pt * 0.194)
-        fr_cx_pt = ux1_pt - max(fl_w_pt / 2.0 + edge_inset, uw_pt * 0.194)
-        nl_cy_pt = dock_y_pt + dock_h_pt * 0.305
-        return {
-            "mode": "portrait_docked",
-            "canvasPt": [w_pt, h_pt], "canvasPx": [W_px, H_px], "scaleFactor": scale, "safeInsetsPt": safe,
-            "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
-            "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
-            "hudStrip": mk_strip_meta(),
-            "hudDeck": {"rectPx": [int(round(ux0_pt * scale)), int(round(dock_y_pt * scale)), int(round(uw_pt * scale)), int(round(dock_h_pt * scale))]},
-            "controls": {
-                "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 46.0,  46.0),
-                "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, 108.0, 66.0, angle_deg=34.0),
-                "flip_right":  mk_ctrl(fr_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, 108.0, 66.0, angle_deg=-34.0),
-                "nudge_left":  mk_ctrl(ux0_pt + uw_pt * 0.272, nl_cy_pt, nd_pt, nd_pt, 46.0, 46.0),
-                "nudge_right": mk_ctrl(ux1_pt - uw_pt * 0.272, nl_cy_pt, nd_pt, nd_pt, 46.0, 46.0),
-                "launch":      mk_ctrl(ux0_pt + uw_pt * 0.50, dock_y_pt + dock_h_pt * 0.54, ln_d_pt, ln_d_pt, 62.0, 62.0),
-            },
-        }
-    else:
-        fl_w_pt = max(108.0, uw_pt * 0.295)
-        fl_h_pt = fl_w_pt * flip_ar
-        ln_d_pt = max(54.0, uw_pt * 0.145)
-        nd_pt = max(44.0, uw_pt * 0.118)
-        fl_cy_pt = uy1_pt - fl_h_pt / 2.0 - 4.0
-        nl_cy_pt = fl_cy_pt - fl_h_pt / 2.0 - nd_pt / 2.0 - 8.0
-        return {
-            "mode": "portrait_compact_overlay",
-            "canvasPt": [w_pt, h_pt], "canvasPx": [W_px, H_px], "scaleFactor": scale, "safeInsetsPt": safe,
-            "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
-            "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
-            "hudStrip": mk_strip_meta(),
-            "controls": {
-                "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 46.0,  46.0),
-                "flip_left":   mk_ctrl(ux0_pt + fl_w_pt / 2.0 + 6.0, fl_cy_pt, fl_w_pt, fl_h_pt, 118.0, 68.0, angle_deg=18.0),
-                "flip_right":  mk_ctrl(ux1_pt - fl_w_pt / 2.0 - 6.0, fl_cy_pt, fl_w_pt, fl_h_pt, 118.0, 68.0, angle_deg=-18.0),
-                "nudge_left":  mk_ctrl(ux0_pt + nd_pt / 2.0 + 6.0,   nl_cy_pt, nd_pt,   nd_pt,   48.0,  48.0),
-                "nudge_right": mk_ctrl(ux1_pt - nd_pt / 2.0 - 6.0,   nl_cy_pt, nd_pt,   nd_pt,   48.0,  48.0),
-                "launch":      mk_ctrl(ux0_pt + uw_pt * 0.50, uy1_pt - ln_d_pt / 2.0 - 4.0, ln_d_pt, ln_d_pt, 58.0, 58.0),
-            },
-        }
+    pf_y_pt = strip_y_pt + strip_h_pt + gap_pt + (pf_avail_h - pf_h_pt) * 0.5
+    fl_w_pt = dock_w_pt * 0.255
+    fl_h_pt = fl_w_pt * flip_ar
+    nd_pt = max(36.0, dock_h_pt * 0.39)
+    ln_d_pt = max(52.0, dock_h_pt * 0.62)
+    pmode = "portrait_compact_docked" if pf_w_pt < uw_pt * 0.97 else "portrait_docked"
+    return {
+        "mode": pmode,
+        "canvasPt": [w_pt, h_pt], "canvasPx": [W_px, H_px], "scaleFactor": scale, "safeInsetsPt": safe,
+        "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
+        "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
+        "hudStrip": mk_strip_meta(),
+        "hudDeck": {"rectPx": [int(round(dock_x_pt * scale)), int(round(dock_y_pt * scale)), int(round(dock_w_pt * scale)), int(round(dock_h_pt * scale))]},
+        "controls": {
+            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 46.0,  46.0),
+            "flip_left":   mk_ctrl(dock_x_pt + dock_w_pt * 0.165, dock_y_pt + dock_h_pt * 0.54, fl_w_pt, fl_h_pt, 100.0, 58.0, angle_deg=21.0),
+            "flip_right":  mk_ctrl(dock_x_pt + dock_w_pt * 0.835, dock_y_pt + dock_h_pt * 0.54, fl_w_pt, fl_h_pt, 100.0, 58.0, angle_deg=-21.0),
+            "nudge_left":  mk_ctrl(dock_x_pt + dock_w_pt * 0.278, dock_y_pt + dock_h_pt * 0.31, nd_pt,   nd_pt,   44.0,  44.0),
+            "nudge_right": mk_ctrl(dock_x_pt + dock_w_pt * 0.722, dock_y_pt + dock_h_pt * 0.31, nd_pt,   nd_pt,   44.0,  44.0),
+            "launch":      mk_ctrl(dock_x_pt + dock_w_pt * 0.500, dock_y_pt + dock_h_pt * 0.50, ln_d_pt, ln_d_pt, 56.0,  56.0),
+        },
+    }
 
 
 def render_gameplay_screen(spec: dict, assets: dict, fonts: dict, table_mid: Image.Image, surround_im: Image.Image) -> Image.Image:
     W_px, H_px = spec["canvasPx"]
     canvas = center_crop_resize(surround_im.convert("RGB"), W_px, H_px).convert("RGBA")
     px, py, pw, ph = spec["playfieldRectPx"]
-    canvas.alpha_composite(table_mid.resize((pw, ph), Image.Resampling.LANCZOS), (px, py))
+    t_res = table_mid.resize((pw, ph), Image.Resampling.LANCZOS).convert("RGBA")
+    # Soft dark silhouette drop shadow so the transparent-exterior Flying-V cabinet pops over the festival surround!
+    pad = max(12, int(round(pw * 0.022)))
+    sh = Image.new("RGBA", (pw + pad * 2, ph + pad * 2), (0, 0, 0, 0))
+    sa = Image.new("L", sh.size, 0)
+    sa.paste(t_res.split()[3], (pad + max(2, pad // 6), pad + max(4, pad // 3)))
+    sa_s = Image.fromarray(np.clip(np.asarray(sa, np.float32) * 0.72, 0, 255).astype(np.uint8), "L")
+    sf = Image.new("RGBA", sh.size, (3, 2, 12, 255))
+    sf.putalpha(sa_s)
+    sf = sf.filter(ImageFilter.GaussianBlur(radius=max(6, pad // 2)))
+    # Clip shadow cleanly within canvas bounds via paste/crop
+    sx0, sy0 = px - pad, py - pad
+    cx0, cy0 = max(0, sx0), max(0, sy0)
+    cx1, cy1 = min(W_px, sx0 + sf.width), min(H_px, sy0 + sf.height)
+    if cx1 > cx0 and cy1 > cy0:
+        canvas.alpha_composite(sf.crop((cx0 - sx0, cy0 - sy0, cx1 - sx0, cy1 - sy0)), (cx0, cy0))
+    canvas.alpha_composite(t_res, (px, py))
 
     mode = spec["mode"]
-    score_str, ball_str, mode_str, combo_str = "64,280,500", "BALL 2 4X", "GUITAR SHRED!", "4X COMBO +320K"
-    if mode in ("portrait_docked", "portrait_compact_overlay", "ipad_portrait_flanked"):
+    score_str, ball_str, mode_str, combo_str = "64,280,500", "BALL 2 6X", "VINYL DUEL!", "4-WAY RIFF +1.2M"
+    if mode in ("portrait_docked", "portrait_compact_docked", "ipad_portrait_docked"):
         sx, sy, sw, sh = spec["hudStrip"]["rectPx"]
         strip = assets["hud_strip"].resize((sw, sh), Image.Resampling.LANCZOS).copy()
         # Vertically & horizontally centered inside the exact inner dark-glass bays of `hud_strip.png`!
@@ -503,7 +496,7 @@ def render_gameplay_screen(spec: dict, assets: dict, fonts: dict, table_mid: Ima
         paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", ball_str, max(11, int(round(kh * 0.027))), max_w=int(kw * 0.36), tint_rgb=(255, 115, 150), glow_rgba=(255, 30, 60, 105)), kw * 0.50, kh * 0.419)
         # Lower Purple Mode / Mission / Combo / Jewels Bay (`x=0.315..0.685`, `y=0.548..0.754`) — evenly spaced vertically with generous side margins!
         paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", mode_str, max(10, int(round(kh * 0.021))), max_w=int(kw * 0.305), tint_rgb=(255, 236, 75), glow_rgba=(255, 220, 20, 110)), kw * 0.50, kh * 0.578)
-        paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", "ENCORE LIT", max(9, int(round(kh * 0.017))), max_w=int(kw * 0.295), glow_rgba=(0, 180, 255, 95)), kw * 0.50, kh * 0.618)
+        paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", "110 DB SURGE", max(9, int(round(kh * 0.017))), max_w=int(kw * 0.295), glow_rgba=(0, 180, 255, 95)), kw * 0.50, kh * 0.618)
         paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", combo_str, max(9, int(round(kh * 0.019))), max_w=int(kw * 0.305), tint_rgb=(205, 155, 255), glow_rgba=(150, 50, 255, 105)), kw * 0.50, kh * 0.666)
         jw_d = max(8, int(round(kw * 0.046)))
         for xf, st in zip([0.358, 0.415, 0.472, 0.528, 0.585, 0.642], [1, 1, 2, 4, 5, 0]):
@@ -597,10 +590,10 @@ def main():
         print(f"  {sname:18s} [{ls['mode']:24s}] table={pw:5.0f}x{ph:5.0f}pt -> W:{pw/uw*100:4.0f}% H:{ph/uh*100:4.0f}% Area:{(pw*ph)/(uw*uh)*100:4.0f}%")
 
     ui_neon = {
-        "schemaVersion": "4.0",
+        "schemaVersion": "5.2",
         "tableId": "neon_monster_jam",
         "title": "Voltage Fang Festival",
-        "artDirection": "Voltage Fang Festival Road-Case & Guitar-Amp Hardware Skin (Slim Top Bar, Calm Uncluttered Tactile Controls)",
+        "artDirection": "Voltage Fang Festival Road-Case & Guitar-Amp Hardware Skin (Slim Top LED Status Bar + Zero-Overlap 5-Well Control Deck)",
         "glyphMetrics": "export/glyphs_metrics.json",
         "responsiveRules": {
             "tableScaling": "Scale evenly by layout.json units.width / units.height (576 / 980) inside playfieldRectPt.",

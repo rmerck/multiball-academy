@@ -3,7 +3,7 @@
 Builds ALL exported art assets (`export/`), `export/sheets.json`, and true-to-engine
 composited 4-state previews (`preview.png`, `preview_midgame_down.png`, `preview_midgame_up.png`,
 `preview_fullshow_down.png`, `preview_fullshow_up.png`, `preview_iphone.png`, `preview_ipad.png`)
-for the blank-page 576 x 980 Neon Monster Jam pinball table.
+for the blank-page 576 x 980 Voltage Fang Festival (`neon_monster_jam`) pinball table.
 
 Usage:
     python build_export.py --masters-dir <masters-dir>
@@ -321,13 +321,141 @@ def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: flo
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
+def _clean_amp_panel_text(im: Image.Image) -> Image.Image:
+    """
+    Cleanly paint over tiny non-word AI dial markings on the lower-right vacuum-tube
+    amplifier faceplate and PCB using seamlessly blended neighboring brushed-metal / PCB
+    texture (preserving exact lighting & gradient on both unlit and GI-lit decks).
+    Coordinates are given in 1152 x 1960 reference pixels and scaled automatically.
+    """
+    arr = np.asarray(im.convert("RGB")).astype(np.float32).copy()
+    mh, mw = arr.shape[:2]
+    sx, sy = mw / 1152.0, mh / 1960.0
+
+    def fill_horiz(x0, y0, x1, y1, margin=5, noise_amp=1.6):
+        rx0, ry0 = int(round(x0 * sx)), int(round(y0 * sy))
+        rx1, ry1 = int(round(x1 * sx)), int(round(y1 * sy))
+        m = max(2, int(round(margin * sx)))
+        left_col = np.median(arr[ry0:ry1, max(0, rx0 - m):rx0], axis=1, keepdims=True)
+        right_col = np.median(arr[ry0:ry1, rx1:min(mw, rx1 + m)], axis=1, keepdims=True)
+        t = np.linspace(0.0, 1.0, max(1, rx1 - rx0), dtype=np.float32)[None, :, None]
+        patch = left_col * (1.0 - t) + right_col * t
+        # Subtle vertical brushed-metal micro-grain matching faceplate direction
+        rng = np.random.default_rng(abs(x0 * 131 + y0 * 17))
+        col_streak = rng.normal(0.0, noise_amp, size=(1, rx1 - rx0, 1)).astype(np.float32)
+        pix_grain = rng.normal(0.0, noise_amp * 0.45, size=(ry1 - ry0, rx1 - rx0, 1)).astype(np.float32)
+        patch = np.clip(patch + col_streak + pix_grain, 0.0, 255.0)
+        # Soft 2px edge feather into surrounding metal
+        bh, bw = ry1 - ry0, rx1 - rx0
+        fe = max(2, int(round(2.0 * sx)))
+        wx = np.ones((1, bw, 1), dtype=np.float32)
+        wy = np.ones((bh, 1, 1), dtype=np.float32)
+        if bw > 2 * fe:
+            ramp = np.linspace(0.0, 1.0, fe, dtype=np.float32)
+            wx[0, :fe, 0] = ramp
+            wx[0, -fe:, 0] = ramp[::-1]
+        if bh > 2 * fe:
+            ramp = np.linspace(0.0, 1.0, fe, dtype=np.float32)
+            wy[:fe, 0, 0] = ramp
+            wy[-fe:, 0, 0] = ramp[::-1]
+        w = wx * wy
+        arr[ry0:ry1, rx0:rx1] = arr[ry0:ry1, rx0:rx1] * (1.0 - w) + patch * w
+
+    def fill_vert(x0, y0, x1, y1, margin=5, noise_amp=1.4):
+        rx0, ry0 = int(round(x0 * sx)), int(round(y0 * sy))
+        rx1, ry1 = int(round(x1 * sx)), int(round(y1 * sy))
+        m = max(2, int(round(margin * sy)))
+        top_row = np.median(arr[max(0, ry0 - m):ry0, rx0:rx1], axis=0, keepdims=True)
+        bot_row = np.median(arr[ry1:min(mh, ry1 + m), rx0:rx1], axis=0, keepdims=True)
+        t = np.linspace(0.0, 1.0, max(1, ry1 - ry0), dtype=np.float32)[:, None, None]
+        patch = top_row * (1.0 - t) + bot_row * t
+        rng = np.random.default_rng(abs(x0 * 73 + y0 * 29))
+        patch = np.clip(patch + rng.normal(0.0, noise_amp, size=(ry1 - ry0, rx1 - rx0, 1)), 0.0, 255.0)
+        arr[ry0:ry1, rx0:rx1] = patch
+
+    # 1. Brushed-metal faceplate vertical non-word labels beside knobs/switches:
+    fill_horiz(1072, 1595, 1083, 1630, margin=5, noise_amp=1.7)  # upper vertical label
+    fill_horiz(1065, 1656, 1083, 1741, margin=5, noise_amp=1.7)  # lower two vertical labels + bracket
+    fill_vert(1108, 1692, 1117, 1712, margin=4, noise_amp=1.4)   # tiny far-right dial label
+    # 2. Tiny illegible white silkscreen marks on the dark brown vacuum-tube PCB above:
+    fill_horiz(1084, 1341, 1096, 1349, margin=4, noise_amp=1.2)
+    fill_horiz(1072, 1387, 1081, 1412, margin=4, noise_amp=1.2)
+    fill_horiz(1070, 1524, 1084, 1537, margin=4, noise_amp=1.2)
+    return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+
+
+def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 24) -> Image.Image:
+    """
+    Build a silky-smooth anti-aliased alpha mask that keys ONLY the pure-black void strictly
+    outside the Flying-V electric-guitar frame and lower-right vacuum-tube amp cutaway
+    (border-connected flood-fill so ZERO interior dark pixels ever turn transparent!).
+    """
+    from collections import deque
+    # Flood-fill cleanly at 1152x1960 speed then upsample smoothly if needed
+    work_w, work_h = W * 2, H * 2
+    sm = bg_rgb.resize((work_w, work_h), Image.Resampling.LANCZOS)
+    arr = np.asarray(sm)
+    dark = arr.max(axis=2) < thresh
+    ext = np.zeros((work_h, work_w), dtype=bool)
+    q = deque()
+    for x in range(work_w):
+        if dark[0, x]:
+            ext[0, x] = True
+            q.append((0, x))
+        if dark[work_h - 1, x]:
+            ext[work_h - 1, x] = True
+            q.append((work_h - 1, x))
+    for y in range(work_h):
+        if dark[y, 0] and not ext[y, 0]:
+            ext[y, 0] = True
+            q.append((y, 0))
+        if dark[y, work_w - 1] and not ext[y, work_w - 1]:
+            ext[y, work_w - 1] = True
+            q.append((y, work_w - 1))
+    while q:
+        cy, cx = q.popleft()
+        if cy > 0 and not ext[cy - 1, cx] and dark[cy - 1, cx]:
+            ext[cy - 1, cx] = True; q.append((cy - 1, cx))
+        if cy + 1 < work_h and not ext[cy + 1, cx] and dark[cy + 1, cx]:
+            ext[cy + 1, cx] = True; q.append((cy + 1, cx))
+        if cx > 0 and not ext[cy, cx - 1] and dark[cy, cx - 1]:
+            ext[cy, cx - 1] = True; q.append((cy, cx - 1))
+        if cx + 1 < work_w and not ext[cy, cx + 1] and dark[cy, cx + 1]:
+            ext[cy, cx + 1] = True; q.append((cy, cx + 1))
+
+    # Build opaque interior mask (255 inside Flying-V & amp cutaway, 0 outside) with smooth 1.2 px anti-aliased bevel
+    alpha_u8 = np.where(ext, 0, 255).astype(np.uint8)
+    alpha_im = Image.fromarray(alpha_u8, "L")
+    # Gently smooth boundary transitions without eroding the yellow/purple outer trim
+    soft = alpha_im.filter(ImageFilter.GaussianBlur(radius=1.1))
+    sa = np.asarray(soft).astype(np.float32)
+    # Keep strictly 0 well outside and strictly 255 everywhere inside the cabinet!
+    sa = np.where(ext, np.clip((sa - 115.0) * 1.9, 0.0, 255.0), 255.0)
+    # Guarantee outer 2px border is strictly 0 where exterior
+    sa[0:2, :] = np.where(ext[0:2, :], 0.0, sa[0:2, :])
+    sa[-2:, :] = np.where(ext[-2:, :], 0.0, sa[-2:, :])
+    sa[:, 0:2] = np.where(ext[:, 0:2], 0.0, sa[:, 0:2])
+    sa[:, -2:] = np.where(ext[:, -2:], 0.0, sa[:, -2:])
+    return Image.fromarray(np.clip(np.round(sa), 0, 255).astype(np.uint8), "L")
+
+
 def build_backgrounds_and_gi(masters: Path):
-    unlit_path = masters / "deck_unlit_final.jpg" if (masters / "deck_unlit_final.jpg").exists() else masters / "deck_unlit.jpg"
-    lit_path = masters / "deck_lit_final.jpg" if (masters / "deck_lit_final.jpg").exists() else masters / "deck_lit.jpg"
+    unlit_path = next((masters / fn for fn in ("deck_v2c_unlit.jpg", "deck_v2b_unlit.jpg", "deck_v2_unlit.jpg", "deck_unlit_final.jpg", "deck_unlit.jpg") if (masters / fn).exists()), masters / "deck_unlit.jpg")
+    lit_path = next((masters / fn for fn in ("deck_v2c_lit.jpg", "deck_v2b_lit.jpg", "deck_v2_lit.jpg", "deck_lit_final.jpg", "deck_lit.jpg") if (masters / fn).exists()), masters / "deck_lit.jpg")
     bg_m = Image.open(unlit_path).convert("RGB")
     lit_m = Image.open(lit_path).convert("RGB")
     if lit_m.size != bg_m.size:
         lit_m = lit_m.resize(bg_m.size, Image.Resampling.LANCZOS)
+    # For 9:16 letterboxed `deck_v2b_*` / `deck_v2c_*` masters (guide placed in center 1960/2048 rows), crop exact top/bottom bars!
+    if unlit_path.name.startswith(("deck_v2b_", "deck_v2c_")):
+        mw0, mh0 = bg_m.size
+        bar = int(round(mh0 * (44.0 / 2048.0)))
+        bg_m = bg_m.crop((0, bar, mw0, mh0 - bar))
+        lit_m = lit_m.crop((0, bar, mw0, mh0 - bar))
+    # Clean out v2b-specific amp panel knob text if using v2b fallback; v2c is painted zero-text natively!
+    if unlit_path.name.startswith("deck_v2b_"):
+        bg_m = _clean_amp_panel_text(bg_m)
+        lit_m = _clean_amp_panel_text(lit_m)
     mw, mh = bg_m.size
 
     bg_arr = np.asarray(bg_m).astype(np.float32)
@@ -338,27 +466,36 @@ def build_backgrounds_and_gi(masters: Path):
     ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
     nx, ny = xs / mw, ys / mh
     pools = [
-        (260.0 / W, 175.0 / H, 0.20, 120.0),  # Kaiju stage spotlight
-        (418.0 / W, 208.0 / H, 0.20, 118.0),  # Upper-right turntable deck
-        (418.0 / W, 468.0 / H, 0.22, 125.0),  # Mid-right 4-bumper Drum Kit
-        (164.0 / W, 526.0 / H, 0.18, 125.0),  # Mid-left Rising Pyro Stage Wing
-        (262.0 / W, 725.0 / H, 0.20, 110.0),  # Lower-center Twin EQ Meters
-        (440.0 / W, 748.0 / H, 0.14, 105.0),  # Lower-right Speaker Slingshot
+        (264.0 / W, 210.0 / H, 0.20, 120.0),  # Open Kaiju center stage spotlight
+        (422.0 / W, 226.0 / H, 0.20, 118.0),  # Upper-right turntable deck
+        (415.0 / W, 470.0 / H, 0.22, 125.0),  # Mid-right 3-Drum Crescent
+        (182.0 / W, 524.0 / H, 0.18, 125.0),  # Mid-left Rising Pyro Stage Wing
+        (250.0 / W, 720.0 / H, 0.20, 110.0),  # Lower-center Twin EQ Meters
+        (392.0 / W, 756.0 / H, 0.14, 105.0),  # Lower-right Speaker Slingshot
     ]
     for cx, cy, rad, strength in pools:
         d = np.hypot(nx - cx, (ny - cy) * (H / W))
         gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.65) ** 2))
     gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
 
-    # Resize exact 9:16 painting back cleanly to 576:980 (2 px/u = 1152x1960, 3 px/u = 1728x2940)
+    # Build clean RGBA exterior transparency mask so the Flying-V cabinet floats over festival surrounds!
+    ext_alpha_2x = _compute_exterior_alpha_mask(bg_m, thresh=24)
+
+    # Resize cleanly to 576:980 (2 px/u = 1152x1960, 3 px/u = 1728x2940) with transparent exterior RGBA
     for suf, sz in [("", (W * 2, H * 2)), ("_hi", (W * 3, H * 3))]:
-        b = bg_m.resize(sz, Image.Resampling.LANCZOS)
-        l = lit_m.resize(sz, Image.Resampling.LANCZOS)
-        g = gi_img.resize(sz, Image.Resampling.LANCZOS)
-        save_stripped_png(b, EXPORT / f"background{suf}.png")
-        save_stripped_png(l, EXPORT / f"background_lit{suf}.png")
+        a_sz = ext_alpha_2x if sz == ext_alpha_2x.size else ext_alpha_2x.resize(sz, Image.Resampling.LANCZOS)
+        b_rgba = bg_m.resize(sz, Image.Resampling.LANCZOS).convert("RGBA")
+        l_rgba = lit_m.resize(sz, Image.Resampling.LANCZOS).convert("RGBA")
+        b_rgba.putalpha(a_sz)
+        l_rgba.putalpha(a_sz)
+        # Mask GI map strictly inside cabinet too
+        g_arr = np.asarray(gi_img.resize(sz, Image.Resampling.LANCZOS)).astype(np.float32)
+        g_masked = np.clip(np.round(g_arr * (np.asarray(a_sz).astype(np.float32) / 255.0)), 0, 255).astype(np.uint8)
+        g = Image.fromarray(g_masked, "L")
+        save_stripped_png(b_rgba, EXPORT / f"background{suf}.png", verify_corners=True)
+        save_stripped_png(l_rgba, EXPORT / f"background_lit{suf}.png", verify_corners=True)
         save_stripped_png(g, EXPORT / f"gi{suf}.png")
-        print(f"Exported clean static background{suf}, background_lit{suf}, gi{suf} at {sz}")
+        print(f"Exported transparent-exterior RGBA background{suf}, background_lit{suf}, gi{suf} at {sz}")
 
 
 def build_all_sheets(masters: Path):
@@ -448,7 +585,7 @@ def build_all_sheets(masters: Path):
         "frameOrder": ["rod"], "timing": {"mode": "continuous_translation"},
         "trigger": "launch_pull_fraction (0.0 .. 1.0)",
     }
-    spr_u = (30, 64)
+    spr_u = (30, 60)
     spr_px = (spr_u[0] * PPU, spr_u[1] * PPU)
     spr_heights = [0.92, 0.72, 0.52, 0.34]
     spr_cells = []
@@ -574,7 +711,7 @@ def build_all_sheets(masters: Path):
         "cellUnits": list(dt_u), "cellPixels": list(dt_px),
         "columns": 3, "anchor": "centre", "frameOrder": ["up", "hit", "down"],
         "timing": {"hitFlashMs": 75, "dropTransitionMs": 60},
-        "trigger": "drop_jam_j/a/m & drop_rok_r/o/k ball strike and bank reset solenoid",
+        "trigger": "exposed drop_rok_r/o/k circuit-breaker ball strike and bank reset solenoid",
     }
 
     # Rotate horizontal speaker standup pad 90 deg so it stands UPRIGHT matching `size: [14.0, 22.0]` 1:1!
@@ -719,7 +856,7 @@ def build_all_sheets(masters: Path):
         "trigger": "rising_pyro_riser score marks / multiball / J-A-M raise & ball slam",
     }
 
-    # 13. FOUR OVERHEAD WING-SWEEP RAMPS & TRUSS WIREFORMS (`over_ball`)
+    # 13. FOUR OVERHEAD X-CROSSOVER SKYBRIDGE RAMPS & TRUSS WIREFORMS (`over_ball`)
     for rm in LAYOUT["ramps"]:
         rid = rm["id"]
         pts = rm["path"]
@@ -729,7 +866,8 @@ def build_all_sheets(masters: Path):
         x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
         x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
         uw, uh = int(x1 - x0), int(y1 - y0)
-        src = Image.open(masters / f"{rid}.png").convert("RGBA")
+        src_p = masters / f"{rid}_v2.png" if (masters / f"{rid}_v2.png").exists() else masters / f"{rid}.png"
+        src = Image.open(src_p).convert("RGBA")
         # Direct full-canvas resize (NOT trim!) preserves the exact 1:1 guide mapping!
         fitted = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
         save_stripped_png(fitted, EXPORT / f"{rid}.png", verify_corners=True)
@@ -898,9 +1036,9 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
     if full:
         canvas = Image.open(EXPORT / "background_lit.png").convert("RGBA")
     else:
-        u_im = Image.open(EXPORT / "background.png").convert("RGB")
-        l_im = Image.open(EXPORT / "background_lit.png").convert("RGB")
-        canvas = Image.blend(u_im, l_im, 0.45).convert("RGBA")
+        u_im = Image.open(EXPORT / "background.png").convert("RGBA")
+        l_im = Image.open(EXPORT / "background_lit.png").convert("RGBA")
+        canvas = Image.blend(u_im, l_im, 0.45)
     cache = {}
 
     def get_frame(sheet_name: str, frame_name_or_idx):
@@ -960,12 +1098,12 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
         "lamp_mode_guitar_shred", "lamp_mode_drum_solo",
         "lamp_mult_2x", "lamp_mult_4x",
         "lamp_lock_1", "lamp_lock_2",
-        "lamp_drop_jam_j", "lamp_drop_rok_r",
+        "lamp_kaiju_charge_1", "lamp_drop_rok_r",
         "lamp_target_amp_a", "lamp_target_solo_1",
         "lamp_roll_stage_1", "lamp_kickback_ready", "lamp_shoot_again",
     }
     if rising_up:
-        midgame_lit_ids |= {"lamp_wizard_encore", "lamp_super_jackpot", "lamp_lock_3"}
+        midgame_lit_ids |= {"lamp_roll_stage_2", "lamp_roll_stage_3"}
 
     # =========================================================================
     # LAYER 1: `under_ball`
@@ -1011,7 +1149,7 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
         dp = dt["placement"]
         mx = (dt["a"][0] + dt["b"][0]) * 0.5 + dp["offset"][0]
         my = (dt["a"][1] + dt["b"][1]) * 0.5 + dp["offset"][1]
-        st_f = "down" if full else ("down" if dt["id"] == "drop_jam_j" else "up")
+        st_f = "down" if full else ("down" if dt["id"] == "drop_rok_r" else "up")
         place_centered("drop_targets", st_f, mx, my, angle_deg=dp["angle"], scale=dp["scale"])
 
     for st in LAYOUT["standupTargets"]:
@@ -1082,11 +1220,11 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
     # BRIGHT CHROME STEEL PINBALLS
     if full:
         place_ball(212.0, 816.0)
-        place_ball(260.0, 266.0)
+        place_ball(264.0, 286.0)
     else:
-        # Normal mid-game: ball rolling cleanly on center stage (over flush hatch when DOWN, or near tower when UP!)
-        place_ball(224.0, 488.0 if rising_up else 522.0)
-        place_ball(322.0, 838.0)
+        # Normal mid-game: ball rolling cleanly on center stage (over flush hatch when DOWN, or beside tower when UP!)
+        place_ball(232.0, 488.0 if rising_up else 522.0)
+        place_ball(312.0, 838.0)
 
     # =========================================================================
     # LAYER 3: `over_ball`
@@ -1107,8 +1245,8 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
     # LAYER 4: `elevated_balls`
     # =========================================================================
     if full:
-        place_centered("flashers_and_fx", "fx_comet_trail", 464.0, 114.0, angle_deg=86.0, scale=1.18)
-        place_ball(484.0, 118.0, shadow_offset=(8, 12))
+        place_centered("flashers_and_fx", "fx_comet_trail", 240.0, 118.0, angle_deg=-82.0, scale=1.18)
+        place_ball(220.0, 112.0, shadow_offset=(8, 12))
 
     # =========================================================================
     # LAYER 5: `fx_over_all` (NOTHING FIRING in mid-game!)
@@ -1118,16 +1256,37 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
         fl_on = full
         place_centered("flashers_and_fx", "flasher_lit" if fl_on else "flasher_off", fl["center"][0] + flp["offset"][0], fl["center"][1] + flp["offset"][1], angle_deg=flp["angle"], scale=flp["scale"] * (1.16 if fl_on else 0.88))
     if full:
-        place_centered("flashers_and_fx", "fx_jackpot_ring", 260.0, 210.0, scale=1.50, alpha_mul=0.72)
-        place_centered("flashers_and_fx", "fx_spark_2", 376.0, 424.0, scale=0.90, alpha_mul=0.85)
+        place_centered("flashers_and_fx", "fx_jackpot_ring", 264.0, 224.0, scale=1.50, alpha_mul=0.72)
+        place_centered("flashers_and_fx", "fx_spark_2", 400.0, 426.0, scale=0.90, alpha_mul=0.85)
 
-    return canvas.convert("RGB")
+    return clean_alpha(canvas)
+
+
+def composite_table_over_surround(surround_rgba: Image.Image, table_rgba: Image.Image, pos_x: int, pos_y: int) -> Image.Image:
+    """Alpha-composite transparent-exterior Flying-V table over festival surround with subtle cabinet shadow."""
+    out = surround_rgba.convert("RGBA").copy()
+    pad = 24
+    sh = Image.new("RGBA", (table_rgba.width + pad * 2, table_rgba.height + pad * 2), (0, 0, 0, 0))
+    sa = Image.new("L", sh.size, 0)
+    sa.paste(table_rgba.split()[3], (pad + 4, pad + 10))
+    sa_scaled = Image.fromarray(np.clip(np.asarray(sa, np.float32) * 0.72, 0, 255).astype(np.uint8), "L")
+    sf = Image.new("RGBA", sh.size, (3, 2, 12, 255))
+    sf.putalpha(sa_scaled)
+    sf = sf.filter(ImageFilter.GaussianBlur(radius=14))
+    out.alpha_composite(sf, (pos_x - pad, pos_y - pad))
+    out.alpha_composite(table_rgba, (pos_x, pos_y))
+    return out
 
 
 def draw_banner(im: Image.Image, text: str) -> Image.Image:
     bh = 64
     out = Image.new("RGB", (im.width, im.height + bh), (12, 6, 26))
-    out.paste(im, (0, bh))
+    if im.mode == "RGBA":
+        panel_bg = Image.new("RGBA", im.size, (10, 5, 22, 255))
+        panel_bg.alpha_composite(im)
+        out.paste(panel_bg.convert("RGB"), (0, bh))
+    else:
+        out.paste(im, (0, bh))
     dr = ImageDraw.Draw(out)
     dr.rectangle([0, 0, im.width, bh - 2], fill=(16, 8, 36))
     dr.line([(0, bh - 2), (im.width, bh - 2)], fill=(255, 232, 16), width=3)
@@ -1169,10 +1328,10 @@ def build_previews_and_audit(sheets_doc: dict):
     lit_down = composite_engine_accurate("full_show", False, sheets_doc)
     lit_up   = composite_engine_accurate("full_show", True,  sheets_doc)
 
-    save_stripped_png(mid_down, HERE / "preview_midgame_down.png")
-    save_stripped_png(mid_up,   HERE / "preview_midgame_up.png")
-    save_stripped_png(lit_down, HERE / "preview_fullshow_down.png")
-    save_stripped_png(lit_up,   HERE / "preview_fullshow_up.png")
+    save_stripped_png(mid_down, HERE / "preview_midgame_down.png", verify_corners=True)
+    save_stripped_png(mid_up,   HERE / "preview_midgame_up.png", verify_corners=True)
+    save_stripped_png(lit_down, HERE / "preview_fullshow_down.png", verify_corners=True)
+    save_stripped_png(lit_up,   HERE / "preview_fullshow_up.png", verify_corners=True)
 
     # 2x2 LABELED 4-STATE SHOWCASE `preview.png` (each panel 920x1565 -> 1856x3274 <= 4096!)
     pw, ph = 920, int(round(920 * H / W))
@@ -1189,27 +1348,27 @@ def build_previews_and_audit(sheets_doc: dict):
     grid.paste(p4, (p1.width + gap, p1.height + gap))
     save_stripped_png(grid, HERE / "preview.png")
 
-    # Standalone device surround previews showing normal MID-GAME PLAY
+    # Standalone device surround previews showing normal MID-GAME PLAY floating over festival surrounds!
     ip_sur = Image.open(EXPORT / "surround_iphone.png").convert("RGBA")
     t_ip = mid_up.resize((1248, int(round(1248 * H / W))), Image.Resampling.LANCZOS).convert("RGBA")
-    ip_sur.alpha_composite(t_ip, ((1320 - t_ip.width) // 2, (2868 - t_ip.height) // 2))
-    save_stripped_png(ip_sur.convert("RGB"), HERE / "preview_iphone.png")
+    ip_comp = composite_table_over_surround(ip_sur, t_ip, (1320 - t_ip.width) // 2, (2868 - t_ip.height) // 2)
+    save_stripped_png(ip_comp.convert("RGB"), HERE / "preview_iphone.png")
 
     ipad_sur = Image.open(EXPORT / "surround_ipad.png").convert("RGBA")
     th_ip = 2480
     tw_ip = int(round(th_ip * W / H))
     t_ipad = mid_up.resize((tw_ip, th_ip), Image.Resampling.LANCZOS).convert("RGBA")
-    ipad_sur.alpha_composite(t_ipad, ((2064 - tw_ip) // 2, (2752 - th_ip) // 2))
-    save_stripped_png(ipad_sur.convert("RGB"), HERE / "preview_ipad.png")
+    ipad_comp = composite_table_over_surround(ipad_sur, t_ipad, (2064 - tw_ip) // 2, (2752 - th_ip) // 2)
+    save_stripped_png(ipad_comp.convert("RGB"), HERE / "preview_ipad.png")
 
     # Ball visibility contrast check on MID-GAME playfield across rolling corridors
-    mid_arr = np.asarray(mid_up).astype(np.float64) / 255.0
+    mid_arr = np.asarray(mid_up.convert("RGB")).astype(np.float64) / 255.0
     c = np.where(mid_arr <= 0.04045, mid_arr / 12.92, ((mid_arr + 0.055) / 1.055) ** 2.4)
     lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
     ball_lum = 0.88
     spots = [
-        ("center_stage", 262, 460), ("left_wing", 112, 460), ("right_inlane", 494, 720),
-        ("left_inlane", 104, 760), ("flipper_zone", 262, 835), ("plunger_lane", 541, 610),
+        ("center_stage", 250, 460), ("left_wing", 136, 460), ("right_inlane", 426, 720),
+        ("left_inlane", 108, 760), ("flipper_zone", 250, 835), ("plunger_lane", 473, 680),
     ]
     print("Bright chrome pinball visibility audit (MID-GAME playfield):")
     for name, x, y in spots:

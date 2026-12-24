@@ -106,11 +106,11 @@
       "layer": "ball_plane",
       "cellUnits": [
         30,
-        64
+        60
       ],
       "cellPixels": [
         120,
-        256
+        240
       ],
       "columns": 4,
       "anchor": "bottom_centre",
@@ -252,7 +252,7 @@
         "hitFlashMs": 75,
         "dropTransitionMs": 60
       },
-      "trigger": "drop_jam_j/a/m & drop_rok_r/o/k ball strike and bank reset solenoid"
+      "trigger": "exposed drop_rok_r/o/k circuit-breaker ball strike and bank reset solenoid"
     },
     "standup_targets": {
       "file": "standup_targets.png",
@@ -534,21 +534,21 @@
       },
       "trigger": "rising_pyro_riser score marks / multiball / J-A-M raise & ball slam"
     },
-    "ramp_crowd_surf": {
-      "file": "ramp_crowd_surf.png",
+    "ramp_guitar_fretboard": {
+      "file": "ramp_guitar_fretboard.png",
       "layer": "over_ball",
       "cellUnits": [
-        190,
-        280
+        368,
+        290
       ],
       "cellPixels": [
-        760,
-        1120
+        1472,
+        1160
       ],
       "columns": 1,
       "anchor": [
-        -5,
-        93
+        26,
+        64
       ],
       "frameOrder": [
         "default"
@@ -562,17 +562,17 @@
       "file": "rail_truss_left.png",
       "layer": "over_ball",
       "cellUnits": [
-        130,
-        642
+        114,
+        664
       ],
       "cellPixels": [
-        520,
-        2568
+        456,
+        2656
       ],
       "columns": 1,
       "anchor": [
-        4,
-        210
+        22,
+        180
       ],
       "frameOrder": [
         "default"
@@ -582,21 +582,21 @@
       },
       "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
     },
-    "ramp_guitar_fretboard": {
-      "file": "ramp_guitar_fretboard.png",
+    "ramp_crowd_surf": {
+      "file": "ramp_crowd_surf.png",
       "layer": "over_ball",
       "cellUnits": [
-        312,
-        308
+        442,
+        278
       ],
       "cellPixels": [
-        1248,
-        1232
+        1768,
+        1112
       ],
       "columns": 1,
       "anchor": [
-        266,
-        68
+        102,
+        84
       ],
       "frameOrder": [
         "default"
@@ -610,17 +610,17 @@
       "file": "rail_truss_right.png",
       "layer": "over_ball",
       "cellUnits": [
-        108,
-        492
+        162,
+        680
       ],
       "cellPixels": [
-        432,
-        1968
+        648,
+        2720
       ],
       "columns": 1,
       "anchor": [
-        460,
-        306
+        400,
+        140
       ],
       "frameOrder": [
         "default"
