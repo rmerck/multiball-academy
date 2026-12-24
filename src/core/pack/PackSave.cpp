@@ -244,6 +244,8 @@ bool PackGame::load(std::span<const std::uint8_t> bytes) {
     newGame();
     return false;
   }
+  momentCount_ = 0;
+  stage_ = Stage::Play;
   sounds_.clear();
   return true;
 }

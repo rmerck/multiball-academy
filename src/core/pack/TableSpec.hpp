@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/Vec2.hpp"
+#include "core/pack/ShowSpec.hpp"
 
 // A table read from a file: its own size, ball, geometry, art, lamps,
 // moving pieces, sounds and rules. docs/TABLES.md is the file format. The
@@ -222,6 +223,16 @@ struct TableSpec {
   std::vector<Lamp> lamps;
   std::vector<Rule> rules;
   std::vector<SoundFile> sounds;
+
+  // What the light shows are made of (core/pack/ShowSpec.hpp). The picture
+  // only: no part of the game, and no part of a saved game.
+  std::vector<Sheet> sheets;
+  std::vector<Show> shows;
+  std::vector<Message> messages;
+  Presentation presentation;
+  Transitions transitions;
+  // What was read but cannot be played, for the log.
+  std::vector<std::string> warnings;
 
   [[nodiscard]] int findElement(std::string_view elementId) const noexcept;
   [[nodiscard]] int findLamp(std::string_view lampId) const noexcept;
