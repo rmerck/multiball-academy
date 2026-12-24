@@ -864,8 +864,10 @@ void PackShell::drawTable(const SDL_FRect& area) {
       if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
         continue;
       }
-      const float cell = w / static_cast<float>(lamp.columns);
-      const SDL_FRect from{cell * static_cast<float>(lamp.frame), 0.0F, cell, h};
+      const float cellW = w / static_cast<float>(lamp.columns);
+      const float cellH = h / static_cast<float>(lamp.rows);
+      const SDL_FRect from{cellW * static_cast<float>(lamp.frame % lamp.columns),
+                           cellH * static_cast<float>(lamp.frame / lamp.columns), cellW, cellH};
       const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
       const float shade = lamp.offShade + (1.0F - lamp.offShade) * look.level;
       const auto shaded = [shade](std::uint8_t c) {

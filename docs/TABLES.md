@@ -78,7 +78,7 @@ A sprite is a sheet of `columns` by `rows` frames (`frames`, `fps`, `loop`) draw
 
 Further sprite keys: `angle` (degrees, turned about the pivot), `frame` (shown when nothing else applies), and frames for what a followed element is doing: `hitFrame` (for `hitSeconds` after a hit), `downFrame` (while down, instead of hiding), `pressedFrame` (a flipper's button held). With `lamp` and `litFrame` the sprite changes while that lamp is lit. A sprite that follows a spinner takes its frame from how far the spinner has turned.
 
-A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the lamp is lit. It may be one cell of a row (`columns`, `frame`), turned (`angle`), coloured (`tint` [red, green, blue]) and faintly shown while unlit (`offAlpha`, 0 to 1). `offShade` (0 to 1) dims its colour while unlit, and `glow` (0 to 1) adds it again as light while lit.
+A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the lamp is lit. It may be one cell of a sheet (`columns`, `rows`, `frame`), turned (`angle`), coloured (`tint` [red, green, blue]) and faintly shown while unlit (`offAlpha`, 0 to 1). `offShade` (0 to 1) dims its colour while unlit, and `glow` (0 to 1) adds it again as light while lit.
 
 Lamps are drawn within the light show's limits: a blinking lamp blinks twice a second, and a lamp named `flasher_...` flashes no more often than a hit does on the classic table. With reduce motion nothing switches: blinking lamps breathe, chases and toggling lamps hold steady, and flashes rise and fall softly. A script may lay a colour and level over a lamp (`runLamp`) or flash it (`flashLamp`).
 

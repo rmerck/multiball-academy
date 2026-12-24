@@ -115,6 +115,7 @@ class Builder:
         scale = size / s["cellUnits"][0]
         w, h = (v * scale for v in s["cellUnits"])
         self.lamps.append({"id": ident, "image": self.image(sheet), "columns": s["columns"],
+                           "rows": -(-len(s["frameOrder"]) // s["columns"]),
                            "frame": self.frame(sheet, frame_name),
                            "x": round(centre[0] - w / 2, 2), "y": round(centre[1] - h / 2, 2),
                            "w": round(w, 2), "h": round(h, 2), **more})
