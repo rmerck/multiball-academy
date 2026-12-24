@@ -19,6 +19,7 @@
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
 #include "core/pack/PackLights.hpp"
+#include "core/pack/PackShows.hpp"
 #include "core/pack/TableScript.hpp"
 #include "core/pack/Wav.hpp"
 
@@ -1022,6 +1023,215 @@ void packCheckSolver() {
   }
 }
 
+// The test table with light shows in it.
+std::string showTable(std::string_view shows, std::string_view more = {}) {
+  std::string extra = R"("colors": {"gold": [255,212,50], "cyan": [0,245,255]},
+"lampGroups": {"words": ["word_a", "word_b"]},
+"shows": [)";
+  extra += shows;
+  extra += "],\n";
+  extra += more;
+  extra += "\"rules\": [";
+  return changed("\"rules\": [", extra);
+}
+
+pack::TableSpec showSpec(std::string_view shows, std::string_view more = {}) {
+  std::string error;
+  auto spec = pack::loadTable(showTable(shows, more), error);
+  if (!error.empty()) {
+    std::fprintf(stderr, "show table: %s\n", error.c_str());
+  }
+  CHECK(spec.has_value());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+constexpr std::string_view kShows = R"(
+{"id": "any", "trigger": "jackpot", "seconds": 1, "priority": 1,
+ "tracks": [{"lamps": "group:words", "keys": [[0, 1, "gold"], [1, 0]]}]},
+{"id": "maw", "triggers": ["jackpot:maw"], "seconds": 1, "priority": 1,
+ "tracks": [{"gi": [[0, 0.2], [0.5, 1.0]], "ease": "easeInOutSine", "tint": "cyan"},
+            {"shake": {"units": 6, "seconds": 0.25, "freqHz": 24}},
+            {"popup": "score", "at": [300, 400], "riseUnits": 30, "color": "gold"},
+            {"popup": "STILL", "at": [300, 500], "keys": [[0, 0, 0, 1, 1], [1, 0, 0, 0, 1]]},
+            {"sound": "bumper", "t": 0.1},
+            {"music": "stop", "t": 0.2},
+            {"ballTrail": {"color": "gold", "width": 16, "length": 5, "seconds": 1}},
+            {"message": {"title": "MAW", "jewelPattern": "chase"}},
+            {"hologram": true}]},
+{"id": "strobe", "trigger": "strobe", "seconds": 4, "loop": true, "priority": 5,
+ "tracks": [{"lamps": "all", "order": "simultaneous", "t": 0, "hold": 0.02, "fadeOut": 0,
+             "repeats": 100, "repeatInterval": 0.05}]})";
+
+void packCheckShowLoading() {
+  const pack::TableSpec spec = showSpec(kShows);
+  CHECK(spec.shows.size() == 3);
+  CHECK(spec.shows[1].tracks.size() == 8);  // The unknown kind is left out,
+  CHECK(!spec.warnings.empty());            // and said so.
+  std::string error;
+  for (const char* bad : {
+           R"({"id": "a", "seconds": 1, "tracks": []})",
+           R"({"id": "a", "trigger": "x", "tracks": []})",
+           R"({"id": "a", "trigger": "x", "seconds": 0, "tracks": []})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "gone", "keys": [[0,1]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "keys": [[2,1]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "keys": [[0,2]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "keys": [[0,1,"mauve"]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"gi": [[0,1]], "ease": "bounce"}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "order": "spiral"}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"sound": "gone"}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"sprite": "gone", "frame": 0}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": []},
+              {"id": "a", "trigger": "y", "seconds": 1, "tracks": []})"}) {
+    error.clear();
+    CHECK(!pack::loadTable(showTable(bad), error));
+    CHECK(!error.empty());
+  }
+}
+
+// A step, with a moment of the test's own naming put into it.
+void stepShows(pack::PackGame& game, pack::PackShows& shows, const char* moment = nullptr) {
+  game.step({});
+  if (moment != nullptr) {
+    game.raiseMoment(moment, 1'234'000);
+  }
+  shows.observe(game);
+}
+
+void packCheckShowNamesAndTime() {
+  pack::PackGame game(showSpec(kShows));
+  pack::PackShows shows;
+  stepShows(game, shows);
+  stepShows(game, shows, "jackpot:other");  // No show of its own: the name's.
+  CHECK(shows.playing("any"));
+  CHECK(!shows.playing("maw"));
+  CHECK(shows.lamps()[0].on && shows.lamps()[1].on);
+  CHECK(shows.lamps()[0].colour.blue == 50);
+  shows.reset();
+  stepShows(game, shows, "jackpot:maw");
+  CHECK(shows.playing("maw"));
+  CHECK(!shows.playing("any"));
+  CHECK(shows.gi() > 0.19F && shows.gi() < 0.21F);
+  CHECK(shows.tint().has_value());
+  CHECK(shows.popups().size() == 2);
+  CHECK(shows.popups()[0].text == "1,234,000");
+  CHECK(shows.message() != nullptr && shows.message()->title == "MAW");
+  CHECK(shows.trail() != nullptr);
+  bool shaken = false;
+  int sounds = 0;
+  bool stopped = false;
+  for (int i = 0; i < 130; ++i) {
+    stepShows(game, shows);
+    shaken = shaken || shows.shake().x != 0.0F;
+    sounds += static_cast<int>(shows.sounds().size());
+    stopped = stopped || (shows.music() && *shows.music() == -1);
+  }
+  CHECK(shaken);
+  CHECK(sounds == 1);
+  CHECK(stopped);
+  CHECK(!shows.playing("maw"));  // Over after its second.
+  CHECK(shows.gi() < 0.0F);
+  CHECK(shows.popups().empty());
+}
+
+void packCheckShowsTwice() {
+  pack::PackGame a(showSpec(kShows));
+  pack::PackGame b(showSpec(kShows));
+  pack::PackShows showsA;
+  pack::PackShows showsB;
+  pack::PackLights lightsA;
+  pack::PackLights lightsB;
+  bool same = true;
+  for (int i = 0; i < 600; ++i) {
+    const char* moment = i == 5 ? "jackpot:maw" : i == 40 ? "strobe" : nullptr;
+    stepShows(a, showsA, moment);
+    stepShows(b, showsB, moment);
+    lightsA.observe(a, &showsA);
+    lightsB.observe(b, &showsB);
+    same = same && showsA.gi() == showsB.gi() && showsA.shake().x == showsB.shake().x &&
+           lightsA.deck() == lightsB.deck() &&
+           lightsA.look(0).level == lightsB.look(0).level &&
+           showsA.popups().size() == showsB.popups().size();
+  }
+  CHECK(same);
+}
+
+// A show that asks for twenty flashes a second gets no more than the limit.
+void packCheckShowFlashLimit() {
+  for (const bool soft : {false, true}) {
+    pack::PackGame game(showSpec(kShows));
+    pack::PackShows shows;
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    shows.setReduceMotion(soft);
+    std::vector<int> rises;
+    float before = 0.0F;
+    bool rising = false;
+    float steepest = 0.0F;
+    for (int i = 0; i < 480; ++i) {
+      stepShows(game, shows, i == 1 ? "strobe" : nullptr);
+      lights.observe(game, &shows);
+      const float level = lights.look(0).level;
+      if (level > before && !rising) {
+        rises.push_back(i);
+      }
+      rising = level > before || (rising && level == before);
+      steepest = std::max(steepest, level - before);
+      before = level;
+    }
+    CHECK(!rises.empty());
+    bool within = true;
+    for (std::size_t k = 1; k < rises.size(); ++k) {
+      within = within && rises[k] - rises[k - 1] >= (soft ? 90 : 60);
+    }
+    CHECK(within);
+    CHECK(!soft || steepest <= 1.0F / 24.0F + 0.001F);
+  }
+}
+
+void packCheckShowReducedMotion() {
+  pack::PackGame game(showSpec(kShows));
+  pack::PackShows shows;
+  shows.setReduceMotion(true);
+  pack::PackTrail trail;
+  trail.setReduceMotion(true);
+  stepShows(game, shows);
+  stepShows(game, shows, "jackpot:maw");
+  bool still = true;
+  bool onlyStill = false;
+  for (int i = 0; i < 60; ++i) {
+    stepShows(game, shows);
+    trail.observe(game, shows.trail());
+    still = still && shows.shake().x == 0.0F && shows.shake().y == 0.0F && trail.dots().empty();
+    onlyStill = shows.popups().size() == 1 && shows.popups()[0].text == "STILL";
+  }
+  CHECK(still);
+  CHECK(onlyStill);  // The rising one is left out.
+}
+
+void packCheckShowLightAndTrail() {
+  const pack::TableSpec spec = showSpec("", R"("presentation": {
+    "giBaseline": {"idlePlay": 0.5, "multiballActive": 0.8},
+    "ballTrail": {"normalMinSpeedUnitsPerSec": 500, "normalColor": "cyan", "normalSamples": 4,
+                  "normalAlpha": 0.4}},
+  )");
+  pack::PackGame game(spec);
+  pack::PackLights lights;
+  pack::PackTrail trail;
+  game.step({});
+  lights.observe(game);
+  CHECK(lights.deck() == 0.5F);
+  CHECK(game.lightState() == pack::LightState::Play);
+  game.startMultiball(2, "x");
+  CHECK(!game.moments().empty() && game.moments().back().name == "multiball_start:x");
+  CHECK(game.lightState() == pack::LightState::Multiball);
+  game.placeBall(0, {300.0F, 700.0F}, {0.0F, -900.0F});
+  for (int i = 0; i < 20; ++i) {
+    game.step({});
+    trail.observe(game);
+  }
+  CHECK(!trail.dots().empty());
+}
+
 }  // namespace
 
 void testPack() {
@@ -1055,4 +1265,10 @@ void testPack() {
   packCheckReducedMotionLamps();
   packCheckAbyssWithoutLamps();
   packCheckSavedGames();
+  packCheckShowLoading();
+  packCheckShowNamesAndTime();
+  packCheckShowsTwice();
+  packCheckShowFlashLimit();
+  packCheckShowReducedMotion();
+  packCheckShowLightAndTrail();
 }

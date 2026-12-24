@@ -102,4 +102,91 @@ Modes, countdowns, combo windows and the like are beyond the list above. A table
 
 ## Not yet supported
 
-Saving a game in progress and entering initials are the classic table's only. A table keeps its five best scores in `scores-<id>.txt`.
+Entering initials is the classic table's only. A table keeps its five best scores in `scores-<id>.txt`.
+
+## Light shows
+
+Authored effects, played by `PackShows` from what happens in the game. The engine plays what the file says and nothing where no file says it. Shows are the picture only: they change nothing in the game and are not saved, so a restored game starts with none playing. A bad value rejects the table; an unknown kind of track is left out and logged.
+
+`tools/tables/import_table.py` copies `shows` (or `shows.json`), `presentation` and `transitions` from the design, and writes what names things: `colors` {name: [r,g,b]}, `lampGroups` {name: [lamp ids]} (from the lamps' `group` and `bank`; `ring` is the riser's `lamps`), `sheets` {name: {image, columns, rows, cell [w,h], frames [names]}} and `aliases` {name: [sprite ids]} (toys, `toy.layer`, risers). It rewrites design sound and music ids to file names.
+
+### A show
+
+`{"id", "trigger" or "triggers", "seconds", "loop", "priority", "retrigger", "until", "tracks"}`
+
+| Key | Meaning |
+|---|---|
+| `id` | Unique |
+| `trigger` | A name or a list (below) |
+| `seconds` | How long it lasts, above 0 |
+| `loop` | Plays over until ended |
+| `priority` | Higher wins where shows meet (0) |
+| `retrigger` | `restart` (default) or `ignore` while already playing |
+| `until` | Names that end it |
+
+At most 16 play at once; past that the least important, oldest first, makes way. Other keys, `demo...` among them, are ignored.
+
+### Triggers
+
+Every event of the game (`hit:<id>`, `enter:<id>`, `rail:<id>`, `spin:<id>`, `up:<id>`, `sunk:<id>`, `down:...`, `lit:...`, `flip:left`, `flip:right`, `launch`, `start`, `ball`, `drain`, `multiballEnd`), `attract` (loops on the game over screen), and these moments: `tilt`, `ball_save`, `game_over`, `extra_ball`, `multiball_start`, and from a script `jackpot`, `mode_start`, `mode_complete`, `tower_rise`, `skill_shot`, `combo`, `bonus`.
+
+A moment may be raised as `name:detail`. Shows made for exactly that play; if there are none, the shows for `name` play. Abyss Carnival raises:
+
+- `jackpot:maw`, `maw_super`, `carnival`, `carnival_super`, `victory_lap`, `showtime`, `sky_wheel`, `coaster_rush`, `prism_surge`, `kraken_bell`
+- `mode_start:jelly_rave`, `coral_rush`, `ferris_frenzy`, `prism_surge`, `ticket_blitz`, `abyss_dive`, `wizard`
+- `mode_complete:jelly_rave`, `coral_rush`, `ferris_frenzy`, `prism_surge`, `ticket_blitz`, `abyss_dive`
+- `multiball_start:maw`, `ferris`, `showdown`, `wizard`
+- `combo:1`, `2`, `3` (the step of the chain), `combo:grand`
+- `skill_shot:super`, `lane`, `soft`
+- `bonus`, `tower_rise`
+
+A popup of `"score"` shows what the event or moment paid. `"at": "event"` is the middle of the part whose event started the show.
+
+### Tracks
+
+Times are seconds from the show's start. `t` is when a track begins and `seconds` how long (to the show's end). `ease` is `linear`, `step`, `in`, `out`, `inout`, `easeInOutSine`, `easeOutQuad`, `easeOutCubic` or `easeOutBack`. A colour is a name in `colors` or [r,g,b].
+
+| Track | Fields, with what is taken when one is left out |
+|---|---|
+| Lamp keys | `lamps` (or `flashers`), `keys` [[t, level 0-1, colour?]], `ease`. Nothing before the first key; the last holds. No colour: the one before, else the lamp's tint. `bloomRadius` (88) for flashers |
+| Lamp wave | `lamps`, `order` (`clockwise`), `t`, `step` (0.05), `hold` (0.22), `fadeOut` (0.14), `repeats` (1), `repeatInterval` (lamps x step + hold/2), `color` or `palette` (tint), `level` (1), `origin` [x,y] (half the width, 0.52 of the height) |
+| Flasher wave | `flashers`, the same with `order` `simultaneous`, `step` 0.08 (0 if together), `hold` 0.14, `fadeOut` 0.16, `repeatInterval` max(0.42, n x step + hold + fadeOut), `intensity` (1), `bloomRadius` (the presentation's, else 88) |
+| Light | `gi` [[t, level]], `ease`, `tint` colour |
+| Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, 1, 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (false), `layer` 0 for under the balls |
+| Sprite | `sprite` (a sprite, sheet or alias), `frame` or `frames` + `fps`, `t`, `seconds` |
+| Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
+| Shake | `shake` {`units`, `seconds`, `t`, `freqHz` 26} |
+| Popup | `popup` (text, `score` or `message`), `subtext`, `at`, `t`, `seconds`, `style` (`score_pop` or `banner_slam`), `size` (the style's), `color` (gold), `accentColor` (cyan), `riseUnits` (0), `ease` (the pop in), or `keys` [[t, dx, dy, alpha, scale]] in place of the style's movement. Text beginning with a digit or + is in the gold lettering. At most 4 a show, 47 characters |
+| Display | `message` {`title`, `subtitle`, `ballText`, `jewelPattern` `off`/`chase`/`chase_fast`, `t`, `seconds`} |
+| Sound | `sound` (trigger name, file name, or file name without `sfx_`), `t`. Not played twice when the game plays the same file in that step |
+| Music | `music` (the same, or `stop`), `t`. Lasts until the table's own music changes or the next ball |
+| Ball trail | `ballTrail` {`t`, `seconds`, `color`, `width`, `length`, `additive`} |
+
+`lamps` takes a lamp id, a group (`group:x` or `x`), a pattern with `*`, `all` (every lamp; in `flashers`, every flasher), or a list. Orders: `listed`, `clockwise` (by angle round `origin`, from nine o'clock), `counter_clockwise`, `bottom_up`, `top_down`, `left_right`, `right_left`, `radial_out`, `radial_in`, `alternate_even`, `alternate_odd`, `simultaneous`, `alternating` (every other one, changing each repeat).
+
+### Presentation
+
+Every key is optional.
+
+| Key | Meaning (value when left out) |
+|---|---|
+| `giBaseline` | `attract` (the game over screen), `idlePlay`, `modeActive`, `multiballActive`, `wizardActive`, `tilt`: the table's light in each state, in place of the script's. Without it the script's `setDeckLight` holds |
+| `lampRendering` | `unlitAlpha`, `unlitBrightness`, `litAlpha`, `litBrightness` (over 1 is added as light), `litAdditiveHalo` {`enabled`, `radiusMultiplier` of the lamp's half width, `alpha`} |
+| `flasherRendering` | `offScale`, `litScale` (read by the converter), `litAdditiveBloom` {`radiusUnits`, `alpha` 0.88, `starburstRays` true} |
+| `ballTrail` | `normalMinSpeedUnitsPerSec`, `normalColor`, `normalSamples` (7), `normalAlpha` (0.38), `rampColor`, `multiballColors`, `additive` (true), `width` (16), `sampleSeconds` (0.016) |
+| `hudMotion` | `scoreRollSpeedPerSec` (at once), `scorePopMinAward`, `scorePopPeakScale` (1), `scorePopSeconds` (0), `scorePopEase` (`easeOutBack`), `jewelChaseHz` (4.5), `jewelChaseFastHz` (9) |
+| `popupStyles` | `score_pop`, `banner_slam`: `size` (28, 38), `subSize` (0.48 of size), `pill` (false, true), `startScale` (0.4), `overshoot` (1.18), `popIn` (0.16), `settle` (0.30), `fadeFrom` (0.78), the last three as shares of the popup's time |
+| `shake` | `decay` (3.2), `yShare` (0.72), `yRate` (1.17) |
+| `tintWash` | A light tint's strength (0.14), at most 0.25 |
+| `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`} | Can only make the engine's own limits gentler |
+
+Other keys are ignored.
+
+### Transitions
+
+`"transitions": {"picker->table": T, "pause": T, "gameOver": T}`, `T` = `{"type": "fade" or "slide", "seconds", "ease" (linear), "from": "left", "right", "top" or "bottom" (bottom), "color" (the shell's backdrop)}`. Only the arriving screen is animated.
+
+### Limits that hold whatever the file says
+
+- A lamp a show drives begins a rise no oftener than a blink (60 steps; a flasher 90). Rises covering more than `kSmallAreaShare` of the table, blooms counted, are no oftener than once a second. The table's light and large additive effects (`core/LightShow.hpp`) keep the same once a second.
+- With reduce motion lamps and lights fade instead of switching; there is no shake, no ball trail, and no popup that moves; effects neither grow nor turn and fade in and out; toys do not spin faster; the score does not roll or swell; a slide is a fade.
