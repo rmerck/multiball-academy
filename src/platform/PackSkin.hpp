@@ -64,8 +64,22 @@ class PackSkin {
     SDL_Color glow;
   };
 
+  // A control's picture, halved and halved again so that it stays smooth
+  // however small it is drawn, and the soft shadow it casts.
+  struct Button {
+    std::array<TexturePtr, 3> picture;
+    int width = 0;  // Of the largest, in texels.
+  };
+  struct Shadow {
+    TexturePtr texture;
+    float grow = 1.0F;  // Its size for the picture's, both ways.
+    float growTall = 1.0F;
+  };
+
   PackSkin() = default;
   [[nodiscard]] SDL_Texture* art(const std::string& name) const noexcept;
+  void drawControl(SDL_Renderer* renderer, std::size_t which, bool held, const SDL_FRect& to,
+                   float angle) const;
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
             float width, const Style& style) const;
@@ -77,6 +91,8 @@ class PackSkin {
   Font lime_;
   Font amber_;
   std::map<std::string, TexturePtr> art_;
+  std::array<std::array<Button, 2>, pack::kControls> buttons_;  // Normal, pressed.
+  std::array<Shadow, pack::kControls> shadows_;
 };
 
 }  // namespace pinball
