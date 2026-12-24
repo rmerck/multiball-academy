@@ -182,7 +182,8 @@ std::pair<std::string_view, std::string_view> halves(std::string_view words) noe
 }  // namespace
 
 std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer* renderer,
-                                         const std::string& table) {
+                                         const std::string& table,
+                                         std::span<const pack::Tone> tints) {
   const std::string shared(kShared);
   const std::string skin = shared + table + "/";
   if (!shipped(shared + "ui.json") || !shipped(skin + "hud_strip.png")) {
@@ -232,6 +233,12 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer
   font(out->magenta_, "arcade_cyan", &kMagenta);
   font(out->lime_, "arcade_cyan", &kLime);
   font(out->amber_, "arcade_cyan", &kAmber);
+  out->tinted_.reserve(tints.size());
+  for (const pack::Tone tone : tints) {
+    const SDL_Color colour{tone.red, tone.green, tone.blue, 255};
+    out->tinted_.emplace_back(tone, Font{});
+    font(out->tinted_.back().second, "arcade_cyan", &colour);
+  }
 
   out->assets_ = &assets;
   out->skin_ = skin;
@@ -311,26 +318,32 @@ void PackSkin::drawControl(SDL_Renderer* renderer, std::size_t which, bool held,
                            static_cast<double>(angle), nullptr, SDL_FLIP_NONE);
 }
 
-void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
-                    float width, const Style& style) const {
-  const Font& font = *style.font;
-  std::vector<const Glyph*> line;
-  float natural = 0.0F;
+PackSkin::Line PackSkin::layOut(const Font& font, std::string_view words) noexcept {
+  Line line;
   for (const char c : words) {
+    if (line.count == line.glyphs.size()) {
+      break;
+    }
     const char upper = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
     const auto it = font.glyphs.find(upper);
     if (upper == ' ') {
-      line.push_back(nullptr);
-      natural += font.space;
+      line.glyphs[line.count++] = nullptr;
+      line.natural += font.space;
     } else if (it != font.glyphs.end()) {
-      line.push_back(&it->second);
-      natural += it->second.advance + font.tracking;
+      line.glyphs[line.count++] = &it->second;
+      line.natural += it->second.advance + font.tracking;
     }
   }
-  if (natural <= 0.0F) {
+  return line;
+}
+
+void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
+                     float width, const Style& style, float alpha) {
+  const Font& font = *style.font;
+  if (line.natural <= 0.0F) {
     return;
   }
-  const float scale = std::min(height / font.lineHeight, width / natural);
+  const float scale = std::min(height / font.lineHeight, width / line.natural);
   float dx = 0.0F;
   float dy = 0.0F;
   SDL_GetRenderScale(renderer, &dx, &dy);
@@ -341,9 +354,10 @@ void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, flo
   const float shrink = 1.0F / static_cast<float>(1 << level);
 
   const auto draw = [&](float ox, float oy) {
-    float at = x - natural * scale * 0.5F + ox;
+    float at = x - line.natural * scale * 0.5F + ox;
     const float top = y - font.lineHeight * scale * 0.5F + oy;
-    for (const Glyph* g : line) {
+    for (std::size_t i = 0; i < line.count; ++i) {
+      const Glyph* g = line.glyphs[i];
       if (g == nullptr) {
         at += font.space * scale;
         continue;
@@ -358,11 +372,11 @@ void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, flo
   // A drop shadow, a neon glow around, then the letters.
   const float em = font.lineHeight * scale;
   SDL_SetTextureColorMod(atlas, 0, 0, 0);
-  SDL_SetTextureAlphaModFloat(atlas, 0.75F);
+  SDL_SetTextureAlphaModFloat(atlas, 0.75F * alpha);
   draw(em * 0.04F, em * 0.08F);
   SDL_SetTextureBlendMode(atlas, SDL_BLENDMODE_ADD);
   SDL_SetTextureColorMod(atlas, style.glow.r, style.glow.g, style.glow.b);
-  SDL_SetTextureAlphaModFloat(atlas, 0.14F);
+  SDL_SetTextureAlphaModFloat(atlas, 0.14F * alpha);
   const float spread = em * 0.05F;
   for (const auto& [ox, oy] : {std::pair{-1.0F, 0.0F}, std::pair{1.0F, 0.0F}, std::pair{0.0F, -1.0F},
                                std::pair{0.0F, 1.0F}}) {
@@ -370,8 +384,69 @@ void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, flo
   }
   SDL_SetTextureBlendMode(atlas, SDL_BLENDMODE_BLEND);
   SDL_SetTextureColorMod(atlas, 255, 255, 255);
-  SDL_SetTextureAlphaModFloat(atlas, 1.0F);
+  SDL_SetTextureAlphaModFloat(atlas, alpha);
   draw(0.0F, 0.0F);
+  SDL_SetTextureAlphaModFloat(atlas, 1.0F);
+}
+
+void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
+                    float width, const Style& style) const {
+  write(renderer, layOut(*style.font, words), x, y, height, width, style, 1.0F);
+}
+
+void PackSkin::popup(SDL_Renderer* renderer, const Popup& what) {
+  if (what.words.empty()) {
+    return;
+  }
+  Laid& laid = laid_[what.slot % laid_.size()];
+  if (laid.serial != what.serial || laid.font == nullptr) {
+    // Figures in gold; words in the popup's colour.
+    const char first = what.words.front();
+    const Font* font = &cyan_;
+    if (first == '+' || (first >= '0' && first <= '9')) {
+      font = &gold_;
+    } else {
+      for (const auto& [tone, tinted] : tinted_) {
+        if (tone == what.colour) {
+          font = &tinted;
+        }
+      }
+    }
+    laid = {what.serial, font, layOut(*font, what.words), layOut(cyan_, what.sub)};
+    for (const auto& [tone, tinted] : tinted_) {
+      if (tone == what.accent) {
+        laid.sub = layOut(tinted, what.sub);
+      }
+    }
+  }
+  const Font* sub = &cyan_;
+  for (const auto& [tone, tinted] : tinted_) {
+    if (tone == what.accent) {
+      sub = &tinted;
+    }
+  }
+  const SDL_Color accent{what.accent.red, what.accent.green, what.accent.blue, 255};
+  const SDL_Color colour{what.colour.red, what.colour.green, what.colour.blue, 255};
+  const bool two = !what.sub.empty();
+  if (what.pill) {
+    const float natural = laid.words.natural * what.height / laid.font->lineHeight;
+    const float under = two ? laid.sub.natural * what.subHeight / sub->lineHeight : 0.0F;
+    const float w = std::min(what.width, std::max(natural, under)) + what.height * 0.6F;
+    const float h = what.height * 1.3F + (two ? what.subHeight * 1.2F : 0.0F);
+    const SDL_FRect plate{what.x - w * 0.5F, what.y - what.height * 0.65F, w, h};
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 6, 8, 22, static_cast<Uint8>(185.0F * what.alpha));
+    SDL_RenderFillRect(renderer, &plate);
+    SDL_SetRenderDrawColor(renderer, accent.r, accent.g, accent.b,
+                           static_cast<Uint8>(220.0F * what.alpha));
+    SDL_RenderRect(renderer, &plate);
+  }
+  write(renderer, laid.words, what.x, what.y, what.height, what.width, {laid.font, accent},
+        what.alpha);
+  if (two) {
+    write(renderer, laid.sub, what.x, what.y + what.height * 0.5F + what.subHeight * 0.6F,
+          what.subHeight, what.width, {sub, colour}, what.alpha);
+  }
 }
 
 void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) {
@@ -421,8 +496,13 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     const float y = r.y + r.h * 0.585F;
     // With one window for numbers, what the table says takes it over.
     if (now.message.empty()) {
-      text(renderer, grouped(now.score), r.x + r.w * 0.328F, y, r.h * 0.42F, r.w * 0.46F, gold);
-    } else if (const auto [upper, lower] = halves(now.message); lower.empty()) {
+      text(renderer, grouped(now.score), r.x + r.w * 0.328F, y, r.h * 0.42F * now.scoreScale,
+           r.w * 0.46F, gold);
+    } else if (const auto [upper, lower] =
+                   now.subtitle.empty()
+                       ? halves(now.message)
+                       : std::pair<std::string_view, std::string_view>{now.message, now.subtitle};
+               lower.empty()) {
       text(renderer, upper, r.x + r.w * 0.328F, y, r.h * 0.34F, r.w * 0.47F, amber);
     } else {
       text(renderer, upper, r.x + r.w * 0.328F, y - r.h * 0.11F, r.h * 0.22F, r.w * 0.47F, amber);
@@ -438,11 +518,15 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
       text(renderer, words, x, r.y + r.h * at, std::max(10.0F, r.h * size), r.w * width, style);
     };
     line("SCORE", 0.195F, 0.022F, 0.44F, cyan);
-    line(grouped(now.score), 0.254F, 0.056F, 0.48F, gold);
+    line(grouped(now.score), 0.254F, 0.056F * now.scoreScale, 0.48F, gold);
     line(now.status, 0.418F, 0.032F, 0.46F, magenta);
     // A long message takes two lines: on one it would be too small to read.
     const auto [upper, lower] = halves(now.message);
-    if (lower.empty()) {
+    if (!now.subtitle.empty()) {
+      // A light show's two lines, either side of the panel's ornament.
+      line(now.message, 0.562F, 0.026F, 0.46F, lime);
+      line(now.subtitle, 0.678F, 0.022F, 0.46F, amber);
+    } else if (lower.empty()) {
       line(upper, 0.562F, 0.028F, 0.48F, lime);
     } else {
       line(upper, 0.545F, 0.026F, 0.48F, lime);
@@ -455,8 +539,8 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     SDL_Texture* const jewels = art("hud_jewels");
     if (SDL_GetTextureSize(jewels, &tw, &th)) {
       for (std::size_t i = 0; i < pack::kJewels; ++i) {
-        const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(1 + i % 5) : 0.0F, 0.0F, th,
-                             th};
+        const std::size_t colour = 1 + (i + static_cast<std::size_t>(now.jewelShift)) % 5;
+        const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(colour) : 0.0F, 0.0F, th, th};
         const SDL_FRect to = box(where.jewels[i]);
         SDL_RenderTexture(renderer, jewels, &from, &to);
       }

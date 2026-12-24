@@ -16,6 +16,7 @@
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
 #include "core/pack/PackLights.hpp"
+#include "core/pack/PackShows.hpp"
 #include "platform/Assets.hpp"
 #include "platform/PackSkin.hpp"
 #include "platform/SaveStore.hpp"
@@ -112,6 +113,17 @@ class PackShell {
   void drawTable(const SDL_FRect& area);
   void drawHud(const pack::PackLayout& where);
   void drawMenu();
+  // One step's light shows: what they play and what they make heard.
+  void stepShows(std::span<const pack::Clip* const> heard);
+  void playMusic(int sound);  // Index into the table's sounds; -1: none.
+  void rollScore(double seconds);
+  void makeGlows();
+  // A round glow of light, `radius` points, centred on (x, y).
+  void glow(float x, float y, float radius, pack::Tone colour, float alpha, bool rays,
+            bool additive = true);
+  void drawFx(const SDL_FRect& area, bool underBalls);
+  void drawPopups(const SDL_FRect& area);
+  void drawTransition(float width, float height);
   [[nodiscard]] pack::DesignScreen designed() const noexcept;
   [[nodiscard]] PackSkin::Readout readout() const;
   [[nodiscard]] SDL_Texture* texture(const std::string& file) const noexcept;
@@ -131,6 +143,20 @@ class PackShell {
   std::unique_ptr<PackSkin> skin_;  // Null: the plain display and buttons.
   std::map<std::string, pack::Clip> clips_;  // By file.
   pack::PackLights lights_;
+  pack::PackShows shows_;
+  pack::PackTrail trail_;
+  TexturePtr softGlow_;
+  TexturePtr starGlow_;
+  float tintAlpha_ = 0.0F;  // A show's wash over the table, eased.
+  pack::Tone tint_{};
+  bool showMusic_ = false;  // A show has set the music.
+  double shownScore_ = 0.0;
+  std::uint64_t rolledFrom_ = 0;  // The score last looked at.
+  float scorePop_ = 0.0F;         // Seconds left of the score's swell.
+  bool reduceMotion_ = false;
+  Screen drawnScreen_ = Screen::Closed;
+  const pack::Transition* transition_ = nullptr;
+  double transitionTime_ = 0.0;
   pack::ClipMixer clipMixer_;
   std::unique_ptr<ScoreStore> scoreStore_;
   HighScores scores_;
