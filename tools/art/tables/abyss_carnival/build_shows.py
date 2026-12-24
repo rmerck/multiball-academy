@@ -158,7 +158,18 @@ def build_rules() -> dict:
         "multiballSaveSec": {"maw": 15.0, "ferris": 12.0, "showdown": 15.0, "wizard": 20.0},
         "jawResetRule": "Drop bank J-A-W stays DOWN while hole_maw_lock is open for a Lock or Super Jackpot. Pops back UP after Lock 1 and Lock 2 are captured; stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP when single-ball play resumes or on a new ball if no lock is open.",
         "voltageTimersSec": {"2x": 20.0, "3x": 20.0, "5x": 20.0, "maxRefreshAddSec": 8.0},
-        "lowerLaneRule": "Flippers lane-change the 5 lower-lane lamps. Lighting all 3 inlanes (roll_left_combo, roll_left_safe, roll_right_inlane) awards Reef Surge (+100,000 pts + 2X next shot for 8 s) and resets the 3 inlane lamps. Lighting all 5 lower lanes awards Trench Sweep (+250,000 pts + 1 Bonus X step) and resets all 5 lower-lane lamps.",
+        "lowerLaneRule": "Flippers lane-change the 5 lower-lane lamps. Lighting all 3 inlanes (roll_left_combo, roll_left_safe, roll_right_inlane) triggers moment 'lanes:reef_surge' (+100,000 pts + 2X next shot for 8.0 s) and resets the 3 inlane lamps. Lighting all 5 lower lanes triggers moment 'lanes:trench_sweep' (+250,000 pts + 1 Bonus X step) and resets all 5 lower-lane lamps.",
+        "lowerLaneMoments": {
+            "reefSurge": {"event": "lanes:reef_surge", "showId": "lanes_reef_surge", "awardPoints": 100000, "nextShotMultiplier": 2, "nextShotWindowSec": 8.0},
+            "trenchSweep": {"event": "lanes:trench_sweep", "showId": "lanes_trench_sweep", "awardPoints": 250000, "bonusXDelta": 1},
+        },
+        "kickbackRelitBlinkSec": 4.0,
+        "upperFlipLitHoldSec": 3.5,
+        "wizardTimerRule": "The 60.0 s countdown applies strictly to the Main Finale phase (earning 2 Grand Super Jackpots). Entering Victory Laps (wizard:victory) STOPS the 60.0 s timer; Victory Laps then run untimed until a single ball remains (ballsInPlay <= 1), at which point wizard:end fires.",
+        "shotPipRules": {
+            "upgraded2xPip1": "Pip 1 lights solid on 1+ hit in current mode/ball OR whenever that lane is upgraded to 2X: ramp_tidal_coaster during Soft Skill Shot 2X (15.0 s), all 5 main shot lanes during Reef Surge Double-Next-Shot (8.0 s), Playfield Voltage >= 2X, or Ringmaster Showdown (2X all).",
+            "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ticket_booth_pip_2 (wizard:lit, extra_ball:lit, or Grand Midway leg 3); shot_ferris_loop_pip_2 (3/4 Ferris pods -> Ferris Multiball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2).",
+        },
         "prismSurgeResetRule": "Each Captive Prism collection during Prism Surge resets the hurry-up countdown +1,500,000 higher than the previous starting value (4.0M -> 5.5M -> 7.0M, up to 3 collections).",
         "lampStates": {
             "group:shot_arrows": {
@@ -168,9 +179,9 @@ def build_rules() -> dict:
                 "blink_fast": "2.0 Hz: Active Multiball or Wizard Jackpot shot (gold/cyan).",
             },
             "group:shot_pips": {
-                "off": "Lane progress 0.",
-                "solid": "Pip 1 lit = 1 hit made on shot in current mode/ball; Pip 2 lit = 2+ hits or upgraded 2X lane.",
-                "blink_slow": "1.2 Hz: Next hit completes shot objective.",
+                "off": "Lane progress 0 and not upgraded.",
+                "solid": "Pip 1 lit = 1 hit made in current mode/ball OR lane currently upgraded to 2X (Soft Skill Shot Coaster 2X, Reef Surge Double-Next-Shot 8.0 s, Voltage >= 2X, or Showdown 2X); Pip 2 solid = 2+ hits in current mode/ball.",
+                "blink_slow": "1.2 Hz on Pip 2: Next hit on this specific shot completes a live objective (see rules.shotPipRules.nextHitCompletesObjectivePip2).",
             },
             "group:modes": {
                 "off": "Attraction Mode not yet played.",
@@ -219,7 +230,7 @@ def build_rules() -> dict:
             "lamp_kickback_ready": {
                 "off": "Left outlane kickback spent.",
                 "solid": "Kickback armed (auto-saves left outlane).",
-                "blink_slow": "1.2 Hz lime: Relit reminder after R-I-D-E or Mystery Step 1.",
+                "blink_slow": "1.2 Hz lime for 4.0 s immediately upon relight (kickback:lit via R-I-D-E or Mystery Step 1), then holds solid.",
             },
             "lamp_shoot_again": {
                 "off": "Ball save inactive and no extra ball queued.",
@@ -250,7 +261,7 @@ def build_rules() -> dict:
             },
             "lamp_upper_flip_lit": {
                 "off": "Upper flipper neutral.",
-                "solid": "Ball fed via Geyser VUK or Abyss ramp/Maw combo ready from flip_upper_left.",
+                "solid": "Holds solid for 3.5 s after hole_geyser_vuk feeds the upper flipper (or continuously while a combo/mode/jackpot illuminates ramp_abyss_drop from flip_upper_left).",
             },
             "lamp_super_jackpot": {
                 "off": "Super Jackpot not lit.",
@@ -263,7 +274,8 @@ def build_rules() -> dict:
             "lamp_mystery_lit": {
                 "off": "Neither Attraction Mode nor Mystery Prize ready.",
                 "blink_slow": "1.2 Hz uv: Qualified Attraction Mode ready at hole_ticket_booth.",
-                "blink_fast": "2.0 Hz gold: Mystery Carnival Prize ready at hole_ticket_booth.",
+                "pulse_smooth": "1.4 Hz magenta: Mystery Carnival Prize ready at hole_ticket_booth.",
+                "blink_fast": "2.0 Hz gold: Grand Abyssal Finale or Extra Ball ready at hole_ticket_booth.",
             },
             "lamp_geyser_ready": {
                 "off": "Maw subway idle.",
@@ -1079,6 +1091,37 @@ def build_shows() -> list[dict]:
                 {"lamps": ["group:tick", "group:multipliers"], "order": "left_right", "t": 0.0, "step": 0.06, "hold": 0.24, "fadeOut": 0.18, "palette": ["cyan", "gold"]},
                 {"flashers": ["flasher_top_left", "flasher_top_right", "flasher_reef_center"], "order": "left_right", "t": 0.0, "step": 0.10, "hold": 0.14, "fadeOut": 0.20, "color": "cyan", "intensity": 0.90, "bloomRadius": 88},
                 _hud("T-I-C-K COMPLETE!", "BONUS {bonus_x}X  +{points}", 1.6, "cyan", 2.0, "chase_fast", 2.2),
+            ],
+        },
+        {
+            "id": "lanes_reef_surge",
+            "trigger": "lanes:reef_surge",
+            "seconds": 1.35,
+            "loop": False,
+            "priority": 5,
+            "tracks": [
+                {"sound": "sfx_voltage_up", "t": 0.0},
+                {"gi": [[0.0, 0.50], [0.16, 0.80], [0.95, 0.64], [1.35, 0.50]], "ease": "easeOutCubic", "tint": "aqua"},
+                {"lamps": "group:lower_lanes", "order": "left_right", "t": 0.0, "step": 0.04, "hold": 0.42, "fadeOut": 0.28, "color": "aqua"},
+                {"flashers": ["flasher_left_inlane", "flasher_right_inlane"], "t": 0.0, "hold": 0.14, "fadeOut": 0.24, "intensity": 0.86, "color": "aqua"},
+                {"fx": "fx_spark_1", "at": [299.0, 748.0], "t": 0.04, "seconds": 0.44, "scale": [0.5, 1.3], "alpha": [0.95, 0.0], "color": "aqua"},
+                _hud("REEF SURGE!", "+{points} - DOUBLE NEXT!", 1.35, "aqua", 2.0, "chase_fast", 2.0),
+            ],
+        },
+        {
+            "id": "lanes_trench_sweep",
+            "trigger": "lanes:trench_sweep",
+            "seconds": 1.65,
+            "loop": False,
+            "priority": 6,
+            "tracks": [
+                {"sound": "sfx_mode_complete", "t": 0.0},
+                {"gi": [[0.0, 0.52], [0.18, 0.88], [1.15, 0.70], [1.65, 0.50]], "ease": "easeOutCubic", "tint": "gold"},
+                {"lamps": "group:lower_lanes", "order": "left_right", "t": 0.0, "step": 0.04, "hold": 0.50, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 0.52, "color": "gold"},
+                {"lamps": "group:multipliers", "order": "bottom_up", "t": 0.12, "step": 0.06, "hold": 0.45, "fadeOut": 0.28, "color": "gold"},
+                {"flashers": ["flasher_left_inlane", "flasher_right_inlane", "flasher_reef_center"], "t": 0.0, "hold": 0.16, "fadeOut": 0.28, "intensity": 0.94, "color": "gold"},
+                {"fx": "fx_jackpot_ring", "at": [299.0, 748.0], "t": 0.04, "seconds": 0.55, "scale": [0.4, 1.5], "alpha": [0.95, 0.0], "color": "gold"},
+                _hud("TRENCH SWEEP!", "+{points} - BONUS {bonus_x}X", 1.65, "gold", 2.2, "chase_fast", 2.2),
             ],
         },
         {

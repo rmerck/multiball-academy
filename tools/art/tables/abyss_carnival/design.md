@@ -79,11 +79,15 @@ All 6 modes can be **stacked** with any Multiball:
 
 ### Wizard Mode: **GRAND ABYSSAL CARNIVAL FINALE** *(supports 4-ball if engine cap expands; graceful 3-ball default)*
 - **Qualification:** Play all 6 Attraction Modes (`lamp_mode_*`) + start both Maw Multiball and Ferris Multiball -> `lamp_wizard_carnival` blazes gold above the central hatch (`[299, 530]`). Shoot `hole_ticket_booth` to launch!
-- **Rules (60 s, 20 s Unlimited Ball Save):** Every shot arrow blazes gold for `2,500,000` Jackpots; every 3 Jackpots opens The Maw for a **`10,000,000` Grand Carnival Super Jackpot**; 2 Super Jackpots triggers **Victory Laps** (`5,000,000` per ramp until single ball remains).
+- **Rules (`60.0 s` Main Finale, `20.0 s` Unlimited Ball Save):** Every shot arrow blazes gold for `2,500,000` Jackpots; every 3 Jackpots opens The Maw for a **`10,000,000` Grand Carnival Super Jackpot**; 2 Super Jackpots triggers **Victory Laps** (`wizard:victory`), which **STOPS the `60.0 s` timer** and runs untimed (`5,000,000` per ramp) until a single ball remains (`ballsInPlay <= 1`, firing `wizard:end`).
 
-### End-of-Ball Bonus, Kickback & Extra Balls
+### End-of-Ball Bonus, Lower Lanes, Kickback, Upper Flipper & Extra Balls
 - **Bonus Multiplier (`lamp_mult_2x`, `lamp_mult_3x`, `lamp_mult_5x`, `lamp_mult_8x`, `lamp_mult_10x`):** Completing top `T-I-C-K` lanes (`roll_tick_t..k`, flipper lane-change supported) steps `2X -> 3X -> 5X -> 8X -> 10X` (`sfx_mode_complete.wav`).
-- **Kickback (`kickback_left`):** Starts lit on Ball 1 (`lamp_kickback_ready`); relit via `R-I-D-E` or Mystery Step 1.
+- **Lower-Lane Combos (`lanes:reef_surge`, `lanes:trench_sweep`):** Flipper lane-change rotates the 5 lower-lane lamps. Lighting all 3 inlanes triggers **`lanes:reef_surge`** (`+100,000` pts + `2X` next shot for `8.0 s`, `sfx_voltage_up.wav`) and resets the 3 inlane lamps. Lighting all 5 lower lanes triggers **`lanes:trench_sweep`** (`+250,000` pts + `+1` Bonus X step, `sfx_mode_complete.wav`) and resets all 5 lower-lane lamps.
+- **Kickback (`kickback_left`):** Starts lit on Ball 1 (`lamp_kickback_ready` solid); relit via `R-I-D-E` or Mystery Step 1, blinking `1.2 Hz` lime for **`4.0 s`** as the relit reminder before holding solid.
+- **Upper Flipper Ready Lamp (`lamp_upper_flip_lit`):** Holds solid for **`3.5 s`** after `hole_geyser_vuk` feeds the upper flipper (or continuously while a live combo/mode/jackpot illuminates `ramp_abyss_drop`).
+- **Shot Pips (`group:shot_pips`):** `pip_1` lights solid on `1+` hit in the current mode/ball OR whenever that lane is upgraded to `2X` (`ramp_tidal_coaster` during Soft Skill Shot `15.0 s` 2X, all 5 main shot lanes during Reef Surge `8.0 s` double-next-shot, Playfield Voltage `>= 2X`, or Ringmaster Showdown `2X`). `pip_2` blinks (`1.2 Hz`) whenever the very next hit completes a live objective (`shot_maw_lock_pip_2` on Lock 3 / Super Jackpot; `shot_ticket_booth_pip_2` on Wizard / Extra Ball / Grand Midway leg 3; `shot_ferris_loop_pip_2` on Pod 4 / Ferris Frenzy final hit; `shot_abyss_ramp_pip_2` / `shot_tidal_coaster_pip_2` / `shot_captive_prism_pip_2` on 1 shot left in an active Attraction Mode or Grand Midway leg 2).
+- **Ticket Booth Lamp (`lamp_mystery_lit`):** Uses distinct speeds & colors — `1.2 Hz` `uv` for Attraction Mode Ready, `1.4 Hz` `magenta` for Mystery Prize Ready, and `2.0 Hz` `gold` for Wizard Finale / Extra Ball Ready.
 - **Extra Ball (`lamp_extra_ball`):** Lit at `hole_ticket_booth` on 2nd Maw Multiball, 4th Attraction Mode, or Mystery Step 4 (max 2 per game).
 
 ---

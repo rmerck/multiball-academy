@@ -479,6 +479,10 @@ def build_layout():
         "holes": holes, "ramps": ramps, "toys": toys, "risingObstacles": rising_obstacles,
         "plunger": plunger, "lamps": lamps, "flashers": flashers,
         "rules": build_rules(),
+        "moments": [
+            {"event": "lanes:reef_surge", "when": "All 3 lower inlanes completed (roll_left_combo, roll_left_safe, roll_right_inlane)", "values": ["points"]},
+            {"event": "lanes:trench_sweep", "when": "All 5 lower lanes completed (both outlanes + all 3 inlanes)", "values": ["points", "bonus_x"]},
+        ],
         "howToPlay": build_how_to_play(),
         "presentation": build_presentation(),
         "shows": build_shows(),

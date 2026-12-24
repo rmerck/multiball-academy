@@ -1338,7 +1338,7 @@ class ShowRenderer:
                 draw_led_window(strip, lb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
                 draw_led_window(strip, rb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
                 t_txt = fmt_live(hd.get("stripTitle") or hd.get("title") or show["id"].replace("_", " ").upper())
-                b_txt = short_strip_badge(fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or ""), hd, show["id"])
+                b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or ""), hd, show["id"])
                 paste_strip(render_text_sprite(self.fonts, "arcade_cyan", t_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)
                 paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(13, int(rb_h * 0.70 * min(1.06, sc_pop))), int(rb_w * 0.92), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2), rb_cx, rb_cy)
             else:
