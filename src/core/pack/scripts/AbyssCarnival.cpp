@@ -183,7 +183,7 @@ void AbyssCarnival::newBall(PackGame& game) {
 
 void AbyssCarnival::openJaw(PackGame& game) {
   if (!jawOpen_) {
-    game.playSound("jaw");
+    game.playSound("toy_anglerfish");
   }
   jawOpen_ = true;
   for (const char* id : kJaw) {
@@ -589,7 +589,7 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
       kickbackLit_ = false;
       kickFired_ = game.seconds() + 0.35;
       game.kickBalls(kKickback, 30.0F, {0.0F, -1350.0F});
-      game.playSound("kickback");
+      game.playSound("kickback_left");
       game.say("KICKBACK");
     }
   } else if (verb == "enter" && id.starts_with("roll_")) {
@@ -613,7 +613,6 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
   } else if (verb == "hit" && id.starts_with("drop_jaw_")) {
     score(game, 15'000);
     bonus_ += 3'000;
-    game.playSound("drop");
     if (std::ranges::all_of(kJaw, [&game](const char* drop) { return game.isDown(drop); })) {
       score(game, 100'000);
       game.say("THE MAW IS OPEN");
@@ -623,7 +622,6 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
     standup(game, id);
   } else if (name == "hit:captive_prism") {
     score(game, 25'000);
-    game.playSound("captive");
     ++made_[Prism];
     if (running(game, Surge) && surgeTaken_ < 3) {
       jackpot(game, surgeValue_, "PRISM SURGE");
@@ -681,12 +679,19 @@ void AbyssCarnival::step(PackGame& game) {
   }
 
   const bool post = now < postUpUntil_ || game.ballSaveLit();
+  if (post && game.isDown("post_reef_save")) {
+    game.playSound("post_reef_save");
+  }
   game.setDown("post_reef_save", !post);
   game.showFrame("kickback_left", now < kickFired_ ? 5 : -1);
   game.showFrame("octopus", showdown_ || wizard_ || now < cheerUntil_ ? 1 : -1);
   const bool fast = ferrisBall_ || running(game, Frenzy);
   game.spinSprite("ferris_wheel", fast ? 26.0F : 6.0F);
-  game.turnSprite("diverter_ferris", fast ? 36.0F : 0.0F);
+  if (fast && game.isDown("diverter_ferris")) {
+    game.playSound("diverter_ferris");
+  }
+  game.setDown("diverter_ferris", !fast);
+  game.turnSprite("diverter_ferris", fast ? 34.0F : 0.0F);
 
   const char* music = wizard_ ? "wizard" : game.multiball() ? "multiball" : "main";
   if (music_ != music) {
@@ -754,22 +759,12 @@ void AbyssCarnival::paint(PackGame& game) {
     lamp(kModeLamps[i], on || played_[i], on);
   }
   lamp("lamp_wizard_carnival", wizardLit_ || wizard_, true);
-  for (int i = 1; i <= 8; ++i) {
-    const int lit = running(game, Frenzy) ? frenzyPods_ : pods_;
-    lamp(numbered("lamp_ferris_pod_", i), ferrisBall_ || lit >= i, ferrisBall_);
-  }
   for (std::size_t i = 0; i < kBonusSteps.size(); ++i) {
     lamp(numbered("lamp_mult_", kBonusSteps[i]) + "x", static_cast<int>(i) < bonusStep_);
   }
   for (int i = 1; i <= 4; ++i) {
-    lamp(numbered("lamp_combo_", i), now < comboEnds_ && combo_ >= i);
-    const int level = voltage_ == 5 ? 3 : voltage_ - 1;
-    lamp(numbered("lamp_voltage_", i), i <= level);
-    lamp(numbered("lamp_booth_step_", i), ticketSteps_ >= i);
-  }
-  for (int i = 1; i <= 5; ++i) {
     lamp(numbered("lamp_plunger_pip_", i),
-         waiting && (static_cast<int>(now * 8.0) % 5) == 5 - i);
+         waiting && (static_cast<int>(now * 8.0) % 4) == 4 - i);
   }
   lamp("lamp_kickback_ready", kickbackLit_);
   lamp("lamp_shoot_again", game.ballSaveLit() || game.extraBalls() > 0, game.ballSaveLit());
@@ -777,13 +772,8 @@ void AbyssCarnival::paint(PackGame& game) {
   lamp("lamp_super_jackpot", superLit_ || wizardMawLit_, true);
   lamp("lamp_upper_flip_lit", hot[Tidal] || hot[Ferris], true);
   lamp("lamp_hurry_up_left", running(game, Surge), true);
-  lamp("lamp_hurry_up_right", running(game, Surge), true);
   lamp("lamp_mystery_lit", ticketSteps_ == 3, true);
   lamp("lamp_geyser_ready", jawOpen_, true);
-  lamp("lamp_target_booth_left", modeReady_);
-  lamp("lamp_target_booth_right", modeReady_);
-  lamp("lamp_target_ferris_1", hot[Ferris], true);
-  lamp("lamp_target_ferris_2", hot[Ferris], true);
 
   static constexpr std::array<const char*, 10> kFlashers{
       "flasher_top_left",    "flasher_top_right",    "flasher_reef_center",

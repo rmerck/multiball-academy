@@ -600,13 +600,18 @@ PackShell::Cues PackShell::frame(double seconds) {
     game_->step(screen_ == Screen::Playing ? input() : InputState{});
     latched_ = {};
     for (const std::string& cue : game_->sounds()) {
+      // "kind:element" plays the element's own sound and feels like its kind.
+      const std::size_t colon = cue.find(':');
+      const std::string_view kind = std::string_view(cue).substr(0, colon);
+      const std::string_view name =
+          colon == std::string::npos ? kind : std::string_view(cue).substr(colon + 1);
       const auto file = std::ranges::find_if(
-          spec.sounds, [&cue](const pack::SoundFile& s) { return !s.music && s.name == cue; });
-      cues.felt |= soundBit(synthFor(cue));
+          spec.sounds, [name](const pack::SoundFile& s) { return !s.music && s.name == name; });
+      cues.felt |= soundBit(synthFor(kind));
       if (file != spec.sounds.end()) {
         clipMixer_.play(clips_.at(file->file), file->gain);
       } else {
-        cues.synth |= soundBit(synthFor(cue));
+        cues.synth |= soundBit(synthFor(kind));
       }
     }
   }

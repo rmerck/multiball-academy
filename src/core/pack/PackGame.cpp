@@ -489,6 +489,13 @@ void PackGame::cue(std::string_view name) {
   }
 }
 
+void PackGame::cue(std::string_view kind, std::string_view element) {
+  const bool own = !element.empty() && std::ranges::any_of(spec_.sounds, [&](const SoundFile& s) {
+    return !s.music && s.name == element;
+  });
+  cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind));
+}
+
 void PackGame::award(std::uint64_t points) {
   constexpr std::uint64_t kMost = 999'999'999'999ULL;
   score_ = std::min(kMost, score_ + points * static_cast<std::uint64_t>(multiplier_));
@@ -856,7 +863,7 @@ void PackGame::driveCaptives() {
     }
     for (const int turns = static_cast<int>(part.spin / kTurn); part.turns < turns;) {
       ++part.turns;
-      cue("spinner");
+      cue("spinner", spec_.elements[i].id);
       if (!tilted_) {
         fire("spin:" + spec_.elements[i].id);
       }
@@ -915,6 +922,12 @@ void PackGame::driveParts(const InputState& input) {
   const bool right = input.rightFlipper && !tilted_;
   if ((left && !previous_.leftFlipper) || (right && !previous_.rightFlipper)) {
     cue("flipper");
+    for (const Element& e : spec_.elements) {
+      if (e.kind == Element::Kind::Flipper &&
+          (e.rightSide ? right && !previous_.rightFlipper : left && !previous_.leftFlipper)) {
+        cue("flipper", e.id);
+      }
+    }
   }
   if (left && !previous_.leftFlipper) {
     fire("flip:left");
@@ -1058,15 +1071,21 @@ void PackGame::readContacts() {
             away = {-away.x, -away.y};
           }
         }
+        if (e.kind == Element::Kind::Bumper) {
+          // A real bumper never throws quite straight: without this a ball can
+          // bounce between one and a lane above it for ever.
+          const float lean = static_cast<float>(static_cast<int>(steps_ % 7U) - 3) * 0.06F;
+          away = {away.x - away.y * lean, away.y + away.x * lean};
+        }
         const float length = lengthOf(away);
         if (length > 0.0F) {
           const float speed = metres(e.kick);
           b2Body_SetLinearVelocity(slot->body, {away.x / length * speed, away.y / length * speed});
         }
-        cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker");
+        cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker", e.id);
       } else if (e.kind == Element::Kind::Target || e.kind == Element::Kind::Drop ||
                  e.kind == Element::Kind::Captive) {
-        cue("target");
+        cue("target", e.id);
       }
       if (!e.id.empty()) {
         fire("hit:" + e.id);
@@ -1149,7 +1168,7 @@ void PackGame::driveBalls() {
         ball.level = 1;
         b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
         b2Body_Disable(ball.body);
-        cue("rail");
+        cue("rail", e.id);
         if (!tilted_) {
           fire("enter:" + e.id);
         }
@@ -1192,10 +1211,10 @@ void PackGame::driveBalls() {
         b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
                             b2Rot{1.0F, 0.0F});
         b2Body_Disable(ball.body);
-        cue("holeIn");
+        cue("holeIn", e.id);
         break;
       }
-      cue("sensor");
+      cue("sensor", e.id);
       if (e.toLevel) {
         ball.level = *e.toLevel;
         b2Filter filter = b2Shape_GetFilter(ball.shape);

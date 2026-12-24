@@ -160,6 +160,8 @@ class PackGame {
   void fire(const std::string& event);
   void run(const Action& action);
   void cue(std::string_view name);
+  // "kind:element" when the table has a sound named for that element.
+  void cue(std::string_view kind, std::string_view element);
   void setBallDown(std::size_t element, bool down);
   void driveRails();
   void driveCaptives();

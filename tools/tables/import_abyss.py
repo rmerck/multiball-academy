@@ -5,9 +5,9 @@ Usage: import_abyss.py <design-folder> [<out-folder>]
 
 The design folder is tools/art/tables/abyss_carnival as exported from the art
 branch: layout.json, export/ (with sheets.json) and audio/ (with audio.json).
-Sizes and positions come from those files. An item in layout.json may carry
-"placement": {"scale", "offset", "angle"} to say how its picture sits; where
-it does not, PLACEMENT below holds what the design's preview renderer uses.
+Sizes and positions come from those files: each placed item carries
+"placement": {"scale", "offset", "angle"} (jaw and diverter also "closed" and
+"open"). The few effect sizes the layout does not give are in EFFECTS below.
 Only the pictures and sounds the table needs are copied.
 """
 import array
@@ -18,54 +18,23 @@ import sys
 import wave
 from pathlib import Path
 
-# How the pictures sit on their parts, as build_export.py composites them.
-PLACEMENT = {
-    "throat": {"offset": [-10.0, 10.0], "scale": 0.92},
-    "octopus": {"scale": 0.94},
-    "rollover": {"scale": 0.95},
-    "drop": {"scale": 1.02},
-    "standup": {"scale": 0.92},
-    "captive": {"scale": 0.96},
-    "gate": {"scale": 0.80, "angle": 26.0},
-    "post": {"scale": 0.72},
-    "kickback": {"scale": 0.88},
-    "sling": {"scale": 0.94, "inset": 4.0},
-    "bumper": {"scale": 0.90},
-    "spinner": {"scale": 0.96},
-    "jaw": {"offset": [6.0, -8.0], "scale": 0.90, "closed": 6.0, "open": -36.0},
-    "wheel": {"scale": 0.98},
-    "canopy": {"offset": [10.0, -18.0], "scale": 0.98},
-    "spring": {"offset": [0.0, 62.0]},
-    "diverter": {"scale": 0.92},
-    "flasher": {"scale": 0.36, "lit": 0.52},
-    "ring": {"scale": 1.65},
-    "spark": {"scale": 0.92},
-}
+# Sizes build_export.py uses for the effects, which the layout does not place.
+EFFECTS = {"flasher_off": 0.85, "flasher_lit": 1.18, "spark": 0.9, "ring": 1.55}
 TINTS = {"cyan": [0, 245, 255], "magenta": [255, 30, 185], "lime": [184, 255, 10],
          "gold": [255, 212, 50], "uv": [168, 60, 255]}
-UNLIT_ALPHA = 0.62
+UNLIT_ALPHA = 0.56
 # The slowest shot, in units a second, that still gets over a ramp's crest.
 RAMP_SHOT = 620.0
 # Speed the plunger gives at full draw.
 PLUNGER_SPEED = 1750.0
 
-SOUNDS = {  # engine name: (file in audio/, gain)
-    "bumper": ("sfx_bumper_jelly", 0.9),
-    "kicker": ("sfx_slingshot", 0.9),
-    "target": ("sfx_standup_target", 0.8),
-    "drop": ("sfx_drop_target", 0.9),
-    "rail": ("sfx_ramp_whoosh", 0.8),
-    "spinner": ("sfx_spinner_tick", 0.6),
-    "holeIn": ("sfx_ball_lock", 0.9),
-    "captive": ("sfx_captive_nautilus", 0.9),
-    "jaw": ("sfx_anglerfish_jaw", 0.9),
-    "jackpot": ("sfx_jackpot", 1.0),
-    "kickback": ("sfx_kickback", 1.0),
-    "drain": ("sfx_drain", 0.9),
-    "gameOver": ("sfx_game_over", 1.0),
-}
-MUSIC = {"main": "music_main_loop", "multiball": "music_multiball",
-         "wizard": "music_wizard_mode"}
+# Triggers in audio.json that the engine knows by another name.
+TRIGGERS = {"ball_drain": "drain", "game_over": "gameOver"}
+MUSIC = {"main": "music_main", "multiball": "music_multiball", "wizard": "music_wizard"}
+
+
+def moved(point, placement):
+    return [point[0] + placement["offset"][0], point[1] + placement["offset"][1]]
 
 
 def flipper_radii(flipper):
@@ -92,12 +61,6 @@ class Builder:
 
     def frame(self, sheet, name):
         return self.sheets[sheet]["frameOrder"].index(name)
-
-    def place(self, kind, item=None):
-        out = {"offset": [0.0, 0.0], "scale": 1.0, "angle": 0.0}
-        out.update(PLACEMENT.get(kind, {}))
-        out.update((item or {}).get("placement", {}))
-        return out
 
     def sprite(self, ident, sheet, at, frame=None, scale=1.0, angle=0.0, anchor=None, **more):
         """A picture from a sheet, its anchor put at `at`."""
@@ -147,18 +110,7 @@ class Builder:
         self.over(toys, maw, wheel)
         self.inserts()
 
-        audio = json.loads((self.design / "audio/audio.json").read_text())
-        loops = {Path(f["file"]).stem: f for f in audio["files"]}
-        sounds = []
-        for name, (stem, gain) in SOUNDS.items():
-            self.files.add((f"audio/{stem}.wav", stem + ".wav"))
-            sounds.append({"name": name, "file": stem + ".wav", "gain": gain})
-        for name, stem in MUSIC.items():
-            self.files.add((f"audio/{stem}.wav", stem + ".wav"))
-            sounds.append({"name": name, "file": stem + ".wav", "gain": 0.7, "music": True,
-                           "loopStart": loops[stem]["loopStartSample"] or 0,
-                           "loopEnd": loops[stem]["loopEndSample"] or 0})
-
+        sounds = self.sounds()
         self.files.add(("export/background.png", "background.png"))
         ball = self.sheets["ball"]
         self.files.add(("export/" + ball["file"], ball["file"]))
@@ -175,21 +127,40 @@ class Builder:
             "sounds": sounds, "rules": [],
         }
 
+    def sounds(self):
+        audio = json.loads((self.design / "audio/audio.json").read_text())
+        out = []
+        for fx in audio["sfx"]:
+            self.files.add(("audio/" + fx["file"], fx["file"]))
+            # Named for what sets them off: an element's id, or a cue.
+            out += [{"name": TRIGGERS.get(t, t), "file": fx["file"], "gain": 0.9}
+                    for t in fx["triggers"]]
+        music = {m["id"]: m for m in audio["music"]}
+        for name, ident in MUSIC.items():
+            m = music[ident]
+            self.files.add(("audio/" + m["file"], m["file"]))
+            out.append({"name": name, "file": m["file"], "gain": 0.7, "music": True,
+                        "loopStart": m.get("loopStartSample") or 0,
+                        "loopEnd": m.get("loopEndSample") or 0})
+        return out
+
     def under(self, toys, maw, wheel):
         below = {"order": -1}
-        self.sprite("ferris_base", "toy_ferris_base", wheel["center"], **below)
-        p = self.place("throat", maw)
-        self.sprite("throat", "toy_anglerfish_throat",
-                    [maw["center"][0] + p["offset"][0], maw["center"][1] + p["offset"][1]],
-                    scale=p["scale"], **below)
+        p = wheel["layers"]["base"]["placement"]
+        self.sprite("ferris_base", "toy_ferris_base", moved(wheel["center"], p),
+                    scale=p["scale"], angle=p["angle"], **below)
+        p = maw["layers"]["throat"]["placement"]
+        self.sprite("throat", "toy_anglerfish_throat", moved(maw["center"], p),
+                    scale=p["scale"], angle=p["angle"], **below)
         octopus = toys["char_octopus_ringmaster"]
-        self.sprite("octopus", "char_octopus", octopus["center"], frame=0,
-                    scale=self.place("octopus", octopus)["scale"], **below)
+        p = octopus["placement"]
+        self.sprite("octopus", "char_octopus", moved(octopus["center"], p), frame=0,
+                    scale=p["scale"], angle=p["angle"], **below)
         for r in self.layout["rollovers"]:
+            p = r["placement"]
             self.element(type="sensor", id=r["id"], center=r["center"], radius=r["radius"])
-            self.sprite(r["id"], "rollovers", r["center"], frame=0,
-                        scale=self.place("rollover", r)["scale"], follow=r["id"], hitFrame=1,
-                        hitSeconds=0.25, **below)
+            self.sprite(r["id"], "rollovers", moved(r["center"], p), frame=0, scale=p["scale"],
+                        angle=p["angle"], follow=r["id"], hitFrame=1, hitSeconds=0.25, **below)
 
     def walls(self):
         for w in self.layout["walls"]:
@@ -226,31 +197,32 @@ class Builder:
                      radius=1.0, restitution=0.1)
 
         for dt in d["dropTargets"]:
-            a, b = dt["a"], dt["b"]
+            a, b, p = dt["a"], dt["b"], dt["placement"]
             mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
             self.element(type="drop", id=dt["id"], points=[a, b], radius=3.0)
-            self.sprite(dt["id"], "drop_targets", mid, frame=self.frame("drop_targets", "jaw_up"),
-                        scale=self.place("drop", dt)["scale"],
-                        angle=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), follow=dt["id"],
+            self.sprite(dt["id"], "drop_targets", moved(mid, p),
+                        frame=self.frame("drop_targets", "jaw_up"), scale=p["scale"],
+                        angle=p["angle"], follow=dt["id"],
                         hitFrame=self.frame("drop_targets", "jaw_hit"),
                         downFrame=self.frame("drop_targets", "jaw_down"))
 
         for st in d["standupTargets"]:
-            c, angle = st["center"], math.radians(st["angleDeg"])
+            c, angle, p = st["center"], math.radians(st["angleDeg"]), st["placement"]
             half_len = st["size"][1] / 2.0
             dx, dy = -math.sin(angle) * half_len, math.cos(angle) * half_len
             self.element(type="target", id=st["id"], radius=4.0,
                          points=[[round(c[0] - dx, 2), round(c[1] - dy, 2)],
                                  [round(c[0] + dx, 2), round(c[1] + dy, 2)]])
-            self.sprite(st["id"], "standup_targets", c, frame=0,
-                        scale=self.place("standup", st)["scale"], angle=st["angleDeg"],
-                        follow=st["id"], hitFrame=self.frame("standup_targets", "hit_flash"))
+            self.sprite(st["id"], "standup_targets", moved(c, p), frame=0, scale=p["scale"],
+                        angle=p["angle"], follow=st["id"],
+                        hitFrame=self.frame("standup_targets", "hit_flash"))
 
         cp = d["captivePrism"]
+        p = cp["placement"]
         self.element(type="captive", id=cp["id"], radius=cp["radius"],
                      points=[cp["home"], cp["trackEnd"]])
-        self.sprite(cp["id"], "captive_prism", cp["home"], frame=0,
-                    scale=self.place("captive", cp)["scale"], follow=cp["id"], hitFrame=1)
+        self.sprite(cp["id"], "captive_prism", moved(cp["home"], p), frame=0, scale=p["scale"],
+                    angle=p["angle"], follow=cp["id"], hitFrame=1)
 
         mechs = {g["id"]: g for g in d["gatesAndMechs"]}
         sheet = "gates_and_diverters"
@@ -264,64 +236,75 @@ class Builder:
         length = math.hypot(nx, ny)
         self.element(type="oneway", id=gate["id"], points=[a, b], radius=2.0,
                      **{"pass": [round(nx / length, 4), round(ny / length, 4)]})
-        p = self.place("gate", gate)
-        self.sprite(gate["id"], sheet, a, frame=self.frame(sheet, "one_way_gate"),
+        p = gate["placement"]
+        self.sprite(gate["id"], sheet, moved(a, p), frame=self.frame(sheet, "one_way_gate"),
                     scale=p["scale"], angle=p["angle"], anchor=pivots["one_way_gate"])
 
+        # The diverter's blade: flush against the wall until it swings out.
         diverter = mechs["diverter_ferris"]
-        self.sprite(diverter["id"], sheet, diverter["pivot"],
-                    frame=self.frame(sheet, "diverter_blade"),
-                    scale=self.place("diverter", diverter)["scale"],
-                    angle=diverter["restAngleDeg"], anchor=pivots["diverter_blade"])
+        p, pivot = diverter["placement"], diverter["pivot"]
+        out_angle = math.radians(diverter["activeAngleDeg"])
+        tip = [round(pivot[0] + diverter["length"] * math.cos(out_angle), 2),
+               round(pivot[1] + diverter["length"] * math.sin(out_angle), 2)]
+        self.element(type="wall", id=diverter["id"], points=[pivot, tip], radius=2.5,
+                     down=True, restitution=0.35)
+        self.sprite(diverter["id"], sheet, moved(pivot, p),
+                    frame=self.frame(sheet, "diverter_blade"), scale=p["scale"],
+                    angle=p["closed"], anchor=pivots["diverter_blade"])
 
         post = mechs["post_reef_save"]
+        p = post["placement"]
         self.element(type="post", id=post["id"], center=post["center"], radius=post["radius"],
                      down=True, restitution=0.55)
-        self.sprite(post["id"], sheet, post["center"], frame=self.frame(sheet, "post_up"),
-                    scale=self.place("post", post)["scale"], follow=post["id"],
-                    downFrame=self.frame(sheet, "post_down"))
+        self.sprite(post["id"], sheet, moved(post["center"], p),
+                    frame=self.frame(sheet, "post_up"), scale=p["scale"], angle=p["angle"],
+                    follow=post["id"], downFrame=self.frame(sheet, "post_down"))
 
         kick = mechs["kickback_left"]
+        p = kick["placement"]
         self.element(type="sensor", id=kick["id"], center=kick["center"], radius=12.0)
-        self.sprite(kick["id"], sheet, kick["center"],
-                    frame=self.frame(sheet, "kickback_rest"),
-                    scale=self.place("kickback", kick)["scale"], follow=kick["id"])
+        self.sprite(kick["id"], sheet, moved(kick["center"], p),
+                    frame=self.frame(sheet, "kickback_rest"), scale=p["scale"],
+                    angle=p["angle"], follow=kick["id"])
 
-        offset = self.place("spring", plunger)["offset"]
-        spring = self.sheets[plunger.get("springSheet", "plunger_spring")]
-        self.sprite("plunger_spring", plunger.get("springSheet", "plunger_spring"),
-                    [lane, top + offset[1]], anchor=[0.5, 0.0], follow="plunger",
-                    frames=len(spring["frameOrder"]))
-        self.sprite("plunger_rod", plunger.get("rodSheet", "plunger_rod"), [lane, top],
+        p = plunger["placement"]
+        spring = self.sheets[plunger["springSheet"]]
+        x, y = moved([lane, top], p)
+        # The spring sits this far under the resting rod, as the preview draws it.
+        self.sprite("plunger_spring", plunger["springSheet"], [x, y + 58.0], scale=p["scale"],
+                    anchor=[0.5, 0.0], follow="plunger", frames=len(spring["frameOrder"]))
+        self.sprite("plunger_rod", plunger["rodSheet"], [x, y], scale=p["scale"],
                     anchor=[0.5, 0.0], follow="plunger")
 
-        p = self.place("sling")
         for sling in d["slingshots"]:
             side = "left" if sling["id"].endswith("left") else "right"
-            pts, edge = sling["points"], sling["kickerEdge"]
+            pts, edge, p = sling["points"], sling["kickerEdge"], sling["placement"]
             self.element(type="kicker", id=sling["id"], points=edge, kick=560, radius=4.0)
             # The other two sides are plain rubber.
             corner = next(q for q in pts if q not in edge)
             self.element(type="wall", points=[edge[0], corner, edge[1]], radius=3.0)
-            inset = p["inset"] if side == "left" else -p["inset"]
-            centre = [sum(q[0] for q in pts) / 3.0 + inset, sum(q[1] for q in pts) / 3.0]
-            self.sprite(sling["id"], "slingshots", centre,
+            centre = [sum(q[0] for q in pts) / 3.0, sum(q[1] for q in pts) / 3.0]
+            self.sprite(sling["id"], "slingshots", moved(centre, p),
                         frame=self.frame("slingshots", side + "_rest"), scale=p["scale"],
-                        follow=sling["id"], hitFrame=self.frame("slingshots", side + "_kick"))
+                        angle=p["angle"], follow=sling["id"],
+                        hitFrame=self.frame("slingshots", side + "_kick"))
 
         for b in d["bumpers"]:
+            p = b["placement"]
             self.element(type="bumper", id=b["id"], center=b["center"], radius=b["radius"],
                          kick=620)
-            self.sprite(b["id"], "bumper_jelly", b["center"],
+            self.sprite(b["id"], "bumper_jelly", moved(b["center"], p),
                         frame=self.frame("bumper_jelly", b["color"] + "_idle"),
-                        scale=self.place("bumper", b)["scale"], follow=b["id"],
+                        scale=p["scale"], angle=p["angle"], follow=b["id"],
                         hitFrame=self.frame("bumper_jelly", b["color"] + "_hit"))
 
         for sp in d["spinners"]:
+            p = sp["placement"]
             self.element(type="spinner", id=sp["id"], center=sp["center"],
                          radius=sp["width"] / 2.0)
-            self.sprite(sp["id"], "spinner_starfish", sp["center"],
-                        scale=self.place("spinner", sp)["scale"], follow=sp["id"], frames=6)
+            self.sprite(sp["id"], "spinner_starfish", moved(sp["center"], p), scale=p["scale"],
+                        angle=p["angle"], follow=sp["id"],
+                        frames=len(self.sheets["spinner_starfish"]["frameOrder"]))
 
         holes = {h["id"]: h for h in d["holes"]}
         for h in d["holes"]:
@@ -338,18 +321,15 @@ class Builder:
                     out["hold"] = 0.35
             self.element(**out)
 
-        p = self.place("jaw", maw)
-        jaw = self.sheets["toy_anglerfish_jaw"]
-        self.sprite("jaw", "toy_anglerfish_jaw",
-                    [maw["jawPivot"][0] + p["offset"][0], maw["jawPivot"][1] + p["offset"][1]],
-                    scale=p["scale"], angle=maw["angleDeg"] + p["closed"],
-                    anchor=jaw["pivotNorm"])
+        layer = maw["layers"]["jaw"]
+        p = layer["placement"]
+        self.sprite("jaw", "toy_anglerfish_jaw", moved(maw["jawPivot"], p), scale=p["scale"],
+                    angle=p["closed"], anchor=layer["pivotNorm"])
 
     def flippers(self):
         sheet = self.sheets["flippers"]
         for f in self.layout["flippers"]:
-            right = f["side"] == "right"
-            scale = f["length"] / 84.0
+            p = f["placement"]
             base, tip = flipper_radii(f)
             # The layout's length runs to the end of the bat; the game's to the
             # middle of its round tip.
@@ -358,10 +338,9 @@ class Builder:
                          tipRadius=tip, restDeg=f["restAngleDeg"],
                          activeDeg=f["activeAngleDeg"])
             rest = f["frame"] + "_rest"
-            # The right flipper's picture points left as drawn.
-            self.sprite(f["id"], "flippers", f["pivot"], frame=self.frame("flippers", rest),
-                        scale=scale, anchor=sheet["pivotsNorm"][rest],
-                        angle=f["restAngleDeg"] - (180.0 if right else 0.0), follow=f["id"],
+            self.sprite(f["id"], "flippers", moved(f["pivot"], p),
+                        frame=self.frame("flippers", rest), scale=p["scale"],
+                        anchor=sheet["pivotsNorm"][rest], angle=p["angle"], follow=f["id"],
                         pressedFrame=self.frame("flippers", f["frame"] + "_flash"))
         # The floor of the drain, between the two halves of the apron.
         aprons = [w["points"][-1] for w in self.layout["walls"] if "apron" in w["id"]]
@@ -391,32 +370,32 @@ class Builder:
 
     def over(self, toys, maw, wheel):
         above = {"layer": 1}
-        self.sprite("ferris_wheel", "toy_ferris_wheel", wheel["center"],
-                    scale=self.place("wheel", wheel)["scale"], **above)
-        p = self.place("canopy", maw)
-        self.sprite("canopy", "toy_anglerfish_body",
-                    [maw["center"][0] + p["offset"][0], maw["center"][1] + p["offset"][1]],
-                    scale=p["scale"], angle=maw["angleDeg"], **above)
+        p = wheel["layers"]["wheel"]["placement"]
+        self.sprite("ferris_wheel", "toy_ferris_wheel", moved(wheel["center"], p),
+                    scale=p["scale"], angle=p["angle"], **above)
+        p = maw["layers"]["body"]["placement"]
+        self.sprite("canopy", "toy_anglerfish_body", moved(maw["center"], p), scale=p["scale"],
+                    angle=p["angle"], **above)
         booth = toys["toy_ticket_booth"]
-        self.sprite("booth", "toy_ticket_booth", booth["center"],
-                    scale=self.place("booth", booth)["scale"], **above)
+        p = booth["layers"]["housing"]["placement"]
+        self.sprite("booth", "toy_ticket_booth", moved(booth["center"], p), scale=p["scale"],
+                    angle=p["angle"], **above)
         fx = "flashers_and_fx"
         cell = self.sheets[fx]["cellUnits"][0]
         for f in self.layout["flashers"]:
-            p = self.place("flasher", f)
-            scale = p["scale"] * f["radius"] / 12.0
-            self.sprite(f["id"], fx, f["center"], frame=self.frame(fx, "flasher_off"),
-                        scale=scale, **above)
-            self.lamp(f["id"], fx, "flasher_lit", f["center"],
-                      cell * p["lit"] * f["radius"] / 12.0, layer=1,
-                      tint=TINTS.get(f["color"], [255, 255, 255]))
+            p = f["placement"]
+            at = moved(f["center"], p)
+            self.sprite(f["id"], fx, at, frame=self.frame(fx, "flasher_off"),
+                        scale=p["scale"] * EFFECTS["flasher_off"], angle=p["angle"], **above)
+            self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * EFFECTS["flasher_lit"],
+                      layer=1, tint=TINTS.get(f["color"], [255, 255, 255]))
         # Bursts the rules set off: a spark on a struck bumper, a ring at the Maw.
         for b in self.layout["bumpers"]:
             self.sprite("spark_" + b["id"], fx, b["center"], frame=self.frame(fx, "fx_spark_2"),
-                        scale=self.place("spark")["scale"], hidden=True, loop=False, **above)
+                        scale=EFFECTS["spark"], hidden=True, loop=False, **above)
         mouth = next(h for h in self.layout["holes"] if h["id"] == "hole_maw_lock")
         self.sprite("jackpot_ring", fx, mouth["center"], frame=self.frame(fx, "fx_jackpot_ring"),
-                    scale=self.place("ring")["scale"], hidden=True, loop=False, **above)
+                    scale=EFFECTS["ring"], hidden=True, loop=False, **above)
 
     def inserts(self):
         for lamp in self.layout["lamps"]:
