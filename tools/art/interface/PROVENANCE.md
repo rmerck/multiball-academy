@@ -1,4 +1,4 @@
-# Multiball Academy — Shared Menus & Interface Provenance (v5.1)
+# Multiball Academy — Shared Menus & Interface Provenance (v5.2)
 
 All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, and menu audio are 100% original — generated on **2026-12-24** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations, 2K opaque for Flight Academy card art) and Google's `lyria-4` (original menu music loops), paired with 21 original deterministic 48 kHz 16-bit stereo PCM WAV conservatory SFX. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
@@ -113,7 +113,7 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 
 ## Retained Approved Shared & Table-HUD Masters (v3/v4)
 
-- Shared heroes retained from v3/v4: `title_logo.png` (`a0d5e428...`), `title_backdrop.jpg` (`4c660d4a...`), `table_card_frame_v2.png`, `dialog_frame_v2.png`, `hud_jewels.png` (`53896765...`), `glyphs_score.png` (`1787792c...`), `glyphs_ascii_full.png` (`c1eddeca...`).
+- Shared heroes retained from v3/v4: `title_logo.png` (`a0d5e428...`), `title_backdrop.jpg` (`4c660d4a...`, exported at `3200x2400` wide `export/title_backdrop.png` and `2160x3000` portrait `export/title_backdrop_portrait.png`), `table_card_frame_v2.png`, `dialog_frame_v2.png`, `hud_jewels.png` (`53896765...`), `glyphs_score.png` (`1787792c...`), `glyphs_ascii_full.png` (`c1eddeca...`).
 - Abyss Carnival HUD skin masters preserved untouched under `export/abyss_carnival/`: `hud_strip_slim.png`, `hud_panel_calm.png`, `hud_deck_clean.png`, `ctrl_*_clean_{normal,pressed}.png`.
 
 ## Superseded / Rejected Candidates

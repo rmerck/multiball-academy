@@ -149,7 +149,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
     }
 
     motion: dict[str, Any] = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "1.1",
+        "overlap": {"policyFile": "show_overlap_policy.json"},
         "targetRefreshHz": 120,
         "frameBudgetMs": 8.33,
         "maxFlashHz": 2.2,
@@ -286,31 +287,31 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
         },
         "screen_transitions": {
             "title_to_table_select": {
-                "durationSec": 0.32, "easing": "easeOutCubic",
-                "outgoing": {"offsetXPt": [0.0, -56.0], "alpha": [1.0, 0.0]},
-                "incoming": {"offsetXPt": [56.0, 0.0], "alpha": [0.0, 1.0]},
+                "durationSec": 0.30, "easing": "easeOutCubic",
+                "outgoing": {"offsetXPt": [0.0, -52.0], "alpha": [1.0, 0.0]},
+                "incoming": {"offsetXPt": [52.0, 0.0], "alpha": [0.0, 1.0]},
                 "neonWipe": {"sprite": "fx_comet_trail", "t0": 0.02, "t1": 0.26, "normX": [1.05, -0.05], "alpha": 0.55, "additive": True},
                 "sound": "sfx_button_confirm.wav",
                 "musicCrossfadeSec": 0.45,
                 "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
             },
             "table_select_to_title": {
-                "durationSec": 0.28, "easing": "easeOutCubic",
-                "outgoing": {"offsetXPt": [0.0, 56.0], "alpha": [1.0, 0.0]},
-                "incoming": {"offsetXPt": [-56.0, 0.0], "alpha": [0.0, 1.0]},
+                "durationSec": 0.26, "easing": "easeOutCubic",
+                "outgoing": {"offsetXPt": [0.0, 52.0], "alpha": [1.0, 0.0]},
+                "incoming": {"offsetXPt": [-52.0, 0.0], "alpha": [0.0, 1.0]},
                 "neonWipe": {"sprite": "fx_comet_trail", "t0": 0.02, "t1": 0.24, "normX": [-0.05, 1.05], "alpha": 0.48, "additive": True},
                 "sound": "sfx_back_close.wav",
                 "musicCrossfadeSec": 0.45,
                 "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
             },
-            "title_to_subpage": {
+            "push_subpage": {
                 "durationSec": 0.26, "easing": "easeOutCubic",
                 "outgoing": {"offsetXPt": [0.0, -36.0], "alpha": [1.0, 0.0]},
                 "incoming": {"offsetXPt": [36.0, 0.0], "alpha": [0.0, 1.0]},
                 "sound": "sfx_button_confirm.wav",
                 "reduceMotion": {"durationSec": 0.15, "mode": "alpha_crossfade"},
             },
-            "subpage_to_title": {
+            "pop_to_caller": {
                 "durationSec": 0.24, "easing": "easeOutCubic",
                 "outgoing": {"offsetXPt": [0.0, 36.0], "alpha": [1.0, 0.0]},
                 "incoming": {"offsetXPt": [-36.0, 0.0], "alpha": [0.0, 1.0]},
@@ -318,39 +319,73 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "reduceMotion": {"durationSec": 0.15, "mode": "alpha_crossfade"},
             },
             "table_launch": {
-                "durationSec": 1.50,
+                "nominalFastLoadDurationSec": 1.12,
+                "showcaseReferenceDurationSec": 1.50,
+                "asyncLoadingStateMachine": {
+                    "startAsyncLoadAtSec": 0.00,
+                    "buttonActuateSec": 0.14,
+                    "wingCloseSec": 0.36,
+                    "wingCloseEasing": "easeInOutCubic",
+                    "minClosedHoldSec": 0.28,
+                    "antiFlickerNote": (
+                        "Even when a table finishes loading faster than wingCloseSec (0.36 s), the closed curtains "
+                        "ALWAYS hold for at least minClosedHoldSec (0.28 s) so fast loads never flicker."
+                    ),
+                    "closedHoldVisual": {
+                        "pinballAsset": "export/anim_pinball_spin.png",
+                        "pinballSizePt": 72.0,
+                        "continuousSpinDegPerSec": 360.0,
+                        "seamAuraSprite": "fx_bloom_orb",
+                        "seamAuraPulseHz": 0.80,
+                        "seamAuraAlphaRange": [0.22, 0.44],
+                    },
+                    "showLoadingLabelAfterClosedSec": 0.35,
+                    "loadingLabelFadeInSec": 0.18,
+                    "loadingLabelUses": ["dialog_loading.loading_text"],
+                    "loadingLabelMode": "overlay_centered_on_closed_curtains_without_extra_modal_frame",
+                    "minLoadingLabelVisibleSec": 0.40,
+                    "loadingLabelFadeOutSec": 0.12,
+                    "wingOpenSec": 0.34,
+                    "wingOpenEasing": "easeOutCubic",
+                    "onLoadError": (
+                        "Fade out spinner/label (0.12 s), open curtains back onto caller screen (0.28 s), and "
+                        "show table_select_error (when launched from Table Select) or dialog_error (when launched from Title/Game Over)."
+                    ),
+                },
                 "phases": [
-                    {"name": "button_actuate", "t0": 0.00, "t1": 0.16, "buttonState": "pressed",
+                    {"name": "button_actuate", "t0": 0.00, "t1": 0.14, "buttonState": "pressed",
                      "ringFx": {"sprite": "fx_neon_ring", "scale": [0.45, 1.85], "alpha": [0.95, 0.0], "easing": "easeOutExpo", "additive": True},
                      "sound": "sfx_play_start.wav"},
-                    {"name": "card_punch_bloom", "t0": 0.10, "t1": 0.56, "easing": "easeOutBack",
-                     "heroCardScale": [1.00, 1.15], "themeBloomAlpha": [0.35, 0.90], "chromeFadeAlpha": [1.0, 0.0]},
-                    {"name": "curtain_close_and_seam_flare", "t0": 0.44, "t1": 0.80, "easing": "easeInOutCubic",
+                    {"name": "card_punch_bloom", "t0": 0.08, "t1": 0.48, "easing": "easeOutBack",
+                     "heroCardScale": [1.00, 1.15], "themeBloomAlpha": [0.35, 0.80], "chromeFadeAlpha": [1.0, 0.0]},
+                    {"name": "curtain_close_and_seam_flare", "t0": 0.14, "t1": 0.50, "easing": "easeInOutCubic",
                      "leftWingNormX": [-0.55, 0.00], "rightWingNormX": [1.05, 0.50],
                      "sound": "sfx_transition_curtain.wav",
-                     "seamImpactAtSec": 0.74,
+                     "seamImpactAtSec": 0.48,
                      "seamFx": [
-                         {"sprite": "fx_glint_flare", "durSec": 0.34, "scale": [0.4, 2.2, 0.0], "alpha": [1.0, 0.0], "additive": True},
-                         {"sprite": "fx_spark_burst", "durSec": 0.36, "scale": [0.5, 1.6], "alpha": [0.95, 0.0], "additive": True},
-                     ],
-                     "flashBloomOverlay": {"t0": 0.66, "tPeak": 0.76, "t1": 0.98, "peakAlpha": 0.68, "tintedToTableTheme": True}},
-                    {"name": "swap_playfield_and_crest_hold", "t0": 0.80, "t1": 1.06,
+                         {"sprite": "fx_glint_flare", "durSec": 0.34, "scale": [0.4, 1.55, 0.0], "alpha": [0.85, 0.0], "additive": True},
+                         {"sprite": "fx_spark_burst", "durSec": 0.36, "scale": [0.4, 1.25], "alpha": [0.72, 0.0], "additive": True},
+                     ]},
+                    {"name": "async_load_hold_loop", "minHoldSec": 0.28, "showLabelAfterSec": 0.35, "minLabelVisibleSec": 0.40,
                      "spinnerAsset": "export/anim_pinball_spin.png", "continuousSpinDegPerSec": 360.0},
-                    {"name": "curtain_open_reveal", "t0": 1.06, "t1": 1.50, "easing": "easeOutCubic",
+                    {"name": "curtain_open_reveal", "durationSec": 0.34, "easing": "easeOutCubic",
                      "leftWingNormX": [0.00, -0.56], "rightWingNormX": [0.50, 1.06],
                      "playfieldRevealScale": [1.03, 1.00]},
                 ],
-                "reduceMotion": {"durationSec": 0.26, "mode": "midnight_veil_crossfade"},
+                "reduceMotion": {
+                    "fadeToVeilSec": 0.22, "minHoldSec": 0.25, "showLabelAfterSec": 0.35,
+                    "fadeToPlayfieldSec": 0.22, "mode": "midnight_veil_crossfade", "staticPinballFrame": 0,
+                },
             },
             "dialog_open": {
-                "durationSec": 0.22, "easing": "easeOutBack",
-                "veilAlpha": [0.0, 0.72], "scale": [0.90, 1.00], "alpha": [0.0, 1.0],
-                "edgeFlare": {"sprite": "fx_glint_flare", "t0": 0.08, "durSec": 0.26, "normPos": [0.50, 0.14], "additive": True},
+                "durationSec": 0.20, "easing": "easeOutBack",
+                "veilAlpha": [0.0, 0.72], "scale": [0.92, 1.00], "alpha": [0.0, 1.0],
+                "edgeFlare": {"sprite": "fx_glint_flare", "t0": 0.08, "durSec": 0.24, "normPos": [0.50, 0.14], "additive": True},
                 "sound": "sfx_pause_open.wav",
                 "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
             },
             "dialog_close": {
-                "durationSec": 0.15, "easing": "easeInCubic",
+                "durationSec": 0.14, "easing": "easeInCubic",
                 "veilAlpha": [0.72, 0.0], "scale": [1.00, 0.94], "alpha": [1.0, 0.0],
                 "sound": "sfx_back_close.wav",
                 "reduceMotion": {"durationSec": 0.10, "mode": "alpha_fade"},
@@ -363,8 +398,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "reduceMotion": {"durationSec": 0.10, "mode": "alpha_crossfade"},
             },
             "pause_enter": {
-                "durationSec": 0.20, "easing": "easeOutCubic",
-                "veilAlpha": [0.0, 0.69], "cabinetScale": [1.06, 1.00], "cabinetAlpha": [0.0, 1.0],
+                "durationSec": 0.20, "easing": "easeOutBack",
+                "veilAlpha": [0.0, 0.69], "cabinetScale": [0.95, 1.00], "cabinetAlpha": [0.0, 1.0],
                 "sound": "sfx_pause_open.wav",
                 "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
             },
@@ -460,7 +495,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
         "celebrations": {
             "new_high_score": {
                 "durationSec": 3.00,
-                "inputGuardSec": 0.70,
+                "inputGuardSec": 0.90,
                 "soundTriggers": [
                     {"t": 0.00, "sound": "sfx_new_high_score.wav", "gain": 0.95},
                     {"t": 0.30, "sound": "sfx_initials_step.wav", "repeatEverySec": 0.085, "untilSec": 1.58, "gain": 0.30},
@@ -482,38 +517,38 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     {"t": 0.96, "sprite": "fx_spark_burst",     "durSec": 1.25, "gravityPtPerSec2": 65.0,  "additive": True},
                     {"t": 1.65, "sprite": "fx_confetti_spritz", "durSec": 1.30, "gravityPtPerSec2": 120.0, "additive": True},
                 ],
-                "initialsDrumsStagger": {"t0": 0.78, "staggerSec": 0.075, "durSec": 0.30, "easing": "easeOutBack", "offsetYPt": [26.0, 0.0]},
-                "reduceMotion": {"starburstAngleDeg": 0.0, "confettiEnabled": False, "scoreInstant": True, "fadeSec": 0.20},
+                "initialsDrumsStagger": {"t0": 0.42, "staggerSec": 0.06, "durSec": 0.26, "okStartSec": 0.62, "okCompleteSec": 0.88, "easing": "easeOutBack", "offsetYPt": [26.0, 0.0]},
+                "reduceMotion": {"starburstAngleDeg": 0.0, "confettiEnabled": False, "scoreInstant": True, "fadeSec": 0.20, "inputGuardSec": 0.30},
             },
             "game_over_rank": {
                 "durationSec": 2.50,
-                "inputGuardSec": 0.80,
+                "inputGuardSec": 1.12,
                 "appliesTo": ["flight_academy"],
                 "rankFreeVariantAppliesTo": ["abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
                 "soundTriggers": [
                     {"t": 0.00, "sound": "sfx_game_over_curtain.wav", "gain": 0.85},
-                    {"t": 0.84, "sound": "sfx_initials_lock.wav", "gain": 0.90},
-                    {"t": 1.15, "sound": "sfx_page_turn.wav", "gain": 0.45},
+                    {"t": 0.66, "sound": "sfx_initials_lock.wav", "gain": 0.90},
+                    {"t": 0.72, "sound": "sfx_page_turn.wav", "gain": 0.45},
                 ],
-                "scoreCountUp": {"t0": 0.14, "t1": 0.86, "easing": "easeOutQuart"},
+                "scoreCountUp": {"t0": 0.12, "t1": 0.72, "easing": "easeOutQuart"},
                 "medalDrop": {
                     "asset": "export/rank_medals.png",
-                    "t0": 0.52, "t1": 0.92, "easing": "easeOutBack",
+                    "t0": 0.36, "t1": 0.72, "easing": "easeOutBack",
                     "offsetYPt": [-72.0, 0.0], "scale": [1.42, 1.00], "alpha": [0.0, 1.0],
-                    "touchdownAtSec": 0.84,
+                    "touchdownAtSec": 0.66,
                     "touchdownRing": {"sprite": "fx_neon_ring", "durSec": 0.42, "scale": [0.45, 1.65], "alpha": [0.95, 0.0], "additive": True},
                 },
                 "metallicGlintSweep": {
-                    "t0": 1.02, "t1": 1.58, "easing": "easeInOutSine",
+                    "t0": 0.78, "t1": 1.34, "easing": "easeInOutSine",
                     "sprite": "fx_glint_flare", "normPathInMedal": [[0.18, 0.82], [0.82, 0.18]],
                     "scale": [0.25, 0.95, 0.0], "additive": True,
                 },
                 "buttonsStagger": {
                     "order": ["btn_play_again", "btn_high_scores", "btn_tables", "btn_main_menu"],
-                    "startSec": 1.16, "staggerSec": 0.07, "durSec": 0.30,
+                    "startSec": 0.70, "staggerSec": 0.055, "durSec": 0.24, "allCompleteSec": 1.105,
                     "easing": "easeOutBack", "offsetYPt": [22.0, 0.0], "alpha": [0.0, 1.0],
                 },
-                "reduceMotion": {"medalDropOffsetY": 0.0, "glintEnabled": False, "fadeSec": 0.20},
+                "reduceMotion": {"medalDropOffsetY": 0.0, "glintEnabled": False, "fadeSec": 0.20, "inputGuardSec": 0.30},
             },
         },
         "hud_animations": {
@@ -527,13 +562,21 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
             "twoLineCalloutBanner": {
                 "description": (
-                    "Prevents long callouts (e.g. 'KRAKEN BELL SUPER BONUS / 5,000,000') from ever crushing "
-                    "into tiny unreadable single-line text in either portrait hudStrip or wide hudPanel."
+                    "Prevents long callouts (e.g. 'KRAKEN BELL SUPER BONUS / 5,000,000' or 'ABYSS CARNIVAL / PRESS LAUNCH TO DIVE') "
+                    "from ever crushing into tiny unreadable single-line text or crossing the ~63% wide-panel ornamental divider."
                 ),
                 "splitThresholdChars": 16,
                 "maxCharsPerLine": 24,
                 "line1": {"role": "eventTitle", "font": "arcade_cyan", "minCapPt": 8.5, "colorRef": "tableThemes.<tableId>.accentRgb"},
-                "line2": {"role": "valueOrGoal", "font": "score_gold", "minCapPt": 8.5, "colorRgb": [255, 232, 128]},
+                "line2": {
+                    "role": "valueOrGoal",
+                    "font": "arcade_cyan",
+                    "numericOnlyFont": "score_gold",
+                    "numericOnlyRegex": "^[0-9,:+X ]+$",
+                    "minCapPt": 8.5,
+                    "colorRgb": [255, 232, 128],
+                    "note": "Always uses full ASCII 32..95 arcade_cyan tinted warm gold so text prompts (PRESS LAUNCH TO DIVE, SHOOT AGAIN, BONUS LOST, READY TO LAUNCH) render every letter cleanly; switches to score_gold ONLY when the entire line contains pure numeric score characters.",
+                },
                 "enter": {"durSec": 0.22, "easing": "easeOutBack", "offsetXPt": [38.0, 0.0], "scale": [1.10, 1.00], "alpha": [0.0, 1.0]},
                 "holdSec": 1.65,
                 "exit": {"durSec": 0.18, "easing": "easeInCubic", "offsetXPt": [0.0, -28.0], "alpha": [1.0, 0.0]},
@@ -679,14 +722,14 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "maxFlashHz": 1.0,
             "reduceMotion": {"seconds": 0.20, "mode": "alpha_fade_static_medal"},
             "tracks": [
-                {"target": "score_value", "prop": "rollFraction", "keys": [[0.14, 0.0], [0.86, 1.0]], "easing": "easeOutQuart"},
-                {"target": "rank_medal", "prop": "offsetYPt", "keys": [[0.52, -72.0], [0.92, 0.0]], "easing": "easeOutBack"},
-                {"target": "rank_medal", "prop": "scale", "keys": [[0.52, 1.42], [0.92, 1.00]], "easing": "easeOutBack"},
-                {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.84, "seconds": 0.42, "scale": [0.45, 1.65], "alpha": [0.95, 0.0], "additive": True},
-                {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 1.02, "seconds": 0.56, "scale": [0.25, 0.95], "alpha": [1.0, 0.0], "additive": True},
-                {"target": "buttons_stagger", "prop": "offsetYPt", "start": 1.16, "stagger": 0.07, "dur": 0.30, "from": 22.0, "to": 0.0, "easing": "easeOutBack"},
+                {"target": "score_value", "prop": "rollFraction", "keys": [[0.12, 0.0], [0.72, 1.0]], "easing": "easeOutQuart"},
+                {"target": "rank_medal", "prop": "offsetYPt", "keys": [[0.36, -72.0], [0.72, 0.0]], "easing": "easeOutBack"},
+                {"target": "rank_medal", "prop": "scale", "keys": [[0.36, 1.42], [0.72, 1.00]], "easing": "easeOutBack"},
+                {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.66, "seconds": 0.42, "scale": [0.45, 1.65], "alpha": [0.95, 0.0], "additive": True},
+                {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 0.78, "seconds": 0.56, "scale": [0.25, 0.95], "alpha": [1.0, 0.0], "additive": True},
+                {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.70, "stagger": 0.055, "dur": 0.24, "from": 22.0, "to": 0.0, "easing": "easeOutBack"},
                 {"sound": "sfx_game_over_curtain.wav", "t": 0.00},
-                {"sound": "sfx_initials_lock.wav", "t": 0.84},
+                {"sound": "sfx_initials_lock.wav", "t": 0.66},
             ],
         },
         {
@@ -756,7 +799,29 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.1",
+        "overlapPolicyFile": "show_overlap_policy.json",
+        "playfieldPopupsEnabled": False,
+        "ledStatusBoardRole": (
+            "Per show_overlap_policy.json v2.1, playfield scoring/banner popups are DISABLED. "
+            "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
+            "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
+        ),
+        "contrastRule": {
+            "minTitleContrastRatio": 12.0,
+            "minSubtitleContrastRatio": 10.0,
+            "backdropFill": "#030610D9",
+            "titleCoreColor": "#FFFDF5",
+            "subtitleCoreColor": "#FFF4A6",
+            "tickerCoreColor": "#D6FCFF",
+            "neverSameHueFillBehindText": True,
+            "note": (
+                "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass "
+                "bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid "
+                "colored PERIMETER NEON RIM; crisp #FFFDF5 / #FFF4A6 / #D6FCFF letter cores sit over the obsidian glass "
+                "with a dark drop-stroke and colored outer neon halo, guaranteeing >= 12:1 contrast on both wide panels and phone strips."
+            ),
+        },
         "scoreCountUp": {
             "enabled": True,
             "easing": "easeOutQuart",
@@ -769,52 +834,163 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ],
             "reduceMotion": {"instant": True, "scalePeak": 1.00},
         },
+        "maxCharsPerLine": {"widePanel": 20, "portraitStrip": 18},
+        "transitions": {
+            "wipe_left":     {"enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic"},
+            "zoom_slam":     {"enterSec": 0.22, "exitSec": 0.16, "scalePeak": 1.18, "easing": "easeOutBack"},
+            "iris_burst":    {"enterSec": 0.24, "exitSec": 0.18, "easing": "easeOutQuart"},
+            "vertical_flip": {"enterSec": 0.18, "exitSec": 0.16, "easing": "easeOutCubic"},
+            "fade":          {"enterSec": 0.16, "exitSec": 0.14, "easing": "easeOutQuad"},
+        },
+        "boardModes": {
+            "message_bay": {
+                "showTiers": [1, 2, 3, 4],
+                "replacesScoreOnWidePanel": False,
+                "replacesScoreOnPortraitStrip": False,
+                "description": "Default mode for tiers 1-4: score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast (#FFFDF5 / #FFF4A6 over #030610 obsidian glass) 2-line callout clear of any divider ornament.",
+            },
+            "strip_banner": {
+                "showTiers": [5, 6],
+                "replacesScoreOnWidePanel": False,
+                "replacesScoreOnPortraitStrip": True,
+                "stripHoldSec": [1.2, 1.5],
+                "transition": "vertical_flip",
+                "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with glowing neon perimeter rim + #030610 obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay from score to crisp #FFFDF5 title and Right Bay to #FFF4A6 value/status for 1.2-1.5 s, then flips cleanly back to score.",
+            },
+            "full_board_takeover": {
+                "showTiers": [7, 8, 9, 10],
+                "replacesScoreOnWidePanel": True,
+                "widePanelTakeoverAllWindows": True,
+                "widePanelTakeoverHoldSec": [1.6, 2.4],
+                "widePanelTakeoverMapping": {
+                    "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
+                    "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS LOOSE!', '+3,000,000!', 'HIT SPIRE 5X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
+                    "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
+                    "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'SHOOT JACKPOTS!', yNorm 0.678, below divider) in crisp #D6FCFF.",
+                },
+                "replacesScoreOnPortraitStrip": True,
+                "stripHoldSec": [1.6, 2.4],
+                "portraitStripTakeoverMapping": {
+                    "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + HUGE #FFFDF5 HERO TITLE filling full bay height (>= 14:1 contrast).",
+                    "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + BOLD #FFF4A6 SHORT PAYOFF/BADGE (e.g. '3 BALLS!', '+3.0M!', 'HIT 5X!', 'COMBO!').",
+                },
+                "transitions": ["zoom_slam", "wipe_left", "iris_burst"],
+                "supportsBoardFxOverlay": True,
+                "ledPerimeterRimPulse": True,
+                "minStripCapPt": 10.0,
+                "description": "Showstopper LED Status Board takeover (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel AND BOTH bays of the portrait phone strip transform simultaneously for 1.6-2.4 s, then wipe cleanly back to normal score layout.",
+            },
+        },
         "messageQueue": {
+            "policyFile": "show_overlap_policy.json",
+            "arbitration": "priority_queue_aligned_with_show_overlap_policy",
             "maxQueueDepth": 3,
             "dedupConsecutiveIdentical": True,
+            "sameFrameCoalescingWindowSec": 0.12,
+            "minHoldBeforeInterruptSec": 0.45,
+            "bonusBeforeShootAgainRule": True,
             "enter": {"durationSec": 0.22, "easing": "easeOutBack", "offsetXPt": [38.0, 0.0], "scale": [1.10, 1.00]},
             "exit":  {"durationSec": 0.18, "easing": "easeInCubic", "offsetXPt": [0.0, -28.0], "alpha": [1.0, 0.0]},
-            "reduceMotion": {"enterSec": 0.14, "exitSec": 0.12, "mode": "alpha_fade"},
+            "reduceMotion": {"enterSec": 0.16, "exitSec": 0.14, "mode": "fade"},
             "priorities": [
-                {"tier": 5, "durationSec": 2.6, "interruptsUpToTier": 5,
-                 "events": ["tilt", "wizard_start", "super_jackpot", "grand_combo", "extra_ball"]},
-                {"tier": 4, "durationSec": 2.2, "interruptsUpToTier": 4,
-                 "events": ["multiball_start", "jackpot", "super_bonus", "mode_complete", "tower_rise"]},
-                {"tier": 3, "durationSec": 1.8, "interruptsUpToTier": 3,
-                 "events": ["mode_start", "ball_locked", "mystery", "skill_shot", "shoot_again"]},
-                {"tier": 2, "durationSec": 1.6, "interruptsUpToTier": 2,
-                 "note": "End-of-ball BONUS always finishes before SHOOT AGAIN begins so SHOOT AGAIN is never overwritten in the same step.",
-                 "events": ["bonus", "ball_saved", "kickback", "combo"]},
-                {"tier": 1, "durationSec": 1.3, "interruptsUpToTier": 1,
-                 "events": ["soft_plunge", "blast_armed", "bonus_x", "voltage_x", "idle_hint"]},
+                {
+                    "tier": 5, "showPriorityTiers": [10, 9], "boardMode": "full_board_takeover",
+                    "durationSec": 2.4, "interruptsUpToTier": 5,
+                    "note": "Matches show_overlap_policy.json exclusive_takeover (10) and grand_ceremony (9).",
+                    "events": ["tilt", "game_over", "mode_start:wizard", "wizard:start", "wizard:end", "jackpot:wizard_super", "jackpot:super"],
+                },
+                {
+                    "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
+                    "durationSec": 2.0, "interruptsUpToTier": 4,
+                    "note": "Matches show_overlap_policy.json major_event (8) and feature_event (7). End-of-ball bonus ALWAYS finishes before shoot_again begins.",
+                    "events": [
+                        "multiball_start", "multiball_start:*", "extra_ball", "combo:grand",
+                        "bonus:tower_super", "wizard:victory", "wizard:lit",
+                        "jackpot", "jackpot:*", "mode_complete", "mode_complete:*",
+                        "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus",
+                    ],
+                },
+                {
+                    "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
+                    "durationSec": 1.6, "interruptsUpToTier": 3,
+                    "note": "Matches show_overlap_policy.json mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+                    "events": [
+                        "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
+                        "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "multiballEnd", "drain",
+                    ],
+                },
+                {
+                    "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
+                    "durationSec": 1.3, "interruptsUpToTier": 2,
+                    "note": "Matches show_overlap_policy.json progression_step (5); never interrupts >= tier 3 banners.",
+                    "events": [
+                        "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
+                        "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "combo:*",
+                        "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:lit",
+                        "post:up", "post:down", "diverter:open", "sunk:*",
+                    ],
+                },
+                {
+                    "tier": 1, "showPriorityTiers": [4, 3], "boardMode": "message_bay",
+                    "durationSec": 1.1, "interruptsUpToTier": 1,
+                    "note": "Matches show_overlap_policy.json shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
+                    "events": [
+                        "rail:*", "enter:hole_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "spin:*",
+                        "hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "launch", "nudge",
+                    ],
+                },
             ],
+            "stateGuards": {
+                "multiballDrainSuppression": "When ballsInPlay > 1, draining one ball does NOT trigger the single-ball drain show, message, or dim lights; only losing the final active ball triggers drain.",
+                "tiltLockDrainGuard": "While tiltLocked is true, drain keeps GI at tilt_locked (0.08) and all lamps off until the next ball starts or game_over fires.",
+                "ballServeCancellation": "The waiting-at-plunger ball show has cancelOnEvents: ['launch', 'tilt', 'game_over'] and never loops after launch.",
+            },
         },
-        "widePanelTwoLineRule": {
+        "widePanelPlacement": {
             "appliesTo": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
             "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
-            "line1UpperGlassWindowNorm": {"yCenter": 0.564, "rect": [0.25, 0.528, 0.50, 0.072], "font": "arcade_cyan", "minCapPt": 8.5},
-            "line2LowerGlassWindowNorm": {"yCenter": 0.678, "rect": [0.25, 0.640, 0.50, 0.072], "font": "score_gold",  "minCapPt": 8.5},
+            "line1YNorm": 0.562,
+            "line2YNorm": 0.678,
+            "line1Font": "arcade_cyan",
+            "line2Font": "arcade_cyan",
+            "line2TintDefault": "#FFE85A",
+            "line1UpperGlassWindowNorm": {
+                "yCenter": 0.562, "rect": [0.24, 0.526, 0.52, 0.074],
+                "font": "arcade_cyan", "minCapPt": 9.5,
+            },
+            "line2LowerGlassWindowNorm": {
+                "yCenter": 0.678, "rect": [0.24, 0.640, 0.52, 0.074],
+                "font": "arcade_cyan", "tintRgb": [255, 232, 90], "minCapPt": 9.5,
+            },
             "rule": (
-                "NEVER center a two-line message across the ornamental gold/brass divider at ~63% panel height. "
-                "Place Line 1 (headline/event title) strictly in the upper glass window (~0.564) and Line 2 "
-                "(score value or action prompt such as 'PRESS LAUNCH TO DIVE') strictly in the lower glass window (~0.678)."
+                "Matches show_overlap_policy.json v2.0 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and "
+                "Line 2 (y=0.678, default tint #FFE85A) ALWAYS use the full ASCII 32..95 arcade_cyan glyph atlas "
+                "strictly clear of the ornamental divider [0.604..0.638]. score_gold is used strictly for pure numeric score readouts."
             ),
         },
-        "portraitStripRule": {
-            "scoreReplacedDuringTierAtLeast": 2,
-            "flipDurationSec": 0.18,
-            "flipEasing": "easeOutCubic",
-            "splitThresholdChars": 16,
-            "line1TopFrac": [0.02, 0.48],
-            "line2BottomFrac": [0.50, 0.96],
+        "phoneAndPortraitStripPlacement": {
+            "container": "hud_strip_center_bay",
+            "statusSlotContainer": "hud_strip_status_bay",
+            "stripTakeoverMinTier": 5,
+            "maxCharsPerLine": 18,
+            "tier3to4Behavior": "Updates the dedicated status/ticker bay for 1.0-1.2 s without covering the live score.",
+            "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces center bay with bold 2-line stripTitle/stripSubtitle (>= 8.5 pt caps, arcade_cyan) for 1.2-1.6 s, then flips back to rolling score.",
+            "tier7to10Behavior": "Full-strip LED takeover (zoom_slam, wipe_left, or iris_burst; colored LED glow backdrop + optional additive boardFx spark/ring burst) displays huge stripTitle/stripSubtitle (>= 10.0 pt caps, arcade_cyan) for 1.6-2.4 s, then wipes cleanly back to rolling score.",
+            "line1TopFrac": [0.06, 0.49],
+            "line1Font": "arcade_cyan",
+            "line2BottomFrac": [0.51, 0.94],
+            "line2Font": "arcade_cyan",
+            "line2TintDefault": "#FFE85A",
+            "restoreTarget": "Live comma-grouped score and status telemetry.",
         },
         "statusTelemetryFormat": {
+            "liveValueTokensSource": "game_code_today/moments.md",
             "ballBase": "BALL {ball}",
             "appendMultiplierWhenGt1": " {mult}X",
-            "appendExtraBallsWhenGt0": " +{extraBalls}",
-            "activeModeFormat": "{modeName} {seconds}S",
-            "locksFormat": "LOCK {locked}/3",
-            "idleLowerBayFormat": "BEST {bestScore}",
+            "appendExtraBallsWhenGt0": " +{extra_balls}",
+            "activeModeFormat": "{mode} {seconds}S",
+            "locksFormat": "LOCK {locks}/3",
+            "idleLowerBayFormat": "BEST {best}",
             "jewelsSource": "first 6 mode or sortie lamps; lit when brightness > 0.5",
         },
         "idleHints": {
@@ -840,38 +1016,45 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     }
 
     moments: dict[str, Any] = {
-        "schemaVersion": "1.0",
-        "gameStart": {
-            "readyBanner": {"line1": "BALL 1", "line2": "READY TO LAUNCH", "durationSec": 1.6},
-            "giRampSec": 0.35, "giFrom": 0.25, "giTo": 0.45,
+        "schemaVersion": "1.1",
+        "eventNamingSource": "game_code_today/moments.md",
+        "start": {
+            "readyBanner": {"line1": "BALL {ball}", "line2": "READY TO LAUNCH", "durationSec": 1.6},
+            "giRampSec": 0.35, "giFrom": 0.25, "giTo": 0.44,
             "musicFadeInSec": 0.45,
         },
-        "newBall": {
+        "ball": {
             "serveDelaySec": 0.30,
-            "banner": {"line1": "BALL {ball}", "line2": "BEST {bestScore}", "durationSec": 1.5},
+            "cancelOnEvents": ["launch", "tilt", "game_over"],
+            "banner": {"line1": "BALL {ball}", "line2": "BEST {best}", "durationSec": 1.5},
             "jewelStripWave": True,
         },
-        "ballSaved": {
-            "banner": {"line1": "BALL SAVED", "line2": "SHOOT AGAIN", "durationSec": 1.6, "tier": 2},
+        "ball_save": {
+            "banner": {"line1": "BALL SAVED", "line2": "SHOOT AGAIN", "durationSec": 1.6, "uiMessageTier": 3},
             "hudRimPulseSec": 1.2,
             "autoLaunchDelaySec": 0.65,
         },
-        "drainAndBonusCountdown": {
+        "drain_and_bonus": {
+            "events": ["drain", "bonus", "shoot_again"],
+            "suppressDrainWhenBallsInPlayGt1": True,
+            "keepTiltDarkWhenTiltLocked": True,
             "settleDelaySec": 0.35,
             "bonusCountDurationSec": 1.40,
             "bonusSkippableWithBothFlippers": True,
-            "bonusBanner": {"line1": "BONUS {base} X {mult}", "line2": "{total}", "tier": 2},
+            "bonusBanner": {"line1": "BONUS {base} X {bonus_x}", "line2": "{total}", "uiMessageTier": 4},
             "shootAgainFollowsBonus": True,
-            "shootAgainDurationSec": 1.00,
+            "shootAgainBanner": {"line1": "SHOOT AGAIN", "line2": "BALL {ball}", "durationSec": 1.00, "uiMessageTier": 4},
             "nextBallBeatSec": 0.35,
         },
-        "extraBall": {
-            "banner": {"line1": "EXTRA BALL", "line2": "SHOOT AGAIN LIT", "durationSec": 2.4, "tier": 5},
+        "extra_ball": {
+            "banner": {"line1": "EXTRA BALL", "line2": "SHOOT AGAIN LIT", "durationSec": 2.4, "uiMessageTier": 4},
             "jewelStripWave": True,
             "hudRimPulseSec": 1.6,
         },
         "tilt": {
-            "banner": {"line1": "TILT", "line2": "BONUS LOST", "durationSec": 2.6, "tier": 5},
+            "banner": {"line1": "TILT", "line2": "BONUS LOST", "durationSec": 2.6, "uiMessageTier": 5},
+            "warn1Banner": {"line1": "DANGER", "line2": "CAREFUL NUDGE", "durationSec": 1.2, "uiMessageTier": 3},
+            "warn2Banner": {"line1": "DANGER DANGER", "line2": "LAST WARNING", "durationSec": 1.4, "uiMessageTier": 3},
             "hudRimDimAlpha": 0.08,
             "cancelBallSaveAndBonus": True,
             "suppressBonusZeroText": True,
@@ -890,12 +1073,12 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "fromInterruptedGraceCue": "subtle READY ring glow on ball position so player tracks ball immediately",
             "musicRestoreSec": 0.18,
         },
-        "gameOverAndHighScore": {
+        "game_over": {
             "drainBeatSec": 0.60,
             "topNPerTable": 5,
             "initialsEnabledOnAllTables": True,
-            "initialsInputGuardSec": 0.70,
-            "gameOverInputGuardSec": 0.80,
+            "initialsInputGuardSec": 0.90,
+            "gameOverInputGuardSec": 1.12,
             "flightAcademyScreen": "game_over",
             "packTablesScreen": "game_over_pack",
             "menuMusicCrossfadeDelaySec": 1.20,
@@ -906,12 +1089,15 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "idleTimeoutFromGameOverSec": 25.0,
             "enterCrossfadeSec": 0.80,
             "wakeCrossfadeSec": 0.18,
-            "wakeOn": ["any_touch", "any_click", "any_key"],
+            "cancelOnEvents": ["start"],
+            "wakeOnTouch": ["any_touch"],
+            "wakeOnDesktop": ["any_click", "any_key"],
             "cycleSec": 24.0,
             "stages": [
                 {"t0": 0.0,  "t1": 8.0,  "mode": "table_light_show_demo",
                  "giBreathRange": [0.30, 0.72], "giBreathHz": 0.35, "lampChaseMaxHz": 2.0,
-                 "marqueeText": "PRESS PLAY OR TAP ANYWHERE"},
+                 "marqueeTextTouch": "TAP ANYWHERE TO PLAY",
+                 "marqueeTextDesktop": "PRESS ANY KEY OR CLICK TO PLAY"},
                 {"t0": 8.0,  "t1": 16.0, "mode": "high_scores_carousel",
                  "autoTabSec": 4.0, "tables": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"]},
                 {"t0": 16.0, "t1": 24.0, "mode": "featured_table_spotlight",
@@ -1109,15 +1295,28 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         btn_cache[key] = im
         return im
 
-    # Pre-compose all 4 framed table cards (`368 x 418` hero native resolution)
+    # Pre-compose all 4 framed table cards at TRUE 1280/1057 (1.211:1) aspect ratio!
     card_arts = {
         "flight_academy": Image.open(EXPORT / "table_art_flight_academy.png").convert("RGB"),
         "abyss_carnival": Image.open(TABLES_DIR / "abyss_carnival" / "export" / "backglass.png").convert("RGB"),
         "molten_sugar_kingdom": Image.open(TABLES_DIR / "molten_sugar_kingdom" / "export" / "backglass.png").convert("RGB"),
         "neon_monster_jam": Image.open(EXPORT / "table_art_voltage_fang.png").convert("RGB"),
     }
+    def _ui_el_map(screen_key: str) -> dict[str, dict]:
+        return {e["id"]: e for e in ui_doc["menuScreens"]["desktop_mac_linux"][screen_key]["elements"]}
+
+    def _rect_center_size(el: dict) -> tuple[float, float, int, int]:
+        x, y, w, h = el["drawRectPx"]
+        return x + w / 2.0, y + h / 2.0, w, h
+
+    dt_title_els = _ui_el_map("title")
+    dt_ts_els = _ui_el_map("table_select")
+    dt_go_els = _ui_el_map("game_over")
+    dt_in_els = _ui_el_map("initials")
+    dt_htp_els = _ui_el_map("how_to_play")
+
+    _, _, cw_h, ch_h = _rect_center_size(dt_ts_els["card_hero"])
     card_composed: dict[str, Image.Image] = {}
-    cw_h, ch_h = 380, 432
     for tid, raw_art in card_arts.items():
         c = Image.new("RGBA", (cw_h, ch_h), (0, 0, 0, 0))
         wx, wy, ww, wh = int(round(cw_h * 0.160)), int(round(ch_h * 0.280)), int(round(cw_h * 0.680)), int(round(ch_h * 0.560))
@@ -1138,13 +1337,13 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             bright = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(phase * 2.0 * math.pi))
             col = rgb_a if (bi % 2 == 0) else rgb_b
             _additive_paste(dst, bulb_frames[2 if bright > 0.72 else 1], x0 + bxn * card_w, y0 + byn * card_h,
-                            scale=(card_w / 380.0) * (0.24 + 0.10 * bright), alpha=bright * 0.85, tint_rgb=col)
+                            scale=(card_w / 460.0) * (0.24 + 0.10 * bright), alpha=bright * 0.85, tint_rgb=col)
 
     def save_jpg(im: Image.Image, path: Path):
         im.convert("RGB").save(path, format="JPEG", quality=92, optimize=True)
 
     manifest: dict[str, Any] = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "1.1",
         "fps": fps,
         "resolution": [W, H],
         "audioDir": "tools/art/interface/audio",
@@ -1152,91 +1351,92 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
     }
 
     # =========================================================================
-    # CLIP 1: `title_intro` (3.0 s = 90 frames) — Full Intro + Ambient Loop Tail!
+    # CLIP 1: `title_intro` (3.0 s = 90 frames) — Strictly driven by `ui.json` coordinates!
     # =========================================================================
     d1 = out_dir / "title_intro"
     d1.mkdir(parents=True, exist_ok=True)
     n1 = int(round(3.0 * fps))
-    logo_w, logo_h = 466, int(round(466 * logo_raw.height / logo_raw.width))
+    logo_cx, logo_cy, logo_w, logo_h = _rect_center_size(dt_title_els["title_logo"])
     logo_sz = logo_raw.resize((logo_w, logo_h), Image.Resampling.LANCZOS)
-    mq_im = marquee_bar.resize((560, 34), Image.Resampling.LANCZOS).copy()
-    mq_g = render_glyph_string(loaded_fonts, "body_ice", "ARROWS & ENTER TO CHOOSE  -  F2 PLAY NOW  -  T TABLES", 12, max_w=490, tint_rgb=(255, 226, 130))
-    mq_im.alpha_composite(mq_g, ((560 - mq_g.width) // 2, (34 - mq_g.height) // 2))
+    mq_cx, mq_cy, mq_w, mq_h = _rect_center_size(dt_title_els["marquee_ticker"])
+    mq_im = marquee_bar.resize((mq_w, mq_h), Image.Resampling.LANCZOS).copy()
+    mq_g = render_glyph_string(loaded_fonts, "body_ice", "ARROWS & ENTER TO CHOOSE  -  F2 PLAY NOW  -  T TABLES", 12, max_w=int(mq_w * 0.88), tint_rgb=(255, 226, 130))
+    mq_im.alpha_composite(mq_g, ((mq_w - mq_g.width) // 2, (mq_h - mq_g.height) // 2))
+    foot_cx, foot_cy, _, _ = _rect_center_size(dt_title_els["footer_text"])
     foot_g = render_glyph_string(loaded_fonts, "body_ice", "F1 ABOUT   F2 PLAY   T TABLES   M SOUND   N MUSIC   F4 FULL", 12, max_w=780, tint_rgb=(170, 215, 245))
-    title_btns = [
-        (get_btn("export/btn_play_focused.png", 310, 62, "PLAY", (255, 245, 175), "FLIGHT ACADEMY", focused=True), 860, 428),
-        (get_btn("export/btn_menu_normal.png", 310, 56, "TABLES", (210, 250, 255)), 860, 502),
-        (get_btn("export/btn_menu_normal.png", 310, 56, "HIGH SCORES", (210, 250, 255)), 860, 570),
-        (get_btn("export/btn_menu_normal.png", 310, 56, "HOW TO PLAY", (210, 250, 255)), 860, 638),
-        (get_btn("export/btn_secondary_normal.png", 149, 54, "SETTINGS", (225, 232, 255)), 779, 706),
-        (get_btn("export/btn_secondary_normal.png", 149, 54, "ABOUT", (255, 200, 240)), 941, 706),
+    fc_cx, fc_cy, fc_w, fc_h = _rect_center_size(dt_title_els["featured_table_card"])
+    fc_im = card_composed["flight_academy"].resize((fc_w, fc_h), Image.Resampling.LANCZOS)
+
+    title_btn_specs = [
+        ("btn_play",     "export/btn_play_focused.png",     "PLAY",        (255, 245, 175), "FLIGHT ACADEMY", True),
+        ("btn_tables",   "export/btn_menu_normal.png",      "TABLES",      (210, 250, 255), None, False),
+        ("btn_scores",   "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255), None, False),
+        ("btn_howto",    "export/btn_menu_normal.png",      "HOW TO PLAY", (210, 250, 255), None, False),
+        ("btn_settings", "export/btn_secondary_normal.png", "SETTINGS",    (225, 232, 255), None, False),
+        ("btn_about",    "export/btn_secondary_normal.png", "ABOUT",       (255, 200, 240), None, False),
     ]
+    title_btns = []
+    for bid, asset_rel, lbl, tint, sub, foc in title_btn_specs:
+        bcx, bcy, bw, bh = _rect_center_size(dt_title_els[bid])
+        title_btns.append((get_btn(asset_rel, bw, bh, lbl, tint, sub, focused=foc), bcx, bcy))
+    play_cx, play_cy, play_w, _ = _rect_center_size(dt_title_els["btn_play"])
+    marker_x = play_cx - play_w / 2.0 - 26.0
     # Deterministic sparkle motes for ambient phase
     motes = [(140 + (i * 157) % 1000, 220 + (i * 211) % 620, 0.4 + (i % 4) * 0.22, (i * 0.41) % 1.0) for i in range(10)]
 
     for fi in range(n1):
         t = fi / fps
         frame = Image.new("RGBA", (W, H), (5, 7, 20, 255))
-        # Backdrop fade & subtle zoom settle
         u_bg = ease_out_cubic(seg(t, 0.00, 0.40))
         _alpha_paste_xform(frame, backdrop, W / 2, H / 2, scale=lerp(1.04, 1.00, u_bg), alpha=u_bg)
 
-        # Ambient breathing neon aura behind center stage
         if t > 0.35:
             breath = 0.5 + 0.5 * math.sin((t - 0.35) * 2.0 * math.pi / 3.0)
             a_aura = seg(t, 0.35, 1.10) * lerp(0.16, 0.32, breath)
             _additive_paste(frame, fx["bloom"], W * 0.50, H * 0.42, scale=4.2, alpha=a_aura, tint_rgb=(46, 180, 255))
 
-        # Featured table card spring-in on left
         if t >= 0.72:
             u_c = ease_out_back(seg(t, 0.72, 1.22))
             u_ca = ease_out_cubic(seg(t, 0.72, 1.02))
-            ccx, ccy = 448.0, 588.0 + lerp(32.0, 0.0, u_c)
+            ccx, ccy = fc_cx, fc_cy + lerp(32.0, 0.0, u_c)
             csc = lerp(0.88, 1.00, u_c)
-            _alpha_paste_xform(frame, card_composed["flight_academy"], ccx, ccy, scale=csc, alpha=u_ca)
+            _alpha_paste_xform(frame, fc_im, ccx, ccy, scale=csc, alpha=u_ca)
             if t >= 1.15:
-                draw_card_bulbs(frame, ccx, ccy, cw_h * csc, ch_h * csc, t, (255, 210, 110), (70, 225, 255))
+                draw_card_bulbs(frame, ccx, ccy, fc_w * csc, fc_h * csc, t, (255, 210, 110), (70, 225, 255))
 
-        # Logo drop + spring
         if t >= 0.14:
             u_l = ease_out_back(seg(t, 0.14, 0.72))
             u_la = ease_out_cubic(seg(t, 0.14, 0.44))
-            ly = 152.0 + lerp(-56.0, 0.0, u_l)
+            ly = logo_cy + lerp(-52.0, 0.0, u_l)
             lsc = lerp(0.84, 1.00, u_l)
-            _alpha_paste_xform(frame, logo_sz, W / 2, ly, scale=lsc, alpha=u_la)
-            # Logo diagonal sheen sweep (0.56..1.36 and ambient repeat 2.35..2.98)
+            _alpha_paste_xform(frame, logo_sz, logo_cx, ly, scale=lsc, alpha=u_la)
             for s0, s1 in [(0.56, 1.36), (2.30, 2.96)]:
                 if s0 <= t <= s1:
                     us = ease_in_out_sine(seg(t, s0, s1))
-                    sx = W / 2 + lerp(-logo_w * 0.42, logo_w * 0.42, us)
+                    sx = logo_cx + lerp(-logo_w * 0.42, logo_w * 0.42, us)
                     sa = math.sin(us * math.pi) * 0.80
                     _additive_paste(frame, sheen_raw, sx, ly, scale=0.38, alpha=sa)
 
-        # `title_intro_trail` comet streak + bright spinning mirror-chrome pinball!
         if 0.30 <= t <= 0.96:
             ut = ease_out_cubic(seg(t, 0.30, 0.92))
-            # Quadratic Bezier arc across logo
-            p0x, p0y = W / 2 - logo_w * 0.48, 224.0
-            p1x, p1y = W / 2, 112.0
-            p2x, p2y = W / 2 + logo_w * 0.50, 96.0
+            p0x, p0y = logo_cx - logo_w * 0.48, logo_cy + logo_h * 0.32
+            p1x, p1y = logo_cx, logo_cy - logo_h * 0.24
+            p2x, p2y = logo_cx + logo_w * 0.48, logo_cy - logo_h * 0.34
             bx = (1 - ut) ** 2 * p0x + 2 * (1 - ut) * ut * p1x + ut ** 2 * p2x
             by = (1 - ut) ** 2 * p0y + 2 * (1 - ut) * ut * p1y + ut ** 2 * p2y
             a_tr = math.sin(clamp01(ut) * math.pi)
             _additive_paste(frame, fx["comet"], bx - 44, by + 12, scale=1.08, alpha=min(1.0, a_tr * 1.15), angle_deg=-18.0)
             pbf = pb_frames[int(t * 14) % 4]
-            _alpha_paste_xform(frame, pbf, bx, by, scale=0.25, alpha=min(1.0, a_tr * 1.7), angle_deg=t * 420.0)
-        # Logo impact spark burst + glint flare at t=0.62s!
+            _alpha_paste_xform(frame, pbf, bx, by, scale=0.24, alpha=min(1.0, a_tr * 1.7), angle_deg=t * 420.0)
         if 0.60 <= t <= 1.12:
             ui_s = seg(t, 0.60, 1.08)
-            _additive_paste(frame, fx["sparks"], W / 2 + 28, 138, scale=lerp(0.35, 1.15, ease_out_cubic(ui_s)), alpha=(1.0 - ui_s) * 0.95)
-            _additive_paste(frame, fx["glint"], W / 2 + 28, 138, scale=lerp(0.25, 1.05, ease_out_cubic(ui_s)), alpha=math.sin(ui_s * math.pi), angle_deg=lerp(-12, 24, ui_s))
+            _additive_paste(frame, fx["sparks"], logo_cx + 28, logo_cy - 8, scale=lerp(0.35, 1.15, ease_out_cubic(ui_s)), alpha=(1.0 - ui_s) * 0.95)
+            _additive_paste(frame, fx["glint"], logo_cx + 28, logo_cy - 8, scale=lerp(0.25, 1.05, ease_out_cubic(ui_s)), alpha=math.sin(ui_s * math.pi), angle_deg=lerp(-12, 24, ui_s))
 
-        # Marquee ticker
         if t >= 0.68:
             um = ease_out_cubic(seg(t, 0.68, 1.08))
-            _alpha_paste_xform(frame, mq_im, W / 2, 316.0 + lerp(16.0, 0.0, um), alpha=um)
+            _alpha_paste_xform(frame, mq_im, mq_cx, mq_cy + lerp(16.0, 0.0, um), alpha=um)
 
-        # Staggered action buttons + desktop focus orbital chrome pinball marker!
         for bi, (bim, bx_c, by_c) in enumerate(title_btns):
             bs = 0.86 + bi * 0.065
             if t >= bs:
@@ -1245,12 +1445,11 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 _alpha_paste_xform(frame, bim, bx_c, by_c + lerp(24.0, 0.0, ub), scale=lerp(0.93, 1.00, ub), alpha=uba)
         if t >= 1.20:
             umk = ease_out_cubic(seg(t, 1.20, 1.44))
-            bob = 2.5 * math.sin(t * 2.0 * math.pi * 1.2)
-            _alpha_paste_xform(frame, pb_frames[int(t * 10) % 4], 674.0, 428.0 + bob, scale=0.145, alpha=umk, angle_deg=t * 180.0)
+            bob = 2.2 * math.sin(t * 2.0 * math.pi * 1.2)
+            _alpha_paste_xform(frame, pb_frames[int(t * 10) % 4], marker_x, play_cy + bob, scale=0.145, alpha=umk, angle_deg=t * 180.0)
 
-        # Footer & ambient drifting conservatory sparkles
         if t >= 1.10:
-            _alpha_paste_xform(frame, foot_g, W / 2, 926.0, alpha=ease_out_cubic(seg(t, 1.10, 1.45)))
+            _alpha_paste_xform(frame, foot_g, foot_cx, foot_cy, alpha=ease_out_cubic(seg(t, 1.10, 1.45)))
         if t >= 1.35:
             am_in = ease_out_cubic(seg(t, 1.35, 1.85))
             for mx0, my0, msc, mph in motes:
@@ -1543,27 +1742,31 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             ug = seg(t, 1.63, 2.10)
             _additive_paste(frame, fx["glint"], W / 2, 326, scale=lerp(0.28, 1.10, ease_out_cubic(ug)), alpha=math.sin(ug * math.pi) * 0.85, angle_deg=lerp(-15, 25, ug))
 
-        # 3 Initials letter drums (`A`, `C`, `E`) + arrows + OK stagger spring-in!
+        # 3 Initials letter drums (`A`, `C`, `E`) + arrows + OK stagger spring-in (settled by 0.88s < 0.90s inputGuardSec!)
         for si, ch in enumerate(["A", "C", "E"]):
-            ts0 = 0.78 + si * 0.075
+            ts0 = 0.42 + si * 0.06
             if t >= ts0:
-                us = ease_out_back(seg(t, ts0, ts0 + 0.32))
-                usa = ease_out_cubic(seg(t, ts0, ts0 + 0.22))
-                sx = W / 2 + (si - 1) * 108
-                sy = 556 + lerp(24.0, 0.0, us)
-                _alpha_paste_xform(frame, ic_up, sx, sy - 76, alpha=usa)
+                us = ease_out_back(seg(t, ts0, ts0 + 0.26))
+                usa = ease_out_cubic(seg(t, ts0, ts0 + 0.18))
+                sx, sy, _, _ = _rect_center_size(dt_in_els[f"initials_slot_{si}"])
+                sy_anim = sy + lerp(24.0, 0.0, us)
+                _, uy, _, _ = _rect_center_size(dt_in_els[f"btn_letter_up_{si}"])
+                _, dy, _, _ = _rect_center_size(dt_in_els[f"btn_letter_down_{si}"])
+                _alpha_paste_xform(frame, ic_up, sx, uy + lerp(24.0, 0.0, us), alpha=usa)
                 s_base = slot_sel if si == 0 else slot_nrm
-                _alpha_paste_xform(frame, s_base, sx, sy, alpha=usa)
-                if si == 0 and t > 1.2:
+                _alpha_paste_xform(frame, s_base, sx, sy_anim, alpha=usa)
+                if si == 0 and t > 0.90:
                     pulse_s = 0.5 + 0.5 * math.sin(t * 2.0 * math.pi * 1.25)
-                    _additive_paste(frame, fx["bloom"], sx, sy, scale=0.72, alpha=0.22 + 0.24 * pulse_s, tint_rgb=(255, 215, 85))
+                    _additive_paste(frame, fx["bloom"], sx, sy_anim, scale=0.72, alpha=0.22 + 0.24 * pulse_s, tint_rgb=(255, 215, 85))
                 lg = render_glyph_string(loaded_fonts, "arcade_cyan", ch, 48, tint_rgb=(255, 245, 165) if si == 0 else (200, 245, 255))
-                _alpha_paste_xform(frame, lg, sx, sy, alpha=usa)
-                _alpha_paste_xform(frame, ic_dn, sx, sy + 76, alpha=usa)
-        if t >= 1.05:
-            uok = ease_out_back(seg(t, 1.05, 1.40))
-            _alpha_paste_xform(frame, hint_nhs, W / 2, 660, alpha=ease_out_cubic(seg(t, 1.05, 1.30)))
-            _alpha_paste_xform(frame, btn_ok_in, W / 2, 704 + lerp(18.0, 0.0, uok), alpha=ease_out_cubic(seg(t, 1.05, 1.28)))
+                _alpha_paste_xform(frame, lg, sx, sy_anim, alpha=usa)
+                _alpha_paste_xform(frame, ic_dn, sx, dy + lerp(24.0, 0.0, us), alpha=usa)
+        if t >= 0.62:
+            uok = ease_out_back(seg(t, 0.62, 0.88))
+            hcx, hcy, _, _ = _rect_center_size(dt_in_els["initials_hint"])
+            okcx, okcy, _, _ = _rect_center_size(dt_in_els["btn_ok"])
+            _alpha_paste_xform(frame, hint_nhs, hcx, hcy, alpha=ease_out_cubic(seg(t, 0.62, 0.84)))
+            _alpha_paste_xform(frame, btn_ok_in, okcx, okcy + lerp(18.0, 0.0, uok), alpha=ease_out_cubic(seg(t, 0.62, 0.84)))
 
         # 3 cascading additive Art Deco foil confetti & sparkle bursts!
         for wt, wkind, wx_off in [(0.34, "confetti", -210), (0.38, "confetti", 210), (0.96, "sparks", -165), (1.02, "sparks", 165), (1.65, "confetti", 0)]:
@@ -1596,12 +1799,16 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
     go_t1 = render_glyph_string(loaded_fonts, "arcade_cyan", "GAME OVER", 28, max_w=420, tint_rgb=(255, 165, 220), glow_rgba=(255, 100, 190, 90))
     go_t2 = render_glyph_string(loaded_fonts, "body_ice", "FLIGHT ACADEMY", 14, max_w=360, tint_rgb=(150, 240, 255))
     go_t4 = render_glyph_string(loaded_fonts, "arcade_cyan", "NEW HIGH SCORE!  -  CHANCELLOR", 17, max_w=540, tint_rgb=(155, 255, 175), glow_rgba=(100, 255, 140, 80))
-    go_btns = [
-        (get_btn("export/btn_play_focused.png", 360, 50, "PLAY AGAIN", (255, 246, 180), focused=True), W / 2, 592),
-        (get_btn("export/btn_menu_normal.png", 174, 50, "HIGH SCORES", (210, 250, 255)), W / 2 - 93, 653),
-        (get_btn("export/btn_menu_normal.png", 174, 50, "TABLES", (210, 250, 255)), W / 2 + 93, 653),
-        (get_btn("export/btn_secondary_normal.png", 245, 50, "MAIN MENU", (255, 208, 244)), W / 2, 714),
-    ]
+    go_btns = []
+    for bid, asset_rel, lbl, tint, foc in [
+        ("btn_play_again",  "export/btn_play_focused.png",     "PLAY AGAIN",  (255, 246, 180), True),
+        ("btn_high_scores", "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255), False),
+        ("btn_tables",      "export/btn_menu_normal.png",      "TABLES",      (210, 250, 255), False),
+        ("btn_main_menu",   "export/btn_secondary_normal.png", "MAIN MENU",   (255, 208, 244), False),
+    ]:
+        bcx, bcy, bw, bh = _rect_center_size(dt_go_els[bid])
+        go_btns.append((get_btn(asset_rel, bw, bh, lbl, tint, focused=foc), bcx, bcy))
+    med_cx, med_cy, _, _ = _rect_center_size(dt_go_els["rank_medal"])
 
     for fi in range(n5):
         t = fi / fps
@@ -1612,47 +1819,43 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         _alpha_paste_xform(frame, cab_im, W / 2, H / 2, scale=lerp(0.92, 1.00, u_cab), alpha=ease_out_cubic(seg(t, 0.04, 0.22)))
 
         if t >= 0.10:
-            uh = ease_out_cubic(seg(t, 0.10, 0.32))
+            uh = ease_out_cubic(seg(t, 0.10, 0.30))
             _alpha_paste_xform(frame, go_t1, W / 2, 286, alpha=uh)
             _alpha_paste_xform(frame, go_t2, W / 2, 314, alpha=uh)
-        if t >= 0.14:
-            ur = ease_out_quart(seg(t, 0.14, 0.86))
+        if t >= 0.12:
+            ur = ease_out_quart(seg(t, 0.12, 0.72))
             val = int(round(48925400 * ur))
             sc_im = render_glyph_string(loaded_fonts, "score_gold", f"{val:,}", 36, max_w=460, glow_rgba=(255, 205, 55, 115))
             _alpha_paste_xform(frame, sc_im, W / 2, 348)
-        if t >= 0.42:
-            _alpha_paste_xform(frame, go_t4, W / 2, 382, alpha=ease_out_cubic(seg(t, 0.42, 0.66)))
+        if t >= 0.34:
+            _alpha_paste_xform(frame, go_t4, W / 2, 382, alpha=ease_out_cubic(seg(t, 0.34, 0.56)))
 
-        # Center medallion (`y = 472` -> generous clear daylight below `y=396` AND above PLAY AGAIN `y=564`!)
-        med_cy = 472.0
-        if t >= 0.56:
-            ub = ease_out_back(seg(t, 0.56, 1.00))
-            _additive_paste(frame, burst_raw, W / 2, med_cy, scale=0.23 * ub, alpha=0.92 * ease_out_cubic(seg(t, 0.56, 0.80)), angle_deg=(t - 0.56) * 14.0)
-        if t >= 0.52:
-            um = ease_out_back(seg(t, 0.52, 0.92), overshoot=1.55)
-            uma = ease_out_cubic(seg(t, 0.52, 0.72))
-            my = med_cy + lerp(-74.0, 0.0, um)
+        if t >= 0.38:
+            ub = ease_out_back(seg(t, 0.38, 0.76))
+            _additive_paste(frame, burst_raw, med_cx, med_cy, scale=0.23 * ub, alpha=0.92 * ease_out_cubic(seg(t, 0.38, 0.60)), angle_deg=(t - 0.38) * 14.0)
+        if t >= 0.36:
+            um = ease_out_back(seg(t, 0.36, 0.72), overshoot=1.55)
+            uma = ease_out_cubic(seg(t, 0.36, 0.56))
+            my = med_cy + lerp(-72.0, 0.0, um)
             msc = lerp(1.42, 1.00, um) * 0.44
-            _alpha_paste_xform(frame, medals[6], W / 2, my, scale=msc, alpha=uma)
-        # Touchdown neon shockwave ring at t=0.84s!
-        if 0.82 <= t <= 1.28:
-            urn = ease_out_expo(seg(t, 0.82, 1.28))
-            _additive_paste(frame, fx["ring"], W / 2, med_cy, scale=lerp(0.35, 1.55, urn), alpha=(1.0 - urn) * 0.95, tint_rgb=(255, 215, 75))
-        # Metallic specular diagonal glint sweep across the Chancellor medallion (crisp, zero whiteout!)
-        if 1.02 <= t <= 1.62:
-            ug = ease_in_out_sine(seg(t, 1.02, 1.62))
-            gx = W / 2 + lerp(-34.0, 34.0, ug)
+            _alpha_paste_xform(frame, medals[6], med_cx, my, scale=msc, alpha=uma)
+        if 0.66 <= t <= 1.08:
+            urn = ease_out_expo(seg(t, 0.66, 1.08))
+            _additive_paste(frame, fx["ring"], med_cx, med_cy, scale=lerp(0.35, 1.55, urn), alpha=(1.0 - urn) * 0.95, tint_rgb=(255, 215, 75))
+        if 0.78 <= t <= 1.34:
+            ug = ease_in_out_sine(seg(t, 0.78, 1.34))
+            gx = med_cx + lerp(-34.0, 34.0, ug)
             gy = med_cy + lerp(28.0, -28.0, ug)
             ga = math.sin(ug * math.pi)
             _additive_paste(frame, fx["glint"], gx, gy, scale=0.26 + 0.36 * ga, alpha=ga * 0.72, angle_deg=lerp(-18, 26, ug))
-            _additive_paste(frame, fx["sparks"], W / 2, med_cy, scale=lerp(0.55, 1.15, ug), alpha=ga * 0.42)
+            _additive_paste(frame, fx["sparks"], med_cx, med_cy, scale=lerp(0.55, 1.15, ug), alpha=ga * 0.42)
 
-        # Action buttons stagger spring-in with clear gap below starburst!
+        # Action buttons stagger spring-in strictly complete at 1.105s < 1.12s gameOverInputGuardSec!
         for bi, (bim, bx_c, by_c) in enumerate(go_btns):
-            bs = 1.16 + bi * 0.07
+            bs = 0.70 + bi * 0.055
             if t >= bs:
-                ub = ease_out_back(seg(t, bs, bs + 0.30))
-                uba = ease_out_cubic(seg(t, bs, bs + 0.20))
+                ub = ease_out_back(seg(t, bs, bs + 0.24))
+                uba = ease_out_cubic(seg(t, bs, bs + 0.16))
                 _alpha_paste_xform(frame, bim, bx_c, by_c + lerp(22.0, 0.0, ub), alpha=uba)
 
         save_jpg(frame, d5 / f"{fi + 1:04d}.jpg")
@@ -1661,13 +1864,135 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         "dir": "game_over_rank",
         "frames": n5,
         "seconds": 2.5,
-        "description": "Flight Academy Game Over with score count-up, Art Deco Chancellor Rank Medallion drop + shockwave ring + metallic glint sweep, and staggered button spring-in.",
+        "description": "Flight Academy Game Over with score count-up, Art Deco Chancellor Rank Medallion drop + shockwave ring + metallic glint sweep, and staggered button spring-in synchronized with inputGuardSec.",
         "audio": [
             {"file": "sfx_game_over_curtain.wav", "t": 0.00, "gain": 0.85},
-            {"file": "sfx_initials_lock.wav", "t": 0.84, "gain": 0.92},
-            {"file": "sfx_page_turn.wav", "t": 1.16, "gain": 0.45},
+            {"file": "sfx_initials_lock.wav", "t": 0.66, "gain": 0.92},
+            {"file": "sfx_page_turn.wav", "t": 0.72, "gain": 0.45},
         ],
     })
+
+    # =========================================================================
+    # CLIP 6: `how_to_play_switch` (2.5 s = 75 frames) — Multi-Table HOW TO PLAY Tab Switching!
+    # =========================================================================
+    def render_htp_switch_clip() -> dict[str, Any]:
+        d6 = out_dir / "how_to_play_switch"
+        d6.mkdir(parents=True, exist_ok=True)
+        n6 = int(round(2.5 * fps))
+        htp_bg = backdrop.copy()
+        htp_bg.alpha_composite(Image.new("RGBA", (W, H), (6, 9, 26, 148)), (0, 0))
+        tab_act = Image.open(EXPORT / "tab_active_normal.png").convert("RGBA").resize((164, 44), Image.Resampling.LANCZOS)
+        tab_ina = Image.open(EXPORT / "tab_inactive_normal.png").convert("RGBA").resize((164, 44), Image.Resampling.LANCZOS)
+        ic_prev = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
+        ic_next = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((50, 50), Image.Resampling.LANCZOS)
+        btn_bk = get_btn("export/btn_secondary_focused.png", 210, 50, "BACK", (255, 205, 242), focused=True)
+        htp_hdr = render_glyph_string(loaded_fonts, "arcade_cyan", "HOW TO PLAY", 24, max_w=380, tint_rgb=(255, 238, 150), glow_rgba=(255, 210, 70, 80))
+
+        pages = [
+            ("flight_academy", "FLIGHT", "FLIGHT ACADEMY", "1/6: CONTROLS",
+             "Z AND /: FLIPPERS. SPACE: HOLD TO PULL THE PLUNGER, LET GO TO SHOOT.\n"
+             "X AND .: NUDGE LEFT AND RIGHT. UP: BUMP (NUDGE UP). THREE QUICK NUDGES TILT.\n"
+             "ESC, P OR F3: PAUSE / RESUME. F1 ABOUT. F2 NEW GAME. M SOUND. N MUSIC. T TABLES.", 0),
+            ("abyss_carnival", "ABYSS", "ABYSS CARNIVAL", "2/5: THE MAW MULTIBALL",
+             "KNOCK DOWN J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK.\n"
+             "LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR\n"
+             "JACKPOTS, THEN STRIKE THE MAW FOR THE SUPER JACKPOT. HIT THE RISING SPIRE FOR 5M!", 1),
+            ("molten_sugar_kingdom", "MOLTEN", "MOLTEN SUGAR KINGDOM", "3/5: SUGAR GOLEM SIEGE",
+             "SPELL B-A-K-E STANDUPS AND RIDE THE LICORICE SPIRAL TO HEAT THE ROYAL FOUNDRY!\n"
+             "BLAST M-E-L-T DROP TARGETS TO CRACK THE RISING SUGAR GOLEM'S CANDY ARMOR AND\n"
+             "TRIGGER CAULDRON MULTIBALL WITH DOUBLE BOILER HEAT MULTIPLIERS.", 2),
+            ("neon_monster_jam", "FANG", "VOLTAGE FANG FESTIVAL", "4/5: ENCORE STAGE SHOW",
+             "SHRED THE GUITAR FRETBOARD RAMP AND SPIN THE TURNTABLE TO POWER THE STAGE AMPS!\n"
+             "SPELL A-M-P AND S-O-L-O TO RAISE THE STAGE TOWER AND LAUNCH HIGH-VOLTAGE\n"
+             "ENCORE MULTIBALL. ROCK EVERY LIT SHOT FOR SUPER ENCORE JACKPOTS!", 3),
+        ]
+
+        # Pre-render body blocks cleanly
+        import menu_builder as mb_mod
+        def render_page_panel(pg_idx: int) -> Image.Image:
+            tid, _, full_nm, sub_t, body_t, pip_i = pages[pg_idx]
+            th = themes[tid]
+            pl = Image.new("RGBA", (680, 290), (0, 0, 0, 0))
+            g_nm = render_glyph_string(loaded_fonts, "body_ice", full_nm, 15, max_w=640, tint_rgb=tuple(th["accentRgb"]))
+            g_sb = render_glyph_string(loaded_fonts, "arcade_cyan", sub_t, 20, max_w=640, tint_rgb=(255, 240, 150), glow_rgba=(*th["primaryRgb"], 95))
+            pl.alpha_composite(g_nm, ((680 - g_nm.width) // 2, 4))
+            pl.alpha_composite(g_sb, ((680 - g_sb.width) // 2, 26))
+            # 6 jewel page pips
+            for pi in range(6):
+                px_p = 340 - 65 + pi * 26
+                pl.alpha_composite(jewels[1 if pi == pip_i else 0].resize((16, 16), Image.Resampling.LANCZOS), (px_p, 56))
+            lines = mb_mod._wrap_text(body_t, loaded_fonts, "body_ice", 16, 636)
+            cy_l = 88
+            for line in lines:
+                if line:
+                    gl = render_glyph_string(loaded_fonts, "body_ice", line, 16, max_w=636, tint_rgb=(236, 248, 255))
+                    pl.alpha_composite(gl, (22, cy_l))
+                cy_l += 24
+            return pl
+
+        pg_imgs = [render_page_panel(i) for i in range(4)]
+        switch_times = [0.55, 1.20, 1.85]  # 0->1, 1->2, 2->3
+
+        for fi in range(n6):
+            t = fi / fps
+            cur = 0
+            prev = 0
+            u_sw = 1.0
+            for idx_s, st in enumerate(switch_times):
+                if t >= st:
+                    prev = idx_s
+                    cur = idx_s + 1
+                    u_sw = seg(t, st, st + 0.24)
+            frame = htp_bg.copy()
+            # Table-tinted ambient conservatory glow behind cabinet
+            th_p = themes[pages[prev][0]]
+            th_c = themes[pages[cur][0]]
+            wash_c = lerp_rgb(tuple(th_p["ambientWashRgb"]), tuple(th_c["ambientWashRgb"]), ease_in_out_sine(u_sw))
+            _additive_paste(frame, fx["bloom"], W / 2, H / 2, scale=4.8, alpha=0.38, tint_rgb=wash_c)
+            _alpha_paste_xform(frame, cab_im, W / 2, H / 2)
+            _alpha_paste_xform(frame, htp_hdr, W / 2, 286)
+
+            # 4 Table Tabs (`FLIGHT`, `ABYSS`, `MOLTEN`, `FANG`)
+            tx0 = W / 2 - (164 * 4 + 12 * 3) / 2.0 + 82.0
+            for ti, (_, short_lbl, _, _, _, _) in enumerate(pages):
+                tx_c = tx0 + ti * 176.0
+                active = (ti == cur)
+                _alpha_paste_xform(frame, tab_act if active else tab_ina, tx_c, 336)
+                gt = render_glyph_string(loaded_fonts, "body_ice", short_lbl, 14, max_w=120,
+                                         tint_rgb=(255, 242, 165) if active else (185, 225, 248))
+                _alpha_paste_xform(frame, gt, tx_c, 336)
+                if active and u_sw < 0.99:
+                    _additive_paste(frame, fx["glint"], tx_c, 336, scale=0.22 + 0.55 * math.sin(u_sw * math.pi), alpha=0.85)
+
+            # Cross-gliding page content!
+            if u_sw < 0.999 and prev != cur:
+                ue = ease_out_cubic(u_sw)
+                _alpha_paste_xform(frame, pg_imgs[prev], W / 2 + lerp(0.0, -34.0, ue), 516, alpha=1.0 - ue)
+                _alpha_paste_xform(frame, pg_imgs[cur],  W / 2 + lerp(34.0, 0.0, ue),  516, alpha=ue)
+            else:
+                _alpha_paste_xform(frame, pg_imgs[cur], W / 2, 516)
+
+            # Bottom navigation bar (`[<] [BACK] [>]`)
+            _alpha_paste_xform(frame, ic_prev, W / 2 - 310, 694)
+            _alpha_paste_xform(frame, btn_bk, W / 2, 694)
+            _alpha_paste_xform(frame, ic_next, W / 2 + 310, 694)
+            save_jpg(frame, d6 / f"{fi + 1:04d}.jpg")
+
+        return {
+            "name": "how_to_play_switch",
+            "dir": "how_to_play_switch",
+            "frames": n6,
+            "seconds": 2.5,
+            "description": "Multi-table HOW TO PLAY switching smoothly across Flight Academy -> Abyss Carnival -> Molten Sugar Kingdom -> Voltage Fang Festival with tab glint, theme wash, and content glide.",
+            "audio": [
+                {"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.48},
+                {"file": "sfx_page_turn.wav", "t": 0.55, "gain": 0.85},
+                {"file": "sfx_page_turn.wav", "t": 1.20, "gain": 0.85},
+                {"file": "sfx_page_turn.wav", "t": 1.85, "gain": 0.85},
+            ],
+        }
+
+    manifest["clips"].append(render_htp_switch_clip())
 
     (out_dir / "motion.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"Rendered {len(manifest['clips'])} motion reference clips ({sum(c['frames'] for c in manifest['clips'])} total 30fps frames) + motion.json!")

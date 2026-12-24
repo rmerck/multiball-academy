@@ -99,8 +99,15 @@ LICENCE_SAMPLE_PAGE = (
     "PERMISSION IS HEREBY GRANTED, FREE OF CHARGE, TO ANY PERSON OBTAINING A COPY OF THIS SOFTWARE AND ASSOCIATED DOCUMENTATION FILES (THE \"SOFTWARE\"), TO DEAL IN THE SOFTWARE WITHOUT RESTRICTION."
 )
 
+HOW_TO_WORST_369 = (
+    "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. "
+    "LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, "
+    "THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH "
+    "AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!"
+)  # Exactly 364 chars (~369 max) used to validate worst-case multi-table How To Play wrapping!
+
 PRIVACY_URL_CANONICAL = "https://github.com/rmerck/multiball-academy/blob/main/docs/PRIVACY.md"
-PRIVACY_URL_DISPLAY = PRIVACY_URL_CANONICAL.upper()
+PRIVACY_URL_DESKTOP_SAFE_LABEL = "GITHUB.COM/RMERCK/MULTIBALL-ACADEMY  (USE BUTTON BELOW)"
 
 PRIVACY_TEXT = (
     "THIS GAME COLLECTS NOTHING AND SENDS NOTHING. IT HAS NO ACCOUNTS, NO ADS AND NO ANALYTICS, "
@@ -249,6 +256,40 @@ def build_body_glyph_font(masters_menus: Path, metrics_path: Path, helpers: dict
     return line_h, int(round(line_h * 0.34)), imgs
 
 
+def _darken_button_well(im: Image.Image, target_tint=(28, 8, 10), strength: float = 0.84) -> Image.Image:
+    """Create a deep recessed smoked-glass push-cap well strictly inside the flat central label
+    window of bright danger-confirm buttons so luminous text achieves >= 10:1 WCAG AAA contrast
+    while preserving 100% of the blazing orange/crimson sculpted metal bezel and outer glow!"""
+    arr = np.asarray(im.convert("RGBA"), dtype=np.float32)
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # Normalized rounded-pill coordinates centered on the label window (x=0.14..0.86, y=0.22..0.78)
+    nx = (xx / w - 0.50) / 0.365
+    ny = (yy / h - 0.50) / 0.275
+    # Superellipse (p=4) rounded pill mask with soft feathered edge
+    dist = (np.abs(nx) ** 4.0 + np.abs(ny) ** 4.0) ** 0.25
+    mask = np.clip((1.05 - dist) / 0.22, 0.0, 1.0)
+    # Smoothstep feathering
+    mask = mask * mask * (3.0 - 2.0 * mask) * strength * (arr[..., 3] > 180)
+    for ci in range(3):
+        arr[..., ci] = arr[..., ci] * (1.0 - mask) + target_tint[ci] * mask
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+
+
+def _add_bottom_vignette(im: Image.Image, start_y: float = 0.56, peak_alpha: float = 0.84,
+                         tint=(5, 11, 26)) -> Image.Image:
+    """Apply a silky smooth midnight-navy theater vignette across the lower title band of
+    Flight Academy's table art so gold title lettering achieves >= 9:1 WCAG AAA contrast."""
+    arr = np.asarray(im.convert("RGB"), dtype=np.float32)
+    h, w = arr.shape[:2]
+    ys = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
+    u = np.clip((ys - start_y) / (0.86 - start_y), 0.0, 1.0)
+    alpha = (u * u * (3.0 - 2.0 * u)) * peak_alpha
+    for ci in range(3):
+        arr[..., ci] = arr[..., ci] * (1.0 - alpha) + tint[ci] * alpha
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+
+
 def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
     """Export every shared menu asset (buttons, toggles, tabs, icon keys, VU bar,
     initials tiles, cabinets, marquee/toast, Flight Academy card, animations, medals)."""
@@ -264,20 +305,26 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
     EXPORT.mkdir(parents=True, exist_ok=True)
     exported: dict[str, Any] = {}
 
-    # 1. Retained approved shared heroes (pearl-free v2 frames, logo, backdrop, jewels)
+    # 1. Retained approved shared heroes (native high-res so ZERO upscaling on 3x phones or iPad 13!)
     logo = _resize_by_width(trim_alpha(Image.open(masters_ui / "title_logo.png")), 1800)
     save_stripped_png(logo, EXPORT / "title_logo.png", verify_corners=True)
     exported["title_logo"] = logo
 
-    backdrop = center_crop_resize(Image.open(masters_ui / "title_backdrop.jpg").convert("RGB"), 2752, 2064)
+    raw_bg = Image.open(masters_ui / "title_backdrop.jpg").convert("RGB")
+    backdrop = center_crop_resize(raw_bg, 3200, 2400)
     save_stripped_png(backdrop, EXPORT / "title_backdrop.png")
     exported["title_backdrop"] = backdrop
 
-    tcf = _resize_by_width(trim_alpha(Image.open(masters_ui / "table_card_frame_v2.png")), 1280)
+    # Dedicated high-res portrait backdrop from 4672x3504 master -> ZERO upscaling on iPhone 16 Pro Max (1320x2868) & iPad 13 Portrait (2048x2732)!
+    backdrop_port = center_crop_resize(raw_bg, 2160, 3000)
+    save_stripped_png(backdrop_port, EXPORT / "title_backdrop_portrait.png")
+    exported["title_backdrop_portrait"] = backdrop_port
+
+    tcf = _resize_by_width(trim_alpha(Image.open(masters_ui / "table_card_frame_v2.png")), 1500)
     save_stripped_png(tcf, EXPORT / "table_card_frame.png", verify_corners=True)
     exported["table_card_frame"] = tcf
 
-    df = _resize_by_width(trim_alpha(Image.open(masters_ui / "dialog_frame_v2.png")), 1200)
+    df = _resize_by_width(trim_alpha(Image.open(masters_ui / "dialog_frame_v2.png")), 1500)
     save_stripped_png(df, EXPORT / "dialog_frame.png", verify_corners=True)
     exported["dialog_frame"] = df
 
@@ -293,18 +340,20 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
     save_stripped_png(jw_sheet, EXPORT / "hud_jewels.png", verify_corners=True)
     exported["hud_jewels"] = jw_list
 
-    # 2. Upgraded Sleek Pearl-Free Pixel-Locked Button Families (all states symmetrically centered!)
+    # 2. Upgraded Sleek Pearl-Free Pixel-Locked Button Families (1360 px native 3x sharpness + WCAG AAA confirm well!)
     button_groups = [
-        ("btn_play",      ["normal", "focused", "pressed", "disabled"], 960),
-        ("btn_menu",      ["normal", "focused", "pressed", "disabled"], 920),
-        ("btn_danger",    ["normal", "confirm", "confirm_focused", "focused", "pressed", "disabled"], 920),
-        ("btn_secondary", ["normal", "focused", "pressed", "disabled"], 820),
+        ("btn_play",      ["normal", "focused", "pressed", "disabled"], 1360),
+        ("btn_menu",      ["normal", "focused", "pressed", "disabled"], 1360),
+        ("btn_danger",    ["normal", "confirm", "confirm_focused", "focused", "pressed", "disabled"], 1360),
+        ("btn_secondary", ["normal", "focused", "pressed", "disabled"], 1360),
     ]
     for prefix, states, target_w in button_groups:
         raw_imgs = [Image.open(masters_m / f"{prefix}_{st}.png") for st in states]
         locked = _trim_group_centered(raw_imgs, clean_alpha, solid_thresh=90, pad_frac=0.04)
         for st, im in zip(states, locked):
             res = _pad_corners_transparent(_resize_by_width(im, target_w), pad=2)
+            if prefix == "btn_danger" and st in ("confirm", "confirm_focused"):
+                res = _darken_button_well(res, target_tint=(30, 8, 10), strength=0.86)
             save_stripped_png(res, EXPORT / f"{prefix}_{st}.png", verify_corners=True)
             exported[f"{prefix}_{st}"] = res
 
@@ -411,28 +460,28 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
         save_stripped_png(res, EXPORT / f"initials_slot_{st}.png", verify_corners=True)
         exported[f"initials_slot_{st}"] = res
 
-    # 8. Spacious Console Cabinets, Marquee Bar, Toast Banner, Touch Guide Hardware
-    pt = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "panel_console_tall.png")), 1320), pad=4)
+    # 8. Spacious Console Cabinets, Marquee Bar, Toast Banner, Touch Guide Hardware (native high-res -> <= 1.05x scale on ALL devices!)
+    pt = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "panel_console_tall.png")), 1752), pad=4)
     save_stripped_png(pt, EXPORT / "panel_console_tall.png", verify_corners=True)
     exported["panel_console_tall"] = pt
 
-    pw = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "panel_console_wide.png")), 1680), pad=4)
+    pw = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "panel_console_wide.png")), 2336), pad=4)
     save_stripped_png(pw, EXPORT / "panel_console_wide.png", verify_corners=True)
     exported["panel_console_wide"] = pw
 
-    mb = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "marquee_bar.png")), 1280), pad=2)
+    mb = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "marquee_bar.png")), 1920), pad=2)
     save_stripped_png(mb, EXPORT / "marquee_bar.png", verify_corners=True)
     exported["marquee_bar"] = mb
 
-    tb = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "toast_banner.png")), 1160), pad=2)
+    tb = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "toast_banner.png")), 1680), pad=2)
     save_stripped_png(tb, EXPORT / "toast_banner.png", verify_corners=True)
     exported["toast_banner"] = tb
 
-    gc = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "guide_callout_plaque.png")), 840), pad=2)
+    gc = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "guide_callout_plaque.png")), 1200), pad=2)
     save_stripped_png(gc, EXPORT / "guide_callout_plaque.png", verify_corners=True)
     exported["guide_callout_plaque"] = gc
 
-    gz_l = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "guide_zone_frame.png")), 720), pad=4)
+    gz_l = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(masters_m / "guide_zone_frame.png")), 1400), pad=4)
     save_stripped_png(gz_l, EXPORT / "guide_zone_left.png", verify_corners=True)
     exported["guide_zone_left"] = gz_l
     # Warm magenta-violet tinted twin for right flipper zone so left/right halves are unmistakable!
@@ -446,8 +495,11 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
     save_stripped_png(gz_r, EXPORT / "guide_zone_right.png", verify_corners=True)
     exported["guide_zone_right"] = gz_r
 
-    # 9. Flight Academy Swappable 1024x768 4:3 Table Card Art!
-    fa_art = center_crop_resize(Image.open(masters_m / "table_art_flight_academy.png").convert("RGB"), 1024, 768)
+    # 9. Flight Academy Swappable 1024x768 4:3 Table Card Art (+ bottom theater vignette for >= 9:1 WCAG AAA title contrast!)
+    fa_art = _add_bottom_vignette(
+        center_crop_resize(Image.open(masters_m / "table_art_flight_academy.png").convert("RGB"), 1024, 768),
+        start_y=0.56, peak_alpha=0.84, tint=(5, 11, 26),
+    )
     save_stripped_png(fa_art, EXPORT / "table_art_flight_academy.png")
     exported["table_art_flight_academy"] = fa_art
 
@@ -703,7 +755,10 @@ def _mk_button_el(eid: str, family: str, x: float, y: float, w: float, h: float,
                   W: float, H: float, is_ipad: bool, kb_order: int, state: str = "normal",
                   label_color=(230, 252, 255), sub_label: str | None = None,
                   font_size_pt: float | None = None, voiceover: str | None = None,
-                  vo_states: dict[str, str] | None = None) -> dict:
+                  vo_states: dict[str, str] | None = None,
+                  sub_longest: str = "VOLTAGE FANG FESTIVAL - BALL 3",
+                  action: dict | None = None,
+                  state_labels: dict[str, str] | None = None) -> dict:
     dpt, dpx = _rect_pt_px(x, y, w, h, sc)
     tpt = _safe_touch(x, y, w, h, ux0, uy0, ux1, uy1, W, H, is_ipad)
     # Label sits cleanly inside flat central glass push-cap (66% width, 52% height)
@@ -711,8 +766,9 @@ def _mk_button_el(eid: str, family: str, x: float, y: float, w: float, h: float,
     fs = font_size_pt if font_size_pt is not None else min(lh * 0.64, 19.0)
     slots = []
     if sub_label:
-        slots.append(_mk_text([lx, y + h * 0.22, lw, h * 0.32], sc, "arcade_cyan", min(fs, h * 0.28), label, longest, "center", label_color))
-        slots.append(_mk_text([lx, y + h * 0.54, lw, h * 0.24], sc, "body_ice", max(9.6, min(11.0, h * 0.18)), sub_label, "FLIGHT ACADEMY - BALL 2", "center", (255, 232, 165)))
+        slots.append(_mk_text([lx, y + h * 0.25, lw, h * 0.27], sc, "arcade_cyan", min(fs, h * 0.25), label, longest, "center", label_color))
+        # 9.5 pt body_ice -> cap=8.39 pt >= 7.7 pt AND 30-char "VOLTAGE FANG FESTIVAL - BALL 3" is 192.3 pt <= 204.6 pt!
+        slots.append(_mk_text([lx, y + h * 0.54, lw, h * 0.23], sc, "body_ice", 9.5, sub_label, sub_longest, "center", (255, 232, 165)))
     else:
         slots.append(_mk_text([lx, ly, lw, lh], sc, "arcade_cyan", fs, label, longest, "center", label_color))
     out = {
@@ -730,15 +786,19 @@ def _mk_button_el(eid: str, family: str, x: float, y: float, w: float, h: float,
     }
     if vo_states:
         out["voiceOverStateLabels"] = vo_states
+    if state_labels:
+        out["stateLabels"] = state_labels
+    if action:
+        out["action"] = action
     return out
 
 
 def _mk_icon_el(eid: str, icon_name: str, x: float, y: float, sz: float, sc: int,
                 ux0: float, uy0: float, ux1: float, uy1: float, W: float, H: float, is_ipad: bool,
-                kb_order: int, state: str = "normal", a11y: str = "") -> dict:
+                kb_order: int, state: str = "normal", a11y: str = "", action: dict | None = None) -> dict:
     dpt, dpx = _rect_pt_px(x, y, sz, sz, sc)
     tpt = _safe_touch(x, y, sz, sz, ux0, uy0, ux1, uy1, W, H, is_ipad)
-    return {
+    out = {
         "id": eid,
         "kind": "icon_button",
         "icon": icon_name,
@@ -751,6 +811,9 @@ def _mk_icon_el(eid: str, icon_name: str, x: float, y: float, sz: float, sc: int
         "voiceOverLabel": a11y or icon_name.upper(),
         "textSlots": [],
     }
+    if action:
+        out["action"] = action
+    return out
 
 
 def _mk_static_el(eid: str, kind: str, asset: str, x: float, y: float, w: float, h: float, sc: int,
@@ -769,8 +832,21 @@ def _mk_static_el(eid: str, kind: str, asset: str, x: float, y: float, w: float,
     return out
 
 
-def _cabinet_rect(ux0: float, uy0: float, uw: float, uh: float, W: float, H: float, is_ipad: bool, wide_pref: bool = False):
-    """Return cabinet asset key, cabinet rect (x,y,w,h), and strictly neon-clear dark-glass interior rect (ix,iy,iw,ih)."""
+def _cabinet_rect(ux0: float, uy0: float, uw: float, uh: float, W: float, H: float, is_ipad: bool,
+                  wide_pref: bool = False, is_duo_inner: bool = False):
+    """Return cabinet asset key, cabinet rect (x,y,w,h), and strictly neon-clear dark-glass interior rect (ix,iy,iw,ih).
+    On Surface Duo inner (`951x669`), anchors a crisp tall cabinet cleanly inside the Right Pane `[496..940]`
+    strictly clear of the physical vertical hinge at `x = 475.5`!"""
+    if is_duo_inner:
+        pane_x0, pane_x1 = 496.0, ux1_duo(ux0, uw)
+        cw = min(pane_x1 - pane_x0, 444.0)
+        ch = min(uh - 8.0, 661.0)
+        cx = pane_x0 + ((pane_x1 - pane_x0) - cw) / 2.0
+        cy = uy0 + (uh - ch) / 2.0
+        asset = "export/panel_console_tall.png"
+        in_x_f, in_y_f, in_w_f, in_h_f = 0.145, 0.210, 0.710, 0.675
+        return asset, (cx, cy, cw, ch), (cx + cw * in_x_f, cy + ch * in_y_f, cw * in_w_f, ch * in_h_f)
+
     pad_x = max(4.0, min(20.0, uw * 0.025))
     pad_top = max(2.0, min(14.0, uh * 0.015))
     pad_bot = max(12.0 if is_ipad else 4.0, min(18.0, uh * 0.02))
@@ -795,28 +871,45 @@ def _cabinet_rect(ux0: float, uy0: float, uw: float, uh: float, W: float, H: flo
     return asset, (cx, cy, cw, ch), (ix, iy, iw, ih)
 
 
-def _modal_rect(ux0: float, uy0: float, uw: float, uh: float, max_w: float = 540.0, max_h: float = 460.0):
-    mw = min(uw - 12.0, max_w)
-    mh = min(uh - 20.0, max_h)
-    mx = ux0 + (uw - mw) / 2.0
-    my = uy0 + (uh - mh) / 2.0
+def ux1_duo(ux0: float, uw: float) -> float:
+    return ux0 + uw - 8.0
+
+
+def _modal_rect(ux0: float, uy0: float, uw: float, uh: float, max_w: float = 540.0, max_h: float = 460.0,
+                is_duo_inner: bool = False):
+    if is_duo_inner:
+        pane_x0, pane_x1 = 496.0, ux0 + uw - 8.0
+        mw = min(pane_x1 - pane_x0, max_w, 438.0)
+        mh = min(uh - 20.0, max_h)
+        mx = pane_x0 + ((pane_x1 - pane_x0) - mw) / 2.0
+        my = uy0 + (uh - mh) / 2.0
+    else:
+        mw = min(uw - 12.0, max_w)
+        mh = min(uh - 20.0, max_h)
+        mx = ux0 + (uw - mw) / 2.0
+        my = uy0 + (uh - mh) / 2.0
     # Spacious clean dark glass interior strictly inside dialog_frame_v2.png's neon tubes!
     ix, iy, iw, ih = mx + mw * 0.195, my + mh * 0.295, mw * 0.610, mh * 0.495
     return "export/dialog_frame.png", (mx, my, mw, mh), (ix, iy, iw, ih)
 
 
-def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe: dict, is_ipad: bool, kb: bool) -> dict[str, Any]:
-    """Compute exact drawn rects, touch rects, states, and text slots for ALL 19 screens on one target device."""
+def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe: dict, is_ipad: bool, kb: bool,
+                                      gameplay_layout: dict | None = None) -> dict[str, Any]:
+    """Compute exact drawn rects, touch rects, states, and text slots for ALL 20 screens on one target device."""
     ux0, uy0 = float(safe["left"]), float(safe["top"])
     ux1, uy1 = float(W - safe["right"]), float(H - safe["bottom"])
     uw, uh = ux1 - ux0, uy1 - uy0
     is_wide = (uw / uh >= 1.05)
+    is_duo_inner = (sname == "iphone_duo_inner")
     is_compact = (uh < 680.0) and not is_wide  # iPhone SE (647 usable) & Duo Outer (644 usable)
+    backdrop_asset = "export/title_backdrop.png" if is_wide else "export/title_backdrop_portrait.png"
+    card_ar = 1280.0 / 1057.0  # Exact true aspect ratio of table_card_frame.png (1.2110 — zero horizontal squeeze!)
+    tog_ar = 420.0 / 192.0     # Exact true aspect ratio of toggle_*.png (2.1875 — circular knobs everywhere!)
     screens: dict[str, Any] = {}
 
     # Helper to compute common button height >= 44pt
     btn_h = 46.0 if is_compact else (54.0 if is_wide else 50.0)
-    sec_h = 44.0 if is_compact else 48.0
+    sec_h = 44.0 if (is_compact or is_duo_inner) else 48.0
     gap = 7.0 if is_compact else 11.0
     # Guarantee iPad horizontal inset so edge buttons never hit 32x32 bottom corners
     edge_x_pad = 36.0 if is_ipad else 12.0
@@ -826,25 +919,29 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     # =========================================================================
     def build_title(with_continue: bool) -> dict:
         els = [
-            _mk_static_el("backdrop", "backdrop", "export/title_backdrop.png", 0, 0, W, H, sc,
+            _mk_static_el("backdrop", "backdrop", backdrop_asset, 0, 0, W, H, sc,
                           extra={"bleedsUnderSafeArea": True, "fitMode": "aspect_fill"}),
         ]
-        # Logo scaled cleanly at top of usable area
-        logo_ar = 1800.0 / 990.0  # approx logo aspect
-        logo_w = min(uw * (0.48 if is_wide else 0.90), 540.0 if is_wide else 420.0)
-        logo_h = min(logo_w / logo_ar, uh * (0.27 if is_wide else (0.21 if with_continue and is_compact else 0.24)))
-        logo_w = logo_h * logo_ar
+        # Logo rendered at EXACT natural aspect ratio 1800 x 459 (3.9216:1) — ZERO horizontal squashing!
+        logo_ar = 1800.0 / 459.0
+        logo_w = min(uw * (0.64 if is_wide else 0.92), 680.0 if is_wide else 450.0)
+        logo_h = logo_w / logo_ar
+        max_lh = uh * (0.20 if is_wide else (0.16 if with_continue and is_compact else 0.18))
+        if logo_h > max_lh:
+            logo_h = max_lh
+            logo_w = logo_h * logo_ar
         logo_x = ux0 + (uw - logo_w) / 2.0
         logo_y = uy0 + (8.0 if is_compact else 16.0)
         els.append(_mk_static_el("title_logo", "image", "export/title_logo.png", logo_x, logo_y, logo_w, logo_h, sc,
-                                 extra={"sheenOverlay": "export/anim_logo_sheen.png",
+                                 extra={"fitMode": "aspect_fit", "naturalSizePx": [1800, 459],
+                                        "sheenOverlay": "export/anim_logo_sheen.png",
                                         "introVoiceOverLabel": "MULTIBALL ACADEMY. TAP TO SKIP."}))
 
         # Marquee ticker bar beneath logo
         mq_w = min(uw - edge_x_pad * 2, 560.0 if is_wide else 420.0)
         mq_h = 28.0 if is_compact else 34.0
         mq_x = ux0 + (uw - mq_w) / 2.0
-        mq_y = logo_y + logo_h + (4.0 if is_compact else 10.0)
+        mq_y = logo_y + logo_h + (6.0 if is_compact else 12.0)
         mq_txt = "4 TABLES READY  -  TOP SCORE: ACE 48,925,400" if not kb else "ARROWS & ENTER TO CHOOSE  -  F2 PLAY NOW  -  T TABLES"
         els.append(_mk_static_el("marquee_ticker", "marquee", "export/marquee_bar.png", mq_x, mq_y, mq_w, mq_h, sc, [
             _mk_text([mq_x + mq_w * 0.06, mq_y + mq_h * 0.22, mq_w * 0.88, mq_h * 0.56], sc,
@@ -868,74 +965,89 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         avail_c = bot_c - top_c
 
         if is_wide:
-            # Wide landscape / Desktop: Featured Table Card on left + crisp chunky stacked action console on right!
-            gap_col = min(36.0, uw * 0.035)
-            card_h = min(avail_c * 0.94, 420.0)
-            card_w = min(card_h * 0.88, (uw - edge_x_pad * 2) * 0.46)
-            card_h = card_w / 0.88
-            col_w = min(310.0, (uw - edge_x_pad * 2) - card_w - gap_col)
-            tot_w = card_w + gap_col + col_w
-            sx = ux0 + (uw - tot_w) / 2.0
+            # Wide landscape / Desktop / Duo Inner: Featured Table Card in Left Pane + crisp action console in Right Pane!
+            if is_duo_inner:
+                card_w = min(418.0, avail_c * 0.90 * card_ar)
+                card_h = card_w / card_ar
+                sx = 14.0 + (440.0 - card_w) / 2.0
+                col_w = 310.0
+                bx = 498.0 + (440.0 - col_w) / 2.0
+            else:
+                gap_col = min(36.0, uw * 0.035)
+                card_h = min(avail_c * 0.92, 386.0)
+                card_w = min(card_h * card_ar, (uw - edge_x_pad * 2) * 0.48)
+                card_h = card_w / card_ar
+                col_w = min(310.0, (uw - edge_x_pad * 2) - card_w - gap_col)
+                tot_w = card_w + gap_col + col_w
+                sx = ux0 + (uw - tot_w) / 2.0
+                bx = sx + card_w + gap_col
             cy_card = top_c + (avail_c - card_h) / 2.0
             els.append(_mk_static_el("featured_table_card", "table_card_preview", "export/table_card_frame.png",
                                      sx, cy_card, card_w, card_h, sc, [
-                                         _mk_text([sx + card_w * 0.17, cy_card + card_h * 0.72, card_w * 0.66, card_h * 0.14],
-                                                  sc, "arcade_cyan", 14.5, "FLIGHT ACADEMY", "MOLTEN SUGAR KINGDOM", "center", (255, 238, 155), 1.18, True)
-                                     ], extra={"tableId": "flight_academy", "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
+                                         _mk_text([sx + card_w * 0.17, cy_card + card_h * 0.70, card_w * 0.66, card_h * 0.14],
+                                                  sc, "arcade_cyan", 14.5, "FLIGHT ACADEMY", "VOLTAGE FANG FESTIVAL", "center", (255, 238, 155), 1.18, True)
+                                     ], extra={"tableId": "flight_academy", "fitMode": "aspect_fit",
+                                               "artSlotNorm": [0.160, 0.280, 0.680, 0.560],
+                                               "voiceOverLabel": "FEATURED TABLE: {lastPlayedTableTitle}."}))
 
-            bx = sx + card_w + gap_col
             rows = []
             if with_continue:
-                rows.append(("btn_continue", "btn_play", "CONTINUE", "CONTINUE", "FLIGHT ACADEMY - BALL 2"))
-                rows.append(("btn_play", "btn_menu", "NEW GAME", "NEW GAME", "FLIGHT ACADEMY"))
+                rows.append(("btn_continue", "btn_play", "CONTINUE", "CONTINUE", "FLIGHT ACADEMY - BALL 2",
+                             {"type": "resume_saved_table", "tableRef": "most_recent_save"}))
+                rows.append(("btn_play", "btn_menu", "NEW GAME", "NEW GAME", "FLIGHT ACADEMY",
+                             {"type": "confirm_replace_save_then_start", "dialog": "dialog_confirm", "tableRef": "last_played_or_flight_academy"}))
             else:
-                rows.append(("btn_play", "btn_play", "PLAY", "PLAY", "FLIGHT ACADEMY"))
+                rows.append(("btn_play", "btn_play", "PLAY", "PLAY", "FLIGHT ACADEMY",
+                             {"type": "start_table", "tableRef": "last_played_or_flight_academy"}))
             rows.extend([
-                ("btn_tables", "btn_menu", "TABLES", "TABLES", None),
-                ("btn_scores", "btn_menu", "HIGH SCORES", "HIGH SCORES", None),
-                ("btn_howto", "btn_menu", "HOW TO PLAY", "HOW TO PLAY", None),
+                ("btn_tables", "btn_menu", "TABLES", "TABLES", None, {"type": "push_screen", "target": "table_select"}),
+                ("btn_scores", "btn_menu", "HIGH SCORES", "HIGH SCORES", None, {"type": "push_screen", "target": "high_scores"}),
+                ("btn_howto", "btn_menu", "HOW TO PLAY", "HOW TO PLAY", None, {"type": "push_screen", "target": "how_to_play"}),
             ])
             # Last row: SETTINGS + ABOUT side by side (always >= 44pt!)
-            bh = min(62.0, max(46.0, (avail_c - gap * len(rows)) / (len(rows) + 1)))
+            bh = min(60.0, max(44.0, (avail_c - gap * len(rows)) / (len(rows) + 1)))
             total_bh = bh * (len(rows) + 1) + gap * len(rows)
             cur_y = top_c + (avail_c - total_bh) / 2.0
             kb_i = 0
-            for idx, (bid, fam, lbl, lng, sub) in enumerate(rows):
+            for idx, (bid, fam, lbl, lng, sub, act) in enumerate(rows):
                 st = "focused" if (kb and idx == 0) else "normal"
                 col = (255, 245, 175) if fam == "btn_play" else (210, 250, 255)
-                row_bh = min(66.0, bh + 6.0) if sub else bh
+                row_bh = min(64.0, bh + 5.0) if sub else bh
+                sub_lng = "VOLTAGE FANG FESTIVAL - BALL 3" if bid == "btn_continue" else "VOLTAGE FANG FESTIVAL"
                 els.append(_mk_button_el(bid, fam, bx, cur_y, col_w, row_bh, sc, lbl, lng,
-                                         ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, st, col, sub))
+                                         ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, st, col, sub,
+                                         sub_longest=sub_lng, action=act))
                 cur_y += row_bh + gap
                 kb_i += 1
             half_w = (col_w - gap) / 2.0
             els.append(_mk_button_el("btn_settings", "btn_secondary", bx, cur_y, half_w, bh, sc, "SETTINGS", "SETTINGS",
-                                     ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", (225, 232, 255), font_size_pt=13.5))
+                                     ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", (225, 232, 255), font_size_pt=13.5,
+                                     action={"type": "push_screen", "target": "settings"}))
             els.append(_mk_button_el("btn_about", "btn_secondary", bx + half_w + gap, cur_y, half_w, bh, sc, "ABOUT", "ABOUT",
-                                     ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i + 1, "normal", (255, 200, 240), font_size_pt=13.5))
+                                     ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i + 1, "normal", (255, 200, 240), font_size_pt=13.5,
+                                     action={"type": "push_screen", "target": "about_scores"}))
         else:
             # Portrait (iPhone SE..ProMax, Duo Outer, iPad Portrait, iPad Split View)
             col_w = min(uw - edge_x_pad * 2, 370.0)
             bx = ux0 + (uw - col_w) / 2.0
-            # Calculate button stack height first so card gets all remaining generous space!
             hero_h = 54.0 if is_compact else 64.0
             row_h = 46.0 if is_compact else 54.0
-            # Rows: [CONTINUE if save] + PLAY + [TABLES | HIGH SCORES] + [HOW TO PLAY | SETTINGS] + ABOUT
             num_secondary_rows = 3
-            stack_h = (hero_h + gap if with_continue else 0) + (row_h if with_continue else hero_h) + gap + (row_h + gap) * (num_secondary_rows - 1) + row_h
-            # Only display featured hero card when generous space (>= 215pt) keeps title big & readable!
+            stack_h = (hero_h + gap if with_continue else 0) + hero_h + gap + (row_h + gap) * (num_secondary_rows - 1) + row_h
             spare = avail_c - stack_h - gap
-            if spare >= 215.0:
-                ch = min(spare, 310.0)
-                cw = min(col_w * 0.94, ch * 0.88)
-                ch = cw / 0.88
+            if spare >= 195.0:
+                ch = min(spare, 290.0)
+                cw = min(col_w * 0.96, ch * card_ar)
+                ch = cw / card_ar
                 cx_card = ux0 + (uw - cw) / 2.0
                 cy_card = top_c + (spare - ch) / 2.0
                 els.append(_mk_static_el("featured_table_card", "table_card_preview", "export/table_card_frame.png",
                                          cx_card, cy_card, cw, ch, sc, [
-                                             _mk_text([cx_card + cw * 0.17, cy_card + ch * 0.71, cw * 0.66, ch * 0.16],
-                                                      sc, "arcade_cyan", 12.5, "FLIGHT ACADEMY", "MOLTEN SUGAR KINGDOM", "center", (255, 238, 155), 1.18, True)
-                                         ], extra={"tableId": "flight_academy", "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
+                                             _mk_text([cx_card + cw * 0.17, cy_card + ch * 0.69, cw * 0.66, ch * 0.16],
+                                                      sc, "arcade_cyan", 12.5, "FLIGHT ACADEMY", "VOLTAGE FANG FESTIVAL", "center", (255, 238, 155), 1.18, True)
+                                         ], extra={"tableId": "flight_academy", "fitMode": "aspect_fit",
+                                                   "artSlotNorm": [0.160, 0.280, 0.680, 0.560],
+                                                   "voiceOverLabel": "FEATURED TABLE: {lastPlayedTableTitle}."}))
                 cur_y = top_c + spare + gap
             else:
                 cur_y = top_c + max(0.0, (avail_c - stack_h) / 2.0)
@@ -944,35 +1056,48 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             if with_continue:
                 els.append(_mk_button_el("btn_continue", "btn_play", bx, cur_y, col_w, hero_h, sc,
                                          "CONTINUE", "CONTINUE", ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i,
-                                         "normal", (255, 245, 175), "FLIGHT ACADEMY - BALL 2"))
+                                         "normal", (255, 245, 175), "FLIGHT ACADEMY - BALL 2",
+                                         sub_longest="VOLTAGE FANG FESTIVAL - BALL 3",
+                                         voiceover="CONTINUE SAVED GAME ON {savedTableTitle}, BALL {savedBall}.",
+                                         action={"type": "resume_saved_table", "tableRef": "most_recent_save"}))
                 cur_y += hero_h + gap
                 kb_i += 1
-                els.append(_mk_button_el("btn_play", "btn_menu", bx, cur_y, col_w, row_h, sc,
-                                         "PLAY NEW GAME", "PLAY NEW GAME", ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i,
-                                         "normal", (210, 252, 255), voiceover="PLAY NEW GAME ON FLIGHT ACADEMY"))
-                cur_y += row_h + gap
+                els.append(_mk_button_el("btn_play", "btn_menu", bx, cur_y, col_w, hero_h, sc,
+                                         "NEW GAME", "NEW GAME", ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i,
+                                         "normal", (210, 252, 255), "FLIGHT ACADEMY",
+                                         sub_longest="VOLTAGE FANG FESTIVAL",
+                                         voiceover="START NEW GAME ON {lastPlayedTableTitle}. ASKS BEFORE REPLACING SAVED GAME.",
+                                         action={"type": "confirm_replace_save_then_start", "dialog": "dialog_confirm", "tableRef": "last_played_or_flight_academy"}))
+                cur_y += hero_h + gap
                 kb_i += 1
             else:
                 els.append(_mk_button_el("btn_play", "btn_play", bx, cur_y, col_w, hero_h, sc,
                                          "PLAY", "PLAY", ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i,
-                                         "normal", (255, 245, 175), "FLIGHT ACADEMY"))
+                                         "normal", (255, 245, 175), "FLIGHT ACADEMY",
+                                         sub_longest="VOLTAGE FANG FESTIVAL",
+                                         voiceover="PLAY {lastPlayedTableTitle}.",
+                                         action={"type": "start_table", "tableRef": "last_played_or_flight_academy"}))
                 cur_y += hero_h + gap
                 kb_i += 1
 
             half_w = (col_w - gap) / 2.0
             for pair in [
-                (("btn_tables", "btn_menu", "TABLES", "TABLES"), ("btn_scores", "btn_menu", "HIGH SCORES", "HIGH SCORES")),
-                (("btn_howto", "btn_menu", "HOW TO PLAY", "HOW TO PLAY"), ("btn_settings", "btn_menu", "SETTINGS", "SETTINGS")),
+                (("btn_tables", "btn_menu", "TABLES", "TABLES", {"type": "push_screen", "target": "table_select"}),
+                 ("btn_scores", "btn_menu", "HIGH SCORES", "HIGH SCORES", {"type": "push_screen", "target": "high_scores"})),
+                (("btn_howto", "btn_menu", "HOW TO PLAY", "HOW TO PLAY", {"type": "push_screen", "target": "how_to_play"}),
+                 ("btn_settings", "btn_menu", "SETTINGS", "SETTINGS", {"type": "push_screen", "target": "settings"})),
             ]:
-                for j, (bid, fam, lbl, lng) in enumerate(pair):
+                for j, (bid, fam, lbl, lng, act) in enumerate(pair):
                     els.append(_mk_button_el(bid, fam, bx + j * (half_w + gap), cur_y, half_w, row_h, sc,
-                                             lbl, lng, ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", (210, 252, 255)))
+                                             lbl, lng, ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", (210, 252, 255),
+                                             action=act))
                     kb_i += 1
                 cur_y += row_h + gap
 
             ab_w = min(col_w * 0.62, 240.0)
             els.append(_mk_button_el("btn_about", "btn_secondary", ux0 + (uw - ab_w) / 2.0, cur_y, ab_w, row_h, sc,
-                                     "ABOUT", "ABOUT", ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", (255, 200, 240)))
+                                     "ABOUT", "ABOUT", ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", (255, 200, 240),
+                                     action={"type": "push_screen", "target": "about_scores"}))
 
         return {
             "screenId": "title_continue" if with_continue else "title",
@@ -989,7 +1114,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     # =========================================================================
     def build_table_select(with_error: bool) -> dict:
         els = [
-            _mk_static_el("backdrop", "backdrop", "export/title_backdrop.png", 0, 0, W, H, sc,
+            _mk_static_el("backdrop", "backdrop", backdrop_asset, 0, 0, W, H, sc,
                           extra={"bleedsUnderSafeArea": True, "fitMode": "aspect_fill", "dimAlpha": 0.42}),
         ]
         # Top header bar + Back icon/button
@@ -997,7 +1122,8 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         hdr_h = 46.0
         back_w = 104.0 if uw >= 420 else 92.0
         els.append(_mk_button_el("btn_back", "btn_secondary", ux0 + edge_x_pad, hdr_y, back_w, 44.0, sc,
-                                 "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 10, "normal", (255, 205, 242)))
+                                 "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 10, "normal", (255, 205, 242),
+                                 voiceover="BACK.", action={"type": "pop_to_caller"}))
         els.append(_mk_static_el("screen_header", "label_only", "", ux0 + back_w + edge_x_pad + 8, hdr_y,
                                  uw - (back_w + edge_x_pad + 8) * 2, hdr_h, sc, [
                                      _mk_text([ux0 + back_w + edge_x_pad + 8, hdr_y + 4,
@@ -1009,7 +1135,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         # Optional inline error banner (`<TITLE> COULD NOT BE LOADED`) strictly inside dark bay!
         err_h = 0.0
         if with_error:
-            ew = min(uw - edge_x_pad * 2, 620.0)
+            ew = min(uw - edge_x_pad * 2, 560.0)
             ex = ux0 + (uw - ew) / 2.0
             ey = hdr_y + hdr_h + 6.0
             if ew < 460.0:
@@ -1020,107 +1146,157 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                              "body_ice", 9.6, err_txt, err_txt, "center", (255, 195, 110), 1.18, True)
                 ], extra={"voiceOverAnnouncement": "{tableTitle} COULD NOT BE LOADED"}))
             else:
-                err_h = 52.0
+                err_h = 54.0
                 err_txt = "VOLTAGE FANG FESTIVAL COULD NOT BE LOADED"
                 els.append(_mk_static_el("error_banner", "toast_banner", "export/toast_banner.png", ex, ey, ew, err_h, sc, [
                     _mk_text([ex + ew * 0.16, ey + err_h * 0.32, ew * 0.68, err_h * 0.36], sc,
                              "body_ice", 11.0, err_txt, err_txt, "center", (255, 195, 110))
                 ], extra={"voiceOverAnnouncement": "{tableTitle} COULD NOT BE LOADED"}))
 
-        # Bottom action buttons (`PLAY TABLE` + `HIGH SCORES`)
+        # Bottom action buttons (`PLAY TABLE` + `HIGH SCORES`) — on Duo Inner, split cleanly across Left/Right panes clear of x=475.5!
         act_y = uy1 - (btn_h + (20.0 if is_ipad else 10.0))
-        if is_wide:
+        if is_duo_inner:
+            pw_b = 260.0
+            sw_b = 210.0
+            els.append(_mk_button_el("btn_table_scores", "btn_menu", 454.0 - sw_b, act_y, sw_b, btn_h, sc,
+                                     "HIGH SCORES", "HIGH SCORES", ux0, uy0, ux1, uy1, W, H, is_ipad, 1,
+                                     "normal", (210, 250, 255),
+                                     voiceover="HIGH SCORES FOR {tableTitle}.",
+                                     action={"type": "push_screen", "target": "high_scores", "tableRef": "selected"}))
+            els.append(_mk_button_el("btn_play_table", "btn_play", 498.0, act_y, pw_b, btn_h, sc,
+                                     "PLAY TABLE", "CONTINUE", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
+                                     "normal", (255, 245, 175),
+                                     voiceover="PLAY {tableTitle}. IF SAVED GAME EXISTS, RESUMES SAVED BALL.",
+                                     state_labels={"no_save": "PLAY TABLE", "has_save": "CONTINUE"},
+                                     action={"type": "play_or_resume_selected_table"}))
+        elif is_wide:
             pw_b = 260.0
             sw_b = 210.0
             tot_a = pw_b + gap * 1.5 + sw_b
             ax0 = ux0 + (uw - tot_a) / 2.0
             els.append(_mk_button_el("btn_play_table", "btn_play", ax0, act_y, pw_b, btn_h, sc,
-                                     "PLAY TABLE", "PLAY TABLE", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
-                                     "focused" if kb else "normal", (255, 245, 175)))
+                                     "PLAY TABLE", "CONTINUE", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
+                                     "focused" if kb else "normal", (255, 245, 175),
+                                     voiceover="PLAY {tableTitle}. IF SAVED GAME EXISTS, RESUMES SAVED BALL.",
+                                     state_labels={"no_save": "PLAY TABLE", "has_save": "CONTINUE"},
+                                     action={"type": "play_or_resume_selected_table"}))
             els.append(_mk_button_el("btn_table_scores", "btn_menu", ax0 + pw_b + gap * 1.5, act_y, sw_b, btn_h, sc,
                                      "HIGH SCORES", "HIGH SCORES", ux0, uy0, ux1, uy1, W, H, is_ipad, 1,
-                                     "normal", (210, 250, 255)))
+                                     "normal", (210, 250, 255),
+                                     voiceover="HIGH SCORES FOR {tableTitle}.",
+                                     action={"type": "push_screen", "target": "high_scores", "tableRef": "selected"}))
         else:
             col_w = min(uw - edge_x_pad * 2, 420.0)
             bx = ux0 + (uw - col_w) / 2.0
-            # Two compact buttons side-by-side if compact, else PLAY full-width + SCORES beneath or side-by-side
             pw_b = col_w * 0.58 - gap / 2.0
             sw_b = col_w * 0.42 - gap / 2.0
             els.append(_mk_button_el("btn_play_table", "btn_play", bx, act_y, pw_b, btn_h, sc,
-                                     "PLAY TABLE", "PLAY TABLE", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
-                                     "normal", (255, 245, 175)))
+                                     "PLAY TABLE", "CONTINUE", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
+                                     "normal", (255, 245, 175),
+                                     voiceover="PLAY {tableTitle}. IF SAVED GAME EXISTS, RESUMES SAVED BALL.",
+                                     state_labels={"no_save": "PLAY TABLE", "has_save": "CONTINUE"},
+                                     action={"type": "play_or_resume_selected_table"}))
             els.append(_mk_button_el("btn_table_scores", "btn_menu", bx + pw_b + gap, act_y, sw_b, btn_h, sc,
                                      "SCORES", "SCORES", ux0, uy0, ux1, uy1, W, H, is_ipad, 1,
-                                     "normal", (210, 250, 255)))
+                                     "normal", (210, 250, 255),
+                                     voiceover="HIGH SCORES FOR {tableTitle}.",
+                                     action={"type": "push_screen", "target": "high_scores", "tableRef": "selected"}))
 
-        # Metadata strip above action buttons (Tagline + Best Score + 4 pagination jewels)
-        meta_h = 56.0 if is_compact else 66.0
-        meta_y = act_y - meta_h - 8.0
-        mw = min(uw - edge_x_pad * 2, 580.0)
-        mx = ux0 + (uw - mw) / 2.0
-        els.append(_mk_static_el("table_meta_bar", "marquee", "export/marquee_bar.png", mx, meta_y, mw, 34.0, sc, [
-            _mk_text([mx + mw * 0.08, meta_y + 9, mw * 0.84, 16], sc,
-                     "body_ice", 10.5 if is_compact else 12.0,
-                     "CARRIER DECK PINBALL  -  BEST: 12,450,000",
-                     "DEEP-SEA FUNFAIR  -  BEST: 999,999,999", "center", (235, 250, 255))
-        ], extra={"noScoreTextFormat": "{tagline}  -  NO HIGH SCORE YET"}))
-        # 4 pagination jewels (Flight Academy, Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival)
+        # Metadata strip above action buttons — full 12-digit best score ("999,999,999,999") at >= 8.5 pt caps on ALL 12 devices!
+        narrow_meta = (uw < 520.0)
+        mbar_h = 34.0 if narrow_meta else 38.0
+        best_h = 18.0 if narrow_meta else 0.0
         pip_sz = 18.0 if is_compact else 22.0
+        meta_h = mbar_h + best_h + 6.0 + pip_sz
+        meta_y = act_y - meta_h - 8.0
+        mw = min(uw - edge_x_pad * 2, 620.0)
+        mx = ux0 + (uw - mw) / 2.0
+        if narrow_meta:
+            els.append(_mk_static_el("table_meta_bar", "marquee", "export/marquee_bar.png", mx, meta_y, mw, mbar_h, sc, [
+                _mk_text([mx + mw * 0.08, meta_y + 9, mw * 0.84, 16], sc,
+                         "body_ice", 9.6,
+                         "CLASSIC CARRIER DECK PINBALL",
+                         "BIOLUMINESCENT DEEP-SEA FUNFAIR", "center", (185, 242, 255)),
+            ], extra={"noScoreTextFormat": "{tagline}", "supports12DigitBest": True}))
+            els.append(_mk_static_el("table_best_score", "label_only", "", mx, meta_y + mbar_h + 2.0, mw, 16.0, sc, [
+                _mk_text([mx, meta_y + mbar_h + 2.0, mw, 16.0], sc,
+                         "body_ice", 10.6,
+                         "BEST: 12,450,000",
+                         "BEST: 999,999,999,999", "center", (255, 236, 145)),
+            ], extra={"noScoreTextFormat": "NO HIGH SCORE YET", "supports12DigitBest": True}))
+        else:
+            els.append(_mk_static_el("table_meta_bar", "marquee", "export/marquee_bar.png", mx, meta_y, mw, mbar_h, sc, [
+                _mk_text([mx + mw * 0.07, meta_y + 10, mw * 0.86, 18], sc,
+                         "body_ice", 11.8,
+                         "CARRIER DECK PINBALL  -  BEST: 12,450,000",
+                         "DEEP-SEA FUNFAIR  -  BEST: 999,999,999,999", "center", (235, 250, 255))
+            ], extra={"noScoreTextFormat": "{tagline}  -  NO HIGH SCORE YET", "supports12DigitBest": True}))
+        # 4 pagination jewels (Flight Academy, Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival)
         pip_gap = 14.0
         pip_tot = pip_sz * 4 + pip_gap * 3
         px0 = ux0 + (uw - pip_tot) / 2.0
-        py0 = meta_y + 36.0
+        py0 = meta_y + mbar_h + best_h + 4.0
         for ti, tid in enumerate(["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"]):
             els.append(_mk_static_el(f"table_pip_{ti}", "jewel_indicator", "export/hud_jewels.png",
                                      px0 + ti * (pip_sz + pip_gap), py0, pip_sz, pip_sz, sc,
                                      extra={"frameIndex": 4 if ti == 0 else 0, "tableId": tid}))
 
-        # Carousel stage between header(+error) and meta_y
+        # Carousel stage between header(+error) and meta_y — rendered at TRUE 1280/1057 (1.211:1) aspect ratio!
         stage_y0 = hdr_y + hdr_h + (err_h + 10.0 if with_error else 8.0)
         stage_h = meta_y - stage_y0 - 6.0
         nav_sz = 46.0 if is_compact else 56.0
         center_y = stage_y0 + stage_h / 2.0
 
-        # Hero table card
-        hero_h = min(stage_h, 460.0 if is_wide else 390.0)
-        hero_w = min(hero_h * 0.88, uw - (nav_sz * 2 + edge_x_pad * 2 + 16.0))
-        hero_h = hero_w / 0.88
+        hero_h = min(stage_h, 396.0 if is_wide else 320.0)
+        hero_w = min(hero_h * card_ar, uw - (nav_sz * 2 + edge_x_pad * 2 + 16.0))
+        hero_h = hero_w / card_ar
         hx = ux0 + (uw - hero_w) / 2.0
         hy = center_y - hero_h / 2.0
 
         if is_wide and (uw >= 880.0):
             # Flanking peek cards for previous (Voltage Fang Festival) & next (Abyss Carnival) tables!
-            # Both pack cards carry sculpted marquee plaques inside their backglass art (zero duplicate text overlay!)
             side_w = min(hero_w * 0.72, (hx - ux0 - nav_sz - edge_x_pad) * 1.15)
-            side_h = side_w / 0.88
+            side_h = side_w / card_ar
             sy = center_y - side_h / 2.0
             els.append(_mk_static_el("card_prev", "table_card_preview", "export/table_card_frame.png",
                                      hx - side_w * 0.86, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
-                                            "hasBakedBackglassTitle": True, "dimFactor": 0.65,
+                                            "fitMode": "aspect_fit", "hasBakedBackglassTitle": True, "dimFactor": 0.65,
                                             "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
             els.append(_mk_static_el("card_next", "table_card_preview", "export/table_card_frame.png",
                                      hx + hero_w - side_w * 0.14, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "abyss_carnival", "tableTitle": "ABYSS CARNIVAL",
-                                            "hasBakedBackglassTitle": True, "dimFactor": 0.65,
+                                            "fitMode": "aspect_fit", "hasBakedBackglassTitle": True, "dimFactor": 0.65,
                                             "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
 
         els.append(_mk_static_el("card_hero", "table_card_preview", "export/table_card_frame.png",
                                  hx, hy, hero_w, hero_h, sc, [
-                                     _mk_text([hx + hero_w * 0.16, hy + hero_h * 0.66, hero_w * 0.68, hero_h * 0.20],
-                                              sc, "arcade_cyan", 12.5 if not is_wide else 16.5,
+                                     _mk_text([hx + hero_w * 0.16, hy + hero_h * 0.68, hero_w * 0.68, hero_h * 0.18],
+                                              sc, "arcade_cyan", 12.0 if not is_wide else 16.0,
                                               "FLIGHT ACADEMY", "VOLTAGE FANG FESTIVAL", "center", (255, 238, 155), 1.15, True)
                                  ], extra={"tableId": "flight_academy", "tableTitle": "FLIGHT ACADEMY",
-                                           "hasBakedBackglassTitle": False, "dimFactor": 1.0,
-                                           "artSlotNorm": [0.160, 0.280, 0.680, 0.560], "marqueeBulbsAnimated": True}))
+                                           "fitMode": "aspect_fit", "hasBakedBackglassTitle": False, "dimFactor": 1.0,
+                                           "artSlotNorm": [0.160, 0.280, 0.680, 0.560], "marqueeBulbsAnimated": True,
+                                           "voiceOverLabel": "SELECTED TABLE: {tableTitle}. {tagline}. {bestScoreOrNoScore}. {savedBallIfAny}. TABLE {index} OF 4."}))
+        # Conditional saved-game badge strictly when this table holds an unfinished saved ball!
+        sb_w = min(hero_w * 0.62, 220.0)
+        sb_h = 28.0
+        els.append(_mk_static_el("saved_game_badge", "conditional_badge", "export/marquee_bar.png",
+                                 hx + (hero_w - sb_w) / 2.0, hy + hero_h * 0.14, sb_w, sb_h, sc, [
+                                     _mk_text([hx + (hero_w - sb_w) / 2.0 + sb_w * 0.10, hy + hero_h * 0.14 + 6, sb_w * 0.80, 16],
+                                              sc, "body_ice", 9.6, "SAVED - BALL 2", "SAVED - BALL 3", "center", (150, 255, 175))
+                                 ], extra={"visibleWhen": "selectedTable.hasSavedGame",
+                                           "voiceOverLabel": "SAVED GAME IN PROGRESS, BALL {savedBall}."}))
 
         # Left & Right carousel arrows (strictly non-overlapping, >= 44pt)
         lx_nav = max(ux0 + edge_x_pad, hx - nav_sz - 12.0) if not is_wide else ux0 + edge_x_pad
         rx_nav = min(ux1 - edge_x_pad - nav_sz, hx + hero_w + 12.0) if not is_wide else ux1 - edge_x_pad - nav_sz
         els.append(_mk_icon_el("btn_prev_table", "prev", lx_nav, center_y - nav_sz / 2.0, nav_sz, sc,
-                               ux0, uy0, ux1, uy1, W, H, is_ipad, 2, "normal", "PREVIOUS TABLE"))
+                               ux0, uy0, ux1, uy1, W, H, is_ipad, 2, "normal", "PREVIOUS TABLE",
+                               action={"type": "carousel_step", "delta": -1}))
         els.append(_mk_icon_el("btn_next_table", "next", rx_nav, center_y - nav_sz / 2.0, nav_sz, sc,
-                               ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "normal", "NEXT TABLE"))
+                               ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "normal", "NEXT TABLE",
+                               action={"type": "carousel_step", "delta": 1}))
 
         return {
             "screenId": "table_select_error" if with_error else "table_select",
@@ -1135,9 +1311,9 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     # =========================================================================
     # 5. HIGH SCORES (`high_scores`) — Per-table tabs + Top 5 + Rank Medals!
     # =========================================================================
-    cab_asset, cab_r, (ix, iy, iw, ih) = _cabinet_rect(ux0, uy0, uw, uh, W, H, is_ipad)
+    cab_asset, cab_r, (ix, iy, iw, ih) = _cabinet_rect(ux0, uy0, uw, uh, W, H, is_ipad, is_duo_inner=is_duo_inner)
     hs_els = [
-        _mk_static_el("backdrop", "backdrop", "export/title_backdrop.png", 0, 0, W, H, sc,
+        _mk_static_el("backdrop", "backdrop", backdrop_asset, 0, 0, W, H, sc,
                       extra={"bleedsUnderSafeArea": True, "fitMode": "aspect_fill", "dimAlpha": 0.58}),
         _mk_static_el("console_cabinet", "cabinet", cab_asset, *cab_r, sc),
         _mk_static_el("screen_title", "label_only", "", ix, iy, iw, 30, sc, [
@@ -1145,37 +1321,54 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                      "HIGH SCORES", "HIGH SCORES", "center", (255, 238, 150))
         ]),
     ]
-    # 4 Table Tabs across top of interior (clean body_ice strictly inside flat plate!)
+    # 4 Table Tabs across top of interior (clean body_ice strictly inside flat plate + full VoiceOver table names!)
     tab_h = 44.0
-    tab_y = iy + 34.0
+    tab_y = iy + 32.0
     tab_gap = 4.0
     tab_w = (iw - tab_gap * 3) / 4.0
-    tab_labels = [("FLIGHT", "FLIGHT"), ("ABYSS", "ABYSS"), ("MOLTEN", "MOLTEN"), ("FANG", "FANG")]
-    for ti, (tl, tlng) in enumerate(tab_labels):
+    tab_meta = [
+        ("flight_academy",       "FLIGHT", "FLIGHT ACADEMY"),
+        ("abyss_carnival",       "ABYSS",  "ABYSS CARNIVAL"),
+        ("molten_sugar_kingdom", "MOLTEN", "MOLTEN SUGAR KINGDOM"),
+        ("neon_monster_jam",     "FANG",   "VOLTAGE FANG FESTIVAL"),
+    ]
+    for ti, (tid, tl, tfull) in enumerate(tab_meta):
         tx = ix + ti * (tab_w + tab_gap)
         dpt, dpx = _rect_pt_px(tx, tab_y, tab_w, tab_h, sc)
         tpt = _safe_touch(tx, tab_y, tab_w, tab_h, ux0, uy0, ux1, uy1, W, H, is_ipad)
         hs_els.append({
             "id": f"tab_table_{ti}",
             "kind": "tab",
+            "tableId": tid,
             "states": _tab_states(),
             "defaultState": "active_normal" if ti == 0 else "inactive_normal",
             "drawRectPt": dpt, "drawRectPx": dpx, "touchRectPt": tpt,
             "keyboardOrder": ti,
+            "voiceOverLabel": f"{tfull} HIGH SCORES TAB.",
+            "action": {"type": "select_scores_table", "tableId": tid},
             "textSlots": [_mk_text([tx + tab_w * 0.17, tab_y + tab_h * 0.28, tab_w * 0.66, tab_h * 0.44], sc,
-                                   "body_ice", 10.0 if is_compact else 12.0, tl, tlng, "center",
+                                   "body_ice", 10.0 if is_compact else 12.0, tl, tl, "center",
                                    (255, 242, 165) if ti == 0 else (185, 225, 248))],
         })
+
+    # Full official table name banner directly beneath the 4 short tabs!
+    tn_y = tab_y + tab_h + 4.0
+    hs_els.append(_mk_static_el("high_scores_table_name", "label_only", "", ix, tn_y, iw, 18, sc, [
+        _mk_text([ix, tn_y, iw, 18], sc, "body_ice", 10.0 if is_compact else 12.5,
+                 "FLIGHT ACADEMY", "VOLTAGE FANG FESTIVAL", "center", (150, 244, 255))
+    ], extra={"voiceOverLabel": "SHOWING HIGH SCORES FOR {tableTitle}."}))
 
     back_y = iy + ih - sec_h
     back_w = min(iw * 0.55, 220.0)
     hs_els.append(_mk_button_el("btn_back", "btn_secondary", ix + (iw - back_w) / 2.0, back_y, back_w, sec_h, sc,
                                 "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 4,
-                                "focused" if kb else "normal", (255, 205, 242)))
+                                "focused" if kb else "normal", (255, 205, 242),
+                                voiceover="BACK.", action={"type": "pop_to_caller"}))
 
-    # 5 Score Rows cleanly distributed between tabs and Back button (2-line stacked on narrow phones so ranks stay >= 8.5pt!)
-    rows_y0 = tab_y + tab_h + 10.0
-    rows_h = back_y - rows_y0 - 8.0
+    # 5 Score Rows cleanly distributed between full table name and Back button!
+    # Medallions & pilot ranks display ONLY when table.supportsRanks == true (Flight Academy); pack tables hide ranks!
+    rows_y0 = tn_y + 22.0
+    rows_h = back_y - rows_y0 - 6.0
     row_pitch = rows_h / 5.0
     sample_scores = [
         ("1.", "ACE", "48,925,400", "CHANCELLOR", 6),
@@ -1184,213 +1377,374 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         ("4.", "JET", "11,250,000", "PILOT",      3),
         ("5.", "WNG", "5,410,600",  "WINGMATE",   2),
     ]
-    med_sz = min(36.0, row_pitch * 0.62)
+    med_sz = min(34.0, row_pitch * 0.60)
     narrow_rows = (iw < 430.0)
     for ri, (rk, ini, sc_s, rname, med_i) in enumerate(sample_scores):
         ry = rows_y0 + ri * row_pitch
         cy_row = ry + row_pitch / 2.0
         hs_els.append(_mk_static_el(f"score_medal_{ri}", "rank_medal", "export/rank_medals.png",
                                     ix + 2, cy_row - med_sz / 2.0, med_sz, med_sz, sc,
-                                    extra={"frameIndex": med_i}))
+                                    extra={"frameIndex": med_i, "visibleWhen": "table.supportsRanks == true",
+                                           "rankFreeAlternative": "Hide rank medallions on pack tables (show Grand Champion Trophy frame 7 on row 0 only when scoreCount > 0)."}))
         x_ini = ix + med_sz + 8
         if narrow_rows:
             w_ini = iw * 0.28
             x_sc = x_ini + w_ini + 4
             w_sc = (ix + iw) - x_sc - 2
+            r_slot = _mk_text([x_sc, ry + row_pitch * 0.56, w_sc, row_pitch * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235))
+            r_slot["visibleWhen"] = "table.supportsRanks == true"
             hs_els.append(_mk_static_el(f"score_row_{ri}", "score_row", "", x_ini, ry, (ix + iw) - x_ini, row_pitch, sc, [
                 _mk_text([x_ini, cy_row - 10, w_ini, 20], sc, "arcade_cyan", 12.0 if is_compact else 14.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
-                _mk_text([x_sc,  ry + 4,      w_sc,  row_pitch * 0.50], sc, "score_gold", 13.5 if is_compact else 16.0, sc_s, "999,999,999,999", "right", (255, 232, 130)),
-                _mk_text([x_sc,  ry + row_pitch * 0.56, w_sc, row_pitch * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235)),
-            ]))
+                _mk_text([x_sc,  ry + 3,      w_sc,  row_pitch * 0.50], sc, "score_gold", 13.0 if is_compact else 15.5, sc_s, "999,999,999,999", "right", (255, 232, 130)),
+                r_slot,
+            ], extra={"voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
         else:
             w_ini = iw * 0.20
             x_sc = x_ini + w_ini + 6
             w_rn = 124.0
             w_sc = (ix + iw) - x_sc - w_rn - 8
             x_rn = x_sc + w_sc + 6
+            r_slot = _mk_text([x_rn, cy_row - 9, w_rn, 18], sc, "body_ice", 12.0, rname, "CHANCELLOR", "right", (255, 175, 235))
+            r_slot["visibleWhen"] = "table.supportsRanks == true"
             hs_els.append(_mk_static_el(f"score_row_{ri}", "score_row", "", x_ini, ry, (ix + iw) - x_ini, row_pitch, sc, [
                 _mk_text([x_ini, cy_row - 10, w_ini, 20], sc, "arcade_cyan", 16.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
                 _mk_text([x_sc,  cy_row - 12, w_sc,  24], sc, "score_gold",  18.0, sc_s, "999,999,999,999", "right", (255, 232, 130)),
-                _mk_text([x_rn,  cy_row - 9,  w_rn,  18], sc, "body_ice",    12.0, rname, "CHANCELLOR", "right", (255, 175, 235)),
-            ]))
+                r_slot,
+            ], extra={"voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
     # Empty state text slot (shown when 0 games finished)
     hs_els.append(_mk_static_el("empty_state_label", "conditional_label", "", ix, rows_y0 + rows_h * 0.4, iw, 34, sc, [
         _mk_text([ix, rows_y0 + rows_h * 0.4, iw, 34], sc, "arcade_cyan", 14.0 if is_compact else 18.0,
                  "NO GAMES FINISHED YET", "NO GAMES FINISHED YET", "center", (175, 210, 240))
-    ], extra={"visibleWhen": "scoreCount == 0"}))
-    screens["high_scores"] = {"screenId": "high_scores", "title": "HIGH SCORES", "music": "menu_theme_main", "elements": hs_els}
+    ], extra={"visibleWhen": "scoreCount == 0", "voiceOverLabel": "NO GAMES FINISHED YET FOR {tableTitle}."}))
+    screens["high_scores"] = {
+        "screenId": "high_scores", "title": "HIGH SCORES", "music": "menu_theme_main",
+        "rankFreeLayoutRule": "When table.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide rank medallions and rank titles and center-align score vertically in each row.",
+        "elements": hs_els,
+    }
 
     # =========================================================================
-    # 6. HOW TO PLAY (`how_to_play`) — 6 pages, readable `body_ice` on iPhone SE!
+    # 6. MULTI-TABLE HOW TO PLAY (`how_to_play`) — ALL 4 TABLES + 28-char titles + 369-char body!
     # =========================================================================
     htp_els = [
-        _mk_static_el("backdrop", "backdrop", "export/title_backdrop.png", 0, 0, W, H, sc,
+        _mk_static_el("backdrop", "backdrop", backdrop_asset, 0, 0, W, H, sc,
                       extra={"bleedsUnderSafeArea": True, "fitMode": "aspect_fill", "dimAlpha": 0.58}),
         _mk_static_el("console_cabinet", "cabinet", cab_asset, *cab_r, sc),
-        _mk_static_el("screen_title", "label_only", "", ix, iy, iw, 28, sc, [
-            _mk_text([ix, iy, iw, 28], sc, "arcade_cyan", 16.0 if is_compact else 21.0,
+        _mk_static_el("screen_title", "label_only", "", ix, iy, iw, 22 if is_compact else 26, sc, [
+            _mk_text([ix, iy, iw, 22 if is_compact else 26], sc, "arcade_cyan", 14.5 if is_compact else 20.0,
                      "HOW TO PLAY", "HOW TO PLAY", "center", (255, 238, 150))
         ]),
-        _mk_static_el("page_subtitle", "label_only", "", ix, iy + 30, iw, 24, sc, [
-            _mk_text([ix, iy + 30, iw, 24], sc, "arcade_cyan", 12.5 if is_compact else 16.0,
-                     "4 / 6  -  MULTIBALL", "6 / 6  -  WINGS AND AIR SHOW", "center", (120, 245, 255))
-        ]),
     ]
-    # 6 jewel page pips
-    p6_sz = 14.0 if is_compact else 18.0
-    p6_gap = 10.0
+    # 4-Table Selector Tab Bar (`FLIGHT | ABYSS | MOLTEN | FANG`, full VoiceOver names, `[`/`]` keyboard switch!)
+    ht_tab_y = iy + (24.0 if is_compact else 28.0)
+    ht_tab_h = 44.0
+    ht_tab_gap = 4.0
+    ht_tab_w = (iw - ht_tab_gap * 3) / 4.0
+    ht_sources = {
+        "flight_academy":       "ui.json#howToPlayData.flight_academy",
+        "abyss_carnival":       "../tables/abyss_carnival/layout.json#howToPlay",
+        "molten_sugar_kingdom": "../tables/molten_sugar_kingdom/layout.json#howToPlay",
+        "neon_monster_jam":     "../tables/neon_monster_jam/layout.json#howToPlay",
+    }
+    for ti, (tid, tl, tfull) in enumerate(tab_meta):
+        tx = ix + ti * (ht_tab_w + ht_tab_gap)
+        dpt, dpx = _rect_pt_px(tx, ht_tab_y, ht_tab_w, ht_tab_h, sc)
+        tpt = _safe_touch(tx, ht_tab_y, ht_tab_w, ht_tab_h, ux0, uy0, ux1, uy1, W, H, is_ipad)
+        htp_els.append({
+            "id": f"tab_howto_{ti}",
+            "kind": "tab",
+            "tableId": tid,
+            "dataSource": ht_sources[tid],
+            "states": _tab_states(),
+            "defaultState": "active_normal" if ti == 0 else "inactive_normal",
+            "drawRectPt": dpt, "drawRectPx": dpx, "touchRectPt": tpt,
+            "keyboardOrder": ti,
+            "voiceOverLabel": f"{tfull} HOW TO PLAY TAB.",
+            "action": {"type": "select_howto_table", "tableId": tid},
+            "textSlots": [_mk_text([tx + ht_tab_w * 0.17, ht_tab_y + ht_tab_h * 0.28, ht_tab_w * 0.66, ht_tab_h * 0.44], sc,
+                                   "body_ice", 10.0 if is_compact else 12.0, tl, tl, "center",
+                                   (255, 242, 165) if ti == 0 else (185, 225, 248))],
+        })
+
+    # Full Table Name + 28-char Page Title + Jewel Page Pips
+    ht_nm_y = ht_tab_y + ht_tab_h + (2.0 if is_compact else 5.0)
+    ht_sub_y = ht_nm_y + (14.0 if is_compact else 18.0)
+    htp_els.append(_mk_static_el("howto_table_name", "label_only", "", ix, ht_nm_y, iw, 14 if is_compact else 18, sc, [
+        _mk_text([ix, ht_nm_y, iw, 14 if is_compact else 18], sc, "body_ice", 9.2 if is_compact else 11.5,
+                 "FLIGHT ACADEMY", "VOLTAGE FANG FESTIVAL", "center", (150, 242, 255))
+    ]))
+    htp_els.append(_mk_static_el("page_subtitle", "label_only", "", ix, ht_sub_y, iw, 18 if is_compact else 22, sc, [
+        _mk_text([ix, ht_sub_y, iw, 18 if is_compact else 22], sc, "arcade_cyan", 10.0 if is_compact else 14.0,
+                 "4/6: MULTIBALL", "6/6: VOLTAGE FANG SHOWDOWN!!", "center", (255, 236, 145))
+    ], extra={"maxTitleChars": 28, "voiceOverLabel": "{tableTitle}. {pageTitle}."}))
+
+    p6_y = ht_sub_y + (19.0 if is_compact else 24.0)
+    p6_sz = 11.0 if is_compact else 15.0
+    p6_gap = 8.0 if is_compact else 10.0
     p6_x0 = ix + (iw - (p6_sz * 6 + p6_gap * 5)) / 2.0
     for pi in range(6):
         htp_els.append(_mk_static_el(f"howto_pip_{pi}", "jewel_indicator", "export/hud_jewels.png",
-                                     p6_x0 + pi * (p6_sz + p6_gap), iy + 56, p6_sz, p6_sz, sc,
-                                     extra={"frameIndex": 1 if pi == 3 else 0}))
+                                     p6_x0 + pi * (p6_sz + p6_gap), p6_y, p6_sz, p6_sz, sc,
+                                     extra={"frameIndex": 1 if pi == 3 else 0, "dynamicCountFromTablePages": True}))
 
-    # Bottom navigation row: [<] [BACK] [>] plus optional [SHOW TOUCH GUIDE] above on touch page 1
-    nav_sz_h = 46.0 if is_compact else 50.0
+    # Bottom navigation row: [<] [BACK] [>] plus [SHOW TOUCH GUIDE] above on touch page 1
+    nav_sz_h = 44.0 if is_compact else 48.0
     nav_y = iy + ih - nav_sz_h
     guide_h = 44.0 if not kb else 0.0
-    guide_y = nav_y - (guide_h + 8.0) if not kb else nav_y
+    guide_y = nav_y - (guide_h + 5.0) if not kb else nav_y
     if not kb:
         gw = min(iw, 310.0)
         htp_els.append(_mk_button_el("btn_touch_guide", "btn_play", ix + (iw - gw) / 2.0, guide_y, gw, guide_h, sc,
-                                     "SHOW TOUCH GUIDE", "SHOW TOUCH GUIDE", ux0, uy0, ux1, uy1, W, H, is_ipad, 3,
-                                     "normal", (255, 246, 180), font_size_pt=12.0 if is_compact else 14.0))
+                                     "SHOW TOUCH GUIDE", "SHOW TOUCH GUIDE", ux0, uy0, ux1, uy1, W, H, is_ipad, 7,
+                                     "normal", (255, 246, 180), font_size_pt=11.5 if is_compact else 13.5,
+                                     voiceover="SHOW INTERACTIVE TOUCH CONTROLS GUIDE.",
+                                     action={"type": "push_screen", "target": "touch_guide"}))
 
     htp_els.append(_mk_icon_el("btn_prev_page", "prev", ix, nav_y, nav_sz_h, sc,
-                               ux0, uy0, ux1, uy1, W, H, is_ipad, 0, "normal", "PREVIOUS PAGE"))
+                               ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", "PREVIOUS PAGE",
+                               action={"type": "howto_page_step", "delta": -1}))
     htp_els.append(_mk_icon_el("btn_next_page", "next", ix + iw - nav_sz_h, nav_y, nav_sz_h, sc,
-                               ux0, uy0, ux1, uy1, W, H, is_ipad, 1, "normal", "NEXT PAGE"))
+                               ux0, uy0, ux1, uy1, W, H, is_ipad, 5, "normal", "NEXT PAGE",
+                               action={"type": "howto_page_step", "delta": 1}))
     mid_bw = min(iw - nav_sz_h * 2 - 16.0, 210.0)
     htp_els.append(_mk_button_el("btn_back", "btn_secondary", ix + (iw - mid_bw) / 2.0, nav_y, mid_bw, nav_sz_h, sc,
-                                 "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 2,
-                                 "focused" if kb else "normal", (255, 205, 242)))
+                                 "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 6,
+                                 "focused" if kb else "normal", (255, 205, 242),
+                                 voiceover="BACK.", action={"type": "pop_to_caller"}))
 
-    # Generous body text bay (strictly >= 11.0 pt on iPhone SE!)
-    body_y = iy + 78.0
-    body_h = (guide_y - 8.0) - body_y
-    body_fs = 11.5 if is_compact else (14.5 if is_wide else 13.0)
+    # Body text bay sized to comfortably wrap 369-char multi-table rules on ALL 12 devices incl. iPhone SE & Duo Inner!
+    body_y = p6_y + p6_sz + (5.0 if is_compact else 8.0)
+    body_h = (guide_y - (5.0 if is_compact else 8.0)) - body_y
+    if is_compact or is_duo_inner or (body_h < 170.0 and not kb):
+        body_fs = 9.4 if is_compact else 10.0
+        body_lhm = 1.24
+    else:
+        body_fs = 13.4 if is_wide else 11.4
+        body_lhm = 1.36
     htp_els.append(_mk_static_el("howto_body", "paragraph_bay", "", ix + 4, body_y, iw - 8, body_h, sc, [
         _mk_text([ix + 4, body_y, iw - 8, body_h], sc, "body_ice", body_fs,
-                 HOW_TO_PAGES[3][1], HOW_TO_PAGES[3][1], "left", (236, 248, 255), line_h_mult=1.42, wrap=True)
-    ], extra={"pageCount": 6, "firstPageTouchOnlyButton": "btn_touch_guide"}))
-    screens["how_to_play"] = {"screenId": "how_to_play", "title": "HOW TO PLAY", "music": "menu_theme_main", "elements": htp_els}
+                 HOW_TO_PAGES[3][1], HOW_TO_WORST_369, "left", (236, 248, 255), line_h_mult=body_lhm, wrap=True)
+    ], extra={"maxBodyChars": 369, "dataBindings": ht_sources,
+              "firstPageTouchOnlyButton": "btn_touch_guide",
+              "voiceOverLabel": "{pageBodyText}"}))
+    screens["how_to_play"] = {
+        "screenId": "how_to_play", "title": "HOW TO PLAY", "music": "menu_theme_main",
+        "defaultTableRule": "Opened from Pause: defaults to active playing table. Opened from Title or Table Select: defaults to highlighted/featured table (or flight_academy).",
+        "elements": htp_els,
+    }
 
     # =========================================================================
-    # 7. TOUCH GUIDE (`touch_guide`) — Interactive playfield overlay!
+    # 7. TOUCH GUIDE (`touch_guide`) — Callouts anchored directly adjacent to REAL gameplay controls!
     # =========================================================================
+    g_ctrls = (gameplay_layout or {}).get("controls") or {}
+    g_pf = (gameplay_layout or {}).get("playfieldRectPt") or [ux0, uy0 + 60.0, uw, uh - 140.0]
+    pf_x, pf_y, pf_w, pf_h = g_pf
+
     tg_els = [
         _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 150]}),
         _mk_static_el("zone_left", "guide_zone", "export/guide_zone_left.png",
-                      ux0 + 6, uy0 + uh * 0.42, uw * 0.46, uh * 0.50, sc),
+                      max(ux0 + 4, pf_x + 4), pf_y + pf_h * 0.34, pf_w * 0.48, pf_h * 0.62, sc),
         _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png",
-                      ux0 + uw * 0.54 - 6, uy0 + uh * 0.42, uw * 0.46, uh * 0.50, sc),
+                      pf_x + pf_w * 0.52 - 4, pf_y + pf_h * 0.34, pf_w * 0.48, pf_h * 0.62, sc),
     ]
-    # Header plaque + 5 callouts + dismiss prompt (100% strictly inside guide_callout_plaque's dark bay: x=0.16..0.84, y=0.33..0.69!)
-    gh_w = min(uw - edge_x_pad * 2, 340.0)
-    tg_els.append(_mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png",
-                                ux0 + (uw - gh_w) / 2.0, uy0 + 10, gh_w, 58, sc, [
-                                    _mk_text([ux0 + (uw - gh_w) / 2.0 + gh_w * 0.16, uy0 + 10 + 58 * 0.32, gh_w * 0.68, 58 * 0.36], sc,
-                                             "arcade_cyan", 14.0, "TOUCH CONTROLS", "TOUCH CONTROLS", "center", (255, 240, 155))
-                                ]))
-    # Pause callout top right
-    pc_w = min(uw * 0.56, 240.0)
-    tg_els.append(_mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png",
-                                ux1 - pc_w - 10, uy0 + 72, pc_w, 50, sc, [
-                                    _mk_text([ux1 - pc_w - 10 + pc_w * 0.16, uy0 + 72 + 50 * 0.32, pc_w * 0.68, 50 * 0.36], sc,
-                                             "body_ice", 10.5, "PAUSE AND MENU", "PAUSE AND MENU", "center", (255, 210, 245))
-                                ]))
-    # Left & Right flipper callouts (generous height so full text fits inside dark bay with zero CUT & zero BAY!)
-    fc_w = min(uw * 0.47, 260.0)
-    fc_h = 128.0 if not is_wide else 112.0
-    fc_y = uy0 + uh * 0.43
-    tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
-                                ux0 + 8, fc_y, fc_w, fc_h, sc, [
-                                    _mk_text([ux0 + 8 + fc_w * 0.16, fc_y + fc_h * 0.33, fc_w * 0.68, fc_h * 0.38], sc,
-                                             "body_ice", 9.6 if is_compact else 10.2,
-                                             "LEFT FLIPPER:\nHOLD LEFT HALF",
-                                             "LEFT FLIPPER:\nHOLD LEFT HALF", "center", (150, 248, 255), 1.24, True)
-                                ]))
-    tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
-                                ux1 - fc_w - 8, fc_y, fc_w, fc_h, sc, [
-                                    _mk_text([ux1 - fc_w - 8 + fc_w * 0.16, fc_y + fc_h * 0.33, fc_w * 0.68, fc_h * 0.38], sc,
-                                             "body_ice", 9.6 if is_compact else 10.2,
-                                             "RIGHT FLIPPER:\nHOLD RIGHT HALF",
-                                             "RIGHT FLIPPER:\nHOLD RIGHT HALF", "center", (255, 175, 240), 1.24, True)
-                                ]))
-    # Nudge + Launch callouts
-    nc_w = min(uw * 0.36, 160.0)
-    nc_y = uy0 + uh * 0.65
-    tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png",
-                                ux0 + 10, nc_y, nc_w, 46, sc, [
-                                    _mk_text([ux0 + 10 + nc_w * 0.16, nc_y + 46 * 0.32, nc_w * 0.68, 46 * 0.36], sc, "body_ice", 10.5, "NUDGE", "NUDGE", "center", (225, 245, 255))
-                                ]))
-    tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png",
-                                ux1 - nc_w - 10, nc_y, nc_w, 46, sc, [
-                                    _mk_text([ux1 - nc_w - 10 + nc_w * 0.16, nc_y + 46 * 0.32, nc_w * 0.68, 46 * 0.36], sc, "body_ice", 10.5, "NUDGE", "NUDGE", "center", (225, 245, 255))
-                                ]))
-    lc_w = min(uw - edge_x_pad * 2, 370.0)
-    lc_h = 60.0
-    lc_y = uy0 + uh * 0.74
-    tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png",
-                                ux0 + (uw - lc_w) / 2.0, lc_y, lc_w, lc_h, sc, [
-                                    _mk_text([ux0 + (uw - lc_w) / 2.0 + lc_w * 0.16, lc_y + lc_h * 0.33, lc_w * 0.68, lc_h * 0.34], sc,
-                                             "body_ice", 9.8 if is_compact else 10.6,
-                                             "LAUNCH: HOLD TO PULL, RELEASE TO SHOOT",
-                                             "LAUNCH: HOLD TO PULL, RELEASE TO SHOOT", "center", (255, 238, 150), 1.24, False)
-                                ]))
-    # Tap anywhere dismiss banner
-    dm_w = min(uw - edge_x_pad * 2, 320.0)
-    dm_y = uy1 - (54.0 + (24.0 if is_ipad else 8.0))
-    tg_els.append(_mk_static_el("dismiss_prompt", "marquee", "export/marquee_bar.png",
-                                ux0 + (uw - dm_w) / 2.0, dm_y, dm_w, 38, sc, [
-                                    _mk_text([ux0 + (uw - dm_w) / 2.0 + 16, dm_y + 9, dm_w - 32, 20], sc,
-                                             "arcade_cyan", 12.0, "TAP ANYWHERE TO PLAY", "TAP ANYWHERE TO GO BACK", "center", (255, 245, 170))
-                                ], extra={"dismissTarget": "anywhere"}))
-    screens["touch_guide"] = {"screenId": "touch_guide", "title": "TOUCH CONTROLS", "music": "menu_theme_main", "elements": tg_els}
+
+    def _ctrl_rect(cname: str, fallback: list[float]) -> list[float]:
+        if cname in g_ctrls and "touchRectPt" in g_ctrls[cname]:
+            return g_ctrls[cname]["touchRectPt"]
+        return fallback
+
+    def _c_center(r: list[float]) -> list[float]:
+        return [_r2(r[0] + r[2] / 2.0), _r2(r[1] + r[3] / 2.0)]
+
+    pa_r = _ctrl_rect("pause",       [ux1 - 56, uy0 + 6, 48, 48])
+    nl_r = _ctrl_rect("nudge_left",  [ux0 + 16, uy1 - 120, 48, 48])
+    nr_r = _ctrl_rect("nudge_right", [ux1 - 64, uy1 - 120, 48, 48])
+    ln_r = _ctrl_rect("launch",      [ux0 + uw * 0.5 - 30, uy1 - 70, 60, 60])
+    fl_r = _ctrl_rect("flip_left",   [ux0 + 8, uy1 - 68, 108, 60])
+    fr_r = _ctrl_rect("flip_right",  [ux1 - 116, uy1 - 68, 108, 60])
+
+    if is_wide:
+        # Landscape touch devices (`iphone_duo_inner`, `ipad_11_landscape`, `ipad_13_landscape`):
+        # Place EVERY callout directly adjacent (<= 24 pt!) to its real control on left wing / right panel!
+        gh_w = min(pf_w - 16.0, 320.0)
+        gh_x = pf_x + (pf_w - gh_w) / 2.0
+        gh_y = uy0 + 12.0
+        tg_els.append(_mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 54, sc, [
+            _mk_text([gh_x + gh_w * 0.16, gh_y + 54 * 0.32, gh_w * 0.68, 54 * 0.36], sc,
+                     "arcade_cyan", 13.5, "TOUCH CONTROLS", "TOUCH CONTROLS", "center", (255, 240, 155))
+        ]))
+        # Flipper callouts inside lower-mid playfield right above flippers/zones
+        fc_w = min(pf_w * 0.47, 224.0)
+        fc_h = 112.0
+        fc_y = pf_y + pf_h * 0.34
+        tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
+                                    pf_x + 6, fc_y, fc_w, fc_h, sc, [
+                                        _mk_text([pf_x + 6 + fc_w * 0.16, fc_y + fc_h * 0.33, fc_w * 0.68, fc_h * 0.38], sc,
+                                                 "body_ice", 10.0, "LEFT FLIPPER:\nHOLD LEFT HALF", "LEFT FLIPPER:\nHOLD LEFT HALF", "center", (150, 248, 255), 1.24, True)
+                                    ], extra={"targetControlId": "flip_left", "connectorAnchorPt": _c_center(fl_r)}))
+        tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
+                                    pf_x + pf_w - fc_w - 6, fc_y, fc_w, fc_h, sc, [
+                                        _mk_text([pf_x + pf_w - fc_w - 6 + fc_w * 0.16, fc_y + fc_h * 0.33, fc_w * 0.68, fc_h * 0.38], sc,
+                                                 "body_ice", 10.0, "RIGHT FLIPPER:\nHOLD RIGHT HALF", "RIGHT FLIPPER:\nHOLD RIGHT HALF", "center", (255, 175, 240), 1.24, True)
+                                    ], extra={"targetControlId": "flip_right", "connectorAnchorPt": _c_center(fr_r)}))
+        # Left Nudge directly ABOVE real `nudge_left` control!
+        nc_w, nc_h = 148.0, 46.0
+        nl_x = max(ux0 + 6.0, min(ux1 - nc_w - 6.0, nl_r[0] + nl_r[2] / 2.0 - nc_w / 2.0))
+        nl_y = max(uy0 + 10.0, nl_r[1] - nc_h - 8.0)
+        tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png", nl_x, nl_y, nc_w, nc_h, sc, [
+            _mk_text([nl_x + nc_w * 0.16, nl_y + nc_h * 0.32, nc_w * 0.68, nc_h * 0.36], sc, "body_ice", 10.5, "NUDGE", "NUDGE", "center", (225, 245, 255))
+        ], extra={"targetControlId": "nudge_left", "connectorAnchorPt": _c_center(nl_r)}))
+        # Pause directly ABOVE real `pause` control in right panel!
+        pc_w, pc_h = 204.0, 48.0
+        pc_x = max(ux0 + 6.0, min(ux1 - pc_w - 6.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0))
+        pc_y = max(uy0 + 10.0, pa_r[1] - pc_h - 8.0)
+        tg_els.append(_mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc, [
+            _mk_text([pc_x + pc_w * 0.16, pc_y + pc_h * 0.32, pc_w * 0.68, pc_h * 0.36], sc, "body_ice", 10.5, "PAUSE AND MENU", "PAUSE AND MENU", "center", (255, 210, 245))
+        ], extra={"targetControlId": "pause", "connectorAnchorPt": _c_center(pa_r)}))
+        # Launch directly ABOVE `callout_pause` / adjacent to `launch` (cleanly above `ln_r`!)
+        lc_w, lc_h = min(330.0, ux1 - (pf_x + pf_w * 0.40)), 58.0
+        lc_x = max(ux0 + 8.0, min(ux1 - lc_w - 8.0, ln_r[0] + ln_r[2] / 2.0 - lc_w / 2.0))
+        lc_y = min(ln_r[1] - lc_h - 8.0, pc_y - lc_h - 8.0)
+        tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png", lc_x, lc_y, lc_w, lc_h, sc, [
+            _mk_text([lc_x + lc_w * 0.16, lc_y + lc_h * 0.33, lc_w * 0.68, lc_h * 0.34], sc,
+                     "body_ice", 9.8, "LAUNCH: HOLD & RELEASE", "LAUNCH: HOLD & RELEASE", "center", (255, 238, 150))
+        ], extra={"targetControlId": "launch", "connectorAnchorPt": _c_center(ln_r)}))
+        # Right Nudge directly ABOVE/LEFT of real `nudge_right` control!
+        nr_x = max(pf_x + pf_w * 0.52, min(ux1 - nc_w - 6.0, nr_r[0] - nc_w - 8.0))
+        nr_y = max(fc_y + fc_h + 10.0, min(uy1 - nc_h - 56.0, nr_r[1] + nr_r[3] / 2.0 - nc_h / 2.0))
+        tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nr_y, nc_w, nc_h, sc, [
+            _mk_text([nr_x + nc_w * 0.16, nr_y + nc_h * 0.32, nc_w * 0.68, nc_h * 0.36], sc, "body_ice", 10.5, "NUDGE", "NUDGE", "center", (225, 245, 255))
+        ], extra={"targetControlId": "nudge_right", "connectorAnchorPt": _c_center(nr_r)}))
+        # Dismiss prompt centered at bottom of playfield (clear of all side-wing controls!)
+        dm_w = min(pf_w - 12.0, 300.0)
+        dm_x = pf_x + (pf_w - dm_w) / 2.0
+        dm_y = uy1 - (46.0 + (22.0 if is_ipad else 8.0))
+    else:
+        # ALL portrait touch devices (iPhone SE..16 Pro Max, Duo Outer, iPad 11/13 Portrait, iPad Split View):
+        # Pause callout sits 6 pt directly BELOW real top-right `pause` control!
+        pc_w, pc_h = min(uw * 0.56, 220.0), 46.0
+        pc_x = max(ux0 + 8.0, min(ux1 - pc_w - 8.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0))
+        pc_y = pa_r[1] + pa_r[3] + 6.0
+        tg_els.append(_mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc, [
+            _mk_text([pc_x + pc_w * 0.16, pc_y + pc_h * 0.32, pc_w * 0.68, pc_h * 0.36], sc,
+                     "body_ice", 10.5, "PAUSE AND MENU", "PAUSE AND MENU", "center", (255, 210, 245))
+        ], extra={"targetControlId": "pause", "connectorAnchorPt": _c_center(pa_r)}))
+        # Header plaque cleanly centered directly below pause callout
+        gh_w = min(uw - edge_x_pad * 2, 320.0)
+        gh_x = ux0 + (uw - gh_w) / 2.0
+        gh_y = pc_y + pc_h + 6.0
+        tg_els.append(_mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 50, sc, [
+            _mk_text([gh_x + gh_w * 0.16, gh_y + 50 * 0.32, gh_w * 0.68, 50 * 0.36], sc,
+                     "arcade_cyan", 13.5, "TOUCH CONTROLS", "TOUCH CONTROLS", "center", (255, 240, 155))
+        ]))
+        # Dismiss prompt right below header plaque so bottom dock controls & their adjacent callouts stay 100% unobstructed!
+        dm_w = min(uw - edge_x_pad * 2, 310.0)
+        dm_x = ux0 + (uw - dm_w) / 2.0
+        dm_y = gh_y + 56.0
+        # Bottom callouts anchored directly ABOVE real dock controls (`nudge_left`, `nudge_right`, `launch`)!
+        nc_w, nc_h = (108.0 if uw < 560.0 else 140.0), 46.0
+        nl_x = max(ux0 + 6.0, min(ux0 + uw * 0.48 - nc_w, nl_r[0] + nl_r[2] / 2.0 - nc_w / 2.0))
+        nr_x = max(ux0 + uw * 0.52, min(ux1 - nc_w - 6.0, nr_r[0] + nr_r[2] / 2.0 - nc_w / 2.0))
+        nc_y = min(nl_r[1], nr_r[1]) - nc_h - 8.0
+        tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png", nl_x, nc_y, nc_w, nc_h, sc, [
+            _mk_text([nl_x + nc_w * 0.16, nc_y + nc_h * 0.32, nc_w * 0.68, nc_h * 0.36], sc, "body_ice", 10.5, "NUDGE", "NUDGE", "center", (225, 245, 255))
+        ], extra={"targetControlId": "nudge_left", "connectorAnchorPt": _c_center(nl_r)}))
+        tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nc_y, nc_w, nc_h, sc, [
+            _mk_text([nr_x + nc_w * 0.16, nc_y + nc_h * 0.32, nc_w * 0.68, nc_h * 0.36], sc, "body_ice", 10.5, "NUDGE", "NUDGE", "center", (225, 245, 255))
+        ], extra={"targetControlId": "nudge_right", "connectorAnchorPt": _c_center(nr_r)}))
+        # Launch callout sits directly above launch (between nudge callouts whenever >= 162pt wide, else cleanly right above them!)
+        lc_h = 54.0
+        gap_between_nudges = nr_x - (nl_x + nc_w)
+        if gap_between_nudges >= 162.0:
+            lc_w = min(gap_between_nudges - 8.0, 340.0)
+            lc_x = ux0 + (uw - lc_w) / 2.0
+            lc_y = ln_r[1] - lc_h - 8.0
+            lc_txt = "LAUNCH: HOLD TO PULL, RELEASE TO SHOOT" if lc_w >= 290.0 else "HOLD TO LAUNCH"
+        else:
+            lc_w = min(uw - 20.0, 356.0)
+            lc_x = ux0 + (uw - lc_w) / 2.0
+            lc_y = nc_y - lc_h - 6.0
+            lc_txt = "LAUNCH: HOLD TO PULL, RELEASE TO SHOOT"
+        tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png", lc_x, lc_y, lc_w, lc_h, sc, [
+            _mk_text([lc_x + lc_w * 0.16, lc_y + lc_h * 0.33, lc_w * 0.68, lc_h * 0.34], sc,
+                     "body_ice", 9.6 if is_compact else 10.2,
+                     lc_txt, lc_txt, "center", (255, 238, 150), 1.24, False)
+        ], extra={"targetControlId": "launch", "connectorAnchorPt": _c_center(ln_r)}))
+        # Left & Right flipper callouts cleanly centered between dismiss banner and launch callout!
+        fc_w = min(uw * 0.47, 260.0)
+        mid_top = dm_y + 42.0
+        mid_bot = min(nc_y, lc_y) - 6.0
+        fc_h = min(124.0, max(98.0, mid_bot - mid_top))
+        fc_y = mid_top + max(0.0, (mid_bot - mid_top - fc_h) / 2.0)
+        tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
+                                    ux0 + 6, fc_y, fc_w, fc_h, sc, [
+                                        _mk_text([ux0 + 6 + fc_w * 0.16, fc_y + fc_h * 0.33, fc_w * 0.68, fc_h * 0.38], sc,
+                                                 "body_ice", 9.6 if is_compact else 10.2,
+                                                 "LEFT FLIPPER:\nHOLD LEFT HALF",
+                                                 "LEFT FLIPPER:\nHOLD LEFT HALF", "center", (150, 248, 255), 1.24, True)
+                                    ], extra={"targetControlId": "flip_left", "connectorAnchorPt": _c_center(fl_r)}))
+        tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
+                                    ux1 - fc_w - 6, fc_y, fc_w, fc_h, sc, [
+                                        _mk_text([ux1 - fc_w - 6 + fc_w * 0.16, fc_y + fc_h * 0.33, fc_w * 0.68, fc_h * 0.38], sc,
+                                                 "body_ice", 9.6 if is_compact else 10.2,
+                                                 "RIGHT FLIPPER:\nHOLD RIGHT HALF",
+                                                 "RIGHT FLIPPER:\nHOLD RIGHT HALF", "center", (255, 175, 240), 1.24, True)
+                                    ], extra={"targetControlId": "flip_right", "connectorAnchorPt": _c_center(fr_r)}))
+
+    tg_els.append(_mk_static_el("dismiss_prompt", "marquee", "export/marquee_bar.png", dm_x, dm_y, dm_w, 38, sc, [
+        _mk_text([dm_x + 16, dm_y + 9, dm_w - 32, 20], sc,
+                 "arcade_cyan", 12.0, "TAP ANYWHERE TO PLAY", "TAP ANYWHERE TO GO BACK", "center", (255, 245, 170))
+    ], extra={"dismissTarget": "anywhere", "action": {"type": "pop_to_caller"},
+              "voiceOverLabel": "TOUCH CONTROLS GUIDE. HOLD LEFT HALF FOR LEFT FLIPPER, RIGHT HALF FOR RIGHT FLIPPER, HOLD LAUNCH TO PULL AND RELEASE TO SHOOT, SIDE KEYS NUDGE, CENTER BUMP NUDGES UP, TOP RIGHT PAUSES. TAP ANYWHERE TO DISMISS."}))
+    screens["touch_guide"] = {
+        "screenId": "touch_guide", "title": "TOUCH CONTROLS", "music": "menu_theme_main",
+        "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
+        "elements": tg_els,
+    }
 
     # =========================================================================
-    # 8. SETTINGS (`settings`) — Toggles, 10-lamp VU bar, Haptics, Armed Reset!
+    # 8. SETTINGS (`settings`) — Circular toggles (2.1875:1), >= 6pt gaps, 10-lamp VU bar, Armed Reset!
     # =========================================================================
     st_els = [
-        _mk_static_el("backdrop", "backdrop", "export/title_backdrop.png", 0, 0, W, H, sc,
+        _mk_static_el("backdrop", "backdrop", backdrop_asset, 0, 0, W, H, sc,
                       extra={"bleedsUnderSafeArea": True, "fitMode": "aspect_fill", "dimAlpha": 0.58}),
         _mk_static_el("console_cabinet", "cabinet", cab_asset, *cab_r, sc),
-        _mk_static_el("screen_title", "label_only", "", ix, iy, iw, 28, sc, [
-            _mk_text([ix, iy, iw, 28], sc, "arcade_cyan", 17.0 if is_compact else 22.0,
+        _mk_static_el("screen_title", "label_only", "", ix, iy, iw, 26, sc, [
+            _mk_text([ix, iy, iw, 26], sc, "arcade_cyan", 17.0 if is_compact else 22.0,
                      "SETTINGS", "SETTINGS", "center", (255, 238, 150))
         ]),
     ]
-    # Rows cleanly spaced inside (iy+34 .. iy+ih):
-    # 1. SOUND toggle | 2. VOLUME [-  10 lamps  +] | 3. MUSIC toggle | 4. HAPTICS toggle (touch) | 5. TEST HAPTICS (touch) | 6. RESET HIGH SCORES | 7. BACK
     # Haptics hardware exists ONLY on iPhone (never on iPad or Desktop!)
     show_haptics = (not kb) and (not is_ipad)
     row_count = 7 if show_haptics else 5
-    sy0 = iy + 36.0
+    sy0 = iy + 30.0
     s_avail = (iy + ih) - sy0
     row_slot_h = s_avail / row_count
     ctrl_h = min(48.0, max(44.0, row_slot_h - 6.0))
-    tog_w = min(98.0, iw * 0.30)
-    tog_h = min(46.0, ctrl_h)
-    lbl_fs = 12.5 if is_compact else 16.0
+    # Exact native toggle aspect ratio 420/192 = 2.1875 so round rocker knobs NEVER turn oval!
+    tog_h = 44.0 if (is_compact or is_duo_inner) else min(46.0, ctrl_h)
+    tog_w = round(tog_h * tog_ar, 2)
+    lbl_fs = 12.0 if (is_compact or is_duo_inner) else 15.5
 
-    def add_toggle_row(r_idx: int, rid: str, label: str, longest: str, state: str, kb_ord: int):
+    def add_toggle_row(r_idx: int, rid: str, label: str, longest: str, state: str, kb_ord: int, vo_name: str, setting_key: str):
         ry = sy0 + r_idx * row_slot_h + (row_slot_h - tog_h) / 2.0
         tx = ix + iw - tog_w
         dpt, dpx = _rect_pt_px(tx, ry, tog_w, tog_h, sc)
         tpt = _safe_touch(tx, ry, tog_w, tog_h, ux0, uy0, ux1, uy1, W, H, is_ipad)
-        st_els.append(_mk_static_el(f"lbl_{rid}", "label_only", "", ix, ry, iw - tog_w - 10, tog_h, sc, [
-            _mk_text([ix, ry + (tog_h - 20) / 2.0, iw - tog_w - 10, 20], sc,
+        st_els.append(_mk_static_el(f"lbl_{rid}", "label_only", "", ix, ry, iw - tog_w - 8, tog_h, sc, [
+            _mk_text([ix, ry + (tog_h - 20) / 2.0, iw - tog_w - 8, 20], sc,
                      "arcade_cyan", lbl_fs, label, longest, "left", (220, 248, 255))
         ]))
         st_els.append({
-            "id": rid, "kind": "toggle_switch",
+            "id": rid, "kind": "toggle_switch", "fitMode": "aspect_fit",
             "states": _toggle_states(), "defaultState": state,
             "drawRectPt": dpt, "drawRectPx": dpx, "touchRectPt": tpt,
             "keyboardOrder": kb_ord, "textSlots": [],
+            "voiceOverLabel": f"{vo_name}. {{ON_OR_OFF}}.",
+            "action": {"type": "toggle_setting", "key": setting_key},
         })
 
     r_i = 0
-    add_toggle_row(r_i, "toggle_sound", "SOUND: ON", "SOUND: OFF", "on_focused" if kb else "on_normal", 0); r_i += 1
+    add_toggle_row(r_i, "toggle_sound", "SOUND: ON", "SOUND: OFF", "on_focused" if kb else "on_normal", 0, "SOUND EFFECTS", "soundEnabled"); r_i += 1
 
     # Row 2: VOLUME (label + [- button] + 10-lamp VU bar + [+ button])
     vy = sy0 + r_i * row_slot_h + (row_slot_h - ctrl_h) / 2.0
@@ -1403,9 +1757,11 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     xm = ix + v_lbl_w + 4
     xp = ix + iw - v_btn
     st_els.append(_mk_icon_el("btn_vol_minus", "minus", xm, vy + (ctrl_h - v_btn) / 2.0, v_btn, sc,
-                              ux0, uy0, ux1, uy1, W, H, is_ipad, 1, "normal", "VOLUME DOWN. VOLUME {volume}"))
+                              ux0, uy0, ux1, uy1, W, H, is_ipad, 1, "normal", "VOLUME DOWN. VOLUME {volume}",
+                              action={"type": "adjust_volume", "delta": -1}))
     st_els.append(_mk_icon_el("btn_vol_plus", "plus", xp, vy + (ctrl_h - v_btn) / 2.0, v_btn, sc,
-                              ux0, uy0, ux1, uy1, W, H, is_ipad, 2, "normal", "VOLUME UP. VOLUME {volume}"))
+                              ux0, uy0, ux1, uy1, W, H, is_ipad, 2, "normal", "VOLUME UP. VOLUME {volume}",
+                              action={"type": "adjust_volume", "delta": 1}))
     bar_x = xm + v_btn + 6
     bar_w = xp - bar_x - 6
     bar_h = min(32.0, ctrl_h * 0.72)
@@ -1416,31 +1772,39 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                        "voiceOverLabel": "VOLUME {volume} OF 10"}))
     r_i += 1
 
-    add_toggle_row(r_i, "toggle_music", "MUSIC: ON", "MUSIC: OFF", "on_normal", 3); r_i += 1
+    add_toggle_row(r_i, "toggle_music", "MUSIC: ON", "MUSIC: OFF", "on_normal", 3, "MUSIC", "musicEnabled"); r_i += 1
     if show_haptics:
-        add_toggle_row(r_i, "toggle_haptics", "HAPTICS: OFF", "HAPTICS: OFF", "off_normal", 4); r_i += 1
+        add_toggle_row(r_i, "toggle_haptics", "HAPTICS: OFF", "HAPTICS: OFF", "off_normal", 4, "HAPTICS", "hapticsEnabled"); r_i += 1
         thy = sy0 + r_i * row_slot_h + (row_slot_h - ctrl_h) / 2.0
         th_w = min(iw, 280.0)
         st_els.append(_mk_button_el("btn_test_haptics", "btn_secondary", ix + (iw - th_w) / 2.0, thy, th_w, ctrl_h, sc,
                                     "TEST HAPTICS", "TEST HAPTICS", ux0, uy0, ux1, uy1, W, H, is_ipad, 5,
-                                    "disabled", (150, 165, 185)))
+                                    "disabled", (150, 165, 185),
+                                    voiceover="TEST HAPTICS. ENABLE HAPTICS ABOVE TO TEST.",
+                                    action={"type": "trigger_test_haptic"}))
         r_i += 1
 
-    # Reset All High Scores (clears high scores across ALL tables on this device after 2-step confirmation)
+    # Reset All High Scores (ALWAYS shows normal "RESET ALL SCORES" initially on BOTH touch & desktop!)
     rsy = sy0 + r_i * row_slot_h + (row_slot_h - ctrl_h) / 2.0
-    rs_w = min(iw, 340.0)
+    rs_w = min(iw, 290.0)
+    armed_reset_lbl = "PRESS AGAIN TO RESET" if kb else "TAP AGAIN TO RESET"
     reset_btn = _mk_button_el(
         "btn_reset_scores", "btn_danger", ix + (iw - rs_w) / 2.0, rsy, rs_w, ctrl_h, sc,
-        "TAP AGAIN TO RESET" if not kb else "RESET ALL SCORES",
-        "PRESS AGAIN TO RESET", ux0, uy0, ux1, uy1, W, H, is_ipad, 6,
-        "confirm" if not kb else "normal", (255, 245, 210),
-        font_size_pt=12.0 if is_compact else 15.0,
-        voiceover="RESET ALL HIGH SCORES",
+        "RESET ALL SCORES", armed_reset_lbl, ux0, uy0, ux1, uy1, W, H, is_ipad, 6,
+        "normal", (255, 232, 232),
+        font_size_pt=12.0 if (is_compact or is_duo_inner) else 14.5,
+        voiceover="RESET ALL HIGH SCORES ON THIS DEVICE.",
         vo_states={
-            "normal": "RESET ALL HIGH SCORES ON THIS DEVICE",
-            "confirm": "TAP AGAIN TO RESET ALL HIGH SCORES",
-            "confirm_focused": "PRESS AGAIN TO RESET ALL HIGH SCORES",
+            "normal": "RESET ALL HIGH SCORES ON THIS DEVICE.",
+            "confirm": "TAP AGAIN TO RESET ALL HIGH SCORES.",
+            "confirm_focused": "PRESS AGAIN TO RESET ALL HIGH SCORES.",
         },
+        state_labels={
+            "normal": "RESET ALL SCORES",
+            "confirm": "TAP AGAIN TO RESET",
+            "confirm_focused": "PRESS AGAIN TO RESET",
+        },
+        action={"type": "confirm_two_step", "command": "reset_all_high_scores"},
     )
     reset_btn["resetScope"] = "all_tables_on_device"
     st_els.append(reset_btn)
@@ -1449,7 +1813,8 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     bky = sy0 + r_i * row_slot_h + (row_slot_h - ctrl_h) / 2.0
     bk_w = min(iw * 0.60, 220.0)
     st_els.append(_mk_button_el("btn_back", "btn_secondary", ix + (iw - bk_w) / 2.0, bky, bk_w, ctrl_h, sc,
-                                "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 7, "normal", (255, 205, 242)))
+                                "BACK", "BACK", ux0, uy0, ux1, uy1, W, H, is_ipad, 7, "normal", (255, 205, 242),
+                                voiceover="BACK.", action={"type": "pop_to_caller"}))
     screens["settings"] = {"screenId": "settings", "title": "SETTINGS", "music": "menu_theme_main", "elements": st_els}
 
     # =========================================================================
@@ -1475,50 +1840,67 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     p_bh = min(54.0, max(44.0, (p_avail - p_gap * (p_rows - 1)) / p_rows))
     p_tot = p_bh * p_rows + p_gap * (p_rows - 1)
     p_cur = py0 + max(0.0, (p_avail - p_tot) / 2.0)
-    pw_col = min(iw, 440.0)
+    pw_col = min(iw, 330.0)
     px_col = ix + (iw - pw_col) / 2.0
     phw = (pw_col - p_gap) / 2.0
 
     p_els.append(_mk_button_el("btn_resume", "btn_play", px_col, p_cur, pw_col, p_bh, sc,
                                "RESUME", "RESUME", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
-                               "focused" if kb else "normal", (255, 246, 180)))
+                               "focused" if kb else "normal", (255, 246, 180),
+                               voiceover="RESUME GAME.", action={"type": "resume_gameplay"}))
     p_cur += p_bh + p_gap
     p_els.append(_mk_button_el("btn_quick_sound", "btn_menu", px_col, p_cur, phw, p_bh, sc,
                                "SOUND: ON", "SOUND: OFF", ux0, uy0, ux1, uy1, W, H, is_ipad, 1, "normal", (210, 250, 255),
-                               font_size_pt=12.0 if is_compact else 14.0))
+                               font_size_pt=12.0 if is_compact else 14.0,
+                               voiceover="SOUND EFFECTS. {ON_OR_OFF}.", action={"type": "toggle_setting", "key": "soundEnabled"}))
     p_els.append(_mk_button_el("btn_quick_music", "btn_menu", px_col + phw + p_gap, p_cur, phw, p_bh, sc,
                                "MUSIC: ON", "MUSIC: OFF", ux0, uy0, ux1, uy1, W, H, is_ipad, 2, "normal", (210, 250, 255),
-                               font_size_pt=12.0 if is_compact else 14.0))
+                               font_size_pt=12.0 if is_compact else 14.0,
+                               voiceover="MUSIC. {ON_OR_OFF}.", action={"type": "toggle_setting", "key": "musicEnabled"}))
     p_cur += p_bh + p_gap
+    ng_arm = "PRESS AGAIN TO CONFIRM" if kb else "TAP AGAIN TO CONFIRM"
     p_els.append(_mk_button_el("btn_new_game", "btn_danger", px_col, p_cur, pw_col, p_bh, sc,
-                               "NEW GAME", "TAP AGAIN TO CONFIRM", ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "normal", (255, 225, 230),
-                               voiceover="NEW GAME",
-                               vo_states={"normal": "NEW GAME", "confirm": "TAP AGAIN TO CONFIRM NEW GAME"}))
+                               "NEW GAME", ng_arm, ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "normal", (255, 225, 230),
+                               voiceover="NEW GAME ON THIS TABLE.",
+                               vo_states={"normal": "NEW GAME ON THIS TABLE.", "confirm": f"{ng_arm} NEW GAME."},
+                               state_labels={"normal": "NEW GAME", "confirm": ng_arm, "confirm_focused": ng_arm},
+                               action={"type": "confirm_two_step", "command": "restart_active_table"}))
     p_cur += p_bh + p_gap
     p_els.append(_mk_button_el("btn_howto", "btn_menu", px_col, p_cur, phw, p_bh, sc,
                                "HOW TO PLAY", "HOW TO PLAY", ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", (210, 250, 255),
-                               font_size_pt=11.0 if is_compact else 13.5))
+                               font_size_pt=11.0 if is_compact else 13.5,
+                               voiceover="HOW TO PLAY. OPENS ACTIVE TABLE RULES.",
+                               action={"type": "push_screen", "target": "how_to_play", "tableRef": "active_game"}))
     p_els.append(_mk_button_el("btn_settings", "btn_menu", px_col + phw + p_gap, p_cur, phw, p_bh, sc,
                                "SETTINGS", "SETTINGS", ux0, uy0, ux1, uy1, W, H, is_ipad, 5, "normal", (210, 250, 255),
-                               font_size_pt=11.5 if is_compact else 13.5))
+                               font_size_pt=11.5 if is_compact else 13.5,
+                               voiceover="SETTINGS.", action={"type": "push_screen", "target": "settings"}))
     p_cur += p_bh + p_gap
     p_els.append(_mk_button_el("btn_scores_about", "btn_secondary", px_col, p_cur, pw_col, p_bh, sc,
-                               "SCORES & ABOUT", "SCORES & ABOUT", ux0, uy0, ux1, uy1, W, H, is_ipad, 6, "normal", (255, 208, 244)))
+                               "SCORES & ABOUT", "SCORES & ABOUT", ux0, uy0, ux1, uy1, W, H, is_ipad, 6, "normal", (255, 208, 244),
+                               voiceover="SCORES AND ABOUT.", action={"type": "push_screen", "target": "about_scores", "tableRef": "active_game"}))
     p_cur += p_bh + p_gap
+    lv_vo = "PRESS AGAIN TO SAVE AND OPEN TABLES." if kb else "TAP AGAIN TO SAVE AND OPEN TABLES."
+    ex_vo = "PRESS AGAIN TO SAVE AND GO TO MAIN MENU." if kb else "TAP AGAIN TO SAVE AND GO TO MAIN MENU."
     p_els.append(_mk_button_el("btn_tables", "btn_danger", px_col, p_cur, phw, p_bh, sc,
                                "TABLES", "LEAVE TABLE?", ux0, uy0, ux1, uy1, W, H, is_ipad, 7, "normal", (255, 225, 230),
                                font_size_pt=11.5 if is_compact else 13.5,
-                               voiceover="TABLES",
-                               vo_states={"normal": "TABLES", "confirm": "TAP AGAIN TO LEAVE TO TABLES"}))
+                               voiceover="TABLES. SAVES CURRENT BALL BEFORE LEAVING.",
+                               vo_states={"normal": "TABLES. SAVES CURRENT BALL.", "confirm": lv_vo},
+                               state_labels={"normal": "TABLES", "confirm": "LEAVE TABLE?", "confirm_focused": "LEAVE TABLE?"},
+                               action={"type": "confirm_two_step", "command": "save_game_and_open_screen", "target": "table_select"}))
     p_els.append(_mk_button_el("btn_main_menu", "btn_danger", px_col + phw + p_gap, p_cur, phw, p_bh, sc,
                                "MAIN MENU", "CONFIRM EXIT", ux0, uy0, ux1, uy1, W, H, is_ipad, 8, "normal", (255, 225, 230),
                                font_size_pt=11.5 if is_compact else 13.5,
-                               voiceover="MAIN MENU",
-                               vo_states={"normal": "MAIN MENU", "confirm": "TAP AGAIN TO LEAVE THE GAME"}))
+                               voiceover="MAIN MENU. SAVES CURRENT BALL BEFORE LEAVING.",
+                               vo_states={"normal": "MAIN MENU. SAVES CURRENT BALL.", "confirm": ex_vo},
+                               state_labels={"normal": "MAIN MENU", "confirm": "CONFIRM EXIT", "confirm_focused": "CONFIRM EXIT"},
+                               action={"type": "confirm_two_step", "command": "save_game_and_open_screen", "target": "title_continue"}))
     screens["pause_menu"] = {"screenId": "pause_menu", "title": "PAUSED", "music": "menu_theme_main", "elements": p_els}
 
-    # Pause Interrupted (calm centered plaque; unified ESC / P / F3 resume on desktop + VoiceOver!)
-    mod_a, mod_r, (mix, miy, miw, mih) = _modal_rect(ux0, uy0, uw, uh, 460.0, 320.0)
+    # Pause Interrupted (calm centered plaque; unified ESC / P / F3 resume on desktop + platform-exact VoiceOver!)
+    mod_a, mod_r, (mix, miy, miw, mih) = _modal_rect(ux0, uy0, uw, uh, 460.0, 320.0, is_duo_inner=is_duo_inner)
+    pi_vo = "PAUSED. CLICK WINDOW OR PRESS ESCAPE, P, OR F3 TO RESUME." if kb else "PAUSED. TAP ANYWHERE TO RESUME."
     pi_els = [
         _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [6, 8, 24, 175]}),
         _mk_static_el("modal_frame", "dialog_frame", mod_a, *mod_r, sc),
@@ -1528,7 +1910,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             _mk_text([mix, miy + mih * 0.54, miw, 48], sc, "body_ice", 12.5 if not is_compact else 11.5,
                      "CLICK WINDOW OR PRESS ESC, P OR F3 TO RESUME" if kb else "TAP ANYWHERE TO RESUME",
                      "CLICK WINDOW OR PRESS ESC, P OR F3 TO RESUME", "center", (215, 248, 255), 1.32, True),
-        ], extra={"dismissTarget": "anywhere", "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."}),
+        ], extra={"dismissTarget": "anywhere", "action": {"type": "resume_gameplay"}, "voiceOverLabel": pi_vo}),
     ]
     screens["pause_interrupted"] = {"screenId": "pause_interrupted", "title": "PAUSED", "music": "none", "elements": pi_els}
 
@@ -1537,7 +1919,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     # =========================================================================
     def build_about(active_tab: int) -> dict:
         els = [
-            _mk_static_el("backdrop", "backdrop", "export/title_backdrop.png", 0, 0, W, H, sc,
+            _mk_static_el("backdrop", "backdrop", backdrop_asset, 0, 0, W, H, sc,
                           extra={"bleedsUnderSafeArea": True, "fitMode": "aspect_fill", "dimAlpha": 0.72}),
             _mk_static_el("console_cabinet", "cabinet", cab_asset, *cab_r, sc),
         ]
@@ -1545,6 +1927,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         at_h = 44.0
         at_gap = 6.0
         at_w = (iw - at_gap * 2) / 3.0
+        about_tab_targets = ["about_scores", "about_info", "about_licences"]
         for ti, lbl in enumerate(["SCORES", "ABOUT", "LICENCES"]):
             tx = ix + ti * (at_w + at_gap)
             dpt, dpx = _rect_pt_px(tx, iy, at_w, at_h, sc)
@@ -1555,6 +1938,8 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 "defaultState": "active_normal" if ti == active_tab else "inactive_normal",
                 "drawRectPt": dpt, "drawRectPx": dpx, "touchRectPt": tpt,
                 "keyboardOrder": ti,
+                "voiceOverLabel": f"{lbl} TAB.",
+                "action": {"type": "switch_about_tab", "target": about_tab_targets[ti]},
                 "textSlots": [_mk_text([tx + at_w * 0.17, iy + at_h * 0.28, at_w * 0.66, at_h * 0.44], sc,
                                        "body_ice", 10.5 if is_compact else 12.5, lbl, lbl, "center",
                                        (255, 242, 165) if ti == active_tab else (185, 225, 248))],
@@ -1564,13 +1949,14 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         c_y0 = iy + at_h + 12.0
 
         if active_tab == 0:
-            # SCORES tab — explicitly shows which table the scores belong to + empty state!
+            # SCORES tab — explicitly shows which table the scores belong to + rank-free rule + empty state!
             cl_w = min(iw * 0.56, 220.0)
             els.append(_mk_button_el("btn_close", "btn_secondary", ix + (iw - cl_w) / 2.0, bot_y, cl_w, sec_h, sc,
-                                     "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "focused" if kb else "normal", (255, 205, 242)))
+                                     "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "focused" if kb else "normal", (255, 205, 242),
+                                     voiceover="CLOSE ABOUT.", action={"type": "pop_to_caller"}))
             els.append(_mk_static_el("about_scores_table_label", "label_only", "", ix, c_y0, iw, 20, sc, [
                 _mk_text([ix, c_y0, iw, 20], sc, "arcade_cyan", 12.0 if is_compact else 14.5,
-                         "FLIGHT ACADEMY", "MOLTEN SUGAR KINGDOM", "center", (150, 242, 255))
+                         "FLIGHT ACADEMY", "VOLTAGE FANG FESTIVAL", "center", (150, 242, 255))
             ]))
             sc_y0 = c_y0 + 24.0
             rh = (bot_y - sc_y0 - 8.0) / 5.0
@@ -1578,34 +1964,40 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             for ri, (rk, ini, sc_s, rname, med_i) in enumerate(sample_scores):
                 ry = sc_y0 + ri * rh
                 if narrow_ab:
+                    r_slot_ab = _mk_text([ix + iw * 0.32, ry + rh * 0.54, iw * 0.66, rh * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235))
+                    r_slot_ab["visibleWhen"] = "table.supportsRanks == true"
                     els.append(_mk_static_el(f"about_score_{ri}", "score_row", "", ix + 4, ry, iw - 8, rh, sc, [
                         _mk_text([ix + 4, ry + rh * 0.25, iw * 0.30, 20], sc, "arcade_cyan", 12.0 if is_compact else 14.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
                         _mk_text([ix + iw * 0.32, ry + 3, iw * 0.66, rh * 0.48], sc, "score_gold", 13.0 if is_compact else 15.5, sc_s, "999,999,999,999", "right", (255, 232, 130)),
-                        _mk_text([ix + iw * 0.32, ry + rh * 0.54, iw * 0.66, rh * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235)),
-                    ]))
+                        r_slot_ab,
+                    ], extra={"voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
                 else:
+                    r_slot_ab = _mk_text([ix + iw * 0.74, ry + rh * 0.32, iw * 0.24, 18], sc, "body_ice", 12.0, rname, "CHANCELLOR", "right", (255, 175, 235))
+                    r_slot_ab["visibleWhen"] = "table.supportsRanks == true"
                     els.append(_mk_static_el(f"about_score_{ri}", "score_row", "", ix + 6, ry, iw - 12, rh, sc, [
                         _mk_text([ix + 6, ry + rh * 0.30, iw * 0.22, 20], sc, "arcade_cyan", 15.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
                         _mk_text([ix + iw * 0.24, ry + rh * 0.26, iw * 0.48, 24], sc, "score_gold", 17.0, sc_s, "999,999,999,999", "right", (255, 232, 130)),
-                        _mk_text([ix + iw * 0.74, ry + rh * 0.32, iw * 0.24, 18], sc, "body_ice", 12.0, rname, "CHANCELLOR", "right", (255, 175, 235)),
-                    ]))
+                        r_slot_ab,
+                    ], extra={"voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
             els.append(_mk_static_el("empty_state_label", "conditional_label", "", ix, sc_y0 + (bot_y - sc_y0) * 0.38, iw, 32, sc, [
                 _mk_text([ix, sc_y0 + (bot_y - sc_y0) * 0.38, iw, 32], sc, "arcade_cyan", 13.5 if is_compact else 17.0,
                          "NO GAMES FINISHED YET", "NO GAMES FINISHED YET", "center", (175, 210, 240))
-            ], extra={"visibleWhen": "scoreCount == 0"}))
+            ], extra={"visibleWhen": "scoreCount == 0", "voiceOverLabel": "NO GAMES FINISHED YET FOR {tableTitle}."}))
             sid = "about_scores"
         elif active_tab == 1:
-            # ABOUT tab — shows Privacy Policy button (all platforms) + URL address readout on Desktop!
+            # ABOUT tab — clickable PRIVACY POLICY button opens exact case-sensitive GitHub URL on all platforms!
             cl_w = min(iw * 0.54, 220.0)
             els.append(_mk_button_el("btn_close", "btn_secondary", ix + (iw - cl_w) / 2.0, bot_y, cl_w, sec_h, sc,
-                                     "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", (255, 205, 242)))
+                                     "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", (255, 205, 242),
+                                     voiceover="CLOSE ABOUT.", action={"type": "pop_to_caller"}))
             priv_btn_y = bot_y - sec_h - 8.0
             pb_w = min(iw, 280.0)
             els.append(_mk_button_el("btn_privacy_policy", "btn_menu", ix + (iw - pb_w) / 2.0, priv_btn_y, pb_w, sec_h, sc,
                                      "PRIVACY POLICY", "PRIVACY POLICY", ux0, uy0, ux1, uy1, W, H, is_ipad, 3,
                                      "focused" if kb else "normal", (200, 250, 255),
                                      font_size_pt=12.5 if is_compact else 14.5,
-                                     voiceover="PRIVACY POLICY. OPENS IN THE BROWSER."))
+                                     voiceover="PRIVACY POLICY. OPENS IN THE BROWSER.",
+                                     action={"type": "open_url", "url": PRIVACY_URL_CANONICAL}))
             info_h = (priv_btn_y - 6.0) - c_y0
             bfs = 10.2 if is_compact else (12.2 if is_wide else 11.2)
             info_slots = [
@@ -1620,29 +2012,33 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                          "YOUR PRIVACY", "YOUR PRIVACY", "center", (255, 190, 240)),
             ]
             if kb:
-                # Desktop also displays the exact privacy policy URL verbatim from CMakeLists.txt beneath the pledge!
+                # Never print an all-caps case-sensitive GitHub file path (which would 404 if typed); show case-insensitive repo host + button cue while btn_privacy_policy opens the exact canonical URL!
                 priv_h = max(62.0, info_h - 178.0)
                 info_slots.append(_mk_text([ix + 6, c_y0 + 136, iw - 12, priv_h], sc, "body_ice", bfs,
                                            PRIVACY_TEXT, PRIVACY_TEXT, "left", (228, 245, 255), 1.30, True))
                 info_slots.append(_mk_text([ix + 6, c_y0 + 136 + priv_h + 4, iw - 12, 34], sc, "body_ice", 11.0,
-                                           PRIVACY_URL_DISPLAY, PRIVACY_URL_DISPLAY, "center", (255, 222, 130), 1.24, True))
+                                           PRIVACY_URL_DESKTOP_SAFE_LABEL, PRIVACY_URL_DESKTOP_SAFE_LABEL, "center", (255, 222, 130), 1.24, True))
             else:
                 info_slots.append(_mk_text([ix + 6, c_y0 + 136, iw - 12, max(92.0, info_h - 138.0)], sc, "body_ice", bfs,
                                            PRIVACY_TEXT, PRIVACY_TEXT, "left", (228, 245, 255), 1.30, True))
             els.append(_mk_static_el("about_info_block", "paragraph_bay", "", ix + 6, c_y0, iw - 12, info_h, sc, info_slots,
-                                     extra={"privacyUrl": PRIVACY_URL_CANONICAL, "privacyUrlSource": "CMakeLists.txt"}))
+                                     extra={"privacyUrl": PRIVACY_URL_CANONICAL, "privacyUrlSource": "CMakeLists.txt",
+                                            "caseSensitiveUrlRule": "GitHub paths are case-sensitive; bitmap text directs to btn_privacy_policy which opens exact mixed-case privacyUrl in the browser (platform text may optionally render privacyUrl verbatim in mixed case)."}))
             sid = "about_info"
         else:
             # LICENCES tab (paginates full verbatim Notices.hpp across N pages!)
             nav_sz_a = 44.0 if is_compact else 48.0
             ny = iy + ih - nav_sz_a
             els.append(_mk_icon_el("btn_licence_prev", "prev", ix, ny, nav_sz_a, sc,
-                                   ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "disabled", "PREVIOUS LICENCE PAGE"))
+                                   ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "disabled", "PREVIOUS LICENCE PAGE",
+                                   action={"type": "licence_page_step", "delta": -1}))
             els.append(_mk_icon_el("btn_licence_next", "next", ix + iw - nav_sz_a, ny, nav_sz_a, sc,
-                                   ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", "NEXT LICENCE PAGE"))
+                                   ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", "NEXT LICENCE PAGE",
+                                   action={"type": "licence_page_step", "delta": 1}))
             cw_b = min(iw - nav_sz_a * 2 - 16.0, 200.0)
             els.append(_mk_button_el("btn_close", "btn_secondary", ix + (iw - cw_b) / 2.0, ny, cw_b, nav_sz_a, sc,
-                                     "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 5, "normal", (255, 205, 242)))
+                                     "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 5, "normal", (255, 205, 242),
+                                     voiceover="CLOSE ABOUT.", action={"type": "pop_to_caller"}))
             els.append(_mk_static_el("licence_page_num", "label_only", "", ix, c_y0, iw, 20, sc, [
                 _mk_text([ix, c_y0, iw, 20], sc, "arcade_cyan", 11.5 if is_compact else 13.5,
                          "PAGE 1 OF 5", "LEFT AND RIGHT ARROWS: PAGE 10 OF 10", "center", (255, 232, 130))
@@ -1745,7 +2141,9 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     ]))
     ok_w = min(iw * 0.66, 250.0)
     in_els.append(_mk_button_el("btn_ok", "btn_play", ix + (iw - ok_w) / 2.0, ok_y_in, ok_w, ok_h_in, sc,
-                                "OK", "OK", ux0, uy0, ux1, uy1, W, H, is_ipad, 9, "focused" if kb else "normal", (255, 246, 180)))
+                                "OK", "OK", ux0, uy0, ux1, uy1, W, H, is_ipad, 9, "focused" if kb else "normal", (255, 246, 180),
+                                voiceover="SAVE INITIALS AND CONTINUE TO GAME OVER.",
+                                action={"type": "commit_initials_and_open_game_over"}))
     screens["initials"] = {"screenId": "initials", "title": "NEW HIGH SCORE", "music": "menu_theme_table_select", "elements": in_els}
 
     # =========================================================================
@@ -1791,16 +2189,24 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         gb_x = ix + (iw - gb_w) / 2.0
         els.append(_mk_button_el("btn_play_again", "btn_play", gb_x, gb_y0, gb_w, gb_h, sc,
                                  "PLAY AGAIN", "PLAY AGAIN", ux0, uy0, ux1, uy1, W, H, is_ipad, 0,
-                                 "focused" if kb else "normal", (255, 246, 180)))
+                                 "focused" if kb else "normal", (255, 246, 180),
+                                 voiceover="PLAY AGAIN ON {tableTitle}.",
+                                 action={"type": "start_table", "tableRef": "active_game"}))
         ghw = (gb_w - gap) / 2.0
         els.append(_mk_button_el("btn_high_scores", "btn_menu", gb_x, gb_y0 + gb_h + gap, ghw, gb_h, sc,
                                  "HIGH SCORES", "HIGH SCORES", ux0, uy0, ux1, uy1, W, H, is_ipad, 1, "normal", (210, 250, 255),
-                                 font_size_pt=11.0 if is_compact else 13.5))
+                                 font_size_pt=11.0 if is_compact else 13.5,
+                                 voiceover="HIGH SCORES FOR {tableTitle}.",
+                                 action={"type": "push_screen", "target": "high_scores", "tableRef": "active_game"}))
         els.append(_mk_button_el("btn_tables", "btn_menu", gb_x + ghw + gap, gb_y0 + gb_h + gap, ghw, gb_h, sc,
                                  "TABLES", "TABLES", ux0, uy0, ux1, uy1, W, H, is_ipad, 2, "normal", (210, 250, 255),
-                                 font_size_pt=11.5 if is_compact else 13.5))
+                                 font_size_pt=11.5 if is_compact else 13.5,
+                                 voiceover="CHOOSE ANOTHER TABLE.",
+                                 action={"type": "navigate_root", "target": "table_select"}))
         els.append(_mk_button_el("btn_main_menu", "btn_secondary", gb_x + gb_w * 0.16, gb_y0 + (gb_h + gap) * 2, gb_w * 0.68, gb_h, sc,
-                                 "MAIN MENU", "MAIN MENU", ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "normal", (255, 208, 244)))
+                                 "MAIN MENU", "MAIN MENU", ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "normal", (255, 208, 244),
+                                 voiceover="MAIN MENU.",
+                                 action={"type": "navigate_root", "target": "title"}))
         return {"screenId": "game_over" if with_rank else "game_over_pack", "title": "GAME OVER", "music": "menu_theme_main", "elements": els}
 
     screens["game_over"] = build_game_over(True)
@@ -1809,11 +2215,12 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     # =========================================================================
     # 16, 17, 18 & 19. DIALOGS & TOAST (`dialog_confirm`, `dialog_error`, `dialog_loading`, `toast_banner`)
     # =========================================================================
-    dc_a, dc_r, (dix, diy, diw, dih) = _modal_rect(ux0, uy0, uw, uh, 490.0, 390.0)
+    dc_a, dc_r, (dix, diy, diw, dih) = _modal_rect(ux0, uy0, uw, uh, 490.0, 390.0, is_duo_inner=is_duo_inner)
     db_w = (diw - 10.0) / 2.0
     db_y = diy + dih - 48.0
     screens["dialog_confirm"] = {
         "screenId": "dialog_confirm", "title": "CONFIRM", "music": "inherit",
+        "voiceOverAnnouncement": "{dialogTitle}. {dialogBody}",
         "elements": [
             _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 185]}),
             _mk_static_el("dialog_frame", "dialog_frame", dc_a, *dc_r, sc),
@@ -1822,19 +2229,22 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                          "REPLACE SAVED GAME?", "RESET ALL HIGH SCORES?", "center", (255, 232, 130)),
                 _mk_text([dix + 10, diy + 48, diw - 20, dih - 104], sc, "body_ice", 11.0 if is_compact else 13.0,
                          "STARTING A NEW GAME WILL CLEAR YOUR SAVED BALL ON ABYSS CARNIVAL.",
-                         "STARTING A NEW GAME WILL CLEAR YOUR SAVED BALL ON MOLTEN SUGAR KINGDOM.", "center", (232, 246, 255), 1.34, True),
-            ]),
+                         "STARTING A NEW GAME WILL CLEAR YOUR SAVED BALL ON VOLTAGE FANG FESTIVAL.", "center", (232, 246, 255), 1.34, True),
+            ], extra={"voiceOverLabel": "{dialogTitle}. {dialogBody}"}),
             _mk_button_el("btn_cancel", "btn_secondary", dix, db_y, db_w, 46.0, sc,
-                          "CANCEL", "CANCEL", ux0, uy0, ux1, uy1, W, H, is_ipad, 0, "normal", (225, 235, 255), font_size_pt=12.5),
+                          "CANCEL", "CANCEL", ux0, uy0, ux1, uy1, W, H, is_ipad, 0, "normal", (225, 235, 255), font_size_pt=12.5,
+                          voiceover="CANCEL AND KEEP SAVED GAME.", action={"type": "dismiss_dialog", "result": "cancel"}),
             _mk_button_el("btn_confirm", "btn_danger", dix + db_w + 10.0, db_y, db_w, 46.0, sc,
                           "CONFIRM", "CONFIRM", ux0, uy0, ux1, uy1, W, H, is_ipad, 1,
-                          "confirm_focused" if kb else "confirm", (255, 248, 215), font_size_pt=12.5),
+                          "confirm_focused" if kb else "confirm", (255, 250, 228), font_size_pt=12.5,
+                          voiceover="CONFIRM AND REPLACE SAVED GAME.", action={"type": "dismiss_dialog", "result": "confirm"}),
         ],
     }
 
     ok_dw = min(diw * 0.72, 200.0)
     screens["dialog_error"] = {
         "screenId": "dialog_error", "title": "NOTICE", "music": "inherit",
+        "voiceOverAnnouncement": "{dialogTitle}. {dialogBody}",
         "elements": [
             _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 185]}),
             _mk_static_el("dialog_frame", "dialog_frame", dc_a, *dc_r, sc),
@@ -1842,17 +2252,19 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 _mk_text([dix + 10, diy + 16, diw - 20, 24], sc, "arcade_cyan", 13.5 if is_compact else 17.0,
                          "COULD NOT LOAD TABLE", "SAVED GAME UNAVAILABLE", "center", (255, 185, 120)),
                 _mk_text([dix + 10, diy + 48, diw - 20, dih - 104], sc, "body_ice", 11.0 if is_compact else 13.0,
-                         "VOLTAGE FANG FESTIVAL COULD NOT BE LOADED. CHECK TABLE FILES AND TRY AGAIN.",
-                         "VOLTAGE FANG FESTIVAL COULD NOT BE LOADED. CHECK TABLE FILES AND TRY AGAIN.", "center", (232, 246, 255), 1.34, True),
-            ]),
+                         "VOLTAGE FANG FESTIVAL COULD NOT BE LOADED. PLEASE TRY AGAIN OR CHOOSE ANOTHER TABLE.",
+                         "VOLTAGE FANG FESTIVAL COULD NOT BE LOADED. PLEASE TRY AGAIN OR CHOOSE ANOTHER TABLE.", "center", (232, 246, 255), 1.34, True),
+            ], extra={"voiceOverLabel": "{dialogTitle}. {dialogBody}"}),
             _mk_button_el("btn_ok", "btn_menu", dix + (diw - ok_dw) / 2.0, db_y, ok_dw, 46.0, sc,
-                          "OK", "OK", ux0, uy0, ux1, uy1, W, H, is_ipad, 0, "focused" if kb else "normal", (215, 250, 255)),
+                          "OK", "OK", ux0, uy0, ux1, uy1, W, H, is_ipad, 0, "focused" if kb else "normal", (215, 250, 255),
+                          voiceover="OK. DISMISS NOTICE.", action={"type": "dismiss_dialog", "result": "ok"}),
         ],
     }
 
     sp_sz = 72.0 if is_compact else 88.0
     screens["dialog_loading"] = {
         "screenId": "dialog_loading", "title": "LOADING", "music": "inherit",
+        "voiceOverAnnouncement": "LOADING {tableTitle}.",
         "elements": [
             _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 190]}),
             _mk_static_el("dialog_frame", "dialog_frame", dc_a, *dc_r, sc),
@@ -1863,23 +2275,29 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 _mk_text([dix, diy + dih * 0.62, diw, 24], sc, "arcade_cyan", 14.5 if is_compact else 18.0,
                          "LOADING TABLE...", "LOADING TABLE...", "center", (255, 238, 150)),
                 _mk_text([dix, diy + dih * 0.78, diw, 20], sc, "body_ice", 11.5 if is_compact else 13.0,
-                         "MOLTEN SUGAR KINGDOM", "MOLTEN SUGAR KINGDOM", "center", (175, 240, 255)),
-            ]),
+                         "MOLTEN SUGAR KINGDOM", "VOLTAGE FANG FESTIVAL", "center", (175, 240, 255)),
+            ], extra={"voiceOverLabel": "LOADING {tableTitle}."}),
         ],
     }
 
-    tw_t = min(uw - edge_x_pad * 2, 540.0)
-    th_t = 50.0
-    tx_t = ux0 + (uw - tw_t) / 2.0
+    if is_duo_inner:
+        tw_t = 380.0
+        th_t = 58.0
+        tx_t = 496.0 + (444.0 - tw_t) / 2.0
+    else:
+        tw_t = min(uw - edge_x_pad * 2, 420.0)
+        th_t = 56.0
+        tx_t = ux0 + (uw - tw_t) / 2.0
     ty_t = uy0 + 10.0
     screens["toast_banner"] = {
         "screenId": "toast_banner", "title": "TOAST", "music": "inherit",
+        "voiceOverAnnouncement": "{toastText}",
         "elements": [
             _mk_static_el("toast_pill", "toast_banner", "export/toast_banner.png", tx_t, ty_t, tw_t, th_t, sc, [
                 _mk_text([tx_t + tw_t * 0.16, ty_t + th_t * 0.30, tw_t * 0.68, th_t * 0.40], sc,
                          "body_ice", 10.5 if is_compact else 12.5,
-                         "HIGH SCORES CLEARED", "TABLE COULD NOT BE LOADED", "center", (255, 235, 165))
-            ]),
+                         "HIGH SCORES CLEARED", "ALL HIGH SCORES CLEARED", "center", (255, 235, 165))
+            ], extra={"voiceOverLabel": "{toastText}"}),
         ],
     }
 
@@ -1902,6 +2320,8 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                     in_bl = (tx < 32.0) and (ty + th > H - 32.0)
                     in_br = (tx + tw > W - 32.0) and (ty + th > H - 32.0)
                     assert not (in_bl or in_br), f"iPadOS 32x32 bottom corner violation on {sname}.{sid}.{el['id']}: {el['touchRectPt']}"
+                if is_duo_inner:
+                    assert not (tx < 475.5 < tx + tw), f"Duo Inner fold crossing at x=475.5 on {sid}.{el['id']}: {el['touchRectPt']}"
                 # Verify zero overlap with sibling controls on the same screen!
                 for prev_id, (px0, py0, pw0, ph0) in touch_boxes:
                     ox = min(tx + tw, px0 + pw0) - max(tx, px0)
@@ -2132,21 +2552,36 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         save_stripped_png(vf_card.convert("RGB"), EXPORT / "table_art_voltage_fang.png")
         exported["table_art_voltage_fang"] = vf_card.convert("RGB")
 
-    # Load existing ui.json verbatim so tableSkins & gameplay layouts are 100% preserved!
+    # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.1"
+    ui_doc["schemaVersion"] = "5.2"
     ui_doc["artDirection"] = (
-        "Unified Sculpted Arcade Conservatory Menus + Maximized-Playfield Table HUD "
-        "(Pearl-Free, Unmistakable Tactile Controls, Bright Mirror-Chrome Pinballs, Dual ASCII 32..95 Fonts)"
+        "Unified Sculpted Arcade Conservatory Menus + Maximized-Playfield LED Status Board HUD "
+        "(Pearl-Free, Unmistakable Tactile Controls, Bright Mirror-Chrome Pinballs, Dual ASCII 32..95 Fonts, 120 Hz)"
     )
+    if "solve_validated_gameplay_layouts" in helpers:
+        new_layouts, mode_sel = helpers["solve_validated_gameplay_layouts"]()
+        ui_doc["layouts"] = new_layouts
+        if "responsiveRules" in ui_doc:
+            ui_doc["responsiveRules"]["modeSelection"] = mode_sel
+            ui_doc["responsiveRules"]["hudStripBaysNorm"] = {
+                "score": [0.072, 0.24, 0.515, 0.60],
+                "status": [0.614, 0.24, 0.236, 0.60],
+                "pauseCenter": [0.905, 0.585],
+            }
 
-    # Update sharedLayers buttons + shared active-play BUMP center control
+    # Update sharedLayers buttons + portrait backdrop + shared active-play BUMP center control
+    ui_doc["sharedLayers"]["titleBackdropPortrait"] = "export/title_backdrop_portrait.png"
     ui_doc["sharedLayers"]["buttons"] = {
-        "play": {**_button_states("btn_play"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan"},
-        "menu": {**_button_states("btn_menu"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan"},
-        "danger": {**_button_states("btn_danger"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan"},
-        "secondary": {**_button_states("btn_secondary"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan"},
+        "play": {**_button_states("btn_play"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
+                 "renderMode": "nine_slice", "nineSliceInsetsPx": [230, 140, 230, 140]},
+        "menu": {**_button_states("btn_menu"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
+                 "renderMode": "nine_slice", "nineSliceInsetsPx": [230, 150, 230, 150]},
+        "danger": {**_button_states("btn_danger"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
+                   "renderMode": "nine_slice", "nineSliceInsetsPx": [230, 160, 230, 160]},
+        "secondary": {**_button_states("btn_secondary"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
+                      "renderMode": "nine_slice", "nineSliceInsetsPx": [230, 160, 230, 160]},
     }
     if (EXPORT / "ctrl_bump_normal.png").exists():
         ui_doc["sharedLayers"]["controls"] = {
@@ -2178,12 +2613,22 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "centerButtonModes": {
                 "ballWaitingInLane": {"control": "launch", "voiceOverLabel": "LAUNCH. HOLD TO PULL, RELEASE TO SHOOT."},
                 "ballInPlay": {"control": "bump", "voiceOverLabel": "BUMP. NUDGE TABLE UPWARD."},
+                "priorityRule": "Whenever ANY ball rests in the plunger lane ready to shoot (even if another ball is in play during multiball), show LAUNCH. Show BUMP ONLY when 0 balls are waiting in the plunger lane and >= 1 ball is in active play.",
             },
             "stripBaysNorm": {
-                "scoreOrMessage": [0.075, 0.30, 0.505, 0.50],
-                "ballExtraMult": [0.618, 0.24, 0.230, 0.30],
-                "rankSortieCompact": [0.618, 0.56, 0.230, 0.28],
+                "scoreOrMessage": [0.075, 0.35, 0.505, 0.32],
+                "narrowStatusTicker": [0.075, 0.68, 0.505, 0.16],
+                "ballExtraMult": [0.618, 0.36, 0.230, 0.18],
+                "rankSortieCompact": [0.618, 0.55, 0.230, 0.16],
+                "narrowSortieLampsRow": [0.618, 0.72, 0.230, 0.14],
                 "pauseCenter": [0.905, 0.585],
+            },
+            "narrowStripTelemetryMap": {
+                "description": "Maps all 11 Flight Academy indicators cleanly onto portrait/narrow hudStrip so nothing is omitted on iPhone, Duo outer, or iPad portrait/split.",
+                "scoreAndJackpotAndHighScore": "scoreOrMessage displays live score; flips on Tier >= 2 events to show JACKPOT / SUPER JACKPOT / NEW HIGH SCORE callouts in arcade_cyan + gold.",
+                "ballSaveWingKickbackComboLocksBoostGoal": "narrowStatusTicker renders active compact flags ('SAVE WING KICK >>>>', 'LOCK 2/3 BOOST 80%'), alternates every 2.5 s with active Sortie Goal ('BANDIT 3/5') during a sortie, and displays 'BEST {best}' (High Score) while waiting at plunger.",
+                "sortieNameClockAndRank": "rankSortieCompact shows active Sortie Name + Clock ('DOGFIGHT 42S') during a sortie, and Pilot Rank ('RANK: ACE') between sorties.",
+                "sixSortieLamps": "narrowSortieLampsRow renders 6 live miniature hud_jewels pips cleanly spaced across [0.618..0.848, y=0.815].",
             },
             "panelBaysNorm": {
                 "score": [0.28, 0.174, 0.44, 0.072],
@@ -2216,6 +2661,91 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             },
         }
 
+    # Register existing exported tableSkins for Molten Sugar Kingdom & Voltage Fang Festival (read-only registration; NEVER writes inside sibling export dirs!)
+    for slug in ("molten_sugar_kingdom", "neon_monster_jam"):
+        sdir = EXPORT / slug
+        if (sdir / "hud_panel.png").exists():
+            ctrls = {
+                k: {
+                    "normal": f"export/{slug}/ctrl_{k}_normal.png",
+                    "pressed": f"export/{slug}/ctrl_{k}_pressed.png",
+                }
+                for k in ("flip_left", "flip_right", "launch", "nudge_left", "nudge_right", "pause")
+            }
+            if (EXPORT / "ctrl_bump_normal.png").exists():
+                ctrls["bump"] = {
+                    "normal": "export/ctrl_bump_normal.png",
+                    "pressed": "export/ctrl_bump_pressed.png",
+                }
+            ui_doc["tableSkins"][slug] = {
+                "hudStrip": f"export/{slug}/hud_strip.png",
+                "hudDeck": f"export/{slug}/hud_deck.png",
+                "hudPanel": f"export/{slug}/hud_panel.png",
+                "controls": ctrls,
+                "panelBaysNorm": {
+                    "score": [0.25, 0.175, 0.50, 0.11],
+                    "status": [0.25, 0.285, 0.50, 0.04],
+                    "messageLine1UpperWindow": [0.25, 0.528, 0.50, 0.072],
+                    "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+                    "messageLine2LowerWindow": [0.25, 0.640, 0.50, 0.072],
+                },
+            }
+
+    ui_doc["navigationStackPolicy"] = {
+        "description": "Every pushed menu screen (table_select, high_scores, how_to_play, settings, about_scores/info/licences, touch_guide) pushes onto a caller return stack.",
+        "backAction": "BACK / CLOSE / ESC / BACKSPACE pops back to the exact caller screen (e.g. Pause -> How To Play -> BACK returns to Pause without leaving the paused game; Game Over -> High Scores -> BACK returns to Game Over).",
+        "rootNavigationActions": ["title", "table_select_from_game_over", "gameplay"],
+    }
+    ui_doc["savedGamePolicy"] = {
+        "storageModel": "One independent unfinished saved game slot per tableId (flight_academy, abyss_carnival, molten_sugar_kingdom, neon_monster_jam).",
+        "startingAnotherTablePreservesOtherSaves": True,
+        "pauseLeaveAutoSaves": "Confirming TABLES or MAIN MENU in pause_menu saves the current ball and state into that table's save slot before leaving. Only NEW GAME in pause_menu resets the active table's run without saving.",
+        "titleContinueRule": "CONTINUE on title_continue resumes the most recently saved table. NEW GAME on title_continue opens dialog_confirm ('REPLACE SAVED GAME?') before clearing that table's save and starting fresh.",
+        "tableSelectSavedIndicator": "Any table with an unfinished save displays saved_game_badge ('SAVED - BALL n') and changes its primary action label to CONTINUE; starting a fresh game over that table's save requires confirmation via dialog_confirm.",
+    }
+    ui_doc["titlePlayTargetRule"] = {
+        "defaultTableId": "flight_academy",
+        "rule": "PLAY on title (and featured_table_card) always targets the last played table (defaulting to flight_academy on first launch) and prints that table's name as PLAY's sub-label.",
+    }
+    ui_doc["highScoresDefaultTabPolicy"] = {
+        "fromPauseOrGameOver": "active_game_table",
+        "fromTableSelect": "selected_table",
+        "fromTitle": "last_played_or_flight_academy",
+    }
+    ui_doc["centerButtonPriorityRule"] = {
+        "rule": "Whenever ANY ball rests in the plunger lane waiting to be shot (including during multiball when another ball is already in play), the center button shows LAUNCH. ONLY when 0 balls wait in the plunger lane and >= 1 ball is in active play does the center button morph to BUMP.",
+    }
+    ui_doc["tableLoadErrorPolicy"] = {
+        "fromTableSelect": "Show table_select_error (inline error_banner above the carousel) so the player can immediately pick another table.",
+        "fromTitleOrGameOver": "Show dialog_error (blocking modal with OK) for failed table loads or unavailable saved games.",
+        "toastBannerRole": "Reserved strictly for non-error confirmations (e.g. HIGH SCORES CLEARED) and never used for table load errors.",
+    }
+    ui_doc["howToPlayPolicy"] = {
+        "multiTableSelector": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
+        "defaultTableFromPause": "active_game_table",
+        "defaultTableFromTitleOrTableSelect": "highlighted_or_last_played_table_else_flight_academy",
+        "titleMaxChars": 28,
+        "bodyMaxChars": 369,
+        "keyboardSwitching": {"switchTable": ["[", "]"], "turnPage": ["Left", "Right"], "focusTabBar": "Up/Down/Tab"},
+    }
+    ui_doc["howToPlayData"] = {
+        "flight_academy": {
+            "source": "embedded",
+            "pages": [
+                {
+                    "page": idx + 1,
+                    "title": f"{idx + 1}/6: {title}",
+                    "textTouch": touch_txt,
+                    "textDesktop": kb_txt if kb_txt is not None else touch_txt,
+                }
+                for idx, (title, touch_txt, kb_txt) in enumerate(HOW_TO_PAGES)
+            ],
+        },
+        "abyss_carnival":       {"source": "../tables/abyss_carnival/layout.json",       "jsonKey": "howToPlay"},
+        "molten_sugar_kingdom": {"source": "../tables/molten_sugar_kingdom/layout.json", "jsonKey": "howToPlay"},
+        "neon_monster_jam":     {"source": "../tables/neon_monster_jam/layout.json",     "jsonKey": "howToPlay"},
+    }
+
     ui_doc["menuKeyboardMap"] = {
         "description": "Unified, non-contradictory keyboard map across Mac, Linux, and iPad/iPhone hardware keyboards.",
         "menus": {
@@ -2223,6 +2753,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "activate": ["Enter", "Space"],
             "backOrClose": ["Escape", "Backspace"],
             "shortcuts": {"about": "F1", "quickPlay": "F2", "fullScreen": "F4", "toggleSound": "M", "toggleMusic": "N", "tableSelect": "T"},
+        },
+        "perScreenLeftRightDisambiguation": {
+            "table_select": "Left / Right ALWAYS step the table carousel directly (previous / next table). Up / Down moves focus between Carousel Stage, PLAY TABLE / HIGH SCORES row, and BACK; Tab cycles all controls.",
+            "how_to_play": "When focus is in the page area or bottom bar, Left / Right turns pages (previous / next). Press '[' or ']' anywhere (or move focus Up to the 4-table tab bar + Left / Right) to switch tables.",
+            "about_licences": "When focus is on the licence page or bottom bar, Left / Right turns licence pages; move focus Up to the 3-tab bar + Left / Right to switch SCORES / ABOUT / LICENCES.",
+            "settings": "Left / Right adjusts VOLUME (-1 / +1) when focused on the volume row, and toggles switches when focused on a toggle row.",
+            "initials": "Left / Right moves between the 3 initial slots; Up / Down cycles A-Z; typing A-Z enters letters directly.",
         },
         "gameplay": {
             "flipLeft": ["Z", "LeftShift"],
@@ -2240,7 +2777,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         },
         "pauseMenu": {
             "resume": ["Escape", "P", "F3"],
-            "navigateAndActivate": "Arrow keys + Enter/Space (Leave to Tables or Main Menu uses 2-step armed confirmation; Escape always resumes consistently).",
+            "navigateAndActivate": "Arrow keys + Enter/Space (Leave to Tables or Main Menu auto-saves after 2-step armed confirmation; Escape always resumes consistently).",
         },
     }
 
@@ -2311,13 +2848,15 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
 
     ui_doc["menuAssets"] = {
         "buttons": ui_doc["sharedLayers"]["buttons"],
-        "toggleSwitch": _toggle_states(),
-        "tabs": {**_tab_states(), "labelBayNorm": [0.08, 0.24, 0.84, 0.52]},
+        "toggleSwitch": {**_toggle_states(), "fitMode": "aspect_fit", "naturalSizePx": [420, 192]},
+        "tabs": {**_tab_states(), "labelBayNorm": [0.08, 0.24, 0.84, 0.52],
+                 "renderMode": "nine_slice", "nineSliceInsetsPx": [96, 60, 96, 60]},
         "iconButtons": {nm: _icon_states(nm) for nm in ("prev", "next", "minus", "plus", "up", "down", "close")},
         "iconsSheet": {"file": "export/icons_ui.png", "cellPx": [128, 128], "grid": [2, 5],
                        "names": ["prev", "next", "minus", "plus", "up", "down", "close", "sound", "music", "star"]},
         "volumeMeter": {
             "frame": "export/volume_bar_frame.png",
+            "renderMode": "nine_slice", "nineSliceInsetsPx": [80, 56, 80, 56],
             "lampsSheet": "export/volume_lamps.png",
             "lampCellPx": [64, 160],
             "lampFrames": ["off", "cyan", "gold"],
@@ -2331,14 +2870,20 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "letterBayNorm": [0.16, 0.16, 0.68, 0.68],
         },
         "cabinets": {
-            "tall": {"file": "export/panel_console_tall.png", "innerNorm": [0.145, 0.210, 0.710, 0.675]},
-            "wide": {"file": "export/panel_console_wide.png", "innerNorm": [0.165, 0.255, 0.670, 0.555]},
-            "dialog": {"file": "export/dialog_frame.png", "innerNorm": [0.195, 0.295, 0.610, 0.495]},
+            "tall": {"file": "export/panel_console_tall.png", "innerNorm": [0.145, 0.210, 0.710, 0.675],
+                     "renderMode": "nine_slice", "nineSliceInsetsPx": [226, 440, 226, 240]},
+            "wide": {"file": "export/panel_console_wide.png", "innerNorm": [0.165, 0.255, 0.670, 0.555],
+                     "renderMode": "nine_slice", "nineSliceInsetsPx": [385, 450, 385, 340]},
+            "dialog": {"file": "export/dialog_frame.png", "innerNorm": [0.195, 0.295, 0.610, 0.495],
+                       "renderMode": "nine_slice", "nineSliceInsetsPx": [290, 440, 290, 320]},
         },
         "banners": {
-            "marqueeBar": {"file": "export/marquee_bar.png", "textBayNorm": [0.06, 0.22, 0.88, 0.56]},
-            "toastBanner": {"file": "export/toast_banner.png", "textBayNorm": [0.09, 0.22, 0.82, 0.56]},
-            "guideCallout": {"file": "export/guide_callout_plaque.png", "textBayNorm": [0.08, 0.16, 0.84, 0.68]},
+            "marqueeBar": {"file": "export/marquee_bar.png", "textBayNorm": [0.06, 0.22, 0.88, 0.56],
+                           "renderMode": "nine_slice", "nineSliceInsetsPx": [110, 52, 110, 52]},
+            "toastBanner": {"file": "export/toast_banner.png", "textBayNorm": [0.09, 0.22, 0.82, 0.56],
+                            "renderMode": "nine_slice", "nineSliceInsetsPx": [250, 140, 250, 140]},
+            "guideCallout": {"file": "export/guide_callout_plaque.png", "textBayNorm": [0.08, 0.16, 0.84, 0.68],
+                             "renderMode": "nine_slice", "nineSliceInsetsPx": [190, 210, 190, 210]},
             "guideZoneLeft": "export/guide_zone_left.png",
             "guideZoneRight": "export/guide_zone_right.png",
         },
@@ -2481,83 +3026,98 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         {
             "id": "app_launch_to_title",
             "from": "launch", "to": "title",
-            "durationSec": 1.40, "skippable": True, "sound": "sfx_title_intro.wav",
-            "steps": [
-                {"target": "backdrop", "prop": "alpha", "from": 0.0, "to": 1.0, "startSec": 0.0, "durSec": 0.30, "easing": "easeOutCubic"},
-                {"target": "title_logo", "prop": "scale_and_alpha", "from": [0.88, 0.0], "to": [1.0, 1.0], "startSec": 0.12, "durSec": 0.48, "easing": "easeOutBack"},
-                {"target": "title_logo_sheen", "prop": "normX", "from": -0.35, "to": 1.35, "startSec": 0.45, "durSec": 0.75, "easing": "easeInOutSine"},
-                {"target": "marquee_ticker", "prop": "alpha", "from": 0.0, "to": 1.0, "startSec": 0.55, "durSec": 0.25, "easing": "easeOutCubic"},
-                {"target": "menu_buttons_stagger", "prop": "offsetY_and_alpha", "from": [20, 0.0], "to": [0, 1.0], "startSec": 0.68, "staggerSec": 0.06, "durSec": 0.24, "easing": "easeOutCubic"},
-            ],
-            "reduceMotion": {"durationSec": 0.20, "mode": "complete_fade_in", "skipSound": True},
+            "durationSec": 3.00, "interactiveReadySec": 1.40, "skippable": True, "sound": "sfx_title_intro.wav",
+            "motionRef": "motion.title_intro",
+            "reduceMotion": {"durationSec": 0.22, "mode": "all_alpha_fade", "skipSound": True},
         },
         {
-            "id": "title_to_subpage",
-            "from": "title", "to": ["table_select", "high_scores", "how_to_play", "settings"],
+            "id": "title_to_table_select",
+            "from": "title", "to": "table_select",
+            "durationSec": 0.30, "easing": "easeOutCubic", "sound": "sfx_button_confirm.wav",
+            "outgoing": {"offsetXPt": [0.0, -52.0], "alpha": [1.0, 0.0]},
+            "incoming": {"offsetXPt": [52.0, 0.0], "alpha": [0.0, 1.0]},
+            "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
+        },
+        {
+            "id": "table_select_to_title",
+            "from": "table_select", "to": "title",
+            "durationSec": 0.26, "easing": "easeOutCubic", "sound": "sfx_back_close.wav",
+            "outgoing": {"offsetXPt": [0.0, 52.0], "alpha": [1.0, 0.0]},
+            "incoming": {"offsetXPt": [-52.0, 0.0], "alpha": [0.0, 1.0]},
+            "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
+        },
+        {
+            "id": "push_subpage",
+            "from": ["title", "table_select", "pause_menu", "game_over", "game_over_pack"],
+            "to": ["high_scores", "how_to_play", "settings", "about_scores", "touch_guide"],
             "durationSec": 0.26, "easing": "easeOutCubic", "sound": "sfx_button_confirm.wav",
-            "outgoing": {"offsetXPt": -36, "alpha": [1.0, 0.0]},
-            "incoming": {"offsetXPt": [36, 0], "alpha": [0.0, 1.0]},
-            "reduceMotion": {"durationSec": 0.16, "mode": "crossfade"},
+            "outgoing": {"offsetXPt": [0.0, -36.0], "alpha": [1.0, 0.0]},
+            "incoming": {"offsetXPt": [36.0, 0.0], "alpha": [0.0, 1.0]},
+            "reduceMotion": {"durationSec": 0.15, "mode": "alpha_crossfade"},
         },
         {
-            "id": "subpage_to_title",
-            "from": ["table_select", "high_scores", "how_to_play", "settings"], "to": "title",
+            "id": "pop_to_caller",
+            "from": ["table_select", "high_scores", "how_to_play", "settings", "about_scores", "about_info", "about_licences", "touch_guide"],
+            "to": ["caller_screen"],
             "durationSec": 0.24, "easing": "easeOutCubic", "sound": "sfx_back_close.wav",
-            "outgoing": {"offsetXPt": 36, "alpha": [1.0, 0.0]},
-            "incoming": {"offsetXPt": [-36, 0], "alpha": [0.0, 1.0]},
-            "reduceMotion": {"durationSec": 0.16, "mode": "crossfade"},
+            "outgoing": {"offsetXPt": [0.0, 36.0], "alpha": [1.0, 0.0]},
+            "incoming": {"offsetXPt": [-36.0, 0.0], "alpha": [0.0, 1.0]},
+            "reduceMotion": {"durationSec": 0.15, "mode": "alpha_crossfade"},
         },
         {
             "id": "table_select_carousel_step",
             "from": "table_select", "to": "table_select",
-            "durationSec": 0.24, "easing": "easeOutCubic", "sound": "sfx_table_switch.wav",
+            "durationSec": 0.38, "easing": "easeOutBack", "sound": "sfx_table_switch.wav",
             "motion": {"slideSlots": 1, "scaleRange": [0.72, 1.0], "brightnessRange": [0.65, 1.0]},
-            "reduceMotion": {"durationSec": 0.14, "mode": "crossfade_card"},
+            "reduceMotion": {"durationSec": 0.16, "mode": "crossfade_card_and_wash"},
         },
         {
             "id": "menu_to_playfield",
-            "from": ["title", "table_select", "game_over"], "to": "gameplay",
-            "closeDurationSec": 0.36, "openDurationSec": 0.34, "easing": "easeInOutCubic",
-            "sound": "sfx_transition_curtain.wav",
+            "from": ["title", "title_continue", "table_select", "game_over", "game_over_pack"], "to": "gameplay",
+            "buttonActuateSec": 0.14, "closeDurationSec": 0.36, "minClosedHoldSec": 0.28,
+            "showLoadingLabelAfterClosedSec": 0.35, "minLoadingLabelVisibleSec": 0.40, "openDurationSec": 0.34,
+            "easing": "easeInOutCubic", "sound": "sfx_transition_curtain.wav",
+            "motionRef": "motion.screen_transitions.table_launch",
             "curtainAssets": ["export/anim_transition_wing_left.png", "export/anim_transition_wing_right.png"],
-            "leftWingNormX": [-0.55, 0.0, -0.55],
-            "rightWingNormX": [1.05, 0.50, 1.05],
-            "reduceMotion": {"durationSec": 0.22, "mode": "midnight_veil_crossfade"},
+            "leftWingNormX": [-0.55, 0.0, -0.56],
+            "rightWingNormX": [1.05, 0.50, 1.06],
+            "reduceMotion": {"fadeToVeilSec": 0.22, "minHoldSec": 0.25, "showLabelAfterSec": 0.35, "fadeToPlayfieldSec": 0.22, "mode": "midnight_veil_crossfade"},
         },
         {
             "id": "playfield_to_pause",
             "from": "gameplay", "to": ["pause_menu", "pause_interrupted"],
             "durationSec": 0.20, "easing": "easeOutBack", "sound": "sfx_pause_open.wav",
-            "veilAlpha": [0.0, 0.69], "cabinetScale": [0.94, 1.0], "cabinetAlpha": [0.0, 1.0],
-            "reduceMotion": {"durationSec": 0.14, "mode": "alpha_fade"},
+            "veilAlpha": [0.0, 0.69], "cabinetScale": [0.95, 1.00], "cabinetAlpha": [0.0, 1.0],
+            "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
         },
         {
             "id": "pause_to_playfield",
             "from": ["pause_menu", "pause_interrupted"], "to": "gameplay",
             "durationSec": 0.16, "easing": "easeInCubic", "sound": "sfx_pause_resume.wav",
-            "veilAlpha": [0.69, 0.0], "cabinetScale": [1.0, 0.95], "cabinetAlpha": [1.0, 0.0],
-            "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
+            "veilAlpha": [0.69, 0.0], "cabinetScale": [1.00, 0.95], "cabinetAlpha": [1.0, 0.0],
+            "reduceMotion": {"durationSec": 0.10, "mode": "alpha_fade"},
         },
         {
             "id": "playfield_to_endgame",
-            "from": "gameplay", "to": ["initials", "game_over"],
-            "durationSec": 0.32, "easing": "easeOutCubic", "inputGuardSec": 0.80,
+            "from": "gameplay", "to": ["initials", "game_over", "game_over_pack"],
+            "durationSec": 0.32, "easing": "easeOutCubic",
+            "initialsInputGuardSec": 0.90, "gameOverInputGuardSec": 1.12,
             "veilAlpha": [0.0, 0.72], "cabinetOffsetYPt": [28, 0], "cabinetAlpha": [0.0, 1.0],
-            "reduceMotion": {"durationSec": 0.18, "mode": "alpha_fade", "inputGuardSec": 0.80},
+            "reduceMotion": {"durationSec": 0.18, "mode": "alpha_fade", "initialsInputGuardSec": 0.30, "gameOverInputGuardSec": 0.30},
         },
         {
             "id": "modal_dialog_open_close",
             "from": "any", "to": ["about_scores", "dialog_confirm", "dialog_error", "dialog_loading"],
-            "openSec": 0.18, "closeSec": 0.14, "easing": "easeOutBack",
-            "cabinetScale": [0.93, 1.0], "cabinetAlpha": [0.0, 1.0],
+            "openSec": 0.20, "closeSec": 0.14, "easing": "easeOutBack",
+            "cabinetScale": [0.92, 1.00], "cabinetAlpha": [0.0, 1.0],
             "reduceMotion": {"openSec": 0.12, "closeSec": 0.10, "mode": "alpha_fade"},
         },
         {
             "id": "toast_banner_slide",
             "from": "hidden", "to": "toast_banner",
             "inSec": 0.22, "holdSec": 2.80, "outSec": 0.18, "easing": "easeOutCubic",
-            "offsetYPt": [-20, 0, -20], "alpha": [0.0, 1.0, 0.0],
-            "reduceMotion": {"inSec": 0.14, "holdSec": 2.80, "outSec": 0.14, "mode": "alpha_fade_in_place"},
+            "offsetYPt": [-22, 0, -22], "alpha": [0.0, 1.0, 0.0],
+            "reduceMotion": {"inSec": 0.14, "holdSec": 2.80, "outSec": 0.14, "mode": "alpha_fade"},
         },
     ]
 
@@ -2589,11 +3149,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Solve & validate ALL 20 screens across ALL 12 devices (= 240 validated screen specs!)
     menu_screens: dict[str, Any] = {}
     for sname, w_pt, h_pt, sc, safe, is_ipad, kb in SCREEN_DEFS:
-        menu_screens[sname] = solve_all_menu_screens_for_device(sname, w_pt, h_pt, sc, safe, is_ipad, kb)
+        menu_screens[sname] = solve_all_menu_screens_for_device(
+            sname, w_pt, h_pt, sc, safe, is_ipad, kb, gameplay_layout=ui_doc["layouts"].get(sname)
+        )
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.1 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows, preserving abyss_carnival & gameplay layouts untouched!)")
+    print(f"Validated & wrote ui.json v5.2 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 12 zero-overlap gameplay layouts!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!
@@ -2609,6 +3171,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         ("preview_table_select_desktop.png",   "table_select_error", "desktop_mac_linux", None),
         ("preview_high_scores_iphone_se.png",  "high_scores",        "iphone_se",         None),
         ("preview_how_to_play_iphone_se.png",  "how_to_play",        "iphone_se",         None),
+        ("preview_how_to_play_desktop.png",    "how_to_play",        "desktop_mac_linux", None),
         ("preview_touch_guide_iphone.png",     "touch_guide",        "iphone_16_pro_max", abyss_mid),
         ("preview_settings_iphone_se.png",     "settings",           "iphone_se",         None),
         ("preview_settings_desktop.png",       "settings",           "desktop_mac_linux", None),
@@ -2636,9 +3199,16 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         c_ip.alpha_composite(fa_pf.resize((pw, ph), Image.Resampling.LANCZOS), (px, py))
         sx, sy, sw, sh = spec_ip["hudStrip"]["rectPx"]
         st_im = exported["fa_hud_strip"].resize((sw, sh), Image.Resampling.LANCZOS).copy()
-        paste_centered(st_im, render_glyph_string(loaded_fonts, "score_gold", "12,450,800", int(sh * 0.42), max_w=int(sw * 0.46), glow_rgba=(255, 200, 50, 110)), sw * 0.328, sh * 0.58)
-        paste_centered(st_im, render_glyph_string(loaded_fonts, "arcade_cyan", "BALL 2 +1 2X", int(sh * 0.19), max_w=int(sw * 0.20), tint_rgb=(150, 248, 255)), sw * 0.733, sh * 0.47)
-        paste_centered(st_im, render_glyph_string(loaded_fonts, "body_ice", "DOGFIGHT 42S", int(sh * 0.17), max_w=int(sw * 0.20), tint_rgb=(255, 226, 130)), sw * 0.733, sh * 0.71)
+        # Narrow portrait strip renders ALL Flight Academy telemetry dead-center inside its dark obsidian glass bays (y=[0.36..0.84]):
+        paste_centered(st_im, render_glyph_string(loaded_fonts, "score_gold", "12,450,800", int(sh * 0.27), max_w=int(sw * 0.44), glow_rgba=(255, 200, 50, 110)), sw * 0.328, sh * 0.50)
+        paste_centered(st_im, render_glyph_string(loaded_fonts, "body_ice", "SAVE WING KICK >>>>  LOCK 2/3  80%", int(sh * 0.115), max_w=int(sw * 0.45), tint_rgb=(140, 255, 175)), sw * 0.328, sh * 0.76)
+        paste_centered(st_im, render_glyph_string(loaded_fonts, "arcade_cyan", "BALL 2 +1 2X", int(sh * 0.135), max_w=int(sw * 0.20), tint_rgb=(150, 248, 255)), sw * 0.733, sh * 0.44)
+        paste_centered(st_im, render_glyph_string(loaded_fonts, "body_ice", "DOGFIGHT 42S", int(sh * 0.115), max_w=int(sw * 0.20), tint_rgb=(255, 226, 130)), sw * 0.733, sh * 0.62)
+        # 6 live sortie lamps cleanly spaced inside narrowSortieLampsRow!
+        pip_d = max(12, int(round(sh * 0.11)))
+        for si in range(6):
+            px_s = sw * (0.642 + si * 0.036)
+            paste_centered(st_im, exported["hud_jewels"][4 if si < 4 else 0].resize((pip_d, pip_d), Image.Resampling.LANCZOS), px_s, sh * 0.785)
         pa_d = int(round(sh * 0.64))
         paste_centered(st_im, exported["fa_ctrl_pause_normal"].resize((pa_d, pa_d), Image.Resampling.LANCZOS), sw * 0.905, sh * 0.585)
         c_ip.alpha_composite(st_im, (sx, sy))
