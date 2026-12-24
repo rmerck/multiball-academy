@@ -322,6 +322,15 @@ void packCheckStuckBall() {
   CHECK(std::abs(game.balls().at(0).position.x - 300.0F) > 15.0F);
 }
 
+void packCheckCuesWithoutFiles() {
+  pack::PackGame game(fixture());
+  InputState held;
+  held.leftFlipper = true;
+  game.step(held);
+  // The test table has no flipper file; the cue is still reported.
+  CHECK(std::ranges::find(game.sounds(), std::string("flipper")) != game.sounds().end());
+}
+
 void packCheckAudio() {
   const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
   std::vector<std::uint8_t> file = wav(raw);
@@ -391,4 +400,5 @@ void testPack() {
   packCheckRails();
   packCheckMechanisms();
   packCheckStuckBall();
+  packCheckCuesWithoutFiles();
 }
