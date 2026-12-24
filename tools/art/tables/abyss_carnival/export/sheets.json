@@ -173,12 +173,12 @@
       "file": "slingshots.png",
       "layer": "ball_plane",
       "cellUnits": [
-        66,
-        112
+        84,
+        118
       ],
       "cellPixels": [
-        264,
-        448
+        336,
+        472
       ],
       "columns": 2,
       "anchor": "centre",
@@ -508,8 +508,8 @@
         "jackpot_cheer"
       ],
       "timing": {
-        "cheerDurationMs": 1400,
-        "toggleHzDuringShowdown": 1.8
+        "cheerDurationMs": 1500,
+        "showdownMode": "steady_jackpot_cheer"
       },
       "trigger": "combo, jackpot, multiball start, and Ringmaster Showdown"
     },
@@ -616,16 +616,16 @@
       "file": "rail_coaster_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        160,
-        620
+        104,
+        590
       ],
       "cellPixels": [
-        640,
-        2480
+        416,
+        2360
       ],
       "columns": 1,
       "anchor": [
-        411,
+        395,
         97
       ],
       "frameOrder": [

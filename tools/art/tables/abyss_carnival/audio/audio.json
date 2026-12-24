@@ -3,6 +3,18 @@
   "tableId": "abyss_carnival",
   "sampleRateHz": 48000,
   "bitDepth": 16,
+  "mix": {
+    "channels": "stereo_48khz_preserve",
+    "sfxGain": 0.92,
+    "musicGain": 0.68,
+    "duckMusicDbOnCallout": -4.5,
+    "duckAttackSec": 0.04,
+    "duckReleaseSec": 0.35,
+    "musicCrossfadeSec": 0.45,
+    "pauseFadeSec": 0.06,
+    "maxVoices": 24,
+    "priorityOrder": ["mechanical", "callout", "music"]
+  },
   "music": [
     {
       "id": "music_main",

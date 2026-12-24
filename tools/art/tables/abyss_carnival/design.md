@@ -66,7 +66,7 @@ All 6 modes can be **stacked** with any Multiball:
 1. **Jellyfish Rave (`lamp_mode_jelly_rave`, 35 s):** All **4** Jellyfish Pop Bumpers (`bumper_jelly_cyan/magenta/lime/uv`) surge to `125,000`/hit; 18 bumper hits lights a `3,000,000` Super Rave finish on `ramp_abyss_drop`.
 2. **Coral Coaster Rush (`lamp_mode_coral_rush`, 35 s):** Alternating `ramp_abyss_drop` and `ramp_tidal_coaster` escalates `750K -> 1.5M -> 2.5M -> 4.0M`; 4 ramps completes mode (`sfx_mode_complete.wav`).
 3. **Ferris Wheel Frenzy (`lamp_mode_ferris_frenzy`, 40 s):** `diverter_ferris` locks active (`124°`); `toy_ferris_wheel` spins at `26 RPM`. Every pass through `loop_ferris` or hit on `target_ferris_1`/`target_ferris_2` lights a Ferris Pod (`lamp_ferris_pod_1..4`) for `600K` each; completing all 4 pods pays `3,500,000`.
-4. **Prism Surge Hurry-Up (`lamp_mode_prism_surge`, 30 s):** Live countdown starts at `4,000,000` (`lamp_hurry_up_left` flashing, dropping `100K/s`). Bash `captive_prism` to collect and reset `+1.5M` higher (up to 3 collections!).
+4. **Prism Surge Hurry-Up (`lamp_mode_prism_surge`, 30 s):** Live countdown starts at `4,000,000` (`lamp_hurry_up_left` flashing, dropping `100K/s`, floor `500K`). Bashing `captive_prism` collects the current live value and resets the countdown **`+1.5M` above the PREVIOUS STARTING VALUE** (`4.0M -> 5.5M -> 7.0M`, up to 3 collections!).
 5. **Ticket Blitz (`lamp_mode_ticket_blitz`, 35 s):** All 8 standups + `spinner_starfish` light ultraviolet; every spinner revolution pays `75,000` and each lit standup adds `+15,000` per spin for the rest of the mode!
 6. **Abyssal Dive (`lamp_mode_abyss_dive`, 40 s):** GI dims 50% (`gi.png`). Shoot 4 flashing cyan shot arrows in sequence (`ramp_abyss_drop -> hole_maw_lock -> ramp_tidal_coaster -> loop_ferris`) for `5,000,000` depth completion bonus.
 
@@ -80,7 +80,7 @@ All 6 modes can be **stacked** with any Multiball:
 - **Rules (60 s, 20 s Unlimited Ball Save):** Every shot arrow blazes gold for `2,500,000` Jackpots; every 3 Jackpots opens The Maw for a **`10,000,000` Grand Carnival Super Jackpot**; 2 Super Jackpots triggers **Victory Laps** (`5,000,000` per ramp until single ball remains).
 
 ### End-of-Ball Bonus, Kickback & Extra Balls
-- **Bonus Multiplier (`lamp_mult_2x`, `lamp_mult_3x`, `lamp_mult_5x`, `lamp_mult_8x`, `lamp_mult_10x`):** Completing top `T-I-C-K` lanes (`roll_tick_t..k`, flipper lane-change supported) steps `2X -> 3X -> 5X -> 8X -> 10X` (`sfx_mult_advance.wav`).
+- **Bonus Multiplier (`lamp_mult_2x`, `lamp_mult_3x`, `lamp_mult_5x`, `lamp_mult_8x`, `lamp_mult_10x`):** Completing top `T-I-C-K` lanes (`roll_tick_t..k`, flipper lane-change supported) steps `2X -> 3X -> 5X -> 8X -> 10X` (`sfx_mode_complete.wav`).
 - **Kickback (`kickback_left`):** Starts lit on Ball 1 (`lamp_kickback_ready`); relit via `R-I-D-E` or Mystery Step 1.
 - **Extra Ball (`lamp_extra_ball`):** Lit at `hole_ticket_booth` on 2nd Maw Multiball, 4th Attraction Mode, or Mystery Step 4 (max 2 per game).
 
@@ -92,3 +92,40 @@ All 6 modes can be **stacked** with any Multiball:
 - **Guarded Lock (`requiresDropBank: "jaw"`):** `drop_jaw_j/a/w` physically seal `hole_maw_lock` while UP; once knocked down, the jaw opens `42°` and the hole opens cleanly.
 - **Retractable Center Post & Kickback:** `post_reef_save` (`[299, 844]`, `r=7.5`) sits cleanly above the main flipper tips so a ball hitting it bounces onto a flipper and never wedges; `kickback_left` fires upward along `[0, -1]`.
 - **Single-Source Lamps:** All 74 lamps exist once — unlit circular dark brass sockets in `background.png`/`background_lit.png`, with matching `layout.json` crystal inserts overlaid in `under_ball`.
+
+---
+
+## 5. Complete Base Point Values, Timers, Bonus Formula & Show Architecture (Zero Code Guesswork)
+
+### Base Switch & Feature Points (All Multiplied by Active Playfield Voltage)
+| Switch / Action | Base Points | Notes |
+|---|---|---|
+| Left Orbit (`enter:spinner_starfish` / top loop) | `25,000` | Lights combo window |
+| Abyss Drop Ramp (`rail:ramp_abyss_drop`) | `100,000` | Counts toward combos, modes & jackpots |
+| Tidal Coaster Ramp (`rail:ramp_tidal_coaster`) | `125,000` | `250,000` during Soft-Plunge Coaster 2X |
+| Jellyfish Pop Bumpers (`bumper_jelly_*`) | `25,000` | `125,000` during Jellyfish Rave |
+| Slingshots (`sling_left`, `sling_right`) | `5,000` | Crisp tactile micro-shake + lightning spark |
+| Rollover Lanes (`roll_tick_*`, lower lanes) | `5,000` | Lower-lane lamps light when rolled over; completing `T-I-C-K` pays `150,000` + `+1` Bonus X |
+| Standup Targets (`target_ride_*`, `booth_*`, `ferris_*`) | `15,000` | Completing `R-I-D-E` pays `250,000` + Ticket Step + Kraken rise + Kickback |
+| `J-A-W` Drop Targets (`drop_jaw_*`) | `30,000` | Bank completion pays `200,000` + opens Anglerfish Jaw `42°` |
+| Captive Crystal Prism (`captive_prism`) | `50,000` | Counts as valid Jackpot & Combo shot when `lamp_shot_captive_prism_arrow` is lit! |
+| Spinners (`spinner_starfish`, `spinner_ferris_orbit`) | `5,000` / half-rev | Rising pitch `+0.35` semitones/rev (max `+6 st`); `75,000`/rev during Ticket Blitz |
+| Ticket Booth Scoop (`hole_ticket_booth`) | `50,000` | Launches qualified mode or awards Mystery Ladder step |
+| Maw Lock (`hole_maw_lock`) | `250,000` | Virtual locks 1–2; Lock 3 starts Maw Multiball |
+| Multiball Start Award | `500,000` (Maw/Ferris), `1,000,000` (Showdown/Finale) | Ball saves: `15 s` Maw, `12 s` Ferris, `15 s` Showdown, `20 s` Finale |
+| Ball Save / Mode Start Save Post | `12 s` ball save at ball start (paused in shooter lane); `10 s` `post_reef_save` on Mode Start | `3` balls per game; tilt warns on nudges 1–2 (`"DANGER!"`) and tilts on nudge 3 |
+
+### End-of-Ball Bonus Formula (Rhythmic Animated Tally)
+`Base Bonus = (Shots x 25,000) + (Rollovers x 2,500) + (Standups x 5,000) + (J-A-W Drops x 10,000) + (Bumpers x 1,500) + (Locks x 50,000) + (Spire Hits x 50,000)`, multiplied by active Bonus Multiplier (`1X / 2X / 3X / 5X / 8X / 10X`), tallied with ascending `lamp_mult_*` cascade before serving the next ball.
+
+### Octopus Ringmaster Settlement
+- During `Ringmaster Showdown` and `Grand Abyssal Carnival Finale`, `char_octopus_ringmaster` holds steady in **`jackpot_cheer`** (zero distracting flicker); on individual Jackpots and Grand Midway Combos, it holds `jackpot_cheer` for **`1.5 s`** then returns to `idle`.
+
+### 120 Hz Show & Choreography Specification (`layout.json["presentation"]` & `layout.json["shows"]`)
+- **37 complete shows (`check_shows.py`: `0 points`, `0` unassigned parts, `0` unassigned events)** covering `attract`, `start`, `ball`, `launch`, `skill_shot`, `flip:left/right`, all 4 color-coded jellyfish bumpers, slingshots, J-A-W drops, standups, rollovers/Ferris loop, spinners, captive prism, both ramps/habitrails, combos, all 3 holes, `mode_start`, `mode_complete`, `tower_rise` / `up:` / `hit:` / `sunk:rising_kraken_spire`, `multiball_start`, `jackpot`, `mode_start:wizard`, `extra_ball`, `ball_save`, `enter:kickback_left`, `multiballEnd`, `bonus`, `tilt`, `drain`, and `game_over`.
+- **Extended Track Types (beyond `show_format_example.json`):**
+  - `"toy"`: Continuous 120 Hz keyframed angle (`"angle": [[t, deg], ...]`) or spin velocity (`"rpm": [[t, rpm], ...]`) with explicit `"ease"` (`easeOutCubic`, `easeOutBack`, `easeInOutSine`, `linear`) driving articulated toys (`toy_anglerfish.jaw`, `toy_ferris_wheel`).
+  - `"ballTrail"`: Additive colored motion ribbon trailing active balls (`t`, `seconds`, `color`, `width`, `length`, `additive`).
+  - `"message"`: Structured 2-line kinetic HUD banner (`title`, `subtitle`, `ballText`, `tubePulseColor`, `tubePulseHz`, `jewelPattern`, `marqueeHz`) obeying `widePanelMessageLine1YNorm = 0.562` and `widePanelMessageLine2YNorm = 0.678` so Line 2 NEVER crosses the `0.630` horizontal gold ornament!
+  - `"mode_start:wizard"`: Trigger fired when **Grand Abyssal Carnival Finale** begins (`music_wizard` crossfade + 3.6 s grand finale light show).
+- **Seizure Safety & Reduce Motion:** Every GI or `>= 25%` lamp sequence strictly obeys `<= 2.4 Hz`; Reduce Motion replaces switches with `0.22 s` smooth fades, caps flashes at `<= 1.4 Hz`, scales ball trail alpha to `0.45`, and disables camera shake.

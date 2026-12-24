@@ -119,6 +119,77 @@ def fit_in_cell(im: Image.Image, cell_w: int, cell_h: int, pad_frac: float = 0.0
     return clean_alpha(canvas)
 
 
+def solid_bbox(im: Image.Image, alpha_thresh: int = 235):
+    """Exact same solid-body bbox measurement as check_frames.py (alpha > 235, row/col coverage > 10/255)."""
+    a = np.asarray(im.convert("RGBA"))[..., 3]
+    solid = (a > alpha_thresh).astype(np.float32) * 255.0
+    xs = np.where(solid.mean(axis=0) > 10.0)[0]
+    ys = np.where(solid.mean(axis=1) > 10.0)[0]
+    if not len(xs) or not len(ys):
+        ys2, xs2 = np.nonzero(a > 128)
+        if not len(xs2):
+            return 0, 0, im.width, im.height
+        return int(xs2.min()), int(ys2.min()), int(xs2.max()) + 1, int(ys2.max()) + 1
+    return int(xs[0]), int(ys[0]), int(xs[-1]) + 1, int(ys[-1]) + 1
+
+
+def fit_solid_matched(hit_im: Image.Image, base_cell: Image.Image, align_x: str = "center", scale_by_height: bool = False, cap_outer_glow: bool = True) -> Image.Image:
+    """
+    Scale and align `hit_im` inside `base_cell.size` so its solid body (`alpha > 235`) matches
+    `base_cell`'s exact solid width, height, and anchor — ZERO shrinking or popping on hit!
+    Glow/sparks extending outside the resting solid silhouette stay bright and soft (`alpha <= 226`)
+    and feather smoothly to 0 across the outer 4 px cell border so corners remain strictly alpha=0.
+    """
+    cw, ch = base_cell.size
+    hit_im = clean_alpha(hit_im)
+    rx0, ry0, rx1, ry1 = solid_bbox(base_cell)
+    rw, rh = max(1, rx1 - rx0), max(1, ry1 - ry0)
+    rcx, rcy = (rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0
+
+    hx0, hy0, hx1, hy1 = solid_bbox(hit_im)
+    hw, hh = max(1, hx1 - hx0), max(1, hy1 - hy0)
+    hcx, hcy = (hx0 + hx1) / 2.0, (hy0 + hy1) / 2.0
+
+    sx, sy = rw / hw, rh / hh
+    if scale_by_height:
+        sx = sy = rh / hh
+    elif 0.92 <= (sx / sy) <= 1.08:
+        sc = 0.5 * (sx + sy)
+        sx = sy = sc
+    nw = max(1, int(round(hit_im.width * sx)))
+    nh = max(1, int(round(hit_im.height * sy)))
+    res = hit_im.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    if align_x == "left":
+        ox = int(round(rx0 - hx0 * sx))
+    elif align_x == "right":
+        ox = int(round(rx1 - hx1 * sx))
+    else:
+        ox = int(round(rcx - hcx * sx))
+    oy = int(round(rcy - hcy * sy))
+
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    sx0, sy0 = max(0, -ox), max(0, -oy)
+    dx0, dy0 = max(0, ox), max(0, oy)
+    bw, bh = min(nw - sx0, cw - dx0), min(nh - sy0, ch - dy0)
+    if bw > 0 and bh > 0:
+        canvas.alpha_composite(res.crop((sx0, sy0, sx0 + bw, sy0 + bh)), (dx0, dy0))
+
+    arr = np.asarray(canvas).copy()
+    if cap_outer_glow:
+        base_a = np.asarray(base_cell.convert("RGBA"))[..., 3]
+        core_mask = Image.fromarray(np.where(base_a > 235, 255, 0).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(7))
+        outside = np.asarray(core_mask) < 128
+        arr[..., 3] = np.where(outside & (arr[..., 3] > 226), 226, arr[..., 3])
+
+    edge = 4
+    yy, xx = np.mgrid[0:ch, 0:cw]
+    d_edge = np.minimum(np.minimum(xx, cw - 1 - xx), np.minimum(yy, ch - 1 - yy)).astype(np.float32)
+    fade = np.clip(d_edge / float(edge), 0.0, 1.0)
+    arr[..., 3] = np.round(arr[..., 3].astype(np.float32) * fade).astype(np.uint8)
+    return clean_alpha(Image.fromarray(arr, "RGBA"))
+
+
 def pack_sheet(cells: list, cols: int) -> Image.Image:
     cw, ch = cells[0].size
     rows = (len(cells) + cols - 1) // cols
@@ -180,30 +251,67 @@ def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: flo
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
+def clean_stray_floor_dots(im: Image.Image) -> Image.Image:
+    """Seamlessly blend away the tiny legacy screw/pivot dots flagged off-layout so no orphan dark sockets remain."""
+    arr = np.asarray(im.convert("RGB")).copy()
+    mh, mw = arr.shape[:2]
+    sx, sy = mw / W, mh / H
+    # Tiny stray bolt/socket circles on open water or around legacy sling post footprints (+ old ferris_loop pip positions):
+    stray = [
+        (72.0, 488.0, 14.0), (224.0, 360.0, 11.0),
+        (508.0, 344.0, 12.0), (514.0, 344.0, 12.0), (495.4, 378.8, 9.0), (489.6, 394.8, 9.0),
+        (517.0, 380.6, 9.0), (518.3, 397.5, 9.0),
+        (158.0, 697.0, 9.0), (158.0, 757.0, 9.0), (204.0, 785.0, 9.0),
+        (469.0, 697.0, 9.0), (469.0, 757.0, 9.0), (421.0, 785.0, 9.0),
+    ]
+    for ux, uy, ur in stray:
+        cx, cy, r = ux * sx, uy * sy, ur * sx
+        x0, y0 = max(0, int(cx - r * 1.8)), max(0, int(cy - r * 1.8))
+        x1, y1 = min(mw, int(cx + r * 1.8) + 1), min(mh, int(cy + r * 1.8) + 1)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        dd = np.hypot(xx - cx, yy - cy)
+        ring = (dd >= r * 1.15) & (dd <= r * 1.65)
+        if not ring.any():
+            continue
+        fill = np.median(arr[y0:y1, x0:x1][ring], axis=0)
+        blend = np.clip((r * 1.15 - dd) / max(1.0, r * 0.40), 0.0, 1.0)[..., None]
+        patch = arr[y0:y1, x0:x1].astype(np.float32)
+        arr[y0:y1, x0:x1] = np.clip(patch * (1.0 - blend) + fill * blend, 0, 255).astype(np.uint8)
+    return Image.fromarray(arr, "RGB")
+
+
 def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
-    """Ensure every layout.json lamp sits on a crisp dark unlit antique-brass recessed socket (74/74 exact!)."""
-    bg_out = bg_im.convert("RGBA")
-    lit_out = lit_im.convert("RGBA")
+    """Ensure every layout.json lamp sits dead-center on a crisp recessed dark navy + beveled antique-brass socket (74/74 exact!)."""
+    bg_out = clean_stray_floor_dots(bg_im).convert("RGBA")
+    lit_out = clean_stray_floor_dots(lit_im).convert("RGBA")
     mw, mh = bg_out.size
     sx, sy = mw / W, mh / H
-    bg_arr = np.asarray(bg_out)
+    bg_g = np.asarray(bg_out.convert("L"), dtype=np.float32)
     for lp in LAYOUT["lamps"]:
         cx, cy = lp["center"][0] * sx, lp["center"][1] * sy
-        r = max(14.0, lp["size"] * 0.44 * sx)
-        x0, y0 = max(0, int(cx - r * 0.5)), max(0, int(cy - r * 0.5))
-        x1, y1 = min(mw, int(cx + r * 0.5) + 1), min(mh, int(cy + r * 0.5) + 1)
-        patch = bg_arr[y0:y1, x0:x1]
-        mean_l = float((0.299 * patch[..., 0] + 0.587 * patch[..., 1] + 0.114 * patch[..., 2]).mean()) if patch.size else 0.0
-        if mean_l > 58.0:
-            # Blend an authentic recessed dark navy glass + antique-brass rim socket at exact coordinate
-            sz = int(math.ceil(r * 2.8))
+        ru = max(5.2, min(11.0, lp["size"] * 0.44))
+        r = ru * sx
+        # Measure inner disc vs outer metallic rim right at exact center
+        sz_chk = int(math.ceil(r * 2.8))
+        x0, y0 = max(0, int(cx - sz_chk // 2)), max(0, int(cy - sz_chk // 2))
+        x1, y1 = min(mw, x0 + sz_chk), min(mh, y0 + sz_chk)
+        sub = bg_g[y0:y1, x0:x1]
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        dd = np.hypot(xx - cx, yy - cy)
+        in_m = dd < r * 0.68
+        rim_m = (dd >= r * 0.96) & (dd <= r * 1.28)
+        inner_l = float(sub[in_m].mean()) if in_m.any() else 99.0
+        rim_l = float(sub[rim_m].mean()) if rim_m.any() else 0.0
+        if inner_l > 42.0 or (rim_l - inner_l) < 42.0:
+            sz = int(math.ceil(r * 3.2))
             ov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
             dr = ImageDraw.Draw(ov, "RGBA")
             c = sz / 2.0
-            dr.ellipse([c - r * 1.18, c - r * 1.18, c + r * 1.18, c + r * 1.18], fill=(8, 12, 26, 170))
-            dr.ellipse([c - r * 1.04, c - r * 1.04, c + r * 1.04, c + r * 1.04], fill=(138, 110, 56, 235), outline=(66, 50, 24, 240), width=max(2, int(r * 0.14)))
-            dr.ellipse([c - r * 0.80, c - r * 0.80, c + r * 0.80, c + r * 0.80], fill=(7, 14, 34, 248), outline=(36, 48, 78, 220), width=max(1, int(r * 0.08)))
-            ov = ov.filter(ImageFilter.GaussianBlur(radius=0.8))
+            dr.ellipse([c - r * 1.32, c - r * 1.32, c + r * 1.32, c + r * 1.32], fill=(4, 8, 22, 165))
+            dr.ellipse([c - r * 1.18, c - r * 1.18, c + r * 1.18, c + r * 1.18], fill=(168, 136, 72, 245), outline=(64, 48, 22, 245), width=max(2, int(r * 0.14)))
+            dr.arc([c - r * 1.12, c - r * 1.12, c + r * 1.12, c + r * 1.12], start=200, end=330, fill=(235, 206, 132, 220), width=max(2, int(r * 0.12)))
+            dr.ellipse([c - r * 0.86, c - r * 0.86, c + r * 0.86, c + r * 0.86], fill=(6, 12, 28, 252), outline=(34, 48, 76, 230), width=max(1, int(r * 0.08)))
+            ov = ov.filter(ImageFilter.GaussianBlur(radius=0.7))
             px, py = int(round(cx - c)), int(round(cy - c))
             bg_out.alpha_composite(ov, (px, py))
             lit_out.alpha_composite(ov, (px, py))
@@ -211,8 +319,8 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
 
 
 def build_backgrounds_and_gi(masters: Path):
-    bg_m = Image.open(masters / "deck_unlit_v5c.jpg").convert("RGB")
-    lit_m = Image.open(masters / "deck_lit_v5c.jpg").convert("RGB")
+    bg_m = Image.open(masters / "deck_unlit_v5d.jpg").convert("RGB")
+    lit_m = Image.open(masters / "deck_lit_v5d.jpg").convert("RGB")
     assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
     bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
     mw, mh = bg_m.size
@@ -272,11 +380,15 @@ def build_all_sheets(masters: Path):
         "trigger": "always_active_per_ball",
     }
 
-    # 2. THREE FLIPPERS (`flippers.png` — 3x2 discrete rest + fire_flash, ZERO blends!)
+    # 2. THREE FLIPPERS (`flippers.png` — 3x2 discrete rest + fire_flash, solid-body matched 1:1!)
     fl_grid = slice_grid_bands(Image.open(masters / "flippers_3d.png"), 3, 2)
     fl_u = (104, 34)
     fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
-    fl_cells = [fit_in_cell(fl_grid[r][c], *fl_px, pad_frac=0.05) for r in range(3) for c in range(2)]
+    fl_cells = []
+    for r in range(3):
+        rest_c = fit_in_cell(fl_grid[r][0], *fl_px, pad_frac=0.05)
+        flash_c = fit_solid_matched(fl_grid[r][1], rest_c)
+        fl_cells.extend([rest_c, flash_c])
     save_stripped_png(pack_sheet(fl_cells, cols=2), EXPORT / "flippers.png")
     sheets["flippers"] = {
         "file": "flippers.png",
@@ -341,21 +453,24 @@ def build_all_sheets(masters: Path):
         "trigger": "launch_pull_fraction discrete spring compression step",
     }
 
-    # 4. FOUR JELLYFISH POP BUMPERS (`bumper_jelly.png` — 4 colors x 2 discrete idle / hit: cyan, magenta, lime, uv!)
+    # 4. FOUR JELLYFISH POP BUMPERS (`bumper_jelly.png` — 4 colors x 2 discrete idle / hit, solid-body matched 1:1!)
     bp_grid = slice_grid_bands(Image.open(masters / "bumper_frames.png"), 2, 3, force_uniform_cols=True)
     uv_grid = slice_grid_bands(Image.open(masters / "bumper_jelly_uv.png"), 1, 2)
     bp_u = (62, 62)
     bp_px = (bp_u[0] * PPU, bp_u[1] * PPU)
-    bp_cells = [
+    bp_idle = [
         fit_in_cell(bp_grid[0][0], *bp_px, pad_frac=0.05),
         fit_in_cell(bp_grid[0][1], *bp_px, pad_frac=0.05),
         fit_in_cell(bp_grid[0][2], *bp_px, pad_frac=0.05),
         fit_in_cell(uv_grid[0][0], *bp_px, pad_frac=0.05),
-        fit_in_cell(bp_grid[1][0], *bp_px, pad_frac=0.05),
-        fit_in_cell(bp_grid[1][1], *bp_px, pad_frac=0.05),
-        fit_in_cell(bp_grid[1][2], *bp_px, pad_frac=0.05),
-        fit_in_cell(uv_grid[0][1], *bp_px, pad_frac=0.05),
     ]
+    bp_hit = [
+        fit_solid_matched(bp_grid[1][0], bp_idle[0]),
+        fit_solid_matched(bp_grid[1][1], bp_idle[1]),
+        fit_solid_matched(bp_grid[1][2], bp_idle[2]),
+        fit_solid_matched(uv_grid[0][1], bp_idle[3]),
+    ]
+    bp_cells = bp_idle + bp_hit
     save_stripped_png(pack_sheet(bp_cells, cols=4), EXPORT / "bumper_jelly.png")
     sheets["bumper_jelly"] = {
         "file": "bumper_jelly.png",
@@ -369,31 +484,22 @@ def build_all_sheets(masters: Path):
         "trigger": "pop_bumper ball collision impulse",
     }
 
-    # 5. SLENDER 1:2 TALL SLINGSHOTS (`slingshots.png` — exact 64 x 110 u with locked housing size between rest & kick!)
+    # 5. SLENDER 1:2 TALL SLINGSHOTS (`slingshots.png` — wider 84x118 cell so seahorse housing stays 100% locked while kick sparks flare!)
     sl_grid = slice_grid_bands(Image.open(masters / "slingshot_frames_v2.png"), 2, 2)
-    sl_u = (66, 112)
+    sl_u = (84, 118)
     sl_px = (sl_u[0] * PPU, sl_u[1] * PPU)
     sl_cells = []
     for r in range(2):
         rest_im, kick_im = trim_alpha(sl_grid[r][0]), trim_alpha(sl_grid[r][1])
-        # Lock uniform scale strictly to the triangle height so housing NEVER shrinks when kick sparks flare!
-        target_h = int(round(sl_px[1] * 0.94))
+        # Keep exact 105u (420px) triangle height centered in cell so layout.json placement stays pixel-for-pixel identical!
+        target_h = 420
         sc = target_h / rest_im.height
-        for is_kick, src in [(False, rest_im), (True, kick_im)]:
-            nw, nh = max(1, int(round(src.width * sc))), max(1, int(round(src.height * sc)))
-            if nw > sl_px[0] - 4:
-                s2 = (sl_px[0] - 4) / nw
-                nw, nh = int(round(nw * s2)), int(round(nh * s2))
-            res = src.resize((nw, nh), Image.Resampling.LANCZOS)
-            c = Image.new("RGBA", sl_px, (0, 0, 0, 0))
-            # Align left slingshot to left wall edge (so spark flares right), right slingshot to right wall edge!
-            if r == 0:
-                x = 12
-            else:
-                x = sl_px[0] - nw - 12
-            y = (sl_px[1] - nh) // 2
-            c.alpha_composite(res, (x, y))
-            sl_cells.append(clean_alpha(c))
+        nw, nh = max(1, int(round(rest_im.width * sc))), target_h
+        rest_c = Image.new("RGBA", sl_px, (0, 0, 0, 0))
+        rest_c.alpha_composite(rest_im.resize((nw, nh), Image.Resampling.LANCZOS), ((sl_px[0] - nw) // 2, (sl_px[1] - nh) // 2))
+        rest_c = clean_alpha(rest_c)
+        kick_c = fit_solid_matched(kick_im, rest_c, align_x=("left" if r == 0 else "right"), scale_by_height=True)
+        sl_cells.extend([rest_c, kick_c])
     save_stripped_png(pack_sheet(sl_cells, cols=2), EXPORT / "slingshots.png")
     sheets["slingshots"] = {
         "file": "slingshots.png",
@@ -444,7 +550,10 @@ def build_all_sheets(masters: Path):
 
     dt_u = (28, 16)
     dt_px = (dt_u[0] * PPU, dt_u[1] * PPU)
-    dt_cells = [fit_in_cell(rt_grid[0][2], *dt_px, 0.05), fit_in_cell(rt_grid[1][0], *dt_px, 0.05), fit_in_cell(rt_grid[1][1], *dt_px, 0.05)]
+    dt_up = fit_in_cell(rt_grid[0][2], *dt_px, 0.05)
+    dt_hit = fit_solid_matched(rt_grid[1][0], dt_up)
+    dt_down = fit_in_cell(rt_grid[1][1], *dt_px, 0.05)
+    dt_cells = [dt_up, dt_hit, dt_down]
     save_stripped_png(pack_sheet(dt_cells, cols=3), EXPORT / "drop_targets.png")
     sheets["drop_targets"] = {
         "file": "drop_targets.png",
@@ -501,7 +610,7 @@ def build_all_sheets(masters: Path):
     post_down = fit_in_cell(afix_grid[0][2], *gm_px, 0.14)
     post_up = fit_in_cell(afix_grid[1][0], *gm_px, 0.12)
     kb_rest = fit_in_cell(afix_grid[1][1], *gm_px, 0.08)
-    kb_fire = fit_in_cell(afix_grid[1][2], *gm_px, 0.05)
+    kb_fire = fit_solid_matched(afix_grid[1][2], kb_rest)
     save_stripped_png(pack_sheet([div_im, gate_im, post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_diverters.png")
     sheets["gates_and_diverters"] = {
         "file": "gates_and_diverters.png",
@@ -615,7 +724,7 @@ def build_all_sheets(masters: Path):
         "columns": 2,
         "anchor": "centre",
         "frameOrder": ["idle", "jackpot_cheer"],
-        "timing": {"cheerDurationMs": 1400, "toggleHzDuringShowdown": 1.8},
+        "timing": {"cheerDurationMs": 1500, "showdownMode": "steady_jackpot_cheer"},
         "trigger": "combo, jackpot, multiball start, and Ringmaster Showdown",
     }
 
@@ -624,7 +733,9 @@ def build_all_sheets(masters: Path):
     kr_u = (88, 88)
     kr_px = (kr_u[0] * PPU, kr_u[1] * PPU)
     kr_hidden = Image.new("RGBA", kr_px, (0, 0, 0, 0))
-    kr_cells = [fit_in_cell(kr_grid[0][c], *kr_px, pad_frac=0.04) for c in range(5)] + [kr_hidden]
+    kr_idle = fit_in_cell(kr_grid[0][3], *kr_px, pad_frac=0.04)
+    kr_hit = fit_solid_matched(kr_grid[0][4], kr_idle)
+    kr_cells = [fit_in_cell(kr_grid[0][c], *kr_px, pad_frac=0.04) for c in range(3)] + [kr_idle, kr_hit, kr_hidden]
     save_stripped_png(pack_sheet(kr_cells, cols=6), EXPORT / "toy_rising_kraken.png")
     sheets["toy_rising_kraken"] = {
         "file": "toy_rising_kraken.png",
@@ -1119,8 +1230,10 @@ def build_previews_and_audit(sheets_doc: dict):
     lit_down = composite_engine_accurate("full_show", False, sheets_doc)
     lit_up   = composite_engine_accurate("full_show", True,  sheets_doc)
 
-    # Save standalone mid-game (UP) & full-show (UP) tables for interface previews!
+    # Save ALL 4 standalone states (DOWN + UP, mid-game + full-show!)
+    save_stripped_png(mid_down, HERE / "preview_midgame_down.png")
     save_stripped_png(mid_up, HERE / "preview_midgame_up.png")
+    save_stripped_png(lit_down, HERE / "preview_fullshow_down.png")
     save_stripped_png(lit_up, HERE / "preview_fullshow_up.png")
 
     # 2x2 LABELED 4-STATE SHOWCASE `preview.png` (scale each panel to 960 x 1440 -> crisp 1940 x 3032 <= 4096!)
