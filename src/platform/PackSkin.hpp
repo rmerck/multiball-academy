@@ -6,11 +6,15 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "core/ScreenLayout.hpp"
 #include "core/pack/Interface.hpp"
+#include "core/pack/ShowSpec.hpp"
 #include "platform/Assets.hpp"
 
 // A table's designed score display and controls (assets/tables/interface/),
@@ -26,6 +30,9 @@ class PackSkin {
     std::uint64_t best = 0;
     std::string status;   // Ball, multiplier.
     std::string message;  // What the table is saying, if anything.
+    std::string subtitle;  // A light show's second line.
+    float scoreScale = 1.0F;
+    int jewelShift = 0;  // A light show's chase along the jewels.
     std::array<bool, pack::kJewels> jewels{};
     std::array<bool, pack::kControls> held{};
     float pull = 0.0F;  // The plunger, 0 to 1.
@@ -33,9 +40,11 @@ class PackSkin {
     bool keys = false;  // A keyboard player: say which keys do what.
   };
 
+  // `tints`: the colours popups() will be asked for.
   [[nodiscard]] static std::unique_ptr<PackSkin> load(const AssetLoader& assets,
                                                       SDL_Renderer* renderer,
-                                                      const std::string& table);
+                                                      const std::string& table,
+                                                      std::span<const pack::Tone> tints = {});
 
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
                                            float tableWidth, float tableHeight,
@@ -46,6 +55,26 @@ class PackSkin {
   void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where);
   // Everything in front of it.
   void drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now) const;
+
+  // A light show's popup: the words centred on (x, y), a smaller line under
+  // them, sizes in the window's points. The layout of the words is kept for
+  // as long as (slot, serial) stays the same.
+  struct Popup {
+    std::string_view words;
+    std::string_view sub;
+    float x = 0.0F;
+    float y = 0.0F;
+    float height = 0.0F;
+    float subHeight = 0.0F;
+    float width = 0.0F;  // No wider than this.
+    float alpha = 1.0F;
+    pack::Tone colour{};
+    pack::Tone accent{};
+    bool pill = false;
+    std::size_t slot = 0;
+    std::uint32_t serial = 0;
+  };
+  void popup(SDL_Renderer* renderer, const Popup& what);
 
  private:
   struct Glyph {
@@ -82,6 +111,22 @@ class PackSkin {
   [[nodiscard]] SDL_Texture* art(const std::string& name) const noexcept;
   void drawControl(SDL_Renderer* renderer, std::size_t which, bool held, const SDL_FRect& to,
                    float angle) const;
+  static constexpr std::size_t kLineLength = 64;
+  // Words laid out in a font, at its own size.
+  struct Line {
+    std::array<const Glyph*, kLineLength> glyphs{};
+    std::size_t count = 0;
+    float natural = 0.0F;
+  };
+  struct Laid {
+    std::uint32_t serial = 0;
+    const Font* font = nullptr;
+    Line words;
+    Line sub;
+  };
+  [[nodiscard]] static Line layOut(const Font& font, std::string_view words) noexcept;
+  static void write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
+                    float width, const Style& style, float alpha);
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
             float width, const Style& style) const;
@@ -96,6 +141,8 @@ class PackSkin {
   Font magenta_;
   Font lime_;
   Font amber_;
+  std::vector<std::pair<pack::Tone, Font>> tinted_;
+  std::array<Laid, 64> laid_{};
   std::map<std::string, TexturePtr> art_;
   std::array<std::array<Button, 2>, pack::kControls> buttons_;  // Normal, pressed.
   std::array<Shadow, pack::kControls> shadows_;

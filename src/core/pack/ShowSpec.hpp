@@ -1,0 +1,304 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "core/Vec2.hpp"
+
+// Authored light shows, the table's presentation values and screen
+// transitions, as a table file gives them (docs/TABLES.md, "Light shows").
+// What an effect does comes from the file; nothing is played unless the file
+// says so.
+namespace pinball::pack {
+
+class Json;
+struct TableSpec;
+
+inline constexpr std::size_t kMaxShows = 128;
+inline constexpr std::size_t kMaxTracks = 24;      // In one show.
+inline constexpr std::size_t kMaxPopupTracks = 4;  // In one show.
+inline constexpr std::size_t kMaxKeys = 64;        // In one track.
+inline constexpr std::size_t kMaxPopupText = 47;
+
+struct Tone {
+  std::uint8_t red = 255;
+  std::uint8_t green = 255;
+  std::uint8_t blue = 255;
+  friend bool operator==(const Tone&, const Tone&) = default;
+};
+
+// How a value goes from one key to the next.
+enum class Ease : std::uint8_t {
+  Linear,
+  Step,
+  In,
+  Out,
+  InOut,
+  InOutSine,
+  OutQuad,
+  OutCubic,
+  InOutQuad,
+  InCubic,
+  InOutCubic,
+  OutQuart,
+  Elastic,
+  OutBack,  // Passes its end and comes back.
+};
+
+// 0 to 1 between two keys, to how far the value has gone.
+[[nodiscard]] float eased(Ease ease, float u) noexcept;
+
+struct Key {
+  float t = 0.0F;
+  float v = 0.0F;
+};
+
+struct LampKey {
+  float t = 0.0F;
+  float level = 0.0F;
+  bool coloured = false;  // Otherwise the lamp's own tint.
+  Tone colour{};
+};
+
+// A named sheet of the design's pictures.
+struct Sheet {
+  std::string id;
+  std::string image;
+  int columns = 1;
+  int rows = 1;
+  float cellWidth = 0.0F;  // Table units at scale 1.
+  float cellHeight = 0.0F;
+  std::vector<std::string> frames;  // Names, in the sheet's order.
+};
+
+// How a kind of popup looks and arrives.
+struct PopupStyle {
+  float size = 28.0F;     // Table units, the height of the words.
+  float subSize = 0.48F;  // The second line's, as a share of the first's.
+  bool pill = false;      // A dark plate behind.
+  float startScale = 0.4F;
+  float overshoot = 1.18F;
+  float popIn = 0.16F;     // Shares of the popup's time: grown to overshoot by,
+  float settle = 0.30F;    // at rest by,
+  float fadeFrom = 0.78F;  // and fading from.
+};
+
+// A line or two for the score display.
+struct Message {
+  std::string title;
+  std::string subtitle;
+  std::string ballText;
+  int jewels = -1;  // -1 as ever, 0 off, 1 chase, 2 fast chase.
+};
+
+struct Trail {
+  bool present = false;
+  float minSpeed = 0.0F;  // Units a second, on the playfield.
+  Tone colour{};
+  Tone rampColour{};
+  std::vector<Tone> multiball;  // By ball.
+  int samples = 7;
+  float alpha = 0.38F;
+  float width = 16.0F;
+  float sampleSeconds = 0.016F;
+  bool additive = true;
+};
+
+enum class LightState : std::uint8_t { Attract, Play, Mode, Multiball, Wizard, Tilt };
+inline constexpr std::size_t kLightStates = 6;
+
+// How shows share the table (the design's show_overlap_policy.json, as
+// "showPolicy"). Without one, none of this is done.
+struct Policy {
+  bool present = false;
+  // Seconds a channel takes to go back to the live game after a show.
+  float giRelease = 0.0F;
+  float lampRelease = 0.0F;
+  float toyRelease = 0.0F;
+  Ease giEase = Ease::OutQuad;
+  Ease lampEase = Ease::OutQuad;
+  Ease toyEase = Ease::OutCubic;
+  bool composite = false;  // The table's light is made as the formula says.
+  int particles = 0;       // Effects at once; 0: the engine's own.
+  // One banner at a time, the rest waiting.
+  bool banners = false;
+  int queue = 2;
+  float stale = 3.0F;
+  float gap = 0.0F;
+  float minHold = 0.0F;
+  float margin = 0.0F;   // Units clear at each side.
+  float opacity = 1.0F;  // A banner's most,
+  float near = 0.0F;     // and with a ball this close to it,
+  float duck = 1.0F;     // this,
+  float duckIn = 0.0F;   // reached in this long
+  float duckOut = 0.0F;  // and left in this.
+  // Reduce motion: a moving popup fades where it is instead of being left out.
+  bool popupFade = false;
+  // Of two things within `window` seconds, the winner silences the others'
+  // light, popups and display lines. '*' stands for any run of characters.
+  struct Rule {
+    std::string winner;
+    std::vector<std::string> suppresses;
+  };
+  std::vector<Rule> rules;
+  float window = 0.0F;
+};
+
+struct Presentation {
+  // The table's light in each state; below 0: the script says.
+  std::array<float, kLightStates> gi{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
+  float tintWash = 0.14F;  // A gi tint's strength as added light.
+  bool lamps = false;      // lampRendering was given.
+  float unlitAlpha = 0.0F;
+  float unlitBrightness = 1.0F;
+  float litAlpha = 1.0F;
+  float litBrightness = 1.0F;
+  float haloRadius = 0.0F;  // For the lamp's half width; 0: no halo.
+  float haloAlpha = 0.0F;
+  float bloomRadius = 0.0F;  // A lit flasher's, when no show says; 0: none.
+  float bloomAlpha = 0.88F;
+  bool bloomRays = true;
+  // Reduce motion may only be made gentler than the engine's own.
+  float fadeSeconds = 0.0F;
+  float maxFlashHz = 0.0F;
+  float maxLargeFlashHz = 0.0F;
+  float shakeDecay = 3.2F;  // exp(-decay * share of the time).
+  float shakeAcross = 0.72F;  // Its up and down for its side to side,
+  float shakeRate = 1.17F;    // and how much quicker that is.
+  PopupStyle scorePop{};
+  PopupStyle banner{38.0F, 0.48F, true};
+  float scoreRollSpeed = 0.0F;  // Points a second; 0: at once.
+  float scorePopMinAward = 0.0F;
+  float scorePopPeak = 1.0F;
+  float scorePopSeconds = 0.0F;
+  Ease scorePopEase = Ease::OutBack;
+  float jewelHz = 4.5F;
+  float jewelFastHz = 9.0F;
+  Trail trail;
+  Vec2 ringCenter{-1.0F, -1.0F};  // What "clockwise" goes round; below 0: the default.
+  Policy policy;
+};
+
+enum class PopupText : std::uint8_t { Literal, Score, Message };
+
+// A sprite a track speaks for, and the frames it runs through there.
+struct SpriteFrames {
+  std::uint16_t sprite = 0;
+  std::vector<std::uint16_t> frames;
+};
+
+struct Track {
+  enum class Kind : std::uint8_t {
+    Lamps,  // Keys.
+    Wave,   // Lamps or flashers one after another.
+    Gi,
+    Fx,
+    Sprite,
+    Toy,
+    Shake,
+    Popup,
+    Message,
+    Music,
+    Sound,
+    Trail,
+  };
+  Kind kind = Kind::Lamps;
+  float t = 0.0F;  // From the show's start.
+  float seconds = 0.0F;
+  Ease ease = Ease::Linear;
+  bool eases = false;  // The file said which.
+
+  std::vector<std::uint16_t> lamps;  // Lamps, Wave: which, in their order.
+  std::vector<LampKey> keys;         // Lamps; Gi uses the levels.
+  bool tinted = false;               // Gi.
+  // Wave: when each of `lamps` lights from t, and its place in the palette.
+  std::vector<float> offsets;
+  std::vector<std::uint16_t> ranks;
+  float hold = 0.0F;
+  float fadeOut = 0.0F;
+  int repeats = 1;
+  float interval = 0.0F;
+  bool alternating = false;  // Every other one, then the rest.
+  float level = 1.0F;
+  float bloom = 0.0F;
+  std::vector<Tone> palette;  // One colour, several, or the lamps' own.
+  Tone colour{};              // Gi tint, fx, popup, trail.
+  bool coloured = false;
+
+  // Fx.
+  int sheet = -1;
+  std::vector<std::uint16_t> frames;  // Frames to run through; one holds.
+  float fps = 0.0F;
+  Vec2 at{};
+  bool atEvent = false;  // Fx, Popup: at the part whose event started the show.
+  Key scale{1.0F, 1.0F};  // From, to.
+  Key alpha{1.0F, 1.0F};
+  Key rotate{};  // Degrees.
+  bool additive = false;
+  bool underBalls = false;
+  bool large = false;  // Big enough to count as a flash (LightShow.hpp).
+
+  // Sprite and Toy.
+  std::vector<SpriteFrames> sprites;
+  std::vector<Key> angle;  // Degrees.
+  std::vector<Key> rpm;
+
+  // Shake.
+  float units = 0.0F;
+  float hz = 26.0F;
+
+  // Popup.
+  PopupText text = PopupText::Literal;
+  std::string words;
+  std::string subwords;
+  Tone accent{};
+  bool banner = false;
+  float size = 0.0F;
+  float rise = 0.0F;
+  std::vector<std::array<float, 5>> moves;  // t, x, y, alpha, scale.
+  bool moving = false;
+
+  int message = -1;  // Index into TableSpec::messages.
+  int sound = -1;    // Sound, Music: into TableSpec::sounds; Music: -1 stops.
+
+  // Trail.
+  float width = 0.0F;
+  int length = 0;
+};
+
+struct Show {
+  std::string id;
+  std::vector<std::string> triggers;
+  std::vector<std::string> until;  // Names that end it.
+  float seconds = 0.0F;
+  bool loop = false;
+  bool restart = true;  // Started again while playing: from the top, or let be.
+  int priority = 0;
+  std::vector<Track> tracks;
+};
+
+struct Transition {
+  enum class Type : std::uint8_t { None, Fade, Slide };
+  enum class From : std::uint8_t { Left, Right, Top, Bottom };
+  Type type = Type::None;
+  float seconds = 0.0F;
+  Ease ease = Ease::Linear;
+  From from = From::Bottom;
+  Tone colour{18, 18, 58};  // The shell's own backdrop.
+};
+
+struct Transitions {
+  Transition toTable;   // "picker->table"
+  Transition pause;     // "pause"
+  Transition gameOver;  // "gameOver"
+};
+
+// Reads "colors", "lampGroups", "sheets", "aliases", "shows", "presentation"
+// and "transitions" into a table whose other parts are already read. Says in
+// error what is wrong; what is merely not playable goes to spec.warnings.
+void readShows(const Json& doc, TableSpec& spec, std::string& error);
+
+}  // namespace pinball::pack

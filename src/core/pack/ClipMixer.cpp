@@ -9,7 +9,6 @@ namespace pinball::pack {
 namespace {
 
 constexpr float kRate = static_cast<float>(kClipRate);
-constexpr float kPauseStep = 1.0F / (0.05F * kRate);
 constexpr float kLoopStep = 1.0F / (0.02F * kRate);
 constexpr float kDeclick = 0.99F;
 constexpr float kLimiterRelease = 1.0F / (0.1F * kRate);
@@ -43,22 +42,60 @@ void ClipMixer::release(Stereo& last) noexcept {
   last = {};
 }
 
-void ClipMixer::play(const Clip& clip, const Play& how) noexcept {
+void ClipMixer::setLimits(std::size_t voices, std::size_t callouts,
+                          float pauseFadeSeconds) noexcept {
+  voiceLimit_ = std::clamp<std::size_t>(voices, 1, kMostVoices);
+  calloutLimit_ = callouts;
+  pauseStep_ = 1.0F / std::max(1.0F, pauseFadeSeconds * kRate);
+}
+
+bool ClipMixer::play(const Clip& clip, const Play& how) noexcept {
   if (clip.samples.empty()) {
-    return;
+    return false;
   }
-  // A free voice, or else, of the least important, the one nearest its end.
-  auto chosen = std::ranges::find(voices_, nullptr, &Voice::clip);
-  if (chosen == voices_.end()) {
-    const auto left = [](const Voice& v) { return static_cast<double>(v.clip->frames()) - v.at; };
-    chosen = std::ranges::min_element(voices_, [&left](const Voice& a, const Voice& b) {
-      return a.priority != b.priority ? a.priority < b.priority : left(a) < left(b);
-    });
-    if (chosen->priority > how.priority) {
-      return;
+  const auto below = [](const Voice& v, int rank, int priority) {
+    return v.rank != rank ? v.rank < rank : v.priority < priority;
+  };
+  // Of the least important, the one nearest its end.
+  const auto less = [](const Voice& a, const Voice& b) {
+    if (a.rank != b.rank || a.priority != b.priority) {
+      return a.rank != b.rank ? a.rank < b.rank : a.priority < b.priority;
     }
-    release(chosen->last);
+    return static_cast<double>(a.clip->frames()) - a.at <
+           static_cast<double>(b.clip->frames()) - b.at;
+  };
+  Voice* chosen = nullptr;
+  if (how.callout) {
+    // One spoken line gives way only to a more important one.
+    std::size_t speaking = 0;
+    for (Voice& v : voices_) {
+      if (v.clip != nullptr && v.callout) {
+        ++speaking;
+        if (chosen == nullptr || less(v, *chosen)) {
+          chosen = &v;
+        }
+      }
+    }
+    if (speaking < calloutLimit_) {
+      chosen = nullptr;
+    } else if (chosen == nullptr || !below(*chosen, how.rank, how.priority)) {
+      return false;
+    }
   }
+  if (chosen == nullptr && activeVoices() < voiceLimit_) {
+    chosen = &*std::ranges::find(voices_, nullptr, &Voice::clip);
+  }
+  if (chosen == nullptr) {
+    for (Voice& v : voices_) {
+      if (v.clip != nullptr && (chosen == nullptr || less(v, *chosen))) {
+        chosen = &v;
+      }
+    }
+    if (chosen->rank != how.rank ? chosen->rank > how.rank : chosen->priority > how.priority) {
+      return false;
+    }
+  }
+  release(chosen->last);
   // Centre is full on both sides; to one side, the other is turned down.
   const float pan = std::clamp(how.pan, -1.0F, 1.0F);
   *chosen = {&clip,
@@ -67,8 +104,11 @@ void ClipMixer::play(const Clip& clip, const Play& how) noexcept {
              {how.gain * std::min(1.0F, 1.0F - pan), how.gain * std::min(1.0F, 1.0F + pan)},
              static_cast<std::size_t>(std::max(0.0F, how.delaySeconds) * kRate),
              how.priority,
+             how.rank,
+             how.callout,
              how.duck,
              {}};
+  return true;
 }
 
 void ClipMixer::setLoop(std::size_t slot, const Clip* clip, float gain, float pan, float rate,
@@ -233,7 +273,7 @@ ClipMixer::Stereo ClipMixer::mix() noexcept {
 void ClipMixer::render(std::span<float> out) noexcept {
   for (std::size_t i = 0; i + 1 < out.size(); i += 2) {
     pauseGain_ =
-        std::clamp(pauseGain_ + (paused_ ? -kPauseStep : kPauseStep), 0.0F, 1.0F);
+        std::clamp(pauseGain_ + (paused_ ? -pauseStep_ : pauseStep_), 0.0F, 1.0F);
     const Stereo mine = pauseGain_ > 0.0F ? mix() : Stereo{};
     const float left = out[i] + mine.left * pauseGain_;
     const float right = out[i + 1] + mine.right * pauseGain_;
@@ -243,6 +283,7 @@ void ClipMixer::render(std::span<float> out) noexcept {
     if (peak * limit_ > kCeiling) {
       limit_ = kCeiling / peak;
     }
+    ++frames_;
     out[i] = std::clamp(left * limit_, -1.0F, 1.0F);
     out[i + 1] = std::clamp(right * limit_, -1.0F, 1.0F);
   }

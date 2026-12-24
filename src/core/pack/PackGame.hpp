@@ -7,13 +7,13 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "core/Input.hpp"
-#include "core/pack/SoundBoard.hpp"
 #include "core/pack/TableSpec.hpp"
 
 // A game on a table read from a file. Advanced in fixed steps; the same
@@ -59,6 +59,60 @@ struct SpriteState {
   int frame = 0;
   Pose pose{};
 };
+
+// A number or word a moment can put into a show's text, as {key}. Both views
+// must outlive the game: they are names written in the code.
+struct LiveValue {
+  std::string_view key;
+  std::int64_t number = 0;
+  std::string_view text;  // Said instead of the number, if not empty.
+};
+struct LiveValues {
+  static constexpr std::size_t kMax = 12;
+  std::array<LiveValue, kMax> all{};
+  std::size_t count = 0;
+  // Adds or replaces; past kMax it is left out.
+  void set(const LiveValue& value) noexcept {
+    for (std::size_t i = 0; i < count; ++i) {
+      if (all[i].key == value.key) {
+        all[i] = value;
+        return;
+      }
+    }
+    if (count < kMax) {
+      all[count++] = value;
+    }
+  }
+  [[nodiscard]] const LiveValue* find(std::string_view key) const noexcept {
+    for (std::size_t i = 0; i < count; ++i) {
+      if (all[i].key == key) {
+        return &all[i];
+      }
+    }
+    return nullptr;
+  }
+};
+
+// What the rolling ball sounds follow. A speed below zero: no such ball.
+struct Rolling {
+  float speed = -1.0F;  // The fastest ball loose on the table.
+  float x = -1.0F;
+  float railSpeed = -1.0F;  // The fastest ball on a rail.
+  float railX = -1.0F;
+  int rail = -1;  // Its element.
+};
+
+// Something that happened, for the light shows: an event of the game, or a
+// named moment (docs/TABLES.md). The picture only: not saved.
+struct Moment {
+  std::string name;
+  std::uint64_t points = 0;  // What it paid, for a score popup.
+  LiveValues values;         // As they were when it was raised.
+};
+
+// What a script says the table is up to, for its light (TableSpec's
+// presentation). The picture only.
+enum class Stage : std::uint8_t { Play, Mode, Wizard };
 
 class PackGame {
  public:
@@ -126,13 +180,44 @@ class PackGame {
   // How far the deck's lights are up, 0 to 1: see TableSpec::backgroundLit.
   void setDeckLight(float level) noexcept { deckLight_ = level; }
   [[nodiscard]] float deckLight() const noexcept { return deckLight_; }
+  void setStage(Stage stage) noexcept { stage_ = stage; }
+  // The state the table's light answers to.
+  [[nodiscard]] LightState lightState() const noexcept;
+  // The ball in a place, if there is one: for drawing without allocating.
+  [[nodiscard]] std::optional<Ball> ballAt(std::size_t slot) const noexcept;
+  [[nodiscard]] float spriteRpm(std::size_t sprite) const noexcept {
+    return sprite < looks_.size() ? looks_[sprite].rpm : 0.0F;
+  }
+  // What the latest step did, in order.
+  [[nodiscard]] std::span<const Moment> moments() const noexcept {
+    return std::span(moments_).first(momentCount_);
+  }
+  // A script names a moment for the shows ("jackpot:maw"). No rule hears it.
+  void raiseMoment(std::string_view name, std::uint64_t points = 0);
+  // For the moments raised from here to the end of this step.
+  void setValue(std::string_view key, std::int64_t number) noexcept { values_.set({key, number, {}}); }
+  void setWords(std::string_view key, std::string_view text) noexcept { values_.set({key, 0, text}); }
+  // The event a script is hearing makes no moment: what it stands for did
+  // not happen.
+  void muteEvent() noexcept { muted_ = true; }
+  // What the cue at this place in sounds() was made by: the element, and for a
+  // script's own sound the moment (an index into moments()) raised just
+  // before it, or -1.
+  [[nodiscard]] std::string_view soundElement(std::size_t cue) const noexcept {
+    return cue < cueElement_.size() ? cueElement_[cue] : std::string_view();
+  }
+  [[nodiscard]] int soundMoment(std::size_t cue) const noexcept {
+    return cue < cueMoment_.size() ? cueMoment_[cue] : -1;
+  }
   // Seconds a riser has left before it sinks by itself; 0 if it will not.
   [[nodiscard]] double riserSecondsLeft(std::string_view id) const noexcept;
   void say(std::string text);
   void playSound(std::string_view name);
   void playMusic(std::string_view name) { music_ = name; }
   void saveBall(double seconds);
-  void startMultiball(int ballsInPlay);
+  // Names the moment "multiball_start:<detail>", or with no detail
+  // "multiball_start" when this is what begins a multiball.
+  void startMultiball(int ballsInPlay, std::string_view detail = {});
   [[nodiscard]] bool multiball() const noexcept { return multiball_; }
   [[nodiscard]] int multiplierValue() const noexcept { return multiplier_; }
   void addMultiplier(int by);
@@ -244,6 +329,14 @@ class PackGame {
   std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.
   std::vector<LampRun> runs_;          // Per lamp,
   float deckLight_ = 0.0F;
+  Stage stage_ = Stage::Play;
+  std::vector<Moment> moments_;  // The first momentCount_ are this step's.
+  std::size_t momentCount_ = 0;
+  LiveValues values_;
+  bool muted_ = false;
+  std::size_t scriptFrom_ = 0;  // The first moment of what the script hears now.
+  std::vector<std::string_view> cueElement_;  // Both beside sounds_.
+  std::vector<int> cueMoment_;
   std::vector<std::uint64_t> flashed_;  // and when it was last to flash.
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;

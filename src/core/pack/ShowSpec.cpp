@@ -1,0 +1,1016 @@
+#include "core/pack/ShowSpec.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+#include <string_view>
+#include <utility>
+
+#include "core/LightShow.hpp"
+#include "core/pack/Json.hpp"
+#include "core/pack/Reader.hpp"
+
+namespace pinball::pack {
+
+float eased(Ease ease, float u) noexcept {
+  u = std::clamp(u, 0.0F, 1.0F);
+  const float left = 1.0F - u;
+  switch (ease) {
+    case Ease::Linear:
+      return u;
+    case Ease::Step:
+      return u >= 1.0F ? 1.0F : 0.0F;
+    case Ease::In:
+      return u * u;
+    case Ease::Out:
+    case Ease::OutQuad:
+      return 1.0F - left * left;
+    case Ease::InOut:
+      return u * u * (3.0F - 2.0F * u);
+    case Ease::InOutSine:
+      return 0.5F - 0.5F * std::cos(3.14159265F * u);
+    case Ease::OutCubic:
+      return 1.0F - left * left * left;
+    case Ease::OutBack:
+      return 1.0F - 2.70158F * left * left * left + 1.70158F * left * left;
+    case Ease::InOutQuad:
+      return u < 0.5F ? 2.0F * u * u : 1.0F - 2.0F * left * left;
+    case Ease::InCubic:
+      return u * u * u;
+    case Ease::InOutCubic:
+      return u < 0.5F ? 4.0F * u * u * u : 1.0F - 4.0F * left * left * left;
+    case Ease::OutQuart:
+      return 1.0F - left * left * left * left;
+    case Ease::Elastic:
+      return u <= 0.0F || u >= 1.0F
+                 ? u
+                 : std::pow(2.0F, -10.0F * u) * std::sin((u * 10.0F - 0.75F) * 2.09439510F) + 1.0F;
+  }
+  return u;
+}
+
+namespace {
+
+constexpr double kLongest = 600.0;  // Seconds.
+constexpr double kFar = 100000.0;
+
+struct ShowReader {
+  Reader r;
+  TableSpec& spec;
+  std::vector<std::pair<std::string, Tone>> colours;
+  std::vector<std::pair<std::string, std::vector<std::uint16_t>>> groups;
+  std::vector<std::pair<std::string, std::vector<std::uint16_t>>> aliases;
+
+  void warn(std::string what) {
+    if (spec.warnings.size() < 64) {
+      spec.warnings.push_back(std::move(what));
+    }
+  }
+
+  Tone rgb(const Json& v, const std::string& what) {
+    if (!v.isArray() || v.items().size() != 3) {
+      r.fail(what + ": not [red, green, blue]");
+      return {};
+    }
+    const auto part = [&](std::size_t i) {
+      return static_cast<std::uint8_t>(r.number(v.items()[i], what, 0.0, 255.0));
+    };
+    return {part(0), part(1), part(2)};
+  }
+
+  // A name from the table's "colors", or [red, green, blue].
+  Tone colour(const Json& v, const std::string& what) {
+    if (!v.isString()) {
+      return rgb(v, what);
+    }
+    const auto it =
+        std::ranges::find(colours, v.string(), &std::pair<std::string, Tone>::first);
+    if (it == colours.end()) {
+      r.fail(what + ": no colour called " + std::string(v.string()));
+      return {};
+    }
+    return it->second;
+  }
+
+  Ease ease(const Json& v, Ease fallback) {
+    if (v.isNull()) {
+      return fallback;
+    }
+    static constexpr std::array<std::string_view, 14> kNames{
+        "linear",         "step",        "in",           "out",           "inout",
+        "easeInOutSine",  "easeOutQuad", "easeOutCubic", "easeOutBack",   "easeInOutQuad",
+        "easeInCubic",    "easeInOutCubic", "easeOutQuart", "easeOutElastic"};
+    if (v.string() == "easeInQuad") {
+      return Ease::In;
+    }
+    const auto it = std::ranges::find(kNames, v.string());
+    if (it == kNames.end()) {
+      r.fail("no ease called " + std::string(v.string()));
+      return fallback;
+    }
+    return static_cast<Ease>(it - kNames.begin());
+  }
+
+  // Times within the show, never running backwards.
+  float time(const Json& v, const std::string& what, float length, float& last) {
+    const float t = r.number(v, what + " time", 0.0, kLongest);
+    if (t > length + 1.0e-4F || t < last) {
+      r.fail(what + ": times must run forwards and end with the show");
+    }
+    last = t;
+    return t;
+  }
+
+  // [[time, value], ...]
+  std::vector<Key> curve(const Json& v, const std::string& what, float length, double low,
+                         double high) {
+    std::vector<Key> out;
+    float last = 0.0F;
+    if (!v.isArray() || v.items().empty() || v.items().size() > kMaxKeys) {
+      r.fail(what + ": not a list of [time, value]");
+      return out;
+    }
+    for (const Json& k : v.items()) {
+      if (!k.isArray() || k.items().size() != 2) {
+        r.fail(what + ": not a list of [time, value]");
+        break;
+      }
+      const float t = time(k.items()[0], what, length, last);
+      out.push_back({t, r.number(k.items()[1], what, low, high)});
+    }
+    return out;
+  }
+
+  // A number, or [from, to] over the track.
+  Key range(const Json& v, const std::string& what, double fallback, double low, double high) {
+    if (v.isArray() && v.items().size() == 2) {
+      return {r.number(v.items()[0], what, low, high), r.number(v.items()[1], what, low, high)};
+    }
+    const float one = r.optional(v, what, fallback, low, high);
+    return {one, one};
+  }
+
+  // ---------------------------------------------------------------- lamps
+  static bool matches(std::string_view pattern, std::string_view id) noexcept {
+    const std::size_t star = pattern.find('*');
+    if (star == std::string_view::npos) {
+      return pattern == id;
+    }
+    if (!id.starts_with(pattern.substr(0, star))) {
+      return false;
+    }
+    const std::string_view rest = pattern.substr(star + 1);
+    for (std::size_t at = star; at <= id.size(); ++at) {
+      if (matches(rest, id.substr(at))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  [[nodiscard]] bool flasher(std::size_t lamp) const noexcept {
+    return spec.lamps[lamp].id.starts_with("flasher_");
+  }
+
+  // `flashers` says which of the two "all" means.
+  void addLamps(std::string_view name, bool flashers, std::vector<std::uint16_t>& into) {
+    const auto add = [&into](std::size_t lamp) {
+      const auto value = static_cast<std::uint16_t>(lamp);
+      if (std::ranges::find(into, value) == into.end()) {
+        into.push_back(value);
+      }
+    };
+    if (const int found = spec.findLamp(name); found >= 0) {
+      add(static_cast<std::size_t>(found));
+      return;
+    }
+    if (name == "all") {
+      for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+        if (flasher(i) == flashers) {
+          add(i);
+        }
+      }
+      return;
+    }
+    // "group:shot_arrows" or "shot_arrows".
+    const std::size_t colon = name.find(':');
+    const std::string_view bare = colon == std::string_view::npos ? name : name.substr(colon + 1);
+    const auto group = std::ranges::find(
+        groups, bare, &std::pair<std::string, std::vector<std::uint16_t>>::first);
+    if (group != groups.end()) {
+      for (const std::uint16_t lamp : group->second) {
+        add(lamp);
+      }
+      return;
+    }
+    bool any = false;
+    for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+      if (matches(bare, spec.lamps[i].id)) {
+        add(i);
+        any = true;
+      }
+    }
+    if (!any) {
+      r.fail("no lamp or group called " + std::string(name));
+    }
+  }
+
+  std::vector<std::uint16_t> lamps(const Json& v, bool flashers) {
+    std::vector<std::uint16_t> out;
+    if (v.isString()) {
+      addLamps(v.string(), flashers, out);
+    } else if (v.isArray() && !v.items().empty() && v.items().size() <= kMaxElements) {
+      for (const Json& item : v.items()) {
+        addLamps(r.text(item, "lamps"), flashers, out);
+      }
+    } else {
+      r.fail("lamps: not a name or a list of names");
+    }
+    return out;
+  }
+
+  std::vector<LampKey> lampKeys(const Json& v, float length, bool withColour) {
+    std::vector<LampKey> out;
+    if (!v.isArray() || v.items().empty() || v.items().size() > kMaxKeys) {
+      r.fail("keys: not a list of [time, level]");
+      return out;
+    }
+    float last = 0.0F;
+    for (const Json& k : v.items()) {
+      const std::size_t n = k.items().size();
+      if (!k.isArray() || n < 2 || n > (withColour ? 3U : 2U)) {
+        r.fail("a key is [time, level] or [time, level, colour]");
+        return out;
+      }
+      LampKey key;
+      key.t = time(k.items()[0], "key", length, last);
+      key.level = r.number(k.items()[1], "key level", 0.0, 1.0);
+      if (n == 3) {
+        key.coloured = true;
+        key.colour = colour(k.items()[2], "key colour");
+      } else if (!out.empty()) {
+        key.coloured = out.back().coloured;  // A colour carries on.
+        key.colour = out.back().colour;
+      }
+      out.push_back(key);
+    }
+    return out;
+  }
+
+  // Lamps one after another, in an order across the table.
+  void wave(const Json& v, Track& track, bool flashers) {
+    track.kind = Track::Kind::Wave;
+    const std::string_view order =
+        v["order"].string(flashers ? "simultaneous" : "clockwise");
+    const bool together = order == "simultaneous" || order == "alternating";
+    track.alternating = order == "alternating";
+    const float step = r.optional(v["step"], "step", flashers ? (together ? 0.0 : 0.08) : 0.05,
+                                  0.0, kLongest);
+    track.hold = r.optional(v["hold"], "hold", flashers ? 0.14 : 0.22, 0.0, kLongest);
+    track.fadeOut = r.optional(v["fadeOut"], "fadeOut", flashers ? 0.16 : 0.14, 0.0, kLongest);
+    track.repeats = r.integer(v["repeats"], "repeats", 1, 1, 1000);
+    track.level = r.optional(v["intensity"].isNull() ? v["level"] : v["intensity"], "intensity",
+                             1.0, 0.0, 1.0);
+    if (flashers) {
+      track.bloom = r.optional(v["bloomRadius"], "bloomRadius",
+                               spec.presentation.bloomRadius > 0.0F
+                                   ? static_cast<double>(spec.presentation.bloomRadius)
+                                   : 88.0,
+                               0.0, 1000.0);
+    }
+    if (!v["color"].isNull()) {
+      track.palette.push_back(colour(v["color"], "color"));
+    }
+    if (!v["palette"].isNull()) {
+      if (v["palette"].items().empty() || v["palette"].items().size() > 16) {
+        r.fail("palette: 1 to 16 colours");
+      } else {
+        track.palette.clear();
+        for (const Json& c : v["palette"].items()) {
+          track.palette.push_back(colour(c, "palette"));
+        }
+      }
+    }
+    const Vec2 ring = spec.presentation.ringCenter;
+    const Vec2 usual = ring.x >= 0.0F ? ring : Vec2{spec.width * 0.5F, spec.height * 0.52F};
+    const Vec2 centre = v["origin"].isNull() ? usual
+                                             : r.point(v["origin"], "origin");
+    std::vector<float> place;
+    for (std::size_t n = 0; n < track.lamps.size(); ++n) {
+      const Lamp& l = spec.lamps[track.lamps[n]];
+      const float x = l.x + l.w * 0.5F;
+      const float y = l.y + l.h * 0.5F;
+      const float dx = x - centre.x;
+      const float dy = y - centre.y;
+      float at = static_cast<float>(n);
+      if (order == "clockwise") {  // On the screen, from nine o'clock.
+        at = std::atan2(dy, dx);
+      } else if (order == "counter_clockwise" || order == "counterclockwise") {
+        at = -std::atan2(dy, dx);
+      } else if (order == "bottom_up") {
+        at = -y;
+      } else if (order == "top_down") {
+        at = y;
+      } else if (order == "left_right" || order == "left_to_right") {
+        at = x;
+      } else if (order == "right_left") {
+        at = -x;
+      } else if (order == "radial_out" || order == "radial") {
+        at = std::hypot(dx, dy);
+      } else if (order == "radial_in") {
+        at = -std::hypot(dx, dy);
+      } else if (order != "listed" && order != "alternate_even" && order != "alternate_odd" &&
+                 !together) {
+        r.fail("no order called " + std::string(order));
+        return;
+      }
+      place.push_back(at);
+    }
+    std::vector<std::size_t> sorted(place.size());
+    std::iota(sorted.begin(), sorted.end(), std::size_t{0});
+    if (order != "simultaneous") {
+      std::ranges::stable_sort(sorted, {}, [&place](std::size_t n) { return place[n]; });
+    }
+    std::vector<std::uint16_t> inOrder;
+    for (std::size_t rank = 0; rank < sorted.size(); ++rank) {
+      if ((order == "alternate_even" && rank % 2 != 0) ||
+          (order == "alternate_odd" && rank % 2 != 1)) {
+        continue;
+      }
+      inOrder.push_back(track.lamps[sorted[rank]]);
+      track.ranks.push_back(static_cast<std::uint16_t>(rank));
+      track.offsets.push_back(together ? 0.0F : static_cast<float>(rank) * step);
+    }
+    track.lamps = std::move(inOrder);
+    const auto n = static_cast<float>(sorted.size());
+    const double whole = flashers
+                             ? std::max(0.42, static_cast<double>(n * step + track.hold +
+                                                                  track.fadeOut))
+                             : static_cast<double>(n * step + track.hold * 0.5F);
+    track.interval = r.optional(v["repeatInterval"], "repeatInterval", whole, 0.01, kLongest);
+  }
+
+  // ------------------------------------------------------ pictures and words
+  [[nodiscard]] std::pair<int, int> frameNamed(std::string_view name, int sheet) const {
+    for (std::size_t s = 0; s < spec.sheets.size(); ++s) {
+      if (sheet >= 0 && static_cast<std::size_t>(sheet) != s) {
+        continue;
+      }
+      const auto& frames = spec.sheets[s].frames;
+      const auto it = std::ranges::find(frames, name);
+      if (it != frames.end()) {
+        return {static_cast<int>(s), static_cast<int>(it - frames.begin())};
+      }
+    }
+    return {-1, -1};
+  }
+
+  // The names or numbers of a track's "frame" or "frames".
+  static std::vector<const Json*> named(const Json& v) {
+    std::vector<const Json*> out;
+    for (const Json& f : v["frames"].items()) {
+      out.push_back(&f);
+    }
+    if (out.empty() && !v["frame"].isNull()) {
+      out.push_back(&v["frame"]);
+    }
+    return out;
+  }
+
+  // "at": [x, y], or "event" for where it happened.
+  bool place(const Json& v, Track& track, const std::string& what) {
+    if (v["at"].string() == "event") {
+      track.atEvent = true;
+      return true;
+    }
+    if (!v["at"].isArray()) {
+      return false;
+    }
+    track.at = r.point(v["at"], what + " at");
+    return true;
+  }
+
+  bool fx(const Json& v, Track& track) {
+    track.kind = Track::Kind::Fx;
+    if (!v["sheet"].isNull()) {
+      const auto it = std::ranges::find(spec.sheets, v["sheet"].string(), &Sheet::id);
+      if (it == spec.sheets.end()) {
+        r.fail("no sheet called " + std::string(v["sheet"].string()));
+        return false;
+      }
+      track.sheet = static_cast<int>(it - spec.sheets.begin());
+    }
+    std::vector<const Json*> names = named(v);
+    if (names.empty()) {
+      names.push_back(&v["fx"]);
+    }
+    if (names.size() > kMaxKeys) {
+      r.fail("too many frames");
+      return false;
+    }
+    for (const Json* f : names) {
+      if (f->isNumber()) {
+        track.frames.push_back(static_cast<std::uint16_t>(r.number(*f, "frame", 0.0, 4095.0)));
+        continue;
+      }
+      const auto [sheet, frame] = frameNamed(f->string(), track.sheet);
+      if (sheet < 0) {
+        r.fail("no picture called " + std::string(f->string()));
+        return false;
+      }
+      track.sheet = sheet;
+      track.frames.push_back(static_cast<std::uint16_t>(frame));
+    }
+    if (track.sheet < 0) {
+      r.fail("fx: no sheet");
+      return false;
+    }
+    track.fps = r.optional(v["fps"], "fps", 0.0, 0.0, 120.0);
+    if (!place(v, track, "fx")) {
+      warn("an fx with no place \"at\" is not drawn");
+      return false;
+    }
+    track.scale = range(v["scale"], "scale", 1.0, 0.0, 100.0);
+    track.alpha = range(v["alpha"], "alpha", 1.0, 0.0, 1.0);
+    track.rotate = range(v["rotate"].isNull() ? v["angle"] : v["rotate"], "rotate", 0.0, -3600.0,
+                         3600.0);
+    track.additive = v["additive"].boolean();
+    track.underBalls = !v["layer"].isNull() && r.integer(v["layer"], "layer", 1, 0, 1) == 0;
+    if (!v["color"].isNull()) {
+      track.coloured = true;
+      track.colour = colour(v["color"], "fx color");
+    }
+    const Sheet& s = spec.sheets[static_cast<std::size_t>(track.sheet)];
+    const float widest = std::max(track.scale.t, track.scale.v);
+    track.large = track.additive && s.cellWidth * widest * s.cellHeight * widest >
+                                        fx::kSmallAreaShare * spec.width * spec.height;
+    return true;
+  }
+
+  // The sprites a name in a show stands for: a part, a sheet or an alias.
+  std::vector<std::uint16_t> spritesCalled(const std::string& name) {
+    std::vector<std::uint16_t> out;
+    const auto alias = std::ranges::find(
+        aliases, name, &std::pair<std::string, std::vector<std::uint16_t>>::first);
+    if (const int found = spec.findSprite(name); found >= 0) {
+      out.push_back(static_cast<std::uint16_t>(found));
+    } else if (alias != aliases.end()) {
+      out = alias->second;
+    } else if (const auto it = std::ranges::find(spec.sheets, name, &Sheet::id);
+               it != spec.sheets.end()) {
+      for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
+        if (spec.sprites[i].image == it->image) {
+          out.push_back(static_cast<std::uint16_t>(i));
+        }
+      }
+    }
+    if (out.empty()) {
+      r.fail("no sprite, sheet of sprites or alias called " + name);
+    }
+    return out;
+  }
+
+  bool sprite(const Json& v, Track& track) {
+    track.kind = Track::Kind::Sprite;
+    const std::string name = r.text(v["sprite"], "sprite");
+    const std::vector<const Json*> frames = named(v);
+    if (frames.size() > kMaxKeys) {
+      r.fail("too many frames");
+      return false;
+    }
+    track.fps = r.optional(v["fps"], "fps", 0.0, 0.0, 120.0);
+    // Of the sprites so named, those whose own sheet has the frames.
+    for (const std::uint16_t i : spritesCalled(name)) {
+      const Sprite& s = spec.sprites[i];
+      const auto own = std::ranges::find(spec.sheets, s.image, &Sheet::image);
+      SpriteFrames use{i, {}};
+      bool all = true;
+      for (const Json* f : frames) {
+        if (f->isNumber()) {
+          use.frames.push_back(static_cast<std::uint16_t>(r.number(
+              *f, "frame", 0.0, static_cast<double>(s.columns * s.rows - 1))));
+          continue;
+        }
+        const int sheet = own == spec.sheets.end() ? -1 : static_cast<int>(own - spec.sheets.begin());
+        const auto found = sheet < 0 ? std::pair{-1, -1} : frameNamed(f->string(), sheet);
+        all = all && found.first >= 0;
+        use.frames.push_back(static_cast<std::uint16_t>(std::max(0, found.second)));
+      }
+      if (all) {
+        track.sprites.push_back(std::move(use));
+      }
+    }
+    if (track.sprites.empty()) {
+      r.fail("sprite " + name + ": none of its pictures has those frames");
+      return false;
+    }
+    return true;
+  }
+
+  bool toy(const Json& v, Track& track, float length) {
+    track.kind = Track::Kind::Toy;
+    const std::string name = r.text(v["toy"], "toy");
+    for (const std::uint16_t i : spritesCalled(name)) {
+      track.sprites.push_back({i, {}});
+    }
+    if (!v["angle"].isNull()) {
+      track.angle = curve(v["angle"], "toy angle", length, -3600.0, 3600.0);
+    }
+    if (!v["rpm"].isNull()) {
+      track.rpm = curve(v["rpm"], "toy rpm", length, -600.0, 600.0);
+    }
+    if (track.angle.empty() && track.rpm.empty()) {
+      warn("a toy track with neither angle nor rpm does nothing");
+      return false;
+    }
+    return !track.sprites.empty();
+  }
+
+  bool popup(const Json& v, const Json& value, Track& track, float length) {
+    track.kind = Track::Kind::Popup;
+    const std::string_view words = value.string();
+    if (words.empty() || words.size() > kMaxPopupText) {
+      r.fail("popup: not a short text, \"score\" or \"message\"");
+      return false;
+    }
+    track.text = words == "score"     ? PopupText::Score
+                 : words == "message" ? PopupText::Message
+                                      : PopupText::Literal;
+    track.words = words;
+    track.subwords = r.text(v["subtext"], "subtext", false);
+    if (track.subwords.size() > kMaxPopupText) {
+      r.fail("popup subtext is too long");
+    }
+    if (!place(v, track, "popup")) {
+      warn("a popup with no place \"at\" is not drawn");
+      return false;
+    }
+    const std::string_view style = v["style"].string("score_pop");
+    if (style != "score_pop" && style != "banner_slam") {
+      r.fail("popup style: not score_pop or banner_slam");
+    }
+    track.banner = style == "banner_slam";
+    const PopupStyle& look = track.banner ? spec.presentation.banner : spec.presentation.scorePop;
+    track.size = r.optional(v["size"], "popup size", static_cast<double>(look.size), 1.0, 2000.0);
+    track.rise = r.optional(v["riseUnits"], "riseUnits", 0.0, -2000.0, 2000.0);
+    track.colour = v["color"].isNull() ? Tone{255, 216, 48} : colour(v["color"], "popup color");
+    track.accent =
+        v["accentColor"].isNull() ? Tone{0, 245, 255} : colour(v["accentColor"], "accentColor");
+    const Json& keys = v["keys"];
+    if (!keys.isNull()) {
+      float last = 0.0F;
+      if (keys.items().empty() || keys.items().size() > kMaxKeys) {
+        r.fail("popup keys: [time, x, y, alpha, scale]");
+      }
+      for (const Json& k : keys.items()) {
+        const auto& p = k.items();
+        if (p.size() < 3 || p.size() > 5 || track.moves.size() >= kMaxKeys) {
+          r.fail("popup keys: [time, x, y, alpha, scale]");
+          break;
+        }
+        std::array<float, 5> key{};
+        key[0] = time(p[0], "popup key", length, last);
+        key[1] = r.number(p[1], "popup x", -kFar, kFar);
+        key[2] = r.number(p[2], "popup y", -kFar, kFar);
+        key[3] = p.size() > 3 ? r.number(p[3], "popup alpha", 0.0, 1.0) : 1.0F;
+        key[4] = p.size() > 4 ? r.number(p[4], "popup scale", 0.0, 100.0) : 1.0F;
+        if (!track.moves.empty()) {
+          const auto& before = track.moves.back();
+          track.moving = track.moving || before[1] != key[1] || before[2] != key[2] ||
+                         before[4] != key[4];
+        }
+        track.moves.push_back(key);
+      }
+    }
+    // A style that grows in moves, and so does a rise.
+    track.moving = track.moving || track.rise != 0.0F ||
+                   (keys.isNull() && (look.startScale != 1.0F || look.overshoot != 1.0F));
+    return true;
+  }
+
+  bool message(const Json& m, Track& track) {
+    track.kind = Track::Kind::Message;
+    Message out;
+    out.title = r.text(m["title"], "message title", false);
+    out.subtitle = r.text(m["subtitle"], "message subtitle", false);
+    out.ballText = r.text(m["ballText"], "ballText", false);
+    const std::string_view pattern = m["jewelPattern"].string();
+    out.jewels = pattern.empty()           ? -1
+                 : pattern == "off"        ? 0
+                 : pattern == "chase"      ? 1
+                 : pattern == "chase_fast" ? 2
+                                           : -1;
+    track.t = r.optional(m["t"], "message t", static_cast<double>(track.t), 0.0, kLongest);
+    track.seconds =
+        r.optional(m["seconds"], "message seconds", static_cast<double>(track.seconds), 0.0, kLongest);
+    track.message = static_cast<int>(spec.messages.size());
+    spec.messages.push_back(std::move(out));
+    return true;
+  }
+
+  // A sound by its trigger name, its file, or its file without "sfx_".
+  [[nodiscard]] int soundCalled(std::string_view name, bool music) const {
+    for (std::size_t i = 0; i < spec.sounds.size(); ++i) {
+      const SoundFile& s = spec.sounds[i];
+      std::string_view stem = s.file;
+      stem = stem.substr(0, stem.rfind('.'));
+      const std::string_view prefix = music ? "music_" : "sfx_";
+      if (s.music == music &&
+          (s.name == name || stem == name ||
+           (stem.starts_with(prefix) && stem.substr(prefix.size()) == name))) {
+        return static_cast<int>(i);
+      }
+    }
+    return -1;
+  }
+
+  bool audio(const Json& v, Track& track, bool music) {
+    track.kind = music ? Track::Kind::Music : Track::Kind::Sound;
+    const std::string name = r.text(v[music ? "music" : "sound"], "sound");
+    if (music && name == "stop") {
+      return true;
+    }
+    if (music && (name == "resume" || name == "fade" || name == "duck")) {
+      warn("music \"" + name + "\" is not played");
+      return false;
+    }
+    track.sound = soundCalled(name, music);
+    if (track.sound < 0) {
+      r.fail("no sound called " + name);
+      return false;
+    }
+    return true;
+  }
+
+  void track(const Json& v, Show& show) {
+    Track t;
+    t.t = r.optional(v["t"], "t", 0.0, 0.0, kLongest);
+    t.seconds = r.optional(v["seconds"], "track seconds",
+                           static_cast<double>(std::max(0.0F, show.seconds - t.t)), 0.0, kLongest);
+    t.eases = !v["ease"].isNull();
+    t.ease = ease(v["ease"], Ease::Linear);
+    const auto has = [&v](std::string_view key) { return !v[key].isNull(); };
+    bool keep = true;
+    if (has("lamps") || has("flashers") || has("flasher")) {
+      const bool flashers = !has("lamps");
+      const Json& who = !flashers ? v["lamps"] : has("flashers") ? v["flashers"] : v["flasher"];
+      t.lamps = lamps(who, flashers);
+      if (has("keys")) {
+        t.kind = Track::Kind::Lamps;
+        t.keys = lampKeys(v["keys"], show.seconds, true);
+        t.bloom = flashers ? r.optional(v["bloomRadius"], "bloomRadius", 88.0, 0.0, 1000.0) : 0.0F;
+      } else {
+        wave(v, t, flashers);
+      }
+    } else if (has("gi")) {
+      t.kind = Track::Kind::Gi;
+      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, false);
+      if (has("tint")) {
+        t.tinted = true;
+        t.colour = colour(v["tint"], "tint");
+      }
+    } else if (has("fx")) {
+      keep = fx(v, t);
+    } else if (has("sprite")) {
+      keep = sprite(v, t);
+    } else if (has("toy")) {
+      keep = toy(v, t, show.seconds);
+    } else if (has("shake")) {
+      const Json& s = v["shake"];
+      t.kind = Track::Kind::Shake;
+      t.units = r.number(s["units"], "shake units", 0.0, 200.0);
+      t.seconds = r.number(s["seconds"], "shake seconds", 0.001, kLongest);
+      t.t = r.optional(s["t"], "shake t", static_cast<double>(t.t), 0.0, kLongest);
+      t.hz = r.optional(s["freqHz"], "freqHz", 26.0, 0.1, 60.0);
+    } else if (has("popup")) {
+      keep = popup(v, v["popup"], t, show.seconds);
+    } else if (has("message")) {
+      keep = message(v["message"], t);
+    } else if (has("sound")) {
+      keep = audio(v, t, false);
+    } else if (has("music")) {
+      keep = audio(v, t, true);
+    } else if (has("ballTrail")) {
+      const Json& b = v["ballTrail"];
+      t.kind = Track::Kind::Trail;
+      t.t = r.optional(b["t"], "ballTrail t", static_cast<double>(t.t), 0.0, kLongest);
+      t.seconds = r.optional(b["seconds"], "ballTrail seconds", static_cast<double>(t.seconds),
+                             0.0, kLongest);
+      t.colour = colour(b["color"], "ballTrail color");
+      t.width = r.number(b["width"], "ballTrail width", 1.0, 200.0);
+      t.length = r.integer(b["length"], "ballTrail length", 1, 1, 32);
+      t.additive = b["additive"].isNull() || b["additive"].boolean();
+    } else {
+      keep = false;
+      const std::string kind = v.members().empty() ? std::string() : v.members().front().first;
+      warn(show.id + ": tracks of the kind \"" + kind + "\" are not played");
+    }
+    if (keep && t.t > show.seconds + 1.0e-4F) {
+      r.fail(show.id + ": a track starts after the show ends");
+    }
+    if (keep) {
+      show.tracks.push_back(std::move(t));
+    }
+  }
+
+  // --------------------------------------------------------------- shows
+  std::vector<std::string> names(const Json& v, const std::string& what) {
+    std::vector<std::string> out;
+    if (v.isString()) {
+      out.push_back(r.text(v, what));
+    } else if (v.isArray() && v.items().size() <= 32) {
+      for (const Json& item : v.items()) {
+        out.push_back(r.text(item, what));
+      }
+    } else if (!v.isNull()) {
+      r.fail(what + ": not a name or a list of names");
+    }
+    return out;
+  }
+
+  void show(const Json& v) {
+    Show s;
+    s.id = r.text(v["id"], "show.id");
+    s.triggers = names(v["trigger"].isNull() ? v["triggers"] : v["trigger"], s.id + " trigger");
+    if (s.triggers.empty()) {
+      r.fail("show '" + s.id + "' has no trigger");
+    }
+    for (const std::string& trigger : s.triggers) {
+      for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
+        if (trigger.starts_with(prefix) &&
+            spec.findElement(std::string_view(trigger).substr(prefix.size())) < 0) {
+          warn(s.id + ": " + trigger + " names no element, so it never happens");
+        }
+      }
+    }
+    s.until = names(v["until"], s.id + " until");
+    s.seconds = r.number(v["seconds"], "show seconds", 0.01, kLongest);
+    s.loop = v["loop"].boolean();
+    s.priority = r.integer(v["priority"], "show priority", 0, -1000000, 1000000);
+    const std::string_view again = v["retrigger"].string("restart");
+    if (again != "restart" && again != "ignore") {
+      r.fail("retrigger: not restart or ignore");
+    }
+    s.restart = again == "restart";
+    if (std::ranges::find(spec.shows, s.id, &Show::id) != spec.shows.end()) {
+      r.fail("show id used twice: " + s.id);
+    }
+    const Json& tracks = v["tracks"];
+    if (!tracks.isArray() || tracks.items().size() > kMaxTracks) {
+      r.fail("show '" + s.id + "': tracks is not a list of at most 24");
+    } else {
+      for (const Json& t : tracks.items()) {
+        track(t, s);
+      }
+    }
+    if (std::ranges::count(s.tracks, Track::Kind::Popup, &Track::kind) >
+        static_cast<std::ptrdiff_t>(kMaxPopupTracks)) {
+      r.fail("show '" + s.id + "' has more than 4 popups");
+    }
+    spec.shows.push_back(std::move(s));
+  }
+
+  // ----------------------------------------------------------- the names
+  std::vector<std::uint16_t> members(const Json& v, const std::string& what, bool lampNames) {
+    std::vector<std::uint16_t> out;
+    for (const Json& item : v.items()) {
+      const int found = lampNames ? spec.findLamp(item.string()) : spec.findSprite(item.string());
+      if (found < 0) {
+        r.fail(what + " names something that is not there");
+      } else {
+        out.push_back(static_cast<std::uint16_t>(found));
+      }
+    }
+    return out;
+  }
+
+  void tables(const Json& doc) {
+    for (const auto& [name, value] : doc["colors"].members()) {
+      colours.emplace_back(name, rgb(value, "color " + name));
+    }
+    for (const auto& [name, value] : doc["lampGroups"].members()) {
+      groups.emplace_back(name, members(value, "group " + name, true));
+    }
+    for (const auto& [name, value] : doc["aliases"].members()) {
+      aliases.emplace_back(name, members(value, "alias " + name, false));
+    }
+    if (doc["sheets"].members().size() > 64) {
+      r.fail("too many sheets");
+      return;
+    }
+    for (const auto& [name, value] : doc["sheets"].members()) {
+      Sheet s;
+      s.id = name;
+      s.image = r.text(value["image"], "sheet image");
+      s.columns = r.integer(value["columns"], "sheet columns", 1, 1, 64);
+      s.rows = r.integer(value["rows"], "sheet rows", 1, 1, 64);
+      const Vec2 cell = r.point(value["cell"], "sheet cell");
+      s.cellWidth = cell.x;
+      s.cellHeight = cell.y;
+      if (static_cast<int>(value["frames"].items().size()) > s.columns * s.rows) {
+        r.fail("sheet " + name + " has more names than frames");
+      }
+      for (const Json& f : value["frames"].items()) {
+        s.frames.push_back(r.text(f, "sheet frame"));
+      }
+      spec.sheets.push_back(std::move(s));
+    }
+  }
+
+  // ------------------------------------------------------ the presentation
+  float field(const Json& v, const char* name, float fallback, double low, double high) {
+    return r.optional(v[name], name, static_cast<double>(fallback), low, high);
+  }
+
+  void style(const Json& v, PopupStyle& s) {
+    s.size = field(v, "size", s.size, 1.0, 2000.0);
+    s.subSize = field(v, "subSize", s.subSize, 0.0, 4.0);
+    s.pill = v["pill"].isNull() ? s.pill : v["pill"].boolean();
+    s.startScale = field(v, "startScale", s.startScale, 0.0, 10.0);
+    s.overshoot = field(v, "overshoot", s.overshoot, 0.0, 10.0);
+    s.popIn = field(v, "popIn", s.popIn, 0.001, 1.0);
+    s.settle = field(v, "settle", s.settle, static_cast<double>(s.popIn), 1.0);
+    s.fadeFrom = field(v, "fadeFrom", s.fadeFrom, 0.0, 1.0);
+  }
+
+  void trail(const Json& v) {
+    if (v.isNull()) {
+      return;
+    }
+    Trail& t = spec.presentation.trail;
+    t.present = true;
+    t.minSpeed = field(v, "normalMinSpeedUnitsPerSec", 0.0F, 0.0, kFar);
+    t.colour = colour(v["normalColor"], "normalColor");
+    t.rampColour = v["rampColor"].isNull() ? t.colour : colour(v["rampColor"], "rampColor");
+    for (const Json& c : v["multiballColors"].items()) {
+      if (t.multiball.size() < 16) {
+        t.multiball.push_back(colour(c, "multiballColors"));
+      }
+    }
+    t.samples = r.integer(v["normalSamples"], "normalSamples", 7, 1, 32);
+    t.alpha = field(v, "normalAlpha", t.alpha, 0.0, 1.0);
+    t.width = field(v, "width", t.width, 1.0, 200.0);
+    t.sampleSeconds = field(v, "sampleSeconds", t.sampleSeconds, 0.008, 0.1);
+    t.additive = v["additive"].isNull() || v["additive"].boolean();
+  }
+
+  void policy(const Json& v) {
+    if (!v.isObject()) {
+      return;
+    }
+    Policy& p = spec.presentation.policy;
+    p.present = true;
+    const Json& channels = v["channels"];
+    const Json& gi = channels["gi"];
+    p.giRelease = field(gi, "releaseSec", 0.0F, 0.0, 10.0);
+    p.giEase = ease(gi["releaseEasing"], Ease::OutQuad);
+    p.composite = !gi["compositeFormula"].isNull();
+    const Json& levels = gi["defaultBaseLevels"];
+    static constexpr std::array<const char*, kLightStates> kNames{
+        "attract",          "normal_play",   "mode_active",
+        "multiball_active", "wizard_active", "tilt_locked"};
+    for (std::size_t i = 0; i < kLightStates; ++i) {
+      // What the presentation says for the table holds over the default.
+      if (spec.presentation.gi[i] < 0.0F && !levels[kNames[i]].isNull()) {
+        spec.presentation.gi[i] = field(levels, kNames[i], 0.0F, 0.0, 1.0);
+      }
+    }
+    const Json& lamps = channels["lamps"];
+    p.lampRelease = field(lamps, "releaseSec", 0.0F, 0.0, 10.0);
+    p.lampEase = ease(lamps["releaseEasing"], Ease::OutQuad);
+    const Json& toys = channels["toys"];
+    p.toyRelease = field(toys, "releaseSec", 0.0F, 0.0, 10.0);
+    p.toyEase = ease(toys["releaseEasing"], Ease::OutCubic);
+    p.particles = static_cast<int>(
+        field(channels["fx"], "maxSimultaneousParticles", 0.0F, 0.0, 1000.0));
+    const Json& popup = channels["popup"];
+    if (popup.isObject()) {
+      p.banners = field(popup, "maxBannerSlots", 0.0F, 0.0, 8.0) >= 1.0F;
+      p.queue = static_cast<int>(field(popup, "maxQueueDepth", 2.0F, 0.0, 8.0));
+      p.stale = field(popup, "staleDropAfterSec", 3.0F, 0.0, 60.0);
+      p.gap = field(popup, "betweenQueuedGapSec", 0.0F, 0.0, 10.0);
+      p.minHold = field(popup["minHoldSec"], "banner", 0.0F, 0.0, 10.0);
+      p.margin = field(popup, "safeHorizontalMarginUnits", 0.0F, 0.0, 1000.0);
+      const Json& seen = popup["ballVisibilityProtection"];
+      p.opacity = field(seen, "maxBannerOpacity", 1.0F, 0.0, 1.0);
+      p.near = field(seen, "ballProximityRadiusUnits", 0.0F, 0.0, 1000.0);
+      p.duck = field(seen, "ballProximityDuckOpacity", 1.0F, 0.0, 1.0);
+      p.duckIn = field(seen, "duckFadeInSec", 0.0F, 0.0, 10.0);
+      p.duckOut = field(seen, "duckRecoverSec", 0.0F, 0.0, 10.0);
+    }
+    p.popupFade = !v["globalPhotosensitivityGuard"]["reduceMotion"]["popupMotion"].isNull();
+    const Json& same = v["sameFrameCoalescing"];
+    p.window = field(same, "windowSec", 0.0F, 0.0, 10.0);
+    for (const Json& entry : same["rules"].items()) {
+      if (p.rules.size() >= 64) {
+        break;
+      }
+      Policy::Rule rule{std::string(entry["winner"].string()), {}};
+      for (const Json& other : entry["suppresses"].items()) {
+        rule.suppresses.emplace_back(other.string());
+      }
+      p.rules.push_back(std::move(rule));
+    }
+  }
+
+  void presentation(const Json& v) {
+    Presentation& p = spec.presentation;
+    const Json& gi = v["giBaseline"];
+    static constexpr std::array<const char*, kLightStates> kStates{
+        "attract", "idlePlay", "modeActive", "multiballActive", "wizardActive", "tilt"};
+    for (std::size_t i = 0; i < kLightStates; ++i) {
+      p.gi[i] = field(gi, kStates[i], -1.0F, -1.0, 1.0);
+    }
+    if (v["ringCenter"].isArray()) {
+      p.ringCenter = r.point(v["ringCenter"], "ringCenter");
+    }
+    p.tintWash = field(v, "tintWash", p.tintWash, 0.0, 0.25);
+    const Json& lamp = v["lampRendering"];
+    if (!lamp.isNull()) {
+      p.lamps = true;
+      p.unlitAlpha = field(lamp, "unlitAlpha", p.unlitAlpha, 0.0, 1.0);
+      p.unlitBrightness = field(lamp, "unlitBrightness", p.unlitBrightness, 0.0, 1.0);
+      p.litAlpha = field(lamp, "litAlpha", p.litAlpha, 0.0, 1.0);
+      p.litBrightness = field(lamp, "litBrightness", p.litBrightness, 0.0, 2.0);
+      const Json& halo = lamp["litAdditiveHalo"];
+      if (halo["enabled"].boolean()) {
+        p.haloRadius = field(halo, "radiusMultiplier", 1.0F, 0.0, 8.0);
+        p.haloAlpha = field(halo, "alpha", 0.5F, 0.0, 1.0);
+      }
+    }
+    const Json& bloom = v["flasherRendering"]["litAdditiveBloom"];
+    p.bloomRadius = field(bloom, "radiusUnits", 0.0F, 0.0, 1000.0);
+    p.bloomAlpha = field(bloom, "alpha", p.bloomAlpha, 0.0, 1.0);
+    p.bloomRays = bloom["starburstRays"].isNull() || bloom["starburstRays"].boolean();
+    const Json& still = v["reduceMotion"];
+    p.fadeSeconds = field(still, "replaceStrobesWithFadeSec", 0.0F, 0.0, 10.0);
+    p.maxFlashHz = field(still, "maxFlashHz", 0.0F, 0.0, 120.0);
+    p.maxLargeFlashHz = field(v, "maxLargeFlashHz", 0.0F, 0.0, 120.0);
+    const Json& shake = v["shake"];
+    p.shakeDecay = field(shake, "decay", p.shakeDecay, 0.0, 100.0);
+    p.shakeAcross = field(shake, "yShare", p.shakeAcross, 0.0, 10.0);
+    p.shakeRate = field(shake, "yRate", p.shakeRate, 0.0, 10.0);
+    style(v["popupStyles"]["score_pop"], p.scorePop);
+    style(v["popupStyles"]["banner_slam"], p.banner);
+    const Json& hud = v["hudMotion"];
+    p.scoreRollSpeed = field(hud, "scoreRollSpeedPerSec", 0.0F, 0.0, 1.0e12);
+    p.scorePopMinAward = field(hud, "scorePopMinAward", 0.0F, 0.0, 1.0e12);
+    p.scorePopPeak = field(hud, "scorePopPeakScale", 1.0F, 1.0, 3.0);
+    p.scorePopSeconds = field(hud, "scorePopSeconds", 0.0F, 0.0, 10.0);
+    p.scorePopEase = ease(hud["scorePopEase"], p.scorePopEase);
+    p.jewelHz = field(hud, "jewelChaseHz", p.jewelHz, 0.0, 30.0);
+    p.jewelFastHz = field(hud, "jewelChaseFastHz", p.jewelFastHz, 0.0, 30.0);
+    trail(v["ballTrail"]);
+  }
+
+  void transition(const Json& v, Transition& into) {
+    const std::string_view type = v["type"].string();
+    if (type != "fade" && type != "slide") {
+      r.fail("transition type: not fade or slide");
+      return;
+    }
+    into.type = type == "fade" ? Transition::Type::Fade : Transition::Type::Slide;
+    into.seconds = r.number(v["seconds"], "transition seconds", 0.01, 10.0);
+    into.ease = ease(v["ease"], Ease::Linear);
+    static constexpr std::array<std::string_view, 4> kSides{"left", "right", "top", "bottom"};
+    const auto side = std::ranges::find(kSides, v["from"].string("bottom"));
+    if (side == kSides.end()) {
+      r.fail("transition from: not left, right, top or bottom");
+    } else {
+      into.from = static_cast<Transition::From>(side - kSides.begin());
+    }
+    if (!v["color"].isNull()) {
+      into.colour = colour(v["color"], "transition color");
+    }
+  }
+};
+
+}  // namespace
+
+void readShows(const Json& doc, TableSpec& spec, std::string& error) {
+  ShowReader in{Reader{error}, spec, {}, {}, {}};
+  in.tables(doc);
+  in.presentation(doc["presentation"]);
+  in.policy(doc["showPolicy"]);
+  const Json& shows = doc["shows"];
+  if (!shows.isNull() && (!shows.isArray() || shows.items().size() > kMaxShows)) {
+    in.r.fail("shows is not a list of at most 128");
+    return;
+  }
+  for (const Json& v : shows.items()) {
+    in.show(v);
+  }
+  for (const auto& [name, value] : doc["transitions"].members()) {
+    if (name == "picker->table") {
+      in.transition(value, spec.transitions.toTable);
+    } else if (name == "pause") {
+      in.transition(value, spec.transitions.pause);
+    } else if (name == "gameOver" || name == "game_over") {
+      in.transition(value, spec.transitions.gameOver);
+    } else {
+      in.warn("transition \"" + name + "\" is not played");
+    }
+  }
+}
+
+}  // namespace pinball::pack

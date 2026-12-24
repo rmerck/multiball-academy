@@ -23,6 +23,12 @@ from pathlib import Path
 EFFECTS = {"flasher_off": 0.85, "flasher_lit": 1.18, "spark": 0.9, "ring": 1.55}
 TINTS = {"cyan": [0, 245, 255], "magenta": [255, 30, 185], "lime": [184, 255, 10],
          "gold": [255, 212, 50], "uv": [168, 60, 255]}
+# The other colour names the design's shows use, as its preview renderer has
+# them (render_shows.py). layout.json's "colors" overrides any of these.
+COLORS = {"aqua": [0, 255, 210], "pink": [255, 34, 152], "lemon": [255, 232, 42],
+          "yellow": [255, 230, 20], "orange": [255, 110, 18], "lava": [255, 86, 12],
+          "turquoise": [0, 242, 224], "purple": [155, 42, 255], "blue": [20, 168, 255],
+          "red": [255, 32, 60], "crimson": [255, 24, 58], "white": [255, 255, 255]}
 # Lamps as the design's previews draw them: unlit dim and part clear, lit
 # brighter than the tint alone.
 UNLIT_ALPHA = 0.42
@@ -48,9 +54,6 @@ SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_ferris_wheel": "ferris_wheel", "toy_ticket_booth": "booth",
                 "char_octopus": "octopus"}
 MUSIC = {"main": "music_main", "multiball": "music_multiball", "wizard": "music_wizard"}
-PLAYBACK = ("file", "takes", "strength", "layers", "gainByStrength", "gainBySpeed",
-            "pitchBySpeed", "pitchJitter", "pan", "loop", "loopStart", "loopEnd",
-            "priority", "duckMusic")
 
 
 # How much of a lane guide's end is bent onto the flipper's base.
@@ -75,11 +78,14 @@ class Builder:
         self.sprites = []
         self.lamps = []
         self.files = set()
+        self.drawn = {}    # image file -> sheet name
+        self.aliases = {}  # a design's name -> the sprites it stands for
 
     # ------------------------------------------------------------ pictures
     def image(self, sheet):
         name = self.sheets[sheet]["file"]
         self.files.add(("export/" + name, name))
+        self.drawn[name] = sheet
         return name
 
     def frame(self, sheet, name):
@@ -153,13 +159,86 @@ class Builder:
                     "ballSize": ball["cellUnits"][0]},
             **TABLES.get(d["tableId"], {}),
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
-            **({"mix": {"crossfade": audio["mix"]["musicCrossfadeSec"]}}
-               if "musicCrossfadeSec" in audio.get("mix", {}) else {}),
+            **({"mix": audio["mix"]} if "mix" in audio else {}),
             "sounds": sounds, "rules": [],
+            **self.shows(),
         }
 
+    # ------------------------------------------------------------ the shows
+    def shows(self):
+        """The design's light shows and what they need to name things."""
+        d = self.layout
+        shows = d.get("shows")
+        if shows is None and (self.design / "shows.json").exists():
+            shows = json.loads((self.design / "shows.json").read_text())
+            shows = shows["shows"] if isinstance(shows, dict) else shows
+        out = {key: d[key] for key in ("presentation", "transitions") if key in d}
+        if not shows and not out:
+            return {}
+        out["shows"] = shows or []
+        # How shows share the table, if the design says, with its colour names.
+        named = {}
+        overlap = self.design.parent.parent / "interface/show_overlap_policy.json"
+        if overlap.exists():
+            policy = json.loads(overlap.read_text())
+            out["showPolicy"] = policy
+            for name, value in policy.get("trackPrimitives", {}).get("namedColors", {}).items():
+                named[name] = [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+        out["colors"] = {**named, **COLORS, **TINTS, **d.get("colors", {})}
+
+        groups = {}
+        for lamp in d["lamps"]:
+            for key in ("group", "bank"):
+                if key in lamp:
+                    groups.setdefault(lamp[key], []).append(lamp["id"])
+        for riser in d.get("risingObstacles", []):
+            if "lamps" in riser:
+                groups.setdefault("ring", riser["lamps"])
+        groups.update(d.get("lampGroups", {}))
+        out["lampGroups"] = groups
+
+        # Sheets that effects draw from, whether or not a part shows them.
+        for show in out["shows"]:
+            for track in show.get("tracks", []):
+                name = track.get("sheet", "flashers_and_fx") if "fx" in track else None
+                if name in self.sheets:
+                    self.image(name)
+        sheets = {}
+        for image, name in sorted(self.drawn.items()):
+            s = self.sheets[name]
+            columns = s.get("columns", 1)
+            sheets[name] = {"image": image, "columns": columns,
+                            "rows": -(-len(s["frameOrder"]) // columns),
+                            "cell": s["cellUnits"], "frames": s["frameOrder"]}
+        out["sheets"] = sheets
+
+        # A show names a sound by the design's id; the table by its file.
+        audio = json.loads((self.design / "audio/audio.json").read_text())
+        files = {m["id"]: m["file"].rsplit(".", 1)[0]
+                 for m in audio.get("sfx", []) + audio.get("music", []) if "id" in m and "file" in m}
+        for show in out["shows"]:
+            for track in show.get("tracks", []):
+                for key in ("sound", "music"):
+                    if track.get(key) in files:
+                        track[key] = files[track[key]]
+
+        ids = {s["id"] for s in self.sprites}
+        for toy in d["toys"]:
+            every = []
+            for name, layer in (toy.get("layers") or {"": toy}).items():
+                ident = SPRITE_NAMES.get(layer.get("sheet"), layer.get("sheet"))
+                if ident in ids:
+                    every.append(ident)
+                    if name:
+                        self.aliases[toy["id"] + "." + name] = [ident]
+            if every:
+                self.aliases[toy["id"]] = every
+        for riser in d.get("risingObstacles", []):
+            self.aliases[riser["id"]] = [f"{riser['id']}_{name}" for name in riser["layers"]]
+        out["aliases"] = {k: v for k, v in self.aliases.items() if k not in ids}
+        return out
+
     def sounds(self, audio):
-        mix = audio.get("mix", {})
         out = []
 
         def wanted(entry):
@@ -167,21 +246,24 @@ class Builder:
             for name in entry.get("takes", []) + ([entry["file"]] if "file" in entry else []):
                 self.files.add(("audio/" + name, name))
 
-        for fx in audio["sfx"]:
-            for part in [fx] + fx.get("strength", []) + fx.get("layers", []):
-                wanted(part)
-            # The optional ways of playing it go over as written (TABLES.md).
-            extra = {k: fx[k] for k in PLAYBACK if k in fx}
-            gain = round(mix.get("sfxGain", 1.0) * fx.get("gain", 1.0), 4)
-            # Named for what sets them off: an element's id, or a cue.
-            out += [{"name": TRIGGERS.get(t, t), **extra, "gain": gain}
-                    for t in fx["triggers"]]
+        # Every key of an entry goes over as written; the game reads the ones
+        # it knows (TABLES.md, "Sounds") and leaves the rest.
+        for kind, extra in (("sfx", {}), ("voices", {"callout": True})):
+            for fx in audio.get(kind, []):
+                for part in [fx] + fx.get("strength", []) + fx.get("layers", []):
+                    wanted(part)
+                how = {k: v for k, v in fx.items() if k != "triggers"}
+                # Named for what sets them off: an element's id, a cue, a moment.
+                out += [{**how, **extra, "name": TRIGGERS.get(t, t)} for t in fx["triggers"]]
+        for loop in audio.get("loops", []):
+            wanted({"file": loop["loop"]})
+            out.append({**loop, "name": loop["while"], "file": loop["loop"], "loop": True})
         music = {m["id"]: m for m in audio["music"]}
         for name, ident in MUSIC.items():
             m = music[ident]
             wanted(m)
-            out.append({"name": name, "file": m["file"],
-                        "gain": mix.get("musicGain", 1.0), "music": True,
+            out.append({**{k: v for k, v in m.items() if k != "loop"},
+                        "name": name, "music": True,
                         "loopStart": m.get("loopStartSample") or 0,
                         "loopEnd": m.get("loopEndSample") or 0})
         return out
@@ -466,14 +548,18 @@ class Builder:
     def over(self):
         self.toys("over_ball")
         above = {"layer": 1}
+        # The design's own flasher sizes, if it gives them.
+        look = self.layout.get("presentation", {}).get("flasherRendering", {})
+        off = look.get("offScale", EFFECTS["flasher_off"])
+        lit = look.get("litScale", EFFECTS["flasher_lit"])
         for f in self.layout["flashers"]:
             fx, p = f["sheet"], f["placement"]
             cell = self.sheets[fx]["cellUnits"][0]
             at = moved(f["center"], p)
             # Beneath the lamps (order below 0), or the dark dome covers its flash.
             self.sprite(f["id"], fx, at, order=-1, frame=self.frame(fx, "flasher_off"),
-                        scale=p["scale"] * EFFECTS["flasher_off"], angle=p["angle"], **above)
-            self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * EFFECTS["flasher_lit"],
+                        scale=p["scale"] * off, angle=p["angle"], **above)
+            self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * lit,
                       layer=1, tint=TINTS.get(f["color"], [255, 255, 255]))
         # Bursts the rules set off: a spark on a struck bumper, a ring at the lock.
         fx = "flashers_and_fx"

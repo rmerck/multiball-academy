@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 #include "core/pack/Wav.hpp"
@@ -26,20 +27,27 @@ struct Play {
   float delaySeconds = 0.0F;
   // With every voice taken, a sound takes one of no higher priority.
   int priority = 0;
+  // Which kind gives way first, before priority is looked at.
+  int rank = 0;
+  bool callout = false;  // A spoken line: only so many at once.
   Duck duck{};
 };
 
 class ClipMixer {
  public:
-  static constexpr std::size_t kVoices = 24;
+  ClipMixer() noexcept { setLimits(kVoices, 1, kPauseFadeSeconds); }
+  static constexpr std::size_t kVoices = 24;  // Unless a table says.
+  static constexpr std::size_t kMostVoices = 32;
+  static constexpr float kPauseFadeSeconds = 0.05F;
   static constexpr std::size_t kLoops = 2;
   // What the limiter holds the output to.
   static constexpr float kCeiling = 0.98F;
   static constexpr float kCrossfadeSeconds = 0.5F;
 
   // The clips must outlive the mixer, or be let go by stop().
-  void play(const Clip& clip, const Play& how) noexcept;
-  void play(const Clip& clip, float gain) noexcept { play(clip, Play{.gain = gain}); }
+  // False if it was dropped.
+  bool play(const Clip& clip, const Play& how) noexcept;
+  void play(const Clip& clip, float gain) noexcept { (void)play(clip, Play{.gain = gain}); }
   // Holds `clip` going round in one of the loop slots, to be called again as
   // its gain, pan and speed change. Null: fade it out.
   void setLoop(std::size_t slot, const Clip* clip, float gain = 0.0F, float pan = 0.0F,
@@ -49,6 +57,9 @@ class ClipMixer {
   void setMusic(const Clip* clip, float gain, std::size_t loopStart = 0,
                 std::size_t loopEnd = 0) noexcept;
   void setCrossfade(float seconds) noexcept;
+  void setLimits(std::size_t voices, std::size_t callouts, float pauseFadeSeconds) noexcept;
+  // Frames of sound made since the mixer began.
+  [[nodiscard]] std::uint64_t framesRendered() const noexcept { return frames_; }
   // The music rests where it is, and the effects stop.
   void setPaused(bool paused) noexcept { paused_ = paused; }
   void setVolumes(float effects, float music) noexcept {
@@ -73,6 +84,8 @@ class ClipMixer {
     Stereo gain;
     std::size_t wait = 0;
     int priority = 0;
+    int rank = 0;
+    bool callout = false;
     Duck duck{};
     Stereo last;
   };
@@ -100,7 +113,11 @@ class ClipMixer {
   void release(Stereo& last) noexcept;
   Stereo mix() noexcept;
 
-  std::array<Voice, kVoices> voices_{};
+  std::array<Voice, kMostVoices> voices_{};
+  std::size_t voiceLimit_ = kVoices;
+  std::size_t calloutLimit_ = 1;
+  float pauseStep_ = 0.0F;  // Per frame; set in setLimits.
+  std::uint64_t frames_ = 0;
   std::array<Loop, kLoops> loops_{};
   Track current_;
   std::array<Track, 3> leaving_{};

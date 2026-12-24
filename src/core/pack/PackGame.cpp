@@ -32,6 +32,7 @@ constexpr std::uint32_t kCooldown = steps(0.08);
 constexpr std::uint32_t kServeSpacing = steps(0.75);
 constexpr std::uint32_t kMessageSteps = steps(2.5);
 constexpr int kTiltWarnings = 2;
+constexpr std::size_t kMaxMoments = 64;  // In one step.
 
 // Collision categories: the parts of each level, and the balls on it.
 constexpr std::uint64_t kLevelBits[2] = {0x1U, 0x2U};
@@ -289,6 +290,8 @@ void PackGame::newGame() {
   std::ranges::fill(lamps_, std::int8_t{0});
   std::ranges::fill(runs_, LampRun{});
   deckLight_ = 0.0F;
+  stage_ = Stage::Play;
+  momentCount_ = 0;
   std::ranges::fill(flashed_, std::uint64_t{0});
   std::ranges::fill(played_, std::uint64_t{0});
   std::ranges::fill(looks_, Look{});
@@ -566,6 +569,8 @@ void PackGame::cue(std::string_view name, float speed, float x) {
   if (found == sounds_.end()) {
     sounds_.emplace_back(name);
     cuesAt_.push_back({speed, x});
+    cueElement_.emplace_back();
+    cueMoment_.push_back(-1);
   } else {
     CueAt& at = cuesAt_[static_cast<std::size_t>(found - sounds_.begin())];
     at.speed = std::max(at.speed, speed);
@@ -585,7 +590,15 @@ void PackGame::cue(std::string_view kind, std::string_view element, float speed)
       }
     }
   }
+  const std::size_t before = sounds_.size();
   cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind), speed, x);
+  if (sounds_.size() > before) {
+    // The table's own id, which outlives the step.
+    const int found = spec_.findElement(element);
+    if (found >= 0) {
+      cueElement_.back() = spec_.elements[static_cast<std::size_t>(found)].id;
+    }
+  }
 }
 
 Rolling PackGame::rolling() const noexcept {
@@ -619,12 +632,16 @@ bool PackGame::hasSound(std::string_view name) const noexcept {
 }
 
 void PackGame::playSound(std::string_view name) {
+  const std::size_t before = sounds_.size();
   // Cues are read as "kind:name", split at the first colon, so a sound whose
   // own name has one is given a kind in front.
   if (name.find(':') != std::string_view::npos) {
     cue("sound:" + std::string(name));
   } else {
     cue(name);
+  }
+  if (sounds_.size() > before && momentCount_ > scriptFrom_) {
+    cueMoment_.back() = static_cast<int>(momentCount_ - 1);
   }
 }
 
@@ -659,9 +676,48 @@ void PackGame::award(std::uint64_t points) {
   }
 }
 
+LightState PackGame::lightState() const noexcept {
+  return over_                    ? LightState::Attract
+         : tilted_                ? LightState::Tilt
+         : stage_ == Stage::Wizard ? LightState::Wizard
+         : multiball_             ? LightState::Multiball
+         : stage_ == Stage::Mode  ? LightState::Mode
+                                  : LightState::Play;
+}
+
+void PackGame::raiseMoment(std::string_view name, std::uint64_t points) {
+  if (momentCount_ >= kMaxMoments) {
+    return;
+  }
+  if (momentCount_ == moments_.size()) {
+    moments_.emplace_back();
+  }
+  // The strings keep their room from one step to the next.
+  Moment& moment = moments_[momentCount_++];
+  moment.name.assign(name);
+  moment.points = points;
+  moment.values = values_;
+}
+
+std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
+  if (slot >= slots_.size() || !slots_[slot].active) {
+    return std::nullopt;
+  }
+  const Slot& ball = slots_[slot];
+  const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+  return Ball{{p.x * unitsPerMetre_, p.y * unitsPerMetre_},
+              b2Rot_GetAngle(b2Body_GetRotation(ball.body)),
+              ball.level, static_cast<int>(slot)};
+}
+
 void PackGame::step(const InputState& input) {
   sounds_.clear();
   cuesAt_.clear();
+  cueElement_.clear();
+  cueMoment_.clear();
+  momentCount_ = 0;
+  values_.count = 0;
+  scriptFrom_ = 0;
   if (input.newGame && !previous_.newGame) {
     newGame();
     previous_ = input;
@@ -676,7 +732,10 @@ void PackGame::step(const InputState& input) {
     return;
   }
   if (saveSteps_ > 0 && !ballAwaitingLaunch()) {
-    --saveSteps_;
+    if (--saveSteps_ == steps(3.0) && !tilted_) {
+      setValue("seconds", std::int64_t{3});
+      raiseMoment("ball_save:ending");
+    }
   }
   for (Look& look : looks_) {
     const float most = kTurnRate * static_cast<float>(kStepSeconds);
@@ -728,6 +787,7 @@ void PackGame::step(const InputState& input) {
   // Events made while events run are run in the same step, within reason.
   for (std::size_t i = 0; i < pending_.size() && i < 128; ++i) {
     const std::string event = pending_[i];
+    const std::uint64_t before = score_;
     for (const Rule& rule : spec_.rules) {
       if (rule.event != event) {
         continue;
@@ -757,10 +817,16 @@ void PackGame::step(const InputState& input) {
         }
       }
     }
+    muted_ = false;
+    scriptFrom_ = momentCount_;
     runScript(event);
+    if (!muted_) {
+      raiseMoment(event, score_ - before);
+    }
   }
   pending_.clear();
   if (script_) {
+    scriptFrom_ = momentCount_;
     script_->step(*this);
   }
   previous_ = input;
@@ -884,9 +950,15 @@ void PackGame::saveBall(double length) {
   saveSteps_ = steps(std::clamp(length, 0.0, 600.0));
 }
 
-void PackGame::startMultiball(int ballsInPlay) {
+void PackGame::startMultiball(int ballsInPlay, std::string_view detail) {
   const int wanted = std::min(ballsInPlay, static_cast<int>(kMaxBalls));
   const int have = static_cast<int>(ballCount()) + queued_;
+  setValue("balls", std::int64_t{std::max(wanted, have)});
+  if (!detail.empty()) {
+    raiseMoment("multiball_start:" + std::string(detail));
+  } else if (wanted > have && !multiball_) {
+    raiseMoment("multiball_start");
+  }
   if (wanted > have) {
     queued_ += wanted - have;
     multiball_ = true;
@@ -898,6 +970,7 @@ void PackGame::addMultiplier(int by) { multiplier_ = std::clamp(multiplier_ + by
 void PackGame::awardExtraBall() {
   extraBalls_ = std::min(extraBalls_ + 1, 3);
   cue("extraBall");
+  raiseMoment("extra_ball");
 }
 
 void PackGame::setDown(std::string_view id, bool down) {
@@ -1316,6 +1389,7 @@ void PackGame::driveParts(const InputState& input) {
       }
     }
     cue("nudge");
+    raiseMoment("nudge");
     // Each nudge costs five seconds of the allowance.
     warnings_ += 1;
     if (warnings_ > kTiltWarnings) {
@@ -1327,6 +1401,9 @@ void PackGame::driveParts(const InputState& input) {
       message_ = "TILT";
       messageSteps_ = kMessageSteps;
       cue("tilt");
+      raiseMoment("tilt");
+    } else {
+      raiseMoment(warnings_ == 1 ? "tilt:warn_1" : "tilt:warn_2");
     }
   }
   if (warnings_ > 0 && !tilted_ && steps_ % steps(5.0) == 0) {
@@ -1579,6 +1656,7 @@ void PackGame::drain(std::size_t slot) {
     message_ = "BALL SAVED";
     messageSteps_ = kMessageSteps;
     cue("ballSaved");
+    raiseMoment("ball_save");
     return;
   }
   cue("drain");
@@ -1594,9 +1672,11 @@ void PackGame::drain(std::size_t slot) {
     --extraBalls_;
     message_ = "SHOOT AGAIN";
     messageSteps_ = kMessageSteps;
+    raiseMoment("shoot_again");
   } else if (ball_ >= spec_.balls) {
     over_ = true;
     cue("gameOver");
+    raiseMoment("game_over");
     return;
   } else {
     ++ball_;

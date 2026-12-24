@@ -175,10 +175,16 @@ void PackShell::unload() noexcept {
   clips_.clear();
   textures_.clear();
   skin_.reset();
+  softGlow_.reset();
+  starGlow_.reset();
+  transition_ = nullptr;  // It points into the table.
+  shows_.reset();
+  trail_.reset();
   game_.reset();
-  previousBalls_.clear();
+  previousBalls_.fill(std::nullopt);
   previousSprites_.clear();
   music_.clear();
+  showMusic_ = false;
 }
 
 bool PackShell::start(const Entry& entry) {
@@ -215,6 +221,13 @@ bool PackShell::start(const Entry& entry) {
     return false;
   }
   lights_.reset();
+  shows_.reset();
+  trail_.reset();
+  tintAlpha_ = 0.0F;
+  scorePop_ = 0.0F;
+  for (const std::string& warning : game_->spec().warnings) {
+    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Table %s: %s", entry.id.c_str(), warning.c_str());
+  }
   scoreStore_.reset();
   scores_ = {};
   if (keepScores_) {
@@ -237,7 +250,10 @@ bool PackShell::start(const Entry& entry) {
       (void)store.remove();
     }
   }
-  lights_.observe(*game_);
+  shows_.observe(*game_);
+  lights_.observe(*game_, &shows_);
+  shownScore_ = static_cast<double>(game_->score());
+  rolledFrom_ = game_->score();
   sound_.load(game_->spec(), clips_);
   return true;
 }
@@ -248,7 +264,22 @@ void PackShell::loadTextures() {
   if (!game_) {
     return;
   }
-  skin_ = PackSkin::load(assets_, renderer_, playingEntry_.id);
+  // Every colour a popup is written in.
+  std::vector<pack::Tone> tints;
+  for (const pack::Show& show : game_->spec().shows) {
+    for (const pack::Track& track : show.tracks) {
+      if (track.kind != pack::Track::Kind::Popup) {
+        continue;
+      }
+      for (const pack::Tone tone : {track.colour, track.accent}) {
+        if (std::ranges::find(tints, tone) == tints.end()) {
+          tints.push_back(tone);
+        }
+      }
+    }
+  }
+  skin_ = PackSkin::load(assets_, renderer_, playingEntry_.id, tints);
+  makeGlows();
   const std::string folder = std::string(kRoot) + playingEntry_.id + "/";
   for (const std::string& file : pack::tableFiles(game_->spec())) {
     if (file.ends_with(".png")) {
@@ -346,7 +377,13 @@ pack::DesignScreen PackShell::designed() const noexcept {
 
 PackSkin::Readout PackShell::readout() const {
   PackSkin::Readout now;
-  now.score = game_->score();
+  now.score = static_cast<std::uint64_t>(shownScore_);
+  const pack::Presentation& pres = game_->spec().presentation;
+  if (scorePop_ > 0.0F && pres.scorePopSeconds > 0.0F) {
+    const float u = 1.0F - scorePop_ / pres.scorePopSeconds;
+    now.scoreScale =
+        1.0F + (pres.scorePopPeak - 1.0F) * (1.0F - pack::eased(pres.scorePopEase, u));
+  }
   now.best = std::max(scores_.best(), game_->score());
   now.status = "BALL " + std::to_string(game_->ball());
   if (game_->multiplier() > 1) {
@@ -369,6 +406,22 @@ PackSkin::Readout PackShell::readout() const {
       // Steady with reduce motion; otherwise as the lamp itself is drawn.
       now.jewels[jewel++] = lights_.reduceMotion() ? game_->lampState(i) != 0
                                                    : lights_.look(i).level > 0.5F;
+    }
+  }
+  if (const pack::Message* said = shows_.message(); said != nullptr) {
+    if (!said->title.empty()) {
+      now.message = said->title;
+      now.subtitle = said->subtitle;
+    }
+    if (!said->ballText.empty()) {
+      now.status = said->ballText;
+    }
+    if (said->jewels == 0) {
+      now.jewels.fill(false);
+    } else if (said->jewels > 0 && !lights_.reduceMotion()) {
+      now.jewels.fill(true);
+      const float hz = said->jewels == 2 ? pres.jewelFastHz : pres.jewelHz;
+      now.jewelShift = static_cast<int>(game_->seconds() * static_cast<double>(hz)) % 5;
     }
   }
   const InputState in = input();
@@ -693,6 +746,10 @@ InputState PackShell::input() const noexcept {
 PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   Cues cues;
   lights_.setReduceMotion(reduceMotion);
+  shows_.setReduceMotion(reduceMotion);
+  trail_.setReduceMotion(reduceMotion);
+  reduceMotion_ = reduceMotion;
+  transitionTime_ += std::clamp(seconds, 0.0, 0.1);
   // A phone or tablet whose screen becomes a much different one (folded,
   // unfolded, turned) has moved the flippers from under the player's hands:
   // the ball waits, as on the classic table.
@@ -718,36 +775,44 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     return cues;
   }
   const int count = timestep_.advance(simulated);
+  shows_.setAttract(screen_ == Screen::Over);
   for (int i = 0; i < count; ++i) {
     if (i + 1 == count) {
       keepPrevious();
     }
     game_->step(screen_ == Screen::Playing ? input() : InputState{});
-    lights_.observe(*game_);
     latched_ = {};
-    for (std::size_t c = 0; c < game_->sounds().size(); ++c) {
+    shows_.setBest(std::max(scores_.best(), game_->score()));
+    shows_.observe(*game_);
+    for (std::size_t k = 0; k < game_->sounds().size(); ++k) {
+      const std::string& cue = game_->sounds()[k];
       // "kind:element" plays the element's own sound and feels like its kind.
-      const std::string& cue = game_->sounds()[c];
       const std::size_t colon = cue.find(':');
       const std::string_view kind = std::string_view(cue).substr(0, colon);
-      const std::string_view name =
-          colon == std::string::npos ? kind : std::string_view(cue).substr(colon + 1);
       cues.felt |= soundBit(synthFor(kind));
-      const pack::PackGame::CueAt at = game_->cuesAt()[c];
       // The game's synthesised sounds stand in only for a table with no
       // effects of its own: they are never mixed in with a table's.
-      if (!sound_.play(name, at.speed, at.x) && !sound_.hasEffects()) {
+      if (!sound_.hasEffects() && !shows_.replaces(*game_, k)) {
         cues.synth |= soundBit(synthFor(kind));
       }
     }
+    sound_.step(*game_, &shows_);
+    // A show's "stop" or own music lasts until the table's changes, or the
+    // next ball.
+    const bool nextBall = showMusic_ && std::ranges::any_of(game_->moments(), [](const auto& m) {
+                            return m.name == "ball";
+                          });
+    if (game_->music() != music_ || nextBall) {
+      music_ = game_->music();
+      showMusic_ = false;
+      sound_.music(music_);
+    }
+    stepShows();
   }
   if (count > 0) {
     sound_.roll(game_->rolling());
   }
-  if (game_->music() != music_) {
-    music_ = game_->music();
-    sound_.music(music_);
-  }
+  rollScore(seconds);
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
     forgetSavedGame();
@@ -760,7 +825,9 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
 }
 
 void PackShell::keepPrevious() {
-  previousBalls_ = game_->balls();
+  for (std::size_t i = 0; i < previousBalls_.size(); ++i) {
+    previousBalls_[i] = game_->ballAt(i);
+  }
   previousSprites_.resize(game_->spec().sprites.size());
   for (std::size_t i = 0; i < previousSprites_.size(); ++i) {
     previousSprites_[i] = game_->sprite(i);
@@ -768,9 +835,161 @@ void PackShell::keepPrevious() {
   previousStep_ = game_->stepCount();
 }
 
-void PackShell::drawTable(const SDL_FRect& area) {
+void PackShell::stepShows() {
+  trail_.observe(*game_, shows_.trail());
+  lights_.observe(*game_, &shows_);
+  for (const int sound : shows_.sounds()) {
+    sound_.showSound(sound);
+  }
+  if (const auto music = shows_.music()) {
+    sound_.music(*music);
+    showMusic_ = true;
+  }
+  // The wash comes and goes as the table's light does: never at once.
+  const float wash = game_->spec().presentation.tintWash;
+  float wanted = 0.0F;
+  if (const auto tint = shows_.tint()) {
+    tint_ = *tint;
+    wanted = wash * std::max(0.25F, lights_.deck());
+  }
+  tintAlpha_ += std::clamp(wanted - tintAlpha_, -wash / 60.0F, wash / 24.0F);
+}
+
+void PackShell::rollScore(double seconds) {
+  const pack::Presentation& pres = game_->spec().presentation;
+  const std::uint64_t score = game_->score();
+  const auto target = static_cast<double>(score);
+  if (!reduceMotion_ && pres.scorePopSeconds > 0.0F && score > rolledFrom_ &&
+      static_cast<float>(score - rolledFrom_) >= pres.scorePopMinAward) {
+    scorePop_ = pres.scorePopSeconds;
+  } else {
+    scorePop_ = std::max(0.0F, scorePop_ - static_cast<float>(seconds));
+  }
+  rolledFrom_ = score;
+  if (reduceMotion_ || pres.scoreRollSpeed <= 0.0F || target < shownScore_) {
+    shownScore_ = target;
+  } else {
+    shownScore_ = std::min(
+        target, shownScore_ + static_cast<double>(pres.scoreRollSpeed) * std::clamp(seconds, 0.0, 0.1));
+  }
+}
+
+void PackShell::makeGlows() {
+  // The design's glow: a wide soft fall-off with a hot middle, and for a
+  // flasher a star of rays.
+  constexpr int kSide = 256;
+  for (int star = 0; star < 2; ++star) {
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(kSide * kSide) * 4U, 255);
+    for (int y = 0; y < kSide; ++y) {
+      for (int x = 0; x < kSide; ++x) {
+        const float half = (kSide - 1) * 0.5F;
+        const float dx = (static_cast<float>(x) - half) / half;
+        const float dy = (static_cast<float>(y) - half) / half;
+        const float d = std::hypot(dx, dy);
+        float g = std::exp(-d * d / 0.22F) * 0.72F + std::exp(-d * d / 0.045F) * 0.45F;
+        if (star != 0) {
+          const float a = std::atan2(dy, dx);
+          g += (std::pow(std::abs(std::cos(a * 2.0F)), 14.0F) +
+                std::pow(std::abs(std::cos(a * 2.0F + 0.7854F)), 18.0F) * 0.65F) *
+               std::exp(-d * d / 0.38F) * 0.6F;
+        }
+        g *= std::clamp(1.0F - d, 0.0F, 1.0F);
+        pixels[static_cast<std::size_t>(y * kSide + x) * 4U + 3U] =
+            static_cast<std::uint8_t>(std::clamp(g, 0.0F, 1.0F) * 255.0F);
+      }
+    }
+    TexturePtr& into = star != 0 ? starGlow_ : softGlow_;
+    into.reset(SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC,
+                                 kSide, kSide));
+    if (into) {
+      SDL_UpdateTexture(into.get(), nullptr, pixels.data(), kSide * 4);
+      SDL_SetTextureScaleMode(into.get(), SDL_SCALEMODE_LINEAR);
+    }
+  }
+}
+
+void PackShell::glow(float x, float y, float radius, pack::Tone colour, float alpha, bool rays,
+                     bool additive) {
+  SDL_Texture* const art = rays ? starGlow_.get() : softGlow_.get();
+  if (art == nullptr || radius <= 0.0F || alpha <= 0.0F) {
+    return;
+  }
+  SDL_SetTextureBlendMode(art, additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
+  SDL_SetTextureColorMod(art, colour.red, colour.green, colour.blue);
+  SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
+  const SDL_FRect to{x - radius, y - radius, 2.0F * radius, 2.0F * radius};
+  SDL_RenderTexture(renderer_, art, nullptr, &to);
+}
+
+void PackShell::drawFx(const SDL_FRect& area, bool underBalls) {
   const pack::TableSpec& spec = game_->spec();
   const float scale = area.w / spec.width;
+  const Vec2 shake = shows_.shake();
+  for (const pack::PackShows::FxView& fx : shows_.fx()) {
+    if (fx.underBalls != underBalls) {
+      continue;
+    }
+    const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(fx.sheet)];
+    SDL_Texture* const art = texture(sheet.image);
+    float w = 0.0F;
+    float h = 0.0F;
+    if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
+      continue;
+    }
+    const float cellW = w / static_cast<float>(sheet.columns);
+    const float cellH = h / static_cast<float>(sheet.rows);
+    const SDL_FRect from{cellW * static_cast<float>(fx.frame % sheet.columns),
+                         cellH * static_cast<float>(fx.frame / sheet.columns), cellW, cellH};
+    const SDL_FRect to{area.x + (fx.at.x + shake.x - fx.width * 0.5F) * scale,
+                       area.y + (fx.at.y + shake.y - fx.height * 0.5F) * scale, fx.width * scale,
+                       fx.height * scale};
+    SDL_SetTextureBlendMode(art, fx.additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
+    SDL_SetTextureColorMod(art, fx.colour.red, fx.colour.green, fx.colour.blue);
+    SDL_SetTextureAlphaModFloat(art, fx.alpha);
+    SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(fx.angle), nullptr,
+                             SDL_FLIP_NONE);
+    SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureColorMod(art, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(art, 1.0F);
+  }
+}
+
+void PackShell::drawPopups(const SDL_FRect& area) {
+  const pack::TableSpec& spec = game_->spec();
+  const float scale = area.w / spec.width;
+  for (const pack::PackShows::PopupView& p : shows_.popups()) {
+    PackSkin::Popup what;
+    what.words = p.text;
+    what.sub = p.subtext;
+    what.x = area.x + p.at.x * scale;
+    what.y = area.y + p.at.y * scale;
+    what.height = p.size * scale;
+    what.subHeight = p.subSize * scale;
+    const float margin = spec.presentation.policy.margin;
+    what.width = margin > 0.0F ? area.w - 2.0F * margin * scale : area.w * 0.88F;
+    what.alpha = p.alpha;
+    what.colour = p.colour;
+    what.accent = p.accent;
+    what.pill = p.pill;
+    what.slot = p.slot;
+    what.serial = p.serial;
+    if (skin_) {
+      skin_->popup(renderer_, what);
+    } else {
+      // A table without its own lettering.
+      line(renderer_, p.text, what.x, what.y, what.height / 8.0F, what.width,
+           {p.colour.red, p.colour.green, p.colour.blue, static_cast<Uint8>(p.alpha * 255.0F)});
+    }
+  }
+}
+
+void PackShell::drawTable(const SDL_FRect& where) {
+  const pack::TableSpec& spec = game_->spec();
+  const float scale = where.w / spec.width;
+  // A show's shake moves the picture, not the frame it is seen through.
+  const Vec2 shake = shows_.shake();
+  const SDL_FRect area{where.x + shake.x * scale, where.y + shake.y * scale, where.w, where.h};
+  const pack::Presentation& pres = spec.presentation;
   const auto place = [&](float x, float y, float w, float h) {
     return SDL_FRect{area.x + x * scale, area.y + y * scale, w * scale, h * scale};
   };
@@ -782,7 +1001,6 @@ void PackShell::drawTable(const SDL_FRect& area) {
     const double degrees = static_cast<double>(pose.angle) * 180.0 / 3.141592653589793;
     SDL_RenderTextureRotated(renderer_, art, from, &to, degrees, &about, SDL_FLIP_NONE);
   };
-  std::vector<pack::Ball> balls = game_->balls();
   // The picture lies between the last two steps: without this a 165 Hz screen
   // shows the same one in a quarter of its frames, and a 120 Hz one can show
   // none or two steps a frame. Not when the snapshot is from another step (a
@@ -792,17 +1010,77 @@ void PackShell::drawTable(const SDL_FRect& area) {
   const auto alpha = static_cast<float>(timestep_.alpha());
   // Further than a ball can travel in a step: it was moved, so is not slid.
   const float jump = spec.ballRadius * 3.0F;
-  if (between) {
-    for (pack::Ball& ball : balls) {
-      const auto was = std::ranges::find(previousBalls_, ball.slot, &pack::Ball::slot);
-      if (was == previousBalls_.end() ||
-          std::hypot(ball.position.x - was->position.x, ball.position.y - was->position.y) > jump) {
-        continue;
-      }
-      ball.position.x = std::lerp(was->position.x, ball.position.x, alpha);
-      ball.position.y = std::lerp(was->position.y, ball.position.y, alpha);
+  std::array<std::optional<pack::Ball>, pack::kMaxBalls> balls{};
+  for (std::size_t i = 0; i < balls.size(); ++i) {
+    balls[i] = game_->ballAt(i);
+    const auto& was = previousBalls_[i];
+    if (!between || !balls[i] || !was ||
+        std::hypot(balls[i]->position.x - was->position.x,
+                   balls[i]->position.y - was->position.y) > jump) {
+      continue;
+    }
+    balls[i]->position.x = std::lerp(was->position.x, balls[i]->position.x, alpha);
+    balls[i]->position.y = std::lerp(was->position.y, balls[i]->position.y, alpha);
+  }
+  // Flashers are drawn after both levels, over ramps and toys.
+  constexpr int kOverAll = 2;
+  const auto lamps = [&](int level) {
+  for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+    const pack::Lamp& lamp = spec.lamps[i];
+    const pack::LampLook look = lights_.look(i);
+    const bool flasher = lamp.id.starts_with("flasher_");
+    // How the table's presentation draws a lamp, over the lamp's own values.
+    const bool own = pres.lamps && !flasher;
+    const float offAlpha = own ? pres.unlitAlpha : lamp.offAlpha;
+    const float offShade = own ? pres.unlitBrightness : lamp.offShade;
+    const float onAlpha = own ? pres.litAlpha : 1.0F;
+    const float extra = own ? std::max(0.0F, pres.litBrightness - 1.0F) : lamp.glow;
+    if ((flasher ? level != kOverAll : lamp.layer != level) || (look.level <= 0.0F && offAlpha <= 0.0F)) {
+      continue;
+    }
+    SDL_Texture* const art = texture(lamp.image);
+    float w = 0.0F;
+    float h = 0.0F;
+    if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
+      continue;
+    }
+    const float cellW = w / static_cast<float>(lamp.columns);
+    const float cellH = h / static_cast<float>(lamp.rows);
+    const SDL_FRect from{cellW * static_cast<float>(lamp.frame % lamp.columns),
+                         cellH * static_cast<float>(lamp.frame / lamp.columns), cellW, cellH};
+    const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
+    const float shade = offShade + (1.0F - offShade) * look.level;
+    const auto shaded = [shade](std::uint8_t c) {
+      return static_cast<std::uint8_t>(static_cast<float>(c) * shade + 0.5F);
+    };
+    SDL_SetTextureColorMod(art, shaded(look.red), shaded(look.green), shaded(look.blue));
+    SDL_SetTextureAlphaModFloat(art, offAlpha + (onAlpha - offAlpha) * look.level);
+    SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
+                             nullptr, SDL_FLIP_NONE);
+    if (extra > 0.0F && look.level > 0.0F) {
+      SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+      SDL_SetTextureAlphaModFloat(art, extra * look.level);
+      SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
+                               nullptr, SDL_FLIP_NONE);
+      SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+    }
+    // The same picture may be shown elsewhere in its own colours.
+    SDL_SetTextureColorMod(art, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(art, 1.0F);
+    if (look.level <= 0.0F) {
+      continue;
+    }
+    const float cx = to.x + to.w * 0.5F;
+    const float cy = to.y + to.h * 0.5F;
+    const pack::Tone tone{look.red, look.green, look.blue};
+    if (flasher) {
+      const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
+      glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
+    } else if (own && pres.haloRadius > 0.0F) {
+      glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
     }
   }
+  };
   const auto layer = [&](int level) {
     // Sprites with a negative order lie under the lamps.
     const auto sprites = [&](bool beneath) {
@@ -820,6 +1098,15 @@ void PackShell::drawTable(const SDL_FRect& area) {
           // The short way round: a spinning sprite's angle wraps.
           pose.angle = was.angle + std::remainder(pose.angle - was.angle, 6.2831853F) * alpha;
         }
+        constexpr float kRadians = 3.14159265F / 180.0F;
+        if (const int frame = shows_.spriteFrame(i); frame >= 0) {
+          state.frame = frame;
+        }
+        if (const auto angle = shows_.spriteAngle(i)) {
+          state.pose.angle =
+              std::lerp(state.pose.angle, *angle * kRadians, shows_.spriteAngleShare(i));
+        }
+        state.pose.angle += shows_.spriteSpin(i) * kRadians;
         SDL_Texture* const art = texture(sprite.image);
         float w = 0.0F;
         float h = 0.0F;
@@ -835,66 +1122,73 @@ void PackShell::drawTable(const SDL_FRect& area) {
       }
     };
     sprites(true);
-    for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
-      const pack::Lamp& lamp = spec.lamps[i];
-      const pack::LampLook look = lights_.look(i);
-      if (lamp.layer != level || (look.level <= 0.0F && lamp.offAlpha <= 0.0F)) {
-        continue;
-      }
-      SDL_Texture* const art = texture(lamp.image);
-      float w = 0.0F;
-      float h = 0.0F;
-      if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
-        continue;
-      }
-      const float cellW = w / static_cast<float>(lamp.columns);
-      const float cellH = h / static_cast<float>(lamp.rows);
-      const SDL_FRect from{cellW * static_cast<float>(lamp.frame % lamp.columns),
-                           cellH * static_cast<float>(lamp.frame / lamp.columns), cellW, cellH};
-      const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
-      const float shade = lamp.offShade + (1.0F - lamp.offShade) * look.level;
-      const auto shaded = [shade](std::uint8_t c) {
-        return static_cast<std::uint8_t>(static_cast<float>(c) * shade + 0.5F);
-      };
-      SDL_SetTextureColorMod(art, shaded(look.red), shaded(look.green), shaded(look.blue));
-      SDL_SetTextureAlphaModFloat(art, lamp.offAlpha + (1.0F - lamp.offAlpha) * look.level);
-      SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
-                               nullptr, SDL_FLIP_NONE);
-      if (lamp.glow > 0.0F && look.level > 0.0F) {
-        SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
-        SDL_SetTextureAlphaModFloat(art, lamp.glow * look.level);
-        SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
-                                 nullptr, SDL_FLIP_NONE);
-        SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
-      }
-      // The same picture may be shown elsewhere in its own colours.
-      SDL_SetTextureColorMod(art, 255, 255, 255);
-      SDL_SetTextureAlphaModFloat(art, 1.0F);
-    }
+    lamps(level);
     sprites(false);
-    for (const pack::Ball& ball : balls) {
-      if (ball.level == level) {
+    if (level == 0) {
+      drawFx(where, true);
+    }
+    for (const pack::PackTrail::Dot& dot : trail_.dots()) {
+      if (dot.level == level) {
+        glow(area.x + dot.at.x * scale, area.y + dot.at.y * scale, dot.radius * scale, dot.colour,
+             dot.alpha, false, dot.additive);
+      }
+    }
+    for (const auto& ball : balls) {
+      if (ball && ball->level == level) {
         const float r = spec.ballImageSize * 0.5F;
-        const SDL_FRect to = place(ball.position.x - r, ball.position.y - r, 2 * r, 2 * r);
+        const SDL_FRect to = place(ball->position.x - r, ball->position.y - r, 2 * r, 2 * r);
         SDL_RenderTexture(renderer_, texture(spec.ballImage), nullptr, &to);
       }
     }
   };
   // Nothing of a moving part shows outside the table.
-  const SDL_Rect clip{static_cast<int>(area.x), static_cast<int>(area.y),
-                      static_cast<int>(std::ceil(area.w)), static_cast<int>(std::ceil(area.h))};
+  const SDL_Rect clip{static_cast<int>(where.x), static_cast<int>(where.y),
+                      static_cast<int>(std::ceil(where.w)), static_cast<int>(std::ceil(where.h))};
   SDL_SetRenderClipRect(renderer_, &clip);
-  SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
-  if (!spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
+  const bool composite = pres.policy.composite && !spec.backgroundLit.empty();
+  if (composite) {
+    // Under half: the table dimmed, with a little of its lit picture. Over:
+    // from there to the lit picture, then adding it as light.
+    const float deck = lights_.deck();
+    const float low = std::min(1.0F, deck / 0.5F);
+    const float high = std::max(0.0F, (deck - 0.5F) / 0.5F);
+    SDL_Texture* const dark = texture(spec.background);
+    SDL_Texture* const lit = texture(spec.backgroundLit);
+    const auto dim = static_cast<Uint8>(std::lerp(0.28F, 1.0F, low) * 255.0F + 0.5F);
+    SDL_SetTextureColorMod(dark, dim, dim, dim);
+    SDL_RenderTexture(renderer_, dark, nullptr, &area);
+    SDL_SetTextureColorMod(dark, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(lit, high > 0.0F ? 0.35F + 0.65F * high : 0.35F * low);
+    SDL_RenderTexture(renderer_, lit, nullptr, &area);
+    if (high > 0.0F) {
+      SDL_SetTextureBlendMode(lit, SDL_BLENDMODE_ADD);
+      SDL_SetTextureAlphaModFloat(lit, 0.25F * high);
+      SDL_RenderTexture(renderer_, lit, nullptr, &area);
+      SDL_SetTextureBlendMode(lit, SDL_BLENDMODE_BLEND);
+    }
+    SDL_SetTextureAlphaModFloat(lit, 1.0F);
+  } else {
+    SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
+  }
+  if (!composite && !spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
     SDL_Texture* const lit = texture(spec.backgroundLit);
     SDL_SetTextureAlphaModFloat(lit, lights_.deck());
     SDL_RenderTexture(renderer_, lit, nullptr, &area);
+  }
+  if (tintAlpha_ > 0.0F) {
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
+    SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
+                           static_cast<Uint8>(tintAlpha_ * 255.0F));
+    SDL_RenderFillRect(renderer_, &area);
   }
   layer(0);
   if (!spec.overlay.empty()) {
     SDL_RenderTexture(renderer_, texture(spec.overlay), nullptr, &area);
   }
   layer(1);
+  lamps(kOverAll);
+  drawFx(where, false);
+  drawPopups(where);
   SDL_SetRenderClipRect(renderer_, nullptr);
 }
 
@@ -971,6 +1265,24 @@ void PackShell::drawMenu() {
   }
 }
 
+void PackShell::drawTransition(float width, float height) {
+  if (transition_ == nullptr || transition_->type == pack::Transition::Type::None) {
+    return;
+  }
+  const float u = static_cast<float>(transitionTime_) / transition_->seconds;
+  if (u >= 1.0F) {
+    transition_ = nullptr;
+    return;
+  }
+  // With reduce motion a slide is a fade.
+  if (transition_->type == pack::Transition::Type::Fade || reduceMotion_) {
+    const pack::Tone c = transition_->colour;
+    const float alpha = std::clamp(1.0F - pack::eased(transition_->ease, u), 0.0F, 1.0F);
+    fill(renderer_, {0.0F, 0.0F, width, height}, c.red, c.green, c.blue,
+         static_cast<Uint8>(alpha * 255.0F));
+  }
+}
+
 void PackShell::render() {
   // Draw in the window's own points, whatever the classic table had set.
   const screen::Surface s = surface();
@@ -982,6 +1294,35 @@ void PackShell::render() {
   SDL_SetRenderScale(renderer_, density, density);
   SDL_SetRenderDrawColor(renderer_, 18, 18, 58, 255);
   SDL_RenderClear(renderer_);
+  // A change of screen the table has a transition for begins one.
+  if (screen_ != drawnScreen_) {
+    transition_ = nullptr;
+    if (game_) {
+      const pack::Transitions& all = game_->spec().transitions;
+      if (screen_ == Screen::Over) {
+        transition_ = &all.gameOver;
+      } else if (drawnScreen_ == Screen::Picker && screen_ != Screen::Closed) {
+        transition_ = &all.toTable;
+      } else if (screen_ == Screen::Paused) {
+        transition_ = &all.pause;
+      }
+    }
+    drawnScreen_ = screen_;
+    transitionTime_ = 0.0;
+  }
+  // The screen arriving slides in from the side the file says.
+  if (transition_ != nullptr && transition_->type == pack::Transition::Type::Slide &&
+      !reduceMotion_) {
+    const float u = static_cast<float>(transitionTime_) / transition_->seconds;
+    const float left = 1.0F - pack::eased(transition_->ease, u);
+    using From = pack::Transition::From;
+    const From from = transition_->from;
+    const float x = from == From::Left ? -left : from == From::Right ? left : 0.0F;
+    const float y = from == From::Top ? -left : from == From::Bottom ? left : 0.0F;
+    const SDL_Rect port{static_cast<int>(x * s.width), static_cast<int>(y * s.height),
+                        static_cast<int>(std::ceil(s.width)), static_cast<int>(std::ceil(s.height))};
+    SDL_SetRenderViewport(renderer_, &port);
+  }
   if (game_ && screen_ != Screen::Picker) {
     const pack::PackLayout where = layout();
     if (skin_) {
@@ -997,6 +1338,8 @@ void PackShell::render() {
   if (screen_ != Screen::Playing) {
     drawMenu();
   }
+  drawTransition(s.width, s.height);
+  SDL_SetRenderViewport(renderer_, nullptr);
   SDL_SetRenderScale(renderer_, 1.0F, 1.0F);
 }
 

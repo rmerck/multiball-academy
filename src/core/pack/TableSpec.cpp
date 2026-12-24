@@ -5,82 +5,12 @@
 #include <utility>
 
 #include "core/pack/Json.hpp"
+#include "core/pack/Reader.hpp"
 #include "core/pack/TableScript.hpp"
 
 namespace pinball::pack {
 
 namespace {
-
-// Coordinates and sizes a table may use, in table units.
-constexpr double kMaxCoordinate = 100000.0;
-
-// Reads fields, remembering the first thing wrong. Everything after a fault
-// reads as zero, and the table is refused at the end.
-struct Reader {
-  std::string& error;
-
-  void fail(std::string what) {
-    if (error.empty()) {
-      error = std::move(what);
-    }
-  }
-  float number(const Json& v, std::string_view what, double low, double high) {
-    if (!v.isNumber() || !(v.number() >= low) || !(v.number() <= high)) {
-      fail(std::string(what) + ": not a number in range");
-      return static_cast<float>(low);
-    }
-    return static_cast<float>(v.number());
-  }
-  float optional(const Json& v, std::string_view what, double fallback, double low, double high) {
-    return v.isNull() ? static_cast<float>(fallback) : number(v, what, low, high);
-  }
-  int integer(const Json& v, std::string_view what, int fallback, int low, int high) {
-    return static_cast<int>(optional(v, what, fallback, low, high));
-  }
-  Vec2 point(const Json& v, std::string_view what) {
-    if (!v.isArray() || v.items().size() != 2) {
-      fail(std::string(what) + ": not an [x, y] pair");
-      return {};
-    }
-    return {number(v.items()[0], what, -kMaxCoordinate, kMaxCoordinate),
-            number(v.items()[1], what, -kMaxCoordinate, kMaxCoordinate)};
-  }
-  std::string text(const Json& v, std::string_view what, bool required = true) {
-    if (v.isNull() && !required) {
-      return {};
-    }
-    if (!v.isString() || v.string().empty() || v.string().size() > 128) {
-      fail(std::string(what) + ": not a name");
-      return {};
-    }
-    return std::string(v.string());
-  }
-  Motion motion(const Json& v) {
-    Motion m;
-    if (v.isNull()) {
-      return m;
-    }
-    const std::string_view type = v["type"].string();
-    if (type == "spin") {
-      m.type = Motion::Type::Spin;
-      m.pivot = point(v["pivot"], "motion.pivot");
-      m.speed = number(v["speed"], "motion.speed", -3600.0, 3600.0);
-    } else if (type == "swing") {
-      m.type = Motion::Type::Swing;
-      m.pivot = point(v["pivot"], "motion.pivot");
-      m.from = number(v["from"], "motion.from", -360.0, 360.0);
-      m.to = number(v["to"], "motion.to", -360.0, 360.0);
-      m.period = number(v["period"], "motion.period", 0.1, 600.0);
-    } else if (type == "slide") {
-      m.type = Motion::Type::Slide;
-      m.offset = point(v["offset"], "motion.offset");
-      m.period = number(v["period"], "motion.period", 0.1, 600.0);
-    } else {
-      fail("motion.type: not spin, swing or slide");
-    }
-    return m;
-  }
-};
 
 constexpr std::array<std::pair<std::string_view, Element::Kind>, 15> kKinds{{
     {"wall", Element::Kind::Wall},
@@ -115,22 +45,53 @@ std::vector<std::string> readTakes(Reader& r, const Json& v) {
   return takes;
 }
 
-// {"speed": [slow, fast], <what>: [at slow, at fast]}.
+// [standing still, at full speed].
 SpeedCurve readCurve(Reader& r, const Json& v, std::string_view what, double least, double most) {
-  SpeedCurve curve;
   if (v.isNull()) {
-    return curve;
+    return {};
   }
-  const Vec2 speed = r.point(v["speed"], "sound speed");
-  const Vec2 value = r.point(v[what], what);
-  curve = {speed.x, speed.y, value.x, value.y};
+  const Vec2 value = r.point(v, what);
   const auto outside = [least, most](float x) {
     return static_cast<double>(x) < least || static_cast<double>(x) > most;
   };
-  if (!curve.set() || curve.speedFrom < 0.0F || outside(curve.from) || outside(curve.to)) {
-    r.fail("sound: a curve over speed is out of range: " + std::string(what));
+  if (outside(value.x) || outside(value.y)) {
+    r.fail("sound: out of range: " + std::string(what));
   }
-  return curve;
+  return {value.x, value.y, true};
+}
+
+SoundMix readMix(Reader& r, const Json& v) {
+  SoundMix mix;
+  const auto number = [&r, &v](std::string_view key, float fallback, double least, double most) {
+    return r.optional(v[key], key, static_cast<double>(fallback), least, most);
+  };
+  mix.sfxGain = number("sfxGain", 1.0F, 0.0, 4.0);
+  mix.musicGain = number("musicGain", 1.0F, 0.0, 4.0);
+  mix.voiceGain = number("voiceGain", 1.0F, 0.0, 4.0);
+  mix.loopGain = number("loopGain", 1.0F, 0.0, 4.0);
+  mix.crossfadeSeconds =
+      number(v["musicCrossfadeSec"].isNull() ? "crossfade" : "musicCrossfadeSec",
+             ClipMixer::kCrossfadeSeconds, 0.001, 30.0);
+  mix.pauseFadeSeconds = number("pauseFadeSec", ClipMixer::kPauseFadeSeconds, 0.001, 5.0);
+  mix.maxVoices = r.integer(v["maxVoices"], "maxVoices", static_cast<int>(ClipMixer::kVoices), 1,
+                            static_cast<int>(ClipMixer::kMostVoices));
+  mix.maxCallouts = r.integer(v["maxConcurrentCallouts"], "maxConcurrentCallouts", 1, 0, 8);
+  if (!v["duckMusicDbOnCallout"].isNull()) {
+    mix.calloutDuck = {number("duckMusicDbOnCallout", 0.0F, -60.0, 0.0),
+                       number("duckAttackSec", 0.0F, 0.0, 5.0),
+                       number("duckReleaseSec", 0.0F, 0.0, 5.0)};
+  }
+  // First in the list gives way last.
+  const std::vector<Json>& order = v["priorityOrder"].items();
+  for (std::size_t i = 0; i < order.size() && i < 8; ++i) {
+    const int rank = static_cast<int>(8 - i);
+    if (order[i].string() == "callout") {
+      mix.calloutRank = rank;
+    } else if (order[i].string() == "mechanical") {
+      mix.effectRank = rank;
+    }
+  }
+  return mix;
 }
 
 SoundFile readSound(Reader& r, const Json& v) {
@@ -139,14 +100,19 @@ SoundFile readSound(Reader& r, const Json& v) {
   s.takes = readTakes(r, v);
   s.gain = r.optional(v["gain"], "gain", 1.0, 0.0, 4.0);
   s.music = v["music"].boolean();
-  s.loop = v["loop"].boolean();
+  s.loop = !s.music && v["loop"].boolean();
+  s.callout = v["callout"].boolean();
+  s.cooldownSeconds = r.optional(v["cooldownSec"], "cooldownSec", 0.0, 0.0, 600.0);
   s.loopStart = static_cast<std::uint32_t>(r.optional(v["loopStart"], "loopStart", 0, 0, 1.0e8));
   s.loopEnd = static_cast<std::uint32_t>(r.optional(v["loopEnd"], "loopEnd", 0, 0, 1.0e8));
   for (const Json& b : v["strength"].items()) {
-    s.bands.push_back({r.optional(b["upTo"], "upTo", 0.0, 0.0, 100000.0),
+    s.bands.push_back({r.optional(b["from"], "from", 0.0, 0.0, 100000.0),
                        r.optional(b["gain"], "gain", 1.0, 0.0, 4.0), readTakes(r, b)});
     if (s.bands.back().takes.empty()) {
       r.fail("sound '" + s.name + "': a strength band has no file");
+    }
+    if (s.bands.size() > 1 && s.bands.back().atLeast <= s.bands[s.bands.size() - 2].atLeast) {
+      r.fail("sound '" + s.name + "': strength bands are not slowest first");
     }
   }
   for (const Json& l : v["layers"].items()) {
@@ -174,7 +140,9 @@ SoundFile readSound(Reader& r, const Json& v) {
               r.number(d["attack"], "duckMusic.attack", 0.001, 5.0),
               r.number(d["release"], "duckMusic.release", 0.001, 5.0)};
   }
-  if (!s.takes.empty()) {
+  if (!v["file"].isNull()) {
+    s.file = r.text(v["file"], "sound.file");  // Light shows know it by this.
+  } else if (!s.takes.empty()) {
     s.file = s.takes.front();
   } else if (!s.bands.empty()) {
     s.file = s.bands.front().takes.empty() ? std::string() : s.bands.front().takes.front();
@@ -475,7 +443,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
 
   if (doc["elements"].items().size() > kMaxElements ||
       doc["sprites"].items().size() > kMaxElements || doc["lamps"].items().size() > kMaxElements ||
-      doc["rules"].items().size() > 4096 || doc["sounds"].items().size() > 128) {
+      doc["rules"].items().size() > 4096 || doc["sounds"].items().size() > 1024) {
     error = "too many parts";
     return std::nullopt;
   }
@@ -568,9 +536,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   for (const Json& v : doc["sounds"].items()) {
     t.sounds.push_back(readSound(r, v));
   }
-  t.musicCrossfade = r.optional(doc["mix"]["crossfade"], "mix.crossfade",
-                                static_cast<double>(ClipMixer::kCrossfadeSeconds),
-                                0.001, 30.0);
+  t.mix = readMix(r, doc["mix"]);
   for (const Json& v : doc["rules"].items()) {
     Rule rule;
     rule.event = r.text(v["on"], "rule.on");
@@ -635,6 +601,15 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
       r.fail("file name not allowed: " + file);
     }
   }
+  // Last: shows name lamps, sprites, sounds and elements.
+  if (error.empty()) {
+    readShows(doc, t, error);
+    for (const std::string& file : tableFiles(t)) {
+      if (!safeFile(file, ".png") && !safeFile(file, ".wav")) {
+        r.fail("file name not allowed: " + file);
+      }
+    }
+  }
   if (!error.empty()) {
     return std::nullopt;
   }
@@ -664,6 +639,9 @@ std::vector<std::string> tableFiles(const TableSpec& spec) {
     for (const SoundLayer& l : s.layers) {
       files.insert(files.end(), l.takes.begin(), l.takes.end());
     }
+  }
+  for (const Sheet& s : spec.sheets) {
+    files.push_back(s.image);
   }
   std::ranges::sort(files);
   const auto repeated = std::ranges::unique(files);
