@@ -2,7 +2,7 @@
 
 A folder `assets/tables/<id>/` with a `table.json` adds a table to the game. With at least one, the game opens on a list of tables, and the classic title has a TABLES button (T on a keyboard). With none, nothing changes. The classic table is not read from a file.
 
-Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Sound plays in mono.
+Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Pictures and sounds carry no metadata (`tools/check_assets.py`). Sound plays in mono.
 
 Coordinates are the table's own units, x right and y down. Angles are degrees, positive clockwise. `tests/PackFixture.hpp` holds a small complete table.
 

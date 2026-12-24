@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Verifies every PNG under assets/: valid structure, size limits, and no
-metadata chunks (EXIF, text, timestamps, ICC profiles, thumbnails).
+"""Verifies every file under assets/. PNG: valid structure, size limits, and
+no metadata chunks (EXIF, text, timestamps, ICC profiles, thumbnails). Under
+tables/ also JSON that parses, and WAV with no metadata chunks.
 
 Usage: check_assets.py <assets-dir>
 """
+import json
 import struct
 import sys
 import zlib
@@ -14,13 +16,49 @@ SIGNATURE = b"\x89PNG\r\n\x1a\n"
 ALLOWED = {b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND", b"sRGB", b"gAMA", b"cHRM", b"sBIT"}
 MAX_EDGE = 4096
 MAX_BYTES = 16 * 1024 * 1024
+# A table's files may be larger: its music.
+MAX_TABLE_BYTES = 32 * 1024 * 1024
+WAV_CHUNKS = {b"fmt ", b"fact", b"data"}
 
 
-def check(path: Path) -> list:
+def check_json(path: Path) -> list:
+    if path.stat().st_size > MAX_TABLE_BYTES:
+        return ["file larger than %d bytes" % MAX_TABLE_BYTES]
+    try:
+        json.loads(path.read_bytes().decode("utf-8"))
+    except ValueError as e:
+        return ["not JSON: %s" % e]
+    return []
+
+
+def check_wav(path: Path) -> list:
+    data = path.read_bytes()
+    if len(data) > MAX_TABLE_BYTES:
+        return ["file larger than %d bytes" % MAX_TABLE_BYTES]
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        return ["not a WAV"]
+    errors = []
+    kinds = []
+    pos = 12
+    while pos + 8 <= len(data):
+        kind, length = struct.unpack("<4sI", data[pos:pos + 8])
+        if pos + 8 + length > len(data):
+            errors.append("truncated chunk %r" % kind)
+            break
+        if kind not in WAV_CHUNKS:
+            errors.append("metadata chunk %s is not allowed" % kind.decode("latin-1"))
+        kinds.append(kind)
+        pos += 8 + length + (length & 1)
+    if b"fmt " not in kinds or b"data" not in kinds:
+        errors.append("no fmt or data chunk")
+    return errors
+
+
+def check(path: Path, max_bytes: int = MAX_BYTES) -> list:
     errors = []
     data = path.read_bytes()
-    if len(data) > MAX_BYTES:
-        errors.append("file larger than %d bytes" % MAX_BYTES)
+    if len(data) > max_bytes:
+        errors.append("file larger than %d bytes" % max_bytes)
     if not data.startswith(SIGNATURE):
         return errors + ["not a PNG"]
     pos = len(SIGNATURE)
@@ -77,8 +115,7 @@ def main() -> int:
     # Hidden files (such as .DS_Store) are not tracked and cannot be loaded:
     # the game rejects any name component starting with a dot.
     files = sorted(f for f in root.rglob("*") if not f.name.startswith("."))
-    pngs = [f for f in files if f.is_file() and f.suffix == ".png"]
-    others = [f for f in files if f.is_file() and f.suffix != ".png"]
+    files = [f for f in files if f.is_file() or f.is_symlink()]
     failed = False
     # The game refuses links, so one here would pass this check and then
     # stop the game at startup.
@@ -86,18 +123,28 @@ def main() -> int:
         if f.is_symlink():
             print("FAIL %s: is a symbolic link" % f.relative_to(root))
             failed = True
-    for f in others:
-        print("FAIL %s: only .png files belong in assets" % f.relative_to(root))
-        failed = True
-    for f in pngs:
-        for e in check(f):
+    pngs = 0
+    for f in files:
+        if not f.is_file():
+            continue
+        table = f.relative_to(root).parts[0] == "tables"
+        if f.suffix == ".png":
+            pngs += 1
+            errors = check(f, MAX_TABLE_BYTES if table else MAX_BYTES)
+        elif table and f.suffix == ".json":
+            errors = check_json(f)
+        elif table and f.suffix == ".wav":
+            errors = check_wav(f)
+        else:
+            errors = ["not a kind of file that belongs here"]
+        for e in errors:
             print("FAIL %s: %s" % (f.relative_to(root), e))
             failed = True
     if not pngs:
         print("FAIL: no assets found")
         failed = True
     if not failed:
-        print("check_assets: %d file(s) ok" % len(pngs))
+        print("check_assets: %d file(s) ok" % len(files))
     return 1 if failed else 0
 
 
