@@ -82,7 +82,7 @@ struct Reader {
   }
 };
 
-constexpr std::array<std::pair<std::string_view, Element::Kind>, 14> kKinds{{
+constexpr std::array<std::pair<std::string_view, Element::Kind>, 15> kKinds{{
     {"wall", Element::Kind::Wall},
     {"post", Element::Kind::Post},
     {"bumper", Element::Kind::Bumper},
@@ -97,6 +97,7 @@ constexpr std::array<std::pair<std::string_view, Element::Kind>, 14> kKinds{{
     {"spinner", Element::Kind::Spinner},
     {"oneway", Element::Kind::OneWay},
     {"captive", Element::Kind::Captive},
+    {"riser", Element::Kind::Riser},
 }};
 
 Element readElement(Reader& r, const Json& v) {
@@ -208,6 +209,31 @@ Element readElement(Reader& r, const Json& v) {
         e.radius = r.number(v["radius"], "captive.radius", 0.5, 200.0);
       }
       break;
+    case Element::Kind::Riser:
+      for (const Json& p : v["points"].items()) {
+        e.points.push_back(r.point(p, "riser.points"));
+      }
+      for (const Json& p : v["opening"].items()) {
+        e.opening.push_back(r.point(p, "riser.opening"));
+      }
+      if (e.points.empty()) {
+        e.center = r.point(v["center"], "riser.center");
+        e.radius = r.number(v["radius"], "riser.radius", 0.5, 2000.0);
+      } else {
+        e.radius = r.optional(v["radius"], "radius", 2.0, 0.1, 1000.0);
+        if (e.points.size() < 3 || e.points.size() > 1024) {
+          r.fail("riser '" + e.id + "': an outline needs three points or more");
+        }
+      }
+      if (!e.opening.empty() && (e.opening.size() < 3 || e.opening.size() > 1024)) {
+        r.fail("riser '" + e.id + "': an opening needs three points or more");
+      }
+      e.riseSeconds = r.optional(v["seconds"], "riser.seconds", 0.6, 0.05, 10.0);
+      e.holdSeconds = r.optional(v["hold"], "riser.hold", 0.0, 0.0, 600.0);
+      if (!v["rise"].isNull()) {
+        e.rise = r.point(v["rise"], "riser.rise");
+      }
+      break;
     case Element::Kind::Drain:
       e.center = r.point(v["center"], "drain.center");
       e.size = r.point(v["size"], "drain.size");
@@ -222,7 +248,7 @@ Action readAction(Reader& r, const Json& v) {
     Action::Type type;
     bool named;  // The value is a name; otherwise a number.
   };
-  static constexpr std::array<Form, 13> kForms{{
+  static constexpr std::array<Form, 15> kForms{{
       {"score", Action::Type::Score, false},
       {"lamp", Action::Type::Lamp, true},
       {"count", Action::Type::Count, true},
@@ -236,6 +262,8 @@ Action readAction(Reader& r, const Json& v) {
       {"sound", Action::Type::Sound, true},
       {"music", Action::Type::Music, true},
       {"message", Action::Type::Message, true},
+      {"raise", Action::Type::Raise, true},
+      {"lower", Action::Type::Lower, true},
   }};
   Action a;
   for (const Form& form : kForms) {
@@ -486,12 +514,24 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
           (a.type == Action::Type::Play && t.findSprite(a.target) < 0)) {
         r.fail("rule names a lamp or sprite that is not there: " + a.target);
       }
+      if ((a.type == Action::Type::Raise || a.type == Action::Type::Lower) &&
+          (t.findElement(a.target) < 0 ||
+           t.elements[static_cast<std::size_t>(t.findElement(a.target))].kind !=
+               Element::Kind::Riser)) {
+        r.fail("rule raises something that is not a riser: " + a.target);
+      }
       if ((a.type == Action::Type::Sound || a.type == Action::Type::Music) &&
           std::ranges::find(t.sounds, a.target, &SoundFile::name) == t.sounds.end()) {
         r.fail("rule names a sound that is not there: " + a.target);
       }
     }
-    for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:"}) {
+    if (rule.event.starts_with("score:") &&
+        (rule.event.size() < 7 || rule.event.size() > 18 ||
+         !std::ranges::all_of(std::string_view(rule.event).substr(6),
+                              [](char d) { return d >= '0' && d <= '9'; }))) {
+      r.fail("rule waits for a score that is not a number: " + rule.event);
+    }
+    for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
       if (rule.event.starts_with(prefix) &&
           t.findElement(std::string_view(rule.event).substr(prefix.size())) < 0) {
         r.fail("rule waits for an element that is not there: " + rule.event);

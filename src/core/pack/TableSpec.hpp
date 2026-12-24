@@ -48,6 +48,7 @@ struct Element {
     Spinner,  // A plate on an axle that a passing ball sets turning.
     OneWay,   // A wall the ball passes through in one direction.
     Captive,  // A target that slides between two points when struck.
+    Riser,    // An obstacle stored under the table that rises into play.
   };
   Kind kind = Kind::Wall;
   std::string id;
@@ -80,6 +81,13 @@ struct Element {
   float crest = 0.0F;
   float climb = 0.0F;
   float maxSpeed = 0.0F;
+  // Riser. Solid is the closed outline `points`, or the circle of `radius` at
+  // `center`. It waits to rise until no ball is over `opening` (the same
+  // outline if none is given), takes `riseSeconds`, and sinks again after
+  // `holdSeconds` (0: when the rules say).
+  std::vector<Vec2> opening;
+  float riseSeconds = 0.6F;
+  Vec2 rise{};  // Where its picture travels from down to up.
 };
 
 struct Sprite {
@@ -145,6 +153,8 @@ struct Action {
     Sound,       // target: sound name.
     Music,       // target: music name.
     Message,     // target: the text.
+    Raise,       // target: riser.
+    Lower,       // target: riser.
   };
   Type type = Type::Score;
   std::string target;
@@ -162,7 +172,8 @@ struct Condition {
 // Events: start, ball, drain, multiballEnd, hit:<element id> (bumpers,
 // kickers, targets, drops, posts, walls with an id), enter:<id> (sensors and
 // holes), down:<prefix> (every drop whose id starts so is down),
-// lit:<prefix> (every lamp whose id starts so is on).
+// lit:<prefix> (every lamp whose id starts so is on), up:<riser> and
+// sunk:<riser> (it has finished moving), score:<n> (the score has reached n).
 struct Rule {
   std::string event;
   std::vector<Condition> when;

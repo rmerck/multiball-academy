@@ -49,6 +49,20 @@ A table needs at least one flipper and one drain. Walls, posts, bumpers and targ
 - `{"type": "swing", "pivot": [x, y], "from": degrees, "to": degrees, "period": seconds}`
 - `{"type": "slide", "offset": [x, y], "period": seconds}`
 
+### Risers
+
+A `riser` is stored under the table and rises into play. The ball rolls over it while it is down.
+
+| Key | Meaning |
+|-----|---------|
+| `points` or `center` + `radius` | the solid outline once it is up (a closed run of 3 or more points, or a circle) |
+| `opening` | outline it comes through; default the solid outline. It waits until no ball is on it |
+| `seconds` | time to rise or sink (0.6) |
+| `hold` | seconds it stays up; 0 (the default) until a rule lowers it |
+| `rise` | how far its picture moves from down to up |
+
+The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `up:<id>` and `sunk:<id>` follow, and sounds named `riserUp`, `riserDown` or for the riser itself play. A sprite that follows it shows its frames in order as it rises; it is hidden while down unless it has a `downFrame`. `score:<n>` is an event: the score has reached n.
+
 ## Sprites and lamps
 
 A sprite is a sheet of `columns` by `rows` frames (`frames`, `fps`, `loop`) drawn at `x`, `y`, `w`, `h` on `layer` 0 (under the balls) or 1 (over the playfield balls). `follow` names an element, or `plunger`, and the sprite moves and turns with it; draw it as that part stands at rest. Otherwise it may have its own `motion`. `pivot` is what turning turns about. `hidden` sprites show only when a rule plays them.

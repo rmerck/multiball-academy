@@ -192,6 +192,18 @@ void PackGame::build() {
         }
         break;
       }
+      case Element::Kind::Riser: {
+        if (e.points.empty()) {
+          const b2Circle circle{at(e.center), metres(e.radius)};
+          b2CreateCircleShape(body, &shape, &circle);
+        }
+        for (std::size_t k = 0; k < e.points.size(); ++k) {
+          const b2Capsule side{at(e.points[k]), at(e.points[(k + 1) % e.points.size()]),
+                               metres(e.radius)};
+          b2CreateCapsuleShape(body, &shape, &side);
+        }
+        break;
+      }
       case Element::Kind::Post:
       case Element::Kind::Bumper: {
         const b2Circle circle{at(e.center), metres(e.radius)};
@@ -268,7 +280,10 @@ void PackGame::newGame() {
   for (std::size_t i = 0; i < parts_.size(); ++i) {
     const Element& e = spec_.elements[i];
     Part& part = parts_[i];
-    setBallDown(i, e.startsDown);
+    setBallDown(i, e.startsDown || e.kind == Element::Kind::Riser);
+    part.lift = Lift::Down;
+    part.height = 0.0F;
+    part.stays = 0;
     part.cooldown = 0;
     part.struck = 0;
     part.diverted = false;
@@ -415,6 +430,16 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
     state.pose = elementPose(i);
     turnsItself = e.kind == Element::Kind::Flipper || e.motion.type != Motion::Type::None;
     state.visible = !part.down || s.downFrame >= 0;
+    if (e.kind == Element::Kind::Riser) {
+      // Its frames run from down to up, and its picture may travel as well.
+      // While down it is hidden unless it has a picture of its own there.
+      state.visible = part.height > 0.0F || s.downFrame >= 0;
+      state.pose.offset = {e.rise.x * part.height, e.rise.y * part.height};
+      shown = s.frame + static_cast<int>(part.height * static_cast<float>(s.frames - 1) + 0.5F);
+      if (part.height <= 0.0F && s.downFrame >= 0) {
+        shown = s.downFrame;
+      }
+    }
     if (e.kind == Element::Kind::Spinner) {
       const float turned = part.spin / kTurn;
       shown = static_cast<int>((turned - std::floor(turned)) * static_cast<float>(s.frames)) %
@@ -428,7 +453,7 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
         steps_ - (part.struck - 1) < steps(static_cast<double>(s.hitSeconds))) {
       shown = s.hitFrame;
     }
-    if (part.down && s.downFrame >= 0) {
+    if (part.down && s.downFrame >= 0 && e.kind != Element::Kind::Riser) {
       shown = s.downFrame;
     }
   } else if (s.follow == Sprite::Follow::Plunger) {
@@ -498,7 +523,22 @@ void PackGame::cue(std::string_view kind, std::string_view element) {
 
 void PackGame::award(std::uint64_t points) {
   constexpr std::uint64_t kMost = 999'999'999'999ULL;
+  const std::uint64_t before = score_;
   score_ = std::min(kMost, score_ + points * static_cast<std::uint64_t>(multiplier_));
+  // score:<n> happens as the score reaches n.
+  for (const Rule& rule : spec_.rules) {
+    if (!rule.event.starts_with("score:")) {
+      continue;
+    }
+    std::uint64_t mark = 0;
+    for (const char d : std::string_view(rule.event).substr(6)) {
+      mark = mark * 10U + static_cast<std::uint64_t>(d - '0');
+    }
+    if (before < mark && score_ >= mark &&
+        std::ranges::find(pending_, rule.event) == pending_.end()) {
+      fire(rule.event);
+    }
+  }
 }
 
 void PackGame::step(const InputState& input) {
@@ -538,6 +578,7 @@ void PackGame::step(const InputState& input) {
     readContacts();
   }
   driveRails();
+  driveRisers();
   driveBalls();
   driveCaptives();
   searchForStuckBalls(input);
@@ -643,6 +684,12 @@ void PackGame::run(const Action& a) {
       break;
     case Action::Type::Play:
       played_[static_cast<std::size_t>(spec_.findSprite(a.target))] = steps_ + 1;
+      break;
+    case Action::Type::Raise:
+      raise(a.target);
+      break;
+    case Action::Type::Lower:
+      lower(a.target);
       break;
     case Action::Type::Sound:
       cue(a.target.c_str());
@@ -787,6 +834,118 @@ void PackGame::showFrame(std::string_view id, int frame) {
 void PackGame::playSprite(std::string_view id) {
   if (const int found = spec_.findSprite(id); found >= 0) {
     played_[static_cast<std::size_t>(found)] = steps_ + 1;
+  }
+}
+
+void PackGame::raise(std::string_view id) {
+  const int found = spec_.findElement(id);
+  if (found < 0 || spec_.elements[static_cast<std::size_t>(found)].kind != Element::Kind::Riser) {
+    return;
+  }
+  Part& part = parts_[static_cast<std::size_t>(found)];
+  if (part.lift == Lift::Down || part.lift == Lift::Lowering) {
+    part.lift = Lift::Waiting;
+  }
+  // Raising one that is up starts its time again.
+  part.stays = steps(static_cast<double>(spec_.elements[static_cast<std::size_t>(found)].holdSeconds));
+}
+
+void PackGame::lower(std::string_view id) {
+  const int found = spec_.findElement(id);
+  if (found < 0 || spec_.elements[static_cast<std::size_t>(found)].kind != Element::Kind::Riser) {
+    return;
+  }
+  const auto i = static_cast<std::size_t>(found);
+  Part& part = parts_[i];
+  if (part.lift == Lift::Down || part.lift == Lift::Lowering) {
+    return;
+  }
+  const bool moved = part.lift != Lift::Waiting || part.height > 0.0F;
+  part.lift = moved ? Lift::Lowering : Lift::Down;
+  if (moved) {
+    // Out of the way at once: a ball against it rolls on over the lid.
+    setBallDown(i, true);
+    cue("riserDown", spec_.elements[i].id);
+  }
+}
+
+bool PackGame::isRaised(std::string_view id) const noexcept {
+  const int found = spec_.findElement(id);
+  if (found < 0) {
+    return false;
+  }
+  const Lift lift = parts_[static_cast<std::size_t>(found)].lift;
+  return lift == Lift::Waiting || lift == Lift::Rising || lift == Lift::Up;
+}
+
+float PackGame::riserHeight(std::size_t element) const noexcept {
+  return element < parts_.size() ? parts_[element].height : 0.0F;
+}
+
+// Whether any playfield ball touches the riser's opening.
+bool PackGame::ballOver(const Element& riser) const noexcept {
+  const std::vector<Vec2>& outline = riser.opening.empty() ? riser.points : riser.opening;
+  const float clear = spec_.ballRadius + riser.radius + 2.0F;
+  return std::ranges::any_of(slots_, [&](const Slot& ball) {
+    if (!ball.active || ball.hole >= 0 || ball.rail >= 0 || ball.level != riser.level) {
+      return false;
+    }
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+    const Vec2 at{p.x * unitsPerMetre_, p.y * unitsPerMetre_};
+    const auto squared = [](float x, float y) { return x * x + y * y; };
+    if (outline.empty()) {
+      const float reach = riser.radius + spec_.ballRadius + 2.0F;
+      return squared(at.x - riser.center.x, at.y - riser.center.y) < reach * reach;
+    }
+    bool inside = false;
+    for (std::size_t k = 0; k < outline.size(); ++k) {
+      const Vec2 a = outline[k];
+      const Vec2 b = outline[(k + 1) % outline.size()];
+      const float dx = b.x - a.x;
+      const float dy = b.y - a.y;
+      const float length = dx * dx + dy * dy;
+      const float t =
+          length > 0.0F
+              ? std::clamp(((at.x - a.x) * dx + (at.y - a.y) * dy) / length, 0.0F, 1.0F)
+              : 0.0F;
+      if (squared(at.x - a.x - dx * t, at.y - a.y - dy * t) < clear * clear) {
+        return true;
+      }
+      if ((a.y > at.y) != (b.y > at.y) && at.x < a.x + dx * (at.y - a.y) / dy) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  });
+}
+
+void PackGame::driveRisers() {
+  for (std::size_t i = 0; i < parts_.size(); ++i) {
+    const Element& e = spec_.elements[i];
+    if (e.kind != Element::Kind::Riser) {
+      continue;
+    }
+    Part& part = parts_[i];
+    const float by = static_cast<float>(kStepSeconds) / e.riseSeconds;
+    if (part.lift == Lift::Waiting && !ballOver(e)) {
+      part.lift = Lift::Rising;
+      setBallDown(i, false);
+      cue("riserUp", e.id);
+    } else if (part.lift == Lift::Rising) {
+      part.height = std::min(1.0F, part.height + by);
+      if (part.height >= 1.0F) {
+        part.lift = Lift::Up;
+        fire("up:" + e.id);
+      }
+    } else if (part.lift == Lift::Up && part.stays > 0 && --part.stays == 0) {
+      lower(e.id);
+    } else if (part.lift == Lift::Lowering) {
+      part.height = std::max(0.0F, part.height - by);
+      if (part.height <= 0.0F) {
+        part.lift = Lift::Down;
+        fire("sunk:" + e.id);
+      }
+    }
   }
 }
 

@@ -107,6 +107,11 @@ class PackGame {
   void spinSprite(std::string_view id, float rpm);
   void showFrame(std::string_view id, int frame);  // -1: back to normal.
   void playSprite(std::string_view id);
+  // Risers. Raising waits for any ball on the opening to leave.
+  void raise(std::string_view id);
+  void lower(std::string_view id);
+  [[nodiscard]] bool isRaised(std::string_view id) const noexcept;  // Up or on its way.
+  [[nodiscard]] float riserHeight(std::size_t element) const noexcept;  // 0 down, 1 up.
 
   // For tests: puts a ball somewhere, moving.
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);
@@ -130,7 +135,11 @@ class PackGame {
     float along = 0.0F;        // how far along it is,
     float speed = 0.0F;        // and how fast, in table units (negative: back).
   };
+  enum class Lift : std::uint8_t { Down, Waiting, Rising, Up, Lowering };
   struct Part {
+    Lift lift = Lift::Down;
+    float height = 0.0F;         // Riser: 0 down, 1 up,
+    std::uint32_t stays = 0;     // and steps left up.
     b2BodyId body{};
     bool down = false;           // Drop.
     float angle = 0.0F;          // Flipper.
@@ -164,6 +173,8 @@ class PackGame {
   void cue(std::string_view kind, std::string_view element);
   void setBallDown(std::size_t element, bool down);
   void driveRails();
+  void driveRisers();
+  [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
   void driveCaptives();
   void searchForStuckBalls(const InputState& input);
   void runScript(const std::string& event);

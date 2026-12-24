@@ -229,7 +229,8 @@ constexpr std::string_view kMechTable = R"json({
  {"type": "spinner", "id": "spin", "center": [500,500], "radius": 20},
  {"type": "oneway", "id": "gate", "points": [[360,700],[440,700]], "pass": [0,-1]},
  {"type": "post", "id": "post", "center": [300,850], "radius": 10, "down": true},
- {"type": "captive", "id": "prism", "radius": 12, "points": [[250,400],[250,340]]}
+ {"type": "captive", "id": "prism", "radius": 12, "points": [[250,400],[250,340]]},
+ {"type": "riser", "id": "wreck", "seconds": 0.5, "points": [[150,650],[250,650],[200,700]]}
 ],
 "sprites": [
  {"id": "bat", "image": "bat.png", "columns": 2, "follow": "left", "pressedFrame": 1,
@@ -238,7 +239,9 @@ constexpr std::string_view kMechTable = R"json({
 "rules": [
  {"on": "rail:ramp", "do": [{"score": 100}]},
  {"on": "spin:spin", "do": [{"score": 1}]},
- {"on": "hit:prism", "do": [{"score": 5000}]}
+ {"on": "hit:prism", "do": [{"score": 5000}]},
+ {"on": "score:6000", "do": [{"raise": "wreck"}]},
+ {"on": "up:wreck", "do": [{"score": 7}]}
 ]
 })json";
 
@@ -367,6 +370,43 @@ void packCheckInterface() {
   CHECK(!pack::parseInterface("{}").has_value());
 }
 
+void packCheckRisers() {
+  pack::PackGame game(mechanisms());
+  const std::size_t wreck = 8;
+  CHECK(game.spec().elements.at(wreck).id == "wreck");
+  CHECK(!game.isRaised("wreck"));
+  // It waits for a ball resting on its opening, then comes up.
+  game.placeBall(0, {200, 665}, {});
+  game.raise("wreck");
+  game.step({});
+  CHECK(game.isRaised("wreck"));
+  CHECK(game.riserHeight(wreck) == 0.0F);
+  game.placeBall(0, {450, 300}, {});
+  run(game, 0.3);
+  CHECK(game.riserHeight(wreck) > 0.3F);
+  run(game, 0.3);
+  CHECK(game.riserHeight(wreck) == 1.0F);
+  CHECK(game.score() == 7);
+  // Up, it turns a ball away.
+  game.placeBall(0, {200, 600}, {0, 600});
+  run(game, 0.15);
+  CHECK(game.balls().at(0).position.y < 645.0F);
+  // Down, the ball rolls over it.
+  game.lower("wreck");
+  game.placeBall(0, {200, 600}, {0, 600});
+  run(game, 0.15);
+  CHECK(game.balls().at(0).position.y > 665.0F);
+  run(game, 0.6);
+  CHECK(game.riserHeight(wreck) == 0.0F);
+  // A score reached raises it.
+  game.addScore(6000);
+  game.placeBall(0, {450, 300}, {});
+  run(game, 0.1);
+  CHECK(game.isRaised("wreck"));
+  game.newGame();
+  CHECK(!game.isRaised("wreck"));
+}
+
 void packCheckCuesWithoutFiles() {
   pack::PackGame game(fixture());
   InputState held;
@@ -447,4 +487,5 @@ void testPack() {
   packCheckStuckBall();
   packCheckCuesWithoutFiles();
   packCheckInterface();
+  packCheckRisers();
 }
