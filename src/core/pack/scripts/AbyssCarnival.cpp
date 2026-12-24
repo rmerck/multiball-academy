@@ -56,6 +56,25 @@ constexpr double kSpireWarning = 6.0;  // Seconds: its lamps hurry.
 constexpr std::size_t kSpireLamps = 6;  // The chase; the wizard lamp only flashes.
 constexpr Rgb kCyan{0, 245, 255};
 constexpr Rgb kGold{255, 184, 48};
+// The design's lamp states (rules.lampStates): blinks a second.
+constexpr double kSlowHz = 1.2;   // blink_slow
+constexpr double kPulseHz = 1.4;  // pulse_smooth
+constexpr double kFastHz = 2.0;   // blink_fast
+// rules.kickbackRelitBlinkSec and rules.upperFlipLitHoldSec.
+constexpr double kKickbackRelitSeconds = 4.0;
+constexpr double kUpperFlipSeconds = 3.5;
+
+// A blink at `hz`, in the table's colour of that name; a table without the
+// colour, or no name, keeps the lamp's own.
+LampStyle style(const PackGame& game, double hz, std::string_view colour = {},
+                bool smooth = false) {
+  LampStyle out{hz, smooth, false, {}};
+  if (const Tone* tone = game.spec().findColour(colour)) {
+    out.coloured = true;
+    out.colour = {tone->red, tone->green, tone->blue};
+  }
+  return out;
+}
 
 std::string numbered(std::string_view stem, int n) {
   return std::string(stem) + std::to_string(n);
@@ -109,6 +128,7 @@ class AbyssCarnival final : public TableScript {
   void lightKickback(PackGame& game) {
     if (!kickbackLit_) {
       kickbackLit_ = true;
+      kickbackRelitUntil_ = game.seconds() + kKickbackRelitSeconds;
       tell(game, "kickback:lit");
     }
   }
@@ -194,6 +214,7 @@ class AbyssCarnival final : public TableScript {
       tell(game, "extra_ball:lit");
     }
   }
+  [[nodiscard]] bool nextCompletes(const PackGame& game, Shot which) const;
   void paint(PackGame& game);
 
   std::array<bool, 4> tick_{};
@@ -261,6 +282,8 @@ class AbyssCarnival final : public TableScript {
 
   bool kickbackLit_ = true;
   double kickFired_ = 0.0;
+  double kickbackRelitUntil_ = 0.0;  // Its lamp blinks until then,
+  double upperFlipUntil_ = 0.0;      // and the upper flipper's is held.
   bool extraBallLit_ = false;
   int extraBalls_ = 0;
 
@@ -340,6 +363,8 @@ void AbyssCarnival::archive(Archive& a) {
   a(wizardMawLit_);
   a(kickbackLit_);
   a(kickFired_);
+  a(kickbackRelitUntil_);
+  a(upperFlipUntil_);
   a(extraBallLit_);
   a(extraBalls_);
   a(skillLive_);
@@ -487,6 +512,7 @@ void AbyssCarnival::newBall(PackGame& game) {
   launched_ = false;
   if (game.ball() == 1) {
     kickbackLit_ = true;
+    kickbackRelitUntil_ = 0.0;
   }
   if (!jawOpen_) {
     closeJaw(game);
@@ -702,15 +728,19 @@ void AbyssCarnival::lowerLane(PackGame& game, std::size_t lane) {
   const bool all = std::ranges::all_of(lower_, [](bool b) { return b; });
   if (lower_[1] && lower_[2] && lower_[3]) {
     lower_[1] = lower_[2] = lower_[3] = false;
+    const std::uint64_t before = game.score();
     score(game, 100'000);
     reefEnds_ = game.seconds() + 8.0;
     game.say("REEF SURGE");
+    tell(game, "lanes:reef_surge", game.score() - before);
   }
   if (all) {
     lower_.fill(false);
+    const std::uint64_t before = game.score();
     score(game, 250'000);
     stepBonus(game, 1);
     game.say("TRENCH SWEEP");
+    tell(game, "lanes:trench_sweep", game.score() - before);
   }
 }
 
@@ -1057,6 +1087,13 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
   } else if (verb == "spin") {
     // A whole turn: its second half, the first having been paid by spinHalves.
     score(game, running(game, Blitz) ? 75'000 + 15'000 * litStandups_ : 5'000);
+  } else if (name == "enter:hole_geyser_vuk") {
+    // It feeds the upper flipper once its hold is over.
+    const int element = game.spec().findElement("hole_geyser_vuk");
+    const float hold =
+        element < 0 ? 0.0F
+                    : game.spec().elements[static_cast<std::size_t>(element)].holdSeconds;
+    upperFlipUntil_ = game.seconds() + static_cast<double>(hold) + kUpperFlipSeconds;
   } else if (name == "enter:hole_maw_lock") {
     skillLive_ = false;
     lockBall(game);
@@ -1206,7 +1243,8 @@ void AbyssCarnival::step(PackGame& game) {
     game.say("DANGER!");
   }
   saveEnding_ = saveEnding_ && game.ballSaveLit();
-  if (wizard_ && now >= wizardEnds_) {
+  // Victory Laps are untimed: multiballEnd ends them.
+  if (wizard_ && wizardSupers_ < 2 && now >= wizardEnds_) {
     endWizard(game);
   }
   if (std::ranges::all_of(played_, [](bool b) { return b; }) && mawStarts_ > 0 &&
@@ -1289,10 +1327,39 @@ void AbyssCarnival::timers(PackGame& game) {
   }
 }
 
+// Whether one more hit on the lane completes something (rules.shotPipRules).
+// The booth has no pips on the table.
+bool AbyssCarnival::nextCompletes(const PackGame& game, Shot which) const {
+  const bool coaster = running(game, CoralRush) && rushShots_ == 3 && which != rushLast_;
+  switch (which) {
+    case Maw:
+      return (locks_ == 2 && !game.multiball() && !wizard_) || (mawBall_ && superLit_) ||
+             (wizard_ && wizardMawLit_);
+    case Ferris:
+      return (pods_ == 3 && !ferrisBall_ && !running(game, Frenzy)) ||
+             (running(game, Frenzy) && frenzyPods_ == 3) ||
+             (running(game, Dive) && kDive[static_cast<std::size_t>(depth_)] == Ferris);
+    case Abyss:
+      return superRave_ || coaster;
+    case Tidal:
+      return coaster || (grand_ == 1 && game.seconds() < comboEnds_);
+    case Prism:
+      return running(game, Surge) && surgeTaken_ == 2;
+    case Orbit:
+    case kShots:
+    case Booth:
+      break;
+  }
+  return false;
+}
+
 void AbyssCarnival::paint(PackGame& game) {
   const double now = game.seconds();
-  const auto lamp = [&game](std::string_view id, bool on, bool blink = false) {
+  // The style is for the lamp while it blinks; a solid one keeps its own.
+  const auto lamp = [&game](std::string_view id, bool on, bool blink = false,
+                            const LampStyle& blinking = {}) {
     game.setLamp(id, on ? (blink ? 2 : 1) : 0);
+    game.styleLamp(id, on && blink ? blinking : LampStyle{});
   };
   const bool waiting = game.ballAwaitingLaunch();
 
@@ -1313,6 +1380,8 @@ void AbyssCarnival::paint(PackGame& game) {
   }
   hot[Prism] = hot[Prism] || running(game, Surge);
   hot[Abyss] = hot[Abyss] || superRave_ || showdown_;
+  // A combo, mode or jackpot on the ramp holds the upper flipper's lamp.
+  const bool abyssLit = hot[Abyss] || (now < comboEnds_ && last_ != Abyss);
   hot[Abyss] = hot[Abyss] || now - blastAt_ < 5.0;
   hot[Tidal] = hot[Tidal] || showdown_ || ferrisBall_ || now - blastAt_ < 5.0 ||
                now < coasterDouble_;
@@ -1322,40 +1391,64 @@ void AbyssCarnival::paint(PackGame& game) {
     const std::size_t i = s;
     const std::string stem = std::string("lamp_shot_") + kShotNames[i];
     const bool combo = now < comboEnds_ && s != Prism && s != Orbit && s != last_;
-    lamp(stem + "_arrow", hot[i] || combo, hot[i]);
-    for (int pip = 1; pip <= 3; ++pip) {
-      lamp(stem + "_pip_" + std::to_string(pip), made_[i] >= pip);
-    }
+    // A multiball or wizard jackpot blinks fast, an Attraction Mode's own
+    // shot slowly, and the other hot shots as they did. Gold in the Finale
+    // and cyan in the Abyssal Dive; the design names no other.
+    const bool jackpotShot = mawBall_ || wizard_ ||
+                             (showdown_ && (s == Abyss || s == Tidal)) ||
+                             (ferrisBall_ && s == Tidal);
+    const bool dive = running(game, Dive) && s == kDive[static_cast<std::size_t>(depth_)];
+    const bool objective =
+        dive || (running(game, CoralRush) && (s == Abyss || s == Tidal) && s != rushLast_) ||
+        (running(game, Frenzy) && (s == Orbit || s == Ferris)) ||
+        (running(game, Surge) && s == Prism) || (superRave_ && s == Abyss);
+    const std::string_view colour = wizard_ ? "gold" : dive && !jackpotShot ? "cyan" : "";
+    lamp(stem + "_arrow", hot[i] || combo, hot[i],
+         style(game, !jackpotShot && objective ? kSlowHz : kFastHz, colour));
+    // Reef Surge doubles the five lanes surged() pays; the others double all
+    // of them or, for the soft plunge, the coaster.
+    const bool doubled = (now < reefEnds_ && s != Ferris) || showdown_ || voltage_ > 1 ||
+                         now < spireVoltageEnds_ || (s == Tidal && now < coasterDouble_);
+    const bool completes = nextCompletes(game, static_cast<Shot>(s));
+    lamp(stem + "_pip_1", made_[i] >= 1 || doubled);
+    lamp(stem + "_pip_2", made_[i] >= 2 || completes, completes, style(game, kSlowHz));
+    lamp(stem + "_pip_3", made_[i] >= 3);
   }
   for (std::size_t i = 0; i < 4; ++i) {
     const bool flashing = skillLive_ && static_cast<std::size_t>(static_cast<int>(now * 2.0) % 4) == i;
-    lamp(std::string("lamp_roll_tick_") + kTick[i], tick_[i] || flashing, flashing);
+    lamp(std::string("lamp_roll_tick_") + kTick[i], tick_[i] || flashing, flashing,
+         style(game, kFastHz, "cyan"));
     const bool blitz = running(game, Blitz);
-    lamp(std::string("lamp_target_ride_") + kRide[i], blitz || ride_[i], blitz);
+    lamp(std::string("lamp_target_ride_") + kRide[i], blitz || ride_[i], blitz,
+         style(game, kSlowHz, "magenta"));
   }
   for (std::size_t i = 0; i < kLowerLanes.size(); ++i) {
     lamp(std::string("lamp_roll_") + kLowerLanes[i], lower_[i]);
   }
-  lamp("lamp_roll_skill_soft", skillLive_, true);
-  lamp("lamp_roll_skill_mid", skillLive_, true);
-  lamp("lamp_roll_skill_blast", skillLive_, true);
+  const LampStyle guide = style(game, kPulseHz, "gold", true);
+  lamp("lamp_roll_skill_soft", skillLive_, true, guide);
+  lamp("lamp_roll_skill_mid", skillLive_, true, guide);
+  lamp("lamp_roll_skill_blast", skillLive_, true, guide);
   for (int i = 1; i <= 3; ++i) {
     // The next lock blinks while the mouth is open for it.
     const bool next = jawOpen_ && !game.multiball() && !wizard_ && i == locks_ + 1;
-    lamp(numbered("lamp_lock_", i), locks_ >= i || next, next);
+    lamp(numbered("lamp_lock_", i), locks_ >= i || next, next, style(game, kSlowHz, "magenta"));
   }
   for (std::size_t i = 0; i < kJaw.size(); ++i) {
     static constexpr std::array<const char*, 3> kJawLamps{
         "lamp_drop_jaw_j", "lamp_drop_jaw_a", "lamp_drop_jaw_w"};
     // Solid while its target stands; all three blink once the mouth is open.
-    lamp(kJawLamps[i], jawOpen_ || !game.isDown(kJaw[i]), jawOpen_);
+    lamp(kJawLamps[i], jawOpen_ || !game.isDown(kJaw[i]), jawOpen_,
+         style(game, kFastHz, "lime"));
   }
   for (std::size_t i = 0; i < kModes; ++i) {
     const bool on = modeEnds_[i] > now;
     const bool ready = modeReady_ && i == nextMode();
-    lamp(kModeLamps[i], on || ready || played_[i], on || ready);
+    lamp(kModeLamps[i], on || ready || played_[i], on || ready,
+         style(game, on ? kFastHz : kSlowHz));
   }
-  lamp("lamp_wizard_carnival", wizardLit_ || wizard_ || wizardPlayed_, wizardLit_);
+  lamp("lamp_wizard_carnival", wizardLit_ || wizard_ || wizardPlayed_, wizardLit_,
+       style(game, kFastHz, "gold"));
   for (std::size_t i = 0; i < kBonusSteps.size(); ++i) {
     lamp(numbered("lamp_mult_", kBonusSteps[i]) + "x", static_cast<int>(i) < bonusStep_);
   }
@@ -1363,22 +1456,34 @@ void AbyssCarnival::paint(PackGame& game) {
     lamp(numbered("lamp_plunger_pip_", i),
          waiting && (static_cast<int>(now * 8.0) % 4) == 4 - i);
   }
-  lamp("lamp_kickback_ready", kickbackLit_);
-  lamp("lamp_shoot_again", game.ballSaveLit() || game.extraBalls() > 0, saveEnding_);
-  lamp("lamp_extra_ball", extraBallLit_, true);
-  lamp("lamp_super_jackpot", superLit_ || wizardMawLit_, true);
-  lamp("lamp_upper_flip_lit", now < comboEnds_);
-  lamp("lamp_hurry_up_left", running(game, Surge), true);
-  lamp("lamp_mystery_lit", mysteryReady_ || modeReady_, true);
+  lamp("lamp_kickback_ready", kickbackLit_, now < kickbackRelitUntil_,
+       style(game, kSlowHz, "lime"));
+  lamp("lamp_shoot_again", game.ballSaveLit() || game.extraBalls() > 0, saveEnding_,
+       style(game, kFastHz, "magenta"));
+  lamp("lamp_extra_ball", extraBallLit_, true, style(game, kFastHz, "gold"));
+  lamp("lamp_super_jackpot", superLit_ || wizardMawLit_, true,
+       style(game, kFastHz, "gold"));
+  lamp("lamp_upper_flip_lit", abyssLit || now < upperFlipUntil_);
+  lamp("lamp_hurry_up_left", running(game, Surge), true, style(game, kFastHz, "lime"));
+  // The booth's lamp, in the order the booth gives things: the Finale or an
+  // extra ball, then a prize, then a mode.
+  const bool big = wizardLit_ || extraBallLit_;
+  lamp("lamp_mystery_lit", big || mysteryReady_ || modeReady_, true,
+       big             ? style(game, kFastHz, "gold")
+       : mysteryReady_ ? style(game, kPulseHz, "magenta", true)
+                       : style(game, kSlowHz, "uv"));
   const int volts = voltage_ >= 5 ? 3 : voltage_ - 1;
   const int pods = ferrisBall_ ? 4 : running(game, Frenzy) ? frenzyPods_ : pods_;
   for (int i = 1; i <= 3; ++i) {
     const bool armed = grand_ == 2 && now < comboEnds_;
-    lamp(numbered("lamp_combo_", i), armed || (now < comboEnds_ && combo_ >= i), armed);
-    lamp(numbered("lamp_voltage_", i), volts >= i, voltageEnds_ - now <= 4.0);
+    lamp(numbered("lamp_combo_", i), armed || (now < comboEnds_ && combo_ >= i), armed,
+         style(game, kFastHz, "cyan"));
+    lamp(numbered("lamp_voltage_", i), volts >= i, voltageEnds_ - now <= 4.0,
+         style(game, kFastHz, "lime"));
   }
   for (int i = 1; i <= 4; ++i) {
-    lamp(numbered("lamp_ferris_pod_", i), pods >= i, ferrisBall_ || running(game, Frenzy));
+    lamp(numbered("lamp_ferris_pod_", i), pods >= i, ferrisBall_ || running(game, Frenzy),
+         style(game, kFastHz, "gold"));
   }
   spireLamps(game);
   lamp("lamp_geyser_ready", jawOpen_);

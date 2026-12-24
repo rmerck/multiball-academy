@@ -57,7 +57,6 @@ constexpr double kFar = 100000.0;
 struct ShowReader {
   Reader r;
   TableSpec& spec;
-  std::vector<std::pair<std::string, Tone>> colours;
   std::vector<std::pair<std::string, std::vector<std::uint16_t>>> groups;
   std::vector<std::pair<std::string, std::vector<std::uint16_t>>> aliases;
 
@@ -84,8 +83,8 @@ struct ShowReader {
       return rgb(v, what);
     }
     const auto it =
-        std::ranges::find(colours, v.string(), &std::pair<std::string, Tone>::first);
-    if (it == colours.end()) {
+        std::ranges::find(spec.colours, v.string(), &std::pair<std::string, Tone>::first);
+    if (it == spec.colours.end()) {
       r.fail(what + ": no colour called " + std::string(v.string()));
       return {};
     }
@@ -786,7 +785,7 @@ struct ShowReader {
 
   void tables(const Json& doc) {
     for (const auto& [name, value] : doc["colors"].members()) {
-      colours.emplace_back(name, rgb(value, "color " + name));
+      spec.colours.emplace_back(name, rgb(value, "color " + name));
     }
     for (const auto& [name, value] : doc["lampGroups"].members()) {
       groups.emplace_back(name, members(value, "group " + name, true));
@@ -988,7 +987,7 @@ struct ShowReader {
 }  // namespace
 
 void readShows(const Json& doc, TableSpec& spec, std::string& error) {
-  ShowReader in{Reader{error}, spec, {}, {}, {}};
+  ShowReader in{Reader{error}, spec, {}, {}};
   in.tables(doc);
   in.presentation(doc["presentation"]);
   in.policy(doc["showPolicy"]);

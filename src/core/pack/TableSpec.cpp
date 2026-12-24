@@ -271,6 +271,15 @@ int indexOf(const std::vector<T>& items, std::string_view id) noexcept {
 int TableSpec::findElement(std::string_view elementId) const noexcept {
   return elementId.empty() ? -1 : indexOf(elements, elementId);
 }
+const Tone* TableSpec::findColour(std::string_view name) const noexcept {
+  for (const auto& [key, tone] : colours) {
+    if (key == name) {
+      return &tone;
+    }
+  }
+  return nullptr;
+}
+
 int TableSpec::findLamp(std::string_view lampId) const noexcept { return indexOf(lamps, lampId); }
 int TableSpec::findSprite(std::string_view spriteId) const noexcept {
   return indexOf(sprites, spriteId);

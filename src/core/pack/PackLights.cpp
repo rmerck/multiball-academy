@@ -119,7 +119,13 @@ void PackLights::observe(const PackGame& game, const PackShows* shows) {
     const LampRun& run = game.lampRun(i);
     const bool flasher = drawn.id.starts_with("flasher_");
 
+    const LampStyle& style = game.lampStyle(i);
     LampLook look{0.0F, drawn.red, drawn.green, drawn.blue};
+    if (style.coloured) {
+      look.red = style.colour.red;
+      look.green = style.colour.green;
+      look.blue = style.colour.blue;
+    }
     float target = 0.0F;
     if (run.on) {
       const Rgb colour = soft ? run.rest : run.colour;
@@ -142,7 +148,9 @@ void PackLights::observe(const PackGame& game, const PackShows* shows) {
         lamp.heldUntil = step + fx::kMinLargeFadeSteps;
       }
       if (state == 2) {
-        target = fx::lampLevel(LampState::Blink, step, soft);
+        // With reduce motion every blink breathes at the one slow pace.
+        target = !soft && style.hz > 0.0 ? fx::blinkLevel(step, style.hz, style.smooth)
+                                         : fx::lampLevel(LampState::Blink, step, soft);
       } else if (state == 1 || (soft && step < lamp.heldUntil)) {
         target = 1.0F;
       }

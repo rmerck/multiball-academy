@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "core/Vec2.hpp"
@@ -227,6 +228,7 @@ struct TableSpec {
 
   // What the light shows are made of (core/pack/ShowSpec.hpp). The picture
   // only: no part of the game, and no part of a saved game.
+  std::vector<std::pair<std::string, Tone>> colours;  // The table's "colors".
   std::vector<Sheet> sheets;
   std::vector<Show> shows;
   std::vector<Message> messages;
@@ -238,6 +240,8 @@ struct TableSpec {
   [[nodiscard]] int findElement(std::string_view elementId) const noexcept;
   [[nodiscard]] int findLamp(std::string_view lampId) const noexcept;
   [[nodiscard]] int findSprite(std::string_view spriteId) const noexcept;
+  // A colour by its name in the table's "colors", or null.
+  [[nodiscard]] const Tone* findColour(std::string_view name) const noexcept;
 };
 
 // Reads a table file. On failure returns nothing and says why in error.

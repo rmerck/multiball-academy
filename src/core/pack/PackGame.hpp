@@ -54,6 +54,16 @@ struct LampRun {
   Rgb rest{};  // Held instead of the chase with reduce motion.
 };
 
+// How a script has a lamp look while it is lit: the rate and shape of its
+// blink, and its colour. Only the picture, like LampRun; a script says it
+// again each step.
+struct LampStyle {
+  double hz = 0.0;      // Blinks a second while state 2; 0 is the usual pace.
+  bool smooth = false;  // A pulse that swells and fades, not on and off.
+  bool coloured = false;
+  Rgb colour{};  // Instead of the lamp's own, if coloured.
+};
+
 struct SpriteState {
   bool visible = true;
   int frame = 0;
@@ -135,6 +145,7 @@ class PackGame {
   [[nodiscard]] bool lampLit(std::size_t lamp) const noexcept;
   [[nodiscard]] int lampState(std::size_t lamp) const noexcept;  // 0 off, 1 on, 2 blink.
   [[nodiscard]] const LampRun& lampRun(std::size_t lamp) const noexcept;
+  [[nodiscard]] const LampStyle& lampStyle(std::size_t lamp) const noexcept;
   // One more than the step the lamp was last asked to flash, or 0.
   [[nodiscard]] std::uint64_t lampFlashed(std::size_t lamp) const noexcept;
   [[nodiscard]] std::uint64_t stepCount() const noexcept { return steps_; }
@@ -158,6 +169,7 @@ class PackGame {
   void setLamp(std::string_view id, int state);  // 0 off, 1 on, 2 blink.
   [[nodiscard]] bool lampOn(std::string_view id) const noexcept;  // On or blinking.
   void runLamp(std::string_view id, const LampRun& run);  // {} ends it.
+  void styleLamp(std::string_view id, const LampStyle& style);  // {} ends it.
   void flashLamp(std::string_view id);
   // How far the deck's lights are up, 0 to 1: see TableSpec::backgroundLit.
   void setDeckLight(float level) noexcept { deckLight_ = level; }
@@ -309,6 +321,7 @@ class PackGame {
   b2BodyId anchor_{};  // What captive targets slide against.
   std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.
   std::vector<LampRun> runs_;          // Per lamp,
+  std::vector<LampStyle> styles_;      // per lamp,
   float deckLight_ = 0.0F;
   Stage stage_ = Stage::Play;
   std::vector<Moment> moments_;  // The first momentCount_ are this step's.

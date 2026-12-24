@@ -121,6 +121,7 @@ PackGame::PackGame(TableSpec spec) : spec_(std::move(spec)) {
   parts_.resize(spec_.elements.size());
   lamps_.assign(spec_.lamps.size(), 0);
   runs_.assign(spec_.lamps.size(), {});
+  styles_.assign(spec_.lamps.size(), {});
   flashed_.assign(spec_.lamps.size(), 0);
   played_.assign(spec_.sprites.size(), 0);
   looks_.assign(spec_.sprites.size(), {});
@@ -289,6 +290,7 @@ void PackGame::newGame() {
   }
   std::ranges::fill(lamps_, std::int8_t{0});
   std::ranges::fill(runs_, LampRun{});
+  std::ranges::fill(styles_, LampStyle{});
   deckLight_ = 0.0F;
   stage_ = Stage::Play;
   momentCount_ = 0;
@@ -416,6 +418,11 @@ const LampRun& PackGame::lampRun(std::size_t lamp) const noexcept {
   return lamp < runs_.size() ? runs_[lamp] : kNone;
 }
 
+const LampStyle& PackGame::lampStyle(std::size_t lamp) const noexcept {
+  static constexpr LampStyle kNone{};
+  return lamp < styles_.size() ? styles_[lamp] : kNone;
+}
+
 std::uint64_t PackGame::lampFlashed(std::size_t lamp) const noexcept {
   return lamp < flashed_.size() ? flashed_[lamp] : 0;
 }
@@ -423,6 +430,12 @@ std::uint64_t PackGame::lampFlashed(std::size_t lamp) const noexcept {
 void PackGame::runLamp(std::string_view id, const LampRun& run) {
   if (const int found = spec_.findLamp(id); found >= 0) {
     runs_[static_cast<std::size_t>(found)] = run;
+  }
+}
+
+void PackGame::styleLamp(std::string_view id, const LampStyle& style) {
+  if (const int found = spec_.findLamp(id); found >= 0) {
+    styles_[static_cast<std::size_t>(found)] = style;
   }
 }
 

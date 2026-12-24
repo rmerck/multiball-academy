@@ -773,6 +773,8 @@ pack::TableSpec rulesTable(bool lamps) {
 "width": 640, "height": 960, "ballDiameter": 22,
 "plunger": {"ball": [610, 900]},
 "art": {"background": "bg.png", "ball": "ball.png"},
+"colors": {"gold": [255,212,50], "cyan": [0,245,255], "lime": [184,255,10],
+ "magenta": [255,30,185], "uv": [168,60,255]},
 "elements": [
  {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
   "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
@@ -795,7 +797,10 @@ pack::TableSpec rulesTable(bool lamps) {
           "lamp_ferris_pod_4", "lamp_mystery_lit", "flasher_top_left", "lamp_roll_left_safe",
           "lamp_shot_maw_lock_arrow", "lamp_drop_jaw_j", "lamp_lock_1", "lamp_shoot_again",
           "lamp_target_ride_r", "lamp_roll_left_combo", "lamp_roll_right_inlane",
-          "lamp_roll_left_outlane", "lamp_roll_right_outlane"}) {
+          "lamp_roll_left_outlane", "lamp_roll_right_outlane", "lamp_roll_skill_soft",
+          "lamp_shot_abyss_ramp_arrow", "lamp_shot_abyss_ramp_pip_1",
+          "lamp_shot_abyss_ramp_pip_2", "lamp_shot_ferris_loop_pip_1",
+          "lamp_shot_maw_lock_pip_2", "lamp_kickback_ready", "lamp_upper_flip_lit"}) {
       text += std::string(R"({"id": ")") + id +
               R"(", "image": "a.png", "x": 0, "y": 0, "w": 20, "h": 20, "tint": [1,2,3]},)";
     }
@@ -1044,6 +1049,20 @@ void packCheckAbyssWizardAndCheer() {
   CHECK(t.on("lamp_shot_maw_lock_arrow"));
   CHECK(t.tell("enter:hole_maw_lock") >= 250'000 + 2'500'000);
   CHECK(t.game.message() == "CARNIVAL JACKPOT 2,500,000");
+  // Two Grand Super Jackpots stop the clock: the laps outlast the minute and
+  // end with the last ball.
+  for (const int ramps : {2, 3}) {
+    for (int i = 0; i < ramps; ++i) {
+      t.tell("rail:ramp_tidal_coaster");
+    }
+    t.tell("enter:hole_maw_lock");
+    CHECK(t.game.message() == "GRAND CARNIVAL SUPER 10,000,000");
+  }
+  t.wait(70.0);
+  CHECK(t.game.sprite(0).frame == 1);
+  endMultiball(t);
+  t.wait(2.0);
+  CHECK(t.game.sprite(0).frame == 0);
 }
 
 void packCheckAbyssLowerLanes() {
@@ -1228,6 +1247,126 @@ void packCheckReducedMotionLamps() {
   CHECK(lights.look(kCombo).level > 0.4F);
   CHECK(flashes >= 1 && flashes <= 5);  // Once in 150 steps at the most.
   CHECK(lights.look(kFirstMode).level == 1.0F);  // The chase, held.
+}
+
+// Blinks at the design's rates and in its colours.
+void packCheckAbyssLampStyles() {
+  Scripted t;
+  const auto style = [&t](std::string_view id) {
+    return t.game.lampStyle(static_cast<std::size_t>(t.game.spec().findLamp(id)));
+  };
+  const auto gold = [](const pack::LampStyle& s) {
+    return s.coloured && s.colour.red == 255 && s.colour.green == 212 && s.colour.blue == 50;
+  };
+  const pack::LampStyle guide = style("lamp_roll_skill_soft");
+  CHECK(guide.hz == 1.4 && guide.smooth && gold(guide));
+  // A mode ready is slow and uv; running, its lamp is fast.
+  for (const char* letter : {"r", "i", "d", "e"}) {
+    t.tell(std::string("hit:target_ride_") + letter);
+  }
+  CHECK(style("lamp_mystery_lit").hz == 1.2 && style("lamp_mystery_lit").colour.red == 168);
+  CHECK(style("lamp_mode_jelly_rave").hz == 1.2);
+  // A prize as well: a magenta pulse.
+  t.tell("hit:target_booth_left");
+  t.tell("hit:target_booth_right");
+  const pack::LampStyle prize = style("lamp_mystery_lit");
+  CHECK(prize.hz == 1.4 && prize.smooth && prize.colour.green == 30);
+  t.tell("enter:hole_ticket_booth");
+  CHECK(style("lamp_mode_jelly_rave").hz == 2.0);
+  // Solid lamps are left as they are.
+  CHECK(style("lamp_mystery_lit").hz == 0.0 && !style("lamp_mystery_lit").coloured);
+}
+
+// The relit kickback's blink, the upper flipper's hold, the pips and the
+// lower lanes' moments.
+void packCheckAbyssDesignerAnswers() {
+  Scripted t;
+  const auto lamp = [&t](std::string_view id) {
+    return static_cast<std::size_t>(t.game.spec().findLamp(id));
+  };
+  const auto state = [&](std::string_view id) { return t.game.lampState(lamp(id)); };
+  CHECK(state("lamp_kickback_ready") == 1);
+  t.tell("enter:kickback_left");
+  for (const char* letter : {"r", "i", "d", "e"}) {
+    t.tell(std::string("hit:target_ride_") + letter);
+  }
+  CHECK(state("lamp_kickback_ready") == 2);
+  CHECK(t.game.lampStyle(lamp("lamp_kickback_ready")).hz == 1.2);
+  t.wait(4.1);
+  CHECK(state("lamp_kickback_ready") == 1);
+
+  CHECK(state("lamp_upper_flip_lit") == 0);
+  t.tell("enter:hole_geyser_vuk");
+  t.wait(3.4);
+  CHECK(state("lamp_upper_flip_lit") == 1);
+  t.wait(0.2);
+  CHECK(state("lamp_upper_flip_lit") == 0);
+
+  // Two locks: the next one starts the multiball.
+  CHECK(state("lamp_shot_maw_lock_pip_2") == 0);
+  t.tell("enter:hole_maw_lock");
+  t.tell("enter:hole_maw_lock");
+  CHECK(state("lamp_shot_maw_lock_pip_2") == 2);
+
+  Scripted lanes;
+  CHECK(lanes.game.lampState(static_cast<std::size_t>(
+            lanes.game.spec().findLamp("lamp_shot_abyss_ramp_pip_1"))) == 0);
+  const auto pip = [&lanes](std::string_view id) {
+    return lanes.game.lampState(static_cast<std::size_t>(lanes.game.spec().findLamp(id)));
+  };
+  const auto moment = [&lanes](std::string_view name) {
+    return std::ranges::any_of(lanes.game.moments(),
+                               [name](const pack::Moment& m) { return m.name == name; });
+  };
+  lanes.game.step({});
+  lanes.tell("enter:roll_left_combo");
+  lanes.tell("enter:roll_left_safe");
+  lanes.tell("enter:roll_right_inlane");
+  CHECK(moment("lanes:reef_surge"));
+  // Reef Surge doubles the next shot on five lanes, the Ferris not one.
+  CHECK(pip("lamp_shot_abyss_ramp_pip_1") == 1 && pip("lamp_shot_ferris_loop_pip_1") == 0);
+  for (const char* id : {"left_outlane", "right_outlane", "left_combo", "left_safe",
+                         "right_inlane"}) {
+    lanes.tell(std::string("enter:roll_") + id);
+  }
+  CHECK(moment("lanes:trench_sweep"));
+}
+
+// A styled lamp is drawn so: the rate, the swell, the colour, and no faster
+// than the blink limit.
+void packCheckStyledLampLooks() {
+  Scripted t;
+  pack::PackGame game(rulesTable(true));
+  constexpr std::size_t kCombo = 7;
+  const auto rises = [&game](const pack::LampStyle& style, bool soft) {
+    game.setLamp("lamp_combo_1", 2);
+    game.styleLamp("lamp_combo_1", style);
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    int count = 0;
+    bool was = false;
+    float most = 0.0F;
+    float last = 0.0F;
+    for (int i = 0; i < 1200; ++i) {  // Ten seconds.
+      game.step({});
+      lights.observe(game);
+      const float level = lights.look(kCombo).level;
+      const bool now = level > 0.7F;
+      count += now && !was ? 1 : 0;
+      was = now;
+      most = i > 0 ? std::max(most, std::abs(level - last)) : 0.0F;
+      last = level;
+    }
+    CHECK(lights.look(kCombo).red == (style.coloured ? style.colour.red : 1));
+    CHECK(!(soft || style.smooth) || most < 0.05F);
+    return count;
+  };
+  const auto near = [](int count, int want) { return count >= want - 1 && count <= want + 1; };
+  CHECK(near(rises({1.2, false, false, {}}, false), 12));
+  CHECK(near(rises({1.4, true, false, {}}, false), 14));
+  CHECK(near(rises({2.0, false, true, {200, 1, 1}}, false), 20));
+  CHECK(near(rises({9.0, false, false, {}}, false), 20));  // Held to the limit.
+  CHECK(rises({2.0, false, false, {}}, true) <= 9);        // Breathes.
 }
 
 void packCheckAbyssWithoutLamps() {
@@ -1680,6 +1819,9 @@ void testPack() {
   packCheckAbyssTiltWarning();
   packCheckReducedMotionLamps();
   packCheckAbyssWithoutLamps();
+  packCheckAbyssLampStyles();
+  packCheckStyledLampLooks();
+  packCheckAbyssDesignerAnswers();
   packCheckSavedGames();
   packCheckShowLoading();
   packCheckShowNamesAndTime();
