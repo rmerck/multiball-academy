@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Builds assets/tables/abyss_carnival/ from Antigravity's design folder.
+"""Builds assets/tables/<id>/ from one of Antigravity's table design folders.
 
-Usage: import_abyss.py <design-folder> [<out-folder>]
+Usage: import_table.py <design-folder> [<out-folder>]
 
-The design folder is tools/art/tables/abyss_carnival as exported from the art
-branch: layout.json, export/ (with sheets.json) and audio/ (with audio.json).
-Sizes and positions come from those files: each placed item carries
+The design folder is tools/art/tables/<id> as exported from the art branch:
+layout.json, export/ (with sheets.json) and audio/ (with audio.json). Sizes and
+positions come from those files: each placed item carries
 "placement": {"scale", "offset", "angle"} (jaw and diverter also "closed" and
-"open"). The few effect sizes the layout does not give are in EFFECTS below.
-Only the pictures and sounds the table needs are copied.
+"open"; a rising obstacle's layers "down" and "up"). The few effect sizes the
+layout does not give are in EFFECTS below, and what the game knows about a
+table that the design does not say is in TABLES. Only the pictures and sounds
+the table needs are copied.
 """
 import array
 import json
@@ -27,9 +29,19 @@ UNLIT_ALPHA = 0.56
 RAMP_SHOT = 620.0
 # Speed the plunger gives at full draw.
 PLUNGER_SPEED = 1750.0
+# Sides of the polygon that stands for a round opening.
+OPENING_SIDES = 16
+# Tables with rules written in code, by the script's name. The loader refuses a
+# name it does not know, so a new table is listed here once it has one.
+TABLES = {"abyss_carnival": {"script": "abyss_carnival"}}
 
 # Triggers in audio.json that the engine knows by another name.
 TRIGGERS = {"ball_drain": "drain", "game_over": "gameOver"}
+# Sprites the rules know by a shorter name than their sheet's.
+SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
+                "toy_anglerfish_body": "canopy", "toy_ferris_base": "ferris_base",
+                "toy_ferris_wheel": "ferris_wheel", "toy_ticket_booth": "booth",
+                "char_octopus": "octopus"}
 MUSIC = {"main": "music_main", "multiball": "music_multiball", "wizard": "music_wizard"}
 
 
@@ -61,6 +73,11 @@ class Builder:
 
     def frame(self, sheet, name):
         return self.sheets[sheet]["frameOrder"].index(name)
+
+    def ending(self, sheet, suffix):
+        """The frame so named, whatever the table calls the thing itself."""
+        order = self.sheets[sheet]["frameOrder"]
+        return next(i for i, name in enumerate(order) if name.endswith(suffix))
 
     def sprite(self, ident, sheet, at, frame=None, scale=1.0, angle=0.0, anchor=None, **more):
         """A picture from a sheet, its anchor put at `at`."""
@@ -96,18 +113,15 @@ class Builder:
     # ------------------------------------------------------------ the table
     def build(self):
         d = self.layout
-        toys = {t["id"]: t for t in d["toys"]}
-        maw = toys["toy_anglerfish"]
-        wheel = toys["toy_ferris_wheel"]
         plunger = d["plunger"]
         ball_radius = d["units"]["ballDiameter"] / 2.0
 
-        self.under(toys, maw, wheel)
+        self.under()
         self.walls()
-        self.mechanisms(maw, plunger, ball_radius)
+        self.mechanisms(plunger, ball_radius)
         self.flippers()
         self.ramps()
-        self.over(toys, maw, wheel)
+        self.over()
         self.inserts()
 
         sounds = self.sounds()
@@ -115,14 +129,14 @@ class Builder:
         ball = self.sheets["ball"]
         self.files.add(("export/" + ball["file"], ball["file"]))
         return {
-            "format": 1, "id": "abyss_carnival", "title": "Abyss Carnival",
+            "format": 1, "id": d["tableId"], "title": d["title"],
             "width": d["units"]["width"], "height": d["units"]["height"],
             "ballDiameter": d["units"]["ballDiameter"], "balls": 3, "ballSaveSeconds": 12,
             "plunger": {"ball": [plunger["laneCenterX"], plunger["restTopY"] - ball_radius],
                         "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED},
             "art": {"background": "background.png", "ball": ball["file"],
                     "ballSize": ball["cellUnits"][0]},
-            "script": "abyss_carnival",
+            **TABLES.get(d["tableId"], {}),
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
             "sounds": sounds, "rules": [],
         }
@@ -144,23 +158,33 @@ class Builder:
                         "loopEnd": m.get("loopEndSample") or 0})
         return out
 
-    def under(self, toys, maw, wheel):
-        below = {"order": -1}
-        p = wheel["layers"]["base"]["placement"]
-        self.sprite("ferris_base", "toy_ferris_base", moved(wheel["center"], p),
-                    scale=p["scale"], angle=p["angle"], **below)
-        p = maw["layers"]["throat"]["placement"]
-        self.sprite("throat", "toy_anglerfish_throat", moved(maw["center"], p),
-                    scale=p["scale"], angle=p["angle"], **below)
-        octopus = toys["char_octopus_ringmaster"]
-        p = octopus["placement"]
-        self.sprite("octopus", "char_octopus", moved(octopus["center"], p), frame=0,
-                    scale=p["scale"], angle=p["angle"], **below)
+    def toys(self, level):
+        """The toys' layers that the design puts on this level."""
+        for toy in self.layout["toys"]:
+            # A toy of one piece is its own layer.
+            for layer in (toy["layers"].values() if "layers" in toy else [toy]):
+                if layer["layer"] != level:
+                    continue
+                sheet = self.sheets[layer["sheet"]]
+                p = layer["placement"]
+                hinge = layer.get("pivotNorm")
+                # "toy_anglerfish_jaw" is the sprite "jaw", as the rules name it.
+                ident = SPRITE_NAMES.get(layer["sheet"], layer["sheet"])
+                more = {"under_ball": {"order": -1}, "over_ball": {"layer": 1}}.get(level, {})
+                self.sprite(ident, layer["sheet"],
+                            moved(toy["jawPivot"] if hinge else toy["center"], p),
+                            frame=0 if len(sheet["frameOrder"]) > 1 else None,
+                            scale=p["scale"], angle=p.get("closed", p["angle"]),
+                            anchor=hinge, **more)
+
+    def under(self):
+        self.toys("under_ball")
         for r in self.layout["rollovers"]:
             p = r["placement"]
             self.element(type="sensor", id=r["id"], center=r["center"], radius=r["radius"])
-            self.sprite(r["id"], "rollovers", moved(r["center"], p), frame=0, scale=p["scale"],
-                        angle=p["angle"], follow=r["id"], hitFrame=1, hitSeconds=0.25, **below)
+            self.sprite(r["id"], r["sheet"], moved(r["center"], p), frame=0, scale=p["scale"],
+                        angle=p["angle"], follow=r["id"], hitFrame=1, hitSeconds=0.25,
+                        order=-1)
 
     def walls(self):
         for w in self.layout["walls"]:
@@ -189,7 +213,7 @@ class Builder:
                     round(before[1] + reach * math.sin(heading), 2)]
         return end
 
-    def mechanisms(self, maw, plunger, ball_radius):
+    def mechanisms(self, plunger, ball_radius):
         d = self.layout
         lane, top = plunger["laneCenterX"], plunger["restTopY"]
         half = plunger["laneWidth"] / 2.0
@@ -200,11 +224,11 @@ class Builder:
             a, b, p = dt["a"], dt["b"], dt["placement"]
             mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
             self.element(type="drop", id=dt["id"], points=[a, b], radius=3.0)
-            self.sprite(dt["id"], "drop_targets", moved(mid, p),
-                        frame=self.frame("drop_targets", "jaw_up"), scale=p["scale"],
+            self.sprite(dt["id"], dt["sheet"], moved(mid, p),
+                        frame=self.ending(dt["sheet"], "_up"), scale=p["scale"],
                         angle=p["angle"], follow=dt["id"],
-                        hitFrame=self.frame("drop_targets", "jaw_hit"),
-                        downFrame=self.frame("drop_targets", "jaw_down"))
+                        hitFrame=self.ending(dt["sheet"], "_hit"),
+                        downFrame=self.ending(dt["sheet"], "_down"))
 
         for st in d["standupTargets"]:
             c, angle, p = st["center"], math.radians(st["angleDeg"]), st["placement"]
@@ -213,15 +237,15 @@ class Builder:
             self.element(type="target", id=st["id"], radius=4.0,
                          points=[[round(c[0] - dx, 2), round(c[1] - dy, 2)],
                                  [round(c[0] + dx, 2), round(c[1] + dy, 2)]])
-            self.sprite(st["id"], "standup_targets", moved(c, p), frame=0, scale=p["scale"],
+            self.sprite(st["id"], st["sheet"], moved(c, p), frame=0, scale=p["scale"],
                         angle=p["angle"], follow=st["id"],
-                        hitFrame=self.frame("standup_targets", "hit_flash"))
+                        hitFrame=self.frame(st["sheet"], "hit_flash"))
 
         cp = d["captivePrism"]
         p = cp["placement"]
         self.element(type="captive", id=cp["id"], radius=cp["radius"],
                      points=[cp["home"], cp["trackEnd"]])
-        self.sprite(cp["id"], "captive_prism", moved(cp["home"], p), frame=0, scale=p["scale"],
+        self.sprite(cp["id"], cp["sheet"], moved(cp["home"], p), frame=0, scale=p["scale"],
                     angle=p["angle"], follow=cp["id"], hitFrame=1)
 
         mechs = {g["id"]: g for g in d["gatesAndMechs"]}
@@ -284,27 +308,27 @@ class Builder:
             corner = next(q for q in pts if q not in edge)
             self.element(type="wall", points=[edge[0], corner, edge[1]], radius=3.0)
             centre = [sum(q[0] for q in pts) / 3.0, sum(q[1] for q in pts) / 3.0]
-            self.sprite(sling["id"], "slingshots", moved(centre, p),
-                        frame=self.frame("slingshots", side + "_rest"), scale=p["scale"],
+            self.sprite(sling["id"], sling["sheet"], moved(centre, p),
+                        frame=self.frame(sling["sheet"], side + "_rest"), scale=p["scale"],
                         angle=p["angle"], follow=sling["id"],
-                        hitFrame=self.frame("slingshots", side + "_kick"))
+                        hitFrame=self.frame(sling["sheet"], side + "_kick"))
 
         for b in d["bumpers"]:
             p = b["placement"]
             self.element(type="bumper", id=b["id"], center=b["center"], radius=b["radius"],
                          kick=620)
-            self.sprite(b["id"], "bumper_jelly", moved(b["center"], p),
-                        frame=self.frame("bumper_jelly", b["color"] + "_idle"),
+            self.sprite(b["id"], b["sheet"], moved(b["center"], p),
+                        frame=self.frame(b["sheet"], b["color"] + "_idle"),
                         scale=p["scale"], angle=p["angle"], follow=b["id"],
-                        hitFrame=self.frame("bumper_jelly", b["color"] + "_hit"))
+                        hitFrame=self.frame(b["sheet"], b["color"] + "_hit"))
 
         for sp in d["spinners"]:
             p = sp["placement"]
             self.element(type="spinner", id=sp["id"], center=sp["center"],
                          radius=sp["width"] / 2.0)
-            self.sprite(sp["id"], "spinner_starfish", moved(sp["center"], p), scale=p["scale"],
+            self.sprite(sp["id"], sp["sheet"], moved(sp["center"], p), scale=p["scale"],
                         angle=p["angle"], follow=sp["id"],
-                        frames=len(self.sheets["spinner_starfish"]["frameOrder"]))
+                        frames=len(self.sheets[sp["sheet"]]["frameOrder"]))
 
         holes = {h["id"]: h for h in d["holes"]}
         for h in d["holes"]:
@@ -321,14 +345,45 @@ class Builder:
                     out["hold"] = 0.35
             self.element(**out)
 
-        layer = maw["layers"]["jaw"]
-        p = layer["placement"]
-        self.sprite("jaw", "toy_anglerfish_jaw", moved(maw["jawPivot"], p), scale=p["scale"],
-                    angle=p["closed"], anchor=layer["pivotNorm"])
+        for riser in d.get("risingObstacles", []):
+            self.riser(riser)
+        self.toys("ball_plane")
+
+    def riser(self, r):
+        """An obstacle stored under the table, and its pictures: one layer may
+        show in both places (the hatch), another only once it is up."""
+        solid, opening = r["solid"], r["opening"]
+        ox, oy = opening["center"]
+        ring = [[round(ox + opening["radius"] * math.cos(turn), 2),
+                 round(oy + opening["radius"] * math.sin(turn), 2)]
+                for turn in (2.0 * math.pi * i / OPENING_SIDES for i in range(OPENING_SIDES))]
+        self.element(type="riser", id=r["id"], center=solid["center"], radius=solid["radius"],
+                     opening=ring, seconds=r["seconds"], hold=r["hold"],
+                     kick=r["reboundImpulse"])
+        for name, layer in r["layers"].items():
+            sheet = layer["sheet"]
+            up = layer["placement"]["up"]
+            # The frames it runs through as it rises; a struck one is apart.
+            run = [f for f in layer["frames"] if not f.endswith("_hit")]
+            more = {"order": -1} if layer["layer"] == "under_ball" else {}
+            if layer["placement"]["down"]["scale"] == 0:
+                run = run[1:]  # Not there while down: no picture for that.
+            else:
+                more["downFrame"] = self.frame(sheet, run[0])
+            first = self.frame(sheet, run[0])
+            if [self.frame(sheet, f) for f in run] != list(range(first, first + len(run))):
+                raise SystemExit(f"{r['id']}: the frames of {name} are not in a row")
+            hit = [f for f in layer["frames"] if f.endswith("_hit")]
+            if hit:
+                more["hitFrame"] = self.frame(sheet, hit[0])
+                more["hitSeconds"] = self.sheets[sheet]["timing"]["hitHoldMs"] / 1000.0
+            self.sprite(f"{r['id']}_{name}", sheet, moved(opening["center"], up), frame=first,
+                        frames=len(run), scale=up["scale"], angle=up["angle"],
+                        follow=r["id"], **more)
 
     def flippers(self):
-        sheet = self.sheets["flippers"]
         for f in self.layout["flippers"]:
+            sheet = self.sheets[f["sheet"]]
             p = f["placement"]
             base, tip = flipper_radii(f)
             # The layout's length runs to the end of the bat; the game's to the
@@ -338,10 +393,10 @@ class Builder:
                          tipRadius=tip, restDeg=f["restAngleDeg"],
                          activeDeg=f["activeAngleDeg"])
             rest = f["frame"] + "_rest"
-            self.sprite(f["id"], "flippers", moved(f["pivot"], p),
-                        frame=self.frame("flippers", rest), scale=p["scale"],
+            self.sprite(f["id"], f["sheet"], moved(f["pivot"], p),
+                        frame=self.frame(f["sheet"], rest), scale=p["scale"],
                         anchor=sheet["pivotsNorm"][rest], angle=p["angle"], follow=f["id"],
-                        pressedFrame=self.frame("flippers", f["frame"] + "_flash"))
+                        pressedFrame=self.frame(f["sheet"], f["frame"] + "_flash"))
         # The floor of the drain, between the two halves of the apron.
         aprons = [w["points"][-1] for w in self.layout["walls"] if "apron" in w["id"]]
         xs = [p[0] for p in aprons]
@@ -368,34 +423,27 @@ class Builder:
                                  "x": sheet["anchor"][0], "y": sheet["anchor"][1],
                                  "w": w, "h": h, "layer": 1, "fps": 0})
 
-    def over(self, toys, maw, wheel):
+    def over(self):
+        self.toys("over_ball")
         above = {"layer": 1}
-        p = wheel["layers"]["wheel"]["placement"]
-        self.sprite("ferris_wheel", "toy_ferris_wheel", moved(wheel["center"], p),
-                    scale=p["scale"], angle=p["angle"], **above)
-        p = maw["layers"]["body"]["placement"]
-        self.sprite("canopy", "toy_anglerfish_body", moved(maw["center"], p), scale=p["scale"],
-                    angle=p["angle"], **above)
-        booth = toys["toy_ticket_booth"]
-        p = booth["layers"]["housing"]["placement"]
-        self.sprite("booth", "toy_ticket_booth", moved(booth["center"], p), scale=p["scale"],
-                    angle=p["angle"], **above)
-        fx = "flashers_and_fx"
-        cell = self.sheets[fx]["cellUnits"][0]
         for f in self.layout["flashers"]:
-            p = f["placement"]
+            fx, p = f["sheet"], f["placement"]
+            cell = self.sheets[fx]["cellUnits"][0]
             at = moved(f["center"], p)
             self.sprite(f["id"], fx, at, frame=self.frame(fx, "flasher_off"),
                         scale=p["scale"] * EFFECTS["flasher_off"], angle=p["angle"], **above)
             self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * EFFECTS["flasher_lit"],
                       layer=1, tint=TINTS.get(f["color"], [255, 255, 255]))
-        # Bursts the rules set off: a spark on a struck bumper, a ring at the Maw.
+        # Bursts the rules set off: a spark on a struck bumper, a ring at the lock.
+        fx = "flashers_and_fx"
         for b in self.layout["bumpers"]:
             self.sprite("spark_" + b["id"], fx, b["center"], frame=self.frame(fx, "fx_spark_2"),
                         scale=EFFECTS["spark"], hidden=True, loop=False, **above)
-        mouth = next(h for h in self.layout["holes"] if h["id"] == "hole_maw_lock")
-        self.sprite("jackpot_ring", fx, mouth["center"], frame=self.frame(fx, "fx_jackpot_ring"),
-                    scale=EFFECTS["ring"], hidden=True, loop=False, **above)
+        for h in self.layout["holes"]:
+            if h["type"] == "lock_hole":
+                self.sprite("jackpot_ring", fx, h["center"],
+                            frame=self.frame(fx, "fx_jackpot_ring"), scale=EFFECTS["ring"],
+                            hidden=True, loop=False, **above)
 
     def inserts(self):
         for lamp in self.layout["lamps"]:
@@ -428,9 +476,9 @@ def main() -> int:
         return 2
     design = Path(sys.argv[1])
     root = Path(__file__).resolve().parents[2]
-    out = Path(sys.argv[2]) if len(sys.argv) == 3 else root / "assets/tables/abyss_carnival"
     builder = Builder(design)
     table = builder.build()
+    out = Path(sys.argv[2]) if len(sys.argv) == 3 else root / "assets/tables" / table["id"]
     out.mkdir(parents=True, exist_ok=True)
     wanted = {name for _, name in builder.files} | {"table.json"}
     for old in out.iterdir():
