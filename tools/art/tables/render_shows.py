@@ -778,10 +778,10 @@ class ShowRenderer:
             fr = st["sprites"].get(spn["id"], fr_list[0])
             alpha_blend_rgba(pf, self.get_scaled(spn["sheet"], fr, scale=spnp["scale"], angle_deg=spnp["angle"]), (spn["center"][0] + spnp["offset"][0]) * self.S, (spn["center"][1] + spnp["offset"][1]) * self.S)
 
-        # Rising obstacle solid body (`ball_plane`)
+        # Rising obstacle solid body (`ball_plane`) — stay hidden while hatch is still closed OR glowing open before emergence!
         for ro in self.layout.get("risingObstacles") or []:
             rs = st["rising_state"]
-            if rs not in ("down", "hatch_closed", "spire_hidden", "anvil_hidden", "pyro_hidden"):
+            if rs not in ("down", "hatch_closed", "hatch_open_glow", "spire_hidden", "anvil_hidden", "pyro_hidden") and not str(rs).startswith("hatch_"):
                 rc = ro["opening"]["center"]
                 body_key = next(k for k in ro["layers"] if k != "hatch")
                 blay = ro["layers"][body_key]
@@ -809,30 +809,36 @@ class ShowRenderer:
             ang = st["toy_angles"].get(fl["id"], fp["angle"])
             self.draw_pivoted(pf, "flippers", fkey, [fl["pivot"][0] + fp["offset"][0], fl["pivot"][1] + fp["offset"][1]], piv_norm, ang, scale=fp["scale"])
 
-        # Demo moving pinballs + blazing additive ball trails!
+        # Demo moving pinballs (playfield layer vs elevated ramp layer) + live ball positions for banner ducking!
         demo_balls = show.get("demoBalls") or []
         ball_im = self.get_scaled("ball", "default", scale=1.0)
+        elevated_ball_draws = []
+        active_ball_pos_u = []
         for db in demo_balls:
             pts = db["path"]
             t0 = float(db.get("t", 0.0))
             dur = float(db.get("seconds", show["seconds"]))
             if not (t0 <= t <= t0 + dur):
                 continue
-            def sample_path(tau):
-                u = max(0.0, min(1.0, (tau - t0) / max(1e-6, dur))) * (len(pts) - 1)
-                i0 = min(len(pts) - 2, int(u))
+            def sample_path(tau, _pts=pts, _t0=t0, _dur=dur):
+                u = max(0.0, min(1.0, (tau - _t0) / max(1e-6, _dur))) * (len(_pts) - 1)
+                i0 = min(len(_pts) - 2, int(u))
                 f = u - i0
-                return lerp(pts[i0][0], pts[i0 + 1][0], f), lerp(pts[i0][1], pts[i0 + 1][1], f)
+                return lerp(_pts[i0][0], _pts[i0 + 1][0], f), lerp(_pts[i0][1], _pts[i0 + 1][1], f)
             bx, by = sample_path(t)
-            # Draw blazing ribbon trail behind moving ball!
+            active_ball_pos_u.append((bx, by))
             trail_col = rgb_of(db.get("trailColor", st["ball_trails"][0]["color"] if st["ball_trails"] else "cyan"))
-            if st["ball_trails"] or db.get("trail", True):
-                for k in range(10, 0, -1):
-                    tx, ty = sample_path(t - k * 0.016)
-                    frac = 1.0 - k / 11.0
-                    rad = max(6, int((5.0 + 12.0 * frac) * self.S))
-                    add_rgb_patch(pf, self.get_glow(rad, trail_col, core_hot=0.55), tx * self.S, ty * self.S, gain=0.42 * frac)
-            alpha_blend_rgba(pf, ball_im, bx * self.S, by * self.S)
+            is_elev = bool(db.get("elevated", False))
+            if is_elev:
+                elevated_ball_draws.append((sample_path, bx, by, trail_col, db))
+            else:
+                if st["ball_trails"] or db.get("trail", True):
+                    for k in range(10, 0, -1):
+                        tx, ty = sample_path(t - k * 0.016)
+                        frac = 1.0 - k / 11.0
+                        rad = max(6, int((5.0 + 12.0 * frac) * self.S))
+                        add_rgb_patch(pf, self.get_glow(rad, trail_col, core_hot=0.55), tx * self.S, ty * self.S, gain=0.42 * frac)
+                alpha_blend_rgba(pf, ball_im, bx * self.S, by * self.S)
 
         # 4. OVER_BALL: ramps, wireforms, spinning wheels, canopies, golem armor/crown
         for rm in self.layout.get("ramps") or []:
@@ -855,6 +861,18 @@ class ShowRenderer:
                     ang = st["toy_angles"].get(tkey, p.get("closed", p["angle"]))
                     im = self.get_scaled(lay["sheet"], self.sheets[lay["sheet"]]["frameOrder"][0], scale=p["scale"], angle_deg=ang)
                     alpha_blend_rgba(pf, im, (toy["center"][0] + p["offset"][0]) * self.S, (toy["center"][1] + p["offset"][1]) * self.S)
+
+        # 4B. ELEVATED_BALLS: balls visibly riding ON TOP of overhead ramps & wireforms!
+        if elevated_ball_draws:
+            elev_ball_im = self.get_scaled("ball", "default", scale=1.08)
+            for sample_path, bx, by, trail_col, db in elevated_ball_draws:
+                if st["ball_trails"] or db.get("trail", True):
+                    for k in range(10, 0, -1):
+                        tx, ty = sample_path(t - k * 0.016)
+                        frac = 1.0 - k / 11.0
+                        rad = max(6, int((5.0 + 13.0 * frac) * self.S))
+                        add_rgb_patch(pf, self.get_glow(rad, trail_col, core_hot=0.58), tx * self.S, ty * self.S, gain=0.46 * frac)
+                alpha_blend_rgba(pf, elev_ball_im, bx * self.S, by * self.S)
 
         # 5. FX_OVER_ALL: Flasher domes + BLAZING additive lens flares + FX bursts + Floating score popups!
         for fl in self.flashers:
@@ -880,34 +898,23 @@ class ShowRenderer:
             else:
                 alpha_blend_rgba(pf, base_im, cx, cy, alpha_mul=fx["alpha"])
 
-        # Floating score popups & callout banners (rendered with sculpted glyphs!)
-        for pop in st["popups"]:
-            is_banner = (pop["style"] == "banner_slam")
-            base_h = int((38 if is_banner else 28) * self.S * pop["scale"])
-            fk = "score_gold" if (pop["text"][0] in "+0123456789") else "arcade_cyan"
-            tkey = (fk, pop["text"], base_h, pop["color"], pop["accent"])
-            if tkey not in self.text_cache:
-                self.text_cache[tkey] = render_text_sprite(
-                    self.fonts, fk, pop["text"], max(14, base_h), max_w=int(self.pf_w * 0.88),
-                    tint_rgb=None if fk == "score_gold" else pop["color"],
-                    glow_rgba=(*pop["accent"], 215),
-                )
-            txt_im = self.text_cache[tkey]
-            cx, cy = pop["at"][0] * self.S, pop["at"][1] * self.S
-            # Soft dark pill aura behind big banners so callout is 100% readable even over blazing lights!
-            if is_banner:
-                bw, bh = min(self.pf_w - 20, txt_im.width + 36), txt_im.height + (34 if pop["subtext"] else 16)
-                pill = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-                pdr = ImageDraw.Draw(pill, "RGBA")
-                pdr.rounded_rectangle([4, 4, bw - 5, bh - 5], radius=16, fill=(6, 8, 22, 185), outline=(*pop["accent"], 220), width=3)
-                alpha_blend_rgba(pf, pill, cx, cy + (10 if pop["subtext"] else 0), alpha_mul=pop["alpha"])
-            alpha_blend_rgba(pf, txt_im, cx, cy - (6 if pop["subtext"] else 0), alpha_mul=pop["alpha"])
-            if pop["subtext"]:
-                sh = max(11, int(base_h * 0.48))
-                skey = ("arcade_cyan", pop["subtext"], sh, pop["accent"])
-                if skey not in self.text_cache:
-                    self.text_cache[skey] = render_text_sprite(self.fonts, "arcade_cyan", pop["subtext"], sh, max_w=int(self.pf_w * 0.82), tint_rgb=pop["accent"], glow_rgba=(*pop["color"], 170))
-                alpha_blend_rgba(pf, self.text_cache[skey], cx, cy + txt_im.height * 0.42, alpha_mul=pop["alpha"])
+        # Floating playfield popups DISABLED per Ryan's 5:25 PM directive (show_overlap_policy.json v2.0):
+        # 100% of scoring, awards, modes, jackpots, and big moments live on the LED Status Board!
+        demo_vals = {
+            "points": "3,000,000", "base": "450,000", "bonus_x": "5", "total": "2,250,000",
+            "mult": "3", "ball": "2", "balls": "3", "locks": "2", "count": "4", "left": "2",
+            "seconds": "30", "mode": "CORAL RUSH", "best": "48,925,400", "extra_balls": "1",
+            "db": "110", "rpm": "78", "fuses": "3",
+        }
+        demo_vals.update({k: str(v) for k, v in (show.get("demoValues") or {}).items()})
+
+        def fmt_live(s: str | None) -> str:
+            if not s:
+                return ""
+            out_s = str(s)
+            for k, v in demo_vals.items():
+                out_s = out_s.replace("{" + k + "}", v)
+            return out_s
 
         # 6. Composite onto 1280 x 960 frame with camera shake + LIVE ANIMATED HUD PANEL!
         frame = self.surround_f32.copy()
@@ -934,28 +941,71 @@ class ShowRenderer:
         def paste_hud(fg, fx, fy):
             hud_rgba.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
 
+        # Kinetic 120 Hz LED Status Board animations (wipes, slams, glowing LED glass wash, optional boardFx bursts!)
+        hd_t0 = float(hd.get("t", 0.0))
+        hd_dur = max(0.2, float(hd.get("seconds", show["seconds"])))
+        hd_u = max(0.0, min(1.0, (t - hd_t0) / hd_dur))
+        trans = hd.get("transition", "fade")
+        bmode = hd.get("boardMode", "message_bay")
+        is_takeover = (bmode == "full_board_takeover")
+        # Compute entrance scale & horizontal slide for kinetic LED board feel
+        enter_frac = min(1.0, (t - hd_t0) / 0.22) if t >= hd_t0 else 0.0
+        if trans == "zoom_slam":
+            led_sc = 0.55 + 0.62 * apply_ease(enter_frac, "easeOutBack") if enter_frac < 1.0 else (1.0 + 0.04 * math.sin(2.0 * math.pi * 2.0 * t))
+            led_dx = 0.0
+        elif trans == "wipe_left":
+            led_sc = 1.0
+            led_dx = (1.0 - apply_ease(enter_frac, "easeOutCubic")) * (kw * 0.22)
+        elif trans == "iris_burst":
+            led_sc = 0.72 + 0.28 * apply_ease(enter_frac, "easeOutCubic")
+            led_dx = 0.0
+        else:
+            led_sc = 1.0
+            led_dx = 0.0
+
+        # LED glass inner tint wash + optional boardFx starburst on full_board_takeover!
+        if is_takeover and hd:
+            wash_rgb = rgb_of(hd.get("tubePulseColor", "gold"))
+            wash_ov = Image.new("RGBA", (kw, kh), (0, 0, 0, 0))
+            wdr = ImageDraw.Draw(wash_ov, "RGBA")
+            w_pulse = int(42 + 34 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 2.2 * t)))
+            wdr.rounded_rectangle([int(kw * 0.20), int(kh * 0.515), int(kw * 0.80), int(kh * 0.715)], radius=12, fill=(*wash_rgb, w_pulse))
+            hud_rgba.alpha_composite(wash_ov)
+            bfx_name = hd.get("boardFx")
+            if bfx_name and ("flashers_and_fx", bfx_name) in self.frames:
+                bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", bfx_name)], wash_rgb)
+                bsz = int(kw * (0.44 + 0.14 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 1.8 * t))))
+                bfx_r = bfx_im.resize((bsz, bsz), Image.Resampling.LANCZOS).rotate(-(t * 55.0), resample=Image.Resampling.BICUBIC, expand=True)
+                arr_b = np.asarray(bfx_r).copy()
+                arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.52, 0, 255).astype(np.uint8)
+                paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, kh * 0.618)
+
         if self.table_id == "neon_monster_jam":
             paste_hud(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(10, int(kh * 0.018)), int(kw * 0.34), tint_rgb=(255, 230, 50)), kw * 0.50, kh * 0.206)
             paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(15, int(kh * 0.042 * score_pop)), int(kw * 0.35), glow_rgba=(255, 190, 40, 145)), kw * 0.50, kh * 0.252)
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hd.get("ballText", "BALL 2  4X"), max(11, int(kh * 0.025)), int(kw * 0.34), tint_rgb=(0, 220, 255)), kw * 0.50, kh * 0.418)
-            title_line = hd.get("title", show["id"].replace("_", " ").upper())
-            sub_line = hd.get("subtitle", "")
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, max(11, int(kh * 0.022)), int(kw * 0.33), tint_rgb=rgb_of(hd.get("tubePulseColor", "yellow")), glow_rgba=(*rgb_of(hd.get("tubePulseColor", "purple")), 180)), kw * 0.50, kh * 0.578)
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", fmt_live(hd.get("ballText", "BALL 2  4X")), max(11, int(kh * 0.025)), int(kw * 0.34), tint_rgb=(0, 220, 255)), kw * 0.50, kh * 0.418)
+            title_line = fmt_live(hd.get("title", show["id"].replace("_", " ").upper()))
+            sub_line = fmt_live(hd.get("subtitle", ""))
+            th1 = max(13, int(kh * (0.032 if is_takeover else 0.026) * led_sc))
+            th2 = max(11, int(kh * (0.026 if is_takeover else 0.022) * led_sc))
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(kw * 0.38), tint_rgb=rgb_of(hd.get("tubePulseColor", "yellow")), glow_rgba=(*rgb_of(hd.get("tubePulseColor", "purple")), 210)), kw * 0.50 + led_dx, kh * 0.576)
             if sub_line:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, max(9, int(kh * 0.019)), int(kw * 0.33), tint_rgb=(255, 232, 90)), kw * 0.50, kh * 0.622)
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(kw * 0.38), tint_rgb=(255, 238, 100), glow_rgba=(255, 190, 40, 160)), kw * 0.50 + led_dx, kh * 0.626)
         else:
             paste_hud(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(10, int(kh * 0.020)), int(kw * 0.44), tint_rgb=(255, 224, 70)), kw * 0.50, kh * 0.214)
             paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(16, int(kh * 0.049 * score_pop)), int(kw * 0.50), glow_rgba=(255, 190, 40, 145)), kw * 0.50, kh * 0.266)
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hd.get("ballText", "BALL 2  3X"), max(12, int(kh * 0.029)), int(kw * 0.46), tint_rgb=(0, 245, 255)), kw * 0.50, kh * 0.418)
-            title_line = hd.get("title", show["id"].replace("_", " ").upper())
-            sub_line = hd.get("subtitle", "")
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", fmt_live(hd.get("ballText", "BALL 2  3X")), max(12, int(kh * 0.029)), int(kw * 0.46), tint_rgb=(0, 245, 255)), kw * 0.50, kh * 0.418)
+            title_line = fmt_live(hd.get("title", show["id"].replace("_", " ").upper()))
+            sub_line = fmt_live(hd.get("subtitle", ""))
             # Place Line 1 strictly in UPPER glass window (0.562) and Line 2 strictly in LOWER glass window (0.678)
             # so NO two-line message EVER crosses Abyss Carnival's 63% horizontal gold ornament!
             l1_y = 0.562
             l2_y = 0.678 if self.table_id == "abyss_carnival" else 0.616
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, max(12, int(kh * 0.026)), int(kw * 0.46), tint_rgb=rgb_of(hd.get("tubePulseColor", "gold")), glow_rgba=(*rgb_of(hd.get("tubePulseColor", "cyan")), 180)), kw * 0.50, kh * l1_y)
+            th1 = max(14, int(kh * (0.036 if is_takeover else 0.030) * led_sc))
+            th2 = max(12, int(kh * (0.030 if is_takeover else 0.025) * led_sc))
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(kw * 0.54), tint_rgb=rgb_of(hd.get("tubePulseColor", "gold")), glow_rgba=(*rgb_of(hd.get("tubePulseColor", "cyan")), 215)), kw * 0.50 + led_dx, kh * l1_y)
             if sub_line:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, max(10, int(kh * 0.022)), int(kw * 0.46), tint_rgb=(255, 232, 90)), kw * 0.50, kh * l2_y)
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(kw * 0.54), tint_rgb=(255, 238, 100), glow_rgba=(255, 190, 40, 175)), kw * 0.50 + led_dx, kh * l2_y)
 
         # Chasing animated jewel strip!
         pat = hd.get("jewelPattern", "chase")

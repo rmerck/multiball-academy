@@ -539,3 +539,15 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 | `audio/sfx_jackpot.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.1 | `2b3f2a1722986e89e94d656d5fb9561700cd39a9fe1ef0addb6c074fa3396ee2` |
 | `audio/sfx_drain.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.62 | `9d39d7e3ef3310793f5e6979e7dad3a2b01b97fd57c63ebd8a7fce197ae0fe2c` |
 | `audio/sfx_game_over.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.4 | `7401d30cac96c741d8038e089d9cc5a541be23b4e51ecfa550cc0b2addfebd0e` |
+
+---
+
+## 8. Abyss Carnival v6 (Surgical Painting Polish, Zero Chrome Balls on Backglass, Complete 96-Moment 120 Hz Choreography & Shot Tune)
+
+Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Paid Gemini API Additional Terms of Service `https://ai.google.dev/terms`). All v6 masters are stored externally outside git and consumed via `--masters-dir`.
+
+| Tag | External File | Model | Spec | Pixels | Date (Local) | Status | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| `abyss_deck_unlit_v5e` | `deck_unlit_v5e.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 17:15 | **used** | `4a24d05820c86c038ef07da27c543abd7d304041b9cdb5a657d79fb7ae3f61ca` |
+| `abyss_deck_lit_v5e` | `deck_lit_v5e.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 17:15 | **used** | `2516a499e1440fba6bb4a3f8c4342a0d2a62f87bb054f88b05518b20e6a17695` |
+| `abyss_backglass_v3` | `backglass_master_v3.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 17:15 | **used** | `e4d915815edc9cd5e9220fa3efa64db0c737fed9f293748720f5423b772c5974` |

@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-from build_shows import build_presentation, build_shows
+from build_shows import build_presentation, build_rules, build_how_to_play, build_shows
 HERE = Path(__file__).resolve().parent
 W, H = 640, 960
 BALL_D = 22.0
@@ -189,9 +189,9 @@ def build_layout():
         {"id": "target_ride_d", "type": "standup_target", "bank": "ride", "letter": "D", "center": [528.0, 554.0], "size": [14.0, 22.0], "angleDeg": -3.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.06, "offset": [0.0, 0.0], "angle": -3.0}},
         {"id": "target_ride_e", "type": "standup_target", "bank": "ride", "letter": "E", "center": [530.0, 590.0], "size": [14.0, 22.0], "angleDeg": -3.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.06, "offset": [0.0, 0.0], "angle": -3.0}},
         {"id": "target_booth_left", "type": "standup_target", "bank": "booth", "center": [124.0, 610.0], "size": [14.0, 20.0], "angleDeg": 38.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": 38.0}},
-        {"id": "target_booth_right", "type": "standup_target", "bank": "booth", "center": [198.0, 534.0], "size": [14.0, 20.0], "angleDeg": -20.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -20.0}},
-        {"id": "target_ferris_1", "type": "standup_target", "bank": "ferris", "center": [374.0, 224.0], "size": [14.0, 20.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -16.0}},
-        {"id": "target_ferris_2", "type": "standup_target", "bank": "ferris", "center": [392.0, 272.0], "size": [14.0, 20.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -16.0}},
+        {"id": "target_booth_right", "type": "standup_target", "bank": "booth", "center": [194.0, 496.0], "size": [14.0, 20.0], "angleDeg": -20.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -20.0}},
+        {"id": "target_ferris_1", "type": "standup_target", "bank": "ferris", "center": [374.0, 222.0], "size": [14.0, 20.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -16.0}},
+        {"id": "target_ferris_2", "type": "standup_target", "bank": "ferris", "center": [386.0, 274.0], "size": [14.0, 20.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -16.0}},
     ]
 
     # =========================================================================
@@ -211,14 +211,15 @@ def build_layout():
         {"id": "roll_skill_soft", "type": "rollover", "group": "skill_shot", "center": [424.0, 66.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_skill_mid", "type": "rollover", "group": "skill_shot", "center": [376.0, 48.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_skill_blast", "type": "rollover", "group": "skill_shot", "center": [154.0, 82.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        # Dedicated Ferris Loop orbit sensor (referenced by design.md `loop_ferris` — 100% open & clear of Ferris wheel!)
-        {"id": "loop_ferris", "type": "rollover", "group": "ferris_loop", "center": [408.0, 194.0], "radius": 14.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        # Dedicated Left Orbit & Ferris Loop orbit sensors (100% open & directly shootable from flippers!)
+        {"id": "loop_left_orbit", "type": "rollover", "group": "left_orbit", "center": [138.0, 314.0], "radius": 14.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "loop_ferris", "type": "rollover", "group": "ferris_loop", "center": [358.0, 250.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     # BOTH Spinners placed 100% OPEN & VISIBLE (0% ramp occlusion AND directly shootable from flippers!)
     spinners = [
         {"id": "spinner_starfish", "type": "spinner", "a": [172.0, 386.0], "b": [216.0, 386.0], "center": [194.0, 386.0], "width": 44.0, "art": "export/spinner_starfish.png", "sheet": "spinner_starfish", "layer": "ball_plane", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "spinner_ferris_orbit", "type": "spinner", "a": [404.0, 212.0], "b": [448.0, 212.0], "center": [426.0, 212.0], "width": 44.0, "art": "export/spinner_starfish.png", "sheet": "spinner_starfish", "layer": "ball_plane", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "spinner_ferris_orbit", "type": "spinner", "a": [334.0, 294.0], "b": [374.0, 294.0], "center": [354.0, 294.0], "width": 40.0, "art": "export/spinner_starfish.png", "sheet": "spinner_starfish", "layer": "ball_plane", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     # Save post placed cleanly ABOVE flipper rest line at y=844 so ball bounces right onto flippers & NEVER wedges!
@@ -239,7 +240,7 @@ def build_layout():
     holes = [
         {"id": "hole_maw_lock", "type": "lock_hole", "center": [404.0, 376.0], "radius": 17.0, "subwayTo": "hole_geyser_vuk", "ejectDelayMs": 850, "maxLockedBalls": 3, "requiresDropBank": "jaw"},
         {"id": "hole_geyser_vuk", "type": "vuk_eject", "center": [134.0, 396.0], "radius": 15.0, "ejectVector": [-0.30, 0.95], "ejectSpeed": 340.0, "feedsFlipper": "flip_upper_left"},
-        {"id": "hole_ticket_booth", "type": "saucer_scoop", "center": [138.0, 560.0], "radius": 17.0, "ejectVector": [0.76, 0.65], "ejectSpeed": 480.0, "feedsFlipper": "flip_right"},
+        {"id": "hole_ticket_booth", "type": "saucer_scoop", "center": [146.0, 558.0], "radius": 18.0, "ejectVector": [0.76, 0.65], "ejectSpeed": 480.0, "feedsFlipper": "flip_right"},
     ]
 
     # =========================================================================
@@ -267,7 +268,7 @@ def build_layout():
         {
             "id": "rail_coaster_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
             "feedsLane": "roll_right_inlane",
-            "path": [[426.0, 128.0], [452.0, 260.0], [448.0, 422.0], [452.0, 558.0], [468.0, 656.0]],
+            "path": [[442.0, 128.0], [452.0, 260.0], [448.0, 422.0], [452.0, 558.0], [468.0, 656.0]],
             "art": "export/rail_coaster_return.png", "sheet": "rail_coaster_return",
         },
     ]
@@ -324,13 +325,13 @@ def build_layout():
             "art": "export/inserts.png", "sheet": "inserts", "layer": "under_ball",
         })
 
-    # 6 Major Shot Guidance Arrows + 2 Progress Pips (18 lamps — 0% occluded, 0% inside walls, >= 24u min spacing!)
+    # 6 Major Shot Guidance Arrows + 2 Progress Pips (18 lamps — 0% occluded by spinners/ramps/flippers!)
     shot_guides = [
         ("shot_left_orbit",    148.0, 444.0, -40.0, "cyan",    (0.66, 0.75)),
-        ("shot_abyss_ramp",    204.0, 404.0, -16.0, "cyan",    (0.24, 0.97)),
+        ("shot_abyss_ramp",    206.0, 424.0, -16.0, "cyan",    (0.24, 0.97)),
         ("shot_captive_prism", 262.0, 418.0,   0.0, "lime",    (0.00, 1.00)),
         ("shot_maw_lock",      344.0, 454.0,  34.0, "magenta", (-0.42, 0.91)),
-        ("shot_tidal_coaster", 446.0, 464.0,  46.0, "magenta", (-0.64, 0.77)),
+        ("shot_tidal_coaster", 418.0, 488.0,  46.0, "magenta", (-0.64, 0.77)),
         ("shot_ferris_loop",   508.0, 314.0,  16.0, "gold",    (0.00, 1.00)),
     ]
     for sname, sx, sy, ang, col, (dx, dy) in shot_guides:
@@ -355,7 +356,7 @@ def build_layout():
         mx = (dt["a"][0] + dt["b"][0]) / 2 - 12.0
         my = (dt["a"][1] + dt["b"][1]) / 2 + 16.0
         add_lamp(f"lamp_{dt['id']}", mx, my, "diamond", "lime", "jaw_bank", angle=38.7, size=14.0)
-    for i, (fx, fy) in enumerate([(412.0, 238.0), (426.0, 258.0), (440.0, 278.0), (454.0, 298.0)], start=1):
+    for i, (fx, fy) in enumerate([(406.0, 238.0), (414.0, 258.0), (420.0, 278.0), (426.0, 298.0)], start=1):
         add_lamp(f"lamp_ferris_pod_{i}", fx, fy, "hex", "gold", "ferris_pods", size=14.0)
 
     # 4 Top T-I-C-K Chevrons + 3 Skill-Shot Diamonds (100% OPEN, ZERO ramp occlusion!)
@@ -365,15 +366,18 @@ def build_layout():
         elif r["group"] == "skill_shot":
             add_lamp(f"lamp_{r['id']}", r["center"][0], r["center"][1] + 20.0, "diamond", "gold", "skill_shot", size=15.0)
 
-    # 4 R-I-D-E Ticket Rects (4 lamps)
-    for st in standup_targets[:4]:
-        add_lamp(f"lamp_{st['id']}", st["center"][0] - 24.0, st["center"][1], "ticket_rect", "magenta", "bank_ride", size=16.0)
+    # 4 R-I-D-E Ticket Rects (4 lamps — lamp_target_ride_r nudged clear of ramp/rail!)
+    for idx_r, st in enumerate(standup_targets[:4]):
+        lx = 502.0 if idx_r == 0 else st["center"][0] - 24.0
+        ly = 486.0 if idx_r == 0 else st["center"][1]
+        add_lamp(f"lamp_{st['id']}", lx, ly, "ticket_rect", "magenta", "bank_ride", size=16.0)
 
-    # 5 Lower Lane Chevrons + Kickback + Shoot Again + Extra Ball (8 lamps)
+    # 5 Lower Lane Chevrons + Kickback + Shoot Again + Extra Ball (8 lamps — roll_left_combo clear of wireform!)
     for r in rollovers:
         if r["group"] == "lower_lanes":
             col = "magenta" if "outlane" in r["id"] else "cyan"
-            add_lamp(f"lamp_{r['id']}", r["center"][0], 704.0, "chevron", col, "lower_lanes", size=16.0)
+            ly = 712.0 if r["id"] == "roll_left_combo" else 704.0
+            add_lamp(f"lamp_{r['id']}", r["center"][0], ly, "chevron", col, "lower_lanes", size=16.0)
     add_lamp("lamp_kickback_ready", 35.0, 678.0, "starburst", "lime", "kickback", size=18.0)
     add_lamp("lamp_shoot_again", 299.0, 822.0, "starburst", "magenta", "ball_save", size=24.0)
     add_lamp("lamp_extra_ball", 168.0, 602.0, "starburst", "gold", "extra_ball", size=20.0)
@@ -388,7 +392,7 @@ def build_layout():
         add_lamp(f"lamp_voltage_{i}", vx, vy, "pip", "lime", "voltage", size=12.0)
     for k in range(1, 5):
         add_lamp(f"lamp_plunger_pip_{k}", 609.0, 736.0 - k * 88.0, "chevron", "cyan", "plunger_chase", size=14.0)
-    add_lamp("lamp_upper_flip_lit", 126.0, 486.0, "arrow", "gold", "upper_flip", angle=62.0, size=20.0)
+    add_lamp("lamp_upper_flip_lit", 162.0, 474.0, "arrow", "gold", "upper_flip", angle=62.0, size=20.0)
     add_lamp("lamp_super_jackpot", 299.0, 466.0, "starburst", "gold", "jackpots", size=22.0)
     add_lamp("lamp_hurry_up_left", 306.0, 376.0, "diamond", "lime", "hurry_up", size=16.0)
     add_lamp("lamp_mystery_lit", 164.0, 520.0, "shell", "uv", "mystery", size=18.0)
@@ -474,6 +478,8 @@ def build_layout():
         "spinners": spinners, "gatesAndMechs": gates_and_mechs, "captivePrism": captive_prism,
         "holes": holes, "ramps": ramps, "toys": toys, "risingObstacles": rising_obstacles,
         "plunger": plunger, "lamps": lamps, "flashers": flashers,
+        "rules": build_rules(),
+        "howToPlay": build_how_to_play(),
         "presentation": build_presentation(),
         "shows": build_shows(),
     }

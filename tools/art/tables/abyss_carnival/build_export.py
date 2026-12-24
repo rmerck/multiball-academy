@@ -252,31 +252,48 @@ def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: flo
 
 
 def clean_stray_floor_dots(im: Image.Image) -> Image.Image:
-    """Seamlessly blend away the tiny legacy screw/pivot dots flagged off-layout so no orphan dark sockets remain."""
+    """
+    Texture-clone away ONLY the few tiny legacy lamp sockets from positions that shifted 8-28 u
+    to uncover lamps (using real shifted neighboring water/coral texture patches — NEVER flat
+    solid-color median discs!).
+    """
     arr = np.asarray(im.convert("RGB")).copy()
     mh, mw = arr.shape[:2]
     sx, sy = mw / W, mh / H
-    # Tiny stray bolt/socket circles on open water or around legacy sling post footprints (+ old ferris_loop pip positions):
-    stray = [
-        (72.0, 488.0, 14.0), (224.0, 360.0, 11.0),
-        (508.0, 344.0, 12.0), (514.0, 344.0, 12.0), (495.4, 378.8, 9.0), (489.6, 394.8, 9.0),
-        (517.0, 380.6, 9.0), (518.3, 397.5, 9.0),
-        (158.0, 697.0, 9.0), (158.0, 757.0, 9.0), (204.0, 785.0, 9.0),
-        (469.0, 697.0, 9.0), (469.0, 757.0, 9.0), (421.0, 785.0, 9.0),
+    # (target_x, target_y, radius_u, src_dx_u, src_dy_u) — copies genuine painted ocean texture from clean neighbor!
+    patches = [
+        (126.0, 486.0, 12.0, -24.0, -14.0),   # old lamp_upper_flip_lit
+        (204.0, 404.0, 13.0,  22.0,  -6.0),   # old lamp_shot_abyss_ramp_arrow
+        (446.0, 464.0, 13.0, -24.0,  16.0),   # old lamp_shot_tidal_coaster_arrow
+        (433.2, 479.4,  8.0, -18.0,  14.0),   # old coaster pip 1
+        (422.3, 492.5,  8.0, -18.0,  14.0),   # old coaster pip 2
+        (440.0, 278.0,  9.5,  22.0,   4.0),   # old ferris_pod_3
+        (454.0, 298.0,  9.5,  22.0,   4.0),   # old ferris_pod_4
+        (456.0, 285.0,  9.5,  22.0,   4.0),   # stray dot beside ferris pod
+        (500.0, 482.0,  9.5, -18.0,  10.0),   # old lamp_target_ride_r
+        ( 79.0, 704.0,  9.0,   0.0, -22.0),   # old lamp_roll_left_combo
+        (508.0, 344.0, 10.0,  22.0,   0.0),   # legacy ferris pip
+        (514.0, 344.0, 10.0,  22.0,   0.0),
+        (158.0, 697.0,  8.5, -18.0,  -6.0),   # legacy sling bolt dots
+        (158.0, 757.0,  8.5, -18.0,  -6.0),
+        (204.0, 785.0,  8.5,  18.0,  12.0),
+        (469.0, 697.0,  8.5,  18.0,  -6.0),
+        (469.0, 757.0,  8.5,  18.0,  -6.0),
+        (421.0, 785.0,  8.5, -18.0,  12.0),
     ]
-    for ux, uy, ur in stray:
+    base = arr.copy()
+    for ux, uy, ur, sdx, sdy in patches:
         cx, cy, r = ux * sx, uy * sy, ur * sx
-        x0, y0 = max(0, int(cx - r * 1.8)), max(0, int(cy - r * 1.8))
-        x1, y1 = min(mw, int(cx + r * 1.8) + 1), min(mh, int(cy + r * 1.8) + 1)
+        ox, oy = int(round(sdx * sx)), int(round(sdy * sy))
+        x0, y0 = max(0, int(cx - r * 1.4)), max(0, int(cy - r * 1.4))
+        x1, y1 = min(mw, int(cx + r * 1.4) + 1), min(mh, int(cy + r * 1.4) + 1)
         yy, xx = np.mgrid[y0:y1, x0:x1]
         dd = np.hypot(xx - cx, yy - cy)
-        ring = (dd >= r * 1.15) & (dd <= r * 1.65)
-        if not ring.any():
-            continue
-        fill = np.median(arr[y0:y1, x0:x1][ring], axis=0)
-        blend = np.clip((r * 1.15 - dd) / max(1.0, r * 0.40), 0.0, 1.0)[..., None]
-        patch = arr[y0:y1, x0:x1].astype(np.float32)
-        arr[y0:y1, x0:x1] = np.clip(patch * (1.0 - blend) + fill * blend, 0, 255).astype(np.uint8)
+        blend = np.clip((r * 1.25 - dd) / max(1.0, r * 0.55), 0.0, 1.0)[..., None]
+        sy0, sx0 = np.clip(yy + oy, 0, mh - 1), np.clip(xx + ox, 0, mw - 1)
+        src_patch = base[sy0, sx0].astype(np.float32)
+        dst_patch = arr[y0:y1, x0:x1].astype(np.float32)
+        arr[y0:y1, x0:x1] = np.clip(dst_patch * (1.0 - blend) + src_patch * blend, 0, 255).astype(np.uint8)
     return Image.fromarray(arr, "RGB")
 
 
@@ -319,9 +336,24 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
 
 
 def build_backgrounds_and_gi(masters: Path):
-    bg_m = Image.open(masters / "deck_unlit_v5d.jpg").convert("RGB")
-    lit_m = Image.open(masters / "deck_lit_v5d.jpg").convert("RGB")
+    bg_m = Image.open(masters / "deck_unlit_v5e.jpg").convert("RGB")
+    lit_m = Image.open(masters / "deck_lit_v5e.jpg").convert("RGB")
     assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
+    # Fix 5:24 PM note: blend clean organic drain stream from deck_unlit_v5e (lifted to match lit GI glow)
+    # over the bottom drain edge (x=220..410, y=915..960) of deck_lit_v5e so ZERO horizontal seam or gray box exists!
+    mw0, mh0 = bg_m.size
+    ba, la = np.asarray(bg_m, np.float32), np.asarray(lit_m, np.float32)
+    yy, xx = np.mgrid[0:mh0, 0:mw0].astype(np.float32)
+    ux, uy = xx * (W / mw0), yy * (H / mh0)
+    m_y = np.clip((uy - 910.0) / 16.0, 0.0, 1.0)
+    m_x = np.clip((ux - 210.0) / 24.0, 0.0, 1.0) * np.clip((418.0 - ux) / 24.0, 0.0, 1.0)
+    mask = (m_y * m_x)[..., None]
+    # Boost unlit drain water glow cleanly so brightness/aqua tone matches the lit stream right above y=910!
+    ref_slice = (uy >= 885.0) & (uy <= 908.0) & (ux >= 270.0) & (ux <= 335.0)
+    ratio = np.clip((la[ref_slice].mean(axis=0) + 1.0) / (ba[ref_slice].mean(axis=0) + 1.0), 1.0, 1.85)
+    lifted = np.clip(ba * ratio[None, None, :], 0.0, 255.0)
+    lit_m = Image.fromarray(np.clip(la * (1.0 - mask) + lifted * mask, 0, 255).astype(np.uint8), "RGB")
+
     bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
     mw, mh = bg_m.size
 
@@ -590,7 +622,12 @@ def build_all_sheets(masters: Path):
     afix_grid = slice_grid_bands(Image.open(masters / "anim_fixes_v5.png"), 2, 3, force_uniform_cols=True)
     cp_u = (32, 32)
     cp_px = (cp_u[0] * PPU, cp_u[1] * PPU)
-    save_stripped_png(pack_sheet([fit_in_cell(mp_grid[0][0], *cp_px, 0.06), fit_in_cell(mp_grid[0][1], *cp_px, 0.06)], cols=2), EXPORT / "captive_prism.png")
+    # Reshape wide crystal vertically so drawn jewel matches its 21u diameter collision circle 1:1!
+    def square_prism(im):
+        t = trim_alpha(im)
+        nh = int(round(t.width * 0.94))
+        return fit_in_cell(t.resize((t.width, nh), Image.Resampling.LANCZOS), *cp_px, 0.06)
+    save_stripped_png(pack_sheet([square_prism(mp_grid[0][0]), square_prism(mp_grid[0][1])], cols=2), EXPORT / "captive_prism.png")
     sheets["captive_prism"] = {
         "file": "captive_prism.png",
         "layer": "ball_plane",
@@ -914,7 +951,7 @@ def build_surrounds(masters: Path):
         ("surround_ipad_v2.jpg", "surround_ipad.png", (2064, 2752)),
         ("surround_ipad_land_v2.jpg", "surround_ipad_landscape.png", (2752, 2064)),
         ("surround_mac_v2.jpg", "surround_mac.png", (2880, 1800)),
-        ("backglass_master_v2.jpg", "backglass.png", (1600, 1200)),
+        ("backglass_master_v3.jpg", "backglass.png", (1600, 1200)),
         ("title_master_v2.jpg", "title.png", (1600, 900)),
     ]
     for src_name, dst_name, sz in sur_specs:

@@ -616,16 +616,16 @@
       "file": "rail_coaster_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        104,
+        88,
         590
       ],
       "cellPixels": [
-        416,
+        352,
         2360
       ],
       "columns": 1,
       "anchor": [
-        395,
+        411,
         97
       ],
       "frameOrder": [
