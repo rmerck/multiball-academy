@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.0",
+  "schemaVersion": "3.1",
   "tableId": "abyss_carnival",
   "sampleRateHz": 48000,
   "bitDepth": 16,
@@ -11,6 +11,7 @@
       "key": "D Dorian",
       "loop": true,
       "loopStartSample": 0,
+      "durationSec": 28.2353,
       "targetLufs": -14.0,
       "trigger": "base_gameplay",
       "model": "lyria-4"
@@ -22,6 +23,7 @@
       "key": "E Minor",
       "loop": true,
       "loopStartSample": 0,
+      "durationSec": 25.2632,
       "targetLufs": -13.0,
       "trigger": "maw_multiball / ferris_multiball / ringmaster_showdown",
       "model": "lyria-4"
@@ -33,6 +35,7 @@
       "key": "F# Minor -> A Major",
       "loop": true,
       "loopStartSample": 0,
+      "durationSec": 23.7037,
       "targetLufs": -12.5,
       "trigger": "grand_abyssal_carnival_finale",
       "model": "lyria-4"
@@ -174,7 +177,8 @@
       "targetLufs": -8.0,
       "triggers": [
         "diverter_ferris",
-        "toy_ferris_wheel"
+        "toy_ferris_wheel",
+        "loop_ferris"
       ],
       "source": "deterministic_python_dsp"
     },
@@ -241,7 +245,42 @@
         "roll_left_combo",
         "roll_left_safe",
         "roll_right_inlane",
-        "roll_right_outlane"
+        "roll_right_outlane",
+        "gate_plunger_exit"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_skill_shot.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.56,
+      "targetLufs": -6.5,
+      "triggers": [
+        "skill_shot"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_combo_chime.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.27,
+      "targetLufs": -7.5,
+      "triggers": [
+        "combo"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_mode_complete.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.7,
+      "targetLufs": -6.0,
+      "triggers": [
+        "mode_complete",
+        "multiplier_advance"
       ],
       "source": "deterministic_python_dsp"
     },

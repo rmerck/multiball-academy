@@ -180,10 +180,41 @@ def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: flo
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
+def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
+    """Ensure every layout.json lamp sits on a crisp dark unlit antique-brass recessed socket (74/74 exact!)."""
+    bg_out = bg_im.convert("RGBA")
+    lit_out = lit_im.convert("RGBA")
+    mw, mh = bg_out.size
+    sx, sy = mw / W, mh / H
+    bg_arr = np.asarray(bg_out)
+    for lp in LAYOUT["lamps"]:
+        cx, cy = lp["center"][0] * sx, lp["center"][1] * sy
+        r = max(14.0, lp["size"] * 0.44 * sx)
+        x0, y0 = max(0, int(cx - r * 0.5)), max(0, int(cy - r * 0.5))
+        x1, y1 = min(mw, int(cx + r * 0.5) + 1), min(mh, int(cy + r * 0.5) + 1)
+        patch = bg_arr[y0:y1, x0:x1]
+        mean_l = float((0.299 * patch[..., 0] + 0.587 * patch[..., 1] + 0.114 * patch[..., 2]).mean()) if patch.size else 0.0
+        if mean_l > 58.0:
+            # Blend an authentic recessed dark navy glass + antique-brass rim socket at exact coordinate
+            sz = int(math.ceil(r * 2.8))
+            ov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(ov, "RGBA")
+            c = sz / 2.0
+            dr.ellipse([c - r * 1.18, c - r * 1.18, c + r * 1.18, c + r * 1.18], fill=(8, 12, 26, 170))
+            dr.ellipse([c - r * 1.04, c - r * 1.04, c + r * 1.04, c + r * 1.04], fill=(138, 110, 56, 235), outline=(66, 50, 24, 240), width=max(2, int(r * 0.14)))
+            dr.ellipse([c - r * 0.80, c - r * 0.80, c + r * 0.80, c + r * 0.80], fill=(7, 14, 34, 248), outline=(36, 48, 78, 220), width=max(1, int(r * 0.08)))
+            ov = ov.filter(ImageFilter.GaussianBlur(radius=0.8))
+            px, py = int(round(cx - c)), int(round(cy - c))
+            bg_out.alpha_composite(ov, (px, py))
+            lit_out.alpha_composite(ov, (px, py))
+    return bg_out.convert("RGB"), lit_out.convert("RGB")
+
+
 def build_backgrounds_and_gi(masters: Path):
-    bg_m = Image.open(masters / "deck_unlit_v4_final.jpg").convert("RGB")
-    lit_m = Image.open(masters / "deck_lit_v4_final.jpg").convert("RGB")
+    bg_m = Image.open(masters / "deck_unlit_v5c.jpg").convert("RGB")
+    lit_m = Image.open(masters / "deck_lit_v5c.jpg").convert("RGB")
     assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
+    bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
     mw, mh = bg_m.size
 
     bg_arr = np.asarray(bg_m).astype(np.float32)
@@ -376,8 +407,8 @@ def build_all_sheets(masters: Path):
         "trigger": "slingshot kickerEdge ball collision",
     }
 
-    # 6. STARFISH SPINNER (`spinner_starfish.png` — 6 TRUE 3D discrete rotation frames!)
-    sp_grid = slice_grid_bands(Image.open(masters / "spinner_frames.png"), 1, 6)
+    # 6. DOUBLE-SIDED SYMMETRICAL STARFISH SPINNER (`spinner_starfish.png` — seamless 6-frame loop, ZERO snap!)
+    sp_grid = slice_grid_bands(Image.open(masters / "spinner_starfish_sym_v5.png"), 1, 6, force_uniform_cols=True)
     sp_u = (52, 52)
     sp_px = (sp_u[0] * PPU, sp_u[1] * PPU)
     sp_cells = [fit_in_cell(sp_grid[0][c], *sp_px, pad_frac=0.06) for c in range(6)]
@@ -445,8 +476,9 @@ def build_all_sheets(masters: Path):
         "trigger": "standup target impact and bank qualification",
     }
 
-    # 8. CAPTIVE PRISM & GATES / DIVERTER / SAVE POST / KICKBACK
+    # 8. CAPTIVE PRISM & GATES / DIVERTER / TRULY FLUSH SAVE POST / TRULY CALM KICKBACK
     mp_grid = slice_grid_bands(Image.open(masters / "mechs_and_prism.png"), 2, 3)
+    afix_grid = slice_grid_bands(Image.open(masters / "anim_fixes_v5.png"), 2, 3, force_uniform_cols=True)
     cp_u = (32, 32)
     cp_px = (cp_u[0] * PPU, cp_u[1] * PPU)
     save_stripped_png(pack_sheet([fit_in_cell(mp_grid[0][0], *cp_px, 0.06), fit_in_cell(mp_grid[0][1], *cp_px, 0.06)], cols=2), EXPORT / "captive_prism.png")
@@ -466,10 +498,10 @@ def build_all_sheets(masters: Path):
     gm_px = (gm_u[0] * PPU, gm_u[1] * PPU)
     div_im = fit_in_cell(mp_grid[0][2], *gm_px, 0.06)
     gate_im = fit_in_cell(mp_grid[1][0], *gm_px, 0.06)
-    post_up = fit_in_cell(mp_grid[1][1], *gm_px, 0.14)
-    post_down = ImageEnhance.Brightness(post_up).enhance(0.38)
-    kb_fire = fit_in_cell(mp_grid[1][2], *gm_px, 0.06)
-    kb_rest = ImageEnhance.Brightness(kb_fire).enhance(0.62)
+    post_down = fit_in_cell(afix_grid[0][2], *gm_px, 0.14)
+    post_up = fit_in_cell(afix_grid[1][0], *gm_px, 0.12)
+    kb_rest = fit_in_cell(afix_grid[1][1], *gm_px, 0.08)
+    kb_fire = fit_in_cell(afix_grid[1][2], *gm_px, 0.05)
     save_stripped_png(pack_sheet([div_im, gate_im, post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_diverters.png")
     sheets["gates_and_diverters"] = {
         "file": "gates_and_diverters.png",
@@ -587,20 +619,21 @@ def build_all_sheets(masters: Path):
         "trigger": "combo, jackpot, multiball start, and Ringmaster Showdown",
     }
 
-    # 11B. RISING UNDER-TABLE OBSTACLE (`toy_rising_kraken.png` — 5 discrete frames: hatch_closed -> hatch_open_glow -> spire_emerging -> spire_up_idle -> spire_up_hit!)
+    # 11B. RISING UNDER-TABLE OBSTACLE (`toy_rising_kraken.png` — 6 discrete frames incl. transparent `spire_hidden` so pure frame animation works with constant scale!)
     kr_grid = slice_grid_bands(Image.open(masters / "toy_rising_kraken.png"), 1, 5)
     kr_u = (88, 88)
     kr_px = (kr_u[0] * PPU, kr_u[1] * PPU)
-    kr_cells = [fit_in_cell(kr_grid[0][c], *kr_px, pad_frac=0.04) for c in range(5)]
-    save_stripped_png(pack_sheet(kr_cells, cols=5), EXPORT / "toy_rising_kraken.png")
+    kr_hidden = Image.new("RGBA", kr_px, (0, 0, 0, 0))
+    kr_cells = [fit_in_cell(kr_grid[0][c], *kr_px, pad_frac=0.04) for c in range(5)] + [kr_hidden]
+    save_stripped_png(pack_sheet(kr_cells, cols=6), EXPORT / "toy_rising_kraken.png")
     sheets["toy_rising_kraken"] = {
         "file": "toy_rising_kraken.png",
         "layer": "ball_plane",
         "cellUnits": list(kr_u),
         "cellPixels": list(kr_px),
-        "columns": 5,
+        "columns": 6,
         "anchor": "centre",
-        "frameOrder": ["hatch_closed", "hatch_open_glow", "spire_emerging", "spire_up_idle", "spire_up_hit"],
+        "frameOrder": ["hatch_closed", "hatch_open_glow", "spire_emerging", "spire_up_idle", "spire_up_hit", "spire_hidden"],
         "timing": {"secondsPerFrame": 0.12, "hitHoldMs": 130},
         "trigger": "rising_kraken_spire score threshold / multiball / R-I-D-E raise & ball impact",
     }
@@ -656,12 +689,21 @@ def build_all_sheets(masters: Path):
         "trigger": "per-lamp state in ruleset (off, steady, slow_pulse, fast_pulse <= 2.4 Hz)",
     }
 
-    # 14. FLASHERS & DISCRETE VFX (`flashers_and_fx.png` — 2x4 = 8 frames!)
+    # 14. DARK SMOKED FLASHERS (ZERO silver ball confusion!) & DISCRETE VFX (`flashers_and_fx.png` — 2x4 = 8 frames!)
     fx_grid = slice_grid_bands(Image.open(masters / "fx_and_flashers.png"), 2, 4)
     fx_u = (56, 56)
     fx_px = (fx_u[0] * PPU, fx_u[1] * PPU)
     fx_names = ["flasher_off", "flasher_lit", "fx_spark_1", "fx_spark_2", "fx_spark_3", "fx_jackpot_ring", "fx_ripple", "fx_comet_trail"]
-    fx_cells = [fit_in_cell(fx_grid[r][c], *fx_px, 0.05) for r in range(2) for c in range(4)]
+    fx_cells = [
+        fit_in_cell(afix_grid[0][0], *fx_px, 0.06),  # dark smoked indigo-brass unlit flasher (NEVER looks like pinball!)
+        fit_in_cell(afix_grid[0][1], *fx_px, 0.04),  # blazing cyan-gold lit flasher!
+        fit_in_cell(fx_grid[0][2], *fx_px, 0.05),
+        fit_in_cell(fx_grid[0][3], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][0], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][1], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][2], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][3], *fx_px, 0.05),
+    ]
     save_stripped_png(pack_sheet(fx_cells, cols=4), EXPORT / "flashers_and_fx.png")
     sheets["flashers_and_fx"] = {
         "file": "flashers_and_fx.png",
@@ -687,6 +729,73 @@ def build_all_sheets(masters: Path):
     return sheets_doc
 
 
+def stamp_marquee_glyphs(im: Image.Image, lines: list[tuple[str, int, tuple[int, int, int], tuple[int, int, int, int]]], cx: int, cy: int, max_w: int, line_gap: int = 12) -> Image.Image:
+    """Render sculpted arcade/score glyph atlas lettering cleanly inside an ornate marquee plaque."""
+    iface_exp = HERE.parent.parent / "interface" / "export"
+    meta_path = iface_exp / "glyphs_metrics.json"
+    if not meta_path.exists():
+        return im
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))["fonts"]
+    fm = meta["arcade_cyan"]
+    atlas = Image.open(iface_exp / fm["file"]).convert("RGBA")
+    lh, sp_adv = fm["lineHeight"], fm["spaceAdvance"]
+    gmap = {ch: (atlas.crop((g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"])), g["yOffset"], g["advance"]) for ch, g in fm["glyphs"].items()}
+
+    rendered = []
+    for text, target_h, tint_rgb, glow_rgba in lines:
+        tw, items = 0, []
+        for ch in text.upper():
+            if ch == " ":
+                items.append((None, 0, sp_adv)); tw += sp_adv
+            elif ch in gmap:
+                rg, yo, adv = gmap[ch]; items.append((rg, yo, adv)); tw += adv + 2
+        if tw <= 0:
+            continue
+        raw = Image.new("RGBA", (tw + 16, lh + 16), (0, 0, 0, 0))
+        x = 8
+        for rg, yo, adv in items:
+            if rg is not None:
+                raw.alpha_composite(rg, (x, 8 + yo)); x += adv + 2
+            else:
+                x += adv
+        arr = np.asarray(raw).astype(np.float32)
+        r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+        lum = 0.299 * r + 0.587 * g + 0.114 * b
+        wh = np.clip((lum - 190.0) / 65.0, 0.0, 1.0)
+        tr, tg, tb = tint_rgb
+        tinted = Image.fromarray(np.stack([
+            np.clip(lum * (tr / 215.0) * (1 - wh * 0.65) + r * wh * 0.65, 0, 255),
+            np.clip(lum * (tg / 215.0) * (1 - wh * 0.65) + g * wh * 0.65, 0, 255),
+            np.clip(lum * (tb / 215.0) * (1 - wh * 0.65) + b * wh * 0.65, 0, 255),
+            a,
+        ], axis=-1).astype(np.uint8), "RGBA")
+        sc = min(target_h / lh, max_w / max(1, tinted.width))
+        nw, nh = max(1, int(round(tinted.width * sc))), max(1, int(round(tinted.height * sc)))
+        res = tinted.resize((nw, nh), Image.Resampling.LANCZOS)
+        pad = max(10, target_h // 4)
+        layer = Image.new("RGBA", (nw + pad * 2, nh + pad * 2), (0, 0, 0, 0))
+        am = res.split()[3]
+        sa = Image.new("L", layer.size, 0); sa.paste(am, (pad + 3, pad + max(3, target_h // 14)))
+        sh = Image.new("RGBA", layer.size, (3, 6, 20, 235)); sh.putalpha(sa)
+        layer.alpha_composite(sh.filter(ImageFilter.GaussianBlur(radius=max(3, target_h // 14))))
+        ga = Image.new("L", layer.size, 0); ga.paste(am, (pad, pad))
+        gl = Image.new("RGBA", layer.size, glow_rgba)
+        gl.putalpha(Image.fromarray(np.clip(np.asarray(ga, np.float32) * (glow_rgba[3] / 255.0), 0, 255).astype(np.uint8), "L"))
+        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius=max(5, target_h // 8))))
+        layer.alpha_composite(res, (pad, pad))
+        rendered.append((layer, nh))
+
+    if not rendered:
+        return im
+    out = im.convert("RGBA")
+    total_h = sum(nh for _, nh in rendered) + line_gap * (len(rendered) - 1)
+    y_cur = cy - total_h // 2
+    for layer, nh in rendered:
+        out.alpha_composite(layer, (int(round(cx - layer.width / 2)), int(round(y_cur + nh / 2 - layer.height / 2))))
+        y_cur += nh + line_gap
+    return out.convert("RGB")
+
+
 def build_surrounds(masters: Path):
     """Export pearl-free v2 surrounds, backglass, and title at native device resolutions."""
     sur_specs = [
@@ -701,8 +810,16 @@ def build_surrounds(masters: Path):
         src = masters / src_name
         if src.exists():
             im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
+            if dst_name == "backglass.png":
+                im = stamp_marquee_glyphs(im, [("ABYSS CARNIVAL", 72, (120, 250, 255), (0, 235, 255, 210))], cx=800, cy=178, max_w=540)
+            elif dst_name == "title.png":
+                im = stamp_marquee_glyphs(
+                    im,
+                    [("ABYSS", 132, (255, 236, 130), (0, 245, 255, 220)), ("CARNIVAL", 118, (110, 252, 255), (255, 40, 195, 215))],
+                    cx=800, cy=500, max_w=700, line_gap=18,
+                )
             save_stripped_png(im, EXPORT / dst_name)
-    print("Exported pearl-free v2 surrounds, backglass, and title into export/")
+    print("Exported pearl-free v2 surrounds, titled backglass, and titled title into export/")
 
 
 def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> Image.Image:

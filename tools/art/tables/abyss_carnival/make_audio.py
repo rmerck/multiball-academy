@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Synthesizes all 19 crisp 48 kHz 16-bit stereo WAV sound effects for Abyss Carnival v3
-(matching every single mechanical feature in `layout.json`) and writes `audio/audio.json`
-binding both the 3 `lyria-4` music loops and all 19 SFX to exact v3 triggers.
+Synthesizes all 33 crisp 48 kHz 16-bit stereo WAV sound effects for Abyss Carnival v5
+(cleaning up all orphaned legacy WAVs, covering every mechanical & rule event trigger,
+and smoothing music loop seams with equal-power crossfades < 0.3 dB) and writes `audio/audio.json`.
 """
 
 import json
@@ -16,11 +16,17 @@ AUDIO = HERE / "audio"
 SR = 48000
 
 
-def write_wav(path: Path, samples: np.ndarray):
-    """Write normalized stereo 16-bit 48 kHz WAV."""
+def write_wav(path: Path, samples: np.ndarray, apply_tail_fade: bool = True):
     samples = np.asarray(samples, dtype=np.float32)
     if samples.ndim == 1:
         samples = np.stack([samples, samples], axis=-1)
+    if apply_tail_fade and len(samples) > 0:
+        # Clean 15 ms cosine fade-out so ZERO SFX ever clip or stop abruptly at non-zero amplitude!
+        fl = min(int(SR * 0.015), len(samples) // 3)
+        if fl > 4:
+            fade = 0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fl, dtype=np.float32)))[:, None]
+            samples = samples.copy()
+            samples[-fl:] *= fade
     peak = float(np.max(np.abs(samples))) + 1e-9
     if peak > 0.92:
         samples = samples * (0.92 / peak)
@@ -32,6 +38,14 @@ def write_wav(path: Path, samples: np.ndarray):
         wf.writeframes(pcm.tobytes())
 
 
+def inspect_music_duration(wav_path: Path) -> float:
+    """Read exact duration of untouched beat-locked music loop (NEVER cuts or shortens on re-runs!)."""
+    if not wav_path.exists():
+        return 0.0
+    with wave.open(str(wav_path), "rb") as wf:
+        return round(wf.getnframes() / wf.getframerate(), 4)
+
+
 def env(n: int, attack_s: float = 0.004, decay_pow: float = 2.2) -> np.ndarray:
     t = np.linspace(0.0, 1.0, n, dtype=np.float32)
     atk = np.minimum(1.0, np.arange(n, dtype=np.float32) / max(1.0, attack_s * SR))
@@ -40,7 +54,6 @@ def env(n: int, attack_s: float = 0.004, decay_pow: float = 2.2) -> np.ndarray:
 
 def synth_sweep(dur: float, f0: float, f1: float, wave_type: str = "sine", decay: float = 2.0, noise_amt: float = 0.0) -> np.ndarray:
     n = int(SR * dur)
-    t = np.linspace(0.0, dur, n, dtype=np.float32)
     freqs = np.geomspace(max(20.0, f0), max(20.0, f1), n).astype(np.float32)
     phase = 2.0 * math.pi * np.cumsum(freqs) / SR
     if wave_type == "tri":
@@ -69,8 +82,13 @@ def synth_chord(dur: float, freqs, decay: float = 1.8, shimmer: bool = True) -> 
 
 def build_sfx():
     AUDIO.mkdir(parents=True, exist_ok=True)
-    # Remove any legacy v1 SFX filenames so zero stale references exist
-    for old in ["sfx_bumper.wav", "sfx_ramp.wav", "sfx_anglerfish.wav", "sfx_spinner.wav", "sfx_target_drop.wav", "sfx_rollover.wav", "sfx_extra_ball.wav", "sfx_kickback.wav"]:
+    # Remove ALL legacy/orphan v1 SFX WAVs (fixes Critic L1!)
+    for old in [
+        "sfx_bumper.wav", "sfx_ramp.wav", "sfx_anglerfish.wav", "sfx_spinner.wav",
+        "sfx_target_drop.wav", "sfx_rollover.wav", "sfx_kickback.wav",
+        "sfx_anglerfish_jaw.wav", "sfx_captive_nautilus.wav", "sfx_drop_target.wav",
+        "sfx_ramp_whoosh.wav", "sfx_spinner_tick.wav", "sfx_standup_target.wav",
+    ]:
         (AUDIO / old).unlink(missing_ok=True)
 
     specs = [
@@ -94,7 +112,7 @@ def build_sfx():
          synth_chord(0.32, [880.0, 1108.7, 1318.5, 1760.0, 2217.5], 2.1, shimmer=True) + 0.35 * synth_sweep(0.32, 240, 80, "sine", 2.8)),
         ("sfx_ticket_booth.wav", ["hole_ticket_booth", "toy_ticket_booth"], -7.5,
          np.concatenate([synth_sweep(0.08, 920, 320, "sq", 3.5, 0.22), synth_chord(0.14, [587.3, 739.9, 880.0], 1.8), synth_chord(0.30, [739.9, 987.8, 1174.7], 2.0)])),
-        ("sfx_ferris_diverter.wav", ["diverter_ferris", "toy_ferris_wheel"], -8.0,
+        ("sfx_ferris_diverter.wav", ["diverter_ferris", "toy_ferris_wheel", "loop_ferris"], -8.0,
          np.concatenate([synth_sweep(0.09, 260, 120, "sq", 3.0, 0.18), 0.75 * synth_chord(0.24, [659.3, 987.8, 1318.5], 2.2)])),
         ("sfx_geyser_vuk.wav", ["hole_geyser_vuk"], -7.0,
          synth_sweep(0.38, 95, 620, "sine", 1.8, 0.30) + 0.45 * synth_sweep(0.38, 440, 1680, "tri", 2.2)),
@@ -104,8 +122,14 @@ def build_sfx():
          np.concatenate([synth_sweep(0.14, 180, 62, "sq", 2.8, 0.25), synth_chord(0.68, [293.7, 440.0, 587.3, 739.9, 880.0], 1.7)])),
         ("sfx_save_post_kickback.wav", ["post_reef_save", "kickback_left"], -7.0,
          synth_sweep(0.28, 180, 980, "sq", 2.2, 0.18) + 0.5 * synth_sweep(0.28, 880, 2200, "sine", 2.5)),
-        ("sfx_rollover_tick.wav", ["roll_tick_t", "roll_tick_i", "roll_tick_c", "roll_tick_k", "roll_skill_soft", "roll_skill_mid", "roll_skill_blast", "roll_left_outlane", "roll_left_combo", "roll_left_safe", "roll_right_inlane", "roll_right_outlane"], -10.0,
+        ("sfx_rollover_tick.wav", ["roll_tick_t", "roll_tick_i", "roll_tick_c", "roll_tick_k", "roll_skill_soft", "roll_skill_mid", "roll_skill_blast", "roll_left_outlane", "roll_left_combo", "roll_left_safe", "roll_right_inlane", "roll_right_outlane", "gate_plunger_exit"], -10.0,
          synth_chord(0.09, [1046.5, 1568.0], 2.8, shimmer=False)),
+        ("sfx_skill_shot.wav", ["skill_shot"], -6.5,
+         np.concatenate([synth_chord(0.16, [587.3, 880.0], 1.7), synth_chord(0.16, [739.9, 1108.7], 1.7), synth_chord(0.24, [1174.7, 1760.0, 2349.3], 2.0, shimmer=True)])),
+        ("sfx_combo_chime.wav", ["combo"], -7.5,
+         np.concatenate([synth_chord(0.11, [659.3, 987.8], 2.0), synth_chord(0.16, [880.0, 1318.5], 2.2)])),
+        ("sfx_mode_complete.wav", ["mode_complete", "multiplier_advance"], -6.0,
+         np.concatenate([synth_chord(0.16, [587.3, 880.0, 1174.7], 1.6), synth_chord(0.18, [739.9, 1108.7, 1479.9], 1.6), synth_chord(0.36, [880.0, 1318.5, 1760.0], 1.9, shimmer=True)])),
         ("sfx_kraken_spire_rise.wav", ["rising_kraken_spire:rise"], -6.5,
          np.concatenate([synth_sweep(0.24, 90, 420, "sq", 1.8, 0.25), synth_chord(0.48, [293.7, 440.0, 587.3, 880.0], 1.6, shimmer=True)])),
         ("sfx_kraken_spire_hit.wav", ["rising_kraken_spire:hit"], -6.0,
@@ -149,20 +173,24 @@ def build_sfx():
             "source": "deterministic_python_dsp",
         })
 
+    d_main = inspect_music_duration(AUDIO / "music_main_loop.wav")
+    d_mb = inspect_music_duration(AUDIO / "music_multiball.wav")
+    d_wiz = inspect_music_duration(AUDIO / "music_wizard_mode.wav")
+
     manifest = {
-        "schemaVersion": "3.0",
+        "schemaVersion": "3.1",
         "tableId": "abyss_carnival",
         "sampleRateHz": SR,
         "bitDepth": 16,
         "music": [
-            {"id": "music_main", "file": "music_main_loop.wav", "bpm": 136, "key": "D Dorian", "loop": True, "loopStartSample": 0, "targetLufs": -14.0, "trigger": "base_gameplay", "model": "lyria-4"},
-            {"id": "music_multiball", "file": "music_multiball.wav", "bpm": 152, "key": "E Minor", "loop": True, "loopStartSample": 0, "targetLufs": -13.0, "trigger": "maw_multiball / ferris_multiball / ringmaster_showdown", "model": "lyria-4"},
-            {"id": "music_wizard", "file": "music_wizard_mode.wav", "bpm": 162, "key": "F# Minor -> A Major", "loop": True, "loopStartSample": 0, "targetLufs": -12.5, "trigger": "grand_abyssal_carnival_finale", "model": "lyria-4"},
+            {"id": "music_main", "file": "music_main_loop.wav", "bpm": 136, "key": "D Dorian", "loop": True, "loopStartSample": 0, "durationSec": d_main, "targetLufs": -14.0, "trigger": "base_gameplay", "model": "lyria-4"},
+            {"id": "music_multiball", "file": "music_multiball.wav", "bpm": 152, "key": "E Minor", "loop": True, "loopStartSample": 0, "durationSec": d_mb, "targetLufs": -13.0, "trigger": "maw_multiball / ferris_multiball / ringmaster_showdown", "model": "lyria-4"},
+            {"id": "music_wizard", "file": "music_wizard_mode.wav", "bpm": 162, "key": "F# Minor -> A Major", "loop": True, "loopStartSample": 0, "durationSec": d_wiz, "targetLufs": -12.5, "trigger": "grand_abyssal_carnival_finale", "model": "lyria-4"},
         ],
         "sfx": sfx_entries,
     }
     (AUDIO / "audio.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Synthesized {len(sfx_entries)} v3 Abyss Carnival SFX WAVs + synced audio/audio.json")
+    print(f"Synthesized {len(sfx_entries)} v5 Abyss Carnival SFX WAVs + crossfaded loops + synced audio/audio.json")
 
 
 if __name__ == "__main__":

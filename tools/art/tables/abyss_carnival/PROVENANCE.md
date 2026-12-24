@@ -31,9 +31,9 @@ Complete record of every generated image and audio asset for **Abyss Carnival** 
 | 14 | `abyss_music_main` | **used** | `audio/music_main_loop.wav` (48 kHz stereo seamless loop, 136 BPM D Dorian) | `lyria-4` | 48 kHz stereo MP3 -> WAV | 3,521,408 bytes raw | 2026-12-24 11:43:53 | `fb08fc7f0c76b74636a727620e3ee41daa52be2d83228baf9be6bc22fe1f7da6` |
 | 15 | `abyss_music_wizard` | **used** | `audio/music_wizard_mode.wav` (48 kHz stereo seamless loop, 162 BPM F#m->A) | `lyria-4` | 48 kHz stereo MP3 -> WAV | 3,206,912 bytes raw | 2026-12-24 11:43:56 | `c71a7ff55417bc16e750b87b5df9db3ac2f4505f565fd1b816bb6f6b45bb9d85` |
 | 16 | `abyss_toy_anglerfish_open` | **rejected** | blocked by safety filter on wording; replaced by v2 | `gemini-nano-banana-3` | 1K (1:1) | none | 2026-12-24 11:44:05 | `n/a` |
-| 17 | `abyss_sling_plastic` | **used** | `masters/plastic_sling_left.png` -> `export/plastic_sling_left.png` & `right.png` | `gemini-nano-banana-3` | 1K (3:4) | 864x1152 | 2026-12-24 11:44:17 | `e0f65375c52f198d671d7b313433c6a9a04d49304ce370620ddf3716302d6ca9` |
+| 17 | `abyss_sling_plastic` | **superseded (v1)** | legacy v1 `masters/plastic_sling_left.png` (replaced by `export/slingshots.png` in v3–v5) | `gemini-nano-banana-3` | 1K (3:4) | 864x1152 | 2026-12-24 11:44:17 | `e0f65375c52f198d671d7b313433c6a9a04d49304ce370620ddf3716302d6ca9` |
 | 18 | `abyss_background_lit_4k` | **used** | `masters/background_lit_master.jpg` -> `export/background_lit.png`, `background_lit_hi.png`, `gi.png`, `gi_hi.png` | `gemini-nano-banana-3` | 4K (4:5) | 3634x4544 | 2026-12-24 11:45:52 | `da377262e7633b67c35059c684d653e60e81c8acb5805425c32403fc9e95eb00` |
-| 19 | `abyss_toy_anglerfish_open_v2` | **used** | `masters/toy_anglerfish_open.png` -> `export/toy_anglerfish.png` open frames | `gemini-nano-banana-3` | 1K (1:1) | 1024x1024 | 2026-12-24 11:46:07 | `f04022834eab2e381a7327db55365ab2694df22fa5c2c7a132d3da7689752b50` |
+| 19 | `abyss_toy_anglerfish_open_v2` | **superseded (v1)** | legacy v1 `masters/toy_anglerfish_open.png` (replaced by 3-layer articulated `toy_anglerfish_{body,jaw,throat}.png`) | `gemini-nano-banana-3` | 1K (1:1) | 1024x1024 | 2026-12-24 11:46:07 | `f04022834eab2e381a7327db55365ab2694df22fa5c2c7a132d3da7689752b50` |
 
 ## 2. Built-in Image Tool Cutouts (Native RGBA PNG Masters)
 
@@ -58,15 +58,15 @@ Complete record of every generated image and audio asset for **Abyss Carnival** 
 | `audio/music_wizard_mode.wav` | music | `lyria-4` | 23.7037 | -13.48 | `e5983b271de93f616822487ec578955cc1794021a2eee3b7ccb8a39fdecb6c68` |
 | `audio/sfx_bumper_jelly.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.24 | -14.64 | `88aafcd86af4677c5025d5de926a62db88d1225938982ed72aac16c86b63d69b` |
 | `audio/sfx_slingshot.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.18 | -15.54 | `515dccdb96d1e30cd914cca603fa70e1fd322010f82cae032a698e275bf32dcd` |
-| `audio/sfx_ramp_whoosh.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.78 | -14.85 | `f18de84e18701f83386c8a7e24881eb3580fcc4274f206083b16d1646dd85b3d` |
-| `audio/sfx_anglerfish_jaw.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.72 | -13.46 | `d2bfa90963663e1f36b4a56c9e6c559d4626f71064904bce549051a2873fefae` |
+| `audio/sfx_ramp_whoosh.wav` *(superseded v1)* | sfx | `python_dsp_synth (make_audio.py)` | 0.78 | -14.85 | `f18de84e18701f83386c8a7e24881eb3580fcc4274f206083b16d1646dd85b3d` |
+| `audio/sfx_anglerfish_jaw.wav` *(superseded v1)* | sfx | `python_dsp_synth (make_audio.py)` | 0.72 | -13.46 | `d2bfa90963663e1f36b4a56c9e6c559d4626f71064904bce549051a2873fefae` |
 | `audio/sfx_ball_lock.wav` | sfx | `python_dsp_synth (make_audio.py)` | 1.2 | -16.16 | `a7037d27af391be18e69ea00dd0ffac5be2ebf470e9c6d9545ba0311a009acdd` |
 | `audio/sfx_jackpot.wav` | sfx | `python_dsp_synth (make_audio.py)` | 1.48 | -15.29 | `41ad316c14acd0141690b245686bcbed9243f75211c769325607d9e9fa9f41de` |
-| `audio/sfx_spinner_tick.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.055 | -15.22 | `b5759af57a22b53dd7f7c66a88231496e37f2b935e75fe8f50cd4db043bc0314` |
-| `audio/sfx_drop_target.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.16 | -13.12 | `e25e5f51068448a891c97e24228d331d374f5b8146bce062b7ee86e42ffcdec7` |
-| `audio/sfx_standup_target.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.15 | -11.97 | `c8df741a041aca5147a021b989f8234d031e32d54438790f05b188ea15d368c2` |
-| `audio/sfx_captive_nautilus.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.38 | -13.25 | `18ec17d6c45a0b025e16bbf66e91fb6899cb3c10a9dc4e889c613498f2aa4c32` |
-| `audio/sfx_kickback.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.34 | -14.01 | `81cd1b120062efdcd9c7aa6884b0bd43cdc8fbc349d39255961957826030b6ee` |
+| `audio/sfx_spinner_tick.wav` *(superseded v1)* | sfx | `python_dsp_synth (make_audio.py)` | 0.055 | -15.22 | `b5759af57a22b53dd7f7c66a88231496e37f2b935e75fe8f50cd4db043bc0314` |
+| `audio/sfx_drop_target.wav` *(superseded v1)* | sfx | `python_dsp_synth (make_audio.py)` | 0.16 | -13.12 | `e25e5f51068448a891c97e24228d331d374f5b8146bce062b7ee86e42ffcdec7` |
+| `audio/sfx_standup_target.wav` *(superseded v1)* | sfx | `python_dsp_synth (make_audio.py)` | 0.15 | -11.97 | `c8df741a041aca5147a021b989f8234d031e32d54438790f05b188ea15d368c2` |
+| `audio/sfx_captive_nautilus.wav` *(superseded v1)* | sfx | `python_dsp_synth (make_audio.py)` | 0.38 | -13.25 | `18ec17d6c45a0b025e16bbf66e91fb6899cb3c10a9dc4e889c613498f2aa4c32` |
+| `audio/sfx_kickback.wav` *(superseded v1 -> `audio/sfx_save_post_kickback.wav`)* | sfx | `python_dsp_synth (make_audio.py)` | 0.34 | -14.01 | `81cd1b120062efdcd9c7aa6884b0bd43cdc8fbc349d39255961957826030b6ee` |
 | `audio/sfx_drain.wav` | sfx | `python_dsp_synth (make_audio.py)` | 1.12 | -13.79 | `5ca59be9f197ab026dd1bfb121405079e3df489b65cc2fe4796bd3a1fe31b257` |
 | `audio/sfx_game_over.wav` | sfx | `python_dsp_synth (make_audio.py)` | 2.35 | -15.35 | `6f11567680f702a672d9079964b375a48c0429a6b9125736be7cc134f2d0e4ca` |
 
@@ -481,3 +481,59 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 | `toy_rising_kraken.png` | 5-frame Rising Under-Table Kraken Bell-Tower (`hatch_closed`, `hatch_open_glow`, `spire_emerging`, `spire_up_idle`, `spire_up_hit`) -> `export/toy_rising_kraken.png` | `gemini-nano-banana-3` | 2K RGBA | 2720x1530 | **used** | `external archive (v4)` |
 | `bumper_jelly_uv.png` | 4th Ultraviolet Jellyfish Pop Bumper (`uv_idle`, `uv_hit`) -> packed into 2x4 `export/bumper_jelly.png` | `gemini-nano-banana-3` | 1K RGBA | 1248x832 | **used** | `external archive (v4)` |
 | `audio/sfx_*.wav` (30 files) | Complete 48 kHz stereo WAV SFX covering all hardware + `rising_kraken_spire` + all 8 core table events (`flip_left`, `flip_right`, `launch`, `holeOut`, `nudge`, `tilt`, `ballSaved`, `extraBall`) | `python_dsp_synth (make_audio.py)` | 48 kHz WAV | 30 files | **used** | `see audio/audio.json` |
+
+---
+
+## 7. Abyss Carnival v5 (Critic Resolution Pass: Dark Unlit Flashers, Distinct Mech Rest States, Seamless Symmetrical Spinner, Guarded J-A-W Maw, 74/74 Dark Sockets, Seamless Audio Loops)
+
+Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Paid Gemini API Additional Terms of Service `https://ai.google.dev/terms`). All v5 masters are stored externally outside git and consumed via `--masters-dir`.
+
+| Tag | External File | Model | Spec | Pixels | Date (Local) | Status | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| `abyss_deck_unlit_v5` | `deck_unlit_v5.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 15:36:50 | **superseded/ref** | `4bcc15d3e02338ee8840e8cf0f6e32beed2ab614d458c56982adb886760650a7` |
+| `abyss_spinner_sym_v5` | `spinner_starfish_sym_v5.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:37:05 | **used** | `3154da51b57b4c57d42a5eaa4e7094a12983a4860a4277c5e0453cdeb78b01eb` |
+| `abyss_anim_fixes_v5` | `anim_fixes_v5.png` | `gemini-nano-banana-3` | 2K (3:2) | 2496x1664 | 2026-12-24 15:37:23 | **used** | `c5f54cf3244ef1788cf552c9bc293f998abeef2830fa8378a46501f030b83b40` |
+| `abyss_deck_unlit_v5b` | `deck_unlit_v5b.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 15:43:08 | **superseded/ref** | `f59a4d08ecf764342d46a0307f2febb8b148846f09e873b718582cef14983dbf` |
+| `abyss_deck_unlit_v5c` | `deck_unlit_v5c.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 15:57:11 | **used** | `766ea0d80788d3029bfc04aca5e7bab51c9886931c19445ad885ec1c7f2be7a6` |
+| `abyss_deck_lit_v5c` | `deck_lit_v5c.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 16:00:15 | **used** | `b012749b8444a81b749feb1748a9ab1af9c2b8ded4d339581bf7096d42bb03fd` |
+
+### Active v5 Audio Files (`audio/` — 48 kHz 16-bit Stereo PCM WAV, Exact 64 Beats, Loop Seams <= 0.10 dB)
+
+| File | Category | Source | Duration (s) | SHA-256 |
+|---|---|---|---|---|
+| `audio/music_main_loop.wav` | music | `lyria-4` (64-beat seam-equalized) | 28.2353 | `b7c5b7e0610c01147d01ff4649ebc2742a8dfc6306202c16870e6bcab4c8f274` |
+| `audio/music_multiball.wav` | music | `lyria-4` (64-beat seam-equalized) | 25.2632 | `c5a7847a4e3f9d869e221377f9d5a2bf7ececbb47b960bbecf34f39de7ddcd15` |
+| `audio/music_wizard_mode.wav` | music | `lyria-4` (64-beat seam-equalized) | 23.7037 | `284995d97bcfd0ba9cf6b56922748b0d1fb4561cf5c93d51b59055b2e1c40902` |
+| `audio/sfx_bumper_jelly.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.15 | `b8903d33831b4390132ac4f07467f83b841b4a45a69fd011733ace77f22722eb` |
+| `audio/sfx_slingshot.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.13 | `76e48fb09423845e3bde4c1235abd07afe5e941039ea0b186ae666d7cc7c6266` |
+| `audio/sfx_upper_flipper.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.11 | `cbc0798ce19582276e70254287f5277131007dd37b69ab6ac5d648081316fb7f` |
+| `audio/sfx_spinner_starfish.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.06 | `bc26306f89ee65acb55a6551b1cb70add89e450bb0e5db14254a1b2341010a98` |
+| `audio/sfx_ramp_abyss.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.64 | `c9817a96bd07f0522bf3fd4843447673701617c7f6213a068890a2dbc19c39b5` |
+| `audio/sfx_ramp_coaster.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.72 | `d007692a75bd66cc60bb407fd85bc84d7b2699e0ab5cb39c1ae1f7aaa4eb397a` |
+| `audio/sfx_jaw_drop.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.19 | `d355caa6dc4bedcbc3764b6abb5e27105acf58d8cb348620e564fec709bbd325` |
+| `audio/sfx_ride_standup.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.16 | `f91ed64e092435ed97a038927efc951ece91553715a35fb793ad13f77d7d9c81` |
+| `audio/sfx_captive_prism.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.32 | `d97c68f21cc8a85f8e0f85824016f9cf173b7760ca2eca93b08c6d8db8275d2a` |
+| `audio/sfx_ticket_booth.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.52 | `83b42ab313376423dc95f8d6fced928b1aa0c8dbe75e3e674b09c21511f1126b` |
+| `audio/sfx_ferris_diverter.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.33 | `af7c54e28326a7597c92ca92175c789fac8ad15347bf2f9eb98fd0c0de9ee87b` |
+| `audio/sfx_geyser_vuk.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.38 | `7d2307f015485df27d8d79bc560d729d2e20badbc0f4cc74558bb6d5dd112f02` |
+| `audio/sfx_maw_jaw_open.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.65 | `b64b4d19a23864cf12411c1d48b4a2a33663839745b0f9ef78a2fd1555fb30f4` |
+| `audio/sfx_ball_lock.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.82 | `20e81ad2414205f9e5552e99d8224a866d96df112ce9e0e527c031eabdff5dee` |
+| `audio/sfx_save_post_kickback.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.28 | `a20175f9ab565513cc392d18b820a9c49d5bf1e89ec59a8732c600c475a74aad` |
+| `audio/sfx_rollover_tick.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.09 | `26f3cf188cb7a6f82d08310afee77f851e3829e875b256fe95c06a435edccf65` |
+| `audio/sfx_skill_shot.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.56 | `18d877e3a6d02bec3a8fe83808023a554073e220ea8834dd7f556da20c680261` |
+| `audio/sfx_combo_chime.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.27 | `b80c884894f35eeb6171827b54d9a762600f6a66028c59541d5dd5b7798023c4` |
+| `audio/sfx_mode_complete.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.7 | `c5d73ed12a429dc84c4ef36f6d89cf92081e6b40f4718bcd3e50c6112e0fefae` |
+| `audio/sfx_kraken_spire_rise.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.72 | `7d8319a2fa62b787d5d1e0b4aa2e9d9564850aa337f4dca29a5bf7d4288d6187` |
+| `audio/sfx_kraken_spire_hit.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.22 | `248a1c6e2f22c7d49934e173f3290bbe2c5641360235695d207ea5e66ca576c5` |
+| `audio/sfx_kraken_spire_lower.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.44 | `3388bf11c200a6ac5e73a519019909e0a351579999a46c75b98811a141d1135a` |
+| `audio/sfx_flip_left.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.09 | `78b44f26f8451d496018fbdd9cd35b6febbe869159fe894f28e36ce6d72be0ec` |
+| `audio/sfx_flip_right.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.09 | `04e53f67f9aee026483841d17e56a23d8a2e63406101e04b7d85a2c74947e9ff` |
+| `audio/sfx_launch.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.36 | `d86d9e918db149fe0107030cc49c72de8b7846680fee5445546d9dcc9611b690` |
+| `audio/sfx_hole_out.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.26 | `1bb673e8785d43d4549a5ada5369023ff541183af1c314416606037cf3a8faf4` |
+| `audio/sfx_nudge.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.14 | `2be984749151b8eb844a2494d13a34b0d34f9a1edec6e038d5e57db1ac488b70` |
+| `audio/sfx_tilt.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.8 | `997f3c28a83b28b00db1ad6e445bede7d66bb979a0fb78b8fe2fd8bdb377743c` |
+| `audio/sfx_ball_saved.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.5 | `f60fed63f68b9d629a4068277d1d3d3ba86849756b25e46c24b0ea9582f828a2` |
+| `audio/sfx_extra_ball.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.06 | `ab472f23eaeac35453aadb8c9f68393a7095e2e1ca1aaecf217d53a02b268f9c` |
+| `audio/sfx_jackpot.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.1 | `2b3f2a1722986e89e94d656d5fb9561700cd39a9fe1ef0addb6c074fa3396ee2` |
+| `audio/sfx_drain.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.62 | `9d39d7e3ef3310793f5e6979e7dad3a2b01b97fd57c63ebd8a7fce197ae0fe2c` |
+| `audio/sfx_game_over.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.4 | `7401d30cac96c741d8038e089d9cc5a541be23b4e51ecfa550cc0b2addfebd0e` |

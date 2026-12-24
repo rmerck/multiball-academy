@@ -596,32 +596,48 @@
       "closed": true,
       "points": [
         [
-          374.0,
-          332.0
+          358.0,
+          384.0
         ],
         [
-          446.0,
-          324.0
+          398.0,
+          330.0
         ],
         [
-          486.0,
-          366.0
+          450.0,
+          326.0
         ],
         [
-          478.0,
-          410.0
+          468.0,
+          358.0
         ],
         [
-          426.0,
-          438.0
+          460.0,
+          396.0
         ],
         [
-          424.0,
-          390.0
+          434.0,
+          412.0
         ],
         [
-          374.0,
-          332.0
+          414.0,
+          426.0
+        ],
+        [
+          434.0,
+          384.0
+        ],
+        [
+          428.0,
+          348.0
+        ],
+        [
+          396.0,
+          350.0
+        ],
+        [
+          358.0,
+          384.0
         ]
       ]
     },
@@ -635,11 +651,15 @@
         ],
         [
           244.0,
-          322.0
+          328.0
+        ],
+        [
+          262.0,
+          314.0
         ],
         [
           280.0,
-          322.0
+          328.0
         ],
         [
           280.0,
@@ -654,7 +674,7 @@
       "points": [
         [
           14.0,
-          504.0
+          506.0
         ],
         [
           112.0,
@@ -678,7 +698,7 @@
         ],
         [
           14.0,
-          504.0
+          506.0
         ]
       ]
     },
@@ -864,8 +884,8 @@
       "length": 66.0,
       "baseRadius": 11.2,
       "tipRadius": 5.4,
-      "restAngleDeg": 28.0,
-      "activeAngleDeg": -26.0,
+      "restAngleDeg": 30.0,
+      "activeAngleDeg": -24.0,
       "art": "export/flippers.png",
       "sheet": "flippers",
       "frame": "upper_left",
@@ -876,7 +896,7 @@
           0.0,
           0.0
         ],
-        "angle": 28.0
+        "angle": 30.0
       }
     }
   ],
@@ -886,36 +906,36 @@
       "type": "slingshot",
       "points": [
         [
-          178.0,
+          176.0,
           682.0
         ],
         [
-          178.0,
-          762.0
+          176.0,
+          784.0
         ],
         [
-          230.0,
-          788.0
+          232.0,
+          786.0
         ]
       ],
       "kickerEdge": [
         [
-          178.0,
+          176.0,
           682.0
         ],
         [
-          230.0,
-          788.0
+          232.0,
+          786.0
         ]
       ],
       "art": "export/slingshots.png",
       "sheet": "slingshots",
       "layer": "ball_plane",
       "placement": {
-        "scale": 1.0,
+        "scale": 0.98,
         "offset": [
           8.7,
-          -9.0
+          -14.0
         ],
         "angle": 0.0,
         "inset": 2.0
@@ -926,36 +946,36 @@
       "type": "slingshot",
       "points": [
         [
-          458.0,
+          454.0,
           682.0
         ],
         [
-          458.0,
-          762.0
+          454.0,
+          784.0
         ],
         [
-          406.0,
-          788.0
+          398.0,
+          786.0
         ]
       ],
       "kickerEdge": [
         [
-          458.0,
+          454.0,
           682.0
         ],
         [
-          406.0,
-          788.0
+          398.0,
+          786.0
         ]
       ],
       "art": "export/slingshots.png",
       "sheet": "slingshots",
       "layer": "ball_plane",
       "placement": {
-        "scale": 1.0,
+        "scale": 0.98,
         "offset": [
           -8.7,
-          -9.0
+          -14.0
         ],
         "angle": 0.0,
         "inset": 2.0
@@ -976,7 +996,7 @@
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.9,
+        "scale": 0.78,
         "offset": [
           0.0,
           0.0
@@ -997,7 +1017,7 @@
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.9,
+        "scale": 0.78,
         "offset": [
           0.0,
           0.0
@@ -1018,7 +1038,7 @@
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.9,
+        "scale": 0.78,
         "offset": [
           0.0,
           0.0
@@ -1039,7 +1059,7 @@
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.9,
+        "scale": 0.78,
         "offset": [
           0.0,
           0.0
@@ -1055,23 +1075,23 @@
       "bank": "jaw",
       "letter": "J",
       "a": [
-        348.0,
-        336.0
+        359.0,
+        386.0
       ],
       "b": [
-        366.0,
-        330.0
+        375.0,
+        398.0
       ],
       "art": "export/drop_targets.png",
       "sheet": "drop_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.96,
+        "scale": 0.98,
         "offset": [
           0.0,
           0.0
         ],
-        "angle": -18.4
+        "angle": 36.9
       }
     },
     {
@@ -1080,23 +1100,23 @@
       "bank": "jaw",
       "letter": "A",
       "a": [
-        372.0,
-        328.0
+        378.0,
+        400.0
       ],
       "b": [
-        390.0,
-        322.0
+        394.0,
+        412.0
       ],
       "art": "export/drop_targets.png",
       "sheet": "drop_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.96,
+        "scale": 0.98,
         "offset": [
           0.0,
           0.0
         ],
-        "angle": -18.4
+        "angle": 36.9
       }
     },
     {
@@ -1105,23 +1125,23 @@
       "bank": "jaw",
       "letter": "W",
       "a": [
-        396.0,
-        320.0
+        397.0,
+        414.0
       ],
       "b": [
-        414.0,
-        314.0
+        413.0,
+        426.0
       ],
       "art": "export/drop_targets.png",
       "sheet": "drop_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.96,
+        "scale": 0.98,
         "offset": [
           0.0,
           0.0
         ],
-        "angle": -18.4
+        "angle": 36.9
       }
     }
   ],
@@ -1137,14 +1157,14 @@
       ],
       "size": [
         14.0,
-        26.0
+        22.0
       ],
       "angleDeg": -3.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.92,
+        "scale": 1.06,
         "offset": [
           0.0,
           0.0
@@ -1163,14 +1183,14 @@
       ],
       "size": [
         14.0,
-        26.0
+        22.0
       ],
       "angleDeg": -3.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.92,
+        "scale": 1.06,
         "offset": [
           0.0,
           0.0
@@ -1189,14 +1209,14 @@
       ],
       "size": [
         14.0,
-        26.0
+        22.0
       ],
       "angleDeg": -3.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.92,
+        "scale": 1.06,
         "offset": [
           0.0,
           0.0
@@ -1215,14 +1235,14 @@
       ],
       "size": [
         14.0,
-        26.0
+        22.0
       ],
       "angleDeg": -3.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.92,
+        "scale": 1.06,
         "offset": [
           0.0,
           0.0
@@ -1235,24 +1255,24 @@
       "type": "standup_target",
       "bank": "booth",
       "center": [
-        98.0,
-        624.0
+        124.0,
+        610.0
       ],
       "size": [
         14.0,
-        24.0
+        20.0
       ],
-      "angleDeg": 34.0,
+      "angleDeg": 38.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.88,
+        "scale": 1.02,
         "offset": [
           0.0,
           0.0
         ],
-        "angle": 34.0
+        "angle": 38.0
       }
     },
     {
@@ -1260,19 +1280,19 @@
       "type": "standup_target",
       "bank": "booth",
       "center": [
-        190.0,
-        544.0
+        198.0,
+        534.0
       ],
       "size": [
         14.0,
-        24.0
+        20.0
       ],
       "angleDeg": -20.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.88,
+        "scale": 1.02,
         "offset": [
           0.0,
           0.0
@@ -1285,19 +1305,19 @@
       "type": "standup_target",
       "bank": "ferris",
       "center": [
-        396.0,
-        228.0
+        374.0,
+        224.0
       ],
       "size": [
         14.0,
-        24.0
+        20.0
       ],
       "angleDeg": -16.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.88,
+        "scale": 1.02,
         "offset": [
           0.0,
           0.0
@@ -1310,19 +1330,19 @@
       "type": "standup_target",
       "bank": "ferris",
       "center": [
-        406.0,
-        262.0
+        392.0,
+        272.0
       ],
       "size": [
         14.0,
-        24.0
+        20.0
       ],
       "angleDeg": -16.0,
       "art": "export/standup_targets.png",
       "sheet": "standup_targets",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.88,
+        "scale": 1.02,
         "offset": [
           0.0,
           0.0
@@ -1446,7 +1466,7 @@
       "type": "rollover",
       "group": "lower_lanes",
       "center": [
-        77.0,
+        79.0,
         738.0
       ],
       "radius": 11.0,
@@ -1530,8 +1550,8 @@
       "type": "rollover",
       "group": "skill_shot",
       "center": [
-        548.0,
-        162.0
+        424.0,
+        66.0
       ],
       "radius": 11.0,
       "art": "export/rollovers.png",
@@ -1551,8 +1571,8 @@
       "type": "rollover",
       "group": "skill_shot",
       "center": [
-        478.0,
-        96.0
+        376.0,
+        48.0
       ],
       "radius": 11.0,
       "art": "export/rollovers.png",
@@ -1572,10 +1592,31 @@
       "type": "rollover",
       "group": "skill_shot",
       "center": [
-        134.0,
-        114.0
+        154.0,
+        82.0
       ],
       "radius": 11.0,
+      "art": "export/rollovers.png",
+      "sheet": "rollovers",
+      "layer": "under_ball",
+      "placement": {
+        "scale": 0.92,
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "angle": 0.0
+      }
+    },
+    {
+      "id": "loop_ferris",
+      "type": "rollover",
+      "group": "ferris_loop",
+      "center": [
+        424.0,
+        194.0
+      ],
+      "radius": 14.0,
       "art": "export/rollovers.png",
       "sheet": "rollovers",
       "layer": "under_ball",
@@ -1594,23 +1635,23 @@
       "id": "spinner_starfish",
       "type": "spinner",
       "a": [
-        20.0,
-        336.0
+        172.0,
+        386.0
       ],
       "b": [
-        70.0,
-        336.0
+        216.0,
+        386.0
       ],
       "center": [
-        45.0,
-        336.0
+        194.0,
+        386.0
       ],
-      "width": 46.0,
+      "width": 44.0,
       "art": "export/spinner_starfish.png",
       "sheet": "spinner_starfish",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.94,
+        "scale": 0.96,
         "offset": [
           0.0,
           0.0
@@ -1622,23 +1663,23 @@
       "id": "spinner_ferris_orbit",
       "type": "spinner",
       "a": [
-        512.0,
-        338.0
+        404.0,
+        212.0
       ],
       "b": [
-        578.0,
-        338.0
+        448.0,
+        212.0
       ],
       "center": [
-        545.0,
-        338.0
+        426.0,
+        212.0
       ],
-      "width": 52.0,
+      "width": 44.0,
       "art": "export/spinner_starfish.png",
       "sheet": "spinner_starfish",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.94,
+        "scale": 0.96,
         "offset": [
           0.0,
           0.0
@@ -1703,9 +1744,9 @@
       "type": "retractable_post",
       "center": [
         299.0,
-        882.0
+        844.0
       ],
-      "radius": 8.0,
+      "radius": 7.5,
       "art": "export/gates_and_diverters.png",
       "sheet": "gates_and_diverters",
       "frames": [
@@ -1714,7 +1755,7 @@
       ],
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.72,
+        "scale": 0.68,
         "offset": [
           0.0,
           0.0
@@ -1762,12 +1803,12 @@
       262.0,
       340.0
     ],
-    "radius": 12.0,
+    "radius": 10.5,
     "art": "export/captive_prism.png",
     "sheet": "captive_prism",
     "layer": "ball_plane",
     "placement": {
-      "scale": 0.94,
+      "scale": 0.9,
       "offset": [
         0.0,
         0.0
@@ -1780,10 +1821,10 @@
       "id": "hole_maw_lock",
       "type": "lock_hole",
       "center": [
-        398.0,
-        386.0
+        404.0,
+        376.0
       ],
-      "radius": 18.0,
+      "radius": 17.0,
       "subwayTo": "hole_geyser_vuk",
       "ejectDelayMs": 850,
       "maxLockedBalls": 3,
@@ -1809,7 +1850,7 @@
       "type": "saucer_scoop",
       "center": [
         138.0,
-        554.0
+        560.0
       ],
       "radius": 17.0,
       "ejectVector": [
@@ -1877,7 +1918,7 @@
           574.0
         ],
         [
-          77.0,
+          79.0,
           690.0
         ]
       ],
@@ -1889,31 +1930,31 @@
       "type": "elevated_ramp",
       "layer": "over_ball",
       "width": 40.0,
-      "entryFlipper": "flip_upper_left",
+      "entryFlipper": "flip_left",
       "exitTo": "rail_coaster_return",
       "path": [
         [
-          464.0,
-          434.0
+          476.0,
+          458.0
         ],
         [
-          534.0,
-          376.0
+          538.0,
+          386.0
         ],
         [
-          562.0,
-          288.0
+          564.0,
+          294.0
         ],
         [
           556.0,
-          180.0
+          184.0
         ],
         [
           500.0,
-          112.0
+          114.0
         ],
         [
-          440.0,
+          442.0,
           128.0
         ]
       ],
@@ -1928,11 +1969,11 @@
       "feedsLane": "roll_right_inlane",
       "path": [
         [
-          440.0,
+          442.0,
           128.0
         ],
         [
-          502.0,
+          504.0,
           260.0
         ],
         [
@@ -1957,8 +1998,8 @@
       "id": "toy_anglerfish",
       "type": "articulated_toy",
       "center": [
-        416.0,
-        378.0
+        426.0,
+        366.0
       ],
       "angleDeg": -28.0,
       "size": [
@@ -1966,10 +2007,10 @@
         122.0
       ],
       "jawPivot": [
-        398.0,
-        400.0
+        408.0,
+        388.0
       ],
-      "jawOpenAngleDeg": 36.0,
+      "jawOpenAngleDeg": 42.0,
       "layers": {
         "throat": {
           "sheet": "toy_anglerfish_throat",
@@ -2119,14 +2160,14 @@
           299.0,
           584.0
         ],
-        "radius": 42.0
+        "radius": 40.0
       },
       "solid": {
         "center": [
           299.0,
           584.0
         ],
-        "radius": 28.0
+        "radius": 32.0
       },
       "seconds": 0.48,
       "hold": 35.0,
@@ -2163,7 +2204,7 @@
           "secondsPerFrame": 0.14,
           "placement": {
             "down": {
-              "scale": 0.94,
+              "scale": 0.99,
               "offset": [
                 0.0,
                 0.0
@@ -2171,7 +2212,7 @@
               "angle": 0.0
             },
             "up": {
-              "scale": 0.94,
+              "scale": 0.99,
               "offset": [
                 0.0,
                 0.0
@@ -2184,7 +2225,7 @@
           "sheet": "toy_rising_kraken",
           "layer": "ball_plane",
           "frames": [
-            "hatch_closed",
+            "spire_hidden",
             "spire_emerging",
             "spire_up_idle",
             "spire_up_hit"
@@ -2192,18 +2233,18 @@
           "secondsPerFrame": 0.12,
           "placement": {
             "down": {
-              "scale": 0.0,
+              "scale": 0.8,
               "offset": [
                 0.0,
-                0.0
+                -4.0
               ],
               "angle": 0.0
             },
             "up": {
-              "scale": 1.02,
+              "scale": 0.8,
               "offset": [
                 0.0,
-                -6.0
+                -4.0
               ],
               "angle": 0.0
             }
@@ -2239,13 +2280,13 @@
       "id": "lamp_shot_left_orbit_arrow",
       "type": "lamp_insert",
       "center": [
-        45.0,
-        412.0
+        148.0,
+        444.0
       ],
       "shape": "arrow",
       "color": "cyan",
       "group": "shot_arrows",
-      "angleDeg": 0.0,
+      "angleDeg": -40.0,
       "size": 24.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
@@ -2255,8 +2296,8 @@
       "id": "lamp_shot_left_orbit_pip_1",
       "type": "lamp_insert",
       "center": [
-        45.0,
-        449.0
+        172.4,
+        471.8
       ],
       "shape": "pip",
       "color": "cyan",
@@ -2271,8 +2312,8 @@
       "id": "lamp_shot_left_orbit_pip_2",
       "type": "lamp_insert",
       "center": [
-        45.0,
-        466.0
+        183.6,
+        484.5
       ],
       "shape": "pip",
       "color": "cyan",
@@ -2479,13 +2520,13 @@
       "id": "lamp_shot_ferris_loop_arrow",
       "type": "lamp_insert",
       "center": [
-        502.0,
-        318.0
+        508.0,
+        344.0
       ],
       "shape": "arrow",
       "color": "gold",
       "group": "shot_arrows",
-      "angleDeg": 20.0,
+      "angleDeg": 22.0,
       "size": 24.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
@@ -2495,8 +2536,8 @@
       "id": "lamp_shot_ferris_loop_pip_1",
       "type": "lamp_insert",
       "center": [
-        491.6,
-        353.5
+        495.4,
+        378.8
       ],
       "shape": "pip",
       "color": "gold",
@@ -2511,8 +2552,8 @@
       "id": "lamp_shot_ferris_loop_pip_2",
       "type": "lamp_insert",
       "center": [
-        486.9,
-        369.8
+        489.6,
+        394.8
       ],
       "shape": "pip",
       "color": "gold",
@@ -2527,14 +2568,14 @@
       "id": "lamp_mode_jelly_rave",
       "type": "lamp_insert",
       "center": [
-        299.0,
-        536.0
+        326.0,
+        537.2
       ],
       "shape": "diamond",
       "color": "cyan",
       "group": "modes",
       "angleDeg": 0,
-      "size": 21.0,
+      "size": 19.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2543,14 +2584,14 @@
       "id": "lamp_mode_coral_rush",
       "type": "lamp_insert",
       "center": [
-        340.6,
-        560.0
+        353.0,
+        584.0
       ],
       "shape": "diamond",
       "color": "magenta",
       "group": "modes",
       "angleDeg": 60,
-      "size": 21.0,
+      "size": 19.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2559,14 +2600,14 @@
       "id": "lamp_mode_ferris_frenzy",
       "type": "lamp_insert",
       "center": [
-        340.6,
-        608.0
+        326.0,
+        630.8
       ],
       "shape": "diamond",
       "color": "gold",
       "group": "modes",
       "angleDeg": 120,
-      "size": 21.0,
+      "size": 19.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2575,14 +2616,14 @@
       "id": "lamp_mode_prism_surge",
       "type": "lamp_insert",
       "center": [
-        299.0,
-        632.0
+        272.0,
+        630.8
       ],
       "shape": "diamond",
       "color": "lime",
       "group": "modes",
       "angleDeg": 180,
-      "size": 21.0,
+      "size": 19.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2591,14 +2632,14 @@
       "id": "lamp_mode_ticket_blitz",
       "type": "lamp_insert",
       "center": [
-        257.4,
-        608.0
+        245.0,
+        584.0
       ],
       "shape": "diamond",
       "color": "uv",
       "group": "modes",
       "angleDeg": 240,
-      "size": 21.0,
+      "size": 19.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2607,14 +2648,14 @@
       "id": "lamp_mode_abyss_dive",
       "type": "lamp_insert",
       "center": [
-        257.4,
-        560.0
+        272.0,
+        537.2
       ],
       "shape": "diamond",
       "color": "cyan",
       "group": "modes",
       "angleDeg": 300,
-      "size": 21.0,
+      "size": 19.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2624,13 +2665,13 @@
       "type": "lamp_insert",
       "center": [
         299.0,
-        584.0
+        530.0
       ],
       "shape": "starburst",
       "color": "gold",
       "group": "wizard",
       "angleDeg": 0.0,
-      "size": 28.0,
+      "size": 24.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2639,14 +2680,14 @@
       "id": "lamp_lock_1",
       "type": "lamp_insert",
       "center": [
-        257.0,
-        506.0
+        255.0,
+        504.0
       ],
       "shape": "hex",
       "color": "magenta",
       "group": "locks",
       "angleDeg": 0.0,
-      "size": 18.0,
+      "size": 17.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2656,13 +2697,13 @@
       "type": "lamp_insert",
       "center": [
         299.0,
-        506.0
+        504.0
       ],
       "shape": "hex",
       "color": "magenta",
       "group": "locks",
       "angleDeg": 0.0,
-      "size": 18.0,
+      "size": 17.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2671,14 +2712,14 @@
       "id": "lamp_lock_3",
       "type": "lamp_insert",
       "center": [
-        341.0,
-        506.0
+        345.0,
+        504.0
       ],
       "shape": "hex",
       "color": "magenta",
       "group": "locks",
       "angleDeg": 0.0,
-      "size": 18.0,
+      "size": 17.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2687,13 +2728,13 @@
       "id": "lamp_drop_jaw_j",
       "type": "lamp_insert",
       "center": [
-        353.0,
-        351.0
+        355.0,
+        408.0
       ],
       "shape": "diamond",
       "color": "lime",
       "group": "jaw_bank",
-      "angleDeg": -18.0,
+      "angleDeg": 38.7,
       "size": 14.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
@@ -2703,13 +2744,13 @@
       "id": "lamp_drop_jaw_a",
       "type": "lamp_insert",
       "center": [
-        377.0,
-        343.0
+        374.0,
+        422.0
       ],
       "shape": "diamond",
       "color": "lime",
       "group": "jaw_bank",
-      "angleDeg": -18.0,
+      "angleDeg": 38.7,
       "size": 14.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
@@ -2719,13 +2760,77 @@
       "id": "lamp_drop_jaw_w",
       "type": "lamp_insert",
       "center": [
-        401.0,
-        335.0
+        393.0,
+        436.0
       ],
       "shape": "diamond",
       "color": "lime",
       "group": "jaw_bank",
-      "angleDeg": -18.0,
+      "angleDeg": 38.7,
+      "size": 14.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_ferris_pod_1",
+      "type": "lamp_insert",
+      "center": [
+        412.0,
+        238.0
+      ],
+      "shape": "hex",
+      "color": "gold",
+      "group": "ferris_pods",
+      "angleDeg": 0.0,
+      "size": 14.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_ferris_pod_2",
+      "type": "lamp_insert",
+      "center": [
+        426.0,
+        258.0
+      ],
+      "shape": "hex",
+      "color": "gold",
+      "group": "ferris_pods",
+      "angleDeg": 0.0,
+      "size": 14.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_ferris_pod_3",
+      "type": "lamp_insert",
+      "center": [
+        440.0,
+        278.0
+      ],
+      "shape": "hex",
+      "color": "gold",
+      "group": "ferris_pods",
+      "angleDeg": 0.0,
+      "size": 14.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_ferris_pod_4",
+      "type": "lamp_insert",
+      "center": [
+        454.0,
+        298.0
+      ],
+      "shape": "hex",
+      "color": "gold",
+      "group": "ferris_pods",
+      "angleDeg": 0.0,
       "size": 14.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
@@ -2799,14 +2904,14 @@
       "id": "lamp_roll_skill_soft",
       "type": "lamp_insert",
       "center": [
-        548.0,
-        184.0
+        424.0,
+        86.0
       ],
       "shape": "diamond",
       "color": "gold",
       "group": "skill_shot",
       "angleDeg": 0.0,
-      "size": 16.0,
+      "size": 15.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2815,14 +2920,14 @@
       "id": "lamp_roll_skill_mid",
       "type": "lamp_insert",
       "center": [
-        478.0,
-        118.0
+        376.0,
+        68.0
       ],
       "shape": "diamond",
       "color": "gold",
       "group": "skill_shot",
       "angleDeg": 0.0,
-      "size": 16.0,
+      "size": 15.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2831,14 +2936,14 @@
       "id": "lamp_roll_skill_blast",
       "type": "lamp_insert",
       "center": [
-        134.0,
-        136.0
+        154.0,
+        102.0
       ],
       "shape": "diamond",
       "color": "gold",
       "group": "skill_shot",
       "angleDeg": 0.0,
-      "size": 16.0,
+      "size": 15.0,
       "art": "export/inserts.png",
       "sheet": "inserts",
       "layer": "under_ball"
@@ -2927,7 +3032,7 @@
       "id": "lamp_roll_left_combo",
       "type": "lamp_insert",
       "center": [
-        77.0,
+        79.0,
         704.0
       ],
       "shape": "chevron",
@@ -3116,6 +3221,102 @@
       "layer": "under_ball"
     },
     {
+      "id": "lamp_combo_1",
+      "type": "lamp_insert",
+      "center": [
+        186.0,
+        650.0
+      ],
+      "shape": "pip",
+      "color": "cyan",
+      "group": "combos",
+      "angleDeg": 0.0,
+      "size": 12.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_combo_2",
+      "type": "lamp_insert",
+      "center": [
+        200.0,
+        676.0
+      ],
+      "shape": "pip",
+      "color": "cyan",
+      "group": "combos",
+      "angleDeg": 0.0,
+      "size": 12.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_combo_3",
+      "type": "lamp_insert",
+      "center": [
+        216.0,
+        700.0
+      ],
+      "shape": "pip",
+      "color": "cyan",
+      "group": "combos",
+      "angleDeg": 0.0,
+      "size": 12.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_voltage_1",
+      "type": "lamp_insert",
+      "center": [
+        382.0,
+        700.0
+      ],
+      "shape": "pip",
+      "color": "lime",
+      "group": "voltage",
+      "angleDeg": 0.0,
+      "size": 12.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_voltage_2",
+      "type": "lamp_insert",
+      "center": [
+        398.0,
+        676.0
+      ],
+      "shape": "pip",
+      "color": "lime",
+      "group": "voltage",
+      "angleDeg": 0.0,
+      "size": 12.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
+      "id": "lamp_voltage_3",
+      "type": "lamp_insert",
+      "center": [
+        412.0,
+        650.0
+      ],
+      "shape": "pip",
+      "color": "lime",
+      "group": "voltage",
+      "angleDeg": 0.0,
+      "size": 12.0,
+      "art": "export/inserts.png",
+      "sheet": "inserts",
+      "layer": "under_ball"
+    },
+    {
       "id": "lamp_plunger_pip_1",
       "type": "lamp_insert",
       "center": [
@@ -3200,7 +3401,7 @@
       "type": "lamp_insert",
       "center": [
         299.0,
-        474.0
+        466.0
       ],
       "shape": "starburst",
       "color": "gold",
@@ -3215,8 +3416,8 @@
       "id": "lamp_hurry_up_left",
       "type": "lamp_insert",
       "center": [
-        166.0,
-        354.0
+        224.0,
+        360.0
       ],
       "shape": "diamond",
       "color": "lime",
@@ -3248,7 +3449,7 @@
       "type": "lamp_insert",
       "center": [
         134.0,
-        368.0
+        366.0
       ],
       "shape": "shell",
       "color": "cyan",
