@@ -1,10 +1,16 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
   "scope": "shared_menus_and_interface",
-  "originalityNote": "100% original menu music (lyria-4) and bespoke menu SFX (48 kHz 16-bit stereo PCM WAV). Zero files shared with any table or the classic game.",
+  "originalityNote": "100% original luxury Arcade Conservatory menu music (lyria-4) and studio-recorded tactile foley + conservatory ensemble SFX (gemini-omni-1.2-flash & lyria-4, 48 kHz 16-bit stereo WAV). Zero synthesized sine waves; zero files shared with any table or the classic game.",
   "sampleRateHz": 48000,
   "bitDepth": 16,
   "channels": 2,
+  "mix": {
+    "crossfade": 0.45,
+    "musicGain": 0.72,
+    "sfxHeadroomDb": -1.5,
+    "maxVoices": 24
+  },
   "music": [
     {
       "id": "menu_theme_main",
@@ -20,8 +26,9 @@
       "loopStartSample": 0,
       "loopEndSample": 1645714,
       "durationSec": 34.286,
-      "approxLufs": -16.52,
-      "seamStep50msDb": 0.016,
+      "approxLufs": -15.0,
+      "gain": 0.74,
+      "seamStep50msDb": 0.1386,
       "triggers": [
         "title_screen",
         "high_scores",
@@ -30,7 +37,7 @@
         "about",
         "pause_menu_quiet"
       ],
-      "description": "Lush original Neon Arcade Conservatory lounge theme \u2014 warm Rhodes, sparkling glass celesta arpeggios, smooth brass synth pads, inviting 112 BPM pocket groove",
+      "description": "Lush original Neon Arcade Conservatory lounge theme \u2014 warm Rhodes, sparkling celesta arpeggios, smooth brass horn stabs, inviting 112 BPM pocket groove",
       "model": "lyria-4"
     },
     {
@@ -47,312 +54,620 @@
       "loopStartSample": 0,
       "loopEndSample": 1562034,
       "durationSec": 32.542,
-      "approxLufs": -16.5,
-      "seamStep50msDb": 0.042,
+      "approxLufs": -14.5,
+      "gain": 0.72,
+      "seamStep50msDb": 0.0449,
       "triggers": [
         "table_select",
         "initials_entry"
       ],
-      "description": "Upbeat original Arcade Hall Showcase groove \u2014 glossy chrome synth leads, shimmering glass bells, crisp upbeat rhythm for browsing the 4 pinball tables",
+      "description": "Upbeat original Arcade Hall Showcase groove \u2014 glossy chrome synth leads, shimmering glass bells, crisp upbeat rhythm for browsing Flight Academy, Abyss Carnival, Molten Sugar Kingdom, and Voltage Fang Festival",
       "model": "lyria-4"
     }
   ],
   "sfx": [
     {
+      "id": "title_intro",
       "file": "sfx_title_intro.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.38,
-      "approxLufs": -15.5,
+      "durationSec": 1.65,
+      "approxLufs": -16.0,
+      "gain": 0.86,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "title_intro_reveal",
         "app_launch_fanfare"
       ],
-      "description": "Shimmering ascending conservatory celesta & warm brass chord reveal for title intro",
-      "source": "original_menu_dsp"
+      "description": "Shimmering studio concert harp sweep & warm Fmaj9 conservatory celesta/brass title reveal",
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.05,
+        "release": 0.65
+      }
     },
     {
+      "id": "focus_move",
       "file": "sfx_focus_move.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.075,
-      "approxLufs": -21.0,
+      "durationSec": 0.135,
+      "approxLufs": -22.5,
+      "gain": 0.78,
+      "pan": 0.0,
+      "priority": 2,
       "triggers": [
         "menu_focus_move",
         "list_navigate",
         "tab_focus_move"
       ],
-      "description": "Crisp feathery brass micro-detent & soft glass tick for keyboard/focus movement",
-      "source": "original_menu_dsp"
+      "description": "Crisp feather-touch machined brass & sapphire crystal micro-switch focus ticks with warm tactile presence (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_focus_move.wav",
+        "sfx_focus_move_2.wav",
+        "sfx_focus_move_3.wav"
+      ],
+      "pitchJitter": 0.025
     },
     {
+      "id": "page_turn",
       "file": "sfx_page_turn.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.18,
-      "approxLufs": -18.5,
+      "durationSec": 0.31,
+      "approxLufs": -21.5,
+      "gain": 0.78,
+      "pan": 0.0,
+      "priority": 3,
       "triggers": [
         "how_to_page_turn",
         "about_tab_switch",
         "licence_page_turn",
         "high_scores_table_tab"
       ],
-      "description": "Airy velvet-glass slide & warm crystal harmonic for page and tab changes",
-      "source": "original_menu_dsp"
+      "description": "Silky gilded-vellum slide across brushed brass with soft conservatory harp whisper (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_page_turn.wav",
+        "sfx_page_turn_2.wav",
+        "sfx_page_turn_3.wav"
+      ],
+      "pitchJitter": 0.02
     },
     {
+      "id": "table_switch",
       "file": "sfx_table_switch.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.24,
-      "approxLufs": -17.05,
+      "durationSec": 0.36,
+      "approxLufs": -20.5,
+      "gain": 0.82,
+      "pan": 0.0,
+      "priority": 4,
       "triggers": [
         "table_select_next",
         "table_select_prev"
       ],
-      "description": "Tactile brass stage-carousel click & resonant fifth crystal chime when cycling tables",
-      "source": "original_menu_dsp"
+      "description": "Tactile glass-and-chrome showcase carousel slide into brass indexing detent + celesta shimmer (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_table_switch.wav",
+        "sfx_table_switch_2.wav",
+        "sfx_table_switch_3.wav"
+      ],
+      "pitchJitter": 0.02
     },
     {
+      "id": "button_confirm",
       "file": "sfx_button_confirm.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.17,
-      "approxLufs": -16.61,
+      "durationSec": 0.22,
+      "approxLufs": -21.0,
+      "gain": 0.82,
+      "pan": 0.0,
+      "priority": 4,
       "triggers": [
         "menu_open_screen",
         "button_activate",
         "dialog_ok"
       ],
-      "description": "Illuminated tactile arcade micro-switch snap with dual-harmonic sapphire chime",
-      "source": "original_menu_dsp"
+      "description": "Authentic walnut-and-brass arcade push-button snap with subtle sapphire crystal sheen (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_button_confirm.wav",
+        "sfx_button_confirm_2.wav",
+        "sfx_button_confirm_3.wav"
+      ],
+      "pitchJitter": 0.02
     },
     {
+      "id": "play_start",
       "file": "sfx_play_start.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.64,
-      "approxLufs": -14.51,
+      "durationSec": 1.44,
+      "approxLufs": -15.54,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 6,
       "triggers": [
         "menu_play_start",
         "menu_continue_start",
         "table_launch_enter",
         "game_over_play_again"
       ],
-      "description": "Exhilarating solenoid start kick & ascending neon-crystal major-9th launch fanfare",
-      "source": "original_menu_dsp"
+      "description": "Heavy pinball cabinet solenoid start kick straight into exhilarating harp & conservatory brass launch fanfare",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "duckMusic": {
+        "db": -7.5,
+        "attack": 0.04,
+        "release": 0.55
+      }
     },
     {
+      "id": "back_close",
       "file": "sfx_back_close.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.18,
-      "approxLufs": -17.52,
+      "durationSec": 0.24,
+      "approxLufs": -21.5,
+      "gain": 0.8,
+      "pan": -0.06,
+      "priority": 3,
       "triggers": [
         "menu_back",
         "dialog_close",
         "about_close",
         "touch_guide_dismiss"
       ],
-      "description": "Gentle descending warm brass-glass release chime for Back and Close actions",
-      "source": "original_menu_dsp"
+      "description": "Cushioned woody-brass mechanical release click with gentle descending conservatory glass tail (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_back_close.wav",
+        "sfx_back_close_2.wav",
+        "sfx_back_close_3.wav"
+      ],
+      "pitchJitter": 0.02
     },
     {
+      "id": "toggle_on",
       "file": "sfx_toggle_on.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.15,
-      "approxLufs": -16.66,
+      "durationSec": 0.19,
+      "approxLufs": -21.0,
+      "gain": 0.8,
+      "pan": 0.08,
+      "priority": 3,
       "triggers": [
-        "setting_toggle_on"
+        "setting_toggle_on",
+        "sfx_menu_toggle_on"
       ],
-      "description": "Crisp tactile rocker click with rising bright emerald harmonic for ON state",
-      "source": "original_menu_dsp"
+      "description": "Heavy machined-brass arcade cabinet rocker switch UP snap with subtle emerald crystal glint (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_toggle_on.wav",
+        "sfx_toggle_on_2.wav",
+        "sfx_toggle_on_3.wav"
+      ],
+      "pitchJitter": 0.02
     },
     {
+      "id": "toggle_off",
       "file": "sfx_toggle_off.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.15,
-      "approxLufs": -17.66,
+      "durationSec": 0.22,
+      "approxLufs": -21.5,
+      "gain": 0.8,
+      "pan": -0.08,
+      "priority": 3,
       "triggers": [
-        "setting_toggle_off"
+        "setting_toggle_off",
+        "sfx_menu_toggle_off"
       ],
-      "description": "Cushioned rocker click with soft falling slate-brass tone for OFF state",
-      "source": "original_menu_dsp"
+      "description": "Cushioned brass-and-hardwood cabinet rocker switch DOWN clunk with warm glass settle (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_toggle_off.wav",
+        "sfx_toggle_off_2.wav",
+        "sfx_toggle_off_3.wav"
+      ],
+      "pitchJitter": 0.02
     },
     {
+      "id": "volume_step",
       "file": "sfx_volume_step.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.11,
-      "approxLufs": -16.92,
+      "durationSec": 0.18,
+      "approxLufs": -20.5,
+      "gain": 0.8,
+      "pan": 0.0,
+      "priority": 3,
       "triggers": [
-        "setting_volume_step"
+        "setting_volume_step",
+        "sfx_menu_slider_tick"
       ],
-      "description": "Clean calibrated crystal-bell chime played at the updated volume gain for level feedback",
-      "source": "original_menu_dsp"
+      "description": "Precision knurled brass rotary detent tick paired with clean calibrated crystal bell chime (3 real takes)",
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_volume_step.wav",
+        "sfx_volume_step_2.wav",
+        "sfx_volume_step_3.wav"
+      ],
+      "pitchJitter": 0.015
     },
     {
+      "id": "disabled_bump",
       "file": "sfx_disabled_bump.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.12,
-      "approxLufs": -19.05,
+      "durationSec": 0.22,
+      "approxLufs": -21.5,
+      "gain": 0.78,
+      "pan": 0.0,
+      "priority": 2,
       "triggers": [
         "button_disabled_tap",
         "range_limit_bump"
       ],
-      "description": "Muted polite low brass bump for disabled buttons or first/last page boundaries",
-      "source": "original_menu_dsp"
+      "description": "Polite muted solid mahogany-and-felt cabinet bumper thud with warm damped console resonance (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_disabled_bump.wav",
+        "sfx_disabled_bump_2.wav",
+        "sfx_disabled_bump_3.wav"
+      ],
+      "pitchJitter": 0.025
     },
     {
+      "id": "warning_arm",
       "file": "sfx_warning_arm.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.26,
-      "approxLufs": -16.02,
+      "durationSec": 0.42,
+      "approxLufs": -20.0,
+      "gain": 0.82,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "confirm_reset_arm",
         "confirm_new_game_arm",
         "confirm_leave_arm"
       ],
-      "description": "Attentive amber dual-chime signaling armed two-step confirmation",
-      "source": "original_menu_dsp"
+      "description": "Delicate brass safety-arm click & refined two-tone amber conservatory caution chime (2 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_warning_arm.wav",
+        "sfx_warning_arm_2.wav"
+      ],
+      "pitchJitter": 0.015,
+      "duckMusic": {
+        "db": -3.5,
+        "attack": 0.04,
+        "release": 0.3
+      }
     },
     {
+      "id": "reset_confirmed",
       "file": "sfx_reset_confirmed.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.46,
-      "approxLufs": -16.5,
+      "durationSec": 0.68,
+      "approxLufs": -19.5,
+      "gain": 0.82,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "high_scores_reset_done"
       ],
-      "description": "Clean descending brass-vault clear cadence confirming high scores were reset",
-      "source": "original_menu_dsp"
+      "description": "Heavy brass vault latch clear & clean descending conservatory vibraphone resolution",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.04,
+        "release": 0.4
+      }
     },
     {
+      "id": "pause_open",
       "file": "sfx_pause_open.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.26,
-      "approxLufs": -17.0,
+      "durationSec": 0.44,
+      "approxLufs": -22.0,
+      "gain": 0.8,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "pause_open"
       ],
-      "description": "Smooth glass-shutter hush & warm settling chord when pausing gameplay",
-      "source": "original_menu_dsp"
+      "description": "Soft velvet glass-shutter hush & warm settling conservatory lounge chord (2 loudness-matched real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_pause_open.wav",
+        "sfx_pause_open_2.wav"
+      ],
+      "pitchJitter": 0.015,
+      "duckMusic": {
+        "db": -8.0,
+        "attack": 0.05,
+        "release": 0.35
+      }
     },
     {
+      "id": "pause_resume",
       "file": "sfx_pause_resume.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.28,
-      "approxLufs": -16.0,
+      "durationSec": 0.4,
+      "approxLufs": -21.5,
+      "gain": 0.8,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "pause_resume"
       ],
-      "description": "Crisp ascending three-note energizing crystal chime on resuming play",
-      "source": "original_menu_dsp"
+      "description": "Crisp brass unlatch snap & bright energizing ascending conservatory crystal chime (2 loudness-matched real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_pause_resume.wav",
+        "sfx_pause_resume_2.wav"
+      ],
+      "pitchJitter": 0.015
     },
     {
+      "id": "initials_step",
       "file": "sfx_initials_step.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.065,
-      "approxLufs": -20.04,
+      "durationSec": 0.16,
+      "approxLufs": -22.5,
+      "gain": 0.78,
+      "pan": 0.0,
+      "priority": 3,
       "triggers": [
         "initials_letter_step",
         "initials_slot_select"
       ],
-      "description": "Tactile mechanical split-flap drum click when stepping A-Z initials",
-      "source": "original_menu_dsp"
+      "description": "Authentic vintage Art Deco brass split-flap mechanical letter-drum clicks with crystal wheel glint (3 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_initials_step.wav",
+        "sfx_initials_step_2.wav",
+        "sfx_initials_step_3.wav"
+      ],
+      "pitchJitter": 0.025
     },
     {
+      "id": "initials_lock",
       "file": "sfx_initials_lock.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.52,
-      "approxLufs": -15.0,
+      "durationSec": 0.95,
+      "approxLufs": -17.5,
+      "gain": 0.84,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "initials_confirm_ok"
       ],
-      "description": "Sparkling Hall-of-Fame brass-crystal triad locking in player initials",
-      "source": "original_menu_dsp"
+      "description": "Authoritative brass letter-wheel lock stamp blooming into sparkling Hall-of-Fame chimes triad",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.04,
+        "release": 0.5
+      }
     },
     {
+      "id": "new_high_score",
       "file": "sfx_new_high_score.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.3,
-      "approxLufs": -14.86,
+      "durationSec": 1.85,
+      "approxLufs": -15.0,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 6,
       "triggers": [
         "new_high_score_celebrate",
         "initials_screen_enter"
       ],
-      "description": "Grand conservatory celebration fanfare for achieving a New High Score",
-      "source": "original_menu_dsp"
+      "description": "Grand joyous conservatory big-band brass, concert harp & glockenspiel high-score celebration fanfare",
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -8.5,
+        "attack": 0.04,
+        "release": 0.8
+      }
     },
     {
+      "id": "rank_up",
+      "file": "sfx_rank_up.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.55,
+      "approxLufs": -15.5,
+      "gain": 0.86,
+      "pan": 0.0,
+      "priority": 6,
+      "triggers": [
+        "rank_up_celebrate",
+        "game_over_rank_reveal"
+      ],
+      "description": "Pure sparkling concert harp glissando braided with regal conservatory French horn & brass prestige flourish",
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -7.5,
+        "attack": 0.04,
+        "release": 0.7
+      }
+    },
+    {
+      "id": "game_over_curtain",
       "file": "sfx_game_over_curtain.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.08,
-      "approxLufs": -16.0,
+      "durationSec": 1.65,
+      "approxLufs": -17.5,
+      "gain": 0.84,
+      "pan": 0.0,
+      "priority": 6,
       "triggers": [
         "game_over_screen_enter"
       ],
-      "description": "Warm dignified descending conservatory cadence when Game Over appears",
-      "source": "original_menu_dsp"
+      "description": "Warm dignified conservatory Rhodes, celesta & velvet-shutter closing cadence",
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -7.0,
+        "attack": 0.05,
+        "release": 0.75
+      }
     },
     {
+      "id": "error_alert",
       "file": "sfx_error_alert.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.32,
-      "approxLufs": -16.01,
+      "durationSec": 0.46,
+      "approxLufs": -20.0,
+      "gain": 0.82,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "table_load_error",
         "save_corrupted_alert",
         "dialog_error_open"
       ],
-      "description": "Distinct polite two-tone amber alert chime for load or save failure messages",
-      "source": "original_menu_dsp"
+      "description": "Refined polite warm wood-marimba & damped-brass two-tone conservatory alert (2 loudness-matched real takes)",
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_error_alert.wav",
+        "sfx_error_alert_2.wav"
+      ],
+      "pitchJitter": 0.015,
+      "duckMusic": {
+        "db": -4.0,
+        "attack": 0.04,
+        "release": 0.35
+      }
     },
     {
+      "id": "transition_curtain",
       "file": "sfx_transition_curtain.wav",
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.34,
-      "approxLufs": -19.0,
+      "durationSec": 0.58,
+      "approxLufs": -21.0,
+      "gain": 0.8,
+      "pan": 0.0,
+      "priority": 5,
       "triggers": [
         "transition_menu_to_table",
         "transition_table_to_menu"
       ],
-      "description": "Silky brass theater-wing shutter glide for Menu <-> Playfield transitions",
-      "source": "original_menu_dsp"
+      "description": "Silky heavy velvet & Art Deco brass theater shutter glide for Menu <-> Playfield transitions (2 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_transition_curtain.wav",
+        "sfx_transition_curtain_2.wav"
+      ],
+      "pitchJitter": 0.015
+    },
+    {
+      "id": "transition_wings_close",
+      "file": "sfx_transition_wings_close.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.58,
+      "approxLufs": -21.0,
+      "gain": 0.8,
+      "pan": 0.0,
+      "priority": 5,
+      "triggers": [
+        "transition_wings_close",
+        "curtain_close"
+      ],
+      "description": "Twin velvet & brushed-brass theater wing shutters gliding smoothly shut into precision magnetic latch (2 real takes)",
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_transition_wings_close.wav",
+        "sfx_transition_wings_close_2.wav"
+      ],
+      "pitchJitter": 0.015
+    },
+    {
+      "id": "transition_wings_open",
+      "file": "sfx_transition_wings_open.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.56,
+      "approxLufs": -21.0,
+      "gain": 0.8,
+      "pan": 0.0,
+      "priority": 5,
+      "triggers": [
+        "transition_wings_open",
+        "curtain_open"
+      ],
+      "description": "Silky warm brass latch release & airy twin velvet theater wings gliding open with subtle celesta bloom (2 real takes)",
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_transition_wings_open.wav",
+        "sfx_transition_wings_open_2.wav"
+      ],
+      "pitchJitter": 0.015
+    }
+  ],
+  "loops": [
+    {
+      "id": "loading_spin",
+      "loop": "sfx_loading_spin.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.0,
+      "approxLufs": -25.0,
+      "seamStep50msDb": 0.0862,
+      "gain": 0.65,
+      "pan": 0.0,
+      "priority": 3,
+      "triggers": [
+        "dialog_loading_loop",
+        "table_loading_spin"
+      ],
+      "description": "Warm, silky seamless stereo loop of a mirror-polished chrome pinball gliding smoothly inside a precision brass and crystal bowl during extended async table loads",
+      "source": "gemini-omni-1.2-flash"
     }
   ]
 }

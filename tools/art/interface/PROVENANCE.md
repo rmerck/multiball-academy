@@ -101,13 +101,35 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 | `ctrl_nudge_right_{normal,pressed}.png` | `gemini-nano-banana-3` | `2048x2048` | RGBA | `b61ceb09 / b975cd6d` | **Used** — Twin-matched `>>` Right Nudge key. |
 | `ctrl_pause_{normal,pressed}.png` | `gemini-nano-banana-3` | `2048x2048` | RGBA | `47756c0c / 4af7f56e` | **Used** — Pixel-locked circular `||` Pause dial key. |
 
-### Original Menu Audio (`tools/art/interface/audio/`)
+### Original Studio Menu Audio (`tools/art/interface/audio/`)
 
-| Master / Export | Model / Source | Format | SHA-256 (raw master prefix) | Notes |
+All shared menu audio assets were generated on **2026-12-24** via Google's `gemini-omni-1.2-flash` (close-mic 48 kHz studio foley) and `lyria-4` (48 kHz studio acoustic conservatory ensembles & seamless music loops), mastered into 52 48 kHz 16-bit stereo PCM WAVs + 1 seamless spin loop + 2 music loops via `tools/art/interface/make_menu_audio.py`. Zero synthesized sine-wave effects; zero third-party samples; zero audio shared with any table or classic game.
+
+| Raw Studio Master Take | Model | Date | SHA-256 (prefix) | Exported Menu WAVs Using This Master |
 |---|---|---|---|---|
-| `music_menu_theme.wav` | `lyria-4` (`music_menu_theme_raw.mp3`) | 48 kHz 16-bit stereo PCM WAV (`34.286s`, 16 bars @ 112 BPM, `0.016 dB` seam) | `03eaed5d6b5e3331` | **Used** — Equal-power crossfaded seamless conservatory lounge theme. |
-| `music_table_select.wav` | `lyria-4` (`music_table_select_raw.mp3`) | 48 kHz 16-bit stereo PCM WAV (`32.542s`, 16 bars @ 118 BPM, `0.042 dB` seam) | `976a17e18cc3026f` | **Used** — Equal-power crossfaded seamless upbeat arcade showcase loop. |
-| 21 `sfx_*.wav` menu effects | Original conservatory Python DSP | 48 kHz 16-bit stereo PCM WAV | Deterministic | **Used** — Bespoke brass-detent & crystal-celesta menu SFX; zero overlap with any table or classic game. |
+| `music_menu_theme_raw.mp3` | `lyria-4` | 2026-12-24 | `03eaed5d6b5e3331` | `music_menu_theme.wav` (calibrated `-15.0 LUFS`, 16 bars @ 112 BPM, `0.14 dB` seam) |
+| `music_table_select_raw.mp3` | `lyria-4` | 2026-12-24 | `976a17e18cc3026f` | `music_table_select.wav` (calibrated `-14.5 LUFS`, 16 bars @ 118 BPM, `0.04 dB` seam) |
+| `foley_micro_clicks.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `18c606514bee952b` | `sfx_focus_move_{1..3}`, `sfx_back_close_{1..3}`, `sfx_pause_resume_{1..2}`, `sfx_disabled_bump_{1..3}`, `sfx_error_alert_{1..2}` |
+| `foley_arcade_buttons.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `8562611057f70ee8` | `sfx_button_confirm_{1..3}`, `sfx_warning_arm_{1..2}`, `sfx_transition_wings_close_{1..2}` |
+| `foley_toggles_switches.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `1363e8a2375e378c` | `sfx_toggle_on_{1..3}`, `sfx_toggle_off_{1..3}` |
+| `foley_detents_reels.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `6a3a3a44351acd61` | `sfx_volume_step_{1..3}`, `sfx_initials_step_{1..3}`, `sfx_initials_lock.wav` |
+| `foley_glass_carousel.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `a1ef1fa6cc3a089a` | `sfx_table_switch_{1..3}` |
+| `foley_page_slides_v2.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `55f2ae0e7cfc4965` | `sfx_page_turn_{1..3}`, subtle velvet-silk polish across tactile controls |
+| `foley_velvet_page_glass.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `18477bdbba8e8650` | `sfx_page_turn_{1..3}`, `sfx_transition_wings_open.wav`, crystal bell sheen on hero stingers |
+| `foley_shutter_wings.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `e58f7a22fe3ba0b4` | `sfx_transition_curtain_{1..2}`, `sfx_transition_wings_close_{1..2}`, `sfx_transition_wings_open_{1..2}`, `sfx_pause_open_{1..2}`, `sfx_game_over_curtain.wav` |
+| `foley_carousel_wood.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `a7149ea855bb4726` | `sfx_disabled_bump_{1..3}`, `sfx_play_start.wav`, `sfx_reset_confirmed.wav`, `sfx_toggle_off_{1..3}`, `sfx_warning_arm_{1..2}`, `sfx_error_alert_{1..2}` |
+| `foley_crystal_chimes.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `8da8e77afc710736` | `sfx_volume_step_{1..3}`, `sfx_warning_arm_{1..2}`, `sfx_pause_resume_{1..2}`, `sfx_button_confirm_{1..3}`, `sfx_toggle_on_{1..3}`, `sfx_back_close_{1..3}`, `sfx_table_switch_{1..3}`, hero chime accents |
+| `foley_error_alert.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `f96dc53aaa08cc77` | `sfx_error_alert_{1..2}` |
+| `foley_chrome_pinball_spin.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `816167c7f64718e9` | `sfx_loading_spin.wav` (primary seamless orbiting chrome-on-crystal loop) |
+| `foley_spin_loop_v2.wav` | `gemini-omni-1.2-flash` | 2026-12-24 | `e86ce0639a27f02b` | `sfx_loading_spin.wav` (secondary smoothed brass-gyro shimmer) |
+| `lyria_title_intro.wav` | `lyria-4` | 2026-12-24 | `8d162147102a2c64` | `sfx_title_intro.wav` |
+| `lyria_play_start.wav` | `lyria-4` | 2026-12-24 | `40381cf710bdba12` | `sfx_play_start.wav` |
+| `lyria_high_score.wav` | `lyria-4` | 2026-12-24 | `9312bb485afcaff8` | `sfx_new_high_score.wav` |
+| `lyria_rank_up.wav` | `lyria-4` | 2026-12-24 | `e782780d001570cc` | `sfx_rank_up.wav`, `sfx_initials_lock.wav` |
+| `lyria_game_over_clean.wav` | `lyria-4` | 2026-12-24 | `4f92b9a11cef65f9` | `sfx_game_over_curtain.wav`, `sfx_disabled_bump_{1..3}` |
+| `lyria_ui_chimes.wav` | `lyria-4` | 2026-12-24 | `899d590e31823b61` | Conservatory celesta/vibraphone harmonic polish across tactile menu cues |
+
+Unused/superseded menu studio take archived outside git: `lyria_game_over.wav` (`7964217613b5dd6f`, `lyria-4`, 2026-12-24 — superseded by cleaner standalone phrases in `lyria_game_over_clean.wav`).
 
 ---
 
