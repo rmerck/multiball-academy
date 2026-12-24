@@ -161,6 +161,24 @@ std::string grouped(std::uint64_t n) {
   return digits;
 }
 
+// A message of more than 18 letters, split at the space nearest its middle.
+std::pair<std::string_view, std::string_view> halves(std::string_view words) noexcept {
+  std::size_t at = std::string_view::npos;
+  if (words.size() > 18) {
+    const std::size_t middle = words.size() / 2;
+    for (std::size_t i = 0; i < words.size(); ++i) {
+      const auto far = [middle](std::size_t p) { return p > middle ? p - middle : middle - p; };
+      if (words[i] == ' ' && (at == std::string_view::npos || far(i) < far(at))) {
+        at = i;
+      }
+    }
+  }
+  if (at == std::string_view::npos) {
+    return {words, {}};
+  }
+  return {words.substr(0, at), words.substr(at + 1)};
+}
+
 }  // namespace
 
 std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer* renderer,
@@ -404,8 +422,11 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     // With one window for numbers, what the table says takes it over.
     if (now.message.empty()) {
       text(renderer, grouped(now.score), r.x + r.w * 0.328F, y, r.h * 0.42F, r.w * 0.46F, gold);
+    } else if (const auto [upper, lower] = halves(now.message); lower.empty()) {
+      text(renderer, upper, r.x + r.w * 0.328F, y, r.h * 0.34F, r.w * 0.47F, amber);
     } else {
-      text(renderer, now.message, r.x + r.w * 0.328F, y, r.h * 0.34F, r.w * 0.47F, amber);
+      text(renderer, upper, r.x + r.w * 0.328F, y - r.h * 0.11F, r.h * 0.22F, r.w * 0.47F, amber);
+      text(renderer, lower, r.x + r.w * 0.328F, y + r.h * 0.11F, r.h * 0.22F, r.w * 0.47F, amber);
     }
     text(renderer, now.status, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta);
   }
@@ -419,7 +440,14 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     line("SCORE", 0.195F, 0.022F, 0.44F, cyan);
     line(grouped(now.score), 0.254F, 0.056F, 0.48F, gold);
     line(now.status, 0.418F, 0.032F, 0.46F, magenta);
-    line(now.message, 0.562F, 0.028F, 0.48F, lime);
+    // A long message takes two lines: on one it would be too small to read.
+    const auto [upper, lower] = halves(now.message);
+    if (lower.empty()) {
+      line(upper, 0.562F, 0.028F, 0.48F, lime);
+    } else {
+      line(upper, 0.545F, 0.026F, 0.48F, lime);
+      line(lower, 0.583F, 0.026F, 0.48F, lime);
+    }
     line("BEST", 0.645F, 0.020F, 0.44F, cyan);
     line(grouped(now.best), 0.680F, 0.023F, 0.48F, gold);
     float tw = 0.0F;

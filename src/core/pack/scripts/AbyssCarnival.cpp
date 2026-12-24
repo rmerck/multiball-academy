@@ -880,7 +880,11 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
   } else if (name == "drain") {
     const int times = bonusStep_ == 0 ? 1 : kBonusSteps[static_cast<std::size_t>(bonusStep_ - 1)];
     game.addScore(static_cast<std::uint64_t>(bonus_ * times));
-    game.say("BONUS " + std::to_string(bonus_ * times));
+    std::string total = std::to_string(bonus_ * times);
+    for (auto at = static_cast<std::ptrdiff_t>(total.size()) - 3; at > 0; at -= 3) {
+      total.insert(static_cast<std::size_t>(at), 1, ',');
+    }
+    game.say("BONUS " + total);
     modeEnds_.fill(0.0);
     superRave_ = false;
     wizard_ = false;
