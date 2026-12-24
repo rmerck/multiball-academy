@@ -45,6 +45,9 @@ SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
 MUSIC = {"main": "music_main", "multiball": "music_multiball", "wizard": "music_wizard"}
 
 
+# How much of a lane guide's end is bent onto the flipper's base.
+BEND = 60.0
+
 def moved(point, placement):
     return [point[0] + placement["offset"][0], point[1] + placement["offset"][1]]
 
@@ -190,28 +193,40 @@ class Builder:
         for w in self.layout["walls"]:
             radius = w.get("radius", 3.0)
             points = [list(q) for q in w["points"]]
-            for end, before in ((0, 1), (-1, -2)):
-                points[end] = self.flush(points[before], points[end], radius)
+            for end in (0, -1):
+                self.flush(points, end, radius)
             self.element(type="wall", points=points, radius=radius,
                          restitution=w.get("restitution", 0.35))
 
-    def flush(self, before, end, radius):
+    def flush(self, points, end, radius):
         """A lane guide ending at a flipper must run on to the bat: a base that
-        stands above the guide would hold a rolling ball. The guide's last
-        stretch is turned to lie tangent to the top of the base."""
+        stands above the guide would hold a rolling ball. Its last BEND units
+        are turned to lie tangent to the top of the base; the rest stays as
+        drawn, so the lane beside it is no narrower than designed."""
+        before = 1 if end == 0 else -2
         for f in self.layout["flippers"]:
-            pivot = f["pivot"]
-            if math.dist(end, pivot) >= 16.0:
+            pivot, tip = f["pivot"], points[end]
+            if math.dist(tip, pivot) >= 16.0:
                 continue
-            vx, vy = pivot[0] - before[0], pivot[1] - before[1]
+            start = points[before]
+            if math.dist(start, pivot) > BEND:
+                # The point of the last stretch BEND away from the pivot.
+                dx, dy = tip[0] - start[0], tip[1] - start[1]
+                fx, fy = start[0] - pivot[0], start[1] - pivot[1]
+                a, b = dx * dx + dy * dy, 2.0 * (fx * dx + fy * dy)
+                c = fx * fx + fy * fy - BEND * BEND
+                along = (-b - math.sqrt(b * b - 4.0 * a * c)) / (2.0 * a)
+                start = [round(start[0] + dx * along, 2), round(start[1] + dy * along, 2)]
+                points.insert(1 if end == 0 else len(points) - 1, start)
+            vx, vy = pivot[0] - start[0], pivot[1] - start[1]
             length = math.hypot(vx, vy)
             gap = max(0.0, flipper_radii(f)[0] - radius - 0.3)
             turn = math.asin(min(1.0, gap / length))
             heading = math.atan2(vy, vx) + (turn if vx < 0 else -turn)
             reach = math.sqrt(length * length - gap * gap)
-            return [round(before[0] + reach * math.cos(heading), 2),
-                    round(before[1] + reach * math.sin(heading), 2)]
-        return end
+            points[end] = [round(start[0] + reach * math.cos(heading), 2),
+                           round(start[1] + reach * math.sin(heading), 2)]
+            return
 
     def mechanisms(self, plunger, ball_radius):
         d = self.layout
