@@ -126,6 +126,9 @@ class PackShell {
   std::string music_;
   std::string problem_;  // Why the last table chosen did not load.
   int focus_ = 0;
+  // The screen as last seen, to notice a fold or a turn.
+  float shownWidth_ = 0.0F;
+  float shownHeight_ = 0.0F;
   double overSeconds_ = 0.0;
   bool scoreKept_ = false;
   bool newBest_ = false;

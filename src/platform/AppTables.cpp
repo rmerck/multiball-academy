@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "core/FrontLayout.hpp"
 #include "platform/App.hpp"
 #include "platform/Text.hpp"
 
@@ -60,10 +61,15 @@ bool App::tablesButtonShown() const noexcept {
   return packs_ && frontOpen_ && !aboutOpen_ && front_.state().page == FrontPage::Title;
 }
 
-// The top left corner of the canvas, inside the safe area.
+// Under the title's menu and its version line, clear of the logo.
 SDL_FRect App::tablesButton() const noexcept {
-  const float size = screen::kMinHitUnits;
-  return {layout_.safe.x + 8.0F, layout_.safe.y + 8.0F, size * 1.5F, size * 0.75F};
+  const screen::TitleLayout title = screen::titleLayout(layout_, frontConfig());
+  const float width = screen::kMinHitUnits * 3.0F;
+  const float height = screen::kMinHitUnits;
+  const float centre = static_cast<float>(title.footer.x + title.footer.w * 0.5F);
+  const float below = static_cast<float>(title.footer.y + title.footer.h) + 12.0F;
+  const float lowest = static_cast<float>(layout_.safe.y + layout_.safe.h) - height - 8.0F;
+  return {centre - width * 0.5F, std::min(below, lowest), width, height};
 }
 
 void App::drawTablesButton() {

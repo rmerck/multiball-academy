@@ -534,9 +534,15 @@ void App::handleEvent(const SDL_Event& event) {
     // the App's; the rest belongs to the tables.
     if (accessibilityEvent_ != 0 && event.type == accessibilityEvent_) {
       packs_->activate(event.user.code);
+      if (!packs_->open()) {
+        leaveTables();  // The classic table was chosen.
+      }
       return;
     }
     packs_->handleEvent(event);
+    if (!packs_->open()) {
+      leaveTables();  // The classic table was chosen.
+    }
     switch (event.type) {
       case SDL_EVENT_QUIT:
       case SDL_EVENT_RENDER_DEVICE_LOST:

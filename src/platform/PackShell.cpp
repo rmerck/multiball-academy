@@ -574,6 +574,19 @@ InputState PackShell::input() const noexcept {
 
 PackShell::Cues PackShell::frame(double seconds) {
   Cues cues;
+  // A phone or tablet whose screen becomes a much different one (folded,
+  // unfolded, turned) has moved the flippers from under the player's hands:
+  // the ball waits, as on the classic table.
+  const screen::Surface now = surface();
+  const auto differs = [](float before, float after) {
+    return std::abs(after - before) > 0.2F * std::min(before, after);
+  };
+  if (idiom_ == screen::Idiom::Touch && shownWidth_ > 0.0F &&
+      (differs(shownWidth_, now.width) || differs(shownHeight_, now.height))) {
+    pause();
+  }
+  shownWidth_ = now.width;
+  shownHeight_ = now.height;
   clipMixer_.setPaused(screen_ == Screen::Paused);
   if (screen_ == Screen::Over) {
     overSeconds_ += std::clamp(seconds, 0.0, 0.1);
