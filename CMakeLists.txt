@@ -361,6 +361,9 @@ set(PINBALL_CORE_SOURCES
   src/core/LightShow.cpp
   src/core/Polygon.cpp
   src/core/OverlayLayout.cpp
+  src/core/pack/Json.cpp
+  src/core/pack/PackGame.cpp
+  src/core/pack/TableSpec.cpp
   src/core/Physics.cpp
   src/core/PngHeader.cpp
   src/core/Rules.cpp
@@ -721,6 +724,7 @@ if(BUILD_TESTING)
     tests/CourseTest.cpp
     tests/MultiballTest.cpp
     tests/NudgeTest.cpp
+    tests/PackTest.cpp
     tests/PhysicsTest.cpp
     tests/PlungerTest.cpp
     tests/PolygonTest.cpp

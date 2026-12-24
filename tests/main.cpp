@@ -24,6 +24,7 @@ void runSuites() {
   testCourses();
   testMultiball();
   testNudge();
+  testPack();
   testPhysics();
   testPlunger();
   testPolygon();
