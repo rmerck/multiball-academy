@@ -31,9 +31,17 @@ constexpr std::uint32_t kServeSpacing = steps(0.75);
 constexpr std::uint32_t kMessageSteps = steps(2.5);
 constexpr int kTiltWarnings = 2;
 
-// Collision categories: one for each level, and one for balls.
+// Collision categories: the parts of each level, and the balls on it.
 constexpr std::uint64_t kLevelBits[2] = {0x1U, 0x2U};
-constexpr std::uint64_t kBallBit = 0x4U;
+constexpr std::uint64_t kBallBits[2] = {0x4U, 0x8U};
+
+// A ball meets the parts and the other balls of its own level only.
+void setLevelFilter(b2ShapeId ball, int level) noexcept {
+  b2Filter filter = b2Shape_GetFilter(ball);
+  filter.categoryBits = kBallBits[level];
+  filter.maskBits = kBallBits[level] | kLevelBits[level];
+  b2Shape_SetFilter(ball, filter);
+}
 
 // A triangle wave from 0 to 1 and back once a period, eased at both ends.
 float swingAt(double seconds, float period) noexcept {
@@ -119,7 +127,7 @@ void PackGame::build() {
     shape.material.friction = e.kind == Element::Kind::Flipper ? 0.6F : 0.1F;
     shape.material.restitution = e.kind == Element::Kind::Flipper ? 0.35F : e.restitution;
     shape.filter.categoryBits = kLevelBits[e.level];
-    shape.filter.maskBits = kBallBit;
+    shape.filter.maskBits = kBallBits[0] | kBallBits[1];
     // The element's index rides in the shape's user data, one more than it.
     shape.userData = reinterpret_cast<void*>(static_cast<std::uintptr_t>(i + 1));  // NOLINT
 
@@ -174,8 +182,8 @@ void PackGame::build() {
     shape.material.friction = 0.1F;
     shape.material.restitution = 0.3F;
     shape.enableContactEvents = true;
-    shape.filter.categoryBits = kBallBit;
-    shape.filter.maskBits = kBallBit | kLevelBits[0];
+    shape.filter.categoryBits = kBallBits[0];
+    shape.filter.maskBits = kBallBits[0] | kLevelBits[0];
     const b2Circle circle{{0.0F, 0.0F}, kBallMetres};
     ball.shape = b2CreateCircleShape(ball.body, &shape, &circle);
     ball.inside.assign(spec_.elements.size(), false);
@@ -233,9 +241,7 @@ void PackGame::placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int lev
   ball.hole = -1;
   ball.held = 0;
   ball.level = level == 1 ? 1 : 0;
-  b2Filter filter = b2Shape_GetFilter(ball.shape);
-  filter.maskBits = kBallBit | kLevelBits[ball.level];
-  b2Shape_SetFilter(ball.shape, filter);
+  setLevelFilter(ball.shape, ball.level);
   b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(position.x), metres(position.y)}),
                       b2Rot{1.0F, 0.0F});
   b2Body_SetLinearVelocity(ball.body, {metres(velocity.x), metres(velocity.y)});
@@ -266,7 +272,8 @@ bool PackGame::ballAwaitingLaunch() const noexcept {
   }
   const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
   return std::ranges::any_of(slots_, [&](const Slot& ball) {
-    if (!ball.active || ball.hole >= 0) {
+    // The plunger is on the playfield.
+    if (!ball.active || ball.hole >= 0 || ball.level != 0) {
       return false;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
@@ -570,7 +577,7 @@ void PackGame::driveParts(const InputState& input) {
         const float dx = p.x - metres(spec_.ballStart.x);
         const float dy = p.y - metres(spec_.ballStart.y);
         const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
-        if (ball.active && ball.hole < 0 && dx * dx + dy * dy < near * near) {
+        if (ball.active && ball.hole < 0 && ball.level == 0 && dx * dx + dy * dy < near * near) {
           b2Body_SetLinearVelocity(
               ball.body, {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
           cue("launch");
@@ -633,16 +640,20 @@ void PackGame::readContacts() {
       part.cooldown = kCooldown;
       if (e.kind == Element::Kind::Bumper || e.kind == Element::Kind::Kicker) {
         const b2Vec2 p = b2ToVec2(b2Body_GetPosition(slot->body));
+        // Where a point of the part stands now: a moving part's body carries
+        // it from where the table file puts it.
+        const auto now = [this, &part](Vec2 v) {
+          return b2ToVec2(b2Body_GetWorldPoint(part.body, {metres(v.x), metres(v.y)}));
+        };
         b2Vec2 away{};
         if (e.kind == Element::Kind::Bumper) {
-          const Pose pose = poseOf(e.motion, static_cast<double>(steps_) * kStepSeconds);
-          away = {p.x - metres(e.center.x + pose.offset.x),
-                  p.y - metres(e.center.y + pose.offset.y)};
+          away = b2Sub(p, now(e.center));
         } else {
           // Across the kicker's face, towards the ball's side.
-          away = {-(e.points[1].y - e.points[0].y), e.points[1].x - e.points[0].x};
-          if (away.x * (p.x - metres(e.points[0].x)) + away.y * (p.y - metres(e.points[0].y)) <
-              0.0F) {
+          const b2Vec2 from = now(e.points[0]);
+          const b2Vec2 along = b2Sub(now(e.points[1]), from);
+          away = {-along.y, along.x};
+          if (b2Dot(away, b2Sub(p, from)) < 0.0F) {
             away = {-away.x, -away.y};
           }
         }
@@ -710,7 +721,7 @@ void PackGame::driveBalls() {
     for (std::size_t i = 0; !lost && i < spec_.elements.size(); ++i) {
       const Element& e = spec_.elements[i];
       if (e.kind == Element::Kind::Drain) {
-        lost = std::abs(at.x - e.center.x) <= e.size.x * 0.5F &&
+        lost = e.level == ball.level && std::abs(at.x - e.center.x) <= e.size.x * 0.5F &&
                std::abs(at.y - e.center.y) <= e.size.y * 0.5F;
         continue;
       }
@@ -741,9 +752,7 @@ void PackGame::driveBalls() {
       cue("sensor");
       if (e.toLevel) {
         ball.level = *e.toLevel;
-        b2Filter filter = b2Shape_GetFilter(ball.shape);
-        filter.maskBits = kBallBit | kLevelBits[ball.level];
-        b2Shape_SetFilter(ball.shape, filter);
+        setLevelFilter(ball.shape, ball.level);
       }
     }
     if (lost) {

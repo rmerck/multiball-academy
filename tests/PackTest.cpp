@@ -40,6 +40,14 @@ pack::TableSpec fixture() {
   return spec ? std::move(*spec) : pack::TableSpec{};
 }
 
+pack::TableSpec load(const std::string& json) {
+  std::string error;
+  auto spec = pack::loadTable(json, error);
+  CHECK(spec.has_value());
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
 std::string changed(std::string_view from, std::string_view to) {
   std::string text(pinball_test::kPackTable);
   const std::size_t at = text.find(from);
@@ -179,6 +187,85 @@ void packCheckSameGameTwice() {
   }
 }
 
+void packCheckDrainLevels() {
+  // A ball overhead crosses a playfield drain.
+  pack::PackGame game(fixture());
+  game.placeBall(0, {280, 1355}, {}, 1);
+  game.step({});
+  CHECK(game.ballCount() == 1);
+  CHECK(game.ball() == 1);
+  // And the other way about.
+  pack::PackGame raised(load(changed(R"("type": "drain",)", R"("type": "drain", "level": 1,)")));
+  raised.placeBall(0, {280, 1355}, {});
+  raised.step({});
+  CHECK(raised.ball() == 1);
+  raised.placeBall(0, {280, 1355}, {}, 1);
+  raised.step({});
+  CHECK(raised.ball() == 2);
+}
+
+void packCheckBallsOnDifferentLevels() {
+  pack::PackGame game(fixture());
+  game.placeBall(0, {300, 700}, {});
+  game.placeBall(1, {310, 700}, {}, 1);
+  run(game, 0.05);
+  auto balls = game.balls();
+  CHECK(balls.size() == 2);
+  CHECK(balls[1].position.x - balls[0].position.x == 10.0F);
+  // On one level they push each other apart.
+  game.placeBall(1, {310, 700}, {});
+  game.placeBall(0, {300, 700}, {});
+  run(game, 0.05);
+  balls = game.balls();
+  CHECK(balls[1].position.x - balls[0].position.x > 15.0F);
+}
+
+void packCheckPlungerLevel() {
+  // A ball overhead, over the plunger, is not waiting to be launched.
+  pack::PackGame over(fixture());
+  over.placeBall(0, {570, 1300}, {}, 1);
+  over.step({});
+  CHECK(!over.ballAwaitingLaunch());
+  // Nor is it launched along with the one that is.
+  pack::PackGame game(fixture());
+  run(game, 1.0);
+  run(game, 0.5, {.plunger = true});
+  game.placeBall(1, {570, 1300}, {}, 1);
+  run(game, 0.05);
+  const auto balls = game.balls();
+  CHECK(balls.size() == 2);
+  CHECK(balls[0].position.y < 1280.0F);
+  CHECK(balls[1].position.y >= 1300.0F);
+}
+
+// A swing from 90 degrees to 90 degrees holds a part turned about its pivot.
+void packCheckMovedBumperKick() {
+  pack::PackGame game(load(changed(R"("center": [300,400], "radius": 40)",
+                                   R"("center": [300,400], "radius": 40,
+  "motion": {"type": "swing", "pivot": [300,500], "from": 90, "to": 90, "period": 4})")));
+  run(game, 1.0);
+  // It now stands at [400,500]. A ball dropped on top goes back up.
+  game.placeBall(0, {400, 440}, {0, 200});
+  run(game, 0.1);
+  CHECK(game.score() == 100);
+  const auto balls = game.balls();
+  CHECK(!balls.empty() && std::abs(balls[0].position.x - 400.0F) < 1.0F);
+  CHECK(!balls.empty() && balls[0].position.y < 430.0F);
+}
+
+void packCheckMovedKickerKick() {
+  pack::PackGame game(load(changed(R"("points": [[60,1000],[120,1100]])",
+                                   R"("points": [[60,1000],[120,1100]],
+  "motion": {"type": "swing", "pivot": [90,1050], "from": 90, "to": 90, "period": 4})")));
+  run(game, 1.0);
+  // Turned a quarter about its middle; its upper face looks up and left.
+  game.placeBall(0, {78.7F, 1031.1F}, {103, 171});
+  run(game, 0.1);
+  const auto balls = game.balls();
+  CHECK(!balls.empty() && balls[0].position.x < 70.0F);
+  CHECK(!balls.empty() && balls[0].position.y < 1020.0F);
+}
+
 // A mono 16 bit file at 24 kHz holding these samples.
 std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
   std::vector<std::uint8_t> out;
@@ -289,4 +376,9 @@ void testPack() {
   packCheckTiltAndSprites();
   packCheckSameGameTwice();
   packCheckCuesWithoutFiles();
+  packCheckDrainLevels();
+  packCheckBallsOnDifferentLevels();
+  packCheckPlungerLevel();
+  packCheckMovedBumperKick();
+  packCheckMovedKickerKick();
 }

@@ -20,7 +20,7 @@ Coordinates are the table's own units, x right and y down. Angles are degrees, p
 
 ## Elements
 
-Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (playfield) or 1 (overhead).
+Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (playfield) or 1 (overhead). A ball meets only the parts and balls of its own level; the plunger is on level 0.
 
 | Type | Fields |
 |---|---|
