@@ -881,6 +881,10 @@ if(BUILD_TESTING)
     add_test(NAME art_sums
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/art/check_sums.py ${CMAKE_SOURCE_DIR})
 
+    # The table converter, on made-up sheets.
+    add_test(NAME import_table
+      COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/tables/test_import_table.py)
+
     # The built game must refuse to start if any asset is altered.
     add_test(NAME asset_integrity
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/test_asset_integrity.py

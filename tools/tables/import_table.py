@@ -86,6 +86,7 @@ class Builder:
         self.files = set()
         self.drawn = {}    # image file -> sheet name
         self.aliases = {}  # a design's name -> the sprites it stands for
+        self.colors = {**COLORS, **TINTS, **self.layout.get("colors", {})}
 
     # ------------------------------------------------------------ pictures
     def image(self, sheet):
@@ -98,9 +99,11 @@ class Builder:
         return self.sheets[sheet]["frameOrder"].index(name)
 
     def ending(self, sheet, suffix):
-        """The frame so named, whatever the table calls the thing itself."""
+        """The frame so named, whatever the table calls the thing itself, if
+        it calls it anything ("drop_up", "melt_up" or just "up")."""
         order = self.sheets[sheet]["frameOrder"]
-        return next(i for i, name in enumerate(order) if name.endswith(suffix))
+        return next(i for i, name in enumerate(order)
+                    if name.endswith(suffix) or name == suffix.lstrip("_"))
 
     def sprite(self, ident, sheet, at, frame=None, scale=1.0, angle=0.0, anchor=None, **more):
         """A picture from a sheet, its anchor put at `at`."""
@@ -382,48 +385,10 @@ class Builder:
         self.sprite(cp["id"], cp["sheet"], moved(cp["home"], p), frame=0, scale=p["scale"],
                     angle=p["angle"], follow=cp["id"], hitFrame=1)
 
-        mechs = {g["id"]: g for g in d["gatesAndMechs"]}
-        sheet = "gates_and_diverters"
-        pivots = self.sheets[sheet]["pivotsNorm"]
-
-        gate = mechs["gate_plunger_exit"]
-        a, b = gate["pivot"], gate["tip"]
-        nx, ny = b[1] - a[1], a[0] - b[0]  # A normal of the gate.
-        if ny > 0:
-            nx, ny = -nx, -ny  # The one that points up: the way out of the lane.
-        length = math.hypot(nx, ny)
-        self.element(type="oneway", id=gate["id"], points=[a, b], radius=2.0,
-                     **{"pass": [round(nx / length, 4), round(ny / length, 4)]})
-        p = gate["placement"]
-        self.sprite(gate["id"], sheet, moved(a, p), frame=self.frame(sheet, "one_way_gate"),
-                    scale=p["scale"], angle=p["angle"], anchor=pivots["one_way_gate"])
-
-        # The diverter's blade: flush against the wall until it swings out.
-        diverter = mechs["diverter_ferris"]
-        p, pivot = diverter["placement"], diverter["pivot"]
-        out_angle = math.radians(diverter["activeAngleDeg"])
-        tip = [round(pivot[0] + diverter["length"] * math.cos(out_angle), 2),
-               round(pivot[1] + diverter["length"] * math.sin(out_angle), 2)]
-        self.element(type="wall", id=diverter["id"], points=[pivot, tip], radius=2.5,
-                     down=True, restitution=0.35)
-        self.sprite(diverter["id"], sheet, moved(pivot, p),
-                    frame=self.frame(sheet, "diverter_blade"), scale=p["scale"],
-                    angle=p["closed"], anchor=pivots["diverter_blade"])
-
-        post = mechs["post_reef_save"]
-        p = post["placement"]
-        self.element(type="post", id=post["id"], center=post["center"], radius=post["radius"],
-                     down=True, restitution=0.55)
-        self.sprite(post["id"], sheet, moved(post["center"], p),
-                    frame=self.frame(sheet, "post_up"), scale=p["scale"], angle=p["angle"],
-                    follow=post["id"], downFrame=self.frame(sheet, "post_down"))
-
-        kick = mechs["kickback_left"]
-        p = kick["placement"]
-        self.element(type="sensor", id=kick["id"], center=kick["center"], radius=12.0)
-        self.sprite(kick["id"], sheet, moved(kick["center"], p),
-                    frame=self.frame(sheet, "kickback_rest"), scale=p["scale"],
-                    angle=p["angle"], follow=kick["id"])
+        makers = {"one_way_gate": self.gate, "diverter": self.diverter,
+                  "retractable_post": self.post, "kickback": self.kickback}
+        for mech in d["gatesAndMechs"]:
+            makers[mech["type"]](mech)
 
         p = plunger["placement"]
         spring = self.sheets[plunger["springSheet"]]
@@ -482,6 +447,49 @@ class Builder:
         for riser in d.get("risingObstacles", []):
             self.riser(riser)
         self.toys("ball_plane")
+
+    def mech_sprite(self, mech, at, frame, angle=None, **more):
+        """A mechanism's picture, from the sheet and frame its entry names."""
+        sheet, p = mech["sheet"], mech["placement"]
+        self.sprite(mech["id"], sheet, moved(at, p), frame=self.frame(sheet, frame),
+                    scale=p["scale"], angle=p["angle"] if angle is None else angle,
+                    anchor=self.sheets[sheet].get("pivotsNorm", {}).get(frame), **more)
+
+    def gate(self, gate):
+        a, b = gate["pivot"], gate["tip"]
+        nx, ny = b[1] - a[1], a[0] - b[0]  # A normal of the gate.
+        if ny > 0:
+            nx, ny = -nx, -ny  # The one that points up: the way out of the lane.
+        length = math.hypot(nx, ny)
+        self.element(type="oneway", id=gate["id"], points=[a, b], radius=2.0,
+                     **{"pass": [round(nx / length, 4), round(ny / length, 4)]})
+        self.mech_sprite(gate, a, gate["frame"])
+
+    def diverter(self, diverter):
+        """The blade where it swings out to, down until the rules want it."""
+        pivot = diverter["pivot"]
+
+        def tip(degrees):
+            turn = math.radians(degrees)
+            return [round(pivot[0] + diverter["length"] * math.cos(turn), 2),
+                    round(pivot[1] + diverter["length"] * math.sin(turn), 2)]
+        self.element(type="wall", id=diverter["id"],
+                     points=[pivot, tip(diverter["activeAngleDeg"])], radius=2.5,
+                     down=True, restitution=0.35)
+        self.mech_sprite(diverter, pivot, diverter["frame"],
+                         angle=diverter["placement"]["closed"])
+
+    def post(self, post):
+        down, up = (next(f for f in post["frames"] if f.endswith(end))
+                    for end in ("_down", "_up"))
+        self.element(type="post", id=post["id"], center=post["center"], radius=post["radius"],
+                     down=True, restitution=0.55)
+        self.mech_sprite(post, post["center"], up, follow=post["id"],
+                         downFrame=self.frame(post["sheet"], down))
+
+    def kickback(self, kick):
+        self.element(type="sensor", id=kick["id"], center=kick["center"], radius=12.0)
+        self.mech_sprite(kick, kick["center"], kick["frames"][0], follow=kick["id"])
 
     def riser(self, r):
         """An obstacle stored under the table, and its pictures: one layer may
@@ -572,7 +580,7 @@ class Builder:
             self.sprite(f["id"], fx, at, order=-1, frame=self.frame(fx, "flasher_off"),
                         scale=p["scale"] * off, angle=p["angle"], **above)
             self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * lit,
-                      layer=1, tint=TINTS.get(f["color"], [255, 255, 255]))
+                      layer=1, tint=self.colors.get(f["color"], [255, 255, 255]))
         # Bursts the rules set off: a spark on a struck bumper, a ring at the lock.
         fx = "flashers_and_fx"
         for b in self.layout["bumpers"]:
@@ -588,7 +596,7 @@ class Builder:
     def inserts(self):
         for lamp in self.layout["lamps"]:
             self.lamp(lamp["id"], "inserts", lamp["shape"], lamp["center"], lamp["size"],
-                      angle=lamp["angleDeg"], tint=TINTS.get(lamp["color"], TINTS["cyan"]),
+                      angle=lamp["angleDeg"], tint=self.colors.get(lamp["color"], TINTS["cyan"]),
                       offAlpha=UNLIT_ALPHA, offShade=UNLIT_SHADE, glow=LIT_GLOW)
 
 
