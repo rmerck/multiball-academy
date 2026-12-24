@@ -1139,12 +1139,19 @@ void PackGame::driveParts(const InputState& input) {
   const bool left = input.leftFlipper && !tilted_;
   const bool right = input.rightFlipper && !tilted_;
   if ((left && !previous_.leftFlipper) || (right && !previous_.rightFlipper)) {
-    cue("flipper");
+    // The pressed flippers' own sounds, or one plain click if none has one.
+    bool own = false;
     for (const Element& e : spec_.elements) {
       if (e.kind == Element::Kind::Flipper &&
-          (e.rightSide ? right && !previous_.rightFlipper : left && !previous_.leftFlipper)) {
+          (e.rightSide ? right && !previous_.rightFlipper : left && !previous_.leftFlipper) &&
+          std::ranges::any_of(spec_.sounds,
+                              [&e](const SoundFile& s) { return !s.music && s.name == e.id; })) {
+        own = true;
         cue("flipper", e.id);
       }
+    }
+    if (!own) {
+      cue("flipper");
     }
   }
   if (left && !previous_.leftFlipper) {
