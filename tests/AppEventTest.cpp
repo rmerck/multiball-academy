@@ -83,6 +83,7 @@ AppOptions playerOptions(pinball::screen::Idiom idiom) {
 AppOptions titleOptions(pinball::screen::Idiom idiom) {
   AppOptions options = playerOptions(idiom);
   options.showTitle = true;
+  options.startOnTables = false;
   return options;
 }
 

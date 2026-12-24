@@ -301,7 +301,7 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
   }
   packs_ = PackShell::create(window_.get(), renderer_.get(), layout_.idiom,
                              options.dataDirectory, keepFiles_);
-  if (packs_ && titleRun_) {
+  if (packs_ && titleRun_ && options.startOnTables) {
     openTables();
   }
   audioRouteChangesSeen_ = ios::audioRouteChanges();

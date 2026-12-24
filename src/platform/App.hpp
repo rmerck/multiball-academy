@@ -74,6 +74,9 @@ struct AppOptions {
   // does. Never for a timed run or a staged scene, which go straight to
   // the game. Off for tests that start with the game itself.
   bool showTitle = true;
+  // A build with tables from files opens on the list of them. Tests of the
+  // classic table's title turn that off.
+  bool startOnTables = true;
   // For tests: attract mode's game takes this many steps every frame,
   // whatever the clock, so that a test can see attract games end. 1 to
   // kMaxAttractStepsPerFrame.

@@ -169,6 +169,7 @@ void PackShell::suspend() {
 }
 
 void PackShell::unload() noexcept {
+  keepScore();  // Of a game given up: one that was saved is gone already.
   releaseControls();
   clipMixer_ = {};  // Before the clips it points into.
   clips_.clear();
