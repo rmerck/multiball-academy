@@ -832,7 +832,7 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
         game.say("SUPER RAVE AT THE ABYSS RAMP");
       }
     } else {
-      score(game, 1'000);
+      score(game, 25'000);
     }
     bonus_ += 500;
     game.playSprite("spark_" + std::string(id));
