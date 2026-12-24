@@ -28,6 +28,7 @@
 #include "core/TouchControls.hpp"
 #include "platform/About.hpp"
 #include "platform/AudioOutput.hpp"
+#include "platform/PackShell.hpp"
 #include "platform/SaveStore.hpp"
 #include "platform/ScoreStore.hpp"
 #include "core/LightShow.hpp"
@@ -424,6 +425,19 @@ class App {
   // Its textures belong to the renderer; declared after it so it is
   // destroyed first.
   std::unique_ptr<TableRenderer> table_;
+  // Null unless the build has tables read from files.
+  std::unique_ptr<PackShell> packs_;
+  // Gives the window to the table list and the tables on it, or takes it back.
+  void openTables();
+  void leaveTables();
+  void restorePresentation();
+  void refreshTablesAccessibility();
+  std::string tablesAccessibility_;  // What VoiceOver was last told of them.
+  void drawTablesButton();
+  [[nodiscard]] bool tablesOpen() const noexcept { return packs_ && packs_->open(); }
+  [[nodiscard]] SDL_FRect tablesButton() const noexcept;
+  [[nodiscard]] bool tablesButtonShown() const noexcept;
+  bool openedFromTables(const SDL_Event& event);
   FixedTimestep timestep_{Game::kStepSeconds, 8};
   // Keeps time spent standing still out of the simulation (see frame()).
   PauseClock clock_;

@@ -11,6 +11,10 @@ void testAssetName() {
   CHECK(isSafeAssetName("table/background_2x.png"));
   CHECK(isSafeAssetName("a.png"));
 
+  CHECK(isSafeAssetName("tables/a/table.json"));
+  CHECK(isSafeAssetName("tables/a/music.wav"));
+  CHECK(!isSafeAssetName("sprites/table.json"));
+  CHECK(!isSafeAssetName("tables/a/run.sh"));
   CHECK(!isSafeAssetName(""));
   CHECK(!isSafeAssetName("a..png"));
   CHECK(!isSafeAssetName("sprites/a..b.png"));

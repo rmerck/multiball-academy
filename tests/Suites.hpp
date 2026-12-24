@@ -20,6 +20,7 @@ void testLaunch();
 void testCourses();
 void testMultiball();
 void testNudge();
+void testPack();
 void testPhysics();
 void testPlunger();
 void testPolygon();

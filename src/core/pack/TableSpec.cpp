@@ -1,0 +1,456 @@
+#include "core/pack/TableSpec.hpp"
+
+#include <algorithm>
+#include <array>
+#include <utility>
+
+#include "core/pack/Json.hpp"
+
+namespace pinball::pack {
+
+namespace {
+
+// Coordinates and sizes a table may use, in table units.
+constexpr double kMaxCoordinate = 100000.0;
+
+// Reads fields, remembering the first thing wrong. Everything after a fault
+// reads as zero, and the table is refused at the end.
+struct Reader {
+  std::string& error;
+
+  void fail(std::string what) {
+    if (error.empty()) {
+      error = std::move(what);
+    }
+  }
+  float number(const Json& v, std::string_view what, double low, double high) {
+    if (!v.isNumber() || !(v.number() >= low) || !(v.number() <= high)) {
+      fail(std::string(what) + ": not a number in range");
+      return static_cast<float>(low);
+    }
+    return static_cast<float>(v.number());
+  }
+  float optional(const Json& v, std::string_view what, double fallback, double low, double high) {
+    return v.isNull() ? static_cast<float>(fallback) : number(v, what, low, high);
+  }
+  int integer(const Json& v, std::string_view what, int fallback, int low, int high) {
+    return static_cast<int>(optional(v, what, fallback, low, high));
+  }
+  Vec2 point(const Json& v, std::string_view what) {
+    if (!v.isArray() || v.items().size() != 2) {
+      fail(std::string(what) + ": not an [x, y] pair");
+      return {};
+    }
+    return {number(v.items()[0], what, -kMaxCoordinate, kMaxCoordinate),
+            number(v.items()[1], what, -kMaxCoordinate, kMaxCoordinate)};
+  }
+  std::string text(const Json& v, std::string_view what, bool required = true) {
+    if (v.isNull() && !required) {
+      return {};
+    }
+    if (!v.isString() || v.string().empty() || v.string().size() > 128) {
+      fail(std::string(what) + ": not a name");
+      return {};
+    }
+    return std::string(v.string());
+  }
+  Motion motion(const Json& v) {
+    Motion m;
+    if (v.isNull()) {
+      return m;
+    }
+    const std::string_view type = v["type"].string();
+    if (type == "spin") {
+      m.type = Motion::Type::Spin;
+      m.pivot = point(v["pivot"], "motion.pivot");
+      m.speed = number(v["speed"], "motion.speed", -3600.0, 3600.0);
+    } else if (type == "swing") {
+      m.type = Motion::Type::Swing;
+      m.pivot = point(v["pivot"], "motion.pivot");
+      m.from = number(v["from"], "motion.from", -360.0, 360.0);
+      m.to = number(v["to"], "motion.to", -360.0, 360.0);
+      m.period = number(v["period"], "motion.period", 0.1, 600.0);
+    } else if (type == "slide") {
+      m.type = Motion::Type::Slide;
+      m.offset = point(v["offset"], "motion.offset");
+      m.period = number(v["period"], "motion.period", 0.1, 600.0);
+    } else {
+      fail("motion.type: not spin, swing or slide");
+    }
+    return m;
+  }
+};
+
+constexpr std::array<std::pair<std::string_view, Element::Kind>, 10> kKinds{{
+    {"wall", Element::Kind::Wall},
+    {"post", Element::Kind::Post},
+    {"bumper", Element::Kind::Bumper},
+    {"kicker", Element::Kind::Kicker},
+    {"target", Element::Kind::Target},
+    {"drop", Element::Kind::Drop},
+    {"sensor", Element::Kind::Sensor},
+    {"hole", Element::Kind::Hole},
+    {"flipper", Element::Kind::Flipper},
+    {"drain", Element::Kind::Drain},
+}};
+
+Element readElement(Reader& r, const Json& v) {
+  Element e;
+  const std::string_view type = v["type"].string();
+  const auto kind =
+      std::ranges::find(kKinds, type, &std::pair<std::string_view, Element::Kind>::first);
+  if (kind == kKinds.end()) {
+    r.fail("element type '" + std::string(type) + "' is not known");
+    return e;
+  }
+  e.kind = kind->second;
+  e.id = r.text(v["id"], "element.id",
+                e.kind != Element::Kind::Wall && e.kind != Element::Kind::Drain);
+  e.level = r.integer(v["level"], "element.level", 0, 0, 1);
+  e.restitution = r.optional(v["restitution"], "restitution", 0.4, 0.0, 1.5);
+  e.motion = r.motion(v["motion"]);
+  if (!v["toLevel"].isNull()) {
+    e.toLevel = r.integer(v["toLevel"], "toLevel", 0, 0, 1);
+  }
+  switch (e.kind) {
+    case Element::Kind::Wall:
+    case Element::Kind::Kicker:
+    case Element::Kind::Target:
+    case Element::Kind::Drop: {
+      for (const Json& p : v["points"].items()) {
+        e.points.push_back(r.point(p, "element.points"));
+      }
+      e.closed = v["closed"].boolean();
+      const bool wall = e.kind == Element::Kind::Wall;
+      if (e.points.size() < 2 || e.points.size() > 1024 || (!wall && e.points.size() != 2)) {
+        r.fail("element '" + e.id + "': wrong number of points");
+      }
+      e.radius = r.optional(v["radius"], "radius", 2.0, 0.1, 1000.0);
+      if (e.kind == Element::Kind::Kicker) {
+        e.kick = r.optional(v["kick"], "kick", 450.0, 0.0, 10000.0);
+      }
+      break;
+    }
+    case Element::Kind::Post:
+    case Element::Kind::Bumper:
+    case Element::Kind::Sensor:
+    case Element::Kind::Hole:
+      e.center = r.point(v["center"], "element.center");
+      e.radius = r.number(v["radius"], "element.radius", 0.5, 2000.0);
+      if (e.kind == Element::Kind::Bumper) {
+        e.kick = r.optional(v["kick"], "kick", 550.0, 0.0, 10000.0);
+      }
+      if (e.kind == Element::Kind::Hole) {
+        e.holdSeconds = r.optional(v["hold"], "hold", 1.0, 0.0, 30.0);
+        e.exit = v["exit"].isNull() ? e.center : r.point(v["exit"], "exit");
+        e.exitVelocity = r.point(v["exitVelocity"], "exitVelocity");
+      }
+      break;
+    case Element::Kind::Flipper: {
+      e.center = r.point(v["pivot"], "flipper.pivot");
+      e.length = r.number(v["length"], "flipper.length", 1.0, 2000.0);
+      e.radius = r.number(v["baseRadius"], "flipper.baseRadius", 0.5, 200.0);
+      e.tipRadius = r.number(v["tipRadius"], "flipper.tipRadius", 0.5, 200.0);
+      e.restDeg = r.number(v["restDeg"], "flipper.restDeg", -360.0, 360.0);
+      e.activeDeg = r.number(v["activeDeg"], "flipper.activeDeg", -360.0, 360.0);
+      const std::string_view side = v["button"].string();
+      if (side != "left" && side != "right") {
+        r.fail("flipper.button: not left or right");
+      }
+      e.rightSide = side == "right";
+      break;
+    }
+    case Element::Kind::Drain:
+      e.center = r.point(v["center"], "drain.center");
+      e.size = r.point(v["size"], "drain.size");
+      break;
+  }
+  return e;
+}
+
+Action readAction(Reader& r, const Json& v) {
+  struct Form {
+    std::string_view key;
+    Action::Type type;
+    bool named;  // The value is a name; otherwise a number.
+  };
+  static constexpr std::array<Form, 13> kForms{{
+      {"score", Action::Type::Score, false},
+      {"lamp", Action::Type::Lamp, true},
+      {"count", Action::Type::Count, true},
+      {"resetCount", Action::Type::ResetCount, true},
+      {"multiball", Action::Type::Multiball, false},
+      {"ballSave", Action::Type::BallSave, false},
+      {"multiplier", Action::Type::Multiplier, false},
+      {"extraBall", Action::Type::ExtraBall, false},
+      {"resetDrops", Action::Type::ResetDrops, true},
+      {"play", Action::Type::Play, true},
+      {"sound", Action::Type::Sound, true},
+      {"music", Action::Type::Music, true},
+      {"message", Action::Type::Message, true},
+  }};
+  Action a;
+  for (const Form& form : kForms) {
+    const Json& field = v[form.key];
+    if (field.isNull()) {
+      continue;
+    }
+    a.type = form.type;
+    if (form.named) {
+      a.target = r.text(field, form.key);
+    } else {
+      a.value = static_cast<std::int64_t>(r.optional(field, form.key, 0, 0.0, 1.0e9));
+    }
+    if (a.type == Action::Type::Lamp) {
+      const std::string_view state = v["state"].string("on");
+      a.value = state == "off" ? 0 : state == "blink" ? 2 : 1;
+      if (state != "off" && state != "on" && state != "blink") {
+        r.fail("lamp state: not on, off or blink");
+      }
+    } else if (a.type == Action::Type::Count) {
+      a.value = static_cast<std::int64_t>(r.optional(v["by"], "by", 1, -1.0e6, 1.0e6));
+    }
+    return a;
+  }
+  r.fail("an action names nothing the game can do");
+  return a;
+}
+
+Condition readCondition(Reader& r, const Json& v) {
+  Condition c;
+  if (!v["lampOn"].isNull()) {
+    c.type = Condition::Type::LampOn;
+    c.target = r.text(v["lampOn"], "lampOn");
+  } else if (!v["lampOff"].isNull()) {
+    c.type = Condition::Type::LampOff;
+    c.target = r.text(v["lampOff"], "lampOff");
+  } else if (!v["count"].isNull()) {
+    c.type = Condition::Type::CountAtLeast;
+    c.target = r.text(v["count"], "count");
+    c.value = static_cast<std::int64_t>(r.number(v["atLeast"], "atLeast", -1.0e9, 1.0e9));
+  } else if (!v["multiball"].isNull()) {
+    c.type = v["multiball"].boolean() ? Condition::Type::Multiball : Condition::Type::NoMultiball;
+  } else {
+    r.fail("a condition names nothing the game knows");
+  }
+  return c;
+}
+
+// A file beside the table: lower case names as AssetName allows them, with
+// no folder of their own to climb out of.
+bool safeFile(std::string_view name, std::string_view extension) {
+  if (!name.ends_with(extension) || name.size() > 80 || name.starts_with('.') ||
+      name.starts_with('/') || name.contains("..")) {
+    return false;
+  }
+  return std::ranges::all_of(name, [](char c) {
+    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' ||
+           c == '/';
+  });
+}
+
+template <typename T>
+int indexOf(const std::vector<T>& items, std::string_view id) noexcept {
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    if (items[i].id == id) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+}  // namespace
+
+int TableSpec::findElement(std::string_view elementId) const noexcept {
+  return elementId.empty() ? -1 : indexOf(elements, elementId);
+}
+int TableSpec::findLamp(std::string_view lampId) const noexcept { return indexOf(lamps, lampId); }
+int TableSpec::findSprite(std::string_view spriteId) const noexcept {
+  return indexOf(sprites, spriteId);
+}
+
+std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
+  error.clear();
+  const std::optional<Json> root = Json::parse(json);
+  if (!root || !root->isObject()) {
+    error = "not a JSON object";
+    return std::nullopt;
+  }
+  const Json& doc = *root;
+  Reader r{error};
+  if (doc["format"].number() != 1.0) {
+    error = "format is not 1";
+    return std::nullopt;
+  }
+  TableSpec t;
+  t.id = r.text(doc["id"], "id");
+  if (!std::ranges::all_of(t.id, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+      })) {
+    r.fail("id: lower case letters, digits, _ and - only");
+  }
+  t.title = r.text(doc["title"], "title");
+  t.width = r.number(doc["width"], "width", 100.0, 20000.0);
+  t.height = r.number(doc["height"], "height", 100.0, 40000.0);
+  t.ballRadius = r.number(doc["ballDiameter"], "ballDiameter", 2.0, 1000.0) * 0.5F;
+  t.balls = r.integer(doc["balls"], "balls", 3, 1, 10);
+  t.ballSaveSeconds = r.optional(doc["ballSaveSeconds"], "ballSaveSeconds", 0.0, 0.0, 120.0);
+
+  const Json& plunger = doc["plunger"];
+  t.ballStart = r.point(plunger["ball"], "plunger.ball");
+  t.plungerTravel = r.optional(plunger["travel"], "plunger.travel", 40.0, 0.0, 2000.0);
+  t.plungerMaxSpeed = r.optional(plunger["maxSpeed"], "plunger.maxSpeed", 1250.0, 100.0, 10000.0);
+  if (!plunger["direction"].isNull()) {
+    t.launchDirection = r.point(plunger["direction"], "plunger.direction");
+  }
+
+  const Json& art = doc["art"];
+  t.background = r.text(art["background"], "art.background");
+  t.overlay = r.text(art["overlay"], "art.overlay", false);
+  t.ballImage = r.text(art["ball"], "art.ball");
+
+  if (doc["elements"].items().size() > kMaxElements ||
+      doc["sprites"].items().size() > kMaxElements || doc["lamps"].items().size() > kMaxElements ||
+      doc["rules"].items().size() > 4096 || doc["sounds"].items().size() > 128) {
+    error = "too many parts";
+    return std::nullopt;
+  }
+  for (const Json& v : doc["elements"].items()) {
+    Element e = readElement(r, v);
+    if (t.findElement(e.id) >= 0) {
+      r.fail("element id used twice: " + e.id);
+    }
+    t.elements.push_back(std::move(e));
+  }
+  for (const Json& v : doc["sprites"].items()) {
+    Sprite s;
+    s.id = r.text(v["id"], "sprite.id");
+    s.image = r.text(v["image"], "sprite.image");
+    s.columns = r.integer(v["columns"], "columns", 1, 1, 64);
+    s.rows = r.integer(v["rows"], "rows", 1, 1, 64);
+    s.frames = r.integer(v["frames"], "frames", s.columns * s.rows, 1, s.columns * s.rows);
+    s.fps = r.optional(v["fps"], "fps", 12.0, 0.0, 120.0);
+    s.loop = v["loop"].boolean(true);
+    s.x = r.number(v["x"], "sprite.x", -kMaxCoordinate, kMaxCoordinate);
+    s.y = r.number(v["y"], "sprite.y", -kMaxCoordinate, kMaxCoordinate);
+    s.w = r.number(v["w"], "sprite.w", 0.0, kMaxCoordinate);
+    s.h = r.number(v["h"], "sprite.h", 0.0, kMaxCoordinate);
+    s.pivot = v["pivot"].isNull() ? Vec2{s.x + s.w * 0.5F, s.y + s.h * 0.5F}
+                                  : r.point(v["pivot"], "sprite.pivot");
+    s.layer = r.integer(v["layer"], "sprite.layer", 0, 0, 1);
+    s.motion = r.motion(v["motion"]);
+    s.hiddenUntilPlayed = v["hidden"].boolean();
+    if (const std::string_view follow = v["follow"].string(); follow == "plunger") {
+      s.follow = Sprite::Follow::Plunger;
+    } else if (!follow.empty()) {
+      s.follow = Sprite::Follow::Element;
+      s.element = t.findElement(follow);
+      if (s.element < 0) {
+        r.fail("sprite follows an element that is not there: " + std::string(follow));
+      }
+    }
+    if (t.findSprite(s.id) >= 0) {
+      r.fail("sprite id used twice: " + s.id);
+    }
+    t.sprites.push_back(std::move(s));
+  }
+  for (const Json& v : doc["lamps"].items()) {
+    Lamp l;
+    l.id = r.text(v["id"], "lamp.id");
+    l.image = r.text(v["image"], "lamp.image");
+    l.x = r.number(v["x"], "lamp.x", -kMaxCoordinate, kMaxCoordinate);
+    l.y = r.number(v["y"], "lamp.y", -kMaxCoordinate, kMaxCoordinate);
+    l.w = r.number(v["w"], "lamp.w", 0.0, kMaxCoordinate);
+    l.h = r.number(v["h"], "lamp.h", 0.0, kMaxCoordinate);
+    l.layer = r.integer(v["layer"], "lamp.layer", 0, 0, 1);
+    if (t.findLamp(l.id) >= 0) {
+      r.fail("lamp id used twice: " + l.id);
+    }
+    t.lamps.push_back(std::move(l));
+  }
+  for (const Json& v : doc["sounds"].items()) {
+    SoundFile s;
+    s.name = r.text(v["name"], "sound.name");
+    s.file = r.text(v["file"], "sound.file");
+    s.gain = r.optional(v["gain"], "gain", 1.0, 0.0, 4.0);
+    s.music = v["music"].boolean();
+    s.loopStart = static_cast<std::uint32_t>(r.optional(v["loopStart"], "loopStart", 0, 0, 1.0e8));
+    s.loopEnd = static_cast<std::uint32_t>(r.optional(v["loopEnd"], "loopEnd", 0, 0, 1.0e8));
+    t.sounds.push_back(std::move(s));
+  }
+  for (const Json& v : doc["rules"].items()) {
+    Rule rule;
+    rule.event = r.text(v["on"], "rule.on");
+    for (const Json& c : v["if"].items()) {
+      rule.when.push_back(readCondition(r, c));
+    }
+    for (const Json& a : v["do"].items()) {
+      rule.actions.push_back(readAction(r, a));
+    }
+    t.rules.push_back(std::move(rule));
+  }
+
+  // Every name a rule uses must be there.
+  for (const Rule& rule : t.rules) {
+    for (const Condition& c : rule.when) {
+      if ((c.type == Condition::Type::LampOn || c.type == Condition::Type::LampOff) &&
+          t.findLamp(c.target) < 0) {
+        r.fail("rule asks about a lamp that is not there: " + c.target);
+      }
+    }
+    for (const Action& a : rule.actions) {
+      if ((a.type == Action::Type::Lamp && t.findLamp(a.target) < 0) ||
+          (a.type == Action::Type::Play && t.findSprite(a.target) < 0)) {
+        r.fail("rule names a lamp or sprite that is not there: " + a.target);
+      }
+      if ((a.type == Action::Type::Sound || a.type == Action::Type::Music) &&
+          std::ranges::find(t.sounds, a.target, &SoundFile::name) == t.sounds.end()) {
+        r.fail("rule names a sound that is not there: " + a.target);
+      }
+    }
+    for (const std::string_view prefix : {"hit:", "enter:"}) {
+      if (rule.event.starts_with(prefix) &&
+          t.findElement(std::string_view(rule.event).substr(prefix.size())) < 0) {
+        r.fail("rule waits for an element that is not there: " + rule.event);
+      }
+    }
+  }
+
+  const auto count = [&t](Element::Kind kind) {
+    return std::ranges::count(t.elements, kind, &Element::kind);
+  };
+  if (count(Element::Kind::Flipper) == 0 || count(Element::Kind::Drain) == 0) {
+    r.fail("a table needs a flipper and a drain");
+  }
+  for (const std::string& file : tableFiles(t)) {
+    if (!safeFile(file, ".png") && !safeFile(file, ".wav")) {
+      r.fail("file name not allowed: " + file);
+    }
+  }
+  if (!error.empty()) {
+    return std::nullopt;
+  }
+  return t;
+}
+
+std::vector<std::string> tableFiles(const TableSpec& spec) {
+  std::vector<std::string> files{spec.background, spec.ballImage};
+  if (!spec.overlay.empty()) {
+    files.push_back(spec.overlay);
+  }
+  for (const Sprite& s : spec.sprites) {
+    files.push_back(s.image);
+  }
+  for (const Lamp& l : spec.lamps) {
+    files.push_back(l.image);
+  }
+  for (const SoundFile& s : spec.sounds) {
+    files.push_back(s.file);
+  }
+  std::ranges::sort(files);
+  const auto repeated = std::ranges::unique(files);
+  files.erase(repeated.begin(), repeated.end());
+  return files;
+}
+
+}  // namespace pinball::pack

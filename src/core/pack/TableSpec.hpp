@@ -1,0 +1,184 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/Vec2.hpp"
+
+// A table read from a file: its own size, ball, geometry, art, lamps,
+// moving pieces, sounds and rules. docs/TABLES.md is the file format. The
+// classic table (core/TableLayout.hpp) is not one of these and is untouched
+// by them.
+namespace pinball::pack {
+
+inline constexpr std::size_t kMaxElements = 512;
+inline constexpr std::size_t kMaxBalls = 8;
+
+struct Motion {
+  // Spin: turns about pivot at speed degrees a second. Swing: from..to
+  // degrees about pivot, out and back once a period. Slide: from its place
+  // to its place plus offset and back once a period.
+  enum class Type : std::uint8_t { None, Spin, Swing, Slide };
+  Type type = Type::None;
+  Vec2 pivot{};
+  float speed = 0.0F;
+  float from = 0.0F;
+  float to = 0.0F;
+  Vec2 offset{};
+  float period = 1.0F;
+};
+
+struct Element {
+  enum class Kind : std::uint8_t {
+    Wall,    // Points joined by segments.
+    Post,    // A solid circle.
+    Bumper,  // A circle that throws the ball off.
+    Kicker,  // A segment that throws the ball off (slingshot).
+    Target,  // A segment that scores when hit.
+    Drop,    // A target that goes down when hit, until it is reset.
+    Sensor,  // A circle the ball rolls over.
+    Hole,    // A circle that takes the ball, holds it, and lets it out.
+    Flipper,
+    Drain,  // A rectangle that ends the ball.
+  };
+  Kind kind = Kind::Wall;
+  std::string id;
+  std::vector<Vec2> points;  // Wall, Kicker, Target, Drop.
+  bool closed = false;       // Wall.
+  Vec2 center{};             // Post, Bumper, Sensor, Hole; Flipper: pivot.
+  float radius = 0.0F;       // Circles; half the thickness of walls and segments.
+  Vec2 size{};               // Drain (center, size).
+  float restitution = 0.4F;
+  float kick = 0.0F;           // Bumper, Kicker: speed given, table units a second.
+  int level = 0;               // 0 the playfield, 1 overhead.
+  std::optional<int> toLevel;  // Sensor, Hole: moves the ball to this level.
+  float holdSeconds = 1.0F;    // Hole.
+  Vec2 exit{};                 // Hole: where the ball comes out,
+  Vec2 exitVelocity{};         // and how fast.
+  bool rightSide = false;      // Flipper: which button.
+  float length = 0.0F;         // Flipper.
+  float tipRadius = 0.0F;      // Flipper.
+  float restDeg = 0.0F;        // Flipper, degrees, y down.
+  float activeDeg = 0.0F;
+  Motion motion;  // Wall, Post, Bumper, Target: a moving part.
+};
+
+struct Sprite {
+  enum class Follow : std::uint8_t { None, Element, Plunger };
+  std::string id;
+  std::string image;  // A sheet of columns x rows frames.
+  int columns = 1;
+  int rows = 1;
+  int frames = 1;
+  float fps = 12.0F;
+  bool loop = true;  // Without a trigger, or once started if true.
+  float x = 0.0F;    // Where the sprite's top left is drawn, table units.
+  float y = 0.0F;
+  float w = 0.0F;
+  float h = 0.0F;
+  Vec2 pivot{};   // Table units: what turning turns about.
+  int layer = 0;  // 0 under the balls, 1 over the playfield balls.
+  Motion motion;  // Its own motion, if it follows nothing.
+  Follow follow = Follow::None;
+  int element = -1;  // Follow::Element.
+  bool hiddenUntilPlayed = false;
+};
+
+struct Lamp {
+  std::string id;
+  std::string image;
+  float x = 0.0F;
+  float y = 0.0F;
+  float w = 0.0F;
+  float h = 0.0F;
+  int layer = 0;
+};
+
+struct Action {
+  enum class Type : std::uint8_t {
+    Score,       // value points.
+    Lamp,        // target: lamp; value 0 off, 1 on, 2 blink.
+    Count,       // target: counter; adds value.
+    ResetCount,  // target: counter.
+    Multiball,   // value balls in play.
+    BallSave,    // value seconds.
+    Multiplier,  // value added to the scoring multiplier.
+    ExtraBall,
+    ResetDrops,  // target: element id prefix.
+    Play,        // target: sprite.
+    Sound,       // target: sound name.
+    Music,       // target: music name.
+    Message,     // target: the text.
+  };
+  Type type = Type::Score;
+  std::string target;
+  std::int64_t value = 0;
+};
+
+struct Condition {
+  enum class Type : std::uint8_t { LampOn, LampOff, CountAtLeast, Multiball, NoMultiball };
+  Type type = Type::LampOn;
+  std::string target;
+  std::int64_t value = 0;
+};
+
+// When `event` happens and every condition holds, do the actions in order.
+// Events: start, ball, drain, multiballEnd, hit:<element id> (bumpers,
+// kickers, targets, drops, posts, walls with an id), enter:<id> (sensors and
+// holes), down:<prefix> (every drop whose id starts so is down),
+// lit:<prefix> (every lamp whose id starts so is on).
+struct Rule {
+  std::string event;
+  std::vector<Condition> when;
+  std::vector<Action> actions;
+};
+
+struct SoundFile {
+  std::string name;  // What Action::Sound and the built-in events call it.
+  std::string file;
+  float gain = 1.0F;
+  bool music = false;
+  std::uint32_t loopStart = 0;  // Frames, music only.
+  std::uint32_t loopEnd = 0;    // 0: the end of the file.
+};
+
+struct TableSpec {
+  std::string id;
+  std::string title;
+  float width = 0.0F;
+  float height = 0.0F;
+  float ballRadius = 0.0F;
+  int balls = 3;
+  float ballSaveSeconds = 0.0F;
+
+  Vec2 ballStart{};
+  float plungerTravel = 40.0F;
+  float plungerMaxSpeed = 1250.0F;  // Table units a second at full draw.
+  Vec2 launchDirection{0.0F, -1.0F};
+
+  std::string background;  // Image files, relative to the table's folder.
+  std::string overlay;     // Drawn over the balls of level 0; may be empty.
+  std::string ballImage;
+
+  std::vector<Element> elements;
+  std::vector<Sprite> sprites;
+  std::vector<Lamp> lamps;
+  std::vector<Rule> rules;
+  std::vector<SoundFile> sounds;
+
+  [[nodiscard]] int findElement(std::string_view elementId) const noexcept;
+  [[nodiscard]] int findLamp(std::string_view lampId) const noexcept;
+  [[nodiscard]] int findSprite(std::string_view spriteId) const noexcept;
+};
+
+// Reads a table file. On failure returns nothing and says why in error.
+[[nodiscard]] std::optional<TableSpec> loadTable(std::string_view json, std::string& error);
+
+// The folder-relative names of every file the table draws or plays.
+[[nodiscard]] std::vector<std::string> tableFiles(const TableSpec& spec);
+
+}  // namespace pinball::pack

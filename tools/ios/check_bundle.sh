@@ -31,7 +31,10 @@ check_assets() {
   bundle_assets=$2/assets
   [ -d "$source_assets" ] || fail "no such directory: $source_assets"
   [ -d "$bundle_assets" ] || fail "the bundle has no assets directory: $bundle_assets"
-  wanted=$(cd "$source_assets" && find . -type f -name '*.png')
+  # Pictures anywhere; table descriptions and sounds under tables/ only, as
+  # in cmake/GenerateAssetManifest.cmake.
+  wanted=$(cd "$source_assets" && find . -type f \( -name '*.png' \
+    -o \( -path './tables/*' \( -name '*.json' -o -name '*.wav' \) \) \))
   wanted=$(LC_ALL=C sort <<<"$wanted")
   [ -n "$wanted" ] || fail "no assets under $source_assets"
   found=$(cd "$bundle_assets" && find . -type f)

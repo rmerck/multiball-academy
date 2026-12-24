@@ -2,7 +2,9 @@
 
 #include <SDL3/SDL.h>
 
+#include <functional>
 #include <memory>
+#include <span>
 
 #include "core/Sound.hpp"
 
@@ -22,6 +24,8 @@ class AudioOutput {
 
   // Keeps the device supplied with sound. Call once per frame.
   void pump(SoundMixer& mixer);
+  // The same from any source: fill is given what the device is short of.
+  void pump(const std::function<void(std::span<float>)>& fill);
 
   // Stops the device and drops what is queued, for when no frames will run
   // to keep it supplied (the application is in the background). resume

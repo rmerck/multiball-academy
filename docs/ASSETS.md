@@ -64,4 +64,4 @@ What this does not cover: the hashes live in the executable, so someone able to 
 
 The game only opens files inside the `assets` directory next to the executable (`Contents/Resources/assets` in the macOS bundle: the fixed directory under SDL's base path). Files over 16 MB or images over 4096 pixels on an edge are refused before decoding.
 
-Assets are exported with all metadata off. `tools/check_assets.py` (run by `ctest`) fails if a PNG carries EXIF, text, timestamp, profile or thumbnail chunks, is malformed, or if anything but a regular `.png` file is in `assets`.
+Assets are exported with all metadata off. `tools/check_assets.py` (run by `ctest`) fails if a PNG carries EXIF, text, timestamp, profile or thumbnail chunks, is malformed, or if anything but a regular `.png` file is in `assets`. A table's folder under `assets/tables/` (see [TABLES.md](TABLES.md)) may also hold `.json`, and `.wav` without metadata.

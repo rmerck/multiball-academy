@@ -1,0 +1,795 @@
+#include "platform/PackShell.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <utility>
+
+#include "platform/EmbeddedManifest.hpp"
+#include "platform/Text.hpp"
+
+namespace pinball {
+
+namespace {
+
+constexpr std::string_view kRoot = "tables/";
+constexpr std::string_view kSpecFile = "/table.json";
+constexpr const char* kClassicTitle = "FLIGHT ACADEMY";
+constexpr SDL_Color kText{255, 255, 255, 255};
+constexpr SDL_Color kQuiet{170, 180, 220, 255};
+constexpr SDL_Color kAccent{255, 214, 64, 255};
+// A finished game cannot be dismissed by the flipper presses still coming.
+constexpr double kOverGuardSeconds = 1.0;
+constexpr SDL_FingerID kMouse = ~SDL_FingerID{0};
+
+bool inside(const screen::Rect& r, float x, float y) noexcept {
+  return r.w > 0.0F && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+SDL_FRect box(const screen::Rect& r) noexcept { return {r.x, r.y, r.w, r.h}; }
+
+void fill(SDL_Renderer* renderer, const SDL_FRect& r, Uint8 red, Uint8 green, Uint8 blue,
+          Uint8 alpha = 255) {
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, red, green, blue, alpha);
+  SDL_RenderFillRect(renderer, &r);
+}
+
+// Text no wider than the space: the largest size up to size that fits.
+void line(SDL_Renderer* renderer, std::string_view text, float x, float y, float size, float width,
+          SDL_Color color, TextAlign align = TextAlign::Center) {
+  while (size > 1.0F && textWidth(text, size) > width) {
+    size -= 0.5F;
+  }
+  drawText(renderer, text, x, y, size, color, align);
+}
+
+void button(SDL_Renderer* renderer, const SDL_FRect& r, std::string_view label, bool lit) {
+  fill(renderer, r, lit ? 72 : 36, lit ? 72 : 36, lit ? 140 : 88);
+  SDL_SetRenderDrawColor(renderer, lit ? kAccent.r : 120, lit ? kAccent.g : 130,
+                         lit ? kAccent.b : 190, 255);
+  SDL_RenderRect(renderer, &r);
+  line(renderer, label, r.x + r.w * 0.5F, r.y + r.h * 0.5F - 7.0F, 2.0F, r.w - 8.0F, kText);
+}
+
+std::vector<std::uint8_t> bytesOf(const AssetLoader& assets, const std::string& name) {
+  return assets.loadBytes(name);
+}
+
+std::optional<pack::TableSpec> readSpec(const AssetLoader& assets, const std::string& id,
+                                        std::string& error) {
+  const std::vector<std::uint8_t> bytes =
+      bytesOf(assets, std::string(kRoot) + id + std::string(kSpecFile));
+  auto spec = pack::loadTable(
+      std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()), error);
+  if (spec && spec->id != id) {
+    error = "the table's id is not its folder's name";
+    return std::nullopt;
+  }
+  return spec;
+}
+
+Sound synthFor(std::string_view cue) noexcept {
+  struct Pair {
+    std::string_view name;
+    Sound sound;
+  };
+  static constexpr Pair kPairs[] = {
+      {"flipper", Sound::Flipper},     {"launch", Sound::Launch},
+      {"bumper", Sound::Bumper},       {"kicker", Sound::Slingshot},
+      {"target", Sound::Target},       {"sensor", Sound::Rollover},
+      {"holeIn", Sound::HoleIn},       {"holeOut", Sound::HoleOut},
+      {"drain", Sound::Drain},         {"nudge", Sound::Nudge},
+      {"tilt", Sound::Tilt},           {"ballSaved", Sound::BallSaved},
+      {"extraBall", Sound::ExtraBall}, {"gameOver", Sound::GameOver},
+  };
+  for (const Pair& pair : kPairs) {
+    if (pair.name == cue) {
+      return pair.sound;
+    }
+  }
+  return Sound::Lit;
+}
+
+}  // namespace
+
+std::unique_ptr<PackShell> PackShell::create(SDL_Window* window, SDL_Renderer* renderer,
+                                             screen::Idiom idiom, std::string dataDirectory,
+                                             bool keepScores) {
+  AssetLoader assets = AssetLoader::fromExecutableLocation();
+  std::vector<Entry> entries;
+  for (const AssetEntry& asset : embeddedAssets()) {
+    const std::string_view name = asset.name;
+    if (!name.starts_with(kRoot) || !name.ends_with(kSpecFile)) {
+      continue;
+    }
+    const std::string id(name.substr(kRoot.size(), name.size() - kRoot.size() - kSpecFile.size()));
+    std::string error;
+    const auto spec = readSpec(assets, id, error);
+    if (spec) {
+      entries.push_back({id, spec->title});
+    } else {
+      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Table %s: %s", id.c_str(), error.c_str());
+    }
+  }
+  if (entries.empty()) {
+    return nullptr;
+  }
+  return std::unique_ptr<PackShell>(new PackShell(window, renderer, idiom, std::move(dataDirectory),
+                                                  keepScores, std::move(assets),
+                                                  std::move(entries)));
+}
+
+PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom idiom,
+                     std::string dataDirectory, bool keepScores, AssetLoader assets,
+                     std::vector<Entry> entries)
+    : window_(window),
+      renderer_(renderer),
+      idiom_(idiom),
+      dataDirectory_(std::move(dataDirectory)),
+      keepScores_(keepScores),
+      assets_(std::move(assets)),
+      entries_(std::move(entries)),
+      timestep_(pack::PackGame::kStepSeconds, 12) {}
+
+void PackShell::openPicker() {
+  unload();
+  screen_ = Screen::Picker;
+  focus_ = 0;
+}
+
+void PackShell::unload() noexcept {
+  keepScore();
+  releaseControls();
+  clipMixer_ = {};  // Before the clips it points into.
+  clips_.clear();
+  textures_.clear();
+  game_.reset();
+  music_.clear();
+}
+
+bool PackShell::start(const Entry& entry) {
+  std::string error;
+  auto spec = readSpec(assets_, entry.id, error);
+  if (!spec) {
+    problem_ = entry.title + " COULD NOT BE LOADED";
+    return false;
+  }
+  unload();
+  playingEntry_ = entry;
+  const std::string folder = std::string(kRoot) + entry.id + "/";
+  for (const pack::SoundFile& sound : spec->sounds) {
+    if (clips_.contains(sound.file)) {
+      continue;
+    }
+    auto clip = pack::decodeWav(bytesOf(assets_, folder + sound.file));
+    if (!clip) {
+      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Sound %s of table %s is not usable",
+                   sound.file.c_str(), entry.id.c_str());
+      problem_ = entry.title + " COULD NOT BE LOADED";
+      return false;
+    }
+    clips_.emplace(sound.file, std::move(*clip));
+  }
+  game_ = std::make_unique<pack::PackGame>(std::move(*spec));
+  loadTextures();
+  const auto missing =
+      std::ranges::any_of(textures_, [](const auto& item) { return item.second == nullptr; });
+  if (missing) {
+    game_.reset();
+    textures_.clear();
+    problem_ = entry.title + " COULD NOT BE LOADED";
+    return false;
+  }
+  scoreStore_.reset();
+  scores_ = {};
+  if (keepScores_) {
+    scoreStore_ = std::make_unique<ScoreStore>(dataDirectory_, "scores-" + entry.id + ".txt");
+    scores_ = scoreStore_->load();
+  }
+  problem_.clear();
+  scoreKept_ = false;
+  newBest_ = false;
+  screen_ = Screen::Playing;
+  return true;
+}
+
+void PackShell::loadTextures() {
+  textures_.clear();
+  if (!game_) {
+    return;
+  }
+  const std::string folder = std::string(kRoot) + playingEntry_.id + "/";
+  for (const std::string& file : pack::tableFiles(game_->spec())) {
+    if (file.ends_with(".png")) {
+      textures_.emplace(file, assets_.loadTexture(renderer_, folder + file));
+    }
+  }
+}
+
+void PackShell::reloadTextures() { loadTextures(); }
+
+SDL_Texture* PackShell::texture(const std::string& file) const noexcept {
+  const auto it = textures_.find(file);
+  return it == textures_.end() ? nullptr : it->second.get();
+}
+
+void PackShell::keepScore() {
+  if (!game_ || scoreKept_ || game_->score() == 0) {
+    return;
+  }
+  scoreKept_ = true;
+  newBest_ = game_->score() > scores_.best();
+  if (scores_.submit({game_->score(), 0, kNoInitials}) < HighScores::kCapacity && scoreStore_) {
+    (void)scoreStore_->save(scores_);
+  }
+}
+
+void PackShell::pause() noexcept {
+  releaseControls();
+  if (screen_ == Screen::Playing) {
+    screen_ = Screen::Paused;
+    focus_ = 0;
+  }
+}
+
+void PackShell::releaseControls() noexcept {
+  touches_.clear();
+  keys_ = {};
+  latched_ = {};
+}
+
+void PackShell::setVolumes(bool sound, bool music) noexcept {
+  clipMixer_.setVolumes(sound ? 1.0F : 0.0F, sound && music ? 1.0F : 0.0F);
+}
+
+bool PackShell::hasMusic() const noexcept {
+  return game_ && std::ranges::any_of(game_->spec().sounds, &pack::SoundFile::music);
+}
+
+void PackShell::addAudio(std::span<float> out) noexcept {
+  std::array<float, 512> block{};
+  for (std::size_t at = 0; at < out.size(); at += block.size()) {
+    const std::size_t count = std::min(block.size(), out.size() - at);
+    clipMixer_.render(std::span<float>(block).first(count));
+    for (std::size_t i = 0; i < count; ++i) {
+      out[at + i] = std::clamp(out[at + i] + block[i], -1.0F, 1.0F);
+    }
+  }
+}
+
+screen::Surface PackShell::surface() const noexcept {
+  int width = 0;
+  int height = 0;
+  SDL_GetWindowSize(window_, &width, &height);
+  SDL_Rect safe{0, 0, width, height};
+  if (!SDL_GetWindowSafeArea(window_, &safe)) {
+    safe = {0, 0, width, height};
+  }
+  return {static_cast<float>(width),  static_cast<float>(height),
+          static_cast<float>(safe.y), static_cast<float>(height - safe.y - safe.h),
+          static_cast<float>(safe.x), static_cast<float>(width - safe.x - safe.w)};
+}
+
+pack::PackLayout PackShell::layout() const noexcept {
+  const float w = game_ ? game_->spec().width : 768.0F;
+  const float h = game_ ? game_->spec().height : 960.0F;
+  return pack::computePackLayout(surface(), idiom_, w, h);
+}
+
+std::vector<std::string> PackShell::items() const {
+  switch (screen_) {
+    case Screen::Picker: {
+      std::vector<std::string> out{kClassicTitle};
+      for (const Entry& entry : entries_) {
+        out.push_back(entry.title);
+      }
+      return out;
+    }
+    case Screen::Paused:
+      return {"RESUME", "NEW GAME", "QUIT TO TABLES"};
+    case Screen::Over:
+      return {"PLAY AGAIN", "TABLES"};
+    case Screen::Closed:
+    case Screen::Playing:
+      break;
+  }
+  return {};
+}
+
+std::vector<SDL_FRect> PackShell::itemBoxes() const {
+  const screen::Surface s = surface();
+  const auto count = static_cast<float>(items().size());
+  const float safeHeight = s.height - s.safeTop - s.safeBottom;
+  const float safeWidth = s.width - s.safeLeft - s.safeRight;
+  const float width = std::min(360.0F, safeWidth - 32.0F);
+  const float head = std::min(140.0F, safeHeight * 0.3F);
+  // Buttons shrink to fit a long list, but never under a finger's size.
+  const float height =
+      std::clamp((safeHeight - head) / std::max(1.0F, count) - 12.0F, 44.0F, 64.0F);
+  const float total = count * (height + 12.0F);
+  const float x = s.safeLeft + (safeWidth - width) * 0.5F;
+  float y = s.safeTop + head + std::max(0.0F, (safeHeight - head - total) * 0.4F);
+  std::vector<SDL_FRect> boxes;
+  for (std::size_t i = 0; i < items().size(); ++i) {
+    boxes.push_back({x, y, width, height});
+    y += height + 12.0F;
+  }
+  return boxes;
+}
+
+int PackShell::itemAt(float x, float y) const {
+  const std::vector<SDL_FRect> boxes = itemBoxes();
+  for (std::size_t i = 0; i < boxes.size(); ++i) {
+    const SDL_FPoint point{x, y};
+    if (SDL_PointInRectFloat(&point, &boxes[i])) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+void PackShell::choose(int item) {
+  const auto count = static_cast<int>(items().size());
+  if (item < 0 || item >= count) {
+    return;
+  }
+  releaseControls();
+  switch (screen_) {
+    case Screen::Picker:
+      if (item == 0) {
+        screen_ = Screen::Closed;
+      } else {
+        (void)start(entries_[static_cast<std::size_t>(item - 1)]);
+      }
+      break;
+    case Screen::Paused:
+      if (item == 0) {
+        screen_ = Screen::Playing;
+      } else if (item == 1) {
+        keepScore();
+        game_->newGame();
+        scoreKept_ = false;
+        newBest_ = false;
+        screen_ = Screen::Playing;
+      } else {
+        openPicker();
+      }
+      break;
+    case Screen::Over:
+      if (item == 0) {
+        game_->newGame();
+        scoreKept_ = false;
+        newBest_ = false;
+        screen_ = Screen::Playing;
+      } else {
+        openPicker();
+      }
+      break;
+    case Screen::Closed:
+    case Screen::Playing:
+      break;
+  }
+}
+
+std::vector<PackShell::Control> PackShell::controls() const {
+  std::vector<Control> out;
+  if (screen_ == Screen::Playing) {
+    const pack::PackLayout where = layout();
+    out.push_back({"Pause", where.pause});
+    if (where.launch.w > 0.0F) {
+      out.push_back({"Launch", where.launch});
+      out.push_back({"Nudge", where.nudge});
+    }
+    return out;
+  }
+  const std::vector<std::string> labels = items();
+  const std::vector<SDL_FRect> boxes = itemBoxes();
+  for (std::size_t i = 0; i < boxes.size(); ++i) {
+    out.push_back({labels[i], {boxes[i].x, boxes[i].y, boxes[i].w, boxes[i].h}});
+  }
+  return out;
+}
+
+void PackShell::activate(int index) {
+  if (screen_ != Screen::Playing) {
+    choose(index);
+  } else if (index == 0) {
+    pause();
+  } else if (index == 1) {
+    latched_.plunger = true;
+  } else if (index == 2) {
+    latched_.nudgeUp = true;
+  }
+}
+
+void PackShell::press(SDL_FingerID finger, float x, float y) {
+  Touch touch{finger, Hold::None, -1};
+  if (screen_ == Screen::Playing) {
+    const pack::PackLayout where = layout();
+    if (inside(where.pause, x, y)) {
+      touch.hold = Hold::Pause;
+    } else if (idiom_ == screen::Idiom::Touch) {
+      if (inside(where.launch, x, y)) {
+        touch.hold = Hold::Launch;
+        latched_.plunger = true;
+      } else if (inside(where.nudge, x, y)) {
+        touch.hold = Hold::Nudge;
+        latched_.nudgeUp = true;
+      } else if (!inside(where.hud, x, y)) {
+        const bool left = x < surface().width * 0.5F;
+        touch.hold = left ? Hold::Left : Hold::Right;
+        (left ? latched_.leftFlipper : latched_.rightFlipper) = true;
+        flipped_ = true;
+      }
+    }
+  } else {
+    touch.item = itemAt(x, y);
+    if (touch.item >= 0) {
+      touch.hold = Hold::Item;
+      focus_ = touch.item;
+    }
+  }
+  touches_.push_back(touch);
+}
+
+void PackShell::release(SDL_FingerID finger, float x, float y, bool cancelled) {
+  const auto it = std::ranges::find(touches_, finger, &Touch::finger);
+  if (it == touches_.end()) {
+    return;
+  }
+  const Touch touch = *it;
+  touches_.erase(it);
+  if (cancelled) {
+    return;
+  }
+  // A menu button acts when the finger lifts from the one it went down on.
+  if (touch.hold == Hold::Pause && inside(layout().pause, x, y)) {
+    pause();
+  } else if (touch.hold == Hold::Item && itemAt(x, y) == touch.item &&
+             (screen_ != Screen::Over || overSeconds_ >= kOverGuardSeconds)) {
+    choose(touch.item);
+  }
+}
+
+void PackShell::key(const SDL_KeyboardEvent& event) {
+  const bool down = event.down;
+  const auto held = [down](bool& value, bool& latch) {
+    value = down;
+    latch = latch || down;
+  };
+  if (screen_ == Screen::Playing) {
+    switch (event.scancode) {
+      case SDL_SCANCODE_Z:
+        held(keys_.leftFlipper, latched_.leftFlipper);
+        flipped_ = true;
+        return;
+      case SDL_SCANCODE_SLASH:
+        held(keys_.rightFlipper, latched_.rightFlipper);
+        flipped_ = true;
+        return;
+      case SDL_SCANCODE_SPACE:
+        held(keys_.plunger, latched_.plunger);
+        return;
+      case SDL_SCANCODE_X:
+        held(keys_.nudgeLeft, latched_.nudgeLeft);
+        return;
+      case SDL_SCANCODE_PERIOD:
+        held(keys_.nudgeRight, latched_.nudgeRight);
+        return;
+      case SDL_SCANCODE_UP:
+        held(keys_.nudgeUp, latched_.nudgeUp);
+        return;
+      default:
+        break;
+    }
+    if (down && !event.repeat &&
+        (event.key == SDLK_ESCAPE || event.key == SDLK_F3 || event.scancode == SDL_SCANCODE_P)) {
+      pause();
+    }
+    return;
+  }
+  if (!down || event.repeat) {
+    return;
+  }
+  const auto count = static_cast<int>(items().size());
+  if (count == 0) {
+    return;
+  }
+  if (event.key == SDLK_UP) {
+    focus_ = (focus_ + count - 1) % count;
+  } else if (event.key == SDLK_DOWN) {
+    focus_ = (focus_ + 1) % count;
+  } else if (event.key == SDLK_RETURN || event.key == SDLK_KP_ENTER) {
+    if (screen_ != Screen::Over || overSeconds_ >= kOverGuardSeconds) {
+      choose(focus_);
+    }
+  } else if (event.key == SDLK_ESCAPE) {
+    choose(screen_ == Screen::Over ? 1 : 0);
+  }
+}
+
+void PackShell::handleEvent(const SDL_Event& event) {
+  const screen::Surface s = surface();
+  switch (event.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+      key(event.key);
+      break;
+    case SDL_EVENT_FINGER_DOWN:
+      press(event.tfinger.fingerID, event.tfinger.x * s.width, event.tfinger.y * s.height);
+      break;
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+      release(event.tfinger.fingerID, event.tfinger.x * s.width, event.tfinger.y * s.height,
+              event.type == SDL_EVENT_FINGER_CANCELED);
+      break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+      // A mouse standing in for a finger has already come as one.
+      if (idiom_ == screen::Idiom::Desktop && event.button.which != SDL_TOUCH_MOUSEID &&
+          event.button.button == SDL_BUTTON_LEFT) {
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+          press(kMouse, event.button.x, event.button.y);
+        } else {
+          release(kMouse, event.button.x, event.button.y, false);
+        }
+      }
+      break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case SDL_EVENT_WINDOW_MINIMIZED:
+    case SDL_EVENT_WILL_ENTER_BACKGROUND:
+    case SDL_EVENT_TERMINATING:
+      pause();
+      if (event.type == SDL_EVENT_TERMINATING) {
+        keepScore();
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+InputState PackShell::input() const noexcept {
+  InputState in = keys_;
+  for (const Touch& touch : touches_) {
+    in.leftFlipper = in.leftFlipper || touch.hold == Hold::Left;
+    in.rightFlipper = in.rightFlipper || touch.hold == Hold::Right;
+    in.plunger = in.plunger || touch.hold == Hold::Launch;
+    in.nudgeUp = in.nudgeUp || touch.hold == Hold::Nudge;
+  }
+  // A press shorter than a frame still reaches one step.
+  in.leftFlipper = in.leftFlipper || latched_.leftFlipper;
+  in.rightFlipper = in.rightFlipper || latched_.rightFlipper;
+  in.plunger = in.plunger || latched_.plunger;
+  in.nudgeLeft = in.nudgeLeft || latched_.nudgeLeft;
+  in.nudgeRight = in.nudgeRight || latched_.nudgeRight;
+  in.nudgeUp = in.nudgeUp || latched_.nudgeUp;
+  return in;
+}
+
+PackShell::Cues PackShell::frame(double seconds) {
+  Cues cues;
+  // A phone or tablet whose screen becomes a much different one (folded,
+  // unfolded, turned) has moved the flippers from under the player's hands:
+  // the ball waits, as on the classic table.
+  const screen::Surface now = surface();
+  const auto differs = [](float before, float after) {
+    return std::abs(after - before) > 0.2F * std::min(before, after);
+  };
+  if (idiom_ == screen::Idiom::Touch && shownWidth_ > 0.0F &&
+      (differs(shownWidth_, now.width) || differs(shownHeight_, now.height))) {
+    pause();
+  }
+  shownWidth_ = now.width;
+  shownHeight_ = now.height;
+  clipMixer_.setPaused(screen_ == Screen::Paused);
+  if (screen_ == Screen::Over) {
+    overSeconds_ += std::clamp(seconds, 0.0, 0.1);
+  }
+  if (!game_ || screen_ == Screen::Paused || screen_ == Screen::Picker) {
+    return cues;
+  }
+  const int count = timestep_.advance(seconds);
+  const pack::TableSpec& spec = game_->spec();
+  for (int i = 0; i < count; ++i) {
+    game_->step(screen_ == Screen::Playing ? input() : InputState{});
+    latched_ = {};
+    for (const std::string& cue : game_->sounds()) {
+      const auto file = std::ranges::find_if(
+          spec.sounds, [&cue](const pack::SoundFile& s) { return !s.music && s.name == cue; });
+      cues.felt |= soundBit(synthFor(cue));
+      if (file != spec.sounds.end()) {
+        clipMixer_.play(clips_.at(file->file), file->gain);
+      } else {
+        cues.synth |= soundBit(synthFor(cue));
+      }
+    }
+  }
+  if (game_->music() != music_) {
+    music_ = game_->music();
+    const auto file = std::ranges::find_if(
+        spec.sounds, [this](const pack::SoundFile& s) { return s.music && s.name == music_; });
+    if (file == spec.sounds.end()) {
+      clipMixer_.setMusic(nullptr, 0.0F);
+    } else {
+      const pack::Clip& clip = clips_.at(file->file);
+      // Loop points are given in the file's own samples.
+      const auto at = [&clip](std::uint32_t frames) {
+        return static_cast<std::size_t>(std::uint64_t{frames} * pack::kClipRate / clip.sourceRate);
+      };
+      clipMixer_.setMusic(&clip, file->gain, at(file->loopStart), at(file->loopEnd));
+    }
+  }
+  if (screen_ == Screen::Playing && game_->gameOver()) {
+    keepScore();
+    releaseControls();
+    screen_ = Screen::Over;
+    overSeconds_ = 0.0;
+    focus_ = 0;
+  }
+  return cues;
+}
+
+void PackShell::drawTable(const SDL_FRect& area) {
+  const pack::TableSpec& spec = game_->spec();
+  const float scale = area.w / spec.width;
+  const auto place = [&](float x, float y, float w, float h) {
+    return SDL_FRect{area.x + x * scale, area.y + y * scale, w * scale, h * scale};
+  };
+  // Draws part of a picture, moved and turned as its pose says.
+  const auto posed = [&](SDL_Texture* art, const SDL_FRect* from, float x, float y, float w,
+                         float h, const pack::Pose& pose) {
+    const SDL_FRect to = place(x + pose.offset.x, y + pose.offset.y, w, h);
+    const SDL_FPoint about{(pose.pivot.x - x) * scale, (pose.pivot.y - y) * scale};
+    const double degrees = static_cast<double>(pose.angle) * 180.0 / 3.141592653589793;
+    SDL_RenderTextureRotated(renderer_, art, from, &to, degrees, &about, SDL_FLIP_NONE);
+  };
+  const std::vector<pack::Ball> balls = game_->balls();
+  const auto layer = [&](int level) {
+    for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+      const pack::Lamp& lamp = spec.lamps[i];
+      if (lamp.layer == level && game_->lampLit(i)) {
+        const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
+        SDL_RenderTexture(renderer_, texture(lamp.image), nullptr, &to);
+      }
+    }
+    for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
+      const pack::Sprite& sprite = spec.sprites[i];
+      if (sprite.layer != level) {
+        continue;
+      }
+      const pack::SpriteState state = game_->sprite(i);
+      SDL_Texture* const art = texture(sprite.image);
+      float w = 0.0F;
+      float h = 0.0F;
+      if (!state.visible || art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
+        continue;
+      }
+      const float cellW = w / static_cast<float>(sprite.columns);
+      const float cellH = h / static_cast<float>(sprite.rows);
+      const SDL_FRect from{cellW * static_cast<float>(state.frame % sprite.columns),
+                           cellH * static_cast<float>(state.frame / sprite.columns), cellW, cellH};
+      posed(art, &from, sprite.x, sprite.y, sprite.w, sprite.h, state.pose);
+    }
+    for (const pack::Ball& ball : balls) {
+      if (ball.level == level) {
+        const float r = spec.ballRadius;
+        const SDL_FRect to = place(ball.position.x - r, ball.position.y - r, 2 * r, 2 * r);
+        SDL_RenderTexture(renderer_, texture(spec.ballImage), nullptr, &to);
+      }
+    }
+  };
+  // Nothing of a moving part shows outside the table.
+  const SDL_Rect clip{static_cast<int>(area.x), static_cast<int>(area.y),
+                      static_cast<int>(std::ceil(area.w)), static_cast<int>(std::ceil(area.h))};
+  SDL_SetRenderClipRect(renderer_, &clip);
+  SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
+  layer(0);
+  if (!spec.overlay.empty()) {
+    SDL_RenderTexture(renderer_, texture(spec.overlay), nullptr, &area);
+  }
+  layer(1);
+  SDL_SetRenderClipRect(renderer_, nullptr);
+}
+
+void PackShell::drawHud(const pack::PackLayout& where) {
+  const screen::Rect& hud = where.hud;
+  const float middle = hud.x + hud.w * 0.5F;
+  const float width = hud.w - 16.0F;
+  const std::string score = std::to_string(game_->score());
+  std::string status = "BALL " + std::to_string(game_->ball());
+  if (game_->multiplier() > 1) {
+    status += "  X" + std::to_string(game_->multiplier());
+  }
+  if (game_->extraBalls() > 0) {
+    status += "  EXTRA " + std::to_string(game_->extraBalls());
+  }
+  std::string_view message = game_->message();
+  std::string best = "BEST " + std::to_string(std::max(scores_.best(), game_->score()));
+  // Until the flippers have been found, say where they are.
+  if (message.empty() && !flipped_) {
+    message = idiom_ == screen::Idiom::Touch ? "TOUCH LEFT OR RIGHT TO FLIP" : "Z AND / FLIP";
+  }
+  const bool waiting = game_->ballAwaitingLaunch();
+  if (message.empty() && waiting && idiom_ == screen::Idiom::Desktop) {
+    message = "HOLD SPACE TO LAUNCH";
+  }
+  const float top = hud.y + (where.side ? 16.0F : std::max(2.0F, hud.h * 0.5F - 29.0F));
+  line(renderer_, score, middle, top, 3.0F, width, kText);
+  line(renderer_, status, middle, top + 27.0F, 2.0F, width, kQuiet);
+  line(renderer_, message.empty() ? std::string_view(best) : message, middle, top + 46.0F, 2.0F,
+       width, message.empty() ? kQuiet : kAccent);
+
+  button(renderer_, box(where.pause), "II", false);
+  if (where.launch.w > 0.0F) {
+    button(renderer_, box(where.launch), "LAUNCH", waiting);
+    const float pull = game_->plungerPull();
+    if (pull > 0.0F) {
+      const screen::Rect& r = where.launch;
+      fill(renderer_, {r.x + 6.0F, r.y + r.h - 10.0F, (r.w - 12.0F) * pull, 4.0F}, kAccent.r,
+           kAccent.g, kAccent.b);
+    }
+    button(renderer_, box(where.nudge), "NUDGE", false);
+  }
+}
+
+void PackShell::drawMenu() {
+  const screen::Surface s = surface();
+  if (screen_ != Screen::Picker) {
+    fill(renderer_, {0.0F, 0.0F, s.width, s.height}, 6, 6, 24, 200);
+  }
+  const std::vector<SDL_FRect> boxes = itemBoxes();
+  if (boxes.empty()) {
+    return;
+  }
+  const std::vector<std::string> labels = items();
+  const float middle = boxes.front().x + boxes.front().w * 0.5F;
+  const float width = boxes.front().w;
+  float y = std::max(s.safeTop + 8.0F, boxes.front().y - 96.0F);
+  std::string_view title = "CHOOSE A TABLE";
+  if (screen_ == Screen::Paused) {
+    title = "PAUSED";
+  } else if (screen_ == Screen::Over) {
+    title = "GAME OVER";
+  }
+  line(renderer_, title, middle, y, 3.5F, width, kText);
+  if (screen_ == Screen::Over) {
+    line(renderer_, std::to_string(game_->score()), middle, y + 36.0F, 4.0F, width, kAccent);
+    line(renderer_, newBest_ ? "NEW BEST" : "BEST " + std::to_string(scores_.best()), middle,
+         y + 70.0F, 2.0F, width, kQuiet);
+  } else if (screen_ == Screen::Picker && !problem_.empty()) {
+    line(renderer_, problem_, middle, y + 40.0F, 1.5F, width, kAccent);
+  }
+  for (std::size_t i = 0; i < boxes.size(); ++i) {
+    button(renderer_, boxes[i], labels[i], static_cast<int>(i) == focus_);
+  }
+}
+
+void PackShell::render() {
+  // Draw in the window's own points, whatever the classic table had set.
+  const screen::Surface s = surface();
+  int pixels = 0;
+  int unused = 0;
+  SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+  SDL_GetWindowSizeInPixels(window_, &pixels, &unused);
+  const float density = s.width > 0.0F && pixels > 0 ? static_cast<float>(pixels) / s.width : 1.0F;
+  SDL_SetRenderScale(renderer_, density, density);
+  SDL_SetRenderDrawColor(renderer_, 18, 18, 58, 255);
+  SDL_RenderClear(renderer_);
+  if (game_ && screen_ != Screen::Picker) {
+    const pack::PackLayout where = layout();
+    drawTable(box(where.table));
+    drawHud(where);
+  }
+  if (screen_ != Screen::Playing) {
+    drawMenu();
+  }
+  SDL_SetRenderScale(renderer_, 1.0F, 1.0F);
+}
+
+}  // namespace pinball

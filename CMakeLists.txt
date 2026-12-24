@@ -361,6 +361,12 @@ set(PINBALL_CORE_SOURCES
   src/core/LightShow.cpp
   src/core/Polygon.cpp
   src/core/OverlayLayout.cpp
+  src/core/pack/ClipMixer.cpp
+  src/core/pack/Json.cpp
+  src/core/pack/PackGame.cpp
+  src/core/pack/PackLayout.cpp
+  src/core/pack/TableSpec.cpp
+  src/core/pack/Wav.cpp
   src/core/Physics.cpp
   src/core/PngHeader.cpp
   src/core/Rules.cpp
@@ -405,6 +411,7 @@ add_library(pinball_platform STATIC
   src/platform/AppFront.cpp
   src/platform/AppKeyboard.cpp
   src/platform/AppLifecycle.cpp
+  src/platform/AppTables.cpp
   src/platform/AppTouch.cpp
   src/platform/Assets.cpp
   src/platform/AudioOutput.cpp
@@ -412,6 +419,7 @@ add_library(pinball_platform STATIC
   src/platform/FrontScreens.cpp
   src/platform/Hud.cpp
   src/platform/InitialsScreen.cpp
+  src/platform/PackShell.cpp
   src/platform/PauseMenu.cpp
   src/platform/SafeFile.cpp
   src/platform/SaveStore.cpp
@@ -721,6 +729,7 @@ if(BUILD_TESTING)
     tests/CourseTest.cpp
     tests/MultiballTest.cpp
     tests/NudgeTest.cpp
+    tests/PackTest.cpp
     tests/PhysicsTest.cpp
     tests/PlungerTest.cpp
     tests/PolygonTest.cpp

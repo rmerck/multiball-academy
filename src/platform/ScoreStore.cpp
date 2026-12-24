@@ -16,11 +16,9 @@ namespace pinball {
 
 namespace {
 
-constexpr const char* kFileName = "highscores.txt";
-
 // Full path of the score file in the preferences directory, or empty if
 // there is none.
-std::string prefsScoreFilePath() {
+std::string prefsScoreFilePath(const std::string& fileName) {
   // Created if missing; the returned string is ours to free.
   const std::unique_ptr<char, decltype([](char* text) { SDL_free(text); })> directory(
       SDL_GetPrefPath(kDataOrganisation, kDataDirectory));
@@ -28,13 +26,13 @@ std::string prefsScoreFilePath() {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "No preferences directory: %s", SDL_GetError());
     return {};
   }
-  return std::string(directory.get()) + kFileName;
+  return std::string(directory.get()) + fileName;
 }
 
 }  // namespace
 
 std::string ScoreStore::filePath() const {
-  return directory_.empty() ? prefsScoreFilePath() : directory_ + kFileName;
+  return directory_.empty() ? prefsScoreFilePath(fileName_) : directory_ + fileName_;
 }
 
 HighScores ScoreStore::load() {

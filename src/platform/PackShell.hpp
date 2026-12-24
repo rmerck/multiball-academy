@@ -1,0 +1,138 @@
+#pragma once
+
+#include <SDL3/SDL.h>
+
+#include <map>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "core/FixedTimestep.hpp"
+#include "core/Input.hpp"
+#include "core/ScreenLayout.hpp"
+#include "core/Sound.hpp"
+#include "core/pack/ClipMixer.hpp"
+#include "core/pack/PackGame.hpp"
+#include "core/pack/PackLayout.hpp"
+#include "platform/Assets.hpp"
+#include "platform/ScoreStore.hpp"
+
+// Everything for the tables that come from files (assets/tables/<id>/): the
+// list to choose from, and playing the one chosen. The classic table stays
+// the App's own; while this is open the App hands it the events, the frames
+// and the picture. With no such table in the build there is no shell at all.
+namespace pinball {
+
+class PackShell {
+ public:
+  struct Entry {
+    std::string id;
+    std::string title;
+  };
+  // The sounds of the latest frames, for the App's mixer (those the table
+  // has no file for) and for its haptics (all of them).
+  struct Cues {
+    SoundSet synth = 0;
+    SoundSet felt = 0;
+  };
+
+  [[nodiscard]] static std::unique_ptr<PackShell> create(SDL_Window* window, SDL_Renderer* renderer,
+                                                         screen::Idiom idiom,
+                                                         std::string dataDirectory,
+                                                         bool keepScores);
+
+  // What VoiceOver finds: the buttons on screen, in the window's points.
+  struct Control {
+    std::string label;
+    screen::Rect frame;
+  };
+  [[nodiscard]] std::vector<Control> controls() const;
+  // Presses the control at this place in controls().
+  void activate(int index);
+
+  [[nodiscard]] bool open() const noexcept { return screen_ != Screen::Closed; }
+  void openPicker();
+  // False once the player has chosen the classic table.
+  void handleEvent(const SDL_Event& event);
+  // Steps the game by the time that has passed.
+  Cues frame(double seconds);
+  void render();
+  // Adds the table's own sounds to what is already in out.
+  void addAudio(std::span<float> out) noexcept;
+  [[nodiscard]] bool hasMusic() const noexcept;
+  [[nodiscard]] bool playing() const noexcept { return screen_ == Screen::Playing; }
+  void setVolumes(bool sound, bool music) noexcept;
+  // Stops the game where it is: the application is going away.
+  void pause() noexcept;
+  // Every texture died with the graphics device.
+  void reloadTextures();
+  // Keeps the score of a game being abandoned.
+  void keepScore();
+
+ private:
+  enum class Screen : std::uint8_t { Closed, Picker, Playing, Paused, Over };
+  // What a finger or the mouse went down on.
+  enum class Hold : std::uint8_t { None, Left, Right, Launch, Nudge, Pause, Item };
+  struct Touch {
+    SDL_FingerID finger = 0;
+    Hold hold = Hold::None;
+    int item = -1;
+  };
+
+  PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom idiom,
+            std::string dataDirectory, bool keepScores, AssetLoader assets,
+            std::vector<Entry> entries);
+
+  [[nodiscard]] screen::Surface surface() const noexcept;
+  [[nodiscard]] pack::PackLayout layout() const noexcept;
+  [[nodiscard]] std::vector<std::string> items() const;
+  [[nodiscard]] std::vector<SDL_FRect> itemBoxes() const;
+  [[nodiscard]] int itemAt(float x, float y) const;
+  void choose(int item);
+  bool start(const Entry& entry);
+  void unload() noexcept;
+  void loadTextures();
+  void press(SDL_FingerID finger, float x, float y);
+  void release(SDL_FingerID finger, float x, float y, bool cancelled);
+  void key(const SDL_KeyboardEvent& key);
+  void releaseControls() noexcept;
+  [[nodiscard]] InputState input() const noexcept;
+  void drawTable(const SDL_FRect& area);
+  void drawHud(const pack::PackLayout& where);
+  void drawMenu();
+  [[nodiscard]] SDL_Texture* texture(const std::string& file) const noexcept;
+
+  SDL_Window* window_;
+  SDL_Renderer* renderer_;
+  screen::Idiom idiom_;
+  std::string dataDirectory_;
+  bool keepScores_;
+  AssetLoader assets_;
+  std::vector<Entry> entries_;
+
+  Screen screen_ = Screen::Closed;
+  Entry playingEntry_;
+  std::unique_ptr<pack::PackGame> game_;
+  std::map<std::string, TexturePtr> textures_;
+  std::map<std::string, pack::Clip> clips_;  // By file.
+  pack::ClipMixer clipMixer_;
+  std::unique_ptr<ScoreStore> scoreStore_;
+  HighScores scores_;
+  FixedTimestep timestep_;
+  std::vector<Touch> touches_;
+  InputState keys_;
+  InputState latched_;  // Presses the game has not stepped on yet.
+  std::string music_;
+  std::string problem_;  // Why the last table chosen did not load.
+  int focus_ = 0;
+  // The screen as last seen, to notice a fold or a turn.
+  float shownWidth_ = 0.0F;
+  float shownHeight_ = 0.0F;
+  double overSeconds_ = 0.0;
+  bool scoreKept_ = false;
+  bool newBest_ = false;
+  bool flipped_ = false;  // The player has found the flippers.
+};
+
+}  // namespace pinball

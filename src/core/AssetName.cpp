@@ -9,7 +9,8 @@ namespace pinball {
 namespace {
 
 constexpr std::size_t kMaxAssetNameLength = 128;
-constexpr std::string_view kExtension = ".png";
+// Pictures, and the table files and sounds of the tables in tables/.
+constexpr std::array<std::string_view, 3> kExtensions{".png", ".json", ".wav"};
 
 // Names Windows treats as devices whatever the directory or extension.
 constexpr bool isReservedStem(std::string_view stem) noexcept {
@@ -31,10 +32,11 @@ constexpr bool isAllowedChar(char c) noexcept {
 }  // namespace
 
 bool isSafeAssetName(std::string_view name) noexcept {
-  if (name.size() <= kExtension.size() || name.size() > kMaxAssetNameLength) {
-    return false;
-  }
-  if (!name.ends_with(kExtension)) {
+  const auto extension = std::ranges::find_if(
+      kExtensions, [name](std::string_view e) { return name.ends_with(e); });
+  if (extension == kExtensions.end() || name.size() <= extension->size() ||
+      name.size() > kMaxAssetNameLength ||
+      (*extension != ".png" && !name.starts_with("tables/"))) {
     return false;
   }
 
