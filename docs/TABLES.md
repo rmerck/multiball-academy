@@ -1,0 +1,65 @@
+# Tables read from files
+
+A folder `assets/tables/<id>/` with a `table.json` adds a table to the game. With at least one, the game opens on a list of tables, and the classic title has a TABLES button (T on a keyboard). With none, nothing changes. The classic table is not read from a file.
+
+Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Sound plays in mono.
+
+Coordinates are the table's own units, x right and y down. Angles are degrees, positive clockwise. `tests/PackFixture.hpp` holds a small complete table.
+
+## Top level
+
+| Key | Meaning |
+|---|---|
+| `format` | 1 |
+| `id`, `title` | `id` is the folder's name |
+| `width`, `height`, `ballDiameter` | Any shape and size |
+| `balls`, `ballSaveSeconds` | Balls in a game (3), ball save after each serve (0) |
+| `plunger` | `ball` [x, y], `travel`, `maxSpeed` (units a second), `direction` [x, y] |
+| `art` | `background`, `ball`, and optional `overlay` (drawn over balls of level 0) |
+| `elements`, `sprites`, `lamps`, `rules`, `sounds` | Below |
+
+## Elements
+
+Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (playfield) or 1 (overhead).
+
+| Type | Fields |
+|---|---|
+| `wall` | `points`, `closed`, `radius`, `restitution` |
+| `post` | `center`, `radius` |
+| `bumper` | `center`, `radius`, `kick` (speed given) |
+| `kicker` | two `points`, `kick` |
+| `target`, `drop` | two `points`. A drop goes down when hit |
+| `sensor` | `center`, `radius`, `toLevel` (moves the ball between levels) |
+| `hole` | `center`, `radius`, `hold` (seconds), `exit`, `exitVelocity`, `toLevel` |
+| `flipper` | `button` (left or right), `pivot`, `length`, `baseRadius`, `tipRadius`, `restDeg`, `activeDeg` |
+| `drain` | `center`, `size` of a rectangle that ends the ball |
+
+A table needs at least one flipper and one drain. Walls, posts, bumpers and targets may have a `motion`:
+
+- `{"type": "spin", "pivot": [x, y], "speed": degreesPerSecond}`
+- `{"type": "swing", "pivot": [x, y], "from": degrees, "to": degrees, "period": seconds}`
+- `{"type": "slide", "offset": [x, y], "period": seconds}`
+
+## Sprites and lamps
+
+A sprite is a sheet of `columns` by `rows` frames (`frames`, `fps`, `loop`) drawn at `x`, `y`, `w`, `h` on `layer` 0 (under the balls) or 1 (over the playfield balls). `follow` names an element, or `plunger`, and the sprite moves and turns with it; draw it as that part stands at rest. Otherwise it may have its own `motion`. `pivot` is what turning turns about. `hidden` sprites show only when a rule plays them.
+
+A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the lamp is lit.
+
+## Sounds
+
+`{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's samples. An effect named `flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall` or `gameOver` plays when that happens; where a table has no file for one, the game's own synthesised sound plays.
+
+## Rules
+
+`{"on": event, "if": [conditions], "do": [actions]}`
+
+Events: `start`, `ball`, `drain`, `multiballEnd`, `hit:<id>`, `enter:<id>`, `down:<prefix>` (every drop whose id starts so is down), `lit:<prefix>` (every lamp whose id starts so is on).
+
+Conditions: `{"lampOn": id}`, `{"lampOff": id}`, `{"count": name, "atLeast": n}`, `{"multiball": true or false}`.
+
+Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"count": name, "by": n}`, `{"resetCount": name}`, `{"multiball": balls}`, `{"ballSave": seconds}`, `{"multiplier": n}`, `{"extraBall": 1}`, `{"resetDrops": prefix}`, `{"play": sprite}`, `{"sound": name}`, `{"music": name}`, `{"message": text}`.
+
+## Not yet supported
+
+Saving a game in progress and entering initials are the classic table's only. A table keeps its five best scores in `scores-<id>.txt`.

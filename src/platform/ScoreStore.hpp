@@ -15,8 +15,10 @@ class ScoreStore {
   // directory: where the file is kept, ending in a separator; empty (the
   // default) for the per-user preferences directory. Only tests give one.
   // A separator is added if it is missing.
-  explicit ScoreStore(std::string directory = {})
-      : directory_(withTrailingSeparator(std::move(directory))) {}
+  // fileName: the classic table's by default; a table from a file keeps its
+  // scores in one of its own.
+  explicit ScoreStore(std::string directory = {}, std::string fileName = "highscores.txt")
+      : directory_(withTrailingSeparator(std::move(directory))), fileName_(std::move(fileName)) {}
 
   // The file is small plain text; whatever is on disk is validated in full
   // before any of it is used, and a bad or missing file just means an empty
@@ -34,6 +36,7 @@ class ScoreStore {
   // a table that may be perfectly good is not replaced.
   bool saveBlocked_ = false;
   std::string directory_;
+  std::string fileName_;
   [[nodiscard]] std::string filePath() const;
 };
 

@@ -150,8 +150,7 @@ void PackGame::build() {
         const std::size_t count = e.points.size();
         const std::size_t segments = e.closed ? count : count - 1;
         for (std::size_t k = 0; k < segments; ++k) {
-          const b2Capsule capsule{at(e.points[k]), at(e.points[(k + 1) % count]),
-                                  metres(e.radius)};
+          const b2Capsule capsule{at(e.points[k]), at(e.points[(k + 1) % count]), metres(e.radius)};
           if (lengthOf(b2Sub(capsule.center2, capsule.center1)) > 0.0005F) {
             b2CreateCapsuleShape(body, &shape, &capsule);
           }
@@ -220,9 +219,7 @@ void PackGame::newGame() {
   fire("ball");
 }
 
-void PackGame::serve(std::size_t slot) {
-  placeBall(slot, spec_.ballStart, {}, 0);
-}
+void PackGame::serve(std::size_t slot) { placeBall(slot, spec_.ballStart, {}, 0); }
 
 void PackGame::placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level) {
   if (slot >= slots_.size()) {
@@ -275,8 +272,7 @@ bool PackGame::ballAwaitingLaunch() const noexcept {
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
     const float dx = p.x - metres(spec_.ballStart.x);
     const float dy = p.y - metres(spec_.ballStart.y);
-    return dx * dx + dy * dy < near * near &&
-           lengthOf(b2Body_GetLinearVelocity(ball.body)) < 0.5F;
+    return dx * dx + dy * dy < near * near && lengthOf(b2Body_GetLinearVelocity(ball.body)) < 0.5F;
   });
 }
 
@@ -339,8 +335,8 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
         state.visible = state.visible && !s.hiddenUntilPlayed;
       }
     } else if (s.loop && s.follow == Sprite::Follow::None) {
-      state.frame = static_cast<int>(
-          static_cast<std::int64_t>(now * static_cast<double>(s.fps)) % s.frames);
+      state.frame =
+          static_cast<int>(static_cast<std::int64_t>(now * static_cast<double>(s.fps)) % s.frames);
     }
   } else if (s.hiddenUntilPlayed && started != 0 && !s.loop &&
              steps_ - (started - 1) > steps(0.5)) {
@@ -397,10 +393,9 @@ void PackGame::step(const InputState& input) {
     for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
       if (!slots_[slot].active) {
         serve(slot);
-        b2Body_SetLinearVelocity(
-            slots_[slot].body,
-            {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
-             metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
+        b2Body_SetLinearVelocity(slots_[slot].body,
+                                 {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
+                                  metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
         --queued_;
         serveWait_ = kServeSpacing;
         cue("launch");
@@ -576,8 +571,8 @@ void PackGame::driveParts(const InputState& input) {
         const float dy = p.y - metres(spec_.ballStart.y);
         const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
         if (ball.active && ball.hole < 0 && dx * dx + dy * dy < near * near) {
-          b2Body_SetLinearVelocity(ball.body, {spec_.launchDirection.x * speed,
-                                               spec_.launchDirection.y * speed});
+          b2Body_SetLinearVelocity(
+              ball.body, {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
           cue("launch");
         }
       }
@@ -621,8 +616,8 @@ void PackGame::readContacts() {
     if (!b2Shape_IsValid(touch.shapeIdA) || !b2Shape_IsValid(touch.shapeIdB)) {
       continue;
     }
-    for (const auto& [ballShape, other] : {std::pair{touch.shapeIdA, touch.shapeIdB},
-                                           std::pair{touch.shapeIdB, touch.shapeIdA}}) {
+    for (const auto& [ballShape, other] :
+         {std::pair{touch.shapeIdA, touch.shapeIdB}, std::pair{touch.shapeIdB, touch.shapeIdA}}) {
       const auto slot = std::ranges::find_if(
           slots_, [ballShape](const Slot& s) { return B2_ID_EQUALS(s.shape, ballShape); });
       const auto tag = reinterpret_cast<std::uintptr_t>(b2Shape_GetUserData(other));  // NOLINT
@@ -654,8 +649,7 @@ void PackGame::readContacts() {
         const float length = lengthOf(away);
         if (length > 0.0F) {
           const float speed = metres(e.kick);
-          b2Body_SetLinearVelocity(slot->body,
-                                   {away.x / length * speed, away.y / length * speed});
+          b2Body_SetLinearVelocity(slot->body, {away.x / length * speed, away.y / length * speed});
         }
         cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker");
       } else if (e.kind == Element::Kind::Target || e.kind == Element::Kind::Drop) {
@@ -676,8 +670,8 @@ void PackGame::readContacts() {
           bool all = id.starts_with(prefix);
           for (std::size_t k = 0; all && k < spec_.elements.size(); ++k) {
             const Element& drop = spec_.elements[k];
-            all = drop.kind != Element::Kind::Drop || !drop.id.starts_with(prefix) ||
-                  parts_[k].down;
+            all =
+                drop.kind != Element::Kind::Drop || !drop.id.starts_with(prefix) || parts_[k].down;
           }
           if (all && std::ranges::find(pending_, rule.event) == pending_.end()) {
             fire(rule.event);
@@ -738,8 +732,7 @@ void PackGame::driveBalls() {
         ball.hole = static_cast<int>(i);
         ball.held = steps(static_cast<double>(e.holdSeconds));
         b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
-        b2Body_SetTransform(ball.body,
-                            b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
+        b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
                             b2Rot{1.0F, 0.0F});
         b2Body_Disable(ball.body);
         cue("holeIn");

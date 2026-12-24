@@ -97,7 +97,8 @@ constexpr std::array<std::pair<std::string_view, Element::Kind>, 10> kKinds{{
 Element readElement(Reader& r, const Json& v) {
   Element e;
   const std::string_view type = v["type"].string();
-  const auto kind = std::ranges::find(kKinds, type, &std::pair<std::string_view, Element::Kind>::first);
+  const auto kind =
+      std::ranges::find(kKinds, type, &std::pair<std::string_view, Element::Kind>::first);
   if (kind == kKinds.end()) {
     r.fail("element type '" + std::string(type) + "' is not known");
     return e;
@@ -309,9 +310,8 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.ballImage = r.text(art["ball"], "art.ball");
 
   if (doc["elements"].items().size() > kMaxElements ||
-      doc["sprites"].items().size() > kMaxElements ||
-      doc["lamps"].items().size() > kMaxElements || doc["rules"].items().size() > 4096 ||
-      doc["sounds"].items().size() > 128) {
+      doc["sprites"].items().size() > kMaxElements || doc["lamps"].items().size() > kMaxElements ||
+      doc["rules"].items().size() > 4096 || doc["sounds"].items().size() > 128) {
     error = "too many parts";
     return std::nullopt;
   }

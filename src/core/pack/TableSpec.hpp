@@ -34,16 +34,16 @@ struct Motion {
 
 struct Element {
   enum class Kind : std::uint8_t {
-    Wall,     // Points joined by segments.
-    Post,     // A solid circle.
-    Bumper,   // A circle that throws the ball off.
-    Kicker,   // A segment that throws the ball off (slingshot).
-    Target,   // A segment that scores when hit.
-    Drop,     // A target that goes down when hit, until it is reset.
-    Sensor,   // A circle the ball rolls over.
-    Hole,     // A circle that takes the ball, holds it, and lets it out.
+    Wall,    // Points joined by segments.
+    Post,    // A solid circle.
+    Bumper,  // A circle that throws the ball off.
+    Kicker,  // A segment that throws the ball off (slingshot).
+    Target,  // A segment that scores when hit.
+    Drop,    // A target that goes down when hit, until it is reset.
+    Sensor,  // A circle the ball rolls over.
+    Hole,    // A circle that takes the ball, holds it, and lets it out.
     Flipper,
-    Drain,    // A rectangle that ends the ball.
+    Drain,  // A rectangle that ends the ball.
   };
   Kind kind = Kind::Wall;
   std::string id;
@@ -53,18 +53,18 @@ struct Element {
   float radius = 0.0F;       // Circles; half the thickness of walls and segments.
   Vec2 size{};               // Drain (center, size).
   float restitution = 0.4F;
-  float kick = 0.0F;         // Bumper, Kicker: speed given, table units a second.
-  int level = 0;             // 0 the playfield, 1 overhead.
+  float kick = 0.0F;           // Bumper, Kicker: speed given, table units a second.
+  int level = 0;               // 0 the playfield, 1 overhead.
   std::optional<int> toLevel;  // Sensor, Hole: moves the ball to this level.
-  float holdSeconds = 1.0F;  // Hole.
-  Vec2 exit{};               // Hole: where the ball comes out,
-  Vec2 exitVelocity{};       // and how fast.
-  bool rightSide = false;    // Flipper: which button.
-  float length = 0.0F;       // Flipper.
-  float tipRadius = 0.0F;    // Flipper.
-  float restDeg = 0.0F;      // Flipper, degrees, y down.
+  float holdSeconds = 1.0F;    // Hole.
+  Vec2 exit{};                 // Hole: where the ball comes out,
+  Vec2 exitVelocity{};         // and how fast.
+  bool rightSide = false;      // Flipper: which button.
+  float length = 0.0F;         // Flipper.
+  float tipRadius = 0.0F;      // Flipper.
+  float restDeg = 0.0F;        // Flipper, degrees, y down.
   float activeDeg = 0.0F;
-  Motion motion;             // Wall, Post, Bumper, Target: a moving part.
+  Motion motion;  // Wall, Post, Bumper, Target: a moving part.
 };
 
 struct Sprite {
@@ -75,16 +75,16 @@ struct Sprite {
   int rows = 1;
   int frames = 1;
   float fps = 12.0F;
-  bool loop = true;    // Without a trigger, or once started if true.
-  float x = 0.0F;      // Where the sprite's top left is drawn, table units.
+  bool loop = true;  // Without a trigger, or once started if true.
+  float x = 0.0F;    // Where the sprite's top left is drawn, table units.
   float y = 0.0F;
   float w = 0.0F;
   float h = 0.0F;
-  Vec2 pivot{};        // Table units: what turning turns about.
-  int layer = 0;       // 0 under the balls, 1 over the playfield balls.
-  Motion motion;       // Its own motion, if it follows nothing.
+  Vec2 pivot{};   // Table units: what turning turns about.
+  int layer = 0;  // 0 under the balls, 1 over the playfield balls.
+  Motion motion;  // Its own motion, if it follows nothing.
   Follow follow = Follow::None;
-  int element = -1;    // Follow::Element.
+  int element = -1;  // Follow::Element.
   bool hiddenUntilPlayed = false;
 };
 

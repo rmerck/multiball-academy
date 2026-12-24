@@ -1,12 +1,20 @@
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
 #include "core/pack/PackGame.hpp"
+#include "core/pack/PackLayout.hpp"
+#include "core/pack/Wav.hpp"
 
 namespace {
 
@@ -67,7 +75,8 @@ void packCheckLoading() {
        {changed("\"format\": 1", "\"format\": 2"), changed("\"bg.png\"", "\"../bg.png\""),
         changed("\"enter:lane\"", "\"enter:nowhere\""), changed("\"word_b\"}", "\"gone\"}"),
         changed("\"type\": \"post\"", "\"type\": \"magnet\""),
-        changed("\"width\": 600", "\"width\": 6"), changed("\"id\": \"bank_b\"", "\"id\": \"bank_a\"")}) {
+        changed("\"width\": 600", "\"width\": 6"),
+        changed("\"id\": \"bank_b\"", "\"id\": \"bank_a\"")}) {
     CHECK(!pack::loadTable(bad, error));
     CHECK(!error.empty());
   }
@@ -153,8 +162,8 @@ void packCheckSameGameTwice() {
   pack::PackGame a(fixture());
   pack::PackGame b(fixture());
   for (int i = 0; i < 2400; ++i) {
-    const InputState input{.leftFlipper = i % 90 < 30, .rightFlipper = i % 70 < 20,
-                           .plunger = i % 300 < 120};
+    const InputState input{
+        .leftFlipper = i % 90 < 30, .rightFlipper = i % 70 < 20, .plunger = i % 300 < 120};
     a.step(input);
     b.step(input);
   }
@@ -169,9 +178,93 @@ void packCheckSameGameTwice() {
   }
 }
 
+// A mono 16 bit file at 24 kHz holding these samples.
+std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
+  std::vector<std::uint8_t> out;
+  const auto put = [&out](std::uint32_t v, int bytes) {
+    for (int i = 0; i < bytes; ++i) {
+      out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
+    }
+  };
+  const auto name = [&out](const char* t) { out.insert(out.end(), t, t + 4); };
+  const auto data = static_cast<std::uint32_t>(samples.size() * 2);
+  name("RIFF");
+  put(36 + data, 4);
+  name("WAVE");
+  name("fmt ");
+  put(16, 4);
+  put(1, 2);
+  put(1, 2);
+  put(24000, 4);
+  put(48000, 4);
+  put(2, 2);
+  put(16, 2);
+  name("data");
+  put(data, 4);
+  for (const std::int16_t s : samples) {
+    put(static_cast<std::uint16_t>(s), 2);
+  }
+  return out;
+}
+
+void packCheckAudio() {
+  const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
+  std::vector<std::uint8_t> file = wav(raw);
+  const auto clip = pack::decodeWav(file);
+  CHECK(clip.has_value());
+  CHECK(clip->samples.size() == 8);
+  CHECK(clip->samples[0] == 0.5F);
+  CHECK(clip->samples[7] == -0.5F);
+  file.resize(file.size() - 2);  // The data chunk now runs past the end.
+  CHECK(!pack::decodeWav(file));
+  CHECK(!pack::decodeWav({}));
+
+  pack::ClipMixer mixer;
+  mixer.play(*clip, 1.0F);
+  std::array<float, 16> out{};
+  mixer.render(out);
+  CHECK(out[0] == 0.5F);
+  CHECK(out[8] == 0.0F);
+  CHECK(mixer.activeVoices() == 0);
+  mixer.setMusic(&*clip, 1.0F);
+  std::vector<float> half(static_cast<std::size_t>(pack::kClipRate), 0.0F);
+  mixer.render(half);
+  CHECK(std::ranges::any_of(half, [](float v) { return v > 0.4F; }));  // Looping.
+  mixer.setPaused(true);
+  mixer.render(half);
+  CHECK(half.back() == 0.0F);
+}
+
+// The table stays whole and clear of the bar and buttons on every screen.
+void packCheckLayout() {
+  const auto apart = [](const screen::Rect& a, const screen::Rect& b) {
+    return a.w <= 0 || b.w <= 0 || a.x + a.w <= b.x + 0.5F || b.x + b.w <= a.x + 0.5F ||
+           a.y + a.h <= b.y + 0.5F || b.y + b.h <= a.y + 0.5F;
+  };
+  for (const screen::Preset& preset : screen::presets()) {
+    for (const auto& [w, h] :
+         {std::pair{768.0F, 960.0F}, std::pair{600.0F, 1400.0F}, std::pair{1200.0F, 900.0F}}) {
+      const screen::Surface& s = preset.surface;
+      const pack::PackLayout l = pack::computePackLayout(s, preset.idiom, w, h);
+      CHECK(l.table.x >= s.safeLeft - 0.5F && l.table.y >= s.safeTop - 0.5F);
+      CHECK(l.table.x + l.table.w <= s.width - s.safeRight + 0.5F);
+      CHECK(l.table.y + l.table.h <= s.height - s.safeBottom + 0.5F);
+      CHECK(l.table.w > 100.0F);
+      CHECK(std::abs(l.table.w / l.table.h - w / h) < 0.01F);
+      for (const screen::Rect& part : {l.hud, l.pause, l.launch, l.nudge}) {
+        CHECK(apart(l.table, part));
+      }
+      CHECK(apart(l.hud, l.pause));
+      CHECK(l.pause.w >= 44.0F);
+    }
+  }
+}
+
 }  // namespace
 
 void testPack() {
+  packCheckAudio();
+  packCheckLayout();
   packCheckJson();
   packCheckLoading();
   packCheckServeAndLaunch();

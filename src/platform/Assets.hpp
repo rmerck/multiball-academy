@@ -29,7 +29,7 @@ class AssetLoader {
   // Largest accepted image edge in pixels.
   static constexpr int kMaxTextureEdge = 4096;
   // Largest accepted file in bytes.
-  static constexpr std::uint64_t kMaxAssetBytes = 16ULL * 1024ULL * 1024ULL;
+  static constexpr std::uint64_t kMaxAssetBytes = 32ULL * 1024ULL * 1024ULL;
 
   // Returns an unusable loader (every load fails) if the base path is unknown.
   [[nodiscard]] static AssetLoader fromExecutableLocation();
@@ -39,6 +39,10 @@ class AssetLoader {
   // On success the verified bytes are kept for loadTexture, so no file is
   // read or hashed a second time; they are freed with the loader.
   [[nodiscard]] bool verifyAll();
+
+  // The bytes of a verified asset, or none, with the reason logged. For the
+  // files that are not pictures.
+  [[nodiscard]] std::vector<std::uint8_t> loadBytes(std::string_view name) const;
 
   // Loads a verified PNG as a texture with linear filtering. Returns nullptr
   // and logs on any failure. Works without verifyAll: the file is then read

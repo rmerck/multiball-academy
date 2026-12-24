@@ -299,6 +299,11 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
   if (titleRun_) {
     openFront();
   }
+  packs_ = PackShell::create(window_.get(), renderer_.get(), layout_.idiom,
+                             options.dataDirectory, keepFiles_);
+  if (packs_ && titleRun_) {
+    openTables();
+  }
   audioRouteChangesSeen_ = ios::audioRouteChanges();
   if (options_.backgroundAudioOpen) {
     // Not started here: the first open waits until the game is on screen
@@ -310,6 +315,7 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
 }
 
 App::~App() {
+  packs_.reset();
   table_.reset();
   renderer_.reset();
   window_.reset();
@@ -341,9 +347,11 @@ int App::run() {
     // It sleeps anyway after a while, in case the audio device has stopped
     // taking sound and a tail can never finish. With no audio device nothing
     // drains the mixer, so its voices never end and do not count.
-    haltedFrames_ = halted() ? haltedFrames_ + 1 : 0;
+    // With the tables up it is their game that moves or stands still.
+    const bool standing = tablesOpen() ? !packs_->playing() : halted();
+    haltedFrames_ = standing ? haltedFrames_ + 1 : 0;
     SDL_Event event;
-    if (sleepsWhileHalted(halted(), options_.frameLimit.has_value(),
+    if (sleepsWhileHalted(standing, options_.frameLimit.has_value(),
                           audio_ != nullptr && mixer_.busy(), haltedFrames_,
                           needsFrames()) &&
         SDL_WaitEventTimeout(&event, kHaltedWaitMs)) {
@@ -381,6 +389,34 @@ FrameResult App::iterate(bool restWhenStill) {
 
   stepHapticTest();
   serviceAudio();
+  if (tablesOpen()) {
+    const PackShell::Cues cues =
+        backgrounded_ ? PackShell::Cues{} : packs_->frame(frameSeconds);
+    packs_->setVolumes(settings_.sound, musicOn_);
+    mixer_.trigger(cues.synth);
+    playHaptics(cues.felt);
+    if (!packs_->open()) {
+      leaveTables();  // The classic table was chosen.
+    } else {
+      // The classic tune stands in only for a table with no music of its own.
+      mixer_.setMusicPlaying(musicOn_ && packs_->playing() && !packs_->hasMusic());
+      if (audio_) {
+        audio_->pump([this](std::span<float> out) {
+          mixer_.render(out);
+          packs_->addAudio(out);
+        });
+      }
+      updateIdleTimer();
+      if (!backgrounded_) {
+        refreshTablesAccessibility();
+        packs_->render();
+        presented_ = SDL_RenderPresent(renderer_.get());
+        ++drawnFrames_;
+      }
+      ++frames_;
+      return running_ ? FrameResult::Continue : FrameResult::Quit;
+    }
+  }
   readInput();
   repeatHeldArrow();
   if (frontOpen_) {
@@ -469,6 +505,9 @@ FrameResult App::iterate(bool restWhenStill) {
 }
 
 int App::finish() {
+  if (packs_) {
+    packs_->keepScore();
+  }
   // Quitting at the initials prompt keeps the score, under the letters shown.
   commitInitials();
   // Quitting in the middle of a game keeps the game (the Mac's Quit).
@@ -490,6 +529,34 @@ int App::finish() {
 void App::handleEvent(const SDL_Event& event) {
   // Whatever it is, the picture may not be the same after it.
   redrawsDue_ = kRedrawsAfterEvent;
+  if (tablesOpen()) {
+    // Quitting, the device and the application's own comings and goings stay
+    // the App's; the rest belongs to the tables.
+    if (accessibilityEvent_ != 0 && event.type == accessibilityEvent_) {
+      packs_->activate(event.user.code);
+      return;
+    }
+    packs_->handleEvent(event);
+    switch (event.type) {
+      case SDL_EVENT_QUIT:
+      case SDL_EVENT_RENDER_DEVICE_LOST:
+      case SDL_EVENT_WILL_ENTER_BACKGROUND:
+      case SDL_EVENT_DID_ENTER_BACKGROUND:
+      case SDL_EVENT_WILL_ENTER_FOREGROUND:
+      case SDL_EVENT_DID_ENTER_FOREGROUND:
+      case SDL_EVENT_TERMINATING:
+      case SDL_EVENT_LOW_MEMORY:
+        break;
+      case SDL_EVENT_RENDER_DEVICE_RESET:
+      case SDL_EVENT_RENDER_TARGETS_RESET:
+        packs_->reloadTextures();
+        break;
+      default:
+        return;
+    }
+  } else if (openedFromTables(event)) {
+    return;
+  }
   switch (event.type) {
     case SDL_EVENT_QUIT:
       running_ = false;
@@ -597,6 +664,12 @@ void App::handleLayoutChange(bool movedDisplay) {
   }
 }
 
+void App::restorePresentation() {
+  if (!applyPresentation(renderer_.get(), layout_)) {
+    noteRenderFailure("SDL_SetRenderLogicalPresentation");
+  }
+}
+
 Uint64 App::nowMs() const {
   return options_.clockMs ? options_.clockMs() : SDL_GetTicks();
 }
@@ -651,7 +724,8 @@ void App::updateIdleTimer() {
   }
   // A ball cradled on a held flipper sends no events, and the screen must
   // not dim over it. A paused or finished game lets the device sleep.
-  const bool awake = !halted() && !game_.gameOver();
+  const bool awake =
+      tablesOpen() ? packs_->playing() : !halted() && !game_.gameOver();
   if (keepingAwake_ != awake) {
     keepingAwake_ = awake;
     if (!(awake ? SDL_DisableScreenSaver() : SDL_EnableScreenSaver())) {
@@ -867,6 +941,9 @@ void App::render(double alpha, bool cursorLit) {
               art);
     if (aboutOpen_) {
       drawAbout(r, highScores_, layout_, aboutPage_, art);
+    }
+    if (tablesButtonShown()) {
+      drawTablesButton();
     }
     presented_ = SDL_RenderPresent(r);
     if (!presented_) {

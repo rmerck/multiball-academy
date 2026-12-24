@@ -123,6 +123,10 @@ void AudioOutput::resume() {
 }
 
 void AudioOutput::pump(SoundMixer& mixer) {
+  pump([&mixer](std::span<float> out) { mixer.render(out); });
+}
+
+void AudioOutput::pump(const std::function<void(std::span<float>)>& fill) {
   if (suspended_) {
     return;
   }
@@ -147,7 +151,7 @@ void AudioOutput::pump(SoundMixer& mixer) {
   // of silence and never a delay that grows.
   const auto frames = static_cast<std::size_t>(targetFrames_ - queuedFrames);
   std::array<float, kMaxFramesPerPump> buffer{};
-  mixer.render(std::span<float>(buffer).first(frames));
+  fill(std::span<float>(buffer).first(frames));
   // If this fails the sound for one frame is lost; nothing else depends on it.
   SDL_PutAudioStreamData(stream_, buffer.data(), static_cast<int>(frames * sizeof(float)));
 }

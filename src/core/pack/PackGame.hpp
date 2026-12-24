@@ -82,14 +82,14 @@ class PackGame {
     b2ShapeId shape{};
     bool active = false;
     int level = 0;
-    int hole = -1;          // The hole holding it.
-    std::uint32_t held = 0;  // Steps left.
+    int hole = -1;             // The hole holding it.
+    std::uint32_t held = 0;    // Steps left.
     std::vector<bool> inside;  // Per element: already in this sensor or hole.
   };
   struct Part {
     b2BodyId body{};
-    bool down = false;       // Drop.
-    float angle = 0.0F;      // Flipper.
+    bool down = false;           // Drop.
+    float angle = 0.0F;          // Flipper.
     std::uint32_t cooldown = 0;  // Bumper, kicker, target.
   };
 
@@ -109,8 +109,8 @@ class PackGame {
   float unitsPerMetre_ = 100.0F;
   b2WorldId world_{};
   std::array<Slot, kMaxBalls> slots_{};
-  std::vector<Part> parts_;          // One per element.
-  std::vector<std::int8_t> lamps_;   // 0 off, 1 on, 2 blink.
+  std::vector<Part> parts_;            // One per element.
+  std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;
   std::vector<std::string> sounds_;

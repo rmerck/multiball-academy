@@ -80,11 +80,28 @@ bool AssetLoader::verifyAll() {
   verified_.assign(entries.size(), {});
   for (std::size_t i = 0; i < entries.size(); ++i) {
     ok = readVerified(entries[i], verified_[i]) && ok;
+    // A table's files are read again when it is chosen: kept here they would
+    // hold every table's art and sound in memory at once.
+    if (entries[i].name.starts_with("tables/")) {
+      std::vector<std::uint8_t>().swap(verified_[i]);
+    }
   }
   if (!ok) {
     verified_.clear();
   }
   return ok;
+}
+
+std::vector<std::uint8_t> AssetLoader::loadBytes(std::string_view name) const {
+  const std::span<const AssetEntry> entries = embeddedAssets();
+  const AssetEntry* const entry = findAsset(entries.data(), entries.size(), name);
+  std::vector<std::uint8_t> bytes;
+  if (entry == nullptr) {
+    logAssetError(name, "not in the asset manifest");
+  } else if (!readVerified(*entry, bytes)) {
+    bytes.clear();
+  }
+  return bytes;
 }
 
 TexturePtr AssetLoader::loadTexture(SDL_Renderer* renderer, std::string_view name) const {
