@@ -1665,7 +1665,13 @@ void packCheckSoundMoments() {
   clips["c.wav"] = level(0.4F, 100);
   clips["main.wav"] = level(0.0F, 10);
   pack::SoundBoard board;
+  // A sound already going (the loading curtain's) is not cut off as the
+  // table arrives.
+  board.mixer().play(clips["a.wav"], 1.0F);
   board.load(spec, clips);
+  CHECK(board.mixer().activeVoices() == 1);
+  board.mixer().stop();
+  (void)render(board.mixer(), 48000);
   pack::PackGame game(spec);
   std::vector<float> levels;
   for (int i = 0; i < 4; ++i) {

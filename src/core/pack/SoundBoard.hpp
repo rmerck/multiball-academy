@@ -19,7 +19,7 @@ namespace pinball::pack {
 class SoundBoard {
  public:
   // The clips are by file name; both must outlive the board or be let go by
-  // unload().
+  // unload(), which has to come between one table and the next.
   void load(const TableSpec& spec, const std::map<std::string, Clip>& clips) noexcept;
   void unload() noexcept;
   // The table has effects of its own, so no stand-in belongs on it.
@@ -45,6 +45,8 @@ class SoundBoard {
 
  private:
   enum class Kind : std::uint8_t { Effect, Loop, Line };
+  // The table and what has been said of it, not what is sounding.
+  void forget() noexcept;
   [[nodiscard]] const SoundFile* find(std::string_view name, Kind kind) const noexcept;
   [[nodiscard]] const Clip* clip(const std::string& file) const noexcept;
   [[nodiscard]] float pan(const SoundFile& sound, float x) const noexcept;

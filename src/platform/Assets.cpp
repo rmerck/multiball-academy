@@ -17,10 +17,6 @@ namespace pinball {
 
 namespace {
 
-struct SurfaceDeleter {
-  void operator()(SDL_Surface* s) const noexcept { SDL_DestroySurface(s); }
-};
-
 void logAssetError(std::string_view name, const char* what) {
   SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Asset %.*s: %s", static_cast<int>(name.size()),
                name.data(), what);
@@ -104,10 +100,7 @@ std::vector<std::uint8_t> AssetLoader::loadBytes(std::string_view name) const {
   return bytes;
 }
 
-TexturePtr AssetLoader::loadTexture(SDL_Renderer* renderer, std::string_view name) const {
-  if (renderer == nullptr) {
-    return nullptr;
-  }
+SurfacePtr AssetLoader::loadSurface(std::string_view name) const {
   // The manifest is the allowlist: nothing else can be opened.
   const std::span<const AssetEntry> entries = embeddedAssets();
   const AssetEntry* const entry = findAsset(entries.data(), entries.size(), name);
@@ -140,7 +133,7 @@ TexturePtr AssetLoader::loadTexture(SDL_Renderer* renderer, std::string_view nam
     logAssetError(name, SDL_GetError());
     return nullptr;
   }
-  const std::unique_ptr<SDL_Surface, SurfaceDeleter> surface(SDL_LoadPNG_IO(memory, true));
+  SurfacePtr surface(SDL_LoadPNG_IO(memory, true));
   if (!surface) {
     logAssetError(name, SDL_GetError());
     return nullptr;
@@ -150,7 +143,17 @@ TexturePtr AssetLoader::loadTexture(SDL_Renderer* renderer, std::string_view nam
     logAssetError(name, "decoded size out of range");
     return nullptr;
   }
+  return surface;
+}
 
+TexturePtr AssetLoader::loadTexture(SDL_Renderer* renderer, std::string_view name) const {
+  if (renderer == nullptr) {
+    return nullptr;
+  }
+  const SurfacePtr surface = loadSurface(name);
+  if (!surface) {
+    return nullptr;
+  }
   TexturePtr texture(SDL_CreateTextureFromSurface(renderer, surface.get()));
   if (!texture) {
     logAssetError(name, SDL_GetError());

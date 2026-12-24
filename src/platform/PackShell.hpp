@@ -19,9 +19,12 @@
 #include "core/pack/PackLights.hpp"
 #include "core/pack/PackShows.hpp"
 #include "platform/Assets.hpp"
+#include "platform/BackgroundJob.hpp"
+#include "platform/Curtain.hpp"
 #include "platform/PackSkin.hpp"
 #include "platform/SaveStore.hpp"
 #include "platform/ScoreStore.hpp"
+#include "platform/TableLoad.hpp"
 
 // Everything for the tables that come from files (assets/tables/<id>/): the
 // list to choose from, and playing the one chosen. The classic table stays
@@ -68,9 +71,12 @@ class PackShell {
   void addAudio(std::span<float> out) noexcept;
   [[nodiscard]] bool hasMusic() const noexcept;
   [[nodiscard]] bool playing() const noexcept { return screen_ == Screen::Playing; }
-  // Nothing on screen moves until the next event.
+  // A table has been chosen and is being read.
+  [[nodiscard]] bool loading() const noexcept { return screen_ == Screen::Loading; }
+  // Nothing on screen moves, and nothing is being read, until the next event.
   [[nodiscard]] bool still() const noexcept {
-    return screen_ == Screen::Picker || screen_ == Screen::Paused;
+    return (screen_ == Screen::Picker || screen_ == Screen::Paused) && !motion_.active() &&
+           !curtainJob_;
   }
   void setVolumes(bool sound, bool music) noexcept;
   // Stops the game where it is: the application is going away.
@@ -82,7 +88,7 @@ class PackShell {
   void suspend();
 
  private:
-  enum class Screen : std::uint8_t { Closed, Picker, Playing, Paused, Over };
+  enum class Screen : std::uint8_t { Closed, Picker, Loading, Playing, Paused, Over };
   // What a finger or the mouse went down on.
   enum class Hold : std::uint8_t { None, Left, Right, Launch, Nudge, NudgeLeft, NudgeRight, Pause, Item };
   struct Touch {
@@ -101,7 +107,16 @@ class PackShell {
   [[nodiscard]] std::vector<SDL_FRect> itemBoxes() const;
   [[nodiscard]] int itemAt(float x, float y) const;
   void choose(int item);
-  bool start(const Entry& entry);
+  // Reads the table in the background while the curtain closes over the
+  // menu; arrive() or loadFailed() follows.
+  void beginLoad(int item);
+  void startTableJob();
+  void startCurtainJob();
+  [[nodiscard]] PackSkin::Screen skinScreen() const noexcept;
+  // The textures and the curtain's next moment.
+  void stepLoading(double seconds);
+  void arrive();
+  void loadFailed();
   void unload() noexcept;
   // Keeps the score of a game being given up or finished.
   void keepScore();
@@ -122,10 +137,10 @@ class PackShell {
   void keepPrevious();
   void drawHud(const pack::PackLayout& where);
   void drawMenu();
+  void drawScene(float density);
   // One step's light shows: what they play and what they make heard.
   void stepShows();
   void rollScore(double seconds);
-  void makeGlows();
   // A round glow of light, `radius` points, centred on (x, y).
   void glow(float x, float y, float radius, pack::Tone colour, float alpha, bool rays,
             bool additive = true);
@@ -143,6 +158,18 @@ class PackShell {
   bool keepScores_;
   AssetLoader assets_;
   std::vector<Entry> entries_;
+
+  // Each job is declared after what it writes, so it is stopped first.
+  std::unique_ptr<Curtain> curtain_;
+  std::unique_ptr<BackgroundJob> curtainJob_;  // Null once its textures are made.
+  std::unique_ptr<TableParts> parts_;
+  std::unique_ptr<BackgroundJob> tableJob_;
+  pack::LoadCurtain motion_;
+  int chosen_ = 0;  // The picker's item being loaded.
+  std::string chosenTitle_;
+  unsigned sounds_ = 0;  // The curtain's, waiting to be played.
+  bool fresh_ = false;   // The curtain has yet to take its first step.
+  bool pauseOnArrival_ = false;
 
   Screen screen_ = Screen::Closed;
   Entry playingEntry_;

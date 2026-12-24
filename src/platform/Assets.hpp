@@ -18,6 +18,11 @@ struct TextureDeleter {
 };
 using TexturePtr = std::unique_ptr<SDL_Texture, TextureDeleter>;
 
+struct SurfaceDeleter {
+  void operator()(SDL_Surface* s) const noexcept { SDL_DestroySurface(s); }
+};
+using SurfacePtr = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
+
 // Loads read-only assets from the "assets" directory next to the executable.
 //
 // Every asset is listed in a manifest compiled into the program, with the
@@ -43,6 +48,10 @@ class AssetLoader {
   // The bytes of a verified asset, or none, with the reason logged. For the
   // files that are not pictures.
   [[nodiscard]] std::vector<std::uint8_t> loadBytes(std::string_view name) const;
+
+  // A verified PNG, decoded. Returns nullptr and logs on any failure. Safe on
+  // any thread once verifyAll, if it is used, has returned.
+  [[nodiscard]] SurfacePtr loadSurface(std::string_view name) const;
 
   // Loads a verified PNG as a texture with linear filtering. Returns nullptr
   // and logs on any failure. Works without verifyAll: the file is then read

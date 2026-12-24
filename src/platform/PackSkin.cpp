@@ -10,43 +10,7 @@
 
 namespace pinball {
 
-namespace {
-
-constexpr std::string_view kShared = "tables/interface/";
-constexpr std::array<const char*, pack::kControls> kNames{"flip_left",  "flip_right",  "launch",
-                                                          "nudge_left", "nudge_right", "pause"};
-// The shadow of the design's previews: its blur for each control's width
-// (flippers, launch, nudges, pause), its fall in pixels and its darkness.
-constexpr std::array<float, pack::kControls> kBlur{0.03F, 0.03F, 0.044F, 0.07F, 0.07F, 0.07F};
-constexpr float kShadowRight = 3.0F;
-constexpr float kShadowDown = 8.0F;
-constexpr float kShadowAlpha = 190.0F / 255.0F;
-// Upright phones, upright tablets, wide screens, the desktop.
-constexpr std::array<const char*, 4> kSurrounds{"surround_iphone", "surround_ipad",
-                                                "surround_ipad_landscape", "surround_mac"};
-
-struct SurfaceFree {
-  void operator()(SDL_Surface* s) const noexcept { SDL_DestroySurface(s); }
-};
-using Surface = std::unique_ptr<SDL_Surface, SurfaceFree>;
-
-bool shipped(std::string_view name) noexcept {
-  return std::ranges::any_of(embeddedAssets(),
-                             [name](const AssetEntry& e) { return std::string_view(e.name) == name; });
-}
-
-Surface decode(const std::vector<std::uint8_t>& bytes) {
-  SDL_IOStream* const memory = SDL_IOFromConstMem(bytes.data(), bytes.size());
-  if (memory == nullptr) {
-    return nullptr;
-  }
-  const Surface any(SDL_LoadPNG_IO(memory, true));
-  return any ? Surface(SDL_ConvertSurface(any.get(), SDL_PIXELFORMAT_RGBA32)) : nullptr;
-}
-
-// The design's colouring of its chrome lettering: the tint by how bright a
-// pixel is, its whitest glints left white.
-void tint(SDL_Surface& s, SDL_Color to) noexcept {
+void tintChrome(SDL_Surface& s, SDL_Color to) noexcept {
   for (int y = 0; y < s.h; ++y) {
     auto* p = static_cast<Uint8*>(s.pixels) + static_cast<std::ptrdiff_t>(y) * s.pitch;
     for (int x = 0; x < s.w; ++x, p += 4) {
@@ -64,8 +28,9 @@ void tint(SDL_Surface& s, SDL_Color to) noexcept {
 }
 
 // Half the size, each pixel the average of four, weighted by how solid.
-Surface halve(const SDL_Surface& s) {
-  Surface out(SDL_CreateSurface(std::max(1, s.w / 2), std::max(1, s.h / 2), SDL_PIXELFORMAT_RGBA32));
+SurfacePtr halveSurface(const SDL_Surface& s) {
+  SurfacePtr out(
+      SDL_CreateSurface(std::max(1, s.w / 2), std::max(1, s.h / 2), SDL_PIXELFORMAT_RGBA32));
   if (!out) {
     return nullptr;
   }
@@ -94,18 +59,38 @@ Surface halve(const SDL_Surface& s) {
   return out;
 }
 
-TexturePtr upload(SDL_Renderer* renderer, SDL_Surface* s) {
-  TexturePtr t(s != nullptr ? SDL_CreateTextureFromSurface(renderer, s) : nullptr);
-  if (t) {
-    SDL_SetTextureScaleMode(t.get(), SDL_SCALEMODE_LINEAR);
-    SDL_SetTextureBlendMode(t.get(), SDL_BLENDMODE_BLEND);
+namespace {
+
+constexpr std::string_view kShared = "tables/interface/";
+constexpr std::array<const char*, pack::kControls> kNames{"flip_left",  "flip_right",  "launch",
+                                                          "nudge_left", "nudge_right", "pause"};
+// The shadow of the design's previews: its blur for each control's width
+// (flippers, launch, nudges, pause), its fall in pixels and its darkness.
+constexpr std::array<float, pack::kControls> kBlur{0.03F, 0.03F, 0.044F, 0.07F, 0.07F, 0.07F};
+constexpr float kShadowRight = 3.0F;
+constexpr float kShadowDown = 8.0F;
+constexpr float kShadowAlpha = 190.0F / 255.0F;
+// Upright phones, upright tablets, wide screens, the desktop.
+constexpr std::array<const char*, 4> kSurrounds{"surround_iphone", "surround_ipad",
+                                                "surround_ipad_landscape", "surround_mac"};
+
+bool shipped(std::string_view name) noexcept {
+  return std::ranges::any_of(embeddedAssets(),
+                             [name](const AssetEntry& e) { return std::string_view(e.name) == name; });
+}
+
+SurfacePtr decode(const std::vector<std::uint8_t>& bytes) {
+  SDL_IOStream* const memory = SDL_IOFromConstMem(bytes.data(), bytes.size());
+  if (memory == nullptr) {
+    return nullptr;
   }
-  return t;
+  const SurfacePtr any(SDL_LoadPNG_IO(memory, true));
+  return any ? SurfacePtr(SDL_ConvertSurface(any.get(), SDL_PIXELFORMAT_RGBA32)) : nullptr;
 }
 
 // The shape of a picture as a blurred black patch, with room round it for
 // the blur, three passes of a box standing in for a Gaussian.
-Surface shadowOf(const SDL_Surface& s, int sigma) {
+SurfacePtr shadowOf(const SDL_Surface& s, int sigma) {
   const int pad = 3 * sigma;
   const int w = s.w + 2 * pad;
   const int h = s.h + 2 * pad;
@@ -137,7 +122,7 @@ Surface shadowOf(const SDL_Surface& s, int sigma) {
     }
     a.swap(b);
   }
-  Surface out(SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32));
+  SurfacePtr out(SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32));
   if (!out) {
     return nullptr;
   }
@@ -179,11 +164,25 @@ std::pair<std::string_view, std::string_view> halves(std::string_view words) noe
   return {words.substr(0, at), words.substr(at + 1)};
 }
 
+// Which surround a screen of this shape has.
+const char* surroundFor(const pack::DesignScreen& where) noexcept {
+  if (where.mode == pack::ScreenMode::Desktop) {
+    return kSurrounds[3];
+  }
+  if (where.mode == pack::ScreenMode::Landscape) {
+    return kSurrounds[2];
+  }
+  if (where.mode == pack::ScreenMode::Flanked || where.tablet) {
+    return kSurrounds[1];
+  }
+  return kSurrounds[0];
+}
+
 }  // namespace
 
-std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer* renderer,
-                                         const std::string& table,
-                                         std::span<const pack::Tone> tints) {
+std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::string& table,
+                                         std::span<const pack::Tone> tints, const Screen& on,
+                                         Uploads& uploads) {
   const std::string shared(kShared);
   const std::string skin = shared + table + "/";
   if (!shipped(shared + "ui.json") || !shipped(skin + "hud_strip.png")) {
@@ -201,7 +200,12 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer
   std::unique_ptr<PackSkin> out(new PackSkin());
   out->design_ = std::move(*design);
 
+  const std::size_t before = uploads.size();
   bool whole = true;
+  const auto queue = [&](TexturePtr& into, SurfacePtr s) {
+    whole = whole && s != nullptr;
+    uploads.add(into, std::move(s));
+  };
   const auto font = [&](Font& into, const char* name, const SDL_Color* colour) {
     const pack::Json& f = (*metrics)["fonts"][name];
     into.lineHeight = std::max(1.0F, static_cast<float>(f["lineHeight"].number()));
@@ -215,14 +219,14 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer
       into.glyphs[key.front()] = {{value("x"), value("y"), value("w"), value("h")},
                                   value("yOffset"), value("advance")};
     }
-    Surface s = decode(assets.loadBytes(shared + std::string(f["file"].string())));
+    SurfacePtr s = decode(assets.loadBytes(shared + std::string(f["file"].string())));
     if (s && colour != nullptr) {
-      tint(*s, *colour);
+      tintChrome(*s, *colour);
     }
     for (TexturePtr& level : into.atlas) {
-      level = upload(renderer, s.get());
-      whole = whole && level != nullptr;
-      s = s ? halve(*s) : nullptr;
+      SurfacePtr smaller = s ? halveSurface(*s) : nullptr;
+      queue(level, std::move(s));
+      s = std::move(smaller);
     }
   };
   constexpr SDL_Color kMagenta{255, 125, 225, 255};
@@ -246,39 +250,47 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer
     whole = whole && shipped(skin + surround + ".png");
   }
   for (const char* name : {"hud_strip", "hud_deck", "hud_panel"}) {
-    TexturePtr t = assets.loadTexture(renderer, skin + name + ".png");
-    whole = whole && t != nullptr;
-    out->art_.emplace(name, std::move(t));
+    queue(out->art_[name], assets.loadSurface(skin + name + ".png"));
   }
-  TexturePtr jewels = assets.loadTexture(renderer, shared + "hud_jewels.png");
-  whole = whole && jewels != nullptr;
-  out->art_.emplace("hud_jewels", std::move(jewels));
+  queue(out->art_["hud_jewels"], assets.loadSurface(shared + "hud_jewels.png"));
+  // The surround this screen shows first, so that drawing does not stop to
+  // read it.
+  if (whole) {
+    out->surroundName_ =
+        surroundFor(pack::arrange(out->design_, on.surface, on.idiom, on.tableWidth, on.tableHeight,
+                                  on.tablet));
+    queue(out->surround_,
+          assets.loadSurface(skin + std::string(out->surroundName_) + ".png"));
+  }
   for (std::size_t i = 0; i < pack::kControls; ++i) {
     for (std::size_t held = 0; held < 2; ++held) {
       Button& button = out->buttons_[i][held];
-      Surface s = decode(assets.loadBytes(skin + "ctrl_" + kNames[i] +
-                                          (held != 0 ? "_pressed.png" : "_normal.png")));
+      SurfacePtr s = decode(assets.loadBytes(skin + "ctrl_" + kNames[i] +
+                                             (held != 0 ? "_pressed.png" : "_normal.png")));
       button.width = s ? s->w : 0;
       for (TexturePtr& level : button.picture) {
-        level = upload(renderer, s.get());
-        whole = whole && level != nullptr;
-        s = s ? halve(*s) : nullptr;
+        SurfacePtr smaller = s ? halveSurface(*s) : nullptr;
+        queue(level, std::move(s));
+        s = std::move(smaller);
       }
       // The smallest copy is fine enough for a blur.
       if (held == 0 && s) {
         const int sigma = std::max(1, static_cast<int>(std::lround(kBlur[i] * static_cast<float>(s->w))));
-        const Surface soft = shadowOf(*s, sigma);
+        SurfacePtr soft = shadowOf(*s, sigma);
         Shadow& shadow = out->shadows_[i];
-        shadow.texture = upload(renderer, soft.get());
-        whole = whole && shadow.texture != nullptr;
         if (soft) {
           shadow.grow = static_cast<float>(soft->w) / static_cast<float>(s->w);
           shadow.growTall = static_cast<float>(soft->h) / static_cast<float>(s->h);
         }
+        queue(shadow.texture, std::move(soft));
       }
     }
   }
-  return whole ? std::move(out) : nullptr;
+  if (!whole) {
+    uploads.truncate(before);
+    return nullptr;
+  }
+  return out;
 }
 
 pack::DesignScreen PackSkin::arrange(const screen::Surface& surface, screen::Idiom idiom,
@@ -451,14 +463,7 @@ void PackSkin::popup(SDL_Renderer* renderer, const Popup& what) {
 }
 
 void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) {
-  const char* name = kSurrounds[0];
-  if (where.mode == pack::ScreenMode::Desktop) {
-    name = kSurrounds[3];
-  } else if (where.mode == pack::ScreenMode::Landscape) {
-    name = kSurrounds[2];
-  } else if (where.mode == pack::ScreenMode::Flanked || where.tablet) {
-    name = kSurrounds[1];
-  }
+  const char* const name = surroundFor(where);
   if (surroundName_ != name) {
     surroundName_ = name;
     surround_.reset();  // Freed before the next is read.

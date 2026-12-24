@@ -21,7 +21,9 @@ float across(const Element& e) noexcept {
 }  // namespace
 
 void SoundBoard::load(const TableSpec& spec, const std::map<std::string, Clip>& clips) noexcept {
-  unload();
+  // What the mixer is playing goes on: the clips of a table before this one
+  // were let go by unload(), and the loading curtain's sounds are not cut off.
+  forget();
   spec_ = &spec;
   clips_ = &clips;
   mixer_.setCrossfade(spec.mix.crossfadeSeconds);
@@ -31,6 +33,10 @@ void SoundBoard::load(const TableSpec& spec, const std::map<std::string, Clip>& 
 
 void SoundBoard::unload() noexcept {
   mixer_.stop();
+  forget();
+}
+
+void SoundBoard::forget() noexcept {
   spec_ = nullptr;
   clips_ = nullptr;
   last_.clear();

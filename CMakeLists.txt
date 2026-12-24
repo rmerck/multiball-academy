@@ -375,6 +375,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/ShowSpec.cpp
   src/core/pack/TableScript.cpp
   src/core/pack/Interface.cpp
+  src/core/pack/LoadCurtain.cpp
   src/core/pack/PackSave.cpp
   src/core/pack/SoundBoard.cpp
   src/core/pack/scripts/AbyssCarnival.cpp
@@ -428,6 +429,7 @@ add_library(pinball_platform STATIC
   src/platform/AppTouch.cpp
   src/platform/Assets.cpp
   src/platform/AudioOutput.cpp
+  src/platform/Curtain.cpp
   src/platform/EmbeddedManifest.cpp
   src/platform/FrontScreens.cpp
   src/platform/Hud.cpp
@@ -439,10 +441,12 @@ add_library(pinball_platform STATIC
   src/platform/SaveStore.cpp
   src/platform/ScoreStore.cpp
   src/platform/SettingsStore.cpp
+  src/platform/TableLoad.cpp
   src/platform/TableEffects.cpp
   src/platform/TableRenderer.cpp
   src/platform/Text.cpp
   src/platform/TouchOverlay.cpp
+  src/platform/Uploads.cpp
 )
 target_link_libraries(pinball_platform PUBLIC pinball_core SDL3::SDL3)
 if(PINBALL_MACOS)
@@ -740,6 +744,7 @@ if(BUILD_TESTING)
     tests/HoleTest.cpp
     tests/LightShowTest.cpp
     tests/LaunchTest.cpp
+    tests/LoadCurtainTest.cpp
     tests/CourseTest.cpp
     tests/MultiballTest.cpp
     tests/NudgeTest.cpp
@@ -860,6 +865,23 @@ if(BUILD_TESTING)
     add_test(NAME app_saved_game COMMAND app_tests saved-game)
     set_tests_properties(app_saved_game PROPERTIES
       ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 300 LABELS slow)
+
+    # A table read in the background behind the loading curtain. It takes an
+    # asset away to see a load fail, so it has a copy of the assets to itself.
+    add_executable(loading_tests tests/LoadingTest.cpp)
+    target_include_directories(loading_tests PRIVATE tests)
+    target_link_libraries(loading_tests PRIVATE pinball_platform)
+    set(pinball_loading_dir ${PINBALL_BESIDE_DIR}/loading_test)
+    set_target_properties(loading_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${pinball_loading_dir})
+    add_custom_target(loading_test_assets
+      COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+              ${CMAKE_SOURCE_DIR}/assets ${pinball_loading_dir}/assets
+      COMMENT "Copying assets for the loading tests"
+      VERBATIM)
+    add_dependencies(loading_tests loading_test_assets)
+    add_test(NAME loading COMMAND loading_tests WORKING_DIRECTORY ${pinball_loading_dir})
+    set_tests_properties(loading PROPERTIES
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 600 LABELS slow)
   endif()
 
   # Python runs isolated (-I): no user site directory, no PYTHON* variables

@@ -1,0 +1,135 @@
+#include "platform/TableLoad.hpp"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace pinball {
+
+namespace {
+
+constexpr std::string_view kRoot = "tables/";
+constexpr std::string_view kSpecFile = "/table.json";
+
+// The design's glow: a wide soft fall-off with a hot middle, and for a
+// flasher a star of rays.
+SurfacePtr glowOf(bool star) {
+  constexpr int kSide = 256;
+  SurfacePtr out(SDL_CreateSurface(kSide, kSide, SDL_PIXELFORMAT_RGBA32));
+  if (!out) {
+    return nullptr;
+  }
+  for (int y = 0; y < kSide; ++y) {
+    auto* p = static_cast<Uint8*>(out->pixels) + static_cast<std::ptrdiff_t>(y) * out->pitch;
+    for (int x = 0; x < kSide; ++x, p += 4) {
+      const float half = (kSide - 1) * 0.5F;
+      const float dx = (static_cast<float>(x) - half) / half;
+      const float dy = (static_cast<float>(y) - half) / half;
+      const float d = std::hypot(dx, dy);
+      float g = std::exp(-d * d / 0.22F) * 0.72F + std::exp(-d * d / 0.045F) * 0.45F;
+      if (star) {
+        const float a = std::atan2(dy, dx);
+        g += (std::pow(std::abs(std::cos(a * 2.0F)), 14.0F) +
+              std::pow(std::abs(std::cos(a * 2.0F + 0.7854F)), 18.0F) * 0.65F) *
+             std::exp(-d * d / 0.38F) * 0.6F;
+      }
+      g *= std::clamp(1.0F - d, 0.0F, 1.0F);
+      p[0] = p[1] = p[2] = 255;
+      p[3] = static_cast<Uint8>(std::clamp(g, 0.0F, 1.0F) * 255.0F);
+    }
+  }
+  return out;
+}
+
+}  // namespace
+
+std::optional<pack::TableSpec> readSpec(const AssetLoader& assets, const std::string& id,
+                                        std::string& error) {
+  const std::vector<std::uint8_t> bytes =
+      assets.loadBytes(std::string(kRoot) + id + std::string(kSpecFile));
+  auto spec = pack::loadTable(
+      std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()), error);
+  if (spec && spec->id != id) {
+    error = "the table's id is not its folder's name";
+    return std::nullopt;
+  }
+  return spec;
+}
+
+void decodeArt(const AssetLoader& assets, const std::string& id, const pack::TableSpec& spec,
+               const PackSkin::Screen& on, TableParts& out,
+               const std::atomic<bool>& cancelled) {
+  out.ok = false;
+  // Every colour a popup is written in.
+  std::vector<pack::Tone> tints;
+  for (const pack::Show& show : spec.shows) {
+    for (const pack::Track& track : show.tracks) {
+      if (track.kind != pack::Track::Kind::Popup) {
+        continue;
+      }
+      for (const pack::Tone tone : {track.colour, track.accent}) {
+        if (std::ranges::find(tints, tone) == tints.end()) {
+          tints.push_back(tone);
+        }
+      }
+    }
+  }
+  // And the LED board's.
+  const pack::BoardRules& board = spec.presentation.policy.board;
+  for (const pack::Tone tone : {board.title, board.subtitle, board.ticker}) {
+    if (std::ranges::find(tints, tone) == tints.end()) {
+      tints.push_back(tone);
+    }
+  }
+  out.skin = PackSkin::load(assets, id, tints, on, out.uploads);
+  out.uploads.add(out.softGlow, glowOf(false));
+  out.uploads.add(out.starGlow, glowOf(true));
+  const std::string folder = std::string(kRoot) + id + "/";
+  for (const std::string& file : pack::tableFiles(spec)) {
+    if (cancelled.load(std::memory_order_relaxed)) {
+      return;
+    }
+    if (file.ends_with(".png")) {
+      out.uploads.add(out.textures[file], assets.loadSurface(folder + file));
+    }
+  }
+  out.ok = !out.uploads.failed();
+}
+
+void decodeTable(const AssetLoader& assets, const std::string& id, PackSkin::Screen on,
+                 TableParts& out, const std::atomic<bool>& cancelled) {
+  std::string error;
+  out.spec = readSpec(assets, id, error);
+  if (!out.spec) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Table %s: %s", id.c_str(), error.c_str());
+    return;
+  }
+  const std::string folder = std::string(kRoot) + id + "/";
+  // Every take, band and layer, not only each sound's first file.
+  for (const std::string& file : pack::tableFiles(*out.spec)) {
+    if (cancelled.load(std::memory_order_relaxed)) {
+      return;
+    }
+    if (!file.ends_with(".wav")) {
+      continue;
+    }
+    auto clip = pack::decodeWav(assets.loadBytes(folder + file));
+    if (!clip) {
+      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Sound %s of table %s is not usable",
+                   file.c_str(), id.c_str());
+      return;
+    }
+    out.clips.emplace(file, std::move(*clip));
+  }
+  on.tableWidth = out.spec->width;
+  on.tableHeight = out.spec->height;
+  decodeArt(assets, id, *out.spec, on, out, cancelled);
+}
+
+}  // namespace pinball
