@@ -1,0 +1,693 @@
+{
+  "schemaVersion": "2.0",
+  "tableId": "neon_monster_jam",
+  "units": {
+    "width": 576,
+    "height": 980,
+    "aspect": "144:245",
+    "ballDiameter": 22.0,
+    "minPathWidth": 34.0
+  },
+  "pixelsPerUnit": 4,
+  "sheets": {
+    "ball": {
+      "file": "ball.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        32,
+        32
+      ],
+      "cellPixels": [
+        128,
+        128
+      ],
+      "ballDiameterUnits": 22.0,
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_physics_actor"
+      },
+      "trigger": "always_active_per_ball"
+    },
+    "flippers": {
+      "file": "flippers.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        146,
+        48
+      ],
+      "cellPixels": [
+        584,
+        192
+      ],
+      "columns": 2,
+      "anchor": "pivot",
+      "pivotsNorm": {
+        "main_left_rest": [
+          0.1774,
+          0.5
+        ],
+        "main_left_flash": [
+          0.1774,
+          0.5
+        ],
+        "main_right_rest": [
+          0.8226,
+          0.5
+        ],
+        "main_right_flash": [
+          0.8226,
+          0.5
+        ]
+      },
+      "frameOrder": [
+        "main_left_rest",
+        "main_left_flash",
+        "main_right_rest",
+        "main_right_flash"
+      ],
+      "timing": {
+        "flashDurationMs": 95,
+        "rotationDrivenByPhysics": true
+      },
+      "trigger": "flip_left / flip_right input actuation and ball contact"
+    },
+    "plunger_rod": {
+      "file": "plunger_rod.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        30,
+        78
+      ],
+      "cellPixels": [
+        120,
+        312
+      ],
+      "columns": 1,
+      "anchor": "top_centre",
+      "slideAxis": [
+        0.0,
+        1.0
+      ],
+      "maxSlideUnits": 62.0,
+      "frameOrder": [
+        "rod"
+      ],
+      "timing": {
+        "mode": "continuous_translation"
+      },
+      "trigger": "launch_pull_fraction (0.0 .. 1.0)"
+    },
+    "plunger_spring": {
+      "file": "plunger_spring.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        30,
+        64
+      ],
+      "cellPixels": [
+        120,
+        256
+      ],
+      "columns": 4,
+      "anchor": "bottom_centre",
+      "frameOrder": [
+        "spring_rest",
+        "spring_pull_1",
+        "spring_pull_2",
+        "spring_pull_3"
+      ],
+      "timing": {
+        "pullThresholds": [
+          0.0,
+          0.33,
+          0.66,
+          0.9
+        ]
+      },
+      "trigger": "launch_pull_fraction discrete spring compression step"
+    },
+    "bumper_drums": {
+      "file": "bumper_drums.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        60,
+        60
+      ],
+      "cellPixels": [
+        240,
+        240
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frameOrder": [
+        "red_idle",
+        "blue_idle",
+        "yellow_idle",
+        "purple_idle",
+        "red_hit",
+        "blue_hit",
+        "yellow_hit",
+        "purple_hit"
+      ],
+      "timing": {
+        "hitHoldMs": 110,
+        "returnEasing": "instant"
+      },
+      "trigger": "pop_bumper ball collision impulse"
+    },
+    "slingshots": {
+      "file": "slingshots.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        80,
+        140
+      ],
+      "cellPixels": [
+        320,
+        560
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "right_rest",
+        "right_kick"
+      ],
+      "timing": {
+        "kickHoldMs": 95
+      },
+      "trigger": "sling_amp_right kickerEdge ball collision"
+    },
+    "spinner_vinyl": {
+      "file": "spinner_vinyl.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        54,
+        54
+      ],
+      "cellPixels": [
+        216,
+        216
+      ],
+      "columns": 6,
+      "anchor": "centre",
+      "frameOrder": [
+        "rot_0",
+        "rot_30",
+        "rot_60",
+        "rot_90",
+        "rot_120",
+        "rot_150"
+      ],
+      "timing": {
+        "mode": "angular_velocity_phase",
+        "framesPerHalfRevolution": 6
+      },
+      "trigger": "ball passing spinner_left_lightning or spinner_vinyl_record"
+    },
+    "rollovers": {
+      "file": "rollovers.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        26,
+        26
+      ],
+      "cellPixels": [
+        104,
+        104
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "up",
+        "pressed"
+      ],
+      "timing": {
+        "pressedHoldMs": 120
+      },
+      "trigger": "ball crossing rollover sensor radius"
+    },
+    "drop_targets": {
+      "file": "drop_targets.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        30,
+        18
+      ],
+      "cellPixels": [
+        120,
+        72
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "up",
+        "hit",
+        "down"
+      ],
+      "timing": {
+        "hitFlashMs": 75,
+        "dropTransitionMs": 60
+      },
+      "trigger": "drop_jam_j/a/m & drop_rok_r/o/k ball strike and bank reset solenoid"
+    },
+    "standup_targets": {
+      "file": "standup_targets.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_amp_*/solo_*/speaker_* impact"
+    },
+    "captive_guitar_pick": {
+      "file": "captive_guitar_pick.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        34,
+        34
+      ],
+      "cellPixels": [
+        136,
+        136
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle",
+        "hit_flare"
+      ],
+      "timing": {
+        "flareMs": 140,
+        "slideTrackUnits": 34.0
+      },
+      "trigger": "captive_guitar_pick newton impact along captive track"
+    },
+    "gates_and_mechs": {
+      "file": "gates_and_mechs.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        46,
+        46
+      ],
+      "cellPixels": [
+        184,
+        184
+      ],
+      "columns": 6,
+      "anchor": "centre",
+      "pivotsNorm": {
+        "diverter_blade": [
+          0.16,
+          0.5
+        ],
+        "one_way_gate": [
+          0.5,
+          0.2
+        ]
+      },
+      "frameOrder": [
+        "diverter_blade",
+        "one_way_gate",
+        "post_down",
+        "post_up",
+        "kickback_rest",
+        "kickback_fire"
+      ],
+      "timing": {
+        "diverterSweepMs": 120,
+        "postToggleMs": 150,
+        "kickbackFireMs": 110
+      },
+      "trigger": "diverter_stage_right, gate_plunger_exit, post_encore_save, kickback_amp_left"
+    },
+    "toy_kaiju_head": {
+      "file": "toy_kaiju_head.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        124,
+        114
+      ],
+      "cellPixels": [
+        496,
+        456
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "head_canopy"
+      ],
+      "timing": {
+        "idleBobPx": 2,
+        "idleBobHz": 0.65
+      },
+      "trigger": "always_visible_over_mouth"
+    },
+    "toy_kaiju_jaw": {
+      "file": "toy_kaiju_jaw.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        82,
+        58
+      ],
+      "cellPixels": [
+        328,
+        232
+      ],
+      "columns": 1,
+      "anchor": "pivot",
+      "pivotNorm": [
+        0.5,
+        0.2
+      ],
+      "frameOrder": [
+        "jaw_hinged"
+      ],
+      "timing": {
+        "openAngleDeg": 44.0,
+        "openDurationMs": 260,
+        "easing": "easeOutBack"
+      },
+      "trigger": "J-A-M drop bank completion swings jaw open; ball lock chomps shut"
+    },
+    "toy_kaiju_throat": {
+      "file": "toy_kaiju_throat.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        78,
+        78
+      ],
+      "cellPixels": [
+        312,
+        312
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "vortex_tunnel"
+      ],
+      "timing": {
+        "spinDegPerSec": 84.0
+      },
+      "trigger": "visible inside hole_kaiju_mouth when jaw opens"
+    },
+    "toy_vinyl_platter": {
+      "file": "toy_vinyl_platter.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        100,
+        100
+      ],
+      "cellPixels": [
+        400,
+        400
+      ],
+      "columns": 1,
+      "anchor": "pivot",
+      "pivotNorm": [
+        0.5,
+        0.5
+      ],
+      "frameOrder": [
+        "platter"
+      ],
+      "timing": {
+        "idleRpm": 14.0,
+        "multiballRpm": 48.0,
+        "continuousRotation": true
+      },
+      "trigger": "continuous_spin; accelerates on spinner_vinyl_record & Vinyl Scratch Frenzy"
+    },
+    "toy_vinyl_tonearm": {
+      "file": "toy_vinyl_tonearm.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        64,
+        72
+      ],
+      "cellPixels": [
+        256,
+        288
+      ],
+      "columns": 1,
+      "anchor": "pivot",
+      "pivotNorm": [
+        0.78,
+        0.22
+      ],
+      "frameOrder": [
+        "tonearm"
+      ],
+      "timing": {
+        "sweepAngleDeg": 22.0,
+        "sweepDurationMs": 220
+      },
+      "trigger": "swings onto vinyl groove during Vinyl Scratch Frenzy & Multiball"
+    },
+    "char_blue_guitarist": {
+      "file": "char_blue_guitarist.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        102,
+        96
+      ],
+      "cellPixels": [
+        408,
+        384
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle",
+        "encore_cheer"
+      ],
+      "timing": {
+        "cheerDurationMs": 1400,
+        "toggleHzDuringMultiball": 1.8
+      },
+      "trigger": "ramp_guitar_fretboard, Guitar Shred Solo, combos & jackpots"
+    },
+    "char_yellow_drummer": {
+      "file": "char_yellow_drummer.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        102,
+        96
+      ],
+      "cellPixels": [
+        408,
+        384
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle",
+        "encore_cheer"
+      ],
+      "timing": {
+        "cheerDurationMs": 1400,
+        "toggleHzDuringMultiball": 1.8
+      },
+      "trigger": "4-bumper Drum Kit hits, Drum Solo Blitz & multiball"
+    },
+    "toy_rising_pyro": {
+      "file": "toy_rising_pyro.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        86,
+        86
+      ],
+      "cellPixels": [
+        344,
+        344
+      ],
+      "columns": 6,
+      "anchor": "centre",
+      "frameOrder": [
+        "hatch_closed",
+        "hatch_open_strobe",
+        "pyro_hidden",
+        "pyro_emerging",
+        "pyro_up_idle",
+        "pyro_up_hit"
+      ],
+      "timing": {
+        "secondsPerFrame": 0.12,
+        "hitHoldMs": 130
+      },
+      "trigger": "rising_pyro_riser score marks / multiball / J-A-M raise & ball slam"
+    },
+    "ramp_crowd_surf": {
+      "file": "ramp_crowd_surf.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        190,
+        280
+      ],
+      "cellPixels": [
+        760,
+        1120
+      ],
+      "columns": 1,
+      "anchor": [
+        -5,
+        93
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "rail_truss_left": {
+      "file": "rail_truss_left.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        130,
+        642
+      ],
+      "cellPixels": [
+        520,
+        2568
+      ],
+      "columns": 1,
+      "anchor": [
+        4,
+        210
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "ramp_guitar_fretboard": {
+      "file": "ramp_guitar_fretboard.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        312,
+        308
+      ],
+      "cellPixels": [
+        1248,
+        1232
+      ],
+      "columns": 1,
+      "anchor": [
+        266,
+        68
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "rail_truss_right": {
+      "file": "rail_truss_right.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        108,
+        492
+      ],
+      "cellPixels": [
+        432,
+        1968
+      ],
+      "columns": 1,
+      "anchor": [
+        460,
+        306
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "inserts": {
+      "file": "inserts.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        34,
+        34
+      ],
+      "cellPixels": [
+        136,
+        136
+      ],
+      "columns": 8,
+      "anchor": "centre",
+      "frameOrder": [
+        "arrow",
+        "pick",
+        "starburst",
+        "eq_bar",
+        "chevron",
+        "hex",
+        "bolt",
+        "pip"
+      ],
+      "timing": {
+        "pulseHzMax": 2.4,
+        "rgbTintable": true
+      },
+      "trigger": "per-lamp state in ruleset (off, steady, slow_pulse, fast_pulse <= 2.4 Hz)"
+    },
+    "flashers_and_fx": {
+      "file": "flashers_and_fx.png",
+      "layer": "fx_over_all",
+      "cellUnits": [
+        68,
+        68
+      ],
+      "cellPixels": [
+        272,
+        272
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frameOrder": [
+        "flasher_off",
+        "flasher_lit",
+        "fx_spark_1",
+        "fx_spark_2",
+        "fx_spark_3",
+        "fx_jackpot_ring",
+        "fx_ripple",
+        "fx_comet_trail"
+      ],
+      "timing": {
+        "sparkFps": 24,
+        "flasherBurstMs": 120,
+        "jackpotRingExpandMs": 420
+      },
+      "trigger": "bumper/target/slingshot impacts, ramp speed streaks, strobe shows & jackpots"
+    }
+  }
+}

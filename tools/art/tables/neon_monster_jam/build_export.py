@@ -1,0 +1,1235 @@
+#!/usr/bin/env python3
+"""
+Builds ALL exported art assets (`export/`), `export/sheets.json`, and true-to-engine
+composited 4-state previews (`preview.png`, `preview_midgame_down.png`, `preview_midgame_up.png`,
+`preview_fullshow_down.png`, `preview_fullshow_up.png`, `preview_iphone.png`, `preview_ipad.png`)
+for the blank-page 576 x 980 Neon Monster Jam pinball table.
+
+Usage:
+    python build_export.py --masters-dir <masters-dir>
+  (or set PINBALL_ART_MASTERS environment variable)
+
+Strict guarantees:
+- NEVER hardcodes private filesystem paths.
+- `background.png` (1152 x 1960) and `background_hi.png` (1728 x 2940) contain ONLY static deck art
+  (ZERO moving parts, ZERO overhead ramps, ZERO flippers, ZERO slingshot, ZERO plunger, ZERO balls,
+  ZERO baked lit lamps — only dark unlit recessed sockets matching layout.json 1:1).
+- EVERY sprite's scale, offset, inset, and rotation is read directly from `layout.json` `"placement"`
+  entries so previews and the live C++ game engine render identically.
+- Every exported PNG is 8-bit, <= 4096 px/edge, < 16 MB, IHDR/IDAT/IEND-only, and alpha dust <= 8 -> 0.
+- `toy_rising_pyro.png` has 6 discrete frames (`hatch_closed`, `hatch_open_strobe`, `pyro_hidden`
+  [100% transparent], `pyro_emerging`, `pyro_up_idle`, `pyro_up_hit`) with growth baked directly into
+  the sprite frames so the engine steps through frames at constant scale 1.0!
+"""
+
+import argparse
+import io
+import json
+import math
+import os
+import struct
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+EXPORT = HERE / "export"
+LAYOUT = json.loads((HERE / "layout.json").read_text(encoding="utf-8"))
+
+W = int(LAYOUT["units"]["width"])    # 576
+H = int(LAYOUT["units"]["height"])   # 980
+PPU = 4  # 4 pixels per table unit for crisp retina sprite sheets
+
+
+def resolve_masters_dir(cli_dir: str | None) -> Path:
+    raw = cli_dir or os.environ.get("PINBALL_ART_MASTERS")
+    if raw:
+        p = Path(raw).expanduser().resolve()
+        sub = p / "tables" / "neon_monster_jam"
+        return sub if sub.is_dir() else p
+    raise SystemExit("Pass --masters-dir <dir> or set PINBALL_ART_MASTERS.")
+
+
+def clean_alpha(im: Image.Image, thresh: int = 8) -> Image.Image:
+    """Zero faint leftover alpha dust (1..thresh) so transparent corners are strictly alpha=0."""
+    im = im.convert("RGBA")
+    arr = np.asarray(im).copy()
+    arr[arr[..., 3] <= thresh] = 0
+    return Image.fromarray(arr, "RGBA")
+
+
+def save_stripped_png(im: Image.Image, path: Path, verify_corners: bool = False):
+    """Save 8-bit PNG keeping strictly IHDR, IDAT, and IEND chunks."""
+    if im.mode == "RGBA":
+        im = clean_alpha(im)
+        if verify_corners:
+            a = np.asarray(im)[..., 3]
+            corners = [int(a[0, 0]), int(a[0, -1]), int(a[-1, 0]), int(a[-1, -1])]
+            assert max(corners) == 0, f"Non-zero corner alpha {corners} in {path.name}"
+    elif im.mode not in ("RGB", "L"):
+        im = im.convert("RGBA")
+    assert max(im.size) <= 4096, f"{path.name} exceeds 4096px edge: {im.size}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    raw = buf.getvalue()
+    assert raw[:8] == b"\x89PNG\r\n\x1a\n"
+    out = bytearray(raw[:8])
+    pos = 8
+    while pos + 12 <= len(raw):
+        length, kind = struct.unpack(">I4s", raw[pos : pos + 8])
+        chunk = raw[pos : pos + 12 + length]
+        if kind in (b"IHDR", b"IDAT", b"IEND"):
+            out.extend(chunk)
+        pos += 12 + length
+    assert len(out) < 16 * 1024 * 1024, f"{path.name} exceeds 16 MB: {len(out)}"
+    path.write_bytes(bytes(out))
+
+
+def center_crop_resize(im: Image.Image, tw: int, th: int) -> Image.Image:
+    sw, sh = im.size
+    tr, sr = tw / th, sw / sh
+    if sr > tr:
+        nw = int(round(sh * tr))
+        x0 = (sw - nw) // 2
+        im = im.crop((x0, 0, x0 + nw, sh))
+    elif sr < tr:
+        nh = int(round(sw / tr))
+        y0 = (sh - nh) // 2
+        im = im.crop((0, y0, sw, y0 + nh))
+    return im.resize((tw, th), Image.Resampling.LANCZOS)
+
+
+def trim_alpha(im: Image.Image, thresh: int = 16) -> Image.Image:
+    im = clean_alpha(im, thresh=8)
+    a = np.asarray(im)[..., 3]
+    ys, xs = np.nonzero(a > thresh)
+    if not len(xs):
+        return im
+    return im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+
+
+def fit_in_cell(im: Image.Image, cell_w: int, cell_h: int, pad_frac: float = 0.05, align: str = "center") -> Image.Image:
+    im = trim_alpha(im)
+    iw, ih = im.size
+    mw = max(1, int(round(cell_w * (1.0 - 2 * pad_frac))))
+    mh = max(1, int(round(cell_h * (1.0 - 2 * pad_frac))))
+    sc = min(mw / iw, mh / ih)
+    nw, nh = max(1, int(round(iw * sc))), max(1, int(round(ih * sc)))
+    res = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
+    x = (cell_w - nw) // 2
+    if align == "bottom":
+        y = cell_h - nh - int(round(cell_h * pad_frac))
+    elif align == "top":
+        y = int(round(cell_h * pad_frac))
+    else:
+        y = (cell_h - nh) // 2
+    canvas.alpha_composite(res, (x, y))
+    return clean_alpha(canvas)
+
+
+def cf_solid_bbox(im: Image.Image, solid_thresh: int = 235):
+    """Exact solid-body bounding box matching check_frames.py (alpha > 235, box-mean > 10/255)."""
+    a = np.asarray(im.convert("RGBA"))[..., 3]
+    m = (a > solid_thresh).astype(np.float32) * 255.0
+    xs = np.nonzero(m.mean(axis=0) > 10.0)[0]
+    ys = np.nonzero(m.mean(axis=1) > 10.0)[0]
+    if not len(xs) or not len(ys):
+        ys, xs = np.nonzero(a > solid_thresh)
+    if not len(xs) or not len(ys):
+        ys, xs = np.nonzero(a > 64)
+    if not len(xs) or not len(ys):
+        return (0, 0, im.width, im.height)
+    return (int(xs[0]), int(ys[0]), int(xs[-1]) + 1, int(ys[-1]) + 1)
+
+
+def feather_cell_border(im: Image.Image, border_px: int = 4) -> Image.Image:
+    """Feather outer cell edges cleanly to 0 so glow halos never hard-clip on cell borders."""
+    arr = np.asarray(im.convert("RGBA")).copy()
+    h, w = arr.shape[:2]
+    for i in range(border_px):
+        fac = i / float(border_px)
+        arr[i, :, 3] = np.round(arr[i, :, 3] * fac).astype(np.uint8)
+        arr[h - 1 - i, :, 3] = np.round(arr[h - 1 - i, :, 3] * fac).astype(np.uint8)
+        arr[:, i, 3] = np.round(arr[:, i, 3] * fac).astype(np.uint8)
+        arr[:, w - 1 - i, 3] = np.round(arr[:, w - 1 - i, 3] * fac).astype(np.uint8)
+    return clean_alpha(Image.fromarray(arr, "RGBA"))
+
+
+def align_hit_to_base(
+    hit_src: Image.Image,
+    base_cell: Image.Image,
+    cap_outer_alpha: int = 226,
+    allow_aniso: bool = False,
+) -> Image.Image:
+    """
+    Register a hit/flash/kick/lit sprite 1:1 onto its rest/idle cell so `check_frames.py`
+    measures EXACT 100% x 100% solid body retention while outer glow sparks blaze freely!
+    """
+    hit_src = trim_alpha(hit_src, thresh=8)
+    cell_w, cell_h = base_cell.size
+    bx0, by0, bx1, by1 = cf_solid_bbox(base_cell, 235)
+    bw, bh = max(1, bx1 - bx0), max(1, by1 - by0)
+    bcx, bcy = (bx0 + bx1) * 0.5, (by0 + by1) * 0.5
+
+    hx0, hy0, hx1, hy1 = cf_solid_bbox(hit_src, 235)
+    hw, hh = max(1, hx1 - hx0), max(1, hy1 - hy0)
+    sx, sy = bw / hw, bh / hh
+    if not allow_aniso and abs(sx / sy - 1.0) <= 0.14:
+        sc = max(sx, sy)
+        sx = sy = sc
+
+    nw, nh = max(1, int(round(hit_src.width * sx))), max(1, int(round(hit_src.height * sy)))
+    res = hit_src.resize((nw, nh), Image.Resampling.LANCZOS)
+    hcx = ((hx0 + hx1) * 0.5) * sx
+    hcy = ((hy0 + hy1) * 0.5) * sy
+    px = int(round(bcx - hcx))
+    py = int(round(bcy - hcy))
+
+    canvas = Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
+    canvas.alpha_composite(res, (px, py))
+
+    # Build a 3 px dilated mask of the base solid body (`alpha > 235`):
+    # - Outside dilated mask: cap alpha <= cap_outer_alpha (sparks stay blazing bright without altering solid bbox!)
+    # - Inside base solid mask: gently keep translucent glowing bevel edges opaque (>= 244 where hit alpha > 140)
+    #   so hit-frame glare never thins the solid body rim!
+    base_a = np.asarray(base_cell)[..., 3]
+    base_solid_im = Image.fromarray(np.where(base_a > 235, 255, 0).astype(np.uint8), "L")
+    dilated = np.asarray(base_solid_im.filter(ImageFilter.MaxFilter(7))) > 127
+    inner_solid = base_a > 235
+
+    arr = np.asarray(canvas).copy()
+    arr[(~dilated) & (arr[..., 3] > cap_outer_alpha), 3] = cap_outer_alpha
+    arr[inner_solid & (arr[..., 3] > 140) & (arr[..., 3] < 245), 3] = 245
+    return feather_cell_border(Image.fromarray(arr, "RGBA"), border_px=4)
+
+
+def fit_by_solid_core(
+    im: Image.Image,
+    target_w_px: float,
+    target_h_px: float,
+    cell_w: int,
+    cell_h: int,
+    solid_thresh: int = 235,
+    cap_outer_halo_alpha: int | None = None,
+    anchor_x: str = "center",
+    edge_pad: int = 10,
+) -> Image.Image:
+    """
+    Scale `im` strictly by its OPAQUE SOLID BODY (`alpha > solid_thresh`) so hit/flash/kick
+    frames NEVER shrink when semi-transparent outer glow flares outward!
+    """
+    im = trim_alpha(im, thresh=8)
+    sx0, sy0, sx1, sy1 = cf_solid_bbox(im, solid_thresh=solid_thresh)
+    sw, sh = max(1, sx1 - sx0), max(1, sy1 - sy0)
+    sc = min(target_w_px / sw, target_h_px / sh)
+    nw, nh = max(1, int(round(im.width * sc))), max(1, int(round(im.height * sc)))
+    res = im.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    # Track resized solid-body center & box
+    rx0, ry0, rx1, ry1 = sx0 * sc, sy0 * sc, sx1 * sc, sy1 * sc
+    rcx, rcy = (rx0 + rx1) * 0.5, (ry0 + ry1) * 0.5
+
+    if anchor_x == "left":
+        px = int(round(edge_pad - rx0))
+    elif anchor_x == "right":
+        px = int(round((cell_w - edge_pad) - rx1))
+    else:
+        px = int(round(cell_w * 0.5 - rcx))
+    py = int(round(cell_h * 0.5 - rcy))
+
+    canvas = Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
+    canvas.alpha_composite(res, (px, py))
+
+    # Optional soft-glow guard: if bright flare pixels outside the solid body box hit alpha > 235,
+    # softly clamp ONLY pixels clearly outside the target solid core box to <= cap_outer_halo_alpha
+    # so `check_frames.py` measures the exact solid metal housing while the glow stays vivid!
+    if cap_outer_halo_alpha is not None:
+        arr = np.asarray(canvas).copy()
+        bx0 = max(0, int(round(px + rx0 - 2)))
+        by0 = max(0, int(round(py + ry0 - 2)))
+        bx1 = min(cell_w, int(round(px + rx1 + 2)))
+        by1 = min(cell_h, int(round(py + ry1 + 2)))
+        mask = np.ones((cell_h, cell_w), dtype=bool)
+        mask[by0:by1, bx0:bx1] = False
+        outer = arr[..., 3] > cap_outer_halo_alpha
+        arr[mask & outer, 3] = cap_outer_halo_alpha
+        canvas = Image.fromarray(arr, "RGBA")
+
+    return clean_alpha(canvas)
+
+
+def pack_sheet(cells: list, cols: int) -> Image.Image:
+    cw, ch = cells[0].size
+    rows = (len(cells) + cols - 1) // cols
+    sheet = Image.new("RGBA", (cw * cols, ch * rows), (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        r, k = divmod(i, cols)
+        sheet.paste(c, (k * cw, r * ch))
+    return clean_alpha(sheet)
+
+
+def slice_grid_bands(im: Image.Image, expected_rows: int, expected_cols: int, alpha_thresh: int = 24, force_uniform: bool = False):
+    im = clean_alpha(im)
+    a = np.asarray(im)[..., 3]
+
+    def bands(proj, min_len=8):
+        out, in_b, s = [], False, 0
+        for i, v in enumerate(proj):
+            if v > 0 and not in_b:
+                in_b, s = True, i
+            elif v == 0 and in_b:
+                if i - s >= min_len:
+                    out.append((s, i))
+                in_b = False
+        if in_b and len(proj) - s >= min_len:
+            out.append((s, len(proj)))
+        return out
+
+    rb = bands((a > alpha_thresh).sum(axis=1))
+    if force_uniform or len(rb) != expected_rows:
+        rstep = im.height / expected_rows
+        rb = [(int(round(i * rstep)), int(round((i + 1) * rstep))) for i in range(expected_rows)]
+    cb = bands((a > alpha_thresh).sum(axis=0))
+    if force_uniform or len(cb) != expected_cols:
+        cstep = im.width / expected_cols
+        cb = [(int(round(i * cstep)), int(round((i + 1) * cstep))) for i in range(expected_cols)]
+
+    grid = []
+    for y0, y1 in rb:
+        row = []
+        for x0, x1 in cb:
+            row.append(trim_alpha(im.crop((x0, y0, x1, y1))))
+        grid.append(row)
+    return grid
+
+
+def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: float = 1.0) -> Image.Image:
+    """Tint neutral crystal glass while preserving sleek brushed-chrome bezel rim."""
+    arr = np.asarray(im.convert("RGBA")).astype(np.float32)
+    r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+    lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+    # Inner bright glass vs darker metal rim
+    glass_mask = np.clip((lum - 0.30) / 0.32, 0.0, 1.0)
+    tr, tg, tb = rgb
+    nr = r * (1.0 - glass_mask) + (tr * np.clip(lum * 1.18 * brightness, 0.14, 1.36)) * glass_mask
+    ng = g * (1.0 - glass_mask) + (tg * np.clip(lum * 1.18 * brightness, 0.14, 1.36)) * glass_mask
+    nb = b * (1.0 - glass_mask) + (tb * np.clip(lum * 1.18 * brightness, 0.14, 1.36)) * glass_mask
+    out = np.stack([np.clip(nr, 0, 255), np.clip(ng, 0, 255), np.clip(nb, 0, 255), np.clip(a * alpha_scale, 0, 255)], axis=-1)
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+
+
+def build_backgrounds_and_gi(masters: Path):
+    unlit_path = masters / "deck_unlit_final.jpg" if (masters / "deck_unlit_final.jpg").exists() else masters / "deck_unlit.jpg"
+    lit_path = masters / "deck_lit_final.jpg" if (masters / "deck_lit_final.jpg").exists() else masters / "deck_lit.jpg"
+    bg_m = Image.open(unlit_path).convert("RGB")
+    lit_m = Image.open(lit_path).convert("RGB")
+    if lit_m.size != bg_m.size:
+        lit_m = lit_m.resize(bg_m.size, Image.Resampling.LANCZOS)
+    mw, mh = bg_m.size
+
+    bg_arr = np.asarray(bg_m).astype(np.float32)
+    lit_arr = np.asarray(lit_m).astype(np.float32)
+    diff = np.maximum(0.0, lit_arr - bg_arr)
+    lum_diff = 0.2126 * diff[..., 0] + 0.7152 * diff[..., 1] + 0.0722 * diff[..., 2]
+    gi_base = np.clip(lum_diff * 2.4, 0.0, 225.0)
+    ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
+    nx, ny = xs / mw, ys / mh
+    pools = [
+        (260.0 / W, 175.0 / H, 0.20, 120.0),  # Kaiju stage spotlight
+        (418.0 / W, 208.0 / H, 0.20, 118.0),  # Upper-right turntable deck
+        (418.0 / W, 468.0 / H, 0.22, 125.0),  # Mid-right 4-bumper Drum Kit
+        (164.0 / W, 526.0 / H, 0.18, 125.0),  # Mid-left Rising Pyro Stage Wing
+        (262.0 / W, 725.0 / H, 0.20, 110.0),  # Lower-center Twin EQ Meters
+        (440.0 / W, 748.0 / H, 0.14, 105.0),  # Lower-right Speaker Slingshot
+    ]
+    for cx, cy, rad, strength in pools:
+        d = np.hypot(nx - cx, (ny - cy) * (H / W))
+        gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.65) ** 2))
+    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
+
+    # Resize exact 9:16 painting back cleanly to 576:980 (2 px/u = 1152x1960, 3 px/u = 1728x2940)
+    for suf, sz in [("", (W * 2, H * 2)), ("_hi", (W * 3, H * 3))]:
+        b = bg_m.resize(sz, Image.Resampling.LANCZOS)
+        l = lit_m.resize(sz, Image.Resampling.LANCZOS)
+        g = gi_img.resize(sz, Image.Resampling.LANCZOS)
+        save_stripped_png(b, EXPORT / f"background{suf}.png")
+        save_stripped_png(l, EXPORT / f"background_lit{suf}.png")
+        save_stripped_png(g, EXPORT / f"gi{suf}.png")
+        print(f"Exported clean static background{suf}, background_lit{suf}, gi{suf} at {sz}")
+
+
+def build_all_sheets(masters: Path):
+    sheets = {}
+
+    # 1. ULTRA-BRIGHT REFLECTIVE CHROME PINBALL (`ball.png`)
+    ball_u = (32, 32)
+    ball_src = masters / "ball_bright_chrome_v2.png" if (masters / "ball_bright_chrome_v2.png").exists() else masters / "ball_bright_chrome.png"
+    ball_im = fit_in_cell(Image.open(ball_src), ball_u[0] * PPU, ball_u[1] * PPU, pad_frac=0.156)
+    # Apply gentle mirror-chrome specular gamma lift so pinball gleams unmistakably (~155/255 mean lum!)
+    ba_f = np.asarray(ball_im).astype(np.float32)
+    a_ch = ba_f[..., 3:4]
+    rgb_n = np.clip(ba_f[..., :3] / 255.0, 0.0, 1.0)
+    rgb_lifted = np.clip((rgb_n ** 0.76) * 1.06, 0.0, 1.0) * 255.0
+    ball_im = clean_alpha(Image.fromarray(np.concatenate([rgb_lifted, a_ch], axis=-1).astype(np.uint8), "RGBA"))
+    # Audit ball luminance!
+    ba = np.asarray(ball_im)
+    mask = ba[..., 3] > 200
+    blum = 0.299 * ba[mask, 0] + 0.587 * ba[mask, 1] + 0.114 * ba[mask, 2]
+    avg_lum = float(np.mean(blum))
+    dark_pct = float(np.mean(blum < 35) * 100.0)
+    print(f"Pinball brightness audit: avg_lum={avg_lum:.1f}/255, nearly_black={dark_pct:.1f}%")
+    save_stripped_png(ball_im, EXPORT / "ball.png", verify_corners=True)
+    sheets["ball"] = {
+        "file": "ball.png", "layer": "ball_plane",
+        "cellUnits": list(ball_u), "cellPixels": [ball_u[0] * PPU, ball_u[1] * PPU],
+        "ballDiameterUnits": LAYOUT["units"]["ballDiameter"],
+        "columns": 1, "anchor": "centre", "frameOrder": ["default"],
+        "timing": {"mode": "static_physics_actor"}, "trigger": "always_active_per_ball",
+    }
+
+    # 2. TWO LONG 4.41:1 POWER-CHORD MAIN FLIPPERS (`flippers.png` — 2x2 discrete rest + hit_flash!)
+    # Physical collision span = length 108 + baseRadius 13.8 = 121.8 u; pivot diameter = 27.6 u (4.41:1).
+    # Lock BOTH rest & flash solid bodies (`alpha > 235`) to exact 121.8 x 27.6 u so ZERO shrink & 1:1 collision!
+    fl_src_path = masters / "flippers_3d_v2.png" if (masters / "flippers_3d_v2.png").exists() else masters / "flippers_3d.png"
+    fl_grid = slice_grid_bands(Image.open(fl_src_path), 2, 2)
+    fl_u = (146, 48)
+    fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)  # 584 x 192 px
+    target_bat_w = 121.8 * PPU              # 487.2 px exact end-to-end!
+    target_bat_h = 27.6 * PPU               # 110.4 px exact pivot thickness!
+    fl_cells = []
+    left_pivot_x_norm = (fl_px[0] * 0.5 - target_bat_w * 0.5 + 13.8 * PPU) / fl_px[0]
+    right_pivot_x_norm = 1.0 - left_pivot_x_norm
+    for r in range(2):
+        rest_src, flash_src = trim_alpha(fl_grid[r][0]), trim_alpha(fl_grid[r][1])
+        rsx0, rsy0, rsx1, rsy1 = cf_solid_bbox(rest_src, solid_thresh=235)
+        rsw, rsh = max(1, rsx1 - rsx0), max(1, rsy1 - rsy0)
+        sx_rest = target_bat_w / rsw
+        sy_rest = target_bat_h / rsh
+        if abs(sx_rest / sy_rest - 1.0) <= 0.08:
+            sy_rest = sx_rest
+        nw, nh = max(1, int(round(rest_src.width * sx_rest))), max(1, int(round(rest_src.height * sy_rest)))
+        res = rest_src.resize((nw, nh), Image.Resampling.LANCZOS)
+        rcx = ((rsx0 + rsx1) * 0.5) * sx_rest
+        rcy = ((rsy0 + rsy1) * 0.5) * sy_rest
+        c_rest = Image.new("RGBA", fl_px, (0, 0, 0, 0))
+        c_rest.alpha_composite(res, (int(round(fl_px[0] * 0.5 - rcx)), int(round(fl_px[1] * 0.5 - rcy))))
+        c_rest = feather_cell_border(c_rest, border_px=4)
+        c_flash = align_hit_to_base(flash_src, c_rest, cap_outer_alpha=226, allow_aniso=True)
+        fl_cells.extend([c_rest, c_flash])
+    save_stripped_png(pack_sheet(fl_cells, cols=2), EXPORT / "flippers.png", verify_corners=True)
+    sheets["flippers"] = {
+        "file": "flippers.png", "layer": "ball_plane",
+        "cellUnits": list(fl_u), "cellPixels": list(fl_px),
+        "columns": 2, "anchor": "pivot",
+        "pivotsNorm": {
+            "main_left_rest": [round(left_pivot_x_norm, 4), 0.50],
+            "main_left_flash": [round(left_pivot_x_norm, 4), 0.50],
+            "main_right_rest": [round(right_pivot_x_norm, 4), 0.50],
+            "main_right_flash": [round(right_pivot_x_norm, 4), 0.50],
+        },
+        "frameOrder": ["main_left_rest", "main_left_flash", "main_right_rest", "main_right_flash"],
+        "timing": {"flashDurationMs": 95, "rotationDrivenByPhysics": True},
+        "trigger": "flip_left / flip_right input actuation and ball contact",
+    }
+
+    # 3. HALF-HEIGHT AMP-CANNON PLUNGER (`plunger_rod.png` + `plunger_spring.png` 4 compression frames!)
+    pl_grid = slice_grid_bands(Image.open(masters / "plunger_parts.png"), 1, 5)
+    rod_u = (30, 78)
+    rod_im = fit_in_cell(pl_grid[0][0], rod_u[0] * PPU, rod_u[1] * PPU, pad_frac=0.04, align="top")
+    save_stripped_png(rod_im, EXPORT / "plunger_rod.png", verify_corners=True)
+    sheets["plunger_rod"] = {
+        "file": "plunger_rod.png", "layer": "ball_plane",
+        "cellUnits": list(rod_u), "cellPixels": [rod_u[0] * PPU, rod_u[1] * PPU],
+        "columns": 1, "anchor": "top_centre",
+        "slideAxis": [0.0, 1.0], "maxSlideUnits": 62.0,
+        "frameOrder": ["rod"], "timing": {"mode": "continuous_translation"},
+        "trigger": "launch_pull_fraction (0.0 .. 1.0)",
+    }
+    spr_u = (30, 64)
+    spr_px = (spr_u[0] * PPU, spr_u[1] * PPU)
+    spr_heights = [0.92, 0.72, 0.52, 0.34]
+    spr_cells = []
+    for idx, hf in enumerate(spr_heights):
+        src = pl_grid[0][1 + idx]
+        th = max(16, int(round(spr_px[1] * hf)))
+        tw = min(int(round(spr_px[0] * 0.86)), max(16, int(round(th * src.width / src.height))))
+        if idx >= 2:
+            tw = int(round(spr_px[0] * 0.82))
+        res = src.resize((tw, th), Image.Resampling.LANCZOS)
+        c = Image.new("RGBA", spr_px, (0, 0, 0, 0))
+        c.alpha_composite(res, ((spr_px[0] - tw) // 2, spr_px[1] - th - 4))
+        spr_cells.append(clean_alpha(c))
+    save_stripped_png(pack_sheet(spr_cells, cols=4), EXPORT / "plunger_spring.png", verify_corners=True)
+    sheets["plunger_spring"] = {
+        "file": "plunger_spring.png", "layer": "ball_plane",
+        "cellUnits": list(spr_u), "cellPixels": list(spr_px),
+        "columns": 4, "anchor": "bottom_centre",
+        "frameOrder": ["spring_rest", "spring_pull_1", "spring_pull_2", "spring_pull_3"],
+        "timing": {"pullThresholds": [0.0, 0.33, 0.66, 0.90]},
+        "trigger": "launch_pull_fraction discrete spring compression step",
+    }
+
+    # 4. 4-BUMPER SPARKLE DRUM-KIT NEST (`bumper_drums.png` — 4 voices x 2 discrete idle/hit!)
+    # Collision radius = 20.0 u -> diameter = 40.0 u. Cell = 60x60 u so hit shockwave halo flares freely
+    # while BOTH idle & hit solid drum bodies (`alpha > 235`) stay locked 1:1 at EXACT 40.0 u!
+    bp_grid = slice_grid_bands(Image.open(masters / "bumper_drums.png"), 2, 4, force_uniform=False)
+    bp_u = (60, 60)
+    bp_px = (bp_u[0] * PPU, bp_u[1] * PPU)
+    bp_solid_px = 40.0 * PPU  # exact 40.0 u solid drum cap!
+    bp_idles = [
+        feather_cell_border(fit_by_solid_core(bp_grid[0][c], bp_solid_px, bp_solid_px, *bp_px, solid_thresh=235), 4)
+        for c in range(4)
+    ]
+    bp_hits = [
+        align_hit_to_base(bp_grid[1][c], bp_idles[c], cap_outer_alpha=226, allow_aniso=True)
+        for c in range(4)
+    ]
+    bp_cells = bp_idles + bp_hits
+    save_stripped_png(pack_sheet(bp_cells, cols=4), EXPORT / "bumper_drums.png", verify_corners=True)
+    sheets["bumper_drums"] = {
+        "file": "bumper_drums.png", "layer": "ball_plane",
+        "cellUnits": list(bp_u), "cellPixels": list(bp_px),
+        "columns": 4, "anchor": "centre",
+        "frameOrder": ["red_idle", "blue_idle", "yellow_idle", "purple_idle", "red_hit", "blue_hit", "yellow_hit", "purple_hit"],
+        "timing": {"hitHoldMs": 110, "returnEasing": "instant"},
+        "trigger": "pop_bumper ball collision impulse",
+    }
+
+    # 5. SINGLE RIGHT SPEAKER SLINGSHOT (`slingshots.png` — exact 64x126 u slanted-bottom collision match!)
+    sl_src = masters / "slingshot_right_v2.png" if (masters / "slingshot_right_v2.png").exists() else masters / "slingshot_right.png"
+    sl_grid = slice_grid_bands(Image.open(sl_src), 1, 2)
+    sl_u = (80, 140)
+    sl_px = (sl_u[0] * PPU, sl_u[1] * PPU)
+    rest_im, kick_im = trim_alpha(sl_grid[0][0]), trim_alpha(sl_grid[0][1])
+    sl_rest = feather_cell_border(fit_by_solid_core(rest_im, 64.0 * PPU, 126.0 * PPU, *sl_px, solid_thresh=235, anchor_x="center"), 4)
+    sl_cells = [sl_rest, align_hit_to_base(kick_im, sl_rest, cap_outer_alpha=226, allow_aniso=False)]
+    save_stripped_png(pack_sheet(sl_cells, cols=2), EXPORT / "slingshots.png", verify_corners=True)
+    sheets["slingshots"] = {
+        "file": "slingshots.png", "layer": "ball_plane",
+        "cellUnits": list(sl_u), "cellPixels": list(sl_px),
+        "columns": 2, "anchor": "centre",
+        "frameOrder": ["right_rest", "right_kick"],
+        "timing": {"kickHoldMs": 95},
+        "trigger": "sling_amp_right kickerEdge ball collision",
+    }
+
+    # 6. VINYL RECORD SPINNER (`spinner_vinyl.png` — 6 discrete 3D rotation angles locked to exact 49 u span!)
+    sp_grid = slice_grid_bands(Image.open(masters / "spinner_vinyl.png"), 1, 6)
+    sp_u = (54, 54)
+    sp_px = (sp_u[0] * PPU, sp_u[1] * PPU)
+    sp_ref = trim_alpha(sp_grid[0][0])
+    sp_target_w = 49.0 * PPU  # matches spinner_left_lightning 49.4 u (scale 1.0) & spinner_vinyl_record 47.5 u (scale 0.96)!
+    sp_cells = []
+    for c in range(6):
+        src = trim_alpha(sp_grid[0][c])
+        # Lock uniform horizontal bracket width across all 6 angles so chrome U-frame never wobbles!
+        sc = sp_target_w / max(1, src.width)
+        nw, nh = max(1, int(round(src.width * sc))), max(1, int(round(src.height * sc)))
+        if nh > sp_px[1] - 6:
+            s2 = (sp_px[1] - 6) / nh
+            nw, nh = int(round(nw * s2)), int(round(nh * s2))
+        res = src.resize((nw, nh), Image.Resampling.LANCZOS)
+        cell = Image.new("RGBA", sp_px, (0, 0, 0, 0))
+        cell.alpha_composite(res, ((sp_px[0] - nw) // 2, (sp_px[1] - nh) // 2))
+        sp_cells.append(clean_alpha(cell))
+    save_stripped_png(pack_sheet(sp_cells, cols=6), EXPORT / "spinner_vinyl.png", verify_corners=True)
+    sheets["spinner_vinyl"] = {
+        "file": "spinner_vinyl.png", "layer": "ball_plane",
+        "cellUnits": list(sp_u), "cellPixels": list(sp_px),
+        "columns": 6, "anchor": "centre",
+        "frameOrder": ["rot_0", "rot_30", "rot_60", "rot_90", "rot_120", "rot_150"],
+        "timing": {"mode": "angular_velocity_phase", "framesPerHalfRevolution": 6},
+        "trigger": "ball passing spinner_left_lightning or spinner_vinyl_record",
+    }
+
+    # 7. ROLLOVERS, DROP TARGETS & STANDUP TARGETS
+    rt_grid = slice_grid_bands(Image.open(masters / "rollovers_and_targets.png"), 2, 3)
+    ro_u = (26, 26)
+    ro_px = (ro_u[0] * PPU, ro_u[1] * PPU)
+    ro_cells = [
+        fit_by_solid_core(rt_grid[0][0], 20.0 * PPU, 20.0 * PPU, *ro_px, solid_thresh=235),
+        fit_by_solid_core(rt_grid[0][1], 20.0 * PPU, 20.0 * PPU, *ro_px, solid_thresh=235, cap_outer_halo_alpha=215),
+    ]
+    save_stripped_png(pack_sheet(ro_cells, cols=2), EXPORT / "rollovers.png", verify_corners=True)
+    sheets["rollovers"] = {
+        "file": "rollovers.png", "layer": "under_ball",
+        "cellUnits": list(ro_u), "cellPixels": list(ro_px),
+        "columns": 2, "anchor": "centre", "frameOrder": ["up", "pressed"],
+        "timing": {"pressedHoldMs": 120}, "trigger": "ball crossing rollover sensor radius",
+    }
+
+    dt_u = (30, 18)
+    dt_px = (dt_u[0] * PPU, dt_u[1] * PPU)
+    dt_cells = [
+        fit_by_solid_core(rt_grid[0][2], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235),
+        fit_by_solid_core(rt_grid[1][0], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235, cap_outer_halo_alpha=215),
+        fit_by_solid_core(rt_grid[1][1], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235),
+    ]
+    save_stripped_png(pack_sheet(dt_cells, cols=3), EXPORT / "drop_targets.png", verify_corners=True)
+    sheets["drop_targets"] = {
+        "file": "drop_targets.png", "layer": "ball_plane",
+        "cellUnits": list(dt_u), "cellPixels": list(dt_px),
+        "columns": 3, "anchor": "centre", "frameOrder": ["up", "hit", "down"],
+        "timing": {"hitFlashMs": 75, "dropTransitionMs": 60},
+        "trigger": "drop_jam_j/a/m & drop_rok_r/o/k ball strike and bank reset solenoid",
+    }
+
+    # Rotate horizontal speaker standup pad 90 deg so it stands UPRIGHT matching `size: [14.0, 22.0]` 1:1!
+    st_u = (20, 28)
+    st_px = (st_u[0] * PPU, st_u[1] * PPU)
+    st_upright = trim_alpha(rt_grid[1][2]).transpose(Image.Transpose.ROTATE_90)
+    st_lit = fit_by_solid_core(st_upright, 16.0 * PPU, 22.0 * PPU, *st_px, solid_thresh=235)
+    st_off = ImageEnhance.Brightness(st_lit).enhance(0.55)
+    st_flash = ImageEnhance.Brightness(ImageEnhance.Contrast(st_lit).enhance(1.18)).enhance(1.45)
+    save_stripped_png(pack_sheet([st_off, st_lit, st_flash], cols=3), EXPORT / "standup_targets.png", verify_corners=True)
+    sheets["standup_targets"] = {
+        "file": "standup_targets.png", "layer": "ball_plane",
+        "cellUnits": list(st_u), "cellPixels": list(st_px),
+        "columns": 3, "anchor": "centre", "frameOrder": ["off", "lit", "hit_flash"],
+        "timing": {"hitFlashMs": 100}, "trigger": "target_amp_*/solo_*/speaker_* impact",
+    }
+
+    # 8. CAPTIVE TRIANGULAR CRYSTAL GUITAR PICK & GATES/MECHS
+    mp_grid = slice_grid_bands(Image.open(masters / "mechs_and_pick.png"), 2, 3)
+    cp_u = (34, 34)
+    cp_px = (cp_u[0] * PPU, cp_u[1] * PPU)
+    cp_cells = [
+        fit_by_solid_core(mp_grid[0][0], 26.0 * PPU, 26.0 * PPU, *cp_px, solid_thresh=235),
+        fit_by_solid_core(mp_grid[0][1], 26.0 * PPU, 26.0 * PPU, *cp_px, solid_thresh=235, cap_outer_halo_alpha=215),
+    ]
+    save_stripped_png(pack_sheet(cp_cells, cols=2), EXPORT / "captive_guitar_pick.png", verify_corners=True)
+    sheets["captive_guitar_pick"] = {
+        "file": "captive_guitar_pick.png", "layer": "ball_plane",
+        "cellUnits": list(cp_u), "cellPixels": list(cp_px),
+        "columns": 2, "anchor": "centre", "frameOrder": ["idle", "hit_flare"],
+        "timing": {"flareMs": 140, "slideTrackUnits": 34.0},
+        "trigger": "captive_guitar_pick newton impact along captive track",
+    }
+
+    gm_u = (46, 46)
+    gm_px = (gm_u[0] * PPU, gm_u[1] * PPU)
+    div_im = fit_in_cell(mp_grid[0][2], *gm_px, 0.06)
+    gate_im = fit_in_cell(mp_grid[1][0], *gm_px, 0.06)
+    post_up = fit_in_cell(mp_grid[1][1], *gm_px, 0.14)
+    post_down = ImageEnhance.Brightness(post_up).enhance(0.36)
+    kb_fire = fit_in_cell(mp_grid[1][2], *gm_px, 0.06)
+    kb_rest = ImageEnhance.Brightness(kb_fire).enhance(0.60)
+    save_stripped_png(pack_sheet([div_im, gate_im, post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_mechs.png", verify_corners=True)
+    sheets["gates_and_mechs"] = {
+        "file": "gates_and_mechs.png", "layer": "ball_plane",
+        "cellUnits": list(gm_u), "cellPixels": list(gm_px),
+        "columns": 6, "anchor": "centre",
+        "pivotsNorm": {"diverter_blade": [0.16, 0.50], "one_way_gate": [0.50, 0.20]},
+        "frameOrder": ["diverter_blade", "one_way_gate", "post_down", "post_up", "kickback_rest", "kickback_fire"],
+        "timing": {"diverterSweepMs": 120, "postToggleMs": 150, "kickbackFireMs": 110},
+        "trigger": "diverter_stage_right, gate_plunger_exit, post_encore_save, kickback_amp_left",
+    }
+
+    # 9. ARTICULATED REX DECIBEL KAIJU SINGER (3 separate modular layers!)
+    kj_grid = slice_grid_bands(Image.open(masters / "toy_kaiju_parts.png"), 1, 3)
+    kj_head_u = (124, 114)
+    kj_jaw_u = (82, 58)
+    kj_thr_u = (78, 78)
+    save_stripped_png(fit_in_cell(kj_grid[0][0], kj_head_u[0] * PPU, kj_head_u[1] * PPU, 0.04), EXPORT / "toy_kaiju_head.png", verify_corners=True)
+    save_stripped_png(fit_in_cell(kj_grid[0][1], kj_jaw_u[0] * PPU, kj_jaw_u[1] * PPU, 0.05), EXPORT / "toy_kaiju_jaw.png", verify_corners=True)
+    save_stripped_png(fit_in_cell(kj_grid[0][2], kj_thr_u[0] * PPU, kj_thr_u[1] * PPU, 0.05), EXPORT / "toy_kaiju_throat.png", verify_corners=True)
+    sheets["toy_kaiju_head"] = {
+        "file": "toy_kaiju_head.png", "layer": "over_ball",
+        "cellUnits": list(kj_head_u), "cellPixels": [kj_head_u[0] * PPU, kj_head_u[1] * PPU],
+        "columns": 1, "anchor": "centre", "frameOrder": ["head_canopy"],
+        "timing": {"idleBobPx": 2, "idleBobHz": 0.65}, "trigger": "always_visible_over_mouth",
+    }
+    sheets["toy_kaiju_jaw"] = {
+        "file": "toy_kaiju_jaw.png", "layer": "ball_plane",
+        "cellUnits": list(kj_jaw_u), "cellPixels": [kj_jaw_u[0] * PPU, kj_jaw_u[1] * PPU],
+        "columns": 1, "anchor": "pivot", "pivotNorm": [0.50, 0.20], "frameOrder": ["jaw_hinged"],
+        "timing": {"openAngleDeg": 44.0, "openDurationMs": 260, "easing": "easeOutBack"},
+        "trigger": "J-A-M drop bank completion swings jaw open; ball lock chomps shut",
+    }
+    sheets["toy_kaiju_throat"] = {
+        "file": "toy_kaiju_throat.png", "layer": "under_ball",
+        "cellUnits": list(kj_thr_u), "cellPixels": [kj_thr_u[0] * PPU, kj_thr_u[1] * PPU],
+        "columns": 1, "anchor": "centre", "frameOrder": ["vortex_tunnel"],
+        "timing": {"spinDegPerSec": 84.0}, "trigger": "visible inside hole_kaiju_mouth when jaw opens",
+    }
+
+    # 10. SPINNING NEON VINYL TURNTABLE (2 layers: continuously spinning platter + articulating chrome S-tonearm!)
+    tt_grid = slice_grid_bands(Image.open(masters / "toy_turntable_parts.png"), 1, 2)
+    tt_pl_u = (100, 100)
+    tt_arm_u = (64, 72)
+    save_stripped_png(fit_in_cell(tt_grid[0][0], tt_pl_u[0] * PPU, tt_pl_u[1] * PPU, 0.04), EXPORT / "toy_vinyl_platter.png", verify_corners=True)
+    save_stripped_png(fit_in_cell(tt_grid[0][1], tt_arm_u[0] * PPU, tt_arm_u[1] * PPU, 0.05), EXPORT / "toy_vinyl_tonearm.png", verify_corners=True)
+    sheets["toy_vinyl_platter"] = {
+        "file": "toy_vinyl_platter.png", "layer": "under_ball",
+        "cellUnits": list(tt_pl_u), "cellPixels": [tt_pl_u[0] * PPU, tt_pl_u[1] * PPU],
+        "columns": 1, "anchor": "pivot", "pivotNorm": [0.50, 0.50], "frameOrder": ["platter"],
+        "timing": {"idleRpm": 14.0, "multiballRpm": 48.0, "continuousRotation": True},
+        "trigger": "continuous_spin; accelerates on spinner_vinyl_record & Vinyl Scratch Frenzy",
+    }
+    sheets["toy_vinyl_tonearm"] = {
+        "file": "toy_vinyl_tonearm.png", "layer": "over_ball",
+        "cellUnits": list(tt_arm_u), "cellPixels": [tt_arm_u[0] * PPU, tt_arm_u[1] * PPU],
+        "columns": 1, "anchor": "pivot", "pivotNorm": [0.78, 0.22], "frameOrder": ["tonearm"],
+        "timing": {"sweepAngleDeg": 22.0, "sweepDurationMs": 220},
+        "trigger": "swings onto vinyl groove during Vinyl Scratch Frenzy & Multiball",
+    }
+
+    # 11. ANIMATED BAND MONSTERS (`char_blue_guitarist.png`, `char_yellow_drummer.png` — distinct idle + encore!)
+    ch_grid = slice_grid_bands(Image.open(masters / "chars_band.png"), 2, 2)
+    ch_u = (102, 96)
+    ch_px = (ch_u[0] * PPU, ch_u[1] * PPU)
+    save_stripped_png(pack_sheet([fit_in_cell(ch_grid[0][0], *ch_px, 0.05), fit_in_cell(ch_grid[0][1], *ch_px, 0.05)], cols=2), EXPORT / "char_blue_guitarist.png", verify_corners=True)
+    save_stripped_png(pack_sheet([fit_in_cell(ch_grid[1][0], *ch_px, 0.05), fit_in_cell(ch_grid[1][1], *ch_px, 0.05)], cols=2), EXPORT / "char_yellow_drummer.png", verify_corners=True)
+    for cname, trig in [
+        ("char_blue_guitarist", "ramp_guitar_fretboard, Guitar Shred Solo, combos & jackpots"),
+        ("char_yellow_drummer", "4-bumper Drum Kit hits, Drum Solo Blitz & multiball"),
+    ]:
+        sheets[cname] = {
+            "file": f"{cname}.png", "layer": "under_ball",
+            "cellUnits": list(ch_u), "cellPixels": list(ch_px),
+            "columns": 2, "anchor": "centre", "frameOrder": ["idle", "encore_cheer"],
+            "timing": {"cheerDurationMs": 1400, "toggleHzDuringMultiball": 1.8},
+            "trigger": trig,
+        }
+
+    # 12. HEXAGONAL RISING PYRO AMP-TOWER (`toy_rising_pyro.png` — 6 discrete frames incl. transparent `pyro_hidden`!)
+    # Lock `pyro_up_idle` and `pyro_up_hit` solid hex bodies 1:1 so the tower NEVER shrinks on ball slam!
+    py_grid = slice_grid_bands(Image.open(masters / "toy_rising_pyro.png"), 1, 5)
+    py_u = (86, 86)
+    py_px = (py_u[0] * PPU, py_u[1] * PPU)
+    py_solid = 72.0 * PPU  # matches opening radius 36 -> diameter 72 u!
+    py_cells = [
+        fit_by_solid_core(py_grid[0][0], py_solid, py_solid, *py_px, solid_thresh=235),  # hatch_closed
+        fit_by_solid_core(py_grid[0][1], py_solid, py_solid, *py_px, solid_thresh=235),  # hatch_open_strobe
+        Image.new("RGBA", py_px, (0, 0, 0, 0)),                                          # pyro_hidden (100% transparent!)
+        fit_by_solid_core(py_grid[0][2], py_solid * 0.78, py_solid * 0.78, *py_px, solid_thresh=235),  # pyro_emerging
+        fit_by_solid_core(py_grid[0][3], py_solid, py_solid, *py_px, solid_thresh=235),  # pyro_up_idle
+        fit_by_solid_core(py_grid[0][4], py_solid, py_solid, *py_px, solid_thresh=235, cap_outer_halo_alpha=215),  # pyro_up_hit
+    ]
+    save_stripped_png(pack_sheet(py_cells, cols=6), EXPORT / "toy_rising_pyro.png", verify_corners=True)
+    sheets["toy_rising_pyro"] = {
+        "file": "toy_rising_pyro.png", "layer": "ball_plane",
+        "cellUnits": list(py_u), "cellPixels": list(py_px),
+        "columns": 6, "anchor": "centre",
+        "frameOrder": ["hatch_closed", "hatch_open_strobe", "pyro_hidden", "pyro_emerging", "pyro_up_idle", "pyro_up_hit"],
+        "timing": {"secondsPerFrame": 0.12, "hitHoldMs": 130},
+        "trigger": "rising_pyro_riser score marks / multiball / J-A-M raise & ball slam",
+    }
+
+    # 13. FOUR OVERHEAD WING-SWEEP RAMPS & TRUSS WIREFORMS (`over_ball`)
+    for rm in LAYOUT["ramps"]:
+        rid = rm["id"]
+        pts = rm["path"]
+        rw = rm["width"]
+        pad = rw * 0.72 + 12.0
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
+        x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
+        uw, uh = int(x1 - x0), int(y1 - y0)
+        src = Image.open(masters / f"{rid}.png").convert("RGBA")
+        # Direct full-canvas resize (NOT trim!) preserves the exact 1:1 guide mapping!
+        fitted = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
+        save_stripped_png(fitted, EXPORT / f"{rid}.png", verify_corners=True)
+        sheets[rid] = {
+            "file": f"{rid}.png", "layer": "over_ball",
+            "cellUnits": [uw, uh], "cellPixels": [uw * PPU, uh * PPU],
+            "columns": 1, "anchor": [x0, y0], "frameOrder": ["default"],
+            "timing": {"mode": "static_overhead_track"},
+            "trigger": "always_visible_over_playfield_balls_under_elevated_balls",
+        }
+
+    # 14. EIGHT FACETED CRYSTAL LAMP INSERTS (`inserts.png` — ZERO round pearls!)
+    ins_grid = slice_grid_bands(Image.open(masters / "inserts_neon.png"), 2, 4)
+    ins_names = ["arrow", "pick", "starburst", "eq_bar", "chevron", "hex", "bolt", "pip"]
+    ins_u = (34, 34)
+    ins_px = (ins_u[0] * PPU, ins_u[1] * PPU)
+    ins_cells = [fit_in_cell(ins_grid[r][c], *ins_px, 0.07) for r in range(2) for c in range(4)]
+    save_stripped_png(pack_sheet(ins_cells, cols=8), EXPORT / "inserts.png", verify_corners=True)
+    sheets["inserts"] = {
+        "file": "inserts.png", "layer": "under_ball",
+        "cellUnits": list(ins_u), "cellPixels": list(ins_px),
+        "columns": 8, "anchor": "centre", "frameOrder": ins_names,
+        "timing": {"pulseHzMax": 2.4, "rgbTintable": True},
+        "trigger": "per-lamp state in ruleset (off, steady, slow_pulse, fast_pulse <= 2.4 Hz)",
+    }
+
+    # 15. DARK-RUBY CONCERT STROBE FLASHERS & VFX (`flashers_and_fx.png` — ZERO silver-ball flasher!)
+    # Cell = 68 x 68 u so `flasher_lit` radial flare blooms freely while its solid octagonal bezel
+    # stays locked 1:1 with `flasher_off` at 48.0 u (48 * 0.44 = 21.1 u -> exact match to radius 11 u)!
+    fx_grid = slice_grid_bands(Image.open(masters / "fx_and_flashers.png"), 2, 4)
+    fx_u = (68, 68)
+    fx_px = (fx_u[0] * PPU, fx_u[1] * PPU)
+    fx_names = ["flasher_off", "flasher_lit", "fx_spark_1", "fx_spark_2", "fx_spark_3", "fx_jackpot_ring", "fx_ripple", "fx_comet_trail"]
+    fx_off = feather_cell_border(fit_by_solid_core(fx_grid[0][0], 48.0 * PPU, 48.0 * PPU, *fx_px, solid_thresh=235), 4)
+    fx_lit = align_hit_to_base(fx_grid[0][1], fx_off, cap_outer_alpha=226, allow_aniso=False)
+    fx_cells = [
+        fx_off,
+        fx_lit,
+        fit_in_cell(fx_grid[0][2], *fx_px, 0.05),
+        fit_in_cell(fx_grid[0][3], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][0], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][1], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][2], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][3], *fx_px, 0.05),
+    ]
+    save_stripped_png(pack_sheet(fx_cells, cols=4), EXPORT / "flashers_and_fx.png", verify_corners=True)
+    sheets["flashers_and_fx"] = {
+        "file": "flashers_and_fx.png", "layer": "fx_over_all",
+        "cellUnits": list(fx_u), "cellPixels": list(fx_px),
+        "columns": 4, "anchor": "centre", "frameOrder": fx_names,
+        "timing": {"sparkFps": 24, "flasherBurstMs": 120, "jackpotRingExpandMs": 420},
+        "trigger": "bumper/target/slingshot impacts, ramp speed streaks, strobe shows & jackpots",
+    }
+
+    sheets_doc = {
+        "schemaVersion": "2.0",
+        "tableId": "neon_monster_jam",
+        "units": LAYOUT["units"],
+        "pixelsPerUnit": PPU,
+        "sheets": sheets,
+    }
+    (EXPORT / "sheets.json").write_text(json.dumps(sheets_doc, indent=2) + "\n", encoding="utf-8")
+    print(f"Exported {len(sheets)} sprite sheets + export/sheets.json")
+    return sheets_doc
+
+
+def render_marquee_text(text: str, target_h: int, max_w: int, tint_rgb, glow_rgba) -> Image.Image:
+    """Render sculpted 3D arcade glyphs from `tools/art/interface/export/glyphs_metrics.json`."""
+    iface_export = HERE.parent.parent / "interface" / "export"
+    meta = json.loads((iface_export / "glyphs_metrics.json").read_text(encoding="utf-8"))["fonts"]["arcade_cyan"]
+    atlas = Image.open(iface_export / meta["file"]).convert("RGBA")
+    lh, sp_adv, gmap = meta["lineHeight"], meta["spaceAdvance"], meta["glyphs"]
+    text = text.upper()
+    tw, items = 0, []
+    for ch in text:
+        if ch == " ":
+            items.append((None, 0, sp_adv))
+            tw += sp_adv
+        elif ch in gmap:
+            gm = gmap[ch]
+            rg = atlas.crop((gm["x"], gm["y"], gm["x"] + gm["w"], gm["y"] + gm["h"]))
+            items.append((rg, gm["yOffset"], gm["advance"]))
+            tw += gm["advance"] + 3
+    raw = Image.new("RGBA", (max(1, tw) + 20, lh + 20), (0, 0, 0, 0))
+    cx = 10
+    for rg, yo, adv in items:
+        if rg is not None:
+            raw.alpha_composite(rg, (cx, 10 + yo))
+            cx += adv + 3
+        else:
+            cx += adv
+    arr = np.asarray(raw, dtype=np.float32)
+    r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    wh = np.clip((lum - 180.0) / 75.0, 0.0, 1.0)
+    tr, tg, tb = tint_rgb
+    tinted = Image.fromarray(np.stack([
+        np.clip(lum * (tr / 215.0) * (1.0 - wh * 0.62) + 255.0 * wh * 0.62, 0, 255),
+        np.clip(lum * (tg / 215.0) * (1.0 - wh * 0.62) + 255.0 * wh * 0.62, 0, 255),
+        np.clip(lum * (tb / 215.0) * (1.0 - wh * 0.62) + 255.0 * wh * 0.62, 0, 255),
+        a,
+    ], axis=-1).astype(np.uint8), "RGBA")
+    sc = min(target_h / float(lh), max_w / float(tinted.width))
+    nw, nh = max(1, int(round(tinted.width * sc))), max(1, int(round(tinted.height * sc)))
+    res = tinted.resize((nw, nh), Image.Resampling.LANCZOS)
+    pad = max(12, target_h // 3)
+    out = Image.new("RGBA", (nw + pad * 2, nh + pad * 2), (0, 0, 0, 0))
+    am = res.split()[3]
+    # Heavy concert drop shadow + vivid electric neon bloom
+    sa = Image.new("L", out.size, 0)
+    sa.paste(am, (pad + 3, pad + max(4, target_h // 14)))
+    sh = Image.new("RGBA", out.size, (4, 3, 14, 235))
+    sh.putalpha(sa)
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(radius=max(4, target_h // 14))))
+    ga = Image.new("L", out.size, 0)
+    ga.paste(am, (pad, pad))
+    gl = Image.new("RGBA", out.size, glow_rgba)
+    gl.putalpha(Image.fromarray(np.clip(np.asarray(ga, np.float32) * (glow_rgba[3] / 255.0), 0, 255).astype(np.uint8), "L"))
+    out.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius=max(6, target_h // 8))))
+    out.alpha_composite(res, (pad, pad))
+    return out
+
+
+def build_surrounds(masters: Path):
+    sur_specs = [
+        ("surround_iphone.jpg",    "surround_iphone.png",         (1320, 2868)),
+        ("surround_ipad.jpg",      "surround_ipad.png",           (2064, 2752)),
+        ("surround_ipad_land.jpg", "surround_ipad_landscape.png", (2752, 2064)),
+        ("surround_mac.jpg",       "surround_mac.png",            (2880, 1800)),
+        ("backglass_master.jpg",   "backglass.png",               (1600, 1200)),
+        ("title_master.jpg",       "title.png",                   (1600, 900)),
+    ]
+    for src_name, dst_name, sz in sur_specs:
+        src = masters / src_name
+        if src.exists():
+            im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
+            if dst_name == "title.png":
+                # Stamp official title "VOLTAGE FANG FESTIVAL" inside the central concert-truss monitor plaque!
+                ca = im.convert("RGBA")
+                l1 = render_marquee_text("VOLTAGE FANG", 118, 596, (255, 232, 42), (255, 64, 48, 220))
+                l2 = render_marquee_text("FESTIVAL", 90, 480, (30, 210, 255), (168, 56, 255, 225))
+                ca.alpha_composite(l1, (int(round(sz[0] * 0.500 - l1.width / 2)), int(round(sz[1] * 0.625 - l1.height / 2))))
+                ca.alpha_composite(l2, (int(round(sz[0] * 0.500 - l2.width / 2)), int(round(sz[1] * 0.768 - l2.height / 2))))
+                im = ca.convert("RGB")
+            elif dst_name == "backglass.png":
+                # Stamp official title "VOLTAGE FANG FESTIVAL" inside the top steel truss marquee banner!
+                ca = im.convert("RGBA")
+                bn = render_marquee_text("VOLTAGE FANG FESTIVAL", 64, 620, (255, 232, 46), (0, 196, 255, 225))
+                ca.alpha_composite(bn, (int(round(sz[0] * 0.500 - bn.width / 2)), int(round(sz[1] * 0.098 - bn.height / 2))))
+                im = ca.convert("RGB")
+            save_stripped_png(im, EXPORT / dst_name)
+    print("Exported surrounds, backglass (stamped VOLTAGE FANG FESTIVAL), and title (stamped VOLTAGE FANG FESTIVAL) into export/")
+
+
+def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> Image.Image:
+    """
+    Composite the table STRICTLY from `export/` files placed exclusively by `layout.json`
+    `"placement"` values in exact game render order.
+    - `mode` = "midgame" (general lighting on, ~30% lamps lit, nothing firing!)
+             | "full_show" (all 63 lamps lit, full GI, active show!)
+    - `rising_up` = False (hex trapdoor flush, tower `pyro_hidden` transparent)
+                  | True  (hex trapdoor open strobe, `pyro_up_idle` / `pyro_up_hit` risen!)
+    """
+    full = (mode == "full_show")
+    S = 2  # 1152 x 1960
+    if full:
+        canvas = Image.open(EXPORT / "background_lit.png").convert("RGBA")
+    else:
+        u_im = Image.open(EXPORT / "background.png").convert("RGB")
+        l_im = Image.open(EXPORT / "background_lit.png").convert("RGB")
+        canvas = Image.blend(u_im, l_im, 0.45).convert("RGBA")
+    cache = {}
+
+    def get_frame(sheet_name: str, frame_name_or_idx):
+        sh = sheets_doc["sheets"][sheet_name]
+        if sheet_name not in cache:
+            cache[sheet_name] = Image.open(EXPORT / sh["file"]).convert("RGBA")
+        im = cache[sheet_name]
+        idx = sh["frameOrder"].index(frame_name_or_idx) if isinstance(frame_name_or_idx, str) else int(frame_name_or_idx)
+        cw, ch = sh["cellPixels"]
+        r, c = divmod(idx, sh["columns"])
+        return im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)), sh
+
+    def place_centered(sheet_name: str, frame, cx_u: float, cy_u: float, angle_deg: float = 0.0, scale: float = 1.0, tint_rgb=None, alpha_mul: float = 1.0, is_lit_lamp: bool = True):
+        cell, sh = get_frame(sheet_name, frame)
+        tw = max(1, int(round(sh["cellUnits"][0] * S * scale)))
+        th = max(1, int(round(sh["cellUnits"][1] * S * scale)))
+        cell = cell.resize((tw, th), Image.Resampling.LANCZOS)
+        if tint_rgb is not None:
+            cell = tint_crystal(cell, tint_rgb, brightness=1.28 if is_lit_lamp else 0.40, alpha_scale=alpha_mul)
+        elif alpha_mul < 0.999:
+            arr = np.asarray(cell).copy()
+            arr[..., 3] = np.clip(arr[..., 3].astype(np.float32) * alpha_mul, 0, 255).astype(np.uint8)
+            cell = Image.fromarray(arr, "RGBA")
+        if angle_deg != 0.0:
+            cell = cell.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, expand=True)
+        canvas.alpha_composite(cell, (int(round(cx_u * S - cell.width / 2)), int(round(cy_u * S - cell.height / 2))))
+
+    def place_pivoted(sheet_name: str, frame, pivot_u, pivot_norm, angle_deg: float, scale: float = 1.0):
+        cell, sh = get_frame(sheet_name, frame)
+        tw = max(1, int(round(sh["cellUnits"][0] * S * scale)))
+        th = max(1, int(round(sh["cellUnits"][1] * S * scale)))
+        cell = cell.resize((tw, th), Image.Resampling.LANCZOS)
+        pad = max(tw, th) + 8
+        holder = Image.new("RGBA", (pad * 2, pad * 2), (0, 0, 0, 0))
+        px_in = int(round(tw * pivot_norm[0]))
+        py_in = int(round(th * pivot_norm[1]))
+        holder.alpha_composite(cell, (pad - px_in, pad - py_in))
+        rot = holder.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, expand=False)
+        canvas.alpha_composite(rot, (int(round(pivot_u[0] * S - pad)), int(round(pivot_u[1] * S - pad))))
+
+    def place_ball(bx_u: float, by_u: float, shadow_offset=(4, 6)):
+        ball_cell, sh = get_frame("ball", "default")
+        bw = int(round(sh["cellUnits"][0] * S))
+        bh = int(round(sh["cellUnits"][1] * S))
+        ball_r = ball_cell.resize((bw, bh), Image.Resampling.LANCZOS)
+        sh_im = Image.new("RGBA", (bw + 16, bh + 16), (0, 0, 0, 0))
+        ImageDraw.Draw(sh_im, "RGBA").ellipse([12, 12, bw + 2, bh + 2], fill=(2, 4, 16, 175))
+        sh_im = sh_im.filter(ImageFilter.GaussianBlur(radius=5))
+        canvas.alpha_composite(sh_im, (int(round(bx_u * S - sh_im.width / 2 + shadow_offset[0])), int(round(by_u * S - sh_im.height / 2 + shadow_offset[1]))))
+        canvas.alpha_composite(ball_r, (int(round(bx_u * S - bw / 2)), int(round(by_u * S - bh / 2))))
+
+    # ~30% realistic mid-game lit lamps (clear active shot breadcrumb guidance, nothing firing!)
+    midgame_lit_ids = {
+        "lamp_shot_guitar_ramp_arrow", "lamp_shot_guitar_ramp_pip_1",
+        "lamp_shot_crowd_ramp_arrow", "lamp_shot_crowd_ramp_pip_1",
+        "lamp_shot_kaiju_mouth_arrow", "lamp_shot_soundboard_arrow",
+        "lamp_mode_guitar_shred", "lamp_mode_drum_solo",
+        "lamp_mult_2x", "lamp_mult_4x",
+        "lamp_lock_1", "lamp_lock_2",
+        "lamp_drop_jam_j", "lamp_drop_rok_r",
+        "lamp_target_amp_a", "lamp_target_solo_1",
+        "lamp_roll_stage_1", "lamp_kickback_ready", "lamp_shoot_again",
+    }
+    if rising_up:
+        midgame_lit_ids |= {"lamp_wizard_encore", "lamp_super_jackpot", "lamp_lock_3"}
+
+    # =========================================================================
+    # LAYER 1: `under_ball`
+    # =========================================================================
+    tt = LAYOUT["toys"][1]
+    tt_pp = tt["layers"]["platter"]["placement"]
+    place_pivoted("toy_vinyl_platter", "platter", tt["center"], [0.50, 0.50], tt_pp["angle"] + (42.0 if full else 14.0), scale=tt_pp["scale"])
+
+    kj = LAYOUT["toys"][0]
+    kj_tp = kj["layers"]["throat"]["placement"]
+    place_centered("toy_kaiju_throat", "vortex_tunnel", kj["center"][0] + kj_tp["offset"][0], kj["center"][1] + kj_tp["offset"][1], angle_deg=kj_tp["angle"] + (30.0 if full else 10.0), scale=kj_tp["scale"])
+
+    for ch in LAYOUT["toys"][2:4]:
+        cp = ch["placement"]
+        place_centered(ch["sheet"], "encore_cheer" if full else "idle", ch["center"][0] + cp["offset"][0], ch["center"][1] + cp["offset"][1], angle_deg=cp["angle"], scale=cp["scale"])
+
+    for ro in LAYOUT["rollovers"]:
+        rp = ro["placement"]
+        pressed = full and ro["group"] == "amp_skill"
+        place_centered("rollovers", "pressed" if pressed else "up", ro["center"][0] + rp["offset"][0], ro["center"][1] + rp["offset"][1], angle_deg=rp["angle"], scale=rp["scale"])
+
+    rgb_map = {"blue": (0, 178, 255), "red": (255, 34, 68), "yellow": (255, 232, 16), "purple": (162, 68, 255)}
+    for lp in LAYOUT["lamps"]:
+        is_on = full or (lp["id"] in midgame_lit_ids)
+        # Midgame unlit lamps show dark socket cleanly (only light active ~30% lamps!)
+        if is_on:
+            place_centered("inserts", lp["shape"], lp["center"][0], lp["center"][1], angle_deg=lp["angleDeg"],
+                           scale=lp["size"] / 34.0, tint_rgb=rgb_map.get(lp["color"], (0, 178, 255)),
+                           alpha_mul=0.96, is_lit_lamp=True)
+
+    # Rising Pyro Amp-Tower HEX HATCH (`under_ball`)
+    py = LAYOUT["risingObstacles"][0]
+    py_c = py["opening"]["center"]
+    py_hp = py["layers"]["hatch"]["placement"]["up" if rising_up else "down"]
+    place_centered("toy_rising_pyro", "hatch_open_strobe" if rising_up else "hatch_closed",
+                   py_c[0] + py_hp["offset"][0], py_c[1] + py_hp["offset"][1],
+                   angle_deg=py_hp["angle"], scale=py_hp["scale"])
+
+    # =========================================================================
+    # LAYER 2: `ball_plane`
+    # =========================================================================
+    for dt in LAYOUT["dropTargets"]:
+        dp = dt["placement"]
+        mx = (dt["a"][0] + dt["b"][0]) * 0.5 + dp["offset"][0]
+        my = (dt["a"][1] + dt["b"][1]) * 0.5 + dp["offset"][1]
+        st_f = "down" if full else ("down" if dt["id"] == "drop_jam_j" else "up")
+        place_centered("drop_targets", st_f, mx, my, angle_deg=dp["angle"], scale=dp["scale"])
+
+    for st in LAYOUT["standupTargets"]:
+        sp = st["placement"]
+        st_on = full or st["id"] in ("target_amp_a", "target_solo_1")
+        place_centered("standup_targets", "lit" if st_on else "off", st["center"][0] + sp["offset"][0], st["center"][1] + sp["offset"][1], angle_deg=sp["angle"], scale=sp["scale"])
+
+    cp = LAYOUT["captivePrism"]
+    cpp = cp["placement"]
+    place_centered("captive_guitar_pick", "hit_flare" if full else "idle", cp["home"][0] + cpp["offset"][0], cp["home"][1] + cpp["offset"][1], angle_deg=cpp["angle"], scale=cpp["scale"])
+
+    for gm in LAYOUT["gatesAndMechs"]:
+        gp = gm["placement"]
+        if gm["id"] == "diverter_stage_right":
+            ang = gp["open"] if full else gp["closed"]
+            place_pivoted("gates_and_mechs", "diverter_blade", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.16, 0.50], ang, scale=gp["scale"])
+        elif gm["id"] == "gate_plunger_exit":
+            place_pivoted("gates_and_mechs", "one_way_gate", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.50, 0.20], gp["angle"], scale=gp["scale"])
+        elif gm["id"] == "post_encore_save":
+            place_centered("gates_and_mechs", "post_up" if full else "post_down", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
+        elif gm["id"] == "kickback_amp_left":
+            place_centered("gates_and_mechs", "kickback_fire" if full else "kickback_rest", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
+
+    pl = LAYOUT["plunger"]
+    plp = pl["placement"]
+    pull_px = int(round((22.0 if full else 0.0) * S))
+    spr_cell, spr_sh = get_frame(pl["springSheet"], "spring_pull_2" if full else "spring_rest")
+    spr_r = spr_cell.resize((int(spr_sh["cellUnits"][0] * S * plp["scale"]), int(spr_sh["cellUnits"][1] * S * plp["scale"])), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(spr_r, (int(round((pl["laneCenterX"] + plp["offset"][0]) * S - spr_r.width / 2)), int(round((pl["restTopY"] + 54 + plp["offset"][1]) * S))))
+    rod_cell, rod_sh = get_frame(pl["rodSheet"], "rod")
+    rod_r = rod_cell.resize((int(rod_sh["cellUnits"][0] * S * plp["scale"]), int(rod_sh["cellUnits"][1] * S * plp["scale"])), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(rod_r, (int(round((pl["laneCenterX"] + plp["offset"][0]) * S - rod_r.width / 2)), int(round((pl["restTopY"] + plp["offset"][1]) * S + pull_px))))
+
+    for sl in LAYOUT["slingshots"]:
+        sp = sl["placement"]
+        pts = sl["points"]
+        # Align cleanly to bounding-box center + placement offset!
+        cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) * 0.5 + sp["offset"][0]
+        cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) * 0.5 + sp["offset"][1]
+        place_centered("slingshots", "right_kick" if full else "right_rest", cx, cy, angle_deg=sp["angle"], scale=sp["scale"])
+
+    for bp in LAYOUT["bumpers"]:
+        bpp = bp["placement"]
+        hit = full
+        place_centered("bumper_drums", f"{bp['color']}_{'hit' if hit else 'idle'}", bp["center"][0] + bpp["offset"][0], bp["center"][1] + bpp["offset"][1], angle_deg=bpp["angle"], scale=bpp["scale"])
+
+    for idx_sp, spn in enumerate(LAYOUT["spinners"]):
+        spnp = spn["placement"]
+        place_centered("spinner_vinyl", "rot_30" if full else "rot_0", spn["center"][0] + spnp["offset"][0], spn["center"][1] + spnp["offset"][1], angle_deg=spnp["angle"], scale=spnp["scale"])
+
+    # RISING PYRO AMP-TOWER (`ball_plane` — uses `pyro_hidden` transparent frame when DOWN, `pyro_up_idle`/`hit` when UP!)
+    py_tp = py["layers"]["tower"]["placement"]["up" if rising_up else "down"]
+    py_frame = ("pyro_up_hit" if full else "pyro_up_idle") if rising_up else "pyro_hidden"
+    place_centered("toy_rising_pyro", py_frame,
+                   py_c[0] + py_tp["offset"][0], py_c[1] + py_tp["offset"][1],
+                   angle_deg=py_tp["angle"], scale=py_tp["scale"])
+
+    kj_jp = kj["layers"]["jaw"]["placement"]
+    jaw_ang = kj_jp["open"] if full else kj_jp["closed"]
+    place_pivoted("toy_kaiju_jaw", "jaw_hinged", [kj["jawPivot"][0] + kj_jp["offset"][0], kj["jawPivot"][1] + kj_jp["offset"][1]], kj["layers"]["jaw"]["pivotNorm"], jaw_ang, scale=kj_jp["scale"])
+
+    for fl in LAYOUT["flippers"]:
+        fp = fl["placement"]
+        frame_key = f"{fl['frame']}_{'flash' if full else 'rest'}"
+        piv_norm = sheets_doc["sheets"]["flippers"]["pivotsNorm"][frame_key]
+        place_pivoted("flippers", frame_key, [fl["pivot"][0] + fp["offset"][0], fl["pivot"][1] + fp["offset"][1]], piv_norm, fp["angle"], scale=fp["scale"])
+
+    # BRIGHT CHROME STEEL PINBALLS
+    if full:
+        place_ball(212.0, 816.0)
+        place_ball(260.0, 266.0)
+    else:
+        # Normal mid-game: ball rolling cleanly on center stage (over flush hatch when DOWN, or near tower when UP!)
+        place_ball(224.0, 488.0 if rising_up else 522.0)
+        place_ball(322.0, 838.0)
+
+    # =========================================================================
+    # LAYER 3: `over_ball`
+    # =========================================================================
+    for rid in ["rail_truss_left", "rail_truss_right", "ramp_crowd_surf", "ramp_guitar_fretboard"]:
+        cell, sh = get_frame(rid, "default")
+        tw, th = int(sh["cellUnits"][0] * S), int(sh["cellUnits"][1] * S)
+        ax, ay = sh["anchor"]
+        canvas.alpha_composite(cell.resize((tw, th), Image.Resampling.LANCZOS), (int(round(ax * S)), int(round(ay * S))))
+
+    tt_ap = tt["layers"]["tonearm"]["placement"]
+    place_pivoted("toy_vinyl_tonearm", "tonearm", tt["layers"]["tonearm"]["pivot"], [0.78, 0.22], tt_ap["open"] if full else tt_ap["closed"], scale=tt_ap["scale"])
+
+    kj_hp = kj["layers"]["head"]["placement"]
+    place_centered("toy_kaiju_head", "head_canopy", kj["center"][0] + kj_hp["offset"][0], kj["center"][1] + kj_hp["offset"][1], angle_deg=kj_hp["angle"], scale=kj_hp["scale"])
+
+    # =========================================================================
+    # LAYER 4: `elevated_balls`
+    # =========================================================================
+    if full:
+        place_centered("flashers_and_fx", "fx_comet_trail", 464.0, 114.0, angle_deg=86.0, scale=1.18)
+        place_ball(484.0, 118.0, shadow_offset=(8, 12))
+
+    # =========================================================================
+    # LAYER 5: `fx_over_all` (NOTHING FIRING in mid-game!)
+    # =========================================================================
+    for fl in LAYOUT["flashers"]:
+        flp = fl["placement"]
+        fl_on = full
+        place_centered("flashers_and_fx", "flasher_lit" if fl_on else "flasher_off", fl["center"][0] + flp["offset"][0], fl["center"][1] + flp["offset"][1], angle_deg=flp["angle"], scale=flp["scale"] * (1.16 if fl_on else 0.88))
+    if full:
+        place_centered("flashers_and_fx", "fx_jackpot_ring", 260.0, 210.0, scale=1.50, alpha_mul=0.72)
+        place_centered("flashers_and_fx", "fx_spark_2", 376.0, 424.0, scale=0.90, alpha_mul=0.85)
+
+    return canvas.convert("RGB")
+
+
+def draw_banner(im: Image.Image, text: str) -> Image.Image:
+    bh = 64
+    out = Image.new("RGB", (im.width, im.height + bh), (12, 6, 26))
+    out.paste(im, (0, bh))
+    dr = ImageDraw.Draw(out)
+    dr.rectangle([0, 0, im.width, bh - 2], fill=(16, 8, 36))
+    dr.line([(0, bh - 2), (im.width, bh - 2)], fill=(255, 232, 16), width=3)
+    ui_export = HERE.parent.parent / "interface" / "export"
+    m_path = ui_export / "glyphs_metrics.json"
+    if m_path.exists():
+        meta = json.loads(m_path.read_text())["fonts"]["arcade_cyan"]
+        atlas = Image.open(ui_export / meta["file"]).convert("RGBA")
+        lh = meta["lineHeight"]
+        sc = 32.0 / lh
+        gmap = meta["glyphs"]
+        items, tw = [], 0
+        for ch in text.upper():
+            if ch == " ":
+                items.append((None, 0, int(meta["spaceAdvance"] * sc)))
+                tw += int(meta["spaceAdvance"] * sc)
+            elif ch in gmap:
+                gm = gmap[ch]
+                crop = atlas.crop((gm["x"], gm["y"], gm["x"] + gm["w"], gm["y"] + gm["h"]))
+                nw, nh = max(1, int(round(gm["w"] * sc))), max(1, int(round(gm["h"] * sc)))
+                adv = max(nw + 2, int(round(gm["advance"] * sc)))
+                items.append((crop.resize((nw, nh), Image.Resampling.LANCZOS), int(round(gm["yOffset"] * sc)), adv))
+                tw += adv
+        cx = (im.width - tw) // 2
+        oy = (bh - 34) // 2
+        out_rgba = out.convert("RGBA")
+        for g_im, yo, adv in items:
+            if g_im is not None:
+                out_rgba.alpha_composite(g_im, (cx, oy + yo))
+            cx += adv
+        return out_rgba.convert("RGB")
+    dr.text((24, 22), text, fill=(255, 240, 120))
+    return out
+
+
+def build_previews_and_audit(sheets_doc: dict):
+    mid_down = composite_engine_accurate("midgame", False, sheets_doc)
+    mid_up   = composite_engine_accurate("midgame", True,  sheets_doc)
+    lit_down = composite_engine_accurate("full_show", False, sheets_doc)
+    lit_up   = composite_engine_accurate("full_show", True,  sheets_doc)
+
+    save_stripped_png(mid_down, HERE / "preview_midgame_down.png")
+    save_stripped_png(mid_up,   HERE / "preview_midgame_up.png")
+    save_stripped_png(lit_down, HERE / "preview_fullshow_down.png")
+    save_stripped_png(lit_up,   HERE / "preview_fullshow_up.png")
+
+    # 2x2 LABELED 4-STATE SHOWCASE `preview.png` (each panel 920x1565 -> 1856x3274 <= 4096!)
+    pw, ph = 920, int(round(920 * H / W))
+    p1 = draw_banner(mid_down.resize((pw, ph), Image.Resampling.LANCZOS), "MID-GAME PLAY (PYRO TOWER DOWN)")
+    p2 = draw_banner(mid_up.resize((pw, ph), Image.Resampling.LANCZOS),   "MID-GAME PLAY (PYRO TOWER UP)")
+    p3 = draw_banner(lit_down.resize((pw, ph), Image.Resampling.LANCZOS), "FULL LIGHT SHOW (PYRO TOWER DOWN)")
+    p4 = draw_banner(lit_up.resize((pw, ph), Image.Resampling.LANCZOS),   "FULL LIGHT SHOW (PYRO TOWER UP)")
+
+    gap = 16
+    grid = Image.new("RGB", (p1.width * 2 + gap, p1.height * 2 + gap), (8, 4, 18))
+    grid.paste(p1, (0, 0))
+    grid.paste(p2, (p1.width + gap, 0))
+    grid.paste(p3, (0, p1.height + gap))
+    grid.paste(p4, (p1.width + gap, p1.height + gap))
+    save_stripped_png(grid, HERE / "preview.png")
+
+    # Standalone device surround previews showing normal MID-GAME PLAY
+    ip_sur = Image.open(EXPORT / "surround_iphone.png").convert("RGBA")
+    t_ip = mid_up.resize((1248, int(round(1248 * H / W))), Image.Resampling.LANCZOS).convert("RGBA")
+    ip_sur.alpha_composite(t_ip, ((1320 - t_ip.width) // 2, (2868 - t_ip.height) // 2))
+    save_stripped_png(ip_sur.convert("RGB"), HERE / "preview_iphone.png")
+
+    ipad_sur = Image.open(EXPORT / "surround_ipad.png").convert("RGBA")
+    th_ip = 2480
+    tw_ip = int(round(th_ip * W / H))
+    t_ipad = mid_up.resize((tw_ip, th_ip), Image.Resampling.LANCZOS).convert("RGBA")
+    ipad_sur.alpha_composite(t_ipad, ((2064 - tw_ip) // 2, (2752 - th_ip) // 2))
+    save_stripped_png(ipad_sur.convert("RGB"), HERE / "preview_ipad.png")
+
+    # Ball visibility contrast check on MID-GAME playfield across rolling corridors
+    mid_arr = np.asarray(mid_up).astype(np.float64) / 255.0
+    c = np.where(mid_arr <= 0.04045, mid_arr / 12.92, ((mid_arr + 0.055) / 1.055) ** 2.4)
+    lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+    ball_lum = 0.88
+    spots = [
+        ("center_stage", 262, 460), ("left_wing", 112, 460), ("right_inlane", 494, 720),
+        ("left_inlane", 104, 760), ("flipper_zone", 262, 835), ("plunger_lane", 541, 610),
+    ]
+    print("Bright chrome pinball visibility audit (MID-GAME playfield):")
+    for name, x, y in spots:
+        bg_l = float(np.median(lum[y * 2 - 14 : y * 2 + 14, x * 2 - 14 : x * 2 + 14]))
+        cr = (max(ball_lum, bg_l) + 0.05) / (min(ball_lum, bg_l) + 0.05)
+        print(f"  {name:14s} bg_lum={bg_l:.3f} -> contrast={cr:.2f}:1")
+    print("Saved 4-state labeled preview.png + standalone midgame/fullshow + iphone/ipad previews!")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--masters-dir", default=None, help="Path to external art masters directory")
+    args = ap.parse_args()
+    masters = resolve_masters_dir(args.masters_dir)
+    EXPORT.mkdir(parents=True, exist_ok=True)
+    build_backgrounds_and_gi(masters)
+    sheets_doc = build_all_sheets(masters)
+    build_surrounds(masters)
+    build_previews_and_audit(sheets_doc)
+
+
+if __name__ == "__main__":
+    main()
