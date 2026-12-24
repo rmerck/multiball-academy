@@ -1,0 +1,81 @@
+#pragma once
+
+#include <SDL3/SDL.h>
+
+#include <array>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+
+#include "core/ScreenLayout.hpp"
+#include "core/pack/Interface.hpp"
+#include "platform/Assets.hpp"
+
+// A table's designed score display and controls (assets/tables/interface/),
+// drawn as tools/art/interface draws its previews. A table without them
+// keeps the plain ones.
+namespace pinball {
+
+class PackSkin {
+ public:
+  // What the display says this frame.
+  struct Readout {
+    std::uint64_t score = 0;
+    std::uint64_t best = 0;
+    std::string status;   // Ball, multiplier.
+    std::string message;  // What the table is saying, if anything.
+    std::array<bool, pack::kJewels> jewels{};
+    std::array<bool, pack::kControls> held{};
+    float pull = 0.0F;  // The plunger, 0 to 1.
+    bool waiting = false;
+    bool keys = false;  // A keyboard player: say which keys do what.
+  };
+
+  [[nodiscard]] static std::unique_ptr<PackSkin> load(const AssetLoader& assets,
+                                                      SDL_Renderer* renderer,
+                                                      const std::string& table);
+
+  [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
+                                           float tableWidth, float tableHeight) const noexcept;
+  // The surround, behind the table.
+  void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) const;
+  // Everything in front of it.
+  void drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now) const;
+
+ private:
+  struct Glyph {
+    SDL_FRect from{};
+    float drop = 0.0F;  // Below the top of the line.
+    float advance = 0.0F;
+  };
+  struct Font {
+    // The atlas, then halved, and halved again: small text stays sharp.
+    std::array<TexturePtr, 3> atlas;
+    std::map<char, Glyph> glyphs;
+    float lineHeight = 1.0F;
+    float space = 0.0F;
+    float tracking = 0.0F;
+  };
+  struct Style {
+    const Font* font;
+    SDL_Color glow;
+  };
+
+  PackSkin() = default;
+  [[nodiscard]] SDL_Texture* art(const std::string& name) const noexcept;
+  // Centred on (x, y), this tall, narrowed to fit width.
+  void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
+            float width, const Style& style) const;
+
+  pack::InterfaceDesign design_;
+  Font gold_;
+  Font cyan_;
+  Font magenta_;
+  Font lime_;
+  Font amber_;
+  std::map<std::string, TexturePtr> art_;
+};
+
+}  // namespace pinball

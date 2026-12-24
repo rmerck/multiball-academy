@@ -148,6 +148,7 @@ void PackShell::unload() noexcept {
   clipMixer_ = {};  // Before the clips it points into.
   clips_.clear();
   textures_.clear();
+  skin_.reset();
   game_.reset();
   music_.clear();
 }
@@ -200,9 +201,11 @@ bool PackShell::start(const Entry& entry) {
 
 void PackShell::loadTextures() {
   textures_.clear();
+  skin_.reset();
   if (!game_) {
     return;
   }
+  skin_ = PackSkin::load(assets_, renderer_, playingEntry_.id);
   const std::string folder = std::string(kRoot) + playingEntry_.id + "/";
   for (const std::string& file : pack::tableFiles(game_->spec())) {
     if (file.ends_with(".png")) {
@@ -278,7 +281,65 @@ screen::Surface PackShell::surface() const noexcept {
 pack::PackLayout PackShell::layout() const noexcept {
   const float w = game_ ? game_->spec().width : 768.0F;
   const float h = game_ ? game_->spec().height : 960.0F;
-  return pack::computePackLayout(surface(), idiom_, w, h);
+  if (!skin_) {
+    return pack::computePackLayout(surface(), idiom_, w, h);
+  }
+  const pack::DesignScreen d = designed();
+  pack::PackLayout out{};
+  out.table = d.table;
+  out.hud = d.panel.w > 0.0F ? d.panel : d.strip;
+  out.side = d.panel.w > 0.0F;
+  out.pause = d.control(pack::ControlId::Pause).touch;
+  // A keyboard screen has no buttons: the corner of the bar pauses there.
+  if (out.pause.w <= 0.0F) {
+    const screen::Surface s = surface();
+    out.pause = {s.width - pack::kButton, 0.0F, pack::kButton, pack::kButton};
+  }
+  if (idiom_ == screen::Idiom::Touch) {
+    out.launch = d.control(pack::ControlId::Launch).touch;
+    out.nudge = d.control(pack::ControlId::NudgeLeft).touch;
+    out.nudgeRight = d.control(pack::ControlId::NudgeRight).touch;
+  }
+  return out;
+}
+
+pack::DesignScreen PackShell::designed() const noexcept {
+  const pack::TableSpec& spec = game_->spec();
+  return skin_->arrange(surface(), idiom_, spec.width, spec.height);
+}
+
+PackSkin::Readout PackShell::readout() const {
+  PackSkin::Readout now;
+  now.score = game_->score();
+  now.best = std::max(scores_.best(), game_->score());
+  now.status = "BALL " + std::to_string(game_->ball());
+  if (game_->multiplier() > 1) {
+    now.status += " " + std::to_string(game_->multiplier()) + "X";
+  }
+  now.message = game_->message();
+  now.waiting = game_->ballAwaitingLaunch();
+  now.pull = game_->plungerPull();
+  now.keys = idiom_ == screen::Idiom::Desktop;
+  if (now.message.empty() && !flipped_) {
+    now.message = now.keys ? "Z AND / FLIP" : "TAP LEFT OR RIGHT";
+  } else if (now.message.empty() && now.waiting && now.keys) {
+    now.message = "HOLD SPACE";
+  }
+  // The panel's jewels are the table's mode lamps.
+  const pack::TableSpec& spec = game_->spec();
+  std::size_t jewel = 0;
+  for (std::size_t i = 0; i < spec.lamps.size() && jewel < pack::kJewels; ++i) {
+    if (spec.lamps[i].id.starts_with("lamp_mode_")) {
+      now.jewels[jewel++] = game_->lampLit(i);
+    }
+  }
+  const InputState in = input();
+  now.held = {in.leftFlipper, in.rightFlipper, in.plunger, in.nudgeLeft || in.nudgeUp,
+              in.nudgeRight || in.nudgeUp, false};
+  for (const Touch& touch : touches_) {
+    now.held[static_cast<std::size_t>(pack::ControlId::Pause)] |= touch.hold == Hold::Pause;
+  }
+  return now;
 }
 
 std::vector<std::string> PackShell::items() const {
@@ -384,6 +445,9 @@ std::vector<PackShell::Control> PackShell::controls() const {
     if (where.launch.w > 0.0F) {
       out.push_back({"Launch", where.launch});
       out.push_back({"Nudge", where.nudge});
+      if (where.nudgeRight.w > 0.0F) {
+        out.push_back({"Nudge right", where.nudgeRight});
+      }
     }
     return out;
   }
@@ -403,7 +467,9 @@ void PackShell::activate(int index) {
   } else if (index == 1) {
     latched_.plunger = true;
   } else if (index == 2) {
-    latched_.nudgeUp = true;
+    (skin_ ? latched_.nudgeLeft : latched_.nudgeUp) = true;
+  } else if (index == 3) {
+    latched_.nudgeRight = true;
   }
 }
 
@@ -418,8 +484,12 @@ void PackShell::press(SDL_FingerID finger, float x, float y) {
         touch.hold = Hold::Launch;
         latched_.plunger = true;
       } else if (inside(where.nudge, x, y)) {
-        touch.hold = Hold::Nudge;
-        latched_.nudgeUp = true;
+        // Designed tables have a button for each side.
+        touch.hold = skin_ ? Hold::NudgeLeft : Hold::Nudge;
+        (skin_ ? latched_.nudgeLeft : latched_.nudgeUp) = true;
+      } else if (inside(where.nudgeRight, x, y)) {
+        touch.hold = Hold::NudgeRight;
+        latched_.nudgeRight = true;
       } else if (!inside(where.hud, x, y)) {
         const bool left = x < surface().width * 0.5F;
         touch.hold = left ? Hold::Left : Hold::Right;
@@ -561,6 +631,8 @@ InputState PackShell::input() const noexcept {
     in.rightFlipper = in.rightFlipper || touch.hold == Hold::Right;
     in.plunger = in.plunger || touch.hold == Hold::Launch;
     in.nudgeUp = in.nudgeUp || touch.hold == Hold::Nudge;
+    in.nudgeLeft = in.nudgeLeft || touch.hold == Hold::NudgeLeft;
+    in.nudgeRight = in.nudgeRight || touch.hold == Hold::NudgeRight;
   }
   // A press shorter than a frame still reaches one step.
   in.leftFlipper = in.leftFlipper || latched_.leftFlipper;
@@ -810,8 +882,15 @@ void PackShell::render() {
   SDL_RenderClear(renderer_);
   if (game_ && screen_ != Screen::Picker) {
     const pack::PackLayout where = layout();
-    drawTable(box(where.table));
-    drawHud(where);
+    if (skin_) {
+      const pack::DesignScreen d = designed();
+      skin_->drawBack(renderer_, d);
+      drawTable(box(where.table));
+      skin_->drawFront(renderer_, d, readout());
+    } else {
+      drawTable(box(where.table));
+      drawHud(where);
+    }
   }
   if (screen_ != Screen::Playing) {
     drawMenu();

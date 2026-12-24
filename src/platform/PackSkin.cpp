@@ -1,0 +1,365 @@
+#include "platform/PackSkin.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <span>
+#include <vector>
+
+#include "core/pack/Json.hpp"
+#include "platform/EmbeddedManifest.hpp"
+
+namespace pinball {
+
+namespace {
+
+constexpr std::string_view kShared = "tables/interface/";
+
+struct SurfaceFree {
+  void operator()(SDL_Surface* s) const noexcept { SDL_DestroySurface(s); }
+};
+using Surface = std::unique_ptr<SDL_Surface, SurfaceFree>;
+
+bool shipped(std::string_view name) noexcept {
+  return std::ranges::any_of(embeddedAssets(),
+                             [name](const AssetEntry& e) { return std::string_view(e.name) == name; });
+}
+
+Surface decode(const std::vector<std::uint8_t>& bytes) {
+  SDL_IOStream* const memory = SDL_IOFromConstMem(bytes.data(), bytes.size());
+  if (memory == nullptr) {
+    return nullptr;
+  }
+  const Surface any(SDL_LoadPNG_IO(memory, true));
+  return any ? Surface(SDL_ConvertSurface(any.get(), SDL_PIXELFORMAT_RGBA32)) : nullptr;
+}
+
+// The design's colouring of its chrome lettering: the tint by how bright a
+// pixel is, its whitest glints left white.
+void tint(SDL_Surface& s, SDL_Color to) noexcept {
+  for (int y = 0; y < s.h; ++y) {
+    auto* p = static_cast<Uint8*>(s.pixels) + static_cast<std::ptrdiff_t>(y) * s.pitch;
+    for (int x = 0; x < s.w; ++x, p += 4) {
+      const float light = 0.299F * p[0] + 0.587F * p[1] + 0.114F * p[2];
+      const float white = std::clamp((light - 185.0F) / 70.0F, 0.0F, 1.0F) * 0.65F;
+      const std::array<Uint8, 3> t{to.r, to.g, to.b};
+      for (int c = 0; c < 3; ++c) {
+        const float v = light * (static_cast<float>(t[static_cast<std::size_t>(c)]) / 220.0F) *
+                            (1.0F - white) +
+                        static_cast<float>(p[c]) * white;
+        p[c] = static_cast<Uint8>(std::clamp(v, 0.0F, 255.0F));
+      }
+    }
+  }
+}
+
+// Half the size, each pixel the average of four, weighted by how solid.
+Surface halve(const SDL_Surface& s) {
+  Surface out(SDL_CreateSurface(std::max(1, s.w / 2), std::max(1, s.h / 2), SDL_PIXELFORMAT_RGBA32));
+  if (!out) {
+    return nullptr;
+  }
+  for (int y = 0; y < out->h; ++y) {
+    auto* to = static_cast<Uint8*>(out->pixels) + static_cast<std::ptrdiff_t>(y) * out->pitch;
+    for (int x = 0; x < out->w; ++x, to += 4) {
+      std::array<int, 3> sum{};
+      int alpha = 0;
+      for (int j = 0; j < 2; ++j) {
+        for (int i = 0; i < 2; ++i) {
+          const auto* from = static_cast<const Uint8*>(s.pixels) +
+                             static_cast<std::ptrdiff_t>(std::min(s.h - 1, 2 * y + j)) * s.pitch +
+                             4 * static_cast<std::ptrdiff_t>(std::min(s.w - 1, 2 * x + i));
+          for (int c = 0; c < 3; ++c) {
+            sum[static_cast<std::size_t>(c)] += from[c] * from[3];
+          }
+          alpha += from[3];
+        }
+      }
+      for (int c = 0; c < 3; ++c) {
+        to[c] = static_cast<Uint8>(alpha > 0 ? sum[static_cast<std::size_t>(c)] / alpha : 0);
+      }
+      to[3] = static_cast<Uint8>(alpha / 4);
+    }
+  }
+  return out;
+}
+
+TexturePtr upload(SDL_Renderer* renderer, SDL_Surface* s) {
+  TexturePtr t(s != nullptr ? SDL_CreateTextureFromSurface(renderer, s) : nullptr);
+  if (t) {
+    SDL_SetTextureScaleMode(t.get(), SDL_SCALEMODE_LINEAR);
+    SDL_SetTextureBlendMode(t.get(), SDL_BLENDMODE_BLEND);
+  }
+  return t;
+}
+
+SDL_FRect box(const screen::Rect& r) noexcept { return {r.x, r.y, r.w, r.h}; }
+
+std::string grouped(std::uint64_t n) {
+  std::string digits = std::to_string(n);
+  for (std::size_t at = digits.size(); at > 3; at -= 3) {
+    digits.insert(at - 3, 1, ',');
+  }
+  return digits;
+}
+
+}  // namespace
+
+std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer* renderer,
+                                         const std::string& table) {
+  const std::string shared(kShared);
+  const std::string skin = shared + table + "/";
+  if (!shipped(shared + "ui.json") || !shipped(skin + "hud_strip.png")) {
+    return nullptr;
+  }
+  const auto read = [&assets](const std::string& name) {
+    const std::vector<std::uint8_t> bytes = assets.loadBytes(name);
+    return std::string(bytes.begin(), bytes.end());
+  };
+  auto design = pack::parseInterface(read(shared + "ui.json"));
+  const auto metrics = pack::Json::parse(read(shared + "glyphs_metrics.json"));
+  if (!design || !metrics) {
+    return nullptr;
+  }
+  std::unique_ptr<PackSkin> out(new PackSkin());
+  out->design_ = std::move(*design);
+
+  bool whole = true;
+  const auto font = [&](Font& into, const char* name, const SDL_Color* colour) {
+    const pack::Json& f = (*metrics)["fonts"][name];
+    into.lineHeight = std::max(1.0F, static_cast<float>(f["lineHeight"].number()));
+    into.space = static_cast<float>(f["spaceAdvance"].number());
+    into.tracking = static_cast<float>(f["tracking"].number());
+    for (const auto& [key, g] : f["glyphs"].members()) {
+      if (key.size() != 1) {
+        continue;
+      }
+      const auto value = [&g](const char* k) { return static_cast<float>(g[k].number()); };
+      into.glyphs[key.front()] = {{value("x"), value("y"), value("w"), value("h")},
+                                  value("yOffset"), value("advance")};
+    }
+    Surface s = decode(assets.loadBytes(shared + std::string(f["file"].string())));
+    if (s && colour != nullptr) {
+      tint(*s, *colour);
+    }
+    for (TexturePtr& level : into.atlas) {
+      level = upload(renderer, s.get());
+      whole = whole && level != nullptr;
+      s = s ? halve(*s) : nullptr;
+    }
+  };
+  constexpr SDL_Color kMagenta{255, 125, 225, 255};
+  constexpr SDL_Color kLime{180, 255, 65, 255};
+  constexpr SDL_Color kAmber{255, 215, 70, 255};
+  font(out->gold_, "score_gold", nullptr);
+  font(out->cyan_, "arcade_cyan", nullptr);
+  font(out->magenta_, "arcade_cyan", &kMagenta);
+  font(out->lime_, "arcade_cyan", &kLime);
+  font(out->amber_, "arcade_cyan", &kAmber);
+
+  std::vector<std::string> names{"hud_strip", "hud_deck",        "hud_panel",
+                                 "surround_iphone", "surround_ipad", "surround_ipad_landscape",
+                                 "surround_mac"};
+  for (const char* control :
+       {"flip_left", "flip_right", "launch", "nudge_left", "nudge_right", "pause"}) {
+    names.push_back(std::string("ctrl_") + control + "_normal");
+    names.push_back(std::string("ctrl_") + control + "_pressed");
+  }
+  for (const std::string& name : names) {
+    TexturePtr t = assets.loadTexture(renderer, skin + name + ".png");
+    whole = whole && t != nullptr;
+    out->art_.emplace(name, std::move(t));
+  }
+  TexturePtr jewels = assets.loadTexture(renderer, shared + "hud_jewels.png");
+  whole = whole && jewels != nullptr;
+  out->art_.emplace("hud_jewels", std::move(jewels));
+  return whole ? std::move(out) : nullptr;
+}
+
+pack::DesignScreen PackSkin::arrange(const screen::Surface& surface, screen::Idiom idiom,
+                                     float tableWidth, float tableHeight) const noexcept {
+  return pack::arrange(design_, surface, idiom, tableWidth, tableHeight);
+}
+
+SDL_Texture* PackSkin::art(const std::string& name) const noexcept {
+  const auto it = art_.find(name);
+  return it == art_.end() ? nullptr : it->second.get();
+}
+
+void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
+                    float width, const Style& style) const {
+  const Font& font = *style.font;
+  std::vector<const Glyph*> line;
+  float natural = 0.0F;
+  for (const char c : words) {
+    const char upper = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+    const auto it = font.glyphs.find(upper);
+    if (upper == ' ') {
+      line.push_back(nullptr);
+      natural += font.space;
+    } else if (it != font.glyphs.end()) {
+      line.push_back(&it->second);
+      natural += it->second.advance + font.tracking;
+    }
+  }
+  if (natural <= 0.0F) {
+    return;
+  }
+  const float scale = std::min(height / font.lineHeight, width / natural);
+  float dx = 0.0F;
+  float dy = 0.0F;
+  SDL_GetRenderScale(renderer, &dx, &dy);
+  // The smallest copy of the atlas that still has a texel for each pixel.
+  const float onScreen = scale * dx;
+  const std::size_t level = onScreen <= 0.25F ? 2 : onScreen <= 0.5F ? 1 : 0;
+  SDL_Texture* const atlas = font.atlas[level].get();
+  const float shrink = 1.0F / static_cast<float>(1 << level);
+
+  const auto draw = [&](float ox, float oy) {
+    float at = x - natural * scale * 0.5F + ox;
+    const float top = y - font.lineHeight * scale * 0.5F + oy;
+    for (const Glyph* g : line) {
+      if (g == nullptr) {
+        at += font.space * scale;
+        continue;
+      }
+      const SDL_FRect from{g->from.x * shrink, g->from.y * shrink, g->from.w * shrink,
+                           g->from.h * shrink};
+      const SDL_FRect to{at, top + g->drop * scale, g->from.w * scale, g->from.h * scale};
+      SDL_RenderTexture(renderer, atlas, &from, &to);
+      at += (g->advance + font.tracking) * scale;
+    }
+  };
+  // A drop shadow, a neon glow around, then the letters.
+  const float em = font.lineHeight * scale;
+  SDL_SetTextureColorMod(atlas, 0, 0, 0);
+  SDL_SetTextureAlphaModFloat(atlas, 0.75F);
+  draw(em * 0.04F, em * 0.08F);
+  SDL_SetTextureBlendMode(atlas, SDL_BLENDMODE_ADD);
+  SDL_SetTextureColorMod(atlas, style.glow.r, style.glow.g, style.glow.b);
+  SDL_SetTextureAlphaModFloat(atlas, 0.14F);
+  const float spread = em * 0.05F;
+  for (const auto& [ox, oy] : {std::pair{-1.0F, 0.0F}, std::pair{1.0F, 0.0F}, std::pair{0.0F, -1.0F},
+                               std::pair{0.0F, 1.0F}}) {
+    draw(ox * spread, oy * spread);
+  }
+  SDL_SetTextureBlendMode(atlas, SDL_BLENDMODE_BLEND);
+  SDL_SetTextureColorMod(atlas, 255, 255, 255);
+  SDL_SetTextureAlphaModFloat(atlas, 1.0F);
+  draw(0.0F, 0.0F);
+}
+
+void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) const {
+  const char* name = "surround_iphone";
+  if (where.mode == pack::ScreenMode::Desktop) {
+    name = "surround_mac";
+  } else if (where.mode == pack::ScreenMode::Landscape) {
+    name = "surround_ipad_landscape";
+  } else if (where.mode == pack::ScreenMode::Flanked) {
+    name = "surround_ipad";
+  }
+  SDL_Texture* const t = art(name);
+  float w = 0.0F;
+  float h = 0.0F;
+  if (t == nullptr || !SDL_GetTextureSize(t, &w, &h)) {
+    return;
+  }
+  // Fills the screen, the middle of the picture kept.
+  const float scale = std::max(where.surface.width / w, where.surface.height / h);
+  const SDL_FRect to{(where.surface.width - w * scale) * 0.5F,
+                     (where.surface.height - h * scale) * 0.5F, w * scale, h * scale};
+  SDL_RenderTexture(renderer, t, nullptr, &to);
+}
+
+void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where,
+                         const Readout& now) const {
+  const Style gold{&gold_, {255, 200, 50, 255}};
+  const Style cyan{&cyan_, {0, 240, 255, 255}};
+  const Style magenta{&magenta_, {255, 30, 175, 255}};
+  const Style lime{&lime_, {180, 255, 25, 255}};
+  const Style amber{&amber_, {255, 185, 30, 255}};
+  const auto picture = [&](const std::string& name, const screen::Rect& r) {
+    if (r.w > 0.0F) {
+      const SDL_FRect to = box(r);
+      SDL_RenderTexture(renderer, art(name), nullptr, &to);
+    }
+  };
+
+  picture("hud_deck", where.deck);
+  if (const screen::Rect& r = where.strip; r.w > 0.0F) {
+    picture("hud_strip", r);
+    const float y = r.y + r.h * 0.585F;
+    // With one window for numbers, what the table says takes it over.
+    if (now.message.empty()) {
+      text(renderer, grouped(now.score), r.x + r.w * 0.328F, y, r.h * 0.46F, r.w * 0.46F, gold);
+    } else {
+      text(renderer, now.message, r.x + r.w * 0.328F, y, r.h * 0.34F, r.w * 0.47F, amber);
+    }
+    text(renderer, now.status, r.x + r.w * 0.733F, y, r.h * 0.30F, r.w * 0.21F, magenta);
+  }
+  if (const screen::Rect& r = where.panel; r.w > 0.0F) {
+    picture("hud_panel", r);
+    const float x = r.x + r.w * 0.5F;
+    const auto line = [&](std::string_view words, float at, float size, float width,
+                          const Style& style) {
+      text(renderer, words, x, r.y + r.h * at, std::max(10.0F, r.h * size), r.w * width, style);
+    };
+    line("SCORE", 0.195F, 0.024F, 0.44F, cyan);
+    line(grouped(now.score), 0.254F, 0.060F, 0.48F, gold);
+    line(now.status, 0.418F, 0.034F, 0.46F, magenta);
+    line(now.message, 0.562F, 0.030F, 0.48F, lime);
+    line("BEST", 0.645F, 0.020F, 0.44F, cyan);
+    line(grouped(now.best), 0.685F, 0.030F, 0.48F, gold);
+    float tw = 0.0F;
+    float th = 0.0F;
+    SDL_Texture* const jewels = art("hud_jewels");
+    if (SDL_GetTextureSize(jewels, &tw, &th)) {
+      for (std::size_t i = 0; i < pack::kJewels; ++i) {
+        const float size = r.w * 0.075F;
+        const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(1 + i % 5) : 0.0F, 0.0F, th,
+                             th};
+        const SDL_FRect to{r.x + r.w * (0.325F + 0.07F * static_cast<float>(i)) - size * 0.5F,
+                           r.y + r.h * 0.742F - size * 0.5F, size, size};
+        SDL_RenderTexture(renderer, jewels, &from, &to);
+      }
+    }
+    if (now.keys) {
+      float at = 0.832F;
+      for (const char* words : {"[Z] / [/]  FLIP", "[SPACE]  LAUNCH", "[X] / [.]  NUDGE", "[ESC]  PAUSE"}) {
+        line(words, at, 0.023F, 0.60F, cyan);
+        at += 0.032F;
+      }
+    }
+  }
+
+  constexpr std::array<const char*, pack::kControls> kNames{
+      "flip_left", "flip_right", "launch", "nudge_left", "nudge_right", "pause"};
+  for (std::size_t i = 0; i < pack::kControls; ++i) {
+    const pack::DesignControl& c = where.controls[i];
+    if (c.art.w <= 0.0F) {
+      continue;
+    }
+    SDL_Texture* const t =
+        art(std::string("ctrl_") + kNames[i] + (now.held[i] ? "_pressed" : "_normal"));
+    SDL_FRect to = box(c.art);
+    // Its shadow on the surround.
+    SDL_FRect under{to.x + 1.0F, to.y + 3.0F, to.w, to.h};
+    SDL_SetTextureColorMod(t, 0, 0, 0);
+    SDL_SetTextureAlphaModFloat(t, 0.6F);
+    SDL_RenderTextureRotated(renderer, t, nullptr, &under, static_cast<double>(c.angle), nullptr,
+                             SDL_FLIP_NONE);
+    SDL_SetTextureColorMod(t, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(t, 1.0F);
+    SDL_RenderTextureRotated(renderer, t, nullptr, &to, static_cast<double>(c.angle), nullptr,
+                             SDL_FLIP_NONE);
+  }
+  // How far the plunger is drawn, along the foot of its button.
+  if (const screen::Rect& r = where.control(pack::ControlId::Launch).art;
+      r.w > 0.0F && now.pull > 0.0F) {
+    const SDL_FRect bar{r.x + r.w * 0.15F, r.y + r.h + 2.0F, r.w * 0.7F * now.pull, 4.0F};
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 255, 214, 64, 255);
+    SDL_RenderFillRect(renderer, &bar);
+  }
+}
+
+}  // namespace pinball

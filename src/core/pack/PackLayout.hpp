@@ -14,6 +14,7 @@ struct PackLayout {
   // that side's flippers; the buttons take precedence.
   screen::Rect launch;
   screen::Rect nudge;
+  screen::Rect nudgeRight;  // Designed controls only.
   bool side;  // The bar and buttons stand beside the table.
 };
 

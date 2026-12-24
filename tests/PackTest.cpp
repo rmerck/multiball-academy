@@ -11,6 +11,7 @@
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/Interface.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
 #include "core/pack/PackGame.hpp"
@@ -322,6 +323,50 @@ void packCheckStuckBall() {
   CHECK(std::abs(game.balls().at(0).position.x - 300.0F) > 15.0F);
 }
 
+void packCheckInterface() {
+  // One reference phone, as tools/art/interface/ui.json lays it out.
+  const auto design = pack::parseInterface(R"json({"layouts": {"phone": {
+    "mode": "portrait_docked", "canvasPt": [402, 874], "scaleFactor": 3,
+    "safeInsetsPt": {"top": 62, "bottom": 34, "left": 0, "right": 0},
+    "playfieldRectPt": [0, 117, 402, 603],
+    "hudStrip": {"rectPx": [0, 186, 1206, 154]},
+    "controls": {
+      "pause": {"artCenterPx": [1091, 276], "artSizePt": [42, 42], "touchRectPt": [341, 69, 46, 46]},
+      "flip_left": {"artCenterPx": [234, 2362], "artSizePt": [118, 66], "angleDeg": 34,
+                    "touchRectPt": [19, 754, 118, 66]},
+      "launch": {"artCenterPx": [603, 2354], "artSizePt": [66, 66], "touchRectPt": [168, 752, 66, 66]}
+    }}}})json");
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  const screen::Surface reference{402, 874, 62, 34, 0, 0};
+  const auto same = pack::arrange(*design, reference, screen::Idiom::Touch, 640, 960);
+  CHECK(std::abs(same.table.w - 402.0F) < 1.0F && std::abs(same.table.h - 603.0F) < 1.0F);
+  CHECK(std::abs(same.control(pack::ControlId::FlipLeft).art.x - 19.0F) < 1.0F);
+  // Every other size keeps the table and the controls on the screen.
+  for (const screen::Surface s : {screen::Surface{375, 667, 20, 0, 0, 0},
+                                  screen::Surface{440, 956, 62, 34, 0, 0},
+                                  screen::Surface{507, 1024, 24, 20, 0, 0},
+                                  screen::Surface{900, 700, 0, 0, 0, 0}}) {
+    for (const float height : {960.0F, 1000.0F, 700.0F}) {
+      const auto out = pack::arrange(*design, s, screen::Idiom::Touch, 640, height);
+      CHECK(out.table.w > 0.0F && out.table.x >= -0.5F && out.table.y >= -0.5F);
+      CHECK(out.table.x + out.table.w <= s.width + 0.5F);
+      CHECK(out.table.y + out.table.h <= s.height + 0.5F);
+      CHECK(std::abs(out.table.h / out.table.w - height / 640.0F) < 0.01F);
+      for (const auto& c : out.controls) {
+        if (c.art.w > 0.0F) {
+          CHECK(c.touch.w >= 44.0F && c.touch.h >= 44.0F);
+          CHECK(c.art.x >= -1.0F && c.art.x + c.art.w <= s.width + 1.0F);
+          CHECK(c.art.y >= -1.0F && c.art.y + c.art.h <= s.height + 1.0F);
+        }
+      }
+    }
+  }
+  CHECK(!pack::parseInterface("{}").has_value());
+}
+
 void packCheckCuesWithoutFiles() {
   pack::PackGame game(fixture());
   InputState held;
@@ -401,4 +446,5 @@ void testPack() {
   packCheckMechanisms();
   packCheckStuckBall();
   packCheckCuesWithoutFiles();
+  packCheckInterface();
 }

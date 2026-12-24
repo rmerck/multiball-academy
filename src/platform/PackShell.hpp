@@ -16,6 +16,7 @@
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
 #include "platform/Assets.hpp"
+#include "platform/PackSkin.hpp"
 #include "platform/ScoreStore.hpp"
 
 // Everything for the tables that come from files (assets/tables/<id>/): the
@@ -73,7 +74,7 @@ class PackShell {
  private:
   enum class Screen : std::uint8_t { Closed, Picker, Playing, Paused, Over };
   // What a finger or the mouse went down on.
-  enum class Hold : std::uint8_t { None, Left, Right, Launch, Nudge, Pause, Item };
+  enum class Hold : std::uint8_t { None, Left, Right, Launch, Nudge, NudgeLeft, NudgeRight, Pause, Item };
   struct Touch {
     SDL_FingerID finger = 0;
     Hold hold = Hold::None;
@@ -101,6 +102,8 @@ class PackShell {
   void drawTable(const SDL_FRect& area);
   void drawHud(const pack::PackLayout& where);
   void drawMenu();
+  [[nodiscard]] pack::DesignScreen designed() const noexcept;
+  [[nodiscard]] PackSkin::Readout readout() const;
   [[nodiscard]] SDL_Texture* texture(const std::string& file) const noexcept;
 
   SDL_Window* window_;
@@ -115,6 +118,7 @@ class PackShell {
   Entry playingEntry_;
   std::unique_ptr<pack::PackGame> game_;
   std::map<std::string, TexturePtr> textures_;
+  std::unique_ptr<PackSkin> skin_;  // Null: the plain display and buttons.
   std::map<std::string, pack::Clip> clips_;  // By file.
   pack::ClipMixer clipMixer_;
   std::unique_ptr<ScoreStore> scoreStore_;

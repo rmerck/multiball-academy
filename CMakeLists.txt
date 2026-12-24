@@ -366,6 +366,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/PackGame.cpp
   src/core/pack/PackLayout.cpp
   src/core/pack/TableScript.cpp
+  src/core/pack/Interface.cpp
   src/core/pack/scripts/AbyssCarnival.cpp
   src/core/pack/TableSpec.cpp
   src/core/pack/Wav.cpp
@@ -422,6 +423,7 @@ add_library(pinball_platform STATIC
   src/platform/Hud.cpp
   src/platform/InitialsScreen.cpp
   src/platform/PackShell.cpp
+  src/platform/PackSkin.cpp
   src/platform/PauseMenu.cpp
   src/platform/SafeFile.cpp
   src/platform/SaveStore.cpp
