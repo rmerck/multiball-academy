@@ -55,6 +55,11 @@ SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_ferris_wheel": "ferris_wheel", "toy_ticket_booth": "booth",
                 "char_octopus": "octopus"}
 MUSIC = {"main": "music_main", "multiball": "music_multiball", "wizard": "music_wizard"}
+# Sounds the design's shows name before it has recorded them. Their tracks are
+# left out, so that the game's own sound plays; once audio.json lists one it is
+# played. Any other unknown name still fails when the table loads.
+NOT_YET = {"sfx_left_orbit", "sfx_mode_start", "sfx_mode_timeout", "sfx_mystery",
+           "sfx_tilt_warn", "sfx_voltage_up"}
 
 
 # How much of a lane guide's end is bent onto the flipper's base.
@@ -215,6 +220,13 @@ class Builder:
         audio = json.loads((self.design / "audio/audio.json").read_text())
         files = {m["id"]: m["file"].rsplit(".", 1)[0]
                  for m in audio.get("sfx", []) + audio.get("music", []) if "id" in m}
+        missing = sorted({t["sound"] for show in out["shows"] for t in show.get("tracks", [])
+                          if t.get("sound") in NOT_YET and t["sound"] not in files})
+        for show in out["shows"]:
+            if missing:
+                show["tracks"] = [t for t in show.get("tracks", []) if t.get("sound") not in missing]
+        if missing:
+            print("no recording yet, so the game's own sound plays: " + ", ".join(missing))
         for show in out["shows"]:
             for track in show.get("tracks", []):
                 for key in ("sound", "music"):

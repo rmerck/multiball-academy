@@ -1,6 +1,7 @@
 #include "core/pack/ShowSpec.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <numeric>
 #include <string_view>
@@ -50,6 +51,10 @@ float eased(Ease ease, float u) noexcept {
 }
 
 namespace {
+
+// The board's transitions, in BoardTransition's order.
+constexpr std::array<std::string_view, kBoardTransitions> kBoardMotions{
+    "wipe_left", "zoom_slam", "iris_burst", "vertical_flip", "fade"};
 
 constexpr double kLongest = 600.0;  // Seconds.
 constexpr double kFar = 100000.0;
@@ -593,6 +598,7 @@ struct ShowReader {
     out.title = r.text(m["title"], "message title", false);
     out.subtitle = r.text(m["subtitle"], "message subtitle", false);
     out.ballText = r.text(m["ballText"], "ballText", false);
+    board(m, out);
     const std::string_view pattern = m["jewelPattern"].string();
     out.jewels = pattern.empty()           ? -1
                  : pattern == "off"        ? 0
@@ -605,6 +611,52 @@ struct ShowReader {
     track.message = static_cast<int>(spec.messages.size());
     spec.messages.push_back(std::move(out));
     return true;
+  }
+
+  // What a display line says to the LED board.
+  void board(const Json& m, Message& out) {
+    if (m["boardMode"].isNull()) {
+      return;
+    }
+    static constexpr std::array<std::string_view, 3> kModes{"message_bay", "strip_banner",
+                                                            "full_board_takeover"};
+    const auto mode = std::ranges::find(kModes, m["boardMode"].string());
+    if (mode == kModes.end()) {
+      r.fail("boardMode: not message_bay, strip_banner or full_board_takeover");
+      return;
+    }
+    out.board = static_cast<BoardMode>(mode - kModes.begin() + 1);
+    const auto motion = std::ranges::find(kBoardMotions, m["transition"].string("fade"));
+    if (motion == kBoardMotions.end()) {
+      r.fail("message transition: not one the board has");
+      return;
+    }
+    out.transition = static_cast<BoardTransition>(motion - kBoardMotions.begin());
+    out.replacesScore = m["replacesScoreOnPortraitStrip"].boolean();
+    out.replacesWide = m["replacesScoreOnWidePanel"].boolean();
+    out.wideHold =
+        r.optional(m["widePanelTakeoverHoldSec"], "widePanelTakeoverHoldSec", 0.0, 0.0, kLongest);
+    out.stripBadge = r.text(m["stripBadge"], "stripBadge", false);
+    out.stripHold = r.optional(m["stripHoldSec"], "stripHoldSec", 1.2, 0.0, kLongest);
+    out.stripTitle = r.text(m["stripTitle"], "stripTitle", false);
+    out.stripSubtitle = r.text(m["stripSubtitle"], "stripSubtitle", false);
+    if (!m["tubePulseColor"].isNull()) {
+      out.tube = colour(m["tubePulseColor"], "tubePulseColor");
+    }
+    out.tubeHz = r.optional(m["tubePulseHz"], "tubePulseHz", 0.0, 0.0, 30.0);
+    const std::string_view fx = m["boardFx"].string();
+    if (fx.empty()) {
+      return;
+    }
+    for (std::size_t i = 0; i < spec.sheets.size(); ++i) {
+      const auto frame = std::ranges::find(spec.sheets[i].frames, fx);
+      if (frame != spec.sheets[i].frames.end()) {
+        out.fxSheet = static_cast<int>(i);
+        out.fxFrame = static_cast<int>(frame - spec.sheets[i].frames.begin());
+        return;
+      }
+    }
+    warn("boardFx \"" + std::string(fx) + "\" is on no sheet, so it is not drawn");
   }
 
   // A sound by its trigger name, its file, or its file without "sfx_".
@@ -743,6 +795,10 @@ struct ShowReader {
       }
     }
     s.until = names(v["until"], s.id + " until");
+    s.notWhileTilted = v["respectTiltLock"].boolean();
+    for (std::string& event : names(v["cancelOnEvents"], s.id + " cancelOnEvents")) {
+      s.until.push_back(std::move(event));
+    }
     s.seconds = r.number(v["seconds"], "show seconds", 0.01, kLongest);
     s.loop = v["loop"].boolean();
     s.priority = r.integer(v["priority"], "show priority", 0, -1000000, 1000000);
@@ -898,6 +954,9 @@ struct ShowReader {
       p.duckOut = field(seen, "duckRecoverSec", 0.0F, 0.0, 10.0);
     }
     p.popupFade = !v["globalPhotosensitivityGuard"]["reduceMotion"]["popupMotion"].isNull();
+    p.popupsOff = (!v["playfieldPopupsEnabled"].isNull() && !v["playfieldPopupsEnabled"].boolean()) ||
+                  (!popup["enabled"].isNull() && !popup["enabled"].boolean());
+    hud(channels["hud"], p.board);
     const Json& same = v["sameFrameCoalescing"];
     p.window = field(same, "windowSec", 0.0F, 0.0, 10.0);
     for (const Json& entry : same["rules"].items()) {
@@ -910,6 +969,58 @@ struct ShowReader {
       }
       p.rules.push_back(std::move(rule));
     }
+  }
+
+  void hud(const Json& v, BoardRules& b) {
+    if (!v.isObject()) {
+      return;
+    }
+    b.queue = static_cast<int>(field(v, "maxQueueDepth", 3.0F, 0.0, 7.0));
+    b.dedup = v["dedupConsecutiveIdentical"].isNull() || v["dedupConsecutiveIdentical"].boolean();
+    b.minHold = field(v, "minHoldBeforeInterruptSec", b.minHold, 0.0, 10.0);
+    b.bonusFirst =
+        v["bonusBeforeShootAgainRule"].isNull() || v["bonusBeforeShootAgainRule"].boolean();
+    for (std::size_t i = 0; i < kBoardTransitions; ++i) {
+      const Json& t = v["transitions"][kBoardMotions[i]];
+      BoardRules::Motion& m = b.motion[i];
+      m.enter = field(t, "enterSec", m.enter, 0.0, 2.0);
+      m.exit = field(t, "exitSec", m.exit, 0.0, 2.0);
+      m.ease = ease(t["easing"], m.ease);
+      m.scalePeak = field(t, "scalePeak", m.scalePeak, 1.0, 3.0);
+    }
+    const Json& wide = v["widePanelPlacement"];
+    b.line1Y = field(wide, "line1YNorm", b.line1Y, 0.0, 1.0);
+    b.line2Y = field(wide, "line2YNorm", b.line2Y, 0.0, 1.0);
+    const Json& keep = wide["ornamentalDividerKeepoutYNorm"];
+    if (keep.items().size() == 2) {
+      b.keepTop = static_cast<float>(r.number(keep.items()[0], "keepout", 0.0, 1.0));
+      b.keepBottom = static_cast<float>(r.number(keep.items()[1], "keepout", 0.0, 1.0));
+    }
+    const Json& contrast = v["contrastRule"];
+    std::uint8_t unused = 255;
+    hexColour(contrast["titleCoreColor"], b.title, unused);
+    hexColour(contrast["subtitleCoreColor"], b.subtitle, unused);
+    hexColour(contrast["tickerCoreColor"], b.ticker, unused);
+    hexColour(contrast["backdropFill"], b.glass, b.glassAlpha);
+  }
+
+  // "#RRGGBB" or "#RRGGBBAA"; anything else leaves what was there.
+  static void hexColour(const Json& v, Tone& tone, std::uint8_t& alpha) {
+    const std::string_view hex = v.string();
+    if ((hex.size() != 7 && hex.size() != 9) || hex.front() != '#') {
+      return;
+    }
+    std::uint32_t value = 0;
+    const auto [end, failed] = std::from_chars(hex.data() + 1, hex.data() + hex.size(), value, 16);
+    if (failed != std::errc() || end != hex.data() + hex.size()) {
+      return;
+    }
+    if (hex.size() == 9) {
+      alpha = static_cast<std::uint8_t>(value);
+      value >>= 8U;
+    }
+    tone = {static_cast<std::uint8_t>(value >> 16U), static_cast<std::uint8_t>(value >> 8U),
+            static_cast<std::uint8_t>(value)};
   }
 
   void presentation(const Json& v) {

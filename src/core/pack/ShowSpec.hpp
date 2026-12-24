@@ -86,12 +86,58 @@ struct PopupStyle {
   float fadeFrom = 0.78F;  // and fading from.
 };
 
+// The LED status board (the design's channels.hud).
+enum class BoardMode : std::uint8_t { None, MessageBay, StripBanner, Takeover };
+enum class BoardTransition : std::uint8_t { WipeLeft, ZoomSlam, IrisBurst, VerticalFlip, Fade };
+inline constexpr std::size_t kBoardTransitions = 5;
+
+struct BoardRules {
+  struct Motion {
+    float enter = 0.16F;
+    float exit = 0.14F;
+    Ease ease = Ease::OutQuad;
+    float scalePeak = 1.0F;
+  };
+  std::array<Motion, kBoardTransitions> motion{};
+  int queue = 3;
+  bool dedup = true;
+  float minHold = 0.45F;
+  bool bonusFirst = true;
+  // Where a wide panel's two lines are, as shares of its height, and the
+  // ornament between them.
+  float line1Y = 0.562F;
+  float line2Y = 0.678F;
+  float keepTop = 0.604F;
+  float keepBottom = 0.638F;
+  // The letters' own colours over the dark glass of a lit window
+  // ("contrastRule"); a callout's tint is only its rim and halo.
+  Tone title{255, 253, 245};
+  Tone subtitle{255, 244, 166};
+  Tone ticker{214, 252, 255};
+  Tone glass{3, 6, 16};
+  std::uint8_t glassAlpha = 217;
+};
+
 // A line or two for the score display.
 struct Message {
   std::string title;
   std::string subtitle;
   std::string ballText;
   int jewels = -1;  // -1 as ever, 0 off, 1 chase, 2 fast chase.
+  // For the LED board; None: the plain display's two lines.
+  BoardMode board = BoardMode::None;
+  BoardTransition transition = BoardTransition::Fade;
+  bool replacesScore = false;  // On a portrait strip,
+  bool replacesWide = false;   // and on a wide panel: all three windows.
+  float wideHold = 0.0F;       // 0: the track's seconds.
+  float stripHold = 1.2F;
+  std::string stripTitle;
+  std::string stripSubtitle;
+  std::string stripBadge;  // For the strip's narrow window.
+  Tone tube{0, 245, 255};
+  float tubeHz = 0.0F;
+  int fxSheet = -1;  // "boardFx": a frame of a sheet.
+  int fxFrame = 0;
 };
 
 struct Trail {
@@ -137,6 +183,9 @@ struct Policy {
   float duckOut = 0.0F;  // and left in this.
   // Reduce motion: a moving popup fades where it is instead of being left out.
   bool popupFade = false;
+  // Nothing is written over the playfield.
+  bool popupsOff = false;
+  BoardRules board;
   // Of two things within `window` seconds, the winner silences the others'
   // light, popups and display lines. '*' stands for any run of characters.
   struct Rule {
@@ -277,6 +326,7 @@ struct Show {
   bool loop = false;
   bool restart = true;  // Started again while playing: from the top, or let be.
   int priority = 0;
+  bool notWhileTilted = false;  // "respectTiltLock": a tilted ball's end.
   std::vector<Track> tracks;
 };
 

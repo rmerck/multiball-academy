@@ -179,6 +179,7 @@ void PackShell::unload() noexcept {
   starGlow_.reset();
   transition_ = nullptr;  // It points into the table.
   shows_.reset();
+  covered_.clear();
   trail_.reset();
   game_.reset();
   previousBalls_.fill(std::nullopt);
@@ -222,6 +223,7 @@ bool PackShell::start(const Entry& entry) {
   }
   lights_.reset();
   shows_.reset();
+  covered_.clear();
   trail_.reset();
   tintAlpha_ = 0.0F;
   scorePop_ = 0.0F;
@@ -275,6 +277,12 @@ void PackShell::loadTextures() {
           tints.push_back(tone);
         }
       }
+    }
+  }
+  const pack::BoardRules& board = game_->spec().presentation.policy.board;
+  for (const pack::Tone tone : {board.title, board.subtitle, board.ticker}) {
+    if (std::ranges::find(tints, tone) == tints.end()) {
+      tints.push_back(tone);
     }
   }
   skin_ = PackSkin::load(assets_, renderer_, playingEntry_.id, tints);
@@ -416,12 +424,34 @@ PackSkin::Readout PackShell::readout() const {
                                                    : lights_.look(i).level > 0.5F;
     }
   }
+  if (shows_.boarded()) {
+    // The board says when a callout is up and for how long.
+    now.rules = &spec.presentation.policy.board;
+    now.board = shows_.board();
+    now.reduceMotion = reduceMotion_;
+    if (now.board.item != nullptr || now.message == covered_) {
+      now.message.clear();
+    }
+    if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
+      const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(item->fxSheet)];
+      float w = 0.0F;
+      float h = 0.0F;
+      if (SDL_Texture* const art = texture(sheet.image);
+          art != nullptr && SDL_GetTextureSize(art, &w, &h)) {
+        const float cellW = w / static_cast<float>(sheet.columns);
+        const float cellH = h / static_cast<float>(sheet.rows);
+        now.boardFx = art;
+        now.boardFxFrom = {cellW * static_cast<float>(item->fxFrame % sheet.columns),
+                           cellH * static_cast<float>(item->fxFrame / sheet.columns), cellW, cellH};
+      }
+    }
+  }
   if (const pack::Message* said = shows_.message(); said != nullptr) {
-    if (!said->title.empty()) {
+    if (!shows_.boarded() && !said->title.empty()) {
       now.message = said->title;
       now.subtitle = said->subtitle;
     }
-    if (!said->ballText.empty()) {
+    if (!shows_.boarded() && !said->ballText.empty()) {
       now.status = said->ballText;
     }
     if (said->jewels == 0) {
@@ -785,6 +815,8 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   const int count = timestep_.advance(simulated);
   const pack::TableSpec& spec = game_->spec();
   shows_.setAttract(screen_ == Screen::Over);
+  // A callout holds longer on the upright bar.
+  shows_.setStrip(skin_ && designed().strip.w > 0.0F);
   for (int i = 0; i < count; ++i) {
     if (i + 1 == count) {
       keepPrevious();
@@ -793,6 +825,12 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     latched_ = {};
     shows_.setBest(std::max(scores_.best(), game_->score()));
     shows_.observe(*game_);
+    // What a callout spoke over does not come back when it has gone.
+    if (game_->message().empty()) {
+      covered_.clear();
+    } else if (shows_.board().item != nullptr) {
+      covered_ = game_->message();
+    }
     // What the game itself plays this step, so that no show plays it again.
     std::array<const pack::Clip*, 16> heard{};
     std::size_t played = 0;
@@ -1244,6 +1282,9 @@ void PackShell::drawHud(const pack::PackLayout& where) {
     status += "  EXTRA " + std::to_string(game_->extraBalls());
   }
   std::string_view message = game_->message();
+  if (const pack::BoardItem* item = shows_.board().item; item != nullptr) {
+    message = item->title.data();
+  }
   std::string best = "BEST " + std::to_string(std::max(scores_.best(), game_->score()));
   // Until the flippers have been found, say where they are.
   if (message.empty() && !flipped_) {

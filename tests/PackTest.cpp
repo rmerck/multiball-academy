@@ -1779,6 +1779,120 @@ void packCheckShowPolicy() {
   CHECK(lights.deck() < 0.05F);
 }
 
+// The LED board's queue, as the design's channels.hud gives it.
+void packCheckLedBoard() {
+  constexpr std::string_view kCallouts = R"(
+{"id": "low", "trigger": "low", "seconds": 1, "priority": 5, "tracks": [
+  {"message": {"title": "LOW {points}", "boardMode": "strip_banner", "transition": "vertical_flip",
+               "seconds": 1, "stripHoldSec": 0.5, "stripBadge": "+{points}",
+               "replacesScoreOnPortraitStrip": true}},
+  {"popup": "NO", "style": "banner_slam", "at": [300, 400]}]},
+{"id": "mid", "trigger": "mid", "seconds": 1, "priority": 6, "tracks": [
+  {"message": {"title": "MID", "boardMode": "strip_banner", "seconds": 1}}]},
+{"id": "big", "trigger": "big", "seconds": 1, "priority": 8, "tracks": [
+  {"message": {"title": "BIG", "boardMode": "full_board_takeover", "transition": "zoom_slam",
+               "seconds": 2, "widePanelTakeoverHoldSec": 1.5,
+               "replacesScoreOnWidePanel": true}}]},
+{"id": "bonus", "trigger": "bonus", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"title": "BONUS", "boardMode": "full_board_takeover", "seconds": 1}}]},
+{"id": "again", "trigger": "shoot_again", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"title": "AGAIN", "boardMode": "full_board_takeover", "seconds": 1}}]},
+{"id": "tilt", "trigger": "tilt", "seconds": 1, "priority": 10, "tracks": [
+  {"message": {"title": "TILT", "boardMode": "full_board_takeover", "seconds": 1}}]},
+{"id": "wait", "trigger": "wait", "seconds": 1.6, "loop": true, "priority": 1,
+ "cancelOnEvents": ["launch"], "tracks": [
+  {"message": {"title": "READY", "boardMode": "message_bay", "seconds": 1.6,
+               "stripHoldSec": 1.2}}]})";
+  const pack::TableSpec spec = showSpec(kCallouts, R"("showPolicy": {
+    "playfieldPopupsEnabled": false,
+    "channels": {"popup": {"enabled": false}, "hud": {"maxQueueDepth": 3,
+      "minHoldBeforeInterruptSec": 0.45,
+      "contrastRule": {"backdropFill": "#030610D9", "titleCoreColor": "#FFFDF5"},
+      "transitions": {"zoom_slam": {"enterSec": 0.22, "exitSec": 0.16, "scalePeak": 1.18,
+                                    "easing": "easeOutBack"},
+                      "fade": {"enterSec": 0.16, "exitSec": 0.14}}}}},
+  )");
+  const pack::BoardRules& rules = spec.presentation.policy.board;
+  CHECK(spec.presentation.policy.popupsOff);
+  CHECK(rules.glassAlpha == 0xD9 && rules.glass.blue == 16 && rules.title.blue == 245);
+  pack::PackGame game(spec);
+  pack::PackShows shows;
+  const auto run = [&](double seconds, const char* moment = nullptr) {
+    const int steps = std::max(1, static_cast<int>(seconds / pack::PackGame::kStepSeconds));
+    for (int i = 0; i < steps; ++i) {
+      stepShows(game, shows, i == 0 ? moment : nullptr);
+    }
+  };
+  const auto up = [&shows]() -> std::string_view {
+    const pack::BoardItem* item = shows.board().item;
+    return item != nullptr ? std::string_view(item->title.data()) : std::string_view();
+  };
+  run(0.1);
+  CHECK(shows.boarded() && up().empty());
+  run(0.01, "low");
+  CHECK(up() == "LOW 1,234,000");
+  CHECK(std::string_view(shows.board().item->stripBadge.data()) == "+1,234,000");
+  CHECK(shows.popups().empty());  // Nothing over the playfield.
+  // A greater one waits for the least hold, then takes over.
+  run(0.2, "mid");
+  CHECK(up() == "LOW 1,234,000");
+  run(0.3);
+  CHECK(up() == "MID");
+  // A lesser one is not heard of again.
+  run(0.01, "low");
+  run(1.5);
+  CHECK(up().empty());
+  // Ten ends everything, at once.
+  run(0.01, "big");
+  run(0.1, "mid");
+  run(0.01, "tilt");
+  CHECK(up() == "TILT");
+  run(1.5);
+  CHECK(up().empty());
+  // The bonus is told before the next ball.
+  run(0.01, "shoot_again");
+  run(0.01, "bonus");
+  run(1.3);
+  CHECK(up() == "AGAIN" || up() == "BONUS");
+  shows.reset();
+  run(0.1);
+  game.step({});
+  game.raiseMoment("shoot_again");
+  game.raiseMoment("bonus");
+  shows.observe(game);
+  CHECK(up() == "BONUS");
+  run(1.3);
+  CHECK(up() == "AGAIN");
+  // A wide takeover holds for its own time, the strip for the strip's.
+  run(2.0);
+  run(1.6, "big");
+  CHECK(up() == "BIG" && shows.board().phase == pack::LedBoard::Phase::Exit);
+  run(1.0);
+  shows.setStrip(true);
+  run(0.7, "low");
+  CHECK(up().empty());  // 0.5 s and the way out.
+  shows.setStrip(false);
+  run(0.7, "low");
+  CHECK(!up().empty());
+  run(1.0);
+  // A looping line stays through its rounds, and goes when it is told.
+  shows.setStrip(true);
+  run(0.01, "wait");
+  const std::uint32_t first = shows.board().item->serial;
+  for (int i = 0; i < 4; ++i) {
+    run(1.6);
+    CHECK(up() == "READY");
+    run(0.01, "wait");
+    CHECK(up() == "READY" && shows.board().item->serial == first);
+  }
+  run(0.01, "launch");
+  CHECK(up().empty());
+  // Reduce motion: every way in is a fade.
+  shows.setReduceMotion(true);
+  run(0.05, "big");
+  CHECK(shows.board().transition == pack::BoardTransition::Fade);
+}
+
 }  // namespace
 
 void testPack() {
@@ -1831,6 +1945,7 @@ void testPack() {
   packCheckShowLightAndTrail();
   packCheckShowValuesAndCues();
   packCheckShowPolicy();
+  packCheckLedBoard();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

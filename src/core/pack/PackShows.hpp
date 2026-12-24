@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/Vec2.hpp"
+#include "core/pack/LedBoard.hpp"
 #include "core/pack/PackGame.hpp"
 #include "core/pack/ShowSpec.hpp"
 
@@ -108,6 +109,11 @@ class PackShows {
   [[nodiscard]] float spriteSpin(std::size_t sprite) const noexcept {
     return sprite < sprites_.size() ? sprites_[sprite].spin : 0.0F;
   }
+  // The LED board: what is up on it, and which of its two shapes is drawn.
+  [[nodiscard]] LedBoard::View board() const noexcept { return board_.view(); }
+  void setStrip(bool strip) noexcept { board_.setStrip(strip); }
+  // Whether the table's display lines are for an LED board.
+  [[nodiscard]] bool boarded() const noexcept { return boarded_; }
   // The score display's lines while a show has some.
   [[nodiscard]] const Message* message() const noexcept { return message_; }
   // The trail a show asks for while it lasts.
@@ -172,6 +178,7 @@ class PackShows {
   void coalesce(const PackGame& game);
   void queue(const Banner& banner, const Policy& policy) noexcept;
   void banner(const PackGame& game);
+  void post(const PackGame& game, const Running& running, const Message& written);
   void light(std::size_t lamp, std::uint32_t by, float level, Tone colour, float bloom) noexcept;
 
   const TableSpec* spec_ = nullptr;
@@ -188,6 +195,10 @@ class PackShows {
   std::optional<Tone> tint_;
   const Message* message_ = nullptr;
   Message said_;  // The message with its values said.
+  LedBoard board_;
+  bool boarded_ = false;
+  bool tilted_ = false;     // As of this step,
+  bool wasTilted_ = false;  // and the one before: a drain ends the tilt.
   std::string filled_;
   std::uint64_t best_ = 0;
   Banner active_;

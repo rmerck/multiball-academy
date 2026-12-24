@@ -367,6 +367,7 @@ set(PINBALL_CORE_SOURCES
   src/core/OverlayLayout.cpp
   src/core/pack/ClipMixer.cpp
   src/core/pack/Json.cpp
+  src/core/pack/LedBoard.cpp
   src/core/pack/PackGame.cpp
   src/core/pack/PackLayout.cpp
   src/core/pack/PackLights.cpp

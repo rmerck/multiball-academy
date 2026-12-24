@@ -110,6 +110,8 @@ Entering initials is the classic table's only. A table keeps its five best score
 
 Authored effects, played by `PackShows` from what happens in the game. The engine plays what the file says and nothing where no file says it. Shows are the picture only: they change nothing in the game and are not saved, so a restored game starts with none playing. A bad value rejects the table; an unknown kind of track is left out and logged.
 
+Six sound names the design's shows use before they are recorded (`NOT_YET` in the converter) are left out until `audio.json` lists them.
+
 `tools/tables/import_table.py` copies `shows` (or `shows.json`), `presentation` and `transitions` from the design, and writes what names things: `colors` {name: [r,g,b]}, `lampGroups` {name: [lamp ids]} (from the lamps' `group` and `bank`; `ring` is the riser's `lamps`), `sheets` {name: {image, columns, rows, cell [w,h], frames [names]}} and `aliases` {name: [sprite ids]} (toys, `toy.layer`, risers). It rewrites design sound and music ids to file names.
 
 ### A show
@@ -126,7 +128,7 @@ Authored effects, played by `PackShows` from what happens in the game. The engin
 | `retrigger` | `restart` (default) or `ignore` while already playing |
 | `until` | Names that end it |
 
-At most 16 play at once; past that the least important, oldest first, makes way. Other keys, `demo...` among them, are ignored.
+At most 16 play at once; past that the least important, oldest first, makes way. `cancelOnEvents` adds to `until`; `respectTiltLock` keeps a show from starting for the drain that ends a tilted ball. Other keys, `demo...` among them, are ignored.
 
 ### Triggers
 
@@ -165,7 +167,7 @@ Times are seconds from the show's start. `t` is when a track begins and `seconds
 | Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
 | Shake | `shake` {`units`, `seconds`, `t`, `freqHz` 26} |
 | Popup | `popup` (text, `score` or `message`), `subtext`, `at`, `t`, `seconds`, `style` (`score_pop` or `banner_slam`), `size` (the style's), `color` (gold), `accentColor` (cyan), `riseUnits` (0), `ease` (the pop in), or `keys` [[t, dx, dy, alpha, scale]] in place of the style's movement. Text beginning with a digit or + is in the gold lettering. At most 4 a show, 47 characters |
-| Display | `message` {`title`, `subtitle`, `ballText`, `jewelPattern` `off`/`chase`/`chase_fast`, `t`, `seconds`} |
+| Display | `message` {`title`, `subtitle`, `ballText`, `jewelPattern` `off`/`chase`/`chase_fast`, `t`, `seconds`}; for an LED board also the keys under "LED status board" |
 | Sound | `sound` (trigger name, file name, or file name without `sfx_`), `t`. Not played twice when the game plays the same file in that step |
 | Music | `music` (the same, or `stop`), `t`. Lasts until the table's own music changes or the next ball |
 | Ball trail | `ballTrail` {`t`, `seconds`, `color`, `width`, `length`, `additive`} |
@@ -202,7 +204,24 @@ Flashers (lamps named `flasher_...`) are drawn over both levels.
 - `sameFrameCoalescing`: within `windowSec`, a winner silences the light, popups and display lines of what it suppresses.
 - `globalPhotosensitivityGuard.reduceMotion.popupMotion`: moving popups fade where they are instead of being left out.
 
+`playfieldPopupsEnabled` false (or `channels.popup.enabled` false): no popup or banner is drawn over the playfield.
+
 A show of priority 10 ends all others. With a policy, lamps the game lights stay dark while tilted.
+
+### LED status board
+
+A table is boarded once a display line has a `boardMode`. Its callouts are then queued (`core/pack/LedBoard.hpp`) and drawn in the designed score display (`platform/PackSkin`), and the display's plain message no longer takes the score's place on the upright bar.
+
+A display line's board keys: `boardMode` (`message_bay`, `strip_banner`, `full_board_takeover`), `transition` (`wipe_left`, `zoom_slam`, `iris_burst`, `vertical_flip`, `fade`), `replacesScoreOnWidePanel`, `widePanelTakeoverHoldSec`, `replacesScoreOnPortraitStrip`, `stripHoldSec`, `stripTitle`, `stripSubtitle`, `stripBadge`, `tubePulseColor` and `tubePulseHz` (the lit window's rim and halo), `boardFx` (a sheet frame).
+
+From `showPolicy.channels.hud`: `maxQueueDepth`, `dedupConsecutiveIdentical`, `minHoldBeforeInterruptSec`, `bonusBeforeShootAgainRule`, `transitions`, `widePanelPlacement` (the two bays of the third window and the ornament between) and `contrastRule` (glass and letter colours). The show's `priority` is the callout's tier: up to 5 the newest replaces and none waits behind a greater one; from 6 they wait; 9 and 10 turn away anything under 7; 10 is up at once and empties the queue.
+
+| Where | Takes the score (`replacesScoreOn...`) | Otherwise |
+|---|---|---|
+| Tall panel | Title in the first window, subtitle in the second, the score over the ball line in the third | The third window's two bays |
+| Upright bar | Title in the wide window, `stripBadge` (else the subtitle) in the narrow one | The narrow window |
+
+A looping show's line stays up while the show goes round. With reduce motion every transition is the fade, the rim pulses at most 1.2 times a second and the burst does not grow.
 
 ### Transitions
 
