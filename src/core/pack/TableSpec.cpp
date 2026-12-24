@@ -356,6 +356,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.background = r.text(art["background"], "art.background");
   t.overlay = r.text(art["overlay"], "art.overlay", false);
   t.ballImage = r.text(art["ball"], "art.ball");
+  t.ballImageSize = r.optional(art["ballSize"], "art.ballSize", static_cast<double>(t.ballRadius) * 2.0, 1.0, 2000.0);
   t.script = r.text(doc["script"], "script", false);
 
   if (doc["elements"].items().size() > kMaxElements ||

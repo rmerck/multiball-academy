@@ -428,7 +428,12 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
       shown = s.downFrame;
     }
   } else if (s.follow == Sprite::Follow::Plunger) {
-    state.pose.offset = {0.0F, pull_ * spec_.plungerTravel};
+    // One frame slides with the plunger; several show a spring closing.
+    if (s.frames > 1) {
+      shown = std::min(s.frames - 1, static_cast<int>(pull_ * static_cast<float>(s.frames)));
+    } else {
+      state.pose.offset = {0.0F, pull_ * spec_.plungerTravel};
+    }
   } else {
     state.pose = poseOf(s.motion, now);
     turnsItself = s.motion.type == Motion::Type::Spin || s.motion.type == Motion::Type::Swing;
@@ -849,6 +854,12 @@ void PackGame::driveParts(const InputState& input) {
   if ((left && !previous_.leftFlipper) || (right && !previous_.rightFlipper)) {
     cue("flipper");
   }
+  if (left && !previous_.leftFlipper) {
+    fire("flip:left");
+  }
+  if (right && !previous_.rightFlipper) {
+    fire("flip:right");
+  }
   const double next = static_cast<double>(steps_) * kStepSeconds;
   for (std::size_t i = 0; i < spec_.elements.size(); ++i) {
     const Element& e = spec_.elements[i];
@@ -892,6 +903,7 @@ void PackGame::driveParts(const InputState& input) {
           b2Body_SetLinearVelocity(
               ball.body, {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
           cue("launch");
+          fire("launch");
         }
       }
     }
@@ -1072,6 +1084,10 @@ void PackGame::driveBalls() {
         if (inside && !ball.inside[i]) {
           const float speed = lengthOf(b2Body_GetLinearVelocity(ball.body)) * unitsPerMetre_;
           parts_[i].spinSpeed = std::min(60.0F, speed / 14.0F);
+          // Only a shot going up the table counts as made.
+          if (b2Body_GetLinearVelocity(ball.body).y < 0.0F && !tilted_) {
+            fire("enter:" + e.id);
+          }
         }
         ball.inside[i] = inside;
         continue;
@@ -1087,6 +1103,7 @@ void PackGame::driveBalls() {
       if (!entered) {
         continue;
       }
+      parts_[i].struck = steps_ + 1;
       if (!tilted_) {
         fire("enter:" + e.id);
       }

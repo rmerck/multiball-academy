@@ -651,6 +651,29 @@ void PackShell::drawTable(const SDL_FRect& area) {
   };
   const std::vector<pack::Ball> balls = game_->balls();
   const auto layer = [&](int level) {
+    // Sprites with a negative order lie under the lamps.
+    const auto sprites = [&](bool beneath) {
+      for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
+        const pack::Sprite& sprite = spec.sprites[i];
+        if (sprite.layer != level || (sprite.order < 0) != beneath) {
+          continue;
+        }
+        const pack::SpriteState state = game_->sprite(i);
+        SDL_Texture* const art = texture(sprite.image);
+        float w = 0.0F;
+        float h = 0.0F;
+        if (!state.visible || art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
+          continue;
+        }
+        const float cellW = w / static_cast<float>(sprite.columns);
+        const float cellH = h / static_cast<float>(sprite.rows);
+        const SDL_FRect from{cellW * static_cast<float>(state.frame % sprite.columns),
+                             cellH * static_cast<float>(state.frame / sprite.columns), cellW,
+                             cellH};
+        posed(art, &from, sprite.x, sprite.y, sprite.w, sprite.h, state.pose);
+      }
+    };
+    sprites(true);
     for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
       const pack::Lamp& lamp = spec.lamps[i];
       const bool lit = game_->lampLit(i);
@@ -674,27 +697,10 @@ void PackShell::drawTable(const SDL_FRect& area) {
       SDL_SetTextureColorMod(art, 255, 255, 255);
       SDL_SetTextureAlphaModFloat(art, 1.0F);
     }
-    for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
-      const pack::Sprite& sprite = spec.sprites[i];
-      if (sprite.layer != level) {
-        continue;
-      }
-      const pack::SpriteState state = game_->sprite(i);
-      SDL_Texture* const art = texture(sprite.image);
-      float w = 0.0F;
-      float h = 0.0F;
-      if (!state.visible || art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
-        continue;
-      }
-      const float cellW = w / static_cast<float>(sprite.columns);
-      const float cellH = h / static_cast<float>(sprite.rows);
-      const SDL_FRect from{cellW * static_cast<float>(state.frame % sprite.columns),
-                           cellH * static_cast<float>(state.frame / sprite.columns), cellW, cellH};
-      posed(art, &from, sprite.x, sprite.y, sprite.w, sprite.h, state.pose);
-    }
+    sprites(false);
     for (const pack::Ball& ball : balls) {
       if (ball.level == level) {
-        const float r = spec.ballRadius;
+        const float r = spec.ballImageSize * 0.5F;
         const SDL_FRect to = place(ball.position.x - r, ball.position.y - r, 2 * r, 2 * r);
         SDL_RenderTexture(renderer_, texture(spec.ballImage), nullptr, &to);
       }

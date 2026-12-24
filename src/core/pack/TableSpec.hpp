@@ -195,6 +195,7 @@ struct TableSpec {
   std::string background;  // Image files, relative to the table's folder.
   std::string overlay;     // Drawn over the balls of level 0; may be empty.
   std::string ballImage;
+  float ballImageSize = 0.0F;  // Drawn this wide: the picture may have a margin.
   // The name of rules written in code (core/pack/TableScript.hpp), used with
   // or instead of `rules`.
   std::string script;
