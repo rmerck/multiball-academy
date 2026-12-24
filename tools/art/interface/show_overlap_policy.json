@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "2.1",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -77,24 +77,45 @@
         "vertical_flip": { "enterSec": 0.18, "exitSec": 0.16, "easing": "easeOutCubic" },
         "fade": { "enterSec": 0.16, "exitSec": 0.14, "easing": "easeOutQuad" }
       },
+      "contrastRule": {
+        "minTitleContrastRatio": 12.0,
+        "minSubtitleContrastRatio": 10.0,
+        "backdropFill": "#030610D9",
+        "titleCoreColor": "#FFFDF5",
+        "subtitleCoreColor": "#FFF4A6",
+        "tickerCoreColor": "#D6FCFF",
+        "neverSameHueFillBehindText": true,
+        "note": "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid colored PERIMETER NEON RIM; crisp white/ivory/pale-gold letter cores sit over the obsidian glass with a dark drop-stroke and colored outer neon halo, guaranteeing >= 12:1 contrast on both wide panels and phone strips."
+      },
       "boardModes": {
         "message_bay": {
-          "description": "Default mode for tiers 1-6: score stays visible in the top score bay while the message bay displays crisp large 2-line callout with animated glow/wipe.",
+          "description": "Default mode for tiers 1-4: score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast (#FFFDF5 / #FFF4A6 over #030610 obsidian glass) 2-line callout clear of any divider ornament.",
           "replacesScoreOnWidePanel": false,
           "replacesScoreOnPortraitStrip": false
         },
         "strip_banner": {
-          "description": "Mid-tier callouts (tiers 5-6 on portrait strips): briefly flips the portrait strip center bay from score to a bold 2-line LED banner for 1.2-1.6 s, then flips cleanly back to score; wide panel keeps score visible above.",
+          "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay from score to crisp #FFFDF5 title and Right Bay to #FFF4A6 value/status for 1.2-1.5 s, then flips cleanly back to score.",
           "replacesScoreOnWidePanel": false,
           "replacesScoreOnPortraitStrip": true,
-          "stripHoldSec": [1.2, 1.6]
+          "stripHoldSec": [1.2, 1.5]
         },
         "full_board_takeover": {
-          "description": "High-impact showstoppers (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, wizard mode, tilt, game over): lights the entire LED display window with oversized kinetic lettering, color-coded LED tint flash, and optional additive boardFx sprite burst (jackpot ring / starburst / sparks) for 1.6-2.8 s, then wipes cleanly back to rolling live score.",
-          "replacesScoreOnWidePanel": false,
-          "widePanelTakeoverMessageBays": true,
+          "description": "Showstopper LED Status Board takeover (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel AND BOTH bays of the portrait phone strip transform simultaneously for 1.6-2.4 s, then wipe cleanly back to normal score layout.",
+          "replacesScoreOnWidePanel": true,
+          "widePanelTakeoverAllWindows": true,
+          "widePanelTakeoverHoldSec": [1.6, 2.4],
+          "widePanelTakeoverMapping": {
+            "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
+            "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS LOOSE!', '+3,000,000!', 'HIT SPIRE 5X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
+            "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
+            "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'SHOOT JACKPOTS!', yNorm 0.678, below divider) in crisp #D6FCFF."
+          },
           "replacesScoreOnPortraitStrip": true,
-          "stripHoldSec": [1.6, 2.4]
+          "stripHoldSec": [1.6, 2.4],
+          "portraitStripTakeoverMapping": {
+            "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + HUGE #FFFDF5 HERO TITLE filling full bay height (>= 14:1 contrast).",
+            "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + BOLD #FFF4A6 SHORT PAYOFF/BADGE (e.g. '3 BALLS!', '+3.0M!', 'HIT 5X!', 'COMBO!')."
+          }
         }
       },
       "widePanelPlacement": {

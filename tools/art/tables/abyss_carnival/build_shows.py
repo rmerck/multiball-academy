@@ -420,6 +420,9 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
                 m = tr["message"]
                 m["boardMode"] = bmode
                 m["transition"] = trans
+                m["replacesScoreOnWidePanel"] = (bmode == "full_board_takeover")
+                if bmode == "full_board_takeover":
+                    m["widePanelTakeoverHoldSec"] = round(hold, 2)
                 m["replacesScoreOnPortraitStrip"] = rep_score
                 m["stripHoldSec"] = round(hold, 2)
                 t_raw = str(m.get("title") or "")
@@ -427,6 +430,19 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
                 # Keep portrait strip copy crisp and readable (<= 18 chars target!)
                 m["stripTitle"] = t_raw.replace("RINGMASTER SHOWDOWN", "RINGMASTER SHOW!").replace("GRAND CARNIVAL SUPER", "GRAND SUPER!").replace("GRAND MIDWAY COMBO!", "GRAND MIDWAY!").replace("DIVE INTO THE ABYSS", "ABYSS CARNIVAL").replace("ABYSSAL FINALE LIT", "FINALE LIT!").replace("SKY-WHEEL JACKPOT!", "SKY-WHEEL JP!")
                 m["stripSubtitle"] = s_raw.replace("SHOOT BOOTH FOR COMBO", "SHOOT BOOTH!").replace("AUTO-LAUNCH BALL {ball}", "RE-LAUNCH BALL {ball}").replace("BASH PRISM TO CHARGE", "BASH PRISM").replace("KEEP THE RUN ALIVE", "SINGLE BALL")
+                # Compact right-bay portrait strip badge (<= 10 chars, never a bare digit!)
+                if "{balls} BALLS" in s_raw:
+                    m["stripBadge"] = "{balls} BALLS!"
+                elif "{points}" in s_raw and "HITS" not in s_raw and "BONUS" not in s_raw:
+                    m["stripBadge"] = "+{points}"
+                elif "{left} HITS" in s_raw:
+                    m["stripBadge"] = "{left} HITS!"
+                elif "{seconds}S" in s_raw:
+                    m["stripBadge"] = "{seconds}S!"
+                elif "EXTRA BALL" in t_raw:
+                    m["stripBadge"] = "+1 BALL!"
+                elif "TILT" in t_raw:
+                    m["stripBadge"] = "TILT!"
                 if bfx:
                     m["boardFx"] = bfx
     return shows
@@ -1004,7 +1020,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_maw_crown", "flasher_coaster_entry"], "order": "simultaneous", "t": 0.04, "hold": 0.18, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 0.52, "color": "magenta", "intensity": 0.96, "bloomRadius": 94},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [404, 376], "t": 0.08, "seconds": 0.72, "scale": [0.35, 2.3], "alpha": [0.98, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 4.2, "seconds": 0.22, "t": 0.04, "freqHz": 24}},
-                _hud("THE MAW OPENS!", "+{points} SHOOT MAW", 1.65, "magenta", 2.0, "chase_fast", 2.2),
+                _hud("THE MAW OPENS!", "+{points} - SHOOT MAW", 1.65, "magenta", 2.0, "chase_fast", 2.2),
             ],
         },
         # Standup banks SEPARATED so each bank lights ONLY its own lamps & flashers!
@@ -1076,7 +1092,7 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_mode_complete", "t": 0.0},
                 {"lamps": ["group:bank_ride", "lamp_mystery_lit", "lamp_kickback_ready"], "order": "top_down", "t": 0.0, "step": 0.06, "hold": 0.26, "fadeOut": 0.18, "palette": ["magenta", "gold", "lime"]},
                 {"flashers": ["flasher_coaster_entry", "flasher_ticket_booth"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "color": "magenta", "intensity": 0.92, "bloomRadius": 90},
-                _hud("R-I-D-E COMPLETE!", "+{points} BOOTH LIT", 1.65, "magenta", 2.0, "chase_fast", 2.2),
+                _hud("R-I-D-E COMPLETE!", "+{points} - BOOTH LIT", 1.65, "magenta", 2.0, "chase_fast", 2.2),
             ],
         },
         {
@@ -1335,7 +1351,7 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_combo_chime", "t": 0.0},
                 {"lamps": ["lamp_combo_1", "group:shot_arrows"], "order": "left_right", "t": 0.0, "step": 0.04, "hold": 0.24, "fadeOut": 0.16, "color": "cyan"},
                 {"flashers": ["flasher_abyss_ramp", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.12, "fadeOut": 0.18, "color": "cyan", "intensity": 0.85, "bloomRadius": 84},
-                _hud("CARNIVAL COMBO!", "+{points} CHAIN NEXT", 1.35, "cyan", 1.8, "chase_fast", 2.0),
+                _hud("CARNIVAL COMBO!", "+{points} - CHAIN NEXT", 1.35, "cyan", 1.8, "chase_fast", 2.0),
             ],
         },
         {
@@ -1349,7 +1365,7 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_combo_chime", "t": 0.0},
                 {"lamps": ["lamp_combo_1", "lamp_combo_2", "group:shot_arrows"], "order": "clockwise", "t": 0.0, "step": 0.04, "hold": 0.28, "fadeOut": 0.18, "palette": ["cyan", "magenta"]},
                 {"flashers": ["flasher_abyss_ramp", "flasher_coaster_entry"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.20, "color": "magenta", "intensity": 0.90, "bloomRadius": 88},
-                _hud("DOUBLE COMBO!", "+{points} KEEP FLOW", 1.45, "magenta", 2.0, "chase_fast", 2.2),
+                _hud("DOUBLE COMBO!", "+{points} - KEEP FLOW", 1.45, "magenta", 2.0, "chase_fast", 2.2),
             ],
         },
         {
@@ -1365,7 +1381,7 @@ def build_shows() -> list[dict]:
                 {"lamps": ["group:combos", "group:shot_arrows"], "order": "clockwise", "t": 0.0, "step": 0.04, "hold": 0.30, "fadeOut": 0.20, "palette": ["cyan", "gold", "magenta"]},
                 {"flashers": ["flasher_abyss_ramp", "flasher_coaster_entry", "flasher_reef_center"], "order": "simultaneous", "t": 0.04, "hold": 0.16, "fadeOut": 0.22, "color": "gold", "intensity": 0.94, "bloomRadius": 92},
                 {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [299, 500], "t": 0.06, "seconds": 0.72, "scale": [0.5, 2.2], "alpha": [0.98, 0.0], "color": "gold", "additive": True},
-                _hud("TRIPLE COMBO!", "+{points} CHAIN NEXT", 1.60, "gold", 2.2, "chase_fast", 2.2),
+                _hud("TRIPLE COMBO!", "+{points} - CHAIN NEXT", 1.60, "gold", 2.2, "chase_fast", 2.2),
             ],
         },
         {
@@ -1503,7 +1519,7 @@ def build_shows() -> list[dict]:
                 {"shake": {"units": 7.5, "seconds": 0.45, "t": 0.68, "freqHz": 24}},
                 {"ballTrail": {"t": 0.72, "seconds": 2.65, "color": "magenta", "width": 16, "length": 12, "additive": True}},
                 # Placed in upper-mid banner zone (y=316) with <= 0.72 opacity + 44u ball-proximity ducking!
-                _hud("MAW MULTIBALL!", "{balls} BALLS ARROWS LIT", 3.4, "magenta", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
+                _hud("MAW MULTIBALL!", "{balls} BALLS - ARROWS LIT", 3.4, "magenta", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1525,7 +1541,7 @@ def build_shows() -> list[dict]:
                 {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.55, "seconds": 1.50},
                 {"shake": {"units": 6.8, "seconds": 0.40, "t": 0.55, "freqHz": 24}},
                 {"ballTrail": {"t": 0.55, "seconds": 2.60, "color": "gold", "width": 16, "length": 12, "additive": True}},
-                _hud("FERRIS MULTIBALL!", "{balls} BALLS COASTER LIT", 3.2, "gold", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
+                _hud("FERRIS MULTIBALL!", "{balls} BALLS - COASTER LIT", 3.2, "gold", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1547,7 +1563,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [299, 734], "t": 0.62, "seconds": 1.0, "scale": [0.4, 3.2], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "uv", "additive": True},
                 {"shake": {"units": 7.5, "seconds": 0.44, "t": 0.62, "freqHz": 24}},
                 {"ballTrail": {"t": 0.62, "seconds": 2.75, "color": "cyan", "width": 16, "length": 12, "additive": True}},
-                _hud("RINGMASTER SHOWDOWN", "{balls} BALLS DOUBLE ALL", 3.4, "uv", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
+                _hud("RINGMASTER SHOWDOWN", "{balls} BALLS - DOUBLE ALL", 3.4, "uv", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1598,7 +1614,7 @@ def build_shows() -> list[dict]:
                 {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -64], [1.7, -64]], "ease": "linear"},
                 {"lamps": ["lamp_super_jackpot", "lamp_shot_maw_lock_arrow"], "keys": [[0.0, 1.0, "gold"], [0.42, 0.2, "magenta"], [0.84, 1.0, "gold"], [1.26, 0.2, "magenta"], [1.65, 1.0, "gold"]], "ease": "easeInOutSine"},
                 {"flashers": ["flasher_maw_crown", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.56, "color": "gold", "intensity": 0.98, "bloomRadius": 96},
-                _hud("SUPER JACKPOT LIT", "SHOOT MAW {points}", 1.7, "gold", 2.2, "chase_fast", 2.4),
+                _hud("SUPER JACKPOT LIT", "SHOOT MAW - {points}", 1.7, "gold", 2.2, "chase_fast", 2.4),
             ],
         },
         {
@@ -1694,7 +1710,7 @@ def build_shows() -> list[dict]:
                 {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.82, "seconds": 2.68},
                 {"shake": {"units": 9.0, "seconds": 0.52, "t": 0.82, "freqHz": 22}},
                 {"ballTrail": {"t": 0.82, "seconds": 2.65, "color": "gold", "width": 18, "length": 14, "additive": True}},
-                _hud("ABYSSAL FINALE!", "{balls} BALLS  {seconds}S", 3.5, "gold", 2.4, "chase_fast", 2.4, ball_text="{balls} BALLS"),
+                _hud("ABYSSAL FINALE!", "{balls} BALLS - {seconds}S!", 3.5, "gold", 2.4, "chase_fast", 2.4, ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1726,7 +1742,7 @@ def build_shows() -> list[dict]:
                 {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -64], [1.8, -64]], "ease": "linear"},
                 {"lamps": ["lamp_super_jackpot", "lamp_wizard_carnival", "lamp_shot_maw_lock_arrow"], "keys": [[0.0, 1.0, "gold"], [0.44, 0.3, "cyan"], [0.88, 1.0, "gold"], [1.32, 0.3, "cyan"], [1.75, 1.0, "gold"]], "ease": "easeInOutSine"},
                 {"flashers": ["flasher_maw_crown", "flasher_reef_center", "flasher_ferris_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.56, "color": "gold", "intensity": 1.0, "bloomRadius": 100},
-                _hud("GRAND SUPER LIT!", "SHOOT MAW {points}", 1.8, "gold", 2.4, "chase_fast", 2.4),
+                _hud("GRAND SUPER LIT!", "SHOOT MAW - {points}", 1.8, "gold", 2.4, "chase_fast", 2.4),
             ],
         },
         {

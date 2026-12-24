@@ -211,7 +211,7 @@ def load_glyph_fonts():
     return fonts
 
 
-def render_text_sprite(fonts, fk: str, text: str, target_h: int, max_w: int | None = None, tint_rgb=None, glow_rgba=None) -> Image.Image:
+def render_text_sprite(fonts, fk: str, text: str, target_h: int, max_w: int | None = None, tint_rgb=None, glow_rgba=None, stroke_px: int = 0) -> Image.Image:
     lh, sp_adv, gmap = fonts[fk]
     text = text.upper()
     tw, items = 0, []
@@ -233,31 +233,105 @@ def render_text_sprite(fonts, fk: str, text: str, target_h: int, max_w: int | No
         arr = np.asarray(raw, dtype=np.float32)
         r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
         lum = 0.299 * r + 0.587 * g + 0.114 * b
+        # Boost mid-luminance so tinted LED letters stay super-bright & high-contrast!
+        lum_b = np.clip((lum / 255.0) ** 0.72 * 255.0, 0.0, 255.0)
         wh = np.clip((lum - 185.0) / 70.0, 0.0, 1.0)
         tr, tg, tb = tint_rgb
         raw = Image.fromarray(np.stack([
-            np.clip(lum * (tr / 220.0) * (1 - wh * 0.65) + r * wh * 0.65, 0, 255),
-            np.clip(lum * (tg / 220.0) * (1 - wh * 0.65) + g * wh * 0.65, 0, 255),
-            np.clip(lum * (tb / 220.0) * (1 - wh * 0.65) + b * wh * 0.65, 0, 255), a
+            np.clip(lum_b * (tr / 235.0) * (1 - wh * 0.55) + tr * wh * 0.55, 0, 255),
+            np.clip(lum_b * (tg / 235.0) * (1 - wh * 0.55) + tg * wh * 0.55, 0, 255),
+            np.clip(lum_b * (tb / 235.0) * (1 - wh * 0.55) + tb * wh * 0.55, 0, 255), a
         ], axis=-1).astype(np.uint8), "RGBA")
     sc = target_h / float(lh)
     if max_w is not None and raw.width * sc > max_w:
         sc = max_w / float(raw.width)
     nw, nh = max(1, int(round(raw.width * sc))), max(1, int(round(raw.height * sc)))
     res = raw.resize((nw, nh), Image.Resampling.LANCZOS)
-    pad = max(6, target_h // 4)
+    pad = max(8, target_h // 3 + stroke_px)
     out = Image.new("RGBA", (nw + pad * 2, nh + pad * 2), (0, 0, 0, 0))
     am = res.split()[3]
-    sa = Image.new("L", out.size, 0); sa.paste(am, (pad + 2, pad + max(2, target_h // 14)))
-    sh = Image.new("RGBA", out.size, (4, 4, 14, 240)); sh.putalpha(sa)
-    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(radius=max(2, target_h // 14))))
+    # Vivid colored outer neon halo (drawn behind obsidian stroke so letter core stays crisp >=14:1 contrast!)
     if glow_rgba is not None:
         ga = Image.new("L", out.size, 0); ga.paste(am, (pad, pad))
         gl = Image.new("RGBA", out.size, glow_rgba)
         gl.putalpha(Image.fromarray(np.clip(np.asarray(ga, np.float32) * (glow_rgba[3] / 255.0), 0, 255).astype(np.uint8), "L"))
-        out.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius=max(3, target_h // 9))))
+        out.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius=max(4, target_h // 7))))
+    # Crisp dark obsidian stroke + tight drop shadow for razor-sharp LED legibility
+    st_r = max(1, stroke_px if stroke_px > 0 else max(1, target_h // 18))
+    sa = Image.new("L", out.size, 0); sa.paste(am, (pad, pad))
+    sa_dil = sa.filter(ImageFilter.MaxFilter(size=st_r * 2 + 1))
+    st_im = Image.new("RGBA", out.size, (3, 5, 14, 248)); st_im.putalpha(sa_dil)
+    out.alpha_composite(st_im)
+    sh_a = Image.new("L", out.size, 0); sh_a.paste(am, (pad + 2, pad + max(2, target_h // 14)))
+    sh = Image.new("RGBA", out.size, (2, 3, 10, 225)); sh.putalpha(sh_a)
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(radius=max(2, target_h // 14))))
     out.alpha_composite(res, (pad, pad))
     return out
+
+
+def wrap_takeover_title(title: str) -> list[str]:
+    """Split multi-word hero titles cleanly into 2 bold stacked lines so letters fill Window 1 at ~2x size!"""
+    words = title.strip().split()
+    if len(words) <= 1 or len(title) <= 9:
+        return [title.strip()]
+    best = None
+    best_score = 1e9
+    for i in range(1, len(words)):
+        a = " ".join(words[:i])
+        b = " ".join(words[i:])
+        score = max(len(a), len(b)) * 2.0 + abs(len(a) - len(b)) * 0.4
+        if score < best_score:
+            best_score = score
+            best = [a, b]
+    return best or [title.strip()]
+
+
+def draw_led_window(canvas_rgba: Image.Image, box: tuple[int, int, int, int], accent_rgb: tuple[int, int, int], t: float, pulse_hz: float = 2.0, active_rim: bool = True, radius: int = 10):
+    """Draw deep obsidian LED-matrix glass (#030610) + subtle dark scanlines + vivid PERIMETER neon rim (NEVER same-hue wash behind text!)."""
+    x0, y0, x1, y1 = box
+    ov = Image.new("RGBA", canvas_rgba.size, (0, 0, 0, 0))
+    dr = ImageDraw.Draw(ov, "RGBA")
+    dr.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=(3, 6, 15, 236))
+    # Subtle dark LED scanlines (keeps glass pitch-dark while giving authentic DMD texture)
+    for yy in range(y0 + 3, y1 - 2, 4):
+        dr.line([(x0 + 4, yy), (x1 - 4, yy)], fill=(1, 2, 7, 130), width=1)
+    if active_rim:
+        p = 0.65 + 0.35 * (0.5 + 0.5 * math.sin(2.0 * math.pi * pulse_hz * t))
+        rim_a = int(np.clip(230 * p, 120, 255))
+        # Outer rim glow only along the border (text center stays pure obsidian -> >= 14:1 contrast!)
+        dr.rounded_rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], radius=max(4, radius - 1), outline=(*accent_rgb, rim_a), width=3)
+        dr.rounded_rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], radius=max(3, radius - 3), outline=(*accent_rgb, int(rim_a * 0.35)), width=2)
+    canvas_rgba.alpha_composite(ov)
+
+
+def short_strip_badge(sub_line: str, hd: dict, show_id: str) -> str:
+    """Compact high-impact right-bay payoff badge for portrait phone LED strips (<= 11 chars, never a bare digit)."""
+    if hd.get("stripBadge"):
+        return str(hd["stripBadge"])
+    s = (sub_line or "").strip().upper()
+    if not s:
+        return "GO!"
+    if len(s) <= 10:
+        return s
+    # Compact common arcade payoffs cleanly
+    for pat, rep in [
+        ("3 BALLS ARROWS LIT", "3 BALLS!"), ("3 BALLS RELEASED", "3 BALLS!"),
+        ("2 BALLS RELEASED", "2 BALLS!"), ("4 BALLS RELEASED", "4 BALLS!"),
+        ("3 BALLS 60S", "3 BALLS!"), ("BALLS RELEASED", "MULTIBALL"),
+        ("BALLS LOOSE", "3 BALLS!"), ("6 HITS FOR SUPER", "HIT 6X!"),
+        ("5 HITS FOR SUPER", "HIT 5X!"), ("HIT SPIRE", "HIT SPIRE!"),
+        ("SHOOT JACKPOTS", "JACKPOTS!"), ("SHOOT LIT", "SHOOT LIT!"),
+        (" BONUS", ""), (",000,000", "M"), ("000,000", "M"), (",500,000", ".5M"),
+        (",000", "K"),
+    ]:
+        s = s.replace(pat, rep)
+    s = s.strip()
+    if len(s) <= 11:
+        return s
+    words = s.split()
+    if len(words) >= 2 and len(words[0] + " " + words[1]) <= 11:
+        return words[0] + " " + words[1]
+    return words[0][:11]
 
 
 def center_crop_resize(im: Image.Image, tw: int, th: int) -> Image.Image:
@@ -927,8 +1001,7 @@ class ShowRenderer:
         if bw > 0 and bh > 0:
             frame[dy0:dy0 + bh, dx0:dx0 + bw] = pf_clamped[sy0:sy0 + bh, sx0:sx0 + bw]
 
-        # Animated HUD panel on the right
-        hud_buf = np.asarray(self.hud_panel_res.convert("RGBA"), dtype=np.float32)
+        # Animated LED Status Board on the right (show_overlap_policy.json v2.1: true 3-window full_board_takeover + >=12:1 contrast!)
         hud_rgba = self.hud_panel_res.copy()
         kw, kh = hud_rgba.size
         hd = st["hud"] or {}
@@ -936,76 +1009,132 @@ class ShowRenderer:
         no_roll = any(k in show["id"] for k in ("attract", "tilt", "drain", "game_over"))
         score1 = int(show.get("demoScoreEnd", score0 if no_roll else score0 + 3000000))
         score_now = int(round(lerp(score0, score1, min(1.0, t / max(0.25, show["seconds"] * 0.72)))))
-        score_pop = 1.0 + 0.14 * max(0.0, math.sin(min(1.0, t / 0.35) * math.pi)) if score1 > score0 else 1.0
+        score_pop = 1.0 + 0.12 * max(0.0, math.sin(min(1.0, t / 0.35) * math.pi)) if score1 > score0 else 1.0
 
         def paste_hud(fg, fx, fy):
             hud_rgba.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
 
-        # Kinetic 120 Hz LED Status Board animations (wipes, slams, glowing LED glass wash, optional boardFx bursts!)
+        # Exact per-skin inner glass window bounds (measured from exported hud_panel.png!)
+        if self.table_id == "neon_monster_jam":
+            w1_box = (int(kw * 0.232), int(kh * 0.144), int(kw * 0.768), int(kh * 0.274))
+            w2_box = (int(kw * 0.194), int(kh * 0.384), int(kw * 0.806), int(kh * 0.452))
+            w3_box = (int(kw * 0.246), int(kh * 0.546), int(kw * 0.754), int(kh * 0.778))
+            w3_hi_y, w3_lo_y = 0.608, 0.712
+            has_divider = False
+        elif self.table_id == "molten_sugar_kingdom":
+            w1_box = (int(kw * 0.236), int(kh * 0.204), int(kw * 0.764), int(kh * 0.314))
+            w2_box = (int(kw * 0.236), int(kh * 0.396), int(kw * 0.764), int(kh * 0.458))
+            w3_box = (int(kw * 0.236), int(kh * 0.536), int(kw * 0.764), int(kh * 0.758))
+            w3_hi_y, w3_lo_y = 0.602, 0.700
+            has_divider = False
+        else:  # abyss_carnival (ornate horizontal brass divider at y=0.620!)
+            w1_box = (int(kw * 0.232), int(kh * 0.164), int(kw * 0.768), int(kh * 0.302))
+            w2_box = (int(kw * 0.232), int(kh * 0.378), int(kw * 0.768), int(kh * 0.456))
+            w3_hi_box = (int(kw * 0.236), int(kh * 0.528), int(kw * 0.764), int(kh * 0.604))
+            w3_lo_box = (int(kw * 0.236), int(kh * 0.640), int(kw * 0.764), int(kh * 0.722))
+            w3_box = (int(kw * 0.236), int(kh * 0.528), int(kw * 0.764), int(kh * 0.722))
+            w3_hi_y, w3_lo_y = 0.566, 0.680
+            has_divider = True
+
         hd_t0 = float(hd.get("t", 0.0))
         hd_dur = max(0.2, float(hd.get("seconds", show["seconds"])))
-        hd_u = max(0.0, min(1.0, (t - hd_t0) / hd_dur))
         trans = hd.get("transition", "fade")
         bmode = hd.get("boardMode", "message_bay")
-        is_takeover = (bmode == "full_board_takeover")
-        # Compute entrance scale & horizontal slide for kinetic LED board feel
+        # Showstoppers take over ALL THREE windows of the LED Status Board!
+        is_takeover = (bmode == "full_board_takeover") and bool(hd)
+        accent_rgb = rgb_of(hd.get("tubePulseColor", "gold" if is_takeover else "cyan"))
+        pulse_hz = float(hd.get("tubePulseHz", 2.0))
         enter_frac = min(1.0, (t - hd_t0) / 0.22) if t >= hd_t0 else 0.0
         if trans == "zoom_slam":
-            led_sc = 0.55 + 0.62 * apply_ease(enter_frac, "easeOutBack") if enter_frac < 1.0 else (1.0 + 0.04 * math.sin(2.0 * math.pi * 2.0 * t))
+            led_sc = 0.68 + 0.38 * apply_ease(enter_frac, "easeOutBack") if enter_frac < 1.0 else (1.0 + 0.03 * math.sin(2.0 * math.pi * 2.0 * t))
             led_dx = 0.0
         elif trans == "wipe_left":
             led_sc = 1.0
-            led_dx = (1.0 - apply_ease(enter_frac, "easeOutCubic")) * (kw * 0.22)
+            led_dx = (1.0 - apply_ease(enter_frac, "easeOutCubic")) * (kw * 0.18)
         elif trans == "iris_burst":
-            led_sc = 0.72 + 0.28 * apply_ease(enter_frac, "easeOutCubic")
+            led_sc = 0.76 + 0.24 * apply_ease(enter_frac, "easeOutCubic")
             led_dx = 0.0
         else:
             led_sc = 1.0
             led_dx = 0.0
 
-        # LED glass inner tint wash + optional boardFx starburst on full_board_takeover!
-        if is_takeover and hd:
-            wash_rgb = rgb_of(hd.get("tubePulseColor", "gold"))
-            wash_ov = Image.new("RGBA", (kw, kh), (0, 0, 0, 0))
-            wdr = ImageDraw.Draw(wash_ov, "RGBA")
-            w_pulse = int(42 + 34 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 2.2 * t)))
-            wdr.rounded_rectangle([int(kw * 0.20), int(kh * 0.515), int(kw * 0.80), int(kh * 0.715)], radius=12, fill=(*wash_rgb, w_pulse))
-            hud_rgba.alpha_composite(wash_ov)
+        title_line = fmt_live(hd.get("title", show["id"].replace("_", " ").upper()))
+        sub_line = fmt_live(hd.get("subtitle", ""))
+        ball_line = fmt_live(hd.get("ballText", "BALL 2  3X"))
+
+        if is_takeover:
+            # === TRUE 3-WINDOW FULL-BOARD TAKEOVER (show_overlap_policy.json v2.1) ===
+            # Deep obsidian LED-matrix glass (#030610) + vivid colored PERIMETER NEON RIM across ALL THREE windows!
+            draw_led_window(hud_rgba, w1_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=10)
+            draw_led_window(hud_rgba, w2_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=8)
+            if has_divider:
+                draw_led_window(hud_rgba, w3_hi_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=6)
+                draw_led_window(hud_rgba, w3_lo_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=6)
+            else:
+                draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=10)
+
+            # Subtle animated boardFx emblem clipped softly behind the lower-window perimeter (never obscuring text contrast!)
             bfx_name = hd.get("boardFx")
             if bfx_name and ("flashers_and_fx", bfx_name) in self.frames:
-                bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", bfx_name)], wash_rgb)
-                bsz = int(kw * (0.44 + 0.14 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 1.8 * t))))
-                bfx_r = bfx_im.resize((bsz, bsz), Image.Resampling.LANCZOS).rotate(-(t * 55.0), resample=Image.Resampling.BICUBIC, expand=True)
+                bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", bfx_name)], accent_rgb)
+                bsz = int((w1_box[2] - w1_box[0]) * 0.62)
+                bfx_r = bfx_im.resize((bsz, bsz), Image.Resampling.LANCZOS).rotate(-(t * 50.0), resample=Image.Resampling.BICUBIC, expand=True)
                 arr_b = np.asarray(bfx_r).copy()
-                arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.52, 0, 255).astype(np.uint8)
-                paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, kh * 0.618)
+                arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.24, 0, 255).astype(np.uint8)
+                paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, (w1_box[1] + w1_box[3]) * 0.5)
 
-        if self.table_id == "neon_monster_jam":
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(10, int(kh * 0.018)), int(kw * 0.34), tint_rgb=(255, 230, 50)), kw * 0.50, kh * 0.206)
-            paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(15, int(kh * 0.042 * score_pop)), int(kw * 0.35), glow_rgba=(255, 190, 40, 145)), kw * 0.50, kh * 0.252)
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", fmt_live(hd.get("ballText", "BALL 2  4X")), max(11, int(kh * 0.025)), int(kw * 0.34), tint_rgb=(0, 220, 255)), kw * 0.50, kh * 0.418)
-            title_line = fmt_live(hd.get("title", show["id"].replace("_", " ").upper()))
-            sub_line = fmt_live(hd.get("subtitle", ""))
-            th1 = max(13, int(kh * (0.032 if is_takeover else 0.026) * led_sc))
-            th2 = max(11, int(kh * (0.026 if is_takeover else 0.022) * led_sc))
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(kw * 0.38), tint_rgb=rgb_of(hd.get("tubePulseColor", "yellow")), glow_rgba=(*rgb_of(hd.get("tubePulseColor", "purple")), 210)), kw * 0.50 + led_dx, kh * 0.576)
-            if sub_line:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(kw * 0.38), tint_rgb=(255, 238, 100), glow_rgba=(255, 190, 40, 160)), kw * 0.50 + led_dx, kh * 0.626)
+            # WINDOW 1 (TOP LARGE BAY): GIANT HERO CALLOUT TITLE (2x+ larger! #FFFDF5 core over #030610 -> >= 14:1 contrast!)
+            w1_w = (w1_box[2] - w1_box[0]) - 18
+            w1_h = (w1_box[3] - w1_box[1]) - 12
+            w1_cy = (w1_box[1] + w1_box[3]) * 0.5
+            hero_lines = wrap_takeover_title(title_line)
+            if len(hero_lines) == 1:
+                th_big = max(36, int(w1_h * 0.72 * min(1.08, led_sc)))
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 215), stroke_px=2), kw * 0.50 + led_dx, w1_cy)
+            else:
+                th_big = max(28, int(w1_h * 0.45 * min(1.06, led_sc)))
+                gap_y = int(w1_h * 0.24)
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, w1_cy - gap_y)
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[1], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), kw * 0.50 + led_dx, w1_cy + gap_y)
+
+            # WINDOW 2 (MIDDLE NEON BAY): BIG KINETIC PAYOFF / AWARD LINE (#FFF4A6 over #030610 -> >= 13:1 contrast!)
+            w2_w = (w2_box[2] - w2_box[0]) - 18
+            w2_h = (w2_box[3] - w2_box[1]) - 10
+            w2_cy = (w2_box[1] + w2_box[3]) * 0.5
+            mid_text = sub_line if sub_line else ball_line
+            th_mid = max(22, int(w2_h * 0.66 * min(1.06, led_sc)))
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", mid_text, th_mid, int(w2_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 195), stroke_px=2), kw * 0.50 + led_dx, w2_cy)
+
+            # WINDOW 3 (BOTTOM TALL BAY): LIVE ROLLING SCORE (upper bay) + TELEMETRY TICKER (lower bay)!
+            w3_w = (w3_box[2] - w3_box[0]) - 18
+            paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(24, int(kh * 0.046 * score_pop)), int(w3_w * 0.94), glow_rgba=(255, 200, 45, 160), stroke_px=2), kw * 0.50, kh * w3_hi_y)
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(16, int(kh * 0.030)), int(w3_w * 0.90), tint_rgb=(214, 252, 255), glow_rgba=(0, 225, 255, 155), stroke_px=2), kw * 0.50, kh * w3_lo_y)
         else:
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(10, int(kh * 0.020)), int(kw * 0.44), tint_rgb=(255, 224, 70)), kw * 0.50, kh * 0.214)
-            paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(16, int(kh * 0.049 * score_pop)), int(kw * 0.50), glow_rgba=(255, 190, 40, 145)), kw * 0.50, kh * 0.266)
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", fmt_live(hd.get("ballText", "BALL 2  3X")), max(12, int(kh * 0.029)), int(kw * 0.46), tint_rgb=(0, 245, 255)), kw * 0.50, kh * 0.418)
-            title_line = fmt_live(hd.get("title", show["id"].replace("_", " ").upper()))
-            sub_line = fmt_live(hd.get("subtitle", ""))
-            # Place Line 1 strictly in UPPER glass window (0.562) and Line 2 strictly in LOWER glass window (0.678)
-            # so NO two-line message EVER crosses Abyss Carnival's 63% horizontal gold ornament!
-            l1_y = 0.562
-            l2_y = 0.678 if self.table_id == "abyss_carnival" else 0.616
-            th1 = max(14, int(kh * (0.036 if is_takeover else 0.030) * led_sc))
-            th2 = max(12, int(kh * (0.030 if is_takeover else 0.025) * led_sc))
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(kw * 0.54), tint_rgb=rgb_of(hd.get("tubePulseColor", "gold")), glow_rgba=(*rgb_of(hd.get("tubePulseColor", "cyan")), 215)), kw * 0.50 + led_dx, kh * l1_y)
+            # === NORMAL / MID-TIER MESSAGE BAY (Score in W1, Ball in W2, High-Contrast Obsidian Message in W3!) ===
+            draw_led_window(hud_rgba, w1_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=10)
+            draw_led_window(hud_rgba, w2_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=8)
+            if has_divider:
+                draw_led_window(hud_rgba, w3_hi_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd), radius=6)
+                draw_led_window(hud_rgba, w3_lo_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd), radius=6)
+            else:
+                draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd), radius=10)
+
+            w1_w = (w1_box[2] - w1_box[0]) - 16
+            w1_cy = (w1_box[1] + w1_box[3]) * 0.5
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(11, int(kh * 0.020)), int(w1_w * 0.72), tint_rgb=(255, 240, 148), stroke_px=1), kw * 0.50, w1_cy - int(kh * 0.028))
+            paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(20, int(kh * 0.048 * score_pop)), int(w1_w * 0.94), glow_rgba=(255, 196, 45, 155), stroke_px=2), kw * 0.50, w1_cy + int(kh * 0.016))
+
+            w2_w = (w2_box[2] - w2_box[0]) - 16
+            w2_cy = (w2_box[1] + w2_box[3]) * 0.5
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(14, int(kh * 0.029)), int(w2_w * 0.90), tint_rgb=(214, 252, 255), glow_rgba=(0, 225, 255, 150), stroke_px=2), kw * 0.50, w2_cy)
+
+            w3_w = (w3_box[2] - w3_box[0]) - 18
+            th1 = max(16, int(kh * 0.032 * led_sc))
+            th2 = max(14, int(kh * 0.028 * led_sc))
+            # Crisp #FFFDF5 Line 1 + #FFF4A6 Line 2 over deep obsidian #030610 -> >= 14:1 contrast!
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
             if sub_line:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(kw * 0.54), tint_rgb=(255, 238, 100), glow_rgba=(255, 190, 40, 175)), kw * 0.50 + led_dx, kh * l2_y)
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y)
 
         # Chasing animated jewel strip!
         pat = hd.get("jewelPattern", "chase")
@@ -1106,6 +1235,153 @@ class ShowRenderer:
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote {manifest_path} ({len(manifest['clips'])} clips)")
 
+    def render_iphone_strip_clip(self, show: dict, out_root: Path, clip_name: str = "iphone_strip_takeover", fps: int = 30):
+        """Render a 30 fps portrait iPhone 16 Pro clip (603 x 1311 = 0.5x of 1206 x 2622) showing the LED Status Strip
+        in a real big moment: live score -> vertical_flip/zoom_slam strip takeover -> live score return!"""
+        ui_doc = json.loads((TABLES_ROOT.parent / "interface" / "ui.json").read_text(encoding="utf-8"))
+        spec = ui_doc["layouts"]["iphone_16_pro"]
+        scale = 0.5  # 603 x 1311 crisp portrait phone resolution
+        CW_p, CH_p = int(round(spec["canvasPx"][0] * scale)), int(round(spec["canvasPx"][1] * scale))
+        px, py, pw, ph = [int(round(v * scale)) for v in spec["playfieldRectPx"]]
+        sx, sy, sw, sh = [int(round(v * scale)) for v in spec["hudStrip"]["rectPx"]]
+        skin_dir = IFACE_EXPORT / self.table_id
+        hud_strip_base = Image.open(skin_dir / "hud_strip.png").convert("RGBA").resize((sw, sh), Image.Resampling.LANCZOS)
+        pause_d = max(16, int(round(sh * 0.64)))
+        pause_im = Image.open(skin_dir / "ctrl_pause_normal.png").convert("RGBA").resize((pause_d, pause_d), Image.Resampling.LANCZOS)
+        sur_p = self.export_dir / "surround_iphone.png"
+        base_canvas = center_crop_resize(Image.open(sur_p).convert("RGB"), CW_p, CH_p).convert("RGBA")
+        if "hudDeck" in spec:
+            dx, dy, dw, dh = [int(round(v * scale)) for v in spec["hudDeck"]["rectPx"]]
+            deck_im = Image.open(skin_dir / "hud_deck.png").convert("RGBA").resize((dw, dh), Image.Resampling.LANCZOS)
+            base_canvas.alpha_composite(deck_im, (dx, dy))
+        ctrl_draws = []
+        for cname in ("nudge_left", "nudge_right", "flip_left", "flip_right", "launch"):
+            if cname not in (spec.get("controls") or {}):
+                continue
+            cs = spec["controls"][cname]
+            aw, ah = max(8, int(round(cs["artSizePx"][0] * scale))), max(8, int(round(cs["artSizePx"][1] * scale)))
+            im = Image.open(skin_dir / f"ctrl_{cname}_normal.png").convert("RGBA").resize((aw, ah), Image.Resampling.LANCZOS)
+            if cs.get("angleDeg", 0.0) != 0.0:
+                im = im.rotate(-cs["angleDeg"], resample=Image.Resampling.BICUBIC, expand=True)
+            ctrl_draws.append((im, int(round(cs["artCenterPx"][0] * scale)), int(round(cs["artCenterPx"][1] * scale))))
+
+        # Exact strip bay boxes per skin
+        if self.table_id == "abyss_carnival":
+            lb = (int(sw * 0.056), int(sh * 0.340), int(sw * 0.580), int(sh * 0.805))
+            rb = (int(sw * 0.625), int(sh * 0.340), int(sw * 0.862), int(sh * 0.805))
+        elif self.table_id == "molten_sugar_kingdom":
+            lb = (int(sw * 0.064), int(sh * 0.268), int(sw * 0.562), int(sh * 0.728))
+            rb = (int(sw * 0.616), int(sh * 0.268), int(sw * 0.832), int(sh * 0.728))
+        else:
+            lb = (int(sw * 0.088), int(sh * 0.278), int(sw * 0.574), int(sh * 0.722))
+            rb = (int(sw * 0.638), int(sh * 0.278), int(sw * 0.844), int(sh * 0.722))
+
+        # Add 0.45 s pre-roll (normal rolling score) + show duration + 0.55 s post-roll (clean return to live score!)
+        pre_s, post_s = 0.45, 0.55
+        sh_dur = float(show["seconds"])
+        total_dur = pre_s + sh_dur + post_s
+        n_frames = max(1, int(round(total_dur * fps)))
+        table_out = out_root / self.table_id
+        clip_dir = table_out / clip_name
+        clip_dir.mkdir(parents=True, exist_ok=True)
+        for old in clip_dir.glob("*.jpg"):
+            old.unlink()
+
+        demo_vals = {
+            "points": "3,000,000", "base": "450,000", "bonus_x": "5", "total": "2,250,000",
+            "mult": "3", "ball": "2", "balls": "3", "locks": "2", "count": "4", "left": "2",
+            "seconds": "30", "mode": "CORAL RUSH", "best": "48,925,400", "extra_balls": "1",
+        }
+        demo_vals.update({k: str(v) for k, v in (show.get("demoValues") or {}).items()})
+        def fmt_live(s):
+            if not s: return ""
+            o = str(s)
+            for k, v in demo_vals.items(): o = o.replace("{" + k + "}", v)
+            return o
+
+        t_start = time.time()
+        key_indices = set(np.linspace(0, n_frames - 1, min(12, n_frames)).round().astype(int).tolist())
+        story_imgs = []
+        score0 = int(show.get("demoScoreStart", 12450000))
+        score1 = int(show.get("demoScoreEnd", score0 + 3000000))
+
+        for fi in range(n_frames):
+            gt = fi / float(fps)
+            st_t = max(0.0, min(sh_dur - 1e-4, gt - pre_s))
+            # Render playfield at native desktop size, then crop just the playfield rect and scale cleanly to iPhone rect!
+            full_fr = self.render_frame(show, st_t, fi)
+            pf_crop = full_fr.crop((self.pf_x, self.pf_y, self.pf_x + self.pf_w, self.pf_y + self.pf_h)).resize((pw, ph), Image.Resampling.LANCZOS)
+            canvas = base_canvas.copy()
+            canvas.alpha_composite(pf_crop.convert("RGBA"), (px, py))
+            for cim, ccx, ccy in ctrl_draws:
+                canvas.alpha_composite(cim, (ccx - cim.width // 2, ccy - cim.height // 2))
+
+            # Build LIVE animated portrait LED Status Strip!
+            strip = hud_strip_base.copy()
+            st = self.evaluate_show(show, st_t)
+            hd = st["hud"] or {}
+            in_takeover = (pre_s <= gt < pre_s + min(sh_dur, 2.2)) and bool(hd)
+            score_u = max(0.0, min(1.0, (gt - pre_s) / max(0.4, sh_dur * 0.85)))
+            score_now = int(round(lerp(score0, score1, score_u)))
+            accent_rgb = rgb_of(hd.get("tubePulseColor", "gold"))
+            lb_cx, lb_cy = (lb[0] + lb[2]) * 0.5, (lb[1] + lb[3]) * 0.5
+            rb_cx, rb_cy = (rb[0] + rb[2]) * 0.5, (rb[1] + rb[3]) * 0.5
+            lb_w, lb_h = (lb[2] - lb[0]) - 14, (lb[3] - lb[1]) - 8
+            rb_w, rb_h = (rb[2] - rb[0]) - 10, (rb[3] - rb[1]) - 8
+
+            def paste_strip(fg, fx, fy):
+                strip.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
+
+            if in_takeover:
+                ent = min(1.0, (gt - pre_s) / 0.20)
+                sc_pop = 0.72 + 0.34 * apply_ease(ent, "easeOutBack") if ent < 1.0 else (1.0 + 0.03 * math.sin(2.0 * math.pi * 2.2 * gt))
+                draw_led_window(strip, lb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
+                draw_led_window(strip, rb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
+                t_txt = fmt_live(hd.get("stripTitle") or hd.get("title") or show["id"].replace("_", " ").upper())
+                b_txt = short_strip_badge(fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or ""), hd, show["id"])
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", t_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(13, int(rb_h * 0.70 * min(1.06, sc_pop))), int(rb_w * 0.92), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2), rb_cx, rb_cy)
+            else:
+                draw_led_window(strip, lb, (0, 245, 255), gt, pulse_hz=1.0, active_rim=False, radius=6)
+                draw_led_window(strip, rb, (255, 40, 180), gt, pulse_hz=1.0, active_rim=False, radius=6)
+                paste_strip(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(18, int(lb_h * 0.78)), int(lb_w * 0.92), glow_rgba=(255, 200, 50, 150), stroke_px=2), lb_cx, lb_cy)
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", fmt_live(hd.get("ballText", "BALL 2 3X")), max(13, int(rb_h * 0.62)), int(rb_w * 0.90), tint_rgb=(214, 252, 255), glow_rgba=(0, 225, 255, 145), stroke_px=2), rb_cx, rb_cy)
+            paste_strip(pause_im, sw * 0.908, sh * 0.55)
+            canvas.alpha_composite(strip, (sx, sy))
+
+            out_im = canvas.convert("RGB")
+            out_im.save(clip_dir / f"{fi + 1:04d}.jpg", quality=90)
+            if fi in key_indices:
+                story_imgs.append((gt, out_im.resize((270, 587), Image.Resampling.LANCZOS)))
+
+        cols = 6
+        rows = (len(story_imgs) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * 270, rows * 587), (6, 8, 18))
+        dr = ImageDraw.Draw(sheet)
+        for idx, (ts, th) in enumerate(story_imgs):
+            r, c = divmod(idx, cols)
+            sheet.paste(th, (c * 270, r * 587))
+            dr.rectangle([c * 270 + 4, r * 587 + 4, c * 270 + 76, r * 587 + 24], fill=(0, 0, 0))
+            dr.text((c * 270 + 8, r * 587 + 8), f"{ts:4.2f}s", fill=(255, 235, 110))
+        sheet.save(clip_dir / "contact_sheet.jpg", quality=88)
+        # Register portrait phone clip into motion.json so automated clip builders include it!
+        manifest_path = table_out / "motion.json"
+        if manifest_path.exists():
+            m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            clips = [c for c in (m.get("clips") or []) if c.get("id") != clip_name]
+            sounds = [{"file": (tr["sound"] if tr["sound"].endswith(".wav") else tr["sound"] + ".wav"), "t": round(float(tr.get("t", 0.0)) + pre_s, 3)} for tr in (show.get("tracks") or []) if "sound" in tr]
+            mus_tr = next((tr["music"] for tr in (show.get("tracks") or []) if "music" in tr), show.get("music"))
+            clips.append({
+                "id": clip_name, "trigger": show.get("trigger") or (show.get("triggers") or [""])[0],
+                "frames": n_frames, "fps": fps, "seconds": round(total_dur, 3), "loop": False,
+                "resolution": [CW_p, CH_p], "device": "iphone_16_pro",
+                "music": (mus_tr + ".wav") if (isinstance(mus_tr, str) and mus_tr not in ("stop", "resume", "fade", "duck") and not mus_tr.endswith(".wav")) else mus_tr,
+                "sounds": sounds,
+            })
+            m["clips"] = clips
+            manifest_path.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
+        print(f"  Rendered iPhone portrait strip clip {self.table_id}/{clip_name}: {n_frames} frames ({total_dur:.2f}s @ {fps}fps) in {time.time() - t_start:.1f}s")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -1113,9 +1389,16 @@ def main():
     ap.add_argument("--out-root", required=True, help="External motion output root directory")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--shows", default=None, help="Comma-separated subset of show IDs to render")
+    ap.add_argument("--iphone-show", default=None, help="Optional show ID to also render as a portrait iPhone 16 Pro LED strip clip")
+    ap.add_argument("--iphone-clip-name", default="iphone_strip_takeover", help="Output folder name for portrait iPhone strip clip")
     args = ap.parse_args()
     only = set(args.shows.split(",")) if args.shows else None
-    ShowRenderer(Path(args.table)).render_shows(Path(args.out_root), fps=args.fps, only_ids=only)
+    rend = ShowRenderer(Path(args.table))
+    if args.shows != "NONE":
+        rend.render_shows(Path(args.out_root), fps=args.fps, only_ids=only)
+    if args.iphone_show:
+        sh = next(s for s in rend.layout["shows"] if s["id"] == args.iphone_show)
+        rend.render_iphone_strip_clip(sh, Path(args.out_root), clip_name=args.iphone_clip_name, fps=args.fps)
 
 
 if __name__ == "__main__":

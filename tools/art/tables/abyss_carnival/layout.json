@@ -4164,6 +4164,7 @@
             "ballText": "PRESS LAUNCH",
             "boardMode": "message_bay",
             "transition": "fade",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 1.2,
             "stripTitle": "ABYSS CARNIVAL",
@@ -4278,6 +4279,7 @@
             "ballText": "BALL {ball}",
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "ABYSS CARNIVAL",
@@ -4359,6 +4361,7 @@
             "ballText": "BALL {ball}",
             "boardMode": "message_bay",
             "transition": "fade",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 1.2,
             "stripTitle": "READY TO LAUNCH",
@@ -4539,6 +4542,7 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.19,
             "stripTitle": "DANGER!",
@@ -4623,6 +4627,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.27,
             "stripTitle": "LAST WARNING!",
@@ -4731,10 +4736,13 @@
             "marqueeHz": 0.0,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.8,
             "stripTitle": "TILT!",
             "stripSubtitle": "TABLE BLACKOUT",
+            "stripBadge": "TILT!",
             "boardFx": "fx_spark_3"
           }
         }
@@ -4845,10 +4853,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "SOFT SKILL SHOT!",
             "stripSubtitle": "+{points} COASTER {seconds}S",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -4958,6 +4968,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "PRECISION SKILL!",
@@ -5038,10 +5049,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.27,
             "stripTitle": "SUPER SKILL ARMED",
             "stripSubtitle": "HIT RAMP IN {seconds}S!",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -5160,10 +5173,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.89,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.89,
             "stripTitle": "SUPER SKILL SHOT!",
             "stripSubtitle": "+{points} + LOCK LIT",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -5224,10 +5240,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.19,
             "stripTitle": "BALL SAVE ENDING",
-            "stripSubtitle": "{seconds}S REMAINING"
+            "stripSubtitle": "{seconds}S REMAINING",
+            "stripBadge": "{seconds}S!"
           }
         }
       ]
@@ -5348,6 +5366,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "BALL SAVED!",
@@ -5438,6 +5457,8 @@
             "ballText": "BALL {ball}",
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.8,
             "stripTitle": "SHOOT AGAIN!",
@@ -5531,6 +5552,7 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "KICKBACK LIT!",
@@ -5614,6 +5636,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "KICKBACK SAVE!",
@@ -5698,10 +5721,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "REEF POST UP!",
-            "stripSubtitle": "CENTER SAVE {seconds}S"
+            "stripSubtitle": "CENTER SAVE {seconds}S",
+            "stripBadge": "{seconds}S!"
           }
         }
       ]
@@ -5755,6 +5780,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "REEF POST DOWN",
@@ -5825,6 +5851,7 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "FERRIS DIVERTER!",
@@ -5925,10 +5952,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.57,
             "stripTitle": "EXTRA BALL LIT!",
-            "stripSubtitle": "SHOOT TICKET BOOTH"
+            "stripSubtitle": "SHOOT TICKET BOOTH",
+            "stripBadge": "+1 BALL!"
           }
         }
       ]
@@ -6047,10 +6076,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.13,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.13,
             "stripTitle": "EXTRA BALL!",
             "stripSubtitle": "EARNED: {extra_balls}",
+            "stripBadge": "+1 BALL!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -6139,6 +6171,7 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.19,
             "stripTitle": "MYSTERY READY!",
@@ -6231,10 +6264,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "+{points} + KICKBACK",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -6317,6 +6352,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "MYSTERY PRIZE!",
@@ -6398,10 +6434,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "+{points} + LOCK {locks}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -6499,6 +6537,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "MYSTERY PRIZE!",
@@ -6589,10 +6628,12 @@
             "marqueeHz": 2.4,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "MYSTERY JACKPOT!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -7099,6 +7140,7 @@
             "marqueeHz": 1.8,
             "boardMode": "message_bay",
             "transition": "fade",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 0.85,
             "stripTitle": "J-A-W DROP!",
@@ -7210,7 +7252,7 @@
         {
           "message": {
             "title": "THE MAW OPENS!",
-            "subtitle": "+{points} SHOOT MAW",
+            "subtitle": "+{points} - SHOOT MAW",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "magenta",
@@ -7219,10 +7261,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.4,
             "stripTitle": "THE MAW OPENS!",
-            "stripSubtitle": "+{points} SHOOT MAW"
+            "stripSubtitle": "+{points} - SHOOT MAW",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -7532,6 +7576,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.36,
             "stripTitle": "T-I-C-K COMPLETE!",
@@ -7587,7 +7632,7 @@
         {
           "message": {
             "title": "R-I-D-E COMPLETE!",
-            "subtitle": "+{points} BOOTH LIT",
+            "subtitle": "+{points} - BOOTH LIT",
             "t": 0.0,
             "seconds": 1.65,
             "tubePulseColor": "magenta",
@@ -7596,10 +7641,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.4,
             "stripTitle": "R-I-D-E COMPLETE!",
-            "stripSubtitle": "+{points} BOOTH LIT"
+            "stripSubtitle": "+{points} - BOOTH LIT",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -7654,6 +7701,7 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "ATTRACTION READY",
@@ -7875,6 +7923,7 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "FERRIS POD {count}!",
@@ -8093,10 +8142,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "PRISM CHARGE!",
-            "stripSubtitle": "+{points}"
+            "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -8176,10 +8227,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.32,
             "stripTitle": "VOLTAGE {mult}X!",
-            "stripSubtitle": "SURGE ACTIVE {seconds}S"
+            "stripSubtitle": "SURGE ACTIVE {seconds}S",
+            "stripBadge": "{seconds}S!"
           }
         }
       ]
@@ -8262,10 +8315,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.4,
             "stripTitle": "VOLTAGE {mult}X!",
-            "stripSubtitle": "SURGE ACTIVE {seconds}S"
+            "stripSubtitle": "SURGE ACTIVE {seconds}S",
+            "stripBadge": "{seconds}S!"
           }
         }
       ]
@@ -8387,10 +8442,12 @@
             "marqueeHz": 2.4,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.57,
             "stripTitle": "MAX VOLTAGE {mult}X!",
             "stripSubtitle": "OVERDRIVE {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -8436,6 +8493,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "VOLTAGE COOLED",
@@ -8620,6 +8678,7 @@
             "marqueeHz": 2.2,
             "boardMode": "message_bay",
             "transition": "fade",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 1.2,
             "stripTitle": "ABYSS DROP RAMP",
@@ -8839,6 +8898,7 @@
             "marqueeHz": 2.2,
             "boardMode": "message_bay",
             "transition": "fade",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 1.2,
             "stripTitle": "TIDAL COASTER!",
@@ -8926,7 +8986,7 @@
         {
           "message": {
             "title": "CARNIVAL COMBO!",
-            "subtitle": "+{points} CHAIN NEXT",
+            "subtitle": "+{points} - CHAIN NEXT",
             "t": 0.0,
             "seconds": 1.35,
             "tubePulseColor": "cyan",
@@ -8935,10 +8995,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "CARNIVAL COMBO!",
-            "stripSubtitle": "+{points} CHAIN NEXT"
+            "stripSubtitle": "+{points} - CHAIN NEXT",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -8989,7 +9051,7 @@
         {
           "message": {
             "title": "DOUBLE COMBO!",
-            "subtitle": "+{points} KEEP FLOW",
+            "subtitle": "+{points} - KEEP FLOW",
             "t": 0.0,
             "seconds": 1.45,
             "tubePulseColor": "magenta",
@@ -8998,10 +9060,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "DOUBLE COMBO!",
-            "stripSubtitle": "+{points} KEEP FLOW"
+            "stripSubtitle": "+{points} - KEEP FLOW",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -9092,7 +9156,7 @@
         {
           "message": {
             "title": "TRIPLE COMBO!",
-            "subtitle": "+{points} CHAIN NEXT",
+            "subtitle": "+{points} - CHAIN NEXT",
             "t": 0.0,
             "seconds": 1.6,
             "tubePulseColor": "gold",
@@ -9101,10 +9165,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.36,
             "stripTitle": "TRIPLE COMBO!",
-            "stripSubtitle": "+{points} CHAIN NEXT"
+            "stripSubtitle": "+{points} - CHAIN NEXT",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -9228,10 +9294,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.89,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.89,
             "stripTitle": "GRAND MIDWAY!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -9615,6 +9684,7 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.57,
             "stripTitle": "BALL {locks} LOCKED!",
@@ -9782,6 +9852,7 @@
             "marqueeHz": 2.4,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "BALL {locks} LOCKED!",
@@ -10080,7 +10151,7 @@
         {
           "message": {
             "title": "MAW MULTIBALL!",
-            "subtitle": "{balls} BALLS ARROWS LIT",
+            "subtitle": "{balls} BALLS - ARROWS LIT",
             "t": 0.0,
             "seconds": 3.4,
             "tubePulseColor": "magenta",
@@ -10090,10 +10161,13 @@
             "ballText": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.4,
             "stripTitle": "MAW MULTIBALL!",
-            "stripSubtitle": "{balls} BALLS ARROWS LIT",
+            "stripSubtitle": "{balls} BALLS - ARROWS LIT",
+            "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -10257,7 +10331,7 @@
         {
           "message": {
             "title": "FERRIS MULTIBALL!",
-            "subtitle": "{balls} BALLS COASTER LIT",
+            "subtitle": "{balls} BALLS - COASTER LIT",
             "t": 0.0,
             "seconds": 3.2,
             "tubePulseColor": "gold",
@@ -10267,10 +10341,13 @@
             "ballText": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.4,
             "stripTitle": "FERRIS MULTIBALL!",
-            "stripSubtitle": "{balls} BALLS COASTER LIT",
+            "stripSubtitle": "{balls} BALLS - COASTER LIT",
+            "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -10421,7 +10498,7 @@
         {
           "message": {
             "title": "RINGMASTER SHOWDOWN",
-            "subtitle": "{balls} BALLS DOUBLE ALL",
+            "subtitle": "{balls} BALLS - DOUBLE ALL",
             "t": 0.0,
             "seconds": 3.4,
             "tubePulseColor": "uv",
@@ -10431,10 +10508,13 @@
             "ballText": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.4,
             "stripTitle": "RINGMASTER SHOW!",
-            "stripSubtitle": "{balls} BALLS DOUBLE ALL",
+            "stripSubtitle": "{balls} BALLS - DOUBLE ALL",
+            "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -10513,10 +10593,13 @@
             "ballText": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.56,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.56,
             "stripTitle": "ADD-A-BALL!",
             "stripSubtitle": "{balls} BALLS ACTIVE",
+            "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_spark_3"
           }
         }
@@ -10644,10 +10727,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.72,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.72,
             "stripTitle": "MAW JACKPOT!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -10733,7 +10819,7 @@
         {
           "message": {
             "title": "SUPER JACKPOT LIT",
-            "subtitle": "SHOOT MAW {points}",
+            "subtitle": "SHOOT MAW - {points}",
             "t": 0.0,
             "seconds": 1.7,
             "tubePulseColor": "gold",
@@ -10742,10 +10828,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.5,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.5,
             "stripTitle": "SUPER JACKPOT LIT",
-            "stripSubtitle": "SHOOT MAW {points}",
+            "stripSubtitle": "SHOOT MAW - {points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -10877,10 +10966,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.13,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.13,
             "stripTitle": "MAW SUPER JACKPOT!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11018,10 +11110,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.64,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.64,
             "stripTitle": "SKY-WHEEL JP!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11139,10 +11234,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.72,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.72,
             "stripTitle": "SHOWTIME JACKPOT!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11245,6 +11343,8 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.8,
             "stripTitle": "FINALE LIT!",
@@ -11439,7 +11539,7 @@
         {
           "message": {
             "title": "ABYSSAL FINALE!",
-            "subtitle": "{balls} BALLS  {seconds}S",
+            "subtitle": "{balls} BALLS - {seconds}S!",
             "t": 0.0,
             "seconds": 3.5,
             "tubePulseColor": "gold",
@@ -11449,10 +11549,13 @@
             "ballText": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.4,
             "stripTitle": "ABYSSAL FINALE!",
-            "stripSubtitle": "{balls} BALLS  {seconds}S",
+            "stripSubtitle": "{balls} BALLS - {seconds}S!",
+            "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11563,10 +11666,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.64,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.64,
             "stripTitle": "FINALE JACKPOT!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11654,7 +11760,7 @@
         {
           "message": {
             "title": "GRAND SUPER LIT!",
-            "subtitle": "SHOOT MAW {points}",
+            "subtitle": "SHOOT MAW - {points}",
             "t": 0.0,
             "seconds": 1.8,
             "tubePulseColor": "gold",
@@ -11663,10 +11769,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.5,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.5,
             "stripTitle": "GRAND SUPER LIT!",
-            "stripSubtitle": "SHOOT MAW {points}",
+            "stripSubtitle": "SHOOT MAW - {points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11801,10 +11910,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.3,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.3,
             "stripTitle": "GRAND SUPER!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11886,10 +11998,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "VICTORY LAPS!",
             "stripSubtitle": "RAMPS PAY {points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -11966,10 +12081,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.56,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.56,
             "stripTitle": "VICTORY LAP!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -12042,6 +12160,8 @@
             "marqueeHz": 2.0,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.13,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.13,
             "stripTitle": "FINALE COMPLETE!",
@@ -12282,10 +12402,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.3,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.3,
             "stripTitle": "KRAKEN TOWER UP!",
             "stripSubtitle": "{left} HITS FOR SUPER",
+            "stripBadge": "{left} HITS!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -12342,10 +12465,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.19,
             "stripTitle": "TOWER SUBMERGING",
-            "stripSubtitle": "{seconds}S LEFT TO BASH"
+            "stripSubtitle": "{seconds}S LEFT TO BASH",
+            "stripBadge": "{seconds}S!"
           }
         }
       ]
@@ -12505,10 +12630,12 @@
             "marqueeHz": 2.2,
             "boardMode": "message_bay",
             "transition": "fade",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripHoldSec": 0.95,
             "stripTitle": "KRAKEN BELL SLAM!",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -12704,6 +12831,8 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "KRAKEN SUPER!",
@@ -12784,6 +12913,7 @@
             "marqueeHz": 1.6,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "TOWER SUBMERGED",
@@ -12869,10 +12999,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.4,
             "stripTitle": "RAVE FINALE LIT!",
-            "stripSubtitle": "ABYSS RAMP {points}"
+            "stripSubtitle": "ABYSS RAMP {points}",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -12931,10 +13063,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "{mode}",
-            "stripSubtitle": "{seconds}S HURRY!"
+            "stripSubtitle": "{seconds}S HURRY!",
+            "stripBadge": "{seconds}S!"
           }
         }
       ]
@@ -13000,6 +13134,7 @@
             "marqueeHz": 1.8,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.27,
             "stripTitle": "SINGLE BALL PLAY",
@@ -13067,6 +13202,7 @@
             "marqueeHz": 1.0,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "BALL {ball} DRAINED",
@@ -13130,6 +13266,8 @@
             "marqueeHz": 2.0,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.8,
             "stripTitle": "BONUS {base} X {bonus_x}",
@@ -13222,6 +13360,8 @@
             "marqueeHz": 1.0,
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 2.4,
             "stripTitle": "GAME OVER",
@@ -13381,10 +13521,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "JELLYFISH RAVE",
             "stripSubtitle": "BASH BUMPERS FOR {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -13477,10 +13619,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "JELLYFISH RAVE",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -13627,10 +13771,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "JELLYFISH RAVE CLEAR!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
         }
@@ -13704,6 +13851,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "JELLYFISH RAVE",
@@ -13861,10 +14009,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "CORAL RUSH",
             "stripSubtitle": "ALTERNATE RAMPS {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -13957,10 +14107,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "CORAL RUSH",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -14107,10 +14259,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "CORAL RUSH CLEAR!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
         }
@@ -14184,6 +14339,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "CORAL RUSH",
@@ -14341,10 +14497,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "FERRIS FRENZY",
             "stripSubtitle": "LIGHT PODS {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -14437,10 +14595,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "FERRIS FRENZY",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -14587,10 +14747,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "FERRIS FRENZY CLEAR!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
         }
@@ -14664,6 +14827,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "FERRIS FRENZY",
@@ -14821,10 +14985,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "BASH PRISM {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -14917,10 +15083,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "PRISM SURGE",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -15067,10 +15235,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "PRISM SURGE CLEAR!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
         }
@@ -15144,6 +15315,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "PRISM SURGE",
@@ -15301,10 +15473,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "TICKET BLITZ",
             "stripSubtitle": "SPINNERS + TARGETS {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -15397,10 +15571,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "TICKET BLITZ",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -15547,10 +15723,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "TICKET BLITZ CLEAR!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
         }
@@ -15624,6 +15803,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "TICKET BLITZ",
@@ -15782,10 +15962,12 @@
             "marqueeHz": 2.2,
             "boardMode": "strip_banner",
             "transition": "wipe_left",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.6,
             "stripTitle": "ABYSSAL DIVE",
             "stripSubtitle": "FOLLOW CYAN ARROWS {seconds}S",
+            "stripBadge": "{seconds}S!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -15878,10 +16060,12 @@
             "marqueeHz": 2.0,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.15,
             "stripTitle": "ABYSSAL DIVE",
-            "stripSubtitle": "+{points} ({left} LEFT)"
+            "stripSubtitle": "+{points} ({left} LEFT)",
+            "stripBadge": "+{points}"
           }
         }
       ]
@@ -16028,10 +16212,13 @@
             "marqueeHz": 2.4,
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 1.97,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.97,
             "stripTitle": "ABYSSAL DIVE CLEAR!",
             "stripSubtitle": "+{points}",
+            "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
         }
@@ -16105,6 +16292,7 @@
             "marqueeHz": 1.4,
             "boardMode": "strip_banner",
             "transition": "vertical_flip",
+            "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
             "stripHoldSec": 1.23,
             "stripTitle": "ABYSSAL DIVE",
