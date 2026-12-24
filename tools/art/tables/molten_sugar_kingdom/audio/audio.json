@@ -1,0 +1,409 @@
+{
+  "schemaVersion": "2.1",
+  "tableId": "molten_sugar_kingdom",
+  "sampleRateHz": 48000,
+  "mix": {
+    "channels": "stereo_48khz_preserve",
+    "sfxGain": 0.92,
+    "musicGain": 0.68,
+    "duckMusicDbOnCallout": -4.5,
+    "duckAttackSec": 0.04,
+    "duckReleaseSec": 0.35,
+    "musicCrossfadeSec": 0.45,
+    "pauseFadeSec": 0.06,
+    "maxVoices": 24,
+    "priorityOrder": ["mechanical", "callout", "music"]
+  },
+  "music": [
+    {
+      "id": "music_main",
+      "file": "music_main_loop.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "bpm": 132,
+      "key": "A Phrygian Dominant",
+      "loopStartSec": 0.0,
+      "loopEndSec": 29.0909,
+      "durationSec": 29.0909,
+      "approxLufs": -16.54,
+      "triggers": [
+        "table_start",
+        "normal_play"
+      ],
+      "description": "Main volcanic candy foundry groove"
+    },
+    {
+      "id": "music_multiball",
+      "file": "music_multiball.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "bpm": 154,
+      "key": "C Minor",
+      "loopStartSec": 0.0,
+      "loopEndSec": 24.9351,
+      "durationSec": 24.9351,
+      "approxLufs": -16.67,
+      "triggers": [
+        "cauldron_multiball",
+        "golem_multiball",
+        "peppermint_multiball"
+      ],
+      "description": "High-voltage multiball eruption frenzy"
+    },
+    {
+      "id": "music_wizard",
+      "file": "music_wizard_mode.wav",
+      "format": "48kHz 16-bit stereo WAV",
+      "bpm": 166,
+      "key": "E Minor -> G Major",
+      "loopStartSec": 0.0,
+      "loopEndSec": 23.1325,
+      "durationSec": 23.1325,
+      "approxLufs": -18.0,
+      "triggers": [
+        "wizard_eruption"
+      ],
+      "description": "Colossal Grand Volcanic Sugar Eruption finale"
+    }
+  ],
+  "sfx": [
+    {
+      "file": "sfx_bumper_candy.wav",
+      "durationSec": 0.24,
+      "approxLufs": -16.72,
+      "triggers": [
+        "bumper_lava_orange",
+        "bumper_berry_pink",
+        "bumper_mint_turq",
+        "bumper_lemon_rogue",
+        "bumper_lower_kicker"
+      ],
+      "description": "Crisp rock-candy crystal crunch + copper pop"
+    },
+    {
+      "file": "sfx_spinner_peppermint.wav",
+      "durationSec": 0.055,
+      "approxLufs": -17.95,
+      "triggers": [
+        "spinner_peppermint_gorge"
+      ],
+      "description": "Glassy peppermint disc spin tick"
+    },
+    {
+      "file": "sfx_ramp_licorice.wav",
+      "durationSec": 0.82,
+      "approxLufs": -18.75,
+      "triggers": [
+        "ramp_licorice_spiral",
+        "rail_caramel_cross"
+      ],
+      "description": "Rising spiral licorice glissando + shimmer"
+    },
+    {
+      "file": "sfx_ramp_cauldron_jump.wav",
+      "durationSec": 0.68,
+      "approxLufs": -17.36,
+      "triggers": [
+        "ramp_cauldron_jump"
+      ],
+      "description": "Cross-table lava jet jump + caramel splash"
+    },
+    {
+      "file": "sfx_cauldron_lock.wav",
+      "durationSec": 1.25,
+      "approxLufs": -17.78,
+      "triggers": [
+        "hole_cauldron_lock"
+      ],
+      "description": "Bubbling copper cauldron boil + triple lock bell"
+    },
+    {
+      "file": "sfx_golem_bash.wav",
+      "durationSec": 0.42,
+      "approxLufs": -15.56,
+      "triggers": [
+        "toy_sugar_golem"
+      ],
+      "description": "Rock-candy boulder impact + turquoise sugar arc"
+    },
+    {
+      "file": "sfx_golem_crown_pop.wav",
+      "durationSec": 0.65,
+      "approxLufs": -21.83,
+      "triggers": [
+        "toy_sugar_golem.crown"
+      ],
+      "description": "Hammered gold crown pop + sparkling burst"
+    },
+    {
+      "file": "sfx_melt_drop.wav",
+      "durationSec": 0.18,
+      "approxLufs": -18.38,
+      "triggers": [
+        "drop_melt_m",
+        "drop_melt_e",
+        "drop_melt_l",
+        "drop_melt_t",
+        "drop_fud_f",
+        "drop_fud_u",
+        "drop_fud_d"
+      ],
+      "description": "Sizzling drop plate clank + heat step"
+    },
+    {
+      "file": "sfx_bake_standup.wav",
+      "durationSec": 0.16,
+      "approxLufs": -17.96,
+      "triggers": [
+        "target_bake_b",
+        "target_bake_a",
+        "target_bake_k",
+        "target_bake_e",
+        "target_caldera_1",
+        "target_caldera_2"
+      ],
+      "description": "Crisp chocolate-vault & caldera standup chime"
+    },
+    {
+      "file": "sfx_chocolate_vuk.wav",
+      "durationSec": 0.36,
+      "approxLufs": -16.84,
+      "triggers": [
+        "hole_chocolate_vuk"
+      ],
+      "description": "Steam-piston vertical up-kicker launch"
+    },
+    {
+      "file": "sfx_foundry_scoop.wav",
+      "durationSec": 0.52,
+      "approxLufs": -17.19,
+      "triggers": [
+        "hole_foundry_scoop"
+      ],
+      "description": "Peppermint foundry saucer award chime"
+    },
+    {
+      "file": "sfx_captive_cube.wav",
+      "durationSec": 0.32,
+      "approxLufs": -19.81,
+      "triggers": [
+        "captive_sugar_cube"
+      ],
+      "description": "Faceted sugar-cube clack + boiler pressure ping"
+    },
+    {
+      "file": "sfx_peppermint_gear.wav",
+      "durationSec": 0.28,
+      "approxLufs": -24.09,
+      "triggers": [
+        "toy_peppermint_gear"
+      ],
+      "description": "Clockwork copper peppermint gear ratchet"
+    },
+    {
+      "file": "sfx_lava_diverter.wav",
+      "durationSec": 0.25,
+      "approxLufs": -18.13,
+      "triggers": [
+        "diverter_lava_gate",
+        "gate_plunger_left"
+      ],
+      "description": "Heavy iron gate clang + steam hiss"
+    },
+    {
+      "file": "sfx_upper_flipper.wav",
+      "durationSec": 0.1,
+      "approxLufs": -18.22,
+      "triggers": [
+        "flip_left_wing",
+        "flip_mid_right"
+      ],
+      "description": "Crisp auxiliary cross-fire solenoid thwack"
+    },
+    {
+      "file": "sfx_kickback_magma.wav",
+      "durationSec": 0.36,
+      "approxLufs": -16.0,
+      "triggers": [
+        "kickback_lava_left",
+        "post_magma_save"
+      ],
+      "description": "Volcanic cannon kickback + magma post rise"
+    },
+    {
+      "file": "sfx_rollover_hot.wav",
+      "durationSec": 0.13,
+      "approxLufs": -19.25,
+      "triggers": [
+        "roll_hot_h",
+        "roll_hot_o",
+        "roll_hot_t",
+        "roll_skill_vent",
+        "roll_skill_peak",
+        "roll_skill_mill",
+        "roll_left_wing_feed",
+        "roll_left_escape",
+        "roll_right_funnel",
+        "roll_right_outlane"
+      ],
+      "description": "Bright sizzling sugar-sparkle rollover chime"
+    },
+    {
+      "file": "sfx_skill_shot.wav",
+      "durationSec": 0.55,
+      "approxLufs": -17.51,
+      "triggers": [
+        "skill_shot"
+      ],
+      "description": "Sizzling volcanic caldera skill-shot flourish"
+    },
+    {
+      "file": "sfx_combo_chime.wav",
+      "durationSec": 0.28,
+      "approxLufs": -18.25,
+      "triggers": [
+        "combo",
+        "wing_combo"
+      ],
+      "description": "Bright brass-crystal wing/flow combo accent"
+    },
+    {
+      "file": "sfx_mode_complete.wav",
+      "durationSec": 0.72,
+      "approxLufs": -20.4,
+      "triggers": [
+        "mode_complete",
+        "multiplier_advance"
+      ],
+      "description": "Foundry mode completion & H-O-T multiplier brass chime"
+    },
+    {
+      "file": "sfx_lava_anvil_rise.wav",
+      "durationSec": 0.72,
+      "approxLufs": -16.41,
+      "triggers": [
+        "rising_lava_anvil:rise"
+      ],
+      "description": "Upper-caldera floor hatch rumble + rising molten sugar anvil hiss"
+    },
+    {
+      "file": "sfx_lava_anvil_hit.wav",
+      "durationSec": 0.28,
+      "approxLufs": -15.84,
+      "triggers": [
+        "rising_lava_anvil:hit"
+      ],
+      "description": "Heavy hammered copper anvil clang + turquoise crystal burst"
+    },
+    {
+      "file": "sfx_lava_anvil_lower.wav",
+      "durationSec": 0.48,
+      "approxLufs": -17.54,
+      "triggers": [
+        "rising_lava_anvil:lower"
+      ],
+      "description": "Hydraulic copper hatch cooling lock descent"
+    },
+    {
+      "file": "sfx_flip_left.wav",
+      "durationSec": 0.095,
+      "approxLufs": -17.7,
+      "triggers": [
+        "flip_left"
+      ],
+      "description": "Hammered-copper left foundry flipper clack"
+    },
+    {
+      "file": "sfx_flip_right.wav",
+      "durationSec": 0.095,
+      "approxLufs": -17.75,
+      "triggers": [
+        "flip_right"
+      ],
+      "description": "Hammered-copper right foundry flipper clack"
+    },
+    {
+      "file": "sfx_launch.wav",
+      "durationSec": 0.38,
+      "approxLufs": -15.91,
+      "triggers": [
+        "launch"
+      ],
+      "description": "Left volcanic steam-vent candy cannon launch"
+    },
+    {
+      "file": "sfx_hole_out.wav",
+      "durationSec": 0.24,
+      "approxLufs": -17.05,
+      "triggers": [
+        "holeOut"
+      ],
+      "description": "Cauldron & foundry saucer eject pop"
+    },
+    {
+      "file": "sfx_nudge.wav",
+      "durationSec": 0.14,
+      "approxLufs": -16.08,
+      "triggers": [
+        "nudge"
+      ],
+      "description": "Heavy volcanic foundry cabinet bump"
+    },
+    {
+      "file": "sfx_tilt.wav",
+      "durationSec": 0.82,
+      "approxLufs": -15.93,
+      "triggers": [
+        "tilt"
+      ],
+      "description": "Overheated boiler pressure-release tilt horn"
+    },
+    {
+      "file": "sfx_ball_saved.wav",
+      "durationSec": 0.52,
+      "approxLufs": -16.68,
+      "triggers": [
+        "ballSaved"
+      ],
+      "description": "Sparkling turquoise sugar-crystal rescue chime"
+    },
+    {
+      "file": "sfx_extra_ball.wav",
+      "durationSec": 1.15,
+      "approxLufs": -20.31,
+      "triggers": [
+        "extraBall"
+      ],
+      "description": "Triumphant royal sugar-crown extra ball fanfare"
+    },
+    {
+      "file": "sfx_jackpot.wav",
+      "durationSec": 1.45,
+      "approxLufs": -21.51,
+      "triggers": [
+        "jackpot",
+        "super_jackpot",
+        "wizard_eruption",
+        "royal_confection_combo",
+        "rising_lava_anvil:super_bonus"
+      ],
+      "description": "Heroic volcanic brass & crystal jackpot arpeggio"
+    },
+    {
+      "file": "sfx_drain.wav",
+      "durationSec": 1.05,
+      "approxLufs": -17.41,
+      "triggers": [
+        "drain"
+      ],
+      "description": "Cooling lava descend + steam sigh"
+    },
+    {
+      "file": "sfx_game_over.wav",
+      "durationSec": 2.2,
+      "approxLufs": -20.7,
+      "triggers": [
+        "game_over"
+      ],
+      "description": "Playful foundry steam-vent shutdown cadence"
+    }
+  ]
+}

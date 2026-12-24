@@ -1,0 +1,650 @@
+{
+  "schemaVersion": "2.0",
+  "tableId": "molten_sugar_kingdom",
+  "units": {
+    "width": 720,
+    "height": 960,
+    "aspect": "3:4",
+    "ballDiameter": 22.0,
+    "minPathWidth": 34.0
+  },
+  "pixelsPerUnit": 4,
+  "sheets": {
+    "ball": {
+      "file": "ball.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        32,
+        32
+      ],
+      "cellPixels": [
+        128,
+        128
+      ],
+      "ballDiameterUnits": 22.0,
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_physics_actor"
+      },
+      "trigger": "always_active_per_ball"
+    },
+    "flippers": {
+      "file": "flippers.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        132,
+        38
+      ],
+      "cellPixels": [
+        528,
+        152
+      ],
+      "columns": 2,
+      "anchor": "pivot",
+      "pivotsNorm": {
+        "main_left_rest": [
+          0.176,
+          0.5
+        ],
+        "main_left_flash": [
+          0.176,
+          0.5
+        ],
+        "main_right_rest": [
+          0.824,
+          0.5
+        ],
+        "main_right_flash": [
+          0.824,
+          0.5
+        ],
+        "upper_right_rest": [
+          0.824,
+          0.5
+        ],
+        "upper_right_flash": [
+          0.824,
+          0.5
+        ],
+        "caldera_right_rest": [
+          0.176,
+          0.5
+        ],
+        "caldera_right_flash": [
+          0.176,
+          0.5
+        ]
+      },
+      "frameOrder": [
+        "main_left_rest",
+        "main_left_flash",
+        "main_right_rest",
+        "main_right_flash",
+        "upper_right_rest",
+        "upper_right_flash",
+        "caldera_right_rest",
+        "caldera_right_flash"
+      ],
+      "timing": {
+        "flashDurationMs": 95,
+        "rotationDrivenByPhysics": true
+      },
+      "trigger": "flip_left / flip_left_wing / flip_right / flip_mid_right input actuation and ball contact"
+    },
+    "plunger_rod": {
+      "file": "plunger_rod.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        32,
+        82
+      ],
+      "cellPixels": [
+        128,
+        328
+      ],
+      "columns": 1,
+      "anchor": "top_centre",
+      "slideAxis": [
+        0.0,
+        1.0
+      ],
+      "maxSlideUnits": 64.0,
+      "frameOrder": [
+        "rod"
+      ],
+      "timing": {
+        "mode": "continuous_translation"
+      },
+      "trigger": "launch_pull_fraction (0.0 .. 1.0)"
+    },
+    "plunger_spring": {
+      "file": "plunger_spring.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        32,
+        68
+      ],
+      "cellPixels": [
+        128,
+        272
+      ],
+      "columns": 4,
+      "anchor": "bottom_centre",
+      "frameOrder": [
+        "spring_rest",
+        "spring_pull_1",
+        "spring_pull_2",
+        "spring_pull_3"
+      ],
+      "timing": {
+        "pullThresholds": [
+          0.0,
+          0.33,
+          0.66,
+          0.9
+        ]
+      },
+      "trigger": "launch_pull_fraction discrete spring compression step"
+    },
+    "bumper_candy": {
+      "file": "bumper_candy.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        62,
+        62
+      ],
+      "cellPixels": [
+        248,
+        248
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frameOrder": [
+        "orange_idle",
+        "pink_idle",
+        "turquoise_idle",
+        "lemon_idle",
+        "orange_hit",
+        "pink_hit",
+        "turquoise_hit",
+        "lemon_hit"
+      ],
+      "timing": {
+        "hitHoldMs": 110,
+        "returnEasing": "instant"
+      },
+      "trigger": "pop_bumper ball collision impulse"
+    },
+    "spinner_peppermint": {
+      "file": "spinner_peppermint.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        52,
+        52
+      ],
+      "cellPixels": [
+        208,
+        208
+      ],
+      "columns": 6,
+      "anchor": "centre",
+      "frameOrder": [
+        "rot_0",
+        "rot_30",
+        "rot_60",
+        "rot_90",
+        "rot_120",
+        "rot_150"
+      ],
+      "timing": {
+        "mode": "angular_velocity_phase",
+        "framesPerHalfRevolution": 6
+      },
+      "trigger": "spinner_peppermint_gorge / right pass"
+    },
+    "rollovers": {
+      "file": "rollovers.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        26,
+        26
+      ],
+      "cellPixels": [
+        104,
+        104
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "up",
+        "pressed"
+      ],
+      "timing": {
+        "pressedHoldMs": 120
+      },
+      "trigger": "rollover sensor"
+    },
+    "drop_targets": {
+      "file": "drop_targets.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        28,
+        16
+      ],
+      "cellPixels": [
+        112,
+        64
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "melt_up",
+        "melt_hit",
+        "melt_down"
+      ],
+      "timing": {
+        "hitFlashMs": 75
+      },
+      "trigger": "drop_melt_m/e/l/t impact"
+    },
+    "standup_targets": {
+      "file": "standup_targets.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        24,
+        26
+      ],
+      "cellPixels": [
+        96,
+        104
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "B-A-K-E / caldera / guard standup hit"
+    },
+    "captive_sugar_cube": {
+      "file": "captive_sugar_cube.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        32,
+        32
+      ],
+      "cellPixels": [
+        128,
+        128
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle",
+        "hit_flare"
+      ],
+      "timing": {
+        "flareMs": 140
+      },
+      "trigger": "captive_sugar_cube newton hit"
+    },
+    "gates_and_mechs": {
+      "file": "gates_and_mechs.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        48,
+        48
+      ],
+      "cellPixels": [
+        192,
+        192
+      ],
+      "columns": 6,
+      "anchor": "centre",
+      "pivotsNorm": {
+        "diverter_blade": [
+          0.16,
+          0.5
+        ],
+        "one_way_gate": [
+          0.5,
+          0.2
+        ]
+      },
+      "frameOrder": [
+        "diverter_blade",
+        "one_way_gate",
+        "post_down",
+        "post_up",
+        "kickback_rest",
+        "kickback_fire"
+      ],
+      "timing": {
+        "diverterSweepMs": 120,
+        "postToggleMs": 150,
+        "kickbackFireMs": 110
+      },
+      "trigger": "lava diverter, plunger gate, save post, kickback"
+    },
+    "toy_sugar_golem_core": {
+      "file": "toy_sugar_golem_core.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        112,
+        112
+      ],
+      "cellPixels": [
+        448,
+        448
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "articulated_layer"
+      },
+      "trigger": "exposed magma core when M-E-L-T drops shatter armor"
+    },
+    "toy_sugar_golem_armor": {
+      "file": "toy_sugar_golem_armor.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        128,
+        128
+      ],
+      "cellPixels": [
+        512,
+        512
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "articulated_layer"
+      },
+      "trigger": "faceted rock-candy golem torso & fists"
+    },
+    "toy_sugar_golem_crown": {
+      "file": "toy_sugar_golem_crown.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        82,
+        62
+      ],
+      "cellPixels": [
+        328,
+        248
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "articulated_layer"
+      },
+      "trigger": "hinged gold crown tilting 0 -> -28 deg on bash"
+    },
+    "toy_cauldron": {
+      "file": "toy_cauldron.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        116,
+        108
+      ],
+      "cellPixels": [
+        464,
+        432
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "pulseHz": 1.2
+      },
+      "trigger": "hole_cauldron_lock ball capture"
+    },
+    "toy_peppermint_gear": {
+      "file": "toy_peppermint_gear.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        112,
+        112
+      ],
+      "cellPixels": [
+        448,
+        448
+      ],
+      "columns": 1,
+      "anchor": "pivot",
+      "pivotNorm": [
+        0.5,
+        0.5
+      ],
+      "frameOrder": [
+        "gear_wheel"
+      ],
+      "timing": {
+        "idleRpm": 8.0,
+        "multiballRpm": 34.0,
+        "continuousRotation": true
+      },
+      "trigger": "continuous_spin"
+    },
+    "toy_rising_anvil": {
+      "file": "toy_rising_anvil.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        84,
+        84
+      ],
+      "cellPixels": [
+        336,
+        336
+      ],
+      "columns": 6,
+      "anchor": "centre",
+      "frameOrder": [
+        "hatch_closed",
+        "hatch_open_lava",
+        "anvil_emerging",
+        "anvil_up_idle",
+        "anvil_up_hit",
+        "anvil_hidden"
+      ],
+      "timing": {
+        "secondsPerFrame": 0.12,
+        "hitHoldMs": 130
+      },
+      "trigger": "rising_lava_anvil score threshold / multiball / M-E-L-T"
+    },
+    "char_forge_imps": {
+      "file": "char_forge_imps.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        124,
+        110
+      ],
+      "cellPixels": [
+        496,
+        440
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle",
+        "cheer"
+      ],
+      "timing": {
+        "cheerDurationMs": 1400
+      },
+      "trigger": "combos, B-A-K-E, guard hits, multiball"
+    },
+    "char_gingerbread_guard": {
+      "file": "char_gingerbread_guard.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        116,
+        110
+      ],
+      "cellPixels": [
+        464,
+        440
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle",
+        "cheer"
+      ],
+      "timing": {
+        "cheerDurationMs": 1400
+      },
+      "trigger": "combos, B-A-K-E, guard hits, multiball"
+    },
+    "ramp_licorice_spiral": {
+      "file": "ramp_licorice_spiral.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        378,
+        364
+      ],
+      "cellPixels": [
+        1512,
+        1456
+      ],
+      "columns": 1,
+      "anchor": [
+        277,
+        121
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls"
+    },
+    "rail_caramel_cross": {
+      "file": "rail_caramel_cross.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        88,
+        490
+      ],
+      "cellPixels": [
+        352,
+        1960
+      ],
+      "columns": 1,
+      "anchor": [
+        563,
+        261
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls"
+    },
+    "ramp_cauldron_jump": {
+      "file": "ramp_cauldron_jump.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        356,
+        252
+      ],
+      "cellPixels": [
+        1424,
+        1008
+      ],
+      "columns": 1,
+      "anchor": [
+        198,
+        184
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls"
+    },
+    "inserts": {
+      "file": "inserts.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        36,
+        36
+      ],
+      "cellPixels": [
+        144,
+        144
+      ],
+      "columns": 8,
+      "anchor": "centre",
+      "frameOrder": [
+        "arrow",
+        "diamond",
+        "starburst",
+        "bar_rect",
+        "chevron",
+        "hex",
+        "crown",
+        "pip"
+      ],
+      "timing": {
+        "pulseHzMax": 2.4,
+        "rgbTintable": true
+      },
+      "trigger": "per-lamp ruleset state"
+    },
+    "flashers_and_fx": {
+      "file": "flashers_and_fx.png",
+      "layer": "fx_over_all",
+      "cellUnits": [
+        56,
+        56
+      ],
+      "cellPixels": [
+        224,
+        224
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frameOrder": [
+        "flasher_off",
+        "flasher_lit",
+        "fx_spark_1",
+        "fx_spark_2",
+        "fx_spark_3",
+        "fx_eruption_ring",
+        "fx_ripple",
+        "fx_comet_trail"
+      ],
+      "timing": {
+        "sparkFps": 24,
+        "flasherBurstMs": 120
+      },
+      "trigger": "impacts, flasher shows, jackpots, eruptions"
+    }
+  }
+}
