@@ -38,7 +38,8 @@ class PackSkin {
                                                       const std::string& table);
 
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
-                                           float tableWidth, float tableHeight) const noexcept;
+                                           float tableWidth, float tableHeight,
+                                           bool tablet) const noexcept;
   // The surround, behind the table.
   void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) const;
   // Everything in front of it.

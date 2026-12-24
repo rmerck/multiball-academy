@@ -176,8 +176,18 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer
 }
 
 pack::DesignScreen PackSkin::arrange(const screen::Surface& surface, screen::Idiom idiom,
-                                     float tableWidth, float tableHeight) const noexcept {
-  return pack::arrange(design_, surface, idiom, tableWidth, tableHeight);
+                                     float tableWidth, float tableHeight,
+                                     bool tablet) const noexcept {
+  pack::ArtShape shape;
+  float w = 0.0F;
+  float h = 0.0F;
+  if (SDL_Texture* const t = art("ctrl_flip_left_normal"); t != nullptr && SDL_GetTextureSize(t, &w, &h)) {
+    shape.flipper = h / w;
+  }
+  if (SDL_Texture* const t = art("hud_panel"); t != nullptr && SDL_GetTextureSize(t, &w, &h)) {
+    shape.panel = w / h;
+  }
+  return pack::arrange(design_, surface, idiom, tableWidth, tableHeight, tablet, shape);
 }
 
 SDL_Texture* PackSkin::art(const std::string& name) const noexcept {
@@ -254,7 +264,7 @@ void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where)
     name = "surround_mac";
   } else if (where.mode == pack::ScreenMode::Landscape) {
     name = "surround_ipad_landscape";
-  } else if (where.mode == pack::ScreenMode::Flanked) {
+  } else if (where.mode == pack::ScreenMode::Flanked || where.tablet) {
     name = "surround_ipad";
   }
   SDL_Texture* const t = art(name);
