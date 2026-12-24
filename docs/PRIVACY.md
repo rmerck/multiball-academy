@@ -7,6 +7,10 @@ Multiball Academy collects no data.
 - It asks for no permissions: no camera, microphone, location, motion, Bluetooth, contacts or photos.
 - It does not track you and contains no tracking code.
 
+## The App Store
+
+Downloads from the App Store are handled by Apple under [Apple's privacy policy](https://www.apple.com/legal/privacy/). Apple gives developers statistics about downloads and use, and crash reports, drawn from people who have chosen in their device settings to share them. That sharing is between you and Apple; the game itself sends nothing.
+
 ## What is stored on your device
 
 Three small files, kept in the game's own data directory and never sent anywhere:
@@ -18,7 +22,7 @@ Three small files, kept in the game's own data directory and never sent anywhere
 If the game finds the high score file or the settings file damaged or not in the form it writes, it does not use it and does not delete it: it moves it aside in the same directory as `highscores.txt.bad` or `settings.txt.bad` (or `.bad.1` to `.bad.9` if earlier ones are still there) and starts afresh. Those copies hold nothing but what the file held. A saved game that is damaged, or was written by another version, is simply deleted.
 
 - iPhone and iPad: inside the app's own storage, which other apps cannot read. If you back up your device with iCloud or a computer, the file is part of your own backup like the rest of the app's data.
-- macOS: `~/Library/Application Support/multiball-academy/` (`highscores.txt`, `settings.txt`, `savedgame.bin`)
+- macOS: `~/Library/Application Support/multiball-academy/` (`highscores.txt`, `settings.txt`, `savedgame.bin`). A sandboxed (Mac App Store) build keeps the same directory inside its container, `~/Library/Containers/io.github.rmerck.multiballacademy/Data/`.
 - Linux: `~/.local/share/multiball-academy/` (or under `XDG_DATA_HOME` if that is set)
 
 ## Deleting it

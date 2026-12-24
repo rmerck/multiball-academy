@@ -1,6 +1,6 @@
 # Support
 
-Multiball Academy is a pinball game for iPhone, iPad, macOS and Linux.
+Multiball Academy is a pinball game for iPhone, iPad, macOS and Linux. The iPhone and iPad version is [on the App Store](https://apps.apple.com/app/id6834599597), free.
 
 ## Getting help or reporting a problem
 
@@ -10,7 +10,7 @@ Open an issue at <https://github.com/rmerck/multiball-academy/issues>; anyone wi
 - the game's version, shown on the About screen;
 - what you did, what you expected and what happened.
 
-Issues are public: do not put personal information in one. To report a security problem privately, use "Report a vulnerability" on the repository's Security tab.
+Issues are public: do not put personal information in one. To report a security problem privately, use "Report a vulnerability" on the repository's Security tab, or write to <dev@mrck.app>.
 
 ## Common questions
 
@@ -18,7 +18,7 @@ Issues are public: do not put personal information in one. To report a security 
 
 **There is no sound on my iPhone or iPad.** The game follows the ring/silent switch, like other games' sound effects: with the device set to silent, it is silent.
 
-**How do I reset the high scores?** On iPhone and iPad, delete the app and install it again. On macOS and Linux, delete the file named in the [privacy policy](PRIVACY.md).
+**How do I reset the high scores?** On iPhone and iPad, use RESET HIGH SCORES in SETTINGS. On macOS and Linux, delete the file named in the [privacy policy](PRIVACY.md).
 
 **My high scores are gone.** If the score file was damaged, the game sets it aside and starts a new table; the [privacy policy](PRIVACY.md) says where the copy is.
 
