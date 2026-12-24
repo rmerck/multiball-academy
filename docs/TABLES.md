@@ -100,6 +100,8 @@ Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"cou
 
 Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
+Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
+
 ## Not yet supported
 
 Entering initials is the classic table's only. A table keeps its five best scores in `scores-<id>.txt`.
