@@ -106,6 +106,7 @@ class PackGame {
   void turnSprite(std::string_view id, float degrees);
   void spinSprite(std::string_view id, float rpm);
   void showFrame(std::string_view id, int frame);  // -1: back to normal.
+  void playSprite(std::string_view id);
 
   // For tests: puts a ball somewhere, moving.
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);

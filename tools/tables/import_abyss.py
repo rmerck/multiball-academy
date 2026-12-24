@@ -37,6 +37,9 @@ PLACEMENT = {
     "canopy": {"offset": [10.0, -18.0], "scale": 0.98},
     "spring": {"offset": [0.0, 62.0]},
     "diverter": {"scale": 0.92},
+    "flasher": {"scale": 0.36, "lit": 0.52},
+    "ring": {"scale": 1.65},
+    "spark": {"scale": 0.92},
 }
 TINTS = {"cyan": [0, 245, 255], "magenta": [255, 30, 185], "lime": [184, 255, 10],
          "gold": [255, 212, 50], "uv": [168, 60, 255]}
@@ -398,12 +401,22 @@ class Builder:
         self.sprite("booth", "toy_ticket_booth", booth["center"],
                     scale=self.place("booth", booth)["scale"], **above)
         fx = "flashers_and_fx"
+        cell = self.sheets[fx]["cellUnits"][0]
         for f in self.layout["flashers"]:
-            size = f["radius"] * 56.0 / 12.0
+            p = self.place("flasher", f)
+            scale = p["scale"] * f["radius"] / 12.0
             self.sprite(f["id"], fx, f["center"], frame=self.frame(fx, "flasher_off"),
-                        scale=size / self.sheets[fx]["cellUnits"][0], **above)
-            self.lamp(f["id"], fx, "flasher_lit", f["center"], size, layer=1,
+                        scale=scale, **above)
+            self.lamp(f["id"], fx, "flasher_lit", f["center"],
+                      cell * p["lit"] * f["radius"] / 12.0, layer=1,
                       tint=TINTS.get(f["color"], [255, 255, 255]))
+        # Bursts the rules set off: a spark on a struck bumper, a ring at the Maw.
+        for b in self.layout["bumpers"]:
+            self.sprite("spark_" + b["id"], fx, b["center"], frame=self.frame(fx, "fx_spark_2"),
+                        scale=self.place("spark")["scale"], hidden=True, loop=False, **above)
+        mouth = next(h for h in self.layout["holes"] if h["id"] == "hole_maw_lock")
+        self.sprite("jackpot_ring", fx, mouth["center"], frame=self.frame(fx, "fx_jackpot_ring"),
+                    scale=self.place("ring")["scale"], hidden=True, loop=False, **above)
 
     def inserts(self):
         for lamp in self.layout["lamps"]:

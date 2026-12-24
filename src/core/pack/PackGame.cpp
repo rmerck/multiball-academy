@@ -472,7 +472,7 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
           static_cast<int>(static_cast<std::int64_t>(now * static_cast<double>(s.fps)) % s.frames);
     }
   } else if (s.hiddenUntilPlayed && started != 0 && !s.loop &&
-             steps_ - (started - 1) > steps(0.5)) {
+             steps_ - (started - 1) > steps(0.25)) {
     state.visible = false;
   }
   if (look.frame >= 0) {
@@ -774,6 +774,12 @@ void PackGame::spinSprite(std::string_view id, float rpm) {
 void PackGame::showFrame(std::string_view id, int frame) {
   if (const int found = spec_.findSprite(id); found >= 0) {
     looks_[static_cast<std::size_t>(found)].frame = frame;
+  }
+}
+
+void PackGame::playSprite(std::string_view id) {
+  if (const int found = spec_.findSprite(id); found >= 0) {
+    played_[static_cast<std::size_t>(found)] = steps_ + 1;
   }
 }
 

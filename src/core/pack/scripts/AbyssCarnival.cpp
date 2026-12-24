@@ -56,6 +56,7 @@ class AbyssCarnival final : public TableScript {
     score(game, points);
     game.say(text);
     game.playSound("jackpot");
+    game.playSprite("jackpot_ring");
     cheerUntil_ = game.seconds() + 1.5;
     flashAll(game, 1.2);
   }
@@ -604,6 +605,7 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
       score(game, 1'000);
     }
     bonus_ += 500;
+    game.playSprite("spark_" + std::string(id));
     flash(game, 2, 0.12);
   } else if (verb == "hit" && id.starts_with("sling_")) {
     score(game, 500);
