@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "core/pack/TableScript.hpp"
+
 namespace pinball::pack {
 
 namespace {
@@ -34,6 +36,11 @@ constexpr int kTiltWarnings = 2;
 // Collision categories: one for each level, and one for balls.
 constexpr std::uint64_t kLevelBits[2] = {0x1U, 0x2U};
 constexpr std::uint64_t kBallBit = 0x4U;
+constexpr std::uint64_t kFirstGateBit = 0x8U;  // One each for one-way walls.
+constexpr float kTurn = 6.28318530717959F;
+constexpr float kRailLeast = 120.0F;  // Units a second once over the crest.
+constexpr float kSpinDecay = 0.985F;  // Of a spinner's speed, each step.
+constexpr float kTurnRate = 420.0F;   // Degrees a second a turned sprite moves.
 
 // A triangle wave from 0 to 1 and back once a period, eased at both ends.
 float swingAt(double seconds, float period) noexcept {
@@ -66,6 +73,35 @@ Pose poseOf(const Motion& m, double seconds) noexcept {
 
 float lengthOf(b2Vec2 v) noexcept { return std::sqrt(v.x * v.x + v.y * v.y); }
 
+struct PathPoint {
+  Vec2 at{};
+  Vec2 heading{0.0F, -1.0F};
+  bool past = false;  // Beyond the end.
+};
+
+PathPoint along(const std::vector<Vec2>& path, float distance) noexcept {
+  PathPoint out{path.front(), {0.0F, -1.0F}, false};
+  float left = std::max(0.0F, distance);
+  for (std::size_t i = 1; i < path.size(); ++i) {
+    const Vec2 a = path[i - 1];
+    const float dx = path[i].x - a.x;
+    const float dy = path[i].y - a.y;
+    const float length = std::sqrt(dx * dx + dy * dy);
+    if (length <= 0.0F) {
+      continue;
+    }
+    out.heading = {dx / length, dy / length};
+    if (left <= length) {
+      out.at = {a.x + out.heading.x * left, a.y + out.heading.y * left};
+      return out;
+    }
+    left -= length;
+  }
+  out.at = path.back();
+  out.past = true;
+  return out;
+}
+
 }  // namespace
 
 PackGame::PackGame(TableSpec spec) : spec_(std::move(spec)) {
@@ -73,6 +109,7 @@ PackGame::PackGame(TableSpec spec) : spec_(std::move(spec)) {
   parts_.resize(spec_.elements.size());
   lamps_.assign(spec_.lamps.size(), 0);
   played_.assign(spec_.sprites.size(), 0);
+  looks_.assign(spec_.sprites.size(), {});
   build();
   newGame();
 }
@@ -95,10 +132,14 @@ void PackGame::build() {
   }
 
   const auto at = [this](Vec2 p) { return b2Vec2{metres(p.x), metres(p.y)}; };
+  const b2BodyDef anchorDef = b2DefaultBodyDef();
+  anchor_ = b2CreateBody(world_, &anchorDef);
+  std::uint64_t gateBit = kFirstGateBit;
   for (std::size_t i = 0; i < spec_.elements.size(); ++i) {
     const Element& e = spec_.elements[i];
     if (e.kind == Element::Kind::Sensor || e.kind == Element::Kind::Hole ||
-        e.kind == Element::Kind::Drain) {
+        e.kind == Element::Kind::Drain || e.kind == Element::Kind::Rail ||
+        e.kind == Element::Kind::Spinner) {
       continue;  // Found by position, not by collision.
     }
     b2BodyDef bodyDef = b2DefaultBodyDef();
@@ -112,6 +153,11 @@ void PackGame::build() {
       bodyDef.rotation = b2MakeRot(e.restDeg * kRadians);
       parts_[i].angle = e.restDeg * kRadians;
     }
+    if (e.kind == Element::Kind::Captive) {
+      bodyDef.type = b2_dynamicBody;
+      bodyDef.position = b2ToPos(at(e.center));
+      bodyDef.isBullet = true;
+    }
     const b2BodyId body = b2CreateBody(world_, &bodyDef);
     parts_[i].body = body;
 
@@ -120,6 +166,10 @@ void PackGame::build() {
     shape.material.restitution = e.kind == Element::Kind::Flipper ? 0.35F : e.restitution;
     shape.filter.categoryBits = kLevelBits[e.level];
     shape.filter.maskBits = kBallBit;
+    if (e.kind == Element::Kind::OneWay) {
+      shape.filter.categoryBits = gateBit;
+      gateBit <<= 1U;
+    }
     // The element's index rides in the shape's user data, one more than it.
     shape.userData = reinterpret_cast<void*>(static_cast<std::uintptr_t>(i + 1));  // NOLINT
 
@@ -144,6 +194,27 @@ void PackGame::build() {
       case Element::Kind::Bumper: {
         const b2Circle circle{at(e.center), metres(e.radius)};
         b2CreateCircleShape(body, &shape, &circle);
+        break;
+      }
+      case Element::Kind::Captive: {
+        shape.density = 8.0F;
+        shape.filter.maskBits = kBallBit;
+        const b2Circle circle{{0.0F, 0.0F}, metres(e.radius)};
+        parts_[i].shape = b2CreateCircleShape(body, &shape, &circle);
+        // It slides along the line between its two points and no further.
+        const b2Vec2 line{metres(e.points[1].x - e.points[0].x),
+                          metres(e.points[1].y - e.points[0].y)};
+        const float travel = std::max(0.001F, lengthOf(line));
+        const b2Rot axis{line.x / travel, line.y / travel};
+        b2PrismaticJointDef joint = b2DefaultPrismaticJointDef();
+        joint.base.bodyIdA = anchor_;
+        joint.base.bodyIdB = body;
+        joint.base.localFrameA = {at(e.points[0]), axis};
+        joint.base.localFrameB = {{0.0F, 0.0F}, axis};
+        joint.enableLimit = true;
+        joint.lowerTranslation = 0.0F;
+        joint.upperTranslation = travel;
+        b2CreatePrismaticJoint(world_, &joint);
         break;
       }
       default: {
@@ -191,12 +262,26 @@ void PackGame::newGame() {
   }
   std::ranges::fill(lamps_, std::int8_t{0});
   std::ranges::fill(played_, std::uint64_t{0});
+  std::ranges::fill(looks_, Look{});
   for (std::size_t i = 0; i < parts_.size(); ++i) {
-    if (parts_[i].down) {
-      parts_[i].down = false;
-      b2Body_Enable(parts_[i].body);
+    const Element& e = spec_.elements[i];
+    Part& part = parts_[i];
+    setBallDown(i, e.startsDown);
+    part.cooldown = 0;
+    part.struck = 0;
+    part.diverted = false;
+    part.spin = 0.0F;
+    part.spinSpeed = 0.0F;
+    part.turns = 0;
+    if (e.kind == Element::Kind::Captive) {
+      b2Body_SetTransform(part.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
+                          b2Rot{1.0F, 0.0F});
+      b2Body_SetLinearVelocity(part.body, {0.0F, 0.0F});
     }
   }
+  steps_ = 0;
+  previous_ = {};
+  script_ = spec_.script.empty() ? nullptr : makeScript(spec_.script);
   counts_.clear();
   pending_.clear();
   sounds_.clear();
@@ -226,12 +311,14 @@ void PackGame::placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int lev
     return;
   }
   Slot& ball = slots_[slot];
-  if (!ball.active) {
+  // A ball in a hole or on a rail is out of the world until it is placed.
+  if (!ball.active || !b2Body_IsEnabled(ball.body)) {
     b2Body_Enable(ball.body);
     ball.active = true;
   }
   ball.hole = -1;
   ball.held = 0;
+  ball.rail = -1;
   ball.level = level == 1 ? 1 : 0;
   b2Filter filter = b2Shape_GetFilter(ball.shape);
   filter.maskBits = kBallBit | kLevelBits[ball.level];
@@ -266,7 +353,7 @@ bool PackGame::ballAwaitingLaunch() const noexcept {
   }
   const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
   return std::ranges::any_of(slots_, [&](const Slot& ball) {
-    if (!ball.active || ball.hole >= 0) {
+    if (!ball.active || ball.hole >= 0 || ball.rail >= 0) {
       return false;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
@@ -296,7 +383,15 @@ Pose PackGame::elementPose(std::size_t element) const noexcept {
   if (e.kind == Element::Kind::Flipper) {
     return {{}, e.center, parts_[element].angle - e.restDeg * kRadians};
   }
-  return poseOf(e.motion, static_cast<double>(steps_) * kStepSeconds);
+  if (e.kind == Element::Kind::Captive) {
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(parts_[element].body));
+    return {{p.x * unitsPerMetre_ - e.center.x, p.y * unitsPerMetre_ - e.center.y}, {}, 0.0F};
+  }
+  return poseOf(e.motion, seconds());
+}
+
+float PackGame::spinnerAngle(std::size_t element) const noexcept {
+  return element < parts_.size() ? parts_[element].spin : 0.0F;
 }
 
 SpriteState PackGame::sprite(std::size_t index) const noexcept {
@@ -305,25 +400,54 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
     return state;
   }
   const Sprite& s = spec_.sprites[index];
-  const double now = static_cast<double>(steps_) * kStepSeconds;
+  const Look& look = looks_[index];
+  const double now = seconds();
+  int shown = s.frame;
+  bool turnsItself = false;
   if (s.follow == Sprite::Follow::Element) {
-    state.pose = elementPose(static_cast<std::size_t>(s.element));
-    state.visible = !dropDown(static_cast<std::size_t>(s.element));
+    const auto i = static_cast<std::size_t>(s.element);
+    const Element& e = spec_.elements[i];
+    const Part& part = parts_[i];
+    state.pose = elementPose(i);
+    turnsItself = e.kind == Element::Kind::Flipper || e.motion.type != Motion::Type::None;
+    state.visible = !part.down || s.downFrame >= 0;
+    if (e.kind == Element::Kind::Spinner) {
+      const float turned = part.spin / kTurn;
+      shown = static_cast<int>((turned - std::floor(turned)) * static_cast<float>(s.frames)) %
+              s.frames;
+    }
+    if (e.kind == Element::Kind::Flipper && s.pressedFrame >= 0 && !tilted_ &&
+        (e.rightSide ? previous_.rightFlipper : previous_.leftFlipper)) {
+      shown = s.pressedFrame;
+    }
+    if (s.hitFrame >= 0 && part.struck != 0 &&
+        steps_ - (part.struck - 1) < steps(static_cast<double>(s.hitSeconds))) {
+      shown = s.hitFrame;
+    }
+    if (part.down && s.downFrame >= 0) {
+      shown = s.downFrame;
+    }
   } else if (s.follow == Sprite::Follow::Plunger) {
     state.pose.offset = {0.0F, pull_ * spec_.plungerTravel};
   } else {
     state.pose = poseOf(s.motion, now);
-    if (s.motion.type != Motion::Type::None && s.motion.type != Motion::Type::Slide) {
-      state.pose.pivot = s.motion.pivot;
-    }
+    turnsItself = s.motion.type == Motion::Type::Spin || s.motion.type == Motion::Type::Swing;
   }
+  if (!turnsItself) {
+    state.pose.pivot = s.pivot;
+  }
+  state.pose.angle += (s.angle + look.angle + look.spin) * kRadians;
+  if (s.lamp >= 0 && s.litFrame >= 0 && lampLit(static_cast<std::size_t>(s.lamp))) {
+    shown = s.litFrame;
+  }
+  state.frame = shown;
 
   const std::uint64_t started = played_[index];
   if (s.hiddenUntilPlayed && started == 0) {
     state.visible = false;
     return state;
   }
-  if (s.frames > 1 && s.fps > 0.0F) {
+  if (s.frames > 1 && s.fps > 0.0F && s.follow == Sprite::Follow::None && s.lamp < 0) {
     if (started != 0) {
       const double since = static_cast<double>(steps_ - (started - 1)) * kStepSeconds;
       const auto frame = static_cast<std::int64_t>(since * static_cast<double>(s.fps));
@@ -334,7 +458,7 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
       } else {
         state.visible = state.visible && !s.hiddenUntilPlayed;
       }
-    } else if (s.loop && s.follow == Sprite::Follow::None) {
+    } else if (s.loop) {
       state.frame =
           static_cast<int>(static_cast<std::int64_t>(now * static_cast<double>(s.fps)) % s.frames);
     }
@@ -342,10 +466,13 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
              steps_ - (started - 1) > steps(0.5)) {
     state.visible = false;
   }
+  if (look.frame >= 0) {
+    state.frame = look.frame % s.frames;
+  }
   return state;
 }
 
-void PackGame::cue(const char* name) {
+void PackGame::cue(std::string_view name) {
   const bool known = std::ranges::any_of(
       spec_.sounds, [name](const SoundFile& s) { return !s.music && s.name == name; });
   if (known && std::ranges::find(sounds_, name) == sounds_.end()) {
@@ -376,6 +503,11 @@ void PackGame::step(const InputState& input) {
   if (saveSteps_ > 0 && !ballAwaitingLaunch()) {
     --saveSteps_;
   }
+  for (Look& look : looks_) {
+    const float most = kTurnRate * static_cast<float>(kStepSeconds);
+    look.angle += std::clamp(look.target - look.angle, -most, most);
+    look.spin = std::fmod(look.spin + look.rpm * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
+  }
 
   driveParts(input);
   const float slice = static_cast<float>(kStepSeconds) / kSlices;
@@ -383,7 +515,9 @@ void PackGame::step(const InputState& input) {
     b2World_Step(world_, slice, kSubSteps);
     readContacts();
   }
+  driveRails();
   driveBalls();
+  driveCaptives();
 
   // Multiball balls come to the plunger one at a time and are launched for
   // the player.
@@ -440,8 +574,12 @@ void PackGame::step(const InputState& input) {
         }
       }
     }
+    runScript(event);
   }
   pending_.clear();
+  if (script_) {
+    script_->step(*this);
+  }
   previous_ = input;
 }
 
@@ -452,59 +590,31 @@ void PackGame::run(const Action& a) {
     case Action::Type::Score:
       award(static_cast<std::uint64_t>(a.value));
       break;
-    case Action::Type::Lamp: {
-      const auto lamp = static_cast<std::size_t>(spec_.findLamp(a.target));
-      const bool wasOn = lamps_[lamp] != 0;
-      lamps_[lamp] = static_cast<std::int8_t>(a.value);
-      if (wasOn || a.value == 0) {
-        break;
-      }
-      // lit:<prefix> happens when the last lamp of a group comes on.
-      for (const Rule& rule : spec_.rules) {
-        if (!rule.event.starts_with("lit:")) {
-          continue;
-        }
-        const std::string_view prefix = std::string_view(rule.event).substr(4);
-        bool all = a.target.starts_with(prefix);
-        for (std::size_t i = 0; all && i < spec_.lamps.size(); ++i) {
-          all = !spec_.lamps[i].id.starts_with(prefix) || lamps_[i] != 0;
-        }
-        if (all && std::ranges::find(pending_, rule.event) == pending_.end()) {
-          fire(rule.event);
-        }
-      }
+    case Action::Type::Lamp:
+      setLamp(a.target, static_cast<int>(a.value));
       break;
-    }
     case Action::Type::Count:
       counts_[a.target] += a.value;
       break;
     case Action::Type::ResetCount:
       counts_[a.target] = 0;
       break;
-    case Action::Type::Multiball: {
-      const auto wanted = std::min<std::int64_t>(a.value, kMaxBalls);
-      const auto have = static_cast<std::int64_t>(ballCount()) + queued_;
-      if (wanted > have) {
-        queued_ += static_cast<int>(wanted - have);
-        multiball_ = true;
-      }
+    case Action::Type::Multiball:
+      startMultiball(static_cast<int>(a.value));
       break;
-    }
     case Action::Type::BallSave:
-      saveSteps_ = steps(static_cast<double>(std::min<std::int64_t>(a.value, 600)));
+      saveBall(static_cast<double>(a.value));
       break;
     case Action::Type::Multiplier:
-      multiplier_ = static_cast<int>(std::clamp<std::int64_t>(multiplier_ + a.value, 1, 10));
+      addMultiplier(static_cast<int>(a.value));
       break;
     case Action::Type::ExtraBall:
-      extraBalls_ = std::min(extraBalls_ + 1, 3);
-      cue("extraBall");
+      awardExtraBall();
       break;
     case Action::Type::ResetDrops:
       for (std::size_t i = 0; i < parts_.size(); ++i) {
         if (parts_[i].down && spec_.elements[i].id.starts_with(a.target)) {
-          parts_[i].down = false;
-          b2Body_Enable(parts_[i].body);
+          setBallDown(i, false);
         }
       }
       break;
@@ -521,6 +631,214 @@ void PackGame::run(const Action& a) {
       message_ = a.target;
       messageSteps_ = kMessageSteps;
       break;
+  }
+}
+
+void PackGame::runScript(const std::string& event) {
+  if (script_ && !tilted_) {
+    script_->event(*this, event);
+  }
+}
+
+void PackGame::setBallDown(std::size_t element, bool down) {
+  Part& part = parts_[element];
+  if (part.down == down || B2_IS_NULL(part.body)) {
+    part.down = down && B2_IS_NON_NULL(part.body);
+    return;
+  }
+  part.down = down;
+  if (down) {
+    b2Body_Disable(part.body);
+  } else {
+    b2Body_Enable(part.body);
+  }
+}
+
+void PackGame::setLamp(std::string_view id, int state) {
+  const int found = spec_.findLamp(id);
+  if (found < 0) {
+    return;
+  }
+  const auto lamp = static_cast<std::size_t>(found);
+  const bool wasOn = lamps_[lamp] != 0;
+  lamps_[lamp] = static_cast<std::int8_t>(std::clamp(state, 0, 2));
+  if (wasOn || state == 0) {
+    return;
+  }
+  // lit:<prefix> happens when the last lamp of a group comes on.
+  for (const Rule& rule : spec_.rules) {
+    if (!rule.event.starts_with("lit:")) {
+      continue;
+    }
+    const std::string_view prefix = std::string_view(rule.event).substr(4);
+    bool all = id.starts_with(prefix);
+    for (std::size_t i = 0; all && i < spec_.lamps.size(); ++i) {
+      all = !spec_.lamps[i].id.starts_with(prefix) || lamps_[i] != 0;
+    }
+    if (all && std::ranges::find(pending_, rule.event) == pending_.end()) {
+      fire(rule.event);
+    }
+  }
+}
+
+bool PackGame::lampOn(std::string_view id) const noexcept {
+  const int found = spec_.findLamp(id);
+  return found >= 0 && lamps_[static_cast<std::size_t>(found)] != 0;
+}
+
+void PackGame::say(std::string text) {
+  message_ = std::move(text);
+  messageSteps_ = kMessageSteps;
+}
+
+void PackGame::saveBall(double length) {
+  saveSteps_ = steps(std::clamp(length, 0.0, 600.0));
+}
+
+void PackGame::startMultiball(int ballsInPlay) {
+  const int wanted = std::min(ballsInPlay, static_cast<int>(kMaxBalls));
+  const int have = static_cast<int>(ballCount()) + queued_;
+  if (wanted > have) {
+    queued_ += wanted - have;
+    multiball_ = true;
+  }
+}
+
+void PackGame::addMultiplier(int by) { multiplier_ = std::clamp(multiplier_ + by, 1, 10); }
+
+void PackGame::awardExtraBall() {
+  extraBalls_ = std::min(extraBalls_ + 1, 3);
+  cue("extraBall");
+}
+
+void PackGame::setDown(std::string_view id, bool down) {
+  if (const int found = spec_.findElement(id); found >= 0) {
+    setBallDown(static_cast<std::size_t>(found), down);
+  }
+}
+
+bool PackGame::isDown(std::string_view id) const noexcept {
+  const int found = spec_.findElement(id);
+  return found >= 0 && parts_[static_cast<std::size_t>(found)].down;
+}
+
+void PackGame::setDiverted(std::string_view railId, bool diverted) {
+  if (const int found = spec_.findElement(railId); found >= 0) {
+    parts_[static_cast<std::size_t>(found)].diverted = diverted;
+  }
+}
+
+void PackGame::kickBalls(Vec2 at, float radius, Vec2 velocity) {
+  for (Slot& ball : slots_) {
+    if (!ball.active || ball.hole >= 0 || ball.rail >= 0) {
+      continue;
+    }
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+    const float dx = p.x * unitsPerMetre_ - at.x;
+    const float dy = p.y * unitsPerMetre_ - at.y;
+    if (dx * dx + dy * dy <= radius * radius) {
+      b2Body_SetLinearVelocity(ball.body, {metres(velocity.x), metres(velocity.y)});
+      cue("kicker");
+    }
+  }
+}
+
+void PackGame::turnSprite(std::string_view id, float degrees) {
+  if (const int found = spec_.findSprite(id); found >= 0) {
+    looks_[static_cast<std::size_t>(found)].target = degrees;
+  }
+}
+
+void PackGame::spinSprite(std::string_view id, float rpm) {
+  if (const int found = spec_.findSprite(id); found >= 0) {
+    looks_[static_cast<std::size_t>(found)].rpm = rpm;
+  }
+}
+
+void PackGame::showFrame(std::string_view id, int frame) {
+  if (const int found = spec_.findSprite(id); found >= 0) {
+    looks_[static_cast<std::size_t>(found)].frame = frame;
+  }
+}
+
+void PackGame::driveRails() {
+  const float dt = static_cast<float>(kStepSeconds);
+  for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
+    Slot& ball = slots_[slot];
+    if (!ball.active || ball.rail < 0) {
+      continue;
+    }
+    const auto index = static_cast<std::size_t>(ball.rail);
+    const Element& e = spec_.elements[index];
+    const std::vector<Vec2>& path = ball.diverted ? e.altPoints : e.points;
+    ball.speed += ball.along < e.crest ? -e.climb * dt : e.climb * dt;
+    if (ball.along >= e.crest) {
+      ball.speed = std::max(ball.speed, kRailLeast);
+    }
+    ball.speed = std::clamp(ball.speed, -e.maxSpeed, e.maxSpeed);
+    ball.along += ball.speed * dt;
+    const PathPoint here = along(path, ball.along);
+    const bool back = ball.along <= 0.0F && ball.speed < 0.0F;
+    if (!back && !here.past) {
+      b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(here.at.x), metres(here.at.y)}),
+                          b2Rot{1.0F, 0.0F});
+      continue;
+    }
+    // Off one end or the other, rolling on the way it was going.
+    const PathPoint end = back ? along(path, 0.0F) : here;
+    const float speed = ball.speed;
+    placeBall(slot, end.at, {end.heading.x * speed, end.heading.y * speed}, 0);
+    ball.inside[index] = true;
+    if (!back && !tilted_) {
+      fire("rail:" + e.id);
+    }
+  }
+}
+
+void PackGame::driveCaptives() {
+  // A one-way wall is there only for a ball that has got past it.
+  std::uint64_t gateBit = kFirstGateBit;
+  for (const Element& e : spec_.elements) {
+    if (e.kind != Element::Kind::OneWay) {
+      continue;
+    }
+    for (Slot& ball : slots_) {
+      if (!ball.active || ball.hole >= 0 || ball.rail >= 0) {
+        continue;
+      }
+      const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+      const float side = (p.x * unitsPerMetre_ - e.points[0].x) * e.pass.x +
+                         (p.y * unitsPerMetre_ - e.points[0].y) * e.pass.y;
+      b2Filter filter = b2Shape_GetFilter(ball.shape);
+      const std::uint64_t before = filter.maskBits;
+      if (side > spec_.ballRadius) {
+        filter.maskBits |= gateBit;
+      } else if (side < 0.0F) {
+        filter.maskBits &= ~gateBit;
+      }
+      if (filter.maskBits != before) {
+        b2Shape_SetFilter(ball.shape, filter);
+      }
+    }
+    gateBit <<= 1U;
+  }
+  for (std::size_t i = 0; i < parts_.size(); ++i) {
+    Part& part = parts_[i];
+    if (spec_.elements[i].kind != Element::Kind::Spinner || part.spinSpeed <= 0.0F) {
+      continue;
+    }
+    part.spin += part.spinSpeed * static_cast<float>(kStepSeconds);
+    part.spinSpeed = part.spinSpeed * kSpinDecay;
+    if (part.spinSpeed < 2.0F) {
+      part.spinSpeed = 0.0F;
+    }
+    for (const int turns = static_cast<int>(part.spin / kTurn); part.turns < turns;) {
+      ++part.turns;
+      cue("spinner");
+      if (!tilted_) {
+        fire("spin:" + spec_.elements[i].id);
+      }
+    }
   }
 }
 
@@ -588,7 +906,7 @@ void PackGame::driveParts(const InputState& input) {
     const float side = input.nudgeLeft ? 1.3F : input.nudgeRight ? -1.3F : 0.0F;
     const float up = input.nudgeUp ? -1.7F : 0.0F;
     for (Slot& ball : slots_) {
-      if (ball.active && ball.hole < 0) {
+      if (ball.active && ball.hole < 0 && ball.rail < 0) {
         const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
         b2Body_SetLinearVelocity(ball.body, {v.x + side, v.y + up});
       }
@@ -599,6 +917,9 @@ void PackGame::driveParts(const InputState& input) {
     if (warnings_ > kTiltWarnings) {
       tilted_ = true;
       saveSteps_ = 0;
+      if (script_) {
+        script_->event(*this, "tilt");
+      }
       message_ = "TILT";
       messageSteps_ = kMessageSteps;
       cue("tilt");
@@ -631,6 +952,7 @@ void PackGame::readContacts() {
         continue;
       }
       part.cooldown = kCooldown;
+      part.struck = steps_ + 1;
       if (e.kind == Element::Kind::Bumper || e.kind == Element::Kind::Kicker) {
         const b2Vec2 p = b2ToVec2(b2Body_GetPosition(slot->body));
         b2Vec2 away{};
@@ -652,15 +974,15 @@ void PackGame::readContacts() {
           b2Body_SetLinearVelocity(slot->body, {away.x / length * speed, away.y / length * speed});
         }
         cue(e.kind == Element::Kind::Bumper ? "bumper" : "kicker");
-      } else if (e.kind == Element::Kind::Target || e.kind == Element::Kind::Drop) {
+      } else if (e.kind == Element::Kind::Target || e.kind == Element::Kind::Drop ||
+                 e.kind == Element::Kind::Captive) {
         cue("target");
       }
       if (!e.id.empty()) {
         fire("hit:" + e.id);
       }
       if (e.kind == Element::Kind::Drop) {
-        part.down = true;
-        b2Body_Disable(part.body);
+        setBallDown(index, true);
         const std::string& id = e.id;
         for (const Rule& rule : spec_.rules) {
           if (!rule.event.starts_with("down:")) {
@@ -685,7 +1007,7 @@ void PackGame::readContacts() {
 void PackGame::driveBalls() {
   for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
     Slot& ball = slots_[slot];
-    if (!ball.active) {
+    if (!ball.active || ball.rail >= 0) {
       continue;
     }
     if (ball.hole >= 0) {
@@ -696,7 +1018,6 @@ void PackGame::driveBalls() {
       }
       const int level = hole.toLevel.value_or(hole.level);
       const std::vector<bool> inside = ball.inside;
-      b2Body_Enable(ball.body);
       placeBall(slot, hole.exit, hole.exitVelocity, level);
       // Still over the hole it came from: not taken again until it leaves.
       ball.inside = inside;
@@ -712,6 +1033,47 @@ void PackGame::driveBalls() {
       if (e.kind == Element::Kind::Drain) {
         lost = std::abs(at.x - e.center.x) <= e.size.x * 0.5F &&
                std::abs(at.y - e.center.y) <= e.size.y * 0.5F;
+        continue;
+      }
+      if (e.kind == Element::Kind::Rail) {
+        const float dx = at.x - e.center.x;
+        const float dy = at.y - e.center.y;
+        const bool inside = e.level == ball.level && dx * dx + dy * dy <= e.radius * e.radius;
+        if (!inside) {
+          ball.inside[i] = false;
+          continue;
+        }
+        const bool diverted = parts_[i].diverted && !e.altPoints.empty();
+        const Vec2 heading = along(diverted ? e.altPoints : e.points, 0.0F).heading;
+        const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
+        const float speed = (v.x * heading.x + v.y * heading.y) * unitsPerMetre_;
+        // Taken only by a ball arriving up it, and only once until it leaves.
+        if (ball.inside[i] || speed < std::max(1.0F, e.minSpeed)) {
+          continue;
+        }
+        ball.inside[i] = true;
+        ball.rail = static_cast<int>(i);
+        ball.diverted = diverted;
+        ball.along = 0.0F;
+        ball.speed = std::min(speed, e.maxSpeed);
+        ball.level = 1;
+        b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
+        b2Body_Disable(ball.body);
+        cue("rail");
+        if (!tilted_) {
+          fire("enter:" + e.id);
+        }
+        break;
+      }
+      if (e.kind == Element::Kind::Spinner) {
+        const float dx = at.x - e.center.x;
+        const float dy = at.y - e.center.y;
+        const bool inside = e.level == ball.level && dx * dx + dy * dy <= e.radius * e.radius;
+        if (inside && !ball.inside[i]) {
+          const float speed = lengthOf(b2Body_GetLinearVelocity(ball.body)) * unitsPerMetre_;
+          parts_[i].spinSpeed = std::min(60.0F, speed / 14.0F);
+        }
+        ball.inside[i] = inside;
         continue;
       }
       if (e.kind != Element::Kind::Sensor && e.kind != Element::Kind::Hole) {

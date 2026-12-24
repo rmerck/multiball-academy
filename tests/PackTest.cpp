@@ -213,6 +213,104 @@ std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
   return out;
 }
 
+constexpr std::string_view kMechTable = R"json({
+"format": 1, "id": "mech", "title": "Mechanisms",
+"width": 600, "height": 1000, "ballDiameter": 22,
+"plunger": {"ball": [570, 940]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[5,5],[595,5],[595,995],[5,995]]},
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,900], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,980], "size": [560,20]},
+ {"type": "rail", "id": "ramp", "radius": 20, "crest": 200, "climb": 900, "maxSpeed": 1200,
+  "points": [[100,600],[100,400],[100,200],[300,200]], "altPoints": [[100,600],[100,400],[400,400]]},
+ {"type": "spinner", "id": "spin", "center": [500,500], "radius": 20},
+ {"type": "oneway", "id": "gate", "points": [[360,700],[440,700]], "pass": [0,-1]},
+ {"type": "post", "id": "post", "center": [300,850], "radius": 10, "down": true},
+ {"type": "captive", "id": "prism", "radius": 12, "points": [[250,400],[250,340]]}
+],
+"sprites": [
+ {"id": "bat", "image": "bat.png", "columns": 2, "follow": "left", "pressedFrame": 1,
+  "x": 180, "y": 890, "w": 80, "h": 20, "pivot": [180,900], "angle": 30}
+],
+"rules": [
+ {"on": "rail:ramp", "do": [{"score": 100}]},
+ {"on": "spin:spin", "do": [{"score": 1}]},
+ {"on": "hit:prism", "do": [{"score": 5000}]}
+]
+})json";
+
+pack::TableSpec mechanisms() {
+  std::string error;
+  auto spec = pack::loadTable(kMechTable, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+void packCheckRails() {
+  pack::PackGame game(mechanisms());
+  // A strong shot climbs the ramp and comes off the far end.
+  game.placeBall(0, {100, 625}, {0, -900});
+  run(game, 0.1);
+  CHECK(game.balls().at(0).level == 1);
+  run(game, 0.75);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.x > 250.0F);
+  CHECK(game.score() == 100);
+  // A weak one rolls back out of the mouth and scores nothing.
+  game.placeBall(0, {100, 625}, {0, -350});
+  run(game, 0.1);
+  CHECK(game.balls().at(0).level == 1);
+  run(game, 0.9);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.y > 580.0F);
+  CHECK(game.score() == 100);
+  // Diverted, the same shot goes the other way.
+  game.setDiverted("ramp", true);
+  game.placeBall(0, {100, 625}, {0, -900});
+  run(game, 0.55);
+  CHECK(game.balls().at(0).position.x > 300.0F);
+  CHECK(game.balls().at(0).position.y > 380.0F);
+}
+
+void packCheckMechanisms() {
+  pack::PackGame game(mechanisms());
+  game.placeBall(0, {500, 540}, {0, -700});
+  run(game, 1.5);
+  const std::uint64_t spun = game.score();
+  CHECK(spun >= 2);
+  CHECK(game.spinnerAngle(4) > 6.0F);
+  // Up through the gate, but not back down through it.
+  game.placeBall(0, {400, 760}, {0, -600});
+  run(game, 0.12);
+  CHECK(game.balls().at(0).position.y < 700.0F);
+  run(game, 1.5);
+  CHECK(game.balls().at(0).position.y < 700.0F);
+  // The post is out of the way until it is raised.
+  CHECK(game.isDown("post"));
+  game.setDown("post", false);
+  game.placeBall(0, {300, 800}, {0, 100});
+  run(game, 0.8);
+  CHECK(game.balls().at(0).position.y < 850.0F);
+  // The prism jumps when struck, scores once, and falls home.
+  run(game, 2.0);
+  const std::uint64_t before = game.score();
+  game.placeBall(0, {250, 440}, {0, -700});
+  run(game, 0.12);
+  CHECK(game.elementPose(7).offset.y < -5.0F);
+  CHECK(game.score() == before + 5000);
+  run(game, 1.0);
+  CHECK(game.elementPose(7).offset.y > -3.0F);
+  // A flipper's picture changes while its button is held.
+  CHECK(game.sprite(0).frame == 0);
+  InputState held;
+  held.leftFlipper = true;
+  run(game, 0.2, held);
+  CHECK(game.sprite(0).frame == 1);
+  CHECK(game.sprite(0).pose.angle < -0.4F);
+}
+
 void packCheckAudio() {
   const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
   std::vector<std::uint8_t> file = wav(raw);
@@ -279,4 +377,6 @@ void testPack() {
   packCheckFlippersAndDrains();
   packCheckTiltAndSprites();
   packCheckSameGameTwice();
+  packCheckRails();
+  packCheckMechanisms();
 }

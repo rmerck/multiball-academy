@@ -365,6 +365,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/Json.cpp
   src/core/pack/PackGame.cpp
   src/core/pack/PackLayout.cpp
+  src/core/pack/TableScript.cpp
   src/core/pack/TableSpec.cpp
   src/core/pack/Wav.cpp
   src/core/Physics.cpp

@@ -44,6 +44,10 @@ struct Element {
     Hole,    // A circle that takes the ball, holds it, and lets it out.
     Flipper,
     Drain,  // A rectangle that ends the ball.
+    Rail,     // A ramp or wire: takes a ball at its start and carries it along.
+    Spinner,  // A plate on an axle that a passing ball sets turning.
+    OneWay,   // A wall the ball passes through in one direction.
+    Captive,  // A target that slides between two points when struck.
   };
   Kind kind = Kind::Wall;
   std::string id;
@@ -65,6 +69,17 @@ struct Element {
   float restDeg = 0.0F;        // Flipper, degrees, y down.
   float activeDeg = 0.0F;
   Motion motion;  // Wall, Post, Bumper, Target: a moving part.
+  bool startsDown = false;  // Out of play until the rules raise it.
+  Vec2 pass{};              // OneWay: the direction a ball may pass in.
+  // Rail. The path is `points`; `altPoints`, if given, is taken instead while
+  // the rules have the rail diverted. A ball slows by `climb` (units a second
+  // squared) for the first `crest` units of the path and rolls back out if it
+  // stops; past the crest it gathers speed again up to `maxSpeed`.
+  std::vector<Vec2> altPoints;
+  float minSpeed = 0.0F;  // Slower balls are not taken.
+  float crest = 0.0F;
+  float climb = 0.0F;
+  float maxSpeed = 0.0F;
 };
 
 struct Sprite {
@@ -86,6 +101,16 @@ struct Sprite {
   Follow follow = Follow::None;
   int element = -1;  // Follow::Element.
   bool hiddenUntilPlayed = false;
+  float angle = 0.0F;  // Degrees, turned about the pivot, before any motion.
+  int frame = 0;       // The frame shown when nothing else says otherwise.
+  // Frames for what the followed element is doing; -1: no change.
+  int hitFrame = -1;      // For hitSeconds after the element is hit.
+  int downFrame = -1;     // While the element is down (otherwise it is hidden).
+  int pressedFrame = -1;  // While a flipper's button is held.
+  float hitSeconds = 0.12F;
+  int lamp = -1;      // While this lamp is lit,
+  int litFrame = -1;  // show this frame.
+  int order = 0;      // Index among the lamps and sprites of a layer.
 };
 
 struct Lamp {
@@ -96,6 +121,13 @@ struct Lamp {
   float w = 0.0F;
   float h = 0.0F;
   int layer = 0;
+  int columns = 1;  // The picture may be a row of cells; this lamp is one.
+  int frame = 0;
+  float angle = 0.0F;  // Degrees about the lamp's middle.
+  std::uint8_t red = 255;
+  std::uint8_t green = 255;
+  std::uint8_t blue = 255;
+  float offAlpha = 0.0F;  // How much of it shows while unlit.
 };
 
 struct Action {
@@ -163,6 +195,9 @@ struct TableSpec {
   std::string background;  // Image files, relative to the table's folder.
   std::string overlay;     // Drawn over the balls of level 0; may be empty.
   std::string ballImage;
+  // The name of rules written in code (core/pack/TableScript.hpp), used with
+  // or instead of `rules`.
+  std::string script;
 
   std::vector<Element> elements;
   std::vector<Sprite> sprites;

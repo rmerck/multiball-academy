@@ -16,6 +16,7 @@ Coordinates are the table's own units, x right and y down. Angles are degrees, p
 | `balls`, `ballSaveSeconds` | Balls in a game (3), ball save after each serve (0) |
 | `plunger` | `ball` [x, y], `travel`, `maxSpeed` (units a second), `direction` [x, y] |
 | `art` | `background`, `ball`, and optional `overlay` (drawn over balls of level 0) |
+| `script` | Optional: the name of rules written in code (below) |
 | `elements`, `sprites`, `lamps`, `rules`, `sounds` | Below |
 
 ## Elements
@@ -33,6 +34,14 @@ Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (pla
 | `hole` | `center`, `radius`, `hold` (seconds), `exit`, `exitVelocity`, `toLevel` |
 | `flipper` | `button` (left or right), `pivot`, `length`, `baseRadius`, `tipRadius`, `restDeg`, `activeDeg` |
 | `drain` | `center`, `size` of a rectangle that ends the ball |
+| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` |
+| `spinner` | `center`, `radius`. A passing ball turns it; each turn is `spin:<id>` |
+| `oneway` | two `points`, `pass` [x, y]: a wall the ball goes through in that direction only |
+| `captive` | two `points` (home and far end), `radius`: a target that slides when struck |
+
+A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. Rules written in code may divert it to `altPoints`.
+
+Any element but a drain may start out of play with `"down": true`, for rules to raise (a save post, a kickback).
 
 A table needs at least one flipper and one drain. Walls, posts, bumpers and targets may have a `motion`:
 
@@ -44,7 +53,9 @@ A table needs at least one flipper and one drain. Walls, posts, bumpers and targ
 
 A sprite is a sheet of `columns` by `rows` frames (`frames`, `fps`, `loop`) drawn at `x`, `y`, `w`, `h` on `layer` 0 (under the balls) or 1 (over the playfield balls). `follow` names an element, or `plunger`, and the sprite moves and turns with it; draw it as that part stands at rest. Otherwise it may have its own `motion`. `pivot` is what turning turns about. `hidden` sprites show only when a rule plays them.
 
-A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the lamp is lit.
+Further sprite keys: `angle` (degrees, turned about the pivot), `frame` (shown when nothing else applies), and frames for what a followed element is doing: `hitFrame` (for `hitSeconds` after a hit), `downFrame` (while down, instead of hiding), `pressedFrame` (a flipper's button held). With `lamp` and `litFrame` the sprite changes while that lamp is lit. A sprite that follows a spinner takes its frame from how far the spinner has turned.
+
+A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the lamp is lit. It may be one cell of a row (`columns`, `frame`), turned (`angle`), coloured (`tint` [red, green, blue]) and faintly shown while unlit (`offAlpha`, 0 to 1).
 
 ## Sounds
 
@@ -54,11 +65,15 @@ A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the
 
 `{"on": event, "if": [conditions], "do": [actions]}`
 
-Events: `start`, `ball`, `drain`, `multiballEnd`, `hit:<id>`, `enter:<id>`, `down:<prefix>` (every drop whose id starts so is down), `lit:<prefix>` (every lamp whose id starts so is on).
+Events: `rail:<id>`, `spin:<id>`, `start`, `ball`, `drain`, `multiballEnd`, `hit:<id>`, `enter:<id>`, `down:<prefix>` (every drop whose id starts so is down), `lit:<prefix>` (every lamp whose id starts so is on).
 
 Conditions: `{"lampOn": id}`, `{"lampOff": id}`, `{"count": name, "atLeast": n}`, `{"multiball": true or false}`.
 
 Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"count": name, "by": n}`, `{"resetCount": name}`, `{"multiball": balls}`, `{"ballSave": seconds}`, `{"multiplier": n}`, `{"extraBall": 1}`, `{"resetDrops": prefix}`, `{"play": sprite}`, `{"sound": name}`, `{"music": name}`, `{"message": text}`.
+
+## Rules in code
+
+Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
 ## Not yet supported
 

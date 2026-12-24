@@ -653,10 +653,26 @@ void PackShell::drawTable(const SDL_FRect& area) {
   const auto layer = [&](int level) {
     for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
       const pack::Lamp& lamp = spec.lamps[i];
-      if (lamp.layer == level && game_->lampLit(i)) {
-        const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
-        SDL_RenderTexture(renderer_, texture(lamp.image), nullptr, &to);
+      const bool lit = game_->lampLit(i);
+      if (lamp.layer != level || (!lit && lamp.offAlpha <= 0.0F)) {
+        continue;
       }
+      SDL_Texture* const art = texture(lamp.image);
+      float w = 0.0F;
+      float h = 0.0F;
+      if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
+        continue;
+      }
+      const float cell = w / static_cast<float>(lamp.columns);
+      const SDL_FRect from{cell * static_cast<float>(lamp.frame), 0.0F, cell, h};
+      const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
+      SDL_SetTextureColorMod(art, lamp.red, lamp.green, lamp.blue);
+      SDL_SetTextureAlphaModFloat(art, lit ? 1.0F : lamp.offAlpha);
+      SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
+                               nullptr, SDL_FLIP_NONE);
+      // The same picture may be shown elsewhere in its own colours.
+      SDL_SetTextureColorMod(art, 255, 255, 255);
+      SDL_SetTextureAlphaModFloat(art, 1.0F);
     }
     for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
       const pack::Sprite& sprite = spec.sprites[i];

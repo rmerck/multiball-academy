@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "core/pack/Json.hpp"
+#include "core/pack/TableScript.hpp"
 
 namespace pinball::pack {
 
@@ -81,7 +82,7 @@ struct Reader {
   }
 };
 
-constexpr std::array<std::pair<std::string_view, Element::Kind>, 10> kKinds{{
+constexpr std::array<std::pair<std::string_view, Element::Kind>, 14> kKinds{{
     {"wall", Element::Kind::Wall},
     {"post", Element::Kind::Post},
     {"bumper", Element::Kind::Bumper},
@@ -92,6 +93,10 @@ constexpr std::array<std::pair<std::string_view, Element::Kind>, 10> kKinds{{
     {"hole", Element::Kind::Hole},
     {"flipper", Element::Kind::Flipper},
     {"drain", Element::Kind::Drain},
+    {"rail", Element::Kind::Rail},
+    {"spinner", Element::Kind::Spinner},
+    {"oneway", Element::Kind::OneWay},
+    {"captive", Element::Kind::Captive},
 }};
 
 Element readElement(Reader& r, const Json& v) {
@@ -109,6 +114,7 @@ Element readElement(Reader& r, const Json& v) {
   e.level = r.integer(v["level"], "element.level", 0, 0, 1);
   e.restitution = r.optional(v["restitution"], "restitution", 0.4, 0.0, 1.5);
   e.motion = r.motion(v["motion"]);
+  e.startsDown = v["down"].boolean();
   if (!v["toLevel"].isNull()) {
     e.toLevel = r.integer(v["toLevel"], "toLevel", 0, 0, 1);
   }
@@ -160,6 +166,48 @@ Element readElement(Reader& r, const Json& v) {
       e.rightSide = side == "right";
       break;
     }
+    case Element::Kind::Rail: {
+      const auto path = [&r](const Json& list, std::vector<Vec2>& into) {
+        for (const Json& p : list.items()) {
+          into.push_back(r.point(p, "rail.points"));
+        }
+      };
+      path(v["points"], e.points);
+      path(v["altPoints"], e.altPoints);
+      if (e.points.size() < 2 || e.points.size() > 1024 || e.altPoints.size() == 1 ||
+          e.altPoints.size() > 1024) {
+        r.fail("rail '" + e.id + "': wrong number of points");
+        e.points.resize(2);
+      }
+      e.center = e.points.front();
+      e.radius = r.number(v["radius"], "rail.radius", 0.5, 2000.0);
+      e.minSpeed = r.optional(v["minSpeed"], "rail.minSpeed", 0.0, 0.0, 10000.0);
+      e.crest = r.optional(v["crest"], "rail.crest", 0.0, 0.0, kMaxCoordinate);
+      e.climb = r.optional(v["climb"], "rail.climb", 0.0, 0.0, 20000.0);
+      e.maxSpeed = r.optional(v["maxSpeed"], "rail.maxSpeed", 800.0, 50.0, 10000.0);
+      break;
+    }
+    case Element::Kind::Spinner:
+      e.center = r.point(v["center"], "spinner.center");
+      e.radius = r.number(v["radius"], "spinner.radius", 0.5, 2000.0);
+      break;
+    case Element::Kind::OneWay:
+    case Element::Kind::Captive:
+      for (const Json& p : v["points"].items()) {
+        e.points.push_back(r.point(p, "element.points"));
+      }
+      if (e.points.size() != 2) {
+        r.fail("element '" + e.id + "': wrong number of points");
+        e.points.resize(2);
+      }
+      if (e.kind == Element::Kind::OneWay) {
+        e.pass = r.point(v["pass"], "oneway.pass");
+        e.radius = r.optional(v["radius"], "radius", 2.0, 0.1, 1000.0);
+      } else {
+        e.center = e.points.front();
+        e.radius = r.number(v["radius"], "captive.radius", 0.5, 200.0);
+      }
+      break;
     case Element::Kind::Drain:
       e.center = r.point(v["center"], "drain.center");
       e.size = r.point(v["size"], "drain.size");
@@ -308,6 +356,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.background = r.text(art["background"], "art.background");
   t.overlay = r.text(art["overlay"], "art.overlay", false);
   t.ballImage = r.text(art["ball"], "art.ball");
+  t.script = r.text(doc["script"], "script", false);
 
   if (doc["elements"].items().size() > kMaxElements ||
       doc["sprites"].items().size() > kMaxElements || doc["lamps"].items().size() > kMaxElements ||
@@ -338,6 +387,15 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     s.pivot = v["pivot"].isNull() ? Vec2{s.x + s.w * 0.5F, s.y + s.h * 0.5F}
                                   : r.point(v["pivot"], "sprite.pivot");
     s.layer = r.integer(v["layer"], "sprite.layer", 0, 0, 1);
+    s.order = r.integer(v["order"], "sprite.order", 0, -1000000, 1000000);
+    s.angle = r.optional(v["angle"], "sprite.angle", 0.0, -360.0, 360.0);
+    const int last = s.columns * s.rows - 1;
+    s.frame = r.integer(v["frame"], "sprite.frame", 0, 0, last);
+    s.hitFrame = r.integer(v["hitFrame"], "hitFrame", -1, -1, last);
+    s.downFrame = r.integer(v["downFrame"], "downFrame", -1, -1, last);
+    s.pressedFrame = r.integer(v["pressedFrame"], "pressedFrame", -1, -1, last);
+    s.litFrame = r.integer(v["litFrame"], "litFrame", -1, -1, last);
+    s.hitSeconds = r.optional(v["hitSeconds"], "hitSeconds", 0.12, 0.0, 10.0);
     s.motion = r.motion(v["motion"]);
     s.hiddenUntilPlayed = v["hidden"].boolean();
     if (const std::string_view follow = v["follow"].string(); follow == "plunger") {
@@ -363,10 +421,31 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     l.w = r.number(v["w"], "lamp.w", 0.0, kMaxCoordinate);
     l.h = r.number(v["h"], "lamp.h", 0.0, kMaxCoordinate);
     l.layer = r.integer(v["layer"], "lamp.layer", 0, 0, 1);
+    l.columns = r.integer(v["columns"], "lamp.columns", 1, 1, 64);
+    l.frame = r.integer(v["frame"], "lamp.frame", 0, 0, l.columns - 1);
+    l.angle = r.optional(v["angle"], "lamp.angle", 0.0, -360.0, 360.0);
+    l.offAlpha = r.optional(v["offAlpha"], "lamp.offAlpha", 0.0, 0.0, 1.0);
+    if (const Json& tint = v["tint"]; !tint.isNull()) {
+      if (!tint.isArray() || tint.items().size() != 3) {
+        r.fail("lamp.tint: not [red, green, blue]");
+      } else {
+        l.red = static_cast<std::uint8_t>(r.number(tint.items()[0], "lamp.tint", 0.0, 255.0));
+        l.green = static_cast<std::uint8_t>(r.number(tint.items()[1], "lamp.tint", 0.0, 255.0));
+        l.blue = static_cast<std::uint8_t>(r.number(tint.items()[2], "lamp.tint", 0.0, 255.0));
+      }
+    }
     if (t.findLamp(l.id) >= 0) {
       r.fail("lamp id used twice: " + l.id);
     }
     t.lamps.push_back(std::move(l));
+  }
+  for (std::size_t i = 0; i < t.sprites.size(); ++i) {
+    if (const std::string_view lamp = doc["sprites"].items()[i]["lamp"].string(); !lamp.empty()) {
+      t.sprites[i].lamp = t.findLamp(lamp);
+      if (t.sprites[i].lamp < 0) {
+        r.fail("sprite shows a lamp that is not there: " + std::string(lamp));
+      }
+    }
   }
   for (const Json& v : doc["sounds"].items()) {
     SoundFile s;
@@ -390,6 +469,9 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     t.rules.push_back(std::move(rule));
   }
 
+  if (!t.script.empty() && !makeScript(t.script)) {
+    r.fail("no rules of that name: " + t.script);
+  }
   // Every name a rule uses must be there.
   for (const Rule& rule : t.rules) {
     for (const Condition& c : rule.when) {
@@ -408,7 +490,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
         r.fail("rule names a sound that is not there: " + a.target);
       }
     }
-    for (const std::string_view prefix : {"hit:", "enter:"}) {
+    for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:"}) {
       if (rule.event.starts_with(prefix) &&
           t.findElement(std::string_view(rule.event).substr(prefix.size())) < 0) {
         r.fail("rule waits for an element that is not there: " + rule.event);

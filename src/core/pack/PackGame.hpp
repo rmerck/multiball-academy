@@ -6,8 +6,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "core/Input.hpp"
@@ -16,6 +18,8 @@
 // A game on a table read from a file. Advanced in fixed steps; the same
 // input always gives the same game. No SDL, so it is tested headless.
 namespace pinball::pack {
+
+class TableScript;
 
 struct Ball {
   Vec2 position{};  // Table units.
@@ -73,6 +77,36 @@ class PackGame {
   [[nodiscard]] std::span<const std::string> sounds() const noexcept { return sounds_; }
   [[nodiscard]] const std::string& music() const noexcept { return music_; }
 
+  // How far a spinner has turned, radians.
+  [[nodiscard]] float spinnerAngle(std::size_t element) const noexcept;
+  [[nodiscard]] double seconds() const noexcept {
+    return static_cast<double>(steps_) * kStepSeconds;
+  }
+
+  // What rules written in code may do. Names that are not on the table do
+  // nothing.
+  void addScore(std::uint64_t points) { award(points); }
+  void setLamp(std::string_view id, int state);  // 0 off, 1 on, 2 blink.
+  [[nodiscard]] bool lampOn(std::string_view id) const noexcept;  // On or blinking.
+  void say(std::string text);
+  void playSound(std::string_view name) { cue(name); }
+  void playMusic(std::string_view name) { music_ = name; }
+  void saveBall(double seconds);
+  void startMultiball(int ballsInPlay);
+  [[nodiscard]] bool multiball() const noexcept { return multiball_; }
+  [[nodiscard]] int multiplierValue() const noexcept { return multiplier_; }
+  void addMultiplier(int by);
+  void awardExtraBall();
+  void setDown(std::string_view id, bool down);  // Takes a part out of play.
+  [[nodiscard]] bool isDown(std::string_view id) const noexcept;
+  void setDiverted(std::string_view railId, bool diverted);
+  // Throws every ball within `radius` of `at`.
+  void kickBalls(Vec2 at, float radius, Vec2 velocity);
+  // Turns a sprite (degrees, eased) or changes how fast it spins (rpm).
+  void turnSprite(std::string_view id, float degrees);
+  void spinSprite(std::string_view id, float rpm);
+  void showFrame(std::string_view id, int frame);  // -1: back to normal.
+
   // For tests: puts a ball somewhere, moving.
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);
 
@@ -85,12 +119,29 @@ class PackGame {
     int hole = -1;             // The hole holding it.
     std::uint32_t held = 0;    // Steps left.
     std::vector<bool> inside;  // Per element: already in this sensor or hole.
+    int rail = -1;             // The rail carrying it,
+    bool diverted = false;     // by which path,
+    float along = 0.0F;        // how far along it is,
+    float speed = 0.0F;        // and how fast, in table units (negative: back).
   };
   struct Part {
     b2BodyId body{};
     bool down = false;           // Drop.
     float angle = 0.0F;          // Flipper.
     std::uint32_t cooldown = 0;  // Bumper, kicker, target.
+    std::uint64_t struck = 0;    // One more than the step it was last hit.
+    bool diverted = false;       // Rail.
+    float spin = 0.0F;           // Spinner: radians turned,
+    float spinSpeed = 0.0F;      // and radians a second.
+    int turns = 0;               // Whole turns already reported.
+    b2ShapeId shape{};           // Captive.
+  };
+  struct Look {  // What the rules have told a sprite to do.
+    float angle = 0.0F;
+    float target = 0.0F;
+    float spin = 0.0F;  // Degrees turned by spinning.
+    float rpm = 0.0F;
+    int frame = -1;
   };
 
   [[nodiscard]] float metres(float units) const noexcept { return units / unitsPerMetre_; }
@@ -102,7 +153,11 @@ class PackGame {
   void readContacts();
   void fire(const std::string& event);
   void run(const Action& action);
-  void cue(const char* name);
+  void cue(std::string_view name);
+  void setBallDown(std::size_t element, bool down);
+  void driveRails();
+  void driveCaptives();
+  void runScript(const std::string& event);
   void award(std::uint64_t points);
 
   TableSpec spec_;
@@ -110,6 +165,9 @@ class PackGame {
   b2WorldId world_{};
   std::array<Slot, kMaxBalls> slots_{};
   std::vector<Part> parts_;            // One per element.
+  std::vector<Look> looks_;            // One per sprite.
+  std::unique_ptr<TableScript> script_;
+  b2BodyId anchor_{};  // What captive targets slide against.
   std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;
