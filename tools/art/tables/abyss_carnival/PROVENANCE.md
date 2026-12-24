@@ -1,0 +1,405 @@
+# Abyss Carnival: Provenance & Licensing Record
+
+Complete record of every generated image and audio asset for **Abyss Carnival** (used, reference-only, and rejected), including exact model, path, date, true pixel/sample dimensions, SHA-256 hash, verbatim prompt, and license terms.
+
+## Tooling & License Terms
+
+- **Paid Gemini API — Images (`gemini-nano-banana-3`, `thinkingLevel: HIGH`)**: Used for large 4K paintings (`style_bible`, `background`, `background_lit`, `backglass`, `title`, and all four device surrounds) plus two transparent cutouts (`plastic_sling_left`, `toy_anglerfish_open`) where the built-in tool hit capacity limits. Covered under Google's Paid Gemini API Additional Terms of Service (`https://ai.google.dev/terms`), under which Google claims no ownership over generated output.
+- **Paid Gemini API — Music (`lyria-4`, v1beta)**: Used for the three original instrumental 48 kHz stereo soundtrack loops (`music_main_loop.wav`, `music_multiball.wav`, `music_wizard_mode.wav`). Generated audio includes Google's SynthID watermark and is governed by the Paid Gemini API Additional Terms of Service (`https://ai.google.dev/terms`). Zero imitation of any real song, artist, or game.
+- **Built-in Image Generator (`gemini-nano-banana-3` backend, native RGBA PNG)**: Used for isolated toys, bumper caps, spinner, captive ball, flasher dome, and ball/flipper/plunger skins.
+- **Deterministic Python DSP Synthesis (`make_audio.py`)**: Used for all 13 sound effects (`audio/sfx_*.wav`, 48 kHz 16-bit stereo WAV), original repository code with zero external samples.
+- **Typography**: All exported titles and card lettering are rendered by `build_export.py` using SIL Open Font License fonts committed in `tools/art/sources/fonts/` (`RussoOne-Regular.ttf`, `Audiowide-Regular.ttf`).
+- **Originality audit**: Every image and track was inspected before acceptance. Zero third-party brands, logos, real landmarks, trademarked icons, or copyrighted characters appear.
+
+## 1. Paid Gemini API Outputs (Images & Lyria 4 Music)
+
+| # | Tag | Status | Role / Target | Model | Spec | True Size | Date (Local) | SHA-256 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `abyss_sb_v1_2k` | **rejected** | style bible 2K draft v1 (too comic-outlined; superseded) | `gemini-nano-banana-3` | 2K (4:5) | 1817x2272 | 2026-12-24 10:39:52 | `04f1f5dedb152f7eb8f8148844c2a34cf850ef55686488b9862c4f6d870e3165` |
+| 2 | `abyss_sb_v2_2k` | **unused (ref)** | style bible 2K draft v2 (refinement source for 4K final) | `gemini-nano-banana-3` | 2K (4:5) | 1817x2272 | 2026-12-24 10:42:06 | `1095d1fd48a01c6b8ae30836d1a608649803d1cb908cd40647e4b7c42a68a875` |
+| 3 | `abyss_style_bible_4k` | **used** | `masters/style_bible.jpg` — approved 4K style bible | `gemini-nano-banana-3` | 4K (4:5) | 3634x4544 | 2026-12-24 10:44:41 | `ad077a99f1f8845d86f952309c8f7ef56a8fe49bb84431959b9b619dc8d984d9` |
+| 4 | `abyss_title_4k` | **used** | `masters/title_master.jpg` -> `export/title.png` | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 11:39:15 | `0668b1aa8b70e828969038a8a59fe9d7e2d66dd6ef2ee0261bde01024c62cc1a` |
+| 5 | `abyss_bg_v2_2k` | **rejected** | playfield 2K draft v2 (arch/apron drifted vertically vs layout_guide) | `gemini-nano-banana-3` | 2K (4:5) | 1817x2272 | 2026-12-24 11:39:19 | `d5b596b0841fae3010a078dfbc95671ed7fc3976286c6baca3752f60792080b6` |
+| 6 | `abyss_backglass_4k` | **used** | `masters/backglass_master.jpg` -> `export/backglass.png`, `export/table_card.png` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 11:39:25 | `fce79957f86eed9127cafa0c389943c75fc10b0c1dfa97e7e4675e3e1290b8ea` |
+| 7 | `abyss_bg_v1_2k` | **unused (ref)** | playfield 2K draft v1 (pixel-accurate alignment; refinement source for 4K final) | `gemini-nano-banana-3` | 2K (4:5) | 1817x2272 | 2026-12-24 11:39:45 | `824a343d60f832906e53f123d2fa54fb2aaab89fa1baa75f9cf0a9a06d61efc3` |
+| 8 | `abyss_surround_ipad_4k` | **used** | `masters/surround_ipad_master.jpg` -> `export/surround_ipad.png` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 11:41:09 | `6a5bcd03517970d56d0ade095565e492755101469243932109b1a50f83971a46` |
+| 9 | `abyss_surround_ipad_land_4k` | **used** | `masters/surround_ipad_landscape_master.jpg` -> `export/surround_ipad_landscape.png` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 11:41:17 | `7d0b95e4b12dc5b152359aafb68fa781791230b1ac9f27f2b308cdf78d7ae07a` |
+| 10 | `abyss_surround_mac_4k` | **used** | `masters/surround_mac_master.jpg` -> `export/surround_mac.png` | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 11:43:03 | `6e171a30c765ba110fd707dfadda080805085c41415ec8a04e15df7ae1357942` |
+| 11 | `abyss_surround_iphone_4k` | **used** | `masters/surround_iphone_master.jpg` -> `export/surround_iphone.png` | `gemini-nano-banana-3` | 4K (9:16) | 3060x5440 | 2026-12-24 11:43:04 | `1530038a5515268cd80cb1a84ac8b6cfc045a2e553b73e020c04105fb5d03af2` |
+| 12 | `abyss_music_multiball` | **used** | `audio/music_multiball.wav` (48 kHz stereo seamless loop, 152 BPM E Minor) | `lyria-4` | 48 kHz stereo MP3 -> WAV | 3,501,248 bytes raw | 2026-12-24 11:43:47 | `20752dc4e5a048768dcf5f6302f5bf8be31ef7696ad8f320cee31c90d6d8292b` |
+| 13 | `abyss_background_4k` | **used** | `masters/background_master.jpg` -> `export/background.png`, `background_hi.png` | `gemini-nano-banana-3` | 4K (4:5) | 3634x4544 | 2026-12-24 11:43:50 | `7baca28d8f437fbae63f9d57d40df785f78f6df65b67f7b2f7acbf5da08cf4af` |
+| 14 | `abyss_music_main` | **used** | `audio/music_main_loop.wav` (48 kHz stereo seamless loop, 136 BPM D Dorian) | `lyria-4` | 48 kHz stereo MP3 -> WAV | 3,521,408 bytes raw | 2026-12-24 11:43:53 | `fb08fc7f0c76b74636a727620e3ee41daa52be2d83228baf9be6bc22fe1f7da6` |
+| 15 | `abyss_music_wizard` | **used** | `audio/music_wizard_mode.wav` (48 kHz stereo seamless loop, 162 BPM F#m->A) | `lyria-4` | 48 kHz stereo MP3 -> WAV | 3,206,912 bytes raw | 2026-12-24 11:43:56 | `c71a7ff55417bc16e750b87b5df9db3ac2f4505f565fd1b816bb6f6b45bb9d85` |
+| 16 | `abyss_toy_anglerfish_open` | **rejected** | blocked by safety filter on wording; replaced by v2 | `gemini-nano-banana-3` | 1K (1:1) | none | 2026-12-24 11:44:05 | `n/a` |
+| 17 | `abyss_sling_plastic` | **used** | `masters/plastic_sling_left.png` -> `export/plastic_sling_left.png` & `right.png` | `gemini-nano-banana-3` | 1K (3:4) | 864x1152 | 2026-12-24 11:44:17 | `e0f65375c52f198d671d7b313433c6a9a04d49304ce370620ddf3716302d6ca9` |
+| 18 | `abyss_background_lit_4k` | **used** | `masters/background_lit_master.jpg` -> `export/background_lit.png`, `background_lit_hi.png`, `gi.png`, `gi_hi.png` | `gemini-nano-banana-3` | 4K (4:5) | 3634x4544 | 2026-12-24 11:45:52 | `da377262e7633b67c35059c684d653e60e81c8acb5805425c32403fc9e95eb00` |
+| 19 | `abyss_toy_anglerfish_open_v2` | **used** | `masters/toy_anglerfish_open.png` -> `export/toy_anglerfish.png` open frames | `gemini-nano-banana-3` | 1K (1:1) | 1024x1024 | 2026-12-24 11:46:07 | `f04022834eab2e381a7327db55365ab2694df22fa5c2c7a132d3da7689752b50` |
+
+## 2. Built-in Image Tool Cutouts (Native RGBA PNG Masters)
+
+| # | Master File | Status | Role | Model | True Size | Date | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| 1 | `masters/toy_anglerfish_closed.png` | **used** | Centerpiece toy closed-jaw frame | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `33107c38cf6562e87bcc031d015bea9eced71c05b5dd5ce8fc25d05948a8f934` |
+| 2 | `masters/toy_ferris_wheel.png` | **used** | Secondary moving toy Sunken Ferris Wheel rotor | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `9523627aea09db9f2ed1075af8ba193c8896e5513b27a9c62b51eb1321e520e3` |
+| 3 | `masters/bumper_jelly_cyan.png` | **used** | Jellyfish pop bumper master (hue-shifted to cyan/magenta/lime/uv preserving chrome bezel) | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `2be1e2f7c7b9cd412c82be08d87861a8c3f70b9ad48cad65e8436cdcd5bbef33` |
+| 4 | `masters/spinner_starfish.png` | **used** | Starfish brass spinner blade | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `8240ccc7eff6740b5f2f056ce0412dd9919e4bae658b5c12e8c174f94dc76b83` |
+| 5 | `masters/captive_nautilus.png` | **used** | Captive Nautilus Pearl orb | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `8047a39235ba26c1ff56c4b681768c507d221b2d64557c3f0263a3558e25de10` |
+| 6 | `masters/ball_skin.png` | **used** | Abyss Carnival mirror-silver steel pinball skin | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `1fa45bc438b6f84b5630830aef56a2750bbbb82d91292da241216fd6e88b3995` |
+| 7 | `masters/flipper_skin.png` | **used** | Abyss Carnival flipper bat skin | `gemini-nano-banana-3 (built-in image-generator)` | 1344x756 | 2026-12-24 | `629dd29c912791f316e1db8a163e6baf0f623abba04e9baf5a0b6ce7974db9fc` |
+| 8 | `masters/plunger_skin.png` | **used** | Abyss Carnival shooter plunger skin | `gemini-nano-banana-3 (built-in image-generator)` | 864x1152 | 2026-12-24 | `06a1e6cfa51e4b75e4ce7128588cf250784d74d1faba25e65ef819a43a90a54e` |
+| 9 | `masters/flasher_dome.png` | **used** | Faceted crystal flasher dome master | `gemini-nano-banana-3 (built-in image-generator)` | 1024x1024 | 2026-12-24 | `83f3e7d057d0978704df2c5c16258468c4b780ea439b673ae0c3a7feb340eb78` |
+
+## 3. Exported Audio Files (`audio/` — 48 kHz 16-bit Stereo WAV)
+
+| File | Category | Source | Duration (s) | Approx LUFS | SHA-256 |
+|---|---|---|---|---|---|
+| `audio/music_main_loop.wav` | music | `lyria-4` | 28.2353 | -14.67 | `47e9ce678f52f0b61e00ca2268708aae7c17eec6cd49403597f6f92f265e3b43` |
+| `audio/music_multiball.wav` | music | `lyria-4` | 25.2632 | -13.59 | `f6477fa4880dea601660b22efdf60e57a6aa580dda4568d5cf6e26052c68c8f1` |
+| `audio/music_wizard_mode.wav` | music | `lyria-4` | 23.7037 | -13.48 | `e5983b271de93f616822487ec578955cc1794021a2eee3b7ccb8a39fdecb6c68` |
+| `audio/sfx_bumper_jelly.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.24 | -14.64 | `88aafcd86af4677c5025d5de926a62db88d1225938982ed72aac16c86b63d69b` |
+| `audio/sfx_slingshot.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.18 | -15.54 | `515dccdb96d1e30cd914cca603fa70e1fd322010f82cae032a698e275bf32dcd` |
+| `audio/sfx_ramp_whoosh.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.78 | -14.85 | `f18de84e18701f83386c8a7e24881eb3580fcc4274f206083b16d1646dd85b3d` |
+| `audio/sfx_anglerfish_jaw.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.72 | -13.46 | `d2bfa90963663e1f36b4a56c9e6c559d4626f71064904bce549051a2873fefae` |
+| `audio/sfx_ball_lock.wav` | sfx | `python_dsp_synth (make_audio.py)` | 1.2 | -16.16 | `a7037d27af391be18e69ea00dd0ffac5be2ebf470e9c6d9545ba0311a009acdd` |
+| `audio/sfx_jackpot.wav` | sfx | `python_dsp_synth (make_audio.py)` | 1.48 | -15.29 | `41ad316c14acd0141690b245686bcbed9243f75211c769325607d9e9fa9f41de` |
+| `audio/sfx_spinner_tick.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.055 | -15.22 | `b5759af57a22b53dd7f7c66a88231496e37f2b935e75fe8f50cd4db043bc0314` |
+| `audio/sfx_drop_target.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.16 | -13.12 | `e25e5f51068448a891c97e24228d331d374f5b8146bce062b7ee86e42ffcdec7` |
+| `audio/sfx_standup_target.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.15 | -11.97 | `c8df741a041aca5147a021b989f8234d031e32d54438790f05b188ea15d368c2` |
+| `audio/sfx_captive_nautilus.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.38 | -13.25 | `18ec17d6c45a0b025e16bbf66e91fb6899cb3c10a9dc4e889c613498f2aa4c32` |
+| `audio/sfx_kickback.wav` | sfx | `python_dsp_synth (make_audio.py)` | 0.34 | -14.01 | `81cd1b120062efdcd9c7aa6884b0bd43cdc8fbc349d39255961957826030b6ee` |
+| `audio/sfx_drain.wav` | sfx | `python_dsp_synth (make_audio.py)` | 1.12 | -13.79 | `5ca59be9f197ab026dd1bfb121405079e3df489b65cc2fe4796bd3a1fe31b257` |
+| `audio/sfx_game_over.wav` | sfx | `python_dsp_synth (make_audio.py)` | 2.35 | -15.35 | `6f11567680f702a672d9079964b375a48c0429a6b9125736be7cc134f2d0e4ca` |
+
+## 4. Verbatim Prompts (API Images & Music)
+
+### 1. `abyss_sb_v1_2k` (rejected, `gemini-nano-banana-3`)
+
+```text
+A maximalist, ultra-rich, hyper-saturated 4:5 vertical art-direction style bible sheet for an original arcade pinball table themed "Abyss Carnival" — a glowing bioluminescent deep-sea funfair built at the bottom of an oceanic trench. Blend lush hand-airbrushed early-1990s arcade pinball illustration with glossy modern pre-rendered 3D plastics, wet mirror chrome, candy-colored translucent acrylic, glass neon tubes, sparkling glitter, volumetric bloom, crisp lens flares, and deep cast shadows. Consistent key light from the upper left throughout every element, plus glowing colored neon under-lighting.
+
+COMPOSITION ZONE BY ZONE:
+- UPPER 62% (Hero World & Centerpiece Showcase): A dense, crowded, breathtaking deep-sea carnival vista packed edge-to-edge with story and glowing hardware — zero empty space. Dead center looms THE MAW: a colossal, sculpted 3D bioluminescent anglerfish carnival ride-head trimmed with riveted brass bunting and chrome rivets, sporting huge glowing ultraviolet-cyan eyes, a swinging acid-lime neon bulb lure dripping sparks, and a hinged chrome-jawed mouth wide open revealing a luminous magenta-and-cyan spiral tunnel inside. To the upper right rises a spinning sunken translucent hot-magenta and brass Ferris wheel with glowing jellyfish-pod gondolas and twinkling fairground lights. Sweeping across both sides are sculpted translucent electric-cyan and neon-pink coral roller-coaster ramps with shiny chrome wire guide rails and brass ties. In the foreground left and right, supporting cast characters burst with personality: a grinning six-armed purple octopus ringmaster wearing a tiny brass-rimmed top hat juggling glowing pearls, and joyful glowing sea-horse carousel figures leaping past bubbling coral ticket booths and treasure chests. Swirling currents of deep trench indigo (#050924) and cobalt (#0B154A) provide strong dark contrast so the glowing cyan, magenta, ultraviolet, and acid-lime lights pop explosively.
+- LOWER 38% (Playfield Hardware & Material Reference Bar, separated by a gleaming chrome-and-neon horizontal trim bar): Organized cleanly across the bottom strip in the exact same glossy 3D + airbrushed finish, all lit from the upper left:
+  1. Left panel: Three circular pinball pop bumper caps seen straight top-down — glowing ribbed translucent jellyfish domes in electric cyan (#00F5FF), hot magenta (#FF00B8), and acid lime (#B8FF00), each ringed with riveted polished chrome and glowing internal LED coils.
+  2. Center panel: A curved piece of translucent neon-pink coral acrylic ramp plastic over a painted playfield lane swatch (rich saturated deep indigo-blue #0B154A water floor with soft glowing aqua caustics, smooth and low-noise so a single mirror-bright silver steel pinball sitting right on the lane pops with unmistakable high contrast), surrounded by faceted jewel-cut glowing lamp inserts (cyan arrows, magenta pearls, lime stars) and a sparkling faceted flasher dome.
+  3. Right panel: A sculpted triangular pinball slingshot plastic showing a miniature glowing bioluminescent seahorse carousel with chrome corner posts and glowing ultraviolet trim (#7B2BFF), plus color-palette glass orbs in #00F5FF, #FF00B8, #7B2BFF, #B8FF00, #FFB830, and #050924.
+
+PALETTE & FINISH: Electric cyan (#00F5FF), bioluminescent aqua (#00FFD1), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), carnival brass (#FFB830), mirror chrome (#D8F4FF), anchored against deep trench indigo (#050924) and royal cobalt (#0B154A). Ultra-vivid full-spectrum saturation, crisp specular highlights from upper-left, juicy subsurface glow inside every translucent piece, shimmering underwater light glints.
+
+STRICT CONSTRAINTS: 100% original creatures and architecture. ABSOLUTELY NO text, NO letters, NO words, NO numbers, NO logos, NO brand marks, NO signatures, NO watermarks, NO recognizable licensed characters or real amusement parks. Keep every surface spotless of lettering.
+```
+
+### 2. `abyss_sb_v2_2k` (unused (ref), `gemini-nano-banana-3`)
+
+```text
+An explosive, hyper-saturated, ultra-glossy 4:5 vertical art-direction style bible sheet for an original maximalist arcade pinball table themed "Abyss Carnival" — a neon-drenched bioluminescent deep-sea funfair raging at the bottom of an oceanic trench.
+
+RENDERING FINISH (CRITICAL): Lineless, lush, painterly early-1990s airbrushed arcade cabinet and backglass illustration fused seamlessly with hyper-glossy photorealistic pre-rendered 3D toy sculpture — ZERO black ink outlines, ZERO comic-book lineart, ZERO flat vector cartooning! Every surface gleams with painted mirror-chrome reflections, jewel-like subsurface scattering inside candy-colored translucent acrylic plastics, blazing glass neon tubes, iridescent metallic glitter flake, dazzling star-burst lens flares, intense volumetric bloom, wet refractions, and deep velvety cast shadows. Strict consistent key light from the upper left throughout every object, plus fiery electric bioluminescent bounce lighting from within.
+
+COMPOSITION ZONE BY ZONE (overstuffed edge to edge, zero empty space):
+- UPPER 62% (Hero World & Centerpiece Showcase): A breathless, layered, glowing deep-sea arcade funfair bursting with depth and drama against pitch-deep abyssal trench indigo (#040720) and electric royal-cobalt (#0B154A) shadows so every neon burst explodes off the page. Dominating center-left looms THE MAW: an enormous, menacing-yet-thrilling sculpted 3D mechanical anglerfish carnival tunnel cast in wet chrome, pearlescent ultraviolet-indigo metallic armor, and tarnished fairground brass rivets; huge blazing electric-cyan (#00F5FF) glass-lens eyes, a dangling neon acid-lime (#B8FF00) glowing glass-filament bulb lure radiating shimmering bloom and sparks, and a huge hinged chrome-toothed mechanical jaw gaping wide into a hypnotic concentric hot-magenta (#FF00B8) and cyan neon light tunnel! Towering upper-right spins a dazzling sunken translucent hot-magenta and mirror-brass Ferris wheel loaded with glowing jellyfish-bell pods and starburst marquee lights. Sweeping across both flanks in dramatic 3D depth are candy-colored translucent electric-cyan and neon-coral-pink acrylic coral roller-coaster ramps with mirror-chrome wire-form guide rails catching crisp lens flares. Bursting out of the lower-left and lower-right midground in richly painted, lineless 1990s airbrush splendor: a flamboyant grinning six-armed ultraviolet octopus ringmaster in a sequined magenta velvet waistcoat and gleaming brass-trimmed top hat juggling radiant glowing pearls; luminous glass-sculpted seahorse carousel steeds leaping past glittering coral midway arches, glowing pearl-filled giant clam shells, and cascading iridescent bubbles and glitter trails.
+- LOWER 38% (Playfield Hardware, Material & Ball-Contrast Reference Bar beneath a mirror-chrome and blazing cyan/magenta neon horizontal rail): Three richly framed dark-indigo display bays rendered in photorealistic top-down 3D studio gloss with strict upper-left lighting:
+  1. Left bay: Three circular pinball pop bumper caps seen straight top-down — glowing ribbed candy-translucent jellyfish domes in electric cyan (#00F5FF), hot reef magenta (#FF00B8), and radioactive acid lime (#B8FF00), each encased in a gleaming riveted mirror-chrome ring with internal neon LED coils and deep cast shadows.
+  2. Center bay: A curved translucent hot-pink coral acrylic pinball ramp segment and chrome wire rail passing over a smooth, richly saturated deep cobalt-indigo (#0B154A) painted playfield ball lane with soft turquoise underglow (low fine noise, no blinding white glare on the rolling surface) carrying a hyper-reflective mirror-silver steel pinball that pops with razor-sharp contrast, flanked by glowing jewel-cut faceted lamp inserts (cyan arrow, magenta pearl, ultraviolet hex, lime starburst) and a dazzling faceted crystal flasher dome emitting a soft starburst flare.
+  3. Right bay: A sculpted glossy triangular pinball slingshot acrylic plastic featuring lineless airbrushed neon seahorse carousel artwork with gleaming chrome corner posts and glowing ultraviolet trim (#8A2BFF), beside six glossy illuminated palette spheres in #00F5FF, #00FFD1, #FF00B8, #7B2BFF, #B8FF00, and #FFB830.
+
+STRICT ORIGINALITY & CLEANLINESS: 100% original deep-sea creatures and carnival machinery. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO signage writing, NO logos, NO brand marks, NO watermarks, NO comic outlines, NO recognizable franchise characters or real theme parks.
+```
+
+### 3. `abyss_style_bible_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Upgrade and re-render the attached "Abyss Carnival" style bible image at ultra-crisp 4K final quality, keeping the EXACT same composition, zone layout, characters, roller-coaster anglerfish centerpiece, jellyfish Ferris wheel, octopus ringmaster, seahorse carousel, pearl clam, neon divider bar, and three-bay bottom hardware showcase — while dramatically elevating the rendering finish to pure maximalist 1990s arcade pinball perfection:
+
+CHANGE ONLY THE RENDERING FINISH, LIGHTING DEPTH, AND MATERIAL REALISM (keep the layout and elements intact):
+1. REMOVE ALL BLACK INK OUTLINES AND COMIC-BOOK CONTOUR LINES completely. Replace every drawn dark outline with photorealistic lineless 3D form shading, beveled metallic edge highlights, rim lighting, subsurface scattering, and lush seamless early-1990s airbrush paint gradients.
+2. PUSH MATERIALS TO PHOTOREALISTIC GLOSSY 3D + AIRBRUSHED EXCESS:
+   - Make THE MAW anglerfish look like a jaw-dropping sculpted glossy 3D mechanical carnival toy made of iridescent pearlescent indigo-chrome plates, gleaming wet tarnished brass rivets, blazing faceted cyan glass eyes, and a glowing blown-glass acid-lime filament lure casting dramatic volumetric lens flares and bloom.
+   - Make the roller-coaster track and the bottom center pink coral ramp look like real molded candy-colored translucent acrylic plastic with wet specular highlights, sparkling internal refraction, and mirror-polished chrome wire rails.
+   - Make the Ferris wheel shimmer with real jewel-cut neon magenta tubes, sparkling gold-brass spokes, and incandescent translucent jellyfish gondolas glowing intensely against pitch-deep abyssal trench indigo (#040720) shadows for maximum light-dark contrast.
+   - Render the octopus ringmaster in velvety shimmering sequined magenta and airbrushed bioluminescent skin with glowing glass pearls and sparkling iridescent glitter bubbles drifting across the scene.
+   - Render the three circular jellyfish pop bumper caps in the bottom-left bay as razor-sharp, straight top-down orthographic photoreal 3D domes of ribbed glowing translucent glass/acrylic (electric cyan #00F5FF, hot magenta #FF00B8, acid lime #B8FF00) set in mirror-chrome riveted bezels with real internal neon LED rings and deep cast shadows.
+   - Make the silver steel pinball in the bottom-center bay gleam like genuine mirror-polished chrome steel reflecting the neon lights, popping with effortless contrast against the smooth deep cobalt-indigo painted water lane (keep the flat lane surface smooth with no distracting white glare).
+   - Make the bottom-right neon seahorse slingshot plastic look like thick clear-beveled glossy acrylic lit from beneath with ultraviolet neon glow and real mirror-chrome bolts.
+3. STRICT UPPER-LEFT KEY LIGHT across every single surface, reinforced by vibrant electric cyan, magenta, ultraviolet, and acid-lime bloom, sparkling caustic glints, glitter dust, and crisp star-burst lens flares.
+
+STRICT CONSTRAINTS: Keep 100% original art with ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks, NO comic outlines.
+```
+
+### 4. `abyss_title_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Create an ultra-glossy, hyper-saturated 16:9 widescreen decorative arcade marquee banner artwork for "Abyss Carnival" (bioluminescent deep-sea funfair), matching the EXACT lineless 1990s airbrush + photorealistic glossy 3D style and palette of the attached 4K Style Bible reference image.
+
+COMPOSITION (16:9 widescreen, designed as an ornate glowing carnival marquee plaque — NO TEXT):
+- Center 70% features a sleek, dramatic deep trench-indigo (#040720) to electric-cobalt (#0B154A) beveled glass-and-chrome carnival banner crest with smooth dark-jewel center contrast so bold neon title lettering composited by script in the center reads with instant punch!
+- Framing the left, right, top, and bottom edges of the plaque in overflowing 3D depth: gleaming riveted tarnished-brass Victorian carnival scrollwork, blazing electric-cyan (#00F5FF) and hot-magenta (#FF00B8) glass neon tubes, miniature sculpted glowing jellyfish domes on the corners, coiled translucent coral tentacles, swinging acid-lime (#B8FF00) lantern bulbs, shimmering pearls, iridescent water bubbles, glitter sparkles, and crisp upper-left lens flares!
+- Strict upper-left key light, wet mirror chrome reflections, glossy candy acrylic depth, zero black ink outlines.
+
+STRICT CONSTRAINTS: 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks, NO comic outlines. Keep the central horizontal title zone richly dark-indigo and uncluttered for scripted typography.
+```
+
+### 5. `abyss_bg_v2_2k` (rejected, `gemini-nano-banana-3`)
+
+```text
+Create an extraordinary, overstuffed, glowing, hyper-saturated 4:5 top-down orthographic pinball playfield base painting for "Abyss Carnival" (bioluminescent deep-sea funfair), matching the exact art style of Reference Image 1 (4K Style Bible) and the exact geometry of Reference Image 2 (Layout Guide).
+
+STYLE & FINISH (match Reference Image 1):
+- Lush lineless early-1990s airbrushed arcade pinball deck illustration blended with hyper-glossy photorealistic 3D inlaid brass, chrome, coral relief, glowing neon trim, iridescent mother-of-pearl, and deep layered underwater depth. ZERO black ink outlines, ZERO flat vector cartooning.
+- Strict upper-left lighting with rich cast shadows down-right.
+- Palette: deep trench indigo (#040720), rich cobalt-sapphire ball lanes (#0B154A), blazing electric cyan (#00F5FF), bio-aqua (#00FFD1), hot reef magenta (#FF00B8), neon coral (#FF3B9A), ultraviolet (#7B2BFF), acid lime (#B8FF00), tarnished brass (#FFB830), mirror chrome (#D8F4FF).
+
+EXACT GEOMETRIC ALIGNMENT TO REFERENCE IMAGE 2 (STRAIGHT TOP-DOWN ORTHOGRAPHIC, ZERO PERSPECTIVE):
+- Follow EVERY wall boundary, curve, orbit lane, plunger channel on the right, bumper pocket, anglerfish lock cavity, clam scoop, Pier Deck upper-right enclosure, slingshot triangles, inlanes/outlanes, and bottom apron from Reference Image 2 — translating the schematic zones into breathtaking painted pinball playfield art (WITHOUT copying any schematic text, grid lines, or yellow/cyan wireframe lines!).
+- UPPER ARCH & CORAL REEF: Ornate sunken carnival archway with brass filigree, neon cyan/magenta glass tubes, dense bioluminescent coral beds, glowing anemones, floating bubbles, and jeweled floor rings under the four upper-center pop bumper positions.
+- CENTER-LEFT MAW CAVITY & NAUTILUS SHRINE: Glowing concentric magenta-and-cyan spiral energy vortex painted into the anglerfish lock bay, bordered by jeweled brass fairground arches and a glowing iridescent nautilus shell groove to the upper left.
+- UPPER-RIGHT PIER & CLAM GROTTO: Painted sunken carnival boardwalk planks with neon bunting on the upper-right Pier Deck, radiant radial magenta/gold sunburst behind the upper-right Ferris Wheel zone, an opulent painted pearl-clam cove at the right-center scoop, and glowing cyan glass-submarine portholes trailing down to the right inlane.
+- LOWER-CENTER OCTOPUS RINGMASTER & CARNIVAL WHEEL: Ornate brass-and-neon circular carnival wheel of recessed unlit jewel inserts in the center, and right below it a glorious lineless airbrushed painting of the grinning purple Octopus Ringmaster in a sequined magenta waistcoat and top hat juggling pearls — richly colored yet controlled in value so a mirror-silver steel pinball rolling over him stays effortlessly visible.
+- BALL-PATH READABILITY & APRON: All active rolling lanes (left/right orbits, center spinner lane, inlanes, outlanes, flipper approach, plunger lane) use smooth, deeply saturated cobalt-indigo (#0B154A) water-current paint with soft cyan edge glow and low fine detail (no harsh white specular glare on flat rolling paths). Pack the outer side borders, slingshot recesses, and lower apron with dazzling Victorian-neon brass scrollwork, painted seahorse carousel silhouettes, treasure pearls, seashells, and neon piping — ZERO empty spaces anywhere!
+- EXCLUDE MOVING/OVERLAY PARTS: Do NOT draw pinballs, do NOT draw flippers, do NOT draw overhead ramps, and keep recessed stained-glass jewel inserts in their unlit resting state (rich colored glass waiting for under-illumination).
+
+STRICT CONSTRAINTS: 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO schematic labels or grid lines, NO steel balls, NO flippers.
+```
+
+### 6. `abyss_backglass_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Create a show-stopping, ultra-maximalist 4:3 arcade pinball backglass painting for "Abyss Carnival" — a glowing bioluminescent deep-sea funfair — matching the EXACT lineless early-1990s airbrush + hyper-glossy 3D art style, characters, and palette of the attached 4K Style Bible reference image.
+
+COMPOSITION (4:3 landscape backglass, overstuffed edge to edge, zero empty space):
+- Leave a clean, dramatic dark-indigo glowing arch space in the top-center 22% of the frame (framed by glowing brass carnival filigree, electric-cyan neon rays, and shimmering water caustics) where the script will later composite the table's illuminated title logo — DO NOT draw any text or letters there!
+- CENTER HERO: Bursting explosively forward out of the glowing abyssal carnival midway is THE MAW, the giant riveted brass-and-iridescent-chrome mechanical anglerfish ride with blazing cyan glass eyes, swinging acid-lime neon filament lure emitting sparkling lens flares, and wide-open mechanical jaws revealing a swirling magenta-and-cyan neon rollercoaster tunnel with gleaming chrome steel pinballs rocketing through it!
+- LEFT SIDE: The flamboyant six-armed grinning purple Octopus Ringmaster in his sequined magenta velvet waistcoat and brass top hat gesturing grandly toward the viewer while juggling blazing pearls, flanked by leaping glowing seahorse carousel steeds, a Victorian coral ticket booth, and a bursting treasure chest.
+- RIGHT SIDE: The towering illuminated translucent hot-magenta and brass Sunken Ferris Wheel spinning with glowing jellyfish-bell pods, encircled by twisting translucent neon-coral and electric-aqua rollercoaster tracks, shimmering jellyfish acrobats, and a giant open iridescent pearl clam.
+- LIGHTING & FINISH: Lineless painterly 1990s airbrushed pinball backglass art fused with glossy photorealistic 3D chrome, candy translucent acrylic, glass neon tubes, iridescent glitter bubbles, dramatic volumetric bloom, crisp lens flares, and rich deep trench indigo (#040720) shadows for explosive contrast. Strict upper-left key light.
+
+PALETTE: Electric cyan (#00F5FF), bio-aqua (#00FFD1), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), carnival brass (#FFB830), mirror chrome (#D8F4FF), trench indigo (#040720).
+
+STRICT CONSTRAINTS: 100% original characters and scenery. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO comic outlines, NO watermarks.
+```
+
+### 7. `abyss_bg_v1_2k` (unused (ref), `gemini-nano-banana-3`)
+
+```text
+Paint a breathtaking, ultra-rich, hyper-saturated, maximalist 1990s-arcade-meets-modern-3D pinball playfield painting for "Abyss Carnival" — a glowing bioluminescent deep-sea funfair.
+
+REFERENCE IMAGES:
+- Image 1 is the approved 4K Style Bible: match its EXACT lineless glossy 3D + lush early-1990s airbrush painting finish, deep trench indigo shadows (#040720), cobalt-aqua lanes (#0B154A), blazing electric cyan (#00F5FF), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), tarnished brass (#FFB830), wet mirror chrome (#D8F4FF), and whimsical original sea-carnival character design.
+- Image 2 is the EXACT 768x960 orthographic Layout Guide schematic: align EVERY architectural zone, lane, outer shell curve, plunger lane on the far right, upper arch, bumper reef, Maw anglerfish pocket, Clam Scoop grotto, Pier Deck upper-right zone, Ferris wheel backdrop, Octopus Ringmaster medallion, slingshot footprints, inlanes, outlanes, and bottom apron PIXEL-FOR-PIXEL with Image 2!
+
+CAMERA & PROJECTION (CRITICAL):
+- 100% FLAT STRAIGHT TOP-DOWN ORTHOGRAPHIC VIEW looking straight down at the wooden/acrylic pinball playfield deck. ZERO perspective tilt, ZERO camera angle, ZERO cabinet frame or wooden outer box border — the entire 4:5 canvas IS the 768x960 playfield space matching Image 2 edge-to-edge.
+- Strict upper-left key light casting crisp soft shadows down-right from all raised walls and trim.
+
+ZONE-BY-ZONE COMPOSITION (match Image 2 exactly, zero empty space):
+1. OUTER ARCH & TOP LANES (top curve, y=65..170): Richly painted deep-sea Victorian carnival arch framing the top curve in gleaming brass filigree, glowing cyan and magenta neon trim, coral spires, and iridescent bubbles around the four top rollover channels.
+2. JELLYFISH REEF POCKET (upper-center, y=170..300): Lush painted glowing underwater coral garden, luminous sea anemones, swirling ultraviolet and cyan energy currents, and sparkling floor pads where the 4 jellyfish pop bumpers mount (paint the glowing coral floor rings and ambient neon under-glow, NOT tall protruding bumper caps).
+3. THE MAW POCKET (upper-center-left, around x=294, y=306..396): Painted glowing concentric hot-magenta and electric-cyan hypnotic neon vortex cavity and brass rivet collar framing the recessed mouth lock bay (leave space clean for the separate anglerfish toy sprite to sit on top).
+4. UPPER-LEFT REEF & CORAL COASTER ZONE (x=88..250, y=180..440): Richly painted bioluminescent coral cavern, glowing nautilus pearl shrine channel, miniature sunken carnival ticket booth art, and deep cobalt-indigo outer orbit lane.
+5. UPPER-RIGHT PIER DECK & FERRIS BACKDROP (x=478..670, y=140..340): Ornate glowing sunken carnival pier boards trimmed in magenta neon and brass rivets, swirling ultraviolet ocean light behind the upper-right Ferris wheel corner, and glowing aqua-blue cavern currents.
+6. FORTUNE CLAM GROTTO & RIGHT CANYON (x=420..623, y=350..570): Painted giant iridescent open pearl clam alcove framing the right-center scoop, glowing painted glass-submarine porthole trail curving down toward the right inlane, and rich glowing reef coral art along the right wall.
+7. CENTER CARNIVAL WHEEL & LOWER-MIDFIELD OCTOPUS RINGMASTER (x=250..465, y=520..795):
+   - Around y=530..600: An ornate brass-and-neon circular Carnival Attraction Medallion ring housing the recessed unlit jewel-cut mode inserts matching Image 2's circle.
+   - Around x=278..433, y=656..792: A show-stopping lineless airbrushed illustration of the grinning six-armed purple **Octopus Ringmaster** in his sequined magenta velvet waistcoat and brass top hat juggling glowing pearls, painted seamlessly into the playfield clearcoat! Keep his tones rich and jewel-saturated without blinding white glare so a silver pinball rolling across him stays crystal clear!
+8. LOWER THIRD & APRON (y=600..960, exact match to Image 2):
+   - Deep saturated cobalt-indigo (#0B154A) smooth rolling channels for the left/right inlanes, outlanes, and flipper approach lanes (smooth, low fine noise, NO pure-white highlights on rolling paths so a silver steel ball pops effortlessly!).
+   - Rich ornate brass-and-coral Victorian carnival apron art below the flippers and along the far-right plunger lane border, packed with painted glowing seahorses, treasure pearls, coiled neon tubes, and rivets — ZERO blank dark corners!
+   - Do NOT paint the flippers, do NOT paint steel pinballs, do NOT paint elevated translucent ramps or moving toys over the lanes (those are separate sprites), and keep all lamp inserts in their **unlit/resting stained-glass bezel state** (vivid tinted translucent gems recessed in brass bezels, waiting to light up).
+
+STRICT CONSTRAINTS: Lineless early-1990s airbrush + glossy 3D finish — NO black comic outlines. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO pinballs, NO flippers, NO schematic lines or labels copied from Image 2!
+```
+
+### 8. `abyss_surround_ipad_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Create a breathtaking, ultra-rich, hyper-saturated opaque 3:4 portrait background surround painting for iPad portrait (2064 x 2752) continuing the world of "Abyss Carnival" — a glowing bioluminescent deep-sea funfair — matching the EXACT lineless 1990s airbrush + glossy 3D finish and palette of the attached 4K Style Bible reference image.
+
+COMPOSITION & SAFE MARGINS (CRITICAL):
+- The center ~75% width will be covered by the stacked HUD strip, pinball table, and control deck — so POUR EXTRAORDINARY VISUAL LOVE INTO THE LEFT AND RIGHT SIDE MARGINS (roughly x=8%..24% and x=76%..92%) plus rich top/bottom ambience, while keeping the image seamlessly continuous across the entire canvas so no abrupt border shows wherever screens vary!
+- Keep ALL focal props and faces strictly outside the outer 8% perimeter on all four sides (leave the outermost 8% frame rich atmospheric deep ocean indigo, glowing caustics, and soft neon bubbles for clean edge cropping).
+- LEFT MARGIN STORY: Towering sculpted bioluminescent neon-coral midway arches, glowing carnival brass lamps strung with acid-lime bulbs, drifting iridescent jellyfish acrobats, miniature glowing seahorse carousel spires, and rising bubble trails against deep trench indigo (#040720).
+- RIGHT MARGIN STORY: Glowing distant sunken Ferris wheel silhouette & Victorian carnival ticket pavilion spires, swirling translucent cyan and hot-magenta coral ribbons, luminous pearl clam beds, ornate riveted brass trench machinery, and volumetric ultraviolet ocean light shafts.
+- CENTER CONTINUITY: Deep atmospheric glowing ocean trench floor and swirling cobalt-violet neon caustics connecting both flanks smoothly.
+- Strict upper-left lighting, gleaming wet brass & chrome, candy-translucent neon bloom, glitter sparkles, ZERO comic outlines.
+
+PALETTE: Deep trench indigo (#040720), cobalt (#0B154A), electric cyan (#00F5FF), bio-aqua (#00FFD1), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), carnival brass (#FFB830).
+
+STRICT CONSTRAINTS: 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO pinball cabinet or UI panels, NO watermarks.
+```
+
+### 9. `abyss_surround_ipad_land_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Create a breathtaking, ultra-rich, hyper-saturated opaque 4:3 landscape background surround painting for iPad landscape (2752 x 2064) continuing the world of "Abyss Carnival" — a glowing bioluminescent deep-sea funfair — matching the EXACT lineless 1990s airbrush + glossy 3D finish and palette of the attached 4K Style Bible reference image.
+
+COMPOSITION & SAFE MARGINS (CRITICAL):
+- Continuous panoramic sunken carnival expanse behind the side-by-side table and HUD panel. Pour lush maximalist storytelling along the left, right, top, and bottom borders while keeping the whole scene organically unified so any visible margin looks hand-crafted.
+- Keep ALL faces, key motifs, and focal details strictly clear of the outer 8% perimeter on all four edges (outer 8% is lush deep trench indigo water, drifting bubbles, soft coral edges, and neon light shafts for safe cropping).
+- Rich surrounding abyssal funfair world: ornate glowing coral roller-coaster arches sweeping across the deep water, distant illuminated magenta-and-brass carnival tents and twinkling Ferris wheel spokes, glowing jellyfish lantern clusters, shimmering seahorse silhouettes, riveted brass pipes venting iridescent bubbles, and dramatic cyan, magenta, ultraviolet, and acid-lime underwater god-rays against deep trench indigo (#040720).
+- Strict upper-left lighting, photoreal wet brass & chrome highlights, translucent neon bloom, glitter, ZERO comic outlines.
+
+PALETTE: Deep trench indigo (#040720), cobalt (#0B154A), electric cyan (#00F5FF), bio-aqua (#00FFD1), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), carnival brass (#FFB830).
+
+STRICT CONSTRAINTS: 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO pinball table or UI frames, NO watermarks.
+```
+
+### 10. `abyss_surround_mac_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Create a breathtaking, ultra-rich, hyper-saturated opaque 16:10 widescreen background surround painting for Mac (2880 x 1800) continuing the world of "Abyss Carnival" — a glowing bioluminescent deep-sea funfair — matching the EXACT lineless 1990s airbrush + glossy 3D finish and palette of the attached 4K Style Bible reference image.
+
+COMPOSITION & SAFE MARGINS (CRITICAL):
+- The center 4:3 band (x=17%..83%) will be covered by the 1280x960 Classic table + HUD canvas — so POUR SHOW-STOPPING MAXIMALIST DETAIL INTO THE WIDE LEFT AND RIGHT SIDE BARS (x=8%..22% and x=78%..92%), seamlessly unified across the center with atmospheric deep ocean trench depth!
+- Keep ALL faces, key landmarks, and focal props strictly clear of the outer 8% perimeter on all four sides (outer 8% stays atmospheric deep trench indigo, caustic light beams, and soft drifting bubbles so varied monitor aspect ratios crop cleanly).
+- LEFT SIDE BAR SHOWCASE: Grand Victorian-neon sunken carnival entrance archway framed in glowing cyan and magenta glass tubing, brass-rimmed coral columns, floating glowing jellyfish lanterns, glittering pearl clam clusters, and swirling seahorse carousel silhouettes rising out of deep indigo abyssal water.
+- RIGHT SIDE BAR SHOWCASE: Shimmering distant sunken Ferris wheel gondolas and neon rollercoaster coils twisting through bioluminescent coral spires, riveted brass submarine pipes releasing glowing bubbles, sparkling acid-lime carnival string-lights, and dramatic ultraviolet underwater god-rays.
+- Strict upper-left lighting, wet mirror chrome & tarnished brass reflections, candy-translucent neon bloom, iridescent glitter, ZERO comic outlines.
+
+PALETTE: Deep trench indigo (#040720), cobalt (#0B154A), electric cyan (#00F5FF), bio-aqua (#00FFD1), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), carnival brass (#FFB830).
+
+STRICT CONSTRAINTS: 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO pinball cabinet or UI panels, NO watermarks.
+```
+
+### 11. `abyss_surround_iphone_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Create a breathtaking, ultra-rich, hyper-saturated opaque background surround painting for the iPhone portrait screen (1320 x 2868) continuing the world of "Abyss Carnival" — a glowing bioluminescent deep-sea funfair — matching the EXACT lineless 1990s airbrush + glossy 3D aesthetic and palette of the attached 4K Style Bible reference image.
+
+COMPOSITION & SAFE MARGINS (CRITICAL):
+- Tall vertical deep-sea carnival vista extending behind and around a centered pinball table and score strip. The middle band will be largely covered by the pinball table, while the top and bottom atmospheric edges and subtle side fringes peek around it.
+- Keep ALL faces, key motifs, and focal props strictly INSIDE the inner 84% (keep the outer 8% on all four edges purely atmospheric deep trench indigo water, gentle caustic rays, drifting neon bubbles, and subtle distant glowing coral silhouettes so varying phone aspect ratios crop cleanly!).
+- Rich continuous world: towering glowing translucent magenta-and-cyan bioluminescent coral arches framing the flanks, distant twinkling sunken carnival tents and neon fairground string-lights, rising iridescent bubble streams, shimmering jellyfish lanterns drifting through volumetric cyan and ultraviolet light shafts, ornate brass deep-sea pipes, and deep trench indigo (#040720) to royal cobalt (#0B154A) shadow depth for gorgeous contrast behind the UI.
+- Strict upper-left lighting, wet chrome gleams, volumetric neon bloom, glitter dust, ZERO comic outlines.
+
+PALETTE: Deep trench indigo (#040720), cobalt (#0B154A), electric cyan (#00F5FF), bio-aqua (#00FFD1), hot reef magenta (#FF00B8), ultraviolet (#7B2BFF), acid lime (#B8FF00), carnival brass (#FFB830).
+
+STRICT CONSTRAINTS: 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO pinball table frame, NO UI boxes, NO watermarks.
+```
+
+### 12. `abyss_music_multiball` (used, `lyria-4`)
+
+```text
+Original purely instrumental high-adrenaline 1990s arcade pinball multiball track for an electric bioluminescent deep-sea carnival. Strict steady 152 BPM in 4/4 time, E Minor with exciting Phrygian brass hits, seamless looping rush with relentless drive and zero vocals. Instruments: pumping double-time octave synth bass, rapid sparkling neon synth arpeggios, urgent fairground brass stabs and electric calliope riffs, explosive arcade drum kit with crisp hi-hat cascades and deep sub-bass kicks. Thrilling, frantic, joyful arcade multiball chaos, completely original.
+```
+
+### 13. `abyss_background_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Upgrade and refine the attached playfield painting (Image 1: abyss_bg_v1_2k) to ultra-crisp 4K final quality, keeping its EXACT pixel-for-pixel wall geometry, outer arch, plunger lane, lower-third slingshots/dividers/inlanes/outlanes/flipper-gap, 4 bumper pads, Maw circular brass collar, Clam Scoop grotto, Pier Deck rectangle, Ferris Wheel position, Octopus Ringmaster, and every lamp insert location aligned with Image 3 (layout_guide.png), while elevating the art finish to match Image 2 (the 4K Style Bible):
+
+CHANGE ONLY THESE SPECIFIC ITEMS (keep every wall, lane, pocket, and insert in the exact same pixel coordinates as Image 1!):
+1. FULL-BLEED CORNERS: Eliminate the thin plain dark navy outer margin strip along the left, right, top, and bottom edges of Image 1 — extend the ornate glowing Victorian-neon deep-sea carnival coral reef, tarnished brass filigree, floating glowing bubbles, and luminous ocean water seamlessly all the way to all four edges of the 4:5 canvas!
+2. LINELESS PHOTOREAL 3D + 1990s AIRBRUSH FINISH: Remove any residual dark comic outlines; render every brass rail, coral branch, jewel bezel, seahorse apron ornament, giant iridescent pearl clam, sunken carnival booth, and the grinning sequined Octopus Ringmaster in lush lineless 1990s airbrush + wet mirror-chrome/brass 3D polish with strict upper-left key lighting and rich cast shadows.
+3. UNLIT RESTING INSERT STATE (for background.png): Keep the overall playfield ULTRA-RICH, SATURATED, VIVID, AND COLORFUL with glowing ambient bioluminescence (NEVER dark or muted!), while rendering all 110 recessed lamp inserts (shot arrows, progress pips, Carnival Wheel gems, G-L-O-W, D-E-E-P, T-I-D-E, combo/bonus dots) in their **UNLIT resting stained-glass state** — richly tinted translucent jewel glass recessed inside crisp dark-brass bezels, waiting to light up (so our separate lit version will ignite dramatically!).
+4. REMOVE MOVING PARTS FROM STATIC DECK: Remove the small brown upper flipper bat inside the upper-right Pier Deck wooden box (leave clean wooden deck boards), remove the silver steel ball sitting on the plunger at the bottom-right (leave an empty gleaming chrome/cobalt shooter channel), and keep the 4 jellyfish bumper locations as glowing recessed circular coral-and-brass floor sockets (no tall protruding caps) and the Ferris wheel/Maw center as recessed glowing floor backdrops so our moving sprite sheets composite cleanly over them!
+5. BALL-PATH CONTRAST: Keep the main ball rolling lanes (left/right outer orbits, center spinner lane, flipper approach lanes, inlanes/outlanes, plunger track) smoothly painted in deeply saturated cobalt-indigo (#0B154A) with soft cyan edge sheen and NO bright pure-white glare patches on flat paths, so a mirror-silver steel ball pops effortlessly everywhere.
+
+STRICT CONSTRAINTS: Keep 100% original art. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO logos, NO pinballs, NO flippers, NO schematic lines or labels.
+```
+
+### 14. `abyss_music_main` (used, `lyria-4`)
+
+```text
+Original purely instrumental 1990s arcade pinball soundtrack for a bioluminescent deep-sea carnival. Strict steady 136 BPM in 4/4 time, D Dorian mode, seamless upbeat looping groove with consistent energy throughout and zero vocals. Instruments: bubbly FM electric piano and marimba ostinato, bouncy octave synth bass, playful Victorian brass and neon calliope carnival lead melody, punchy crisp arcade gated-snare drums, shimmering aquatic chorus arpeggios and sonar bell accents. Joyful, dazzling, high-energy arcade funfair atmosphere, completely original composition.
+```
+
+### 15. `abyss_music_wizard` (used, `lyria-4`)
+
+```text
+Original purely instrumental grand finale wizard-mode 1990s arcade pinball anthem for a luminous deep-sea carnival parade. Strict steady 162 BPM in 4/4 time, dramatic F-sharp Minor lifting into triumphant A Major fanfare chords, seamless loopable peak energy and zero vocals. Instruments: heroic celebratory carnival brass fanfare, dazzling virtuoso synth-calliope lead melody, cascading diamond-bell arpeggio fireworks, thunderous orchestral-meets-arcade percussion and driving bassline. Maximalist, exhilarating, triumphant arcade finale, completely original.
+```
+
+### 16. `abyss_toy_anglerfish_open` (rejected, `gemini-nano-banana-3`)
+
+```text
+(blocked/empty)
+```
+
+### 17. `abyss_sling_plastic` (used, `gemini-nano-banana-3`)
+
+```text
+100% straight top-down orthographic glossy triangular pinball slingshot acrylic plastic cover (left slingshot shape: pointed top corner, long right diagonal edge, bottom-left corner, rounded clear-beveled acrylic edge with 3 mirror-chrome hex bolts at the corners). Beneath the glossy acrylic in lineless airbrushed 1990s arcade style matching the attached style bible: two glowing bioluminescent neon seahorse carousel steeds leaping amid luminous cyan coral, hot-magenta neon trim, and shimmering pearls on a deep trench-indigo (#040720) backing. Upper-left specular gloss, native transparent background, ZERO text, ZERO logos.
+```
+
+### 18. `abyss_background_lit_4k` (used, `gemini-nano-banana-3`)
+
+```text
+Edit the attached 4K unlit playfield painting (Image 1: abyss_background_4k.jpg) into its FULL-SHOW LIT version ("background_lit"), matching the vibrant neon bloom and glow intensity of Image 2 (the 4K Style Bible).
+
+CRITICAL PIXEL-LOCKED RULE:
+- Keep EVERY SINGLE wall, rail, arch, plunger track, brass post, coral, seahorse, Octopus Ringmaster, Pier Deck board, Ferris wheel spoke, Clam shell, Maw collar, slingshot, and lamp insert bezel in the **EXACT PIXEL-FOR-PIXEL SAME POSITION, SHAPE, AND COMPOSITION** as Image 1! Zero shifting, zero resizing, zero moving objects!
+
+CHANGE ONLY THE LIGHTING, ILLUMINATION, AND NEON BLOOM (turn the entire pinball table ON at maximum dazzling attract-mode light show!):
+1. IGNITE ALL 110 LAMP INSERTS: Every single recessed stained-glass arrow, progress pip, Carnival Wheel jewel medallion, central gold starburst, D-E-E-P lane gem, G-L-O-W dot, T-I-D-E lane gem, drop-target indicator, combo/bonus arc pearl, and lower-apron jewel blazes brightly from beneath with saturated neon-colored glass radiance (electric cyan #00F5FF, hot magenta #FF00B8, acid lime #B8FF00, ultraviolet #7B2BFF, carnival gold #FFB830) and soft colored halo bloom spilling onto adjacent brass rims and playfield clearcoat!
+2. IGNITE NEON TUBES & TOY BACKDROPS:
+   - The Maw's concentric magenta-and-cyan spiral throat blazes with intense hypnotic electric light and neon reflections across its chrome teeth and brass frame!
+   - The 4 circular jellyfish bumper floor sockets pulse with intense cyan, magenta, acid-lime, and ultraviolet under-lighting radiating across the surrounding coral reef!
+   - The Pier Deck's neon-magenta border tube and Ferris Wheel's string lights, spokes, and starburst hub blaze brightly with glittering carnival warmth!
+   - The giant pearl inside the Fortune Clam radiates luminous iridescent gold-aqua glow; the Octopus Ringmaster's juggling pearls and sequined waistcoat sparkle vividly; the glowing neon seahorse slingshots and lower-apron neon strips shine with vivid electric color!
+   - Warm-cyan and magenta general illumination (GI) pools spill organically from the top arch, bumper reef, carnival wheel, and slingshots across the brass rails and coral edges, with delicate glittering specular glints and soft volumetric bloom!
+3. MAINTAIN BALL READABILITY: Keep the active cobalt-indigo rolling ball paths richly illuminated with colorful neon edge reflections and soft translucent glow — do NOT wash out the flat lanes into solid pure white, so a mirror-silver steel pinball remains razor-sharp and unmistakable everywhere!
+
+STRICT CONSTRAINTS: Identical geometry to Image 1. ABSOLUTELY NO text, NO words, NO letters, NO numbers, NO steel pinballs, NO flippers added.
+```
+
+### 19. `abyss_toy_anglerfish_open_v2` (used, `gemini-nano-banana-3`)
+
+```text
+Edit the attached straight top-down mechanical deep-sea carnival fish pinball toy (Image 2), matching the glossy 3D brass and neon finish of Image 1. Keep the EXACT same overhead body position, riveted violet-chrome armor plates, side fins, glowing blue dome eyes, and scale — ONLY open the lower hinged brass arcade entrance gate downward into a wide circular carnival archway revealing concentric glowing hot-magenta (#FF00B8) and electric-cyan (#00F5FF) neon tunnel rings inside the entrance, with the acid-lime (#B8FF00) lightbulb shining extra bright! Native transparent PNG background, ZERO text, ZERO logos.
+```
+
+## 5. Cutout Prompts (Built-in Image Tool)
+
+### 1. `masters/toy_anglerfish_closed.png` (used)
+
+```text
+Straight top-down orthographic view of THE MAW mechanical anglerfish pinball toy facing downward with riveted pearlescent violet-chrome body, tarnished brass trim, side fins, electric-cyan dome eyes, glowing acid-lime bulb lure, and closed chrome-toothed jaw. Transparent PNG, style_bible.jpg reference.
+```
+
+### 2. `masters/toy_ferris_wheel.png` (used)
+
+```text
+Straight-on circular orthographic sunken Ferris wheel rotor with riveted brass & hot-magenta neon rims, gold-cyan starburst hub, 8 aqua-LED spokes, and 8 glowing translucent jellyfish-bell gondolas. Transparent PNG, style_bible.jpg reference.
+```
+
+### 3. `masters/bumper_jelly_cyan.png` (used)
+
+```text
+Straight top-down circular glowing ribbed electric-cyan glass jellyfish pop bumper dome with frosted internal tendrils and LED ring inside riveted mirror-chrome bezel. Transparent PNG, style_bible.jpg reference.
+```
+
+### 4. `masters/spinner_starfish.png` (used)
+
+```text
+Straight top-down symmetrical 5-point brass-and-chrome sculpted starfish pinball spinner medallion with glowing electric-cyan enamel inlays and faceted magenta center jewel. Transparent PNG, style_bible.jpg reference.
+```
+
+### 5. `masters/captive_nautilus.png` (used)
+
+```text
+Straight top-down circular iridescent pearlescent chrome-and-mother-of-pearl nautilus orb with glowing acid-lime and electric-cyan spiral shell ridges. Transparent PNG, style_bible.jpg reference.
+```
+
+### 6. `masters/ball_skin.png` (used)
+
+```text
+Straight top-down hyper-reflective mirror-silver chrome steel pinball with upper-left specular reflection, subtle cyan/magenta neon rim glints, and crisp dark steel outer edge. Transparent PNG, style_bible.jpg reference.
+```
+
+### 7. `masters/flipper_skin.png` (used)
+
+```text
+Straight top-down horizontal flipper bat pointing right with translucent electric-cyan & chrome body, tarnished brass filigree, gear hub, and hot-magenta rubber perimeter ring. Transparent PNG, style_bible.jpg reference.
+```
+
+### 8. `masters/plunger_skin.png` (used)
+
+```text
+Straight top-down vertical chrome coil plunger shaft topped by riveted brass and glowing electric-cyan glass torpedo knob with magenta band. Transparent PNG, style_bible.jpg reference.
+```
+
+### 9. `masters/flasher_dome.png` (used)
+
+```text
+Straight top-down circular diamond-faceted clear-white crystal pinball flasher dome in riveted mirror-chrome base collar. Transparent PNG, style_bible.jpg reference.
+```

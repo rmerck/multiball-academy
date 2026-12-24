@@ -1,0 +1,323 @@
+{
+  "schemaVersion": "1.0",
+  "tableId": "abyss_carnival",
+  "pixelsPerUnit": 4,
+  "sheets": {
+    "toy_anglerfish": {
+      "file": "toy_anglerfish.png",
+      "cellUnits": [
+        132,
+        132
+      ],
+      "cellPixels": [
+        528,
+        528
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frames": [
+        "jaw_closed",
+        "jaw_ajar",
+        "jaw_open",
+        "jaw_swallow_flash"
+      ]
+    },
+    "toy_ferris_wheel": {
+      "file": "toy_ferris_wheel.png",
+      "cellUnits": [
+        148,
+        148
+      ],
+      "cellPixels": [
+        592,
+        592
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frames": [
+        "rot_0",
+        "rot_1",
+        "rot_2",
+        "rot_3",
+        "rot_4",
+        "rot_5",
+        "rot_6",
+        "rot_7"
+      ]
+    },
+    "bumper_jelly": {
+      "file": "bumper_jelly.png",
+      "cellUnits": [
+        52,
+        52
+      ],
+      "cellPixels": [
+        208,
+        208
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frames": [
+        "cyan_off",
+        "cyan_lit",
+        "magenta_off",
+        "magenta_lit",
+        "lime_off",
+        "lime_lit",
+        "uv_off",
+        "uv_lit"
+      ]
+    },
+    "plastic_sling_left": {
+      "file": "plastic_sling_left.png",
+      "cellUnits": [
+        96,
+        120
+      ],
+      "cellPixels": [
+        384,
+        480
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frames": [
+        "off",
+        "flash"
+      ]
+    },
+    "plastic_sling_right": {
+      "file": "plastic_sling_right.png",
+      "cellUnits": [
+        96,
+        120
+      ],
+      "cellPixels": [
+        384,
+        480
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frames": [
+        "off",
+        "flash"
+      ]
+    },
+    "plastic_pier_deck": {
+      "file": "plastic_pier_deck.png",
+      "cellUnits": [
+        96,
+        168
+      ],
+      "cellPixels": [
+        384,
+        672
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frames": [
+        "off",
+        "lit"
+      ]
+    },
+    "ramp_coral": {
+      "file": "ramp_coral.png",
+      "cellUnits": [
+        232,
+        476
+      ],
+      "cellPixels": [
+        928,
+        1904
+      ],
+      "columns": 1,
+      "anchor": [
+        15,
+        245
+      ],
+      "frames": [
+        "default"
+      ]
+    },
+    "ramp_abyss": {
+      "file": "ramp_abyss.png",
+      "cellUnits": [
+        210,
+        444
+      ],
+      "cellPixels": [
+        840,
+        1776
+      ],
+      "columns": 1,
+      "anchor": [
+        473,
+        277
+      ],
+      "frames": [
+        "default"
+      ]
+    },
+    "rail_pearl_cannon": {
+      "file": "rail_pearl_cannon.png",
+      "cellUnits": [
+        284,
+        346
+      ],
+      "cellPixels": [
+        1136,
+        1384
+      ],
+      "columns": 1,
+      "anchor": [
+        253,
+        51
+      ],
+      "frames": [
+        "default"
+      ]
+    },
+    "spinner_starfish": {
+      "file": "spinner_starfish.png",
+      "cellUnits": [
+        60,
+        60
+      ],
+      "cellPixels": [
+        240,
+        240
+      ],
+      "columns": 4,
+      "anchor": "centre",
+      "frames": [
+        "flat",
+        "tilt_35",
+        "tilt_70",
+        "edge"
+      ]
+    },
+    "captive_nautilus": {
+      "file": "captive_nautilus.png",
+      "cellUnits": [
+        30,
+        30
+      ],
+      "cellPixels": [
+        120,
+        120
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frames": [
+        "rest",
+        "hit_glow"
+      ]
+    },
+    "flasher_domes": {
+      "file": "flasher_domes.png",
+      "cellUnits": [
+        22,
+        22
+      ],
+      "cellPixels": [
+        88,
+        88
+      ],
+      "columns": 2,
+      "anchor": "centre",
+      "frames": [
+        "off",
+        "lit"
+      ]
+    },
+    "drop_targets": {
+      "file": "drop_targets.png",
+      "cellUnits": [
+        24,
+        18
+      ],
+      "cellPixels": [
+        96,
+        72
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frames": [
+        "maw_up",
+        "maw_hit",
+        "maw_down",
+        "ride_up",
+        "ride_hit",
+        "ride_down"
+      ]
+    },
+    "standup_target": {
+      "file": "standup_target.png",
+      "cellUnits": [
+        16,
+        34
+      ],
+      "cellPixels": [
+        64,
+        136
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frames": [
+        "off",
+        "lit",
+        "flash"
+      ]
+    },
+    "inserts": {
+      "file": "inserts.png",
+      "cellUnits": [
+        36,
+        36
+      ],
+      "cellPixels": [
+        144,
+        144
+      ],
+      "columns": 7,
+      "anchor": "centre",
+      "frames": [
+        "arrow",
+        "pearl_round",
+        "shell_round",
+        "hex",
+        "chevron",
+        "starburst",
+        "pip"
+      ]
+    }
+  },
+  "skins": {
+    "ball": {
+      "file": "ball.png",
+      "units": [
+        32,
+        32
+      ],
+      "ballDiameterUnits": 24
+    },
+    "flipper": {
+      "file": "flipper.png",
+      "units": [
+        133,
+        40
+      ],
+      "pivotUnits": [
+        20,
+        20
+      ]
+    },
+    "plunger": {
+      "file": "plunger.png",
+      "units": [
+        40,
+        70
+      ],
+      "anchor": "top_centre"
+    }
+  }
+}
