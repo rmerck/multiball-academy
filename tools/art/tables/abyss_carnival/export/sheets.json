@@ -151,15 +151,17 @@
         248,
         248
       ],
-      "columns": 3,
+      "columns": 4,
       "anchor": "centre",
       "frameOrder": [
         "cyan_idle",
         "magenta_idle",
         "lime_idle",
+        "uv_idle",
         "cyan_hit",
         "magenta_hit",
-        "lime_hit"
+        "lime_hit",
+        "uv_hit"
       ],
       "timing": {
         "hitHoldMs": 110,
@@ -510,6 +512,32 @@
         "toggleHzDuringShowdown": 1.8
       },
       "trigger": "combo, jackpot, multiball start, and Ringmaster Showdown"
+    },
+    "toy_rising_kraken": {
+      "file": "toy_rising_kraken.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        88,
+        88
+      ],
+      "cellPixels": [
+        352,
+        352
+      ],
+      "columns": 5,
+      "anchor": "centre",
+      "frameOrder": [
+        "hatch_closed",
+        "hatch_open_glow",
+        "spire_emerging",
+        "spire_up_idle",
+        "spire_up_hit"
+      ],
+      "timing": {
+        "secondsPerFrame": 0.12,
+        "hitHoldMs": 130
+      },
+      "trigger": "rising_kraken_spire score threshold / multiball / R-I-D-E raise & ball impact"
     },
     "ramp_abyss_drop": {
       "file": "ramp_abyss_drop.png",

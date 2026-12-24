@@ -864,8 +864,12 @@ def compose_framed_table_card(assets: dict, fonts: dict, art_img: Image.Image, t
 
 
 def build_all_screens_and_ui_json(masters_root: Path, assets: dict, fonts: dict):
-    prev_dual = Image.open(ABYSS_DIR / "preview.png").convert("RGB")
-    abyss_lit = prev_dual.crop((prev_dual.width // 2, 0, prev_dual.width, prev_dual.height)).convert("RGBA")
+    mid_path = ABYSS_DIR / "preview_midgame_up.png"
+    if mid_path.exists():
+        abyss_lit = Image.open(mid_path).convert("RGBA")
+    else:
+        prev_dual = Image.open(ABYSS_DIR / "preview.png").convert("RGB")
+        abyss_lit = prev_dual.crop((prev_dual.width // 2, 0, prev_dual.width, prev_dual.height)).convert("RGBA")
     sur_ip = Image.open(ABYSS_DIR / "export" / "surround_iphone.png").convert("RGB")
     sur_ipad_p = Image.open(ABYSS_DIR / "export" / "surround_ipad.png").convert("RGB")
     sur_ipad_l = Image.open(ABYSS_DIR / "export" / "surround_ipad_landscape.png").convert("RGB")

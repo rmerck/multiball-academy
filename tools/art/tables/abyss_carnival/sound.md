@@ -15,10 +15,13 @@ All audio assets in `tools/art/tables/abyss_carnival/audio/` are delivered as **
 
 | File | Trigger Element / Event (`layout.json`) | Sonic Character |
 |---|---|---|
-| `sfx_bumper_jelly.wav` | `bumper_jelly_cyan`, `bumper_jelly_magenta`, `bumper_jelly_lime` | Punchy resonant sub-thump + watery electric harmonic chirp (`140 ms`). |
+| `sfx_bumper_jelly.wav` | `bumper_jelly_cyan`, `bumper_jelly_magenta`, `bumper_jelly_lime`, `bumper_jelly_uv` | Punchy resonant sub-thump + watery electric harmonic chirp (`140 ms`). |
 | `sfx_slingshot.wav` | `sling_left`, `sling_right` | Crisp mechanical solenoid snap + elastic neon whip (`120 ms`). |
 | `sfx_upper_flipper.wav` | `flip_upper_left` actuation / cross-shot hit | High-tension brass-coil snick + bright cyan shimmer (`110 ms`). |
-| `sfx_spinner_starfish.wav` | `spinner_starfish` per half-revolution | Crisp pitch-rising crystalline tick (`55 ms`, escalates with combo count). |
+| `sfx_spinner_starfish.wav` | `spinner_starfish`, `spinner_ferris_orbit` per half-revolution | Crisp pitch-rising crystalline tick (`55 ms`, escalates with combo count). |
+| `sfx_kraken_spire_rise.wav` | `rising_kraken_spire` rising from under-table iris hatch | Submarine hydraulic iris unlatch + rising brass klaxon & bioluminescent chord (`720 ms`). |
+| `sfx_kraken_spire_hit.wav` | `rising_kraken_spire` power-bumper impact | Deep resonant brass submarine bell clang + sparkling electric cyan voltage burst (`220 ms`). |
+| `sfx_kraken_spire_lower.wav` | `rising_kraken_spire` submerging back flush under deck | Pneumatic hatch depressurization slide + sealed brass lock (`440 ms`). |
 | `sfx_ramp_abyss.wav` | `ramp_abyss_drop` -> `rail_abyss_return` | Rising aqua-crystal arpeggio whoosh + metallic wireform clatter (`620 ms`). |
 | `sfx_ramp_coaster.wav` | `ramp_tidal_coaster` -> `rail_coaster_return` | Exhilarating carnival rollercoaster chord glissando + neon bell ping (`680 ms`). |
 | `sfx_jaw_drop.wav` | `drop_jaw_j`, `drop_jaw_a`, `drop_jaw_w` | Sharp heavy drop-target clack + rising acid-lime synth stab (`190 ms`). |
@@ -31,6 +34,11 @@ All audio assets in `tools/art/tables/abyss_carnival/audio/` are delivered as **
 | `sfx_ball_lock.wav` | `hole_maw_lock` ball capture | Dramatic chomp-clack + resonant abyssal fanfare chord (`820 ms`). |
 | `sfx_save_post_kickback.wav` | `post_reef_save` pop-up / `kickback_left` fire | Heavy solenoid clunk + urgent protective lime laser zap (`280 ms`). |
 | `sfx_rollover_tick.wav` | `roll_tick_t..k`, `roll_skill_*`, lower lane rollovers | Clean tactile micro-switch ping (`90 ms`). |
+| `sfx_flip_left.wav` / `sfx_flip_right.wav` | `flip_left`, `flip_right` | Crisp underwater brass-solenoid thwack + bright aqua ping (`90 ms`). |
+| `sfx_launch.wav` | `launch` | Pressurized bathysphere torpedo spring-whirl launch (`360 ms`). |
+| `sfx_hole_out.wav` | `holeOut` | Bubbling brass saucer eject pop + bright chime (`260 ms`). |
+| `sfx_nudge.wav` / `sfx_tilt.wav` | `nudge`, `tilt` | Deep hollow submarine-hull thud / descending diving-bell warning horn (`140 / 800 ms`). |
+| `sfx_ball_saved.wav` / `sfx_extra_ball.wav` | `ballSaved`, `extraBall` | Shimmering reef-rescue bell / radiant full carnival calliope extra-ball fanfare (`500 / 1060 ms`). |
 | `sfx_jackpot.wav` | Jackpots, Super Jackpots & Grand Midway Combo | Full layered brass-and-crystal carnival explosion fanfare (`1100 ms`). |
 | `sfx_drain.wav` | Ball drain | Descending chromatic calliope slide + hollow abyssal splash (`620 ms`). |
 | `sfx_game_over.wav` | Final ball end | Theatrical minor carnival organ cadence fading into gentle ocean echo (`1400 ms`). |

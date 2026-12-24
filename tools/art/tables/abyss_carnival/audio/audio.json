@@ -48,7 +48,8 @@
       "triggers": [
         "bumper_jelly_cyan",
         "bumper_jelly_magenta",
-        "bumper_jelly_lime"
+        "bumper_jelly_lime",
+        "bumper_jelly_uv"
       ],
       "source": "deterministic_python_dsp"
     },
@@ -82,7 +83,8 @@
       "durationSec": 0.06,
       "targetLufs": -10.5,
       "triggers": [
-        "spinner_starfish"
+        "spinner_starfish",
+        "spinner_ferris_orbit"
       ],
       "source": "deterministic_python_dsp"
     },
@@ -244,6 +246,127 @@
       "source": "deterministic_python_dsp"
     },
     {
+      "file": "sfx_kraken_spire_rise.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.72,
+      "targetLufs": -6.5,
+      "triggers": [
+        "rising_kraken_spire:rise"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_kraken_spire_hit.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.22,
+      "targetLufs": -6.0,
+      "triggers": [
+        "rising_kraken_spire:hit"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_kraken_spire_lower.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.44,
+      "targetLufs": -7.5,
+      "triggers": [
+        "rising_kraken_spire:lower"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_flip_left.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.09,
+      "targetLufs": -8.0,
+      "triggers": [
+        "flip_left"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_flip_right.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.09,
+      "targetLufs": -8.0,
+      "triggers": [
+        "flip_right"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_launch.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.36,
+      "targetLufs": -6.5,
+      "triggers": [
+        "launch"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_hole_out.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.26,
+      "targetLufs": -7.0,
+      "triggers": [
+        "holeOut"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_nudge.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.14,
+      "targetLufs": -7.5,
+      "triggers": [
+        "nudge"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_tilt.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.8,
+      "targetLufs": -6.0,
+      "triggers": [
+        "tilt"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_ball_saved.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.5,
+      "targetLufs": -6.5,
+      "triggers": [
+        "ballSaved"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
+      "file": "sfx_extra_ball.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.06,
+      "targetLufs": -5.5,
+      "triggers": [
+        "extraBall"
+      ],
+      "source": "deterministic_python_dsp"
+    },
+    {
       "file": "sfx_jackpot.wav",
       "sampleRateHz": 48000,
       "channels": 2,
@@ -253,7 +376,8 @@
         "jackpot",
         "super_jackpot",
         "grand_midway_combo",
-        "char_octopus_ringmaster"
+        "char_octopus_ringmaster",
+        "rising_kraken_spire:super_bonus"
       ],
       "source": "deterministic_python_dsp"
     },

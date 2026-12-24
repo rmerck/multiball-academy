@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.0",
+  "schemaVersion": "3.1",
   "tableId": "abyss_carnival",
   "title": "Abyss Carnival",
   "subtitle": "Bioluminescent Deep-Sea Funfair",
@@ -11,9 +11,9 @@
     "minPathWidth": 34.0
   },
   "renderOrder": [
-    "background (opaque static deck ONLY \u2014 matching solid walls 1:1, unlit sockets ONLY, calmer cobalt lanes, ZERO moving/overhead parts)",
-    "under_ball (lamp inserts, rollovers, animated octopus floor art, toy bases, maw throat)",
-    "ball_plane (playfield balls, 3 flippers, plunger rod+spring, bumpers, slingshots, drop/standup targets, spinner, gates, diverter, save post, kickback, captive prism, hinged maw jaw)",
+    "background (opaque static rich underwater-carnival deck ONLY \u2014 matching solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
+    "under_ball (lamp inserts, rollovers, animated octopus floor art, toy bases, maw throat, rising obstacle flush hatch)",
+    "ball_plane (playfield balls, 3 flippers, plunger rod+spring, 4 jellyfish bumpers, slingshots, drop/standup targets, 2 spinners, gates, diverter, save post, kickback, captive prism, hinged maw jaw, rising Kraken Bell-Tower spire when UP)",
     "over_ball (elevated ramps, wireform returns, anglerfish upper canopy, rotating Ferris wheel, ticket booth awning)",
     "elevated_balls (balls riding on ramps or wireform returns)",
     "fx_over_all (flasher domes, additive blooms, sparks, jackpot rings, bubble pops)"
@@ -714,11 +714,11 @@
       "type": "wall_polyline",
       "points": [
         [
-          56.0,
+          58.0,
           690.0
         ],
         [
-          56.0,
+          58.0,
           782.0
         ],
         [
@@ -732,16 +732,16 @@
       "type": "wall_polyline",
       "points": [
         [
-          98.0,
+          102.0,
           700.0
         ],
         [
-          98.0,
-          750.0
+          102.0,
+          744.0
         ],
         [
-          146.0,
-          780.0
+          134.0,
+          766.0
         ]
       ]
     },
@@ -750,11 +750,11 @@
       "type": "wall_polyline",
       "points": [
         [
-          532.0,
+          530.0,
           690.0
         ],
         [
-          532.0,
+          530.0,
           782.0
         ],
         [
@@ -886,25 +886,25 @@
       "type": "slingshot",
       "points": [
         [
-          166.0,
+          178.0,
           682.0
         ],
         [
-          166.0,
+          178.0,
           762.0
         ],
         [
-          218.0,
+          230.0,
           788.0
         ]
       ],
       "kickerEdge": [
         [
-          166.0,
+          178.0,
           682.0
         ],
         [
-          218.0,
+          230.0,
           788.0
         ]
       ],
@@ -926,25 +926,25 @@
       "type": "slingshot",
       "points": [
         [
-          464.0,
+          458.0,
           682.0
         ],
         [
-          464.0,
+          458.0,
           762.0
         ],
         [
-          412.0,
+          406.0,
           788.0
         ]
       ],
       "kickerEdge": [
         [
-          464.0,
+          458.0,
           682.0
         ],
         [
-          412.0,
+          406.0,
           788.0
         ]
       ],
@@ -967,16 +967,16 @@
       "id": "bumper_jelly_cyan",
       "type": "pop_bumper",
       "center": [
-        222.0,
+        218.0,
         192.0
       ],
-      "radius": 23.0,
+      "radius": 22.0,
       "color": "cyan",
       "art": "export/bumper_jelly.png",
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.94,
+        "scale": 0.9,
         "offset": [
           0.0,
           0.0
@@ -989,15 +989,15 @@
       "type": "pop_bumper",
       "center": [
         326.0,
-        178.0
+        186.0
       ],
-      "radius": 23.0,
+      "radius": 22.0,
       "color": "magenta",
       "art": "export/bumper_jelly.png",
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.94,
+        "scale": 0.9,
         "offset": [
           0.0,
           0.0
@@ -1009,16 +1009,37 @@
       "id": "bumper_jelly_lime",
       "type": "pop_bumper",
       "center": [
-        280.0,
-        260.0
+        204.0,
+        272.0
       ],
-      "radius": 23.0,
+      "radius": 22.0,
       "color": "lime",
       "art": "export/bumper_jelly.png",
       "sheet": "bumper_jelly",
       "layer": "ball_plane",
       "placement": {
-        "scale": 0.94,
+        "scale": 0.9,
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "angle": 0.0
+      }
+    },
+    {
+      "id": "bumper_jelly_uv",
+      "type": "pop_bumper",
+      "center": [
+        306.0,
+        268.0
+      ],
+      "radius": 22.0,
+      "color": "uv",
+      "art": "export/bumper_jelly.png",
+      "sheet": "bumper_jelly",
+      "layer": "ball_plane",
+      "placement": {
+        "scale": 0.9,
         "offset": [
           0.0,
           0.0
@@ -1264,8 +1285,8 @@
       "type": "standup_target",
       "bank": "ferris",
       "center": [
-        402.0,
-        242.0
+        396.0,
+        228.0
       ],
       "size": [
         14.0,
@@ -1289,8 +1310,8 @@
       "type": "standup_target",
       "bank": "ferris",
       "center": [
-        416.0,
-        276.0
+        406.0,
+        262.0
       ],
       "size": [
         14.0,
@@ -1446,7 +1467,7 @@
       "type": "rollover",
       "group": "lower_lanes",
       "center": [
-        132.0,
+        138.0,
         738.0
       ],
       "radius": 11.0,
@@ -1585,6 +1606,34 @@
         336.0
       ],
       "width": 46.0,
+      "art": "export/spinner_starfish.png",
+      "sheet": "spinner_starfish",
+      "layer": "ball_plane",
+      "placement": {
+        "scale": 0.94,
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "angle": 0.0
+      }
+    },
+    {
+      "id": "spinner_ferris_orbit",
+      "type": "spinner",
+      "a": [
+        512.0,
+        338.0
+      ],
+      "b": [
+        578.0,
+        338.0
+      ],
+      "center": [
+        545.0,
+        338.0
+      ],
+      "width": 52.0,
       "art": "export/spinner_starfish.png",
       "sheet": "spinner_starfish",
       "layer": "ball_plane",
@@ -2057,6 +2106,109 @@
           0.0
         ],
         "angle": 0.0
+      }
+    }
+  ],
+  "risingObstacles": [
+    {
+      "id": "rising_kraken_spire",
+      "name": "Rising Kraken Bell-Tower",
+      "type": "rising_power_bumper",
+      "opening": {
+        "center": [
+          299.0,
+          584.0
+        ],
+        "radius": 42.0
+      },
+      "solid": {
+        "center": [
+          299.0,
+          584.0
+        ],
+        "radius": 28.0
+      },
+      "seconds": 0.48,
+      "hold": 35.0,
+      "reboundImpulse": 620.0,
+      "raiseTrigger": "score >= 1,500,000 (repeats every +3,000,000 pts), OR start of any Multiball, OR completing R-I-D-E bank; game waits until no ball overlaps opening.",
+      "lowerTrigger": "After 35 s timer expires (paused during Multiball) OR after 6 direct bash hits (which explodes a 5,000,000 Kraken Bell Super Bonus and submerges).",
+      "scoring": {
+        "perHitPoints": 500000,
+        "voltageBonus": "+1X active multiplier for 10 s",
+        "sixHitSuperBonus": 5000000
+      },
+      "lamps": [
+        "lamp_wizard_carnival",
+        "lamp_mode_jelly_rave",
+        "lamp_mode_coral_rush",
+        "lamp_mode_ferris_frenzy",
+        "lamp_mode_prism_surge",
+        "lamp_mode_ticket_blitz",
+        "lamp_mode_abyss_dive"
+      ],
+      "sounds": {
+        "rise": "sfx_kraken_spire_rise.wav",
+        "hit": "sfx_kraken_spire_hit.wav",
+        "lower": "sfx_kraken_spire_lower.wav"
+      },
+      "layers": {
+        "hatch": {
+          "sheet": "toy_rising_kraken",
+          "layer": "under_ball",
+          "frames": [
+            "hatch_closed",
+            "hatch_open_glow"
+          ],
+          "secondsPerFrame": 0.14,
+          "placement": {
+            "down": {
+              "scale": 0.94,
+              "offset": [
+                0.0,
+                0.0
+              ],
+              "angle": 0.0
+            },
+            "up": {
+              "scale": 0.94,
+              "offset": [
+                0.0,
+                0.0
+              ],
+              "angle": 0.0
+            }
+          }
+        },
+        "spire": {
+          "sheet": "toy_rising_kraken",
+          "layer": "ball_plane",
+          "frames": [
+            "hatch_closed",
+            "spire_emerging",
+            "spire_up_idle",
+            "spire_up_hit"
+          ],
+          "secondsPerFrame": 0.12,
+          "placement": {
+            "down": {
+              "scale": 0.0,
+              "offset": [
+                0.0,
+                0.0
+              ],
+              "angle": 0.0
+            },
+            "up": {
+              "scale": 1.02,
+              "offset": [
+                0.0,
+                -6.0
+              ],
+              "angle": 0.0
+            }
+          }
+        }
       }
     }
   ],
@@ -2791,7 +2943,7 @@
       "id": "lamp_roll_left_safe",
       "type": "lamp_insert",
       "center": [
-        132.0,
+        138.0,
         704.0
       ],
       "shape": "chevron",

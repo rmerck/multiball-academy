@@ -468,3 +468,16 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 | `ramp_tidal_coaster_v2.png` | Curved chrome-and-brass lipped Tidal Coaster ramp -> `export/ramp_tidal_coaster.png` | `gemini-nano-banana-3` | 2K RGBA | 1530x2720 | **used** | `external archive (v3)` |
 | `surround_iphone_v2.jpg`, `surround_ipad_v2.jpg`, `surround_ipad_land_v2.jpg`, `surround_mac_v2.jpg`, `backglass_master_v2.jpg`, `title_master_v2.jpg` | Pearl-free 4K surrounds, backglass & title (faceted crystals & stars replacing all pearl orbs) | `gemini-nano-banana-3` | 4K | 3060x5440 / 3504x4672 / 4672x3504 / 5440x3060 | **used** | `external archive (v3)` |
 | `audio/sfx_*.wav` (19 files) | Rebuilt 48 kHz 16-bit stereo WAV SFX matching EVERY v3 hardware ID (`sfx_ticket_booth`, `sfx_ferris_diverter`, `sfx_geyser_vuk`, `sfx_upper_flipper`, `sfx_captive_prism`, `sfx_save_post_kickback`, etc.) | `python_dsp_synth (make_audio.py)` | 48 kHz WAV | 19 files | **used** | `see audio/audio.json` |
+
+---
+
+## 6. Abyss Carnival v4 (Lush Happy-Medium Playfield, 4 Jellyfish Bumpers, 2 Spinners, Rising Kraken Bell-Tower, 30 Custom SFX, 4-State Labeled Previews)
+
+| Asset | Role | Model | Spec | True Size | Status | SHA-256 |
+|---|---|---|---|---|---|---|
+| `deck_unlit_v4.jpg` | Initial happy-medium reef draft (before solid-panel filigree fill) | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | **unused (ref)** | `external archive (v4)` |
+| `deck_unlit_v4_final.jpg` | Final lush happy-medium bare static deck -> `export/background.png` (`1280x1920`), `export/background_hi.png` (`1920x2880`) | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | **used** | `7b2f7cd89f3c14e030fb016cc09180f3a19925d5bea0eafa76dd0b4133ff71d8` |
+| `deck_lit_v4_final.jpg` | Pixel-locked GI lit show deck -> `export/background_lit.png`, `export/background_lit_hi.png`, `gi*.png` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | **used** | `11bbb3e20294757fc96d23ef318dfd8eae5ebad59268f8c8e962667bb88aca31` |
+| `toy_rising_kraken.png` | 5-frame Rising Under-Table Kraken Bell-Tower (`hatch_closed`, `hatch_open_glow`, `spire_emerging`, `spire_up_idle`, `spire_up_hit`) -> `export/toy_rising_kraken.png` | `gemini-nano-banana-3` | 2K RGBA | 2720x1530 | **used** | `external archive (v4)` |
+| `bumper_jelly_uv.png` | 4th Ultraviolet Jellyfish Pop Bumper (`uv_idle`, `uv_hit`) -> packed into 2x4 `export/bumper_jelly.png` | `gemini-nano-banana-3` | 1K RGBA | 1248x832 | **used** | `external archive (v4)` |
+| `audio/sfx_*.wav` (30 files) | Complete 48 kHz stereo WAV SFX covering all hardware + `rising_kraken_spire` + all 8 core table events (`flip_left`, `flip_right`, `launch`, `holeOut`, `nudge`, `tilt`, `ballSaved`, `extraBall`) | `python_dsp_synth (make_audio.py)` | 48 kHz WAV | 30 files | **used** | `see audio/audio.json` |

@@ -84,15 +84,15 @@ def build_layout():
     ]
 
     # =========================================================================
-    # 3. ASYMMETRIC LOWER THIRD (3 Left Lanes / 2 Right Lanes, ALL >= 40u clear!)
+    # 3. ASYMMETRIC LOWER THIRD (3 Left Lanes / 2 Right Lanes, ALL >= 36u clear at 6u wall thickness!)
     # =========================================================================
-    # Left Outlane x=14..56 (42u) | Left Combo x=56..98 (42u) | Left Safe x=98..164 (66u -> 44u+ clear past sling!)
-    left_outlane_div = [[56.0, 690.0], [56.0, 782.0], [204.0, 848.0]]
-    left_combo_div = [[98.0, 700.0], [98.0, 750.0], [146.0, 780.0]]
+    # Left Outlane x=14..58 (44u) | Left Combo x=58..102 (44u) | Left Safe x=102..178 (76u -> 36u+ past sling!)
+    left_outlane_div = [[58.0, 690.0], [58.0, 782.0], [204.0, 848.0]]
+    left_combo_div = [[102.0, 700.0], [102.0, 744.0], [134.0, 766.0]]
     apron_left = [[14.0, 814.0], [218.0, 922.0], [254.0, 954.0]]
 
-    # Right Inlane x=468..532 (64u) | Right Outlane x=532..584 (52u)
-    right_inlane_div = [[532.0, 690.0], [532.0, 782.0], [394.0, 848.0]]
+    # Right Inlane x=468..530 (62u) | Right Outlane x=530..584 (54u)
+    right_inlane_div = [[530.0, 690.0], [530.0, 782.0], [394.0, 848.0]]
     apron_right = [[584.0, 814.0], [380.0, 922.0], [344.0, 954.0]]
 
     walls = [
@@ -142,32 +142,33 @@ def build_layout():
     ]
 
     # =========================================================================
-    # 5. SLINGSHOTS (exact 52 x 106 u slender triangles — 1:1 with tall slingshot_frames_v2!)
+    # 5. SLINGSHOTS (exact 52 x 106 u slender triangles — 36u+ clean gap past left_combo_div!)
     # =========================================================================
     slingshots = [
         {
             "id": "sling_left", "type": "slingshot",
-            "points": [[166.0, 682.0], [166.0, 762.0], [218.0, 788.0]],
-            "kickerEdge": [[166.0, 682.0], [218.0, 788.0]],
+            "points": [[178.0, 682.0], [178.0, 762.0], [230.0, 788.0]],
+            "kickerEdge": [[178.0, 682.0], [230.0, 788.0]],
             "art": "export/slingshots.png", "sheet": "slingshots", "layer": "ball_plane",
             "placement": {"scale": 1.0, "offset": [8.7, -9.0], "angle": 0.0, "inset": 2.0},
         },
         {
             "id": "sling_right", "type": "slingshot",
-            "points": [[464.0, 682.0], [464.0, 762.0], [412.0, 788.0]],
-            "kickerEdge": [[464.0, 682.0], [412.0, 788.0]],
+            "points": [[458.0, 682.0], [458.0, 762.0], [406.0, 788.0]],
+            "kickerEdge": [[458.0, 682.0], [406.0, 788.0]],
             "art": "export/slingshots.png", "sheet": "slingshots", "layer": "ball_plane",
             "placement": {"scale": 1.0, "offset": [-8.7, -9.0], "angle": 0.0, "inset": 2.0},
         },
     ]
 
     # =========================================================================
-    # 6. THREE JELLYFISH POP BUMPERS (gap >= 48u everywhere!)
+    # 6. FOUR JELLYFISH POP BUMPERS (High-Action Bioluminescent Reef Diamond, gap >= 36u everywhere!)
     # =========================================================================
     bumpers = [
-        {"id": "bumper_jelly_cyan", "type": "pop_bumper", "center": [222.0, 192.0], "radius": 23.0, "color": "cyan", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_jelly_magenta", "type": "pop_bumper", "center": [326.0, 178.0], "radius": 23.0, "color": "magenta", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_jelly_lime", "type": "pop_bumper", "center": [280.0, 260.0], "radius": 23.0, "color": "lime", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_jelly_cyan", "type": "pop_bumper", "center": [218.0, 192.0], "radius": 22.0, "color": "cyan", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.90, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_jelly_magenta", "type": "pop_bumper", "center": [326.0, 186.0], "radius": 22.0, "color": "magenta", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.90, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_jelly_lime", "type": "pop_bumper", "center": [204.0, 272.0], "radius": 22.0, "color": "lime", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.90, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_jelly_uv", "type": "pop_bumper", "center": [306.0, 268.0], "radius": 22.0, "color": "uv", "art": "export/bumper_jelly.png", "sheet": "bumper_jelly", "layer": "ball_plane", "placement": {"scale": 0.90, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     # =========================================================================
@@ -187,8 +188,8 @@ def build_layout():
         {"id": "target_ride_e", "type": "standup_target", "bank": "ride", "letter": "E", "center": [530.0, 590.0], "size": [14.0, 26.0], "angleDeg": -3.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": -3.0}},
         {"id": "target_booth_left", "type": "standup_target", "bank": "booth", "center": [98.0, 624.0], "size": [14.0, 24.0], "angleDeg": 34.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": 34.0}},
         {"id": "target_booth_right", "type": "standup_target", "bank": "booth", "center": [190.0, 544.0], "size": [14.0, 24.0], "angleDeg": -20.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": -20.0}},
-        {"id": "target_ferris_1", "type": "standup_target", "bank": "ferris", "center": [402.0, 242.0], "size": [14.0, 24.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": -16.0}},
-        {"id": "target_ferris_2", "type": "standup_target", "bank": "ferris", "center": [416.0, 276.0], "size": [14.0, 24.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": -16.0}},
+        {"id": "target_ferris_1", "type": "standup_target", "bank": "ferris", "center": [396.0, 228.0], "size": [14.0, 24.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": -16.0}},
+        {"id": "target_ferris_2", "type": "standup_target", "bank": "ferris", "center": [406.0, 262.0], "size": [14.0, 24.0], "angleDeg": -16.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": -16.0}},
     ]
 
     # =========================================================================
@@ -201,7 +202,7 @@ def build_layout():
         {"id": "roll_tick_k", "type": "rollover", "group": "tick", "letter": "K", "center": [350.0, 106.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_left_outlane", "type": "rollover", "group": "lower_lanes", "center": [35.0, 738.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_left_combo", "type": "rollover", "group": "lower_lanes", "center": [77.0, 738.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_left_safe", "type": "rollover", "group": "lower_lanes", "center": [132.0, 738.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_left_safe", "type": "rollover", "group": "lower_lanes", "center": [138.0, 738.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_right_inlane", "type": "rollover", "group": "lower_lanes", "center": [498.0, 738.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_right_outlane", "type": "rollover", "group": "lower_lanes", "center": [558.0, 738.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_skill_soft", "type": "rollover", "group": "skill_shot", "center": [548.0, 162.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
@@ -210,7 +211,8 @@ def build_layout():
     ]
 
     spinners = [
-        {"id": "spinner_starfish", "type": "spinner", "a": [20.0, 336.0], "b": [70.0, 336.0], "center": [45.0, 336.0], "width": 46.0, "art": "export/spinner_starfish.png", "sheet": "spinner_starfish", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}}
+        {"id": "spinner_starfish", "type": "spinner", "a": [20.0, 336.0], "b": [70.0, 336.0], "center": [45.0, 336.0], "width": 46.0, "art": "export/spinner_starfish.png", "sheet": "spinner_starfish", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "spinner_ferris_orbit", "type": "spinner", "a": [512.0, 338.0], "b": [578.0, 338.0], "center": [545.0, 338.0], "width": 52.0, "art": "export/spinner_starfish.png", "sheet": "spinner_starfish", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     # Top-pivoted diverter_ferris at right outer wall (582, 232): +90 deg flush (wide open) / +124 deg active (deflects down-left!)
@@ -395,16 +397,62 @@ def build_layout():
     for fl in flashers:
         fl.update({"type": "flasher_dome", "art": "export/flashers_and_fx.png", "sheet": "flashers_and_fx", "layer": "fx_over_all", "placement": {"scale": 0.44, "offset": [0.0, 0.0], "angle": 0.0}})
 
+    # =========================================================================
+    # 10B. RISING UNDER-TABLE OBSTACLE (`risingObstacles`: THE RISING KRAKEN BELL-TOWER!)
+    # Sits flush under the central golden compass iris hatch while DOWN (balls roll right over it!).
+    # Rises dramatically out of the playfield on score threshold / multiball / R-I-D-E, acting as a
+    # live high-rebound hexagonal bash-bumper tower racking up massive points!
+    # =========================================================================
+    rising_obstacles = [
+        {
+            "id": "rising_kraken_spire",
+            "name": "Rising Kraken Bell-Tower",
+            "type": "rising_power_bumper",
+            "opening": {"center": [299.0, 584.0], "radius": 42.0},
+            "solid": {"center": [299.0, 584.0], "radius": 28.0},
+            "seconds": 0.48,
+            "hold": 35.0,
+            "reboundImpulse": 620.0,
+            "raiseTrigger": "score >= 1,500,000 (repeats every +3,000,000 pts), OR start of any Multiball, OR completing R-I-D-E bank; game waits until no ball overlaps opening.",
+            "lowerTrigger": "After 35 s timer expires (paused during Multiball) OR after 6 direct bash hits (which explodes a 5,000,000 Kraken Bell Super Bonus and submerges).",
+            "scoring": {"perHitPoints": 500000, "voltageBonus": "+1X active multiplier for 10 s", "sixHitSuperBonus": 5000000},
+            "lamps": ["lamp_wizard_carnival", "lamp_mode_jelly_rave", "lamp_mode_coral_rush", "lamp_mode_ferris_frenzy", "lamp_mode_prism_surge", "lamp_mode_ticket_blitz", "lamp_mode_abyss_dive"],
+            "sounds": {"rise": "sfx_kraken_spire_rise.wav", "hit": "sfx_kraken_spire_hit.wav", "lower": "sfx_kraken_spire_lower.wav"},
+            "layers": {
+                "hatch": {
+                    "sheet": "toy_rising_kraken",
+                    "layer": "under_ball",
+                    "frames": ["hatch_closed", "hatch_open_glow"],
+                    "secondsPerFrame": 0.14,
+                    "placement": {
+                        "down": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0},
+                        "up": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0},
+                    },
+                },
+                "spire": {
+                    "sheet": "toy_rising_kraken",
+                    "layer": "ball_plane",
+                    "frames": ["hatch_closed", "spire_emerging", "spire_up_idle", "spire_up_hit"],
+                    "secondsPerFrame": 0.12,
+                    "placement": {
+                        "down": {"scale": 0.0, "offset": [0.0, 0.0], "angle": 0.0},
+                        "up": {"scale": 1.02, "offset": [0.0, -6.0], "angle": 0.0},
+                    },
+                },
+            },
+        }
+    ]
+
     return {
-        "schemaVersion": "3.0",
+        "schemaVersion": "3.1",
         "tableId": "abyss_carnival",
         "title": "Abyss Carnival",
         "subtitle": "Bioluminescent Deep-Sea Funfair",
         "units": {"width": W, "height": H, "aspect": "2:3", "ballDiameter": BALL_D, "minPathWidth": 34.0},
         "renderOrder": [
-            "background (opaque static deck ONLY — matching solid walls 1:1, unlit sockets ONLY, calmer cobalt lanes, ZERO moving/overhead parts)",
-            "under_ball (lamp inserts, rollovers, animated octopus floor art, toy bases, maw throat)",
-            "ball_plane (playfield balls, 3 flippers, plunger rod+spring, bumpers, slingshots, drop/standup targets, spinner, gates, diverter, save post, kickback, captive prism, hinged maw jaw)",
+            "background (opaque static rich underwater-carnival deck ONLY — matching solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
+            "under_ball (lamp inserts, rollovers, animated octopus floor art, toy bases, maw throat, rising obstacle flush hatch)",
+            "ball_plane (playfield balls, 3 flippers, plunger rod+spring, 4 jellyfish bumpers, slingshots, drop/standup targets, 2 spinners, gates, diverter, save post, kickback, captive prism, hinged maw jaw, rising Kraken Bell-Tower spire when UP)",
             "over_ball (elevated ramps, wireform returns, anglerfish upper canopy, rotating Ferris wheel, ticket booth awning)",
             "elevated_balls (balls riding on ramps or wireform returns)",
             "fx_over_all (flasher domes, additive blooms, sparks, jackpot rings, bubble pops)",
@@ -412,7 +460,8 @@ def build_layout():
         "walls": walls, "flippers": flippers, "slingshots": slingshots, "bumpers": bumpers,
         "dropTargets": drop_targets, "standupTargets": standup_targets, "rollovers": rollovers,
         "spinners": spinners, "gatesAndMechs": gates_and_mechs, "captivePrism": captive_prism,
-        "holes": holes, "ramps": ramps, "toys": toys, "plunger": plunger, "lamps": lamps, "flashers": flashers,
+        "holes": holes, "ramps": ramps, "toys": toys, "risingObstacles": rising_obstacles,
+        "plunger": plunger, "lamps": lamps, "flashers": flashers,
     }
 
 

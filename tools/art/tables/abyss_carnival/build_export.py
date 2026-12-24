@@ -181,8 +181,8 @@ def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: flo
 
 
 def build_backgrounds_and_gi(masters: Path):
-    bg_m = Image.open(masters / "deck_unlit_v3_clean.jpg").convert("RGB")
-    lit_m = Image.open(masters / "deck_lit_v3_clean.jpg").convert("RGB")
+    bg_m = Image.open(masters / "deck_unlit_v4_final.jpg").convert("RGB")
+    lit_m = Image.open(masters / "deck_lit_v4_final.jpg").convert("RGB")
     assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
     mw, mh = bg_m.size
 
@@ -310,20 +310,30 @@ def build_all_sheets(masters: Path):
         "trigger": "launch_pull_fraction discrete spring compression step",
     }
 
-    # 4. THREE JELLYFISH POP BUMPERS (`bumper_jelly.png` — 3 colors x 2 discrete idle / impact_skirt_flash)
+    # 4. FOUR JELLYFISH POP BUMPERS (`bumper_jelly.png` — 4 colors x 2 discrete idle / hit: cyan, magenta, lime, uv!)
     bp_grid = slice_grid_bands(Image.open(masters / "bumper_frames.png"), 2, 3, force_uniform_cols=True)
+    uv_grid = slice_grid_bands(Image.open(masters / "bumper_jelly_uv.png"), 1, 2)
     bp_u = (62, 62)
     bp_px = (bp_u[0] * PPU, bp_u[1] * PPU)
-    bp_cells = [fit_in_cell(bp_grid[r][c], *bp_px, pad_frac=0.05) for r in range(2) for c in range(3)]
-    save_stripped_png(pack_sheet(bp_cells, cols=3), EXPORT / "bumper_jelly.png")
+    bp_cells = [
+        fit_in_cell(bp_grid[0][0], *bp_px, pad_frac=0.05),
+        fit_in_cell(bp_grid[0][1], *bp_px, pad_frac=0.05),
+        fit_in_cell(bp_grid[0][2], *bp_px, pad_frac=0.05),
+        fit_in_cell(uv_grid[0][0], *bp_px, pad_frac=0.05),
+        fit_in_cell(bp_grid[1][0], *bp_px, pad_frac=0.05),
+        fit_in_cell(bp_grid[1][1], *bp_px, pad_frac=0.05),
+        fit_in_cell(bp_grid[1][2], *bp_px, pad_frac=0.05),
+        fit_in_cell(uv_grid[0][1], *bp_px, pad_frac=0.05),
+    ]
+    save_stripped_png(pack_sheet(bp_cells, cols=4), EXPORT / "bumper_jelly.png")
     sheets["bumper_jelly"] = {
         "file": "bumper_jelly.png",
         "layer": "ball_plane",
         "cellUnits": list(bp_u),
         "cellPixels": list(bp_px),
-        "columns": 3,
+        "columns": 4,
         "anchor": "centre",
-        "frameOrder": ["cyan_idle", "magenta_idle", "lime_idle", "cyan_hit", "magenta_hit", "lime_hit"],
+        "frameOrder": ["cyan_idle", "magenta_idle", "lime_idle", "uv_idle", "cyan_hit", "magenta_hit", "lime_hit", "uv_hit"],
         "timing": {"hitHoldMs": 110, "returnEasing": "instant"},
         "trigger": "pop_bumper ball collision impulse",
     }
@@ -577,6 +587,24 @@ def build_all_sheets(masters: Path):
         "trigger": "combo, jackpot, multiball start, and Ringmaster Showdown",
     }
 
+    # 11B. RISING UNDER-TABLE OBSTACLE (`toy_rising_kraken.png` — 5 discrete frames: hatch_closed -> hatch_open_glow -> spire_emerging -> spire_up_idle -> spire_up_hit!)
+    kr_grid = slice_grid_bands(Image.open(masters / "toy_rising_kraken.png"), 1, 5)
+    kr_u = (88, 88)
+    kr_px = (kr_u[0] * PPU, kr_u[1] * PPU)
+    kr_cells = [fit_in_cell(kr_grid[0][c], *kr_px, pad_frac=0.04) for c in range(5)]
+    save_stripped_png(pack_sheet(kr_cells, cols=5), EXPORT / "toy_rising_kraken.png")
+    sheets["toy_rising_kraken"] = {
+        "file": "toy_rising_kraken.png",
+        "layer": "ball_plane",
+        "cellUnits": list(kr_u),
+        "cellPixels": list(kr_px),
+        "columns": 5,
+        "anchor": "centre",
+        "frameOrder": ["hatch_closed", "hatch_open_glow", "spire_emerging", "spire_up_idle", "spire_up_hit"],
+        "timing": {"secondsPerFrame": 0.12, "hitHoldMs": 130},
+        "trigger": "rising_kraken_spire score threshold / multiball / R-I-D-E raise & ball impact",
+    }
+
     # 12. FOUR OVERHEAD SCULPTED RAMPS & WIREFORM RETURNS (`over_ball` — curved brass lips on Tidal Coaster v2!)
     ramp_master_files = {
         "ramp_abyss_drop": "ramp_abyss_drop_clean.png",
@@ -677,20 +705,24 @@ def build_surrounds(masters: Path):
     print("Exported pearl-free v2 surrounds, backglass, and title into export/")
 
 
-def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
+def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> Image.Image:
     """
     Composite the table STRICTLY from `export/` files placed exclusively by `layout.json`
     `"placement"` values in exact game render order:
-      0. background / background_lit (bare static deck ONLY)
-      1. under_ball (toy bases, maw throat, animated octopus, rollovers, tinted crystal inserts)
-      2. ball_plane (targets, prism, gates/diverter/post/kickback, plunger spring+rod, slingshots,
-                     bumpers, spinner, hinged maw jaw, all 3 flippers, PLAYFIELD BALLS)
-      3. over_ball  (anglerfish upper canopy, rotating Ferris wheel, ticket booth awning, ALL 4 RAMPS & WIREFORMS)
-      4. elevated_balls (bright chrome ball riding ON Tidal Coaster Ramp + comet trail!)
-      5. fx_over_all (flasher domes + impact sparks / jackpot burst when lit)
+      `mode` = "midgame" (realistic active play: ~24% lamps lit, base GI, active shots clear!)
+             | "full_show" (multiball / attract full light show: all 64 lamps lit + full GI!)
+      `rising_up` = False (flush iris hatch closed, ball rolls over it)
+                  | True  (Kraken Bell-Tower RISEN UP out of open glowing iris hatch!)
     """
+    full = (mode == "full_show")
     S = 2  # 1280 x 1920 (2 px/unit)
-    canvas = Image.open(EXPORT / ("background_lit.png" if lit else "background.png")).convert("RGBA")
+    if full:
+        canvas = Image.open(EXPORT / "background_lit.png").convert("RGBA")
+    else:
+        # Mid-game play uses balanced GI (55% unlit + 45% lit GI glow for rich contrast!)
+        u_im = Image.open(EXPORT / "background.png").convert("RGB")
+        l_im = Image.open(EXPORT / "background_lit.png").convert("RGB")
+        canvas = Image.blend(u_im, l_im, 0.45).convert("RGBA")
     cache = {}
 
     def get_frame(sheet_name: str, frame_name_or_idx):
@@ -703,13 +735,13 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
         r, c = divmod(idx, sh["columns"])
         return im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)), sh
 
-    def place_centered(sheet_name: str, frame, cx_u: float, cy_u: float, angle_deg: float = 0.0, scale: float = 1.0, tint_rgb=None, alpha_mul: float = 1.0):
+    def place_centered(sheet_name: str, frame, cx_u: float, cy_u: float, angle_deg: float = 0.0, scale: float = 1.0, tint_rgb=None, alpha_mul: float = 1.0, is_lit_lamp: bool = True):
         cell, sh = get_frame(sheet_name, frame)
         tw = max(1, int(round(sh["cellUnits"][0] * S * scale)))
         th = max(1, int(round(sh["cellUnits"][1] * S * scale)))
         cell = cell.resize((tw, th), Image.Resampling.LANCZOS)
         if tint_rgb is not None:
-            cell = tint_crystal(cell, tint_rgb, brightness=1.28 if lit else 0.72, alpha_scale=alpha_mul)
+            cell = tint_crystal(cell, tint_rgb, brightness=1.28 if is_lit_lamp else 0.48, alpha_scale=alpha_mul)
         elif alpha_mul < 0.999:
             arr = np.asarray(cell).copy()
             arr[..., 3] = np.clip(arr[..., 3].astype(np.float32) * alpha_mul, 0, 255).astype(np.uint8)
@@ -742,8 +774,22 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
         canvas.alpha_composite(sh_im, (int(round(bx_u * S - sh_im.width / 2 + shadow_offset[0])), int(round(by_u * S - sh_im.height / 2 + shadow_offset[1]))))
         canvas.alpha_composite(ball_r, (int(round(bx_u * S - bw / 2)), int(round(by_u * S - bh / 2))))
 
+    # Realistic mid-game active lamp set (~24% of lamps lit so active shots guide the eye cleanly!)
+    midgame_lit_ids = {
+        "lamp_shot_abyss_ramp_arrow", "lamp_shot_abyss_ramp_pip_1",
+        "lamp_shot_maw_lock_arrow", "lamp_shot_maw_lock_pip_1",
+        "lamp_shot_tidal_coaster_arrow",
+        "lamp_mode_coral_rush", "lamp_lock_1", "lamp_lock_2",
+        "lamp_roll_tick_t", "lamp_roll_tick_i",
+        "lamp_target_ride_r", "lamp_target_ride_i",
+        "lamp_kickback_ready", "lamp_shoot_again", "lamp_mult_2x", "lamp_mult_3x",
+        "lamp_upper_flip_lit",
+    }
+    if rising_up:
+        midgame_lit_ids |= {"lamp_wizard_carnival", "lamp_mode_jelly_rave", "lamp_mode_ferris_frenzy"}
+
     # =========================================================================
-    # LAYER 1: `under_ball` (every offset/scale/angle read strictly from layout.json!)
+    # LAYER 1: `under_ball`
     # =========================================================================
     fw = LAYOUT["toys"][1]
     fw_bp = fw["layers"]["base"]["placement"]
@@ -751,20 +797,31 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
 
     maw = LAYOUT["toys"][0]
     maw_tp = maw["layers"]["throat"]["placement"]
-    place_centered("toy_anglerfish_throat", "vortex_tunnel", maw["center"][0] + maw_tp["offset"][0], maw["center"][1] + maw_tp["offset"][1], angle_deg=maw_tp["angle"] + (35.0 if lit else 0.0), scale=maw_tp["scale"])
+    place_centered("toy_anglerfish_throat", "vortex_tunnel", maw["center"][0] + maw_tp["offset"][0], maw["center"][1] + maw_tp["offset"][1], angle_deg=maw_tp["angle"] + (35.0 if full else 12.0), scale=maw_tp["scale"])
 
     oc = LAYOUT["toys"][3]
     oc_p = oc["placement"]
-    place_centered("char_octopus", "jackpot_cheer" if lit else "idle", oc["center"][0] + oc_p["offset"][0], oc["center"][1] + oc_p["offset"][1], angle_deg=oc_p["angle"], scale=oc_p["scale"])
+    place_centered("char_octopus", "jackpot_cheer" if (full or rising_up) else "idle", oc["center"][0] + oc_p["offset"][0], oc["center"][1] + oc_p["offset"][1], angle_deg=oc_p["angle"], scale=oc_p["scale"])
 
     for ro in LAYOUT["rollovers"]:
         rp = ro["placement"]
-        place_centered("rollovers", "pressed" if (lit and ro["group"] == "tick") else "up", ro["center"][0] + rp["offset"][0], ro["center"][1] + rp["offset"][1], angle_deg=rp["angle"], scale=rp["scale"])
+        pressed = (full and ro["group"] == "tick") or (not full and ro["id"] in ("roll_tick_t", "roll_tick_i"))
+        place_centered("rollovers", "pressed" if pressed else "up", ro["center"][0] + rp["offset"][0], ro["center"][1] + rp["offset"][1], angle_deg=rp["angle"], scale=rp["scale"])
 
     rgb_map = {"cyan": (0, 245, 255), "magenta": (255, 30, 185), "lime": (184, 255, 10), "gold": (255, 212, 50), "uv": (168, 60, 255)}
     for lp in LAYOUT["lamps"]:
+        is_on = full or (lp["id"] in midgame_lit_ids)
         place_centered("inserts", lp["shape"], lp["center"][0], lp["center"][1], angle_deg=lp["angleDeg"],
-                       scale=lp["size"] / 34.0, tint_rgb=rgb_map.get(lp["color"], (0, 245, 255)), alpha_mul=0.95 if lit else 0.56)
+                       scale=lp["size"] / 34.0, tint_rgb=rgb_map.get(lp["color"], (0, 245, 255)),
+                       alpha_mul=0.96 if is_on else 0.42, is_lit_lamp=is_on)
+
+    # Rising Kraken Bell-Tower FLUSH HATCH (`under_ball` — closed when down, glowing open shaft when up!)
+    kr = LAYOUT["risingObstacles"][0]
+    kr_c = kr["opening"]["center"]
+    kr_hp = kr["layers"]["hatch"]["placement"]["up" if rising_up else "down"]
+    place_centered("toy_rising_kraken", "hatch_open_glow" if rising_up else "hatch_closed",
+                   kr_c[0] + kr_hp["offset"][0], kr_c[1] + kr_hp["offset"][1],
+                   angle_deg=kr_hp["angle"], scale=kr_hp["scale"])
 
     # =========================================================================
     # LAYER 2: `ball_plane`
@@ -773,32 +830,34 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
         dp = dt["placement"]
         mx = (dt["a"][0] + dt["b"][0]) * 0.5 + dp["offset"][0]
         my = (dt["a"][1] + dt["b"][1]) * 0.5 + dp["offset"][1]
-        place_centered("drop_targets", "jaw_down" if lit else "jaw_up", mx, my, angle_deg=dp["angle"], scale=dp["scale"])
+        st_f = "jaw_down" if full else ("jaw_down" if dt["letter"] == "J" else "jaw_up")
+        place_centered("drop_targets", st_f, mx, my, angle_deg=dp["angle"], scale=dp["scale"])
 
     for st in LAYOUT["standupTargets"]:
         sp = st["placement"]
-        place_centered("standup_targets", "lit" if lit else "off", st["center"][0] + sp["offset"][0], st["center"][1] + sp["offset"][1], angle_deg=sp["angle"], scale=sp["scale"])
+        st_on = full or st["id"] in ("target_ride_r", "target_ride_i")
+        place_centered("standup_targets", "lit" if st_on else "off", st["center"][0] + sp["offset"][0], st["center"][1] + sp["offset"][1], angle_deg=sp["angle"], scale=sp["scale"])
 
     cp = LAYOUT["captivePrism"]
     cpp = cp["placement"]
-    place_centered("captive_prism", "hit_flare" if lit else "idle", cp["home"][0] + cpp["offset"][0], cp["home"][1] + cpp["offset"][1] - (18.0 if lit else 0.0), angle_deg=cpp["angle"], scale=cpp["scale"])
+    place_centered("captive_prism", "hit_flare" if full else "idle", cp["home"][0] + cpp["offset"][0], cp["home"][1] + cpp["offset"][1] - (18.0 if full else 0.0), angle_deg=cpp["angle"], scale=cpp["scale"])
 
     for gm in LAYOUT["gatesAndMechs"]:
         gp = gm["placement"]
         if gm["id"] == "diverter_ferris":
-            ang = gp["open"] if lit else gp["closed"]
+            ang = gp["open"] if full else gp["closed"]
             place_pivoted("gates_and_diverters", "diverter_blade", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.16, 0.50], ang, scale=gp["scale"])
         elif gm["id"] == "gate_plunger_exit":
             place_pivoted("gates_and_diverters", "one_way_gate", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.50, 0.20], gp["angle"], scale=gp["scale"])
         elif gm["id"] == "post_reef_save":
-            place_centered("gates_and_diverters", "post_up" if lit else "post_down", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
+            place_centered("gates_and_diverters", "post_up" if (full or rising_up) else "post_down", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
         elif gm["id"] == "kickback_left":
-            place_centered("gates_and_diverters", "kickback_fire" if lit else "kickback_rest", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
+            place_centered("gates_and_diverters", "kickback_fire" if full else "kickback_rest", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
 
     pl = LAYOUT["plunger"]
     plp = pl["placement"]
-    pull_px = int(round((24.0 if lit else 0.0) * S))
-    spr_cell, spr_sh = get_frame(pl["springSheet"], "spring_pull_2" if lit else "spring_rest")
+    pull_px = int(round((22.0 if full else 0.0) * S))
+    spr_cell, spr_sh = get_frame(pl["springSheet"], "spring_pull_2" if full else "spring_rest")
     spr_r = spr_cell.resize((int(spr_sh["cellUnits"][0] * S * plp["scale"]), int(spr_sh["cellUnits"][1] * S * plp["scale"])), Image.Resampling.LANCZOS)
     canvas.alpha_composite(spr_r, (int(round((pl["laneCenterX"] + plp["offset"][0]) * S - spr_r.width / 2)), int(round((pl["restTopY"] + 58 + plp["offset"][1]) * S))))
     rod_cell, rod_sh = get_frame(pl["rodSheet"], "rod")
@@ -811,40 +870,51 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
         cx = sum(p[0] for p in pts) / 3.0 + sp["offset"][0]
         cy = sum(p[1] for p in pts) / 3.0 + sp["offset"][1]
         side = "left" if sl_idx == 0 else "right"
-        place_centered("slingshots", f"{side}_{'kick' if lit else 'rest'}", cx, cy, angle_deg=sp["angle"], scale=sp["scale"])
+        place_centered("slingshots", f"{side}_{'kick' if full else 'rest'}", cx, cy, angle_deg=sp["angle"], scale=sp["scale"])
 
+    # ALL 4 Jellyfish Pop Bumpers!
     for bp in LAYOUT["bumpers"]:
         bpp = bp["placement"]
-        fname = f"{bp['color']}_{'hit' if lit else 'idle'}"
-        place_centered("bumper_jelly", fname, bp["center"][0] + bpp["offset"][0], bp["center"][1] + bpp["offset"][1], angle_deg=bpp["angle"], scale=bpp["scale"] * (1.06 if lit else 1.0))
+        hit = full or (bp["color"] == "magenta")
+        fname = f"{bp['color']}_{'hit' if hit else 'idle'}"
+        place_centered("bumper_jelly", fname, bp["center"][0] + bpp["offset"][0], bp["center"][1] + bpp["offset"][1], angle_deg=bpp["angle"], scale=bpp["scale"] * (1.06 if hit else 1.0))
 
-    spn = LAYOUT["spinners"][0]
-    spnp = spn["placement"]
-    place_centered("spinner_starfish", "rot_30" if lit else "rot_0", spn["center"][0] + spnp["offset"][0], spn["center"][1] + spnp["offset"][1], angle_deg=spnp["angle"], scale=spnp["scale"])
+    # BOTH Starfish Spinners!
+    for idx_sp, spn in enumerate(LAYOUT["spinners"]):
+        spnp = spn["placement"]
+        place_centered("spinner_starfish", "rot_30" if (full or idx_sp == 1) else "rot_0", spn["center"][0] + spnp["offset"][0], spn["center"][1] + spnp["offset"][1], angle_deg=spnp["angle"], scale=spnp["scale"])
+
+    # RISING KRAKEN BELL-TOWER SPIRE (`ball_plane` — ONLY drawn when `rising_up=True`!)
+    if rising_up:
+        kr_sp = kr["layers"]["spire"]["placement"]["up"]
+        place_centered("toy_rising_kraken", "spire_up_hit" if full else "spire_up_idle",
+                       kr_c[0] + kr_sp["offset"][0], kr_c[1] + kr_sp["offset"][1],
+                       angle_deg=kr_sp["angle"], scale=kr_sp["scale"])
 
     maw_jp = maw["layers"]["jaw"]["placement"]
-    jaw_ang = maw_jp["open"] if lit else maw_jp["closed"]
+    jaw_ang = maw_jp["open"] if full else maw_jp["closed"]
     place_pivoted("toy_anglerfish_jaw", "jaw_hinged", [maw["jawPivot"][0] + maw_jp["offset"][0], maw["jawPivot"][1] + maw_jp["offset"][1]], maw["layers"]["jaw"]["pivotNorm"], jaw_ang, scale=maw_jp["scale"])
 
     for fl in LAYOUT["flippers"]:
         fp = fl["placement"]
-        frame_key = f"{fl['frame']}_{'flash' if lit else 'rest'}"
+        frame_key = f"{fl['frame']}_{'flash' if full else 'rest'}"
         piv_norm = sheets_doc["sheets"]["flippers"]["pivotsNorm"][frame_key]
         ang = fp["angle"]
-        if lit and fl["id"] == "flip_upper_left":
+        if full and fl["id"] == "flip_upper_left":
             ang = fl["activeAngleDeg"] + 16.0
         place_pivoted("flippers", frame_key, [fl["pivot"][0] + fp["offset"][0], fl["pivot"][1] + fp["offset"][1]], piv_norm, ang, scale=fp["scale"])
 
     # PLAYFIELD-LEVEL BRIGHT CHROME STEEL PINBALLS
-    if lit:
-        place_ball(222.0, 818.0)   # Approaching left main flipper!
+    if full:
+        place_ball(230.0, 818.0)   # Approaching left main flipper!
         place_ball(376.0, 404.0)   # Entering the wide-open glowing Anglerfish Maw!
     else:
-        place_ball(609.0, 800.0)   # Seated cleanly on plunger tip ready to launch!
-        place_ball(222.0, 818.0)   # Playfield ball demonstrating contrast!
+        # Realistic active mid-game ball (crossing over flush compass when DOWN, or slamming Kraken Spire when UP!)
+        place_ball(338.0, 560.0 if rising_up else 584.0)
+        place_ball(230.0, 818.0)
 
     # =========================================================================
-    # LAYER 3: `over_ball` (Ramps, Wireforms, Upper Anglerfish Canopy, Rotating Ferris Wheel, Ticket Booth)
+    # LAYER 3: `over_ball`
     # =========================================================================
     for rid in ["rail_abyss_return", "rail_coaster_return", "ramp_abyss_drop", "ramp_tidal_coaster"]:
         cell, sh = get_frame(rid, "default")
@@ -853,7 +923,7 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
         canvas.alpha_composite(cell.resize((tw, th), Image.Resampling.LANCZOS), (int(round(ax * S)), int(round(ay * S))))
 
     fw_wp = fw["layers"]["wheel"]["placement"]
-    place_pivoted("toy_ferris_wheel", "wheel_ring", [fw["center"][0] + fw_wp["offset"][0], fw["center"][1] + fw_wp["offset"][1]], [0.50, 0.50], fw_wp["angle"] + (22.5 if lit else 0.0), scale=fw_wp["scale"])
+    place_pivoted("toy_ferris_wheel", "wheel_ring", [fw["center"][0] + fw_wp["offset"][0], fw["center"][1] + fw_wp["offset"][1]], [0.50, 0.50], fw_wp["angle"] + (22.5 if full else 10.0), scale=fw_wp["scale"])
 
     maw_bp = maw["layers"]["body"]["placement"]
     place_centered("toy_anglerfish_body", "upper_canopy", maw["center"][0] + maw_bp["offset"][0], maw["center"][1] + maw_bp["offset"][1], angle_deg=maw_bp["angle"], scale=maw_bp["scale"])
@@ -863,61 +933,121 @@ def composite_engine_accurate(lit: bool, sheets_doc: dict) -> Image.Image:
     place_centered("toy_ticket_booth", "canopy", tb["center"][0] + tbp["offset"][0], tb["center"][1] + tbp["offset"][1], angle_deg=tbp["angle"], scale=tbp["scale"])
 
     # =========================================================================
-    # LAYER 4: `elevated_balls` (Ball visibly riding ON TOP of Tidal Coaster Ramp!)
+    # LAYER 4: `elevated_balls`
     # =========================================================================
-    if lit:
+    if full:
         place_centered("flashers_and_fx", "fx_comet_trail", 538.0, 344.0, angle_deg=-68.0, scale=1.22)
         place_ball(554.0, 286.0, shadow_offset=(8, 12))
 
     # =========================================================================
-    # LAYER 5: `fx_over_all` (Flashers + Active Impact Sparks & Jackpot Ring)
+    # LAYER 5: `fx_over_all`
     # =========================================================================
     for fl in LAYOUT["flashers"]:
         flp = fl["placement"]
-        place_centered("flashers_and_fx", "flasher_lit" if lit else "flasher_off", fl["center"][0] + flp["offset"][0], fl["center"][1] + flp["offset"][1], angle_deg=flp["angle"], scale=flp["scale"] * (1.18 if lit else 0.85))
-    if lit:
+        fl_on = full or (rising_up and fl["id"] in ("flasher_reef_center", "flasher_ticket_booth"))
+        place_centered("flashers_and_fx", "flasher_lit" if fl_on else "flasher_off", fl["center"][0] + flp["offset"][0], fl["center"][1] + flp["offset"][1], angle_deg=flp["angle"], scale=flp["scale"] * (1.18 if fl_on else 0.85))
+    if full:
         place_centered("flashers_and_fx", "fx_jackpot_ring", 398.0, 386.0, scale=1.55, alpha_mul=0.72)
-        place_centered("flashers_and_fx", "fx_spark_2", 280.0, 260.0, scale=0.90, alpha_mul=0.85)
+        place_centered("flashers_and_fx", "fx_spark_2", 306.0, 268.0, scale=0.90, alpha_mul=0.85)
+    elif rising_up:
+        place_centered("flashers_and_fx", "fx_spark_1", 332.0, 566.0, scale=0.85, alpha_mul=0.88)
 
     return canvas.convert("RGB")
 
 
+def draw_banner(im: Image.Image, text: str) -> Image.Image:
+    """Clean high-contrast dark label banner above each preview panel."""
+    bh = 64
+    out = Image.new("RGB", (im.width, im.height + bh), (8, 14, 34))
+    out.paste(im, (0, bh))
+    dr = ImageDraw.Draw(out)
+    dr.rectangle([0, 0, im.width, bh - 2], fill=(10, 18, 44))
+    dr.line([(0, bh - 2), (im.width, bh - 2)], fill=(0, 235, 255), width=3)
+    # Render crisp uppercase lettering using exported interface ASCII glyphs if available, else bold fallback
+    ui_export = HERE.parent.parent / "interface" / "export"
+    m_path = ui_export / "glyphs_metrics.json"
+    if m_path.exists():
+        meta = json.loads(m_path.read_text())["fonts"]["arcade_cyan"]
+        atlas = Image.open(ui_export / meta["file"]).convert("RGBA")
+        lh = meta["lineHeight"]
+        sc = 34.0 / lh
+        gmap = meta["glyphs"]
+        items, tw = [], 0
+        for ch in text.upper():
+            if ch == " ":
+                items.append((None, 0, int(meta["spaceAdvance"] * sc)))
+                tw += int(meta["spaceAdvance"] * sc)
+            elif ch in gmap:
+                gm = gmap[ch]
+                crop = atlas.crop((gm["x"], gm["y"], gm["x"] + gm["w"], gm["y"] + gm["h"]))
+                nw, nh = max(1, int(round(gm["w"] * sc))), max(1, int(round(gm["h"] * sc)))
+                adv = max(nw + 2, int(round(gm["advance"] * sc)))
+                items.append((crop.resize((nw, nh), Image.Resampling.LANCZOS), int(round(gm["yOffset"] * sc)), adv))
+                tw += adv
+        cx = (im.width - tw) // 2
+        oy = (bh - 36) // 2
+        out_rgba = out.convert("RGBA")
+        for g_im, yo, adv in items:
+            if g_im is not None:
+                out_rgba.alpha_composite(g_im, (cx, oy + yo))
+            cx += adv
+        return out_rgba.convert("RGB")
+    dr.text((24, 22), text, fill=(255, 240, 160))
+    return out
+
+
 def build_previews_and_audit(sheets_doc: dict):
-    unlit_comp = composite_engine_accurate(lit=False, sheets_doc=sheets_doc)
-    lit_comp = composite_engine_accurate(lit=True, sheets_doc=sheets_doc)
+    mid_down = composite_engine_accurate("midgame", False, sheets_doc)
+    mid_up   = composite_engine_accurate("midgame", True,  sheets_doc)
+    lit_down = composite_engine_accurate("full_show", False, sheets_doc)
+    lit_up   = composite_engine_accurate("full_show", True,  sheets_doc)
 
-    # Side-by-side UNLIT | LIT full-size preview (2560 x 1920)
-    prev = Image.new("RGB", (W * 4, H * 2), (4, 7, 32))
-    prev.paste(unlit_comp, (0, 0))
-    prev.paste(lit_comp, (W * 2, 0))
-    save_stripped_png(prev, HERE / "preview.png")
+    # Save standalone mid-game (UP) & full-show (UP) tables for interface previews!
+    save_stripped_png(mid_up, HERE / "preview_midgame_up.png")
+    save_stripped_png(lit_up, HERE / "preview_fullshow_up.png")
 
-    # Standalone portrait surround previews (preview_iphone.png & preview_ipad.png)
+    # 2x2 LABELED 4-STATE SHOWCASE `preview.png` (scale each panel to 960 x 1440 -> crisp 1940 x 3032 <= 4096!)
+    pw, ph = 960, 1440
+    p1 = draw_banner(mid_down.resize((pw, ph), Image.Resampling.LANCZOS), "MID-GAME PLAY (KRAKEN SPIRE DOWN)")
+    p2 = draw_banner(mid_up.resize((pw, ph), Image.Resampling.LANCZOS),   "MID-GAME PLAY (KRAKEN SPIRE UP)")
+    p3 = draw_banner(lit_down.resize((pw, ph), Image.Resampling.LANCZOS), "FULL LIGHT SHOW (KRAKEN SPIRE DOWN)")
+    p4 = draw_banner(lit_up.resize((pw, ph), Image.Resampling.LANCZOS),   "FULL LIGHT SHOW (KRAKEN SPIRE UP)")
+
+    gap = 16
+    gw, gh = p1.width * 2 + gap, p1.height * 2 + gap
+    grid = Image.new("RGB", (gw, gh), (4, 8, 24))
+    grid.paste(p1, (0, 0))
+    grid.paste(p2, (p1.width + gap, 0))
+    grid.paste(p3, (0, p1.height + gap))
+    grid.paste(p4, (p1.width + gap, p1.height + gap))
+    save_stripped_png(grid, HERE / "preview.png")
+
+    # Standalone portrait surround previews showing realistic MID-GAME PLAY (with Kraken Spire UP!)
     ip_sur = Image.open(EXPORT / "surround_iphone.png").convert("RGBA")
-    t_ip = lit_comp.resize((1280, 1920), Image.Resampling.LANCZOS).convert("RGBA")
+    t_ip = mid_up.resize((1280, 1920), Image.Resampling.LANCZOS).convert("RGBA")
     ip_sur.alpha_composite(t_ip, ((1320 - 1280) // 2, (2868 - 1920) // 2))
     save_stripped_png(ip_sur.convert("RGB"), HERE / "preview_iphone.png")
 
     ipad_sur = Image.open(EXPORT / "surround_ipad.png").convert("RGBA")
-    t_ipad = lit_comp.resize((1560, 2340), Image.Resampling.LANCZOS).convert("RGBA")
+    t_ipad = mid_up.resize((1560, 2340), Image.Resampling.LANCZOS).convert("RGBA")
     ipad_sur.alpha_composite(t_ipad, ((2064 - 1560) // 2, (2752 - 2340) // 2))
     save_stripped_png(ipad_sur.convert("RGB"), HERE / "preview_ipad.png")
 
-    # Ball visibility contrast check on LIT playfield across rolling corridors
-    lit_arr = np.asarray(lit_comp).astype(np.float64) / 255.0
-    c = np.where(lit_arr <= 0.04045, lit_arr / 12.92, ((lit_arr + 0.055) / 1.055) ** 2.4)
+    # Ball visibility contrast check on MID-GAME playfield across rolling corridors
+    mid_arr = np.asarray(mid_up).astype(np.float64) / 255.0
+    c = np.where(mid_arr <= 0.04045, mid_arr / 12.92, ((mid_arr + 0.055) / 1.055) ** 2.4)
     lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
     ball_lum = 0.88
     spots = [
         ("left_orbit", 45, 420), ("center_fan", 299, 490), ("left_inlane", 77, 750),
         ("right_inlane", 498, 750), ("flipper_zone", 299, 855), ("plunger_lane", 609, 660),
     ]
-    print("Bright chrome pinball visibility audit (LIT playfield):")
+    print("Bright chrome pinball visibility audit (MID-GAME playfield):")
     for name, x, y in spots:
         bg_l = float(np.median(lum[y * 2 - 14 : y * 2 + 14, x * 2 - 14 : x * 2 + 14]))
         cr = (max(ball_lum, bg_l) + 0.05) / (min(ball_lum, bg_l) + 0.05)
         print(f"  {name:14s} bg_lum={bg_l:.3f} -> contrast={cr:.2f}:1")
-    print("Saved engine-accurate preview.png, preview_iphone.png, preview_ipad.png")
+    print("Saved 4-state labeled preview.png + preview_midgame_up.png + preview_iphone.png + preview_ipad.png")
 
 
 def main():
