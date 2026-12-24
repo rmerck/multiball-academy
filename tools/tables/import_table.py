@@ -216,6 +216,20 @@ class Builder:
                             "cell": s["cellUnits"], "frames": s["frameOrder"]}
         out["sheets"] = sheets
 
+        # A show can name a flasher the board does not have. There is nowhere
+        # to put it, so it is left out, and said.
+        have = {f["id"] for f in self.layout.get("flashers", [])}
+        absent = set()
+        for show in out["shows"]:
+            for track in show.get("tracks", []):
+                names = track.get("flashers")
+                if isinstance(names, list):
+                    absent |= {n for n in names if n.startswith("flasher_") and n not in have}
+                    track["flashers"] = [n for n in names if n not in absent]
+            show["tracks"] = [t for t in show.get("tracks", []) if t.get("flashers") != []]
+        if absent:
+            print("the board has no such flasher, so it is left out: " + ", ".join(sorted(absent)))
+
         # A show names a sound by the design's id; the table by its file.
         audio = json.loads((self.design / "audio/audio.json").read_text())
         files = {m["id"]: m["file"].rsplit(".", 1)[0]

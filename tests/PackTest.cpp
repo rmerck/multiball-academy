@@ -245,6 +245,18 @@ void packCheckPlungerLevel() {
 }
 
 // A swing from 90 degrees to 90 degrees holds a part turned about its pivot.
+// A table the game ships must load: a show naming a lamp that is not there
+// would otherwise leave the picker's table unplayable.
+void packCheckShippedTables() {
+  for (const char* id : {"abyss_carnival"}) {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + id + "/table.json");
+    const std::string json{std::istreambuf_iterator<char>(file), {}};
+    std::string error;
+    CHECK(pack::loadTable(json, error).has_value());
+    CHECK(error.empty());
+  }
+}
+
 void packCheckMovedBumperKick() {
   pack::PackGame game(load(changed(R"("center": [300,400], "radius": 40)",
                                    R"("center": [300,400], "radius": 40,
@@ -1946,6 +1958,7 @@ void testPack() {
   packCheckShowValuesAndCues();
   packCheckShowPolicy();
   packCheckLedBoard();
+  packCheckShippedTables();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();
