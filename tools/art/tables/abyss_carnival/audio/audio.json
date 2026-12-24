@@ -1,19 +1,28 @@
 {
-  "schemaVersion": "3.1",
+  "schemaVersion": "4.0",
   "tableId": "abyss_carnival",
   "sampleRateHz": 48000,
   "bitDepth": 16,
   "mix": {
     "channels": "stereo_48khz_preserve",
-    "sfxGain": 0.92,
-    "musicGain": 0.68,
-    "duckMusicDbOnCallout": -4.5,
-    "duckAttackSec": 0.04,
-    "duckReleaseSec": 0.35,
+    "sfxGain": 0.8,
+    "musicGain": 0.58,
+    "voiceGain": 0.9,
+    "loopGain": 0.75,
+    "crossfade": 0.45,
     "musicCrossfadeSec": 0.45,
+    "duckMusicDbOnCallout": -5.5,
+    "duckAttackSec": 0.03,
+    "duckReleaseSec": 0.42,
     "pauseFadeSec": 0.06,
     "maxVoices": 24,
-    "priorityOrder": ["mechanical", "callout", "music"]
+    "maxConcurrentCallouts": 1,
+    "priorityOrder": [
+      "callout",
+      "mechanical",
+      "loops",
+      "music"
+    ]
   },
   "music": [
     {
@@ -25,18 +34,20 @@
       "loopStartSample": 0,
       "durationSec": 28.2353,
       "targetLufs": -14.0,
+      "measuredLufs": -14.0,
       "trigger": "base_gameplay",
       "model": "lyria-4"
     },
     {
       "id": "music_multiball",
       "file": "music_multiball.wav",
-      "bpm": 152,
+      "bpm": 150,
       "key": "E Minor",
       "loop": true,
       "loopStartSample": 0,
-      "durationSec": 25.2632,
+      "durationSec": 25.6,
       "targetLufs": -13.0,
+      "measuredLufs": -13.0,
       "trigger": "maw_multiball / ferris_multiball / ringmaster_showdown",
       "model": "lyria-4"
     },
@@ -49,16 +60,202 @@
       "loopStartSample": 0,
       "durationSec": 23.7037,
       "targetLufs": -12.5,
+      "measuredLufs": -12.5,
       "trigger": "grand_abyssal_carnival_finale",
       "model": "lyria-4"
     }
   ],
+  "loops": [
+    {
+      "id": "loop_playfield_glide",
+      "loop": "loop_playfield_glide.wav",
+      "while": "ball_rolling",
+      "gainBySpeed": [
+        0.0,
+        0.34
+      ],
+      "pitchBySpeed": [
+        0.86,
+        1.24
+      ],
+      "pan": "element",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "loop_abyss_chute",
+      "loop": "loop_abyss_chute.wav",
+      "while": "rail_rolling:ramp_abyss_drop",
+      "gainBySpeed": [
+        0.0,
+        0.48
+      ],
+      "pitchBySpeed": [
+        0.9,
+        1.28
+      ],
+      "pan": -0.25,
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "loop_coaster_chute",
+      "loop": "loop_coaster_chute.wav",
+      "while": "rail_rolling:ramp_tidal_coaster",
+      "gainBySpeed": [
+        0.0,
+        0.48
+      ],
+      "pitchBySpeed": [
+        0.9,
+        1.3
+      ],
+      "pan": 0.25,
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "loop_wireform_abyss",
+      "loop": "loop_wireform_return.wav",
+      "while": "rail_rolling:rail_abyss_return",
+      "gainBySpeed": [
+        0.0,
+        0.46
+      ],
+      "pitchBySpeed": [
+        0.9,
+        1.26
+      ],
+      "pan": -0.4,
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "loop_wireform_coaster",
+      "loop": "loop_wireform_return.wav",
+      "while": "rail_rolling:rail_coaster_return",
+      "gainBySpeed": [
+        0.0,
+        0.46
+      ],
+      "pitchBySpeed": [
+        0.9,
+        1.26
+      ],
+      "pan": 0.4,
+      "source": "gemini-omni-1.2-flash"
+    }
+  ],
   "sfx": [
     {
-      "file": "sfx_bumper_jelly.wav",
+      "id": "sfx_flip_left",
+      "file": "sfx_flip_left_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.15,
+      "gain": 0.72,
+      "pitchJitter": 0.025,
+      "pan": -0.35,
+      "priority": 90,
+      "targetLufs": -9.5,
+      "triggers": [
+        "flip_left"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_flip_left_01.wav",
+        "sfx_flip_left_02.wav",
+        "sfx_flip_left_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_flip_right",
+      "file": "sfx_flip_right_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.72,
+      "pitchJitter": 0.025,
+      "pan": 0.35,
+      "priority": 90,
+      "targetLufs": -9.5,
+      "triggers": [
+        "flip_right"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_flip_right_01.wav",
+        "sfx_flip_right_02.wav",
+        "sfx_flip_right_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_upper_flipper",
+      "file": "sfx_upper_flipper_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.68,
+      "pitchJitter": 0.03,
+      "pan": -0.45,
+      "priority": 88,
+      "targetLufs": -9.8,
+      "triggers": [
+        "flip_upper_left"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_upper_flipper_01.wav",
+        "sfx_upper_flipper_02.wav",
+        "sfx_upper_flipper_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_slingshot",
+      "file": "sfx_slingshot_h01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.78,
+      "pitchJitter": 0.035,
+      "pan": "element",
+      "priority": 82,
+      "targetLufs": -8.2,
+      "triggers": [
+        "sling_left",
+        "sling_right"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_slingshot_s01.wav",
+            "sfx_slingshot_s02.wav"
+          ]
+        },
+        {
+          "from": 500,
+          "takes": [
+            "sfx_slingshot_h01.wav",
+            "sfx_slingshot_h02.wav",
+            "sfx_slingshot_h03.wav"
+          ]
+        }
+      ],
+      "takes": [
+        "sfx_slingshot_s01.wav",
+        "sfx_slingshot_s02.wav",
+        "sfx_slingshot_h01.wav",
+        "sfx_slingshot_h02.wav",
+        "sfx_slingshot_h03.wav"
+      ],
+      "gainByStrength": [
+        0.62,
+        0.84
+      ]
+    },
+    {
+      "id": "sfx_bumper_jelly",
+      "file": "sfx_bumper_jelly_h01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.8,
+      "pitchJitter": 0.04,
+      "pan": "element",
+      "priority": 84,
       "targetLufs": -8.0,
       "triggers": [
         "bumper_jelly_cyan",
@@ -66,86 +263,95 @@
         "bumper_jelly_lime",
         "bumper_jelly_uv"
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_slingshot.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.13,
-      "targetLufs": -7.5,
-      "triggers": [
-        "sling_left",
-        "sling_right"
+      "source": "gemini-omni-1.2-flash",
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_bumper_jelly_s01.wav",
+            "sfx_bumper_jelly_s02.wav",
+            "sfx_bumper_jelly_s03.wav"
+          ]
+        },
+        {
+          "from": 550,
+          "takes": [
+            "sfx_bumper_jelly_h01.wav",
+            "sfx_bumper_jelly_h02.wav",
+            "sfx_bumper_jelly_h03.wav",
+            "sfx_bumper_jelly_h04.wav"
+          ]
+        }
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_upper_flipper.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.11,
-      "targetLufs": -9.0,
-      "triggers": [
-        "flip_upper_left"
+      "takes": [
+        "sfx_bumper_jelly_s01.wav",
+        "sfx_bumper_jelly_s02.wav",
+        "sfx_bumper_jelly_s03.wav",
+        "sfx_bumper_jelly_h01.wav",
+        "sfx_bumper_jelly_h02.wav",
+        "sfx_bumper_jelly_h03.wav",
+        "sfx_bumper_jelly_h04.wav"
       ],
-      "source": "deterministic_python_dsp"
+      "gainByStrength": [
+        0.6,
+        0.86
+      ]
     },
     {
-      "file": "sfx_spinner_starfish.wav",
+      "id": "sfx_jaw_drop",
+      "file": "sfx_jaw_drop_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.06,
-      "targetLufs": -10.5,
-      "triggers": [
-        "spinner_starfish",
-        "spinner_ferris_orbit"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_ramp_abyss.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.64,
-      "targetLufs": -7.0,
-      "triggers": [
-        "ramp_abyss_drop",
-        "rail_abyss_return"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_ramp_coaster.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.72,
-      "targetLufs": -7.0,
-      "triggers": [
-        "ramp_tidal_coaster",
-        "rail_coaster_return"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_jaw_drop.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.19,
-      "targetLufs": -7.5,
+      "gain": 0.8,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 80,
+      "targetLufs": -8.0,
       "triggers": [
         "drop_jaw_j",
         "drop_jaw_a",
         "drop_jaw_w"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "gemini-omni-1.2-flash",
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_jaw_drop_s01.wav",
+            "sfx_jaw_drop_s02.wav"
+          ]
+        },
+        {
+          "from": 500,
+          "takes": [
+            "sfx_jaw_drop_h01.wav",
+            "sfx_jaw_drop_h02.wav",
+            "sfx_jaw_drop_h03.wav"
+          ]
+        }
+      ],
+      "takes": [
+        "sfx_jaw_drop_s01.wav",
+        "sfx_jaw_drop_s02.wav",
+        "sfx_jaw_drop_h01.wav",
+        "sfx_jaw_drop_h02.wav",
+        "sfx_jaw_drop_h03.wav"
+      ],
+      "gainByStrength": [
+        0.64,
+        0.86
+      ]
     },
     {
-      "file": "sfx_ride_standup.wav",
+      "id": "sfx_ride_standup",
+      "file": "sfx_ride_standup_h04.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.16,
-      "targetLufs": -8.5,
+      "gain": 0.78,
+      "pitchJitter": 0.04,
+      "pan": "element",
+      "priority": 76,
+      "targetLufs": -8.2,
       "triggers": [
         "target_ride_r",
         "target_ride_i",
@@ -156,95 +362,70 @@
         "target_ferris_1",
         "target_ferris_2"
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_captive_prism.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.32,
-      "targetLufs": -7.0,
-      "triggers": [
-        "captive_prism"
+      "source": "gemini-omni-1.2-flash",
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_ride_standup_s01.wav",
+            "sfx_ride_standup_s02.wav"
+          ]
+        },
+        {
+          "from": 500,
+          "takes": [
+            "sfx_ride_standup_h01.wav",
+            "sfx_ride_standup_h02.wav",
+            "sfx_ride_standup_h03.wav",
+            "sfx_ride_standup_h04.wav"
+          ]
+        }
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_ticket_booth.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.52,
-      "targetLufs": -7.5,
-      "triggers": [
-        "hole_ticket_booth",
-        "toy_ticket_booth"
+      "takes": [
+        "sfx_ride_standup_s01.wav",
+        "sfx_ride_standup_s02.wav",
+        "sfx_ride_standup_h01.wav",
+        "sfx_ride_standup_h02.wav",
+        "sfx_ride_standup_h03.wav",
+        "sfx_ride_standup_h04.wav"
       ],
-      "source": "deterministic_python_dsp"
+      "gainByStrength": [
+        0.58,
+        0.84
+      ]
     },
     {
-      "file": "sfx_ferris_diverter.wav",
+      "id": "sfx_spinner_starfish",
+      "file": "sfx_spinner_starfish_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.33,
-      "targetLufs": -8.0,
+      "gain": 0.52,
+      "pitchJitter": 0.045,
+      "pan": "element",
+      "priority": 42,
+      "targetLufs": -12.0,
       "triggers": [
-        "diverter_ferris",
-        "toy_ferris_wheel",
-        "loop_ferris"
+        "spinner_starfish",
+        "spinner_ferris_orbit"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_spinner_starfish_01.wav",
+        "sfx_spinner_starfish_02.wav",
+        "sfx_spinner_starfish_03.wav",
+        "sfx_spinner_starfish_04.wav"
+      ]
     },
     {
-      "file": "sfx_geyser_vuk.wav",
+      "id": "sfx_rollover_tick",
+      "file": "sfx_rollover_tick_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.38,
-      "targetLufs": -7.0,
-      "triggers": [
-        "hole_geyser_vuk"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_maw_jaw_open.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.65,
-      "targetLufs": -6.5,
-      "triggers": [
-        "toy_anglerfish"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_ball_lock.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.82,
-      "targetLufs": -6.0,
-      "triggers": [
-        "hole_maw_lock"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_save_post_kickback.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.28,
-      "targetLufs": -7.0,
-      "triggers": [
-        "post_reef_save",
-        "kickback_left"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_rollover_tick.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.09,
-      "targetLufs": -10.0,
+      "gain": 0.52,
+      "pitchJitter": 0.04,
+      "pan": "element",
+      "priority": 40,
+      "targetLufs": -11.5,
       "triggers": [
         "roll_tick_t",
         "roll_tick_i",
@@ -260,169 +441,654 @@
         "roll_right_outlane",
         "gate_plunger_exit"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_rollover_tick_01.wav",
+        "sfx_rollover_tick_02.wav",
+        "sfx_rollover_tick_03.wav"
+      ]
     },
     {
-      "file": "sfx_skill_shot.wav",
+      "id": "sfx_captive_prism",
+      "file": "sfx_captive_prism_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.56,
+      "gain": 0.82,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 78,
+      "targetLufs": -7.4,
+      "triggers": [
+        "captive_prism",
+        "voltage:hit"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_captive_prism_s01.wav",
+            "sfx_captive_prism_s02.wav"
+          ]
+        },
+        {
+          "from": 550,
+          "takes": [
+            "sfx_captive_prism_h01.wav",
+            "sfx_captive_prism_h02.wav",
+            "sfx_captive_prism_h03.wav"
+          ]
+        }
+      ],
+      "takes": [
+        "sfx_captive_prism_s01.wav",
+        "sfx_captive_prism_s02.wav",
+        "sfx_captive_prism_h01.wav",
+        "sfx_captive_prism_h02.wav",
+        "sfx_captive_prism_h03.wav"
+      ],
+      "gainByStrength": [
+        0.64,
+        0.88
+      ]
+    },
+    {
+      "id": "sfx_nudge",
+      "file": "sfx_nudge_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.76,
+      "pitchJitter": 0.04,
+      "pan": 0.0,
+      "priority": 85,
+      "targetLufs": -9.0,
+      "triggers": [
+        "nudge"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_nudge_01.wav",
+        "sfx_nudge_02.wav",
+        "sfx_nudge_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_launch",
+      "file": "sfx_launch_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.82,
+      "pitchJitter": 0.02,
+      "pan": 0.55,
+      "priority": 86,
+      "targetLufs": -7.2,
+      "triggers": [
+        "launch"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_launch_01.wav",
+        "sfx_launch_02.wav"
+      ]
+    },
+    {
+      "id": "sfx_geyser_vuk",
+      "file": "sfx_geyser_vuk_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.86,
+      "pitchJitter": 0.03,
+      "pan": -0.3,
+      "priority": 84,
+      "targetLufs": -6.8,
+      "triggers": [
+        "hole_geyser_vuk"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_geyser_vuk_01.wav",
+        "sfx_geyser_vuk_02.wav"
+      ]
+    },
+    {
+      "id": "sfx_hole_out",
+      "file": "sfx_hole_out_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.78,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 75,
+      "targetLufs": -7.8,
+      "triggers": [
+        "holeOut"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_hole_out_01.wav",
+        "sfx_hole_out_02.wav"
+      ]
+    },
+    {
+      "id": "sfx_save_post_kickback",
+      "file": "sfx_save_post_kickback_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.84,
+      "pitchJitter": 0.025,
+      "pan": "element",
+      "priority": 84,
+      "targetLufs": -7.2,
+      "triggers": [
+        "post_reef_save",
+        "kickback_left",
+        "kickback:lit",
+        "post:up"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_save_post_kickback_01.wav",
+        "sfx_save_post_kickback_02.wav"
+      ]
+    },
+    {
+      "id": "sfx_left_orbit",
+      "file": "sfx_left_orbit_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.78,
+      "pitchJitter": 0.025,
+      "pan": -0.35,
+      "priority": 74,
+      "targetLufs": -7.8,
+      "triggers": [
+        "loop_left_orbit"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_left_orbit_01.wav",
+        "sfx_left_orbit_02.wav",
+        "sfx_left_orbit_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_ramp_abyss",
+      "file": "sfx_ramp_abyss_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.82,
+      "pitchJitter": 0.02,
+      "pan": -0.25,
+      "priority": 78,
+      "targetLufs": -7.4,
+      "triggers": [
+        "ramp_abyss_drop"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_ramp_abyss_01.wav",
+        "sfx_ramp_abyss_02.wav",
+        "sfx_ramp_abyss_03.wav"
+      ],
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.03,
+        "release": 0.25
+      }
+    },
+    {
+      "id": "sfx_ramp_coaster",
+      "file": "sfx_ramp_coaster_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.82,
+      "pitchJitter": 0.02,
+      "pan": 0.25,
+      "priority": 78,
+      "targetLufs": -7.4,
+      "triggers": [
+        "ramp_tidal_coaster"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_ramp_coaster_01.wav",
+        "sfx_ramp_coaster_02.wav",
+        "sfx_ramp_coaster_03.wav"
+      ],
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.03,
+        "release": 0.25
+      }
+    },
+    {
+      "id": "sfx_ticket_booth",
+      "file": "sfx_ticket_booth_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.82,
+      "pitchJitter": 0.02,
+      "pan": -0.4,
+      "priority": 80,
+      "targetLufs": -7.4,
+      "triggers": [
+        "hole_ticket_booth",
+        "toy_ticket_booth",
+        "mystery:lit"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_ticket_booth_01.wav",
+        "sfx_ticket_booth_02.wav"
+      ],
+      "duckMusic": {
+        "db": -2.5,
+        "attack": 0.03,
+        "release": 0.3
+      }
+    },
+    {
+      "id": "sfx_ferris_diverter",
+      "file": "sfx_ferris_diverter_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.78,
+      "pitchJitter": 0.025,
+      "pan": 0.4,
+      "priority": 76,
+      "targetLufs": -7.8,
+      "triggers": [
+        "diverter_ferris",
+        "toy_ferris_wheel",
+        "loop_ferris",
+        "diverter:open",
+        "pod:lit"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_ferris_diverter_01.wav",
+        "sfx_ferris_diverter_02.wav",
+        "sfx_ferris_diverter_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_maw_jaw_open",
+      "file": "sfx_maw_jaw_open_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.86,
+      "pitchJitter": 0.015,
+      "pan": 0.15,
+      "priority": 86,
+      "targetLufs": -7.0,
+      "triggers": [
+        "toy_anglerfish",
+        "bank:jaw",
+        "super_lit:maw",
+        "super_lit:wizard"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "duckMusic": {
+        "db": -3.5,
+        "attack": 0.03,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "sfx_ball_lock",
+      "file": "sfx_ball_lock_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.88,
+      "pitchJitter": 0.015,
+      "pan": 0.15,
+      "priority": 92,
       "targetLufs": -6.5,
       "triggers": [
-        "skill_shot"
+        "hole_maw_lock",
+        "lock:1",
+        "lock:2"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_ball_lock_01.wav",
+        "sfx_ball_lock_02.wav"
+      ],
+      "duckMusic": {
+        "db": -4.5,
+        "attack": 0.03,
+        "release": 0.42
+      }
     },
     {
-      "file": "sfx_combo_chime.wav",
+      "id": "sfx_kraken_spire_rise",
+      "file": "sfx_kraken_spire_rise_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.27,
-      "targetLufs": -7.5,
-      "triggers": [
-        "combo"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_mode_complete.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.7,
-      "targetLufs": -6.0,
-      "triggers": [
-        "mode_complete",
-        "multiplier_advance"
-      ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_kraken_spire_rise.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.72,
+      "gain": 0.88,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 94,
       "targetLufs": -6.5,
       "triggers": [
         "rising_kraken_spire:rise"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.03,
+        "release": 0.48
+      }
     },
     {
-      "file": "sfx_kraken_spire_hit.wav",
+      "id": "sfx_kraken_spire_hit",
+      "file": "sfx_kraken_spire_hit_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.22,
-      "targetLufs": -6.0,
+      "gain": 0.88,
+      "pitchJitter": 0.03,
+      "pan": 0.0,
+      "priority": 88,
+      "targetLufs": -6.6,
       "triggers": [
         "rising_kraken_spire:hit"
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_kraken_spire_lower.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.44,
-      "targetLufs": -7.5,
-      "triggers": [
-        "rising_kraken_spire:lower"
+      "source": "gemini-omni-1.2-flash",
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_kraken_spire_hit_s01.wav",
+            "sfx_kraken_spire_hit_s02.wav"
+          ]
+        },
+        {
+          "from": 550,
+          "takes": [
+            "sfx_kraken_spire_hit_h01.wav",
+            "sfx_kraken_spire_hit_h02.wav",
+            "sfx_kraken_spire_hit_h03.wav",
+            "sfx_kraken_spire_hit_h04.wav"
+          ]
+        }
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_flip_left.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.09,
-      "targetLufs": -8.0,
-      "triggers": [
-        "flip_left"
+      "takes": [
+        "sfx_kraken_spire_hit_s01.wav",
+        "sfx_kraken_spire_hit_s02.wav",
+        "sfx_kraken_spire_hit_h01.wav",
+        "sfx_kraken_spire_hit_h02.wav",
+        "sfx_kraken_spire_hit_h03.wav",
+        "sfx_kraken_spire_hit_h04.wav"
       ],
-      "source": "deterministic_python_dsp"
-    },
-    {
-      "file": "sfx_flip_right.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.09,
-      "targetLufs": -8.0,
-      "triggers": [
-        "flip_right"
+      "gainByStrength": [
+        0.66,
+        0.92
       ],
-      "source": "deterministic_python_dsp"
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.02,
+        "release": 0.22
+      }
     },
     {
-      "file": "sfx_launch.wav",
+      "id": "sfx_kraken_spire_lower",
+      "file": "sfx_kraken_spire_lower_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.36,
-      "targetLufs": -6.5,
+      "gain": 0.8,
+      "pitchJitter": 0.02,
+      "pan": 0.0,
+      "priority": 78,
+      "targetLufs": -7.6,
       "triggers": [
-        "launch"
+        "rising_kraken_spire:lower",
+        "post:down"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_hole_out.wav",
+      "id": "sfx_combo_chime",
+      "file": "sfx_combo_chime_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.26,
+      "gain": 0.78,
+      "pitchJitter": 0.025,
+      "pan": 0.0,
+      "priority": 76,
+      "targetLufs": -7.6,
+      "triggers": [
+        "combo",
+        "mode_lit:jelly_rave",
+        "mode_step:jelly_rave",
+        "mode_step:coral_rush",
+        "mode_step:ferris_frenzy",
+        "mode_step:prism_surge",
+        "mode_step:ticket_blitz",
+        "mode_step:abyss_dive"
+      ],
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_combo_chime_01.wav",
+        "sfx_combo_chime_02.wav",
+        "sfx_combo_chime_03.wav"
+      ],
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.02,
+        "release": 0.25
+      }
+    },
+    {
+      "id": "sfx_voltage_up",
+      "file": "sfx_voltage_up_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.84,
+      "pitchJitter": 0.02,
+      "pan": 0.0,
+      "priority": 84,
       "targetLufs": -7.0,
       "triggers": [
-        "holeOut"
+        "voltage:2",
+        "voltage:3",
+        "voltage:5",
+        "lanes:reef_surge"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_voltage_up_01.wav",
+        "sfx_voltage_up_02.wav"
+      ],
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.03,
+        "release": 0.3
+      }
     },
     {
-      "file": "sfx_nudge.wav",
+      "id": "sfx_skill_shot",
+      "file": "sfx_skill_shot_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.14,
-      "targetLufs": -7.5,
+      "gain": 0.86,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 90,
+      "targetLufs": -6.8,
       "triggers": [
-        "nudge"
+        "skill_shot"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_skill_shot_01.wav",
+        "sfx_skill_shot_02.wav"
+      ],
+      "duckMusic": {
+        "db": -4.0,
+        "attack": 0.03,
+        "release": 0.38
+      }
     },
     {
-      "file": "sfx_tilt.wav",
+      "id": "sfx_mode_start",
+      "file": "sfx_mode_start_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.8,
-      "targetLufs": -6.0,
+      "gain": 0.86,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 91,
+      "targetLufs": -6.8,
       "triggers": [
-        "tilt"
+        "mode_start"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_mode_start_01.wav",
+        "sfx_mode_start_02.wav"
+      ],
+      "duckMusic": {
+        "db": -4.5,
+        "attack": 0.03,
+        "release": 0.42
+      }
     },
     {
-      "file": "sfx_ball_saved.wav",
+      "id": "sfx_mode_complete",
+      "file": "sfx_mode_complete_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.5,
+      "gain": 0.88,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 92,
       "targetLufs": -6.5,
       "triggers": [
-        "ballSaved"
+        "mode_complete",
+        "multiplier_advance",
+        "wizard:lit",
+        "lanes:trench_sweep"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_mode_complete_01.wav",
+        "sfx_mode_complete_02.wav"
+      ],
+      "duckMusic": {
+        "db": -4.5,
+        "attack": 0.03,
+        "release": 0.42
+      }
     },
     {
-      "file": "sfx_extra_ball.wav",
+      "id": "sfx_mode_timeout",
+      "file": "sfx_mode_timeout_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.06,
-      "targetLufs": -5.5,
+      "gain": 0.78,
+      "pitchJitter": 0.015,
+      "pan": 0.0,
+      "priority": 74,
+      "targetLufs": -7.8,
       "triggers": [
-        "extraBall"
+        "mode_timeout",
+        "voltage:end",
+        "wizard:end",
+        "mode_timeout:jelly_rave",
+        "mode_timeout:coral_rush",
+        "mode_timeout:ferris_frenzy",
+        "mode_timeout:prism_surge",
+        "mode_timeout:ticket_blitz",
+        "mode_timeout:abyss_dive"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -2.5,
+        "attack": 0.04,
+        "release": 0.35
+      }
     },
     {
-      "file": "sfx_jackpot.wav",
+      "id": "sfx_mystery",
+      "file": "sfx_mystery_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.1,
-      "targetLufs": -5.5,
+      "gain": 0.85,
+      "pitchJitter": 0.015,
+      "pan": 0.0,
+      "priority": 88,
+      "targetLufs": -6.8,
+      "triggers": [
+        "mystery",
+        "mystery:1",
+        "mystery:2",
+        "mystery:3",
+        "mystery:4",
+        "mystery:4_points"
+      ],
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_mystery_01.wav",
+        "sfx_mystery_02.wav"
+      ],
+      "duckMusic": {
+        "db": -4.0,
+        "attack": 0.03,
+        "release": 0.4
+      }
+    },
+    {
+      "id": "sfx_ball_saved",
+      "file": "sfx_ball_saved_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.86,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 92,
+      "targetLufs": -6.8,
+      "triggers": [
+        "ballSaved",
+        "shoot_again"
+      ],
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -4.5,
+        "attack": 0.03,
+        "release": 0.4
+      }
+    },
+    {
+      "id": "sfx_extra_ball",
+      "file": "sfx_extra_ball_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.9,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 96,
+      "targetLufs": -6.2,
+      "triggers": [
+        "extraBall",
+        "wizard:victory"
+      ],
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.03,
+        "release": 0.5
+      }
+    },
+    {
+      "id": "sfx_jackpot",
+      "file": "sfx_jackpot_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.92,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 98,
+      "targetLufs": -6.0,
       "triggers": [
         "jackpot",
         "super_jackpot",
@@ -430,29 +1096,447 @@
         "char_octopus_ringmaster",
         "rising_kraken_spire:super_bonus"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_jackpot_01.wav",
+        "sfx_jackpot_02.wav",
+        "sfx_jackpot_03.wav"
+      ],
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.025,
+        "release": 0.5
+      }
     },
     {
-      "file": "sfx_drain.wav",
+      "id": "sfx_tilt_warn",
+      "file": "sfx_tilt_warn_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.62,
-      "targetLufs": -7.5,
+      "gain": 0.84,
+      "pitchJitter": 0.02,
+      "pan": 0.0,
+      "priority": 90,
+      "targetLufs": -7.1,
+      "triggers": [
+        "tilt:warn_1",
+        "tilt:warn_2"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "takes": [
+        "sfx_tilt_warn_01.wav",
+        "sfx_tilt_warn_02.wav"
+      ],
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.02,
+        "release": 0.3
+      }
+    },
+    {
+      "id": "sfx_tilt",
+      "file": "sfx_tilt_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.88,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 99,
+      "targetLufs": -6.6,
+      "triggers": [
+        "tilt"
+      ],
+      "source": "gemini-omni-1.2-flash + lyria-4",
+      "duckMusic": {
+        "db": -8.0,
+        "attack": 0.02,
+        "release": 0.8
+      }
+    },
+    {
+      "id": "sfx_drain",
+      "file": "sfx_drain_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.8,
+      "pitchJitter": 0.02,
+      "pan": 0.0,
+      "priority": 82,
+      "targetLufs": -7.6,
       "triggers": [
         "ball_drain"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.04,
+        "release": 0.4
+      }
     },
     {
-      "file": "sfx_game_over.wav",
+      "id": "sfx_game_over",
+      "file": "sfx_game_over_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.4,
+      "gain": 0.86,
+      "pitchJitter": 0.0,
+      "pan": 0.0,
+      "priority": 98,
       "targetLufs": -7.0,
       "triggers": [
         "game_over"
       ],
-      "source": "deterministic_python_dsp"
+      "source": "lyria-4 + gemini-omni-1.2-flash",
+      "duckMusic": {
+        "db": -9.0,
+        "attack": 0.05,
+        "release": 1.0
+      }
+    }
+  ],
+  "voices": [
+    {
+      "id": "vo_table_start",
+      "file": "vo_table_start.wav",
+      "line": "Step right up! Welcome to Abyss Carnival!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 3.429,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 88,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "start"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_skill_shot",
+      "file": "vo_skill_shot.wav",
+      "line": "Skill Shot!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.706,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 92,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "skill_shot",
+        "skill_shot:super"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_ball_locked",
+      "file": "vo_ball_locked.wav",
+      "line": "Ball Locked!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.102,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 94,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "lock:1",
+        "lock:2"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_maw_multiball",
+      "file": "vo_maw_multiball.wav",
+      "line": "The Maw Multiball!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.597,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 98,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "multiball_start:maw",
+        "multiball_start"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_ferris_multiball",
+      "file": "vo_ferris_multiball.wav",
+      "line": "Ferris Wheel Multiball!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.717,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 98,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "multiball_start:ferris"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_showdown",
+      "file": "vo_showdown.wav",
+      "line": "Showtime! Ringmaster Showdown!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.549,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 98,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "multiball_start:showdown"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_wizard_finale",
+      "file": "vo_wizard_finale.wav",
+      "line": "It's the Grand Abyssal Finale!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.314,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 100,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "mode_start:wizard"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_jackpot",
+      "file": "vo_jackpot.wav",
+      "line": "Jackpot!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.641,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 96,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "jackpot",
+        "jackpot:maw",
+        "jackpot:ferris",
+        "jackpot:showdown",
+        "jackpot:wizard"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_super_jackpot",
+      "file": "vo_super_jackpot.wav",
+      "line": "Super Jackpot!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.077,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 99,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "super_jackpot",
+        "jackpot:super",
+        "jackpot:wizard_super"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_grand_combo",
+      "file": "vo_grand_combo.wav",
+      "line": "Grand Midway Combo!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.552,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 97,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "combo:grand",
+        "grand_midway_combo"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_kraken_rise",
+      "file": "vo_kraken_rise.wav",
+      "line": "The Kraken awakens!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.765,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 96,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "tower_rise",
+        "up:rising_kraken_spire"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_extra_ball",
+      "file": "vo_extra_ball.wav",
+      "line": "Extra Ball!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.813,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 99,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "extraBall",
+        "extra_ball"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_ball_saved",
+      "file": "vo_ball_saved.wav",
+      "line": "Ball Saved!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 0.77,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 94,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "ballSaved",
+        "ball_save"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_tilt",
+      "file": "vo_tilt.wav",
+      "line": "Tilt! Hands off the glass!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.879,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 99,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "tilt"
+      ],
+      "source": "gemini-3.8-flash-tts"
+    },
+    {
+      "id": "vo_game_over",
+      "file": "vo_game_over.wav",
+      "line": "Curtain call! Come dive again!",
+      "voice": "Charon (Octopus Ringmaster)",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.117,
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 99,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.03,
+        "release": 0.45
+      },
+      "cooldownSec": 1.2,
+      "triggers": [
+        "game_over"
+      ],
+      "source": "gemini-3.8-flash-tts"
     }
   ]
 }

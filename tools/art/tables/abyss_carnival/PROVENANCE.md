@@ -499,46 +499,31 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 | `abyss_deck_unlit_v5d` | `deck_unlit_v5d.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 16:08:15 | **used** | `4d6c076b9f7277e39d699f39af9c2d6ba8e3de9a4b246a69dad6b4469c1c1554` |
 | `abyss_deck_lit_v5d` | `deck_lit_v5d.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 16:11:01 | **used** | `060923363588f0cda7c058366a4e5f6392b911dc3a2ec1068869644fe5a0c684` |
 
-### Active v5 Audio Files (`audio/` — 48 kHz 16-bit Stereo PCM WAV, Exact 64 Beats, Loop Seams <= 0.10 dB)
+### Active v8 AI-made Audio Suite (`audio/` — 124 SFX/Loops/Voices + 3 Seamless 64-Beat Music Loops, 48 kHz 16-bit True Stereo WAV)
 
-| File | Category | Source | Duration (s) | SHA-256 |
+All legacy Python DSP/sine-wave SFX were retired and replaced on **2026-12-24** with AI-made audio (no microphone recordings) generated via Google's Generative Language API (`lyria-4`, `gemini-omni-1.2-flash`, `gemini-3.8-flash-tts`, Paid Gemini API Additional Terms of Service `https://ai.google.dev/terms`), sliced and mastered by `make_audio.py --raw-dir <dir>` (the raw generated takes are archived outside git). Zero third-party samples or borrowed sounds.
+
+| Studio Master Take Tag | Model | Date | Prompt / Material Summary | Exported `audio/` WAVs Using This Master |
 |---|---|---|---|---|
-| `audio/music_main_loop.wav` | music | `lyria-4` (64-beat seam-equalized) | 28.2353 | `b7c5b7e0610c01147d01ff4649ebc2742a8dfc6306202c16870e6bcab4c8f274` |
-| `audio/music_multiball.wav` | music | `lyria-4` (64-beat seam-equalized) | 25.2632 | `c5a7847a4e3f9d869e221377f9d5a2bf7ececbb47b960bbecf34f39de7ddcd15` |
-| `audio/music_wizard_mode.wav` | music | `lyria-4` (64-beat seam-equalized) | 23.7037 | `284995d97bcfd0ba9cf6b56922748b0d1fb4561cf5c93d51b59055b2e1c40902` |
-| `audio/sfx_bumper_jelly.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.15 | `b8903d33831b4390132ac4f07467f83b841b4a45a69fd011733ace77f22722eb` |
-| `audio/sfx_slingshot.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.13 | `76e48fb09423845e3bde4c1235abd07afe5e941039ea0b186ae666d7cc7c6266` |
-| `audio/sfx_upper_flipper.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.11 | `cbc0798ce19582276e70254287f5277131007dd37b69ab6ac5d648081316fb7f` |
-| `audio/sfx_spinner_starfish.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.06 | `bc26306f89ee65acb55a6551b1cb70add89e450bb0e5db14254a1b2341010a98` |
-| `audio/sfx_ramp_abyss.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.64 | `c9817a96bd07f0522bf3fd4843447673701617c7f6213a068890a2dbc19c39b5` |
-| `audio/sfx_ramp_coaster.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.72 | `d007692a75bd66cc60bb407fd85bc84d7b2699e0ab5cb39c1ae1f7aaa4eb397a` |
-| `audio/sfx_jaw_drop.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.19 | `d355caa6dc4bedcbc3764b6abb5e27105acf58d8cb348620e564fec709bbd325` |
-| `audio/sfx_ride_standup.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.16 | `f91ed64e092435ed97a038927efc951ece91553715a35fb793ad13f77d7d9c81` |
-| `audio/sfx_captive_prism.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.32 | `d97c68f21cc8a85f8e0f85824016f9cf173b7760ca2eca93b08c6d8db8275d2a` |
-| `audio/sfx_ticket_booth.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.52 | `83b42ab313376423dc95f8d6fced928b1aa0c8dbe75e3e674b09c21511f1126b` |
-| `audio/sfx_ferris_diverter.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.33 | `af7c54e28326a7597c92ca92175c789fac8ad15347bf2f9eb98fd0c0de9ee87b` |
-| `audio/sfx_geyser_vuk.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.38 | `7d2307f015485df27d8d79bc560d729d2e20badbc0f4cc74558bb6d5dd112f02` |
-| `audio/sfx_maw_jaw_open.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.65 | `b64b4d19a23864cf12411c1d48b4a2a33663839745b0f9ef78a2fd1555fb30f4` |
-| `audio/sfx_ball_lock.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.82 | `20e81ad2414205f9e5552e99d8224a866d96df112ce9e0e527c031eabdff5dee` |
-| `audio/sfx_save_post_kickback.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.28 | `a20175f9ab565513cc392d18b820a9c49d5bf1e89ec59a8732c600c475a74aad` |
-| `audio/sfx_rollover_tick.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.09 | `26f3cf188cb7a6f82d08310afee77f851e3829e875b256fe95c06a435edccf65` |
-| `audio/sfx_skill_shot.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.56 | `18d877e3a6d02bec3a8fe83808023a554073e220ea8834dd7f556da20c680261` |
-| `audio/sfx_combo_chime.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.27 | `b80c884894f35eeb6171827b54d9a762600f6a66028c59541d5dd5b7798023c4` |
-| `audio/sfx_mode_complete.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.7 | `c5d73ed12a429dc84c4ef36f6d89cf92081e6b40f4718bcd3e50c6112e0fefae` |
-| `audio/sfx_kraken_spire_rise.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.72 | `7d8319a2fa62b787d5d1e0b4aa2e9d9564850aa337f4dca29a5bf7d4288d6187` |
-| `audio/sfx_kraken_spire_hit.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.22 | `248a1c6e2f22c7d49934e173f3290bbe2c5641360235695d207ea5e66ca576c5` |
-| `audio/sfx_kraken_spire_lower.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.44 | `3388bf11c200a6ac5e73a519019909e0a351579999a46c75b98811a141d1135a` |
-| `audio/sfx_flip_left.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.09 | `78b44f26f8451d496018fbdd9cd35b6febbe869159fe894f28e36ce6d72be0ec` |
-| `audio/sfx_flip_right.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.09 | `04e53f67f9aee026483841d17e56a23d8a2e63406101e04b7d85a2c74947e9ff` |
-| `audio/sfx_launch.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.36 | `d86d9e918db149fe0107030cc49c72de8b7846680fee5445546d9dcc9611b690` |
-| `audio/sfx_hole_out.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.26 | `1bb673e8785d43d4549a5ada5369023ff541183af1c314416606037cf3a8faf4` |
-| `audio/sfx_nudge.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.14 | `2be984749151b8eb844a2494d13a34b0d34f9a1edec6e038d5e57db1ac488b70` |
-| `audio/sfx_tilt.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.8 | `997f3c28a83b28b00db1ad6e445bede7d66bb979a0fb78b8fe2fd8bdb377743c` |
-| `audio/sfx_ball_saved.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.5 | `f60fed63f68b9d629a4068277d1d3d3ba86849756b25e46c24b0ea9582f828a2` |
-| `audio/sfx_extra_ball.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.06 | `ab472f23eaeac35453aadb8c9f68393a7095e2e1ca1aaecf217d53a02b268f9c` |
-| `audio/sfx_jackpot.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.1 | `2b3f2a1722986e89e94d656d5fb9561700cd39a9fe1ef0addb6c074fa3396ee2` |
-| `audio/sfx_drain.wav` | sfx | `make_audio.py` (deterministic DSP) | 0.62 | `9d39d7e3ef3310793f5e6979e7dad3a2b01b97fd57c63ebd8a7fce197ae0fe2c` |
-| `audio/sfx_game_over.wav` | sfx | `make_audio.py` (deterministic DSP) | 1.4 | `7401d30cac96c741d8038e089d9cc5a541be23b4e51ecfa550cc0b2addfebd0e` |
+| `abyss_music_main`, `abyss_music_multiball`, `abyss_music_wizard` | `lyria-4` | 2026-12-24 | 64-beat seamless Victorian deep-sea funfair themes (136 / 152 / 162 BPM), calibrated to `-14.0 / -13.0 / -12.5 LUFS` | `music_main_loop.wav`, `music_multiball.wav`, `music_wizard_mode.wav` |
+| `abyss_omni_flippers_slings_v2` | `gemini-omni-1.2-flash` | 2026-12-24 | Close-up studio pinball electromechanical flipper solenoid clacks, upper mini-flipper snaps, and rubber slingshot coil thumps | `sfx_flip_left_01..03`, `sfx_flip_right_01..03`, `sfx_upper_flipper_01..03`, `sfx_slingshot_s01..s02`, `sfx_slingshot_h01..h03` |
+| `abyss_omni_jelly_bumpers`, `abyss_omni_jelly_bumpers_v2` | `gemini-omni-1.2-flash` | 2026-12-24 | Close-up steel ball popping off glowing underwater glass-dome jellyfish pop bumpers, soft taps to hard solenoid kicks with rubber snap and bubble burst | `sfx_bumper_jelly_s01..s03`, `sfx_bumper_jelly_h01..h04`, aquatic accents on flippers/nudge/launch/VUK/hole_out/spinner |
+| `abyss_omni_targets_drops` | `gemini-omni-1.2-flash` | 2026-12-24 | Steel pinball hitting brass-rimmed plastic drop targets and metallic carnival standup targets, soft to hard | `sfx_jaw_drop_s01..s02`, `sfx_jaw_drop_h01..h03`, `sfx_ride_standup_s01..s02`, `sfx_ride_standup_h01..h04`, right-flipper brass resonance |
+| `abyss_omni_spinners_rollovers` | `gemini-omni-1.2-flash` | 2026-12-24 | Rapid metal pinball spinner blade whirring and delicate spring-wire lane rollover micro-switch ticks | `sfx_spinner_starfish_01..04`, `sfx_rollover_tick_01..03` |
+| `abyss_omni_captive_prism` | `gemini-omni-1.2-flash` | 2026-12-24 | Heavy steel pinball slamming faceted crystal glass prism inside brass corridor | `sfx_captive_prism_s01..s02`, `sfx_captive_prism_h01..h03`, crystal glint layers on upper flipper/spinner/rollover/combo/voltage/skill_shot/mode_complete/mystery/ball_saved/extra_ball/kraken_hit/game_over |
+| `abyss_omni_plunger_vuk_kickback` | `gemini-omni-1.2-flash` | 2026-12-24 | Brass spring plunger + hydro-jet launch, underwater hydro-geyser VUK cannon blast, saucer eject pop, solenoid kickback slam | `sfx_launch_01..02`, `sfx_geyser_vuk_01..02`, `sfx_hole_out_01..02`, `sfx_save_post_kickback_01..02` |
+| `abyss_omni_anglerfish_maw` | `gemini-omni-1.2-flash` | 2026-12-24 | Victorian submarine brass-and-iron hinged anglerfish jaw hydraulic creak, iron-jaw chomp, pneumatic ball-lock capture clunk | `sfx_maw_jaw_open_01`, `sfx_ball_lock_01..02`, brass hull resonance on left flipper/nudge |
+| `abyss_omni_kraken_tower` | `gemini-omni-1.2-flash` | 2026-12-24 | Riveted brass submarine iris hatch hydraulic rise, steel ball striking resonant bronze submarine bell soft-to-hard, pneumatic hatch seal | `sfx_kraken_spire_rise_01`, `sfx_kraken_spire_hit_s01..s02`, `sfx_kraken_spire_hit_h01..h04`, `sfx_kraken_spire_lower_01`, brass accents |
+| `abyss_omni_ticket_ferris_orbit` | `gemini-omni-1.2-flash` | 2026-12-24 | Antique brass carnival ticket punch + service bell ding, pneumatic Ferris diverter latch + ratchet, high-speed orbit rail zip | `sfx_ticket_booth_01..02`, `sfx_ferris_diverter_01..03`, `sfx_left_orbit_01/03`, bell accents |
+| `abyss_omni_nudge_tilt_drain` | `gemini-omni-1.2-flash` | 2026-12-24 | Wooden pinball cabinet nudge thuds, tilt-bob warning clink + buzzer, electromechanical relay power-down, underwater drain vortex + metal outhole clunk | `sfx_nudge_01..03`, `sfx_tilt_warn_01..02`, `sfx_tilt_01`, `sfx_drain_01`, bubble accents |
+| `abyss_omni_orbit_ramp_whoosh`, `abyss_omni_loop_ramp`, `abyss_omni_loop_wireform`, `abyss_omni_loop_wireform_v2` | `gemini-omni-1.2-flash` | 2026-12-24 | Continuous close-mic steel pinball gliding on glossy wood, translucent acrylic ramps, and twin chrome wireform rails | `loop_playfield_glide.wav`, `loop_abyss_chute.wav`, `loop_coaster_chute.wav`, `loop_wireform_return.wav`, ramp/orbit/launch/VUK rush layers |
+| `abyss_lyria_ramps_combos` | `lyria-4` | 2026-12-24 | Isolated D Dorian / D Major ascending marimba, celesta, glass harp, and fairground steam-calliope flourishes | `sfx_left_orbit_01..02`, `sfx_ramp_abyss_01..03`, `sfx_ramp_coaster_01..03`, `sfx_combo_chime_03`, `sfx_voltage_up_02` |
+| `abyss_lyria_fanfares_big` | `lyria-4` | 2026-12-24 | Bold Victorian seaside big-band brass, glockenspiel, and carnival arcade fanfare stingers | `sfx_ball_lock_01..02`, `sfx_skill_shot_01..02`, `sfx_mode_complete_02`, `sfx_extra_ball_01`, `sfx_jackpot_01..03` |
+| `abyss_lyria_modes_mystery` | `lyria-4` | 2026-12-24 | Whimsical deep-sea Victorian fairground calliope, brass, harp, and carousel jingles | `sfx_ticket_booth_01..02`, `sfx_ferris_diverter_01..02`, `sfx_mode_start_01..02`, `sfx_mode_complete_01`, `sfx_mystery_01..02` |
+| `abyss_lyria_saves_sad` | `lyria-4` | 2026-12-24 | Heroic rescue brass swell, descending muted trombone sigh, ominous submarine tuba, Victorian minor curtain cadence | `sfx_kraken_spire_rise_01`, `sfx_mode_timeout_01`, `sfx_ball_saved_01`, `sfx_tilt_warn_01`, `sfx_tilt_01`, `sfx_drain_01`, `sfx_game_over_01` |
+| `abyss_lyria_glass_crystals` | `lyria-4` | 2026-12-24 | Solo close-mic glockenspiel, celesta, glass harmonica, vibraphone, and handbell strikes | `sfx_upper_flipper_01..03`, `sfx_spinner_starfish_01..04`, `sfx_rollover_tick_01..03`, `sfx_captive_prism_h01..h03`, `sfx_save_post_kickback_01..02`, `sfx_left_orbit_03`, `sfx_ferris_diverter_03`, `sfx_combo_chime_01..02`, `sfx_voltage_up_01` |
+| `abyss_lyria_brass_hits` | `lyria-4` | 2026-12-24 | Isolated punchy big-band brass stabs and deep nautical brass swells | `sfx_maw_jaw_open_01` |
+| `abyss_vo_*` (15 active callouts; 4 superseded test/v1 takes archived outside git) | `gemini-3.8-flash-tts` (`Charon` voice) | 2026-12-24 | Charismatic Octopus Ringmaster deep-sea fairground announcer callouts | `vo_table_start`, `vo_skill_shot`, `vo_ball_locked`, `vo_maw_multiball`, `vo_ferris_multiball`, `vo_showdown`, `vo_wizard_finale`, `vo_jackpot`, `vo_super_jackpot`, `vo_grand_combo`, `vo_kraken_rise`, `vo_extra_ball`, `vo_ball_saved`, `vo_tilt`, `vo_game_over` |
 
 ---
 
@@ -551,3 +536,13 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 | `abyss_deck_unlit_v5e` | `deck_unlit_v5e.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 17:15 | **used** | `4a24d05820c86c038ef07da27c543abd7d304041b9cdb5a657d79fb7ae3f61ca` |
 | `abyss_deck_lit_v5e` | `deck_lit_v5e.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 17:15 | **used** | `2516a499e1440fba6bb4a3f8c4342a0d2a62f87bb054f88b05518b20e6a17695` |
 | `abyss_backglass_v3` | `backglass_master_v3.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 17:15 | **used** | `e4d915815edc9cd5e9220fa3efa64db0c737fed9f293748720f5423b772c5974` |
+
+### v8 / v8.2 Second-Pair-of-Ears Audio Critic Settlement Retakes (`audio/`, 2026-12-24)
+
+| Studio Master Take Tag | Model | Date | SHA-256 (48 kHz WAV) | Prompt / Material Summary | Exported `audio/` WAVs |
+|---|---|---|---|---|---|
+| `abyss_music_multiball_v2` | `lyria-4` | 2026-12-24 | `138794a9da0ebd9172450d5f304ed94a3dc71a15f752b3757847d402fdb01f3d` | 150 BPM E Minor 64-beat Victorian deep-sea big-band brass, steam calliope, circus timpani, marimba, upright bass (`-13.0 LUFS`, `jump=0.0000`) | `music_multiball.wav` |
+| `abyss_omni_smooth_roll_v3` | `gemini-omni-1.2-flash` | 2026-12-24 | `120755a13f77a44f27dc8a4a6fd13d20e0bfb9fa6788f0d966599fa39b070486` | Silky glassy-smooth continuous pinball rolling on polished clearcoat wood & clear acrylic tube | `loop_playfield_glide.wav`, `loop_abyss_chute.wav`, `loop_coaster_chute.wav`, `loop_wireform_return.wav` |
+| `abyss_omni_mech_fix_v3` | `gemini-omni-1.2-flash` | 2026-12-24 | `b2958c6a0ec7d939c30ef9cc82cd8119f835be65b114a168f8c8adbe67a8e08c` | Pressurized submarine pneumatic air-valve release + brass hatch seal thud, smooth chute airflow sheen, clean trough clunk | `sfx_kraken_spire_lower_01.wav`, `sfx_drain_01.wav`, `sfx_mode_timeout_01.wav`, smooth air sheen on loops |
+| `abyss_vo_wizard_v2` | `gemini-3.8-flash-tts` (`Charon`) | 2026-12-24 | `0dfae14d3a34abd9e5c45b5316644dda4f4c3820c05c755281b606da23d2e23b` | Smooth flowing ringmaster callout (*"It's the Grand Abyssal Finale!"*) | `vo_wizard_finale.wav` |
+| `abyss_omni_maw_vuk_v4` | `gemini-omni-1.2-flash` | 2026-12-24 | `3281deb940a5b159e475f333f12a38034bcb16b1ad5e768af0f7276a0b6fd2ec` | Heavy brass submarine vault door latch unlocking with smooth hydraulic groan; two isolated pressurized underwater geyser cannon VUK blasts with punchy solenoid thump and rushing water-jet whoosh | `sfx_maw_jaw_open_01.wav`, `sfx_geyser_vuk_01.wav`, `sfx_geyser_vuk_02.wav` |
