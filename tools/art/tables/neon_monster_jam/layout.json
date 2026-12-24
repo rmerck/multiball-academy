@@ -1261,8 +1261,12 @@
           160.0
         ],
         [
-          336.0,
-          118.0
+          344.0,
+          138.0
+        ],
+        [
+          328.0,
+          125.0
         ],
         [
           264.0,
@@ -1300,20 +1304,20 @@
           208.0
         ],
         [
-          50.0,
-          318.0
+          56.0,
+          326.0
         ],
         [
-          96.0,
-          496.0
+          90.0,
+          498.0
         ],
         [
-          84.0,
+          83.0,
           692.0
         ],
         [
-          108.0,
-          816.0
+          100.0,
+          818.0
         ]
       ],
       "art": "export/rail_truss_left.png",
@@ -3181,6 +3185,8 @@
       "maxSingleStripTakeoverSec": 1.8,
       "maxContinuousScoreHiddenSec": 3.6,
       "scoreRevealBreatherSec": 1.2,
+      "tier5to6SinglePhase": true,
+      "tier7to11PhaseSplitRatio": 0.5,
       "phaseSplitSec": 0.9,
       "bonusDurationSec": 2.2,
       "bonusSkippableByFlipper": true,

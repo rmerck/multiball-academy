@@ -384,6 +384,48 @@ def _clean_amp_panel_text(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
 
 
+def _bridge_shooter_rail(im: Image.Image) -> Image.Image:
+    """
+    Seamlessly extend the painted 3D stainless-steel vertical shooter-lane divider rail
+    at x = 452 u (904 px in 1152x1960) straight down from the chrome bend post (y = 828 u)
+    into the lower-right beveled diamond-plate apron peak (y = 896 u), using the exact
+    painted steel rail + cast shadow sampled directly above it (y = 742..810 u) so both
+    unlit and GI-lit decks show a continuous physical metal barrier along `wall_plunger_inner`.
+    """
+    arr = np.asarray(im.convert("RGB")).astype(np.float32).copy()
+    mh, mw = arr.shape[:2]
+    sx, sy = mw / 1152.0, mh / 1960.0
+
+    # Source clean vertical brushed-chrome rail tube ONLY (x=900..911, y=1480..1616 in 1152x1960)
+    src_x0, src_x1 = int(round(900.0 * sx)), int(round(911.0 * sx))
+    src_y0, src_y1 = int(round(1480.0 * sy)), int(round(1616.0 * sy))
+    dst_y0, dst_y1 = int(round(1656.0 * sy)), int(round(1792.0 * sy))
+
+    strip = arr[src_y0:src_y1, src_x0:src_x1].copy()
+    sh, sw = strip.shape[:2]
+    dh = dst_y1 - dst_y0
+    if dh != sh:
+        strip_im = Image.fromarray(np.clip(strip, 0, 255).astype(np.uint8), "RGB").resize((sw, dh), Image.Resampling.LANCZOS)
+        strip = np.asarray(strip_im).astype(np.float32)
+
+    # Smooth horizontal feather (2px on left & right) + top/bottom junction blend (6px into elbow & apron bevel)
+    wx = np.ones((1, sw, 1), dtype=np.float32)
+    fx = max(2, int(round(2.0 * sx)))
+    if sw > 2 * fx:
+        rx = np.linspace(0.0, 1.0, fx, dtype=np.float32)
+        wx[0, :fx, 0] = rx
+        wx[0, -fx:, 0] = rx[::-1]
+    wy = np.ones((dh, 1, 1), dtype=np.float32)
+    fy = max(4, int(round(6.0 * sy)))
+    if dh > 2 * fy:
+        ry = np.linspace(0.0, 1.0, fy, dtype=np.float32)
+        wy[:fy, 0, 0] = ry
+        wy[-fy:, 0, 0] = ry[::-1]
+    w = wx * wy
+    arr[dst_y0:dst_y1, src_x0:src_x1] = arr[dst_y0:dst_y1, src_x0:src_x1] * (1.0 - w) + strip * w
+    return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+
+
 def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 24) -> Image.Image:
     """
     Build a silky-smooth anti-aliased alpha mask that keys ONLY the pure-black void strictly
@@ -456,6 +498,10 @@ def build_backgrounds_and_gi(masters: Path):
     if unlit_path.name.startswith("deck_v2b_"):
         bg_m = _clean_amp_panel_text(bg_m)
         lit_m = _clean_amp_panel_text(lit_m)
+    elif unlit_path.name.startswith("deck_v2c_"):
+        # Bridge the short lower vertical stainless-steel shooter divider rail (x=452, y=828..896) on both decks!
+        bg_m = _bridge_shooter_rail(bg_m)
+        lit_m = _bridge_shooter_rail(lit_m)
     mw, mh = bg_m.size
 
     bg_arr = np.asarray(bg_m).astype(np.float32)
@@ -865,6 +911,9 @@ def build_all_sheets(masters: Path):
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
         x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
+        # Lock rail_truss_left sprite box to its original painted guide box (22, 180, 136, 844) so tightening the exit waypoint never squishes the wireform!
+        if rid == "rail_truss_left":
+            x0, y0, x1, y1 = 22, 180, 136, 844
         uw, uh = int(x1 - x0), int(y1 - y0)
         src_p = masters / f"{rid}_v2.png" if (masters / f"{rid}_v2.png").exists() else masters / f"{rid}.png"
         src = Image.open(src_p).convert("RGBA")

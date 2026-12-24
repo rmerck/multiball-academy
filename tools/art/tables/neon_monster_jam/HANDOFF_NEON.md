@@ -31,7 +31,7 @@
   - **`87` shows**, **`64` moments** (`17` shared + `47` table-specific), **`5` 100% ALL-CAPS `howToPlay` pages** (`"1/5  LIVE CROWD DECIBELS"` double-space header format), and **63/63 lamps** covered in `rules.lampStates`: moment checker = **`0 lines`**, show checker = **`0 points`** (`0` missing flashers, `events no show answers to: none`).
   - **12-Screen UI v5.2 (`ui_neon.json` + `previews/`):** Transparent Flying-V floats cleanly with drop shadow over the neon rooftop surrounds on all 12 screens, paired with the aligned zero-overlap 5-well `hud_deck.png` and razor-crisp Mac key legend.
 - **Audio Coordination & Public Repo Hygiene:**
-  - Music loops and all 122 recorded SFX/loops/voiceovers in `audio/` and `sound.md` are verified cleanly wired with `audio/audio.json` (`0` orphan/missing sound errors in export check).
+  - Music loops and all 122 AI-made SFX/loops/voiceovers in `audio/` and `sound.md` are verified cleanly wired with `audio/audio.json` (`0` orphan/missing sound errors in export check).
   - Every exported PNG (`export/`, `previews/`, `interface/export/neon_monster_jam/`) passes 8-bit depth, IHDR/IDAT/IEND-only stripped chunks, `<= 4096 px`, `< 16 MB`, and `0` transparent corner alpha.
   - Zero private machine paths, API keys, cost/budget figures, or legacy player-facing names anywhere in the repository.
 

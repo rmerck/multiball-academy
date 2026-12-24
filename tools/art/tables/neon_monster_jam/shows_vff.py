@@ -158,6 +158,8 @@ def build_presentation() -> dict:
             "maxSingleStripTakeoverSec": 1.8,
             "maxContinuousScoreHiddenSec": 3.6,
             "scoreRevealBreatherSec": 1.2,
+            "tier5to6SinglePhase": True,
+            "tier7to11PhaseSplitRatio": 0.50,
             "phaseSplitSec": 0.90,
             "bonusDurationSec": 2.2,
             "bonusSkippableByFlipper": True,

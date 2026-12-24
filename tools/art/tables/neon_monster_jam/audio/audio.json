@@ -1,24 +1,27 @@
 {
-  "schemaVersion": "3.1",
+  "schemaVersion": "4.0",
   "tableId": "neon_monster_jam",
   "title": "Voltage Fang Festival",
   "sampleRateHz": 48000,
   "bitDepth": 16,
+  "channels": 2,
   "mix": {
     "voices": 24,
-    "masterGain": 0.95,
-    "musicBaseGain": 0.68,
-    "sfxBaseGain": 0.92,
-    "musicCrossfadeSec": 0.5,
+    "masterGain": 0.94,
+    "musicBaseGain": 0.58,
+    "sfxBaseGain": 0.86,
+    "crossfade": 0.45,
+    "musicCrossfadeSec": 0.45,
     "pauseFadeSec": 0.08,
-    "duckAttackSec": 0.04,
-    "duckReleaseSec": 0.45,
+    "duckAttackSec": 0.03,
+    "duckReleaseSec": 0.4,
     "preserveStereo": true,
+    "limiterCeilingDb": -1.0,
     "priorityOrder": [
-      "4_system_tilt",
-      "3_callout_fanfare",
-      "2_mechanical_0ms",
-      "1_spinner_rollover",
+      "4_system_tilt_voice",
+      "3_fanfare_stinger_ramp_pyro",
+      "2_mechanical_bumper_target_0ms",
+      "1_spinner_rollover_loop",
       "0_music"
     ]
   },
@@ -34,13 +37,17 @@
       "loopStartSec": 0.0,
       "loopEndSec": 27.8261,
       "durationSec": 27.8261,
-      "approxLufs": -16.33,
-      "gain": 0.68,
+      "targetLufs": -14.0,
+      "approxLufs": -14.12,
+      "peakDbfs": -2.0,
+      "gain": 0.56,
       "triggers": [
         "table_start",
-        "normal_play"
+        "normal_play",
+        "start",
+        "multiballEnd"
       ],
-      "description": "Main rooftop monster rock concert groove",
+      "description": "Main rooftop monster rock-funk concert groove",
       "model": "lyria-4"
     },
     {
@@ -54,14 +61,16 @@
       "loopStartSec": 0.0,
       "loopEndSec": 24.3038,
       "durationSec": 24.3038,
-      "approxLufs": -17.74,
-      "gain": 0.72,
+      "targetLufs": -13.0,
+      "approxLufs": -13.05,
+      "peakDbfs": -2.0,
+      "gain": 0.6,
       "triggers": [
-        "kaiju_roar_multiball",
-        "encore_multiball",
-        "headliner_jam"
+        "multiball_start:vinyl_duel",
+        "multiball_start:kaiju_feedback",
+        "kaiju_roar_multiball"
       ],
-      "description": "Blistering stadium thrash & synthwave multiball",
+      "description": "Blistering double-kick stadium thrash & synthwave multiball",
       "model": "lyria-4"
     },
     {
@@ -75,226 +84,363 @@
       "loopStartSec": 0.0,
       "loopEndSec": 22.5882,
       "durationSec": 22.5882,
-      "approxLufs": -17.09,
-      "gain": 0.74,
+      "targetLufs": -12.5,
+      "approxLufs": -12.58,
+      "peakDbfs": -2.0,
+      "gain": 0.62,
       "triggers": [
+        "mode_start:meltdown",
         "wizard_encore"
       ],
-      "description": "Colossal Monster Stadium Grand Finale anthem",
+      "description": "Colossal rooftop Headliner Meltdown grand finale anthem",
       "model": "lyria-4"
     }
   ],
   "sfx": [
     {
-      "file": "sfx_drum_snare.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.22,
-      "approxLufs": -16.89,
-      "triggers": [
-        "bumper_drum_snare"
+      "id": "sfx_flip_left",
+      "file": "sfx_flip_left_01.wav",
+      "takes": [
+        "sfx_flip_left_01.wav",
+        "sfx_flip_left_02.wav",
+        "sfx_flip_left_03.wav",
+        "sfx_flip_left_04.wav"
       ],
-      "description": "Crisp rock snare crack",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "triggers": [
+        "flip_left",
+        "flip:left"
+      ],
+      "gain": 0.8,
+      "pan": -0.35,
+      "pitchJitter": 0.025,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "description": "Heavy hardwood-cabinet left flipper solenoid thump + rock pedal stomp click",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_drum_tom.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.28,
-      "approxLufs": -15.74,
+      "id": "sfx_flip_right",
+      "file": "sfx_flip_right_01.wav",
+      "takes": [
+        "sfx_flip_right_01.wav",
+        "sfx_flip_right_02.wav",
+        "sfx_flip_right_03.wav",
+        "sfx_flip_right_04.wav"
+      ],
+      "triggers": [
+        "flip_right",
+        "flip:right"
+      ],
+      "gain": 0.8,
+      "pan": 0.35,
+      "pitchJitter": 0.025,
+      "priority": 2,
+      "description": "Heavy hardwood-cabinet right flipper solenoid thump + crisp rim snap",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_drum_snare",
+      "file": "sfx_drum_snare_hard_01.wav",
+      "takes": [
+        "sfx_drum_snare_soft_01.wav",
+        "sfx_drum_snare_soft_02.wav",
+        "sfx_drum_snare_hard_01.wav",
+        "sfx_drum_snare_hard_02.wav"
+      ],
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_drum_snare_soft_01.wav",
+            "sfx_drum_snare_soft_02.wav"
+          ]
+        },
+        {
+          "from": 560,
+          "takes": [
+            "sfx_drum_snare_hard_01.wav",
+            "sfx_drum_snare_hard_02.wav"
+          ]
+        }
+      ],
+      "triggers": [
+        "bumper_drum_snare",
+        "hit:bumper_drum_snare"
+      ],
+      "gain": 0.84,
+      "gainByStrength": [
+        0.6,
+        0.9
+      ],
+      "pan": "element",
+      "pitchJitter": 0.03,
+      "priority": 2,
+      "duckMusic": {
+        "db": -1.5,
+        "attack": 0.015,
+        "release": 0.18
+      },
+      "description": "Tight live acoustic rock snare drum crack + pop-bumper solenoid punch",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_drum_tom",
+      "file": "sfx_drum_tom_hard_01.wav",
+      "takes": [
+        "sfx_drum_tom_soft_01.wav",
+        "sfx_drum_tom_soft_02.wav",
+        "sfx_drum_tom_hard_01.wav",
+        "sfx_drum_tom_hard_02.wav"
+      ],
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_drum_tom_soft_01.wav",
+            "sfx_drum_tom_soft_02.wav"
+          ]
+        },
+        {
+          "from": 560,
+          "takes": [
+            "sfx_drum_tom_hard_01.wav",
+            "sfx_drum_tom_hard_02.wav"
+          ]
+        }
+      ],
       "triggers": [
         "bumper_drum_tom_l",
-        "bumper_drum_tom_r"
+        "hit:bumper_drum_tom_l"
       ],
-      "description": "Resonant concert tom-tom boom",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.85,
+      "gainByStrength": [
+        0.6,
+        0.9
+      ],
+      "pan": "element",
+      "pitchJitter": 0.045,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -1.5,
+        "attack": 0.015,
+        "release": 0.2
+      },
+      "description": "Resonant live stadium concert tom-tom boom with crisp stick/bumper attack",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_drum_cymbal.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.42,
-      "approxLufs": -16.37,
+      "id": "sfx_drum_cymbal",
+      "file": "sfx_drum_cymbal_hard_01.wav",
+      "takes": [
+        "sfx_drum_cymbal_soft_01.wav",
+        "sfx_drum_cymbal_soft_02.wav",
+        "sfx_drum_cymbal_hard_01.wav",
+        "sfx_drum_cymbal_hard_02.wav"
+      ],
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_drum_cymbal_soft_01.wav",
+            "sfx_drum_cymbal_soft_02.wav"
+          ]
+        },
+        {
+          "from": 560,
+          "takes": [
+            "sfx_drum_cymbal_hard_01.wav",
+            "sfx_drum_cymbal_hard_02.wav"
+          ]
+        }
+      ],
       "triggers": [
-        "bumper_drum_cymbal"
+        "bumper_drum_cymbal",
+        "hit:bumper_drum_cymbal"
       ],
-      "description": "Bright metallic rock crash cymbal",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.8,
+      "gainByStrength": [
+        0.58,
+        0.86
+      ],
+      "pan": "element",
+      "pitchJitter": 0.035,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -1.5,
+        "attack": 0.015,
+        "release": 0.22
+      },
+      "description": "Hammered bronze rock splash & crash cymbal bumper shimmer",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_slingshot.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.18,
-      "approxLufs": -16.35,
+      "id": "sfx_slingshot",
+      "file": "sfx_slingshot_hard_01.wav",
+      "takes": [
+        "sfx_slingshot_soft_01.wav",
+        "sfx_slingshot_soft_02.wav",
+        "sfx_slingshot_hard_01.wav",
+        "sfx_slingshot_hard_02.wav"
+      ],
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_slingshot_soft_01.wav",
+            "sfx_slingshot_soft_02.wav"
+          ]
+        },
+        {
+          "from": 540,
+          "takes": [
+            "sfx_slingshot_hard_01.wav",
+            "sfx_slingshot_hard_02.wav"
+          ]
+        }
+      ],
       "triggers": [
-        "sling_amp_right"
+        "sling_amp_right",
+        "hit:sling_amp_right"
       ],
-      "description": "Crunchy palm-muted guitar amp speaker kick",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.82,
+      "gainByStrength": [
+        0.58,
+        0.88
+      ],
+      "pan": "element",
+      "pitchJitter": 0.03,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -1.5,
+        "attack": 0.015,
+        "release": 0.16
+      },
+      "description": "Tight elastic amp-cabinet slingshot solenoid kick + single palm-muted guitar punch",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_spinner_vinyl.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.065,
-      "approxLufs": -17.58,
+      "id": "sfx_spinner_vinyl",
+      "file": "sfx_spinner_vinyl_01.wav",
+      "takes": [
+        "sfx_spinner_vinyl_01.wav",
+        "sfx_spinner_vinyl_02.wav",
+        "sfx_spinner_vinyl_03.wav",
+        "sfx_spinner_vinyl_04.wav"
+      ],
       "triggers": [
         "spinner_vinyl_record",
-        "spinner_left_lightning"
+        "spinner_left_lightning",
+        "spin:spinner_vinyl_record",
+        "spin:spinner_left_lightning",
+        "enter:spinner_vinyl_record",
+        "enter:spinner_left_lightning"
       ],
-      "description": "Rhythmic DJ vinyl scratch tick",
-      "source": "deterministic_python_dsp",
       "gain": 0.68,
+      "pan": "element",
+      "pitchJitter": 0.055,
       "priority": 1,
-      "duckMusicDb": 0.0
+      "description": "Razor-crisp single-stroke DJ vinyl needle-zip chirp + spinner bracket tick",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_turntable_whirl.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.42,
-      "approxLufs": -17.42,
-      "triggers": [
-        "toy_vinyl_turntable"
+      "id": "sfx_turntable_whirl",
+      "file": "sfx_turntable_whirl_01.wav",
+      "takes": [
+        "sfx_turntable_whirl_01.wav",
+        "sfx_turntable_whirl_02.wav",
+        "sfx_turntable_whirl_03.wav"
       ],
-      "description": "DJ vinyl platter speed-up sweep",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "triggers": [
+        "toy_vinyl_turntable",
+        "mode:vinyl_rpm_up",
+        "bank:speakers"
+      ],
+      "gain": 0.82,
+      "pan": 0.35,
+      "pitchJitter": 0.025,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -2.5,
+        "attack": 0.02,
+        "release": 0.28
+      },
+      "description": "Vinyl needle drop, motorized DJ turntable platter spin-up & backspin",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_ramp_guitar.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.78,
-      "approxLufs": -20.89,
-      "triggers": [
-        "ramp_guitar_fretboard",
-        "rail_truss_right"
+      "id": "sfx_drop_jam_rok",
+      "file": "sfx_drop_jam_rok_hard_01.wav",
+      "takes": [
+        "sfx_drop_jam_rok_soft_01.wav",
+        "sfx_drop_jam_rok_soft_02.wav",
+        "sfx_drop_jam_rok_hard_01.wav",
+        "sfx_drop_jam_rok_hard_02.wav"
       ],
-      "description": "Ascending electric-guitar tap-shred ramp solo",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_ramp_crowd_surf.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.76,
-      "approxLufs": -16.98,
-      "triggers": [
-        "ramp_crowd_surf",
-        "rail_truss_left"
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_drop_jam_rok_soft_01.wav",
+            "sfx_drop_jam_rok_soft_02.wav"
+          ]
+        },
+        {
+          "from": 540,
+          "takes": [
+            "sfx_drop_jam_rok_hard_01.wav",
+            "sfx_drop_jam_rok_hard_02.wav"
+          ]
+        }
       ],
-      "description": "Stadium crowd-surf roar + power-chord swell",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_kaiju_jaw.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.68,
-      "approxLufs": -13.95,
       "triggers": [
-        "toy_kaiju_singer"
-      ],
-      "description": "Monster synth-roar + opening steel jaw",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_kaiju_lock.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 1.15,
-      "approxLufs": -18.29,
-      "triggers": [
-        "hole_kaiju_mouth"
-      ],
-      "description": "Kaiju backstage lock power-chord stack",
-      "source": "deterministic_python_dsp",
-      "gain": 1.0,
-      "priority": 3,
-      "duckMusicDb": -5.0
-    },
-    {
-      "file": "sfx_stage_vuk.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.34,
-      "approxLufs": -17.3,
-      "triggers": [
-        "hole_stage_vuk"
-      ],
-      "description": "Pyrotechnic stage-cannon VUK pop",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
-      "priority": 2,
-      "duckMusicDb": -1.0
-    },
-    {
-      "file": "sfx_soundboard_scoop.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.45,
-      "approxLufs": -17.18,
-      "triggers": [
-        "hole_soundboard_scoop"
-      ],
-      "description": "Soundboard synth award chime",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
-      "priority": 2,
-      "duckMusicDb": -1.0
-    },
-    {
-      "file": "sfx_drop_jam_rok.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.19,
-      "approxLufs": -16.76,
-      "triggers": [
-        "drop_jam_j",
-        "drop_jam_a",
-        "drop_jam_m",
         "drop_rok_r",
         "drop_rok_o",
-        "drop_rok_k"
+        "drop_rok_k",
+        "hit:drop_rok_r",
+        "hit:drop_rok_o",
+        "hit:drop_rok_k",
+        "bank:rok"
       ],
-      "description": "Distorted rock bass slap drop target",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.8,
+      "gainByStrength": [
+        0.58,
+        0.88
+      ],
+      "pan": "element",
+      "pitchJitter": 0.03,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -1.5,
+        "attack": 0.015,
+        "release": 0.16
+      },
+      "description": "Tactile circuit-breaker drop-target slam into slot + muted bass thump",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_amp_standup.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.16,
-      "approxLufs": -17.96,
+      "id": "sfx_amp_standup",
+      "file": "sfx_amp_standup_hard_01.wav",
+      "takes": [
+        "sfx_amp_standup_soft_01.wav",
+        "sfx_amp_standup_soft_02.wav",
+        "sfx_amp_standup_hard_01.wav",
+        "sfx_amp_standup_hard_02.wav"
+      ],
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_amp_standup_soft_01.wav",
+            "sfx_amp_standup_soft_02.wav"
+          ]
+        },
+        {
+          "from": 540,
+          "takes": [
+            "sfx_amp_standup_hard_01.wav",
+            "sfx_amp_standup_hard_02.wav"
+          ]
+        }
+      ],
       "triggers": [
         "target_amp_a",
         "target_amp_m",
@@ -303,67 +449,71 @@
         "target_speaker_sub",
         "target_solo_1",
         "target_solo_2",
-        "target_solo_3"
+        "target_solo_3",
+        "hit:target_amp_a",
+        "hit:target_amp_m",
+        "hit:target_amp_p",
+        "hit:target_speaker_hi",
+        "hit:target_speaker_sub",
+        "hit:target_solo_1",
+        "hit:target_solo_2",
+        "hit:target_solo_3",
+        "bank:amp",
+        "bank:solo"
       ],
-      "description": "Electric guitar harmonic chime standup",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.78,
+      "gainByStrength": [
+        0.56,
+        0.86
+      ],
+      "pan": "element",
+      "pitchJitter": 0.035,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -1.2,
+        "attack": 0.015,
+        "release": 0.16
+      },
+      "description": "Crisp acrylic standup target thwack + tight electric guitar pick ping",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_captive_pick.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.32,
-      "approxLufs": -17.44,
-      "triggers": [
-        "captive_guitar_pick"
+      "id": "sfx_captive_pick",
+      "file": "sfx_captive_pick_01.wav",
+      "takes": [
+        "sfx_captive_pick_01.wav",
+        "sfx_captive_pick_02.wav",
+        "sfx_captive_pick_03.wav",
+        "sfx_captive_pick_04.wav"
       ],
-      "description": "Pinch-harmonic electric guitar pick squeal",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "triggers": [
+        "captive_guitar_pick",
+        "hit:captive_guitar_pick",
+        "mode:decibel_up",
+        "combo:step",
+        "mode:blackout_step"
+      ],
+      "gain": 0.82,
+      "pan": "element",
+      "pitchJitter": 0.03,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -1.8,
+        "attack": 0.015,
+        "release": 0.22
+      },
+      "description": "Heavy steel-on-steel captive ball clack + ringing overdriven guitar harmonic",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_diverter_stage.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.22,
-      "approxLufs": -19.2,
-      "triggers": [
-        "diverter_stage_right",
-        "gate_plunger_exit"
+      "id": "sfx_rollover_amp",
+      "file": "sfx_rollover_amp_01.wav",
+      "takes": [
+        "sfx_rollover_amp_01.wav",
+        "sfx_rollover_amp_02.wav",
+        "sfx_rollover_amp_03.wav",
+        "sfx_rollover_amp_04.wav"
       ],
-      "description": "Road-case steel diverter & amp-cannon gate clank",
-      "source": "deterministic_python_dsp",
-      "gain": 0.86,
-      "priority": 2,
-      "duckMusicDb": 0.0
-    },
-    {
-      "file": "sfx_kickback_amp.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.36,
-      "approxLufs": -15.34,
-      "triggers": [
-        "kickback_amp_left",
-        "post_encore_save"
-      ],
-      "description": "High-gain guitar feedback kickback blast",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_rollover_amp.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.12,
-      "approxLufs": -19.12,
       "triggers": [
         "roll_amp_skill_1",
         "roll_amp_skill_2",
@@ -373,185 +523,424 @@
         "roll_stage_3",
         "roll_left_outlane",
         "roll_left_inlane",
-        "roll_right_inlane"
+        "roll_right_inlane",
+        "enter:roll_amp_skill_1",
+        "enter:roll_amp_skill_2",
+        "enter:roll_amp_skill_3",
+        "enter:roll_stage_1",
+        "enter:roll_stage_2",
+        "enter:roll_stage_3",
+        "enter:roll_left_outlane",
+        "enter:roll_left_inlane",
+        "enter:roll_right_inlane",
+        "bank:stage_lights"
       ],
-      "description": "Bright stage synth rollover ping",
-      "source": "deterministic_python_dsp",
-      "gain": 0.68,
+      "gain": 0.66,
+      "pan": "element",
+      "pitchJitter": 0.035,
       "priority": 1,
-      "duckMusicDb": 0.0
+      "description": "Cohesive metallic wire rollover click + sparkling electric guitar harmonic ping",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_pyro_riser_rise.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.74,
-      "approxLufs": -15.09,
-      "triggers": [
-        "rising_pyro_riser:rise"
+      "id": "sfx_ramp_guitar",
+      "file": "sfx_ramp_guitar_01.wav",
+      "takes": [
+        "sfx_ramp_guitar_01.wav",
+        "sfx_ramp_guitar_02.wav",
+        "sfx_ramp_guitar_03.wav"
       ],
-      "description": "Hydraulic stage-lift rise + pyrotechnic flame whoosh",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_pyro_riser_hit.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.28,
-      "approxLufs": -14.84,
       "triggers": [
-        "rising_pyro_riser:hit"
+        "ramp_guitar_fretboard",
+        "rail_truss_right",
+        "rail:ramp_guitar_fretboard"
       ],
-      "description": "Pyro amp-tower power-chord explosion slam",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_pyro_riser_lower.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.46,
-      "approxLufs": -17.25,
-      "triggers": [
-        "rising_pyro_riser:lower"
-      ],
-      "description": "Hydraulic stage trapdoor retract & lock",
-      "source": "deterministic_python_dsp",
-      "gain": 0.94,
-      "priority": 3,
-      "duckMusicDb": -3.0
-    },
-    {
-      "file": "sfx_flip_left.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.095,
-      "approxLufs": -18.19,
-      "triggers": [
-        "flip_left"
-      ],
-      "description": "Punchy left stage-monitor flipper slap",
-      "source": "deterministic_python_dsp",
       "gain": 0.86,
-      "priority": 2,
-      "duckMusicDb": 0.0
+      "pan": 0.25,
+      "pitchJitter": 0.02,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.025,
+        "release": 0.35
+      },
+      "description": "Blistering ascending electric-guitar tap-shred ramp run + fretboard rail rush",
+      "source": "lyria-4 + gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_flip_right.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.095,
-      "approxLufs": -18.2,
-      "triggers": [
-        "flip_right"
+      "id": "sfx_ramp_crowd_surf",
+      "file": "sfx_ramp_crowd_surf_01.wav",
+      "takes": [
+        "sfx_ramp_crowd_surf_01.wav",
+        "sfx_ramp_crowd_surf_02.wav",
+        "sfx_ramp_crowd_surf_03.wav"
       ],
-      "description": "Punchy right stage-monitor flipper slap",
-      "source": "deterministic_python_dsp",
+      "triggers": [
+        "ramp_crowd_surf",
+        "rail_truss_left",
+        "rail:ramp_crowd_surf"
+      ],
       "gain": 0.86,
-      "priority": 2,
-      "duckMusicDb": 0.0
+      "pan": -0.25,
+      "pitchJitter": 0.02,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.025,
+        "release": 0.35
+      },
+      "description": "Rooftop festival crowd-surf roar swell + sliding punk power-chord riff",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_launch.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.36,
-      "approxLufs": -15.4,
+      "id": "sfx_kaiju_jaw",
+      "file": "sfx_kaiju_jaw_01.wav",
+      "takes": [
+        "sfx_kaiju_jaw_01.wav",
+        "sfx_kaiju_jaw_02.wav",
+        "sfx_kaiju_jaw_03.wav"
+      ],
+      "triggers": [
+        "toy_kaiju_singer",
+        "lock:kaiju_open",
+        "lock:kaiju_charge",
+        "jackpot:kaiju_super_lit"
+      ],
+      "gain": 0.88,
+      "pan": 0.0,
+      "pitchJitter": 0.025,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.5,
+        "attack": 0.02,
+        "release": 0.35
+      },
+      "description": "Stadium Kaiju guttural electric-roar + heavy articulated chrome jaw snap",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_kaiju_lock",
+      "file": "sfx_kaiju_lock_01.wav",
+      "takes": [
+        "sfx_kaiju_lock_01.wav",
+        "sfx_kaiju_lock_02.wav"
+      ],
+      "triggers": [
+        "hole_kaiju_mouth",
+        "enter:hole_kaiju_mouth",
+        "lock:kaiju_fed"
+      ],
+      "gain": 0.9,
+      "pan": 0.0,
+      "pitchJitter": 0.015,
+      "priority": 3,
+      "duckMusic": {
+        "db": -4.5,
+        "attack": 0.025,
+        "release": 0.42
+      },
+      "description": "Kaiju chrome jaw gulp + colossal drop-E stadium lock power-chord stack",
+      "source": "gemini-omni-1.2-flash + lyria-4"
+    },
+    {
+      "id": "sfx_stage_vuk",
+      "file": "sfx_stage_vuk_01.wav",
+      "takes": [
+        "sfx_stage_vuk_01.wav",
+        "sfx_stage_vuk_02.wav",
+        "sfx_stage_vuk_03.wav"
+      ],
+      "triggers": [
+        "hole_stage_vuk",
+        "enter:hole_stage_vuk"
+      ],
+      "gain": 0.84,
+      "pan": 0.25,
+      "pitchJitter": 0.03,
+      "priority": 2,
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.015,
+        "release": 0.22
+      },
+      "description": "Backstage pressurized pyrotechnic confetti-cannon VUK pop",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_soundboard_scoop",
+      "file": "sfx_soundboard_scoop_01.wav",
+      "takes": [
+        "sfx_soundboard_scoop_01.wav",
+        "sfx_soundboard_scoop_02.wav",
+        "sfx_soundboard_scoop_03.wav"
+      ],
+      "triggers": [
+        "hole_soundboard_scoop",
+        "enter:hole_soundboard_scoop",
+        "backstage_lit",
+        "bonus:backstage_perk",
+        "bonus"
+      ],
+      "gain": 0.84,
+      "pan": 0.3,
+      "pitchJitter": 0.025,
+      "priority": 2,
+      "duckMusic": {
+        "db": -2.5,
+        "attack": 0.02,
+        "release": 0.26
+      },
+      "description": "Heavy steel saucer ball catch clunk + overdriven rock soundboard chord",
+      "source": "gemini-omni-1.2-flash + lyria-4"
+    },
+    {
+      "id": "sfx_diverter_stage",
+      "file": "sfx_diverter_stage_01.wav",
+      "takes": [
+        "sfx_diverter_stage_01.wav",
+        "sfx_diverter_stage_02.wav",
+        "sfx_diverter_stage_03.wav"
+      ],
+      "triggers": [
+        "diverter_stage_right",
+        "gate_plunger_exit",
+        "diverter_open",
+        "post_down"
+      ],
+      "gain": 0.76,
+      "pan": "element",
+      "pitchJitter": 0.03,
+      "priority": 2,
+      "description": "Heavy steel truss diverter gate & road-case latch solenoid clank",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_kickback_amp",
+      "file": "sfx_kickback_amp_01.wav",
+      "takes": [
+        "sfx_kickback_amp_01.wav",
+        "sfx_kickback_amp_02.wav",
+        "sfx_kickback_amp_03.wav"
+      ],
+      "triggers": [
+        "kickback_amp_left",
+        "post_encore_save",
+        "enter:kickback_amp_left",
+        "kickback_lit",
+        "post_up"
+      ],
+      "gain": 0.86,
+      "pan": -0.45,
+      "pitchJitter": 0.025,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.02,
+        "release": 0.3
+      },
+      "description": "Explosive amp-coil kickback cannon blast + distorted feedback burst",
+      "source": "gemini-omni-1.2-flash + lyria-4"
+    },
+    {
+      "id": "sfx_pyro_riser_rise",
+      "file": "sfx_pyro_riser_rise_01.wav",
+      "takes": [
+        "sfx_pyro_riser_rise_01.wav",
+        "sfx_pyro_riser_rise_02.wav"
+      ],
+      "triggers": [
+        "rising_pyro_riser:rise",
+        "tower_rise"
+      ],
+      "gain": 0.86,
+      "pan": -0.15,
+      "pitchJitter": 0.02,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.0,
+        "attack": 0.025,
+        "release": 0.35
+      },
+      "description": "Rooftop hydraulic stage scissor-lift rise + pyrotechnic flame ignition",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_pyro_riser_hit",
+      "file": "sfx_pyro_riser_hit_hard_01.wav",
+      "takes": [
+        "sfx_pyro_riser_hit_soft_01.wav",
+        "sfx_pyro_riser_hit_soft_02.wav",
+        "sfx_pyro_riser_hit_hard_01.wav",
+        "sfx_pyro_riser_hit_hard_02.wav"
+      ],
+      "strength": [
+        {
+          "from": 0,
+          "takes": [
+            "sfx_pyro_riser_hit_soft_01.wav",
+            "sfx_pyro_riser_hit_soft_02.wav"
+          ]
+        },
+        {
+          "from": 560,
+          "takes": [
+            "sfx_pyro_riser_hit_hard_01.wav",
+            "sfx_pyro_riser_hit_hard_02.wav"
+          ]
+        }
+      ],
+      "triggers": [
+        "rising_pyro_riser:hit",
+        "hit:rising_pyro_riser"
+      ],
+      "gain": 0.88,
+      "gainByStrength": [
+        0.64,
+        0.92
+      ],
+      "pan": "element",
+      "pitchJitter": 0.03,
+      "priority": 3,
+      "duckMusic": {
+        "db": -2.8,
+        "attack": 0.02,
+        "release": 0.28
+      },
+      "description": "Pyrotechnic mortar canister thump, firework crackle burst & rock chord slam",
+      "source": "gemini-omni-1.2-flash + lyria-4"
+    },
+    {
+      "id": "sfx_pyro_riser_lower",
+      "file": "sfx_pyro_riser_lower_01.wav",
+      "takes": [
+        "sfx_pyro_riser_lower_01.wav",
+        "sfx_pyro_riser_lower_02.wav"
+      ],
+      "triggers": [
+        "rising_pyro_riser:lower",
+        "sunk:rising_pyro_riser"
+      ],
+      "gain": 0.82,
+      "pan": -0.15,
+      "pitchJitter": 0.02,
+      "priority": 3,
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.02,
+        "release": 0.26
+      },
+      "description": "Compressed-air pneumatic stage vent hiss & heavy steel trapdoor lock",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_launch",
+      "file": "sfx_launch_01.wav",
+      "takes": [
+        "sfx_launch_01.wav",
+        "sfx_launch_02.wav",
+        "sfx_launch_03.wav"
+      ],
       "triggers": [
         "launch"
       ],
-      "description": "Amp-Cannon feedback slide launch",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.86,
+      "pan": 0.4,
+      "pitchJitter": 0.025,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "duckMusic": {
+        "db": -2.0,
+        "attack": 0.015,
+        "release": 0.25
+      },
+      "description": "Heavy Amp-Cannon metal spring-plunger release snap & shooter-lane rail rush",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
-      "file": "sfx_hole_out.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.25,
-      "approxLufs": -16.51,
+      "id": "sfx_hole_out",
+      "file": "sfx_hole_out_01.wav",
+      "takes": [
+        "sfx_hole_out_01.wav",
+        "sfx_hole_out_02.wav",
+        "sfx_hole_out_03.wav"
+      ],
       "triggers": [
         "holeOut"
       ],
-      "description": "Backstage & soundboard cannon eject",
-      "source": "deterministic_python_dsp",
-      "gain": 0.9,
+      "gain": 0.82,
+      "pan": "element",
+      "pitchJitter": 0.03,
       "priority": 2,
-      "duckMusicDb": -1.0
+      "description": "High-voltage saucer kickout solenoid snap + steel cup eject",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_nudge.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.14,
-      "approxLufs": -15.41,
-      "triggers": [
-        "nudge"
+      "id": "sfx_nudge",
+      "file": "sfx_nudge_01.wav",
+      "takes": [
+        "sfx_nudge_01.wav",
+        "sfx_nudge_02.wav",
+        "sfx_nudge_03.wav"
       ],
-      "description": "Road-case stage-deck cabinet thump",
-      "source": "deterministic_python_dsp",
-      "gain": 0.86,
+      "triggers": [
+        "nudge",
+        "tilt:warn_1",
+        "tilt:warn_2"
+      ],
+      "gain": 0.84,
+      "pan": 0.0,
+      "pitchJitter": 0.04,
       "priority": 2,
-      "duckMusicDb": 0.0
+      "description": "Heavy hardwood road-case cabinet shove + vintage guitar-amp spring-reverb tank bump",
+      "source": "gemini-omni-1.2-flash"
     },
     {
+      "id": "sfx_tilt",
       "file": "sfx_tilt.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.82,
-      "approxLufs": -14.96,
       "triggers": [
         "tilt"
       ],
-      "description": "Blown guitar-amp short-circuit tilt buzz",
-      "source": "deterministic_python_dsp",
-      "gain": 0.96,
+      "gain": 0.9,
+      "pan": 0.0,
       "priority": 4,
-      "duckMusicDb": -4.5
+      "duckMusic": {
+        "db": -12.0,
+        "attack": 0.015,
+        "release": 0.8
+      },
+      "description": "Industrial circuit-breaker trip BANG + electrical arc short-circuit blackout",
+      "source": "gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_ball_saved.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 0.52,
-      "approxLufs": -17.58,
-      "triggers": [
-        "ballSaved"
+      "id": "sfx_ball_saved",
+      "file": "sfx_ball_saved_01.wav",
+      "takes": [
+        "sfx_ball_saved_01.wav",
+        "sfx_ball_saved_02.wav"
       ],
-      "description": "Encore synth-chord ball-saved rescue",
-      "source": "deterministic_python_dsp",
-      "gain": 0.96,
+      "triggers": [
+        "ballSaved",
+        "ball_save"
+      ],
+      "gain": 0.88,
+      "pan": 0.0,
+      "pitchJitter": 0.02,
       "priority": 4,
-      "duckMusicDb": -4.5
+      "duckMusic": {
+        "db": -4.0,
+        "attack": 0.02,
+        "release": 0.35
+      },
+      "description": "Soaring overdriven electric guitar shred rescue + stadium rock power chord",
+      "source": "lyria-4"
     },
     {
-      "file": "sfx_extra_ball.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 1.15,
-      "approxLufs": -19.72,
-      "triggers": [
-        "extraBall"
+      "id": "sfx_jackpot",
+      "file": "sfx_jackpot_01.wav",
+      "takes": [
+        "sfx_jackpot_01.wav",
+        "sfx_jackpot_02.wav",
+        "sfx_jackpot_03.wav"
       ],
-      "description": "Stadium encore guitar-shred extra ball fanfare",
-      "source": "deterministic_python_dsp",
-      "gain": 1.0,
-      "priority": 3,
-      "duckMusicDb": -5.0
-    },
-    {
-      "file": "sfx_jackpot.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 1.5,
-      "approxLufs": -20.71,
       "triggers": [
         "jackpot",
         "super_jackpot",
@@ -560,42 +949,461 @@
         "char_blue_guitarist",
         "char_yellow_drummer"
       ],
-      "description": "Stadium encore guitar & synth power fanfare",
-      "source": "deterministic_python_dsp",
-      "gain": 1.0,
+      "gain": 0.9,
+      "pan": 0.0,
+      "pitchJitter": 0.015,
       "priority": 3,
-      "duckMusicDb": -5.0
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.025,
+        "release": 0.45
+      },
+      "description": "Scorching distorted dual-guitar stadium rock jackpot fanfare + rooftop pyro",
+      "source": "lyria-4 + gemini-omni-1.2-flash"
     },
     {
-      "file": "sfx_drain.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 1.0,
-      "approxLufs": -16.51,
+      "id": "sfx_drain",
+      "file": "sfx_drain_01.wav",
+      "takes": [
+        "sfx_drain_01.wav",
+        "sfx_drain_02.wav"
+      ],
       "triggers": [
         "ball_drain",
         "drain"
       ],
-      "description": "Whammy-bar dive-bomb ball drain",
-      "source": "deterministic_python_dsp",
-      "gain": 0.96,
+      "gain": 0.88,
+      "pan": 0.0,
+      "pitchJitter": 0.02,
       "priority": 4,
-      "duckMusicDb": -4.5
+      "duckMusic": {
+        "db": -4.5,
+        "attack": 0.02,
+        "release": 0.45
+      },
+      "description": "Steel pinball metal-trough clank + dark electric guitar whammy-bar dive-bomb",
+      "source": "gemini-omni-1.2-flash + lyria-4"
     },
     {
+      "id": "sfx_game_over",
       "file": "sfx_game_over.wav",
-      "sampleRateHz": 48000,
-      "channels": 2,
-      "durationSec": 2.2,
-      "approxLufs": -19.23,
       "triggers": [
         "game_over"
       ],
-      "description": "Amp power-down stadium show-over cadence",
-      "source": "deterministic_python_dsp",
-      "gain": 1.0,
+      "gain": 0.9,
+      "pan": 0.0,
       "priority": 3,
-      "duckMusicDb": -5.0
+      "duckMusic": {
+        "db": -10.0,
+        "attack": 0.04,
+        "release": 1.0
+      },
+      "description": "Heavy midnight arena-rock descending power-chord cadence into amp breaker shutoff",
+      "source": "lyria-4 + gemini-omni-1.2-flash"
+    },
+    {
+      "id": "sfx_extra_ball",
+      "file": "sfx_extra_ball.wav",
+      "layers": [
+        {
+          "file": "sfx_extra_ball.wav",
+          "delayMs": 0,
+          "gain": 0.88
+        },
+        {
+          "file": "vo_extra_ball.wav",
+          "delayMs": 140,
+          "gain": 0.88
+        }
+      ],
+      "triggers": [
+        "extraBall",
+        "extra_ball",
+        "shoot_again",
+        "add_ball"
+      ],
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 3,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.45
+      },
+      "description": "Stadium encore dual-guitar extra-ball fanfare layered with MC callout",
+      "source": "lyria-4 + gemini-omni-1.2-flash + gemini-3.8-flash-tts"
+    },
+    {
+      "id": "sfx_stinger_blackout",
+      "file": "sfx_stinger_blackout.wav",
+      "layers": [
+        {
+          "file": "sfx_stinger_blackout.wav",
+          "delayMs": 0,
+          "gain": 0.88
+        },
+        {
+          "file": "vo_blackout_surge.wav",
+          "delayMs": 180,
+          "gain": 0.88
+        }
+      ],
+      "triggers": [
+        "mode_start:blackout"
+      ],
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 3,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.02,
+        "release": 0.45
+      },
+      "description": "Act 1 Blackout Circuit Breaker slam + high-voltage guitar feedback surge",
+      "source": "gemini-omni-1.2-flash + lyria-4 + gemini-3.8-flash-tts"
+    },
+    {
+      "id": "sfx_stinger_skyline_detonation",
+      "file": "sfx_stinger_skyline_detonation.wav",
+      "layers": [
+        {
+          "file": "sfx_stinger_skyline_detonation.wav",
+          "delayMs": 0,
+          "gain": 0.88
+        },
+        {
+          "file": "vo_skyline_detonation.wav",
+          "delayMs": 160,
+          "gain": 0.88
+        }
+      ],
+      "triggers": [
+        "bonus:skyline_detonation"
+      ],
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.02,
+        "release": 0.5
+      },
+      "description": "3-Hit Pyro Amp-Tower Skyline Detonation rooftop fireworks + distorted guitar climax",
+      "source": "gemini-omni-1.2-flash + lyria-4 + gemini-3.8-flash-tts"
+    },
+    {
+      "id": "sfx_stinger_super_jackpot",
+      "file": "sfx_stinger_super_jackpot.wav",
+      "layers": [
+        {
+          "file": "sfx_stinger_super_jackpot.wav",
+          "delayMs": 0,
+          "gain": 0.88
+        },
+        {
+          "file": "vo_super_jackpot.wav",
+          "delayMs": 140,
+          "gain": 0.88
+        }
+      ],
+      "triggers": [
+        "jackpot:kaiju_super",
+        "jackpot:vinyl_double",
+        "jackpot:festival_immortal"
+      ],
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.02,
+        "release": 0.5
+      },
+      "description": "Colossal twin-guitar Super Jackpot climax + Kaiju roar + MC callout",
+      "source": "lyria-4 + gemini-omni-1.2-flash + gemini-3.8-flash-tts"
+    },
+    {
+      "id": "sfx_stinger_meltdown_start",
+      "file": "sfx_stinger_meltdown_start.wav",
+      "layers": [
+        {
+          "file": "sfx_stinger_meltdown_start.wav",
+          "delayMs": 0,
+          "gain": 0.88
+        },
+        {
+          "file": "vo_headliner_meltdown.wav",
+          "delayMs": 180,
+          "gain": 0.88
+        }
+      ],
+      "triggers": [
+        "mode_start:meltdown"
+      ],
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -6.0,
+        "attack": 0.02,
+        "release": 0.52
+      },
+      "description": "Headliner Rooftop Meltdown 5-ball finale overload siren + pyro ignition",
+      "source": "lyria-4 + gemini-omni-1.2-flash + gemini-3.8-flash-tts"
+    }
+  ],
+  "loops": [
+    {
+      "id": "loop_ball_rolling",
+      "loop": "loop_ball_rolling_01.wav",
+      "takes": [
+        "loop_ball_rolling_01.wav",
+        "loop_ball_rolling_02.wav"
+      ],
+      "while": "ball_rolling",
+      "gainBySpeed": [
+        0.1,
+        0.44
+      ],
+      "pitchBySpeed": [
+        0.84,
+        1.24
+      ],
+      "pan": "element",
+      "priority": 1,
+      "description": "Continuous steel pinball rolling over resonant hardwood concert stage deck",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "loop_ramp_ride",
+      "loop": "loop_ramp_ride_01.wav",
+      "takes": [
+        "loop_ramp_ride_01.wav",
+        "loop_ramp_ride_02.wav"
+      ],
+      "while": "rail_rolling:ramp_guitar_fretboard",
+      "gainBySpeed": [
+        0.22,
+        0.56
+      ],
+      "pitchBySpeed": [
+        0.88,
+        1.32
+      ],
+      "pan": "element",
+      "priority": 2,
+      "description": "Continuous high-speed steel ball gliding along electric-blue guitar fretboard ramp",
+      "source": "gemini-omni-1.2-flash"
+    },
+    {
+      "id": "loop_wireform_roll",
+      "loop": "loop_wireform_roll_01.wav",
+      "takes": [
+        "loop_wireform_roll_01.wav",
+        "loop_wireform_roll_02.wav"
+      ],
+      "while": "rail_rolling",
+      "gainBySpeed": [
+        0.2,
+        0.54
+      ],
+      "pitchBySpeed": [
+        0.9,
+        1.3
+      ],
+      "pan": "element",
+      "priority": 2,
+      "description": "Continuous steel pinball singing along twin chrome stage-truss wireforms",
+      "source": "gemini-omni-1.2-flash"
+    }
+  ],
+  "voices": [
+    {
+      "id": "vo_voltage_fang",
+      "file": "vo_voltage_fang.wav",
+      "triggers": [
+        "start",
+        "table_start"
+      ],
+      "text": "Voltage Fang Festival!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_blackout_surge",
+      "file": "vo_blackout_surge.wav",
+      "triggers": [
+        "mode_start:blackout"
+      ],
+      "text": "Blackout Surge!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_vinyl_duel",
+      "file": "vo_vinyl_duel.wav",
+      "triggers": [
+        "multiball_start:vinyl_duel"
+      ],
+      "text": "Vinyl Scratch Duel!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_drum_thunder",
+      "file": "vo_drum_thunder.wav",
+      "triggers": [
+        "mode_start:drum_thunder"
+      ],
+      "text": "Drum Thunder!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_kaiju_feedback",
+      "file": "vo_kaiju_feedback.wav",
+      "triggers": [
+        "multiball_start:kaiju_feedback"
+      ],
+      "text": "Kaiju Feedback Multiball!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_skyline_detonation",
+      "file": "vo_skyline_detonation.wav",
+      "triggers": [
+        "bonus:skyline_detonation"
+      ],
+      "text": "Skyline Detonation!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_jackpot",
+      "file": "vo_jackpot.wav",
+      "triggers": [
+        "jackpot:kaiju_feedback",
+        "jackpot:vinyl_reverse",
+        "jackpot:fuse_blow"
+      ],
+      "text": "Jackpot!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_super_jackpot",
+      "file": "vo_super_jackpot.wav",
+      "triggers": [
+        "jackpot:kaiju_super",
+        "jackpot:vinyl_double",
+        "jackpot:festival_immortal"
+      ],
+      "text": "Super Jackpot!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_headliner_meltdown",
+      "file": "vo_headliner_meltdown.wav",
+      "triggers": [
+        "mode_start:meltdown"
+      ],
+      "text": "Headliner Meltdown!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
+    },
+    {
+      "id": "vo_extra_ball",
+      "file": "vo_extra_ball.wav",
+      "triggers": [
+        "extra_ball",
+        "extraBall",
+        "shoot_again"
+      ],
+      "text": "Extra Ball!",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 4,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Algenib"
     }
   ]
 }

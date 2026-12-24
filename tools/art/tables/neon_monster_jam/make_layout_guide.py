@@ -272,13 +272,13 @@ def build_layout():
             # RIGHT-CENTER ENTRY (`flip_left`) -> CROSSES HIGH RIGHT-to-LEFT -> `rail_truss_left` -> `flip_left`!
             "id": "ramp_guitar_fretboard", "type": "elevated_ramp", "layer": "over_ball", "width": 36.0,
             "entryFlipper": "flip_left", "exitTo": "rail_truss_left",
-            "path": [[330.0, 316.0], [348.0, 232.0], [356.0, 160.0], [336.0, 118.0], [264.0, 126.0], [186.0, 102.0], [122.0, 102.0], [84.0, 140.0], [64.0, 208.0]],
+            "path": [[330.0, 316.0], [348.0, 232.0], [356.0, 160.0], [344.0, 138.0], [328.0, 125.0], [264.0, 126.0], [186.0, 102.0], [122.0, 102.0], [84.0, 140.0], [64.0, 208.0]],
             "art": "export/ramp_guitar_fretboard.png", "sheet": "ramp_guitar_fretboard",
         },
         {
             "id": "rail_truss_left", "type": "wireform_return", "layer": "over_ball", "width": 22.0,
             "feedsLane": "roll_left_inlane",
-            "path": [[64.0, 208.0], [50.0, 318.0], [96.0, 496.0], [84.0, 692.0], [108.0, 816.0]],
+            "path": [[64.0, 208.0], [56.0, 326.0], [90.0, 498.0], [83.0, 692.0], [100.0, 818.0]],
             "art": "export/rail_truss_left.png", "sheet": "rail_truss_left",
         },
         {
