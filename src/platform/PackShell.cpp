@@ -347,7 +347,7 @@ pack::PackLayout PackShell::layout() const noexcept {
 
 pack::DesignScreen PackShell::designed() const noexcept {
   const pack::TableSpec& spec = game_->spec();
-  return skin_->arrange(surface(), idiom_, spec.width, spec.height);
+  return skin_->arrange(surface(), idiom_, spec.width, spec.height, SDL_IsTablet());
 }
 
 PackSkin::Readout PackShell::readout() const {

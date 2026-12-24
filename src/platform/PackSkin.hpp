@@ -38,9 +38,12 @@ class PackSkin {
                                                       const std::string& table);
 
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
-                                           float tableWidth, float tableHeight) const noexcept;
-  // The surround, behind the table.
-  void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) const;
+                                           float tableWidth, float tableHeight,
+                                           bool tablet) const noexcept;
+  // The surround, behind the table. Each screen shape has its own picture,
+  // and only the one being shown is held: it is read when the shape changes.
+  // The loader given to load() must outlive this.
+  void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where);
   // Everything in front of it.
   void drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now) const;
 
@@ -63,19 +66,39 @@ class PackSkin {
     SDL_Color glow;
   };
 
+  // A control's picture, halved and halved again so that it stays smooth
+  // however small it is drawn, and the soft shadow it casts.
+  struct Button {
+    std::array<TexturePtr, 3> picture;
+    int width = 0;  // Of the largest, in texels.
+  };
+  struct Shadow {
+    TexturePtr texture;
+    float grow = 1.0F;  // Its size for the picture's, both ways.
+    float growTall = 1.0F;
+  };
+
   PackSkin() = default;
   [[nodiscard]] SDL_Texture* art(const std::string& name) const noexcept;
+  void drawControl(SDL_Renderer* renderer, std::size_t which, bool held, const SDL_FRect& to,
+                   float angle) const;
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
             float width, const Style& style) const;
 
   pack::InterfaceDesign design_;
+  const AssetLoader* assets_ = nullptr;
+  std::string skin_;  // The table's folder of pictures.
+  TexturePtr surround_;
+  std::string_view surroundName_;
   Font gold_;
   Font cyan_;
   Font magenta_;
   Font lime_;
   Font amber_;
   std::map<std::string, TexturePtr> art_;
+  std::array<std::array<Button, 2>, pack::kControls> buttons_;  // Normal, pressed.
+  std::array<Shadow, pack::kControls> shadows_;
 };
 
 }  // namespace pinball

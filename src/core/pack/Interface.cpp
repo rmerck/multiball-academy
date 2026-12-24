@@ -16,6 +16,8 @@ using screen::Surface;
 constexpr std::array<std::string_view, kControls> kControlNames{
     "flip_left", "flip_right", "launch", "nudge_left", "nudge_right", "pause"};
 constexpr float kTouchLeast = 44.0F;
+// The square at each bottom corner of a tablet window that the system keeps.
+constexpr float kCorner = 32.0F;
 
 float num(const Json& v) noexcept { return static_cast<float>(v.number()); }
 
@@ -95,13 +97,12 @@ DesignScreen screenOf(const Json& v, ScreenMode mode) {
   return s;
 }
 
-// The largest rectangle of the table's shape inside area: centred across,
-// and down unless asked to stand at the top.
-Rect fit(Rect area, float width, float height, bool top) noexcept {
+// The largest rectangle of the table's shape inside area, centred.
+Rect fit(Rect area, float width, float height) noexcept {
   const float scale = std::max(0.0F, std::min(area.w / width, area.h / height));
   const float w = width * scale;
   const float h = height * scale;
-  return {area.x + (area.w - w) * 0.5F, top ? area.y : area.y + (area.h - h) * 0.5F, w, h};
+  return {area.x + (area.w - w) * 0.5F, area.y + (area.h - h) * 0.5F, w, h};
 }
 
 bool same(const Surface& a, const Surface& b) noexcept {
@@ -116,59 +117,226 @@ Rect usable(const Surface& s) noexcept {
           std::max(1.0F, s.height - s.safeTop - s.safeBottom)};
 }
 
-// r, placed against from, moved to stand the same way against to: each axis
-// keeps its distance to the nearer edge, or to the middle.
-Rect carry(const Rect& r, const Rect& from, const Rect& to, float k) noexcept {
-  if (r.w <= 0.0F) {
-    return {};
+// A control drawn w x h about (cx, cy), with what a finger can hit: at least
+// as large as the art and minW x minH, kept on the usable screen and, on a
+// tablet, out of its bottom corners.
+DesignControl place(const Surface& s, bool tablet, float cx, float cy, float w, float h,
+                    float minW, float minH, float angle) noexcept {
+  const Rect u = usable(s);
+  const float tw = std::max({kTouchLeast, minW, w});
+  const float th = std::max({kTouchLeast, minH, h});
+  const auto held = [](float v, float low, float high) { return std::max(low, std::min(high, v)); };
+  float x = held(cx - tw * 0.5F, u.x, u.x + u.w - tw);
+  float y = held(cy - th * 0.5F, u.y, u.y + u.h - th);
+  const float corner = s.height - kCorner;
+  if (tablet && y + th > corner) {
+    // Up and over the corner if that is the shorter way, else in from it.
+    if (x < kCorner) {
+      if (corner - th >= u.y && y + th - corner <= kCorner - x) {
+        y = corner - th;
+      } else {
+        x = kCorner + 0.5F;
+      }
+    }
+    if (x + tw > s.width - kCorner) {
+      if (corner - th >= u.y && y + th - corner <= x + tw - (s.width - kCorner)) {
+        y = corner - th;
+      } else {
+        x = s.width - kCorner - 0.5F - tw;
+      }
+    }
+    x = held(x, u.x, u.x + u.w - tw);
+    y = held(y, u.y, u.y + u.h - th);
   }
-  const float cx = r.x + r.w * 0.5F;
-  const float cy = r.y + r.h * 0.5F;
-  float x = to.x + to.w * 0.5F + (cx - (from.x + from.w * 0.5F)) * k;
-  if (cx < from.x + from.w / 3.0F) {
-    x = to.x + (cx - from.x) * k;
-  } else if (cx > from.x + from.w * 2.0F / 3.0F) {
-    x = to.x + to.w - (from.x + from.w - cx) * k;
-  }
-  const float y = cy < from.y + from.h * 0.5F ? to.y + (cy - from.y) * k
-                                              : to.y + to.h - (from.y + from.h - cy) * k;
-  return {x - r.w * k * 0.5F, y - r.h * k * 0.5F, r.w * k, r.h * k};
+  return {{cx - w * 0.5F, cy - h * 0.5F, w, h}, {x, y, tw, th}, angle};
 }
 
-// r, a part of the box from, at the same share of the box to.
-Rect within(const Rect& r, const Rect& from, const Rect& to) noexcept {
-  if (r.w <= 0.0F || from.w <= 0.0F || from.h <= 0.0F) {
-    return {};
-  }
-  const float sx = to.w / from.w;
-  const float sy = to.h / from.h;
-  return {to.x + (r.x - from.x) * sx, to.y + (r.y - from.y) * sy, r.w * sx, r.h * sy};
+void set(DesignScreen& s, ControlId id, const DesignControl& c) noexcept {
+  s.controls[static_cast<std::size_t>(id)] = c;
 }
 
-Rect atLeast(Rect r, float side) noexcept {
-  if (r.w <= 0.0F) {
-    return r;
+// The backbox at r: its windows and jewels at their shares of it.
+void panelParts(DesignScreen& s, const Rect& r) noexcept {
+  const auto part = [&r](float x, float y, float w, float h) {
+    return Rect{r.x + r.w * x, r.y + r.h * y, r.w * w, r.h * h};
+  };
+  s.panel = r;
+  s.score = part(0.245F, 0.172F, 0.510F, 0.124F);
+  s.status = part(0.245F, 0.380F, 0.510F, 0.074F);
+  s.message = part(0.245F, 0.529F, 0.510F, 0.077F);
+  s.detail = part(0.245F, 0.638F, 0.510F, 0.089F);
+  for (std::size_t i = 0; i < kJewels; ++i) {
+    const float size = r.w * 0.06F;
+    s.jewels[i] = {r.x + r.w * (0.325F + 0.07F * static_cast<float>(i)) - size * 0.5F,
+                   r.y + r.h * 0.742F - size * 0.5F, size, size};
   }
-  const float w = std::max(r.w, side);
-  const float h = std::max(r.h, side);
-  return {r.x - (w - r.w) * 0.5F, r.y - (h - r.h) * 0.5F, w, h};
 }
 
-ScreenMode modeFor(const Surface& s, screen::Idiom idiom, float tw, float th) noexcept {
-  if (idiom == screen::Idiom::Desktop) {
-    return ScreenMode::Desktop;
+// Desktop and wide screens: the table nearly the full height, a backbox beside it.
+void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const ArtShape& art) noexcept {
+  const Surface& s = out.surface;
+  const Rect u = usable(s);
+  float th = u.h * 0.98F;
+  float tw = th * aspect;
+  const float right = u.x + u.w;
+  const float bottom = u.y + u.h;
+  if (keys) {
+    out.mode = ScreenMode::Desktop;
+    float ph = u.h * 0.88F;
+    float pw = ph * art.panel;
+    float gap = 32.0F;
+    // A window too narrow for the pair holds both smaller.
+    const float k = std::min(1.0F, u.w / (tw + gap + pw));
+    th *= k;
+    tw *= k;
+    ph *= k;
+    pw *= k;
+    gap *= k;
+    out.table = {u.x + (u.w - tw - gap - pw) * 0.5F, u.y + (u.h - th) * 0.5F, tw, th};
+    panelParts(out, {out.table.x + tw + gap, u.y + (u.h - ph) * 0.5F, pw, ph});
+    return;
   }
-  const Rect area = usable(s);
-  const float aspect = area.w / area.h;
-  if (aspect >= 1.05F) {
-    return ScreenMode::Landscape;
+  out.mode = ScreenMode::Landscape;
+  const float wing = std::min(176.0F, std::max(134.0F, (u.w - tw) * 0.34F));
+  out.table = {u.x + wing, u.y + (u.h - th) * 0.5F, tw, th};
+  const float beside = out.table.x + tw;
+  const float room = right - beside - 10.0F;
+  const float ph = std::max(0.0F, std::min(u.h * 0.80F, (room - 12.0F) / art.panel));
+  const float pw = ph * art.panel;
+  const Rect panel{beside + std::max(8.0F, (room - pw) * 0.5F), u.y + 6.0F, pw, ph};
+  panelParts(out, panel);
+
+  const float fw = std::min(148.0F, std::max(116.0F, wing * 0.84F));
+  const float fh = fw * art.flipper;
+  const float nudge = std::min(72.0F, std::max(52.0F, wing * 0.44F));
+  const float launch = std::max(50.0F, pw * 0.275F);
+  const float pause = std::max(44.0F, pw * 0.215F);
+  const float fy = bottom - std::max(fh * 0.5F + (tablet ? 44.0F : 16.0F), u.h * 0.11F);
+  const float lx = u.x + std::max(wing * 0.52F, fw * 0.52F + (tablet ? 36.0F : 8.0F));
+  const float rx = right - std::max(fw * 0.54F + (tablet ? 36.0F : 12.0F), room * 0.30F);
+  const float nrx = std::max(beside + nudge * 0.58F + 10.0F, rx - fw * 0.58F - nudge * 0.56F - 14.0F);
+  set(out, ControlId::FlipLeft, place(s, tablet, lx, fy, fw, fh, 100.0F, 68.0F, 12.0F));
+  set(out, ControlId::NudgeLeft,
+      place(s, tablet, lx, fy - fh * 0.62F - nudge * 0.62F - 12.0F, nudge, nudge, 54.0F, 54.0F, 0.0F));
+  set(out, ControlId::FlipRight, place(s, tablet, rx, fy, fw, fh, 100.0F, 68.0F, -12.0F));
+  set(out, ControlId::NudgeRight, place(s, tablet, nrx, fy, nudge, nudge, 54.0F, 54.0F, 0.0F));
+  const float low = panel.y + panel.h * 0.878F;
+  set(out, ControlId::Launch,
+      place(s, tablet, panel.x + pw * 0.375F, low, launch, launch, 56.0F, 56.0F, 0.0F));
+  set(out, ControlId::Pause,
+      place(s, tablet, panel.x + pw * 0.665F, low, pause, pause, 48.0F, 48.0F, 0.0F));
+}
+
+// Upright screens: the score bar across the top, then the table, the controls
+// beside it, below it or over its lower corners.
+void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& art) noexcept {
+  const Surface& s = out.surface;
+  const Rect u = usable(s);
+  const float right = u.x + u.w;
+  const float bottom = u.y + u.h;
+  const float middle = u.x + u.w * 0.5F;
+
+  const float sw = std::min(u.w, u.w > 660.0F ? 620.0F : u.w);
+  const float sh = std::max(46.0F, std::min(64.0F, sw / 7.85F));
+  const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
+  out.strip = strip;
+  out.score = {strip.x + sw * 0.075F, strip.y + sh * 0.34F, sw * 0.505F, sh * 0.48F};
+  out.status = {strip.x + sw * 0.618F, strip.y + sh * 0.34F, sw * 0.230F, sh * 0.48F};
+  constexpr float kGap = 4.0F;
+  const float room = u.h - sh - kGap;
+  const float top = strip.y + sh + kGap;
+  const float pause = std::max(42.0F, sh * 0.68F);
+  const float px = strip.x + sw * 0.905F;
+  const float py = strip.y + sh * 0.585F;
+  const auto pauseIn = [&](float touch) {
+    set(out, ControlId::Pause, place(s, tablet, px, py, pause, pause, touch, touch, 0.0F));
+  };
+
+  if (u.w / u.h >= 0.62F) {
+    out.mode = ScreenMode::Flanked;
+    float th = room * 0.955F;
+    float tw = th * aspect;
+    if (tw > u.w * 0.88F) {
+      tw = u.w * 0.88F;
+      th = tw / aspect;
+    }
+    const Rect table{u.x + (u.w - tw) * 0.5F, top + (room - th) * 0.35F, tw, th};
+    out.table = table;
+    const float fw = std::min(148.0F, std::max(124.0F, u.w * 0.145F));
+    const float fh = fw * art.flipper;
+    const float nudge = std::min(64.0F, std::max(52.0F, u.w * 0.062F));
+    const float launch = std::min(74.0F, std::max(60.0F, u.w * 0.072F));
+    const float fy = bottom - std::max(fh * 0.5F + 36.0F, 74.0F);
+    const float in = std::max(fw * 0.5F + 38.0F, table.x + tw * 0.12F);
+    const float nin = std::max(nudge * 0.5F + 18.0F, table.x * 0.56F);
+    const float ny = fy - fh * 0.62F - nudge * 0.60F - 16.0F;
+    pauseIn(48.0F);
+    set(out, ControlId::FlipLeft, place(s, tablet, u.x + in, fy, fw, fh, 128.0F, 82.0F, 18.0F));
+    set(out, ControlId::FlipRight, place(s, tablet, right - in, fy, fw, fh, 128.0F, 82.0F, -18.0F));
+    set(out, ControlId::NudgeLeft,
+        place(s, tablet, u.x + nin, ny, nudge, nudge, 58.0F, 58.0F, 0.0F));
+    set(out, ControlId::NudgeRight,
+        place(s, tablet, right - nin, ny, nudge, nudge, 58.0F, 58.0F, 0.0F));
+    set(out, ControlId::Launch, place(s, tablet, middle, bottom - launch * 0.5F - 10.0F, launch,
+                                      launch, 68.0F, 68.0F, 0.0F));
+    return;
   }
-  if (aspect >= 0.62F) {
-    // A squat phone-sized screen has no flanks to speak of.
-    return area.w >= 700.0F ? ScreenMode::Flanked : ScreenMode::Overlay;
+
+  float tw = u.w;
+  float th = tw / aspect;
+  if (th > room * 0.96F) {
+    th = room * 0.96F;
+    tw = th * aspect;
   }
-  constexpr float kStrip = 52.0F;
-  return area.h - kStrip - area.w * th / tw >= 104.0F ? ScreenMode::Docked : ScreenMode::Overlay;
+  const Rect table{u.x + (u.w - tw) * 0.5F, top, tw, th};
+  out.table = table;
+  const float spare = bottom - (table.y + th);
+
+  if (spare >= 104.0F) {
+    out.mode = ScreenMode::Docked;
+    const float dh = std::min(spare - 2.0F, 152.0F);
+    const float dy = table.y + th + (spare - dh) * 0.5F;
+    out.deck = {u.x, dy, u.w, dh};
+    const float fw = std::min(146.0F, std::max(112.0F, u.w * 0.295F));
+    const float fh = fw * art.flipper;
+    const float launch = std::min(76.0F, std::max(56.0F, dh * 0.56F));
+    const float nudge = std::min(54.0F, std::max(44.0F, u.w * 0.115F));
+    float fy = dy + dh * 0.56F;
+    if (tablet && fy + std::max(fh, 62.0F) * 0.5F > s.height - kCorner) {
+      fy = std::min(fy, s.height - kCorner - 1.0F - std::max(fh, 62.0F) * 0.5F);
+    }
+    const float in = std::max(fw * 0.5F + (tablet ? 36.0F : 8.0F), u.w * 0.194F);
+    const float ny = dy + dh * 0.305F;
+    pauseIn(46.0F);
+    set(out, ControlId::FlipLeft, place(s, tablet, u.x + in, fy, fw, fh, 108.0F, 66.0F, 34.0F));
+    set(out, ControlId::FlipRight, place(s, tablet, right - in, fy, fw, fh, 108.0F, 66.0F, -34.0F));
+    set(out, ControlId::NudgeLeft,
+        place(s, tablet, u.x + u.w * 0.272F, ny, nudge, nudge, 46.0F, 46.0F, 0.0F));
+    set(out, ControlId::NudgeRight,
+        place(s, tablet, right - u.w * 0.272F, ny, nudge, nudge, 46.0F, 46.0F, 0.0F));
+    set(out, ControlId::Launch,
+        place(s, tablet, middle, dy + dh * 0.54F, launch, launch, 62.0F, 62.0F, 0.0F));
+    return;
+  }
+
+  out.mode = ScreenMode::Overlay;
+  const float fw = std::max(108.0F, u.w * 0.295F);
+  const float fh = fw * art.flipper;
+  const float launch = std::max(54.0F, u.w * 0.145F);
+  const float nudge = std::max(44.0F, u.w * 0.118F);
+  const float fy = bottom - fh * 0.5F - 4.0F;
+  const float ny = fy - fh * 0.5F - nudge * 0.5F - 8.0F;
+  pauseIn(46.0F);
+  set(out, ControlId::FlipLeft,
+      place(s, tablet, u.x + fw * 0.5F + 6.0F, fy, fw, fh, 118.0F, 68.0F, 18.0F));
+  set(out, ControlId::FlipRight,
+      place(s, tablet, right - fw * 0.5F - 6.0F, fy, fw, fh, 118.0F, 68.0F, -18.0F));
+  set(out, ControlId::NudgeLeft,
+      place(s, tablet, u.x + nudge * 0.5F + 6.0F, ny, nudge, nudge, 48.0F, 48.0F, 0.0F));
+  set(out, ControlId::NudgeRight,
+      place(s, tablet, right - nudge * 0.5F - 6.0F, ny, nudge, nudge, 48.0F, 48.0F, 0.0F));
+  set(out, ControlId::Launch, place(s, tablet, middle, bottom - launch * 0.5F - 4.0F, launch,
+                                    launch, 58.0F, 58.0F, 0.0F));
 }
 
 }  // namespace
@@ -182,6 +350,7 @@ std::optional<InterfaceDesign> parseInterface(std::string_view json) {
   for (const auto& [name, value] : (*root)["layouts"].members()) {
     if (const auto mode = modeOf(value["mode"].string())) {
       DesignScreen s = screenOf(value, *mode);
+      s.tablet = name.starts_with("ipad");
       if (s.surface.width > 0.0F && s.surface.height > 0.0F && s.table.w > 0.0F) {
         design.screens.push_back(s);
       }
@@ -193,98 +362,34 @@ std::optional<InterfaceDesign> parseInterface(std::string_view json) {
   return design;
 }
 
+DesignScreen solve(const Surface& surface, screen::Idiom idiom, bool tablet, float tableWidth,
+                   float tableHeight, const ArtShape& art) noexcept {
+  DesignScreen out;
+  out.surface = surface;
+  out.tablet = tablet;
+  const float aspect = std::max(1.0F, tableWidth) / std::max(1.0F, tableHeight);
+  const Rect u = usable(surface);
+  const bool keys = idiom == screen::Idiom::Desktop;
+  if (keys || u.w / u.h >= 1.05F) {
+    solveWide(out, keys, tablet, aspect, art);
+  } else {
+    solveUpright(out, tablet, aspect, art);
+  }
+  return out;
+}
+
 DesignScreen arrange(const InterfaceDesign& design, const Surface& surface, screen::Idiom idiom,
-                     float tableWidth, float tableHeight) noexcept {
-  const float tw = std::max(1.0F, tableWidth);
-  const float th = std::max(1.0F, tableHeight);
+                     float tableWidth, float tableHeight, bool tablet,
+                     const ArtShape& art) noexcept {
   for (const DesignScreen& s : design.screens) {
-    if (same(s.surface, surface) && (s.mode == ScreenMode::Desktop) ==
-                                        (idiom == screen::Idiom::Desktop)) {
+    if (same(s.surface, surface) &&
+        (s.mode == ScreenMode::Desktop) == (idiom == screen::Idiom::Desktop)) {
       DesignScreen out = s;
-      out.table = fit(s.table, tw, th, false);
+      out.table = fit(s.table, std::max(1.0F, tableWidth), std::max(1.0F, tableHeight));
       return out;
     }
   }
-
-  const ScreenMode mode = modeFor(surface, idiom, tw, th);
-  const DesignScreen* ref = nullptr;
-  float best = 0.0F;
-  for (const DesignScreen& s : design.screens) {
-    const float distance = std::abs(s.surface.width - surface.width) +
-                           std::abs(s.surface.height - surface.height) +
-                           (s.mode == mode ? 0.0F : 100000.0F);
-    if (ref == nullptr || distance < best) {
-      ref = &s;
-      best = distance;
-    }
-  }
-  if (ref == nullptr) {
-    return {};
-  }
-
-  DesignScreen out;
-  out.mode = ref->mode;
-  out.surface = surface;
-  const Rect from = usable(ref->surface);
-  const Rect to = usable(surface);
-  // Controls grow a little on a larger screen and hardly shrink on a smaller.
-  const float k = std::clamp(std::min(to.w / from.w, to.h / from.h), 0.9F, 1.2F);
-
-  if (ref->panel.w > 0.0F) {
-    float pk = std::min(to.h / from.h, to.w / from.w);
-    const Rect panel = carry(ref->panel, from, to, pk);
-    out.panel = panel;
-    out.score = within(ref->score, ref->panel, panel);
-    out.status = within(ref->status, ref->panel, panel);
-    out.message = within(ref->message, ref->panel, panel);
-    out.detail = within(ref->detail, ref->panel, panel);
-    for (std::size_t i = 0; i < kJewels; ++i) {
-      out.jewels[i] = within(ref->jewels[i], ref->panel, panel);
-    }
-    Rect area{to.x, to.y + to.h * 0.01F, std::max(1.0F, panel.x - 8.0F - to.x), to.h * 0.98F};
-    out.table = fit(area, tw, th, false);
-    // Keep the design's left wing for the thumb controls.
-    const float wing = (ref->table.x - from.x) / from.w * to.w;
-    if (out.table.x < to.x + wing && to.x + wing + out.table.w <= area.x + area.w) {
-      out.table.x = to.x + wing;
-    }
-  } else {
-    const float height = std::clamp(ref->strip.h * to.w / from.w, 40.0F, 80.0F);
-    out.strip = {to.x, to.y, to.w, std::min(height, to.h * 0.12F)};
-    out.score = within(ref->score, ref->strip, out.strip);
-    out.status = within(ref->status, ref->strip, out.strip);
-    const float top = out.strip.y + out.strip.h;
-    const float room = std::max(1.0F, to.y + to.h - top);
-    Rect area{to.x, top, to.w, room};
-    if (ref->mode == ScreenMode::Docked) {
-      const float dock = (from.y + from.h - (ref->table.y + ref->table.h)) * k;
-      area.h = std::max(1.0F, room - dock);
-    } else if (ref->mode == ScreenMode::Flanked) {
-      area = {to.x + to.w * 0.06F, top, to.w * 0.88F, room * 0.955F};
-    }
-    out.table = fit(area, tw, th, true);
-    if (ref->deck.w > 0.0F) {
-      const float y = out.table.y + out.table.h;
-      out.deck = {0.0F, y, surface.width, std::max(0.0F, surface.height - y)};
-    }
-  }
-
-  for (std::size_t i = 0; i < kControls; ++i) {
-    const DesignControl& c = ref->controls[i];
-    DesignControl& placed = out.controls[i];
-    placed.angle = c.angle;
-    const bool onStrip = ref->strip.w > 0.0F && c.art.y < ref->strip.y + ref->strip.h &&
-                         static_cast<ControlId>(i) == ControlId::Pause;
-    placed.art = onStrip ? within(c.art, ref->strip, out.strip) : carry(c.art, from, to, k);
-    if (onStrip && placed.art.w > 0.0F) {
-      // Stays round whatever the bar's proportions.
-      const float side = std::min(placed.art.w, placed.art.h);
-      placed.art = {placed.art.x + (placed.art.w - side) * 0.5F,
-                    placed.art.y + (placed.art.h - side) * 0.5F, side, side};
-    }
-    placed.touch = atLeast(placed.art, c.touch.w > 0.0F ? kTouchLeast : 0.0F);
-  }
-  return out;
+  return solve(surface, idiom, tablet, tableWidth, tableHeight, art);
 }
 
 }  // namespace pinball::pack

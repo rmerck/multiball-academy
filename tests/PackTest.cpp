@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -952,6 +954,42 @@ void packCheckLayout() {
   }
 }
 
+// The solver makes each of the design's own screens, so that a screen the
+// design did not list is arranged as the design would have arranged it.
+void packCheckSolver() {
+  std::ifstream file(PINBALL_UI_JSON, std::ios::binary);
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  const auto design = pack::parseInterface(json);
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  CHECK(design->screens.size() == 12);
+  const auto near = [](const screen::Rect& a, const screen::Rect& b) {
+    return std::abs(a.x - b.x) <= 1.0F && std::abs(a.y - b.y) <= 1.0F &&
+           std::abs(a.w - b.w) <= 1.0F && std::abs(a.h - b.h) <= 1.0F;
+  };
+  for (const pack::DesignScreen& want : design->screens) {
+    const bool keys = want.mode == pack::ScreenMode::Desktop;
+    const auto got =
+        pack::solve(want.surface, keys ? screen::Idiom::Desktop : screen::Idiom::Touch, want.tablet,
+                    640, 960);
+    CHECK(got.mode == want.mode);
+    CHECK(near(got.table, want.table));
+    CHECK(near(got.strip, want.strip));
+    CHECK(near(got.deck, want.deck));
+    CHECK(near(got.panel, want.panel));
+    CHECK(near(got.score, want.score));
+    CHECK(near(got.status, want.status));
+    CHECK(near(got.message, want.message));
+    for (std::size_t i = 0; i < pack::kControls; ++i) {
+      CHECK(near(got.controls[i].art, want.controls[i].art));
+      CHECK(near(got.controls[i].touch, want.controls[i].touch));
+      CHECK(got.controls[i].angle == want.controls[i].angle);
+    }
+  }
+}
+
 }  // namespace
 
 void testPack() {
@@ -970,6 +1008,7 @@ void testPack() {
   packCheckStuckBall();
   packCheckCuesWithoutFiles();
   packCheckInterface();
+  packCheckSolver();
   packCheckRisers();
   packCheckRiserExits();
   packCheckSpireScore();
