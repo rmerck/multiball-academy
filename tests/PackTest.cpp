@@ -1319,6 +1319,100 @@ void packCheckShowLightAndTrail() {
   CHECK(!trail.dots().empty());
 }
 
+void packCheckShowValuesAndCues() {
+  constexpr std::string_view kSaid = R"(
+{"id": "said", "trigger": "mode_start", "seconds": 1,
+ "tracks": [{"popup": "{mode} {seconds}", "subtext": "{points} AT {ball}{nothing}", "at": [300, 400]},
+            {"message": {"title": "{left} LEFT"}},
+            {"sound": "bumper"}]},
+{"id": "pop", "trigger": "hit:bumper", "seconds": 1, "tracks": [{"sound": "bumper"}]})";
+  pack::PackGame game(showSpec(kSaid));
+  pack::PackShows shows;
+  stepShows(game, shows);
+  game.step({});
+  game.setWords("mode", "RAVE");
+  game.setValue("seconds", std::int64_t{35});
+  game.setValue("left", std::int64_t{4});
+  game.raiseMoment("mode_start:rave", 12'000);
+  shows.observe(game);
+  CHECK(shows.popups().size() == 1);
+  CHECK(!shows.popups().empty() && shows.popups()[0].text == "RAVE 35");
+  CHECK(!shows.popups().empty() && shows.popups()[0].subtext == "12,000 AT 1");
+  CHECK(shows.message() != nullptr && shows.message()->title == "4 LEFT");
+  // The values went with that step.
+  game.step({});
+  CHECK(game.moments().empty());
+  game.raiseMoment("x");
+  CHECK(game.moments()[0].values.count == 0);
+  // The game's own sound gives way to the show's, for that event only.
+  shows.observe(game);
+  bool replaced = false;
+  game.placeBall(0, {300.0F, 320.0F}, {0.0F, 900.0F});
+  for (int i = 0; i < 60 && !replaced; ++i) {
+    game.step({});
+    shows.observe(game);
+    for (std::size_t k = 0; k < game.sounds().size(); ++k) {
+      replaced = replaced || (game.sounds()[k].starts_with("bumper") && shows.replaces(game, k));
+    }
+  }
+  CHECK(replaced);
+}
+
+void packCheckShowPolicy() {
+  constexpr std::string_view kBanners = R"(
+{"id": "low", "trigger": "jackpot", "seconds": 2, "priority": 7,
+ "tracks": [{"popup": "LOW", "style": "banner_slam", "at": [300, 400]},
+            {"gi": [[0, 1]]}]},
+{"id": "high", "trigger": "multiball_start", "seconds": 1, "priority": 8,
+ "tracks": [{"popup": "HIGH", "style": "banner_slam", "at": [300, 400]},
+            {"shake": {"units": 4, "seconds": 0.5}}]},
+{"id": "over", "trigger": "tilt", "seconds": 1, "priority": 10, "tracks": [{"gi": [[0, 0.1]]}]})";
+  const pack::TableSpec spec = showSpec(kBanners, R"("showPolicy": {
+    "channels": {"gi": {"releaseSec": 0.3},
+      "popup": {"maxBannerSlots": 1, "maxQueueDepth": 2, "staleDropAfterSec": 3,
+                "betweenQueuedGapSec": 0.1,
+                "ballVisibilityProtection": {"maxBannerOpacity": 0.7,
+                  "ballProximityRadiusUnits": 44, "ballProximityDuckOpacity": 0.2,
+                  "duckFadeInSec": 0.05, "duckRecoverSec": 0.1}}},
+    "sameFrameCoalescing": {"windowSec": 0.12,
+      "rules": [{"winner": "multiball_start:*", "suppresses": ["lock:*", "jackpot:*"]}]}},
+  )");
+  CHECK(spec.presentation.policy.present);
+  pack::PackGame game(spec);
+  pack::PackShows shows;
+  pack::PackLights lights;
+  const auto run = [&](int steps, const char* moment = nullptr) {
+    for (int i = 0; i < steps; ++i) {
+      stepShows(game, shows, i == 0 ? moment : nullptr);
+      lights.observe(game, &shows);
+    }
+  };
+  run(1);
+  run(60, "jackpot");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].text == "LOW");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].alpha <= 0.7F);
+  CHECK(lights.deck() == 1.0F);
+  // The greater takes the one place; the lesser does not come back over it.
+  run(1, "multiball_start:maw");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].text == "HIGH");
+  // A ball by the words fades them.
+  game.placeBall(0, {300.0F, 400.0F}, {});
+  run(10);
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].alpha <= 0.21F);
+  // Silenced by what has just happened: no light or words of its own.
+  run(1, "jackpot:maw");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].text == "HIGH");
+  // The most important ends the others, and the light eases back after.
+  run(1, "tilt");
+  CHECK(!shows.playing("high") && !shows.playing("low") && shows.playing("over"));
+  CHECK(shows.popups().empty());
+  run(122);
+  const float base = 0.0F;
+  CHECK(lights.deck() > base && lights.deck() <= 0.1F);
+  run(60);
+  CHECK(lights.deck() < 0.05F);
+}
+
 }  // namespace
 
 void testPack() {
@@ -1358,6 +1452,8 @@ void testPack() {
   packCheckShowFlashLimit();
   packCheckShowReducedMotion();
   packCheckShowLightAndTrail();
+  packCheckShowValuesAndCues();
+  packCheckShowPolicy();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

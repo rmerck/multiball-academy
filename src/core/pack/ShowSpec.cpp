@@ -33,6 +33,18 @@ float eased(Ease ease, float u) noexcept {
       return 1.0F - left * left * left;
     case Ease::OutBack:
       return 1.0F - 2.70158F * left * left * left + 1.70158F * left * left;
+    case Ease::InOutQuad:
+      return u < 0.5F ? 2.0F * u * u : 1.0F - 2.0F * left * left;
+    case Ease::InCubic:
+      return u * u * u;
+    case Ease::InOutCubic:
+      return u < 0.5F ? 4.0F * u * u * u : 1.0F - 4.0F * left * left * left;
+    case Ease::OutQuart:
+      return 1.0F - left * left * left * left;
+    case Ease::Elastic:
+      return u <= 0.0F || u >= 1.0F
+                 ? u
+                 : std::pow(2.0F, -10.0F * u) * std::sin((u * 10.0F - 0.75F) * 2.09439510F) + 1.0F;
   }
   return u;
 }
@@ -84,9 +96,13 @@ struct ShowReader {
     if (v.isNull()) {
       return fallback;
     }
-    static constexpr std::array<std::string_view, 9> kNames{
-        "linear",        "step",        "in",           "out",          "inout",
-        "easeInOutSine", "easeOutQuad", "easeOutCubic", "easeOutBack"};
+    static constexpr std::array<std::string_view, 14> kNames{
+        "linear",         "step",        "in",           "out",           "inout",
+        "easeInOutSine",  "easeOutQuad", "easeOutCubic", "easeOutBack",   "easeInOutQuad",
+        "easeInCubic",    "easeInOutCubic", "easeOutQuart", "easeOutElastic"};
+    if (v.string() == "easeInQuad") {
+      return Ease::In;
+    }
     const auto it = std::ranges::find(kNames, v.string());
     if (it == kNames.end()) {
       r.fail("no ease called " + std::string(v.string()));
@@ -275,7 +291,9 @@ struct ShowReader {
         }
       }
     }
-    const Vec2 centre = v["origin"].isNull() ? Vec2{spec.width * 0.5F, spec.height * 0.52F}
+    const Vec2 ring = spec.presentation.ringCenter;
+    const Vec2 usual = ring.x >= 0.0F ? ring : Vec2{spec.width * 0.5F, spec.height * 0.52F};
+    const Vec2 centre = v["origin"].isNull() ? usual
                                              : r.point(v["origin"], "origin");
     std::vector<float> place;
     for (std::size_t n = 0; n < track.lamps.size(); ++n) {
@@ -293,7 +311,7 @@ struct ShowReader {
         at = -y;
       } else if (order == "top_down") {
         at = y;
-      } else if (order == "left_right") {
+      } else if (order == "left_right" || order == "left_to_right") {
         at = x;
       } else if (order == "right_left") {
         at = -x;
@@ -836,6 +854,65 @@ struct ShowReader {
     t.additive = v["additive"].isNull() || v["additive"].boolean();
   }
 
+  void policy(const Json& v) {
+    if (!v.isObject()) {
+      return;
+    }
+    Policy& p = spec.presentation.policy;
+    p.present = true;
+    const Json& channels = v["channels"];
+    const Json& gi = channels["gi"];
+    p.giRelease = field(gi, "releaseSec", 0.0F, 0.0, 10.0);
+    p.giEase = ease(gi["releaseEasing"], Ease::OutQuad);
+    p.composite = !gi["compositeFormula"].isNull();
+    const Json& levels = gi["defaultBaseLevels"];
+    static constexpr std::array<const char*, kLightStates> kNames{
+        "attract",          "normal_play",   "mode_active",
+        "multiball_active", "wizard_active", "tilt_locked"};
+    for (std::size_t i = 0; i < kLightStates; ++i) {
+      // What the presentation says for the table holds over the default.
+      if (spec.presentation.gi[i] < 0.0F && !levels[kNames[i]].isNull()) {
+        spec.presentation.gi[i] = field(levels, kNames[i], 0.0F, 0.0, 1.0);
+      }
+    }
+    const Json& lamps = channels["lamps"];
+    p.lampRelease = field(lamps, "releaseSec", 0.0F, 0.0, 10.0);
+    p.lampEase = ease(lamps["releaseEasing"], Ease::OutQuad);
+    const Json& toys = channels["toys"];
+    p.toyRelease = field(toys, "releaseSec", 0.0F, 0.0, 10.0);
+    p.toyEase = ease(toys["releaseEasing"], Ease::OutCubic);
+    p.particles = static_cast<int>(
+        field(channels["fx"], "maxSimultaneousParticles", 0.0F, 0.0, 1000.0));
+    const Json& popup = channels["popup"];
+    if (popup.isObject()) {
+      p.banners = field(popup, "maxBannerSlots", 0.0F, 0.0, 8.0) >= 1.0F;
+      p.queue = static_cast<int>(field(popup, "maxQueueDepth", 2.0F, 0.0, 8.0));
+      p.stale = field(popup, "staleDropAfterSec", 3.0F, 0.0, 60.0);
+      p.gap = field(popup, "betweenQueuedGapSec", 0.0F, 0.0, 10.0);
+      p.minHold = field(popup["minHoldSec"], "banner", 0.0F, 0.0, 10.0);
+      p.margin = field(popup, "safeHorizontalMarginUnits", 0.0F, 0.0, 1000.0);
+      const Json& seen = popup["ballVisibilityProtection"];
+      p.opacity = field(seen, "maxBannerOpacity", 1.0F, 0.0, 1.0);
+      p.near = field(seen, "ballProximityRadiusUnits", 0.0F, 0.0, 1000.0);
+      p.duck = field(seen, "ballProximityDuckOpacity", 1.0F, 0.0, 1.0);
+      p.duckIn = field(seen, "duckFadeInSec", 0.0F, 0.0, 10.0);
+      p.duckOut = field(seen, "duckRecoverSec", 0.0F, 0.0, 10.0);
+    }
+    p.popupFade = !v["globalPhotosensitivityGuard"]["reduceMotion"]["popupMotion"].isNull();
+    const Json& same = v["sameFrameCoalescing"];
+    p.window = field(same, "windowSec", 0.0F, 0.0, 10.0);
+    for (const Json& entry : same["rules"].items()) {
+      if (p.rules.size() >= 64) {
+        break;
+      }
+      Policy::Rule rule{std::string(entry["winner"].string()), {}};
+      for (const Json& other : entry["suppresses"].items()) {
+        rule.suppresses.emplace_back(other.string());
+      }
+      p.rules.push_back(std::move(rule));
+    }
+  }
+
   void presentation(const Json& v) {
     Presentation& p = spec.presentation;
     const Json& gi = v["giBaseline"];
@@ -843,6 +920,9 @@ struct ShowReader {
         "attract", "idlePlay", "modeActive", "multiballActive", "wizardActive", "tilt"};
     for (std::size_t i = 0; i < kLightStates; ++i) {
       p.gi[i] = field(gi, kStates[i], -1.0F, -1.0, 1.0);
+    }
+    if (v["ringCenter"].isArray()) {
+      p.ringCenter = r.point(v["ringCenter"], "ringCenter");
     }
     p.tintWash = field(v, "tintWash", p.tintWash, 0.0, 0.25);
     const Json& lamp = v["lampRendering"];
@@ -911,6 +991,7 @@ void readShows(const Json& doc, TableSpec& spec, std::string& error) {
   ShowReader in{Reader{error}, spec, {}, {}, {}};
   in.tables(doc);
   in.presentation(doc["presentation"]);
+  in.policy(doc["showPolicy"]);
   const Json& shows = doc["shows"];
   if (!shows.isNull() && (!shows.isArray() || shows.items().size() > kMaxShows)) {
     in.r.fail("shows is not a list of at most 128");

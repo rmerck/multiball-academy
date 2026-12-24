@@ -40,6 +40,11 @@ enum class Ease : std::uint8_t {
   InOutSine,
   OutQuad,
   OutCubic,
+  InOutQuad,
+  InCubic,
+  InOutCubic,
+  OutQuart,
+  Elastic,
   OutBack,  // Passes its end and comes back.
 };
 
@@ -105,6 +110,43 @@ struct Trail {
 enum class LightState : std::uint8_t { Attract, Play, Mode, Multiball, Wizard, Tilt };
 inline constexpr std::size_t kLightStates = 6;
 
+// How shows share the table (the design's show_overlap_policy.json, as
+// "showPolicy"). Without one, none of this is done.
+struct Policy {
+  bool present = false;
+  // Seconds a channel takes to go back to the live game after a show.
+  float giRelease = 0.0F;
+  float lampRelease = 0.0F;
+  float toyRelease = 0.0F;
+  Ease giEase = Ease::OutQuad;
+  Ease lampEase = Ease::OutQuad;
+  Ease toyEase = Ease::OutCubic;
+  bool composite = false;  // The table's light is made as the formula says.
+  int particles = 0;       // Effects at once; 0: the engine's own.
+  // One banner at a time, the rest waiting.
+  bool banners = false;
+  int queue = 2;
+  float stale = 3.0F;
+  float gap = 0.0F;
+  float minHold = 0.0F;
+  float margin = 0.0F;   // Units clear at each side.
+  float opacity = 1.0F;  // A banner's most,
+  float near = 0.0F;     // and with a ball this close to it,
+  float duck = 1.0F;     // this,
+  float duckIn = 0.0F;   // reached in this long
+  float duckOut = 0.0F;  // and left in this.
+  // Reduce motion: a moving popup fades where it is instead of being left out.
+  bool popupFade = false;
+  // Of two things within `window` seconds, the winner silences the others'
+  // light, popups and display lines. '*' stands for any run of characters.
+  struct Rule {
+    std::string winner;
+    std::vector<std::string> suppresses;
+  };
+  std::vector<Rule> rules;
+  float window = 0.0F;
+};
+
 struct Presentation {
   // The table's light in each state; below 0: the script says.
   std::array<float, kLightStates> gi{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
@@ -136,6 +178,8 @@ struct Presentation {
   float jewelHz = 4.5F;
   float jewelFastHz = 9.0F;
   Trail trail;
+  Vec2 ringCenter{-1.0F, -1.0F};  // What "clockwise" goes round; below 0: the default.
+  Policy policy;
 };
 
 enum class PopupText : std::uint8_t { Literal, Score, Message };

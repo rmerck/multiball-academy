@@ -175,7 +175,15 @@ class Builder:
         if not shows and not out:
             return {}
         out["shows"] = shows or []
-        out["colors"] = {**COLORS, **TINTS, **d.get("colors", {})}
+        # How shows share the table, if the design says, with its colour names.
+        named = {}
+        overlap = self.design.parent.parent / "interface/show_overlap_policy.json"
+        if overlap.exists():
+            policy = json.loads(overlap.read_text())
+            out["showPolicy"] = policy
+            for name, value in policy.get("trackPrimitives", {}).get("namedColors", {}).items():
+                named[name] = [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+        out["colors"] = {**named, **COLORS, **TINTS, **d.get("colors", {})}
 
         groups = {}
         for lamp in d["lamps"]:

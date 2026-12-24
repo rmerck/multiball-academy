@@ -524,7 +524,7 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     const auto [upper, lower] = halves(now.message);
     if (!now.subtitle.empty()) {
       // A light show's two lines, either side of the panel's ornament.
-      line(now.message, 0.562F, 0.026F, 0.46F, lime);
+      line(now.message, 0.564F, 0.026F, 0.46F, lime);
       line(now.subtitle, 0.678F, 0.022F, 0.46F, amber);
     } else if (lower.empty()) {
       line(upper, 0.562F, 0.028F, 0.48F, lime);
@@ -532,8 +532,11 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
       line(upper, 0.545F, 0.026F, 0.48F, lime);
       line(lower, 0.583F, 0.026F, 0.48F, lime);
     }
-    line("BEST", 0.645F, 0.020F, 0.44F, cyan);
-    line(grouped(now.best), 0.680F, 0.023F, 0.48F, gold);
+    // The second line takes the best score's place while it is there.
+    if (now.subtitle.empty()) {
+      line("BEST", 0.645F, 0.020F, 0.44F, cyan);
+      line(grouped(now.best), 0.680F, 0.023F, 0.48F, gold);
+    }
     float tw = 0.0F;
     float th = 0.0F;
     SDL_Texture* const jewels = art("hud_jewels");

@@ -130,21 +130,27 @@ At most 16 play at once; past that the least important, oldest first, makes way.
 
 Every event of the game (`hit:<id>`, `enter:<id>`, `rail:<id>`, `spin:<id>`, `up:<id>`, `sunk:<id>`, `down:...`, `lit:...`, `flip:left`, `flip:right`, `launch`, `start`, `ball`, `drain`, `multiballEnd`), `attract` (loops on the game over screen), and these moments: `tilt`, `ball_save`, `game_over`, `extra_ball`, `multiball_start`, and from a script `jackpot`, `mode_start`, `mode_complete`, `tower_rise`, `skill_shot`, `combo`, `bonus`.
 
-A moment may be raised as `name:detail`. Shows made for exactly that play; if there are none, the shows for `name` play. Abyss Carnival raises:
+A moment may be raised as `name:detail`. Shows made for exactly that play; if there are none, the shows for `name` play. Every table also has `nudge`, `tilt:warn_1`, `tilt:warn_2`, `ball_save:ending` (3 s before the ball save ends) and `shoot_again`. A script raises its own; Abyss Carnival raises the names listed in the design's `game_code_today/moments.md`:
 
-- `jackpot:maw`, `maw_super`, `carnival`, `carnival_super`, `victory_lap`, `showtime`, `sky_wheel`, `coaster_rush`, `prism_surge`, `kraken_bell`
-- `mode_start:jelly_rave`, `coral_rush`, `ferris_frenzy`, `prism_surge`, `ticket_blitz`, `abyss_dive`, `wizard`
-- `mode_complete:jelly_rave`, `coral_rush`, `ferris_frenzy`, `prism_surge`, `ticket_blitz`, `abyss_dive`
-- `multiball_start:maw`, `ferris`, `showdown`, `wizard`
-- `combo:1`, `2`, `3` (the step of the chain), `combo:grand`
-- `skill_shot:super`, `lane`, `soft`
-- `bonus`, `tower_rise`
+- `jackpot:maw`, `super`, `ferris`, `showdown`, `victory`, `wizard`, `wizard_super`; `super_lit:maw`, `wizard`
+- `mode_ready`, `mode_start:<mode>`, `mode_step:<mode>`, `mode_lit:jelly_rave`, `mode_complete:<mode>`, `mode_ending`, `mode_timeout:<mode>`, where `<mode>` is `jelly_rave`, `coral_rush`, `ferris_frenzy`, `prism_surge`, `ticket_blitz` or `abyss_dive`
+- `multiball_start:maw`, `ferris`, `showdown`, `wizard`; `add_ball`; `pod:lit`; `lock:1`, `2`
+- `combo:1`, `2`, `3`, `grand`; `skill_shot:soft`, `lane`, `super_armed`, `super`
+- `voltage:hit`, `2`, `3`, `5`, `end`; `bank:jaw`, `tick`, `ride`
+- `mystery:lit`, `1`, `2`, `3`, `4`, `4_points`; `extra_ball:lit`; `kickback:lit`; `post:up`, `down`; `diverter:open`
+- `tower_rise`, `tower_ending`, `bonus`, `bonus:tower_super`, `wizard:lit`, `mode_start:wizard`, `wizard:victory`, `wizard:end`
 
-A popup of `"score"` shows what the event or moment paid. `"at": "event"` is the middle of the part whose event started the show.
+`enter:kickback_left` is a moment only when the kickback saves the ball.
+
+### Values in texts
+
+A popup's or display line's text may hold `{points}`, `{base}`, `{total}`, `{best}` (with commas), `{bonus_x}`, `{mult}`, `{ball}`, `{balls}`, `{locks}`, `{count}`, `{left}`, `{seconds}`, `{mode}`, `{extra_balls}`. They are taken when the show begins. A script gives its own with `setValue` and `setWords` before raising a moment; a value nobody gives is left out. A popup of `"score"` shows what the event or moment paid. `"at": "event"` is the middle of the part whose event started the show.
+
+A show with a `sound` track replaces the game's own sound for what started it.
 
 ### Tracks
 
-Times are seconds from the show's start. `t` is when a track begins and `seconds` how long (to the show's end). `ease` is `linear`, `step`, `in`, `out`, `inout`, `easeInOutSine`, `easeOutQuad`, `easeOutCubic` or `easeOutBack`. A colour is a name in `colors` or [r,g,b].
+Times are seconds from the show's start. `t` is when a track begins and `seconds` how long (to the show's end). `ease` is `linear`, `step`, `in`, `out`, `inout`, `easeInOutSine`, `easeInQuad`, `easeOutQuad`, `easeInOutQuad`, `easeInCubic`, `easeOutCubic`, `easeInOutCubic`, `easeOutQuart`, `easeOutBack` or `easeOutElastic`. A colour is a name in `colors` or [r,g,b].
 
 | Track | Fields, with what is taken when one is left out |
 |---|---|
@@ -182,6 +188,20 @@ Every key is optional.
 
 Other keys are ignored.
 
+Flashers (lamps named `flasher_...`) are drawn over both levels.
+
+### Show policy
+
+`showPolicy` is the design's `tools/art/interface/show_overlap_policy.json`, copied by the converter. Without it, none of the following is done. Read from it:
+
+- `channels.gi`, `lamps`, `toys`: `releaseSec` and `releaseEasing`, the way back to the live game after a show. `gi.defaultBaseLevels` fills states `presentation.giBaseline` leaves out. `gi.compositeFormula`, if present, draws the table's light by that formula (without the mask, which no table has).
+- `channels.fx.maxSimultaneousParticles`. Shakes do not add: the strongest wins.
+- `channels.popup`: with `maxBannerSlots`, one `banner_slam` at a time, `maxQueueDepth` waiting, `staleDropAfterSec`, `betweenQueuedGapSec`, `minHoldSec.banner`, `safeHorizontalMarginUnits`, and `ballVisibilityProtection`. A banner of higher priority takes the place; others wait. Popups of priority 4 or less are left out under a banner of 7 or more.
+- `sameFrameCoalescing`: within `windowSec`, a winner silences the light, popups and display lines of what it suppresses.
+- `globalPhotosensitivityGuard.reduceMotion.popupMotion`: moving popups fade where they are instead of being left out.
+
+A show of priority 10 ends all others. With a policy, lamps the game lights stay dark while tilted.
+
 ### Transitions
 
 `"transitions": {"picker->table": T, "pause": T, "gameOver": T}`, `T` = `{"type": "fade" or "slide", "seconds", "ease" (linear), "from": "left", "right", "top" or "bottom" (bottom), "color" (the shell's backdrop)}`. Only the arriving screen is animated.
@@ -189,4 +209,4 @@ Other keys are ignored.
 ### Limits that hold whatever the file says
 
 - A lamp a show drives begins a rise no oftener than a blink (60 steps; a flasher 90). Rises covering more than `kSmallAreaShare` of the table, blooms counted, are no oftener than once a second. The table's light and large additive effects (`core/LightShow.hpp`) keep the same once a second.
-- With reduce motion lamps and lights fade instead of switching; there is no shake, no ball trail, and no popup that moves; effects neither grow nor turn and fade in and out; toys do not spin faster; the score does not roll or swell; a slide is a fade.
+- With reduce motion lamps and lights fade instead of switching; there is no shake, no ball trail, and no popup that moves (with a show policy they fade in place); effects neither grow nor turn and fade in and out; toys do not spin faster; the score does not roll or swell; a slide is a fade.

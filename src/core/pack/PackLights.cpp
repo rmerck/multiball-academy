@@ -62,7 +62,31 @@ void PackLights::observe(const PackGame& game, const PackShows* shows) {
   const Presentation& look_ = spec.presentation;
   const float gi = shows != nullptr ? shows->gi() : -1.0F;
   const float base = look_.gi[static_cast<std::size_t>(game.lightState())];
-  const float wanted = gi >= 0.0F ? gi : base >= 0.0F ? base : game.deckLight();
+  float wanted = base >= 0.0F ? base : game.deckLight();
+  // Back from a show to what the game has now, over the release time.
+  const Policy& policy = look_.policy;
+  const std::uint64_t giRelease = static_cast<std::uint64_t>(policy.giRelease * 120.0F + 0.5F);
+  if (fresh) {
+    showDeck_ = -1.0F;
+    deckLet_ = 0;
+  }
+  if (gi >= 0.0F) {
+    wanted = gi;
+    showDeck_ = gi;
+    deckLet_ = 0;
+  } else if (showDeck_ >= 0.0F && giRelease > 0) {
+    if (deckLet_ == 0) {
+      deckLet_ = step + 1;
+    }
+    const std::uint64_t age = step + 1 - deckLet_;
+    if (age >= giRelease) {
+      showDeck_ = -1.0F;
+    } else {
+      wanted = showDeck_ + (wanted - showDeck_) *
+                               eased(policy.giEase, static_cast<float>(age) /
+                                                        static_cast<float>(giRelease));
+    }
+  }
   const float rise = reduceMotion_ && look_.fadeSeconds > 0.0F
                          ? std::min(kRise, 1.0F / (look_.fadeSeconds * 120.0F))
                          : kRise;
@@ -152,11 +176,39 @@ void PackLights::observe(const PackGame& game, const PackShows* shows) {
         lamp.began = 0;
       }
     }
+    if (policy.present && game.lightState() == LightState::Tilt) {
+      look.level = 0.0F;
+    }
     lamp.shown = look;
+    const std::uint64_t release = static_cast<std::uint64_t>(policy.lampRelease * 120.0F + 0.5F);
     if (shows != nullptr && i < shows->lamps().size() && shows->lamps()[i].on) {
       const PackShows::LampOverride& over = shows->lamps()[i];
       lamp.shown = {over.level, over.colour.red, over.colour.green, over.colour.blue, over.bloom};
       lamp.heldToShow = step + fx::kMinLargeFadeSteps;
+      lamp.show = lamp.shown;
+      lamp.released = 0;
+    } else if (lamp.show.level > 0.0F && release > 0) {
+      if (lamp.released == 0) {
+        lamp.released = step + 1;
+      }
+      const std::uint64_t age = step + 1 - lamp.released;
+      if (age >= release) {
+        lamp.show.level = 0.0F;
+      } else {
+        const float u = eased(policy.lampEase,
+                              static_cast<float>(age) / static_cast<float>(release));
+        const auto mix = [u](std::uint8_t from, std::uint8_t to) {
+          return static_cast<std::uint8_t>(
+              static_cast<float>(from) + (static_cast<float>(to) - static_cast<float>(from)) * u +
+              0.5F);
+        };
+        // An unlit lamp keeps the show's colour as it goes out.
+        const bool dark = look.level <= 0.0F;
+        lamp.shown = {lamp.show.level + (look.level - lamp.show.level) * u,
+                      dark ? lamp.show.red : mix(lamp.show.red, look.red),
+                      dark ? lamp.show.green : mix(lamp.show.green, look.green),
+                      dark ? lamp.show.blue : mix(lamp.show.blue, look.blue), lamp.show.bloom};
+      }
     }
     if (fresh) {
       lamp.out = lamp.shown;

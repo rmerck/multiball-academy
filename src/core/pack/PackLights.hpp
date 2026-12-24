@@ -54,6 +54,8 @@ class PackLights {
     std::uint64_t rose = 0;        // One more than the step it began.
     std::uint64_t nextRise = 0;    // No new rise before this step.
     std::uint64_t heldToShow = 0;  // Held to the limit until this step.
+    LampLook show{};               // As a show last had it,
+    std::uint64_t released = 0;    // and one more than the step it let go.
   };
 
   void limit(const PackGame& game);
@@ -61,6 +63,8 @@ class PackLights {
   std::vector<Lamp> lamps_;
   std::vector<std::size_t> starting_;  // Lamps beginning a rise this step.
   std::uint64_t nextLarge_ = 0;        // No large flash of lamps before this step.
+  float showDeck_ = -1.0F;        // The light a show last asked for,
+  std::uint64_t deckLet_ = 0;     // and one more than the step it let go.
   bool deckRising_ = false;
   std::uint64_t deckNextRise_ = 0;
   std::uint64_t step_ = 0;

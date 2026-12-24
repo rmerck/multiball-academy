@@ -566,12 +566,22 @@ void PackGame::cue(std::string_view name) {
   // synthesised sound where it has none, and the haptics follow every one.
   if (std::ranges::find(sounds_, name) == sounds_.end()) {
     sounds_.emplace_back(name);
+    cueElement_.emplace_back();
+    cueMoment_.push_back(-1);
   }
 }
 
 void PackGame::cue(std::string_view kind, std::string_view element) {
   const bool own = !element.empty() && hasSound(element);
+  const std::size_t before = sounds_.size();
   cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind));
+  if (sounds_.size() > before) {
+    // The table's own id, which outlives the step.
+    const int found = spec_.findElement(element);
+    if (found >= 0) {
+      cueElement_.back() = spec_.elements[static_cast<std::size_t>(found)].id;
+    }
+  }
 }
 
 bool PackGame::hasSound(std::string_view name) const noexcept {
@@ -580,12 +590,16 @@ bool PackGame::hasSound(std::string_view name) const noexcept {
 }
 
 void PackGame::playSound(std::string_view name) {
+  const std::size_t before = sounds_.size();
   // Cues are read as "kind:name", split at the first colon, so a sound whose
   // own name has one is given a kind in front.
   if (name.find(':') != std::string_view::npos) {
     cue("sound:" + std::string(name));
   } else {
     cue(name);
+  }
+  if (sounds_.size() > before && momentCount_ > scriptFrom_) {
+    cueMoment_.back() = static_cast<int>(momentCount_ - 1);
   }
 }
 
@@ -638,6 +652,7 @@ void PackGame::raiseMoment(std::string_view name, std::uint64_t points) {
   Moment& moment = moments_[momentCount_++];
   moment.name.assign(name);
   moment.points = points;
+  moment.values = values_;
 }
 
 std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
@@ -653,7 +668,11 @@ std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
 
 void PackGame::step(const InputState& input) {
   sounds_.clear();
+  cueElement_.clear();
+  cueMoment_.clear();
   momentCount_ = 0;
+  values_.count = 0;
+  scriptFrom_ = 0;
   if (input.newGame && !previous_.newGame) {
     newGame();
     previous_ = input;
@@ -668,7 +687,10 @@ void PackGame::step(const InputState& input) {
     return;
   }
   if (saveSteps_ > 0 && !ballAwaitingLaunch()) {
-    --saveSteps_;
+    if (--saveSteps_ == steps(3.0) && !tilted_) {
+      setValue("seconds", std::int64_t{3});
+      raiseMoment("ball_save:ending");
+    }
   }
   for (Look& look : looks_) {
     const float most = kTurnRate * static_cast<float>(kStepSeconds);
@@ -750,11 +772,16 @@ void PackGame::step(const InputState& input) {
         }
       }
     }
+    muted_ = false;
+    scriptFrom_ = momentCount_;
     runScript(event);
-    raiseMoment(event, score_ - before);
+    if (!muted_) {
+      raiseMoment(event, score_ - before);
+    }
   }
   pending_.clear();
   if (script_) {
+    scriptFrom_ = momentCount_;
     script_->step(*this);
   }
   previous_ = input;
@@ -881,6 +908,7 @@ void PackGame::saveBall(double length) {
 void PackGame::startMultiball(int ballsInPlay, std::string_view detail) {
   const int wanted = std::min(ballsInPlay, static_cast<int>(kMaxBalls));
   const int have = static_cast<int>(ballCount()) + queued_;
+  setValue("balls", std::int64_t{std::max(wanted, have)});
   if (!detail.empty()) {
     raiseMoment("multiball_start:" + std::string(detail));
   } else if (wanted > have && !multiball_) {
@@ -1316,6 +1344,7 @@ void PackGame::driveParts(const InputState& input) {
       }
     }
     cue("nudge");
+    raiseMoment("nudge");
     // Each nudge costs five seconds of the allowance.
     warnings_ += 1;
     if (warnings_ > kTiltWarnings) {
@@ -1328,6 +1357,8 @@ void PackGame::driveParts(const InputState& input) {
       messageSteps_ = kMessageSteps;
       cue("tilt");
       raiseMoment("tilt");
+    } else {
+      raiseMoment(warnings_ == 1 ? "tilt:warn_1" : "tilt:warn_2");
     }
   }
   if (warnings_ > 0 && !tilted_ && steps_ % steps(5.0) == 0) {
@@ -1594,6 +1625,7 @@ void PackGame::drain(std::size_t slot) {
     --extraBalls_;
     message_ = "SHOOT AGAIN";
     messageSteps_ = kMessageSteps;
+    raiseMoment("shoot_again");
   } else if (ball_ >= spec_.balls) {
     over_ = true;
     cue("gameOver");
