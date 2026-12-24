@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Multiball Academy — Shared Menus & Interface Studio Audio Mastering Pipeline (v3.0).
+Multiball Academy — Shared Menus & Interface Audio Mastering Pipeline (v3.0).
 
 Builds all 48 kHz 16-bit stereo PCM WAV menu SFX, seamless chrome-pinball loading loop,
 BS.1770 LUFS-calibrated music loops, and `audio/audio.json` strictly from archived
-studio foley (`gemini-omni-1.2-flash`) and studio acoustic ensemble (`lyria-4`)
-master recordings supplied via `--raw-dir` (kept outside git).
+AI-made foley (`gemini-omni-1.2-flash`) and acoustic ensemble (`lyria-4`) takes
+supplied via `--raw-dir` (kept outside git).
 
-Zero synthesized sine-wave effects — every transient, click, toggle, shutter,
-spin, chime, harp sweep, and brass flourish comes from real studio recordings,
+Every transient, click, toggle, shutter, spin, chime, harp sweep, and brass
+flourish comes from takes generated with Google models (no microphone recordings),
 loudness-matched per event via ITU-R BS.1770-4 K-weighted LUFS with transparent
 soft-knee headroom limiting.
 
@@ -209,7 +209,7 @@ def fft_eq(
 
 
 def harmonic_air_exciter(x: np.ndarray, amount: float = 0.22, drive: float = 2.4, hp_src: float = 1600.0, hp_out: float = 5200.0, lp_out: float = 15000.0) -> np.ndarray:
-    """Pure musical upper-harmonic sheen derived strictly from the real recording's partials."""
+    """Pure musical upper-harmonic sheen calculated from the take's own partials."""
     if amount <= 0.0:
         return x
     band = fft_eq(x, hp_hz=hp_src, lp_hz=5800.0)
@@ -550,7 +550,7 @@ def build_all(raw_dir: Path, music_orig_dir: Optional[Path] = None, audition_dir
     velvet_glide_2 = cut_rms("foley_shutter_wings.wav", 5.16, 5.50, hp=140.0, lp=7500.0, fi_ms=14.0, fo_ms=120.0)
     glass_bell = cut_rms("foley_velvet_page_glass.wav", 9.02, 9.60, hp=2000.0, lp=13500.0, fi_ms=5.0, fo_ms=175.0)
 
-    print("\nMastering 53 real-recorded studio menu SFX & loop WAVs (v3.0 — LUFS-matched, critic-settled)...")
+    print("\nMastering the AI-made menu SFX & loop WAVs (v3.0 — LUFS-matched, critic-settled)...")
 
     # --- 1. sfx_title_intro.wav ---
     # Pure ascending studio concert harp + Fmaj9 celesta/brass bloom — ZERO front shutter wind!
@@ -1023,9 +1023,9 @@ def build_all(raw_dir: Path, music_orig_dir: Optional[Path] = None, audition_dir
         "schemaVersion": "2.0",
         "scope": "shared_menus_and_interface",
         "originalityNote": (
-            "100% original luxury Arcade Conservatory menu music (lyria-4) and studio-recorded "
-            "tactile foley + conservatory ensemble SFX (gemini-omni-1.2-flash & lyria-4, 48 kHz 16-bit stereo WAV). "
-            "Zero synthesized sine waves; zero files shared with any table or the classic game."
+            "Luxury Arcade Conservatory menu music (lyria-4) and tactile foley + conservatory ensemble SFX "
+            "(gemini-omni-1.2-flash & lyria-4, 48 kHz 16-bit stereo WAV), made for this game. AI-made with "
+            "Google models, not recorded with a microphone. Zero files shared with any table or the classic game."
         ),
         "sampleRateHz": SR,
         "bitDepth": 16,

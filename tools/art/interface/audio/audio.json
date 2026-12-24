@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "scope": "shared_menus_and_interface",
-  "originalityNote": "100% original luxury Arcade Conservatory menu music (lyria-4) and studio-recorded tactile foley + conservatory ensemble SFX (gemini-omni-1.2-flash & lyria-4, 48 kHz 16-bit stereo WAV). Zero synthesized sine waves; zero files shared with any table or the classic game.",
+  "originalityNote": "Luxury Arcade Conservatory menu music (lyria-4) and tactile foley + conservatory ensemble SFX (gemini-omni-1.2-flash & lyria-4, 48 kHz 16-bit stereo WAV), made for this game. AI-made with Google models, not recorded with a microphone. Zero files shared with any table or the classic game.",
   "sampleRateHz": 48000,
   "bitDepth": 16,
   "channels": 2,

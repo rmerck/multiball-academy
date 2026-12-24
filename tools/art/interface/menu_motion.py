@@ -806,7 +806,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "2.2",
+        "schemaVersion": "2.3",
         "overlapPolicyFile": "show_overlap_policy.json",
         "playfieldPopupsEnabled": False,
         "pauseBehavior": {
@@ -826,7 +826,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ),
         },
         "ledStatusBoardRole": (
-            "Per show_overlap_policy.json v2.2, playfield scoring/banner popups are DISABLED. "
+            "Per show_overlap_policy.json v2.3, playfield scoring/banner popups are DISABLED. "
             "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
             "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
         ),
@@ -876,12 +876,17 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "maxSingleStripTakeoverSec": 1.8,
             "maxContinuousScoreHiddenSec": 3.6,
             "scoreRevealBreatherSec": 1.2,
-            "phaseSplitSec": 0.90,
+            "overflowBehavior": "defer_next_takeover_until_breather_complete",
+            "tier5to6PhaseMode": "single_phase_only",
+            "tier7to11PhaseMode": "even_50_50_two_phase_split",
+            "tier7to11MinPhaseSec": 0.80,
             "description": (
                 "Portrait phone strips NEVER stack two tiny lines inside one bay. Both Left Bay and Right Bay render "
-                "single-line >= 10.0 pt caps at all times; Left Bay displays stripTitle for 0.90 s then flips to "
-                "single-line stripSubtitle while Right Bay holds stripBadge. Across back-to-back queued takeovers, "
-                "score and ball stay hidden for at most 3.6 s continuously before a mandatory 1.2 s live score breather."
+                "single-line >= 10.0 pt caps at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s) are strictly single-phase "
+                "(Left Bay = stripTitle, Right Bay = stripBadge — zero brief second phrases). Tiers 7-11 "
+                "(full_board_takeover, 1.6-1.8 s) use an even 50/50 2-phase split (>= 0.80 s per phase). An active "
+                "takeover always finishes uninterrupted; any queued takeover that would exceed 3.6 s continuous hidden "
+                "score defers until after a mandatory 1.2 s live score breather."
             ),
         },
         "transitions": {
@@ -902,9 +907,10 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "showTiers": [5, 6],
                 "replacesScoreOnWidePanel": False,
                 "replacesScoreOnPortraitStrip": True,
+                "stripPhaseMode": "single_phase_only",
                 "stripHoldSec": [1.1, 1.4],
                 "transition": "vertical_flip",
-                "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with glowing neon perimeter rim + #030610 obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >= 10 pt stripTitle (or 2-phase title -> subtitle) and Right Bay to >= 10 pt stripBadge for 1.1-1.4 s, then flips cleanly back to score.",
+                "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with glowing neon perimeter rim + #030610 obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >= 10 pt stripTitle and Right Bay to >= 10 pt stripBadge in SINGLE-PHASE mode (no rapid second phrase!) for 1.1-1.4 s, then flips cleanly back to score.",
             },
             "full_board_takeover": {
                 "showTiers": [7, 8, 9, 10, 11],
@@ -913,21 +919,22 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "widePanelTakeoverHoldSec": [1.6, 2.4],
                 "widePanelTakeoverMapping": {
                     "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
-                    "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS - ARROWS!', '+3,000,000!', 'HIT SPIRE 6X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
+                    "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '+500,000 ARROWS!', '+3,000,000!', '6 HITS FOR SUPER', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
                     "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
                     "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF.",
                 },
                 "replacesScoreOnPortraitStrip": True,
-                "stripHoldSec": [1.4, 1.8],
+                "stripPhaseMode": "even_50_50_two_phase_split",
+                "stripHoldSec": [1.6, 1.8],
                 "portraitStripTakeoverMapping": {
-                    "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (Phase 1: 0..0.90 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (Phase 2: 0.90..end) whenever stripSubtitle adds distinct info.",
+                    "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (first 50%, >= 0.80 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (second 50%, >= 0.80 s) whenever stripSubtitle adds distinct info.",
                     "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + SINGLE-LINE >= 10.0 pt #FFF4A6 stripBadge (e.g. '3 BALLS!', '+3.0M!', '6 HITS!', 'COMBO!').",
                 },
                 "transitions": ["zoom_slam", "wipe_left", "iris_burst"],
                 "supportsBoardFxOverlay": True,
                 "ledPerimeterRimPulse": True,
                 "minStripCapPt": 10.0,
-                "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s and BOTH bays of the portrait phone strip transform in single-line >= 10 pt 2-phase mode for 1.4-1.8 s, then wipe cleanly back to normal score layout.",
+                "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s and BOTH bays of the portrait phone strip transform in single-line >= 10 pt EVEN 50/50 2-phase mode (0.80-0.90 s per phase) for 1.6-1.8 s, then wipe cleanly back to normal score layout.",
             },
         },
         "messageQueue": {
@@ -936,7 +943,15 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "priorityMatchingRule": "exact_event_beats_wildcard",
             "maxQueueDepth": 3,
             "stripMaxQueueDepth": 2,
-            "queueOverflowRule": "drop_lowest_tier_then_oldest",
+            "protectedQueueEvents": ["bonus"],
+            "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
+            "sameTierReplacementRule": (
+                "When an incoming event has the same tier >= 7 as the currently displaying HUD takeover "
+                "(for example, two jackpots in a row): if the active takeover has already displayed for at least "
+                "minHoldBeforeInterruptSec (0.45 s), the fresh equal-tier event immediately replaces it with a fresh "
+                "enter transition; if displayed for < 0.45 s, it enters the front of the queue and starts cleanly at 0.45 s."
+            ),
+            "comboOnJackpotRule": "queue_combo_immediately_after_jackpot",
             "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
             "dedupConsecutiveIdentical": True,
             "sameFrameCoalescingWindowSec": 0.12,
@@ -957,13 +972,13 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 5, "showPriorityTiers": [11, 10, 9], "boardMode": "full_board_takeover",
                     "durationSec": 2.4, "interruptsUpToTier": 5,
-                    "note": "Matches show_overlap_policy.json v2.2 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+                    "note": "Matches show_overlap_policy.json v2.3 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
                     "events": ["game_over", "tilt", "mode_start:wizard", "wizard:start", "wizard:end", "jackpot:wizard_super", "jackpot:super"],
                 },
                 {
                     "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
                     "durationSec": 2.0, "interruptsUpToTier": 4,
-                    "note": "Matches show_overlap_policy.json v2.2 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s) ALWAYS finishes before shoot_again or game_over begins.",
+                    "note": "Matches show_overlap_policy.json v2.3 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
                     "events": [
                         "multiball_start", "multiball_start:*", "extra_ball", "combo:grand",
                         "bonus:tower_super", "wizard:victory", "wizard:lit",
@@ -974,7 +989,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
                     "durationSec": 1.6, "interruptsUpToTier": 3,
-                    "note": "Matches show_overlap_policy.json v2.2 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+                    "note": "Matches show_overlap_policy.json v2.3 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
                     "events": [
                         "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
                         "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*",
@@ -984,7 +999,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
                     "durationSec": 1.3, "interruptsUpToTier": 2,
-                    "note": "Matches show_overlap_policy.json v2.2 progression_step (5); never interrupts >= tier 3 banners.",
+                    "note": "Matches show_overlap_policy.json v2.3 progression_step (5); never interrupts >= tier 3 banners.",
                     "events": [
                         "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
                         "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*",
@@ -995,10 +1010,10 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 1, "showPriorityTiers": [4, 3], "boardMode": "message_bay",
                     "durationSec": 1.1, "interruptsUpToTier": 1,
-                    "note": "Matches show_overlap_policy.json v2.2 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
+                    "note": "Matches show_overlap_policy.json v2.3 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
                     "events": [
                         "rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*",
-                        "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "spin:*",
+                        "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*",
                         "hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "enter:gate_*", "launch", "nudge",
                     ],
                 },
@@ -1026,7 +1041,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "font": "arcade_cyan", "tintRgb": [255, 232, 90], "minCapPt": 9.5,
             },
             "rule": (
-                "Matches show_overlap_policy.json v2.2 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and "
+                "Matches show_overlap_policy.json v2.3 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and "
                 "Line 2 (y=0.678, default tint #FFE85A) ALWAYS use the full ASCII 32..95 arcade_cyan glyph atlas "
                 "strictly clear of the ornamental divider [0.604..0.638]. score_gold is used strictly for pure numeric score readouts."
             ),
@@ -1039,10 +1054,13 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "minStripGlyphHeightPt": 10.0,
             "maxContinuousScoreHiddenSec": 3.6,
             "scoreRevealBreatherSec": 1.2,
-            "phaseSplitSec": 0.90,
+            "overflowBehavior": "defer_next_takeover_until_breather_complete",
+            "tier5to6PhaseMode": "single_phase_only",
+            "tier7to11PhaseMode": "even_50_50_two_phase_split",
+            "tier7to11MinPhaseSec": 0.80,
             "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
-            "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays with single-line >= 10.0 pt stripTitle + stripBadge for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
-            "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.4-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
+            "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays in SINGLE-PHASE mode (Left = stripTitle >= 10.0 pt, Right = stripBadge >= 10.0 pt) for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
+            "tier7to11Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt EVEN 50/50 2-phase stripTitle -> stripSubtitle (>= 0.80 s per phase) in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (deferring the next queued takeover until after a 1.2 s breather whenever continuous hidden score would exceed 3.6 s).",
             "restoreTarget": "Live comma-grouped score and status telemetry.",
         },
         "statusTelemetryFormat": {

@@ -1,6 +1,6 @@
 # Multiball Academy — Shared Menus & Interface Provenance (v5.2)
 
-All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, and menu audio are 100% original — generated on **2026-12-24** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations, 2K opaque for Flight Academy card art) and Google's `lyria-4` (original menu music loops), paired with 21 original deterministic 48 kHz 16-bit stereo PCM WAV conservatory SFX. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
+All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, and menu audio were made for this game — generated on **2026-12-24** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents) and `gemini-omni-1.2-flash` (tactile menu effects), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
 > **External Masters Policy:** To keep this public git repository lean, all 2K/4K image masters and raw audio masters are archived externally outside git and supplied to `build_interface.py` via `--masters-dir <dir>` or `PINBALL_ART_MASTERS`.
 
@@ -101,11 +101,11 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 | `ctrl_nudge_right_{normal,pressed}.png` | `gemini-nano-banana-3` | `2048x2048` | RGBA | `b61ceb09 / b975cd6d` | **Used** — Twin-matched `>>` Right Nudge key. |
 | `ctrl_pause_{normal,pressed}.png` | `gemini-nano-banana-3` | `2048x2048` | RGBA | `47756c0c / 4af7f56e` | **Used** — Pixel-locked circular `||` Pause dial key. |
 
-### Original Studio Menu Audio (`tools/art/interface/audio/`)
+### AI-made Menu Audio (`tools/art/interface/audio/`)
 
-All shared menu audio assets were generated on **2026-12-24** via Google's `gemini-omni-1.2-flash` (close-mic 48 kHz studio foley) and `lyria-4` (48 kHz studio acoustic conservatory ensembles & seamless music loops), mastered into 52 48 kHz 16-bit stereo PCM WAVs + 1 seamless spin loop + 2 music loops via `tools/art/interface/make_menu_audio.py`. Zero synthesized sine-wave effects; zero third-party samples; zero audio shared with any table or classic game.
+All shared menu audio assets were generated on **2026-12-24** via Google's `gemini-omni-1.2-flash` (48 kHz foley) and `lyria-4` (48 kHz acoustic conservatory ensembles & seamless music loops). They are not microphone recordings. Mastered into 51 48 kHz 16-bit stereo PCM WAVs + 1 seamless spin loop + 2 music loops via `tools/art/interface/make_menu_audio.py`. The script adds calculated overtones and short reflections to some effects. Zero third-party samples; zero audio shared with any table or classic game.
 
-| Raw Studio Master Take | Model | Date | SHA-256 (prefix) | Exported Menu WAVs Using This Master |
+| Raw Take | Model | Date | SHA-256 (prefix) | Exported Menu WAVs Using This Master |
 |---|---|---|---|---|
 | `music_menu_theme_raw.mp3` | `lyria-4` | 2026-12-24 | `03eaed5d6b5e3331` | `music_menu_theme.wav` (calibrated `-15.0 LUFS`, 16 bars @ 112 BPM, `0.14 dB` seam) |
 | `music_table_select_raw.mp3` | `lyria-4` | 2026-12-24 | `976a17e18cc3026f` | `music_table_select.wav` (calibrated `-14.5 LUFS`, 16 bars @ 118 BPM, `0.04 dB` seam) |
@@ -128,7 +128,7 @@ All shared menu audio assets were generated on **2026-12-24** via Google's `gemi
 | `lyria_game_over_clean.wav` | `lyria-4` | 2026-12-24 | `4f92b9a11cef65f9` | `sfx_game_over_curtain.wav`, `sfx_disabled_bump_{1..3}` |
 | `lyria_ui_chimes.wav` | `lyria-4` | 2026-12-24 | `899d590e31823b61` | Conservatory celesta/vibraphone harmonic polish across tactile menu cues |
 
-Unused/superseded menu studio takes archived outside git: `lyria_game_over.wav` (`7964217613b5dd6f`, `lyria-4`, 2026-12-24 — superseded by cleaner standalone phrases in `lyria_game_over_clean.wav`), `lyria_play_start.wav` (`40381cf710bdba12`, `lyria-4`, 2026-12-24 — superseded by cleaner zero-cymbal-wash harp & brass phrase in `lyria_high_score.wav`).
+Unused/superseded menu takes archived outside git: `lyria_game_over.wav` (`7964217613b5dd6f`, `lyria-4`, 2026-12-24 — superseded by cleaner standalone phrases in `lyria_game_over_clean.wav`), `lyria_play_start.wav` (`40381cf710bdba12`, `lyria-4`, 2026-12-24 — superseded by cleaner zero-cymbal-wash harp & brass phrase in `lyria_high_score.wav`).
 
 ---
 

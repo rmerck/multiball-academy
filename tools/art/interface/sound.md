@@ -1,8 +1,8 @@
 # Multiball Academy — Shared Menus & Interface Sound Specification (v2.0)
 
-All audio assets in `tools/art/interface/audio/` are delivered as **48 kHz 16-bit stereo PCM WAV** files (`17.7 MB` total across both seamless music loops, 51 real-recorded studio SFX takes covering 24 menu events, and 1 seamless loading loop), wired in [`audio/audio.json`](audio/audio.json) with 100% backward compatibility with `ui.json`.
+All audio assets in `tools/art/interface/audio/` are delivered as **48 kHz 16-bit stereo PCM WAV** files (`17.7 MB` total across both seamless music loops, 51 SFX takes covering 24 menu events, and 1 seamless loading loop), wired in [`audio/audio.json`](audio/audio.json) with 100% backward compatibility with `ui.json`.
 
-**Zero synthesized sine-wave effects.** Every button click, machined-brass toggle switch, split-flap letter drum, velvet theater shutter, mahogany cabinet thud, pinball cabinet solenoid, glass-and-chrome carousel detent, spinning chrome pinball, crystal bell, concert harp glissando, Rhodes chord, and big-band conservatory brass fanfare is mastered strictly from original studio recordings (`gemini-omni-1.2-flash` close-mic stereo studio foley + `lyria-4` 48 kHz acoustic conservatory ensembles). Zero audio files or raw takes are shared with any pinball table or the classic game.
+**The sounds are AI-made with Google models, not recorded with a microphone.** Every button click, machined-brass toggle switch, split-flap letter drum, velvet theater shutter, mahogany cabinet thud, pinball cabinet solenoid, glass-and-chrome carousel detent, spinning chrome pinball, crystal bell, concert harp glissando, Rhodes chord, and big-band conservatory brass fanfare is cut and mastered from generated audio (`gemini-omni-1.2-flash` for stereo foley + `lyria-4` for 48 kHz acoustic conservatory ensembles); the script adds calculated overtones and short reflections to some of them. Zero audio files or raw takes are shared with any pinball table or the classic game.
 
 ---
 
@@ -11,10 +11,10 @@ All audio assets in `tools/art/interface/audio/` are delivered as **48 kHz 16-bi
 The manifest follows the engine's stereo multi-take playback schema (`schemaVersion: "2.0"`):
 
 - **`mix`**: Global menu bus defaults (`crossfade: 0.45` s music transition, `musicGain: 0.72`, `sfxHeadroomDb: -1.5`, `maxVoices: 24`).
-- **`takes`**: Array of 2–3 distinct real studio recordings on frequent UI events (`focus_move`, `page_turn`, `table_switch`, `button_confirm`, `back_close`, `toggle_on`, `toggle_off`, `volume_step`, `disabled_bump`, `initials_step`, plus 2 takes on `warning_arm`, `pause_open`, `pause_resume`, `error_alert`, `transition_curtain`, `transition_wings_close`, `transition_wings_open`). Selected randomly without repeating the previous take; the primary filename in `"file"` matches `"takes"[0]` so all legacy `ui.json` filename bindings remain 100% compatible.
+- **`takes`**: Array of 2–3 distinct takes on frequent UI events (`focus_move`, `page_turn`, `table_switch`, `button_confirm`, `back_close`, `toggle_on`, `toggle_off`, `volume_step`, `disabled_bump`, `initials_step`, plus 2 takes on `warning_arm`, `pause_open`, `pause_resume`, `error_alert`, `transition_curtain`, `transition_wings_close`, `transition_wings_open`). Selected randomly without repeating the previous take; the primary filename in `"file"` matches `"takes"[0]` so all legacy `ui.json` filename bindings remain 100% compatible.
 - **`pitchJitter`**: Subtle organic pitch micro-variation (`0.015–0.025`, i.e., `±1.5–2.5%`) on repeated tactile UI controls so rapid navigation never sounds robotic.
 - **`pan`**: Subtle stereo placement (`-0.08` to `+0.08`, e.g., `toggle_on` slightly right `+0.08`, `toggle_off` slightly left `-0.08`, `back_close` slightly left `-0.06`).
-- **`gain` & Headroom**: Every WAV is mastered with clean peak headroom (`0.36–0.84`) and conservative manifest `gain` (`0.62–0.88`) so `peak * gain <= 0.74` across all 52 recordings — zero clipping and zero constant limiter pumping when rapid clicks overlap music.
+- **`gain` & Headroom**: Every WAV is mastered with clean peak headroom (`0.36–0.84`) and conservative manifest `gain` (`0.62–0.88`) so `peak * gain <= 0.74` across all 52 sound files — zero clipping and zero constant limiter pumping when rapid clicks overlap music.
 - **`priority`**: `2` (hover/boundary) -> `3` (standard UI & loop) -> `4` (confirm & table switch) -> `5` (pause, alerts, transitions, lock) -> `6` (hero fanfares & cadences).
 - **`duckMusic`**: `{ "db", "attack", "release" }` smoothly steps menu music back (`-3.5 dB` to `-8.5 dB`) during alerts, pause, title reveal, launch fanfare, initials lock, rank up, new high score, and game over.
 - **`loops`**: Contains `loading_spin` (`sfx_loading_spin.wav`), triggered via `"triggers": ["dialog_loading_loop", "table_loading_spin"]` during extended asynchronous table loads while the curtain wings are closed. Its equal-power stereo seam (`jump = 0.00000`, `0.086 dB` boundary variance) loops smoothly without engine-side seam smoothing.
@@ -66,10 +66,10 @@ Both untouched 16-bar (64-beat) seamless `lyria-4` master loops are calibrated c
 
 ## 4. Verification & Independent Audio Critic Review & Settlement
 
-- **Automated Verification (`check_sounds.py`):** 52 recordings across 24 SFX + 1 loop, **`17.7 MB`** total with both calibrated music loops — **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 CUT, 0 LATE, 0 KEY, 0 SEAM, 0 TONE (0/52), 0 DULL (0/52), 0 LOUD (0/52), 0 SAME SIDES (0/52), 0 ONE TAKE**.
+- **Automated Verification (`check_sounds.py`):** 52 sound files (51 takes across 24 SFX + 1 loop), **`17.7 MB`** total with both calibrated music loops — **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 CUT, 0 LATE, 0 KEY, 0 SEAM, 0 TONE (0/52), 0 DULL (0/52), 0 LOUD (0/52), 0 SAME SIDES (0/52), 0 ONE TAKE**.
 - **Cross-Table Uniqueness (`check_unique.py`):** Zero shared waveforms (`none`) and zero cross-table sound-alike hits (`>= 0.85`) against Abyss Carnival, Molten Sugar Kingdom, or Voltage Fang Festival.
 - **Independent Second-Pair-of-Ears Audio Critic Review & Settlement:**
-  An independent audio critic who did not create the menu sounds audited all 52 recordings solo and in the mix over both music tracks (`menus_showcase_mix.wav`, `reel_in_mix_menu_journey.wav`, `reel_solo_all_sfx.wav`). All 6 findings were settled in `make_menu_audio.py` (v3.0) and re-verified:
+  An independent audio critic who did not create the menu sounds audited all 52 sound files solo and in the mix over both music tracks (`menus_showcase_mix.wav`, `reel_in_mix_menu_journey.wav`, `reel_solo_all_sfx.wav`). All 6 findings were settled in `make_menu_audio.py` (v3.0) and re-verified:
   1. **`sfx_pause_open` harsh metallic clang & loudness spike (`-12.74 LUFS`):** Replaced the latch-clipped shutter slice with pure pre-latch velvet air glide (`lp = 7.5 kHz`) + warm settling conservatory chords, loudness-matching both `pause_open` takes (`-22.00 LUFS`) and both `pause_resume` takes (`-21.50 LUFS`).
   2. **`sfx_transition_wings_open` too hot/sizzly & `wings_close` early tail cutoff:** Rolled off upper-mid sizzle (`lp = 8.2 kHz`, `-3 dB` @ `4.2 kHz`), extended `wings_close` takes to `0.58 s` with natural decay below `-200 dB`, and loudness-matched all 6 curtain/wing takes (`curtain`, `wings_close`, `wings_open`) to exact `-21.00 LUFS`.
   3. **Front noise/whoosh on hero fanfares (`sfx_rank_up`, `sfx_play_start`, `sfx_title_intro`):** Re-sliced `sfx_rank_up` cleanly onto the pure concert harp glissando braided with regal French horns (removing the pre-harp cymbal swell), re-cut `sfx_play_start` onto the clean harp-arpeggio + brass launch hit (`1.44 s` natural ring-out, zero cymbal wash), and removed all front shutter wind from `sfx_title_intro`.
@@ -81,7 +81,7 @@ Both untouched 16-bar (64-beat) seamless `lyria-4` master loops are calibrated c
 
 ## 5. Build Usage
 
-Re-master all menu WAVs and regenerate `audio/audio.json` from the archived external raw studio recordings:
+Re-master all menu WAVs and regenerate `audio/audio.json` from the raw generated takes archived outside git:
 
 ```bash
 python tools/art/interface/make_menu_audio.py --raw-dir <raw-studio-takes-dir>

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.2",
+  "schemaVersion": "2.3",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -73,8 +73,10 @@
       "role": "Primary arcade LED Status Board (DMD-style) owning all live scores, awards, mode/multiball callouts, timers, animated sprite overlays, color wipes, and marquee choreography on both wide panels and compact portrait strips.",
       "maxQueueDepth": 3,
       "stripMaxQueueDepth": 2,
-      "queueOverflowRule": "drop_lowest_tier_then_oldest",
-      "queueOverflowDetail": "When the queue is at capacity and a new HUD message arrives: if incoming tier > lowest queued tier, evict the lowest-tier item (tie-break: oldest queued); if incoming tier == lowest queued tier and incoming tier >= 7, evict the oldest equal-tier queued item so fresh jackpots/multiballs win; otherwise drop the incoming lower-priority item.",
+      "protectedQueueEvents": ["bonus"],
+      "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
+      "queueOverflowDetail": "When the queue is at capacity and a new HUD message arrives: NEVER evict an event in protectedQueueEvents (such as 'bonus'). Among non-protected items, if incoming tier > lowest queued tier, evict the lowest-tier item (tie-break: oldest queued); if incoming tier == lowest queued tier and incoming tier >= 7, evict the oldest equal-tier queued item; otherwise drop the incoming lower-priority item.",
+      "sameTierReplacementRule": "When an incoming event has the same tier >= 7 as the currently displaying HUD takeover (for example, two jackpots in a row): if the active takeover has already displayed for at least minHoldBeforeInterruptSec (0.45 s), the fresh equal-tier event immediately replaces it with a fresh enter transition; if displayed for < 0.45 s, it enters the front of the queue and starts cleanly at 0.45 s.",
       "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
       "queuedShowChannelSplitDetail": "When an event's HUD banner waits behind a higher-tier LED takeover, its playfield lamps, flashers, physical toys, VFX, and SFX STILL execute immediately on impact (subject to per-lamp priority); ONLY its HUD message waits in the LED queue so playfield feedback never lags behind the ball.",
       "dedupConsecutiveIdentical": true,
@@ -109,8 +111,12 @@
         "maxSingleStripTakeoverSec": 1.8,
         "maxContinuousScoreHiddenSec": 3.6,
         "scoreRevealBreatherSec": 1.2,
-        "phaseSplitSec": 0.90,
-        "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay (which shrinks caps below 5 pt). Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. When a big moment carries both a hero title and a critical instruction/subtitle (e.g. 'ARROWS LIT' or 'SHOOT MAW!'), Left Bay displays stripTitle for the first 0.90 s and cleanly flips to single-line stripSubtitle for the remaining 0.90 s while Right Bay holds stripBadge (e.g. '3 BALLS!', '+3.0M!'). Across back-to-back queued takeovers, score and ball count may stay hidden for AT MOST 3.6 s continuously before the strip inserts a mandatory 1.2 s live score + ball breather."
+        "overflowBehavior": "defer_next_takeover_until_breather_complete",
+        "overflowDetail": "An already-started portrait strip takeover ALWAYS finishes its full scheduled hold (never truncated mid-word). Whenever starting the NEXT queued takeover would push continuous hidden-score duration past 3.6 s, the strip inserts the mandatory 1.2 s live-score + ball breather FIRST, then plays the queued takeover.",
+        "tier5to6PhaseMode": "single_phase_only",
+        "tier7to11PhaseMode": "even_50_50_two_phase_split",
+        "tier7to11MinPhaseSec": 0.80,
+        "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay. Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s) are strictly SINGLE-PHASE (Left Bay = stripTitle, Right Bay = stripBadge for the entire duration — zero brief 0.2 s flashes!). Tiers 7-11 (full_board_takeover, 1.6-1.8 s) use an EVEN 50/50 2-PHASE SPLIT (first 50% = stripTitle >= 0.80 s, second 50% = distinct stripSubtitle >= 0.80 s, Right Bay = stripBadge). Across back-to-back takeovers, continuous hidden score never exceeds 3.6 s before a mandatory 1.2 s breather."
       },
       "transitions": {
         "wipe_left": { "enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic" },
@@ -136,26 +142,28 @@
           "replacesScoreOnPortraitStrip": false
         },
         "strip_banner": {
-          "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >=10 pt stripTitle (or 2-phase title -> subtitle) and Right Bay to >=10 pt stripBadge for 1.1-1.4 s, then flips cleanly back to score.",
+          "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >=10 pt stripTitle and Right Bay to >=10 pt stripBadge in SINGLE-PHASE mode (no rapid second phrase!) for 1.1-1.4 s, then flips cleanly back to score.",
           "replacesScoreOnWidePanel": false,
           "replacesScoreOnPortraitStrip": true,
+          "stripPhaseMode": "single_phase_only",
           "stripHoldSec": [1.1, 1.4]
         },
         "full_board_takeover": {
-          "description": "Showstopper LED Status Board takeover (tiers 7-10: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s (while Window 3 still displays live rolling score!) and BOTH bays of the portrait phone strip transform in single-line >=10 pt 2-phase mode for 1.4-1.8 s, then wipe cleanly back to normal score layout.",
+          "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s (while Window 3 still displays live rolling score!) and BOTH bays of the portrait phone strip transform in single-line >=10 pt EVEN 50/50 2-phase mode (0.80-0.90 s per phase) for 1.6-1.8 s, then wipe cleanly back to normal score layout.",
           "replacesScoreOnWidePanel": true,
           "widePanelTakeoverAllWindows": true,
           "widePanelTakeoverHoldSec": [1.6, 2.4],
           "widePanelTakeoverMapping": {
             "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
-            "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '3 BALLS - ARROWS!', '+3,000,000!', 'HIT SPIRE 6X!', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
+            "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '+500,000 ARROWS!', '+3,000,000!', '6 HITS FOR SUPER', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
             "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
             "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF."
           },
           "replacesScoreOnPortraitStrip": true,
-          "stripHoldSec": [1.4, 1.8],
+          "stripPhaseMode": "even_50_50_two_phase_split",
+          "stripHoldSec": [1.6, 1.8],
           "portraitStripTakeoverMapping": {
-            "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (Phase 1: 0..0.90 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (Phase 2: 0.90..end) whenever stripSubtitle adds distinct info.",
+            "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (first 50%, >= 0.80 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (second 50%, >= 0.80 s) whenever stripSubtitle adds distinct info.",
             "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + SINGLE-LINE >= 10.0 pt #FFF4A6 stripBadge (e.g. '3 BALLS!', '+3.0M!', '6 HITS!', 'COMBO!')."
           }
         }
@@ -257,7 +265,7 @@
       "boardMode": "message_bay",
       "name": "shot_and_switch",
       "behavior": "Short local playfield FX + status-slot HUD readout; suppressed on HUD when superseded by a same-frame higher event.",
-      "events": ["rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "spin:*"]
+      "events": ["rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*"]
     },
     {
       "tier": 3,
@@ -293,15 +301,16 @@
       { "winner": "jackpot:wizard_super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*"] },
       { "winner": "jackpot:*", "suppresses": ["rail:*"] },
       { "winner": "combo:grand", "suppresses": ["rail:*", "combo:1", "combo:2", "combo:3"] },
-      { "winner": "voltage:*", "suppresses": ["hit:captive_*"] },
+      { "winner": "voltage:*", "suppresses": ["hit:captive_*"], "channels": ["all"] },
       { "winner": "mode_complete:*", "suppresses": ["mode_step:*", "rail:*", "enter:hole_*"] },
       { "winner": "mode_start:*", "suppresses": ["enter:hole_*"] },
       { "winner": "mystery:*", "suppresses": ["enter:hole_*"] },
       { "winner": "skill_shot:*", "suppresses": ["enter:roll_*", "rail:*"] },
       { "winner": "tilt", "suppresses": ["tilt:warn_1", "tilt:warn_2", "nudge"] }
     ],
-    "comboOnJackpotRule": "Combo steps (combo:1..3) earned on the same shot as a jackpot are NOT suppressed: the jackpot owns the immediate hero takeover and appends '+ COMBO' to Window 3 telemetry (or queues the combo banner cleanly behind the jackpot) so combo awards are always visible to the player.",
-    "note": "Suppression cancels only the redundant HUD/GI override of the superseded precursor; physical toy animations and distinct mechanical hits still run."
+    "comboOnJackpotRule": "queue_combo_immediately_after_jackpot",
+    "comboOnJackpotDetail": "Combo steps (combo:1..3) earned on the same shot as a jackpot are NOT suppressed: the jackpot owns the immediate hero takeover, and the earned combo banner queues immediately behind it in the HUD queue (works identically on wide panels and portrait phone strips).",
+    "note": "Unless 'channels': ['all'] is specified (as for voltage:* suppressing duplicate hit:captive_* audio/lamps/FX on the same impact), suppression cancels only the redundant HUD/GI override of the superseded precursor while physical toy animations and distinct mechanical hits still run."
   },
   "stateGuards": {
     "multiballDrainSuppression": "When ballsInPlay > 1, draining one ball does NOT trigger the single-ball drain show or dim lights; only losing the final active ball triggers drain.",
