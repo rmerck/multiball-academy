@@ -176,6 +176,8 @@ void PackShell::unload() noexcept {
   textures_.clear();
   skin_.reset();
   game_.reset();
+  previousBalls_.clear();
+  previousSprites_.clear();
   music_.clear();
 }
 
@@ -716,12 +718,19 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   if (screen_ == Screen::Over) {
     overSeconds_ += std::clamp(seconds, 0.0, 0.1);
   }
-  if (!game_ || screen_ == Screen::Paused || screen_ == Screen::Picker) {
+  // As on the classic table (PauseClock): the first frame after standing
+  // still, or after loading a table, adds no time.
+  const bool halted = !game_ || still();
+  const double simulated = clock_.simulated(seconds, halted);
+  if (halted) {
     return cues;
   }
-  const int count = timestep_.advance(seconds);
+  const int count = timestep_.advance(simulated);
   const pack::TableSpec& spec = game_->spec();
   for (int i = 0; i < count; ++i) {
+    if (i + 1 == count) {
+      keepPrevious();
+    }
     game_->step(screen_ == Screen::Playing ? input() : InputState{});
     lights_.observe(*game_);
     latched_ = {};
@@ -767,6 +776,15 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   return cues;
 }
 
+void PackShell::keepPrevious() {
+  previousBalls_ = game_->balls();
+  previousSprites_.resize(game_->spec().sprites.size());
+  for (std::size_t i = 0; i < previousSprites_.size(); ++i) {
+    previousSprites_[i] = game_->sprite(i);
+  }
+  previousStep_ = game_->stepCount();
+}
+
 void PackShell::drawTable(const SDL_FRect& area) {
   const pack::TableSpec& spec = game_->spec();
   const float scale = area.w / spec.width;
@@ -781,7 +799,27 @@ void PackShell::drawTable(const SDL_FRect& area) {
     const double degrees = static_cast<double>(pose.angle) * 180.0 / 3.141592653589793;
     SDL_RenderTextureRotated(renderer_, art, from, &to, degrees, &about, SDL_FLIP_NONE);
   };
-  const std::vector<pack::Ball> balls = game_->balls();
+  std::vector<pack::Ball> balls = game_->balls();
+  // The picture lies between the last two steps: without this a 165 Hz screen
+  // shows the same one in a quarter of its frames, and a 120 Hz one can show
+  // none or two steps a frame. Not when the snapshot is from another step (a
+  // new or restored game).
+  const bool between = previousStep_ + 1 == game_->stepCount() &&
+                       previousSprites_.size() == spec.sprites.size();
+  const auto alpha = static_cast<float>(timestep_.alpha());
+  // Further than a ball can travel in a step: it was moved, so is not slid.
+  const float jump = spec.ballRadius * 3.0F;
+  if (between) {
+    for (pack::Ball& ball : balls) {
+      const auto was = std::ranges::find(previousBalls_, ball.slot, &pack::Ball::slot);
+      if (was == previousBalls_.end() ||
+          std::hypot(ball.position.x - was->position.x, ball.position.y - was->position.y) > jump) {
+        continue;
+      }
+      ball.position.x = std::lerp(was->position.x, ball.position.x, alpha);
+      ball.position.y = std::lerp(was->position.y, ball.position.y, alpha);
+    }
+  }
   const auto layer = [&](int level) {
     // Sprites with a negative order lie under the lamps.
     const auto sprites = [&](bool beneath) {
@@ -790,7 +828,15 @@ void PackShell::drawTable(const SDL_FRect& area) {
         if (sprite.layer != level || (sprite.order < 0) != beneath) {
           continue;
         }
-        const pack::SpriteState state = game_->sprite(i);
+        pack::SpriteState state = game_->sprite(i);
+        if (between) {
+          const pack::Pose& was = previousSprites_[i].pose;
+          pack::Pose& pose = state.pose;
+          pose.offset.x = std::lerp(was.offset.x, pose.offset.x, alpha);
+          pose.offset.y = std::lerp(was.offset.y, pose.offset.y, alpha);
+          // The short way round: a spinning sprite's angle wraps.
+          pose.angle = was.angle + std::remainder(pose.angle - was.angle, 6.2831853F) * alpha;
+        }
         SDL_Texture* const art = texture(sprite.image);
         float w = 0.0F;
         float h = 0.0F;

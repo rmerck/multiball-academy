@@ -10,6 +10,7 @@
 
 #include "core/FixedTimestep.hpp"
 #include "core/Input.hpp"
+#include "core/LoopPolicy.hpp"
 #include "core/ScreenLayout.hpp"
 #include "core/Sound.hpp"
 #include "core/pack/ClipMixer.hpp"
@@ -65,6 +66,10 @@ class PackShell {
   void addAudio(std::span<float> out) noexcept;
   [[nodiscard]] bool hasMusic() const noexcept;
   [[nodiscard]] bool playing() const noexcept { return screen_ == Screen::Playing; }
+  // Nothing on screen moves until the next event.
+  [[nodiscard]] bool still() const noexcept {
+    return screen_ == Screen::Picker || screen_ == Screen::Paused;
+  }
   void setVolumes(bool sound, bool music) noexcept;
   // Stops the game where it is: the application is going away.
   void pause() noexcept;
@@ -110,6 +115,9 @@ class PackShell {
   void releaseControls() noexcept;
   [[nodiscard]] InputState input() const noexcept;
   void drawTable(const SDL_FRect& area);
+  // Remembers where everything is before a frame's last step, so that the
+  // picture can be drawn part-way between that step and the one before it.
+  void keepPrevious();
   void drawHud(const pack::PackLayout& where);
   void drawMenu();
   [[nodiscard]] pack::DesignScreen designed() const noexcept;
@@ -135,6 +143,10 @@ class PackShell {
   std::unique_ptr<ScoreStore> scoreStore_;
   HighScores scores_;
   FixedTimestep timestep_;
+  PauseClock clock_;
+  std::vector<pack::Ball> previousBalls_;
+  std::vector<pack::SpriteState> previousSprites_;
+  std::uint64_t previousStep_ = 0;  // The step count they were taken at.
   std::vector<Touch> touches_;
   InputState keys_;
   InputState latched_;  // Presses the game has not stepped on yet.

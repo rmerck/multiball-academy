@@ -368,12 +368,13 @@ std::size_t PackGame::ballCount() const noexcept {
 
 std::vector<Ball> PackGame::balls() const {
   std::vector<Ball> out;
-  for (const Slot& ball : slots_) {
+  for (std::size_t i = 0; i < slots_.size(); ++i) {
+    const Slot& ball = slots_[i];
     if (ball.active) {
       const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
       out.push_back({{p.x * unitsPerMetre_, p.y * unitsPerMetre_},
                      b2Rot_GetAngle(b2Body_GetRotation(ball.body)),
-                     ball.level});
+                     ball.level, static_cast<int>(i)});
     }
   }
   return out;
