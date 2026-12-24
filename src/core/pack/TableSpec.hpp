@@ -131,7 +131,8 @@ struct Lamp {
   float w = 0.0F;
   float h = 0.0F;
   int layer = 0;
-  int columns = 1;  // The picture may be a row of cells; this lamp is one.
+  int columns = 1;  // The picture may be a sheet of cells; this lamp is one,
+  int rows = 1;     // numbered along the rows.
   int frame = 0;
   float angle = 0.0F;  // Degrees about the lamp's middle.
   std::uint8_t red = 255;

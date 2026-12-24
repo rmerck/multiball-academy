@@ -27,6 +27,7 @@ struct Ball {
   Vec2 position{};  // Table units.
   float angle = 0.0F;
   int level = 0;
+  int slot = 0;  // The same ball from one step to the next.
 };
 
 // Where a part is now: how far it has moved and turned (radians) from where

@@ -383,7 +383,8 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     l.h = r.number(v["h"], "lamp.h", 0.0, kMaxCoordinate);
     l.layer = r.integer(v["layer"], "lamp.layer", 0, 0, 1);
     l.columns = r.integer(v["columns"], "lamp.columns", 1, 1, 64);
-    l.frame = r.integer(v["frame"], "lamp.frame", 0, 0, l.columns - 1);
+    l.rows = r.integer(v["rows"], "lamp.rows", 1, 1, 64);
+    l.frame = r.integer(v["frame"], "lamp.frame", 0, 0, l.columns * l.rows - 1);
     l.angle = r.optional(v["angle"], "lamp.angle", 0.0, -360.0, 360.0);
     l.offAlpha = r.optional(v["offAlpha"], "lamp.offAlpha", 0.0, 0.0, 1.0);
     l.offShade = r.optional(v["offShade"], "lamp.offShade", 1.0, 0.0, 1.0);

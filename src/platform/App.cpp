@@ -348,7 +348,7 @@ int App::run() {
     // taking sound and a tail can never finish. With no audio device nothing
     // drains the mixer, so its voices never end and do not count.
     // With the tables up it is their game that moves or stands still.
-    const bool standing = tablesOpen() ? !packs_->playing() : halted();
+    const bool standing = tablesOpen() ? packs_->still() : halted();
     haltedFrames_ = standing ? haltedFrames_ + 1 : 0;
     SDL_Event event;
     if (sleepsWhileHalted(standing, options_.frameLimit.has_value(),
@@ -407,10 +407,19 @@ FrameResult App::iterate(bool restWhenStill) {
         });
       }
       updateIdleTimer();
-      if (!backgrounded_) {
+      // As for the classic table: where the system drives the loop, a
+      // picture that stands still is not drawn again, which leaves the
+      // device cooler for the frames that move.
+      const bool unchanged = restWhenStill && !options_.frameLimit && packs_->still() &&
+                             redrawsDue_ == 0;
+      if (!backgrounded_ && !unchanged) {
         refreshTablesAccessibility();
         packs_->render();
+        drawFrameStats();
         presented_ = SDL_RenderPresent(renderer_.get());
+        if (presented_ && redrawsDue_ > 0) {
+          --redrawsDue_;
+        }
         ++drawnFrames_;
       }
       ++frames_;
@@ -951,6 +960,7 @@ void App::render(double alpha, bool cursorLit) {
     if (tablesButtonShown()) {
       drawTablesButton();
     }
+    drawFrameStats();
     presented_ = SDL_RenderPresent(r);
     if (!presented_) {
       noteRenderFailure("SDL_RenderPresent");
@@ -990,10 +1000,17 @@ void App::render(double alpha, bool cursorLit) {
     drawInitialsEntry(r, *entry_, pending_.score, cursorLit, layout_, art);
   }
 
+  drawFrameStats();
   presented_ = SDL_RenderPresent(r);
   if (!presented_) {
     noteRenderFailure("SDL_RenderPresent");
   }
+}
+
+void App::drawFrameStats() {
+#if defined(PINBALL_FRAME_STATS)
+  frameStats_.draw(renderer_.get());
+#endif
 }
 
 }  // namespace pinball

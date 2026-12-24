@@ -46,7 +46,9 @@ OPENING_SIDES = 16
 TABLES = {"abyss_carnival": {"script": "abyss_carnival"}}
 
 # Triggers in audio.json that the engine knows by another name.
-TRIGGERS = {"ball_drain": "drain", "game_over": "gameOver"}
+TRIGGERS = {
+    # Under its own id the sensor would sound it on every crossing.
+    "kickback_left": "kickback","ball_drain": "drain", "game_over": "gameOver"}
 # Sprites the rules know by a shorter name than their sheet's.
 SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_anglerfish_body": "canopy", "toy_ferris_base": "ferris_base",
@@ -122,6 +124,7 @@ class Builder:
         scale = size / s["cellUnits"][0]
         w, h = (v * scale for v in s["cellUnits"])
         self.lamps.append({"id": ident, "image": self.image(sheet), "columns": s["columns"],
+                           "rows": -(-len(s["frameOrder"]) // s["columns"]),
                            "frame": self.frame(sheet, frame_name),
                            "x": round(centre[0] - w / 2, 2), "y": round(centre[1] - h / 2, 2),
                            "w": round(w, 2), "h": round(h, 2), **more})
@@ -531,7 +534,8 @@ class Builder:
             fx, p = f["sheet"], f["placement"]
             cell = self.sheets[fx]["cellUnits"][0]
             at = moved(f["center"], p)
-            self.sprite(f["id"], fx, at, frame=self.frame(fx, "flasher_off"),
+            # Beneath the lamps (order below 0), or the dark dome covers its flash.
+            self.sprite(f["id"], fx, at, order=-1, frame=self.frame(fx, "flasher_off"),
                         scale=p["scale"] * off, angle=p["angle"], **above)
             self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * lit,
                       layer=1, tint=TINTS.get(f["color"], [255, 255, 255]))

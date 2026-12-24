@@ -835,7 +835,7 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
       kickbackLit_ = false;
       kickFired_ = game.seconds() + 0.35;
       game.kickBalls(kKickback, 30.0F, {0.0F, -1350.0F});
-      game.playSound("kickback_left");
+      game.playSound("kickback");
       game.say("KICKBACK");
     }
   } else if (verb == "enter" && id.starts_with("roll_")) {
@@ -870,15 +870,21 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
     spireHit(game);
   } else if (name == "hit:captive_prism") {
     score(game, 25'000);
-    ++made_[Prism];
+    // While every arrow is lit, the prism's pays like the others.
+    if (mawBall_ || wizard_) {
+      shot(game, Prism, false);
+    } else {
+      ++made_[Prism];
+    }
     if (running(game, Surge) && surgeTaken_ < 3) {
       if (++surgeTaken_ == 3) {
         modeDone(game, Surge, surgeValue_, "PRISM SURGE COMPLETE");
+      modeEnds_[Surge] = 0.0;
       } else {
         jackpot(game, surgeValue_, "PRISM SURGE", "jackpot:prism_surge");
+        modeEnds_[Surge] = game.seconds() + kModeSeconds[Surge];
       }
       surgeValue_ += 1'500'000;
-      modeEnds_[Surge] = game.seconds() + kModeSeconds[Surge];
     }
     if (++prismHits_ % 2 == 0) {
       voltage_ = voltage_ == 1 ? 2 : voltage_ == 2 ? 3 : 5;
@@ -909,6 +915,8 @@ void AbyssCarnival::event(PackGame& game, std::string_view name) {
     showdown_ = false;
     mawBall_ = false;
     ferrisBall_ = false;
+    wizardMawLit_ = false;
+    superLit_ = false;
   } else if (name == "tilt") {
     bonus_ = 0;
     modeEnds_.fill(0.0);
