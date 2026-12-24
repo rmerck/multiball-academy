@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -186,7 +187,12 @@ std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
       out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
     }
   };
-  const auto name = [&out](const char* t) { out.insert(out.end(), t, t + 4); };
+  // Byte by byte: GCC 13 wrongly warns about inserting a range here.
+  const auto name = [&out](std::string_view t) {
+    for (const char c : t) {
+      out.push_back(static_cast<std::uint8_t>(c));
+    }
+  };
   const auto data = static_cast<std::uint32_t>(samples.size() * 2);
   name("RIFF");
   put(36 + data, 4);
