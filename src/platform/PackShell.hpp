@@ -15,6 +15,7 @@
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
+#include "core/pack/PackLights.hpp"
 #include "platform/Assets.hpp"
 #include "platform/PackSkin.hpp"
 #include "platform/SaveStore.hpp"
@@ -58,7 +59,7 @@ class PackShell {
   // False once the player has chosen the classic table.
   void handleEvent(const SDL_Event& event);
   // Steps the game by the time that has passed.
-  Cues frame(double seconds);
+  Cues frame(double seconds, bool reduceMotion);
   void render();
   // Adds the table's own sounds to what is already in out.
   void addAudio(std::span<float> out) noexcept;
@@ -129,6 +130,7 @@ class PackShell {
   std::map<std::string, TexturePtr> textures_;
   std::unique_ptr<PackSkin> skin_;  // Null: the plain display and buttons.
   std::map<std::string, pack::Clip> clips_;  // By file.
+  pack::PackLights lights_;
   pack::ClipMixer clipMixer_;
   std::unique_ptr<ScoreStore> scoreStore_;
   HighScores scores_;

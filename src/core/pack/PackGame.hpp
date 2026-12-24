@@ -36,6 +36,22 @@ struct Pose {
   float angle = 0.0F;
 };
 
+struct Rgb {
+  std::uint8_t red = 255;
+  std::uint8_t green = 255;
+  std::uint8_t blue = 255;
+};
+
+// A colour and level a script lays over a lamp's own state, for a chase.
+// Only the picture: it is no part of the game and is not saved.
+struct LampRun {
+  bool on = false;
+  bool urgent = false;  // Time is running out.
+  float level = 0.0F;
+  Rgb colour{};
+  Rgb rest{};  // Held instead of the chase with reduce motion.
+};
+
 struct SpriteState {
   bool visible = true;
   int frame = 0;
@@ -70,6 +86,11 @@ class PackGame {
   [[nodiscard]] std::vector<Ball> balls() const;
 
   [[nodiscard]] bool lampLit(std::size_t lamp) const noexcept;
+  [[nodiscard]] int lampState(std::size_t lamp) const noexcept;  // 0 off, 1 on, 2 blink.
+  [[nodiscard]] const LampRun& lampRun(std::size_t lamp) const noexcept;
+  // One more than the step the lamp was last asked to flash, or 0.
+  [[nodiscard]] std::uint64_t lampFlashed(std::size_t lamp) const noexcept;
+  [[nodiscard]] std::uint64_t stepCount() const noexcept { return steps_; }
   [[nodiscard]] bool dropDown(std::size_t element) const noexcept;
   [[nodiscard]] Pose elementPose(std::size_t element) const noexcept;
   [[nodiscard]] SpriteState sprite(std::size_t index) const noexcept;
@@ -89,6 +110,10 @@ class PackGame {
   void addScore(std::uint64_t points) { award(points); }
   void setLamp(std::string_view id, int state);  // 0 off, 1 on, 2 blink.
   [[nodiscard]] bool lampOn(std::string_view id) const noexcept;  // On or blinking.
+  void runLamp(std::string_view id, const LampRun& run);  // {} ends it.
+  void flashLamp(std::string_view id);
+  // Seconds a riser has left before it sinks by itself; 0 if it will not.
+  [[nodiscard]] double riserSecondsLeft(std::string_view id) const noexcept;
   void say(std::string text);
   void playSound(std::string_view name);
   void playMusic(std::string_view name) { music_ = name; }
@@ -202,6 +227,8 @@ class PackGame {
   std::unique_ptr<TableScript> script_;
   b2BodyId anchor_{};  // What captive targets slide against.
   std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.
+  std::vector<LampRun> runs_;          // Per lamp,
+  std::vector<std::uint64_t> flashed_;  // and when it was last to flash.
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;
   std::vector<std::string> sounds_;
