@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/Vec2.hpp"
+#include "core/pack/ClipMixer.hpp"
 
 // A table read from a file: its own size, ball, geometry, art, lamps,
 // moving pieces, sounds and rules. docs/TABLES.md is the file format. The
@@ -184,6 +185,35 @@ struct Rule {
   std::vector<Action> actions;
 };
 
+// A value that follows the ball's speed: `from` at speedFrom or below, `to`
+// at speedTo or above, and in proportion between.
+struct SpeedCurve {
+  float speedFrom = 0.0F;
+  float speedTo = 0.0F;
+  float from = 1.0F;
+  float to = 1.0F;
+
+  [[nodiscard]] bool set() const noexcept { return speedTo > speedFrom; }
+  [[nodiscard]] float at(float speed) const noexcept {
+    const float part = (speed - speedFrom) / (speedTo - speedFrom);
+    return from + (to - from) * (part < 0.0F ? 0.0F : part > 1.0F ? 1.0F : part);
+  }
+};
+
+// The takes for a strike no faster than upTo (0: any speed).
+struct SoundBand {
+  float upTo = 0.0F;
+  float gain = 1.0F;
+  std::vector<std::string> takes;
+};
+
+// A second sound that goes with an effect.
+struct SoundLayer {
+  float delaySeconds = 0.0F;
+  float gain = 1.0F;
+  std::vector<std::string> takes;
+};
+
 struct SoundFile {
   std::string name;  // What Action::Sound and the built-in events call it.
   std::string file;
@@ -191,6 +221,19 @@ struct SoundFile {
   bool music = false;
   std::uint32_t loopStart = 0;  // Frames, music only.
   std::uint32_t loopEnd = 0;    // 0: the end of the file.
+  // All optional; see docs/TABLES.md. `takes` holds `file` if none is named.
+  std::vector<std::string> takes{};
+  std::vector<SoundBand> bands{};
+  std::vector<SoundLayer> layers{};
+  SpeedCurve gainByStrength{};
+  SpeedCurve gainBySpeed{};  // Loops.
+  SpeedCurve pitchBySpeed{};
+  float pitchJitter = 0.0F;
+  float pan = 0.0F;
+  bool panByElement = false;
+  bool loop = false;  // Held while a ball rolls, not played once.
+  int priority = 0;
+  Duck duck{};
 };
 
 struct TableSpec {
@@ -223,6 +266,7 @@ struct TableSpec {
   std::vector<Lamp> lamps;
   std::vector<Rule> rules;
   std::vector<SoundFile> sounds;
+  float musicCrossfade = ClipMixer::kCrossfadeSeconds;
 
   [[nodiscard]] int findElement(std::string_view elementId) const noexcept;
   [[nodiscard]] int findLamp(std::string_view lampId) const noexcept;

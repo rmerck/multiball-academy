@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/Input.hpp"
+#include "core/pack/SoundBoard.hpp"
 #include "core/pack/TableSpec.hpp"
 
 // A game on a table read from a file. Advanced in fixed steps; the same
@@ -99,6 +100,15 @@ class PackGame {
   // Sound names asked for by the latest step, and the music last asked for.
   [[nodiscard]] std::span<const std::string> sounds() const noexcept { return sounds_; }
   [[nodiscard]] const std::string& music() const noexcept { return music_; }
+  // For each of sounds(): the ball's speed (table units a second) and where
+  // across the table; below zero when not known.
+  struct CueAt {
+    float speed = -1.0F;
+    float x = -1.0F;
+  };
+  [[nodiscard]] std::span<const CueAt> cuesAt() const noexcept { return cuesAt_; }
+  // What the rolling ball sounds follow.
+  [[nodiscard]] Rolling rolling() const noexcept;
 
   // How far a spinner has turned, radians.
   [[nodiscard]] float spinnerAngle(std::size_t element) const noexcept;
@@ -204,11 +214,12 @@ class PackGame {
   void readContacts();
   void fire(const std::string& event);
   void run(const Action& action);
-  void cue(std::string_view name);
+  void cue(std::string_view name, float speed = -1.0F, float x = -1.0F);
   // "kind:element" when the table has a sound named for that element.
-  void cue(std::string_view kind, std::string_view element);
+  void cue(std::string_view kind, std::string_view element, float speed = -1.0F);
   // A riser's sound "<id>:<what>" if the table has it, felt as `kind`.
-  void cueRiser(std::string_view kind, const std::string& id, std::string_view what);
+  void cueRiser(std::string_view kind, const std::string& id, std::string_view what,
+                float speed = -1.0F);
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
@@ -237,6 +248,7 @@ class PackGame {
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;
   std::vector<std::string> sounds_;
+  std::vector<CueAt> cuesAt_;
   std::vector<std::string> pending_;  // Events waiting to be run.
   std::string music_;
   std::string message_;

@@ -100,6 +100,90 @@ constexpr std::array<std::pair<std::string_view, Element::Kind>, 15> kKinds{{
     {"riser", Element::Kind::Riser},
 }};
 
+// "takes": [files], or "file": one.
+std::vector<std::string> readTakes(Reader& r, const Json& v) {
+  std::vector<std::string> takes;
+  for (const Json& t : v["takes"].items()) {
+    takes.push_back(r.text(t, "sound.takes"));
+  }
+  if (takes.empty() && !v["file"].isNull()) {
+    takes.push_back(r.text(v["file"], "sound.file"));
+  }
+  if (takes.size() > 16) {
+    r.fail("too many takes of a sound");
+  }
+  return takes;
+}
+
+// {"speed": [slow, fast], <what>: [at slow, at fast]}.
+SpeedCurve readCurve(Reader& r, const Json& v, std::string_view what, double least, double most) {
+  SpeedCurve curve;
+  if (v.isNull()) {
+    return curve;
+  }
+  const Vec2 speed = r.point(v["speed"], "sound speed");
+  const Vec2 value = r.point(v[what], what);
+  curve = {speed.x, speed.y, value.x, value.y};
+  const auto outside = [least, most](float x) {
+    return static_cast<double>(x) < least || static_cast<double>(x) > most;
+  };
+  if (!curve.set() || curve.speedFrom < 0.0F || outside(curve.from) || outside(curve.to)) {
+    r.fail("sound: a curve over speed is out of range: " + std::string(what));
+  }
+  return curve;
+}
+
+SoundFile readSound(Reader& r, const Json& v) {
+  SoundFile s;
+  s.name = r.text(v["name"], "sound.name");
+  s.takes = readTakes(r, v);
+  s.gain = r.optional(v["gain"], "gain", 1.0, 0.0, 4.0);
+  s.music = v["music"].boolean();
+  s.loop = v["loop"].boolean();
+  s.loopStart = static_cast<std::uint32_t>(r.optional(v["loopStart"], "loopStart", 0, 0, 1.0e8));
+  s.loopEnd = static_cast<std::uint32_t>(r.optional(v["loopEnd"], "loopEnd", 0, 0, 1.0e8));
+  for (const Json& b : v["strength"].items()) {
+    s.bands.push_back({r.optional(b["upTo"], "upTo", 0.0, 0.0, 100000.0),
+                       r.optional(b["gain"], "gain", 1.0, 0.0, 4.0), readTakes(r, b)});
+    if (s.bands.back().takes.empty()) {
+      r.fail("sound '" + s.name + "': a strength band has no file");
+    }
+  }
+  for (const Json& l : v["layers"].items()) {
+    s.layers.push_back({r.optional(l["delayMs"], "delayMs", 0.0, 0.0, 5000.0) / 1000.0F,
+                        r.optional(l["gain"], "gain", 1.0, 0.0, 4.0), readTakes(r, l)});
+    if (s.layers.back().takes.empty()) {
+      r.fail("sound '" + s.name + "': a layer has no file");
+    }
+  }
+  if (s.bands.size() > 8 || s.layers.size() > 4) {
+    r.fail("sound '" + s.name + "': too many bands or layers");
+  }
+  s.gainByStrength = readCurve(r, v["gainByStrength"], "gain", 0.0, 4.0);
+  s.gainBySpeed = readCurve(r, v["gainBySpeed"], "gain", 0.0, 4.0);
+  s.pitchBySpeed = readCurve(r, v["pitchBySpeed"], "pitch", 0.25, 4.0);
+  s.pitchJitter = r.optional(v["pitchJitter"], "pitchJitter", 0.0, 0.0, 0.5);
+  if (v["pan"].string() == "element") {
+    s.panByElement = true;
+  } else {
+    s.pan = r.optional(v["pan"], "pan", 0.0, -1.0, 1.0);
+  }
+  s.priority = r.integer(v["priority"], "priority", 0, -100, 100);
+  if (const Json& d = v["duckMusic"]; !d.isNull()) {
+    s.duck = {r.number(d["db"], "duckMusic.db", -60.0, 0.0),
+              r.number(d["attack"], "duckMusic.attack", 0.001, 5.0),
+              r.number(d["release"], "duckMusic.release", 0.001, 5.0)};
+  }
+  if (!s.takes.empty()) {
+    s.file = s.takes.front();
+  } else if (!s.bands.empty()) {
+    s.file = s.bands.front().takes.empty() ? std::string() : s.bands.front().takes.front();
+  } else {
+    r.fail("sound '" + s.name + "' has no file");
+  }
+  return s;
+}
+
 Element readElement(Reader& r, const Json& v) {
   Element e;
   const std::string_view type = v["type"].string();
@@ -482,15 +566,11 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     }
   }
   for (const Json& v : doc["sounds"].items()) {
-    SoundFile s;
-    s.name = r.text(v["name"], "sound.name");
-    s.file = r.text(v["file"], "sound.file");
-    s.gain = r.optional(v["gain"], "gain", 1.0, 0.0, 4.0);
-    s.music = v["music"].boolean();
-    s.loopStart = static_cast<std::uint32_t>(r.optional(v["loopStart"], "loopStart", 0, 0, 1.0e8));
-    s.loopEnd = static_cast<std::uint32_t>(r.optional(v["loopEnd"], "loopEnd", 0, 0, 1.0e8));
-    t.sounds.push_back(std::move(s));
+    t.sounds.push_back(readSound(r, v));
   }
+  t.musicCrossfade = r.optional(doc["mix"]["crossfade"], "mix.crossfade",
+                                static_cast<double>(ClipMixer::kCrossfadeSeconds),
+                                0.001, 30.0);
   for (const Json& v : doc["rules"].items()) {
     Rule rule;
     rule.event = r.text(v["on"], "rule.on");
@@ -577,6 +657,13 @@ std::vector<std::string> tableFiles(const TableSpec& spec) {
   }
   for (const SoundFile& s : spec.sounds) {
     files.push_back(s.file);
+    files.insert(files.end(), s.takes.begin(), s.takes.end());
+    for (const SoundBand& b : s.bands) {
+      files.insert(files.end(), b.takes.begin(), b.takes.end());
+    }
+    for (const SoundLayer& l : s.layers) {
+      files.insert(files.end(), l.takes.begin(), l.takes.end());
+    }
   }
   std::ranges::sort(files);
   const auto repeated = std::ranges::unique(files);

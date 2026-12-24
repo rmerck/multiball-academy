@@ -5,6 +5,9 @@
 #include <cstdio>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <numbers>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -19,6 +22,7 @@
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
 #include "core/pack/PackLights.hpp"
+#include "core/pack/SoundBoard.hpp"
 #include "core/pack/TableScript.hpp"
 #include "core/pack/Wav.hpp"
 
@@ -271,8 +275,9 @@ void packCheckMovedKickerKick() {
   CHECK(!balls.empty() && balls[0].position.y < 1020.0F);
 }
 
-// A mono 16 bit file at 24 kHz holding these samples.
-std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
+// A 16 bit file holding these samples; mono at 24 kHz unless said.
+std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples, std::uint32_t channels = 1,
+                              std::uint32_t rate = 24000) {
   std::vector<std::uint8_t> out;
   const auto put = [&out](std::uint32_t v, int bytes) {
     for (int i = 0; i < bytes; ++i) {
@@ -292,10 +297,10 @@ std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
   name("fmt ");
   put(16, 4);
   put(1, 2);
-  put(1, 2);
-  put(24000, 4);
-  put(48000, 4);
-  put(2, 2);
+  put(channels, 2);
+  put(rate, 4);
+  put(rate * channels * 2, 4);
+  put(channels * 2, 2);
   put(16, 2);
   name("data");
   put(data, 4);
@@ -1020,32 +1025,241 @@ void packCheckCuesWithoutFiles() {
   CHECK(std::ranges::find(game.sounds(), std::string("flipper")) != game.sounds().end());
 }
 
+// A clip of one value throughout, mono.
+pack::Clip level(float value, std::size_t frames) {
+  pack::Clip clip;
+  clip.samples.assign(frames, value);
+  clip.sourceRate = pack::kClipRate;
+  return clip;
+}
+
+std::vector<float> render(pack::ClipMixer& mixer, std::size_t frames) {
+  std::vector<float> out(frames * 2, 0.0F);
+  mixer.render(out);
+  return out;
+}
+
+// The largest change from one frame to the next on the left.
+float biggestStep(const std::vector<float>& out) {
+  float most = 0.0F;
+  for (std::size_t i = 2; i < out.size(); i += 2) {
+    most = std::max(most, std::abs(out[i] - out[i - 2]));
+  }
+  return most;
+}
+
 void packCheckAudio() {
   const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
   std::vector<std::uint8_t> file = wav(raw);
   const auto clip = pack::decodeWav(file);
   CHECK(clip.has_value());
-  CHECK(clip->samples.size() == 8);
+  CHECK(clip->channels == 1);
+  CHECK(clip->frames() == 8);
   CHECK(clip->samples[0] == 0.5F);
-  CHECK(clip->samples[7] == -0.5F);
+  CHECK(std::abs(clip->samples[7] + 0.5F) < 0.12F);
   file.resize(file.size() - 2);  // The data chunk now runs past the end.
   CHECK(!pack::decodeWav(file));
   CHECK(!pack::decodeWav({}));
 
+  // Stereo stays stereo, sample for sample at the game's rate.
+  const std::array<std::int16_t, 4> sides{16384, -8192, 8192, 0};
+  const auto wide = pack::decodeWav(wav(sides, 2, 48000));
+  CHECK(wide && wide->channels == 2 && wide->frames() == 2);
+  CHECK(wide->samples[0] == 0.5F && wide->samples[1] == -0.25F && wide->samples[2] == 0.25F);
+
+  // A tone at another rate comes out close to the same tone.
+  const double turn = 2.0 * std::numbers::pi * 10000.0;
+  std::vector<std::int16_t> tone(4410);
+  for (std::size_t i = 0; i < tone.size(); ++i) {
+    tone[i] = static_cast<std::int16_t>(16000.0 * std::sin(static_cast<double>(i) * turn / 44100.0));
+  }  // 10 kHz at 44.1 kHz.
+  const auto moved = pack::decodeWav(wav(tone, 1, 44100));
+  CHECK(moved.has_value());
+  float worst = 0.0F;
+  for (std::size_t i = 100; i + 100 < moved->frames(); ++i) {
+    const double wanted = 16000.0 / 32768.0 * std::sin(static_cast<double>(i) * turn / 48000.0);
+    worst = std::max(worst, std::abs(moved->samples[i] - static_cast<float>(wanted)));
+  }
+  CHECK(worst < 0.01F);
+
   pack::ClipMixer mixer;
-  mixer.play(*clip, 1.0F);
-  std::array<float, 16> out{};
-  mixer.render(out);
-  CHECK(out[0] == 0.5F);
-  CHECK(out[8] == 0.0F);
+  mixer.play(*wide, 1.0F);
+  auto out = render(mixer, 4);
+  CHECK(out[0] == 0.5F && out[1] == -0.25F && out[2] == 0.25F && out[4] == 0.0F);
   CHECK(mixer.activeVoices() == 0);
-  mixer.setMusic(&*clip, 1.0F);
-  std::vector<float> half(static_cast<std::size_t>(pack::kClipRate), 0.0F);
-  mixer.render(half);
-  CHECK(std::ranges::any_of(half, [](float v) { return v > 0.4F; }));  // Looping.
-  mixer.setPaused(true);
-  mixer.render(half);
-  CHECK(half.back() == 0.0F);
+  // To one side, the other is turned down.
+  mixer.play(*wide, pack::Play{.pan = 1.0F});
+  out = render(mixer, 4);
+  CHECK(out[0] == 0.0F && out[1] == -0.25F);
+
+  // It adds to what is there, and nothing leaves above the ceiling, nor flat.
+  const pack::Clip loud = level(0.9F, 4800);
+  mixer.play(loud, 1.0F);
+  mixer.play(loud, 1.0F);
+  std::vector<float> sum(9600, 0.3F);
+  mixer.render(sum);
+  CHECK(std::ranges::all_of(
+      sum, [](float v) { return std::abs(v) <= pack::ClipMixer::kCeiling + 1.0e-5F; }));
+  CHECK(render(mixer, 48000).back() == 0.0F);
+  mixer.play(level(0.5F, 1), 1.0F);
+
+  pack::ClipMixer paused;
+  const pack::Clip music = level(0.4F, 100);
+  paused.setMusic(&music, 1.0F);
+  out = render(paused, 48000);
+  CHECK(std::abs(out.back() - 0.4F) < 1.0e-4F);  // Looping.
+  paused.setPaused(true);
+  CHECK(render(paused, 48000).back() == 0.0F);
+}
+
+void packCheckMixerJoins() {
+  // A voice taken from a sound does not leave a step.
+  const pack::Clip soft = level(0.03F, 48000);
+  const pack::Clip nothing = level(0.0F, 48000);
+  pack::ClipMixer full;
+  for (std::size_t i = 0; i < pack::ClipMixer::kVoices; ++i) {
+    full.play(soft, pack::Play{.priority = 1});
+  }
+  auto before = render(full, 100);
+  full.play(nothing, pack::Play{});  // Less important than all of them: dropped.
+  CHECK(std::abs(render(full, 1)[0] - before.back()) < 1.0e-5F);
+  full.play(nothing, pack::Play{.priority = 1});
+  CHECK(std::abs(render(full, 1)[0] - before.back()) < 0.001F);
+
+  // Nor does letting everything go.
+  full.stop();
+  before = render(full, 2000);
+  CHECK(full.activeVoices() == 0);
+  CHECK(biggestStep(before) < 0.01F);
+  CHECK(std::abs(before.back()) < 1.0e-5F);
+
+  // Music changed again in the middle of a crossfade.
+  const pack::Clip high = level(0.5F, 480000);
+  const pack::Clip low = level(0.0F, 480000);
+  const pack::Clip other = level(0.2F, 480000);
+  pack::ClipMixer music;
+  music.setMusic(&high, 1.0F);
+  auto last = render(music, 48000).back();
+  for (const pack::Clip* next : {&low, &other, &high, &low, &other}) {
+    music.setMusic(next, 1.0F);
+    const auto out = render(music, 2400);
+    CHECK(std::abs(out.front() - last) < 0.006F);
+    CHECK(biggestStep(out) < 0.006F);
+    last = out.back();
+  }
+
+  // The music dips for a sound that asks, and comes back.
+  pack::ClipMixer ducked;
+  ducked.setMusic(&high, 1.0F);
+  (void)render(ducked, 48000);
+  const pack::Clip call = level(0.0F, 24000);
+  ducked.play(call, pack::Play{.duck = {-6.0206F, 0.04F, 0.35F}});
+  CHECK(std::abs(render(ducked, 4800).back() - 0.25F) < 0.001F);
+  CHECK(std::abs(render(ducked, 48000).back() - 0.5F) < 0.001F);
+
+  // A delayed sound waits; a faster one ends sooner.
+  pack::ClipMixer late;
+  const pack::Clip blip = level(0.5F, 100);
+  late.play(blip, pack::Play{.delaySeconds = 0.01F});
+  auto out = render(late, 600);
+  CHECK(out[2 * 479] == 0.0F && out[2 * 481] == 0.5F);
+  late.play(blip, pack::Play{.rate = 2.0F});
+  out = render(late, 100);
+  CHECK(out[2 * 49] == 0.5F && out[2 * 50] == 0.0F);
+
+  // A loop holds until it is let go, then fades.
+  late.setLoop(0, &blip, 1.0F);
+  CHECK(std::abs(render(late, 4800).back() - 0.5F) < 1.0e-4F);
+  late.setLoop(0, nullptr);
+  out = render(late, 4800);
+  CHECK(out.back() == 0.0F);
+  CHECK(biggestStep(out) < 0.002F);
+}
+
+void packCheckSoundBoard() {
+  const pack::TableSpec spec = load(changed(
+      R"("sounds": [{"name": "bumper", "file": "bumper.wav"},)",
+      R"("mix": {"crossfade": 0.45},
+         "sounds": [
+          {"name": "bumper", "takes": ["a.wav", "b.wav", "c.wav"], "pan": "element",
+           "gainByStrength": {"speed": [0, 1000], "gain": [0.0, 1.0]}},
+          {"name": "sling", "file": "a.wav", "pan": "element",
+           "strength": [{"upTo": 500, "file": "b.wav"}, {"file": "c.wav"}],
+           "layers": [{"file": "a.wav", "delayMs": 10, "gain": 0.5}]},
+          {"name": "ball_rolling", "file": "a.wav", "loop": true,
+           "gainBySpeed": {"speed": [0, 1000], "gain": [0.0, 1.0]},
+           "pitchBySpeed": {"speed": [0, 1000], "pitch": [0.5, 1.5]}},)"));
+  CHECK(spec.musicCrossfade == 0.45F);
+  const std::vector<std::string> files = pack::tableFiles(spec);
+  for (const char* file : {"a.wav", "b.wav", "c.wav"}) {
+    CHECK(std::ranges::find(files, std::string(file)) != files.end());
+  }
+  std::map<std::string, pack::Clip> clips;
+  clips["a.wav"] = level(0.1F, 10);
+  clips["b.wav"] = level(0.2F, 10);
+  clips["c.wav"] = level(0.3F, 10);
+  clips["main.wav"] = level(0.0F, 10);
+  pack::SoundBoard board;
+  board.load(spec, clips);
+  CHECK(board.hasEffects());
+  CHECK(!board.play("kicker"));
+
+  // Takes: never the same one twice running, and all of them in time.
+  float last = 0.0F;
+  std::set<float> heard;
+  for (int i = 0; i < 200; ++i) {
+    CHECK(board.play("bumper", 1000.0F, 300.0F));
+    const float now = render(board.mixer(), 20).front();
+    CHECK(now != last);
+    heard.insert(now);
+    last = now;
+  }
+  CHECK(heard.size() == 3);
+  // Half the speed, half as loud; far left, nothing on the right.
+  CHECK(board.play("bumper", 500.0F, 0.0F));
+  auto out = render(board.mixer(), 20);
+  CHECK(out[0] > 0.0F && out[0] <= 0.151F && out[1] == 0.0F);
+
+  // Bands by speed, and a layer after its delay.
+  CHECK(board.play("sling", 400.0F, 300.0F));
+  out = render(board.mixer(), 1000);
+  CHECK(out[0] == 0.2F && out[2 * 481] == 0.05F);
+  CHECK(board.play("sling", 900.0F, 300.0F));
+  CHECK(render(board.mixer(), 1000)[0] == 0.3F);
+
+  board.roll({.speed = 1000.0F});
+  CHECK(std::abs(render(board.mixer(), 4800).back() - 0.1F) < 1.0e-4F);
+  board.roll({});
+  CHECK(render(board.mixer(), 4800).back() == 0.0F);
+
+  for (const char* bad :
+       {R"("pan": 2)", R"("takes": [])", R"("gainByStrength": {"speed": [5, 5], "gain": [1, 1]})",
+        R"("duckMusic": {"db": -4.5})", R"("strength": [{"upTo": 5}])"}) {
+    std::string error;
+    CHECK(!pack::loadTable(
+        changed(R"({"name": "bumper", "file": "bumper.wav"})",
+                std::string(R"({"name": "bumper", )") + bad + "}"),
+        error));
+  }
+}
+
+// A strike reports how fast the ball was and where.
+void packCheckCueStrength() {
+  pack::PackGame game(fixture());
+  game.placeBall(0, {300, 300}, {0, 600});
+  bool struck = false;
+  for (int i = 0; i < 240 && !struck; ++i) {
+    game.step({});
+    for (std::size_t c = 0; c < game.sounds().size(); ++c) {
+      if (game.sounds()[c].starts_with("bumper")) {
+        struck = true;
+        CHECK(game.cuesAt()[c].speed > 400.0F);
+        CHECK(game.cuesAt()[c].x == 300.0F);
+      }
+    }
+  }
+  CHECK(struck);
+  CHECK(game.rolling().speed > 0.0F);
 }
 
 // The table stays whole and clear of the bar and buttons on every screen.
@@ -1113,6 +1327,9 @@ void packCheckSolver() {
 
 void testPack() {
   packCheckAudio();
+  packCheckMixerJoins();
+  packCheckSoundBoard();
+  packCheckCueStrength();
   packCheckLayout();
   packCheckJson();
   packCheckLoading();

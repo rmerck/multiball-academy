@@ -402,7 +402,7 @@ FrameResult App::iterate(bool restWhenStill) {
       mixer_.setMusicPlaying(musicOn_ && packs_->playing() && !packs_->hasMusic());
       if (audio_) {
         audio_->pump([this](std::span<float> out) {
-          mixer_.render(out);
+          AudioOutput::spread(mixer_, out);
           packs_->addAudio(out);
         });
       }

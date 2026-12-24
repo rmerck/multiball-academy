@@ -245,6 +245,7 @@ bool PackGame::load(std::span<const std::uint8_t> bytes) {
     return false;
   }
   sounds_.clear();
+  cuesAt_.clear();
   return true;
 }
 

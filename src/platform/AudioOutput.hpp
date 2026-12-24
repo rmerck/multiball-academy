@@ -24,8 +24,11 @@ class AudioOutput {
 
   // Keeps the device supplied with sound. Call once per frame.
   void pump(SoundMixer& mixer);
-  // The same from any source: fill is given what the device is short of.
+  // The same from any source: fill is given what the device is short of, as
+  // interleaved stereo, all zero.
   void pump(const std::function<void(std::span<float>)>& fill);
+  // The mono mixer's output in both channels of stereo.
+  static void spread(SoundMixer& mixer, std::span<float> stereo);
 
   // Stops the device and drops what is queued, for when no frames will run
   // to keep it supplied (the application is in the background). resume

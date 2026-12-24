@@ -2,7 +2,7 @@
 
 A folder `assets/tables/<id>/` with a `table.json` adds a table to the game. With at least one, the game opens on a list of tables, and the classic title has a TABLES button (T on a keyboard). With none, nothing changes. The classic table is not read from a file.
 
-Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Pictures and sounds carry no metadata (`tools/check_assets.py`). Sound plays in mono.
+Every file of a table is in the build's asset manifest and is checked like any other asset: lower case names, at most 32 MB each, PNG at most 4096 pixels a side, WAV 16 or 24 bit PCM or 32 bit float, 8 to 192 kHz. Pictures and sounds carry no metadata (`tools/check_assets.py`).
 
 Coordinates are the table's own units, x right and y down. Angles are degrees, positive clockwise. `tests/PackFixture.hpp` holds a small complete table.
 
@@ -84,7 +84,26 @@ Lamps are drawn within the light show's limits: a blinking lamp blinks twice a s
 
 ## Sounds
 
-`{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's samples. An effect named `flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall` or `gameOver` plays when that happens; where a table has no file for one, the game's own synthesised sound plays.
+`{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's frames. Files play in stereo at 48 kHz (other rates are resampled); a mono file plays in the middle. The output is limited to just under full scale.
+
+An effect is named for an element's `id` or for a cue: `flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall` or `gameOver`. The first entry of a name is the one used. A table with any effect of its own is silent where it has none; only a table with no effects gets the game's synthesised ones.
+
+An effect may also say how it is played. All of these are optional, and the format is new and may change.
+
+| Key | Meaning |
+|-----|---------|
+| `takes` | A list of files instead of `file`. One is chosen at random, never the one just played |
+| `strength` | Bands by the ball's speed, table units a second: `[{"upTo": 500, "takes": [...], "gain": 0.8}, {"takes": [...]}]`. The first band reaching the speed; otherwise, or with no speed, the last |
+| `gainByStrength` | `{"speed": [slow, fast], "gain": [at slow, at fast]}`, held at the ends, times `gain` |
+| `pitchJitter` | Up to this much faster or slower each time, 0 to 0.5 (0.03: three per cent) |
+| `pan` | -1 (left) to 1 (right), or `"element"`: where the part that sounded is across the table |
+| `layers` | Up to four sounds that go with it: `[{"file", "delayMs", "gain"}]` |
+| `duckMusic` | `{"db": -4.5, "attack": 0.04, "release": 0.35}`, seconds: the music comes down while it plays |
+| `priority` | -100 to 100, default 0. With all 24 voices taken, a sound takes one of no higher priority, or is dropped |
+
+Loops are entries with `"loop": true`: `ball_rolling` (the fastest ball loose on the table), `rail_rolling` (a ball on a rail or ramp) and `rail_rolling:<id>` (on that one). They take `file`, `gain`, `loopStart`, `loopEnd`, `pan`, `gainBySpeed` and `pitchBySpeed` (`{"speed": [slow, fast], "pitch": [at slow, at fast]}`, pitch 0.25 to 4).
+
+Music has `"music": true`, and changes with an equal-power crossfade of `"mix": {"crossfade": seconds}` at the table's top level (default 0.5).
 
 ## Rules
 

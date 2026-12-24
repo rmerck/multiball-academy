@@ -12,7 +12,6 @@ layout does not give are in EFFECTS below, and what the game knows about a
 table that the design does not say is in TABLES. Only the pictures and sounds
 the table needs are copied.
 """
-import array
 import json
 import math
 import shutil
@@ -49,6 +48,9 @@ SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_ferris_wheel": "ferris_wheel", "toy_ticket_booth": "booth",
                 "char_octopus": "octopus"}
 MUSIC = {"main": "music_main", "multiball": "music_multiball", "wizard": "music_wizard"}
+PLAYBACK = ("file", "takes", "strength", "layers", "gainByStrength", "gainBySpeed",
+            "pitchBySpeed", "pitchJitter", "pan", "loop", "loopStart", "loopEnd",
+            "priority", "duckMusic")
 
 
 # How much of a lane guide's end is bent onto the flipper's base.
@@ -134,7 +136,8 @@ class Builder:
         self.over()
         self.inserts()
 
-        sounds = self.sounds()
+        audio = json.loads((self.design / "audio/audio.json").read_text())
+        sounds = self.sounds(audio)
         self.files.add(("export/background.png", "background.png"))
         self.files.add(("export/background_lit.png", "background_lit.png"))
         ball = self.sheets["ball"]
@@ -150,22 +153,35 @@ class Builder:
                     "ballSize": ball["cellUnits"][0]},
             **TABLES.get(d["tableId"], {}),
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
+            **({"mix": {"crossfade": audio["mix"]["musicCrossfadeSec"]}}
+               if "musicCrossfadeSec" in audio.get("mix", {}) else {}),
             "sounds": sounds, "rules": [],
         }
 
-    def sounds(self):
-        audio = json.loads((self.design / "audio/audio.json").read_text())
+    def sounds(self, audio):
+        mix = audio.get("mix", {})
         out = []
+
+        def wanted(entry):
+            """Lists the files an entry, band or layer names."""
+            for name in entry.get("takes", []) + ([entry["file"]] if "file" in entry else []):
+                self.files.add(("audio/" + name, name))
+
         for fx in audio["sfx"]:
-            self.files.add(("audio/" + fx["file"], fx["file"]))
+            for part in [fx] + fx.get("strength", []) + fx.get("layers", []):
+                wanted(part)
+            # The optional ways of playing it go over as written (TABLES.md).
+            extra = {k: fx[k] for k in PLAYBACK if k in fx}
+            gain = round(mix.get("sfxGain", 1.0) * fx.get("gain", 1.0), 4)
             # Named for what sets them off: an element's id, or a cue.
-            out += [{"name": TRIGGERS.get(t, t), "file": fx["file"], "gain": 0.9}
+            out += [{"name": TRIGGERS.get(t, t), **extra, "gain": gain}
                     for t in fx["triggers"]]
         music = {m["id"]: m for m in audio["music"]}
         for name, ident in MUSIC.items():
             m = music[ident]
-            self.files.add(("audio/" + m["file"], m["file"]))
-            out.append({"name": name, "file": m["file"], "gain": 0.7, "music": True,
+            wanted(m)
+            out.append({"name": name, "file": m["file"],
+                        "gain": mix.get("musicGain", 1.0), "music": True,
                         "loopStart": m.get("loopStartSample") or 0,
                         "loopEnd": m.get("loopEndSample") or 0})
         return out
@@ -478,22 +494,25 @@ class Builder:
                       offAlpha=UNLIT_ALPHA, offShade=UNLIT_SHADE, glow=LIT_GLOW)
 
 
-def to_mono(source: Path, target: Path) -> None:
-    """The game plays in mono, so only that is shipped: half the size."""
+def ship_wav(source: Path, target: Path) -> None:
+    """Stereo is kept; a file whose two sides are the same ships as mono."""
     with wave.open(str(source), "rb") as w:
         channels, width, rate = w.getnchannels(), w.getsampwidth(), w.getframerate()
         data = w.readframes(w.getnframes())
-    if width != 2:
-        raise SystemExit(f"{source.name}: expected 16 bit sound")
-    samples = array.array("h", data)
-    if channels > 1:
-        samples = array.array("h", (sum(samples[i:i + channels]) // channels
-                                    for i in range(0, len(samples), channels)))
+    if width not in (2, 3) or channels not in (1, 2):
+        raise SystemExit(f"{source.name}: expected 16 or 24 bit mono or stereo sound")
+    if channels == 2:
+        step = width * 2
+        frames = range(0, len(data), step)
+        if all(data[i:i + width] == data[i + width:i + step] for i in frames):
+            data = b"".join(data[i:i + width] for i in frames)
+            channels = 1
+    # Written afresh, so that no metadata goes along.
     with wave.open(str(target), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
+        w.setnchannels(channels)
+        w.setsampwidth(width)
         w.setframerate(rate)
-        w.writeframes(samples.tobytes())
+        w.writeframes(data)
 
 
 def main() -> int:
@@ -512,7 +531,7 @@ def main() -> int:
             old.unlink()
     for source, name in sorted(builder.files):
         if name.endswith(".wav"):
-            to_mono(design / source, out / name)
+            ship_wav(design / source, out / name)
         else:
             shutil.copyfile(design / source, out / name)
     (out / "table.json").write_text(json.dumps(table, separators=(",", ":")) + "\n")

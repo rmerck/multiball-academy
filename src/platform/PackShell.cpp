@@ -171,7 +171,7 @@ void PackShell::suspend() {
 void PackShell::unload() noexcept {
   keepScore();  // Of a game given up: one that was saved is gone already.
   releaseControls();
-  clipMixer_ = {};  // Before the clips it points into.
+  sound_.unload();  // Before the clips it points into.
   clips_.clear();
   textures_.clear();
   skin_.reset();
@@ -191,18 +191,18 @@ bool PackShell::start(const Entry& entry) {
   unload();
   playingEntry_ = entry;
   const std::string folder = std::string(kRoot) + entry.id + "/";
-  for (const pack::SoundFile& sound : spec->sounds) {
-    if (clips_.contains(sound.file)) {
+  for (const std::string& file : pack::tableFiles(*spec)) {
+    if (!file.ends_with(".wav")) {
       continue;
     }
-    auto clip = pack::decodeWav(bytesOf(assets_, folder + sound.file));
+    auto clip = pack::decodeWav(bytesOf(assets_, folder + file));
     if (!clip) {
       SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Sound %s of table %s is not usable",
-                   sound.file.c_str(), entry.id.c_str());
+                   file.c_str(), entry.id.c_str());
       problem_ = entry.title + " COULD NOT BE LOADED";
       return false;
     }
-    clips_.emplace(sound.file, std::move(*clip));
+    clips_.emplace(file, std::move(*clip));
   }
   game_ = std::make_unique<pack::PackGame>(std::move(*spec));
   loadTextures();
@@ -238,6 +238,7 @@ bool PackShell::start(const Entry& entry) {
     }
   }
   lights_.observe(*game_);
+  sound_.load(game_->spec(), clips_);
   return true;
 }
 
@@ -291,23 +292,14 @@ void PackShell::releaseControls() noexcept {
 }
 
 void PackShell::setVolumes(bool sound, bool music) noexcept {
-  clipMixer_.setVolumes(sound ? 1.0F : 0.0F, sound && music ? 1.0F : 0.0F);
+  sound_.mixer().setVolumes(sound ? 1.0F : 0.0F, sound && music ? 1.0F : 0.0F);
 }
 
 bool PackShell::hasMusic() const noexcept {
   return game_ && std::ranges::any_of(game_->spec().sounds, &pack::SoundFile::music);
 }
 
-void PackShell::addAudio(std::span<float> out) noexcept {
-  std::array<float, 512> block{};
-  for (std::size_t at = 0; at < out.size(); at += block.size()) {
-    const std::size_t count = std::min(block.size(), out.size() - at);
-    clipMixer_.render(std::span<float>(block).first(count));
-    for (std::size_t i = 0; i < count; ++i) {
-      out[at + i] = std::clamp(out[at + i] + block[i], -1.0F, 1.0F);
-    }
-  }
-}
+void PackShell::addAudio(std::span<float> out) noexcept { sound_.mixer().render(out); }
 
 screen::Surface PackShell::surface() const noexcept {
   int width = 0;
@@ -714,7 +706,7 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   }
   shownWidth_ = now.width;
   shownHeight_ = now.height;
-  clipMixer_.setPaused(screen_ == Screen::Paused);
+  sound_.mixer().setPaused(screen_ == Screen::Paused);
   if (screen_ == Screen::Over) {
     overSeconds_ += std::clamp(seconds, 0.0, 0.1);
   }
@@ -726,7 +718,6 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     return cues;
   }
   const int count = timestep_.advance(simulated);
-  const pack::TableSpec& spec = game_->spec();
   for (int i = 0; i < count; ++i) {
     if (i + 1 == count) {
       keepPrevious();
@@ -734,36 +725,28 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     game_->step(screen_ == Screen::Playing ? input() : InputState{});
     lights_.observe(*game_);
     latched_ = {};
-    for (const std::string& cue : game_->sounds()) {
+    for (std::size_t c = 0; c < game_->sounds().size(); ++c) {
       // "kind:element" plays the element's own sound and feels like its kind.
+      const std::string& cue = game_->sounds()[c];
       const std::size_t colon = cue.find(':');
       const std::string_view kind = std::string_view(cue).substr(0, colon);
       const std::string_view name =
           colon == std::string::npos ? kind : std::string_view(cue).substr(colon + 1);
-      const auto file = std::ranges::find_if(
-          spec.sounds, [name](const pack::SoundFile& s) { return !s.music && s.name == name; });
       cues.felt |= soundBit(synthFor(kind));
-      if (file != spec.sounds.end()) {
-        clipMixer_.play(clips_.at(file->file), file->gain);
-      } else {
+      const pack::PackGame::CueAt at = game_->cuesAt()[c];
+      // The game's synthesised sounds stand in only for a table with no
+      // effects of its own: they are never mixed in with a table's.
+      if (!sound_.play(name, at.speed, at.x) && !sound_.hasEffects()) {
         cues.synth |= soundBit(synthFor(kind));
       }
     }
   }
+  if (count > 0) {
+    sound_.roll(game_->rolling());
+  }
   if (game_->music() != music_) {
     music_ = game_->music();
-    const auto file = std::ranges::find_if(
-        spec.sounds, [this](const pack::SoundFile& s) { return s.music && s.name == music_; });
-    if (file == spec.sounds.end()) {
-      clipMixer_.setMusic(nullptr, 0.0F);
-    } else {
-      const pack::Clip& clip = clips_.at(file->file);
-      // Loop points are given in the file's own samples.
-      const auto at = [&clip](std::uint32_t frames) {
-        return static_cast<std::size_t>(std::uint64_t{frames} * pack::kClipRate / clip.sourceRate);
-      };
-      clipMixer_.setMusic(&clip, file->gain, at(file->loopStart), at(file->loopEnd));
-    }
+    sound_.music(music_);
   }
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
