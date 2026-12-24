@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 
+#if defined(PINBALL_FRAME_STATS)
+#include "platform/FrameStats.hpp"
+#endif
 #include "core/AboutPages.hpp"
 #include "core/FixedTimestep.hpp"
 #include "core/Game.hpp"
@@ -468,6 +471,10 @@ class App {
   // The last frame was presented. When it was not, presenting did not wait
   // for the display either.
   bool presented_ = true;
+#if defined(PINBALL_FRAME_STATS)
+  FrameStats frameStats_;
+#endif
+  void drawFrameStats();
   bool renderFailureLogged_ = false;
   // The graphics device is gone for good; the loop ends with an error.
   bool deviceLost_ = false;

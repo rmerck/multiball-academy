@@ -410,6 +410,7 @@ FrameResult App::iterate(bool restWhenStill) {
       if (!backgrounded_) {
         refreshTablesAccessibility();
         packs_->render();
+        drawFrameStats();
         presented_ = SDL_RenderPresent(renderer_.get());
         ++drawnFrames_;
       }
@@ -951,6 +952,7 @@ void App::render(double alpha, bool cursorLit) {
     if (tablesButtonShown()) {
       drawTablesButton();
     }
+    drawFrameStats();
     presented_ = SDL_RenderPresent(r);
     if (!presented_) {
       noteRenderFailure("SDL_RenderPresent");
@@ -990,10 +992,17 @@ void App::render(double alpha, bool cursorLit) {
     drawInitialsEntry(r, *entry_, pending_.score, cursorLit, layout_, art);
   }
 
+  drawFrameStats();
   presented_ = SDL_RenderPresent(r);
   if (!presented_) {
     noteRenderFailure("SDL_RenderPresent");
   }
+}
+
+void App::drawFrameStats() {
+#if defined(PINBALL_FRAME_STATS)
+  frameStats_.draw(renderer_.get());
+#endif
 }
 
 }  // namespace pinball

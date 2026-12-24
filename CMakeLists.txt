@@ -134,7 +134,7 @@ if(PINBALL_COPYRIGHT STREQUAL "" OR pinball_license_title STREQUAL "")
                       "then the licence's '# <title>' heading")
 endif()
 string(APPEND PINBALL_COPYRIGHT "Licensed under the ${pinball_license_title}.")
-project(MultiballAcademy VERSION 2.0.0 LANGUAGES CXX)
+project(MultiballAcademy VERSION 2.1.0 LANGUAGES CXX)
 # The bundle version (CFBundleVersion) on iOS and macOS, also shown beside
 # the version. A whole number with no leading zero.
 set(PINBALL_BUILD_NUMBER "1" CACHE STRING "Build number: must rise with every upload to the App Store")
@@ -246,6 +246,10 @@ endif()
 option(PINBALL_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 option(PINBALL_WERROR "Treat warnings as errors" OFF)
 option(PINBALL_FETCH_DEPS "Build pinned SDL3 and Box2D from source and link them statically" OFF)
+option(PINBALL_FRAME_STATS "Show the frame rate and slowest frames (test builds only)" OFF)
+if(PINBALL_FRAME_STATS)
+  add_compile_definitions(PINBALL_FRAME_STATS=1)
+endif()
 option(PINBALL_FUZZ "Build only the parser fuzzer (clang with libFuzzer)" OFF)
 option(PINBALL_REQUIRE_ALL_TESTS
   "Stop the configuration if a test cannot be registered (no Python 3, or the tools left out)"
