@@ -21,6 +21,9 @@ constexpr std::array<float, pack::kControls> kBlur{0.03F, 0.03F, 0.044F, 0.07F, 
 constexpr float kShadowRight = 3.0F;
 constexpr float kShadowDown = 8.0F;
 constexpr float kShadowAlpha = 190.0F / 255.0F;
+// Upright phones, upright tablets, wide screens, the desktop.
+constexpr std::array<const char*, 4> kSurrounds{"surround_iphone", "surround_ipad",
+                                                "surround_ipad_landscape", "surround_mac"};
 
 struct SurfaceFree {
   void operator()(SDL_Surface* s) const noexcept { SDL_DestroySurface(s); }
@@ -212,10 +215,12 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, SDL_Renderer
   font(out->lime_, "arcade_cyan", &kLime);
   font(out->amber_, "arcade_cyan", &kAmber);
 
-  std::vector<std::string> names{"hud_strip", "hud_deck",        "hud_panel",
-                                 "surround_iphone", "surround_ipad", "surround_ipad_landscape",
-                                 "surround_mac"};
-  for (const std::string& name : names) {
+  out->assets_ = &assets;
+  out->skin_ = skin;
+  for (const char* surround : kSurrounds) {
+    whole = whole && shipped(skin + surround + ".png");
+  }
+  for (const char* name : {"hud_strip", "hud_deck", "hud_panel"}) {
     TexturePtr t = assets.loadTexture(renderer, skin + name + ".png");
     whole = whole && t != nullptr;
     out->art_.emplace(name, std::move(t));
@@ -351,16 +356,21 @@ void PackSkin::text(SDL_Renderer* renderer, std::string_view words, float x, flo
   draw(0.0F, 0.0F);
 }
 
-void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) const {
-  const char* name = "surround_iphone";
+void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) {
+  const char* name = kSurrounds[0];
   if (where.mode == pack::ScreenMode::Desktop) {
-    name = "surround_mac";
+    name = kSurrounds[3];
   } else if (where.mode == pack::ScreenMode::Landscape) {
-    name = "surround_ipad_landscape";
+    name = kSurrounds[2];
   } else if (where.mode == pack::ScreenMode::Flanked || where.tablet) {
-    name = "surround_ipad";
+    name = kSurrounds[1];
   }
-  SDL_Texture* const t = art(name);
+  if (surroundName_ != name) {
+    surroundName_ = name;
+    surround_.reset();  // Freed before the next is read.
+    surround_ = assets_->loadTexture(renderer, skin_ + name + ".png");
+  }
+  SDL_Texture* const t = surround_.get();
   float w = 0.0F;
   float h = 0.0F;
   if (t == nullptr || !SDL_GetTextureSize(t, &w, &h)) {

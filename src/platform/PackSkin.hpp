@@ -40,8 +40,10 @@ class PackSkin {
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
                                            float tableWidth, float tableHeight,
                                            bool tablet) const noexcept;
-  // The surround, behind the table.
-  void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where) const;
+  // The surround, behind the table. Each screen shape has its own picture,
+  // and only the one being shown is held: it is read when the shape changes.
+  // The loader given to load() must outlive this.
+  void drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where);
   // Everything in front of it.
   void drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now) const;
 
@@ -85,6 +87,10 @@ class PackSkin {
             float width, const Style& style) const;
 
   pack::InterfaceDesign design_;
+  const AssetLoader* assets_ = nullptr;
+  std::string skin_;  // The table's folder of pictures.
+  TexturePtr surround_;
+  std::string_view surroundName_;
   Font gold_;
   Font cyan_;
   Font magenta_;
