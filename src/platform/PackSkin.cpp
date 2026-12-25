@@ -7,6 +7,7 @@
 
 #include "core/pack/Json.hpp"
 #include "platform/EmbeddedManifest.hpp"
+#include "platform/Reduced.hpp"
 
 namespace pinball {
 
@@ -342,7 +343,7 @@ void PackSkin::drawControl(SDL_Renderer* renderer, std::size_t which, bool held,
          static_cast<float>(button.width >> (level + 1)) >= to.w * dx) {
     ++level;
   }
-  SDL_RenderTextureRotated(renderer, button.picture[level].get(), nullptr, &to,
+  renderPictureRotated(renderer, button.picture[level].get(), nullptr, &to,
                            static_cast<double>(angle), nullptr, SDL_FLIP_NONE);
 }
 
@@ -394,7 +395,7 @@ void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y,
                            g->from.h * shrink};
       const SDL_FRect to{at, top + g->drop * scale * squash, g->from.w * scale,
                          g->from.h * scale * squash};
-      SDL_RenderTexture(renderer, atlas, &from, &to);
+      renderPicture(renderer, atlas, &from, &to);
       at += (g->advance + font.tracking) * scale;
     }
   };
@@ -495,7 +496,7 @@ void PackSkin::drawBack(SDL_Renderer* renderer, const pack::DesignScreen& where)
   const float scale = std::max(where.surface.width / w, where.surface.height / h);
   const SDL_FRect to{(where.surface.width - w * scale) * 0.5F,
                      (where.surface.height - h * scale) * 0.5F, w * scale, h * scale};
-  SDL_RenderTexture(renderer, t, nullptr, &to);
+  renderPicture(renderer, t, nullptr, &to);
 }
 
 const PackSkin::Font& PackSkin::fontOf(pack::Tone tone) const noexcept {
@@ -775,7 +776,7 @@ void burst(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::R
   SDL_SetTextureBlendMode(now.boardFx, SDL_BLENDMODE_ADD);
   SDL_SetTextureColorMod(now.boardFx, 255, 255, 255);
   SDL_SetTextureAlphaModFloat(now.boardFx, std::clamp(0.3F * alpha, 0.0F, 1.0F));
-  SDL_RenderTexture(renderer, now.boardFx, &now.boardFxFrom, &to);
+  renderPicture(renderer, now.boardFx, &now.boardFxFrom, &to);
   SDL_SetTextureAlphaModFloat(now.boardFx, 1.0F);
   SDL_SetTextureBlendMode(now.boardFx, SDL_BLENDMODE_BLEND);
 }
@@ -1013,7 +1014,7 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
   const auto picture = [&](const std::string& name, const screen::Rect& r) {
     if (r.w > 0.0F) {
       const SDL_FRect to = box(r);
-      SDL_RenderTexture(renderer, art(name), nullptr, &to);
+      renderPicture(renderer, art(name), nullptr, &to);
     }
   };
   const auto styleOf = [this](const pack::DesignText& t) {
@@ -1084,14 +1085,14 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
         const std::size_t colour = 1 + (i + static_cast<std::size_t>(now.jewelShift)) % 5;
         const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(colour) : 0.0F, 0.0F, th, th};
         const SDL_FRect to = box(at);
-        SDL_RenderTexture(renderer, jewels, &from, &to);
+        renderPicture(renderer, jewels, &from, &to);
       }
     }
     if (now.keys) {
       if (SDL_Texture* const plate = art("hud_key_plate");
           plate != nullptr && where.plate.w > 0.0F) {
         const SDL_FRect to = box(where.plate);
-        SDL_RenderTexture(renderer, plate, nullptr, &to);
+        renderPicture(renderer, plate, nullptr, &to);
       }
       for (std::size_t i = 0; i < pack::kKeyLines; ++i) {
         slot(renderer, where.keyWords[i], where.keyText[i]);
@@ -1120,7 +1121,7 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
       const SDL_FRect under{to.x + (to.w - w) * 0.5F + kShadowRight / dx,
                             to.y + (to.h - h) * 0.5F + kShadowDown / dy, w, h};
       SDL_SetTextureAlphaModFloat(shadow.texture.get(), kShadowAlpha);
-      SDL_RenderTextureRotated(renderer, shadow.texture.get(), nullptr, &under,
+      renderPictureRotated(renderer, shadow.texture.get(), nullptr, &under,
                                static_cast<double>(c.angle), nullptr, SDL_FLIP_NONE);
     }
     drawControl(renderer, i, now.held[i], to, c.angle);

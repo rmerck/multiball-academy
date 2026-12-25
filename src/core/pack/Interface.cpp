@@ -737,9 +737,23 @@ DesignScreen solve(const Surface& surface, screen::Idiom idiom, bool tablet, flo
   return out;
 }
 
-DesignScreen arrange(const InterfaceDesign& design, const Surface& surface, screen::Idiom idiom,
+DesignScreen arrange(const InterfaceDesign& design, const Surface& given, screen::Idiom idiom,
                      float tableWidth, float tableHeight, bool tablet,
                      const ArtShape& art) noexcept {
+  // A desktop window has no insets of its own, and the design keeps a margin
+  // free on every side of it.
+  Surface surface = given;
+  if (idiom == screen::Idiom::Desktop) {
+    for (const DesignScreen& s : design.screens) {
+      if (s.mode == ScreenMode::Desktop) {
+        surface.safeTop = std::max(surface.safeTop, s.surface.safeTop);
+        surface.safeBottom = std::max(surface.safeBottom, s.surface.safeBottom);
+        surface.safeLeft = std::max(surface.safeLeft, s.surface.safeLeft);
+        surface.safeRight = std::max(surface.safeRight, s.surface.safeRight);
+        break;
+      }
+    }
+  }
   for (const DesignScreen& s : design.screens) {
     if (same(s.surface, surface) &&
         (s.mode == ScreenMode::Desktop) == (idiom == screen::Idiom::Desktop)) {

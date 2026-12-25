@@ -10,6 +10,7 @@
 #include "core/pack/Wav.hpp"
 #include "platform/About.hpp"
 #include "platform/PackSkin.hpp"
+#include "platform/Reduced.hpp"
 
 namespace pinball {
 
@@ -137,7 +138,7 @@ void cover(SDL_Renderer* renderer, SDL_Texture* art, const SDL_FRect& to, float 
   const auto shade = static_cast<Uint8>(std::clamp(bright, 0.0F, 1.0F) * 255.0F);
   SDL_SetTextureColorMod(art, shade, shade, shade);
   SDL_SetTextureAlphaModFloat(art, std::clamp(alpha, 0.0F, 1.0F));
-  SDL_RenderTexture(renderer, art, &from, &to);
+  renderPicture(renderer, art, &from, &to);
   SDL_SetTextureColorMod(art, 255, 255, 255);
   SDL_SetTextureAlphaModFloat(art, 1.0F);
 }
@@ -1076,7 +1077,7 @@ void Menus::write(SDL_Renderer* renderer, std::string_view text, const pack::Men
           const SDL_FRect from{g.from.x * shrink, g.from.y * shrink, g.from.w * shrink,
                                g.from.h * shrink};
           const SDL_FRect into{at, top + g.drop * s, g.from.w * s, g.from.h * s};
-          SDL_RenderTexture(renderer, atlas, &from, &into);
+          renderPicture(renderer, atlas, &from, &into);
           at += (g.advance + font.tracking) * s;
         }
       }
@@ -1127,10 +1128,10 @@ void Menus::drawPicture(SDL_Renderer* renderer, const std::string& name, const S
     SDL_GetTextureSize(art, &w, &h);
     // ui.json nineSlicePolicy: the corners keep their shape.
     const float border = std::min(to.w / std::max(1.0F, w), to.h / std::max(1.0F, h));
-    SDL_RenderTexture9Grid(renderer, art, nullptr, cut->second[0], cut->second[2], cut->second[1],
-                           cut->second[3], border, &to);
+    renderPictureNine(renderer, art, cut->second[0], cut->second[2], cut->second[1],
+                      cut->second[3], border, to);
   } else {
-    SDL_RenderTexture(renderer, art, nullptr, &to);
+    renderPicture(renderer, art, nullptr, &to);
   }
   SDL_SetTextureColorMod(art, 255, 255, 255);
   SDL_SetTextureAlphaModFloat(art, 1.0F);
@@ -1149,7 +1150,7 @@ void Menus::drawCell(SDL_Renderer* renderer, std::string_view sheet, int column,
   const SDL_FRect from{cw * static_cast<float>(column), ch * static_cast<float>(row), cw, ch};
   SDL_SetTextureBlendMode(art, additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
   SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
-  SDL_RenderTexture(renderer, art, &from, &to);
+  renderPicture(renderer, art, &from, &to);
   SDL_SetTextureAlphaModFloat(art, 1.0F);
   SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
 }
@@ -1276,7 +1277,7 @@ void Menus::drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, flo
     const float py = (sh - h) * 0.5F * to.h / h;
     const SDL_FRect under{to.x - px, to.y - py, to.w + px * 2.0F, to.h + py * 2.0F};
     SDL_SetTextureAlphaModFloat(shadow, std::min(1.0F, alpha));
-    SDL_RenderTexture(renderer, shadow, nullptr, &under);
+    renderPicture(renderer, shadow, nullptr, &under);
   }
   // Darker at the side, then a little of the design's indigo over that.
   const float shade = (1.0F + (next->dim - 1.0F) * side) * (1.0F - 0.16F * side);
@@ -1301,7 +1302,7 @@ void Menus::drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, flo
     SDL_SetTextureColorMod(shape, tint(0), tint(1), tint(2));
     SDL_SetTextureBlendMode(shape, SDL_BLENDMODE_ADD);
     SDL_SetTextureAlphaModFloat(shape, std::min(1.0F, alpha));
-    SDL_RenderTexture(renderer, shape, nullptr, &to);
+    renderPicture(renderer, shape, nullptr, &to);
   }
 }
 
@@ -1404,7 +1405,7 @@ void Menus::drawHalo(SDL_Renderer* renderer, float alpha) const {
     SDL_Texture* const art = picture("halo_" + tableId(which));
     if (art != nullptr && strength > 0.0F) {
       SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha * strength * pulse));
-      SDL_RenderTexture(renderer, art, nullptr, &to);
+      renderPicture(renderer, art, nullptr, &to);
     }
   };
   one(carousel_, 1.0F - std::abs(shift));
@@ -1632,7 +1633,7 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       }
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
       SDL_SetTextureAlphaModFloat(art, alpha);
-      SDL_RenderTextureRotated(renderer, art, nullptr, &to, turn, nullptr, SDL_FLIP_NONE);
+      renderPictureRotated(renderer, art, nullptr, &to, turn, nullptr, SDL_FLIP_NONE);
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
       SDL_SetTextureAlphaModFloat(art, 1.0F);
     }

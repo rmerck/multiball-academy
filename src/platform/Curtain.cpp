@@ -7,6 +7,7 @@
 
 #include "core/pack/Json.hpp"
 #include "platform/PackSkin.hpp"
+#include "platform/Reduced.hpp"
 
 namespace pinball {
 
@@ -123,7 +124,7 @@ void Curtain::write(SDL_Renderer* renderer, const Font& font, std::string_view w
         const SDL_FRect from{g->from.x * shrink, g->from.y * shrink, g->from.w * shrink,
                              g->from.h * shrink};
         const SDL_FRect to{at, top + g->drop * scale, g->from.w * scale, g->from.h * scale};
-        SDL_RenderTexture(renderer, atlas, &from, &to);
+        renderPicture(renderer, atlas, &from, &to);
         at += (g->advance + font.tracking) * scale;
       }
     }
@@ -149,7 +150,7 @@ void Curtain::fx(SDL_Renderer* renderer, int column, int row, float x, float y, 
   const SDL_FRect to{x - side * 0.5F, y - side * 0.5F, side, side};
   SDL_SetTextureBlendMode(fx_.get(), SDL_BLENDMODE_ADD);
   SDL_SetTextureAlphaModFloat(fx_.get(), std::min(1.0F, alpha));
-  SDL_RenderTexture(renderer, fx_.get(), &from, &to);
+  renderPicture(renderer, fx_.get(), &from, &to);
 }
 
 void Curtain::draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, float width,
@@ -170,8 +171,8 @@ void Curtain::draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, f
     // A hair over half each, so that no line shows where they meet.
     const SDL_FRect left{now.leftX * width, 0.0F, width * 0.5F + 0.5F, height};
     const SDL_FRect right{now.rightX * width, 0.0F, width * 0.5F + 0.5F, height};
-    SDL_RenderTexture(renderer, left_.get(), &kLeftWing, &left);
-    SDL_RenderTexture(renderer, right_.get(), &kRightWing, &right);
+    renderPicture(renderer, left_.get(), &kLeftWing, &left);
+    renderPicture(renderer, right_.get(), &kRightWing, &right);
   }
   if (now.glint >= 0.0F) {
     const float u = now.glint;
@@ -188,7 +189,7 @@ void Curtain::draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, f
     constexpr SDL_FRect kFirst{0.0F, 0.0F, 192.0F, 192.0F};
     const SDL_FRect to{middle - kBall * 0.5F, centre - kBall * 0.5F, kBall, kBall};
     SDL_SetTextureAlphaModFloat(ball_.get(), now.ball);
-    SDL_RenderTextureRotated(renderer, ball_.get(), &kFirst, &to, static_cast<double>(now.degrees),
+    renderPictureRotated(renderer, ball_.get(), &kFirst, &to, static_cast<double>(now.degrees),
                              nullptr, SDL_FLIP_NONE);
     SDL_SetTextureAlphaModFloat(ball_.get(), 1.0F);
   }

@@ -2550,6 +2550,22 @@ void packCheckSolverReference() {
     return;
   }
   const std::string ui = fileText(PINBALL_UI_JSON);
+  // A desktop window has no insets; it keeps those of the design's desktop
+  // screen, listed or solved.
+  if (const auto desk = pack::parseInterface(ui, ""); desk) {
+    const screen::Surface window{1280, 960, 0, 0, 0, 0};
+    const auto listed = pack::arrange(*desk, window, screen::Idiom::Desktop, 640, 960);
+    CHECK(listed.surface.safeTop == 12.0F && listed.surface.safeLeft == 12.0F);
+    const auto it = std::ranges::find(desk->screens, pack::ScreenMode::Desktop,
+                                      &pack::DesignScreen::mode);
+    CHECK(it != desk->screens.end() && listed.panel.x == it->panel.x &&
+          listed.panel.w == it->panel.w);
+    const screen::Surface other{1100, 700, 0, 0, 0, 0};
+    const auto solved = pack::arrange(*desk, other, screen::Idiom::Desktop, 640, 960);
+    CHECK(solved.table.y >= 12.0F && solved.table.y + solved.table.h <= 688.0F);
+  } else {
+    CHECK(false);
+  }
   int screens = 0;
   for (const SolvedTable& table : kSolvedTables) {
     const auto design = pack::parseInterface(ui, table.id);

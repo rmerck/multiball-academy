@@ -164,7 +164,8 @@ struct ArtShape {
                                  const SkinMetrics& skin = {}) noexcept;
 
 // The arrangement for this surface and a table of this shape: a reference
-// screen gets its own from ui.json, any other is solved.
+// screen gets its own from ui.json, any other is solved. A desktop surface
+// keeps at least the insets of the design's desktop screen.
 [[nodiscard]] DesignScreen arrange(const InterfaceDesign& design, const screen::Surface& surface,
                                    screen::Idiom idiom, float tableWidth, float tableHeight,
                                    bool tablet = false, const ArtShape& art = {}) noexcept;

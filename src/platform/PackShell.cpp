@@ -12,6 +12,7 @@
 
 #include "platform/DeckLight.hpp"
 #include "platform/EmbeddedManifest.hpp"
+#include "platform/Reduced.hpp"
 #include "platform/Text.hpp"
 
 namespace pinball {
@@ -1311,7 +1312,7 @@ void PackShell::glow(float x, float y, float radius, pack::Tone colour, float al
   SDL_SetTextureColorMod(art, colour.red, colour.green, colour.blue);
   SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
   const SDL_FRect to{x - radius, y - radius, 2.0F * radius, 2.0F * radius};
-  SDL_RenderTexture(renderer_, art, nullptr, &to);
+  renderPicture(renderer_, art, nullptr, &to);
 }
 
 void PackShell::drawFx(const SDL_FRect& area, bool underBalls) {
@@ -1339,7 +1340,7 @@ void PackShell::drawFx(const SDL_FRect& area, bool underBalls) {
     SDL_SetTextureBlendMode(art, fx.additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
     SDL_SetTextureColorMod(art, fx.colour.red, fx.colour.green, fx.colour.blue);
     SDL_SetTextureAlphaModFloat(art, fx.alpha);
-    SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(fx.angle), nullptr,
+    renderPictureRotated(renderer_, art, &from, &to, static_cast<double>(fx.angle), nullptr,
                              SDL_FLIP_NONE);
     SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
     SDL_SetTextureColorMod(art, 255, 255, 255);
@@ -1392,7 +1393,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const SDL_FRect to = place(x + pose.offset.x, y + pose.offset.y, w, h);
     const SDL_FPoint about{(pose.pivot.x - x) * scale, (pose.pivot.y - y) * scale};
     const double degrees = static_cast<double>(pose.angle) * 180.0 / 3.141592653589793;
-    SDL_RenderTextureRotated(renderer_, art, from, &to, degrees, &about, SDL_FLIP_NONE);
+    renderPictureRotated(renderer_, art, from, &to, degrees, &about, SDL_FLIP_NONE);
   };
   // The picture lies between the last two steps: without this a 165 Hz screen
   // shows the same one in a quarter of its frames, and a 120 Hz one can show
@@ -1468,7 +1469,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
       const SDL_FRect wider{to.x - rim, to.y - rim, to.w + 2.0F * rim, to.h + 2.0F * rim};
       SDL_SetTextureColorMod(art, edge.red, edge.green, edge.blue);
       SDL_SetTextureAlphaModFloat(art, edgeAlpha * look.level);
-      SDL_RenderTextureRotated(renderer_, art, &from, &wider, static_cast<double>(lamp.angle),
+      renderPictureRotated(renderer_, art, &from, &wider, static_cast<double>(lamp.angle),
                                nullptr, SDL_FLIP_NONE);
     }
     const float shade = offShade + (1.0F - offShade) * look.level;
@@ -1477,12 +1478,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
     };
     SDL_SetTextureColorMod(art, shaded(look.red), shaded(look.green), shaded(look.blue));
     SDL_SetTextureAlphaModFloat(art, offAlpha + (onAlpha - offAlpha) * look.level);
-    SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
+    renderPictureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
                              nullptr, SDL_FLIP_NONE);
     if (extra > 0.0F && look.level > 0.0F) {
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
       SDL_SetTextureAlphaModFloat(art, extra * look.level);
-      SDL_RenderTextureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
+      renderPictureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
                                nullptr, SDL_FLIP_NONE);
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
     }
@@ -1560,7 +1561,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
       if (ball && ball->level == level) {
         const float r = spec.ballImageSize * 0.5F;
         const SDL_FRect to = place(ball->position.x - r, ball->position.y - r, 2 * r, 2 * r);
-        SDL_RenderTexture(renderer_, texture(spec.ballImage), nullptr, &to);
+        renderPicture(renderer_, texture(spec.ballImage), nullptr, &to);
       }
     }
   };
@@ -1592,31 +1593,31 @@ void PackShell::drawTable(const SDL_FRect& where) {
     SDL_Texture* const lit = texture(spec.backgroundLit);
     const auto dim = static_cast<Uint8>(std::lerp(0.28F, 1.0F, low) * 255.0F + 0.5F);
     SDL_SetTextureColorMod(dark, dim, dim, dim);
-    SDL_RenderTexture(renderer_, dark, nullptr, &area);
+    renderPicture(renderer_, dark, nullptr, &area);
     SDL_SetTextureColorMod(dark, 255, 255, 255);
     SDL_SetTextureAlphaModFloat(lit, high > 0.0F ? 0.35F + 0.65F * high : 0.35F * low);
-    SDL_RenderTexture(renderer_, lit, nullptr, &area);
+    renderPicture(renderer_, lit, nullptr, &area);
     if (high > 0.0F) {
       SDL_SetTextureBlendMode(lit, SDL_BLENDMODE_ADD);
       SDL_SetTextureAlphaModFloat(lit, 0.25F * high);
-      SDL_RenderTexture(renderer_, lit, nullptr, &area);
+      renderPicture(renderer_, lit, nullptr, &area);
       SDL_SetTextureBlendMode(lit, SDL_BLENDMODE_BLEND);
     }
     SDL_SetTextureAlphaModFloat(lit, 1.0F);
   } else {
-    SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
+    renderPicture(renderer_, texture(spec.background), nullptr, &area);
   }
   if (!masked && !composite && !spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
     SDL_Texture* const lit = texture(spec.backgroundLit);
     SDL_SetTextureAlphaModFloat(lit, lights_.deck());
-    SDL_RenderTexture(renderer_, lit, nullptr, &area);
+    renderPicture(renderer_, lit, nullptr, &area);
   }
   if (!masked && tintAlpha_ > 0.0F) {
     if (SDL_Texture* const shape = texture(kShapeKey); shape != nullptr) {
       SDL_SetTextureBlendMode(shape, SDL_BLENDMODE_ADD);
       SDL_SetTextureColorMod(shape, tint_.red, tint_.green, tint_.blue);
       SDL_SetTextureAlphaModFloat(shape, tintAlpha_);
-      SDL_RenderTexture(renderer_, shape, nullptr, &area);
+      renderPicture(renderer_, shape, nullptr, &area);
     } else if (!spec.presentation.washInShape) {
       SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
       SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
@@ -1626,7 +1627,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
   }
   layer(0);
   if (!spec.overlay.empty()) {
-    SDL_RenderTexture(renderer_, texture(spec.overlay), nullptr, &area);
+    renderPicture(renderer_, texture(spec.overlay), nullptr, &area);
   }
   layer(1);
   lamps(kOverAll);

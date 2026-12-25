@@ -1,4 +1,5 @@
 #include "platform/DeckLight.hpp"
+#include "platform/Reduced.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -93,12 +94,12 @@ void drawBase(SDL_Renderer* renderer, SDL_Texture* background, SDL_Texture* lit,
   // Dimming both before the blend is dimming the blend.
   const float k = dimmed(gi);
   SDL_SetTextureColorModFloat(background, k, k, k);
-  SDL_RenderTexture(renderer, background, nullptr, &area);
+  renderPicture(renderer, background, nullptr, &area);
   SDL_SetTextureColorModFloat(background, 1.0F, 1.0F, 1.0F);
   // The lit picture's alpha is the mask: together with this, gi * mask.
   SDL_SetTextureColorModFloat(lit, k, k, k);
   SDL_SetTextureAlphaModFloat(lit, gi);
-  SDL_RenderTexture(renderer, lit, nullptr, &area);
+  renderPicture(renderer, lit, nullptr, &area);
   SDL_SetTextureColorModFloat(lit, 1.0F, 1.0F, 1.0F);
   SDL_SetTextureAlphaModFloat(lit, 1.0F);
 }
@@ -123,7 +124,7 @@ void drawTint(SDL_Renderer* renderer, const std::array<SDL_Texture*, kTintMaps>&
     SDL_SetTextureBlendMode(map, SDL_BLENDMODE_ADD);
     SDL_SetTextureColorMod(map, tint.r, tint.g, tint.b);
     SDL_SetTextureAlphaModFloat(map, weight);
-    SDL_RenderTexture(renderer, map, nullptr, &area);
+    renderPicture(renderer, map, nullptr, &area);
   };
   add(maps[i], strength * (1.0F - t));
   add(maps[i + 1], strength * t);

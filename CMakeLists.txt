@@ -446,6 +446,7 @@ add_library(pinball_platform STATIC
   src/platform/PackShell.cpp
   src/platform/PackSkin.cpp
   src/platform/PauseMenu.cpp
+  src/platform/Reduced.cpp
   src/platform/SafeFile.cpp
   src/platform/SaveStore.cpp
   src/platform/ScoreStore.cpp
@@ -866,6 +867,15 @@ if(BUILD_TESTING)
     add_test(NAME deck_light COMMAND deck_light_tests ${CMAKE_SOURCE_DIR}/assets/tables)
     set_tests_properties(deck_light PROPERTIES
       ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 600)
+  endif()
+
+  # Pictures drawn far smaller than they are, on a renderer in memory.
+  if(NOT PINBALL_IOS)
+    add_executable(reduced_tests tests/ReducedTest.cpp)
+    target_link_libraries(reduced_tests PRIVATE pinball_platform)
+    add_test(NAME reduced COMMAND reduced_tests)
+    set_tests_properties(reduced PROPERTIES
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 120)
   endif()
 
   # The application's event handling (keys, touches, window changes, the
