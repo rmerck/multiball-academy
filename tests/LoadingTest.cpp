@@ -786,7 +786,8 @@ void testPressesAcrossTransitions(const Screen& on) {
   }
   if (control(*s, "INITIAL 1") >= 0) {
     key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
-    for (int i = 0; i < 180; ++i) {
+    // Just past GAME OVER's 1.12 s guard: the first press counts.
+    for (int i = 0; i < 145; ++i) {
       frame(*s);
     }
   }

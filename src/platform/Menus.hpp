@@ -133,7 +133,11 @@ class Menus {
   using Rgb = std::array<std::uint8_t, 3>;
   [[nodiscard]] std::array<Rgb, 3> theme(std::string_view table) const;
   // The page just shown stands there at once: something else reveals it.
-  void settle() noexcept { leaving_.clear(); changed_ = -10.0; }
+  void settle() noexcept {
+    leaving_.clear();
+    change_ = Change::None;
+    changed_ = -10.0;
+  }
   // The curtain goes over the menu: "Play Ball!".
   void playBall();
   [[nodiscard]] bool shown() const noexcept { return !stack_.empty(); }
@@ -178,11 +182,13 @@ class Menus {
     // A soft light round each letter, at a quarter of the atlas's size; null
     // for the small type, which has none.
     TexturePtr glow;
+    TexturePtr shadow;  // Each letter's soft shadow, at the same size.
     struct Glyph {
       SDL_FRect from{};
       float drop = 0.0F;
       float advance = 0.0F;
       SDL_FRect glow{};
+      SDL_FRect shadow{};
     };
     std::map<char, Glyph> glyphs;
     float lineHeight = 1.0F;
@@ -308,7 +314,10 @@ class Menus {
   void drawHalo(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha) const;
   void drawToast(SDL_Renderer* renderer) const;
   // The glow atlas of a font whose glyphs are read, from its picture.
-  [[nodiscard]] static SurfacePtr bakeGlow(const SDL_Surface& atlas, Font& font);
+  // Every letter's shape blurred (sigma in atlas texels), its place kept in
+  // `cell` of the glyph.
+  [[nodiscard]] static SurfacePtr bakeSoft(const SDL_Surface& atlas, Font& font, float sigma,
+                                           SDL_FRect Font::Glyph::*cell, float strength);
   void drawDots(SDL_Renderer* renderer, const View& view, float alpha) const;
   void drawBulbs(SDL_Renderer* renderer, const std::string& table, const SDL_FRect& card,
                  float alpha) const;
@@ -412,6 +421,12 @@ class Menus {
 
   screen::Idiom idiom_ = screen::Idiom::Desktop;
   pack::MenuReference reference_{};
+  // The reference screen's pixels to a point, as the design is drawn.
+  [[nodiscard]] float designPixels() const noexcept {
+    return reference_.name.starts_with("desktop") ? 1.0F
+           : reference_.name.starts_with("ipad")  ? 2.0F
+                                                  : 3.0F;
+  }
   pack::MenuDevice device_;
   // The touch guide as built, in the reference screen's points, and its table.
   std::optional<pack::MenuPage> guide_;

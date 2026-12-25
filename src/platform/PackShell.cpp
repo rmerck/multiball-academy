@@ -1226,10 +1226,7 @@ void PackShell::stepWipe(double seconds) {
   }
   if ((events & pack::LoadCurtain::kReveal) != 0) {
     const MenuCommand command = std::exchange(wiping_, MenuCommand::None);
-    // Opening the menus stops a wipe; this one goes on to open.
-    const pack::LoadCurtain wings = wipe_;
     finish(command);
-    wipe_ = wings;
   }
 }
 
@@ -1249,6 +1246,9 @@ void PackShell::finish(MenuCommand command) {
     openPicker();
   } else {
     openMain(false);
+  }
+  if (wipe_.active()) {
+    menus_->settle();  // The wings open on the page as it stands.
   }
 }
 

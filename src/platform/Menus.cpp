@@ -74,8 +74,8 @@ constexpr double kOkFrom = 0.62;
 constexpr float kDrumRise = 26.0F;
 constexpr double kCountFrom = 0.22;
 constexpr double kCountUntil = 1.65;
-constexpr double kPunchSeconds = 0.24;
-constexpr float kPunch = 0.18F;
+constexpr double kPunchSeconds = 0.26;
+constexpr float kPunch = 0.16F;
 constexpr double kTickFrom = 0.30;
 constexpr double kTickUntil = 1.58;
 constexpr double kTickEvery = 0.085;
@@ -441,7 +441,7 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
       if (key.size() == 1) {
         const auto value = [&g](const char* k) { return static_cast<float>(g[k].number()); };
         font.glyphs[key.front()] = {{value("x"), value("y"), value("w"), value("h")},
-                                    value("yOffset"), value("advance"), {}};
+                                    value("yOffset"), value("advance"), {}, {}};
       }
     }
     SurfacePtr s = assets.loadSurface(std::string(kInterface) + std::string(f["file"].string()));
@@ -450,7 +450,13 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
     }
     // The small type has no glow.
     if (s && std::string_view(name) != "body_ice") {
-      uploads_.add(font.glow, bakeGlow(*s, font));
+      uploads_.add(font.glow, bakeSoft(*s, font, font.lineHeight / 10.0F, &Font::Glyph::glow,
+                                       kGlowAlpha));
+    }
+    // menu_builder's letter shadow: blurred by an eighteenth of the line.
+    if (s) {
+      uploads_.add(font.shadow,
+                   bakeSoft(*s, font, font.lineHeight / 18.0F, &Font::Glyph::shadow, 1.0F));
     }
     SurfacePtr added = s ? splitTint(*s) : nullptr;
     const auto levels = [this](std::array<TexturePtr, 3>& into, SurfacePtr whole) {
@@ -482,9 +488,10 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
   }
 }
 
-SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
+SurfacePtr Menus::bakeSoft(const SDL_Surface& atlas, Font& font, float blur,
+                           SDL_FRect Font::Glyph::*place, float strength) {
   // Blurred at a quarter of the size: three passes of a box make the curve.
-  const float sigma = font.lineHeight / 10.0F / kGlowStep;
+  const float sigma = blur / kGlowStep;
   const int radius = std::max(1, static_cast<int>(std::lround(
                                      (std::sqrt(4.0F * sigma * sigma + 1.0F) - 1.0F) * 0.5F)));
   const int pad = 3 * radius;
@@ -500,7 +507,7 @@ SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
       y += row;
       row = 0;
     }
-    g.glow = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w),
+    g.*place = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w),
               static_cast<float>(h)};
     x += w;
     row = std::max(row, h);
@@ -513,8 +520,8 @@ SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
   std::vector<float> cell;
   std::vector<float> pass;
   for (const auto& [c, g] : font.glyphs) {
-    const int w = static_cast<int>(g.glow.w);
-    const int h = static_cast<int>(g.glow.h);
+    const int w = static_cast<int>((g.*place).w);
+    const int h = static_cast<int>((g.*place).h);
     cell.assign(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), 0.0F);
     pass = cell;
     const int left = static_cast<int>(g.from.x);
@@ -554,12 +561,12 @@ SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
     }
     for (int gy = 0; gy < h; ++gy) {
       auto* to = static_cast<Uint8*>(out->pixels) +
-                 static_cast<std::ptrdiff_t>(static_cast<int>(g.glow.y) + gy) * out->pitch +
-                 static_cast<std::ptrdiff_t>(g.glow.x) * 4;
+                 static_cast<std::ptrdiff_t>(static_cast<int>((g.*place).y) + gy) * out->pitch +
+                 static_cast<std::ptrdiff_t>((g.*place).x) * 4;
       for (int gx = 0; gx < w; ++gx, to += 4) {
         to[0] = to[1] = to[2] = 255;
         to[3] = static_cast<Uint8>(std::clamp(
-            cell[static_cast<std::size_t>(gy * w + gx)] * kGlowAlpha, 0.0F, 255.0F));
+            cell[static_cast<std::size_t>(gy * w + gx)] * strength, 0.0F, 255.0F));
       }
     }
   }
@@ -1280,18 +1287,29 @@ void Menus::write(SDL_Renderer* renderer, std::string_view text, const pack::Men
       SDL_SetTextureColorMod(from, slot.colour[0], slot.colour[1], slot.colour[2]);
       SDL_SetTextureAlphaModFloat(from, alpha);
     };
-    SDL_SetTextureColorMod(atlas, 3, 5, 18);
-    SDL_SetTextureAlphaModFloat(atlas, 0.86F * alpha);
-    run(atlas, std::max(1.0F, slot.size * scale / 18.0F));
+    // A baked cell about each letter, `dx` and `down` from it.
+    const auto soft = [&](SDL_Texture* from, SDL_FRect Font::Glyph::*place, float aside,
+                          float down) {
+      each([&](const Font::Glyph& g, float at) {
+        const SDL_FRect& cell = g.*place;
+        const float out = (cell.w * kGlowStep - g.from.w) * 0.5F;
+        const float pad = std::floor(out / kGlowStep) * kGlowStep;
+        const SDL_FRect into{at + aside - pad * s, top + down + (g.drop - pad) * s,
+                             cell.w * kGlowStep * s, cell.h * kGlowStep * s};
+        renderPicture(renderer, from, &cell, &into);
+      });
+    };
+    if (font.shadow) {
+      // Two of the design's pixels aside, and as many or more down.
+      const float two = 2.0F * fit_.scale / designPixels();
+      SDL_SetTextureColorMod(font.shadow.get(), 3, 5, 18);
+      SDL_SetTextureAlphaModFloat(font.shadow.get(), alpha);
+      soft(font.shadow.get(), &Font::Glyph::shadow, two,
+           std::max(two, s * font.lineHeight / 18.0F));
+    }
     if (font.glow) {
       coloured(font.glow.get());
-      each([&](const Font::Glyph& g, float at) {
-        const float out = (g.glow.w * kGlowStep - g.from.w) * 0.5F;
-        const float pad = std::floor(out / kGlowStep) * kGlowStep;
-        const SDL_FRect into{at - pad * s, top + (g.drop - pad) * s, g.glow.w * kGlowStep * s,
-                             g.glow.h * kGlowStep * s};
-        renderPicture(renderer, font.glow.get(), &g.glow, &into);
-      });
+      soft(font.glow.get(), &Font::Glyph::glow, 0.0F, 0.0F);
     }
     coloured(atlas);
     run(atlas, 0.0F);
@@ -1782,6 +1800,11 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
   if (card ? e.id != "card_hero" : !visible(view, e)) {
     return;
   }
+  const bool paged = e.id == "howto_body" || e.id == "page_subtitle" || e.id == "licence_body" ||
+                     e.id == "licence_page_num";
+  if (how.pagedOnly && !paged) {
+    return;
+  }
   float alpha = how.alpha;
   const bool building = isTop && mainPage(view.name) && introTime() < kIntroWhole;
   const auto part = [this](double from, double until) {
@@ -1822,11 +1845,6 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     const auto leg = static_cast<std::size_t>(std::clamp(along, 0.0F, 3.0F));
     shake = std::lerp(kShake[leg], kShake[leg + 1],
                       easeOutCubic(along - static_cast<float>(leg)));
-  }
-  const bool paged = e.id == "howto_body" || e.id == "page_subtitle" || e.id == "licence_body" ||
-                     e.id == "licence_page_num";
-  if (how.pagedOnly && !paged) {
-    return;
   }
   if (paged) {
     alpha *= how.pageAlpha;
@@ -2300,6 +2318,9 @@ void Menus::render(SDL_Renderer* renderer) const {
   } else if (change_ == Change::DialogClose && t < 1.0F && !leaving_.empty()) {
     // The page behind stays as it is.
     whole(stack_, Xform{}, true);
+    if (leaving_.back().name == "touch_guide" && noLiveTable()) {
+      drawSnapshot(renderer, lifting().alpha);  // The table goes with it.
+    }
     drawView(renderer, leaving_.back(),
              leaving_.back().name == "touch_guide" ? lifting() : closing(kDialogShrink), false);
   } else if (change_ == Change::Page && t < 1.0F && !leaving_.empty()) {
