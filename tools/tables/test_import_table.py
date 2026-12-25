@@ -11,6 +11,7 @@ def builder(sheets):
     b = import_table.Builder.__new__(import_table.Builder)
     b.sheets, b.elements, b.sprites = sheets, [], []
     b.files, b.drawn = set(), {}
+    b.layout = {"tableId": "abyss_carnival"}
     return b
 
 
@@ -60,6 +61,14 @@ def main() -> int:
     assert not keys(out) & set(made)
     assert {"file", "gain", "layers", "strength", "stems", "bpm"} <= keys(out)
     assert ("audio/b.wav", "b.wav") in b.files
+    line = {"title": "A", "replacesScore": True}
+    for table in ("abyss_carnival", "neon_monster_jam"):
+        try:
+            kept = import_table.message_line(table, "s", line)
+        except SystemExit:
+            assert table == "abyss_carnival"
+        else:
+            assert table == "neon_monster_jam" and kept == {"title": "A"}
     print("import_table: ok")
     return 0
 

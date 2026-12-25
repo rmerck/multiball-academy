@@ -716,7 +716,7 @@ struct ShowReader {
       }
     } else if (has("gi")) {
       t.kind = Track::Kind::Gi;
-      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, false);
+      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, true);
       if (has("tint")) {
         t.tinted = true;
         t.colour = colour(v["tint"], "tint");
@@ -1046,6 +1046,7 @@ struct ShowReader {
       p.ringCenter = r.point(v["ringCenter"], "ringCenter");
     }
     p.tintWash = field(v, "tintWash", p.tintWash, 0.0, 0.25);
+    p.washInShape = v["backgroundTransparency"]["enabled"].boolean(false);
     const Json& lamp = v["lampRendering"];
     if (!lamp.isNull()) {
       p.lamps = true;

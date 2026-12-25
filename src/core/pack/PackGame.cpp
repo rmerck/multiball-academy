@@ -887,28 +887,53 @@ void PackGame::step(const InputState& input) {
     // The design: the end of ball bonus runs to completion before game over,
     // after the line that announces it (show_overlap_policy.json).
     lastBall_ = false;
-    const BoardRules& board = spec_.presentation.policy.board;
-    const bool counted = board.bonusSeconds > 0.0F &&
-                         std::ranges::any_of(moments(), [](const Moment& m) {
-                           return m.name == "bonus";
-                         });
-    if (!counted) {
+    const double wait = bonusCountSeconds();
+    if (wait <= 0.0) {
       endGame();
       return;
     }
-    float wait = board.bonusSeconds;
-    for (const Show& show : spec_.shows) {
-      if (std::ranges::find(show.triggers, "drain") == show.triggers.end()) {
-        continue;
-      }
-      for (const Track& track : show.tracks) {
-        if (track.kind == Track::Kind::Message) {
-          wait += track.seconds;
-          break;
-        }
+    overSteps_ = steps(wait);
+  }
+}
+
+double PackGame::bonusCountSeconds() const noexcept {
+  const BoardRules& board = spec_.presentation.policy.board;
+  const bool counted =
+      board.bonusSeconds > 0.0F &&
+      std::ranges::any_of(moments(), [](const Moment& m) { return m.name == "bonus"; });
+  if (!counted) {
+    return 0.0;
+  }
+  float wait = board.bonusSeconds;
+  for (const Show& show : spec_.shows) {
+    if (std::ranges::find(show.triggers, "drain") == show.triggers.end()) {
+      continue;
+    }
+    for (const Track& track : show.tracks) {
+      if (track.kind == Track::Kind::Message) {
+        wait += track.seconds;
+        break;
       }
     }
-    overSteps_ = steps(static_cast<double>(wait));
+  }
+  return static_cast<double>(wait);
+}
+
+void PackGame::serveLastBall() {
+  if (over_ || ballCount() > 0) {
+    return;
+  }
+  serve(0);
+  b2Body_SetLinearVelocity(slots_[0].body,
+                           {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
+                            metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
+  saveSteps_ = 0;
+  cue("launch");
+}
+
+void PackGame::finishGame() {
+  if (!over_) {
+    endGame();
   }
 }
 

@@ -573,7 +573,10 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
         const float level = std::clamp(a.level + (b.level - a.level) * u, 0.0F, 1.0F);
         if (t.kind == Track::Kind::Gi) {
           gi_ = level;
-          tint_ = t.tinted ? std::optional(t.colour) : std::nullopt;
+          // A key's own colour before the track's.
+          tint_ = a.coloured   ? std::optional(a.colour)
+                  : t.tinted   ? std::optional(t.colour)
+                               : std::nullopt;
           break;
         }
         for (const std::uint16_t lamp : t.lamps) {

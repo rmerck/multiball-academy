@@ -1303,10 +1303,17 @@ void PackShell::drawTable(const SDL_FRect& where) {
     SDL_RenderTexture(renderer_, lit, nullptr, &area);
   }
   if (!masked && tintAlpha_ > 0.0F) {
-    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
-    SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
-                           static_cast<Uint8>(tintAlpha_ * 255.0F));
-    SDL_RenderFillRect(renderer_, &area);
+    if (SDL_Texture* const shape = texture(kShapeKey); shape != nullptr) {
+      SDL_SetTextureBlendMode(shape, SDL_BLENDMODE_ADD);
+      SDL_SetTextureColorMod(shape, tint_.red, tint_.green, tint_.blue);
+      SDL_SetTextureAlphaModFloat(shape, tintAlpha_);
+      SDL_RenderTexture(renderer_, shape, nullptr, &area);
+    } else if (!spec.presentation.washInShape) {
+      SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
+      SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
+                             static_cast<Uint8>(tintAlpha_ * 255.0F));
+      SDL_RenderFillRect(renderer_, &area);
+    }
   }
   layer(0);
   if (!spec.overlay.empty()) {

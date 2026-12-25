@@ -379,6 +379,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/PackSave.cpp
   src/core/pack/SoundBoard.cpp
   src/core/pack/scripts/AbyssCarnival.cpp
+  src/core/pack/scripts/VoltageFang.cpp
   src/core/pack/TableSpec.cpp
   src/core/pack/Wav.cpp
   src/core/Physics.cpp

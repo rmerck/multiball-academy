@@ -300,6 +300,11 @@ Element readElement(Reader& r, const Json& v) {
         if (e.points.size() < 3 || e.points.size() > 1024) {
           r.fail("riser '" + e.id + "': an outline needs three points or more");
         }
+        // Its middle, for where it sounds from.
+        for (const Vec2 p : e.points) {
+          e.center.x += p.x / static_cast<float>(e.points.size());
+          e.center.y += p.y / static_cast<float>(e.points.size());
+        }
       }
       if (!e.opening.empty() && (e.opening.size() < 3 || e.opening.size() > 1024)) {
         r.fail("riser '" + e.id + "': an opening needs three points or more");

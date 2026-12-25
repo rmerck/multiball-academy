@@ -272,6 +272,18 @@ class PackGame {
   [[nodiscard]] std::vector<std::uint8_t> save();
   [[nodiscard]] bool load(std::span<const std::uint8_t> bytes);
 
+  // For a script that owes one more ball after the last has drained (heard
+  // as "drain"). deferEnd() keeps the game open with no ball in play;
+  // serveLastBall() then launches one, with no ball save, and its drain ends
+  // the game as the last did; finishGame() gives up on it instead.
+  [[nodiscard]] bool lastBallDrained() const noexcept { return lastBall_; }
+  // How long the end of ball bonus takes to count out on the board, or 0 if
+  // none was told this step.
+  [[nodiscard]] double bonusCountSeconds() const noexcept;
+  void deferEnd() noexcept { lastBall_ = false; }
+  void serveLastBall();
+  void finishGame();
+
   // For tests: puts a ball somewhere, moving.
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);
 
