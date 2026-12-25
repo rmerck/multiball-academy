@@ -398,7 +398,7 @@ void SoundBoard::roll(const Rolling& rolling) {
   float part = 0.0F;
   if (rolling.rail >= 0) {
     const Element& e = spec_->elements[static_cast<std::size_t>(rolling.rail)];
-    rail = find("rail_rolling:" + e.id, Kind::Loop);
+    rail = find("rail_rolling:" + (rolling.onJoin ? e.join : e.id), Kind::Loop);
     if (rail == nullptr) {
       rail = find("rail_rolling", Kind::Loop);
     }

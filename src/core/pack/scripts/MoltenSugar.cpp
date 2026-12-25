@@ -606,9 +606,9 @@ void MoltenSugar::rail(PackGame& game, std::string_view id) {
   if (!boss) {
     everyday(game, licorice ? 250'000 : 300'000);
     if (licorice) {
-      // The wireform home is part of the same rail.
+      // The wireform home is part of the same rail; the game says when the
+      // ball is at its end.
       pay(game, 75'000);
-      game.raiseMoment("rail:rail_caramel_cross", 75'000);
     }
   }
   if (snap) {

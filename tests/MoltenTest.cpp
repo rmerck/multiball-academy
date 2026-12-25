@@ -190,7 +190,7 @@ void everydayPoints() {
   CHECK(t.tell("rail:ramp_cauldron_jump") == 300'000);
   Molten ramp;
   CHECK(ramp.tell("rail:ramp_licorice_spiral") == 250'000 + 75'000);
-  CHECK(ramp.said("rail:rail_caramel_cross"));
+  CHECK(!ramp.said("rail:rail_caramel_cross"));  // The game's to say, at its end.
 }
 
 void batches() {

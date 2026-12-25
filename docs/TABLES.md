@@ -35,12 +35,12 @@ Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (pla
 | `hole` | `center`, `radius`, `hold` (seconds), `exit`, `exitVelocity`, `toLevel` |
 | `flipper` | `button` (left or right), `pivot`, `length`, `baseRadius`, `tipRadius`, `restDeg`, `activeDeg` |
 | `drain` | `center`, `size` of a rectangle that ends the ball |
-| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` or `into` |
+| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` or `into`, optional `join` with `joinAt` |
 | `spinner` | `center`, `radius`. A passing ball turns it; each turn is `spin:<id>` |
 | `oneway` | two `points`, `pass` [x, y]: a wall the ball goes through in that direction only |
 | `captive` | two `points` (home and far end), `radius`: a target that slides when struck |
 
-A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. Rules written in code may divert it to `altPoints`. A rail with `into` (the id of a `hole`; not with `altPoints`) ends in that hole: after `rail:<id>` the hole takes the ball as if it had rolled in (`enter:<hole>`) and lets it out by its own `hold`, `exit` and `exitVelocity`. The converter writes it for a ramp whose `exitTo` is a hole, and runs the path on to the hole's middle.
+A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. A rail with `join` (a second part's name, a ramp's wire) and `joinAt` (how far along `points` it begins) says `rail:<id>` as the ball passes `joinAt` and `rail:<join>` at the far end, and `rail_rolling:<join>` is that part's loop; the converter writes them for a ramp whose `exitTo` is a ramp. Rules written in code may divert it to `altPoints`. A rail with `into` (the id of a `hole`; not with `altPoints`) ends in that hole: after `rail:<id>` the hole takes the ball as if it had rolled in (`enter:<hole>`) and lets it out by its own `hold`, `exit` and `exitVelocity`. The converter writes it for a ramp whose `exitTo` is a hole, and runs the path on to the hole's middle.
 
 Any element but a drain may start out of play with `"down": true`, for rules to raise (a save post, a kickback).
 

@@ -854,8 +854,7 @@ struct ShowReader {
     }
     for (const std::string& trigger : s.triggers) {
       for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
-        if (trigger.starts_with(prefix) &&
-            spec.findElement(std::string_view(trigger).substr(prefix.size())) < 0) {
+        if (trigger.starts_with(prefix) && spec.findSource(trigger, prefix) < 0) {
           warn(s.id + ": " + trigger + " names no element, so it never happens");
         }
       }

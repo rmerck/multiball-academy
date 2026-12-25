@@ -74,7 +74,8 @@ std::optional<Vec2> placeOf(const TableSpec& spec, std::string_view name) noexce
   if (colon == std::string_view::npos) {
     return std::nullopt;
   }
-  const int found = spec.findElement(name.substr(colon + 1));
+  const std::string_view what = name.substr(colon + 1);
+  const int found = spec.findSource(name, name.substr(0, colon + 1));
   if (found < 0) {
     return std::nullopt;
   }
@@ -82,11 +83,24 @@ std::optional<Vec2> placeOf(const TableSpec& spec, std::string_view name) noexce
   if (e.points.empty()) {
     return e.center;
   }
-  Vec2 sum{};
-  for (const Vec2& p : e.points) {
-    sum = {sum.x + p.x, sum.y + p.y};
+  // A ramp that runs on into a wire is two places.
+  std::size_t first = 0;
+  std::size_t end = e.points.size();
+  if (!e.join.empty()) {
+    float along = 0.0F;
+    std::size_t turn = 0;
+    while (turn + 1 < e.points.size() && along < e.joinAt - 0.5F) {
+      along += std::hypot(e.points[turn + 1].x - e.points[turn].x,
+                          e.points[turn + 1].y - e.points[turn].y);
+      ++turn;
+    }
+    (what == e.join ? first : end) = what == e.join ? turn : turn + 1;
   }
-  const auto n = static_cast<float>(e.points.size());
+  Vec2 sum{};
+  for (std::size_t i = first; i < end; ++i) {
+    sum = {sum.x + e.points[i].x, sum.y + e.points[i].y};
+  }
+  const auto n = static_cast<float>(end - first);
   return Vec2{sum.x / n, sum.y / n};
 }
 

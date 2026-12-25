@@ -678,18 +678,21 @@ class Builder:
             if "exitTo" not in r:
                 continue
             # It lets out on a wire, or drops the ball into a hole.
-            into = {}
+            more = {}
             if r["exitTo"] in by_id:
                 path = r["path"] + by_id[r["exitTo"]]["path"][1:]
+                # The wire keeps its name, for what is its own.
+                length = sum(math.dist(a, b) for a, b in zip(r["path"], r["path"][1:]))
+                more = {"join": r["exitTo"], "joinAt": round(length, 1)}
             else:
                 path = r["path"] + [holes[r["exitTo"]]["center"]]
-                into = {"into": r["exitTo"]}
+                more = {"into": r["exitTo"]}
             # The climb ends at the highest point of the ramp.
             top = min(range(len(r["path"])), key=lambda i: r["path"][i][1])
             crest = sum(math.dist(path[i], path[i + 1]) for i in range(top))
             self.element(type="rail", id=r["id"], radius=r["width"] / 2.0, points=path,
                          crest=round(crest, 1), climb=round(RAMP_SHOT ** 2 / (2.0 * crest), 1),
-                         minSpeed=140, maxSpeed=900, **into)
+                         minSpeed=140, maxSpeed=900, **more)
         for r in self.layout["ramps"]:
             sheet = self.sheets[r["sheet"]]
             w, h = sheet["cellUnits"]

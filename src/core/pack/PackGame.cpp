@@ -661,6 +661,8 @@ Rolling PackGame::rolling() const noexcept {
         rolling.railSpeed = std::abs(ball.speed);
         rolling.railX = p.x * unitsPerMetre_;
         rolling.rail = ball.rail;
+        const Element& on = spec_.elements[static_cast<std::size_t>(ball.rail)];
+        rolling.onJoin = !ball.diverted && !on.join.empty() && ball.along >= on.joinAt;
       }
       continue;
     }
@@ -1334,7 +1336,13 @@ void PackGame::driveRails() {
       ball.speed = std::max(ball.speed, kRailLeast);
     }
     ball.speed = std::clamp(ball.speed, -e.maxSpeed, e.maxSpeed);
+    const float was = ball.along;
     ball.along += ball.speed * dt;
+    // Where a ramp runs on into its wire.
+    const bool runsOn = !ball.diverted && !e.join.empty();
+    if (runsOn && was < e.joinAt && ball.along >= e.joinAt && !tilted_) {
+      fire("rail:" + e.id);
+    }
     const PathPoint here = along(path, ball.along);
     const bool back = ball.along <= 0.0F && ball.speed < 0.0F;
     if (!back && !here.past) {
@@ -1363,7 +1371,7 @@ void PackGame::driveRails() {
     placeBall(slot, end.at, {end.heading.x * speed, end.heading.y * speed}, 0);
     ball.inside[index] = true;
     if (!back && !tilted_) {
-      fire("rail:" + e.id);
+      fire("rail:" + (runsOn ? e.join : e.id));
     }
   }
 }

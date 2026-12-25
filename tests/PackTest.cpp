@@ -810,6 +810,41 @@ void packCheckRailIntoHole() {
   CHECK(refused(R"("into": "cup")", R"("into": "cup", "altPoints": [[60,700],[60,300]])"));
 }
 
+// A ramp that runs on into a wire says each at its own end.
+void packCheckRailJoin() {
+  std::string text(kExitTable);
+  const std::string_view ramp = R"("points": [[500,700],[500,500],[300,500]]})";
+  const std::string_view rule = R"({"on": "rail:jump", "do": [{"score": 100}]},)";
+  text.replace(text.find(ramp), ramp.size(),
+               R"("points": [[500,700],[500,500],[300,500]], "join": "wire", "joinAt": 200})");
+  text.replace(text.find(rule), rule.size(),
+               R"({"on": "rail:ramp", "do": [{"score": 100}]},
+ {"on": "rail:wire", "do": [{"score": 1}]},)");
+  std::string error;
+  const auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  pack::PackGame game(*spec);
+  game.placeBall(0, {500, 710}, {0, -600});
+  std::vector<std::pair<std::string, float>> said;  // Each, and where the ball was.
+  for (int i = 0; i < 400; ++i) {
+    game.step({});
+    for (const pack::Moment& m : game.moments()) {
+      if (m.name.starts_with("rail:")) {
+        said.emplace_back(m.name, game.balls().at(0).position.x);
+      }
+    }
+  }
+  CHECK(said.size() == 2);
+  if (said.size() == 2) {
+    CHECK(said[0].first == "rail:ramp" && said[0].second > 480.0F);
+    CHECK(said[1].first == "rail:wire" && said[1].second < 320.0F);
+  }
+  CHECK(game.score() == 101);
+}
+
 void packCheckRiserExits() {
   std::string error;
   const auto spec = pack::loadTable(kExitTable, error);
@@ -3861,6 +3896,7 @@ void testPack() {
   packCheckSolverReference();
   packCheckGuideOnUnlistedPhones();
   packCheckRisers();
+  packCheckRailJoin();
   packCheckRiserExits();
   packCheckSpireScore();
   packCheckSpireTimeAndMultiball();
