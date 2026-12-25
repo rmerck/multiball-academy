@@ -8,8 +8,9 @@
   "mix": {
     "voices": 24,
     "masterGain": 0.94,
-    "musicBaseGain": 0.58,
-    "sfxBaseGain": 0.86,
+    "musicGain": 0.58,
+    "sfxGain": 0.8,
+    "voiceGain": 0.9,
     "crossfade": 0.45,
     "musicCrossfadeSec": 0.45,
     "pauseFadeSec": 0.08,
@@ -26,8 +27,10 @@
       "88_extra_ball_voice",
       "86_multiball_voice",
       "85_jackpot_voice",
+      "84_super_skill_amp_strobe_voice",
+      "83_soundcheck_skill_shot_voice",
       "82_band_pyro_feature_voice",
-      "78_save_skill_reserve_voice",
+      "78_save_reserve_voice",
       "76_table_intro_voice",
       "3_fanfare_stinger_ramp_pyro_chant",
       "2_mechanical_bumper_target_0ms",
@@ -114,8 +117,8 @@
       "loopStartSec": 0.0,
       "loopEndSec": 12.973,
       "durationSec": 12.973,
-      "measuredLufs": -16.67,
-      "peakDbfs": -3.27,
+      "measuredLufs": -15.97,
+      "peakDbfs": -3.67,
       "gain": 0.56,
       "stems": [
         {
@@ -185,7 +188,7 @@
       "loopEndSec": 12.973,
       "durationSec": 12.973,
       "measuredLufs": -16.0,
-      "peakDbfs": -5.21,
+      "peakDbfs": -4.43,
       "gain": 0.54,
       "triggers": [
         "mode_start:band_bass",
@@ -229,7 +232,7 @@
       "loopEndSec": 12.973,
       "durationSec": 12.973,
       "measuredLufs": -15.6,
-      "peakDbfs": -6.92,
+      "peakDbfs": -6.53,
       "gain": 0.48,
       "triggers": [
         "mode_start:band_vocals",
@@ -1117,11 +1120,15 @@
       "triggers": [
         "jackpot",
         "super_jackpot",
-        "bonus:tower_super",
-        "char_blue_guitarist",
-        "char_yellow_drummer"
+        "jackpot:solo_drums",
+        "jackpot:solo_bass",
+        "jackpot:solo_guitar",
+        "jackpot:solo_vocals",
+        "jackpot:band_super",
+        "jackpot:encore_spotlight",
+        "jackpot:super"
       ],
-      "gain": 0.88,
+      "gain": 0.74,
       "pan": 0.0,
       "pitchJitter": 0.015,
       "priority": 3,
@@ -1130,7 +1137,7 @@
         "attack": 0.025,
         "release": 0.45
       },
-      "description": "Four distinct distorted dual-guitar stadium rock jackpot fanfares + rooftop pyro"
+      "description": "Four distinct distorted dual-guitar stadium rock jackpot fanfares + rooftop pyro (reserved for Jackpots & Super Jackpots)"
     },
     {
       "id": "sfx_drain",
@@ -1160,7 +1167,7 @@
       "triggers": [
         "game_over"
       ],
-      "gain": 0.88,
+      "gain": 0.7,
       "pan": 0.0,
       "priority": 3,
       "duckMusic": {
@@ -1283,16 +1290,86 @@
         "release": 0.45
       },
       "description": "Midnight rooftop stadium crowd chanting EN-CORE! with stomping arena floor-toms"
+    },
+    {
+      "id": "sfx_skill_shot",
+      "file": "sfx_skill_shot_01.wav",
+      "takes": [
+        "sfx_skill_shot_01.wav",
+        "sfx_skill_shot_02.wav"
+      ],
+      "triggers": [
+        "skill_shot",
+        "skill_shot:soundcheck",
+        "skill_shot:super",
+        "skill_shot:arch_chord",
+        "combo:grand"
+      ],
+      "gain": 0.78,
+      "pan": 0.0,
+      "pitchJitter": 0.02,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.5,
+        "attack": 0.02,
+        "release": 0.3
+      },
+      "description": "Punchy stadium power-chord double-stab + bronze bell chime for skill shots & combos"
+    },
+    {
+      "id": "sfx_band_recruit",
+      "file": "sfx_band_recruit_01.wav",
+      "takes": [
+        "sfx_band_recruit_01.wav",
+        "sfx_band_recruit_02.wav"
+      ],
+      "triggers": [
+        "mode_start",
+        "mode_start:band_bass",
+        "mode_start:band_guitar",
+        "mode_start:band_vocals",
+        "multiball_start:full_band",
+        "multiball_start:hype_duel",
+        "mode_start:encore_finale"
+      ],
+      "gain": 0.78,
+      "pan": 0.0,
+      "pitchJitter": 0.015,
+      "priority": 3,
+      "duckMusic": {
+        "db": -4.0,
+        "attack": 0.025,
+        "release": 0.38
+      },
+      "description": "Soaring concert bass/guitar riff & snare crash fanfare for band recruitment and concert modes"
+    },
+    {
+      "id": "sfx_bonus_tally",
+      "file": "sfx_bonus_tally_01.wav",
+      "takes": [
+        "sfx_bonus_tally_01.wav",
+        "sfx_bonus_tally_02.wav"
+      ],
+      "triggers": [
+        "bonus:tally",
+        "bonus:standing_ovation"
+      ],
+      "gain": 0.78,
+      "pan": 0.0,
+      "pitchJitter": 0.02,
+      "priority": 3,
+      "duckMusic": {
+        "db": -3.5,
+        "attack": 0.02,
+        "release": 0.35
+      },
+      "description": "Crisp rock snare-tom fill into resolving stadium power-chord bonus tally resolution"
     }
   ],
   "loops": [
     {
-      "id": "loop_ball_rolling",
-      "loop": "loop_ball_rolling_01.wav",
-      "takes": [
-        "loop_ball_rolling_01.wav",
-        "loop_ball_rolling_02.wav"
-      ],
+      "id": "loop_ball_glide",
+      "loop": "loop_ball_glide.wav",
       "while": "ball_rolling",
       "gainBySpeed": [
         0.1,
@@ -1304,15 +1381,11 @@
       ],
       "pan": "element",
       "priority": 1,
-      "description": "Continuous steel pinball rolling over maple concert stage deck"
+      "description": "Continuous steel pinball gliding over maple concert stage deck"
     },
     {
-      "id": "loop_ramp_ride",
-      "loop": "loop_ramp_ride_01.wav",
-      "takes": [
-        "loop_ramp_ride_01.wav",
-        "loop_ramp_ride_02.wav"
-      ],
+      "id": "loop_fretboard_chute",
+      "loop": "loop_fretboard_chute.wav",
       "while": "rail_rolling:ramp_guitar_fretboard",
       "gainBySpeed": [
         0.22,
@@ -1324,15 +1397,11 @@
       ],
       "pan": "element",
       "priority": 2,
-      "description": "Continuous steel ball gliding along electric-blue guitar fretboard ramp"
+      "description": "Continuous steel ball gliding along electric-blue guitar fretboard chute"
     },
     {
-      "id": "loop_wireform_roll",
-      "loop": "loop_wireform_roll_01.wav",
-      "takes": [
-        "loop_wireform_roll_01.wav",
-        "loop_wireform_roll_02.wav"
-      ],
+      "id": "loop_truss_wireform",
+      "loop": "loop_truss_wireform.wav",
       "while": "rail_rolling",
       "gainBySpeed": [
         0.2,
@@ -1344,7 +1413,7 @@
       ],
       "pan": "element",
       "priority": 2,
-      "description": "Continuous steel pinball rolling along twin chrome stage-truss wireforms"
+      "description": "Continuous steel pinball gliding along twin chrome stage-truss wireforms"
     }
   ],
   "voices": [
@@ -1372,7 +1441,7 @@
         "game_over"
       ],
       "text": "Game Over!",
-      "gain": 0.88,
+      "gain": 0.96,
       "pan": 0.0,
       "priority": 94,
       "duckMusic": {
@@ -1389,7 +1458,7 @@
         "mode_start:encore_finale"
       ],
       "text": "Headliner Finale!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 92,
       "duckMusic": {
@@ -1412,7 +1481,7 @@
         "bonus:standing_ovation"
       ],
       "text": "Encore!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 92,
       "duckMusic": {
@@ -1434,7 +1503,7 @@
         "jackpot:super"
       ],
       "text": "Super Jackpot!",
-      "gain": 0.88,
+      "gain": 0.94,
       "pan": 0.0,
       "priority": 90,
       "duckMusic": {
@@ -1456,7 +1525,7 @@
         "shoot_again"
       ],
       "text": "Extra Ball!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 88,
       "queueIfBlocked": true,
@@ -1478,7 +1547,7 @@
         "multiball_start:full_band"
       ],
       "text": "Full Band Live!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 86,
       "duckMusic": {
@@ -1499,7 +1568,7 @@
         "multiball_start:hype_duel"
       ],
       "text": "Crowd Hype Duel!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 86,
       "duckMusic": {
@@ -1520,7 +1589,7 @@
         "jackpot:encore_spotlight"
       ],
       "text": "Jackpot!",
-      "gain": 0.88,
+      "gain": 0.94,
       "pan": 0.0,
       "priority": 85,
       "replaceCategory": "jackpot_repeat",
@@ -1532,17 +1601,57 @@
       "persona": "dual"
     },
     {
-      "id": "vo_pyro_curtain",
-      "file": "vo_pyro_curtain_titan.wav",
+      "id": "vo_amp_strobe",
+      "file": "vo_amp_strobe_titan.wav",
+      "triggers": [
+        "mode:amp_strobe",
+        "skill_shot:super"
+      ],
+      "text": "Amp Strobe Live!",
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 84,
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.025,
+        "release": 0.4
+      },
+      "persona": "titan"
+    },
+    {
+      "id": "vo_soundcheck",
+      "file": "vo_soundcheck_titan.wav",
       "takes": [
-        "vo_pyro_curtain_titan.wav",
-        "vo_pyro_curtain_hype.wav"
+        "vo_soundcheck_titan.wav",
+        "vo_soundcheck_hype.wav"
+      ],
+      "triggers": [
+        "skill_shot:soundcheck",
+        "skill_shot:arch_chord"
+      ],
+      "text": "Soundcheck!",
+      "gain": 0.9,
+      "pan": 0.0,
+      "priority": 83,
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.02,
+        "release": 0.35
+      },
+      "persona": "dual"
+    },
+    {
+      "id": "vo_pyro_detonation",
+      "file": "vo_pyro_detonation_titan.wav",
+      "takes": [
+        "vo_pyro_detonation_titan.wav",
+        "vo_pyro_detonation_hype.wav"
       ],
       "triggers": [
         "bonus:tower_super"
       ],
-      "text": "Pyro Curtain!",
-      "gain": 0.88,
+      "text": "Pyro Detonation!",
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 82,
       "duckMusic": {
@@ -1564,7 +1673,7 @@
         "jackpot:solo_bass"
       ],
       "text": "Bass Drop!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 82,
       "duckMusic": {
@@ -1587,7 +1696,7 @@
         "combo:grand"
       ],
       "text": "Guitar Shred!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 82,
       "duckMusic": {
@@ -1608,7 +1717,7 @@
         "mode_start:band_vocals"
       ],
       "text": "Vocals Join!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 82,
       "duckMusic": {
@@ -1625,7 +1734,7 @@
         "jackpot:solo_vocals"
       ],
       "text": "Vocal Solo!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 82,
       "duckMusic": {
@@ -1642,7 +1751,7 @@
         "jackpot:solo_drums"
       ],
       "text": "Drum Solo!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 82,
       "duckMusic": {
@@ -1651,23 +1760,6 @@
         "release": 0.35
       },
       "persona": "hype"
-    },
-    {
-      "id": "vo_amp_strobe",
-      "file": "vo_amp_strobe_titan.wav",
-      "triggers": [
-        "mode:amp_strobe"
-      ],
-      "text": "Amp Strobe Live!",
-      "gain": 0.88,
-      "pan": 0.0,
-      "priority": 82,
-      "duckMusic": {
-        "db": -5.5,
-        "attack": 0.025,
-        "release": 0.4
-      },
-      "persona": "titan"
     },
     {
       "id": "vo_ball_saved",
@@ -1676,7 +1768,7 @@
         "ball_save"
       ],
       "text": "Ball Saved!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 78,
       "duckMusic": {
@@ -1685,29 +1777,6 @@
         "release": 0.35
       },
       "persona": "hype"
-    },
-    {
-      "id": "vo_soundcheck",
-      "file": "vo_soundcheck_titan.wav",
-      "takes": [
-        "vo_soundcheck_titan.wav",
-        "vo_soundcheck_hype.wav"
-      ],
-      "triggers": [
-        "skill_shot:soundcheck",
-        "skill_shot:super",
-        "skill_shot:arch_chord"
-      ],
-      "text": "Soundcheck!",
-      "gain": 0.88,
-      "pan": 0.0,
-      "priority": 78,
-      "duckMusic": {
-        "db": -5.0,
-        "attack": 0.02,
-        "release": 0.35
-      },
-      "persona": "dual"
     },
     {
       "id": "vo_encore_reserve",
@@ -1717,7 +1786,7 @@
         "extra_ball:reserve_points"
       ],
       "text": "Encore Reserve!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 78,
       "duckMusic": {
@@ -1734,7 +1803,7 @@
         "start"
       ],
       "text": "Voltage Fang Festival!",
-      "gain": 0.88,
+      "gain": 0.9,
       "pan": 0.0,
       "priority": 76,
       "duckMusic": {

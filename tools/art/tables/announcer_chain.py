@@ -388,11 +388,20 @@ def measure_active_lufs(stereo: np.ndarray, sr: int = SR) -> float:
     return -0.691 + 10.0 * math.log10(max(1e-12, mean_e))
 
 
-def trim_speech_edges(x: np.ndarray, sr: int, lead_ms: float = 12.0, tail_pad_ms: float = 55.0) -> np.ndarray:
+def trim_speech_edges(
+    x: np.ndarray,
+    sr: int,
+    lead_ms: float = 12.0,
+    tail_pad_ms: float = 55.0,
+    preserve_tail_consonants: bool = False,
+) -> np.ndarray:
     """
     Voiced-band (85-1200 Hz) RMS edge gate: cleanly removes smoky pre-speech breath inhales
     and gusty trailing exhales while preserving initial plosive/fricative consonants (s/t/k/p)
     and natural final syllable decay before applying hall reverb!
+    When preserve_tail_consonants=True (opt-in), widens post-voiced consonant look-forward
+    to retain delayed voiceless stop bursts (t/k/p after stop closure) and soft voiced
+    fricative/nasal endings (v/n/z) cleanly.
     """
     def speech_band(f):
         hp = 1.0 / np.sqrt(1.0 + (85.0 / np.maximum(f, 1.0)) ** 6)
@@ -418,10 +427,20 @@ def trim_speech_edges(x: np.ndarray, sr: int, lead_ms: float = 12.0, tail_pad_ms
     look_blk = max(0, int(above[0]) - int(round(0.110 / 0.005)))
     pre_c = np.where(c_rms[look_blk:int(above[0])] > pk_c * 0.14)[0]
     start_blk = (look_blk + int(pre_c[0])) if len(pre_c) else int(above[0])
-    # Also allow crisp final consonant (t/k/s) up to 90 ms after last voiced syllable, cutting breath gusts after that!
-    end_look = min(n_blk, int(above[-1]) + int(round(0.095 / 0.005)))
-    post_c = np.where(c_rms[int(above[-1]):end_look] > pk_c * 0.14)[0]
-    end_blk = (int(above[-1]) + int(post_c[-1]) + 1) if len(post_c) else (int(above[-1]) + 1)
+    if preserve_tail_consonants:
+        # Preserve delayed stop bursts (t/p/k after 120-200 ms closure) and soft voiced v/n/z tails
+        end_look = min(n_blk, int(above[-1]) + int(round(0.420 / 0.005)))
+        post_c = np.where(
+            (c_rms[int(above[-1]):end_look] > pk_c * 0.032)
+            | (v_rms[int(above[-1]):end_look] > pk_v * 0.018)
+        )[0]
+        end_blk = (int(above[-1]) + int(post_c[-1]) + 1) if len(post_c) else (int(above[-1]) + 1)
+        tail_pad_ms = max(tail_pad_ms, 105.0)
+    else:
+        # Also allow crisp final consonant (t/k/s) up to 90 ms after last voiced syllable, cutting breath gusts after that!
+        end_look = min(n_blk, int(above[-1]) + int(round(0.095 / 0.005)))
+        post_c = np.where(c_rms[int(above[-1]):end_look] > pk_c * 0.14)[0]
+        end_blk = (int(above[-1]) + int(post_c[-1]) + 1) if len(post_c) else (int(above[-1]) + 1)
 
     i0 = max(0, start_blk * hop - int(round(lead_ms * 0.001 * sr)))
     i1 = min(len(x), end_blk * hop + int(round(tail_pad_ms * 0.001 * sr)))
@@ -535,6 +554,7 @@ def process_announcer_clip(
     in_sr: int,
     persona: str = "titan",
     max_tail_s: float = 0.42,
+    preserve_tail_consonants: bool = False,
 ) -> np.ndarray:
     """
     Process a mono raw TTS speech clip into a finished 48 kHz true-stereo
@@ -561,7 +581,9 @@ def process_announcer_clip(
     total_ratio = (SR / float(in_sr)) / pitch_factor
     x = resample_bandlimited(raw_mono.astype(np.float64), total_ratio)
     x = x - float(np.mean(x))
-    x = trim_speech_edges(x, SR, lead_ms=10.0, tail_pad_ms=52.0)
+    x = trim_speech_edges(
+        x, SR, lead_ms=10.0, tail_pad_ms=52.0, preserve_tail_consonants=preserve_tail_consonants
+    )
 
     # 2. Voiced sub-octave chest foundation (deep cinema subwoofer weight, tuned per fundamental band!)
     sub = _synthesize_voiced_suboctave(x, SR, *p["fund_band_hz"], *p["sub_band_hz"])

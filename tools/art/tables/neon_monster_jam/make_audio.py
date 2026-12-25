@@ -581,6 +581,93 @@ def stft_hpss_drums_bass(stereo: np.ndarray, nfft: int = 2048, hop: int = 512, k
     return perc, harm
 
 
+def pitch_shift_preserve_len(stereo: np.ndarray, semitones: float, nfft: int = 2048, hop: int = 512) -> np.ndarray:
+    """
+    Time-preserving STFT phase-vocoder pitch shift (exact same sample length out as in!).
+    Shifts frequency content cleanly without altering musical timing or beat alignment.
+    """
+    if abs(semitones) < 1e-4:
+        return stereo.copy()
+    n = len(stereo)
+    ratio = 2.0 ** (semitones / 12.0)
+    # Time-stretch by `ratio`, then resample back down by `ratio` -> exact original length `n`!
+    win = np.hanning(nfft)
+    pad = nfft
+    xp = np.pad(stereo, ((pad, pad), (0, 0)), mode="reflect")
+    n_in = (len(xp) - nfft) // hop + 1
+    out_len = int(round(len(xp) * ratio)) + nfft
+    out_ts = np.zeros((out_len, 2), dtype=np.float64)
+    norm = np.zeros(out_len, dtype=np.float64)
+    omega = 2.0 * math.pi * np.arange(nfft // 2 + 1) * hop / nfft
+
+    for ch in range(2):
+        frames = np.lib.stride_tricks.sliding_window_view(xp[:, ch], nfft)[::hop][:n_in] * win
+        Z = np.fft.rfft(frames, axis=1)
+        mag = np.abs(Z)
+        ph = np.angle(Z)
+
+        t_steps = np.arange(0.0, n_in - 1.0001, 1.0 / ratio)
+        ph_acc = ph[0].copy()
+        for out_i, t in enumerate(t_steps):
+            k0 = int(math.floor(t))
+            k1 = min(n_in - 1, k0 + 1)
+            frac = t - k0
+            m_i = (1.0 - frac) * mag[k0] + frac * mag[k1]
+            dp = ph[k1] - ph[k0] - omega
+            dp = dp - 2.0 * math.pi * np.round(dp / (2.0 * math.pi))
+            ph_acc = ph_acc + omega + dp
+            frame_out = np.fft.irfft(m_i * np.exp(1j * ph_acc), n=nfft) * win
+            pos = out_i * hop
+            if pos + nfft <= out_len:
+                out_ts[pos : pos + nfft, ch] += frame_out
+                if ch == 0:
+                    norm[pos : pos + nfft] += win ** 2
+
+    norm = np.maximum(norm, 1e-8)
+    ts = out_ts / norm[:, None]
+    # Slice stretched interior corresponding to original [pad : pad + n]
+    s0 = int(round(pad * ratio))
+    s1 = min(len(ts) - 1, int(round((pad + n) * ratio)))
+    interior = ts[s0:s1]
+    idx = np.linspace(0.0, max(1, len(interior) - 1), n)
+    out = np.empty((n, 2), dtype=np.float64)
+    for ch in range(2):
+        out[:, ch] = np.interp(idx, np.arange(len(interior)), interior[:, ch])
+    return out
+
+
+def reclaim_kick_sub(rb_aligned: np.ndarray, drums_raw: np.ndarray, bass_raw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Restore genuine low-end kick-drum chest punch (< 105 Hz) into the solo drum stem using
+    onset-gated kick transients while gently ducking the bass stem beneath each kick strike.
+    """
+    n = len(rb_aligned)
+    rb_sub = eq_sculpt(rb_aligned, hp_hz=32.0, lp_hz=112.0)
+    # Detect percussive kick-attack energy from drums_raw (40-180 Hz)
+    k_det = eq_sculpt(drums_raw, hp_hz=40.0, lp_hz=185.0).mean(axis=1)
+    k_sq = k_det ** 2
+    # Fast 18 ms attack vs 280 ms background floor to isolate true kick drum hits
+    w_fast = max(16, int(round(0.018 * SR)))
+    w_slow = max(64, int(round(0.280 * SR)))
+    fast_rms = np.sqrt(np.convolve(k_sq, np.ones(w_fast) / w_fast, mode="same") + 1e-12)
+    slow_rms = np.sqrt(np.convolve(k_sq, np.ones(w_slow) / w_slow, mode="same") + 1e-12)
+    gate_raw = np.clip((fast_rms / (slow_rms * 1.08 + 1e-9) - 0.82) / 0.65, 0.0, 1.0)
+    # Asymmetric smooth hold (6 ms attack, 95 ms release) so full kick body blooms naturally
+    a_att = math.exp(-1.0 / (0.006 * SR))
+    a_rel = math.exp(-1.0 / (0.095 * SR))
+    gate = np.empty(n, dtype=np.float64)
+    cur = 0.0
+    for i in range(n):
+        v = float(gate_raw[i])
+        cur = a_att * cur + (1.0 - a_att) * v if v > cur else a_rel * cur + (1.0 - a_rel) * v
+        gate[i] = cur
+    # Circular wrap smoothing over first/last 40 ms
+    kick_body = rb_sub * gate[:, None]
+    drums_out = drums_raw + kick_body * 0.40
+    bass_out = bass_raw - kick_body * 0.25
+    return drums_out, bass_out
+
+
 def align_and_wrap_stem(raw: np.ndarray, offset_smp: int, n_loop: int) -> np.ndarray:
     """Slice exact n_loop samples from offset_smp with natural bar-end tail wrap & zero-click cosine join."""
     seg = np.zeros((n_loop, 2), dtype=np.float64)
@@ -719,20 +806,37 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     ld_aligned = align_and_wrap_stem(ld_raw, off_band, N_BAND)
 
     drums_raw, bass_raw = stft_hpss_drums_bass(rb_aligned, nfft=2048, hop=512, k_harm=27, k_perc=21, p_power=2.2)
+    drums_raw, bass_raw = reclaim_kick_sub(rb_aligned, drums_raw, bass_raw)
 
-    # Polish each band stem cleanly & export as lean 48 kHz 16-bit MONO stems (exact 10:05 PM engine contract: 11.5 MB/min, 1.25 MB each!)
+    # Harmonic pitch lock on Bar 3 & Bar 4 of lead guitar stem so every beat sits squarely
+    # inside the Am -> G -> C -> C -> Am -> G -> C -> G/B rock progression over music_stem_bass.wav:
+    #   Bar 3 Beat 1 (F# -> G), Bar 3 Beat 3 (F# -> G), Bar 4 Beats 2-4 (B -> C).
+    beat_s = 60.0 / BAND_BPM        # 0.405405 s/beat
+    bar_s = 4.0 * beat_s            # 1.621622 s/bar
+    ld_tuned = ld_aligned.copy()
+    ld_up1 = pitch_shift_preserve_len(ld_aligned, +1.0)
+    xf_h = int(round(0.018 * SR))
+    for b_start, b_end in [(8.0, 9.0), (10.0, 11.0), (13.0, 16.0)]:
+        i0 = int(round(b_start * beat_s * SR))
+        i1 = min(N_BAND, int(round(b_end * beat_s * SR)))
+        seg_n = i1 - i0
+        if seg_n > 2 * xf_h:
+            w = np.ones(seg_n, dtype=np.float64)
+            w[:xf_h] = 0.5 * (1.0 - np.cos(math.pi * np.linspace(0.0, 1.0, xf_h)))
+            w[-xf_h:] = 0.5 * (1.0 + np.cos(math.pi * np.linspace(0.0, 1.0, xf_h)))
+            ld_tuned[i0:i1] = ld_tuned[i0:i1] * (1.0 - w[:, None]) + ld_up1[i0:i1] * w[:, None]
+
+    # Polish each band stem cleanly & export as lean 48 kHz 16-bit MONO stems (11.5 MB/min, 1.25 MB each!)
     # Calibrated with generous summing headroom so adding all 4 stems together NEVER clips!
-    drums_stem = eq_sculpt(drums_raw, hp_hz=38.0, peak_hz=68.0, peak_db=2.0, peak_q=1.2, shelf_hz=6500.0, shelf_db=2.2)
+    drums_stem = eq_sculpt(drums_raw, hp_hz=36.0, low_shelf_hz=105.0, low_shelf_db=1.2, peak_hz=64.0, peak_db=1.6, peak_q=1.1, shelf_hz=6500.0, shelf_db=2.2)
     bass_stem = eq_sculpt(bass_raw, hp_hz=42.0, lp_hz=1900.0, peak_hz=118.0, peak_db=2.6, peak_q=1.1)
     guitar_stem = eq_sculpt(gt_aligned, hp_hz=125.0, peak_hz=2600.0, peak_db=1.8, peak_q=1.2, shelf_hz=5500.0, shelf_db=1.2)
-    lead_gtr = eq_sculpt(ld_aligned, hp_hz=210.0, peak_hz=2900.0, peak_db=2.2, peak_q=1.3, shelf_hz=6000.0, shelf_db=1.5)
+    lead_gtr = eq_sculpt(ld_tuned, hp_hz=210.0, peak_hz=2900.0, peak_db=2.2, peak_q=1.3, shelf_hz=6000.0, shelf_db=1.5)
 
     # Braid rhythmic Rex Decibel Kaiju vocal roar/shriek riffs onto strong rock phrase accents
     # (Bar 1 Beat 1, Bar 5 Beat 1, and Bar 7 Beat 3 call-and-response) inside music_stem_lead.wav
     # so "VOCALS JOIN!" delivers unmistakable roaring monster vocals locked to the 148 BPM lead guitar!
     kaiju_src = SFX_DIR / "kaiju_jaw_roar.wav"
-    bar_s = 4.0 * 60.0 / BAND_BPM   # 1.621622 s/bar
-    beat_s = 60.0 / BAND_BPM        # 0.405405 s/beat
     lead_stem = lead_gtr.copy()
     gtr_rms = float(np.sqrt(np.mean(lead_gtr ** 2))) + 1e-9
 
@@ -765,7 +869,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             duck = 1.0 - 0.25 * env[:take]
             lead_stem[i0:i1] = lead_stem[i0:i1] * duck[:, None] + vox[:take]
 
-    st_drums = finalize_music_loop(drums_stem, AUDIO_DIR / "music_stem_drums.wav", target_lufs=-15.5, peak_dbfs=-3.2, mono=True)
+    st_drums = finalize_music_loop(drums_stem, AUDIO_DIR / "music_stem_drums.wav", target_lufs=-15.8, peak_dbfs=-3.6, mono=True)
     st_bass = finalize_music_loop(bass_stem, AUDIO_DIR / "music_stem_bass.wav", target_lufs=-16.0, peak_dbfs=-3.8, mono=True)
     st_guitar = finalize_music_loop(guitar_stem, AUDIO_DIR / "music_stem_guitar.wav", target_lufs=-15.5, peak_dbfs=-3.8, mono=True)
     st_lead = finalize_music_loop(lead_stem, AUDIO_DIR / "music_stem_lead.wav", target_lufs=-15.6, peak_dbfs=-3.6, mono=True)
@@ -1095,30 +1199,45 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "description": "Hardwood-cabinet right flipper solenoid thump + crisp rim snap",
     })
 
-    # --- 3. Drum Kit Bumper: SNARE (4 diversified acoustic-style rock snare hits — distinct pitch/decay/wire bloom!) ---
+    # --- 3. Drum Kit Bumper: SNARE (4 matched-shell rock snare hits — same snare drum, natural stick variation!) ---
     snare_soft, snare_hard = [], []
-    for idx, (t_sn, t_cy, t_pop, semi_sn, dur_sn, pk_hz, is_hard) in enumerate([
-        (0.48, 11.75, 0.43, -1.6, 0.21, 1650, False),
-        (4.02, 12.31, 2.41, +2.8, 0.17, 2950, False),
-        (2.14, 2.44, 0.66, -2.0, 0.34, 1550, True),
-        (5.81, 6.80, 4.05, +2.4, 0.26, 3200, True),
+    snare_shell_ref = eq_sculpt(resample_pitch(slice_raw(f_snare, 2.14, 0.24), -1.4), hp_hz=85, lp_hz=210)
+    snare_shell_ref = snare_shell_ref / (float(np.sqrt(np.mean(snare_shell_ref ** 2))) + 1e-9)
+    for idx, (t_sn, t_cy, t_pop, semi_sn, dur_sn, pk_hz, shell_g, is_hard) in enumerate([
+        (0.48, 11.75, 0.43, -1.0, 0.21, 1850, 0.00, False),
+        (4.02, 12.31, 2.41, +0.2, 0.18, 2450, 0.06, False),
+        (2.14, 2.44, 0.66, -1.3, 0.32, 1900, 0.12, True),
+        (4.02, 6.80, 4.05, -0.3, 0.29, 2350, 0.22, True),
     ]):
         sn = resample_pitch(slice_raw(f_snare, t_sn, dur_sn), semi_sn)
         pop = slice_raw(f_amp if is_hard else f_flip, t_pop, 0.085)
-        wire = eq_sculpt(shape_env(slice_raw(f_cym, t_cy, dur_sn), decay_start_frac=0.35), hp_hz=3200 if idx % 2 == 0 else 4400)
-        sig = layer_mix([
+        wire = eq_sculpt(shape_env(slice_raw(f_cym, t_cy, dur_sn), decay_start_frac=0.35), hp_hz=3200 if idx % 2 == 0 else 4200)
+        sn_layers = [
             (sn, 1.0, 0.0),
             (pop, 0.32 if is_hard else 0.22, 0.0),
             (wire, 0.46 if is_hard else 0.26, 2.0 + (idx % 2) * 3.0),
-        ], max_dur_s=dur_sn + 0.02)
-        sig = eq_sculpt(sig, hp_hz=72, peak_hz=pk_hz, peak_db=4.2 if is_hard else 3.0, shelf_hz=4600, shelf_db=6.0)
+        ]
+        if shell_g > 0.0:
+            sn_rms = float(np.sqrt(np.mean(sn ** 2))) + 1e-9
+            sn_layers.append((snare_shell_ref * (sn_rms * shell_g * 5.0), 1.0, 0.0))
+        sig = layer_mix(sn_layers, max_dur_s=dur_sn + 0.02)
+        sig = eq_sculpt(
+            sig,
+            hp_hz=72,
+            low_shelf_hz=195,
+            low_shelf_db=2.0 if is_hard else 1.2,
+            peak_hz=pk_hz,
+            peak_db=3.8 if is_hard else 3.0,
+            shelf_hz=4600,
+            shelf_db=6.0,
+        )
         sn_taps = [(15.0 + idx * 3.0, 0.34, -0.62), (32.0 + idx * 4.0, 0.26, 0.68), (58.0, 0.16, -0.68)]
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.30 if is_hard else 0.16, room_taps=sn_taps)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
             f"sfx_drum_snare_{tag}.wav", sig, "sfx",
             "drum_snare_toms.wav, drum_cymbals.wav, amp_sling_switches.wav, flippers_mechs.wav",
-            f"diversified rock snare@{t_sn}s ({semi_sn:+.1f}st) + overhead wire bloom",
+            f"matched-shell rock snare@{t_sn}s ({semi_sn:+.1f}st) + overhead wire bloom",
             peak_dbfs=-2.0 if is_hard else -3.8,
             target_peak_rms_db=-12.8 if is_hard else -17.6,
             fade_out_ms=32.0,
@@ -1352,31 +1471,31 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "description": "Vinyl needle drop, motorized DJ turntable platter spin-up & backspin",
     })
 
-    # --- 9. R-O-K Drop Targets (4 centered tactile drop-target slams) ---
+    # --- 9. R-O-K Drop Targets (4 centered crisp SINGLE-HIT drop-target slams — zero bounce!) ---
     drop_soft, drop_hard = [], []
-    for idx, (t_dr, t_fl, t_bs, is_hard) in enumerate([
-        (0.66, 0.42, 1.72, False),
-        (1.90, 2.40, 2.35, False),
-        (4.12, 1.30, 0.47, True),
-        (6.45, 3.34, 2.97, True),
+    for idx, (t_dr, t_fl, t_bs, semi_dr, is_hard) in enumerate([
+        (14.205, 0.42, 1.72, -0.6, False),
+        (1.90, 2.40, 2.35, +0.4, False),
+        (4.12, 3.34, 0.47, -0.5, True),
+        (6.45, 11.78, 2.97, +0.6, True),
     ]):
-        dr = slice_raw(f_targ, t_dr, 0.19)
-        clack = slice_raw(f_amp, 7.85, 0.085)
-        mech = slice_raw(f_flip, t_fl, 0.12)
-        bass = shape_env(slice_raw(g_chords, t_bs, 0.17 if is_hard else 0.13), decay_start_frac=0.35)
+        dr = shape_env(resample_pitch(slice_raw(f_targ, t_dr, 0.095), semi_dr), decay_start_frac=0.22)
+        clack = shape_env(slice_raw(f_amp, 7.86, 0.075), decay_start_frac=0.25)
+        mech = shape_env(slice_raw(f_flip, t_fl, 0.095), decay_start_frac=0.25)
+        bass = shape_env(slice_raw(g_chords, t_bs, 0.15 if is_hard else 0.12), decay_start_frac=0.28)
         sig = layer_mix([
             (dr, 1.05, 0.0),
-            (mech, 0.72, 0.0),
-            (clack, 0.65 if is_hard else 0.45, 3.0),
-            (bass, 0.50 if is_hard else 0.34, 4.0),
-        ], max_dur_s=0.23 if is_hard else 0.19)
+            (mech, 0.78, 0.0),
+            (clack, 0.68 if is_hard else 0.64, 2.0),
+            (bass, 0.42 if is_hard else 0.18, 3.0),
+        ], max_dur_s=0.19 if is_hard else 0.165)
         sig = eq_sculpt(sig, hp_hz=58, low_shelf_hz=145, low_shelf_db=2.0, peak_hz=1900, peak_db=3.2, shelf_hz=4600, shelf_db=6.5)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
             f"sfx_drop_jam_rok_{tag}.wav", sig, "sfx+music",
             "targets_rollovers.wav, flippers_mechs.wav, amp_sling_switches.wav, guitar_chords_stabs.wav",
-            f"tactile drop-target slam@{t_dr}s + breaker switch clack",
+            f"single-hit tactile drop-target slam@{t_dr}s + breaker switch clack",
             peak_dbfs=-2.1 if is_hard else -3.8,
             target_peak_rms_db=-13.4 if is_hard else -18.2,
             fade_out_ms=26.0,
@@ -1405,29 +1524,29 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "description": "Tactile circuit-breaker drop-target slam into slot + muted bass thump",
     })
 
-    # --- 10. A-M-P / Solo / Speaker Standup Targets (STRICTLY CENTERED WAVs + pan:"element"!) ---
+    # --- 10. A-M-P / Solo / Speaker Standup Targets (STRICTLY CENTERED SINGLE-HIT WAVs + pan:"element"!) ---
     amp_soft, amp_hard = [], []
-    for idx, (t_tg, t_st, t_gt, is_hard) in enumerate([
-        (2.74, 1.32, 3.00, False),
-        (9.89, 3.15, 6.64, False),
-        (4.58, 0.66, 10.85, True),
-        (11.97, 4.05, 16.80, True),
+    for idx, (t_tg, t_st, t_gt, semi_tg, is_hard) in enumerate([
+        (2.74, 1.32, 3.00, 0.0, False),
+        (3.15, 8.50, 6.64, +1.0, False),
+        (4.58, 0.66, 10.85, -0.6, True),
+        (8.50, 7.86, 16.80, +0.8, True),
     ]):
-        tg = slice_raw(f_targ, t_tg, 0.18)
-        hit = slice_raw(f_amp if is_hard else f_targ, t_st, 0.09)
-        pick = eq_sculpt(shape_env(slice_raw(g_shred, t_gt, 0.15 if is_hard else 0.12), decay_start_frac=0.35), hp_hz=420)
+        tg = shape_env(resample_pitch(slice_raw(f_targ, t_tg, 0.095), semi_tg), decay_start_frac=0.22)
+        hit = shape_env(slice_raw(f_amp if is_hard else f_targ, t_st, 0.075), decay_start_frac=0.25)
+        pick = eq_sculpt(shape_env(slice_raw(g_shred, t_gt, 0.135 if is_hard else 0.115), decay_start_frac=0.28), hp_hz=420)
         sig = layer_mix([
             (tg, 1.05, 0.0),
-            (hit, 0.68, 0.0),
-            (pick, 0.42 if is_hard else 0.30, 3.0),
-        ], max_dur_s=0.21 if is_hard else 0.175)
+            (hit, 0.65, 0.0),
+            (pick, 0.38 if is_hard else 0.28, 2.0),
+        ], max_dur_s=0.175 if is_hard else 0.155)
         sig = eq_sculpt(sig, hp_hz=95, peak_hz=2600, peak_db=3.6, shelf_hz=4600, shelf_db=7.5)
         sig = stereo_stage(sig, pan=0.0, width=1.18, room_wet=0.14)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
             f"sfx_amp_standup_{tag}.wav", sig, "sfx+music",
             "targets_rollovers.wav, amp_sling_switches.wav, guitar_shred_ramps.wav",
-            f"centered standup target thwack@{t_tg}s + guitar pick ping",
+            f"single-hit centered standup target thwack@{t_tg}s + guitar pick ping",
             peak_dbfs=-2.3 if is_hard else -3.9,
             target_peak_rms_db=-14.0 if is_hard else -18.8,
             fade_out_ms=24.0,
@@ -2089,37 +2208,42 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "description": "Stadium encore dual-guitar extra-ball fanfare + rooftop pyro shimmer",
     })
 
-    # --- 30. Jackpot Fanfare (4 GENUINELY DISTINCT arena-rock guitar hero fanfares covering the 21 milestone shows!) ---
+    # --- 30. Jackpot Fanfare (4 GENUINELY DISTINCT arena-rock guitar hero fanfares, vocal-pocketed for crystal-clear Titan/Hype callouts!) ---
     jp_takes = []
-    for idx, (src_j, t_j, t_py, note_j) in enumerate([
-        (g_eb, 9.45, 12.61, "harmonized twin-guitar stadium anthem lick + pyro"),
-        (g_eb, 22.80, 5.57, "roaring dual-guitar chorus climax + pyro"),
-        (g_jp_b, 24.20, 10.11, "heavy power-chord double-kick metal burst + pyro"),
-        (g_klock, 27.55, 7.39, "triumphant high-gain drop-tuned kaiju shred + pyro"),
+    for idx, (src_j, t_j, t_py, pocket_db, note_j) in enumerate([
+        (g_eb, 9.45, 12.61, -5.0, "harmonized twin-guitar stadium anthem lick + pyro"),
+        (g_eb, 22.80, 5.57, -5.0, "roaring dual-guitar chorus climax + pyro"),
+        (g_jp_b, 24.20, 10.11, -5.0, "heavy power-chord double-kick metal burst + pyro"),
+        (g_klock, 27.55, 7.39, -2.5, "triumphant high-gain drop-tuned kaiju shred + pyro"),
     ], 1):
         fan = shape_env(slice_raw(src_j, t_j, 1.60), decay_start_frac=0.72)
         py = shape_env(slice_raw(f_pyro, t_py, 1.10), decay_start_frac=0.62)
         sig = layer_mix([(fan, 1.0, 0.0), (py, 0.44, 25.0)], max_dur_s=1.42)
-        sig = eq_sculpt(sig, hp_hz=68, peak_hz=2700, peak_db=2.4, shelf_hz=4800, shelf_db=5.2)
+        # Carve midrange vocal clarity pocket (1.6-4.0 kHz) so deep "Jackpot!" cuts cleanly over all 4 takes
+        sig = eq_sculpt(sig, hp_hz=68, low_shelf_hz=150, low_shelf_db=1.5, peak_hz=2300, peak_db=pocket_db, peak_q=0.72, shelf_hz=5400, shelf_db=5.5)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
         jp_takes.append(emit(
             f"sfx_jackpot_0{idx}.wav", sig, "music+sfx",
             f"{src_j.name}, pyro_fireworks.wav",
             f"{note_j} (@{t_j}s)",
-            peak_dbfs=-1.9, target_peak_rms_db=-12.0, fade_out_ms=55.0,
+            peak_dbfs=-2.4, target_peak_rms_db=-13.4, fade_out_ms=55.0,
         ))
 
     sfx_entries.append({
         "id": "sfx_jackpot",
         "file": jp_takes[0],
         "takes": jp_takes,
-        "triggers": ["jackpot", "super_jackpot", "bonus:tower_super", "char_blue_guitarist", "char_yellow_drummer"],
-        "gain": 0.88,
+        "triggers": [
+            "jackpot", "super_jackpot",
+            "jackpot:solo_drums", "jackpot:solo_bass", "jackpot:solo_guitar", "jackpot:solo_vocals",
+            "jackpot:band_super", "jackpot:encore_spotlight", "jackpot:super",
+        ],
+        "gain": 0.74,
         "pan": 0.0,
         "pitchJitter": 0.015,
         "priority": 3,
         "duckMusic": {"db": -5.0, "attack": 0.025, "release": 0.45},
-        "description": "Four distinct distorted dual-guitar stadium rock jackpot fanfares + rooftop pyro",
+        "description": "Four distinct distorted dual-guitar stadium rock jackpot fanfares + rooftop pyro (reserved for Jackpots & Super Jackpots)",
     })
 
     # --- 31. Drain (2 dark heavy distorted guitar power-chord dive-bombs + steel trough clank) ---
@@ -2152,26 +2276,26 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "description": "Steel pinball trough clank + dark electric guitar whammy dive-bomb",
     })
 
-    # --- 32. Game Over (dark heavy power-chord descent into hard breaker shutoff) ---
+    # --- 32. Game Over (dark heavy power-chord descent into hard breaker shutoff, pocketed under "Game Over!" voice!) ---
     go_cad = shape_env(slice_raw(g_over, 0.38, 2.45, trim_lead=False), decay_start_frac=0.70)
-    go_cym = eq_sculpt(shape_env(slice_raw(f_cym, 6.80, 2.30), decay_start_frac=0.68), hp_hz=2600, shelf_hz=4800, shelf_db=5.0)
-    go_cym = go_cym / (float(np.sqrt(np.mean(go_cym ** 2))) + 1e-9) * 0.095
+    go_cym = eq_sculpt(shape_env(slice_raw(f_cym, 6.80, 2.30), decay_start_frac=0.68), hp_hz=3200, shelf_hz=5400, shelf_db=4.0)
+    go_cym = go_cym / (float(np.sqrt(np.mean(go_cym ** 2))) + 1e-9) * 0.08
     go_brk = shape_env(slice_raw(f_brk, 0.44, 0.65), decay_start_frac=0.55)
-    sig_go = layer_mix([(go_cad, 1.0, 0.0), (go_cym, 0.82, 0.0), (go_brk, 0.68, 1700.0)], max_dur_s=2.22)
-    sig_go = eq_sculpt(sig_go, hp_hz=58, low_shelf_hz=140, low_shelf_db=-2.8, peak_hz=2300, peak_db=3.6, shelf_hz=4600, shelf_db=10.5)
-    sig_go = stereo_stage(sig_go, pan=0.0, width=1.24, room_wet=0.24)
+    sig_go = layer_mix([(go_cad, 1.0, 0.0), (go_cym, 0.72, 0.0), (go_brk, 0.68, 1700.0)], max_dur_s=2.22)
+    sig_go = eq_sculpt(sig_go, hp_hz=58, low_shelf_hz=140, low_shelf_db=-1.5, peak_hz=2100, peak_db=-4.8, peak_q=0.72, shelf_hz=5600, shelf_db=6.8)
+    sig_go = stereo_stage(sig_go, pan=0.0, width=1.24, room_wet=0.22)
     fn_go = emit(
         "sfx_game_over.wav", sig_go, "music+sfx",
         "gameover_cadence.wav, drum_cymbals.wav, breaker_tilt_kickback.wav",
-        "heavy midnight arena-rock descending power-chord cadence into breaker shutoff",
-        peak_dbfs=-1.9, target_peak_rms_db=-12.2, fade_out_ms=90.0, trim_lead=False,
+        "heavy midnight arena-rock descending power-chord cadence into breaker shutoff (vocal-pocketed)",
+        peak_dbfs=-2.6, target_peak_rms_db=-13.8, fade_out_ms=90.0, trim_lead=False,
     )
 
     sfx_entries.append({
         "id": "sfx_game_over",
         "file": fn_go,
         "triggers": ["game_over"],
-        "gain": 0.88,
+        "gain": 0.70,
         "pan": 0.0,
         "priority": 3,
         "duckMusic": {"db": -10.0, "attack": 0.04, "release": 1.0},
@@ -2372,44 +2496,137 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "description": "Midnight rooftop stadium crowd chanting EN-CORE! with stomping arena floor-toms",
     })
 
-    # =========================================================================
-    # 4. 3 SEAMLESS SURFACE ROLLING LOOPS (silky_rolls.wav + crowd_trough.wav — ZERO knocks/breathing!)
-    # =========================================================================
-    def build_loop_pair(prefix: str, builder_fn, params: list[tuple], dur_s: float, target_rms_db: float, sources_str: str, desc_src: str) -> list[str]:
-        fns = []
-        for idx, args_t in enumerate(params, 1):
-            comb = builder_fn(*args_t)
-            lp = make_seamless_loop(comb, target_dur_s=dur_s, xfade_s=0.38, peak_dbfs=-6.6, target_rms_db=target_rms_db)
-            fn = f"{prefix}_0{idx}.wav"
-            write_wav_16bit(AUDIO_DIR / fn, lp)
-            record_prov(fn, "Physics Loop", "sfx", sources_str, f"{desc_src} (take {idx})")
-            fns.append(fn)
-        return fns
+    # --- 41. Skill Shot & Combo Chime Stinger (`sfx_skill_shot`, 2 takes — separates skill shots from Jackpots!) ---
+    ss_takes = []
+    for idx, (t_c1, t_c2, t_bell, t_ping) in enumerate([
+        (0.47, 1.72, 11.14, 4.58),
+        (2.97, 9.55, 12.31, 2.74),
+    ], 1):
+        ch1 = shape_env(slice_raw(g_chords, t_c1, 0.42), decay_start_frac=0.45)
+        ch2 = shape_env(slice_raw(g_chords, t_c2, 0.72), decay_start_frac=0.62)
+        bell = eq_sculpt(shape_env(slice_raw(f_cym, t_bell, 0.65), decay_start_frac=0.52), hp_hz=3200, shelf_hz=5000, shelf_db=5.0)
+        atk = eq_sculpt(slice_raw(f_targ, t_ping, 0.09), hp_hz=1200)
+        sig = layer_mix([(atk, 0.85, 0.0), (ch1, 0.88, 0.0), (bell, 0.60, 12.0), (ch2, 0.96, 170.0)], max_dur_s=0.90)
+        sig = eq_sculpt(sig, hp_hz=85, peak_hz=2200, peak_db=-3.6, peak_q=0.75, shelf_hz=5000, shelf_db=6.0)
+        sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.20)
+        ss_takes.append(emit(
+            f"sfx_skill_shot_0{idx}.wav", sig, "music+sfx",
+            "guitar_chords_stabs.wav, drum_cymbals.wav, targets_rollovers.wav",
+            f"stadium power-chord stab + bronze bell skill-shot stinger@{t_c1}s",
+            peak_dbfs=-2.3, target_peak_rms_db=-13.6, fade_out_ms=42.0,
+        ))
+    sfx_entries.append({
+        "id": "sfx_skill_shot",
+        "file": ss_takes[0],
+        "takes": ss_takes,
+        "triggers": ["skill_shot", "skill_shot:soundcheck", "skill_shot:super", "skill_shot:arch_chord", "combo:grand"],
+        "gain": 0.78,
+        "pan": 0.0,
+        "pitchJitter": 0.02,
+        "priority": 3,
+        "duckMusic": {"db": -3.5, "attack": 0.02, "release": 0.30},
+        "description": "Punchy stadium power-chord double-stab + bronze bell chime for skill shots & combos",
+    })
 
-    # Continuous un-tiled high-band (>4.2 kHz) silky air sheen from crowd_trough ambient stage hiss (ZERO knocks, ZERO 0.45s breath!)
+    # --- 42. Band Member Recruit & Mode Start Fanfare (`sfx_band_recruit`, 2 takes — separates band recruits from Jackpots!) ---
+    br_takes = []
+    for idx, (t_sn, src_r, t_r, t_cy, t_cr) in enumerate([
+        (0.48, g_surf, 11.40, 2.44, 0.35),
+        (4.02, g_klock, 10.10, 6.80, 2.75),
+    ], 1):
+        sn = shape_env(slice_raw(f_snare, t_sn, 0.18), decay_start_frac=0.45)
+        rf = shape_env(slice_raw(src_r, t_r, 1.08), decay_start_frac=0.70)
+        cy = eq_sculpt(shape_env(slice_raw(f_cym, t_cy, 0.78), decay_start_frac=0.58), hp_hz=2800)
+        cr = eq_sculpt(shape_env(slice_raw(f_crowd, t_cr, 0.95, trim_lead=False), decay_start_frac=0.62), hp_hz=260)
+        sig = layer_mix([(sn, 0.82, 0.0), (rf, 1.0, 35.0), (cy, 0.56, 45.0), (cr, 0.52, 65.0)], max_dur_s=1.12)
+        sig = eq_sculpt(sig, hp_hz=72, peak_hz=2150, peak_db=-4.0, peak_q=0.75, shelf_hz=5200, shelf_db=5.5)
+        sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
+        br_takes.append(emit(
+            f"sfx_band_recruit_0{idx}.wav", sig, "music+sfx",
+            f"drum_snare_toms.wav, {src_r.name}, drum_cymbals.wav, crowd_trough.wav",
+            f"soaring rock-band ensemble recruit fanfare@{t_r}s + stadium cheer",
+            peak_dbfs=-2.3, target_peak_rms_db=-13.6, fade_out_ms=48.0,
+        ))
+    sfx_entries.append({
+        "id": "sfx_band_recruit",
+        "file": br_takes[0],
+        "takes": br_takes,
+        "triggers": [
+            "mode_start", "mode_start:band_bass", "mode_start:band_guitar", "mode_start:band_vocals",
+            "multiball_start:full_band", "multiball_start:hype_duel", "mode_start:encore_finale",
+        ],
+        "gain": 0.78,
+        "pan": 0.0,
+        "pitchJitter": 0.015,
+        "priority": 3,
+        "duckMusic": {"db": -4.0, "attack": 0.025, "release": 0.38},
+        "description": "Soaring concert bass/guitar riff & snare crash fanfare for band recruitment and concert modes",
+    })
+
+    # --- 43. End-of-Ball Bonus Tally Stinger (`sfx_bonus_tally`, 2 takes — separates bonus tally from Jackpots!) ---
+    bt_takes = []
+    for idx, (t_s1, t_tm, src_ch, t_ch, t_cy) in enumerate([
+        (4.02, 7.19, g_chords, 14.20, 11.75),
+        (0.48, 8.91, g_jp_b, 12.50, 12.73),
+    ], 1):
+        s1 = shape_env(slice_raw(f_snare, t_s1, 0.14), decay_start_frac=0.38)
+        tm = shape_env(slice_raw(f_snare, t_tm, 0.18), decay_start_frac=0.45)
+        ch = shape_env(slice_raw(src_ch, t_ch, 0.72), decay_start_frac=0.65)
+        cy = eq_sculpt(shape_env(slice_raw(f_cym, t_cy, 0.58), decay_start_frac=0.50), hp_hz=3000)
+        sig = layer_mix([(s1, 0.85, 0.0), (tm, 0.88, 105.0), (ch, 0.96, 205.0), (cy, 0.62, 210.0)], max_dur_s=0.92)
+        sig = eq_sculpt(sig, hp_hz=72, peak_hz=2200, peak_db=-3.4, peak_q=0.75, shelf_hz=5000, shelf_db=5.8)
+        sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.20)
+        bt_takes.append(emit(
+            f"sfx_bonus_tally_0{idx}.wav", sig, "music+sfx",
+            f"drum_snare_toms.wav, {src_ch.name}, drum_cymbals.wav",
+            f"snare-tom roll into resolving rock power-chord bonus tally@{t_ch}s",
+            peak_dbfs=-2.3, target_peak_rms_db=-13.8, fade_out_ms=44.0,
+        ))
+    sfx_entries.append({
+        "id": "sfx_bonus_tally",
+        "file": bt_takes[0],
+        "takes": bt_takes,
+        "triggers": ["bonus:tally", "bonus:standing_ovation"],
+        "gain": 0.78,
+        "pan": 0.0,
+        "pitchJitter": 0.02,
+        "priority": 3,
+        "duckMusic": {"db": -3.5, "attack": 0.02, "release": 0.35},
+        "description": "Crisp rock snare-tom fill into resolving stadium power-chord bonus tally resolution",
+    })
+
+    # =========================================================================
+    # 4. 3 SINGLE-FILE SEAMLESS SURFACE ROLLING LOOPS (ZERO unused duplicate loop takes!)
+    # =========================================================================
+    def build_single_loop(fn: str, builder_fn, args_t: tuple, dur_s: float, target_rms_db: float, sources_str: str, desc_src: str) -> str:
+        comb = builder_fn(*args_t)
+        lp = make_seamless_loop(comb, target_dur_s=dur_s, xfade_s=0.38, peak_dbfs=-6.6, target_rms_db=target_rms_db)
+        write_wav_16bit(AUDIO_DIR / fn, lp)
+        record_prov(fn, "Physics Loop", "sfx", sources_str, desc_src)
+        return fn
+
+    # Continuous un-tiled high-band (>3.8 kHz) silky air sheen from crowd_trough ambient stage hiss
     def stage_air(c_off: float, dur: float) -> np.ndarray:
         a = tame_transients(slice_raw(f_crowd, c_off, dur, trim_lead=False), win_ms=14.0, ratio=1.15)
         a = eq_sculpt(a, hp_hz=3800, lp_hz=11800, shelf_hz=5000, shelf_db=8.0)
         return a / (float(np.sqrt(np.mean(a ** 2))) + 1e-9)
 
-    # 1. Steel ball rolling smoothly over maple concert stage deck (silky_rolls.wav 0.15..3.45s ONLY + stage air!)
+    # 1. Steel ball rolling smoothly over maple concert stage deck
     def _deck_bed(s_off: float, c_off: float) -> np.ndarray:
         s1 = tame_transients(slice_raw(f_silky, s_off, 2.05, trim_lead=False), win_ms=16.0, ratio=1.18)
         wood = eq_sculpt(s1, hp_hz=68, lp_hz=2800, peak_hz=440, peak_db=5.5, peak_q=1.1)
         wood = wood / (float(np.sqrt(np.mean(wood ** 2))) + 1e-9) * 0.125
-        # Silky continuous surface-friction air (>3.8 kHz) — ZERO taps, ZERO cutlery, ZERO breath!
         air = stage_air(c_off, 2.05) * 0.095
         return stereo_stage(eq_sculpt(wood + air, hp_hz=68, lp_hz=11600, shelf_hz=4800, shelf_db=5.0), pan=0.0, width=1.20, haas_ms=0.35)
 
-    deck_loops = build_loop_pair(
-        "loop_ball_rolling", _deck_bed,
-        [(0.20, 0.40), (1.15, 2.60)],
+    deck_loop = build_single_loop(
+        "loop_ball_glide.wav", _deck_bed, (0.20, 0.40),
         dur_s=1.55, target_rms_db=-23.5,
         sources_str="silky_rolls.wav, crowd_trough.wav",
         desc_src="Seamless steel ball rolling over maple concert stage deck",
     )
 
-    # 2. Steel ball gliding smoothly along clear glossy acrylic guitar-fretboard ramp (silky_rolls.wav 3.55..6.85s!)
+    # 2. Steel ball gliding smoothly along clear glossy acrylic guitar-fretboard chute
     def _ramp_bed(s_off: float, c_off: float) -> np.ndarray:
         s1 = tame_transients(slice_raw(f_silky, s_off, 1.95, trim_lead=False), win_ms=14.0, ratio=1.16)
         glide = eq_sculpt(s1, hp_hz=200, lp_hz=9500, peak_hz=1650, peak_db=5.2, peak_q=1.2)
@@ -2417,15 +2634,14 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         air = stage_air(c_off, 1.95) * 0.105
         return stereo_stage(eq_sculpt(glide + air, hp_hz=160, lp_hz=11800, shelf_hz=4600, shelf_db=6.0), pan=0.0, width=1.22, haas_ms=0.38)
 
-    ramp_loops = build_loop_pair(
-        "loop_ramp_ride", _ramp_bed,
-        [(3.55, 1.20), (4.70, 3.80)],
+    ramp_loop = build_single_loop(
+        "loop_fretboard_chute.wav", _ramp_bed, (3.55, 1.20),
         dur_s=1.45, target_rms_db=-25.5,
         sources_str="silky_rolls.wav, crowd_trough.wav",
-        desc_src="Seamless glossy acrylic guitar-fretboard ramp glide",
+        desc_src="Seamless glossy acrylic guitar-fretboard chute glide",
     )
 
-    # 3. Steel ball singing smoothly along twin stainless chrome truss wireforms (silky_rolls.wav 6.95..9.90s!)
+    # 3. Steel ball singing smoothly along twin stainless chrome truss wireforms
     def _wire_bed(s_off: float, c_off: float) -> np.ndarray:
         s1 = tame_transients(slice_raw(f_silky, s_off, 1.95, trim_lead=False), win_ms=12.0, ratio=1.14)
         rail = eq_sculpt(s1, hp_hz=480, lp_hz=11400, peak_hz=2250, peak_db=5.5, peak_q=1.4)
@@ -2433,47 +2649,43 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         air = stage_air(c_off, 1.95) * 0.095
         return stereo_stage(eq_sculpt(rail + air, hp_hz=320, lp_hz=11800, shelf_hz=5000, shelf_db=5.5), pan=0.0, width=1.24, haas_ms=-0.38)
 
-    wire_loops = build_loop_pair(
-        "loop_wireform_roll", _wire_bed,
-        [(6.95, 1.90), (7.80, 4.90)],
+    wire_loop = build_single_loop(
+        "loop_truss_wireform.wav", _wire_bed, (6.95, 1.90),
         dur_s=1.45, target_rms_db=-25.5,
         sources_str="silky_rolls.wav, crowd_trough.wav",
-        desc_src="Seamless twin chrome stage-truss wireform rolling hum",
+        desc_src="Seamless twin chrome stage-truss wireform glide hum",
     )
 
     loops_list = [
         {
-            "id": "loop_ball_rolling",
-            "loop": deck_loops[0],
-            "takes": deck_loops,
+            "id": "loop_ball_glide",
+            "loop": deck_loop,
             "while": "ball_rolling",
             "gainBySpeed": [0.10, 0.44],
             "pitchBySpeed": [0.84, 1.24],
             "pan": "element",
             "priority": 1,
-            "description": "Continuous steel pinball rolling over maple concert stage deck",
+            "description": "Continuous steel pinball gliding over maple concert stage deck",
         },
         {
-            "id": "loop_ramp_ride",
-            "loop": ramp_loops[0],
-            "takes": ramp_loops,
+            "id": "loop_fretboard_chute",
+            "loop": ramp_loop,
             "while": "rail_rolling:ramp_guitar_fretboard",
             "gainBySpeed": [0.22, 0.56],
             "pitchBySpeed": [0.88, 1.32],
             "pan": "element",
             "priority": 2,
-            "description": "Continuous steel ball gliding along electric-blue guitar fretboard ramp",
+            "description": "Continuous steel ball gliding along electric-blue guitar fretboard chute",
         },
         {
-            "id": "loop_wireform_roll",
-            "loop": wire_loops[0],
-            "takes": wire_loops,
+            "id": "loop_truss_wireform",
+            "loop": wire_loop,
             "while": "rail_rolling",
             "gainBySpeed": [0.20, 0.54],
             "pitchBySpeed": [0.90, 1.30],
             "pan": "element",
             "priority": 2,
-            "description": "Continuous steel pinball rolling along twin chrome stage-truss wireforms",
+            "description": "Continuous steel pinball gliding along twin chrome stage-truss wireforms",
         },
     ]
 
@@ -2486,27 +2698,27 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     voice_raw_cuts: list[tuple[str, Path, float, float, str, str]] = [
         # (out_wav, src_path, t0_s, t1_s, persona, spoken_text)
         ("vo_voltage_fang_titan.wav", sig_dir / "sig_titan_raw.wav", 36.58, 38.93, "titan", "Voltage Fang Festival!"),
-        ("vo_amp_strobe_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 24.11, 25.51, "titan", "Amp Strobe Live!"),
+        ("vo_amp_strobe_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 24.11, 25.68, "titan", "Amp Strobe Live!"),
         ("vo_crowd_hype_duel_titan.wav", VOX_DIR / "neon_vff_sync_titan_deep_raw.wav", 39.03, 40.63, "titan", "Crowd Hype Duel!"),
         ("vo_crowd_hype_duel_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 22.71, 24.25, "hype", "Crowd Hype Duel!"),
         ("vo_drum_solo_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 24.71, 25.60, "hype", "Drum Solo!"),
-        ("vo_vocals_join_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 30.12, 31.43, "titan", "Vocals Join!"),
+        ("vo_vocals_join_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 30.12, 31.62, "titan", "Vocals Join!"),
         ("vo_vocals_join_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 25.98, 27.22, "hype", "Vocals Join!"),
         ("vo_vocal_solo_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 27.66, 28.73, "hype", "Vocal Solo!"),
-        ("vo_pyro_curtain_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 33.52, 34.81, "titan", "Pyro Curtain!"),
-        ("vo_pyro_curtain_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 29.29, 30.29, "hype", "Pyro Curtain!"),
+        ("vo_pyro_detonation_titan.wav", VOX_DIR / "neon_pyro_det_titan_raw.wav", 27.02, 28.60, "titan", "Pyro Detonation!"),
+        ("vo_pyro_detonation_hype.wav", VOX_DIR / "neon_pyro_det_hype_raw.wav", 20.24, 22.06, "hype", "Pyro Detonation!"),
         ("vo_headliner_finale_titan.wav", VOX_DIR / "neon_vff_sync_titan_deep_raw.wav", 33.92, 35.47, "titan", "Headliner Finale!"),
         ("vo_encore_reserve_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 37.30, 38.63, "titan", "Encore Reserve!"),
 
         ("vo_game_over_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 35.52, 37.06, "titan", "Game Over!"),
         ("vo_jackpot_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 26.80, 27.87, "titan", "Jackpot!"),
-        ("vo_jackpot_hype.wav", ann_dir / "neon_hype_1_raw.wav", 28.50, 29.55, "hype", "Jackpot!"),
+        ("vo_jackpot_hype.wav", ann_dir / "neon_hype_1_raw.wav", 28.50, 29.70, "hype", "Jackpot!"),
         ("vo_super_jackpot_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 32.37, 33.90, "titan", "Super Jackpot!"),
-        ("vo_super_jackpot_hype.wav", ann_dir / "neon_hype_1_raw.wav", 29.76, 31.55, "hype", "Super Jackpot!"),
+        ("vo_super_jackpot_hype.wav", ann_dir / "neon_hype_1_raw.wav", 29.76, 31.72, "hype", "Super Jackpot!"),
         ("vo_extra_ball_titan.wav", ann_dir / "menus_titan_retake_raw.wav", 31.82, 32.88, "titan", "Extra Ball!"),
         ("vo_extra_ball_hype.wav", ann_dir / "neon_hype_1_raw.wav", 31.82, 33.46, "hype", "Extra Ball!"),
         ("vo_ball_saved_hype.wav", ann_dir / "neon_hype_1_raw.wav", 33.66, 35.34, "hype", "Ball Saved!"),
-        ("vo_tilt_hype.wav", ann_dir / "abyss_hype_1_raw.wav", 39.00, 39.52, "hype", "Tilt!"),
+        ("vo_tilt_hype.wav", ann_dir / "abyss_hype_1_raw.wav", 38.95, 39.52, "hype", "Tilt!"),
 
         # Build-the-Monster-Band callouts (alternating Titan + Hype takes)
         ("vo_soundcheck_titan.wav", VOX_DIR / "neon_titan_pitchfix_raw.wav", 15.95, 17.15, "titan", "Soundcheck!"),
@@ -2531,7 +2743,9 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         seg = mono[i0:i1]
         if out_fn == "vo_tilt_hype.wav":
             seg = ac.resample_bandlimited(seg, 2.0 ** (2.2 / 12.0))
-        v_sig = ac.process_announcer_clip(seg, in_sr, persona=persona, max_tail_s=0.26)
+        v_sig = ac.process_announcer_clip(
+            seg, in_sr, persona=persona, max_tail_s=0.26, preserve_tail_consonants=True
+        )
         pk_v = float(np.max(np.abs(v_sig))) + 1e-12
         hot_v = np.flatnonzero(np.max(np.abs(v_sig), axis=1) > pk_v * 0.05)
         if len(hot_v) > 0 and int(hot_v[0]) > int(0.005 * SR):
@@ -2540,10 +2754,11 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             fi_v = min(len(v_sig) // 8, int(0.002 * SR))
             if fi_v > 2:
                 v_sig[:fi_v] *= np.linspace(0.0, 1.0, fi_v)[:, None]
-        if out_fn == "vo_tilt_hype.wav":
-            # Ensure Tilt! cuts cleanly at ~ -12.8 LUFS above the tilt breaker impact
+        if out_fn in ("vo_tilt_hype.wav", "vo_game_over_titan.wav", "vo_jackpot_titan.wav"):
+            # Ensure Tilt!, Game Over!, and deep Jackpot! cut cleanly above dense SFX impacts
+            target_v_lufs = -12.7 if out_fn == "vo_tilt_hype.wav" else -12.5
             cur_t = ac.measure_active_lufs(v_sig, SR)
-            boost = float(np.clip(-12.7 - cur_t, -2.0, 4.5))
+            boost = float(np.clip(target_v_lufs - cur_t, -2.0, 4.5))
             v_sig = ac._lookahead_peak_limit(v_sig * (10.0 ** (boost / 20.0)), SR, ceil=0.84)
         write_wav_16bit(AUDIO_DIR / out_fn, v_sig)
         record_prov(
@@ -2554,25 +2769,25 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     # Canonical global 0..100 voice priority scale (strictly higher interrupts; equal/lower drops)
     voice_entries = [
         {"id": "vo_tilt", "file": "vo_tilt_hype.wav", "triggers": ["tilt"], "text": "Tilt!", "gain": 0.94, "pan": 0.0, "priority": 100, "duckMusic": {"db": -10.0, "attack": 0.015, "release": 0.60}, "persona": "hype"},
-        {"id": "vo_game_over", "file": "vo_game_over_titan.wav", "triggers": ["game_over"], "text": "Game Over!", "gain": 0.88, "pan": 0.0, "priority": 94, "duckMusic": {"db": -8.0, "attack": 0.03, "release": 0.70}, "persona": "titan"},
-        {"id": "vo_headliner_finale", "file": "vo_headliner_finale_titan.wav", "triggers": ["mode_start:encore_finale"], "text": "Headliner Finale!", "gain": 0.88, "pan": 0.0, "priority": 92, "duckMusic": {"db": -6.0, "attack": 0.025, "release": 0.45}, "persona": "titan"},
-        {"id": "vo_encore", "file": "vo_encore_titan.wav", "takes": ["vo_encore_titan.wav", "vo_encore_hype.wav"], "triggers": ["multiball_start:encore_chant", "mode_start:encore_ball", "bonus:standing_ovation"], "text": "Encore!", "gain": 0.88, "pan": 0.0, "priority": 92, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_super_jackpot", "file": "vo_super_jackpot_titan.wav", "takes": ["vo_super_jackpot_titan.wav", "vo_super_jackpot_hype.wav"], "triggers": ["jackpot:band_super", "jackpot:super"], "text": "Super Jackpot!", "gain": 0.88, "pan": 0.0, "priority": 90, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_extra_ball", "file": "vo_extra_ball_titan.wav", "takes": ["vo_extra_ball_titan.wav", "vo_extra_ball_hype.wav"], "triggers": ["extra_ball", "shoot_again"], "text": "Extra Ball!", "gain": 0.88, "pan": 0.0, "priority": 88, "queueIfBlocked": True, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_full_band_live", "file": "vo_full_band_live_titan.wav", "takes": ["vo_full_band_live_titan.wav", "vo_full_band_live_hype.wav"], "triggers": ["multiball_start:full_band"], "text": "Full Band Live!", "gain": 0.88, "pan": 0.0, "priority": 86, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_crowd_hype_duel", "file": "vo_crowd_hype_duel_titan.wav", "takes": ["vo_crowd_hype_duel_titan.wav", "vo_crowd_hype_duel_hype.wav"], "triggers": ["multiball_start:hype_duel"], "text": "Crowd Hype Duel!", "gain": 0.88, "pan": 0.0, "priority": 86, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_jackpot", "file": "vo_jackpot_titan.wav", "takes": ["vo_jackpot_titan.wav", "vo_jackpot_hype.wav"], "triggers": ["jackpot:encore_spotlight"], "text": "Jackpot!", "gain": 0.88, "pan": 0.0, "priority": 85, "replaceCategory": "jackpot_repeat", "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_pyro_curtain", "file": "vo_pyro_curtain_titan.wav", "takes": ["vo_pyro_curtain_titan.wav", "vo_pyro_curtain_hype.wav"], "triggers": ["bonus:tower_super"], "text": "Pyro Curtain!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_bass_drop", "file": "vo_bass_drop_titan.wav", "takes": ["vo_bass_drop_titan.wav", "vo_bass_drop_hype.wav"], "triggers": ["mode_start:band_bass", "jackpot:solo_bass"], "text": "Bass Drop!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
-        {"id": "vo_guitar_shred", "file": "vo_guitar_shred_titan.wav", "takes": ["vo_guitar_shred_titan.wav", "vo_guitar_shred_hype.wav"], "triggers": ["mode_start:band_guitar", "jackpot:solo_guitar", "combo:grand"], "text": "Guitar Shred!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
-        {"id": "vo_vocals_join", "file": "vo_vocals_join_titan.wav", "takes": ["vo_vocals_join_titan.wav", "vo_vocals_join_hype.wav"], "triggers": ["mode_start:band_vocals"], "text": "Vocals Join!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
-        {"id": "vo_vocal_solo", "file": "vo_vocal_solo_hype.wav", "triggers": ["jackpot:solo_vocals"], "text": "Vocal Solo!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
-        {"id": "vo_drum_solo", "file": "vo_drum_solo_hype.wav", "triggers": ["jackpot:solo_drums"], "text": "Drum Solo!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
-        {"id": "vo_amp_strobe", "file": "vo_amp_strobe_titan.wav", "triggers": ["mode:amp_strobe"], "text": "Amp Strobe Live!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "titan"},
-        {"id": "vo_ball_saved", "file": "vo_ball_saved_hype.wav", "triggers": ["ball_save"], "text": "Ball Saved!", "gain": 0.88, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
-        {"id": "vo_soundcheck", "file": "vo_soundcheck_titan.wav", "takes": ["vo_soundcheck_titan.wav", "vo_soundcheck_hype.wav"], "triggers": ["skill_shot:soundcheck", "skill_shot:super", "skill_shot:arch_chord"], "text": "Soundcheck!", "gain": 0.88, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
-        {"id": "vo_encore_reserve", "file": "vo_encore_reserve_titan.wav", "triggers": ["bonus:encore_reserve", "extra_ball:reserve_points"], "text": "Encore Reserve!", "gain": 0.88, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "titan"},
-        {"id": "vo_voltage_fang", "file": "vo_voltage_fang_titan.wav", "triggers": ["start"], "text": "Voltage Fang Festival!", "gain": 0.88, "pan": 0.0, "priority": 76, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "titan"},
+        {"id": "vo_game_over", "file": "vo_game_over_titan.wav", "triggers": ["game_over"], "text": "Game Over!", "gain": 0.96, "pan": 0.0, "priority": 94, "duckMusic": {"db": -8.0, "attack": 0.03, "release": 0.70}, "persona": "titan"},
+        {"id": "vo_headliner_finale", "file": "vo_headliner_finale_titan.wav", "triggers": ["mode_start:encore_finale"], "text": "Headliner Finale!", "gain": 0.90, "pan": 0.0, "priority": 92, "duckMusic": {"db": -6.0, "attack": 0.025, "release": 0.45}, "persona": "titan"},
+        {"id": "vo_encore", "file": "vo_encore_titan.wav", "takes": ["vo_encore_titan.wav", "vo_encore_hype.wav"], "triggers": ["multiball_start:encore_chant", "mode_start:encore_ball", "bonus:standing_ovation"], "text": "Encore!", "gain": 0.90, "pan": 0.0, "priority": 92, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_super_jackpot", "file": "vo_super_jackpot_titan.wav", "takes": ["vo_super_jackpot_titan.wav", "vo_super_jackpot_hype.wav"], "triggers": ["jackpot:band_super", "jackpot:super"], "text": "Super Jackpot!", "gain": 0.94, "pan": 0.0, "priority": 90, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_extra_ball", "file": "vo_extra_ball_titan.wav", "takes": ["vo_extra_ball_titan.wav", "vo_extra_ball_hype.wav"], "triggers": ["extra_ball", "shoot_again"], "text": "Extra Ball!", "gain": 0.90, "pan": 0.0, "priority": 88, "queueIfBlocked": True, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_full_band_live", "file": "vo_full_band_live_titan.wav", "takes": ["vo_full_band_live_titan.wav", "vo_full_band_live_hype.wav"], "triggers": ["multiball_start:full_band"], "text": "Full Band Live!", "gain": 0.90, "pan": 0.0, "priority": 86, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_crowd_hype_duel", "file": "vo_crowd_hype_duel_titan.wav", "takes": ["vo_crowd_hype_duel_titan.wav", "vo_crowd_hype_duel_hype.wav"], "triggers": ["multiball_start:hype_duel"], "text": "Crowd Hype Duel!", "gain": 0.90, "pan": 0.0, "priority": 86, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_jackpot", "file": "vo_jackpot_titan.wav", "takes": ["vo_jackpot_titan.wav", "vo_jackpot_hype.wav"], "triggers": ["jackpot:encore_spotlight"], "text": "Jackpot!", "gain": 0.94, "pan": 0.0, "priority": 85, "replaceCategory": "jackpot_repeat", "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_amp_strobe", "file": "vo_amp_strobe_titan.wav", "triggers": ["mode:amp_strobe", "skill_shot:super"], "text": "Amp Strobe Live!", "gain": 0.90, "pan": 0.0, "priority": 84, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "titan"},
+        {"id": "vo_soundcheck", "file": "vo_soundcheck_titan.wav", "takes": ["vo_soundcheck_titan.wav", "vo_soundcheck_hype.wav"], "triggers": ["skill_shot:soundcheck", "skill_shot:arch_chord"], "text": "Soundcheck!", "gain": 0.90, "pan": 0.0, "priority": 83, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
+        {"id": "vo_pyro_detonation", "file": "vo_pyro_detonation_titan.wav", "takes": ["vo_pyro_detonation_titan.wav", "vo_pyro_detonation_hype.wav"], "triggers": ["bonus:tower_super"], "text": "Pyro Detonation!", "gain": 0.90, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_bass_drop", "file": "vo_bass_drop_titan.wav", "takes": ["vo_bass_drop_titan.wav", "vo_bass_drop_hype.wav"], "triggers": ["mode_start:band_bass", "jackpot:solo_bass"], "text": "Bass Drop!", "gain": 0.90, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
+        {"id": "vo_guitar_shred", "file": "vo_guitar_shred_titan.wav", "takes": ["vo_guitar_shred_titan.wav", "vo_guitar_shred_hype.wav"], "triggers": ["mode_start:band_guitar", "jackpot:solo_guitar", "combo:grand"], "text": "Guitar Shred!", "gain": 0.90, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
+        {"id": "vo_vocals_join", "file": "vo_vocals_join_titan.wav", "takes": ["vo_vocals_join_titan.wav", "vo_vocals_join_hype.wav"], "triggers": ["mode_start:band_vocals"], "text": "Vocals Join!", "gain": 0.90, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_vocal_solo", "file": "vo_vocal_solo_hype.wav", "triggers": ["jackpot:solo_vocals"], "text": "Vocal Solo!", "gain": 0.90, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
+        {"id": "vo_drum_solo", "file": "vo_drum_solo_hype.wav", "triggers": ["jackpot:solo_drums"], "text": "Drum Solo!", "gain": 0.90, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
+        {"id": "vo_ball_saved", "file": "vo_ball_saved_hype.wav", "triggers": ["ball_save"], "text": "Ball Saved!", "gain": 0.90, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
+        {"id": "vo_encore_reserve", "file": "vo_encore_reserve_titan.wav", "triggers": ["bonus:encore_reserve", "extra_ball:reserve_points"], "text": "Encore Reserve!", "gain": 0.90, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "titan"},
+        {"id": "vo_voltage_fang", "file": "vo_voltage_fang_titan.wav", "triggers": ["start"], "text": "Voltage Fang Festival!", "gain": 0.90, "pan": 0.0, "priority": 76, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "titan"},
     ]
 
     # =========================================================================
@@ -2588,8 +2803,9 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "mix": {
             "voices": 24,
             "masterGain": 0.94,
-            "musicBaseGain": 0.58,
-            "sfxBaseGain": 0.86,
+            "musicGain": 0.58,
+            "sfxGain": 0.80,
+            "voiceGain": 0.90,
             "crossfade": 0.45,
             "musicCrossfadeSec": 0.45,
             "pauseFadeSec": 0.08,
@@ -2606,8 +2822,10 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
                 "88_extra_ball_voice",
                 "86_multiball_voice",
                 "85_jackpot_voice",
+                "84_super_skill_amp_strobe_voice",
+                "83_soundcheck_skill_shot_voice",
                 "82_band_pyro_feature_voice",
-                "78_save_skill_reserve_voice",
+                "78_save_reserve_voice",
                 "76_table_intro_voice",
                 "3_fanfare_stinger_ramp_pyro_chant",
                 "2_mechanical_bumper_target_0ms",
@@ -2741,7 +2959,7 @@ def render_build_the_band_showcase(raw_dir: Path):
     place(0.18, "vo_voltage_fang_titan.wav", 0.90, 0.0, -5.0)
     place(2.30, "sfx_ball_serve_01.wav", 0.78, 0.35)
     place(2.75, "sfx_launch_01.wav", 0.88, 0.40, -2.5)
-    place_loop(3.15, 6.20, "loop_ball_rolling_01.wav", 0.34)
+    place_loop(3.15, 6.20, "loop_ball_glide.wav", 0.34)
     place(3.55, "sfx_rollover_amp_01.wav", 0.68, 0.25)
     place(3.80, "sfx_rollover_amp_02.wav", 0.68, 0.35)
     place(4.25, "sfx_drum_snare_hard_01.wav", 0.86, 0.15, -2.0)
@@ -2764,10 +2982,10 @@ def render_build_the_band_showcase(raw_dir: Path):
 
     # STAGE 3 (12.97-19.46s): TWIN GUITARS EXPLODE IN ON BAR 9! -> Titan "Guitar Shred!" + Guitar Ramp (R->L) + Pyro Riser!
     place(12.97, "sfx_ramp_guitar_01.wav", 0.88, 0.0, -3.2)
-    place_loop(13.00, 14.15, "loop_ramp_ride_01.wav", 0.38)
+    place_loop(13.00, 14.15, "loop_fretboard_chute.wav", 0.38)
     place(13.55, "vo_guitar_shred_titan.wav", 0.92, 0.0, -5.5)
     place(14.20, "sfx_truss_rail_left_01.wav", 0.78, -0.35)
-    place_loop(14.30, 15.25, "loop_wireform_roll_01.wav", 0.36)
+    place_loop(14.30, 15.25, "loop_truss_wireform.wav", 0.36)
     place(15.55, "sfx_flip_left_03.wav", 0.84, -0.35)
     place(15.72, "sfx_ramp_crowd_surf_01.wav", 0.88, 0.0, -3.2)
     place(16.95, "sfx_pyro_riser_rise.wav", 0.86, -0.15, -3.0)
@@ -2812,7 +3030,7 @@ def render_build_the_band_showcase(raw_dir: Path):
         "vo_drum_solo_hype.wav",
         "vo_vocals_join_titan.wav", "vo_vocals_join_hype.wav",
         "vo_vocal_solo_hype.wav",
-        "vo_pyro_curtain_titan.wav", "vo_pyro_curtain_hype.wav",
+        "vo_pyro_detonation_titan.wav", "vo_pyro_detonation_hype.wav",
         "vo_headliner_finale_titan.wav",
         "vo_encore_reserve_titan.wav",
         "vo_tilt_hype.wav",
@@ -2828,7 +3046,7 @@ def render_build_the_band_showcase(raw_dir: Path):
     # Loop-wrap audition reel (2x each rolling loop + 4s wrap across ALL 6 music/stem loops!)
     lgap = np.zeros((int(0.30 * SR), 2), dtype=np.float64)
     lparts = []
-    for fn in ["loop_ball_rolling_01.wav", "loop_ramp_ride_01.wav", "loop_wireform_roll_01.wav"]:
+    for fn in ["loop_ball_glide.wav", "loop_fretboard_chute.wav", "loop_truss_wireform.wav"]:
         x = load_wav(AUDIO_DIR / fn)
         lparts += [np.concatenate([x, x]), lgap]
     for fn in ["music_stem_drums.wav", "music_stem_bass.wav", "music_stem_guitar.wav", "music_stem_lead.wav", "music_multiball.wav", "music_encore_finale.wav"]:
