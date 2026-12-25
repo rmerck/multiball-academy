@@ -577,10 +577,6 @@ screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
     out.x = left + static_cast<float>(at) * (wide + p->tabs.gap) + (r.x - e.rect.x) * k;
     out.w = r.w * k;
   }
-  if (tableCount() == 1 && p != nullptr &&
-      (view.name == "high_scores" || view.name == "how_to_play")) {
-    reclaimTabs(*p, e, r, out);
-  }
   if (e.id.starts_with("howto_pip_")) {
     if (const auto it = e.xByCount.find(std::to_string(pageCount(view))); it != e.xByCount.end()) {
       out.x = it->second;
@@ -589,65 +585,28 @@ screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
   return out;
 }
 
-// The text under the hidden tabs starts where they did; the rows and the body
-// grow by the height given up.
-void Menus::reclaimTabs(const pack::MenuPage& p, const pack::MenuElement& e, const screen::Rect& r,
-                        screen::Rect& out) {
-  const auto tab = std::ranges::find_if(p.elements, [](const pack::MenuElement& t) {
-    return t.kind == "tab" && !t.action.table.empty();
-  });
-  if (tab == p.elements.end()) {
-    return;
-  }
-  float under = 0.0F;
-  for (const pack::MenuElement& other : p.elements) {
-    if (other.rect.y >= tab->rect.y + tab->rect.h && (under == 0.0F || other.rect.y < under)) {
-      under = other.rect.y;
-    }
-  }
-  const float up = under - tab->rect.y;
-  const bool whole = r.y == e.rect.y && r.h == e.rect.h;
-  if (e.id == "howto_table_name" || e.id == "high_scores_table_name" || e.id == "page_subtitle" ||
-      e.id.starts_with("howto_pip_")) {
-    out.y -= up;
-  } else if (e.id == "howto_body") {
-    out.y -= up;
-    out.h += up;
-  } else if (e.kind == "score_row" || e.kind == "rank_medal") {
-    const float each = up / 5.0F;
-    out.y -= up - static_cast<float>(ordinal(e.id)) * each;
-    if (whole && e.kind == "score_row") {
-      out.h += each;
-    } else {
-      out.y += each * 0.5F;
-    }
-  }
-}
-
-// ui.json soloLayoutByDevicePt: with one table the card and what hangs under
-// it stand elsewhere, their words with them. Done once; harmless again.
+// ui.json modularTableScaling: with one table the main card and what hangs
+// under it, and the two pages without tabs, stand elsewhere. Done once;
+// harmless again.
 void Menus::placeSolo() {
   if (tableCount() != 1) {
     return;
   }
-  constexpr std::array<std::string_view, 4> kMoved{"card_hero", "table_meta_bar",
-                                                   "table_best_score", "saved_game_badge"};
   for (auto& [name, p] : device_.pages) {
     for (pack::MenuElement& e : p.elements) {
-      const auto which = std::ranges::find(kMoved, e.id);
-      if (which == kMoved.end()) {
-        continue;
-      }
-      const screen::Rect to = p.solo[static_cast<std::size_t>(which - kMoved.begin())];
+      const screen::Rect to = e.alone;
       const screen::Rect from = e.rect;
       if (to.w <= 0.0F || from.w <= 0.0F || from.h <= 0.0F ||
           (to.x == from.x && to.y == from.y && to.w == from.w && to.h == from.h)) {
         continue;
       }
-      for (pack::MenuText& t : e.texts) {
-        t.rect = {to.x + (t.rect.x - from.x) * to.w / from.w,
-                  to.y + (t.rect.y - from.y) * to.h / from.h, t.rect.w * to.w / from.w,
-                  t.rect.h * to.h / from.h};
+      for (std::size_t n = 0; n < e.texts.size(); ++n) {
+        screen::Rect& t = e.texts[n].rect;
+        t = n < e.aloneTexts.size()
+                ? e.aloneTexts[n]
+                : screen::Rect{to.x + (t.x - from.x) * to.w / from.w,
+                               to.y + (t.y - from.y) * to.h / from.h, t.w * to.w / from.w,
+                               t.h * to.h / from.h};
       }
       e.rect = e.touch = to;
     }
@@ -1558,6 +1517,31 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
       SDL_SetTextureAlphaModFloat(art, 1.0F);
     }
+  } else if (e.stem[3] > 0.0F) {
+    // The pointer from a callout's plate down to its button, then the plate.
+    const screen::Rect designed = fit_.map(e.rect);
+    const float point = designed.w / std::max(1.0F, e.rect.w);
+    const float x = to.x + to.w * 0.5F;
+    const float from = to.y + to.h - 2.0F * point;
+    const float end = fit_.map(screen::Rect{0.0F, e.stem[3], 0.0F, 0.0F}).y - 2.0F * point +
+                      to.y - designed.y;
+    if (end > from + 4.0F * point) {
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(renderer, static_cast<Uint8>(e.stem[0]),
+                             static_cast<Uint8>(e.stem[1]), static_cast<Uint8>(e.stem[2]),
+                             static_cast<Uint8>(std::clamp(alpha, 0.0F, 1.0F) * 235.0F));
+      const SDL_FRect line{x - 1.1F * point, from, 2.2F * point, end - from};
+      SDL_RenderFillRect(renderer, &line);
+      const float head = 4.5F * point;
+      const int rows = std::max(1, static_cast<int>(head * 1.5F));
+      for (int row = 0; row < rows; ++row) {
+        const float half = head * (1.0F - static_cast<float>(row) / static_cast<float>(rows));
+        const SDL_FRect slice{x - half, end - head + static_cast<float>(row), half * 2.0F, 1.0F};
+        SDL_RenderFillRect(renderer, &slice);
+      }
+    }
+    drawPicture(renderer, e.picture,
+                slices_.contains(e.picture) ? to : fitted(picture(e.picture), to), alpha);
   } else if (!e.cut.empty()) {
     // A flipper zone's glow, left out where a button of its own wins the
     // touch (ui.json zoneCutoutRectsPt).
@@ -2386,6 +2370,11 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
   fill("{selectedTableTitle}", i != nullptr ? i->title : which);
   fill("{appVersion}", kGameVersion);
   const MenuTable* const shown = table(which);
+  if (tableCount() == 1 && !e.saySaved.empty() && shown != nullptr && shown->saved) {
+    label = e.saySaved;
+    fill("{tableTitle}", i != nullptr ? i->title : which);
+    fill("{savedBall}", std::to_string(shown->ball));
+  }
   fill("{tagline}", i != nullptr ? i->tagline : std::string());
   fill("{bestScoreOrNoScore}", shown != nullptr && !shown->scores.empty()
                                    ? "BEST: " + grouped(shown->scores.front().score)

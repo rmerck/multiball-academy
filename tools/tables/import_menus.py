@@ -96,6 +96,10 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
     if "voiceOverLabelSingle" in e:
         # What VoiceOver says where there is one table and nothing to switch to.
         out["say1"] = f'{e["voiceOverLabelSingle"]} {e.get("voiceOverHintSingle", "")}'.strip()
+    if "voiceOverLabelSingleSaved" in e:
+        # The main card: its words go by whether a game is saved, not the page.
+        out["say1"] = f'{e["voiceOverLabelSingleFresh"]} {e["voiceOverHintSingleFresh"]}'
+        out["saysaved"] = f'{e["voiceOverLabelSingleSaved"]} {e["voiceOverHintSingleSaved"]}'
     if "action" in e:
         a = e["action"]
         out["x"] = {k: a[k] for k in ("type", "target", "tableId", "delta", "key", "command",
@@ -114,6 +118,57 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
         out["two"] = [e["textLine2MultiTable"], e["textLine2FromPauseSingle"],
                       e["textLine2FromPauseMulti"]]
     return out
+
+
+def one_table(ui: dict, device: str, pages: dict) -> None:
+    """Where things stand with one table (ui.json modularTableScaling): the
+    main page's card and ribbons, and High Scores and How to Play without
+    their tabs. "w" is an element's place then, "wt" its words' places."""
+    scaling = ui["modularTableScaling"]
+    card = scaling["carousel"]["N_equals_1"]["soloLayoutByDevicePt"][device]
+    scores = scaling["tableTabs"]["N_equals_1"]["soloHighScoresByDevicePt"][device]
+    howto = scaling["tableTabs"]["N_equals_1"]["soloHowToPlayByDevicePt"][device]
+    main_page = {"card_hero": "cardHeroRectPt", "table_meta_bar": "tableMetaBarRectPt",
+                 "table_best_score": "tableBestScoreRectPt",
+                 "saved_game_badge": "savedGameBadgeRectPt"}
+    for name, page in pages.items():
+        for e in page["elements"]:
+            i = e["i"]
+            if name.startswith(("title", "table_select")) and main_page.get(i) in card:
+                e["w"] = rounded(card[main_page[i]])
+            elif name == "high_scores":
+                if i == "high_scores_table_name":
+                    e["w"] = rounded(scores["highScoresTableNameRectPt"])
+                elif i == "empty_state_label":
+                    e["w"] = rounded(scores["emptyStateLabelRectPt"])
+                elif i in scores["scoreMedals"]:
+                    e["w"] = rounded(scores["scoreMedals"][i]["drawRectPt"])
+                elif i in scores["scoreRows"]:
+                    row = scores["scoreRows"][i]
+                    e["w"] = rounded(row["drawRectPt"])
+                    e["wt"] = [rounded(r) for r in row["textSlotRectsPt"]]
+            elif name == "how_to_play":
+                if i == "howto_table_name":
+                    e["w"] = rounded(howto["howtoTableNameRectPt"])
+                elif i == "page_subtitle":
+                    e["w"] = rounded(howto["pageSubtitleRectPt"])
+                elif i.startswith("howto_pip_"):
+                    e["w"] = rounded([e["r"][0], howto["pagePipsYPt"], e["r"][2], e["r"][3]])
+                elif i == "howto_body":
+                    e["w"] = rounded(howto["howtoBodyRectPt"])
+                    e["wt"] = [e["w"]]
+
+
+def stems(ui: dict, device: str, pages: dict) -> None:
+    """A callout's pointer down to its button, where the design draws one:
+    [red, green, blue, the button's top]."""
+    for e in ui["menuScreens"][device]["touch_guide"]["elements"]:
+        if not e.get("drawConnectorStem"):
+            continue
+        button = ui["layouts"][device]["controls"][e["targetControlId"]]["touchRectPt"]
+        for out in pages["touch_guide"]["elements"]:
+            if out["i"] == e["id"]:
+                out["stem"] = [*e["connectorColorRgb"], round(button[1], 2)]
 
 
 def main() -> int:
@@ -149,13 +204,8 @@ def main() -> int:
                      *bar["scrollViewportRectPt"], bar["edgeFadeWidthPt"], bar["minTabWidthPt"],
                      bar["tabGapPt"]])
                 compact[name]["say"] = [bar["stepperPrevVoiceOver"], bar["stepperNextVoiceOver"]]
-        # Where the main page's card and ribbons stand with one table.
-        solo = ui["modularTableScaling"]["carousel"]["N_equals_1"]["soloLayoutByDevicePt"][device]
-        for name in [n for n in compact if n.startswith(("title", "table_select"))]:
-            compact[name]["solo"] = [
-                rounded(solo[key]) if key in solo else []
-                for key in ("cardHeroRectPt", "tableMetaBarRectPt", "tableBestScoreRectPt",
-                            "savedGameBadgeRectPt")]
+        one_table(ui, device, compact)
+        stems(ui, device, compact)
         text = json.dumps(compact, separators=(",", ":"))
         assert len(text) < 1 << 20, device
         (out / f"{device}.json").write_text(text)

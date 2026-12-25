@@ -380,6 +380,19 @@ void testQuitDuringTheLastCount(const Screen& on) {
   s->suspend();
   CHECK(!saved.present());
   CHECK(scores.load().size() == 1);
+  // The settings' reset, armed and then confirmed, clears the tables in the
+  // build and leaves a hidden table's scores where they are.
+  fs::copy_file(data / "scores-abyss_carnival.txt", data / "highscores.txt");
+  s->openPicker();
+  frame(*s);
+  press(*s, "SETTINGS");
+  frame(*s);
+  press(*s, "RESET HIGH SCORES");
+  frame(*s);
+  press(*s, "PRESS AGAIN TO RESET");
+  frame(*s);
+  CHECK(scores.load().size() == 0);
+  CHECK(pinball::ScoreStore(directory, "highscores.txt").load().size() == 1);
   fs::remove_all(data);
 }
 

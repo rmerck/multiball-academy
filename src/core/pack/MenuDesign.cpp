@@ -76,6 +76,14 @@ MenuElement element(const Json& j) {
   out.say = j["say"].string();
   out.one = j["one"].string();
   out.sayOne = j["say1"].string();
+  out.saySaved = j["saysaved"].string();
+  out.alone = rect(j["w"]);
+  for (const Json& r : j["wt"].items()) {
+    out.aloneTexts.push_back(rect(r));
+  }
+  for (std::size_t i = 0; i < out.stem.size() && i < j["stem"].items().size(); ++i) {
+    out.stem[i] = static_cast<float>(j["stem"].items()[i].number());
+  }
   for (const Json& words : j["two"].items()) {
     out.two.emplace_back(words.string());
   }
@@ -132,9 +140,6 @@ std::optional<MenuDevice> parseMenuDevice(std::string_view json) {
     MenuPage& into = out.pages[name];
     into.music = page["music"].string();
     into.stage = rect(page["stage"]);
-    for (std::size_t i = 0; i < into.solo.size() && i < page["solo"].items().size(); ++i) {
-      into.solo[i] = rect(page["solo"].items()[i]);
-    }
     if (const auto& d = page["dots"].items(); d.size() >= 9) {
       into.dots = {number(d[0]),
                    number(d[1]),

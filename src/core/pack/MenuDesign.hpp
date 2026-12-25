@@ -64,8 +64,12 @@ struct MenuElement {
   // The words and what is said where the build has one table, if they differ.
   std::string one;
   std::string sayOne;
+  std::string saySaved;  // sayOne with a game saved.
   std::vector<std::string> two;    // A second line's other wordings.
   std::vector<screen::Rect> cut;   // Left out of a guide's zone.
+  screen::Rect alone{};            // Its place with one table (empty: the same).
+  std::vector<screen::Rect> aloneTexts;  // And its words' (empty: as it moves).
+  std::array<float, 4> stem{};     // A pointer down: red, green, blue, to y.
   std::map<std::string, std::string, std::less<>> labels;  // By state.
   std::map<std::string, float, std::less<>> xByCount;
   float spin = 0.0F;  // Degrees a second.
@@ -80,9 +84,6 @@ struct MenuElement {
 
 struct MenuPage {
   std::string music;
-  // With one table: the hero card, the two ribbons under it and the saved
-  // badge stand here (empty: where the page has them).
-  std::array<screen::Rect, 4> solo{};
   screen::Rect stage{};  // Where the cards are swiped; empty: the hero card.
   // The dots under the cards (ui.json modularPageIndicator), and the counter
   // that stands for them from eight tables.

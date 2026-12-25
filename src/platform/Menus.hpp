@@ -233,8 +233,6 @@ class Menus {
   // The page's name follows the table in the middle of it.
   [[nodiscard]] std::string mainName() const;
   void arrange();
-  static void reclaimTabs(const pack::MenuPage& p, const pack::MenuElement& e,
-                          const screen::Rect& r, screen::Rect& out);
   void fitTabs();  // A tab for every table, and the strip's arrows from five.
   [[nodiscard]] float tabScroll(const View& view) const;
   void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
