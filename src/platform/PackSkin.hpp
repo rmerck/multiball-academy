@@ -122,6 +122,14 @@ class PackSkin {
     SDL_FRect from{};
     float drop = 0.0F;  // Below the top of the line.
     float advance = 0.0F;
+    // Its cell in the soft copies, padding and all, in their texels.
+    SDL_FRect soft{};
+  };
+  // The blurred masks behind a board's letters, baked at a quarter of the
+  // atlas's size: a wide halo, a wider one for small lines, and the shadow.
+  struct Soft {
+    std::array<TexturePtr, 3> mask;
+    float pad = 0.0F;  // Round each cell, in their texels.
   };
   struct Font {
     // The atlas, then halved, and halved again: small text stays sharp.
@@ -130,10 +138,12 @@ class PackSkin {
     float lineHeight = 1.0F;
     float space = 0.0F;
     float tracking = 0.0F;
+    const Soft* soft = nullptr;
   };
   struct Style {
     const Font* font;
     SDL_Color glow;
+    std::uint8_t halo = 150;  // A board line's halo: how solid, 0 none.
   };
 
   // A control's picture, halved and halved again so that it stays smooth
@@ -149,6 +159,11 @@ class PackSkin {
   };
 
   PackSkin() = default;
+  Soft softGold_;
+  Soft softCyan_;
+  // While a board is drawn its letters have the design's edge and halo; the
+  // film's pixels to a point say how wide (0: no board).
+  float film_ = 0.0F;
   [[nodiscard]] SDL_Texture* art(const std::string& name) const noexcept;
   void drawControl(SDL_Renderer* renderer, std::size_t which, bool held, const SDL_FRect& to,
                    float angle) const;
@@ -167,9 +182,9 @@ class PackSkin {
   };
   [[nodiscard]] static Line layOut(const Font& font, std::string_view words) noexcept;
   // squash: its height only, for a flip. squeeze: its width only.
-  static void write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
+  void write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
                     float width, const Style& style, float alpha, float squash = 1.0F,
-                    float squeeze = 1.0F);
+                    float squeeze = 1.0F) const;
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
             float width, const Style& style, float alpha = 1.0F, float squash = 1.0F) const;
@@ -186,6 +201,10 @@ class PackSkin {
     Line upper;
     Line lower;
   };
+  // A takeover's title in the cabinet's top window: the design's one large
+  // line or two.
+  void sayTitle(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
+                const Style& style, float alpha, float squash, float grow) const;
   // The callout's words, laid out once for each callout.
   struct Callout {
     std::uint32_t serial = 0;
@@ -193,22 +212,24 @@ class PackSkin {
     bool second = false;  // The strip's second phase.
     Phrase title;
     Phrase sub;
+    Phrase hero;  // The title, broken as the top window breaks it.
   };
   const Callout& callout(std::size_t which, const pack::BoardItem& item, bool strip,
                          const pack::BoardRules& rules, float age) noexcept;
   [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
+  [[nodiscard]] static Phrase hero(const Font& font, std::string_view words) noexcept;
   // Centred in the window, at this height if it fits, else in two lines if
   // that reads larger; `apart`: each of the two as large as it can be. `grow`: a
   // transition's scale, which the choice between one line and two ignores.
-  static void say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
+  void say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
                   float height, const Style& style, float alpha, float squash,
-                  bool apart = false, float grow = 1.0F);
+                  bool apart = false, float grow = 1.0F) const;
   // A phone's window holds one line (stripSingleLinePerBayOnly): narrowed to
   // 0.84 of its shape, then smaller down to 10 point letters, then scrolled
   // (textOverflowRule). `age`: how long these words have been up.
-  static void sayLine(SDL_Renderer* renderer, const Line& words, const screen::Rect& window,
+  void sayLine(SDL_Renderer* renderer, const Line& words, const screen::Rect& window,
                       float height, const Style& style, float alpha, float squash, float age,
-                      bool still);
+                      bool still) const;
   [[nodiscard]] const Font& fontOf(pack::Tone tone) const noexcept;
 
   pack::InterfaceDesign design_;

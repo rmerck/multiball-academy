@@ -776,7 +776,7 @@ void testSlamKeepsItsLines() {
       item.priority = 7;
       item.mode = pack::BoardMode::StripBanner;
       item.serial = 1;
-      (void)std::snprintf(item.subtitle.data(), item.subtitle.size(), "2 LEFT TO BREAK");
+      (void)std::snprintf(item.subtitle.data(), item.subtitle.size(), "LEFT TO BREAK");
       // The lines of pale letters in the third window's lower bay.
       const auto lines = [&](float u) {
         pinball::PackSkin::Readout now;

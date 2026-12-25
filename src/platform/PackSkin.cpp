@@ -129,7 +129,7 @@ SurfacePtr decode(const std::vector<std::uint8_t>& bytes) {
 
 // The shape of a picture as a blurred black patch, with room round it for
 // the blur, three passes of a box standing in for a Gaussian.
-SurfacePtr shadowOf(const SDL_Surface& s, int sigma) {
+SurfacePtr shadowOf(const SDL_Surface& s, int sigma, Uint8 shade = 0) {
   const int pad = 3 * sigma;
   const int w = s.w + 2 * pad;
   const int h = s.h + 2 * pad;
@@ -168,12 +168,55 @@ SurfacePtr shadowOf(const SDL_Surface& s, int sigma) {
   for (int y = 0; y < h; ++y) {
     auto* to = static_cast<Uint8*>(out->pixels) + static_cast<std::ptrdiff_t>(y) * out->pitch;
     for (int x = 0; x < w; ++x, to += 4) {
-      to[0] = to[1] = to[2] = 0;
+      to[0] = to[1] = to[2] = shade;
       to[3] = static_cast<Uint8>(std::clamp(a[at(x, y)], 0.0F, 255.0F));
     }
   }
   return out;
 }
+
+// The board's words as the design sets them (render_text_sprite() and the
+// windows of render_shows.py), all its numbers here.
+namespace face {
+// The lit frame's room, off a window's width, in points: the cabinet's
+// windows, a phone's wide window and its small one.
+constexpr float kCabinetFrame = 18.0F;
+constexpr float kWideFrame = 9.3F;
+constexpr float kSmallFrame = 6.7F;
+// A title in a phone's wide window: this share of its height less the frame.
+constexpr float kPhoneTitle = 0.78F;
+constexpr float kPhoneFrameTall = 5.3F;
+// The cabinet's top window: shares of its height less this.
+constexpr float kTopCut = 12.0F;
+constexpr float kTopOne = 0.72F;
+constexpr float kTopTwo = 0.45F;
+constexpr float kTopApart = 0.24F;
+constexpr std::size_t kTopOneLetters = 9;  // As short as this stays on one line.
+// Halos: how solid, and the fixed colours.
+constexpr std::uint8_t kCabinetTitle = 215;
+constexpr std::uint8_t kThirdTitle = 200;
+constexpr std::uint8_t kPhoneTitleHalo = 220;
+constexpr std::uint8_t kSecondSub = 195;
+constexpr std::uint8_t kThirdSub = 175;
+constexpr std::uint8_t kBadge = 190;
+constexpr std::uint8_t kScore = 155;
+constexpr SDL_Color kSubColour{255, 188, 36, 255};
+constexpr SDL_Color kScoreColour{255, 196, 45, 255};
+// The edge and shadow, in the film's pixels; blurs as shares of the line.
+constexpr float kEdge = 2.0F;
+constexpr SDL_Color kEdgeColour{3, 5, 14, 255};
+constexpr float kShadowRight = 2.0F;
+constexpr float kShadowLeast = 2.0F;
+constexpr float kShadowShare = 1.0F / 14.0F;
+constexpr SDL_Color kShadowColour{2, 3, 10, 255};
+constexpr float kShadowAlpha = 225.0F / 255.0F;
+constexpr float kHaloShare = 1.0F / 7.0F;
+constexpr float kSmallHaloShare = 1.0F / 5.0F;
+constexpr float kSmallLine = 23.0F;  // Film pixels: below it, the small halo.
+// The film's pixels to a point.
+constexpr float kFilmCabinet = 1.0F;
+constexpr float kFilmPhone = 1.5F;
+}  // namespace face
 
 SDL_FRect box(const screen::Rect& r) noexcept { return {r.x, r.y, r.w, r.h}; }
 
@@ -245,7 +288,65 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
     whole = whole && s != nullptr;
     uploads.add(into, std::move(s));
   };
-  const auto font = [&](Font& into, const char* name, const SDL_Color* colour) {
+  // The soft copies of one atlas, from its quarter size; the fonts tinted
+  // from it share them, and the cells they are cut into.
+  const auto bake = [&](Soft& into, Font& from, const SDL_Surface& quarter) {
+    const float line = from.lineHeight * 0.25F;
+    const std::array<int, 3> sigma{
+        std::max(1, static_cast<int>(std::lround(line * face::kHaloShare))),
+        std::max(1, static_cast<int>(std::lround(line * face::kSmallHaloShare))),
+        std::max(1, static_cast<int>(std::lround(line * face::kShadowShare)))};
+    const int pad = 3 * sigma[1];
+    into.pad = static_cast<float>(pad);
+    constexpr int kWide = 1024;
+    int x = 0;
+    int y = 0;
+    int row = 0;
+    std::vector<std::pair<SDL_Rect, SDL_Rect>> cells;  // In the atlas, and here.
+    for (auto& [key, glyph] : from.glyphs) {
+      const SDL_Rect at{static_cast<int>(glyph.from.x * 0.25F),
+                        static_cast<int>(glyph.from.y * 0.25F),
+                        static_cast<int>(std::ceil(glyph.from.w * 0.25F)),
+                        static_cast<int>(std::ceil(glyph.from.h * 0.25F))};
+      const int w = at.w + 2 * pad;
+      const int h = at.h + 2 * pad;
+      if (x + w > kWide) {
+        x = 0;
+        y += row;
+        row = 0;
+      }
+      glyph.soft = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w),
+                    static_cast<float>(h)};
+      cells.push_back({at, {x, y, w, h}});
+      x += w;
+      row = std::max(row, h);
+    }
+    for (std::size_t level = 0; level < into.mask.size(); ++level) {
+      SurfacePtr all(SDL_CreateSurface(kWide, std::max(1, y + row), SDL_PIXELFORMAT_RGBA32));
+      for (const auto& [at, to] : cells) {
+        SurfacePtr one(SDL_CreateSurface(std::max(1, at.w), std::max(1, at.h),
+                                         SDL_PIXELFORMAT_RGBA32));
+        if (!all || !one) {
+          whole = false;
+          return;
+        }
+        SDL_SetSurfaceBlendMode(const_cast<SDL_Surface*>(&quarter), SDL_BLENDMODE_NONE);
+        SDL_BlitSurface(const_cast<SDL_Surface*>(&quarter), &at, one.get(), nullptr);
+        const SurfacePtr blurred = shadowOf(*one, sigma[level], 255);
+        if (!blurred) {
+          whole = false;
+          return;
+        }
+        SDL_SetSurfaceBlendMode(blurred.get(), SDL_BLENDMODE_NONE);
+        const int less = pad - 3 * sigma[level];
+        SDL_Rect in{to.x + less, to.y + less, blurred->w, blurred->h};
+        SDL_BlitSurface(blurred.get(), nullptr, all.get(), &in);
+      }
+      queue(into.mask[level], std::move(all));
+    }
+  };
+  const auto font = [&](Font& into, const char* name, const SDL_Color* colour, Soft& soft,
+                        bool first) {
     const pack::Json& f = (*metrics)["fonts"][name];
     into.lineHeight = std::max(1.0F, static_cast<float>(f["lineHeight"].number()));
     into.space = static_cast<float>(f["spaceAdvance"].number());
@@ -262,18 +363,29 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
     if (s && colour != nullptr) {
       tintChrome(*s, *colour);
     }
-    for (TexturePtr& level : into.atlas) {
+    into.soft = &soft;
+    for (std::size_t level = 0; level < into.atlas.size(); ++level) {
       SurfacePtr smaller = s ? halveSurface(*s) : nullptr;
-      queue(level, std::move(s));
+      if (level == 2 && first && s) {
+        bake(soft, into, *s);
+      }
+      queue(into.atlas[level], std::move(s));
       s = std::move(smaller);
     }
   };
   constexpr SDL_Color kMagenta{255, 125, 225, 255};
   constexpr SDL_Color kAmber{255, 215, 70, 255};
-  font(out->gold_, "score_gold", nullptr);
-  font(out->cyan_, "arcade_cyan", nullptr);
-  font(out->magenta_, "arcade_cyan", &kMagenta);
-  font(out->amber_, "arcade_cyan", &kAmber);
+  font(out->gold_, "score_gold", nullptr, out->softGold_, true);
+  font(out->cyan_, "arcade_cyan", nullptr, out->softCyan_, true);
+  // The tinted copies take the plain one's cells.
+  const auto tinted = [&](Font& into, const SDL_Color& colour) {
+    font(into, "arcade_cyan", &colour, out->softCyan_, false);
+    for (auto& [key, glyph] : into.glyphs) {
+      glyph.soft = out->cyan_.glyphs[key].soft;
+    }
+  };
+  tinted(out->magenta_, kMagenta);
+  tinted(out->amber_, kAmber);
   // The popups' colours, and those of the design's own lines.
   std::vector<pack::Tone> colours(tints.begin(), tints.end());
   const auto wants = [&colours](pack::Tone tone) {
@@ -293,7 +405,7 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
   for (const pack::Tone tone : colours) {
     const SDL_Color colour{tone.red, tone.green, tone.blue, 255};
     out->tinted_.emplace_back(tone, Font{});
-    font(out->tinted_.back().second, "arcade_cyan", &colour);
+    tinted(out->tinted_.back().second, colour);
   }
 
   out->assets_ = &assets;
@@ -406,7 +518,7 @@ PackSkin::Line PackSkin::layOut(const Font& font, std::string_view words) noexce
 
 void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
                      float width, const Style& style, float alpha, float squash,
-                     float squeeze) {
+                     float squeeze) const {
   const Font& font = *style.font;
   if (line.natural <= 0.0F || alpha <= 0.0F || squash <= 0.0F) {
     return;
@@ -439,8 +551,54 @@ void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y,
       at += (g->advance + font.tracking) * across;
     }
   };
-  // A drop shadow, a neon glow around, then the letters.
   const float em = font.lineHeight * scale;
+  if (film_ > 0.0F && font.soft != nullptr) {
+    // The design's order: the halo, the dark edge, the shadow, the letters.
+    const Soft& soft = *font.soft;
+    const auto blurred = [&](SDL_Texture* mask, SDL_Color colour, float a, float ox, float oy) {
+      SDL_SetTextureColorMod(mask, colour.r, colour.g, colour.b);
+      SDL_SetTextureAlphaModFloat(mask, a);
+      float at = x - line.natural * across * 0.5F + ox;
+      const float top = y - em * squash * 0.5F + oy;
+      const float pad = soft.pad * 4.0F;
+      for (std::size_t i = 0; i < line.count; ++i) {
+        const Glyph* g = line.glyphs[i];
+        if (g == nullptr) {
+          at += font.space * across;
+          continue;
+        }
+        const SDL_FRect to{at - pad * across, top + (g->drop - pad) * scale * squash,
+                           g->soft.w * 4.0F * across, g->soft.h * 4.0F * scale * squash};
+        renderPicture(renderer, mask, &g->soft, &to);
+        at += (g->advance + font.tracking) * across;
+      }
+    };
+    const float tallInFilm = em * film_;
+    if (style.halo > 0) {
+      blurred(soft.mask[tallInFilm < face::kSmallLine ? 1 : 0].get(), style.glow,
+              static_cast<float>(style.halo) / 255.0F * alpha, 0.0F, 0.0F);
+    }
+    const float edge = face::kEdge / film_;
+    SDL_SetTextureColorMod(atlas, face::kEdgeColour.r, face::kEdgeColour.g, face::kEdgeColour.b);
+    // Eight copies lie over one another: each is thinner while the line fades.
+    SDL_SetTextureAlphaModFloat(atlas, 1.0F - std::cbrt(1.0F - std::clamp(alpha, 0.0F, 1.0F)));
+    for (const float ox : {-edge, 0.0F, edge}) {
+      for (const float oy : {-edge, 0.0F, edge}) {
+        if (ox != 0.0F || oy != 0.0F) {
+          draw(ox, oy);
+        }
+      }
+    }
+    blurred(soft.mask[2].get(), face::kShadowColour, face::kShadowAlpha * alpha,
+            face::kShadowRight / film_,
+            std::max(face::kShadowLeast, tallInFilm * face::kShadowShare) / film_);
+    SDL_SetTextureColorMod(atlas, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(atlas, alpha);
+    draw(0.0F, 0.0F);
+    SDL_SetTextureAlphaModFloat(atlas, 1.0F);
+    return;
+  }
+  // A drop shadow, a neon glow around, then the letters.
   SDL_SetTextureColorMod(atlas, 0, 0, 0);
   SDL_SetTextureAlphaModFloat(atlas, 0.75F * alpha);
   draw(em * 0.04F, em * 0.08F);
@@ -548,6 +706,52 @@ const PackSkin::Font& PackSkin::fontOf(pack::Tone tone) const noexcept {
   return cyan_;
 }
 
+// The design's two lines of a title (wrap_takeover_title()): one if it is a
+// single word or short, else broken where the longer line is shortest and the
+// two most alike.
+PackSkin::Phrase PackSkin::hero(const Font& font, std::string_view words) noexcept {
+  Phrase out;
+  out.whole = layOut(font, words);
+  if (words.size() <= face::kTopOneLetters) {
+    return out;
+  }
+  std::size_t at = std::string_view::npos;
+  float least = 0.0F;
+  for (std::size_t i = 0; i < words.size(); ++i) {
+    if (words[i] != ' ') {
+      continue;
+    }
+    const auto a = static_cast<float>(i);
+    const auto b = static_cast<float>(words.size() - i - 1);
+    const float score = std::max(a, b) * 2.0F + std::abs(a - b) * 0.4F;
+    if (at == std::string_view::npos || score < least) {
+      at = i;
+      least = score;
+    }
+  }
+  if (at != std::string_view::npos) {
+    out.upper = layOut(font, words.substr(0, at));
+    out.lower = layOut(font, words.substr(at + 1));
+  }
+  return out;
+}
+
+void PackSkin::sayTitle(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
+                        const Style& style, float alpha, float squash, float grow) const {
+  const float width = window.w * 0.94F;
+  const float room = std::max(0.0F, window.h - face::kTopCut);
+  const float x = window.x + window.w * 0.5F;
+  const float y = window.y + window.h * 0.5F;
+  if (words.upper.count == 0) {
+    write(renderer, words.whole, x, y, room * face::kTopOne * grow, width, style, alpha, squash);
+    return;
+  }
+  const float tall = room * face::kTopTwo * grow;
+  const float off = room * face::kTopApart * squash;
+  write(renderer, words.upper, x, y - off, tall, width, style, alpha, squash);
+  write(renderer, words.lower, x, y + off, tall, width, style, alpha, squash);
+}
+
 PackSkin::Phrase PackSkin::phrase(const Font& font, std::string_view words) noexcept {
   Phrase out;
   out.whole = layOut(font, words);
@@ -595,14 +799,16 @@ const PackSkin::Callout& PackSkin::callout(std::size_t which, const pack::BoardI
                                           : bays.right;
     const pack::Tone one = ticker ? rules.ticker : second ? rules.subtitle : rules.title;
     const pack::Tone two = ticker ? rules.ticker : rules.subtitle;
-    callout_ = {item.serial, strip, second, phrase(fontOf(one), title), phrase(fontOf(two), sub)};
+    callout_ = {item.serial,           strip,
+                second,                phrase(fontOf(one), title),
+                phrase(fontOf(two), sub), hero(fontOf(one), title)};
   }
   return callout_;
 }
 
 void PackSkin::say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
                    float height, const Style& style, float alpha, float squash, bool apart,
-                   float grow) {
+                   float grow) const {
   const float lineHeight = style.font->lineHeight;
   const float width = window.w * 0.94F;
   const auto tall = [&](const Line& line, float most) {
@@ -630,7 +836,7 @@ void PackSkin::say(SDL_Renderer* renderer, const Phrase& words, const screen::Re
 
 void PackSkin::sayLine(SDL_Renderer* renderer, const Line& words, const screen::Rect& window,
                        float height, const Style& style, float alpha, float squash, float age,
-                       bool still) {
+                       bool still) const {
   constexpr float kNarrowest = 0.84F;  // minHorizontalScale.
   constexpr float kLetters = 10.0F;    // minStripGlyphHeightPt.
   constexpr float kPointsASecond = 48.0F;
@@ -972,8 +1178,13 @@ float statusShare(const PackSkin::Readout& now) noexcept {
 void PackSkin::slot(SDL_Renderer* renderer, std::string_view words, const pack::DesignText& at,
                     float alpha, float squash, float grow) const {
   if (at.height > 0.0F) {
-    text(renderer, words, at.x, at.y, at.height * grow, at.width,
-         {at.gold ? &gold_ : &fontOf(at.colour), halo(at.glow)}, alpha, squash);
+    Style style{at.gold ? &gold_ : &fontOf(at.colour), halo(at.glow)};
+    if (film_ > 0.0F && at.gold) {
+      style = {&gold_, face::kScoreColour, face::kScore};
+    } else if (words == "SCORE") {
+      style.halo = 0;
+    }
+    text(renderer, words, at.x, at.y, at.height * grow, at.width, style, alpha, squash);
   }
 }
 
@@ -982,6 +1193,7 @@ void PackSkin::slot(SDL_Renderer* renderer, std::string_view words, const pack::
 // narrow window and leaves the score.
 void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& where,
                               const Readout& now) {
+  film_ = face::kFilmPhone;
   const Style magenta{&magenta_, {255, 30, 175, 255}};
   const pack::DesignText& ball = where.ballText;
   const pack::BoardItem* const item = now.board.item;
@@ -1014,10 +1226,12 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         // The second text of a two-phase takeover has its own colour, and its
         // own time for scrolling.
         const bool second = who.words->second;
-        const bool takeover = who.item->mode == pack::BoardMode::Takeover;
-        oneLine(who.words->title.whole, inside(where.score, 9.3F),
-                where.score.h * (takeover ? 0.95F : 0.75F) * look.scale,
-                {&fontOf(second ? now.rules->subtitle : now.rules->title), halo(who.item->tube)},
+        oneLine(who.words->title.whole, inside(where.score, face::kWideFrame),
+                std::max(0.0F, where.score.h - face::kPhoneFrameTall) * face::kPhoneTitle *
+                    look.scale,
+                {&fontOf(second ? now.rules->subtitle : now.rules->title),
+                 second ? face::kSubColour : halo(who.item->tube),
+                 second ? face::kSecondSub : face::kPhoneTitleHalo},
                 look.alpha, look.squash, who.age - (second ? who.item->stripHold * 0.5F : 0.0F));
       });
 
@@ -1058,18 +1272,18 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         if (who.item->replacesScore) {
-          oneLine(who.words->sub.whole, inside(where.status, 6.7F),
+          oneLine(who.words->sub.whole, inside(where.status, face::kSmallFrame),
                   where.status.h * 0.62F * look.scale,
-                  {&fontOf(now.rules->subtitle), halo(who.item->tube)}, look.alpha, look.squash,
-                  who.age);
+                  {&fontOf(now.rules->subtitle), face::kSubColour, face::kBadge}, look.alpha,
+                  look.squash, who.age);
           return;
         }
         // The ticker: its title, the score untouched.
         const Line& line = who.words->title.whole.count > 0 ? who.words->title.whole
                                                             : who.words->sub.whole;
-        oneLine(line, inside(where.status, 6.7F), where.status.h * 0.62F * look.scale,
-                {&fontOf(now.rules->ticker), halo(who.item->tube)}, look.alpha, look.squash,
-                who.age);
+        oneLine(line, inside(where.status, face::kSmallFrame), where.status.h * 0.62F * look.scale,
+                {&fontOf(now.rules->ticker), halo(who.item->tube), face::kBadge}, look.alpha,
+                look.squash, who.age);
       });
 }
 
@@ -1078,6 +1292,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
 // and takes the two bays of the third window.
 void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& where,
                               const Readout& now) {
+  film_ = face::kFilmCabinet;
   const pack::BoardRules& rules = *now.rules;
   const Style gold{&gold_, {255, 200, 50, 255}};
   const screen::Rect& r = where.panel;
@@ -1151,9 +1366,9 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         behind(who, pack::kSceneTitle, where.score, look, true);
-        say(renderer, who.words->title, inside(where.score, 18.0F), r.h * 0.069F,
-            {&fontOf(rules.title), halo(who.item->tube)}, look.alpha, look.squash, true,
-            look.scale);
+        sayTitle(renderer, who.words->hero, inside(where.score, face::kCabinetFrame),
+                 {&fontOf(rules.title), halo(who.item->tube), face::kCabinetTitle}, look.alpha,
+                 look.squash, look.scale);
       });
 
   window(
@@ -1163,9 +1378,9 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         behind(who, pack::kSceneSecond, where.status, look, false);
-        say(renderer, who.words->sub, inside(where.status, 18.0F), r.h * 0.046F,
-            {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
-            look.scale);
+        say(renderer, who.words->sub, inside(where.status, face::kCabinetFrame), r.h * 0.046F,
+            {&fontOf(rules.subtitle), face::kSubColour, face::kSecondSub}, look.alpha,
+            look.squash, false, look.scale);
       });
   // The third window's bays are every message's; but the idle hint takes
   // them from a passing one (the serve's "READY TO LAUNCH" loops until then).
@@ -1199,12 +1414,12 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const auto upperOver = [&](const Told& who, const Look& look) {
         if (who.item->replacesWide) {
           line(grouped(now.score), rules.line1Y, 0.8F * where.scoreText.height * now.scoreScale,
-               std::min(wide, 0.94F * (upper.w - 18.0F)), gold, look.alpha, look.squash);
+               std::min(wide, 0.94F * (upper.w - face::kCabinetFrame)), gold, look.alpha, look.squash);
           return;
         }
-        say(renderer, who.words->title, inside(upper, 18.0F), r.h * 0.032F,
-            {&fontOf(rules.title), halo(who.item->tube)}, look.alpha, look.squash, false,
-            look.scale);
+        say(renderer, who.words->title, inside(upper, face::kCabinetFrame), r.h * 0.032F,
+            {&fontOf(rules.title), halo(who.item->tube), face::kThirdTitle}, look.alpha,
+            look.squash, false, look.scale);
   };
 
   const auto lowerUnder = [&](float alpha, float squash) {
@@ -1303,6 +1518,7 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     // it has a board that says when.
     if (now.rules != nullptr) {
       drawStripBoard(renderer, where, now);
+      film_ = 0.0F;  // Popups and plain tables keep their own letters.
     } else if (now.message.empty()) {
       slot(renderer, grouped(now.score), score, 1.0F, 1.0F, now.scoreScale);
     } else if (const auto [upper, lower] =
@@ -1324,6 +1540,7 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     picture("hud_panel", r);
     if (now.rules != nullptr) {
       drawPanelBoard(renderer, where, now);
+      film_ = 0.0F;
     } else {
       slot(renderer, "SCORE", where.scoreLabel);
       slot(renderer, grouped(now.score), where.scoreText, 1.0F, 1.0F, now.scoreScale);
