@@ -64,10 +64,10 @@ struct SkinMetrics {
   SkinText stripBallText{0.7445F,          0.5965F, 0.24F, 0.195F, false, {255, 130, 230},
                          {255, 30, 175}};
   // Score, status, mode and mission windows of the backbox.
-  std::array<Share, 4> panelBays{{{0.245F, 0.172F, 0.510F, 0.124F},
-                                  {0.245F, 0.380F, 0.510F, 0.074F},
-                                  {0.245F, 0.529F, 0.510F, 0.077F},
-                                  {0.245F, 0.638F, 0.510F, 0.089F}}};
+  std::array<Share, 4> panelBays{{{0.232F, 0.164F, 0.536F, 0.138F},
+                                  {0.236F, 0.376F, 0.528F, 0.080F},
+                                  {0.236F, 0.526F, 0.528F, 0.080F},
+                                  {0.236F, 0.638F, 0.528F, 0.090F}}};
   SkinText label{0.5F, 0.195F, 0.022F, 0.44F, false, {155, 246, 255}, {0, 240, 255}};
   SkinText score{0.5F, 0.254F, 0.056F, 0.48F, true, {255, 232, 128}, {255, 200, 50}};
   SkinText ball{0.5F, 0.418F, 0.032F, 0.46F, false, {255, 120, 225}, {255, 25, 180}, 12.0F};
@@ -142,7 +142,22 @@ struct PanelBays {
 [[nodiscard]] screen::Rect jewelAt(const DesignScreen& where, const BoardRules& rules,
                                    std::size_t jewel) noexcept;
 
+// How to play, said while a ball waits untouched at the plunger
+// (hudBehavior.idleHints): the cabinet's third window has two lines; a phone's
+// bar takes turns at two in its wide bay, with a word in the small one.
+struct IdleHints {
+  float after = 4.0F;  // Seconds.
+  std::array<std::string, 2> touch{"HOLD SIDES TO FLIP", "HOLD TO LAUNCH"};
+  std::array<std::string, 2> desktop{"Z / FLIP  X . NUDGE", "HOLD SPACE TO LAUNCH"};
+  std::array<std::string, 2> strip{"HOLD TO LAUNCH", "SIDES TO FLIP"};
+  float every = 2.0F;  // Seconds each of the two is up.
+  std::string stripBadge = "LAUNCH!";
+  Tone stripColour{155, 246, 255};
+  Tone stripBadgeColour{255, 232, 128};
+};
+
 struct InterfaceDesign {
+  IdleHints idle;
   std::vector<DesignScreen> screens;
   SkinMetrics skin;
   float aspect = 2.0F / 3.0F;  // The playfield's width for its height.

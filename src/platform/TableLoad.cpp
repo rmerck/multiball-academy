@@ -212,7 +212,7 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
       tints.push_back(tone);
     }
   }
-  out.skin = PackSkin::load(assets, id, tints, on, out.uploads);
+  out.skin = PackSkin::load(assets, id, tints, on, out.uploads, board.letters);
   out.uploads.add(out.softGlow, glowOf(false));
   out.uploads.add(out.starGlow, glowOf(true));
   out.uploads.add(out.flashCore, flashCoreOf());

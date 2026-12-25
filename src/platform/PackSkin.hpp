@@ -48,6 +48,8 @@ class PackSkin {
     // How to play, two lines for the cabinet's third window while the ball
     // waits at the plunger; empty: none.
     std::array<std::string_view, 2> hint{};
+    // The same on a phone's bar: its wide bay and its small one.
+    std::array<std::string_view, 2> stripHint{};
     std::string subtitle;  // A light show's second line.
     // The table's status readout between callouts, or null: two lines for the
     // panel's third window and a short one for the strip's narrow bay.
@@ -85,7 +87,9 @@ class PackSkin {
   [[nodiscard]] static std::unique_ptr<PackSkin> load(const AssetLoader& assets,
                                                       const std::string& table,
                                                       std::span<const pack::Tone> tints,
-                                                      const Screen& on, Uploads& uploads);
+                                                      const Screen& on, Uploads& uploads,
+                                                      const pack::LetterRules& letters = {});
+  [[nodiscard]] const pack::IdleHints& idleHints() const noexcept { return design_.idle; }
 
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
                                            float tableWidth, float tableHeight,
@@ -143,7 +147,8 @@ class PackSkin {
   struct Style {
     const Font* font;
     SDL_Color glow;
-    std::uint8_t halo = 150;  // A board line's halo: how solid, 0 none.
+    bool halo = true;       // A board line's halo, and whether it is a
+    bool takeover = false;  // takeover's, which is more solid.
   };
 
   // A control's picture, halved and halved again so that it stays smooth
@@ -164,6 +169,7 @@ class PackSkin {
   // While a board is drawn its letters have the design's edge and halo; the
   // film's pixels to a point say how wide (0: no board).
   float film_ = 0.0F;
+  pack::LetterRules letters_;
   [[nodiscard]] SDL_Texture* art(const std::string& name) const noexcept;
   void drawControl(SDL_Renderer* renderer, std::size_t which, bool held, const SDL_FRect& to,
                    float angle) const;
@@ -204,7 +210,7 @@ class PackSkin {
   // A takeover's title in the cabinet's top window: the design's one large
   // line or two.
   void sayTitle(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
-                const Style& style, float alpha, float squash, float grow) const;
+                float unit, const Style& style, float alpha, float squash, float grow) const;
   // The callout's words, laid out once for each callout.
   struct Callout {
     std::uint32_t serial = 0;
@@ -217,19 +223,25 @@ class PackSkin {
   const Callout& callout(std::size_t which, const pack::BoardItem& item, bool strip,
                          const pack::BoardRules& rules, float age) noexcept;
   [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
-  [[nodiscard]] static Phrase hero(const Font& font, std::string_view words) noexcept;
+  [[nodiscard]] Phrase hero(const Font& font, std::string_view words) const noexcept;
+  // One line centred on (x, y), this tall: narrowed to fit, to `narrowest` of
+  // its shape before it is made smaller.
+  void sayFitted(SDL_Renderer* renderer, const Line& words, float x, float y, float height,
+                 float width, float narrowest, const Style& style, float alpha,
+                 float squash) const;
   // Centred in the window, at this height if it fits, else in two lines if
-  // that reads larger; `apart`: each of the two as large as it can be. `grow`: a
-  // transition's scale, which the choice between one line and two ignores.
+  // that reads larger. `grow`: a transition's scale, which the choice between
+  // one line and two ignores.
   void say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
                   float height, const Style& style, float alpha, float squash,
-                  bool apart = false, float grow = 1.0F) const;
+                  float grow = 1.0F) const;
   // A phone's window holds one line (stripSingleLinePerBayOnly): narrowed to
   // 0.84 of its shape, then smaller down to 10 point letters, then scrolled
-  // (textOverflowRule). `age`: how long these words have been up.
+  // (textOverflowRule), and never taller than `most`. `age`: how long these
+  // words have been up.
   void sayLine(SDL_Renderer* renderer, const Line& words, const screen::Rect& window,
-                      float height, const Style& style, float alpha, float squash, float age,
-                      bool still) const;
+                      float height, float most, const Style& style, float alpha,
+                      float squash, float age, bool still) const;
   [[nodiscard]] const Font& fontOf(pack::Tone tone) const noexcept;
 
   pack::InterfaceDesign design_;

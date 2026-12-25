@@ -787,6 +787,43 @@ screen::Rect jewelAt(const DesignScreen& where, const BoardRules& rules,
   return r;
 }
 
+namespace {
+
+void idleOf(const Json& v, IdleHints& hints) {
+  const auto words = [](const Json& from, std::string& into) {
+    if (!from.string().empty()) {
+      into = from.string();
+    }
+  };
+  const auto seconds = [](const Json& from, float& into) {
+    into = std::clamp(static_cast<float>(from.number(static_cast<double>(into))), 0.5F, 60.0F);
+  };
+  const auto colour = [](const Json& from, Tone& into) {
+    if (from.items().size() == 3) {
+      const auto part = [&from](std::size_t i) {
+        return static_cast<std::uint8_t>(std::clamp(from.items()[i].number(), 0.0, 255.0));
+      };
+      into = {part(0), part(1), part(2)};
+    }
+  };
+  seconds(v["showAfterIdleAtPlungerSec"], hints.after);
+  words(v["touch"]["line1"], hints.touch[0]);
+  words(v["touch"]["line2"], hints.touch[1]);
+  words(v["desktop"]["line1"], hints.desktop[0]);
+  words(v["desktop"]["line2"], hints.desktop[1]);
+  const Json& strip = v["phoneStrip"];
+  if (strip["alternatingLeftBay"].items().size() == 2) {
+    words(strip["alternatingLeftBay"].items()[0], hints.strip[0]);
+    words(strip["alternatingLeftBay"].items()[1], hints.strip[1]);
+  }
+  seconds(strip["alternateEverySec"], hints.every);
+  words(strip["rightBay"], hints.stripBadge);
+  colour(strip["leftBayColorRgb"], hints.stripColour);
+  colour(strip["rightBayColorRgb"], hints.stripBadgeColour);
+}
+
+}  // namespace
+
 std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string_view table) {
   const auto root = Json::parse(json);
   if (!root) {
@@ -808,6 +845,7 @@ std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string
       }
     }
   }
+  idleOf((*root)["idleHints"], design.idle);
   if (design.screens.empty()) {
     return std::nullopt;
   }

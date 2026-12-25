@@ -1105,6 +1105,82 @@ struct ShowReader {
     hexColour(contrast["subtitleCoreColor"], b.subtitle, unused);
     hexColour(contrast["tickerCoreColor"], b.ticker, unused);
     hexColour(contrast["backdropFill"], b.glass, b.glassAlpha);
+    lettering(v, b.letters);
+  }
+
+  // [r, g, b]; anything else leaves what was there.
+  static void rgbColour(const Json& v, Tone& tone) {
+    if (v.items().size() == 3) {
+      const auto part = [&v](std::size_t i) {
+        return static_cast<std::uint8_t>(std::clamp(v.items()[i].number(), 0.0, 255.0));
+      };
+      tone = {part(0), part(1), part(2)};
+    }
+  }
+
+  void lettering(const Json& v, LetterRules& t) {
+    const auto take = [this](const Json& from, const char* key, float& into, double most) {
+      into = field(from, key, into, 0.0, most);
+    };
+    const Json& style = v["ledTextStyling"];
+    const Json& edge = style["darkOutlineStroke"];
+    rgbColour(edge["colorRgb"], t.edge);
+    take(edge, "radiusNormOfLineHeight", t.edgeShare, 0.5);
+    take(edge, "minRadiusPt", t.edgeLeast, 10.0);
+    take(edge, "maxRadiusPt", t.edgeMost, 10.0);
+    const Json& halo = style["coloredOuterHalo"];
+    take(halo, "alpha", t.halo, 1.0);
+    take(halo, "takeoverAlpha", t.takeoverHalo, 1.0);
+    take(halo, "blurRadiusNormOfLineHeight", t.haloBlur, 0.5);
+    const Json& shadow = style["dropShadow"];
+    rgbColour(shadow["colorRgb"], t.shadow);
+    take(shadow, "alpha", t.shadowAlpha, 1.0);
+    take(shadow, "offsetXNormOfLineHeight", t.shadowX, 0.5);
+    take(shadow, "offsetYNormOfLineHeight", t.shadowY, 0.5);
+    take(shadow, "blurRadiusNormOfLineHeight", t.shadowBlur, 0.5);
+    const Json& cabinet = v["ledTextSizing"]["cabinet"];
+    const Json& top = cabinet["window1"];
+    take(top, "verticalInsetFrac", t.topInset, 0.45);
+    take(top, "verticalInsetPxAt960H", t.topInsetMost, 100.0);
+    take(top, "singleLineHeightFracOfInnerH", t.topOne, 1.0);
+    take(top, "twoLineEachLineHeightFracOfInnerH", t.topTwo, 1.0);
+    take(top, "twoLineCenterOffsetFracOfInnerH", t.topApart, 0.5);
+    const Json& second = cabinet["window2"];
+    take(second, "verticalInsetFrac", t.secondInset, 0.45);
+    take(second, "verticalInsetPxAt960H", t.secondInsetMost, 100.0);
+    take(second, "lineHeightFracOfInnerH", t.secondLine, 1.0);
+    const Json& third = cabinet["window3"];
+    take(third, "line1HeightNormOfCabinetH", t.thirdTitle, 0.2);
+    take(third, "line2HeightNormOfCabinetH", t.thirdSub, 0.2);
+    float letters = static_cast<float>(t.topOneLetters);
+    take(v["cabinetWindow1TitleWrapRule"], "singleLineWhenCharsAtMost", letters, 64.0);
+    t.topOneLetters = static_cast<std::size_t>(letters);
+    const Json& rule = v["widePanelWindow3LineRule"];
+    take(rule, "titleHorizCondenseMin", t.thirdTitleNarrowest, 1.0);
+    take(rule, "subtitleHorizCondenseMin", t.thirdSubNarrowest, 1.0);
+    take(rule, "subtitleWrapToTwoLinesWhenSingleLineCapPtBelow", t.thirdWrapBelow, 40.0);
+    take(rule, "threeLineCapScale", t.thirdThreeScale, 1.0);
+    take(rule, "verticalMarginInsetPt", t.thirdMargin, 40.0);
+    const Json& strip = v["phoneStripMessageFrameSpec"];
+    take(strip, "outerFrameStrokePt", t.stripFrame, 10.0);
+    take(strip, "innerGlowStrokePt", t.stripGlow, 10.0);
+    take(strip, "innerGlowAlpha", t.stripGlowAlpha, 1.0);
+    take(strip, "frameInsetPt", t.stripFrameInset, 10.0);
+    take(strip, "leftBayTextHorizontalPaddingPt", t.stripWidePadding, 40.0);
+    take(strip, "rightBayTextHorizontalPaddingPt", t.stripSmallPadding, 40.0);
+    take(strip, "verticalInsetPt", t.stripInset, 20.0);
+    take(strip, "leftBayHeightFillRatio", t.stripWideFill, 1.0);
+    take(strip, "rightBayHeightFillRatio", t.stripSmallFill, 1.0);
+    take(strip, "minCapPt", t.stripLeastCap, 40.0);
+    const Json& rest = v["cabinetWindowsAtRest"];
+    t.rest = rest["enabled"].isNull() || rest["enabled"].boolean();
+    hexColour(rest["fillHex"], t.restFill, t.restAlpha);
+    const Json& lines = rest["scanlines"];
+    take(lines, "stepPx", t.restStep, 64.0);
+    take(lines, "darkeningAlpha", t.restDarkening, 1.0);
+    if (!lines["enabled"].isNull() && !lines["enabled"].boolean()) {
+      t.restStep = 0.0F;
+    }
   }
 
   // "#RRGGBB" or "#RRGGBBAA"; anything else leaves what was there.

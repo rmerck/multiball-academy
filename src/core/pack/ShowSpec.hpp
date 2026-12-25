@@ -123,6 +123,63 @@ struct StatusStyle {
   float reduced = 0.08F;  // and any of them with less motion.
 };
 
+// The lettering and the sizes of the designed display (channels.hud:
+// ledTextStyling, ledTextSizing, cabinetWindow1TitleWrapRule,
+// widePanelWindow3LineRule and phoneStripMessageFrameSpec). What is here is
+// what the design says, for a table that does not say.
+struct LetterRules {
+  // The dark edge, the coloured halo and the shadow; "line" is the letters'
+  // line height.
+  Tone edge{3, 5, 14};
+  float edgeShare = 0.045F;
+  float edgeLeast = 1.0F;  // Points.
+  float edgeMost = 2.5F;
+  float halo = 0.72F;  // How solid, and on a takeover.
+  float takeoverHalo = 0.86F;
+  float haloBlur = 0.14F;
+  Tone shadow{2, 4, 12};
+  float shadowAlpha = 0.78F;
+  float shadowX = 0.045F;
+  float shadowY = 0.072F;
+  float shadowBlur = 0.08F;
+  // The cabinet's top window: its inset, and shares of what is left.
+  float topInset = 0.10F;       // Of the window's height,
+  float topInsetMost = 6.0F;    // and no more, on a screen 960 high.
+  float topOne = 0.72F;
+  float topTwo = 0.45F;
+  float topApart = 0.24F;
+  std::size_t topOneLetters = 9;  // As short as this stays on one line.
+  float secondInset = 0.12F;    // The second window, likewise.
+  float secondInsetMost = 5.0F;
+  float secondLine = 0.66F;
+  // The third: heights as shares of the cabinet's.
+  float thirdTitle = 0.030F;
+  float thirdSub = 0.026F;
+  float thirdTitleNarrowest = 0.80F;
+  float thirdSubNarrowest = 0.84F;
+  float thirdWrapBelow = 7.8F;  // Points of capitals.
+  float thirdThreeScale = 0.88F;
+  float thirdMargin = 3.0F;  // Points.
+  // A phone's bar.
+  float stripFrame = 1.8F;
+  float stripGlow = 1.2F;
+  float stripGlowAlpha = 0.35F;
+  float stripFrameInset = 1.5F;
+  float stripWidePadding = 4.5F;
+  float stripSmallPadding = 3.0F;
+  float stripInset = 2.0F;  // Above and below.
+  float stripWideFill = 0.78F;
+  float stripSmallFill = 0.74F;
+  float stripLeastCap = 10.0F;
+  // The cabinet's windows at rest (cabinetWindowsAtRest): dark glass with
+  // faint scanlines.
+  bool rest = true;
+  Tone restFill{3, 6, 16};
+  std::uint8_t restAlpha = 184;
+  float restStep = 4.0F;  // Points from one scanline to the next; 0: none.
+  float restDarkening = 0.14F;
+};
+
 struct BoardRules {
   struct Motion {
     float enter = 0.16F;
@@ -155,6 +212,7 @@ struct BoardRules {
   Tone glass{3, 6, 16};
   std::uint8_t glassAlpha = 217;
   StatusStyle status;
+  LetterRules letters;
 };
 
 // The jewel strip's words (channels.hud.jewelPatterns).
