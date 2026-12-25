@@ -200,6 +200,27 @@ void packCheckTiltAndSprites() {
   CHECK(game.elementPose(11).offset.x > 0.0F);
 }
 
+// A tilt with the ball still on the plunger: it can be launched, so that it
+// drains and the game goes on.
+void packCheckTiltAtThePlunger() {
+  pack::PackGame game(fixture());
+  run(game, 0.5);
+  CHECK(game.ballAwaitingLaunch());
+  for (int i = 0; i < 3; ++i) {
+    game.step({.nudgeUp = true});
+    game.step({});
+  }
+  CHECK(game.tilted());
+  run(game, 0.5);
+  run(game, 1.0, {.plunger = true});
+  run(game, 0.2);
+  CHECK(!game.ballAwaitingLaunch());
+  game.placeBall(0, {280, 1320}, {0, 100});
+  run(game, 0.5);
+  CHECK(game.ball() == 2);
+  CHECK(!game.tilted());
+}
+
 void packCheckSameGameTwice() {
   pack::PackGame a(fixture());
   pack::PackGame b(fixture());
@@ -3574,6 +3595,7 @@ void testPack() {
   packCheckDrops();
   packCheckFlippersAndDrains();
   packCheckTiltAndSprites();
+  packCheckTiltAtThePlunger();
   packCheckSameGameTwice();
   packCheckRails();
   packCheckMechanisms();
