@@ -1801,9 +1801,7 @@
     {
       "id": "vo_voltage_fang",
       "file": "vo_voltage_fang_titan.wav",
-      "triggers": [
-        "start"
-      ],
+      "triggers": [],
       "text": "Voltage Fang Festival!",
       "gain": 0.9,
       "pan": 0.0,
@@ -1813,7 +1811,9 @@
         "attack": 0.025,
         "release": 0.4
       },
-      "persona": "titan"
+      "persona": "titan",
+      "disabledOnTableStart": true,
+      "tableStartVoicePolicy": "never_speak_table_name_on_start"
     }
   ]
 }

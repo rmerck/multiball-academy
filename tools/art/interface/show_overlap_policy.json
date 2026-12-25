@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.13",
+  "schemaVersion": "2.14",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -817,8 +817,24 @@
           "menuToGameContinuity": "Because vo_play_ball (78) > vo_table_intro (76) > vo_table_browse (72) > vo_select_table (70) > vo_multiball_academy (68), opening Table Select interrupts the Title welcome cleanly, and Play Ball is never cut by a table name.",
           "endOfGameContinuity": "Because vo_new_high_score (98) > vo_rank_up (97) > vo_game_over (94), New High Score and Rank Up cleanly follow/interrupt Game Over at t=1.55 s and are never dropped.",
           "gameOverDedupeRule": "When a table provides its own vo_game_over (94), the menu layer does not play a second generic vo_game_over.",
-          "recentTableSelectDedupSec": 6.0,
-          "recentTableSelectDedupNote": "If the player launched directly from Table Select where vo_table_<slug> spoke within the last 6.0 s, skip repeating the identical table-name intro line on Ball 1 start (still speak it on NEW GAME / replay)."
+          "tableOpeningVoiceRule": {
+            "announceTableNameOnStart": false,
+            "announceTableNameOnPlayFromMainPage": false,
+            "announceTableNameOnPlayDefaultFrontTable": false,
+            "announceTableNameOnPlayAgain": false,
+            "announceTableNameOnPauseNewGame": false,
+            "announceTableNameOnContinue": false,
+            "playBallVoiceOnPlayFromMainPage": true,
+            "playBallVoiceOnPlayAgain": true,
+            "playBallVoiceOnPauseNewGame": false,
+            "playBallVoiceOnContinue": false,
+            "announceTableNameOnCarouselBrowse": true,
+            "announceDefaultFrontTableOnAppLaunch": false,
+            "tableStartAudioOnly": ["table_start_sfx", "music_main"],
+            "summary": "Table names are announced strictly during Main Page carousel browsing (table_focus:<slug>). Opening any table — via PLAY (after browsing or directly on the default front table), PLAY AGAIN, Pause NEW GAME, or CONTINUE — NEVER repeats the table name. PLAY and PLAY AGAIN play vo_play_ball ('Play Ball!') during the shutter wings transition; table 'start' plays only the table's opening sound effect, main music, and light show."
+          },
+          "recentTableSelectDedupSec": null,
+          "recentTableSelectDedupNote": "Superseded by tableOpeningVoiceRule (announceTableNameOnStart: false): table-opening name voice entries carry triggers: [] on every bundled table so a table name is never repeated on opening regardless of dwell time on the Main Page, and never plays on PLAY AGAIN, Pause NEW GAME, or CONTINUE."
         }
       },
       "lifecycleAudioSequencing": {

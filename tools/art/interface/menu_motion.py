@@ -1920,7 +1920,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             },
             "higherPriorityInterrupts": True,
             "interruptFadeSec": 0.040,
-            "recentTableSelectDedupSec": 6.0,
+            "tableOpeningVoiceRule": _copy.deepcopy(ch_audio["voicePriorityScale"]["voiceArbitrationRule"]["tableOpeningVoiceRule"]),
+            "recentTableSelectDedupSec": None,
             "gameOverRankUpSequencing": (
                 "vo_game_over (priority 94) plays to completion (0.05..1.45 s); if newRankAchieved is true, "
                 "sfx_rank_up + vo_rank_up (priority 97) begin cleanly at 1.55 s (strictly above 94, never dropped); "

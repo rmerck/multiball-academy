@@ -3780,7 +3780,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.25"
+    ui_doc["schemaVersion"] = "5.26"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -4548,7 +4548,9 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "id": "table_start_and_ball_serve",
                 "momentsRef": ["moments.start", "moments.ball"],
                 "audioEvents": ["ball_serve (t=0.00 s)", "post_up (t=0.25 s)"],
-                "voiceDedupRule": "Skip duplicate table-name intro callout if vo_table_<slug> spoke within recentTableSelectDedupSec (6.0 s) during carousel selection.",
+                "announceTableNameOnStart": False,
+                "tableOpeningVoiceRuleRef": "audioMixPolicy.voicePolicy.tableOpeningVoiceRule",
+                "voiceDedupRule": "Never speak the table name on table start (whether launched from the Main Page after browsing, launched directly on the default front table, restarted via PLAY AGAIN or Pause NEW GAME, or resumed via CONTINUE). Table names speak strictly on Main Page carousel focus (table_focus:<slug>); PLAY and PLAY AGAIN play vo_play_ball during the shutter wings transition, and table start plays only the table's opening sound effect, main music, and light show.",
                 "description": "Table GI settles to ball_at_plunger (0.36), chrome pinball rests on plunger ready to shoot, center control displays LAUNCH, and idle hint ('HOLD TO LAUNCH' / 'HOLD SPACE TO LAUNCH') fades in after 4.0 s if untouched.",
             },
         ],
@@ -5111,7 +5113,8 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuVoiceTriggers"] = {
         "policy": "standalone_voice_entries_never_layered_inside_sfx",
         "voicePolicyRef": "audioMixPolicy.voicePolicy",
-        "singleTableVoiceRule": "When bundledTableCount == 1 (N == 1), skip vo_select_table ('Select table') completely. App launch speaks vo_multiball_academy; returning to the Main Page from Pause or Game Over plays no voice.",
+        "tableOpeningVoiceRuleRef": "audioMixPolicy.voicePolicy.tableOpeningVoiceRule",
+        "singleTableVoiceRule": "When bundledTableCount == 1 (N == 1), skip vo_select_table ('Select table') completely. App launch speaks vo_multiball_academy; returning to the Main Page from Pause or Game Over plays no voice. Opening the table plays vo_play_ball on the shutter wings transition and never speaks the table name at table start.",
         "description": "Standalone announcer voice event IDs resolved via audio/audio.json under the global 0..100 voicePriorityScale: only one announcer line speaks at a time; a new line interrupts when new.priority > current.priority (strictly higher, 40 ms fade-out) OR within the explicit table_browse replaceCategory (priority 72, allowSamePriorityInterrupt: true) so rapid carousel swiping crossfades cleanly straight to the newly focused table name; all other equal or lower priority lines are dropped. On Game Over, vo_rank_up (97) plays at t=1.55 s after vo_game_over (94) only when newRankAchieved is true, and vo_new_high_score (98) ranks strictly above both.",
         "replaceCategoryOverrides": {
             "table_browse": {

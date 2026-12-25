@@ -1248,9 +1248,9 @@
         "release": 0.45
       },
       "cooldownSec": 1.2,
-      "triggers": [
-        "start"
-      ]
+      "triggers": [],
+      "disabledOnTableStart": true,
+      "tableStartVoicePolicy": "never_speak_table_name_on_start"
     },
     {
       "id": "vo_skill_shot",
