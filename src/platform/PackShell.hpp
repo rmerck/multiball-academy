@@ -166,6 +166,11 @@ class PackShell {
   void noteTable(const std::string& id, bool saved);
   // Does what a menu asked for.
   void act(const MenuResult& result);
+  // Closes the wings over the screen before `command` is done; false if they
+  // cannot be drawn and it should be done now.
+  bool startWipe(MenuCommand command);
+  void stepWipe(double seconds);
+  void finish(MenuCommand command);  // What the wings covered.
   // The tables, their saved games and scores, as the menus show them.
   void refreshTables();
   void startMenuJob();
@@ -246,6 +251,10 @@ class PackShell {
   std::unique_ptr<Menus> menus_;
   std::unique_ptr<BackgroundJob> menuJob_;  // Null once the menus are ready.
   pack::LoadCurtain motion_;
+  // The wings between a table's menus and the main one, and what waits under
+  // them (None once it is done).
+  pack::LoadCurtain wipe_;
+  MenuCommand wiping_ = MenuCommand::None;
   bool menusStarted_ = false;
   int chosen_ = 0;  // The table being loaded: 1 + its place in entries_.
   MenuCommand request_ = MenuCommand::None;

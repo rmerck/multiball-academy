@@ -206,7 +206,9 @@ void testTouchAreas(const Screen& on) {
   (void)settle(*s);
   if (!s->playing()) {  // The guide to the touch controls, first.
     key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
-    frame(*s);
+    for (int i = 0; i < 40; ++i) {
+      frame(*s);  // touch_guide_dismiss.
+    }
   }
   CHECK(s->playing());
   const auto send = [&s](SDL_EventType type, SDL_FingerID id, float x, float y) {
@@ -271,7 +273,9 @@ void testSavedGame(const Screen& on) {
   CHECK(!s->loading() && s->open());
   frame(*s);
   press(*s, "CONFIRM EXIT");
-  frame(*s);
+  for (int i = 0; i < 90; ++i) {
+    frame(*s);  // The wings close and open.
+  }
   CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
   press(*s, "CONTINUE SAVED GAME");
   s->suspend();  // Quit while it loads: the save is left alone.
@@ -711,15 +715,38 @@ void testPressesAcrossTransitions(const Screen& on) {
   }
   CHECK(!s->playing() && control(*s, "RESUME GAME") >= 0);
 
+  // NEW GAME goes under the wings: the ball waits, and nothing pressed
+  // meanwhile does anything a second time.
+  press(*s, "NEW GAME");
+  for (int i = 0; i < 20; ++i) {
+    frame(*s);
+  }
+  press(*s, control(*s, "PRESS AGAIN TO CONFIRM") >= 0 ? "PRESS AGAIN TO CONFIRM"
+                                                        : "TAP AGAIN TO CONFIRM");
+  CHECK(!s->playing());
+  frame(*s);
+  key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  s->activate(0);
+  CHECK(!s->playing());
+  for (int i = 0; i < 90; ++i) {
+    frame(*s);
+  }
+  CHECK(s->playing());
+  key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+
   // MAIN MENU, then the dialog that NEW GAME asks with: the page behind it
   // takes the next press while the dialog is still closing.
   press(*s, "MAIN MENU");
   frame(*s);
   press(*s, "CONFIRM EXIT");
-  for (int i = 0; i < 60; ++i) {
+  s->activate(0);  // Under the closing wings: not taken.
+  for (int i = 0; i < 90; ++i) {
     frame(*s);
   }
-  CHECK(s->saved());
+  CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
   press(*s, "START NEW GAME");
   for (int i = 0; i < 30; ++i) {
     frame(*s);

@@ -440,6 +440,7 @@ add_library(pinball_platform STATIC
   src/platform/Curtain.cpp
   src/platform/DeckLight.cpp
   src/platform/EmbeddedManifest.cpp
+  src/platform/MenuFx.cpp
   src/platform/Menus.cpp
   src/platform/FrontScreens.cpp
   src/platform/Hud.cpp

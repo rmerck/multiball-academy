@@ -27,7 +27,8 @@ SCREENS = ["title", "title_continue", "table_select_error", "touch_guide", "high
            "about_info", "about_licences", "initials", "game_over_pack", "dialog_confirm",
            "dialog_error", "toast_banner"]
 SHEETS = ["hud_jewels", "rank_medals", "anim_focus_corners", "anim_celebration_burst",
-          "anim_bulb_glow", "anim_pinball_spin", "menu_fx", "volume_lamps"]
+          "anim_bulb_glow", "anim_pinball_spin", "menu_fx", "volume_lamps",
+          "toggle_track_off", "toggle_track_on", "toggle_knob_off", "toggle_knob_on"]
 MUSIC = ["menu_theme_main", "menu_theme_table_select"]
 SOUNDS = ["focus_move", "page_turn", "table_switch", "button_confirm", "back_close",
           "toggle_on", "toggle_off", "volume_step", "disabled_bump", "warning_arm",
@@ -251,6 +252,8 @@ def main() -> int:
         catalog.append({"id": t["id"], "title": t["title"], "tagline": t["tagline"], "art": art,
                         "wash": ui["tableThemes"][t["id"]]["ambientWashRgb"],
                         "bulbs": [ui["tableThemes"][t["id"]][f"bulbChaseRgb{n}"] for n in "AB"],
+                        "theme": [ui["tableThemes"][t["id"]][f"{n}Rgb"]
+                                  for n in ("primary", "secondary", "accent")],
                         "ranks": t.get("ranks", [])})
 
     howto = {}

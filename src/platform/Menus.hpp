@@ -26,6 +26,10 @@
 // the dialogs. It draws what the design lays out, keeps which screen is up
 // and what has the focus, plays the menus' music, effects and announcer, and
 // hands back what the player asked for. It does nothing to the game itself.
+namespace pinball::pack {
+struct DesignScreen;
+}
+
 namespace pinball {
 
 struct MenuTable {
@@ -123,6 +127,13 @@ class Menus {
   [[nodiscard]] bool leaving() const noexcept { return change_ == Change::Leave && shown(); }
   // How far the curtain's card_punch_bloom is, 0 to 1; 0 with none.
   void punch(float through) noexcept { punch_ = through; }
+  // Its button_actuate ring, how far through; negative with none.
+  void actuate(float through) noexcept { actuate_ = through; }
+  // A screen's colours: primary, secondary, accent.
+  using Rgb = std::array<std::uint8_t, 3>;
+  [[nodiscard]] std::array<Rgb, 3> theme(std::string_view table) const;
+  // The page just shown stands there at once: something else reveals it.
+  void settle() noexcept { leaving_.clear(); changed_ = -10.0; }
   // The curtain goes over the menu: "Play Ball!".
   void playBall();
   [[nodiscard]] bool shown() const noexcept { return !stack_.empty(); }
@@ -200,6 +211,7 @@ class Menus {
     std::array<std::uint8_t, 3> wash{26, 120, 255};  // The theme's light.
     // The two colours of the bulbs round its card, taken by turns.
     std::array<std::array<std::uint8_t, 3>, 2> bulbs{{{255, 210, 110}, {70, 225, 255}}};
+    std::array<Rgb, 3> theme{{{0, 240, 255}, {255, 58, 216}, {110, 255, 232}}};
   };
   struct View {
     std::string name;
@@ -216,6 +228,27 @@ class Menus {
     float contentDx = 0.0F;
     float contentAlpha = 1.0F;
     bool contentOnly = false;
+    float dy = 0.0F;  // Still to come up, in the design's points.
+    // The words that turn with a page, apart from the rest of it.
+    float pageDx = 0.0F;
+    float pageAlpha = 1.0F;
+    bool pagedOnly = false;
+  };
+  // How a part of GAME OVER arrives.
+  struct Arrival {
+    float alpha = 1.0F;
+    float rise = 0.0F;
+    float size = 1.0F;
+  };
+  // The cells of menu_fx.png.
+  enum class Fx : std::uint8_t { Comet, Spark, Confetti, Glint, Ring, Bloom };
+  // A picture of the table behind the touch guide.
+  struct Still {
+    SurfacePtr surface;
+    TexturePtr texture;
+    screen::Rect at;
+    float angle = 0.0F;
+    bool whole = false;  // Fills the window.
   };
   enum class Change : std::uint8_t {
     None,
@@ -226,7 +259,9 @@ class Menus {
     Pause,
     Endgame,
     Fade,
-    Tab,    // Between ABOUT's tabs: only the content moves.
+    Tab,    // Between a page's tabs: only the content moves.
+    Page,   // A page turned: only its words move.
+    Handover,  // Initials to GAME OVER: the console stays.
     Leave,  // The last screen going, back to the table.
   };
   // How long the change under way takes.
@@ -278,6 +313,28 @@ class Menus {
   void drawBulbs(SDL_Renderer* renderer, const std::string& table, const SDL_FRect& card,
                  float alpha) const;
   void drawRing(SDL_Renderer* renderer) const;  // Of the last button pressed.
+  // MenuFx.cpp.
+  void fx(SDL_Renderer* renderer, Fx sprite, float cx, float cy, float w, float h, float alpha,
+          const Rgb* tint = nullptr, double angle = 0.0, bool flip = false) const;
+  void drawMotes(SDL_Renderer* renderer, float alpha) const;
+  void drawLogoHalo(SDL_Renderer* renderer, const SDL_FRect& logo, float alpha) const;
+  void drawLogoLights(SDL_Renderer* renderer, const SDL_FRect& logo, float alpha) const;
+  void drawFlourish(SDL_Renderer* renderer, const SDL_FRect& bar, float alpha) const;
+  void drawToggle(SDL_Renderer* renderer, int which, bool on, bool usable, const SDL_FRect& rect,
+                  float alpha) const;
+  void drawVolumeLights(SDL_Renderer* renderer, const SDL_FRect& first, float wide,
+                        float alpha) const;
+  void drawMarker(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
+  void drawTabGlow(SDL_Renderer* renderer, const SDL_FRect& tab, float alpha) const;
+  void drawDialogFlare(SDL_Renderer* renderer) const;
+  void drawConfetti(SDL_Renderer* renderer) const;
+  void drawCheer(SDL_Renderer* renderer, const View& view, const pack::MenuElement& e,
+                 const SDL_FRect& to, float alpha, bool behind) const;
+  [[nodiscard]] Arrival arrival(const View& view, const pack::MenuElement& e) const;
+  void loadSnapshot(const std::string& table, const pack::DesignScreen& where);
+  void drawSnapshot(SDL_Renderer* renderer, float alpha) const;
+  // Nothing is being played behind the screens: they are over the main page.
+  [[nodiscard]] bool noLiveTable() const noexcept;
   // motion.control_feedback.disabled_tap: the element a press could not work.
   void bump(int index);
   void bump(std::string_view action, int delta);
@@ -318,6 +375,7 @@ class Menus {
 
   [[nodiscard]] int current() const;
   [[nodiscard]] MenuResult press(int index);
+  [[nodiscard]] MenuResult pressed(int index);
   [[nodiscard]] bool guarded() const noexcept;
   [[nodiscard]] bool naming() const noexcept;  // The initials screen is up.
   [[nodiscard]] MenuResult typed(const SDL_KeyboardEvent& key);
@@ -410,6 +468,19 @@ class Menus {
   screen::Rect focusFrom_{};  // Where the focus's marker glides from.
   double focusAt_ = -10.0;
   float punch_ = 0.0F;
+  float actuate_ = -1.0F;
+  double tabAt_ = -10.0;       // A tab was chosen.
+  int pageWay_ = 0;            // Which way the page turned.
+  double flourishAt_ = -10.0;  // The carousel stepped, and which way.
+  int flourishWay_ = 0;
+  // The settings as last seen, and when each switch was thrown.
+  std::array<bool, 3> toggleSeen_{};
+  std::array<double, 3> toggledAt_{-10.0, -10.0, -10.0};
+  int volumeSeen_ = -1;
+  int volumeFrom_ = 0;
+  double volumeAt_ = -10.0;
+  mutable std::vector<Still> snapshot_;  // Textures are made as they are drawn.
+  int overCues_ = 0;  // GAME OVER's later sounds made.
   bool reduceMotion_ = false;
   InitialsEntry entry_;
   int cheered_ = 0;         // How many of the new score's cues have been made.

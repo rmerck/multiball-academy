@@ -12,6 +12,7 @@ constexpr double kPunchFrom = 0.08;  // card_punch_bloom
 constexpr double kPunchFor = 0.40;
 constexpr double kGlint = 0.34;
 constexpr double kSparks = 0.36;
+constexpr double kBloom = 0.38;
 // Steps of a whole number of frames land on the boundaries, not just short.
 constexpr double kSlack = 1e-9;
 
@@ -38,6 +39,16 @@ void LoadCurtain::start(bool reduceMotion) noexcept {
   look();
 }
 
+void LoadCurtain::wipe(bool reduceMotion, double close, double hold, double open) noexcept {
+  *this = LoadCurtain{};
+  reduce_ = reduceMotion;
+  phase_ = Phase::Closing;
+  wipeClose_ = close;
+  wipeHold_ = hold;
+  wipeOpen_ = open;
+  look();
+}
+
 unsigned LoadCurtain::step(double dt, Load load) noexcept {
   if (phase_ == Phase::Idle) {
     return 0;
@@ -48,6 +59,23 @@ unsigned LoadCurtain::step(double dt, Load load) noexcept {
     events |= kPressSound;
   }
   time_ += std::max(0.0, dt);
+  if (wipeClose_ > 0.0) {
+    events &= ~kPressSound;
+    if (!closing_) {
+      closing_ = true;
+      events |= kCurtainSound;
+    }
+    if (phase_ == Phase::Closing && time_ + kSlack >= wipeClose_ + wipeHold_) {
+      phase_ = Phase::Opening;
+      since_ = time_;
+      events |= kReveal | kOpenSound;
+    } else if (phase_ == Phase::Opening && time_ - since_ + kSlack >= wipeOpen_) {
+      stop();
+      return events;
+    }
+    look();
+    return events;
+  }
 
   if (phase_ == Phase::Closing) {
     const double closing = reduce_ ? 0.0 : kActuate;
@@ -96,6 +124,21 @@ unsigned LoadCurtain::step(double dt, Load load) noexcept {
 
 void LoadCurtain::look() noexcept {
   View v;
+  if (wipeClose_ > 0.0) {
+    const bool closing = phase_ == Phase::Closing;
+    const float u = closing ? share(time_, wipeClose_) : share(time_ - since_, wipeOpen_);
+    v.covered = closing && u >= 1.0F;
+    if (reduce_) {
+      v.veil = closing ? u : 1.0F - u;
+    } else {
+      v.wings = true;
+      const float way = closing ? easeInOutCubic(u) : 1.0F - easeOutCubic(u);
+      v.leftX = (closing ? -0.55F : -0.56F) * (1.0F - way);
+      v.rightX = 0.5F + (closing ? 0.55F : 0.56F) * (1.0F - way);
+    }
+    view_ = v;
+    return;
+  }
   const bool shut = phase_ == Phase::Closed || phase_ == Phase::Leaving;
   const float leaving =
       phase_ == Phase::Leaving ? 1.0F - share(time_ - since_, kLabelOut) : 1.0F;
@@ -149,6 +192,9 @@ void LoadCurtain::look() noexcept {
     const double impact = time_ - kImpactAt;
     if (impact >= 0.0 && impact < kGlint) {
       v.glint = share(impact, kGlint);
+    }
+    if (impact >= 0.0 && impact < kBloom) {
+      v.bloom = share(impact, kBloom);
     }
     if (impact >= 0.0 && impact < kSparks) {
       v.sparks = share(impact, kSparks);

@@ -157,6 +157,10 @@ void PackShell::openMenus() {
   tableJob_.reset();
   parts_.reset();
   motion_.stop();
+  if (wiping_ != MenuCommand::None) {
+    wipe_.stop();
+    wiping_ = MenuCommand::None;
+  }
   screen_ = Screen::Picker;
   refreshTables();
   menus_->model().problem.clear();
@@ -191,6 +195,7 @@ void PackShell::stepMenus(double seconds, bool reduceMotion) {
     }
   }
   menus_->punch(screen_ == Screen::Loading ? motion_.view().punch : 0.0F);
+  menus_->actuate(motion_.active() ? motion_.view().ring : -1.0F);
   menus_->update(seconds, reduceMotion, surface());
   menus_->loading(screen_ == Screen::Loading && motion_.view().label > 0.0F);
 }
@@ -913,10 +918,11 @@ void PackShell::act(const MenuResult& result) {
       menus_->leave();
       break;
     case MenuCommand::NewGame:
-      keepScore();
-      forgetSavedGame();
-      newGame();
-      menus_->leave();
+      if (startWipe(result.command)) {
+        menus_->leave();  // The pause goes as the wings close.
+      } else {
+        finish(result.command);
+      }
       break;
     case MenuCommand::PlayAgain:
       beginReplay();
@@ -930,14 +936,8 @@ void PackShell::act(const MenuResult& result) {
       break;
     case MenuCommand::Tables:
     case MenuCommand::MainMenu:
-      // The game waits for the next visit.
-      if (saveGame()) {
-        game_.reset();
-      }
-      if (result.command == MenuCommand::Tables) {
-        openPicker();
-      } else {
-        openMain(false);
+      if (!startWipe(result.command)) {
+        finish(result.command);
       }
       break;
     case MenuCommand::ResetScores:
@@ -963,8 +963,9 @@ void PackShell::act(const MenuResult& result) {
       if (overClassic_) {
         endClassic();
       } else {
+        // The ball waits until the guide has gone (frame()).
         screen_ = Screen::Playing;
-        menus_->hide();
+        menus_->leave();
       }
       break;
     case MenuCommand::PrivacyPolicy:
@@ -1002,7 +1003,7 @@ std::vector<PackShell::Control> PackShell::controls() const {
 }
 
 void PackShell::activate(int index) {
-  if (screen_ == Screen::Loading) {
+  if (screen_ == Screen::Loading || wiping_ != MenuCommand::None) {
     return;
   }
   if (screen_ != Screen::Playing) {
@@ -1019,7 +1020,7 @@ void PackShell::activate(int index) {
 }
 
 void PackShell::press(SDL_FingerID finger, float x, float y) {
-  if (screen_ == Screen::Loading) {
+  if (screen_ == Screen::Loading || wiping_ != MenuCommand::None) {
     return;
   }
   Touch touch{finger, Hold::None};
@@ -1111,7 +1112,7 @@ void PackShell::key(const SDL_KeyboardEvent& event) {
     }
     return;
   }
-  if (screen_ != Screen::Loading) {
+  if (screen_ != Screen::Loading && wiping_ == MenuCommand::None) {
     act(menus_->key(event));
   }
 }
@@ -1191,6 +1192,66 @@ InputState PackShell::input() const noexcept {
   return in;
 }
 
+bool PackShell::startWipe(MenuCommand command) {
+  if (!curtain_ || curtainJob_) {
+    return false;
+  }
+  wiping_ = command;
+  if (command == MenuCommand::NewGame) {
+    wipe_.wipe(reduceMotion_, reduceMotion_ ? 0.11 : 0.26, reduceMotion_ ? 0.04 : 0.10,
+               reduceMotion_ ? 0.11 : 0.32);
+  } else {
+    wipe_.wipe(reduceMotion_, reduceMotion_ ? 0.12 : 0.28, reduceMotion_ ? 0.04 : 0.12,
+               reduceMotion_ ? 0.12 : 0.32);
+  }
+  return true;
+}
+
+void PackShell::stepWipe(double seconds) {
+  if (!wipe_.active()) {
+    return;
+  }
+  // A held-up frame does not throw the wings across the screen.
+  const unsigned events = wipe_.step(std::clamp(seconds, 0.0, 0.05), pack::LoadCurtain::Load::Ready);
+  const auto play = [this](const pack::Clip& clip) {
+    if (!clip.samples.empty()) {
+      sound_.mixer().play(clip, 1.0F);
+    }
+  };
+  if ((events & pack::LoadCurtain::kCurtainSound) != 0) {
+    play(curtain_->wingsClose);
+  }
+  if ((events & pack::LoadCurtain::kOpenSound) != 0) {
+    play(curtain_->wingsOpen);
+  }
+  if ((events & pack::LoadCurtain::kReveal) != 0) {
+    const MenuCommand command = std::exchange(wiping_, MenuCommand::None);
+    // Opening the menus stops a wipe; this one goes on to open.
+    const pack::LoadCurtain wings = wipe_;
+    finish(command);
+    wipe_ = wings;
+  }
+}
+
+void PackShell::finish(MenuCommand command) {
+  if (command == MenuCommand::NewGame) {
+    keepScore();
+    forgetSavedGame();
+    newGame();
+    menus_->hide();
+    return;
+  }
+  // The game waits for the next visit.
+  if (saveGame()) {
+    game_.reset();
+  }
+  if (command == MenuCommand::Tables) {
+    openPicker();
+  } else {
+    openMain(false);
+  }
+}
+
 PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   Cues cues;
   lights_.setReduceMotion(reduceMotion);
@@ -1212,6 +1273,7 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   shownWidth_ = now.width;
   shownHeight_ = now.height;
   stepLoading(seconds);
+  stepWipe(seconds);
   stepMenus(seconds, reduceMotion);
   sound_.mixer().setPaused(screen_ == Screen::Paused);
   // As on the classic table (PauseClock): the first frame after standing
@@ -1219,7 +1281,7 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   // The ball waits for a menu on its way out; what the player presses
   // meanwhile is kept for its first step.
   const bool halted = !game_ || screen_ == Screen::Paused || screen_ == Screen::Picker ||
-                      screen_ == Screen::Loading || menus_->leaving();
+                      screen_ == Screen::Loading || menus_->leaving() || wipe_.active();
   const double simulated = clock_.simulated(seconds, halted);
   if (halted) {
     return cues;
@@ -1849,11 +1911,11 @@ void PackShell::render() {
   drawTransition(s.width, s.height);
   SDL_SetRenderViewport(renderer_, nullptr);
   if (motion_.active() && !curtainJob_) {
-    SDL_FPoint press{s.width * 0.5F, s.height * 0.5F};
-    if (const screen::Rect b = menus_->pressedFrame(); screen_ == Screen::Loading && b.w > 0.0F) {
-      press = {b.x + b.w * 0.5F, b.y + b.h * 0.5F};
-    }
-    curtain_->draw(renderer_, motion_.view(), s.width, s.height, press, chosenTitle_);
+    const auto colours = menus_->theme(entries_[static_cast<std::size_t>(chosen_ - 1)].id);
+    curtain_->draw(renderer_, motion_.view(), s.width, s.height, chosenTitle_, colours[0],
+                   colours[1]);
+  } else if (wipe_.active() && !curtainJob_) {
+    curtain_->draw(renderer_, wipe_.view(), s.width, s.height, {}, {}, {});
   }
   SDL_SetRenderScale(renderer_, 1.0F, 1.0F);
 }
