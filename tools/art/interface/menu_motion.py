@@ -868,7 +868,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             },
             "compositeFormula": {
                 "blendRule": "blend = clamp(gi * giMask, 0.0, 1.0); baseRGB = lerp(backgroundRGB, backgroundLitRGB, blend); if (gi < 0.35) baseRGB *= (0.42 + 0.58 * (gi / 0.35));",
-                "raveTint": "Optional show color tint adds (0.24 * max(0.30, gi)) * giMask * tintColor in additive blend during peak moments (clamped 0..255).",
+                "raveTint": "Optional show color tint uses physical surface-reflectance weighting so deep black/basalt rock never washes milky gray-green: pfLum = dot(baseRGB/255, [0.299, 0.587, 0.114]); surfW = clamp((pfLum - 0.028) / 0.24, 0.03, 1.0); baseRGB += (0.26 * max(0.30, gi)) * giMask * surfW * tintColor (clamped 0..255).",
             },
         },
         "pauseBehavior": {
@@ -910,7 +910,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "modeActive": "{mode_short} {seconds}S",
                 "hurryUpActive": "{hurry_value_short}",
                 "multiballActive": "{balls}B {multiball_short}",
-                "wizardActive": "FINALE {seconds}S",
+                "wizardActive": "FINL {seconds}S",
             },
         },
         "phoneStripActionHintRule": {
@@ -1063,6 +1063,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "minHoldBeforeInterruptSec": 0.45,
             "bonusDurationSec": 2.2,
             "bonusSkippableByFlipper": True,
+            "bonusSkipInput": "either_flipper",
             "bonusBeforeShootAgainRule": True,
             "bonusBeforeGameOverRule": True,
             "canonicalSharedCopy": {
@@ -1259,7 +1260,9 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "keepTiltDarkWhenTiltLocked": True,
             "settleDelaySec": 0.35,
             "bonusCountDurationSec": 2.20,
-            "bonusSkippableWithBothFlippers": True,
+            "bonusSkippableByFlipper": True,
+            "bonusSkipInput": "either_flipper",
+            "bonusSkipRule": "Either single flipper press (flip:left or flip:right, or both) immediately skips the end-of-ball bonus count.",
             "bonusBanner": {"line1": "BONUS {base} X {bonus_x}", "line2": "{total}", "uiMessageTier": 4},
             "shootAgainFollowsBonus": True,
             "bonusBeforeGameOverRule": True,

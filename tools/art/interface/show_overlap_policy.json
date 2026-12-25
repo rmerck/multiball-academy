@@ -82,6 +82,8 @@
       "minHoldBeforeInterruptSec": 0.45,
       "bonusDurationSec": 2.2,
       "bonusSkippableByFlipper": true,
+      "bonusSkipInput": "either_flipper",
+      "bonusSkipRule": "Pressing either single flipper (flip:left or flip:right, or both together) immediately skips the end-of-ball bonus tally.",
       "bonusBeforeShootAgainRule": true,
       "bonusBeforeGameOverRule": true,
       "bonusBeforeGameOverDetail": "On the final ball's drain (when tiltLocked is false), end-of-ball bonus runs to completion (2.2 s, or skipped immediately on flipper press) BEFORE game_over fires; game_over never truncates a live bonus tally. When tiltLocked is true, bonus is forfeited (0) and game_over triggers directly after drain.",
@@ -102,11 +104,12 @@
           "modeActive": "{mode_short} {seconds}S",
           "hurryUpActive": "{hurry_value_short}",
           "multiballActive": "{balls}B {multiball_short}",
-          "wizardActive": "FINALE {seconds}S"
+          "wizardActive": "FINL {seconds}S"
         }
       },
       "phoneStripActionHintRule": {
-        "description": "On portrait phones, every Tier 7-11 takeover uses an even 50/50 2-phase split where Phase 2 (>= 0.80 s) displays the actionable shot or goal instruction (stripSubtitle, distinct from stripTitle), and every Tier 5-6 single-phase banner puts the concise target or award in stripBadge (<= 9 chars) so phone players are never left guessing what to shoot."
+        "description": "On portrait phones, every Tier 7-11 takeover uses an even 50/50 2-phase split where Phase 2 (>= 0.80 s) displays the actionable shot or goal instruction (stripSubtitle, distinct from stripTitle), and every Tier 5-6 single-phase banner puts the concise target or award in stripBadge (<= 9 chars) so phone players are never left guessing what to shoot.",
+        "portraitStripBadgeFallbackRule": "Every Tier 5+ banner/takeover supplies a non-empty stripBadge (<= 9 chars) that ALWAYS replaces the ball/multiplier readout in the narrow Right Bay during the callout; if a callout omits stripBadge, fall back to its condensed stripSubtitle instead of leaving stale ball status during warnings or drains."
       },
       "noMessageShowRule": "Shows without a 'message'/'hud' track (such as flipper snaps, bumper pops, slingshots, and launches) leave the LED Status Board message bay untouched (continuing to show the current active mode/status or idle readout) and NEVER render internal show IDs.",
       "maxCharsPerLine": {
