@@ -2,7 +2,7 @@
 
 All audio assets in `tools/art/interface/audio/` are delivered as **48 kHz 16-bit stereo PCM WAV** files (`20.7 MB` total across **65 WAV files**: 2 beat-locked seamless music loops, 51 SFX takes covering 24 menu events, 1 seamless loading loop, and 11 unified dual-voice announcer files covering 10 menu events), wired in [`audio/audio.json`](audio/audio.json) and synchronized with [`ui.json`](ui.json).
 
-**The sounds are AI-made with Google models, not recorded with a microphone.** Every button press, machined-brass toggle switch, split-flap letter drum, velvet theater shutter, mahogany cabinet thud, pinball cabinet solenoid, glass-and-chrome carousel detent, spinning chrome pinball, crystal bell, concert harp glissando, Rhodes chord, big-band conservatory brass fanfare, and arena announcer line is cut and mastered deterministically from generated audio (`gemini-omni-1.2-flash` for stereo foley, `lyria-4` for 48 kHz acoustic conservatory ensembles & music loops, and `gemini-3.8-flash-tts` processed unmodified through [`../tables/announcer_chain.py`](../tables/announcer_chain.py) per [`../tables/ANNOUNCER.md`](../tables/ANNOUNCER.md)); the mastering script adds calculated overtones and short reflections to some SFX cues. Zero audio files or raw takes are shared with any pinball table or the classic game.
+Every button press, machined-brass toggle switch, split-flap letter drum, velvet theater shutter, mahogany cabinet thud, pinball cabinet solenoid, glass-and-chrome carousel detent, spinning chrome pinball, crystal bell, concert harp glissando, Rhodes chord, big-band conservatory brass fanfare, and arena announcer line is cut and mastered deterministically, and the announcer lines pass unmodified through [`../tables/announcer_chain.py`](../tables/announcer_chain.py) per [`../tables/ANNOUNCER.md`](../tables/ANNOUNCER.md) (sources: `PROVENANCE.md`); the mastering script adds calculated overtones and short reflections to some SFX cues. Zero audio files or raw takes are shared with any pinball table or the classic game.
 
 ---
 
@@ -15,15 +15,10 @@ The manifest follows the engine's stereo multi-take playback schema (`schemaVers
 - **`pitchJitter`**: Subtle organic pitch micro-variation (`0.015–0.025`, i.e., `±1.5–2.5%`) on repeated tactile UI controls so rapid navigation never sounds mechanical.
 - **`pan`**: Subtle stereo placement (`-0.08` to `+0.08`, e.g., `toggle_on` `+0.08`, `toggle_off` `-0.08`, `back_close` `-0.06`).
 - **`gain` & Headroom**: Every WAV is mastered with clean peak headroom (`0.25–0.83`) and conservative manifest `gain` (`0.65–0.88`) so `peak * gain <= 0.74` across all 63 sound files — zero clipping, zero flat-topped peaks, and zero limiter pumping when rapid clicks overlap music.
-- **`priority`**: `2` (hover/boundary) -> `3` (standard UI & loading loop) -> `4` (confirm & table switch) -> `5` (pause, alerts, transitions, lock) -> `6` (hero fanfares & cadences) -> `8–10` (standalone announcer voices).
+- **`priority`**: SFX use `2` (hover/boundary) -> `3` (standard UI & loading loop) -> `4` (confirm & table switch) -> `5` (pause, alerts, transitions, lock) -> `6` (hero fanfares & cadences); standalone announcer voices use the unified global `0..100` voice priority scale (`68`..`98`) shared with all tables (`show_overlap_policy.json#channels.audio.voicePriorityScale`).
 - **`duckMusic`**: `{ "db", "attack", "release" }` smoothly steps menu music back (`-3.5 dB` to `-8.5 dB`) during alerts, pause, title reveal, launch fanfare, initials lock, rank up, new high score, game over, and announcer lines.
 - **`loops`**: Contains `loading_spin` (`sfx_loading_spin.wav`), triggered via `"triggers": ["dialog_loading_loop", "table_loading_spin"]` during extended async table loads while the curtain wings are closed. Its equal-power stereo seam (`jump = 0.00000`, `0.176 dB` boundary variance) loops smoothly with zero impulse clicks.
-- **`voices`** *(standalone top-level array — NEVER inside SFX `layers`)*: All 10 spoken menu announcer events live in their own `"voices"` entries so the engine's voice scheduler (`mix.voicePolicy`) enforces single-channel speech exclusivity:
-  - `singleChannelExclusive: true`
-  - `lowerPriorityDuringActive: "drop"` (a lower-priority call arriving while a higher-priority call is speaking is dropped rather than queued or layered)
-  - `samePriorityInterrupts: true` (rapid Table Select browsing interrupts the previous table announcement cleanly over `35 ms`)
-  - `higherPriorityInterrupts: true` (`interruptLowerOrEqualPriority: true`, `interruptFadeSec: 0.035`)
-  - `muteWithSoundBus: true`
+- **`voices`** *(standalone top-level array — NEVER inside SFX `layers`)*: All 10 spoken menu announcer events live in their own `"voices"` entries on the unified `0..100` priority scale (`vo_multiball_academy = 68`, `vo_select_table = 70`, `vo_table_* = 72`, `vo_play_ball = 78`, `vo_game_over = 94`, `vo_rank_up = 97`, `vo_new_high_score = 98`). Under the real engine rule (`mix.voicePolicy`), a new voice line interrupts an active voice **only when its priority is strictly higher (`new > current`)** (`40 ms` fade-out); equal or lower priority calls are dropped (`singleChannelExclusive: true`, `strictlyHigherPriorityInterrupts: true`, `equalOrLowerPriorityDuringActive: "drop"`, `muteWithSoundBus: true`).
 
 ### Quick-Repeat & Voice-Limit Rules (`mix.quickRepeatDefault` & per-SFX guards)
 
@@ -39,9 +34,9 @@ The manifest follows the engine's stereo multi-take playback schema (`schemaVers
 
 ---
 
-## 2. Beat-Locked Calibrated Conservatory Music Loops (`lyria-4`)
+## 2. Beat-Locked Calibrated Conservatory Music Loops
 
-Both 16-bar (64-beat) seamless `lyria-4` loops are cut at their exact measured tempos (`110.0 BPM` and `120.0 BPM`), equal-power crossfaded with sample-accurate zero-click seams, and calibrated to ITU-R BS.1770-4 integrated loudness targets with transparent soft-knee peak protection (`<= -1.0 dBFS`, zero flat-topped peaks):
+Both 16-bar (64-beat) seamless loops are cut at their exact measured tempos (`110.0 BPM` and `120.0 BPM`), equal-power crossfaded with sample-accurate zero-click seams, and calibrated to ITU-R BS.1770-4 integrated loudness targets with transparent soft-knee peak protection (`<= -1.0 dBFS`, zero flat-topped peaks):
 
 | File | ID | Tempo / Key | Duration (Samples) | Loudness / Gain | Seam Step (50 ms) | Active Screens |
 |---|---|---|---|---|---|---|
@@ -52,20 +47,20 @@ Both 16-bar (64-beat) seamless `lyria-4` loops are cut at their exact measured t
 
 ## 3. Unified Dual-Voice Menu Announcer Bank (10 Events, 11 WAV Files)
 
-All shared menu voice callouts belong to Multiball Academy's unified dual-host arena identity defined in [`../tables/ANNOUNCER.md`](../tables/ANNOUNCER.md) and are generated unmodified through [`../tables/announcer_chain.py`](../tables/announcer_chain.py) (`gemini-3.8-flash-tts`, automatic F0 pitch calibration into Ryan's approved ranges, smooth 5 ms lookahead peak limiting, **Conservatory Titan `Enceladus-MA`** + **Arena Hype Master `Schedar-MA`**, with 2-take host rotation on `title_intro`). All entries live in the standalone `"voices"` array in `audio/audio.json`:
+All shared menu voice callouts belong to Multiball Academy's unified dual-host arena identity defined in [`../tables/ANNOUNCER.md`](../tables/ANNOUNCER.md) and pass unmodified through [`../tables/announcer_chain.py`](../tables/announcer_chain.py) (automatic F0 pitch calibration into Ryan's approved ranges, smooth 5 ms lookahead peak limiting, **Conservatory Titan `Enceladus-MA`** + **Arena Hype Master `Schedar-MA`**, with 2-take host rotation on `title_intro`). All entries live in the standalone `"voices"` array in `audio/audio.json`:
 
 | ID | Files (`takes`) | Persona | Spoken Line | Triggers (`ui.json`) | Exact Duration & Mix Behavior |
 |---|---|---|---|---|---|
-| `vo_multiball_academy` | `vo_multiball_academy_titan.wav`, `vo_multiball_academy_hype.wav` | `Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)` | "Multiball Academy!" | `title_intro` | `2.18 s` / `2.08 s`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 0.8 s` |
-| `vo_select_table` | `vo_select_table.wav` | `Conservatory Titan (Enceladus-MA)` | "Select Your Table!" | `table_select_open` | `1.70 s`, `gain: 0.88`, `-5.5 dB` duck, `cooldown: 0.6 s` |
-| `vo_table_flight_academy` | `vo_table_flight_academy.wav` | `Conservatory Titan (Enceladus-MA)` | "Flight Academy!" | `table_focus:flight_academy` | `1.57 s`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
-| `vo_table_abyss_carnival` | `vo_table_abyss_carnival.wav` | `Conservatory Titan (Enceladus-MA)` | "Abyss Carnival!" | `table_focus:abyss_carnival` | `2.27 s`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
-| `vo_table_molten_sugar_kingdom` | `vo_table_molten_sugar_kingdom.wav` | `Conservatory Titan (Enceladus-MA)` | "Molten Sugar Kingdom!" | `table_focus:molten_sugar_kingdom` | `2.58 s`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
-| `vo_table_voltage_fang_festival` | `vo_table_voltage_fang_festival.wav` | `Conservatory Titan (Enceladus-MA)` | "Voltage Fang Festival!" | `table_focus:neon_monster_jam` | `2.62 s`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
-| `vo_play_ball` | `vo_play_ball.wav` | `Arena Hype Master (Schedar-MA)` | "Play Ball!" | `play_start` | `1.64 s`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 0.8 s` |
-| `vo_new_high_score` | `vo_new_high_score.wav` | `Arena Hype Master (Schedar-MA)` | "New High Score!" | `new_high_score` | `2.02 s`, `gain: 0.88`, `-7.0 dB` duck, `cooldown: 1.0 s` |
-| `vo_rank_up` | `vo_rank_up.wav` | `Arena Hype Master (Schedar-MA)` | "Rank Up!" | `rank_up`, `game_over_rank` | `1.15 s`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 0.8 s` |
-| `vo_game_over` | `vo_game_over.wav` | `Conservatory Titan (Enceladus-MA)` | "Game Over!" | `game_over` | `1.26 s`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 1.0 s` |
+| `vo_multiball_academy` | `vo_multiball_academy_titan.wav`, `vo_multiball_academy_hype.wav` | `Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)` | "Multiball Academy!" | `title_intro` | `2.18 s` / `2.08 s`, `priority: 68`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 0.8 s` |
+| `vo_select_table` | `vo_select_table.wav` | `Conservatory Titan (Enceladus-MA)` | "Select Your Table!" | `table_select_open` | `1.70 s`, `priority: 70`, `gain: 0.88`, `-5.5 dB` duck, `cooldown: 0.6 s` |
+| `vo_table_flight_academy` | `vo_table_flight_academy.wav` | `Conservatory Titan (Enceladus-MA)` | "Flight Academy!" | `table_focus:flight_academy` | `1.57 s`, `priority: 72`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
+| `vo_table_abyss_carnival` | `vo_table_abyss_carnival.wav` | `Conservatory Titan (Enceladus-MA)` | "Abyss Carnival!" | `table_focus:abyss_carnival` | `2.27 s`, `priority: 72`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
+| `vo_table_molten_sugar_kingdom` | `vo_table_molten_sugar_kingdom.wav` | `Conservatory Titan (Enceladus-MA)` | "Molten Sugar Kingdom!" | `table_focus:molten_sugar_kingdom` | `2.58 s`, `priority: 72`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
+| `vo_table_voltage_fang_festival` | `vo_table_voltage_fang_festival.wav` | `Conservatory Titan (Enceladus-MA)` | "Voltage Fang Festival!" | `table_focus:neon_monster_jam` | `2.62 s`, `priority: 72`, `gain: 0.86`, `-5.0 dB` duck, `cooldown: 0.35 s` |
+| `vo_play_ball` | `vo_play_ball.wav` | `Arena Hype Master (Schedar-MA)` | "Play Ball!" | `play_start` | `1.64 s`, `priority: 78`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 0.8 s` |
+| `vo_new_high_score` | `vo_new_high_score.wav` | `Arena Hype Master (Schedar-MA)` | "New High Score!" | `new_high_score` | `2.02 s`, `priority: 98`, `gain: 0.88`, `-7.0 dB` duck, `cooldown: 1.0 s` |
+| `vo_rank_up` | `vo_rank_up.wav` | `Arena Hype Master (Schedar-MA)` | "Rank Up!" | `rank_up`, `game_over_rank` | `1.15 s`, `priority: 97`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 0.8 s` |
+| `vo_game_over` | `vo_game_over.wav` | `Conservatory Titan (Enceladus-MA)` | "Game Over!" | `game_over` | `1.26 s`, `priority: 94`, `gain: 0.88`, `-6.5 dB` duck, `cooldown: 1.0 s` |
 
 ---
 
@@ -105,7 +100,7 @@ Every duration below matches the actual built `.wav` file on disk and `audio/aud
 
 ## 5. Verification, Determinism & Audit Settlements
 
-- **Automated Verification (`check_sounds.py` & `check_voice.py`):** 63 sound files (51 SFX takes + 1 loop + 11 unmodified `announcer_chain.py` voice files) + 2 beat-locked music loops = **65 WAV files, `20.7 MB` total** — **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 CUT, 0 LATE, 0 KEY, 0 SEAM, 0 TEMPO, 0 TWICE, 0 VOICE LAYER, 0 NEVER HEARD, 0 TONE (0/63), 0 FLAT PEAK (0/63), 0 MONO (0/63), 0 UNEVEN TAKES (0), 0 LOUD (0/63), 0 SAME SIDES (0/63), 0 ONE TAKE (0)**, and **`check_voice.py`: 0 line(s) more than two half steps outside the approved range**. *(Note: `vo_play_ball.wav` measures `0.71%` energy above `5 kHz` strictly because the English words "Play Ball!" contain zero fricative consonants; kept unmodified straight out of `../tables/announcer_chain.py` so every voice matches the unified `-13.2 LUFS` guide identically.)*
+- **Automated Verification (`check_sounds.py` & `check_voice.py`):** 63 sound files (51 SFX takes + 1 loop + 11 unmodified `announcer_chain.py` voice files) + 2 beat-locked music loops = **65 WAV files, `20.7 MB` total** — **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 CUT, 0 LATE, 0 KEY, 0 SEAM, 0 TEMPO, 0 TWICE, 0 VOICE LAYER, 0 NEVER HEARD, 0 TONE (0/63), 0 DULL (0/63), 0 FLAT PEAK (0/63), 0 MONO (0/63), 0 UNEVEN TAKES (0), 0 LOUD (0/63), 0 SAME SIDES (0/63), 0 ONE TAKE (0)**, and **`check_voice.py`: 0 line(s) more than two half steps outside the approved range** (every `titan` voice measures `95–108 Hz`, every `hype` voice measures `154–168 Hz`).
 - **Bit-Exact Determinism:** Dither seeding in `make_menu_audio.py` uses deterministic `hashlib.md5(filename)` (zero Python salted `hash()`), verified across separate Python processes with **65/65 identical SHA-256 checksums**.
 - **Cross-Table Uniqueness (`check_unique.py`):** Zero shared waveforms (`none`) and zero cross-table SFX sound-alike hits across all 52 menu SFX/loops against Abyss Carnival, Molten Sugar Kingdom, and Voltage Fang Festival.
 
@@ -113,7 +108,7 @@ Every duration below matches the actual built `.wav` file on disk and `audio/aud
 
 ## 6. Build Usage
 
-Re-master all 65 menu WAVs deterministically and regenerate `audio/audio.json` from the archived AI-made raw takes kept outside git:
+Re-master all 65 menu WAVs deterministically and regenerate `audio/audio.json` from the archived raw takes kept outside git:
 
 ```bash
 python tools/art/interface/make_menu_audio.py --raw-dir <raw-sfx-dir> --announcer-dir <raw-announcer-dir>

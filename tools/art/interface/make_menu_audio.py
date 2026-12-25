@@ -4,11 +4,9 @@ Multiball Academy — Shared Menus & Interface Audio Mastering Pipeline (v3.2).
 
 Builds all 48 kHz 16-bit stereo PCM WAV menu SFX, seamless chrome-pinball loading loop,
 BS.1770 LUFS-calibrated music loops, unified dual-voice announcer callouts (via
-`../tables/announcer_chain.py`), and `audio/audio.json` strictly from archived AI-made
-foley (`gemini-omni-1.2-flash`), acoustic ensemble (`lyria-4`), and speech
-(`gemini-3.8-flash-tts`) takes supplied via `--raw-dir` / `--announcer-dir` (outside git).
+`../tables/announcer_chain.py`), and `audio/audio.json` strictly from archived
+foley, ensemble and speech takes supplied via `--raw-dir` / `--announcer-dir` (outside git).
 
-All audio files are AI-made with Google models, not recorded with a microphone.
 Each cue is cut, sculpted, loudness-matched per event via ITU-R BS.1770-4 K-weighted
 LUFS with transparent soft-knee headroom limiting, and checked for zero impulse clicks,
 zero flat-topped peaks, distinct inter-event character, and exact source provenance.
@@ -38,6 +36,15 @@ AUDIO_DIR = ROOT_DIR / "audio"
 # ---------------------------------------------------------------------------
 # Low-level WAV I/O & ITU-R BS.1770-4 K-weighted Loudness Metering (numpy-only)
 # ---------------------------------------------------------------------------
+
+def without_sources(node):
+    """A copy without the keys that only the source record (PROVENANCE.md) needs."""
+    if isinstance(node, dict):
+        return {k: without_sources(v) for k, v in node.items() if k not in ("source", "model", "provenanceNote")}
+    if isinstance(node, list):
+        return [without_sources(v) for v in node]
+    return node
+
 
 def read_wav(path: Path) -> np.ndarray:
     """Read 16-bit or 24-bit WAV into float64 stereo array shaped (N, 2) in [-1, 1]."""
@@ -773,7 +780,7 @@ def build_all(
             f"tone={met['tonePct']:4.1f}% hi5k={met['hi5kPct']:5.2f}% end={met['endDb']:5.1f}dB{flag}"
         )
 
-    print("\nMastering AI-made menu SFX & loop WAVs (v3.1 — zero shared snippet, click-free loop, tracked provenance)...")
+    print("\nMastering menu SFX & loop WAVs (v3.1 — zero shared snippet, click-free loop, tracked provenance)...")
 
     # --- 1. sfx_title_intro.wav ---
     begin("sfx_title_intro.wav")
@@ -1262,9 +1269,13 @@ def build_all(
         voice_label: str,
         persona: str,
         gain: float = 0.88,
-        priority: int = 10,
+        priority: int = 72,
         duck_music: Optional[dict] = None,
         cooldown_sec: float = 0.8,
+        queue_if_blocked: bool = False,
+        max_queue_wait_sec: Optional[float] = None,
+        replace_category: Optional[str] = None,
+        only_if_table_has_no_own_game_over_voice: bool = False,
     ) -> dict:
         m0 = file_metrics[takes[0]]
         entry: dict = {
@@ -1287,6 +1298,14 @@ def build_all(
         }
         if len(takes) > 1:
             entry["takes"] = takes
+        if queue_if_blocked:
+            entry["queueIfBlocked"] = True
+        if max_queue_wait_sec is not None:
+            entry["maxQueueWaitSec"] = max_queue_wait_sec
+        if replace_category is not None:
+            entry["replaceCategory"] = replace_category
+        if only_if_table_has_no_own_game_over_voice:
+            entry["onlyIfTableHasNoOwnGameOverVoice"] = True
         if duck_music is not None:
             entry["duckMusic"] = duck_music
         return entry
@@ -1367,13 +1386,14 @@ def build_all(
                 "musicUnmuteResumeBehavior": "fade_in_30ms_without_click",
             },
             "voicePolicy": {
+                "priorityScale": [0, 100],
+                "priorityScaleRef": "show_overlap_policy.json#channels.audio.voicePriorityScale",
                 "singleChannelExclusive": True,
-                "interruptLowerOrEqualPriority": True,
-                "lowerPriorityDuringActive": "drop",
-                "samePriorityInterrupts": True,
-                "higherPriorityInterrupts": True,
-                "interruptFadeSec": 0.035,
+                "strictlyHigherPriorityInterrupts": True,
+                "equalOrLowerPriorityDuringActive": "drop",
+                "interruptFadeSec": 0.04,
                 "muteWithSoundBus": True,
+                "engineNote": "Real engine rule: a new voice line interrupts an active voice ONLY when its priority is strictly higher (new > current); equal or lower priority lines are dropped.",
             },
         },
         "music": [
@@ -1656,7 +1676,7 @@ def build_all(
                 "Multiball Academy!",
                 "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
                 "titan / hype",
-                gain=0.88, priority=10,
+                gain=0.88, priority=68,
                 duck_music={"db": -6.5, "attack": 0.03, "release": 0.45},
                 cooldown_sec=0.8,
             ),
@@ -1667,7 +1687,7 @@ def build_all(
                 "Select Your Table!",
                 "Conservatory Titan (Enceladus-MA)",
                 "titan",
-                gain=0.88, priority=9,
+                gain=0.88, priority=70,
                 duck_music={"db": -5.5, "attack": 0.03, "release": 0.40},
                 cooldown_sec=0.6,
             ),
@@ -1678,7 +1698,8 @@ def build_all(
                 "Flight Academy!",
                 "Conservatory Titan (Enceladus-MA)",
                 "titan",
-                gain=0.86, priority=8,
+                gain=0.86, priority=72,
+                replace_category="table_browse",
                 duck_music={"db": -5.0, "attack": 0.03, "release": 0.35},
                 cooldown_sec=0.35,
             ),
@@ -1689,7 +1710,8 @@ def build_all(
                 "Abyss Carnival!",
                 "Conservatory Titan (Enceladus-MA)",
                 "titan",
-                gain=0.86, priority=8,
+                gain=0.86, priority=72,
+                replace_category="table_browse",
                 duck_music={"db": -5.0, "attack": 0.03, "release": 0.35},
                 cooldown_sec=0.35,
             ),
@@ -1700,7 +1722,8 @@ def build_all(
                 "Molten Sugar Kingdom!",
                 "Conservatory Titan (Enceladus-MA)",
                 "titan",
-                gain=0.86, priority=8,
+                gain=0.86, priority=72,
+                replace_category="table_browse",
                 duck_music={"db": -5.0, "attack": 0.03, "release": 0.35},
                 cooldown_sec=0.35,
             ),
@@ -1711,7 +1734,8 @@ def build_all(
                 "Voltage Fang Festival!",
                 "Conservatory Titan (Enceladus-MA)",
                 "titan",
-                gain=0.86, priority=8,
+                gain=0.86, priority=72,
+                replace_category="table_browse",
                 duck_music={"db": -5.0, "attack": 0.03, "release": 0.35},
                 cooldown_sec=0.35,
             ),
@@ -1722,7 +1746,8 @@ def build_all(
                 "Play Ball!",
                 "Arena Hype Master (Schedar-MA)",
                 "hype",
-                gain=0.88, priority=10,
+                gain=0.88, priority=78,
+                queue_if_blocked=True, max_queue_wait_sec=1.40,
                 duck_music={"db": -6.5, "attack": 0.03, "release": 0.45},
                 cooldown_sec=0.8,
             ),
@@ -1733,7 +1758,8 @@ def build_all(
                 "New High Score!",
                 "Arena Hype Master (Schedar-MA)",
                 "hype",
-                gain=0.88, priority=10,
+                gain=0.88, priority=98,
+                queue_if_blocked=True, max_queue_wait_sec=1.80,
                 duck_music={"db": -7.0, "attack": 0.03, "release": 0.50},
                 cooldown_sec=1.0,
             ),
@@ -1744,7 +1770,8 @@ def build_all(
                 "Rank Up!",
                 "Arena Hype Master (Schedar-MA)",
                 "hype",
-                gain=0.88, priority=10,
+                gain=0.88, priority=97,
+                queue_if_blocked=True, max_queue_wait_sec=1.80,
                 duck_music={"db": -6.5, "attack": 0.03, "release": 0.45},
                 cooldown_sec=0.8,
             ),
@@ -1755,14 +1782,15 @@ def build_all(
                 "Game Over!",
                 "Conservatory Titan (Enceladus-MA)",
                 "titan",
-                gain=0.88, priority=10,
+                gain=0.88, priority=94,
+                only_if_table_has_no_own_game_over_voice=True,
                 duck_music={"db": -6.5, "attack": 0.03, "release": 0.50},
                 cooldown_sec=1.0,
             ),
         ],
     }
 
-    (AUDIO_DIR / "audio.json").write_text(json.dumps(audio_manifest, indent=2) + "\n", encoding="utf-8")
+    (AUDIO_DIR / "audio.json").write_text(json.dumps(without_sources(audio_manifest), indent=2) + "\n", encoding="utf-8")
     print(
         f"\nWrote {AUDIO_DIR / 'audio.json'} ({len(audio_manifest['sfx'])} sfx entries, "
         f"{len(audio_manifest['loops'])} loop, {len(audio_manifest['voices'])} voice entries, "
@@ -2221,7 +2249,7 @@ def build_audition_reels(audition_dir: Path, manifest: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build Multiball Academy shared menu audio.")
-    ap.add_argument("--raw-dir", type=Path, required=True, help="Directory containing raw AI-made foley and ensemble WAV takes.")
+    ap.add_argument("--raw-dir", type=Path, required=True, help="Directory containing raw foley and ensemble WAV takes.")
     ap.add_argument("--music-orig-dir", type=Path, default=None, help="Optional directory containing untouched music loop takes.")
     ap.add_argument("--announcer-dir", type=Path, default=None, help="Optional directory containing raw menus_titan_1_raw.wav and menus_hype_1_raw.wav takes.")
     ap.add_argument("--audition-dir", type=Path, default=None, help="Optional output directory for solo and in-mix audition reels.")

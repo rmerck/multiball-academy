@@ -253,7 +253,62 @@
         "multiball",
         "main"
       ],
-      "musicCrossfadeSec": 0.35
+      "musicCrossfadeSec": 0.35,
+      "voicePriorityScale": {
+        "scaleRange": [0, 100],
+        "note": "ONE unified global priority scale shared across ALL FOUR audio.json files (interface, abyss_carnival, molten_sugar_kingdom, neon_monster_jam) and ui.json so cross-layer announcer calls never collide or drop wrongly.",
+        "tiers": {
+          "100_tilt_system": 100,
+          "98_new_high_score": 98,
+          "97_rank_up": 97,
+          "94_game_over": 94,
+          "92_wizard_and_finale": 92,
+          "90_super_jackpot": 90,
+          "88_extra_ball": 88,
+          "86_multiball_start": 86,
+          "85_jackpot": 85,
+          "82_rising_obstacle_and_special_feature": 82,
+          "78_play_ball_skill_shot_mode_save": 78,
+          "76_table_intro_callout": 76,
+          "72_menu_table_browse_name": 72,
+          "70_menu_select_table_prompt": 70,
+          "68_menu_title_welcome": 68
+        },
+        "voiceArbitrationRule": {
+          "engineComparison": "One global rule across all four audio.json files (interface + all three tables): only one announcer line speaks at a time; a new line interrupts the current line ONLY when new.priority > current.priority (strictly higher). Equal or lower priority lines are dropped (never interrupt).",
+          "menuToGameContinuity": "Because vo_play_ball (78) > vo_table_intro (76) > vo_table_browse (72) > vo_select_table (70) > vo_multiball_academy (68), opening Table Select interrupts the Title welcome cleanly, and Play Ball is never cut by a table name.",
+          "endOfGameContinuity": "Because vo_new_high_score (98) > vo_rank_up (97) > vo_game_over (94), New High Score and Rank Up cleanly follow/interrupt Game Over at t=1.55 s and are never dropped.",
+          "gameOverDedupeRule": "When a table provides its own vo_game_over (94), the menu layer does not play a second generic vo_game_over.",
+          "recentTableSelectDedupSec": 6.0,
+          "recentTableSelectDedupNote": "If the player launched directly from Table Select where vo_table_<slug> spoke within the last 6.0 s, skip repeating the identical table-name intro line on Ball 1 start (still speak it on NEW GAME / replay)."
+        }
+      },
+      "lifecycleAudioSequencing": {
+        "note": "Explicit stagger rule so drain and new-game never pile 3-4 SFX onto the exact same frame (t=0.0).",
+        "onDrain": "Play sfx_drain alone at t=0.0; suppress post_down mechanical clank on drain; begin bonus tally chime ONLY after drain clears (t >= 0.85 s); trigger ball_serve ONLY after bonus tally completes.",
+        "onNewGameStart": "Play sfx_ball_serve alone at t=0.0; raise save post cleanly at t=0.25 s; do not layer an extra chime on t=0.0."
+      }
+    },
+    "baselineStatusPriority": {
+      "note": "Canonical priority order when multiple persistent table states are active simultaneously between timed callout shows (highest wins on wide panel Window 3 and portrait strip Right Bay).",
+      "order": [
+        "wizardActive",
+        "multiballActive",
+        "timedFeatureOrHurryUpActive",
+        "modeOrBatchOrBandProgressActive",
+        "risingObstacleActive",
+        "idleTableTelemetry"
+      ],
+      "tableSpecificResolution": {
+        "abyss_carnival": ["wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
+        "molten_sugar_kingdom": ["wizardActive", "multiballActive", "overboilActive", "batchActive", "risingAnvilActive", "idleTableTelemetry"],
+        "neon_monster_jam": ["wizardActive", "multiballActive", "hypeDuelActive", "bandProgressActive", "risingPyroActive", "idleTableTelemetry"],
+        "flight_academy": ["multiballActive", "missionActive", "hurryUpActive", "idleTableTelemetry"]
+      }
+    },
+    "howToPlayDeviceNeutralRule": {
+      "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE).",
+      "deviceSplit": "Touch devices (iPhone, iPhone Duo, iPad) show touch-control instructions only (never Mac keyboard shortcuts); desktop Mac/Linux shows keyboard instructions in the dedicated keycap bar ([Z][SLASH] FLIP | [X][DOT] NUDGE | [SPACE] LAUNCH | [ESC] PAUSE) and never touch-button references."
     }
   },
   "priorityMatchingRule": {

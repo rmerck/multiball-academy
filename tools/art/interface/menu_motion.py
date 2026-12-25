@@ -913,12 +913,34 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "wizardActive": "FINL {seconds}S",
             },
         },
+        "baselineStatusPriority": {
+            "note": "Canonical priority order when multiple persistent table states are active simultaneously between timed callout shows (highest wins on wide panel Window 3 and portrait strip Right Bay).",
+            "order": [
+                "wizardActive",
+                "multiballActive",
+                "timedFeatureOrHurryUpActive",
+                "modeOrBatchOrBandProgressActive",
+                "risingObstacleActive",
+                "idleTableTelemetry",
+            ],
+            "tableSpecificResolution": {
+                "abyss_carnival": ["wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
+                "molten_sugar_kingdom": ["wizardActive", "multiballActive", "overboilActive", "batchActive", "risingAnvilActive", "idleTableTelemetry"],
+                "neon_monster_jam": ["wizardActive", "multiballActive", "hypeDuelActive", "bandProgressActive", "risingPyroActive", "idleTableTelemetry"],
+                "flight_academy": ["multiballActive", "missionActive", "hurryUpActive", "idleTableTelemetry"],
+            },
+        },
         "phoneStripActionHintRule": {
             "description": (
                 "On portrait phones, every Tier 7-11 takeover uses an even 50/50 2-phase split where Phase 2 (>= 0.80 s) "
                 "displays the actionable shot or goal instruction (stripSubtitle, distinct from stripTitle), and every "
                 "Tier 5-6 single-phase banner puts the concise target or award in stripBadge (<= 9 chars) so phone "
                 "players are never left guessing what to shoot."
+            ),
+            "portraitStripBadgeFallbackRule": (
+                "Every Tier 5+ banner/takeover supplies a non-empty stripBadge (<= 9 chars) that ALWAYS replaces the "
+                "ball/multiplier readout in the narrow Right Bay during the callout; if a callout omits stripBadge, "
+                "fall back to its condensed stripSubtitle instead of leaving stale ball status during warnings or drains."
             ),
         },
         "contrastRule": {
@@ -951,6 +973,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "maxCharsPerLine": {
             "widePanelTitle": 20,
             "widePanelSubtitle": 20,
+            "widePanelReadoutMaxChars": 14,
+            "duoInnerWidePanelReadoutMaxChars": 14,
             "portraitStripTitle": 16,
             "portraitStripSubtitle": 18,
             "portraitStripBadge": 9,
@@ -1404,21 +1428,76 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "volumeZeroMutesImmediately": True,
             "musicUnmuteResumeBehavior": "fade_in_30ms_without_click",
         },
+        "voicePriorityScale": {
+            "scaleRange": [0, 100],
+            "note": (
+                "ONE unified global priority scale shared across ALL FOUR audio.json files (interface, abyss_carnival, "
+                "molten_sugar_kingdom, neon_monster_jam) and ui.json so cross-layer announcer calls never collide or drop wrongly."
+            ),
+            "tiers": {
+                "100_tilt_system": 100,
+                "98_new_high_score": 98,
+                "97_rank_up": 97,
+                "94_game_over": 94,
+                "92_wizard_and_finale": 92,
+                "90_super_jackpot": 90,
+                "88_extra_ball": 88,
+                "86_multiball_start": 86,
+                "85_jackpot": 85,
+                "82_rising_obstacle_and_special_feature": 82,
+                "78_play_ball_skill_shot_mode_save": 78,
+                "76_table_intro_callout": 76,
+                "72_menu_table_browse_name": 72,
+                "70_menu_select_table_prompt": 70,
+                "68_menu_title_welcome": 68,
+            },
+            "voiceArbitrationRule": {
+                "engineComparison": (
+                    "One global rule across all four audio.json files (interface + all three tables): only one announcer "
+                    "line speaks at a time; a new line interrupts the current line ONLY when new.priority > current.priority "
+                    "(strictly higher). Equal or lower priority lines are dropped (never interrupt)."
+                ),
+                "menuToGameContinuity": (
+                    "Because vo_play_ball (78) > vo_table_intro (76) > vo_table_browse (72) > vo_select_table (70) > "
+                    "vo_multiball_academy (68), opening Table Select interrupts the Title welcome cleanly, and Play Ball "
+                    "is never cut by a table name."
+                ),
+                "endOfGameContinuity": (
+                    "Because vo_new_high_score (98) > vo_rank_up (97) > vo_game_over (94), New High Score and Rank Up "
+                    "cleanly follow/interrupt Game Over at t=1.55 s and are never dropped."
+                ),
+                "gameOverDedupeRule": (
+                    "When a table provides its own vo_game_over (94), the menu layer does not play a second generic vo_game_over."
+                ),
+                "recentTableSelectDedupSec": 6.0,
+                "recentTableSelectDedupNote": (
+                    "If the player launched directly from Table Select where vo_table_<slug> spoke within the last 6.0 s, "
+                    "skip repeating the identical table-name intro line on Ball 1 start (still speak it on NEW GAME / replay)."
+                ),
+            },
+        },
+        "lifecycleAudioSequencing": {
+            "note": "Explicit stagger rule so drain and new-game never pile 3-4 SFX onto the exact same frame (t=0.0).",
+            "onDrain": "Play sfx_drain alone at t=0.0; suppress post_down mechanical clank on drain; begin bonus tally chime ONLY after drain clears (t >= 0.85 s); trigger ball_serve ONLY after bonus tally completes.",
+            "onNewGameStart": "Play sfx_ball_serve alone at t=0.0; raise save post cleanly at t=0.25 s; do not layer an extra chime on t=0.0.",
+        },
         "voicePolicy": {
             "singleVoiceChannelOnly": True,
-            "lowerPriorityDuringActive": "drop",
-            "samePriorityInterrupts": True,
+            "priorityScaleRef": "audioMixPolicy.voicePriorityScale",
+            "equalOrLowerPriorityDuringActive": "drop",
+            "samePriorityInterrupts": False,
             "higherPriorityInterrupts": True,
-            "interruptFadeSec": 0.035,
+            "interruptFadeSec": 0.040,
+            "recentTableSelectDedupSec": 6.0,
             "gameOverRankUpSequencing": (
-                "vo_game_over plays to completion (0.05..1.45 s); if newRankAchieved is true, "
-                "sfx_rank_up + vo_rank_up begin cleanly at 1.55 s."
+                "vo_game_over (priority 94) plays to completion (0.05..1.45 s); if newRankAchieved is true, "
+                "sfx_rank_up + vo_rank_up (priority 97) begin cleanly at 1.55 s (strictly above 94, never dropped); "
+                "vo_new_high_score (priority 98) sits strictly above both."
             ),
             "nonInterruptingRule": (
-                "When a voice line arrives while another voice line is speaking: if incoming priority < active priority, "
-                "it is cleanly dropped (never queued late); if incoming priority >= active priority, the active line "
-                "fades out over 0.035 s and the new line takes over immediately — except when queueAfterCurrentVoice is "
-                "true (as for vo_rank_up following vo_game_over)."
+                "Matches show_overlap_policy.json voiceArbitrationRule verbatim: only one announcer line speaks at a time; "
+                "a new line interrupts ONLY when new.priority > current.priority (strictly higher, 40 ms fade-out); "
+                "equal or lower priority lines are dropped."
             ),
         },
     }
@@ -1819,7 +1898,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             return pl
 
         kb_strip_im = marquee_bar.resize((680, 32), Image.Resampling.LANCZOS).copy()
-        kb_strip_g = render_glyph_string(loaded_fonts, "body_ice", "KEYS: Z / FLIP   SPACE LAUNCH   X . NUDGE   UP BUMP   ESC/P/F3 PAUSE", 12, max_w=620, tint_rgb=(255, 232, 135))
+        kb_strip_g = render_glyph_string(loaded_fonts, "body_ice", "[Z][SLASH] FLIP  -  [X][DOT][UP] NUDGE  -  [SPACE] LAUNCH  -  [ESC] PAUSE", 11, max_w=624, tint_rgb=(255, 232, 135))
         kb_strip_im.alpha_composite(kb_strip_g, ((680 - kb_strip_g.width) // 2, (32 - kb_strip_g.height) // 2))
 
         pg_imgs = [render_page_panel(i) for i in range(4)]
