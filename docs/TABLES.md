@@ -14,6 +14,7 @@ Coordinates are the table's own units, x right and y down. Angles are degrees, p
 | `id`, `title` | `id` is the folder's name |
 | `width`, `height`, `ballDiameter` | Any shape and size |
 | `balls`, `ballSaveSeconds` | Balls in a game (3), ball save after each serve (0) |
+| `tiltDecaySeconds` | A nudge warning is forgotten after this long (5) |
 | `plunger` | `ball` [x, y], `travel`, `maxSpeed` (units a second), `direction` [x, y] |
 | `art` | `background`, `ball`, and optional `overlay` (drawn over balls of level 0) and `backgroundLit` (the background with its lights on, blended over it as far as a script's `setDeckLight` says, always eased). With `giMask` (a grey picture of where that light falls, the three of one size) and a `showPolicy` that has a `compositeFormula`, the light and a show's tint follow the design's rule instead: `src/platform/DeckLight.hpp` |
 | `script` | Optional: the name of rules written in code (below) |
@@ -34,12 +35,12 @@ Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (pla
 | `hole` | `center`, `radius`, `hold` (seconds), `exit`, `exitVelocity`, `toLevel` |
 | `flipper` | `button` (left or right), `pivot`, `length`, `baseRadius`, `tipRadius`, `restDeg`, `activeDeg` |
 | `drain` | `center`, `size` of a rectangle that ends the ball |
-| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` |
+| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` or `into` |
 | `spinner` | `center`, `radius`. A passing ball turns it; each turn is `spin:<id>` |
 | `oneway` | two `points`, `pass` [x, y]: a wall the ball goes through in that direction only |
 | `captive` | two `points` (home and far end), `radius`: a target that slides when struck |
 
-A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. Rules written in code may divert it to `altPoints`.
+A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. Rules written in code may divert it to `altPoints`. A rail with `into` (the id of a `hole`; not with `altPoints`) ends in that hole: after `rail:<id>` the hole takes the ball as if it had rolled in (`enter:<hole>`) and lets it out by its own `hold`, `exit` and `exitVelocity`. The converter writes it for a ramp whose `exitTo` is a hole, and runs the path on to the hole's middle.
 
 Any element but a drain may start out of play with `"down": true`, for rules to raise (a save post, a kickback).
 
@@ -61,6 +62,8 @@ A `riser` is stored under the table and rises into play. The ball rolls over it 
 | `hold` | seconds it stays up, not counting time in multiball; 0 (the default) until a rule lowers it |
 | `kick` | speed it throws the ball off at, as a bumper does, once fully up (0: it is only solid) |
 | `rise` | how far its picture moves from down to up |
+
+A riser drawn by `points` sounds from their middle.
 
 The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `up:<id>` and `sunk:<id>` follow. A ball striking it once it is fully up is `hit:<id>`; while it is still rising it is solid but is not struck. A ball that goes into a hole or onto a rail ending on the opening while the riser is rising makes it stop and give way until that ball has gone. One already up stays up, so no hole or rail should let out inside its solid outline. Raising one that is up starts its `hold` again. `score:<n>` is an event: the score has reached n.
 
@@ -128,7 +131,7 @@ What the files must be:
 - The stems are summed: leave headroom, or the limiter turns the whole output down.
 - Files are held in memory unpacked: 23 MB a minute for a stereo stem, 11.5 MB for a mono one.
 
-`mix`, at the table's top level: `sfxGain`, `musicGain`, `voiceGain`, `loopGain` (each times the sound's own), `musicCrossfadeSec` or `crossfade` (equal power, default 0.5), `pauseFadeSec` (0.05), `maxVoices` (24, up to 32), `maxConcurrentCallouts` (1), `duckMusicDbOnCallout`, `duckAttackSec` and `duckReleaseSec` (for a line with no `duckMusic`), and `priorityOrder`: of `callout` and `mechanical`, the one named first gives way last.
+`mix`, at the table's top level: `sfxGain`, `musicGain`, `voiceGain`, `loopGain` (each times the sound's own), `musicCrossfadeSec` or `crossfade` (equal power, default 0.5), `pauseFadeSec` (0.05), `maxVoices` (24, up to 32), `maxConcurrentCallouts` (1), `masterGain` (over all four gains), `duckMusicDbOnCallout`, `duckAttackSec` and `duckReleaseSec` (for a line with no `duckMusic`), and `priorityOrder`: of `callout` and `mechanical`, the one named first gives way last.
 
 ## Rules
 
@@ -144,7 +147,15 @@ Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"cou
 
 Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
+A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's table is not shipped yet: its script is tested on a table of the test's own, and marks with `GAP:` what its design leaves open.
+
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
+
+A script that needs to know which flipper made a shot says so (`hearsTouches`), and then hears `touch:<flipper id>` as a ball meets one. No other table gets the event.
+
+The converter keeps diverters that bar the way at rest (`REST_BLOCKS`) standing at their rest angle until the script opens them, and adds a design's `presentation.overlap.tableOverrides` for the tables in `OVERLAP_OVERRIDES`.
+
+A table that is built but not offered yet lives in `assets_off/` (the same layout as `assets/`), so none of its files are copied into the game. To switch Molten Sugar Kingdom on: `git mv assets_off/tables/molten_sugar_kingdom assets/tables/ && git mv assets_off/tables/interface/molten_sugar_kingdom assets/tables/interface/`, then in `tools/art/SHA256SUMS` replace `assets_off/` with `assets/` and in `tests/MoltenTest.cpp` drop `/../../assets_off/tables`.
 
 ## Not yet supported
 
@@ -154,7 +165,11 @@ Entering initials is the classic table's only. A table keeps its five best score
 
 Authored effects, played by `PackShows` from what happens in the game. The engine plays what the file says and nothing where no file says it. Shows are the picture only: they change nothing in the game and are not saved, so a restored game starts with none playing. A bad value rejects the table; an unknown kind of track is left out and logged.
 
+A show track written `hud` is a `message`; a message key the game does not read stops the converter, except those it lists as waiting on a designer (`REFUSED_MESSAGE_KEYS`), which it leaves out and names. A `music` entry that is only one track of a song in tracks is dropped.
+
 Six sound names the design's shows use before they are recorded (`NOT_YET` in the converter) are left out until `audio.json` lists them.
+
+A toy layer with a `pivot` in the design is placed at `pivot` plus its `placement.offset`, by the `pivotNorm` of the layer or else of its sheet, and turns about that point; a layer with only a `pivotNorm` hangs from the toy's `jawPivot`; any other sits on the toy's `center`.
 
 `tools/tables/import_table.py` copies `shows` (or `shows.json`), `presentation` and `transitions` from the design, and writes what names things: `colors` {name: [r,g,b]}, `lampGroups` {name: [lamp ids]} (from the lamps' `group` and `bank`; `ring` is the riser's `lamps`), `sheets` {name: {image, columns, rows, cell [w,h], frames [names]}} and `aliases` {name: [sprite ids]} (toys, `toy.layer`, risers). It rewrites design sound and music ids to file names.
 
@@ -205,7 +220,7 @@ Times are seconds from the show's start. `t` is when a track begins and `seconds
 | Lamp keys | `lamps` (or `flashers`), `keys` [[t, level 0-1, colour?]], `ease`. Nothing before the first key; the last holds. No colour: the one before, else the lamp's tint. `bloomRadius` (88) for flashers |
 | Lamp wave | `lamps`, `order` (`clockwise`), `t`, `step` (0.05), `hold` (0.22), `fadeOut` (0.14), `repeats` (1), `repeatInterval` (lamps x step + hold/2), `color` or `palette` (tint), `level` (1), `origin` [x,y] (half the width, 0.52 of the height) |
 | Flasher wave | `flashers`, the same with `order` `simultaneous`, `step` 0.08 (0 if together), `hold` 0.14, `fadeOut` 0.16, `repeatInterval` max(0.42, n x step + hold + fadeOut), `intensity` (1), `bloomRadius` (the presentation's, else 88) |
-| Light | `gi` [[t, level]], `ease`, `tint` colour |
+| Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. A key's own colour before the track's |
 | Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, 1, 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (false), `layer` 0 for under the balls |
 | Sprite | `sprite` (a sprite, sheet or alias), `frame` or `frames` + `fps`, `t`, `seconds` |
 | Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
@@ -232,11 +247,14 @@ Every key is optional.
 | `popupStyles` | `score_pop`, `banner_slam`: `size` (28, 38), `subSize` (0.48 of size), `pill` (false, true), `startScale` (0.4), `overshoot` (1.18), `popIn` (0.16), `settle` (0.30), `fadeFrom` (0.78), the last three as shares of the popup's time |
 | `shake` | `decay` (3.2), `yShare` (0.72), `yRate` (1.17) |
 | `tintWash` | A light tint's strength (0.14), at most 0.25 |
+| `backgroundTransparency` {`enabled`} | The background is clear outside the table, so a tint washes only what is painted, less where the paint is dark |
 | `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`, `continuousToySpinScale`} | Can only make the engine's own limits gentler. A toy that goes round of itself (a script's `spinSprite`) is drawn at `continuousToySpinScale` of its speed (1 unless given) |
 
 Other keys are ignored.
 
 Flashers (lamps named `flasher_...`) are drawn over both levels.
+
+`baselineStatusDisplay` (when `enabled`) is what the board says between callouts: `widePanelLines` {state: [line, line]} and `portraitStripRightBay` {state: words}, with `{values}`. The states are the script's (`TableScript::status`). On the wide panel the two lines take the place of the best score; on the portrait strip the short one takes the place of the ball number. States the table does not word take the show policy's lines (`channels.hud.baselineStatusDisplay`), which also gives the readout's `style` (colours, backdrop, fades; its point sizes are kept as proportions of the two lines, not converted) and `shotArrowLitHaloDefaults`, the dark edge round lit `lamp_shot_*_arrow` lamps (a table's `lampRendering.shotArrowLitHalo.darkCollarPx` overrides the width).
 
 ### Show policy
 

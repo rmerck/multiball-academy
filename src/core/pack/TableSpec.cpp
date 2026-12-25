@@ -69,6 +69,10 @@ SoundMix readMix(Reader& r, const Json& v) {
   mix.musicGain = number("musicGain", 1.0F, 0.0, 4.0);
   mix.voiceGain = number("voiceGain", 1.0F, 0.0, 4.0);
   mix.loopGain = number("loopGain", 1.0F, 0.0, 4.0);
+  const float master = number("masterGain", 1.0F, 0.0, 4.0);
+  for (float* gain : {&mix.sfxGain, &mix.musicGain, &mix.voiceGain, &mix.loopGain}) {
+    *gain *= master;
+  }
   mix.crossfadeSeconds =
       number(v["musicCrossfadeSec"].isNull() ? "crossfade" : "musicCrossfadeSec",
              ClipMixer::kCrossfadeSeconds, 0.001, 30.0);
@@ -251,6 +255,7 @@ Element readElement(Reader& r, const Json& v) {
       };
       path(v["points"], e.points);
       path(v["altPoints"], e.altPoints);
+      e.into = r.text(v["into"], "rail.into", false);
       if (e.points.size() < 2 || e.points.size() > 1024 || e.altPoints.size() == 1 ||
           e.altPoints.size() > 1024) {
         r.fail("rail '" + e.id + "': wrong number of points");
@@ -299,6 +304,11 @@ Element readElement(Reader& r, const Json& v) {
         e.radius = r.optional(v["radius"], "radius", 2.0, 0.1, 1000.0);
         if (e.points.size() < 3 || e.points.size() > 1024) {
           r.fail("riser '" + e.id + "': an outline needs three points or more");
+        }
+        // Its middle, for where it sounds from.
+        for (const Vec2 p : e.points) {
+          e.center.x += p.x / static_cast<float>(e.points.size());
+          e.center.y += p.y / static_cast<float>(e.points.size());
         }
       }
       if (!e.opening.empty() && (e.opening.size() < 3 || e.opening.size() > 1024)) {
@@ -457,6 +467,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.ballRadius = r.number(doc["ballDiameter"], "ballDiameter", 2.0, 1000.0) * 0.5F;
   t.balls = r.integer(doc["balls"], "balls", 3, 1, 10);
   t.ballSaveSeconds = r.optional(doc["ballSaveSeconds"], "ballSaveSeconds", 0.0, 0.0, 120.0);
+  t.tiltDecaySeconds = r.optional(doc["tiltDecaySeconds"], "tiltDecaySeconds", 5.0, 1.0, 120.0);
 
   const Json& plunger = doc["plunger"];
   t.ballStart = r.point(plunger["ball"], "plunger.ball");
@@ -487,6 +498,17 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
       r.fail("element id used twice: " + e.id);
     }
     t.elements.push_back(std::move(e));
+  }
+  // Once all are read: a rail may be listed before the hole it ends in.
+  for (const Element& e : t.elements) {
+    if (e.into.empty()) {
+      continue;
+    }
+    const int hole = t.findElement(e.into);
+    if (hole < 0 || t.elements[static_cast<std::size_t>(hole)].kind != Element::Kind::Hole ||
+        !e.altPoints.empty()) {
+      r.fail("rail '" + e.id + "': ends in a hole, and then cannot be diverted");
+    }
   }
   for (const Json& v : doc["sprites"].items()) {
     Sprite s;

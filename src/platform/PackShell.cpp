@@ -510,6 +510,7 @@ PackSkin::Readout PackShell::readout() const {
     if (now.board.item != nullptr || now.message == covered_) {
       now.message.clear();
     }
+    now.statusBoard = &statusBoard_;
     if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
       const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(item->fxSheet)];
       float w = 0.0F;
@@ -953,6 +954,7 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     }
     stepShows();
   }
+  statusBoard_.advance(*game_, shows_, simulated, reduceMotion);
   if (count > 0) {
     sound_.roll(game_->rolling());
   }
@@ -1182,14 +1184,18 @@ void PackShell::drawTable(const SDL_FRect& where) {
     };
     // A lit shot arrow stands in a dark rim: its own shape, wider all round,
     // over its halo, which would otherwise wash the rim out.
-    const bool collared = arrow && pres.arrowCollarPx > 0.0F && look.level > 0.0F;
+    // The table's own rim, else the shared policy's.
+    const bool mine = pres.arrowCollarPx > 0.0F;
+    const float collar = mine ? pres.arrowCollarPx : pres.policy.collarPx;
+    const pack::Tone edge = mine ? pres.arrowCollar : pres.policy.collar;
+    const float edgeAlpha = mine ? pres.arrowCollarAlpha : pres.policy.collarAlpha;
+    const bool collared = arrow && collar > 0.0F && look.level > 0.0F;
     if (collared) {
       arrowHalo();
-      const float rim = pres.arrowCollarPx * scale;
+      const float rim = collar * scale;
       const SDL_FRect wider{to.x - rim, to.y - rim, to.w + 2.0F * rim, to.h + 2.0F * rim};
-      SDL_SetTextureColorMod(art, pres.arrowCollar.red, pres.arrowCollar.green,
-                             pres.arrowCollar.blue);
-      SDL_SetTextureAlphaModFloat(art, pres.arrowCollarAlpha * look.level);
+      SDL_SetTextureColorMod(art, edge.red, edge.green, edge.blue);
+      SDL_SetTextureAlphaModFloat(art, edgeAlpha * look.level);
       SDL_RenderTextureRotated(renderer_, art, &from, &wider, static_cast<double>(lamp.angle),
                                nullptr, SDL_FLIP_NONE);
     }
@@ -1334,10 +1340,17 @@ void PackShell::drawTable(const SDL_FRect& where) {
     SDL_RenderTexture(renderer_, lit, nullptr, &area);
   }
   if (!masked && tintAlpha_ > 0.0F) {
-    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
-    SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
-                           static_cast<Uint8>(tintAlpha_ * 255.0F));
-    SDL_RenderFillRect(renderer_, &area);
+    if (SDL_Texture* const shape = texture(kShapeKey); shape != nullptr) {
+      SDL_SetTextureBlendMode(shape, SDL_BLENDMODE_ADD);
+      SDL_SetTextureColorMod(shape, tint_.red, tint_.green, tint_.blue);
+      SDL_SetTextureAlphaModFloat(shape, tintAlpha_);
+      SDL_RenderTexture(renderer_, shape, nullptr, &area);
+    } else if (!spec.presentation.washInShape) {
+      SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
+      SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
+                             static_cast<Uint8>(tintAlpha_ * 255.0F));
+      SDL_RenderFillRect(renderer_, &area);
+    }
   }
   layer(0);
   if (!spec.overlay.empty()) {
