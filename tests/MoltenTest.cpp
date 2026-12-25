@@ -342,7 +342,7 @@ void shatter() {
   CHECK(t.tell("hit:target_golem_left_fist") == 3'600'000);
   CHECK(t.said("jackpot:core"));
   // The core doubles the next gold one, once.
-  t.tell("rail:ramp_cauldron_jump");
+  t.tell("enter:roll_lava_arch");
   CHECK(t.value("jackpot:shard", "points") == 4'400'000);
   t.tell("hit:bumper_lava_orange");  // The lanes have gone round to the bumpers.
   CHECK(t.value("jackpot:shard", "points") == 2'200'000);
@@ -657,6 +657,232 @@ void tiltAndDrain() {
   CHECK(keep.value("golem_armor_crack", "count") == 2);
 }
 
+// How a lamp blinks: 0 if it is not blinking.
+double blinks(const Molten& t, std::string_view lamp) {
+  const int at = t.game.spec().findLamp(lamp);
+  CHECK(at >= 0);
+  const auto i = static_cast<std::size_t>(at);
+  return at >= 0 && t.game.lampState(i) == 2 ? t.game.lampStyle(i).hz : 0.0;
+}
+
+// The five gold lanes of Shatter, two at a time, in the design's order.
+void shatterLanes() {
+  constexpr std::array<const char*, 5> kLamps{
+      "lamp_shot_licorice_ramp_arrow", "lamp_shot_cauldron_jump_arrow",
+      "lamp_shot_cauldron_arch_arrow", "lamp_shot_overboil_vent_arrow",
+      "lamp_shot_gorge_bumpers_arrow"};
+  Molten t;
+  t.golem();
+  const auto lit = [&t, &kLamps](std::size_t a, std::size_t b) {
+    for (std::size_t i = 0; i < kLamps.size(); ++i) {
+      CHECK((blinks(t, kLamps[i]) == 2.0) == (i == a || i == b));
+    }
+  };
+  const auto collects = [&t](std::string_view event) {
+    t.tell(event);
+    return t.said("jackpot:shard");
+  };
+  lit(0, 1);
+  CHECK(!collects("enter:roll_lava_arch"));
+  CHECK(collects("rail:ramp_cauldron_jump"));
+  lit(2, 3);
+  // The cauldron is no lane of Shatter's.
+  CHECK(!collects("enter:hole_cauldron_pour"));
+  CHECK(!collects("enter:hole_cauldron_pour"));
+  CHECK(collects("enter:hole_overboil_vent"));
+  lit(4, 0);
+  CHECK(!collects("hit:bumper_lemon_rogue"));
+  CHECK(!collects("hit:bumper_lower_kicker"));
+  CHECK(collects("hit:bumper_berry_pink"));
+  lit(1, 2);
+  CHECK(collects("enter:roll_lava_arch"));
+  lit(3, 4);
+  CHECK(collects("hit:bumper_mint_turq"));
+  lit(0, 1);
+  CHECK(collects("rail:ramp_licorice_spiral"));
+  lit(2, 3);
+}
+
+// All three golem targets, both ramps and the anvil hit the boss.
+void bossShots() {
+  Molten t;
+  t.qualify();
+  t.tell("enter:hole_overboil_vent");
+  int hp = 100;
+  for (const char* shot :
+       {"hit:target_golem_left_fist", "hit:target_golem_chest_core",
+        "hit:target_golem_right_fist", "rail:ramp_licorice_spiral", "rail:ramp_cauldron_jump",
+        "hit:rising_lava_anvil"}) {
+    CHECK(t.tell(shot) == 15'000'000);
+    hp -= 10;
+    CHECK(t.value("jackpot:eruption", "hp") == hp);
+  }
+}
+
+// Candy Cataclysm: the two ramps pay 40,000,000 and raise the multiplier;
+// every other switch pays 250,000 times it.
+void cataclysmSwitches() {
+  Molten t;
+  t.qualify();
+  t.tell("enter:hole_overboil_vent");
+  t.bake();  // Arms the kicker.
+  t.times("hit:rising_lava_anvil", 10);
+  CHECK(t.saw("mode_complete:eruption_victory"));
+  const std::array<const char*, 9> others{
+      "hit:target_golem_chest_core", "hit:target_golem_left_fist", "hit:rising_lava_anvil",
+      "enter:hole_cauldron_pour",    "enter:hole_overboil_vent",   "enter:roll_lava_arch",
+      "hit:captive_sugar_cube",      "hit:target_caldera_1",       "enter:hole_chocolate_vuk"};
+  for (const char* other : others) {
+    CHECK(t.tell(other) == 250'000);
+    CHECK(!t.said("jackpot:victory_lap"));
+  }
+  CHECK(t.tell("rail:ramp_licorice_spiral") == 40'000'000);
+  CHECK(t.value("jackpot:victory_lap", "frenzy_x") == 2);
+  for (const char* other : others) {
+    CHECK(t.tell(other) == 500'000);
+  }
+  CHECK(t.tell("enter:kickback_caramel_left") == 500'000);
+  CHECK(t.tell("rail:ramp_cauldron_jump") == 40'000'000);
+  CHECK(t.value("jackpot:victory_lap", "frenzy_x") == 3);
+  CHECK(t.tell("hit:target_golem_chest_core") == 750'000);
+}
+
+// Every hit on the four lit shots pays the Volcano Jackpot and counts to six.
+void volcanoShots() {
+  Molten t;
+  t.times("hit:bumper_lemon_rogue", 25);
+  t.tell("enter:roll_lava_arch");
+  CHECK(t.said("multiball_start:caldera"));
+  // The jump is last: the cauldron entry that ends it is the same shot.
+  const std::array<const char*, 6> shots{"enter:roll_lava_arch",      "enter:hole_cauldron_pour",
+                                         "rail:ramp_licorice_spiral", "enter:roll_lava_arch",
+                                         "enter:hole_cauldron_pour",  "rail:ramp_cauldron_jump"};
+  for (std::size_t i = 0; i < shots.size(); ++i) {
+    CHECK(!t.said("caldera_escalate"));
+    t.tell(shots[i]);
+    CHECK(t.value("jackpot:volcano", "points") == 2'000'000);
+  }
+  CHECK(t.said("caldera_escalate"));
+  t.tell("hit:rising_lava_anvil");
+  t.tell("enter:roll_lava_arch");
+  CHECK(t.value("jackpot:volcano", "points") == 4'000'000 * 2);
+}
+
+// With one already lit, a further threshold pays the reserve: none waits.
+void oneExtraBallLit() {
+  Molten t;
+  const auto shatter = [&t] {
+    t.golem();
+    t.tell("multiballEnd");
+    t.drainBalls();
+  };
+  shatter();
+  CHECK(!t.on("lamp_extra_ball"));
+  shatter();
+  CHECK(t.on("lamp_extra_ball"));
+  shatter();
+  t.golem();
+  CHECK(t.saw("extra_ball:reserve_points"));
+  t.tell("multiballEnd");
+  t.drainBalls();
+  t.tell("enter:hole_overboil_vent");
+  CHECK(t.game.extraBalls() == 1);
+  CHECK(!t.on("lamp_extra_ball"));
+  // One earned and none lit: the next threshold lights the second.
+  shatter();
+  shatter();
+  CHECK(t.on("lamp_extra_ball"));
+}
+
+// What {count} and {left} say, and how often the spinner says them.
+void batchProgress() {
+  Molten t;
+  t.caramel();
+  t.tell("hit:target_caldera_1");
+  CHECK(t.value("batch_progress", "count") == 1);
+  CHECK(t.value("batch_progress", "left") == 3);
+  t.tell("enter:hole_cauldron_pour");
+  t.tell("hit:target_caldera_1");
+  CHECK(t.value("batch_progress", "count") == 1);  // Poured counts too.
+  CHECK(t.value("batch_progress", "left") == 2);
+
+  Molten spun;
+  const auto& elements = spun.game.spec().elements;
+  const auto found = std::ranges::find(elements, "spinner_peppermint_gorge", &pack::Element::id);
+  CHECK(found != elements.end());
+  std::vector<double> said;
+  double readyAt = -1.0;
+  int halves = 0;
+  for (int i = 0; i < 12'000 && readyAt < 0.0; ++i) {
+    if (i % 900 == 0) {
+      spun.game.placeBall(0, found->center, {0.0F, -1600.0F});
+    } else if (i % 900 > 60) {
+      spun.game.placeBall(0, kSafe, {});
+    }
+    spun.game.step({});
+    spun.script->step(spun.game);
+    for (const pack::Moment& m : spun.game.moments()) {
+      if (m.name == "batch_progress") {
+        said.push_back(spun.game.seconds());
+      } else if (m.name == "batch_ready") {
+        readyAt = spun.game.seconds();
+      }
+    }
+  }
+  halves = static_cast<int>(
+      spun.game.spinnerAngle(static_cast<std::size_t>(found - elements.begin())) / 3.14159265F);
+  CHECK(halves >= 20);
+  CHECK(said.size() >= 2);
+  CHECK(said.size() < 19);
+  for (std::size_t i = 1; i < said.size(); ++i) {
+    CHECK(said[i] - said[i - 1] >= 0.749);
+  }
+  CHECK(readyAt >= 0.0);  // Not held back.
+
+  // Other shots are not held back.
+  Molten two;
+  two.tell("hit:target_caldera_1");
+  two.tell("hit:target_caldera_1");
+  CHECK(two.said("batch_progress"));
+}
+
+// Citrus Candy's arrow and crystals, and which flipper a shot is from.
+void citrusArrow() {
+  constexpr const char* kVent = "lamp_shot_overboil_vent_arrow";
+  Molten t;
+  t.wait(0.1);
+  CHECK(blinks(t, kVent) == 1.2);
+  CHECK(blinks(t, "lamp_target_caldera_1") == 1.2);
+  CHECK(blinks(t, "lamp_target_caldera_2") == 1.2);
+  // Shatter's fast blink has it while the vent is one of its lanes.
+  t.golem();
+  t.tell("rail:ramp_licorice_spiral");
+  CHECK(blinks(t, kVent) == 2.0);
+  CHECK(blinks(t, "lamp_target_caldera_1") == 1.2);
+  t.tell("multiballEnd");
+  CHECK(blinks(t, kVent) == 1.2);
+  t.citrus();
+  CHECK(blinks(t, kVent) == 0.0);
+  CHECK(!t.on("lamp_target_caldera_2"));
+  t.tell("enter:hole_cauldron_pour");
+  CHECK(blinks(t, kVent) == 0.0);
+  CHECK(!t.on("lamp_target_caldera_2"));
+}
+
+void lastFlipper() {
+  Molten t;
+  t.tell("touch:flip_left");
+  t.tell("rail:ramp_licorice_spiral");
+  t.tell("touch:flip_right");
+  t.tell("touch:flip_left_wing");
+  t.tell("enter:roll_lava_arch");
+  CHECK(!t.said("combo:chain_2x"));
+  t.tell("touch:flip_left");
+  t.tell("touch:flip_mid_right");
+  t.tell("enter:hole_overboil_vent");
+  CHECK(t.said("combo:chain_2x"));
+}
+
 // A game saved in the middle of a ball goes on to pay what it would have.
 void resumedBonus() {
   Molten t;
@@ -880,6 +1106,13 @@ void builtTable() {
   CHECK(spec.ballSaveSeconds == 15.0F);
   CHECK(spec.tiltDecaySeconds == 5.5F);
   CHECK(spec.presentation.status.size() == 9);
+  for (const char* state :
+       {"wizardActive", "cataclysmActive", "multiballActive", "shatterActive", "calderaActive",
+        "overboilActive", "batchActive", "risingAnvilActive", "idleTableTelemetry"}) {
+    CHECK(std::ranges::any_of(spec.presentation.status, [state](const auto& lines) {
+      return lines.state == state && !lines.bottom.empty();
+    }));
+  }
   const auto silenced = [&spec](std::string_view winner, std::string_view other) {
     return std::ranges::any_of(spec.presentation.policy.rules, [&](const auto& rule) {
       return rule.winner == winner &&
@@ -975,6 +1208,14 @@ void testMolten() {
   banksAndKicker();
   skillShots();
   extraBalls();
+  shatterLanes();
+  bossShots();
+  cataclysmSwitches();
+  volcanoShots();
+  oneExtraBallLit();
+  batchProgress();
+  citrusArrow();
+  lastFlipper();
   resumedBonus();
   resumedTimers();
   tiltAndDrain();

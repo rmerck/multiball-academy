@@ -1,5 +1,5 @@
 // Molten Sugar Kingdom, the volcanic candy foundry. The numbers are the
-// design's (layout.json "rules" and design.md, 3.7). Where the design does not
+// design's (layout.json "rules" and design.md, 3.7d). Where the design does not
 // settle something it is marked "GAP" for its designer, with what was chosen.
 #include "core/pack/scripts/MoltenSugar.hpp"
 
@@ -41,9 +41,10 @@ enum Corridor : std::size_t { CauldronArch, Gorge, Licorice, GolemCore, Jump, Ve
 constexpr std::array<const char*, kCorridors> kCorridorNames{
     "cauldron_arch", "gorge_bumpers", "licorice_ramp", "golem_core", "cauldron_jump",
     "overboil_vent"};
-// Where Shatter's gold lanes go round. GAP: the design names no lanes; the
-// golem's own is left out, since its core is the other jackpot.
-constexpr std::array<Corridor, 5> kShardLanes{Licorice, CauldronArch, Jump, Vent, Gorge};
+// Where Shatter's gold lanes go round, two at a time (the design's pool, in its
+// order). The golem's own is left out: its core is the other jackpot. The arch
+// stands for the lava arch alone, not the cauldron behind it.
+constexpr std::array<Corridor, 5> kShardLanes{Licorice, Jump, CauldronArch, Vent, Gorge};
 
 constexpr std::array<const char*, 5> kBumpers{"bumper_lava_orange", "bumper_berry_pink",
                                               "bumper_mint_turq", "bumper_lemon_rogue",
@@ -91,6 +92,7 @@ constexpr const char* kSpinner = "spinner_peppermint_gorge";
 constexpr Vec2 kKickbackAt{104.0F, 774.0F};
 constexpr Vec2 kKickbackThrow{0.96F * 1350.0F, 0.28F * 1350.0F};
 
+constexpr double kSpinnerSaysEvery = 0.75;  // Seconds between its batch callouts.
 constexpr double kOverboilSeconds = 15.0;
 constexpr double kOverboilWarn = 4.0;
 constexpr double kPostSeconds = 8.0;
@@ -198,7 +200,8 @@ class MoltenSugar final : public TableScript {
   void letter(PackGame& game);
   void hotLetters(PackGame& game);
   // Progress for a batch. `each` is what one of this source gives.
-  void fill(PackGame& game, Batch which, int pct, int each, std::int64_t points = 0);
+  void fill(PackGame& game, Batch which, int pct, int each, std::int64_t points = 0,
+            bool spun = false);
   [[nodiscard]] int lowestIncomplete() const;
   void pour(PackGame& game);
   void stoke(PackGame& game);
@@ -219,7 +222,7 @@ class MoltenSugar final : public TableScript {
   void endCaldera();
   void bossHit(PackGame& game);
   void victoryLap(PackGame& game);
-  // A ramp, the anvil or the golem's core: a finale's major shot.
+  // A ramp in the finale: a boss hit, or in the Cataclysm a victory lap.
   bool finaleShot(PackGame& game);
   void endWizard(PackGame& game, bool won);
   void spinner(PackGame& game);
@@ -293,6 +296,8 @@ class MoltenSugar final : public TableScript {
   bool diverterOpen_ = false;
   bool kickback_ = false;
   int cubes_ = 0;  // Towards the kickback, round three.
+  // When the spinner last announced a batch's progress.
+  double spinnerSaidAt_ = -100.0;
   // Extra balls.
   int extraLit_ = 0;
   int extraEarned_ = 0;
@@ -312,6 +317,7 @@ void MoltenSugar::archive(Archive& a) {
   a(ready_);
   a(poured_);
   a(batchesTotal_);
+  a(spinnerSaidAt_);
   a(heat_);
   a(overboilUntil_);
   a(overboilWarned_);
@@ -563,8 +569,10 @@ void MoltenSugar::entered(PackGame& game, std::string_view id) {
       return;
     }
     kickback_ = false;
-    pay(game, 250'000);
-    game.setValue("points", 250'000);
+    const std::int64_t points =
+        finale_ == Finale::Frenzy ? 250'000 * std::int64_t{frenzy_} : 250'000;
+    pay(game, points);
+    game.setValue("points", points);
     game.kickBalls(kKickbackAt, 30.0F, kKickbackThrow);
   } else if (id == "hole_cauldron_pour") {
     lower(game);
@@ -649,13 +657,9 @@ void MoltenSugar::bumper(PackGame& game, std::size_t which) {
 
 void MoltenSugar::golem(PackGame& game, std::size_t which) {
   corridor(game, GolemCore);
-  // Every golem standup is the boss in the finale (rules.points), and his
-  // chest the finale's major shot in the Cataclysm. GAP: design.md names only
-  // the chest core among the boss shots.
+  // All three golem targets are the boss in the finale.
   if (finale_ == Finale::Battle) {
     bossHit(game);
-  } else if (finale_ == Finale::Frenzy && which == 1) {
-    victoryLap(game);
   } else if (finale_ != Finale::None) {
     everyday(game, 120'000);
   } else if (golemOpen()) {
@@ -739,7 +743,12 @@ void MoltenSugar::cube(PackGame& game) {
 }
 
 void MoltenSugar::anvil(PackGame& game) {
-  if (finaleShot(game)) {
+  if (finale_ == Finale::Battle) {
+    bossHit(game);
+    return;
+  }
+  if (finale_ == Finale::Frenzy) {
+    everyday(game, 500'000);  // A switch like the rest: only the ramps are laps.
     return;
   }
   pay(game, 500'000);
@@ -775,7 +784,6 @@ void MoltenSugar::cauldron(PackGame& game) {
     return;  // The ramp that fed it was the shot.
   }
   corridor(game, CauldronArch);
-  shard(game, CauldronArch);
   volcano(game);
   chain(game, Shot::Cauldron);
   heatUp(game, 8);
@@ -817,7 +825,7 @@ void MoltenSugar::halfTurn(PackGame& game) {
   const std::int64_t points = hot(game) ? 70'000 : 35'000;
   everyday(game, points);
   ++spins_;
-  fill(game, Citrus, 5, 5, points);
+  fill(game, Citrus, 5, 5, points, true);
   heatUp(game, 2);
   // Ten half turns a letter (rules.hotBonusMultiplier; How to Play says ten
   // spins).
@@ -844,7 +852,8 @@ void MoltenSugar::hotLetters(PackGame& game) {
   award(game, "bank:hot", 500'000);
 }
 
-void MoltenSugar::fill(PackGame& game, Batch which, int pct, int each, std::int64_t points) {
+void MoltenSugar::fill(PackGame& game, Batch which, int pct, int each, std::int64_t points,
+                       bool spun) {
   if (poured_[which] || ready_[which]) {
     return;
   }
@@ -856,8 +865,15 @@ void MoltenSugar::fill(PackGame& game, Batch which, int pct, int each, std::int6
     raiseAnvil(game);
     return;
   }
-  // GAP: the design does not say what {count} and {left} count. Here: batches
-  // ready or poured out of four, and how many more of this shot fill it.
+  // A fast spinner would say it over and over; a ready batch is never held.
+  if (spun) {
+    if (game.seconds() - spinnerSaidAt_ < kSpinnerSaysEvery) {
+      return;
+    }
+    spinnerSaidAt_ = game.seconds();
+  }
+  // {count}: batches ready or poured this cycle. {left}: how many more of this
+  // shot fill this one.
   int filled = 0;
   for (std::size_t i = 0; i < kBatches; ++i) {
     filled += ready_[i] || poured_[i] ? 1 : 0;
@@ -911,8 +927,6 @@ void MoltenSugar::pour(PackGame& game) {
   batches_ += blend;
   wizardBatches_ += blend;
   for (int i = 0; i < blend; ++i) {
-    // GAP: "on pouring 3 total batches": every third, so that the reserve
-    // the design names can be reached.
     if (++batchesTotal_ % 3 == 0) {
       lightExtra(game);
     }
@@ -1013,7 +1027,7 @@ void MoltenSugar::volcano(PackGame& game) {
   if (!caldera_) {
     return;
   }
-  // GAP: every lit shot pays the jackpot of the level reached.
+  // Every lit shot pays the jackpot of the level reached, and counts to six.
   game.setValue("balls", std::int64_t{game.ballsInPlay()});
   award(game, "jackpot:volcano", 2'000'000 * std::int64_t{calderaLevel_} * temper_);
   if (++calderaShots_ % 6 != 0) {
@@ -1050,7 +1064,8 @@ void MoltenSugar::armKickback(PackGame& game) {
 }
 
 void MoltenSugar::lightExtra(PackGame& game) {
-  if (extraEarned_ + extraLit_ >= kExtraBallsMost) {
+  // One is lit at a time: a threshold met meanwhile pays the reserve.
+  if (extraLit_ > 0 || extraEarned_ >= kExtraBallsMost) {
     award(game, "extra_ball:reserve_points", kReserve);
     return;
   }
@@ -1107,7 +1122,6 @@ void MoltenSugar::startShatter(PackGame& game) {
   common(game);
   game.startMultiball(3, "shatter", 750'000);
   game.saveBall(kShatterSave);
-  // GAP: "starting 2 Shatter Multiballs": every second one.
   if (++shatters_ % 2 == 0) {
     lightExtra(game);
   }
@@ -1399,7 +1413,10 @@ void MoltenSugar::paint(PackGame& game) const {
   };
   slow[Licorice] = filling(Caramel);
   slow[Gorge] = filling(Magma);
-  slow[Vent] = filling(Citrus);  // The spinner is on the vent's lane.
+  // The spinner is on the vent's lane, so its arrow asks for Citrus Candy from
+  // nothing on; a fast blink takes it over.
+  const bool citrusWanted = !ready_[Citrus] && !poured_[Citrus];
+  slow[Vent] = citrusWanted;
   constexpr std::array<Shot, kCorridors> kShotOf{Shot::Cauldron, Shot::None,   Shot::Licorice,
                                                  Shot::Golem,    Shot::Jump,   Shot::Vent};
   for (std::size_t c = 0; c < kCorridors; ++c) {
@@ -1451,8 +1468,7 @@ void MoltenSugar::paint(PackGame& game) const {
     steady(kBakeLamps[i], baked_[i]);
   }
   for (std::size_t i = 0; i < 2; ++i) {
-    const bool wanted = !poured_[Citrus];
-    lamp(kCalderaLamps[i], calderaHit_[i] ? 1 : wanted ? 2 : 0, kPulse, true);
+    lamp(kCalderaLamps[i], calderaHit_[i] ? 1 : citrusWanted ? 2 : 0, kPulse, true);
   }
   for (std::size_t i = 0; i < 3; ++i) {
     const int swept = static_cast<int>(now * kGaugeHz) % 3;
