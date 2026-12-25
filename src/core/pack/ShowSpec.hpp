@@ -216,6 +216,10 @@ struct Presentation {
   float haloAlpha = 0.0F;
   float arrowHaloRadius = 0.0F;  // A shot arrow's own; 0: the others'.
   float arrowHaloAlpha = 0.0F;
+  // A dark rim round a lit shot arrow, table units wide; 0: none.
+  float arrowCollarPx = 0.0F;
+  Tone arrowCollar{};
+  float arrowCollarAlpha = 0.0F;
   float bloomRadius = 0.0F;  // A lit flasher's, when no show says; 0: none.
   float bloomAlpha = 0.88F;
   bool bloomRays = true;
