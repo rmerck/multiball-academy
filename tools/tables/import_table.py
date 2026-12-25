@@ -121,10 +121,9 @@ def flipper_radii(flipper):
             flipper.get("tipRadius", round(6.0 * scale, 2)))
 
 
-def check_drain(walls, middle, radius, center, size):
-    """Refuses a drain that a ball could pass beside: at the sensor's height it
-    must reach as near each wall of the opening as a ball's middle can."""
-    y = center[1]
+def check_drain(walls, middle, radius, y, center, size):
+    """Refuses a drain that a ball could pass beside: it must reach as near
+    each side of the opening, at its foot y, as a ball's middle can."""
     crossed = [x0 + (x1 - x0) * (y - y0) / (y1 - y0)
                for w in walls
                for (x0, y0), (x1, y1) in zip(w["points"], w["points"][1:])
@@ -706,7 +705,7 @@ class Builder:
         if left is None or right is None:
             raise SystemExit("drain: no wall ends on both sides of the opening")
         center, size = [(left + right) / 2, y - 6], [right - left + 24, 24]
-        check_drain(walls, middle, self.layout["units"]["ballDiameter"] / 2.0, center, size)
+        check_drain(walls, middle, self.layout["units"]["ballDiameter"] / 2.0, y, center, size)
         self.element(type="drain", center=center, size=size)
 
     def ramps(self):

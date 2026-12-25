@@ -140,7 +140,7 @@ def main() -> int:
     assert b.elements == [{"type": "drain", "center": [383.0, 950], "size": [146, 24]}]
     # A sensor at the apron's end alone leaves the rest of the opening open.
     try:
-        import_table.check_drain(walls, 391, 13.5, [322, 950], [24, 24])
+        import_table.check_drain(walls, 391, 13.5, 956, [322, 950], [24, 24])
     except SystemExit:
         pass
     else:
