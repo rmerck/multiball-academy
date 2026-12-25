@@ -1,5 +1,7 @@
 #include "platform/PackShell.hpp"
 
+#include "core/pack/BoardScene.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -418,6 +420,7 @@ void PackShell::unload() noexcept {
   starGlow_.reset();
   flashCore_.reset();
   fxTints_.clear();
+  boardArt_ = {};
   transition_ = nullptr;  // It points into the table.
   shows_.reset();
   covered_.clear();
@@ -522,6 +525,7 @@ void PackShell::arrive() {
   starGlow_ = std::move(parts->starGlow);
   flashCore_ = std::move(parts->flashCore);
   fxTints_ = std::move(parts->fxTints);
+  boardArt_ = std::move(parts->boardArt);
   game_ = std::make_unique<pack::PackGame>(std::move(*parts->spec));
   lights_.reset();
   shows_.reset();
@@ -609,6 +613,7 @@ void PackShell::loadTextures() {
   starGlow_ = std::move(parts.starGlow);
   flashCore_ = std::move(parts.flashCore);
   fxTints_ = std::move(parts.fxTints);
+  boardArt_ = std::move(parts.boardArt);
 }
 
 void PackShell::reloadTextures() {
@@ -768,14 +773,12 @@ PackSkin::Readout PackShell::readout() const {
   } else if (now.message.empty() && now.waiting && now.keys) {
     now.message = "HOLD SPACE";
   }
-  // The panel's jewels are the table's mode lamps.
+  // At rest the panel's jewels count the table's lit mode lamps.
   const pack::TableSpec& spec = game_->spec();
-  std::size_t jewel = 0;
-  for (std::size_t i = 0; i < spec.lamps.size() && jewel < pack::kJewels; ++i) {
-    if (spec.lamps[i].id.starts_with("lamp_mode_")) {
-      // Steady with reduce motion; otherwise as the lamp itself is drawn.
-      now.jewels[jewel++] = lights_.reduceMotion() ? game_->lampState(i) != 0
-                                                   : lights_.look(i).level > 0.5F;
+  std::size_t lit = 0;
+  for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+    if (spec.lamps[i].id.starts_with("lamp_mode_") && game_->lampState(i) != 0) {
+      ++lit;
     }
   }
   if (shows_.boarded()) {
@@ -795,11 +798,17 @@ PackSkin::Readout PackShell::readout() const {
       now.wideStatus = "BALL " + std::to_string(game_->ball()) + "  " +
                        std::to_string(times->number) + "X";
     }
-    if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
+    const auto burst = [this](const pack::BoardItem* item) -> SDL_Texture* {
+      if (item == nullptr || item->fxSheet < 0) {
+        return nullptr;
+      }
       const auto art = fxTints_.find({item->fxSheet, item->fxFrame, packedTone(item->tube)});
-      now.boardFx = art != fxTints_.end() ? art->second.get() : nullptr;
-    }
+      return art != fxTints_.end() ? art->second.get() : nullptr;
+    };
+    now.boardFx = burst(now.board.item);
+    now.fromFx = burst(now.board.from);
   }
+  std::optional<pack::JewelPattern> jewels;
   if (const pack::Message* said = shows_.message(); said != nullptr) {
     if (!shows_.boarded() && !said->title.empty()) {
       now.message = said->title;
@@ -808,14 +817,15 @@ PackSkin::Readout PackShell::readout() const {
     if (!shows_.boarded() && !said->ballText.empty()) {
       now.status = said->ballText;
     }
-    if (said->jewels == 0) {
-      now.jewels.fill(false);
-    } else if (said->jewels > 0 && !lights_.reduceMotion()) {
-      now.jewels.fill(true);
-      const float hz = said->jewels == 2 ? pres.jewelFastHz : pres.jewelHz;
-      now.jewelShift = static_cast<int>(game_->seconds() * static_cast<double>(hz)) % 5;
-    }
+    jewels = said->jewels;
   }
+  if (const pack::BoardItem* item = now.board.item; item != nullptr) {
+    jewels = item->jewels;
+    now.scenes = &boardArt_;
+  }
+  now.spec = &spec;
+  now.jewels = pack::jewelsAt(jewels.value_or(pack::JewelPattern::Progress), game_->seconds(), lit,
+                              reduceMotion_);
   const InputState in = input();
   now.held = {in.leftFlipper, in.rightFlipper, in.plunger, in.nudgeLeft || in.nudgeUp,
               in.nudgeRight || in.nudgeUp, false};
@@ -1335,6 +1345,52 @@ void PackShell::glow(float x, float y, float radius, pack::Tone colour, float al
   renderPicture(renderer_, art, nullptr, &to);
 }
 
+// The glow that breathes on the cabinet's tubes and the bulbs that chase over
+// its arch (tables/render_shows.py).
+void PackShell::drawBoardLights(const pack::DesignScreen& where, const PackSkin::Readout& now) {
+  const screen::Rect& r = where.panel;
+  if (now.rules == nullptr || r.w <= 0.0F) {
+    return;
+  }
+  const pack::BoardItem* const item = now.board.item;
+  const double t = game_->seconds();
+  const auto light = [&](float x, float y, float radius, pack::Tone colour, float alpha,
+                         float core, bool rays) {
+    glow(x, y, radius, colour, alpha, rays, true);
+    if (flashCore_) {
+      const SDL_FRect middle{x - radius, y - radius, 2.0F * radius, 2.0F * radius};
+      SDL_SetTextureBlendMode(flashCore_.get(), SDL_BLENDMODE_ADD);
+      SDL_SetTextureAlphaModFloat(flashCore_.get(), alpha * core * 140.0F / 255.0F);
+      SDL_RenderTexture(renderer_, flashCore_.get(), nullptr, &middle);
+    }
+  };
+  // Within the flash limit whatever the design says; slow with less motion.
+  const float hz = now.reduceMotion
+                       ? 0.4F
+                       : std::min(2.2F, item != nullptr && item->tubeHz > 0.0F ? item->tubeHz : 1.8F);
+  const float pulse = 0.5F + 0.5F * static_cast<float>(std::sin(t * 6.283185307179586 *
+                                                               static_cast<double>(hz)));
+  if (pulse > 0.15F) {
+    const pack::Tone tone = item != nullptr ? item->tube : pack::Tone{0, 245, 255};
+    for (const Vec2 at : {Vec2{0.16F, 0.25F}, Vec2{0.84F, 0.25F}, Vec2{0.16F, 0.60F},
+                          Vec2{0.84F, 0.60F}}) {
+      light(r.x + r.w * at.x, r.y + r.h * at.y, r.h * 44.0F / 844.0F, tone, 0.45F * pulse, 0.25F,
+            false);
+    }
+  }
+  const float chase = item != nullptr && item->marqueeHz > 0.0F
+                          ? item->marqueeHz
+                          : game_->spec().presentation.marqueeHz;
+  for (std::size_t i = 0; i < pack::kArchBulbs; ++i) {
+    if (now.reduceMotion || pack::archBulbLit(i, t, chase)) {
+      const float angle = (-150.0F + 20.0F * static_cast<float>(i)) * 3.14159265F / 180.0F;
+      light(r.x + r.w * (0.5F + 0.34F * std::cos(angle)),
+            r.y + r.h * (0.145F + 0.085F * std::sin(angle)), r.h * 22.0F / 844.0F,
+            {255, 224, 96}, now.reduceMotion ? 0.65F * 0.7F : 0.65F, 0.75F, true);
+    }
+  }
+}
+
 void PackShell::drawFx(const SDL_FRect& area, bool underBalls) {
   const pack::TableSpec& spec = game_->spec();
   const float scale = area.w / spec.width;
@@ -1752,7 +1808,9 @@ void PackShell::drawScene(float density) {
     const pack::DesignScreen d = designed();
     skin_->drawBack(renderer_, d);
     drawTable(box(where.table));
-    skin_->drawFront(renderer_, d, readout());
+    const PackSkin::Readout now = readout();
+    skin_->drawFront(renderer_, d, now);
+    drawBoardLights(d, now);
   } else {
     drawTable(box(where.table));
     drawHud(where);

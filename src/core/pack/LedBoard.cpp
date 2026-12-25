@@ -28,6 +28,14 @@ bool isBallEnd(const BoardItem& i) noexcept {
 }
 // The design's tiers from 7 up: what queues behind a greater one.
 constexpr int kEarned = 7;
+// The design's phoneStripScoreVisibilityRule: after this long with the score
+// hidden, it shows for this long before the next message hides it again.
+constexpr float kMostHidden = 3.6F;
+constexpr float kBreath = 1.2F;
+
+std::uint64_t steps(float seconds) noexcept {
+  return static_cast<std::uint64_t>(seconds / static_cast<float>(PackGame::kStepSeconds) + 0.5F);
+}
 
 }  // namespace
 
@@ -48,6 +56,9 @@ bool LedBoard::holds(std::string_view name) const noexcept {
 void LedBoard::reset() noexcept {
   incomingCount_ = waitingCount_ = 0;
   up_ = false;
+  handed_ = false;
+  hidden_ = false;
+  breathUntil_ = 0;
   view_ = {};
 }
 
@@ -65,6 +76,14 @@ void LedBoard::remove(std::size_t at) noexcept {
 }
 
 void LedBoard::begin(const BoardItem& item, std::uint64_t step) noexcept {
+  handed_ = up_;
+  if (up_) {
+    from_ = current_;
+    fromAge_ = static_cast<float>(static_cast<double>(step - began_) * PackGame::kStepSeconds);
+    fromShown_ =
+        static_cast<float>(static_cast<double>(step - shownSince_) * PackGame::kStepSeconds);
+  }
+  shownSince_ = step;
   current_ = item;
   up_ = true;
   began_ = step;
@@ -189,8 +208,16 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
   const auto aged = [&] {
     return static_cast<float>(static_cast<double>(step - began_) * PackGame::kStepSeconds);
   };
-  if (up_ && aged() >= hold() + spec(current_).exit) {
+  // With another waiting, what has had its time goes straight to it, with no
+  // way out to the score between; but a phone's score must show now and then.
+  const bool breathe = strip_ && hidden_ && current_.replacesScore &&
+                       step - hiddenSince_ >= steps(kMostHidden);
+  const bool done = up_ && aged() >= hold() && (waitingCount_ == 0 || breathe);
+  if (done && aged() >= hold() + spec(current_).exit) {
     up_ = false;
+    if (breathe) {
+      breathUntil_ = step + steps(kBreath);
+    }
   }
 
   if (waitingCount_ > 0) {
@@ -221,7 +248,9 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
         !(waiting_[next].carried && isBallEnd(current_)) &&
         (waiting_[next].priority > current_.priority ||
          (waiting_[next].priority <= 5 && waiting_[next].priority == current_.priority));
-    if (!up_ || interrupts) {
+    const bool advances = up_ && aged() >= hold() && !breathe;
+    const bool wait = !up_ && strip_ && step < breathUntil_ && waiting_[next].replacesScore;
+    if (!wait && (!up_ || interrupts || advances)) {
       // The bonus is announced before it is counted.
       for (std::size_t i = 0; ends && i < waitingCount_; ++i) {
         if (isDrain(waiting_[i])) {
@@ -232,6 +261,14 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
       begin(waiting_[next], step);
       remove(next);
     }
+  }
+  if (up_ && current_.replacesScore) {
+    if (!hidden_) {
+      hidden_ = true;
+      hiddenSince_ = step;
+    }
+  } else {
+    hidden_ = false;
   }
 
   view_ = {};
@@ -244,9 +281,17 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
   view_.transition = reduceMotion ? BoardTransition::Fade : current_.transition;
   view_.ease = motion.ease;
   view_.scalePeak = motion.scalePeak;
+  view_.shown =
+      static_cast<float>(static_cast<double>(step - shownSince_) * PackGame::kStepSeconds);
+  view_.left = std::max(0.0F, hold() + motion.exit - view_.age);
   if (view_.age < motion.enter) {
     view_.phase = Phase::Enter;
     view_.u = view_.age / motion.enter;
+    if (handed_) {
+      view_.from = &from_;
+      view_.fromAge = fromAge_ + view_.age;
+      view_.fromShown = fromShown_ + view_.age;
+    }
   } else if (view_.age < hold()) {
     view_.phase = Phase::Hold;
   } else {

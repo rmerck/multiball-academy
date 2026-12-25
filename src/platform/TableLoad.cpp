@@ -218,6 +218,7 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
   out.uploads.add(out.flashCore, flashCoreOf());
   const std::string folder = std::string(kRoot) + id + "/";
   decodeFxTints(assets, folder, spec, out, cancelled);
+  out.boardArt.decode(assets, folder, spec, out.uploads, cancelled);
   const bool masked = deck::masked(spec);
   for (const std::string& file : pack::tableFiles(spec)) {
     if (cancelled.load(std::memory_order_relaxed)) {

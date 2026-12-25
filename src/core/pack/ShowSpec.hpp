@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -156,12 +157,55 @@ struct BoardRules {
   StatusStyle status;
 };
 
+// The jewel strip's words (channels.hud.jewelPatterns).
+enum class JewelPattern : std::uint8_t { Off, Chase, ChaseFast, Progress, Burst, Strobe, Fade };
+
+// A moving scene behind a message, on the cabinet's windows
+// (presentation.boardAnimations). Keys are seconds into the cycle; places
+// are shares of the window, sizes of its height.
+struct SceneSprite {
+  int sheet = 0;
+  std::vector<std::uint16_t> frames;
+  float rate = 0.0F;  // Frames a second.
+  std::vector<Key> x;
+  std::vector<Key> y;
+  std::vector<Key> scale;
+  std::vector<Key> rotate;
+  std::vector<Key> alpha;
+  Ease ease = Ease::Linear;
+  bool additive = false;
+  bool tinted = false;  // In `tint` (tintedFx); else as it is.
+  Tone tint{};
+  float order = 0.0F;  // zOrder.
+};
+
+// The windows a takeover's scene is for, as bits.
+inline constexpr std::uint8_t kSceneTitle = 1;  // window1: the score's.
+inline constexpr std::uint8_t kSceneSecond = 2;
+inline constexpr std::uint8_t kSceneBays = 4;  // window3.
+
+struct BoardScene {
+  std::string name;
+  std::uint8_t windows = kSceneTitle;
+  float scrim = 0.0F;  // Dark cushion under the words (darkenCenterScrimAlpha).
+  float alpha = 1.0F;  // widePanelAlpha.
+  bool loop = true;
+  float cycle = 1.0F;
+  float stillAt = 0.0F;  // With reduce motion.
+  float stillAlpha = 0.5F;
+  float fadeIn = 0.0F;
+  float fadeOut = 0.0F;
+  std::vector<SceneSprite> sprites;  // Back to front.
+};
+
 // A line or two for the score display.
 struct Message {
   std::string title;
   std::string subtitle;
   std::string ballText;
-  int jewels = -1;  // -1 as ever, 0 off, 1 chase, 2 fast chase.
+  std::optional<JewelPattern> jewels;
+  float marqueeHz = 0.0F;  // The arch bulbs' while it is up; 0: the table's.
+  int scene = -1;          // "boardAnim": into Presentation::scenes.
   // For the LED board; None: the plain display's two lines.
   BoardMode board = BoardMode::None;
   BoardTransition transition = BoardTransition::Fade;
@@ -278,8 +322,8 @@ struct Presentation {
   float scorePopPeak = 1.0F;
   float scorePopSeconds = 0.0F;
   Ease scorePopEase = Ease::OutBack;
-  float jewelHz = 4.5F;
-  float jewelFastHz = 9.0F;
+  float marqueeHz = 2.0F;  // The panel's arch bulbs at rest.
+  std::vector<BoardScene> scenes;
   Trail trail;
   std::vector<StatusLines> status;
   // Names the script's states are told by ("shortNames", "modeGoals"), as

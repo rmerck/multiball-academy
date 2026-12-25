@@ -371,6 +371,7 @@ set(PINBALL_CORE_SOURCES
   src/core/OverlayLayout.cpp
   src/core/pack/ClipMixer.cpp
   src/core/pack/Json.cpp
+  src/core/pack/BoardScene.cpp
   src/core/pack/LedBoard.cpp
   src/core/pack/PackGame.cpp
   src/core/pack/PackLayout.cpp
@@ -445,6 +446,7 @@ add_library(pinball_platform STATIC
   src/platform/Hud.cpp
   src/platform/InitialsScreen.cpp
   src/platform/PackShell.cpp
+  src/platform/BoardArt.cpp
   src/platform/PackSkin.cpp
   src/platform/PauseMenu.cpp
   src/platform/Reduced.cpp

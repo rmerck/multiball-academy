@@ -12,12 +12,14 @@
 #include <utility>
 #include <vector>
 
+#include "core/pack/BoardScene.hpp"
 #include "core/pack/PackShows.hpp"
 #include "core/ScreenLayout.hpp"
 #include "core/pack/Interface.hpp"
 #include "core/pack/LedBoard.hpp"
 #include "core/pack/ShowSpec.hpp"
 #include "platform/Assets.hpp"
+#include "platform/BoardArt.hpp"
 #include "platform/Uploads.hpp"
 
 // A table's designed score display and controls (assets/tables/interface/),
@@ -48,8 +50,7 @@ class PackSkin {
     // panel's third window and a short one for the strip's narrow bay.
     const pack::StatusBoard* statusBoard = nullptr;
     float scoreScale = 1.0F;
-    int jewelShift = 0;  // A light show's chase along the jewels.
-    std::array<bool, pack::kJewels> jewels{};
+    std::array<pack::Jewel, pack::kJewels> jewels{};
     std::array<bool, pack::kControls> held{};
     float pull = 0.0F;  // The plunger, 0 to 1.
     bool waiting = false;
@@ -57,7 +58,11 @@ class PackSkin {
     // A table with an LED board (else rules is null and message says it all).
     const pack::BoardRules* rules = nullptr;
     pack::LedBoard::View board{};
-    SDL_Texture* boardFx = nullptr;  // The callout's burst, in its colour.
+    SDL_Texture* boardFx = nullptr;  // The callout's burst, in its colour,
+    SDL_Texture* fromFx = nullptr;   // and that of the one it takes over from.
+    // The scenes behind messages, and the table they are of; null: none.
+    BoardArt* scenes = nullptr;
+    const pack::TableSpec* spec = nullptr;
     bool reduceMotion = false;
   };
 
@@ -186,7 +191,7 @@ class PackSkin {
     Phrase title;
     Phrase sub;
   };
-  const Callout& callout(const pack::BoardItem& item, bool strip,
+  const Callout& callout(std::size_t which, const pack::BoardItem& item, bool strip,
                          const pack::BoardRules& rules, float age) noexcept;
   [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
   // Centred in the window, at this height if it fits, else in two lines if
@@ -214,7 +219,7 @@ class PackSkin {
   Font amber_;
   std::vector<std::pair<pack::Tone, Font>> tinted_;
   std::array<Laid, 64> laid_{};
-  Callout callout_{};
+  std::array<Callout, 2> callouts_{};  // The message's, and one it takes over from.
   std::map<std::string, TexturePtr> art_;
   std::array<std::array<Button, 2>, pack::kControls> buttons_;  // Normal, pressed.
   std::array<Shadow, pack::kControls> shadows_;

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 #include "core/pack/ShowSpec.hpp"
@@ -36,6 +37,9 @@ struct BoardItem {
   float tubeHz = 0.0F;
   int fxSheet = -1;  // and the burst on the board, if any.
   int fxFrame = 0;
+  int scene = -1;          // The moving scene behind it,
+  float marqueeHz = 0.0F;  // and the arch bulbs' chase; 0: the table's.
+  std::optional<JewelPattern> jewels;
   std::array<char, 48> name{};  // The moment that raised it.
   std::uint16_t show = 0;
   std::uint32_t serial = 0;  // One per callout.
@@ -63,6 +67,15 @@ class LedBoard {
     BoardTransition transition = BoardTransition::Fade;
     Ease ease = Ease::Linear;
     float scalePeak = 1.0F;
+    // Seconds its scene has run, and is still to: saying a looping message
+    // again leaves it going.
+    float shown = 0.0F;
+    float left = 0.0F;
+    // While it comes in over another message, that one, frozen as it was: the
+    // score never shows between two (messageHandoffRule).
+    const BoardItem* from = nullptr;
+    float fromAge = 0.0F;
+    float fromShown = 0.0F;
   };
 
   void reset() noexcept;
@@ -81,6 +94,9 @@ class LedBoard {
     keepIf(waiting_, waitingCount_, gone);
     if (up_ && began_ >= since && gone(current_)) {
       up_ = false;
+    }
+    if (handed_ && gone(from_)) {
+      handed_ = false;
     }
   }
   [[nodiscard]] View view() const noexcept { return view_; }
@@ -108,6 +124,16 @@ class LedBoard {
   std::size_t incomingCount_ = 0;
   std::size_t waitingCount_ = 0;
   BoardItem current_{};
+  BoardItem from_{};
+  bool handed_ = false;  // current_ took over from from_.
+  float fromAge_ = 0.0F;
+  float fromShown_ = 0.0F;
+  std::uint64_t shownSince_ = 0;
+  // A phone's score is not hidden for longer than the design allows: since
+  // when it has been, and until when it must be left to show.
+  std::uint64_t hiddenSince_ = 0;
+  bool hidden_ = false;
+  std::uint64_t breathUntil_ = 0;
   bool up_ = false;
   std::uint64_t began_ = 0;
   bool strip_ = false;

@@ -567,8 +567,10 @@ PackSkin::Phrase PackSkin::phrase(const Font& font, std::string_view words) noex
   return out;
 }
 
-const PackSkin::Callout& PackSkin::callout(const pack::BoardItem& item, bool strip,
-                                           const pack::BoardRules& rules, float age) noexcept {
+const PackSkin::Callout& PackSkin::callout(std::size_t which, const pack::BoardItem& item,
+                                           bool strip, const pack::BoardRules& rules,
+                                           float age) noexcept {
+  Callout& callout_ = callouts_[which];
   // A strip's takeover changes its wide bay's line half way.
   const pack::StripWords bays = pack::stripWords(item, age);
   const bool takes = strip && item.replacesScore;
@@ -578,12 +580,17 @@ const PackSkin::Callout& PackSkin::callout(const pack::BoardItem& item, bool str
       return std::string_view(a[0] != '\0' ? a.data() : b.data());
     };
     const bool ticker = strip && !item.replacesScore;
+    // A small message on a phone is its badge, one line, and no more
+    // (boardModes.message_bay).
+    const bool badge = ticker && item.mode == pack::BoardMode::MessageBay && item.stripBadge[0] != '\0';
     const std::string_view title = takes   ? bays.left
+                                   : badge ? std::string_view(item.stripBadge.data())
                                    : strip ? first(item.stripTitle, item.title)
                                            : std::string_view(item.title.data());
     // A takeover's narrow bay has the badge alone; the strip's ticker keeps
     // its second line.
     const std::string_view sub = !strip   ? std::string_view(item.subtitle.data())
+                                 : badge  ? std::string_view()
                                  : ticker ? first(item.stripSubtitle, item.subtitle)
                                           : bays.right;
     const pack::Tone one = ticker ? rules.ticker : second ? rules.subtitle : rules.title;
@@ -815,15 +822,88 @@ void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules
   ring(4.0F, 2.0F, 0.35F);
 }
 
+// One message as a window says it: the one up, or the one it takes over from.
+template <class Words>
+struct Said {
+  const pack::BoardItem* item = nullptr;  // Null: none.
+  const Words* words = nullptr;
+  float age = 0.0F;    // Seconds since it began,
+  float shown = 0.0F;  // its scene's,
+  float left = 1.0F;   // and seconds still to go.
+  bool covers = false;  // It takes this window.
+};
+
+// A message coming over another: the glass never clears between them, so the
+// score never shows (messageHandoffRule).
+template <class Words, class Over>
+void handOver(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::Rect& r,
+              float radius, const Said<Words>& said, const Said<Words>& from, const Over& over) {
+  constexpr float kOut = 0.08F;  // outgoingCrossfadeSec,
+  constexpr float kIn = 0.16F;
+  constexpr float kStill = 0.14F;  // and both ways with reduce motion.
+  const float p = std::clamp(presence(now.board), 0.0F, 1.0F);
+  const float age = now.board.age;
+  Look in = lookOf(now.board, r, true);
+  Look out;
+  out.clip = in.underClip = r;
+  const auto lit = [&](const screen::Rect& clip, const Said<Words>& who) {
+    clipTo(renderer, clip);
+    const float rim = 0.65F + 0.35F * pulse(*who.item, who.age, now.reduceMotion);
+    glass(renderer, r, *now.rules, who.item->tube, 1.0F, rim, radius);
+  };
+  if (!now.reduceMotion && now.board.transition == pack::BoardTransition::WipeLeft) {
+    // A curtain across the old, frozen.
+    const Look whole;
+    if (in.underClip = {r.x, r.y, r.w - in.clip.w, r.h}; in.underClip.w >= 1.0F) {
+      lit(in.underClip, from);
+      over(from, whole);
+    }
+    if (in.clip.w >= 1.0F) {
+      lit(in.clip, said);
+      over(said, whole);
+    }
+    SDL_SetRenderClipRect(renderer, nullptr);
+    return;
+  }
+  lit(r, said);
+  if (now.reduceMotion) {
+    out.alpha = std::max(0.0F, 1.0F - age / kStill);
+    in = Look{};
+    in.alpha = std::min(1.0F, age / kStill);
+    in.clip = r;
+  } else if (now.board.transition == pack::BoardTransition::VerticalFlip) {
+    out.squash = std::max(0.0F, 1.0F - 2.0F * p);
+    out.alpha = p < 0.5F ? 1.0F : 0.0F;
+  } else {
+    out.alpha = std::max(0.0F, 1.0F - age / kOut);
+    if (now.board.transition == pack::BoardTransition::Fade) {
+      in.alpha = std::min(1.0F, age / kIn);
+    }
+  }
+  if (out.alpha > 0.0F && out.squash > 0.0F) {
+    over(from, out);
+  }
+  if (in.clip.w >= 1.0F && in.clip.h >= 1.0F) {
+    clipTo(renderer, in.clip);
+    over(said, in);
+  }
+  SDL_SetRenderClipRect(renderer, nullptr);
+}
+
 // One window: what is there as ever, or a callout coming over it or going.
-template <class Under, class Over>
+template <class Words, class Under, class Over>
 void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::Rect& r,
-            float radius, bool covered, const Under& under, const Over& over) {
-  if (!covered) {
+            float radius, const Said<Words>& said, const Said<Words>& from, const Under& under,
+            const Over& over) {
+  if (!said.covers) {
     under(1.0F, 1.0F);
     return;
   }
-  const pack::BoardItem& item = *now.board.item;
+  if (from.item != nullptr && from.covers) {
+    handOver(renderer, now, r, radius, said, from, over);
+    return;
+  }
+  const pack::BoardItem& item = *said.item;
   const Look look = lookOf(now.board, r, true);
   if (look.underAlpha > 0.0F && look.underClip.w >= 1.0F) {
     clipTo(renderer, look.underClip);
@@ -834,25 +914,25 @@ void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::
     // Every message's frame pulses, between 0.65 and 1.
     const float rim = 0.65F + 0.35F * pulse(item, now.board.age, now.reduceMotion);
     glass(renderer, r, *now.rules, item.tube, look.alpha, rim, radius);
-    over(look);
+    over(said, look);
   }
   SDL_SetRenderClipRect(renderer, nullptr);
 }
 
 // The design's burst sprite behind the title, in the message's colour, faint
 // enough to leave the letters clear: 0.62 of the window wide, turning.
-void burst(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::Rect& r,
-           float alpha) noexcept {
-  if (now.boardFx == nullptr) {
+void burst(SDL_Renderer* renderer, const PackSkin::Readout& now, SDL_Texture* art,
+           const screen::Rect& r, float age, float alpha) noexcept {
+  if (art == nullptr) {
     return;
   }
   const float side = r.w * 0.62F;
   const SDL_FRect to{r.x + (r.w - side) * 0.5F, r.y + (r.h - side) * 0.5F, side, side};
   const double angle =
-      now.reduceMotion ? 0.0 : std::fmod(static_cast<double>(now.board.age) * 50.0, 360.0);
-  SDL_SetTextureAlphaModFloat(now.boardFx, std::clamp(0.24F * alpha, 0.0F, 1.0F));
-  renderPictureRotated(renderer, now.boardFx, nullptr, &to, angle, nullptr, SDL_FLIP_NONE);
-  SDL_SetTextureAlphaModFloat(now.boardFx, 1.0F);
+      now.reduceMotion ? 0.0 : std::fmod(static_cast<double>(age) * 50.0, 360.0);
+  SDL_SetTextureAlphaModFloat(art, std::clamp(0.24F * alpha, 0.0F, 1.0F));
+  renderPictureRotated(renderer, art, nullptr, &to, angle, nullptr, SDL_FLIP_NONE);
+  SDL_SetTextureAlphaModFloat(art, 1.0F);
 }
 
 SDL_Color halo(pack::Tone tone) noexcept { return {tone.red, tone.green, tone.blue, 255}; }
@@ -895,40 +975,50 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const Style magenta{&magenta_, {255, 30, 175, 255}};
   const pack::DesignText& ball = where.ballText;
   const pack::BoardItem* const item = now.board.item;
-  const bool both = item != nullptr && item->replacesScore;
-  const bool takeover = item != nullptr && item->mode == pack::BoardMode::Takeover;
-  const float shown =
-      item != nullptr ? std::clamp(presence(now.board), 0.0F, 1.0F) : 0.0F;
-  const Callout* const words = item != nullptr ? &callout(*item, true, *now.rules, now.board.age) : nullptr;
-
-  // The second text of a two-phase takeover has its own colour, and its own
-  // time for scrolling.
-  const bool second = both && words->second;
-  const float age = now.board.age - (second ? item->stripHold * 0.5F : 0.0F);
+  using Told = Said<Callout>;
+  // The message up, and the one it is coming over, as each window takes them.
+  Told said;
+  Told from;
+  if (item != nullptr) {
+    said = {item, &callout(0, *item, true, *now.rules, now.board.age), now.board.age,
+            now.board.shown, now.board.left, false};
+  }
+  if (const pack::BoardItem* old = now.board.from; old != nullptr) {
+    from = {old, &callout(1, *old, true, *now.rules, now.board.fromAge), now.board.fromAge,
+            now.board.fromShown, 0.0F, false};
+  }
   const auto oneLine = [&](const Line& line, const screen::Rect& in, float height,
                            const Style& style, float alpha, float squash, float since) {
     sayLine(renderer, line, in, height, style, alpha, squash, since, now.reduceMotion);
   };
+  const auto takesScore = [](Told& t) { t.covers = t.item != nullptr && t.item->replacesScore; };
+  takesScore(said);
+  takesScore(from);
 
   window(
-      renderer, now, where.score, where.corner, both,
+      renderer, now, where.score, where.corner, said, from,
       [&](float alpha, float squash) {
         slot(renderer, grouped(now.score), where.scoreText, alpha, squash, now.scoreScale);
       },
-      [&](const Look& look) {
-        if (takeover) {
-          burst(renderer, now, where.score, shown);
-        }
-        oneLine(words->title.whole, where.score,
+      [&](const Told& who, const Look& look) {
+        // The second text of a two-phase takeover has its own colour, and its
+        // own time for scrolling.
+        const bool second = who.words->second;
+        const bool takeover = who.item->mode == pack::BoardMode::Takeover;
+        oneLine(who.words->title.whole, where.score,
                 where.score.h * (takeover ? 0.95F : 0.75F) * look.scale,
-                {&fontOf(second ? now.rules->subtitle : now.rules->title), halo(item->tube)},
-                look.alpha, look.squash, age);
+                {&fontOf(second ? now.rules->subtitle : now.rules->title), halo(who.item->tube)},
+                look.alpha, look.squash, who.age - (second ? who.item->stripHold * 0.5F : 0.0F));
       });
 
+  // A takeover without a badge leaves the narrow bay as it was.
+  const auto takesBay = [](Told& t) {
+    t.covers = t.item != nullptr && (!t.item->replacesScore || t.words->sub.whole.count > 0);
+  };
+  takesBay(said);
+  takesBay(from);
   window(
-      renderer, now, where.status, where.corner,
-      // A takeover without a badge leaves the narrow bay as it was.
-      item != nullptr && (!both || words->sub.whole.count > 0),
+      renderer, now, where.status, where.corner, said, from,
       [&](float alpha, float squash) {
         // A plain message (a hint, a rule's word) takes this window.
         if (now.message.empty()) {
@@ -956,18 +1046,19 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         oneLine(layOut(magenta_, now.message), where.status, ball.height, magenta, alpha, squash,
                 0.0F);
       },
-      [&](const Look& look) {
-        if (both) {
-          oneLine(words->sub.whole, where.status, where.status.h * 0.62F * look.scale,
-                  {&fontOf(now.rules->subtitle), halo(item->tube)}, look.alpha, look.squash,
-                  now.board.age);
+      [&](const Told& who, const Look& look) {
+        if (who.item->replacesScore) {
+          oneLine(who.words->sub.whole, where.status, where.status.h * 0.62F * look.scale,
+                  {&fontOf(now.rules->subtitle), halo(who.item->tube)}, look.alpha, look.squash,
+                  who.age);
           return;
         }
         // The ticker: its title, the score untouched.
-        const Line& line = words->title.whole.count > 0 ? words->title.whole : words->sub.whole;
+        const Line& line = who.words->title.whole.count > 0 ? who.words->title.whole
+                                                            : who.words->sub.whole;
         oneLine(line, where.status, where.status.h * 0.62F * look.scale,
-                {&fontOf(now.rules->ticker), halo(item->tube)}, look.alpha, look.squash,
-                now.board.age);
+                {&fontOf(now.rules->ticker), halo(who.item->tube)}, look.alpha, look.squash,
+                who.age);
       });
 }
 
@@ -990,9 +1081,38 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
     text(renderer, words, x, r.y + r.h * at, std::max(10.0F, size), width, style, alpha, squash);
   };
   const pack::BoardItem* const item = now.board.item;
-  const bool all = item != nullptr && item->replacesWide;
+  using Told = Said<Callout>;
+  Told up;
+  Told from;
+  if (item != nullptr) {
+    up = {item, &callout(0, *item, false, rules, now.board.age), now.board.age,
+            now.board.shown, now.board.left, false};
+  }
+  if (const pack::BoardItem* old = now.board.from; old != nullptr) {
+    from = {old, &callout(1, *old, false, rules, now.board.fromAge), now.board.fromAge,
+            now.board.fromShown, 0.0F, false};
+  }
   const float shown = item != nullptr ? std::clamp(presence(now.board), 0.0F, 1.0F) : 0.0F;
-  const Callout* const words = item != nullptr ? &callout(*item, false, rules, now.board.age) : nullptr;
+  // What moves behind the words: a takeover's scene in the windows it names,
+  // any other message's in the third; where there is none, its burst.
+  const auto behind = [&](const Told& who, std::uint8_t window, const screen::Rect& in,
+                          const Look& look, bool burstToo) {
+    const bool wide = who.item->mode == pack::BoardMode::Takeover && who.item->replacesWide;
+    if (who.item->scene >= 0 && now.scenes != nullptr && now.spec != nullptr) {
+      const std::uint8_t windows =
+          wide ? now.spec->presentation.scenes[static_cast<std::size_t>(who.item->scene)].windows
+               : pack::kSceneBays;
+      if ((windows & window) != 0) {
+        now.scenes->draw(renderer, *now.spec, who.item->scene,
+                         {in, where.corner, who.shown, who.left, look.alpha, look.squash,
+                          now.reduceMotion});
+      }
+    } else if (burstToo && window == (wide ? pack::kSceneTitle : pack::kSceneBays)) {
+      const bool current = who.item == item;
+      burst(renderer, now, current ? now.boardFx : now.fromFx, in, who.age,
+            current ? shown : look.alpha);
+    }
+  };
   // The bays of the third window, on the table's own lines.
   const pack::PanelBays bays = pack::panelBays(where, rules);
   const screen::Rect& upper = bays.upper;
@@ -1002,27 +1122,36 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
                                     : std::string_view(now.wideStatus.empty() ? now.status
                                                                               : now.wideStatus);
 
+  const auto takesWide = [](Told& t) { t.covers = t.item != nullptr && t.item->replacesWide; };
+  takesWide(up);
+  takesWide(from);
   window(
-      renderer, now, where.score, where.corner, all,
+      renderer, now, where.score, where.corner, up, from,
       [&](float alpha, float squash) {
         slot(renderer, "SCORE", where.scoreLabel, alpha, squash);
         slot(renderer, grouped(now.score), where.scoreText, alpha, squash, now.scoreScale);
       },
-      [&](const Look& look) {
-        burst(renderer, now, where.score, shown);
-        say(renderer, words->title, where.score, r.h * 0.069F,
-            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash, all, look.scale);
+      [&](const Told& who, const Look& look) {
+        behind(who, pack::kSceneTitle, where.score, look, true);
+        say(renderer, who.words->title, where.score, r.h * 0.069F,
+            {&fontOf(rules.title), halo(who.item->tube)}, look.alpha, look.squash, true,
+            look.scale);
       });
 
   window(
-      renderer, now, where.status, where.corner, all,
+      renderer, now, where.status, where.corner, up, from,
       [&](float alpha, float squash) {
         slot(renderer, ball, where.ballText, alpha, squash);
       },
-      [&](const Look& look) {
-        say(renderer, words->sub, where.status, r.h * 0.046F,
-            {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash, false, look.scale);
+      [&](const Told& who, const Look& look) {
+        behind(who, pack::kSceneSecond, where.status, look, false);
+        say(renderer, who.words->sub, where.status, r.h * 0.046F,
+            {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
+            look.scale);
       });
+  // The third window's bays are every message's.
+  up.covers = up.item != nullptr;
+  from.covers = from.item != nullptr;
 
   const auto [first, second] = halves(now.message);
   const auto upperUnder = [&](float alpha, float squash) {
@@ -1045,17 +1174,17 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
           line(second, rules.line1Y + 0.73F * high / r.h, high, wide, said, alpha, squash);
         }
   };
-  const auto upperOver = [&](const Look& look) {
-        if (all) {
+  const auto upperOver = [&](const Told& who, const Look& look) {
+        if (who.item->replacesWide) {
           line(grouped(now.score), rules.line1Y, 0.8F * where.scoreText.height * now.scoreScale,
                wide, gold, look.alpha, look.squash);
           return;
         }
-        say(renderer, words->title, upper, r.h * 0.032F,
-            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash, false, look.scale);
+        say(renderer, who.words->title, upper, r.h * 0.032F,
+            {&fontOf(rules.title), halo(who.item->tube)}, look.alpha, look.squash, false,
+            look.scale);
   };
 
-  const bool below = item != nullptr && (all || words->sub.whole.count > 0);
   const auto lowerUnder = [&](float alpha, float squash) {
         const float share = statusShare(now);
         // The table's status readout owns this window in play; the best score
@@ -1073,18 +1202,18 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
                {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
         }
   };
-  const auto lowerOver = [&](const Look& look) {
-        if (!below) {
-          return;
-        }
-        if (all) {
-          const Style ticker{&fontOf(rules.ticker), halo(item->tube)};
+  const auto lowerOver = [&](const Told& who, const Look& look) {
+        if (who.item->replacesWide) {
+          const Style ticker{&fontOf(rules.ticker), halo(who.item->tube)};
           say(renderer, phrase(*ticker.font, ball), lower, r.h * 0.032F, ticker, look.alpha,
               look.squash);
           return;
         }
-        say(renderer, words->sub, lower, r.h * 0.030F,
-            {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash, false, look.scale);
+        if (who.words->sub.whole.count > 0) {
+          say(renderer, who.words->sub, lower, r.h * 0.030F,
+              {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
+              look.scale);
+        }
   };
 
   // Every message frames the third window: one frame round all of it where
@@ -1092,19 +1221,28 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   if (item != nullptr && rules.keepBottom <= rules.keepTop) {
     const screen::Rect whole{upper.x, upper.y, upper.w, lower.y + lower.h - upper.y};
     window(
-        renderer, now, whole, where.corner, true,
+        renderer, now, whole, where.corner, up, from,
         [&](float alpha, float squash) {
           upperUnder(alpha, squash);
           lowerUnder(alpha, squash);
         },
-        [&](const Look& look) {
-          upperOver(look);
-          lowerOver(look);
+        [&](const Told& who, const Look& look) {
+          behind(who, pack::kSceneBays, whole, look, true);
+          upperOver(who, look);
+          lowerOver(who, look);
         });
     return;
   }
-  window(renderer, now, upper, where.corner, item != nullptr, upperUnder, upperOver);
-  window(renderer, now, lower, where.corner, item != nullptr, lowerUnder, lowerOver);
+  window(renderer, now, upper, where.corner, up, from, upperUnder,
+         [&](const Told& who, const Look& look) {
+           behind(who, pack::kSceneBays, upper, look, true);
+           upperOver(who, look);
+         });
+  window(renderer, now, lower, where.corner, up, from, lowerUnder,
+         [&](const Told& who, const Look& look) {
+           behind(who, pack::kSceneBays, lower, look, false);
+           lowerOver(who, look);
+         });
 }
 
 void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where,
@@ -1185,10 +1323,16 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
         if (at.w <= 0.0F) {
           continue;
         }
-        const std::size_t colour = 1 + (i + static_cast<std::size_t>(now.jewelShift)) % 5;
-        const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(colour) : 0.0F, 0.0F, th, th};
+        const pack::Jewel& jewel = now.jewels[i];
+        const SDL_FRect dark{0.0F, 0.0F, th, th};
         const SDL_FRect to = box(at);
-        renderPicture(renderer, jewels, &from, &to);
+        renderPicture(renderer, jewels, &dark, &to);
+        if (jewel.frame > 0 && jewel.alpha > 0.0F) {
+          const SDL_FRect from{th * static_cast<float>(jewel.frame), 0.0F, th, th};
+          SDL_SetTextureAlphaModFloat(jewels, std::min(1.0F, jewel.alpha));
+          renderPicture(renderer, jewels, &from, &to);
+          SDL_SetTextureAlphaModFloat(jewels, 1.0F);
+        }
       }
     }
     if (now.keys) {

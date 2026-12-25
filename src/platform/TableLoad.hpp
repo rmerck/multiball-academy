@@ -10,6 +10,7 @@
 #include "core/pack/Wav.hpp"
 #include "platform/Assets.hpp"
 #include "platform/PackSkin.hpp"
+#include "platform/BoardArt.hpp"
 #include "platform/Uploads.hpp"
 
 // Reading and decoding a table's files. Nothing here touches the renderer or
@@ -39,6 +40,7 @@ struct TableParts {
   TexturePtr starGlow;
   TexturePtr flashCore;  // The white-hot middle of a lit flasher.
   std::map<FxTint, TexturePtr> fxTints;
+  BoardArt boardArt;  // The scenes behind the board's messages.
   Uploads uploads;
   bool ok = false;
 };

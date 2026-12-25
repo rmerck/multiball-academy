@@ -1006,6 +1006,9 @@ void PackShows::post(const PackGame& game, const Running& running, const Message
   item.tubeHz = written.tubeHz;
   item.fxSheet = written.fxSheet;
   item.fxFrame = written.fxFrame;
+  item.scene = written.scene;
+  item.marqueeHz = written.marqueeHz;
+  item.jewels = written.jewels;
   item.name = running.name;
   item.show = running.show;
   item.serial = ++serial_;

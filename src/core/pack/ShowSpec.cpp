@@ -1,5 +1,7 @@
 #include "core/pack/ShowSpec.hpp"
 
+#include "core/pack/BoardScene.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -675,12 +677,23 @@ struct ShowReader {
     out.subtitle = r.text(m["subtitle"], "message subtitle", false);
     out.ballText = r.text(m["ballText"], "ballText", false);
     board(m, out);
-    const std::string_view pattern = m["jewelPattern"].string();
-    out.jewels = pattern.empty()           ? -1
-                 : pattern == "off"        ? 0
-                 : pattern == "chase"      ? 1
-                 : pattern == "chase_fast" ? 2
-                                           : -1;
+    // In enum JewelPattern's own order.
+    static constexpr std::array<std::string_view, 7> kPatterns{
+        "off", "chase", "chase_fast", "steady_progress", "burst", "strobe", "fade"};
+    const auto pattern = std::ranges::find(kPatterns, m["jewelPattern"].string());
+    if (pattern != kPatterns.end()) {
+      out.jewels = static_cast<JewelPattern>(pattern - kPatterns.begin());
+    }
+    out.marqueeHz = r.optional(m["marqueeHz"], "marqueeHz", 0.0, 0.0, 30.0);
+    if (const std::string_view anim = m["boardAnim"].string(); !anim.empty()) {
+      const auto& scenes = spec.presentation.scenes;
+      const auto it = std::ranges::find(scenes, anim, &BoardScene::name);
+      if (it == scenes.end()) {
+        r.fail("boardAnim: no animation called " + std::string(anim));
+      } else {
+        out.scene = static_cast<int>(it - scenes.begin());
+      }
+    }
     track.t = r.optional(m["t"], "message t", static_cast<double>(track.t), 0.0, kLongest);
     track.seconds =
         r.optional(m["seconds"], "message seconds", static_cast<double>(track.seconds), 0.0, kLongest);
@@ -1113,6 +1126,105 @@ struct ShowReader {
             static_cast<std::uint8_t>(value)};
   }
 
+  std::vector<Key> keys(const Json& v, const std::string& what, double low, double high) {
+    std::vector<Key> out;
+    float last = 0.0F;
+    if (v.items().size() > 64) {
+      r.fail(what + ": too many keys");
+      return out;
+    }
+    for (const Json& k : v.items()) {
+      const Vec2 pair = r.point(k, what);
+      if (pair.x < last || static_cast<double>(pair.y) < low || static_cast<double>(pair.y) > high) {
+        r.fail(what + ": keys out of order or range");
+        break;
+      }
+      last = pair.x;
+      out.push_back({pair.x, pair.y});
+    }
+    return out;
+  }
+
+  void sceneSprite(const Json& v, BoardScene& scene) {
+    SceneSprite s;
+    const std::string what = "boardAnimations " + scene.name;
+    const std::string sheet = r.text(v["sheet"], what + " sheet");
+    const auto it = std::ranges::find(spec.sheets, sheet, &Sheet::id);
+    if (it == spec.sheets.end()) {
+      r.fail(what + ": no sheet called " + sheet);
+      return;
+    }
+    s.sheet = static_cast<int>(it - spec.sheets.begin());
+    for (const Json& f : v["frames"].items()) {
+      const auto frame = std::ranges::find(it->frames, f.string());
+      if (frame == it->frames.end() || s.frames.size() >= 64) {
+        r.fail(what + ": no frame called " + std::string(f.string()) + " on " + sheet);
+        return;
+      }
+      s.frames.push_back(static_cast<std::uint16_t>(frame - it->frames.begin()));
+    }
+    if (v["sizeMode"].string("window_height") != "window_height") {
+      r.fail(what + ": only window_height sizes are read");
+    }
+    s.rate = field(v, "frameRateHz", 0.0F, 0.0, 120.0);
+    s.order = field(v, "zOrder", 0.0F, -1000.0, 1000.0);
+    s.ease = ease(v["ease"], Ease::Linear);
+    s.additive = v["blend"].string() == "additive";
+    s.x = keys(v["x"], what + " x", -10.0, 10.0);
+    s.y = keys(v["y"], what + " y", -10.0, 10.0);
+    s.scale = keys(v["scale"], what + " scale", 0.0, 10.0);
+    s.rotate = keys(v["rotateDeg"], what + " rotateDeg", -36000.0, 36000.0);
+    s.alpha = keys(v["alpha"], what + " alpha", 0.0, 1.0);
+    if (!v["tint"].isNull()) {
+      s.tinted = true;
+      s.tint = colour(v["tint"], what + " tint");
+    }
+    scene.sprites.push_back(std::move(s));
+  }
+
+  // The scenes behind messages. The design has them on the cabinet only.
+  void scenes(const Json& v) {
+    if (v.members().size() > 64) {
+      r.fail("too many boardAnimations");
+      return;
+    }
+    for (const auto& [name, value] : v.members()) {
+      BoardScene scene;
+      scene.name = name;
+      const std::string what = "boardAnimations " + scene.name;
+      const std::string_view target = value["target"]["widePanel"].string("window1");
+      scene.windows = target == "window2"       ? kSceneSecond
+                      : target == "window3"     ? kSceneBays
+                      : target == "all_windows" ? std::uint8_t{kSceneTitle | kSceneSecond | kSceneBays}
+                                                : kSceneTitle;
+      const Json& words = value["textBehavior"];
+      scene.scrim = field(words, "darkenCenterScrimAlpha", 0.0F, 0.0, 1.0);
+      scene.alpha = field(words, "widePanelAlpha", 1.0F, 0.0, 1.0);
+      if (field(words, "textStartSec", 0.0F, 0.0, kLongest) > 0.0F) {
+        warn(what + ": textStartSec is not read");
+      }
+      if (value["portraitStripEnabled"].boolean(false)) {
+        warn(what + ": scenes are not drawn on a portrait strip");
+      }
+      scene.loop = value["loop"].boolean(true);
+      scene.cycle = field(value, "cycleSec", 1.0F, 0.05, kLongest);
+      const Json& still = value["reduceMotion"];
+      scene.stillAt = field(still, "sampleAtSec", 0.0F, 0.0, kLongest);
+      scene.stillAlpha = field(still, "alphaScale", 0.5F, 0.0, 1.0);
+      scene.fadeIn = field(still, "fadeInSec", 0.0F, 0.0, 10.0);
+      scene.fadeOut = field(still, "fadeOutSec", 0.0F, 0.0, 10.0);
+      if (value["sprites"].items().size() > kSceneSprites) {
+        r.fail(what + ": too many sprites");
+        return;
+      }
+      for (const Json& sprite : value["sprites"].items()) {
+        sceneSprite(sprite, scene);
+      }
+      std::ranges::stable_sort(scene.sprites, {}, &SceneSprite::order);
+      spec.presentation.scenes.push_back(std::move(scene));
+    }
+  }
+
   void presentation(const Json& v) {
     Presentation& p = spec.presentation;
     const Json& gi = v["giBaseline"];
@@ -1167,8 +1279,8 @@ struct ShowReader {
     p.scorePopPeak = field(hud, "scorePopPeakScale", 1.0F, 1.0, 3.0);
     p.scorePopSeconds = field(hud, "scorePopSeconds", 0.0F, 0.0, 10.0);
     p.scorePopEase = ease(hud["scorePopEase"], p.scorePopEase);
-    p.jewelHz = field(hud, "jewelChaseHz", p.jewelHz, 0.0, 30.0);
-    p.jewelFastHz = field(hud, "jewelChaseFastHz", p.jewelFastHz, 0.0, 30.0);
+    p.marqueeHz = field(hud, "marqueeBulbsHz", p.marqueeHz, 0.0, 30.0);
+    scenes(v["boardAnimations"]);
     trail(v["ballTrail"]);
     const Json& readout = v["baselineStatusDisplay"];
     if (readout.isNull()) {

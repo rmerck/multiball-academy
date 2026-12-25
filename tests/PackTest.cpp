@@ -16,6 +16,7 @@
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/BoardScene.hpp"
 #include "core/pack/Archive.hpp"
 #include "core/pack/Interface.hpp"
 #include "core/pack/MenuDesign.hpp"
@@ -3926,6 +3927,123 @@ void packCheckFlashPlaces() {
 
 // The Maw's super jackpot darkens the room and brings it up again within a
 // third of a second: the room's light follows, after the flashers beside it.
+// The scenes behind messages, the jewels' words, and one message handing the
+// board to the next with no score between.
+void packCheckBoardScenes() {
+  for (const char* table : {"abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"}) {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + table + "/table.json");
+    std::string error;
+    const auto spec = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+    CHECK(spec.has_value());
+    if (!spec) {
+      continue;
+    }
+    const auto& scenes = spec->presentation.scenes;
+    CHECK(scenes.size() >= 9);
+    std::vector<bool> used(scenes.size(), false);
+    for (const auto& message : spec->messages) {
+      if (message.scene >= 0) {
+        used[static_cast<std::size_t>(message.scene)] = true;
+      }
+    }
+    CHECK(std::ranges::count(used, false) == 0);
+    std::array<pack::ScenePart, pack::kSceneSprites> parts{};
+    std::array<pack::ScenePart, pack::kSceneSprites> later{};
+    for (const auto& scene : scenes) {
+      // A looping scene comes round, and with less motion it stands still.
+      const std::size_t n = pack::placeScene(scene, 0.3F, 1.0F, false, parts);
+      CHECK(n > 0);
+      CHECK(pack::placeScene(scene, 0.3F + scene.cycle, 1.0F, false, later) == n);
+      CHECK(std::abs(parts[0].x - later[0].x) < 0.001F);
+      CHECK(std::abs(parts[0].alpha - later[0].alpha) < 0.001F);
+      const std::size_t still = pack::placeScene(scene, 1.0F, 1.0F, true, parts);
+      CHECK(pack::placeScene(scene, 1.4F, 1.0F, true, later) == still);
+      for (std::size_t i = 0; i < still; ++i) {
+        CHECK(parts[i].x == later[i].x && parts[i].degrees == later[i].degrees);
+      }
+      CHECK(pack::placeScene(scene, 0.0F, 1.0F, true, parts) == 0);
+    }
+  }
+
+  using pack::JewelPattern;
+  const auto lit = [](const std::array<pack::Jewel, pack::kJewels>& j) {
+    return std::ranges::count_if(j, [](const pack::Jewel& b) { return b.frame > 0; });
+  };
+  CHECK(lit(pack::jewelsAt(JewelPattern::Off, 3.0, 6, false)) == 0);
+  CHECK(lit(pack::jewelsAt(JewelPattern::Progress, 3.0, 2, false)) == 2);
+  CHECK(pack::jewelsAt(JewelPattern::Chase, 0.0, 0, false)[0].frame == 1);
+  CHECK(pack::jewelsAt(JewelPattern::Chase, 0.25, 0, false)[0].frame == 2);
+  CHECK(pack::jewelsAt(JewelPattern::Chase, 0.25, 0, true)[0].frame == 1);
+  CHECK(pack::jewelsAt(JewelPattern::Burst, 0.01, 0, false)[2].frame > 0);
+  CHECK(pack::jewelsAt(JewelPattern::Burst, 0.01, 0, false)[0].frame == 0);
+  CHECK(lit(pack::jewelsAt(JewelPattern::Strobe, 0.0, 0, false)) == 3);
+  CHECK(std::abs(pack::jewelsAt(JewelPattern::Fade, 0.0, 0, false)[0].alpha - 0.15F) < 0.001F);
+  // No bulb comes on more than three times in a second, however fast the
+  // design asks the arch to chase, nor in a strobe or a burst.
+  const auto most = [](auto on) {
+    std::vector<int> rises;
+    bool was = on(0);
+    for (int i = 1; i < 1200; ++i) {
+      const bool is = on(i);
+      if (is && !was) {
+        rises.push_back(i);
+      }
+      was = is;
+    }
+    std::size_t worst = 0;
+    for (std::size_t i = 0, j = 0; i < rises.size(); ++i) {
+      while (rises[i] - rises[j] >= 120) {
+        ++j;
+      }
+      worst = std::max(worst, i - j + 1);
+    }
+    return worst;
+  };
+  CHECK(most([](int i) { return pack::archBulbLit(0, i / 120.0, 2.4F); }) <= 3);
+  for (const auto pattern : {JewelPattern::Strobe, JewelPattern::Burst}) {
+    for (std::size_t bulb = 0; bulb < pack::kJewels; ++bulb) {
+      CHECK(most([&](int i) {
+              return pack::jewelsAt(pattern, i / 120.0, 0, false)[bulb].frame > 0;
+            }) <= 3);
+    }
+  }
+
+  // One message straight after another, and on a phone the score shown again
+  // after 3.6 seconds hidden.
+  pack::BoardRules rules;
+  for (const bool strip : {false, true}) {
+    pack::LedBoard board;
+    board.setStrip(strip);
+    const auto item = [&](int priority, const char* title) {
+      pack::BoardItem i;
+      i.priority = priority;
+      i.seconds = i.stripHold = 1.5F;
+      i.replacesScore = true;
+      (void)std::snprintf(i.title.data(), i.title.size(), "%s", title);
+      return i;
+    };
+    board.post(item(7, "one"));
+    board.post(item(7, "two"));
+    board.post(item(7, "three"));
+    board.post(item(7, "four"));
+    int bare = 0;
+    int handed = 0;
+    bool began = false;
+    for (std::uint64_t step = 0; step < 720; ++step) {
+      board.step(step, rules, false);
+      const auto view = board.view();
+      began = began || view.item != nullptr;
+      bare += began && view.item == nullptr ? 1 : 0;
+      handed += view.from != nullptr ? 1 : 0;
+      if (view.item != nullptr && std::string_view(view.item->title.data()) == "four") {
+        break;
+      }
+    }
+    CHECK(handed > 0);
+    CHECK(strip ? bare >= 144 : bare == 0);
+  }
+}
+
 void packCheckShippedRoomCurve() {
   std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
   std::string error;
@@ -4292,6 +4410,7 @@ void testPack() {
   packCheckPointsRiserAndWash();
   packCheckFlashPlaces();
   packCheckShippedRoomCurve();
+  packCheckBoardScenes();
   packCheckAbyssEndOfBall();
   packCheckAbyssBonusSkipAndPost();
   packCheckReducedToySpin();

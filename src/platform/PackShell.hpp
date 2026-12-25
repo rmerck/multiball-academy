@@ -207,6 +207,7 @@ class PackShell {
   void stepShows();
   void rollScore(double seconds);
   // A round glow of light, `radius` points, centred on (x, y).
+  void drawBoardLights(const pack::DesignScreen& where, const PackSkin::Readout& now);
   void glow(float x, float y, float radius, pack::Tone colour, float alpha, bool rays,
             bool additive = true);
   void drawFx(const SDL_FRect& area, bool underBalls);
@@ -269,6 +270,7 @@ class PackShell {
   TexturePtr starGlow_;
   TexturePtr flashCore_;
   std::map<FxTint, TexturePtr> fxTints_;
+  mutable BoardArt boardArt_;  // Draws into its own target.
   float tintAlpha_ = 0.0F;  // A show's wash over the table, eased.
   pack::Tone tint_{};
   bool showMusic_ = false;  // A show has set the music.
