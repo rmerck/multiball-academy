@@ -57,9 +57,10 @@ struct Layout {
   Rect nudgeLeftButton;
   Rect centreButton;
   Rect nudgeRightButton;
-  // Everything below the status display, left and right of the composition's
-  // centre line, out to the canvas edges. The buttons lie inside the zones
-  // and take precedence over them. Empty for Desktop.
+  // The space around each flipper's drawn pad, out to the canvas edge and
+  // down to the foot of the safe area (never into the band below it, where
+  // the swipe that leaves the app begins). Buttons take precedence where
+  // they lie inside a zone. Empty for Desktop.
   Rect flipperLeftZone;
   Rect flipperRightZone;
 };
@@ -74,6 +75,10 @@ inline constexpr float kDeckMinHeight = 120.0F;
 inline constexpr float kDeckMaxHeight = 416.0F;
 inline constexpr float kStackWidth = kPlayfieldWidth;
 inline constexpr float kStackMinHeight = kStripHeight + kPlayfieldHeight + kDeckMinHeight;
+// How far a flipper zone reaches above what is drawn for it: over the foot
+// of the table (Stack), or above the thumb's mark on the panel (Classic).
+inline constexpr float kStackFlipperReach = 48.0F;
+inline constexpr float kClassicFlipperReach = 192.0F;
 
 // The flat colour behind the composition on a touch screen (red, green,
 // blue): gutters, the bands outside the safe area, the desktop's letterbox

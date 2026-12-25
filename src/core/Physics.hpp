@@ -120,8 +120,11 @@ class PhysicsWorld {
   // 9.5 m/s it cannot climb the launch curve and comes back to the plunger.
   static constexpr float kPlungerMinSpeed = 9.6F;   // Lightest tap.
   static constexpr float kPlungerMaxSpeed = 12.5F;  // Full draw.
+  static constexpr float kPlungerEaseSpeed = 0.5F;  // Abandoned.
 
   void setPlunger(bool held) noexcept;
+  // Lets a drawn plunger back slowly, so that it fires nothing.
+  void abandonPlunger() noexcept;
   // How far the plunger is drawn back, in pixels: 0 at rest.
   [[nodiscard]] float plungerPull() const noexcept { return plungerPull_; }
 

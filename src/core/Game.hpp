@@ -157,6 +157,12 @@ class Game {
 
   // Advances the simulation by one fixed step.
   void step(const InputState& input);
+  // The system took the finger off the plunger: it eases home and fires
+  // nothing.
+  void abandonPlunger() noexcept {
+    physics_.abandonPlunger();
+    previousInput_.plunger = false;
+  }
 
   // Derived from the step count so it cannot drift from it.
   [[nodiscard]] double simTime() const noexcept {

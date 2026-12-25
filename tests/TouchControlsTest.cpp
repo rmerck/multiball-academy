@@ -279,6 +279,35 @@ void testCancelling(const Layout& layout) {
   CHECK(nothingHeld(controls.held()));
 }
 
+// A finger the system takes off the plunger is told apart from one that
+// lifts.
+void testAbandonedLaunch(const Layout& layout) {
+  const CanvasPoint centre = centreOf(layout.centreButton);
+  TouchControls controls;
+  send(controls, layout, 1, TouchPhase::Down, centre, kAwaiting);
+  send(controls, layout, 1, TouchPhase::Up, centre, kAwaiting);
+  CHECK(!controls.takeLaunchAbandoned());
+  CHECK(controls.takePressed().plunger);
+
+  send(controls, layout, 2, TouchPhase::Down, centre, kAwaiting);
+  send(controls, layout, 2, TouchPhase::Cancel, centre, kAwaiting);
+  // The press that was not yet taken goes with it.
+  CHECK(!controls.takePressed().plunger);
+  CHECK(controls.takeLaunchAbandoned());
+  CHECK(!controls.takeLaunchAbandoned());
+
+  send(controls, layout, 3, TouchPhase::Down, centre, kAwaiting);
+  controls.cancelAll();
+  CHECK(controls.takeLaunchAbandoned());
+
+  // Another finger still on the plunger: it is not abandoned.
+  send(controls, layout, 4, TouchPhase::Down, centre, kAwaiting);
+  send(controls, layout, 5, TouchPhase::Down, centre, kAwaiting);
+  send(controls, layout, 4, TouchPhase::Cancel, centre, kAwaiting);
+  CHECK(!controls.takeLaunchAbandoned() && controls.held().plunger);
+  send(controls, layout, 5, TouchPhase::Up, centre, kAwaiting);
+}
+
 void testTooManyFingers(const Layout& layout) {
   const CanvasPoint left = flipperPoint(layout, true);
   const CanvasPoint right = flipperPoint(layout, false);
@@ -318,9 +347,22 @@ void testMargins() {
   CHECK(phone.composition == pinball::screen::Composition::Stack);
   CHECK(phone.safe.y > 0.0F && phone.safe.y + phone.safe.h < phone.canvasHeight);
   TouchControls controls;
-  // Under the home indicator, below the safe area: still the flipper.
-  const float bottom = phone.canvasHeight - 1.0F;
-  CHECK(bottom > phone.safe.y + phone.safe.h);
+  // Under the home indicator, below the safe area: nothing, or the swipe
+  // that leaves the app would work a flipper.
+  for (const float low : {phone.safe.y + phone.safe.h + 1.0F, phone.canvasHeight - 1.0F}) {
+    send(controls, phone, 11, TouchPhase::Down, {phone.canvasWidth * 0.25F, low});
+    send(controls, phone, 12, TouchPhase::Down, {phone.canvasWidth * 0.75F, low});
+    send(controls, phone, 13, TouchPhase::Down, {phone.canvasWidth * 0.5F, low});
+    CHECK(nothingHeld(controls.held()) && nothingHeld(controls.takePressed()));
+    // Nor when it travels up over the controls.
+    send(controls, phone, 11, TouchPhase::Move, {phone.canvasWidth * 0.25F, phone.safe.y + phone.safe.h - 50.0F});
+    CHECK(nothingHeld(controls.held()));
+    for (std::uint64_t id = 11; id <= 13; ++id) {
+      send(controls, phone, id, TouchPhase::Cancel, {0.0F, low});
+    }
+  }
+  // Just above the band: the flipper.
+  const float bottom = phone.safe.y + phone.safe.h - 1.0F;
   send(controls, phone, 1, TouchPhase::Down, {phone.canvasWidth * 0.25F, bottom});
   send(controls, phone, 2, TouchPhase::Down, {phone.canvasWidth * 0.75F, bottom});
   CHECK(controls.held().leftFlipper && controls.held().rightFlipper);
@@ -341,9 +383,14 @@ void testMargins() {
   // A tablet in portrait has gutters beside the column: flipper zone too.
   const Layout pad = presetLayout("pad-portrait");
   CHECK(pad.playfield.x > 8.0F);
-  send(controls, pad, 6, TouchPhase::Down, {2.0F, pad.playfield.y + 400.0F});
-  send(controls, pad, 7, TouchPhase::Down, {pad.canvasWidth - 2.0F, pad.playfield.y + 400.0F});
+  send(controls, pad, 6, TouchPhase::Down, {2.0F, pad.deck.y + 40.0F});
+  send(controls, pad, 7, TouchPhase::Down, {pad.canvasWidth - 2.0F, pad.deck.y + 40.0F});
   CHECK(controls.held().leftFlipper && controls.held().rightFlipper);
+  controls.cancelAll();
+  // Beside the table they are not: the zones are the room round the pads.
+  send(controls, pad, 8, TouchPhase::Down, {2.0F, pad.playfield.y + 400.0F});
+  send(controls, pad, 9, TouchPhase::Down, {pad.canvasWidth - 2.0F, pad.playfield.y + 400.0F});
+  CHECK(nothingHeld(controls.held()));
 }
 
 void testLayoutChange() {
@@ -409,9 +456,9 @@ void testCanvasPoint() {
   CHECK(origin.x == 0.0F && origin.y == 0.0F);
   const CanvasPoint corner = pinball::canvasPoint(phone, 1.0F, 1.0F);
   CHECK(corner.x == phone.canvasWidth && corner.y == phone.canvasHeight);
-  // The far corner of the window is the far corner of the flipper zone.
+  // The far corner of the window is below the safe area: nobody's.
   const CanvasPoint last = pinball::canvasPoint(phone, 0.999F, 0.999F);
-  CHECK(pinball::screen::contains(phone.flipperRightZone, last.x, last.y));
+  CHECK(!pinball::screen::contains(phone.flipperRightZone, last.x, last.y));
   // A position that is not a number is on nothing.
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float inf = std::numeric_limits<float>::infinity();
@@ -646,6 +693,7 @@ void testTouchControls() {
     testCentreButton(layout);
     testNudgeAndPause(layout);
     testCancelling(layout);
+    testAbandonedLaunch(layout);
     testTooManyFingers(layout);
     testOverlayTargets(layout);
   }
