@@ -937,6 +937,14 @@ void burst(SDL_Renderer* renderer, const PackSkin::Readout& now, SDL_Texture* ar
   SDL_SetTextureAlphaModFloat(art, 1.0F);
 }
 
+// The room for words inside a lit window's frame: what say() and sayLine()
+// take 0.94 of.
+screen::Rect inside(screen::Rect r, float frame) noexcept {
+  r.x += frame * 0.5F;
+  r.w = std::max(0.0F, r.w - frame);
+  return r;
+}
+
 SDL_Color halo(pack::Tone tone) noexcept { return {tone.red, tone.green, tone.blue, 255}; }
 
 // The dark glass behind the status readout.
@@ -1007,7 +1015,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         // own time for scrolling.
         const bool second = who.words->second;
         const bool takeover = who.item->mode == pack::BoardMode::Takeover;
-        oneLine(who.words->title.whole, where.score,
+        oneLine(who.words->title.whole, inside(where.score, 9.3F),
                 where.score.h * (takeover ? 0.95F : 0.75F) * look.scale,
                 {&fontOf(second ? now.rules->subtitle : now.rules->title), halo(who.item->tube)},
                 look.alpha, look.squash, who.age - (second ? who.item->stripHold * 0.5F : 0.0F));
@@ -1050,7 +1058,8 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         if (who.item->replacesScore) {
-          oneLine(who.words->sub.whole, where.status, where.status.h * 0.62F * look.scale,
+          oneLine(who.words->sub.whole, inside(where.status, 6.7F),
+                  where.status.h * 0.62F * look.scale,
                   {&fontOf(now.rules->subtitle), halo(who.item->tube)}, look.alpha, look.squash,
                   who.age);
           return;
@@ -1058,7 +1067,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         // The ticker: its title, the score untouched.
         const Line& line = who.words->title.whole.count > 0 ? who.words->title.whole
                                                             : who.words->sub.whole;
-        oneLine(line, where.status, where.status.h * 0.62F * look.scale,
+        oneLine(line, inside(where.status, 6.7F), where.status.h * 0.62F * look.scale,
                 {&fontOf(now.rules->ticker), halo(who.item->tube)}, look.alpha, look.squash,
                 who.age);
       });
@@ -1135,7 +1144,7 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         behind(who, pack::kSceneTitle, where.score, look, true);
-        say(renderer, who.words->title, where.score, r.h * 0.069F,
+        say(renderer, who.words->title, inside(where.score, 18.0F), r.h * 0.069F,
             {&fontOf(rules.title), halo(who.item->tube)}, look.alpha, look.squash, true,
             look.scale);
       });
@@ -1147,7 +1156,7 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         behind(who, pack::kSceneSecond, where.status, look, false);
-        say(renderer, who.words->sub, where.status, r.h * 0.046F,
+        say(renderer, who.words->sub, inside(where.status, 18.0F), r.h * 0.046F,
             {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
             look.scale);
       });
@@ -1183,10 +1192,10 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const auto upperOver = [&](const Told& who, const Look& look) {
         if (who.item->replacesWide) {
           line(grouped(now.score), rules.line1Y, 0.8F * where.scoreText.height * now.scoreScale,
-               wide, gold, look.alpha, look.squash);
+               std::min(wide, 0.94F * (upper.w - 18.0F)), gold, look.alpha, look.squash);
           return;
         }
-        say(renderer, who.words->title, upper, r.h * 0.032F,
+        say(renderer, who.words->title, inside(upper, 18.0F), r.h * 0.032F,
             {&fontOf(rules.title), halo(who.item->tube)}, look.alpha, look.squash, false,
             look.scale);
   };
@@ -1216,12 +1225,12 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const auto lowerOver = [&](const Told& who, const Look& look) {
         if (who.item->replacesWide) {
           const Style ticker{&fontOf(rules.ticker), halo(who.item->tube)};
-          say(renderer, phrase(*ticker.font, ball), lower, r.h * 0.032F, ticker, look.alpha,
-              look.squash);
+          say(renderer, phrase(*ticker.font, ball), inside(lower, 18.0F), r.h * 0.032F,
+              ticker, look.alpha, look.squash);
           return;
         }
         if (who.words->sub.whole.count > 0) {
-          say(renderer, who.words->sub, lower, r.h * 0.030F,
+          say(renderer, who.words->sub, inside(lower, 18.0F), r.h * 0.030F,
               {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
               look.scale);
         }
