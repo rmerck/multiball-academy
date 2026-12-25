@@ -194,6 +194,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"t": 0.92, "sound": "sfx_focus_move.wav", "gain": 0.40},
                 {"t": 0.40, "music": "music_menu_theme.wav", "fadeInSec": 1.10},
             ],
+            "voiceTriggers": [
+                {"t": 0.45, "voice": "vo_multiball_academy"},
+            ],
             "elements": {
                 "backdrop": {
                     "t0": 0.00, "t1": 0.40, "easing": "easeOutCubic",
@@ -292,7 +295,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "incoming": {"offsetXPt": [52.0, 0.0], "alpha": [0.0, 1.0]},
                 "neonWipe": {"sprite": "fx_comet_trail", "t0": 0.02, "t1": 0.26, "normX": [1.05, -0.05], "alpha": 0.55, "additive": True},
                 "sound": "sfx_button_confirm.wav",
+                "voice": "vo_select_table",
                 "musicCrossfadeSec": 0.45,
+                "musicIncoming": "music_table_select.wav",
                 "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
             },
             "table_select_to_title": {
@@ -302,6 +307,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "neonWipe": {"sprite": "fx_comet_trail", "t0": 0.02, "t1": 0.24, "normX": [-0.05, 1.05], "alpha": 0.48, "additive": True},
                 "sound": "sfx_back_close.wav",
                 "musicCrossfadeSec": 0.45,
+                "musicIncoming": "music_menu_theme.wav",
                 "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
             },
             "push_subpage": {
@@ -345,6 +351,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                         "seamAuraSprite": "fx_bloom_orb",
                         "seamAuraPulseHz": 0.80,
                         "seamAuraAlphaRange": [0.22, 0.44],
+                        "loopSound": "sfx_loading_spin.wav",
                     },
                     "showLoadingLabelAfterClosedSec": 0.35,
                     "loadingLabelFadeInSec": 0.18,
@@ -362,26 +369,29 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "phases": [
                     {"name": "button_actuate", "t0": 0.00, "t1": 0.14, "buttonState": "pressed",
                      "ringFx": {"sprite": "fx_neon_ring", "scale": [0.45, 1.85], "alpha": [0.95, 0.0], "easing": "easeOutExpo", "additive": True},
-                     "sound": "sfx_play_start.wav"},
+                     "sound": "sfx_play_start.wav", "voice": "vo_play_ball"},
                     {"name": "card_punch_bloom", "t0": 0.08, "t1": 0.48, "easing": "easeOutBack",
                      "heroCardScale": [1.00, 1.15], "themeBloomAlpha": [0.35, 0.80], "chromeFadeAlpha": [1.0, 0.0]},
                     {"name": "curtain_close_and_seam_flare", "t0": 0.14, "t1": 0.50, "easing": "easeInOutCubic",
                      "leftWingNormX": [-0.55, 0.00], "rightWingNormX": [1.05, 0.50],
-                     "sound": "sfx_transition_curtain.wav",
+                     "sound": "sfx_transition_wings_close.wav",
                      "seamImpactAtSec": 0.48,
                      "seamFx": [
                          {"sprite": "fx_glint_flare", "durSec": 0.34, "scale": [0.4, 1.55, 0.0], "alpha": [0.85, 0.0], "additive": True},
                          {"sprite": "fx_spark_burst", "durSec": 0.36, "scale": [0.4, 1.25], "alpha": [0.72, 0.0], "additive": True},
                      ]},
                     {"name": "async_load_hold_loop", "minHoldSec": 0.28, "showLabelAfterSec": 0.35, "minLabelVisibleSec": 0.40,
-                     "spinnerAsset": "export/anim_pinball_spin.png", "continuousSpinDegPerSec": 360.0},
+                     "spinnerAsset": "export/anim_pinball_spin.png", "continuousSpinDegPerSec": 360.0,
+                     "loopSound": "sfx_loading_spin.wav"},
                     {"name": "curtain_open_reveal", "durationSec": 0.34, "easing": "easeOutCubic",
                      "leftWingNormX": [0.00, -0.56], "rightWingNormX": [0.50, 1.06],
-                     "playfieldRevealScale": [1.03, 1.00]},
+                     "playfieldRevealScale": [1.03, 1.00],
+                     "sound": "sfx_transition_wings_open.wav"},
                 ],
                 "reduceMotion": {
                     "fadeToVeilSec": 0.22, "minHoldSec": 0.25, "showLabelAfterSec": 0.35,
                     "fadeToPlayfieldSec": 0.22, "mode": "midnight_veil_crossfade", "staticPinballFrame": 0,
+                    "sound": "sfx_transition_curtain.wav",
                 },
             },
             "dialog_open": {
@@ -416,6 +426,13 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "sound": "sfx_pause_resume.wav",
                 "reduceMotion": {"durationSec": 0.10, "mode": "alpha_fade"},
             },
+            "dialog_error_open": {
+                "durationSec": 0.20, "easing": "easeOutBack",
+                "veilAlpha": [0.0, 0.72], "scale": [0.92, 1.00], "alpha": [0.0, 1.0],
+                "sound": "sfx_error_alert.wav",
+                "appliesTo": ["dialog_error", "table_select_error"],
+                "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
+            },
             "toast_slide": {
                 "inSec": 0.22, "holdSec": 2.80, "outSec": 0.18, "easing": "easeOutCubic",
                 "offsetYPt": [-22.0, 0.0, -22.0], "alpha": [0.0, 1.0, 0.0],
@@ -449,6 +466,12 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
             "pipGlint": {"sprite": "fx_glint_flare", "durSec": 0.28, "scale": [0.25, 0.85, 0.0], "additive": True},
             "sound": "sfx_table_switch.wav",
+            "voiceByTable": {
+                "flight_academy": "vo_table_flight_academy",
+                "abyss_carnival": "vo_table_abyss_carnival",
+                "molten_sugar_kingdom": "vo_table_molten_sugar_kingdom",
+                "neon_monster_jam": "vo_table_voltage_fang_festival",
+            },
             "reduceMotion": {"stepDurationSec": 0.16, "mode": "crossfade_card_and_wash", "pinballFlourish": False},
         },
         "control_feedback": {
@@ -474,6 +497,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "squashScale": [1.00, 0.955, 1.00],
                 "ringFx": {"sprite": "fx_neon_ring", "durSec": 0.22, "scale": [0.40, 1.30], "alpha": [0.80, 0.0], "easing": "easeOutExpo", "additive": True},
                 "sound": "sfx_button_confirm.wav",
+                "soundDisabled": "sfx_disabled_bump.wav",
                 "reduceMotion": {"squashScale": [1.00, 0.985, 1.00], "ringFxEnabled": False},
             },
             "danger_armed_pulse": {
@@ -483,6 +507,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "glowColorRgb": [255, 140, 32],
                 "glowAlphaRange": [0.30, 0.85],
                 "soundOnArm": "sfx_warning_arm.wav",
+                "soundOnConfirmReset": "sfx_reset_confirmed.wav",
                 "reduceMotion": {"pulseHz": 0.0, "steadyGlowAlpha": 0.65},
             },
             "toggle_switch": {
@@ -498,6 +523,13 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "pitchScaleRange": [0.88, 1.16],
                 "reduceMotion": {"lampFlareSec": 0.06, "trailGlowEnabled": False},
             },
+            "disabled_tap": {
+                "durationSec": 0.14, "easing": "easeOutCubic",
+                "shakeOffsetXPt": [-4.0, 4.0, -2.0, 0.0],
+                "sound": "sfx_disabled_bump.wav",
+                "triggers": ["button_disabled_tap", "range_limit_bump"],
+                "reduceMotion": {"shakeOffsetXPt": [0.0, 0.0], "durationSec": 0.08},
+            },
         },
         "celebrations": {
             "new_high_score": {
@@ -507,6 +539,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     {"t": 0.00, "sound": "sfx_new_high_score.wav", "gain": 0.95},
                     {"t": 0.30, "sound": "sfx_initials_step.wav", "repeatEverySec": 0.085, "untilSec": 1.58, "gain": 0.30},
                     {"t": 1.65, "sound": "sfx_initials_lock.wav", "gain": 0.88},
+                ],
+                "voiceTriggers": [
+                    {"t": 0.18, "voice": "vo_new_high_score"},
                 ],
                 "starburst": {
                     "asset": "export/anim_celebration_burst.png",
@@ -534,8 +569,12 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "rankFreeVariantAppliesTo": ["abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
                 "soundTriggers": [
                     {"t": 0.00, "sound": "sfx_game_over_curtain.wav", "gain": 0.85},
-                    {"t": 0.66, "sound": "sfx_initials_lock.wav", "gain": 0.90},
+                    {"t": 0.66, "sound": "sfx_rank_up.wav", "gain": 0.90},
                     {"t": 0.72, "sound": "sfx_page_turn.wav", "gain": 0.45},
+                ],
+                "voiceTriggers": [
+                    {"t": 0.05, "voice": "vo_game_over"},
+                    {"t": 0.72, "voice": "vo_rank_up", "condition": "table.supportsRanks and rankIncreased"},
                 ],
                 "scoreCountUp": {"t0": 0.12, "t1": 0.72, "easing": "easeOutQuart"},
                 "medalDrop": {
@@ -647,6 +686,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"target": "title_logo_sheen", "prop": "normX", "keys": [[0.56, -0.35], [1.36, 1.35]], "easing": "easeInOutSine"},
                 {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.86, "stagger": 0.065, "dur": 0.34, "from": 24.0, "to": 0.0, "easing": "easeOutBack"},
                 {"sound": "sfx_title_intro.wav", "t": 0.00},
+                {"voice": "vo_multiball_academy", "t": 0.45},
                 {"sound": "sfx_page_turn.wav", "t": 0.62},
                 {"sound": "sfx_focus_move.wav", "t": 0.92},
             ],
@@ -697,7 +737,10 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 0.74, "seconds": 0.34, "scale": [0.40, 2.20], "alpha": [1.0, 0.0], "additive": True},
                 {"fx": "fx_spark_burst", "sheet": "export/menu_fx.png", "t": 0.74, "seconds": 0.36, "scale": [0.50, 1.60], "alpha": [0.95, 0.0], "additive": True},
                 {"sound": "sfx_play_start.wav", "t": 0.00},
-                {"sound": "sfx_transition_curtain.wav", "t": 0.44},
+                {"voice": "vo_play_ball", "t": 0.05},
+                {"sound": "sfx_transition_wings_close.wav", "t": 0.44},
+                {"loopSound": "sfx_loading_spin.wav", "t": 0.80, "stopAtSec": 1.06},
+                {"sound": "sfx_transition_wings_open.wav", "t": 1.06},
             ],
         },
         {
@@ -717,6 +760,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 1.65, "seconds": 1.30, "additive": True},
                 {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 1.65, "seconds": 0.40, "scale": [0.3, 1.4], "alpha": [1.0, 0.0], "additive": True},
                 {"sound": "sfx_new_high_score.wav", "t": 0.00},
+                {"voice": "vo_new_high_score", "t": 0.18},
                 {"sound": "sfx_initials_lock.wav", "t": 1.65},
             ],
         },
@@ -736,7 +780,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 0.78, "seconds": 0.56, "scale": [0.25, 0.95], "alpha": [1.0, 0.0], "additive": True},
                 {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.70, "stagger": 0.055, "dur": 0.24, "from": 22.0, "to": 0.0, "easing": "easeOutBack"},
                 {"sound": "sfx_game_over_curtain.wav", "t": 0.00},
-                {"sound": "sfx_initials_lock.wav", "t": 0.66},
+                {"voice": "vo_game_over", "t": 0.05},
+                {"sound": "sfx_rank_up.wav", "t": 0.66},
+                {"voice": "vo_rank_up", "t": 0.72},
             ],
         },
         {
@@ -806,7 +852,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "2.3",
+        "schemaVersion": "2.4",
         "overlapPolicyFile": "show_overlap_policy.json",
         "playfieldPopupsEnabled": False,
         "pauseBehavior": {
@@ -826,7 +872,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ),
         },
         "ledStatusBoardRole": (
-            "Per show_overlap_policy.json v2.3, playfield scoring/banner popups are DISABLED. "
+            "Per show_overlap_policy.json v2.4, playfield scoring/banner popups are DISABLED. "
             "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
             "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
         ),
@@ -917,11 +963,25 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "replacesScoreOnWidePanel": True,
                 "widePanelTakeoverAllWindows": True,
                 "widePanelTakeoverHoldSec": [1.6, 2.4],
+                "postTakeoverBehavior": {
+                    "policy": "return_directly_to_baseline_never_repeat_small",
+                    "shortTakeoverExtendRule": (
+                        "Whenever a Tier 7-11 show's total duration is <= 2.4 s, widePanelTakeoverHoldSec equals the "
+                        "full show duration so the takeover never drops early into a brief sub-second tail."
+                    ),
+                    "longShowTailRule": (
+                        "When a Tier 7-11 show's total duration exceeds the 2.4 s takeover cap (e.g. 2.6-3.5 s "
+                        "multiball or wizard start), at t = 2.4 s Window 1 smoothly restores the live score and "
+                        "Window 3 returns directly to calm steady baseline live status (active mode/multiball/"
+                        "ball-save readout or clean idle glass) — NEVER re-drawing the ended takeover's title and "
+                        "subtitle in small letters in Window 3."
+                    ),
+                },
                 "widePanelTakeoverMapping": {
                     "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
                     "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '+500,000 ARROWS!', '+3,000,000!', '6 HITS FOR SUPER', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
-                    "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
-                    "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF.",
+                    "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold at each table's canonical widePanelPlacementByTable.<tableId>.line1YNorm so the player watches points count up live during the celebration.",
+                    "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400') at each table's canonical widePanelPlacementByTable.<tableId>.line2YNorm in crisp #D6FCFF.",
                 },
                 "replacesScoreOnPortraitStrip": True,
                 "stripPhaseMode": "even_50_50_two_phase_split",
@@ -972,36 +1032,46 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 5, "showPriorityTiers": [11, 10, 9], "boardMode": "full_board_takeover",
                     "durationSec": 2.4, "interruptsUpToTier": 5,
-                    "note": "Matches show_overlap_policy.json v2.3 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
-                    "events": ["game_over", "tilt", "mode_start:wizard", "wizard:start", "wizard:end", "jackpot:wizard_super", "jackpot:super"],
+                    "note": "Matches show_overlap_policy.json v2.4 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+                    "events": [
+                        "game_over", "tilt",
+                        "mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale",
+                        "wizard:end", "wizard:start", "encore:finale",
+                        "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super",
+                        "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super",
+                    ],
                 },
                 {
                     "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
                     "durationSec": 2.0, "interruptsUpToTier": 4,
-                    "note": "Matches show_overlap_policy.json v2.3 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
+                    "note": "Matches show_overlap_policy.json v2.4 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
                     "events": [
                         "multiball_start", "multiball_start:*", "extra_ball", "combo:grand",
-                        "bonus:tower_super", "wizard:victory", "wizard:lit",
+                        "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation",
+                        "encore:chant", "encore:start", "band:full", "wizard:victory", "wizard:lit",
                         "jackpot", "jackpot:*", "mode_complete", "mode_complete:*",
-                        "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus",
+                        "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again",
+                        "bonus", "bonus:*", "batch:royal_blend", "band:solo_complete",
                     ],
                 },
                 {
                     "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
                     "durationSec": 1.6, "interruptsUpToTier": 3,
-                    "note": "Matches show_overlap_policy.json v2.3 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+                    "note": "Matches show_overlap_policy.json v2.4 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
                     "events": [
                         "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
                         "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*",
                         "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain",
+                        "band:recruit", "band:recruit:*", "batch:ready", "batch:overboil",
                     ],
                 },
                 {
                     "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
                     "durationSec": 1.3, "interruptsUpToTier": 2,
-                    "note": "Matches show_overlap_policy.json v2.3 progression_step (5); never interrupts >= tier 3 banners.",
+                    "note": "Matches show_overlap_policy.json v2.4 progression_step (5); never interrupts >= tier 3 banners.",
                     "events": [
                         "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
+                        "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*",
                         "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*",
                         "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*",
                         "post:up", "post:down", "diverter:*", "sunk:*",
@@ -1010,7 +1080,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 1, "showPriorityTiers": [4, 3], "boardMode": "message_bay",
                     "durationSec": 1.1, "interruptsUpToTier": 1,
-                    "note": "Matches show_overlap_policy.json v2.3 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
+                    "note": "Matches show_overlap_policy.json v2.4 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
                     "events": [
                         "rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*",
                         "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*",
@@ -1027,24 +1097,48 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "widePanelPlacement": {
             "appliesTo": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
             "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
-            "line1YNorm": 0.562,
-            "line2YNorm": 0.678,
+            "line1YNorm": 0.566,
+            "line2YNorm": 0.680,
+            "hasStatusBulbs": True,
+            "statusBulbsYNorm": 0.736,
             "line1Font": "arcade_cyan",
             "line2Font": "arcade_cyan",
             "line2TintDefault": "#FFE85A",
-            "line1UpperGlassWindowNorm": {
-                "yCenter": 0.562, "rect": [0.24, 0.526, 0.52, 0.074],
-                "font": "arcade_cyan", "minCapPt": 9.5,
-            },
-            "line2LowerGlassWindowNorm": {
-                "yCenter": 0.678, "rect": [0.24, 0.640, 0.52, 0.074],
-                "font": "arcade_cyan", "tintRgb": [255, 232, 90], "minCapPt": 9.5,
-            },
             "rule": (
-                "Matches show_overlap_policy.json v2.3 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and "
-                "Line 2 (y=0.678, default tint #FFE85A) ALWAYS use the full ASCII 32..95 arcade_cyan glyph atlas "
-                "strictly clear of the ornamental divider [0.604..0.638]. score_gold is used strictly for pure numeric score readouts."
+                "Default fallback matches Abyss Carnival & Flight Academy. Game engine and preview renderer MUST read "
+                "per-table coordinates from widePanelPlacementByTable[<tableId>] below (verbatim from "
+                "show_overlap_policy.json v2.4) so every table's painted frame, neon tubes, dividers, and bulbs align 1:1."
             ),
+        },
+        "widePanelPlacementByTable": {
+            "abyss_carnival": {
+                "line1YNorm": 0.566,
+                "line2YNorm": 0.680,
+                "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+                "hasStatusBulbs": True,
+                "statusBulbsYNorm": 0.736,
+            },
+            "molten_sugar_kingdom": {
+                "line1YNorm": 0.578,
+                "line2YNorm": 0.687,
+                "ornamentalDividerKeepoutYNorm": None,
+                "hasStatusBulbs": False,
+                "statusBulbsYNorm": None,
+            },
+            "neon_monster_jam": {
+                "line1YNorm": 0.597,
+                "line2YNorm": 0.670,
+                "ornamentalDividerKeepoutYNorm": None,
+                "hasStatusBulbs": True,
+                "statusBulbsYNorm": 0.720,
+            },
+            "flight_academy": {
+                "line1YNorm": 0.566,
+                "line2YNorm": 0.680,
+                "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+                "hasStatusBulbs": True,
+                "statusBulbsYNorm": 0.736,
+            },
         },
         "phoneAndPortraitStripPlacement": {
             "container": "hud_strip_center_bay",
@@ -1075,8 +1169,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         },
         "idleHints": {
             "showAfterIdleAtPlungerSec": 2.0,
-            "touch":   {"line1": "HOLD LEFT OR RIGHT TO FLIP", "line2": "HOLD LAUNCH TO PULL"},
-            "desktop": {"line1": "Z / FLIP   X . UP NUDGE",    "line2": "HOLD SPACE TO LAUNCH"},
+            "touch":   {"line1": "HOLD SIDES TO FLIP",   "line2": "HOLD TO LAUNCH"},
+            "desktop": {"line1": "Z / FLIP  X . NUDGE",  "line2": "HOLD SPACE TO LAUNCH"},
         },
         "typeStyles": {
             "scoreGoldRgb":    [255, 232, 128],
@@ -1234,13 +1328,34 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "maxVoices": 24,
         "voiceStealingProtectPriorityAtLeast": 4,
         "priorityOrder": ["mechanical_0ms", "callout_and_fanfare", "ui_sfx", "music"],
-        "musicTargetLufs": -16.0,
+        "musicTargetLufs": -15.0,
+        "musicTableSelectTargetLufs": -14.5,
         "musicCrossfadeSec": 0.45,
         "pauseDuckDb": -8.0,
         "pauseDuckAttackSec": 0.06,
         "calloutDuckDb": -2.5,
         "calloutDuckAttackSec": 0.08,
         "calloutDuckReleaseSec": 0.35,
+        "quickRepeatPolicy": {
+            "defaultMinIntervalSec": 0.045,
+            "defaultMaxConcurrent": 2,
+            "defaultStealOldestFadeSec": 0.025,
+            "initialsStepRule": {
+                "sound": "sfx_initials_step.wav",
+                "repeatCadenceSec": 0.085,
+                "clipDurationSec": 0.12,
+                "minIntervalSec": 0.055,
+                "maxConcurrent": 2,
+                "stealOldestFadeSec": 0.025,
+            },
+        },
+        "mutePolicy": {
+            "soundBusMuteRampSec": 0.03,
+            "musicBusMuteRampSec": 0.03,
+            "stopActiveSfxOnMute": True,
+            "volumeZeroMutesImmediately": True,
+            "musicUnmuteResumeBehavior": "fade_in_30ms_without_click",
+        },
     }
 
     return hud_behavior, moments, haptics, audio_mix_policy

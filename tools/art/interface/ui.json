@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.3",
+  "schemaVersion": "5.4",
   "artDirection": "Unified Sculpted Arcade Conservatory Menus + Maximized-Playfield LED Status Board HUD (Pearl-Free, Unmistakable Tactile Controls, Bright Mirror-Chrome Pinballs, Dual ASCII 32..95 Fonts, 120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -333,28 +333,28 @@
       },
       "stripBaysNorm": {
         "scoreOrMessage": [
-          0.055,
-          0.24,
-          0.525,
+          0.06,
+          0.395,
+          0.52,
           0.36
         ],
         "narrowStatusTicker": [
-          0.055,
-          0.62,
-          0.525,
-          0.25
+          0.06,
+          0.395,
+          0.52,
+          0.36
         ],
         "ballExtraMult": [
-          0.612,
-          0.25,
-          0.246,
-          0.34
+          0.616,
+          0.395,
+          0.238,
+          0.24
         ],
         "narrowSortieLampsRow": [
-          0.612,
-          0.62,
-          0.246,
-          0.24
+          0.625,
+          0.65,
+          0.218,
+          0.105
         ],
         "pauseCenter": [
           0.905,
@@ -362,13 +362,13 @@
         ]
       },
       "narrowStripTelemetryMap": {
-        "description": "Maps all 11 Flight Academy indicators cleanly onto portrait/narrow hudStrip with >= 8.3 pt capitals on ALL devices (strictly above the 7.7 pt floor, even on iPhone SE 375 pt!).",
-        "minCapHeightPt": 8.3,
+        "description": "Maps all 11 Flight Academy indicators cleanly onto portrait/narrow hudStrip strictly inside the dark obsidian glass wells (y=[0.385..0.766], ZERO neon rim overlap!) at >= 10.0 pt capitals on ALL devices (honoring show_overlap_policy.json v2.4 stripSingleLinePerBayOnly & minStripGlyphHeightPt: 10.0).",
+        "stripSingleLinePerBayOnly": true,
+        "minCapHeightPt": 10.06,
         "tickerFont": "body_ice",
-        "tickerFontSizePt": 9.4,
-        "scoreAndJackpotAndHighScore": "scoreOrMessage ([0.055, 0.24, 0.525, 0.36]) displays live gold score; transforms on strip_banner / full_board_takeover events (JACKPOT, SUPER JACKPOT, NEW HIGH SCORE) per show_overlap_policy.json v2.1.",
-        "wideLeftBayTickerReadouts": "narrowStatusTicker ([0.055, 0.62, 0.525, 0.25], 197 pt wide on iPhone SE!) renders ALL text readouts at 9.4 pt body_ice (8.30 pt caps, ZERO shrinking!), cycling cleanly every 2.2 s across active Flight Academy telemetry: Sortie + Clock ('NIGHT LANDING 40S'), Sortie Goal ('KNOCK DOWN BANDIT 3/5'), Status Flags & Combo ('SAVE WING KICK >>>>'), Locks & Boost ('LOCK 2/3  BOOST 80%'), Pilot Rank ('RANK: CHANCELLOR') between sorties, and High Score ('BEST 48,925,400') while waiting at the plunger.",
-        "rightBayBallAndLamps": "ballExtraMult ([0.612, 0.25, 0.246, 0.34], 92 pt wide on iPhone SE!) displays 'BALL 2 +1 2X' in 9.4 pt body_ice (8.30 pt caps); narrowSortieLampsRow ([0.612, 0.62, 0.246, 0.24]) displays all 6 live sortie jewel lamps via hud_jewels.png."
+        "tickerFontSizePt": 11.4,
+        "scoreAndLeftBayTicker": "Left Bay ([0.060, 0.395, 0.520, 0.360], 195 pt wide x 18 pt tall on iPhone SE!) displays SINGLE-LINE full-height live score in score_gold (>= 13 pt caps), flipping cleanly in SINGLE-LINE 11.4 pt body_ice (10.06 pt caps, ZERO shrinking!) to show Flight Academy telemetry (Sortie + Clock 'NIGHT LANDING 40S', Goal 'KNOCK DOWN BANDIT 3/5', Flags 'SAVE WING KICK >>>>', 'LOCK 2/3  BOOST 80%', Rank 'RANK: CHANCELLOR', and 'BEST 48,925,400' at plunger) and Tier 5-11 LED takeovers.",
+        "rightBayBallAndLamps": "Upper Right Bay ballExtraMult ([0.616, 0.395, 0.238, 0.240], 89.25 pt wide on iPhone SE!) displays SINGLE-LINE 'BALL 2 +1 2X' in 11.4 pt body_ice (10.06 pt caps >= 10.0 pt!); Lower Right Bay narrowSortieLampsRow ([0.625, 0.650, 0.218, 0.105], centered at y=0.702, bottom 0.755 strictly above lower neon rim 0.828!) displays all 6 live sortie jewel lamps cleanly inside the dark obsidian glass well."
       },
       "panelBaysNorm": {
         "score": [
@@ -630,47 +630,47 @@
         "right": 0
       },
       "playfieldRectPx": [
-        38,
-        140,
-        673,
-        1010
+        40,
+        144,
+        671,
+        1006
       ],
       "playfieldRectPt": [
-        19.17,
-        70.0,
-        336.67,
-        505.0
+        19.83,
+        72.0,
+        335.33,
+        503.0
       ],
       "hudStrip": {
         "rectPx": [
           0,
           40,
           750,
-          96
+          100
         ],
         "scoreBayPx": [
-          41,
-          63,
-          394,
-          60
+          45,
+          80,
+          390,
+          36
         ],
         "scoreBayPt": [
-          20.62,
-          31.52,
-          196.88,
-          30.24
+          22.5,
+          39.75,
+          195.0,
+          18.0
         ],
         "statusBayPx": [
-          459,
-          63,
-          184,
-          60
+          462,
+          80,
+          178,
+          36
         ],
         "statusBayPt": [
-          229.5,
-          31.52,
-          92.25,
-          30.24
+          231.0,
+          39.75,
+          89.25,
+          18.0
         ]
       },
       "hudDeck": {
@@ -685,7 +685,7 @@
         "pause": {
           "artCenterPx": [
             679,
-            96
+            98
           ],
           "artSizePx": [
             84,
@@ -698,7 +698,7 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             316.38,
-            22.0,
+            23.0,
             46.0,
             44.0
           ]
@@ -719,7 +719,7 @@
           "angleDeg": 32.0,
           "touchRectPt": [
             4.0,
-            623.0,
+            622.5,
             118.12,
             44.0
           ]
@@ -740,7 +740,7 @@
           "angleDeg": -32.0,
           "touchRectPt": [
             252.88,
-            623.0,
+            622.5,
             118.12,
             44.0
           ]
@@ -751,17 +751,17 @@
             1207
           ],
           "artSizePx": [
-            65,
-            65
+            76,
+            76
           ],
           "artSizePt": [
-            32.4,
-            32.4
+            37.8,
+            37.8
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
             79.62,
-            578.0,
+            577.5,
             44.0,
             44.0
           ]
@@ -772,17 +772,17 @@
             1207
           ],
           "artSizePx": [
-            65,
-            65
+            76,
+            76
           ],
           "artSizePt": [
-            32.4,
-            32.4
+            37.8,
+            37.8
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
             251.38,
-            578.0,
+            577.5,
             44.0,
             44.0
           ]
@@ -793,19 +793,19 @@
             1247
           ],
           "artSizePx": [
-            104,
-            104
+            117,
+            117
           ],
           "artSizePt": [
-            52.2,
-            52.2
+            58.5,
+            58.5
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            160.5,
-            596.35,
-            54.0,
-            54.0
+            158.25,
+            594.1,
+            58.5,
+            58.5
           ]
         }
       }
@@ -847,28 +847,28 @@
           160
         ],
         "scoreBayPx": [
-          65,
-          215,
-          619,
-          101
+          71,
+          240,
+          613,
+          58
         ],
         "scoreBayPt": [
-          21.61,
-          71.83,
-          206.33,
-          33.69
+          23.58,
+          80.12,
+          204.36,
+          19.25
         ],
         "statusBayPx": [
-          722,
-          215,
-          290,
-          101
+          726,
+          240,
+          281,
+          58
         ],
         "statusBayPt": [
-          240.52,
-          71.83,
-          96.68,
-          33.69
+          242.09,
+          80.12,
+          93.53,
+          19.25
         ]
       },
       "hudDeck": {
@@ -917,9 +917,9 @@
           "angleDeg": 32.0,
           "touchRectPt": [
             4.0,
-            756.97,
+            754.47,
             123.8,
-            58.03
+            60.53
           ]
         },
         "flip_right": {
@@ -938,9 +938,9 @@
           "angleDeg": -32.0,
           "touchRectPt": [
             265.21,
-            756.97,
+            754.47,
             123.8,
-            58.03
+            60.53
           ]
         },
         "nudge_left": {
@@ -949,18 +949,18 @@
             2218
           ],
           "artSizePx": [
-            119,
-            119
+            139,
+            139
           ],
           "artSizePt": [
-            39.61,
-            39.61
+            46.21,
+            46.21
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            84.5,
-            708.97,
-            44.0,
+            83.4,
+            708.47,
+            46.21,
             44.0
           ]
         },
@@ -970,18 +970,18 @@
             2218
           ],
           "artSizePx": [
-            119,
-            119
+            139,
+            139
           ],
           "artSizePt": [
-            39.61,
-            39.61
+            46.21,
+            46.21
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            264.5,
-            708.97,
-            44.0,
+            263.39,
+            708.47,
+            46.21,
             44.0
           ]
         },
@@ -991,19 +991,19 @@
             2291
           ],
           "artSizePx": [
-            191,
-            191
+            215,
+            215
           ],
           "artSizePt": [
-            63.82,
-            63.82
+            71.52,
+            71.52
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            164.59,
-            731.73,
-            63.82,
-            63.82
+            160.74,
+            727.88,
+            71.52,
+            71.52
           ]
         }
       }
@@ -1045,28 +1045,28 @@
           164
         ],
         "scoreBayPx": [
-          66,
-          225,
-          633,
-          103
+          72,
+          251,
+          627,
+          59
         ],
         "scoreBayPt": [
-          22.11,
-          75.13,
-          211.05,
-          34.46
+          24.12,
+          83.6,
+          209.04,
+          19.69
         ],
         "statusBayPx": [
-          738,
-          225,
-          297,
-          103
+          743,
+          251,
+          287,
+          59
         ],
         "statusBayPt": [
-          246.02,
-          75.13,
-          98.89,
-          34.46
+          247.63,
+          83.6,
+          95.68,
+          19.69
         ]
       },
       "hudDeck": {
@@ -1115,9 +1115,9 @@
           "angleDeg": 32.0,
           "touchRectPt": [
             4.0,
-            774.69,
+            772.19,
             126.63,
-            62.31
+            64.81
           ]
         },
         "flip_right": {
@@ -1136,9 +1136,9 @@
           "angleDeg": -32.0,
           "touchRectPt": [
             271.37,
-            774.69,
+            772.19,
             126.63,
-            62.31
+            64.81
           ]
         },
         "nudge_left": {
@@ -1147,18 +1147,18 @@
             2275
           ],
           "artSizePx": [
-            123,
-            123
+            142,
+            142
           ],
           "artSizePt": [
-            41.15,
-            41.15
+            47.44,
+            47.44
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            86.94,
-            726.69,
-            44.0,
+            85.22,
+            726.19,
+            47.44,
             44.0
           ]
         },
@@ -1168,18 +1168,18 @@
             2275
           ],
           "artSizePx": [
-            123,
-            123
+            142,
+            142
           ],
           "artSizePt": [
-            41.15,
-            41.15
+            47.44,
+            47.44
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            271.06,
-            726.69,
-            44.0,
+            269.34,
+            726.19,
+            47.44,
             44.0
           ]
         },
@@ -1189,19 +1189,19 @@
             2351
           ],
           "artSizePx": [
-            199,
-            199
+            223,
+            223
           ],
           "artSizePt": [
-            66.3,
-            66.3
+            74.3,
+            74.3
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            167.85,
-            750.41,
-            66.3,
-            66.3
+            163.85,
+            746.41,
+            74.3,
+            74.3
           ]
         }
       }
@@ -1243,28 +1243,28 @@
           180
         ],
         "scoreBayPx": [
-          73,
-          229,
-          693,
-          113
+          79,
+          257,
+          686,
+          65
         ],
         "scoreBayPt": [
-          24.2,
-          76.37,
-          231.0,
-          37.71
+          26.4,
+          85.65,
+          228.8,
+          21.55
         ],
         "statusBayPx": [
-          808,
-          229,
-          325,
-          113
+          813,
+          257,
+          314,
+          65
         ],
         "statusBayPt": [
-          269.28,
-          76.37,
-          108.24,
-          37.71
+          271.04,
+          85.65,
+          104.72,
+          21.55
         ]
       },
       "hudDeck": {
@@ -1313,9 +1313,9 @@
           "angleDeg": 32.0,
           "touchRectPt": [
             4.0,
-            840.86,
+            834.36,
             138.6,
-            78.14
+            84.64
           ]
         },
         "flip_right": {
@@ -1334,9 +1334,9 @@
           "angleDeg": -32.0,
           "touchRectPt": [
             297.4,
-            840.86,
+            834.36,
             138.6,
-            78.14
+            84.64
           ]
         },
         "nudge_left": {
@@ -1345,19 +1345,19 @@
             2479
           ],
           "artSizePx": [
-            145,
-            145
+            156,
+            156
           ],
           "artSizePt": [
-            48.29,
-            48.29
+            51.92,
+            51.92
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            95.1,
-            788.86,
-            48.29,
-            48.0
+            93.28,
+            788.36,
+            51.92,
+            44.0
           ]
         },
         "nudge_right": {
@@ -1366,19 +1366,19 @@
             2479
           ],
           "artSizePx": [
-            145,
-            145
+            156,
+            156
           ],
           "artSizePt": [
-            48.29,
-            48.29
+            51.92,
+            51.92
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            296.62,
-            788.86,
-            48.29,
-            48.0
+            294.8,
+            788.36,
+            51.92,
+            44.0
           ]
         },
         "launch": {
@@ -1387,19 +1387,19 @@
             2568
           ],
           "artSizePx": [
-            233,
-            233
+            257,
+            257
           ],
           "artSizePt": [
-            77.8,
-            77.8
+            85.8,
+            85.8
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            181.1,
-            817.04,
-            77.8,
-            77.8
+            177.1,
+            813.04,
+            85.8,
+            85.8
           ]
         }
       }
@@ -1422,47 +1422,47 @@
         "right": 84
       },
       "playfieldRectPx": [
-        71,
-        150,
-        1004,
-        1506
+        73,
+        156,
+        1000,
+        1500
       ],
       "playfieldRectPt": [
-        23.67,
-        50.0,
-        334.67,
-        502.0
+        24.33,
+        52.0,
+        333.33,
+        500.0
       ],
       "hudStrip": {
         "rectPx": [
           0,
           0,
           1146,
-          144
+          150
         ],
         "scoreBayPx": [
-          63,
-          35,
-          602,
-          91
+          69,
+          59,
+          596,
+          54
         ],
         "scoreBayPt": [
-          21.01,
-          11.52,
-          200.55,
-          30.24
+          22.92,
+          19.75,
+          198.64,
+          18.0
         ],
         "statusBayPx": [
-          701,
-          35,
-          282,
-          91
+          706,
+          59,
+          273,
+          54
         ],
         "statusBayPt": [
-          233.78,
-          11.52,
-          93.97,
-          30.24
+          235.31,
+          19.75,
+          90.92,
+          18.0
         ]
       },
       "hudDeck": {
@@ -1477,7 +1477,7 @@
         "pause": {
           "artCenterPx": [
             1037,
-            84
+            88
           ],
           "artSizePx": [
             126,
@@ -1490,7 +1490,7 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             322.71,
-            2.0,
+            3.0,
             46.0,
             44.0
           ]
@@ -1511,7 +1511,7 @@
           "angleDeg": 32.0,
           "touchRectPt": [
             4.0,
-            600.0,
+            599.5,
             120.33,
             44.0
           ]
@@ -1532,7 +1532,7 @@
           "angleDeg": -32.0,
           "touchRectPt": [
             257.67,
-            600.0,
+            599.5,
             120.33,
             44.0
           ]
@@ -1543,17 +1543,17 @@
             1742
           ],
           "artSizePx": [
-            97,
-            97
+            113,
+            113
           ],
           "artSizePt": [
-            32.4,
-            32.4
+            37.8,
+            37.8
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
             81.52,
-            555.0,
+            554.5,
             44.0,
             44.0
           ]
@@ -1564,17 +1564,17 @@
             1742
           ],
           "artSizePx": [
-            97,
-            97
+            113,
+            113
           ],
           "artSizePt": [
-            32.4,
-            32.4
+            37.8,
+            37.8
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
             256.48,
-            555.0,
+            554.5,
             44.0,
             44.0
           ]
@@ -1585,19 +1585,19 @@
             1801
           ],
           "artSizePx": [
-            157,
-            157
+            176,
+            176
           ],
           "artSizePt": [
-            52.2,
-            52.2
+            58.5,
+            58.5
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            164.0,
-            573.35,
-            54.0,
-            54.0
+            161.75,
+            571.1,
+            58.5,
+            58.5
           ]
         }
       }
@@ -1860,62 +1860,62 @@
         "right": 0
       },
       "playfieldRectPx": [
-        169,
-        160,
-        1331,
-        1996
+        181,
+        156,
+        1307,
+        1960
       ],
       "playfieldRectPt": [
-        84.33,
-        80.0,
-        665.33,
-        998.0
+        90.33,
+        78.0,
+        653.33,
+        980.0
       ],
       "hudStrip": {
         "rectPx": [
           254,
           48,
           1160,
-          108
+          104
         ],
         "scoreBayPx": [
-          318,
-          74,
-          609,
-          68
+          324,
+          89,
+          603,
+          37
         ],
         "scoreBayPt": [
-          158.9,
-          36.96,
-          304.5,
-          34.02
+          161.8,
+          44.54,
+          301.6,
+          18.72
         ],
         "statusBayPx": [
-          964,
-          74,
-          285,
-          68
+          969,
+          89,
+          276,
+          37
         ],
         "statusBayPt": [
-          481.96,
-          36.96,
-          142.68,
-          34.02
+          484.28,
+          44.54,
+          138.04,
+          18.72
         ]
       },
       "hudDeck": {
         "rectPx": [
-          438,
-          2160,
-          792,
-          188
+          306,
+          2120,
+          1056,
+          228
         ]
       },
       "controls": {
         "pause": {
           "artCenterPx": [
             1304,
-            111
+            109
           ],
           "artSizePx": [
             84,
@@ -1928,114 +1928,114 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             628.9,
-            29.0,
+            28.0,
             46.0,
             44.0
           ]
         },
         "flip_left": {
           "artCenterPx": [
-            588,
-            2262
+            507,
+            2244
           ],
           "artSizePx": [
-            226,
-            125
+            301,
+            167
           ],
           "artSizePt": [
-            112.86,
-            62.54
+            150.48,
+            83.39
           ],
           "angleDeg": 32.0,
           "touchRectPt": [
-            223.0,
-            1126.5,
-            124.74,
-            47.0
+            157.0,
+            1107.5,
+            166.32,
+            64.5
           ]
         },
         "flip_right": {
           "artCenterPx": [
-            1080,
-            2262
+            1161,
+            2244
           ],
           "artSizePx": [
-            226,
-            125
+            301,
+            167
           ],
           "artSizePt": [
-            112.86,
-            62.54
+            150.48,
+            83.39
           ],
           "angleDeg": -32.0,
           "touchRectPt": [
-            486.26,
-            1126.5,
-            124.74,
-            47.0
+            510.68,
+            1107.5,
+            166.32,
+            64.5
           ]
         },
         "nudge_left": {
           "artCenterPx": [
-            653,
-            2215
+            592,
+            2187
           ],
           "artSizePx": [
-            68,
-            68
+            96,
+            96
           ],
           "artSizePt": [
-            33.84,
-            33.84
+            47.88,
+            47.88
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            304.32,
-            1081.0,
-            44.0,
+            272.15,
+            1061.5,
+            47.88,
             44.0
           ]
         },
         "nudge_right": {
           "artCenterPx": [
-            1015,
-            2215
+            1076,
+            2187
           ],
           "artSizePx": [
-            68,
-            68
+            96,
+            96
           ],
           "artSizePt": [
-            33.84,
-            33.84
+            47.88,
+            47.88
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            485.68,
-            1081.0,
-            44.0,
+            513.97,
+            1061.5,
+            47.88,
             44.0
           ]
         },
         "launch": {
           "artCenterPx": [
             834,
-            2257
+            2237
           ],
           "artSizePx": [
-            109,
-            109
+            148,
+            148
           ],
           "artSizePt": [
-            54.52,
-            54.52
+            74.1,
+            74.1
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            389.74,
-            1101.15,
-            54.52,
-            54.52
+            379.95,
+            1081.66,
+            74.1,
+            74.1
           ]
         }
       }
@@ -2298,62 +2298,62 @@
         "right": 0
       },
       "playfieldRectPx": [
-        244,
-        160,
-        1560,
-        2340
+        260,
+        156,
+        1528,
+        2292
       ],
       "playfieldRectPt": [
-        122.0,
-        80.0,
-        780.0,
-        1170.0
+        130.0,
+        78.0,
+        764.0,
+        1146.0
       ],
       "hudStrip": {
         "rectPx": [
           444,
           48,
           1160,
-          108
+          104
         ],
         "scoreBayPx": [
-          508,
-          74,
-          609,
-          68
+          514,
+          89,
+          603,
+          37
         ],
         "scoreBayPt": [
-          253.9,
-          36.96,
-          304.5,
-          34.02
+          256.8,
+          44.54,
+          301.6,
+          18.72
         ],
         "statusBayPx": [
-          1154,
-          74,
-          285,
-          68
+          1159,
+          89,
+          276,
+          37
         ],
         "statusBayPt": [
-          576.96,
-          36.96,
-          142.68,
-          34.02
+          579.28,
+          44.54,
+          138.04,
+          18.72
         ]
       },
       "hudDeck": {
         "rectPx": [
-          628,
-          2504,
-          792,
-          188
+          460,
+          2452,
+          1128,
+          240
         ]
       },
       "controls": {
         "pause": {
           "artCenterPx": [
             1494,
-            111
+            109
           ],
           "artSizePx": [
             84,
@@ -2366,114 +2366,114 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             723.9,
-            29.0,
+            28.0,
             46.0,
             44.0
           ]
         },
         "flip_left": {
           "artCenterPx": [
-            778,
-            2606
+            674,
+            2583
           ],
           "artSizePx": [
-            226,
-            125
+            321,
+            178
           ],
           "artSizePt": [
-            112.86,
-            62.54
+            160.74,
+            89.08
           ],
           "angleDeg": 32.0,
           "touchRectPt": [
-            318.0,
-            1298.5,
-            124.74,
-            47.0
+            234.0,
+            1273.5,
+            177.66,
+            70.5
           ]
         },
         "flip_right": {
           "artCenterPx": [
-            1270,
-            2606
+            1374,
+            2583
           ],
           "artSizePx": [
-            226,
-            125
+            321,
+            178
           ],
           "artSizePt": [
-            112.86,
-            62.54
+            160.74,
+            89.08
           ],
           "angleDeg": -32.0,
           "touchRectPt": [
-            581.26,
-            1298.5,
-            124.74,
-            47.0
+            612.34,
+            1273.5,
+            177.66,
+            70.5
           ]
         },
         "nudge_left": {
           "artCenterPx": [
-            843,
-            2559
+            766,
+            2523
           ],
           "artSizePx": [
-            68,
-            68
+            101,
+            101
           ],
           "artSizePt": [
-            33.84,
-            33.84
+            50.4,
+            50.4
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            399.32,
-            1253.0,
-            44.0,
+            357.64,
+            1227.5,
+            50.4,
             44.0
           ]
         },
         "nudge_right": {
           "artCenterPx": [
-            1205,
-            2559
+            1282,
+            2523
           ],
           "artSizePx": [
-            68,
-            68
+            101,
+            101
           ],
           "artSizePt": [
-            33.84,
-            33.84
+            50.4,
+            50.4
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            580.68,
-            1253.0,
-            44.0,
+            615.96,
+            1227.5,
+            50.4,
             44.0
           ]
         },
         "launch": {
           "artCenterPx": [
             1024,
-            2601
+            2576
           ],
           "artSizePx": [
-            109,
-            109
+            156,
+            156
           ],
           "artSizePt": [
-            54.52,
-            54.52
+            78.0,
+            78.0
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            484.74,
-            1273.15,
-            54.52,
-            54.52
+            473.0,
+            1248.8,
+            78.0,
+            78.0
           ]
         }
       }
@@ -2755,28 +2755,28 @@
           120
         ],
         "scoreBayPx": [
-          56,
-          77,
-          532,
-          76
+          61,
+          95,
+          527,
+          43
         ],
         "scoreBayPt": [
-          27.89,
-          38.4,
-          266.18,
-          37.8
+          30.42,
+          47.7,
+          263.64,
+          21.6
         ],
         "statusBayPx": [
-          621,
-          77,
-          249,
-          76
+          625,
+          95,
+          241,
+          43
         ],
         "statusBayPt": [
-          310.28,
-          38.4,
-          124.72,
-          37.8
+          312.31,
+          47.7,
+          120.67,
+          21.6
         ]
       },
       "hudDeck": {
@@ -2825,9 +2825,9 @@
           "angleDeg": 32.0,
           "touchRectPt": [
             38.0,
-            906.25,
+            899.75,
             138.28,
-            92.0
+            98.5
           ]
         },
         "flip_right": {
@@ -2846,9 +2846,9 @@
           "angleDeg": -32.0,
           "touchRectPt": [
             330.72,
-            906.25,
+            899.75,
             138.28,
-            92.0
+            98.5
           ]
         },
         "nudge_left": {
@@ -2867,9 +2867,9 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             127.07,
-            854.25,
+            853.75,
             51.8,
-            48.0
+            44.0
           ]
         },
         "nudge_right": {
@@ -2888,9 +2888,9 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             328.13,
-            854.25,
+            853.75,
             51.8,
-            48.0
+            44.0
           ]
         },
         "launch": {
@@ -4089,6 +4089,8 @@
       "durationSec": 0.3,
       "easing": "easeOutCubic",
       "sound": "sfx_button_confirm.wav",
+      "musicIncoming": "music_table_select.wav",
+      "voice": "vo_select_table",
       "outgoing": {
         "offsetXPt": [
           0.0,
@@ -4121,6 +4123,7 @@
       "durationSec": 0.26,
       "easing": "easeOutCubic",
       "sound": "sfx_back_close.wav",
+      "musicIncoming": "music_menu_theme.wav",
       "outgoing": {
         "offsetXPt": [
           0.0,
@@ -4276,6 +4279,10 @@
       "openDurationSec": 0.34,
       "easing": "easeInOutCubic",
       "sound": "sfx_transition_curtain.wav",
+      "soundClose": "sfx_transition_wings_close.wav",
+      "loadingLoopSound": "sfx_loading_spin.wav",
+      "soundOpen": "sfx_transition_wings_open.wav",
+      "voice": "vo_play_ball",
       "motionRef": "motion.screen_transitions.table_launch",
       "curtainAssets": [
         "export/anim_transition_wing_left.png",
@@ -4296,7 +4303,8 @@
         "minHoldSec": 0.25,
         "showLabelAfterSec": 0.35,
         "fadeToPlayfieldSec": 0.22,
-        "mode": "midnight_veil_crossfade"
+        "mode": "midnight_veil_crossfade",
+        "sound": "sfx_transition_curtain.wav"
       }
     },
     {
@@ -4396,6 +4404,10 @@
       "openSec": 0.2,
       "closeSec": 0.14,
       "easing": "easeOutBack",
+      "soundOpen": "sfx_pause_open.wav",
+      "soundErrorOpen": "sfx_error_alert.wav",
+      "soundClose": "sfx_back_close.wav",
+      "loadingLoopSound": "sfx_loading_spin.wav",
       "cabinetScale": [
         0.92,
         1.0
@@ -8358,7 +8370,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            159.0,
+            178.0,
+            197.0,
+            216.0
+          ],
+          "5": [
+            149.5,
+            168.5,
+            187.5,
+            206.5,
+            225.5
+          ],
+          "6": [
+            140.0,
+            159.0,
+            178.0,
+            197.0,
+            216.0,
+            235.0
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -8822,7 +8857,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 153.5,
+              "5": 144.0,
+              "6": 134.5
+            },
+            "xByPageCountPx": {
+              "4": 307,
+              "5": 288,
+              "6": 269
+            }
           },
           {
             "id": "howto_pip_1",
@@ -8843,7 +8889,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 172.5,
+              "5": 163.0,
+              "6": 153.5
+            },
+            "xByPageCountPx": {
+              "4": 345,
+              "5": 326,
+              "6": 307
+            }
           },
           {
             "id": "howto_pip_2",
@@ -8864,7 +8921,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 191.5,
+              "5": 182.0,
+              "6": 172.5
+            },
+            "xByPageCountPx": {
+              "4": 383,
+              "5": 364,
+              "6": 345
+            }
           },
           {
             "id": "howto_pip_3",
@@ -8885,7 +8953,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 210.5,
+              "5": 201.0,
+              "6": 191.5
+            },
+            "xByPageCountPx": {
+              "4": 421,
+              "5": 402,
+              "6": 383
+            }
           },
           {
             "id": "howto_pip_4",
@@ -8906,7 +8985,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 220.0,
+              "6": 210.5
+            },
+            "xByPageCountPx": {
+              "5": 440,
+              "6": 421
+            }
           },
           {
             "id": "howto_pip_5",
@@ -8927,7 +9015,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 229.5
+            },
+            "xByPageCountPx": {
+              "6": 459
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -9230,13 +9325,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              331.16,
+              330.66,
               179.5,
               242.84
             ],
             "drawRectPx": [
               8,
-              662,
+              661,
               359,
               486
             ],
@@ -9254,13 +9349,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               191.5,
-              331.16,
+              330.66,
               179.5,
               242.84
             ],
             "drawRectPx": [
               383,
-              662,
+              661,
               359,
               486
             ],
@@ -9278,13 +9373,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               157.0,
-              72.0,
+              73.0,
               210.0,
               46.0
             ],
             "drawRectPx": [
               314,
-              144,
+              146,
               420,
               92
             ],
@@ -9292,13 +9387,13 @@
               {
                 "rectPt": [
                   190.6,
-                  86.72,
+                  87.72,
                   142.8,
                   16.56
                 ],
                 "rectPx": [
                   381,
-                  173,
+                  175,
                   286,
                   33
                 ],
@@ -9320,7 +9415,7 @@
             "targetControlId": "pause",
             "connectorAnchorPt": [
               339.38,
-              44.0
+              45.0
             ]
           },
           {
@@ -9329,13 +9424,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               27.5,
-              124.0,
+              125.0,
               320.0,
               50.0
             ],
             "drawRectPx": [
               55,
-              248,
+              250,
               640,
               100
             ],
@@ -9343,13 +9438,13 @@
               {
                 "rectPt": [
                   78.7,
-                  140.0,
+                  141.0,
                   217.6,
                   18.0
                 ],
                 "rectPx": [
                   157,
-                  280,
+                  282,
                   435,
                   36
                 ],
@@ -9375,13 +9470,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               126.62,
-              544.35,
+              542.1,
               121.76,
               46.0
             ],
             "drawRectPx": [
               253,
-              1089,
+              1084,
               244,
               92
             ],
@@ -9389,13 +9484,13 @@
               {
                 "rectPt": [
                   146.1,
-                  559.07,
+                  556.82,
                   82.8,
                   16.56
                 ],
                 "rectPx": [
                   292,
-                  1118,
+                  1114,
                   166,
                   33
                 ],
@@ -9426,33 +9521,33 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.62,
-              526.0,
+              539.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
               13,
-              1052,
+              1079,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
                   25.18,
-                  540.72,
+                  549.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
                   50,
-                  1081,
+                  1099,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -9468,7 +9563,7 @@
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
               101.62,
-              600.0
+              599.5
             ]
           },
           {
@@ -9477,33 +9572,33 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               252.38,
-              526.0,
+              539.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
               505,
-              1052,
+              1079,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
                   270.94,
-                  540.72,
+                  549.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
                   542,
-                  1081,
+                  1099,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -9519,7 +9614,7 @@
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
               273.38,
-              600.0
+              599.5
             ]
           },
           {
@@ -9528,13 +9623,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.0,
-              436.0,
+              453.5,
               176.25,
               84.0
             ],
             "drawRectPx": [
               12,
-              872,
+              907,
               352,
               168
             ],
@@ -9542,13 +9637,13 @@
               {
                 "rectPt": [
                   34.2,
-                  463.72,
+                  481.22,
                   119.85,
                   31.92
                 ],
                 "rectPx": [
                   68,
-                  927,
+                  962,
                   240,
                   64
                 ],
@@ -9570,7 +9665,7 @@
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
               63.06,
-              645.0
+              644.5
             ]
           },
           {
@@ -9579,13 +9674,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               192.75,
-              436.0,
+              453.5,
               176.25,
               84.0
             ],
             "drawRectPx": [
               386,
-              872,
+              907,
               352,
               168
             ],
@@ -9593,13 +9688,13 @@
               {
                 "rectPt": [
                   220.95,
-                  463.72,
+                  481.22,
                   119.85,
                   31.92
                 ],
                 "rectPx": [
                   442,
-                  927,
+                  962,
                   240,
                   64
                 ],
@@ -9621,7 +9716,7 @@
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
               311.94,
-              645.0
+              644.5
             ]
           },
           {
@@ -9630,13 +9725,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               32.5,
-              180.0,
+              181.0,
               310.0,
               38.0
             ],
             "drawRectPx": [
               65,
-              360,
+              362,
               620,
               76
             ],
@@ -9644,13 +9739,13 @@
               {
                 "rectPt": [
                   48.5,
-                  189.0,
+                  190.0,
                   278.0,
                   20.0
                 ],
                 "rectPx": [
                   97,
-                  378,
+                  380,
                   556,
                   40
                 ],
@@ -11160,6 +11255,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          375,
+          667
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -11184,7 +11285,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              20.0,
+              375.0,
+              647.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              375,
+              667
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -11277,6 +11395,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              375,
+              667
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -14329,7 +14453,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -14811,7 +14936,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -19374,7 +19500,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            159.0,
+            184.0,
+            209.0,
+            234.0
+          ],
+          "5": [
+            146.5,
+            171.5,
+            196.5,
+            221.5,
+            246.5
+          ],
+          "6": [
+            134.0,
+            159.0,
+            184.0,
+            209.0,
+            234.0,
+            259.0
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -19838,7 +19987,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 151.5,
+              "5": 139.0,
+              "6": 126.5
+            },
+            "xByPageCountPx": {
+              "4": 454,
+              "5": 417,
+              "6": 380
+            }
           },
           {
             "id": "howto_pip_1",
@@ -19859,7 +20019,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 176.5,
+              "5": 164.0,
+              "6": 151.5
+            },
+            "xByPageCountPx": {
+              "4": 530,
+              "5": 492,
+              "6": 454
+            }
           },
           {
             "id": "howto_pip_2",
@@ -19880,7 +20051,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 201.5,
+              "5": 189.0,
+              "6": 176.5
+            },
+            "xByPageCountPx": {
+              "4": 604,
+              "5": 567,
+              "6": 530
+            }
           },
           {
             "id": "howto_pip_3",
@@ -19901,7 +20083,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 226.5,
+              "5": 214.0,
+              "6": 201.5
+            },
+            "xByPageCountPx": {
+              "4": 680,
+              "5": 642,
+              "6": 604
+            }
           },
           {
             "id": "howto_pip_4",
@@ -19922,7 +20115,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 239.0,
+              "6": 226.5
+            },
+            "xByPageCountPx": {
+              "5": 717,
+              "6": 680
+            }
           },
           {
             "id": "howto_pip_5",
@@ -19943,7 +20145,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 251.5
+            },
+            "xByPageCountPx": {
+              "6": 754
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -20246,13 +20455,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              449.96,
+              449.46,
               188.5,
               255.01
             ],
             "drawRectPx": [
               12,
-              1350,
+              1348,
               566,
               765
             ],
@@ -20270,13 +20479,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               200.5,
-              449.96,
+              449.46,
               188.5,
               255.01
             ],
             "drawRectPx": [
               602,
-              1350,
+              1348,
               566,
               765
             ],
@@ -20390,29 +20599,29 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              131.5,
-              679.73,
-              130.0,
+              132.61,
+              675.88,
+              127.78,
               46.0
             ],
             "drawRectPx": [
-              394,
-              2039,
-              390,
+              398,
+              2028,
+              383,
               138
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  152.3,
-                  694.45,
-                  88.4,
+                  153.05,
+                  690.6,
+                  86.89,
                   16.56
                 ],
                 "rectPx": [
-                  457,
-                  2083,
-                  265,
+                  459,
+                  2072,
+                  261,
                   50
                 ],
                 "font": "body_ice",
@@ -20441,34 +20650,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              11.5,
-              656.97,
+              12.61,
+              670.47,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              34,
-              1971,
+              38,
+              2011,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  30.06,
-                  671.69,
+                  31.17,
+                  680.67,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  90,
-                  2015,
+                  94,
+                  2042,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -20483,8 +20692,8 @@
             ],
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
-              106.5,
-              730.97
+              106.51,
+              730.47
             ]
           },
           {
@@ -20492,34 +20701,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              265.5,
-              656.97,
+              264.39,
+              670.47,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              796,
-              1971,
+              793,
+              2011,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  284.06,
-                  671.69,
+                  282.95,
+                  680.67,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  852,
-                  2015,
+                  849,
+                  2042,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -20535,7 +20744,7 @@
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
               286.5,
-              730.97
+              730.47
             ]
           },
           {
@@ -20544,13 +20753,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.0,
-              558.97,
+              576.47,
               184.71,
               92.0
             ],
             "drawRectPx": [
               18,
-              1677,
+              1729,
               554,
               276
             ],
@@ -20558,13 +20767,13 @@
               {
                 "rectPt": [
                   35.55,
-                  589.33,
+                  606.83,
                   125.6,
                   34.96
                 ],
                 "rectPx": [
                   107,
-                  1768,
+                  1820,
                   377,
                   105
                 ],
@@ -20586,7 +20795,7 @@
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
               65.9,
-              785.99
+              784.74
             ]
           },
           {
@@ -20595,13 +20804,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               202.29,
-              558.97,
+              576.47,
               184.71,
               92.0
             ],
             "drawRectPx": [
               607,
-              1677,
+              1729,
               554,
               276
             ],
@@ -20609,13 +20818,13 @@
               {
                 "rectPt": [
                   231.84,
-                  589.33,
+                  606.83,
                   125.6,
                   34.96
                 ],
                 "rectPx": [
                   696,
-                  1768,
+                  1820,
                   377,
                   105
                 ],
@@ -20637,7 +20846,7 @@
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
               327.11,
-              785.99
+              784.74
             ]
           },
           {
@@ -22176,6 +22385,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          393,
+          852
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -22200,7 +22415,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              59.0,
+              393.0,
+              759.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              393,
+              852
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -22293,6 +22525,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              393,
+              852
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -25340,7 +25578,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -25822,7 +26061,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -30385,7 +30625,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            163.5,
+            188.5,
+            213.5,
+            238.5
+          ],
+          "5": [
+            151.0,
+            176.0,
+            201.0,
+            226.0,
+            251.0
+          ],
+          "6": [
+            138.5,
+            163.5,
+            188.5,
+            213.5,
+            238.5,
+            263.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -30849,7 +31112,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 156.0,
+              "5": 143.5,
+              "6": 131.0
+            },
+            "xByPageCountPx": {
+              "4": 468,
+              "5": 430,
+              "6": 393
+            }
           },
           {
             "id": "howto_pip_1",
@@ -30870,7 +31144,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 181.0,
+              "5": 168.5,
+              "6": 156.0
+            },
+            "xByPageCountPx": {
+              "4": 543,
+              "5": 505,
+              "6": 468
+            }
           },
           {
             "id": "howto_pip_2",
@@ -30891,7 +31176,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 206.0,
+              "5": 193.5,
+              "6": 181.0
+            },
+            "xByPageCountPx": {
+              "4": 618,
+              "5": 580,
+              "6": 543
+            }
           },
           {
             "id": "howto_pip_3",
@@ -30912,7 +31208,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 231.0,
+              "5": 218.5,
+              "6": 206.0
+            },
+            "xByPageCountPx": {
+              "4": 693,
+              "5": 655,
+              "6": 618
+            }
           },
           {
             "id": "howto_pip_4",
@@ -30933,7 +31240,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 243.5,
+              "6": 231.0
+            },
+            "xByPageCountPx": {
+              "5": 730,
+              "6": 693
+            }
           },
           {
             "id": "howto_pip_5",
@@ -30954,7 +31270,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 256.0
+            },
+            "xByPageCountPx": {
+              "6": 768
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -31257,13 +31580,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              461.59,
+              461.09,
               193.0,
               261.1
             ],
             "drawRectPx": [
               12,
-              1385,
+              1383,
               579,
               783
             ],
@@ -31281,13 +31604,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               205.0,
-              461.59,
+              461.09,
               193.0,
               261.1
             ],
             "drawRectPx": [
               615,
-              1385,
+              1383,
               579,
               783
             ],
@@ -31401,29 +31724,29 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              133.94,
-              698.41,
-              134.12,
+              135.66,
+              694.41,
+              130.68,
               46.0
             ],
             "drawRectPx": [
-              402,
-              2095,
-              402,
+              407,
+              2083,
+              392,
               138
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  155.4,
-                  713.13,
-                  91.2,
+                  156.57,
+                  709.13,
+                  88.86,
                   16.56
                 ],
                 "rectPx": [
-                  466,
-                  2139,
-                  274,
+                  470,
+                  2127,
+                  267,
                   50
                 ],
                 "font": "body_ice",
@@ -31452,34 +31775,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              13.94,
-              674.69,
+              15.66,
+              688.19,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              42,
-              2024,
+              47,
+              2065,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  32.5,
-                  689.41,
+                  34.22,
+                  698.39,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  98,
-                  2068,
+                  103,
+                  2095,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -31495,7 +31818,7 @@
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
               108.94,
-              748.69
+              748.19
             ]
           },
           {
@@ -31503,34 +31826,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              272.06,
-              674.69,
+              270.34,
+              688.19,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              816,
-              2024,
+              811,
+              2065,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  290.62,
-                  689.41,
+                  288.9,
+                  698.39,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  872,
-                  2068,
+                  867,
+                  2095,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -31546,7 +31869,7 @@
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
               293.06,
-              748.69
+              748.19
             ]
           },
           {
@@ -31555,13 +31878,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.0,
-              576.69,
+              594.19,
               188.94,
               92.0
             ],
             "drawRectPx": [
               18,
-              1730,
+              1783,
               567,
               276
             ],
@@ -31569,13 +31892,13 @@
               {
                 "rectPt": [
                   36.23,
-                  607.05,
+                  624.55,
                   128.48,
                   34.96
                 ],
                 "rectPx": [
                   109,
-                  1821,
+                  1874,
                   385,
                   105
                 ],
@@ -31597,7 +31920,7 @@
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
               67.31,
-              805.85
+              804.6
             ]
           },
           {
@@ -31606,13 +31929,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               207.06,
-              576.69,
+              594.19,
               188.94,
               92.0
             ],
             "drawRectPx": [
               621,
-              1730,
+              1783,
               567,
               276
             ],
@@ -31620,13 +31943,13 @@
               {
                 "rectPt": [
                   237.29,
-                  607.05,
+                  624.55,
                   128.48,
                   34.96
                 ],
                 "rectPx": [
                   712,
-                  1821,
+                  1874,
                   385,
                   105
                 ],
@@ -31648,7 +31971,7 @@
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
               334.69,
-              805.85
+              804.6
             ]
           },
           {
@@ -33187,6 +33510,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          402,
+          874
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -33211,7 +33540,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              62.0,
+              402.0,
+              778.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              402,
+              874
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -33304,6 +33650,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              402,
+              874
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -36351,7 +36703,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -36833,7 +37186,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -41396,7 +41750,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            182.5,
+            207.5,
+            232.5,
+            257.5
+          ],
+          "5": [
+            170.0,
+            195.0,
+            220.0,
+            245.0,
+            270.0
+          ],
+          "6": [
+            157.5,
+            182.5,
+            207.5,
+            232.5,
+            257.5,
+            282.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -41860,7 +42237,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 175.0,
+              "5": 162.5,
+              "6": 150.0
+            },
+            "xByPageCountPx": {
+              "4": 525,
+              "5": 487,
+              "6": 450
+            }
           },
           {
             "id": "howto_pip_1",
@@ -41881,7 +42269,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 200.0,
+              "5": 187.5,
+              "6": 175.0
+            },
+            "xByPageCountPx": {
+              "4": 600,
+              "5": 562,
+              "6": 525
+            }
           },
           {
             "id": "howto_pip_2",
@@ -41902,7 +42301,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 225.0,
+              "5": 212.5,
+              "6": 200.0
+            },
+            "xByPageCountPx": {
+              "4": 675,
+              "5": 637,
+              "6": 600
+            }
           },
           {
             "id": "howto_pip_3",
@@ -41923,7 +42333,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 250.0,
+              "5": 237.5,
+              "6": 225.0
+            },
+            "xByPageCountPx": {
+              "4": 750,
+              "5": 712,
+              "6": 675
+            }
           },
           {
             "id": "howto_pip_4",
@@ -41944,7 +42365,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 262.5,
+              "6": 250.0
+            },
+            "xByPageCountPx": {
+              "5": 788,
+              "6": 750
+            }
           },
           {
             "id": "howto_pip_5",
@@ -41965,7 +42395,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 275.0
+            },
+            "xByPageCountPx": {
+              "6": 825
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -42268,13 +42705,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              498.05,
+              497.55,
               212.0,
               286.81
             ],
             "drawRectPx": [
               12,
-              1494,
+              1493,
               636,
               860
             ],
@@ -42292,13 +42729,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               224.0,
-              498.05,
+              497.55,
               212.0,
               286.81
             ],
             "drawRectPx": [
               672,
-              1494,
+              1493,
               636,
               860
             ],
@@ -42412,29 +42849,29 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              146.38,
-              765.04,
-              147.23,
+              148.2,
+              761.04,
+              143.6,
               46.0
             ],
             "drawRectPx": [
-              439,
-              2295,
-              442,
+              445,
+              2283,
+              431,
               138
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  169.94,
-                  779.76,
-                  100.12,
+                  171.18,
+                  775.76,
+                  97.65,
                   16.56
                 ],
                 "rectPx": [
-                  510,
-                  2339,
-                  300,
+                  514,
+                  2327,
+                  293,
                   50
                 ],
                 "font": "body_ice",
@@ -42463,34 +42900,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              26.38,
-              736.86,
+              28.2,
+              750.36,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              79,
-              2211,
+              85,
+              2251,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  44.94,
-                  751.58,
+                  46.76,
+                  760.56,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  135,
-                  2255,
+                  140,
+                  2282,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -42506,7 +42943,7 @@
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
               119.24,
-              812.86
+              810.36
             ]
           },
           {
@@ -42514,34 +42951,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              297.62,
-              736.86,
+              295.8,
+              750.36,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              893,
-              2211,
+              887,
+              2251,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  316.18,
-                  751.58,
+                  314.36,
+                  760.56,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  949,
-                  2255,
+                  943,
+                  2282,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -42557,7 +42994,7 @@
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
               320.76,
-              812.86
+              810.36
             ]
           },
           {
@@ -42566,13 +43003,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.0,
-              638.86,
+              656.36,
               206.8,
               92.0
             ],
             "drawRectPx": [
               18,
-              1917,
+              1969,
               620,
               276
             ],
@@ -42580,13 +43017,13 @@
               {
                 "rectPt": [
                   39.09,
-                  669.22,
+                  686.72,
                   140.62,
                   34.96
                 ],
                 "rectPx": [
                   117,
-                  2008,
+                  2060,
                   422,
                   105
                 ],
@@ -42608,7 +43045,7 @@
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
               73.3,
-              879.93
+              876.68
             ]
           },
           {
@@ -42617,13 +43054,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               227.2,
-              638.86,
+              656.36,
               206.8,
               92.0
             ],
             "drawRectPx": [
               682,
-              1917,
+              1969,
               620,
               276
             ],
@@ -42631,13 +43068,13 @@
               {
                 "rectPt": [
                   260.29,
-                  669.22,
+                  686.72,
                   140.62,
                   34.96
                 ],
                 "rectPx": [
                   781,
-                  2008,
+                  2060,
                   422,
                   105
                 ],
@@ -42659,7 +43096,7 @@
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
               366.7,
-              879.93
+              876.68
             ]
           },
           {
@@ -44198,6 +44635,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          440,
+          956
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -44222,7 +44665,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              62.0,
+              440.0,
+              860.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              440,
+              956
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -44315,6 +44775,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              440,
+              956
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -47362,7 +47828,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -47844,7 +48311,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -52407,7 +52875,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            162.5,
+            181.5,
+            200.5,
+            219.5
+          ],
+          "5": [
+            153.0,
+            172.0,
+            191.0,
+            210.0,
+            229.0
+          ],
+          "6": [
+            143.5,
+            162.5,
+            181.5,
+            200.5,
+            219.5,
+            238.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -52871,7 +53362,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 157.0,
+              "5": 147.5,
+              "6": 138.0
+            },
+            "xByPageCountPx": {
+              "4": 471,
+              "5": 442,
+              "6": 414
+            }
           },
           {
             "id": "howto_pip_1",
@@ -52892,7 +53394,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 176.0,
+              "5": 166.5,
+              "6": 157.0
+            },
+            "xByPageCountPx": {
+              "4": 528,
+              "5": 500,
+              "6": 471
+            }
           },
           {
             "id": "howto_pip_2",
@@ -52913,7 +53426,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 195.0,
+              "5": 185.5,
+              "6": 176.0
+            },
+            "xByPageCountPx": {
+              "4": 585,
+              "5": 556,
+              "6": 528
+            }
           },
           {
             "id": "howto_pip_3",
@@ -52934,7 +53458,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 214.0,
+              "5": 204.5,
+              "6": 195.0
+            },
+            "xByPageCountPx": {
+              "4": 642,
+              "5": 614,
+              "6": 585
+            }
           },
           {
             "id": "howto_pip_4",
@@ -52955,7 +53490,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 223.5,
+              "6": 214.0
+            },
+            "xByPageCountPx": {
+              "5": 670,
+              "6": 642
+            }
           },
           {
             "id": "howto_pip_5",
@@ -52976,7 +53520,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 233.0
+            },
+            "xByPageCountPx": {
+              "6": 699
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -53279,13 +53830,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               46.0,
-              360.25,
+              359.75,
               141.0,
               190.75
             ],
             "drawRectPx": [
               138,
-              1081,
+              1079,
               423,
               572
             ],
@@ -53303,13 +53854,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               237.0,
-              360.25,
+              359.75,
               141.0,
               190.75
             ],
             "drawRectPx": [
               711,
-              1081,
+              1079,
               423,
               572
             ],
@@ -53327,13 +53878,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               160.08,
-              52.0,
+              53.0,
               213.92,
               46.0
             ],
             "drawRectPx": [
               480,
-              156,
+              159,
               642,
               138
             ],
@@ -53341,13 +53892,13 @@
               {
                 "rectPt": [
                   194.31,
-                  66.72,
+                  67.72,
                   145.47,
                   16.56
                 ],
                 "rectPx": [
                   583,
-                  200,
+                  203,
                   436,
                   50
                 ],
@@ -53369,7 +53920,7 @@
             "targetControlId": "pause",
             "connectorAnchorPt": [
               345.71,
-              24.0
+              25.0
             ]
           },
           {
@@ -53378,13 +53929,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               31.0,
-              104.0,
+              105.0,
               320.0,
               50.0
             ],
             "drawRectPx": [
               93,
-              312,
+              315,
               960,
               150
             ],
@@ -53392,13 +53943,13 @@
               {
                 "rectPt": [
                   82.2,
-                  120.0,
+                  121.0,
                   217.6,
                   18.0
                 ],
                 "rectPx": [
                   247,
-                  360,
+                  363,
                   653,
                   54
                 ],
@@ -53424,13 +53975,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               128.52,
-              521.35,
+              519.1,
               124.96,
               46.0
             ],
             "drawRectPx": [
               386,
-              1564,
+              1557,
               375,
               138
             ],
@@ -53438,13 +53989,13 @@
               {
                 "rectPt": [
                   148.51,
-                  536.07,
+                  533.82,
                   84.97,
                   16.56
                 ],
                 "rectPx": [
                   446,
-                  1608,
+                  1601,
                   255,
                   50
                 ],
@@ -53475,33 +54026,33 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               8.52,
-              503.0,
+              516.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
               26,
-              1509,
+              1550,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
                   27.08,
-                  517.72,
+                  526.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
                   81,
-                  1553,
+                  1580,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -53517,7 +54068,7 @@
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
               103.52,
-              577.0
+              576.5
             ]
           },
           {
@@ -53526,33 +54077,33 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               257.48,
-              503.0,
+              516.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
               772,
-              1509,
+              1550,
               348,
-              138
+              102
             ],
             "textSlots": [
               {
                 "rectPt": [
                   276.04,
-                  517.72,
+                  526.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
                   828,
-                  1553,
+                  1580,
                   237,
-                  50
+                  41
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -53568,7 +54119,7 @@
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
               278.48,
-              577.0
+              576.5
             ]
           },
           {
@@ -53577,13 +54128,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.0,
-              413.0,
+              430.5,
               179.54,
               84.0
             ],
             "drawRectPx": [
               18,
-              1239,
+              1292,
               539,
               252
             ],
@@ -53591,13 +54142,13 @@
               {
                 "rectPt": [
                   34.73,
-                  440.72,
+                  458.22,
                   122.09,
                   31.92
                 ],
                 "rectPx": [
                   104,
-                  1322,
+                  1375,
                   366,
                   96
                 ],
@@ -53619,7 +54170,7 @@
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
               64.16,
-              622.0
+              621.5
             ]
           },
           {
@@ -53628,13 +54179,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               196.46,
-              413.0,
+              430.5,
               179.54,
               84.0
             ],
             "drawRectPx": [
               589,
-              1239,
+              1292,
               539,
               252
             ],
@@ -53642,13 +54193,13 @@
               {
                 "rectPt": [
                   225.19,
-                  440.72,
+                  458.22,
                   122.09,
                   31.92
                 ],
                 "rectPx": [
                   676,
-                  1322,
+                  1375,
                   366,
                   96
                 ],
@@ -53670,7 +54221,7 @@
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
               317.84,
-              622.0
+              621.5
             ]
           },
           {
@@ -53679,13 +54230,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               36.0,
-              160.0,
+              161.0,
               310.0,
               38.0
             ],
             "drawRectPx": [
               108,
-              480,
+              483,
               930,
               114
             ],
@@ -53693,13 +54244,13 @@
               {
                 "rectPt": [
                   52.0,
-                  169.0,
+                  170.0,
                   278.0,
                   20.0
                 ],
                 "rectPx": [
                   156,
-                  507,
+                  510,
                   834,
                   60
                 ],
@@ -55209,6 +55760,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          466,
+          678
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -55233,7 +55790,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              0.0,
+              382.0,
+              644.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              466,
+              678
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -55326,6 +55900,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              466,
+              678
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -58378,7 +58958,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -58860,7 +59441,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -63443,7 +64025,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            682.0,
+            707.0,
+            732.0,
+            757.0
+          ],
+          "5": [
+            669.5,
+            694.5,
+            719.5,
+            744.5,
+            769.5
+          ],
+          "6": [
+            657.0,
+            682.0,
+            707.0,
+            732.0,
+            757.0,
+            782.0
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -63907,7 +64512,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 674.5,
+              "5": 662.0,
+              "6": 649.5
+            },
+            "xByPageCountPx": {
+              "4": 2024,
+              "5": 1986,
+              "6": 1948
+            }
           },
           {
             "id": "howto_pip_1",
@@ -63928,7 +64544,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 699.5,
+              "5": 687.0,
+              "6": 674.5
+            },
+            "xByPageCountPx": {
+              "4": 2098,
+              "5": 2061,
+              "6": 2024
+            }
           },
           {
             "id": "howto_pip_2",
@@ -63949,7 +64576,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 724.5,
+              "5": 712.0,
+              "6": 699.5
+            },
+            "xByPageCountPx": {
+              "4": 2174,
+              "5": 2136,
+              "6": 2098
+            }
           },
           {
             "id": "howto_pip_3",
@@ -63970,7 +64608,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 749.5,
+              "5": 737.0,
+              "6": 724.5
+            },
+            "xByPageCountPx": {
+              "4": 2248,
+              "5": 2211,
+              "6": 2174
+            }
           },
           {
             "id": "howto_pip_4",
@@ -63991,7 +64640,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 762.0,
+              "6": 749.5
+            },
+            "xByPageCountPx": {
+              "5": 2286,
+              "6": 2248
+            }
           },
           {
             "id": "howto_pip_5",
@@ -64012,7 +64670,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 774.5
+            },
+            "xByPageCountPx": {
+              "6": 2324
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -66245,6 +66910,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          951,
+          669
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -66269,7 +66940,60 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              0.0,
+              455.0,
+              669.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              951,
+              669
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
+          },
+          {
+            "id": "dim_veil_right_pane",
+            "kind": "dim_veil",
+            "asset": "",
+            "drawRectPt": [
+              496.0,
+              0.0,
+              455.0,
+              669.0
+            ],
+            "drawRectPx": [
+              1488,
+              0,
+              1365,
+              2007
+            ],
+            "textSlots": [],
+            "bleedsUnderSafeArea": true,
+            "rgba": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "touchRectPt": [
+              496.0,
+              0.0,
+              455.0,
+              669.0
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -66362,6 +67086,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              951,
+              669
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -69409,7 +70139,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -69891,7 +70622,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -74358,7 +75090,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            379.5,
+            404.5,
+            429.5,
+            454.5
+          ],
+          "5": [
+            367.0,
+            392.0,
+            417.0,
+            442.0,
+            467.0
+          ],
+          "6": [
+            354.5,
+            379.5,
+            404.5,
+            429.5,
+            454.5,
+            479.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -74822,7 +75577,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 372.0,
+              "5": 359.5,
+              "6": 347.0
+            },
+            "xByPageCountPx": {
+              "4": 744,
+              "5": 719,
+              "6": 694
+            }
           },
           {
             "id": "howto_pip_1",
@@ -74843,7 +75609,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 397.0,
+              "5": 384.5,
+              "6": 372.0
+            },
+            "xByPageCountPx": {
+              "4": 794,
+              "5": 769,
+              "6": 744
+            }
           },
           {
             "id": "howto_pip_2",
@@ -74864,7 +75641,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 422.0,
+              "5": 409.5,
+              "6": 397.0
+            },
+            "xByPageCountPx": {
+              "4": 844,
+              "5": 819,
+              "6": 794
+            }
           },
           {
             "id": "howto_pip_3",
@@ -74885,7 +75673,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 447.0,
+              "5": 434.5,
+              "6": 422.0
+            },
+            "xByPageCountPx": {
+              "4": 894,
+              "5": 869,
+              "6": 844
+            }
           },
           {
             "id": "howto_pip_4",
@@ -74906,7 +75705,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 459.5,
+              "6": 447.0
+            },
+            "xByPageCountPx": {
+              "5": 919,
+              "6": 894
+            }
           },
           {
             "id": "howto_pip_5",
@@ -74927,7 +75735,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 472.0
+            },
+            "xByPageCountPx": {
+              "6": 944
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -75230,13 +76045,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              523.68,
+              504.18,
               409.0,
               553.32
             ],
             "drawRectPx": [
               8,
-              1047,
+              1008,
               818,
               1107
             ],
@@ -75254,13 +76069,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               421.0,
-              523.68,
+              504.18,
               409.0,
               553.32
             ],
             "drawRectPx": [
               842,
-              1047,
+              1008,
               818,
               1107
             ],
@@ -75278,13 +76093,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               541.9,
-              79.0,
+              78.0,
               220.0,
               46.0
             ],
             "drawRectPx": [
               1084,
-              158,
+              156,
               440,
               92
             ],
@@ -75292,13 +76107,13 @@
               {
                 "rectPt": [
                   577.1,
-                  93.72,
+                  92.72,
                   149.6,
                   16.56
                 ],
                 "rectPx": [
                   1154,
-                  187,
+                  185,
                   299,
                   33
                 ],
@@ -75320,7 +76135,7 @@
             "targetControlId": "pause",
             "connectorAnchorPt": [
               651.9,
-              51.0
+              50.0
             ]
           },
           {
@@ -75329,13 +76144,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               257.0,
-              131.0,
+              130.0,
               320.0,
               50.0
             ],
             "drawRectPx": [
               514,
-              262,
+              260,
               640,
               100
             ],
@@ -75343,13 +76158,13 @@
               {
                 "rectPt": [
                   308.2,
-                  147.0,
+                  146.0,
                   217.6,
                   18.0
                 ],
                 "rectPx": [
                   616,
-                  294,
+                  292,
                   435,
                   36
                 ],
@@ -75374,34 +76189,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              351.32,
-              1049.15,
-              131.36,
+              323.03,
+              1029.66,
+              187.94,
               46.0
             ],
             "drawRectPx": [
-              703,
-              2098,
-              263,
+              646,
+              2059,
+              376,
               92
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  372.34,
-                  1063.87,
-                  89.32,
+                  353.1,
+                  1044.38,
+                  127.8,
                   16.56
                 ],
                 "rectPx": [
-                  745,
-                  2128,
-                  179,
+                  706,
+                  2089,
+                  256,
                   33
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.4,
-                "lineHeightPt": 12.41,
+                "fontSizePt": 10.0,
+                "lineHeightPt": 13.2,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -75409,15 +76224,15 @@
                   238,
                   150
                 ],
-                "sampleText": "HOLD LAUNCH",
-                "longestText": "HOLD LAUNCH",
-                "maxChars": 11
+                "sampleText": "HOLD TO LAUNCH",
+                "longestText": "HOLD TO LAUNCH",
+                "maxChars": 14
               }
             ],
             "targetControlId": "launch",
             "connectorAnchorPt": [
               417.0,
-              1128.41
+              1118.71
             ]
           },
           {
@@ -75425,34 +76240,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              231.32,
-              1029.0,
+              203.03,
+              1023.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              463,
-              2058,
+              406,
+              2047,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  249.88,
-                  1043.72,
+                  221.59,
+                  1033.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  500,
-                  2087,
+                  443,
+                  2067,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -75467,8 +76282,8 @@
             ],
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
-              326.32,
-              1103.0
+              296.09,
+              1083.5
             ]
           },
           {
@@ -75476,34 +76291,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              486.68,
-              1029.0,
+              514.97,
+              1023.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              973,
-              2058,
+              1030,
+              2047,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  505.24,
-                  1043.72,
+                  533.53,
+                  1033.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  1010,
-                  2087,
+                  1067,
+                  2067,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -75518,8 +76333,8 @@
             ],
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
-              507.68,
-              1103.0
+              537.91,
+              1083.5
             ]
           },
           {
@@ -75527,34 +76342,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              36.0,
+              4.0,
               1070.0,
-              179.0,
+              145.0,
               88.0
             ],
             "drawRectPx": [
-              72,
+              8,
               2140,
-              358,
+              290,
               176
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  64.64,
+                  27.2,
                   1099.04,
-                  121.72,
+                  98.6,
                   33.44
                 ],
                 "rectPx": [
-                  129,
+                  54,
                   2198,
-                  243,
+                  197,
                   67
                 ],
                 "font": "body_ice",
-                "fontSizePt": 10.0,
-                "lineHeightPt": 12.4,
+                "fontSizePt": 9.0,
+                "lineHeightPt": 11.16,
                 "align": "center",
                 "wrap": true,
                 "colorRgb": [
@@ -75569,8 +76384,8 @@
             ],
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
-              285.37,
-              1150.0
+              240.16,
+              1139.75
             ]
           },
           {
@@ -75578,34 +76393,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              619.0,
+              685.0,
               1070.0,
-              179.0,
+              145.0,
               88.0
             ],
             "drawRectPx": [
-              1238,
+              1370,
               2140,
-              358,
+              290,
               176
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  647.64,
+                  708.2,
                   1099.04,
-                  121.72,
+                  98.6,
                   33.44
                 ],
                 "rectPx": [
-                  1295,
+                  1416,
                   2198,
-                  243,
+                  197,
                   67
                 ],
                 "font": "body_ice",
-                "fontSizePt": 10.0,
-                "lineHeightPt": 12.4,
+                "fontSizePt": 9.0,
+                "lineHeightPt": 11.16,
                 "align": "center",
                 "wrap": true,
                 "colorRgb": [
@@ -75620,8 +76435,8 @@
             ],
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
-              548.63,
-              1150.0
+              593.84,
+              1139.75
             ]
           },
           {
@@ -75630,13 +76445,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               262.0,
-              187.0,
+              186.0,
               310.0,
               38.0
             ],
             "drawRectPx": [
               524,
-              374,
+              372,
               620,
               76
             ],
@@ -75644,13 +76459,13 @@
               {
                 "rectPt": [
                   278.0,
-                  196.0,
+                  195.0,
                   278.0,
                   20.0
                 ],
                 "rectPx": [
                   556,
-                  392,
+                  390,
                   556,
                   40
                 ],
@@ -77010,6 +77825,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          834,
+          1194
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -77034,7 +77855,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              24.0,
+              834.0,
+              1137.5
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              834,
+              1194
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -77127,6 +77965,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              834,
+              1194
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -80174,7 +81018,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -80656,7 +81501,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -85239,7 +86085,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            559.5,
+            584.5,
+            609.5,
+            634.5
+          ],
+          "5": [
+            547.0,
+            572.0,
+            597.0,
+            622.0,
+            647.0
+          ],
+          "6": [
+            534.5,
+            559.5,
+            584.5,
+            609.5,
+            634.5,
+            659.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -85703,7 +86572,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 552.0,
+              "5": 539.5,
+              "6": 527.0
+            },
+            "xByPageCountPx": {
+              "4": 1104,
+              "5": 1079,
+              "6": 1054
+            }
           },
           {
             "id": "howto_pip_1",
@@ -85724,7 +86604,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 577.0,
+              "5": 564.5,
+              "6": 552.0
+            },
+            "xByPageCountPx": {
+              "4": 1154,
+              "5": 1129,
+              "6": 1104
+            }
           },
           {
             "id": "howto_pip_2",
@@ -85745,7 +86636,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 602.0,
+              "5": 589.5,
+              "6": 577.0
+            },
+            "xByPageCountPx": {
+              "4": 1204,
+              "5": 1179,
+              "6": 1154
+            }
           },
           {
             "id": "howto_pip_3",
@@ -85766,7 +86668,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 627.0,
+              "5": 614.5,
+              "6": 602.0
+            },
+            "xByPageCountPx": {
+              "4": 1254,
+              "5": 1229,
+              "6": 1204
+            }
           },
           {
             "id": "howto_pip_4",
@@ -85787,7 +86700,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 639.5,
+              "6": 627.0
+            },
+            "xByPageCountPx": {
+              "5": 1279,
+              "6": 1254
+            }
           },
           {
             "id": "howto_pip_5",
@@ -85808,7 +86730,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 652.0
+            },
+            "xByPageCountPx": {
+              "6": 1304
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -87891,6 +88820,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          1194,
+          834
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -87915,7 +88850,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              24.0,
+              1194.0,
+              777.5
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1194,
+              834
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -88008,6 +88960,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1194,
+              834
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -91060,7 +92018,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -91542,7 +92501,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -96009,7 +96969,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            474.5,
+            499.5,
+            524.5,
+            549.5
+          ],
+          "5": [
+            462.0,
+            487.0,
+            512.0,
+            537.0,
+            562.0
+          ],
+          "6": [
+            449.5,
+            474.5,
+            499.5,
+            524.5,
+            549.5,
+            574.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -96473,7 +97456,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 467.0,
+              "5": 454.5,
+              "6": 442.0
+            },
+            "xByPageCountPx": {
+              "4": 934,
+              "5": 909,
+              "6": 884
+            }
           },
           {
             "id": "howto_pip_1",
@@ -96494,7 +97488,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 492.0,
+              "5": 479.5,
+              "6": 467.0
+            },
+            "xByPageCountPx": {
+              "4": 984,
+              "5": 959,
+              "6": 934
+            }
           },
           {
             "id": "howto_pip_2",
@@ -96515,7 +97520,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 517.0,
+              "5": 504.5,
+              "6": 492.0
+            },
+            "xByPageCountPx": {
+              "4": 1034,
+              "5": 1009,
+              "6": 984
+            }
           },
           {
             "id": "howto_pip_3",
@@ -96536,7 +97552,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 542.0,
+              "5": 529.5,
+              "6": 517.0
+            },
+            "xByPageCountPx": {
+              "4": 1084,
+              "5": 1059,
+              "6": 1034
+            }
           },
           {
             "id": "howto_pip_4",
@@ -96557,7 +97584,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 554.5,
+              "6": 542.0
+            },
+            "xByPageCountPx": {
+              "5": 1109,
+              "6": 1084
+            }
           },
           {
             "id": "howto_pip_5",
@@ -96578,7 +97614,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 567.0
+            },
+            "xByPageCountPx": {
+              "6": 1134
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -96881,13 +97924,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              567.16,
+              541.66,
               504.0,
               681.84
             ],
             "drawRectPx": [
               8,
-              1134,
+              1083,
               1008,
               1364
             ],
@@ -96905,13 +97948,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               516.0,
-              567.16,
+              541.66,
               504.0,
               681.84
             ],
             "drawRectPx": [
               1032,
-              1134,
+              1083,
               1008,
               1364
             ],
@@ -96929,13 +97972,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               636.9,
-              79.0,
+              78.0,
               220.0,
               46.0
             ],
             "drawRectPx": [
               1274,
-              158,
+              156,
               440,
               92
             ],
@@ -96943,13 +97986,13 @@
               {
                 "rectPt": [
                   672.1,
-                  93.72,
+                  92.72,
                   149.6,
                   16.56
                 ],
                 "rectPx": [
                   1344,
-                  187,
+                  185,
                   299,
                   33
                 ],
@@ -96971,7 +98014,7 @@
             "targetControlId": "pause",
             "connectorAnchorPt": [
               746.9,
-              51.0
+              50.0
             ]
           },
           {
@@ -96980,13 +98023,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               352.0,
-              131.0,
+              130.0,
               320.0,
               50.0
             ],
             "drawRectPx": [
               704,
-              262,
+              260,
               640,
               100
             ],
@@ -96994,13 +98037,13 @@
               {
                 "rectPt": [
                   403.2,
-                  147.0,
+                  146.0,
                   217.6,
                   18.0
                 ],
                 "rectPx": [
                   806,
-                  294,
+                  292,
                   435,
                   36
                 ],
@@ -97025,34 +98068,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              446.32,
-              1221.15,
-              131.36,
+              414.0,
+              1196.8,
+              196.0,
               46.0
             ],
             "drawRectPx": [
-              893,
-              2442,
-              263,
+              828,
+              2394,
+              392,
               92
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  467.34,
-                  1235.87,
-                  89.32,
+                  445.36,
+                  1211.52,
+                  133.28,
                   16.56
                 ],
                 "rectPx": [
-                  935,
-                  2472,
-                  179,
+                  891,
+                  2423,
+                  267,
                   33
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.4,
-                "lineHeightPt": 12.41,
+                "fontSizePt": 10.0,
+                "lineHeightPt": 13.2,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -97060,15 +98103,15 @@
                   238,
                   150
                 ],
-                "sampleText": "HOLD LAUNCH",
-                "longestText": "HOLD LAUNCH",
-                "maxChars": 11
+                "sampleText": "HOLD TO LAUNCH",
+                "longestText": "HOLD TO LAUNCH",
+                "maxChars": 14
               }
             ],
             "targetControlId": "launch",
             "connectorAnchorPt": [
               512.0,
-              1300.41
+              1287.8
             ]
           },
           {
@@ -97076,34 +98119,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              326.32,
-              1201.0,
+              294.0,
+              1189.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              653,
-              2402,
+              588,
+              2379,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  344.88,
-                  1215.72,
+                  312.56,
+                  1199.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  690,
-                  2431,
+                  625,
+                  2399,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -97118,8 +98161,8 @@
             ],
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
-              421.32,
-              1275.0
+              382.84,
+              1249.5
             ]
           },
           {
@@ -97127,34 +98170,34 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              581.68,
-              1201.0,
+              614.0,
+              1189.5,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
-              1163,
-              2402,
+              1228,
+              2379,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  600.24,
-                  1215.72,
+                  632.56,
+                  1199.7,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
-                  1200,
-                  2431,
+                  1265,
+                  2399,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -97169,8 +98212,8 @@
             ],
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
-              602.68,
-              1275.0
+              641.16,
+              1249.5
             ]
           },
           {
@@ -97178,13 +98221,13 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              100.0,
+              16.0,
               1242.0,
               210.0,
               88.0
             ],
             "drawRectPx": [
-              200,
+              32,
               2484,
               420,
               176
@@ -97192,13 +98235,13 @@
             "textSlots": [
               {
                 "rectPt": [
-                  133.6,
+                  49.6,
                   1271.04,
                   142.8,
                   33.44
                 ],
                 "rectPx": [
-                  267,
+                  99,
                   2542,
                   286,
                   67
@@ -97220,8 +98263,8 @@
             ],
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
-              380.37,
-              1322.0
+              322.83,
+              1308.75
             ]
           },
           {
@@ -97229,13 +98272,13 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              714.0,
+              798.0,
               1242.0,
               210.0,
               88.0
             ],
             "drawRectPx": [
-              1428,
+              1596,
               2484,
               420,
               176
@@ -97243,13 +98286,13 @@
             "textSlots": [
               {
                 "rectPt": [
-                  747.6,
+                  831.6,
                   1271.04,
                   142.8,
                   33.44
                 ],
                 "rectPx": [
-                  1495,
+                  1663,
                   2542,
                   286,
                   67
@@ -97271,8 +98314,8 @@
             ],
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
-              643.63,
-              1322.0
+              701.17,
+              1308.75
             ]
           },
           {
@@ -97281,13 +98324,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               357.0,
-              187.0,
+              186.0,
               310.0,
               38.0
             ],
             "drawRectPx": [
               714,
-              374,
+              372,
               620,
               76
             ],
@@ -97295,13 +98338,13 @@
               {
                 "rectPt": [
                   373.0,
-                  196.0,
+                  195.0,
                   278.0,
                   20.0
                 ],
                 "rectPx": [
                   746,
-                  392,
+                  390,
                   556,
                   40
                 ],
@@ -98661,6 +99704,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          1024,
+          1366
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -98685,7 +99734,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              24.0,
+              1024.0,
+              1309.5
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1024,
+              1366
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -98778,6 +99844,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1024,
+              1366
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -101825,7 +102897,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -102307,7 +103380,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -106890,7 +107964,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            645.5,
+            670.5,
+            695.5,
+            720.5
+          ],
+          "5": [
+            633.0,
+            658.0,
+            683.0,
+            708.0,
+            733.0
+          ],
+          "6": [
+            620.5,
+            645.5,
+            670.5,
+            695.5,
+            720.5,
+            745.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -107354,7 +108451,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 638.0,
+              "5": 625.5,
+              "6": 613.0
+            },
+            "xByPageCountPx": {
+              "4": 1276,
+              "5": 1251,
+              "6": 1226
+            }
           },
           {
             "id": "howto_pip_1",
@@ -107375,7 +108483,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 663.0,
+              "5": 650.5,
+              "6": 638.0
+            },
+            "xByPageCountPx": {
+              "4": 1326,
+              "5": 1301,
+              "6": 1276
+            }
           },
           {
             "id": "howto_pip_2",
@@ -107396,7 +108515,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 688.0,
+              "5": 675.5,
+              "6": 663.0
+            },
+            "xByPageCountPx": {
+              "4": 1376,
+              "5": 1351,
+              "6": 1326
+            }
           },
           {
             "id": "howto_pip_3",
@@ -107417,7 +108547,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 713.0,
+              "5": 700.5,
+              "6": 688.0
+            },
+            "xByPageCountPx": {
+              "4": 1426,
+              "5": 1401,
+              "6": 1376
+            }
           },
           {
             "id": "howto_pip_4",
@@ -107438,7 +108579,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 725.5,
+              "6": 713.0
+            },
+            "xByPageCountPx": {
+              "5": 1451,
+              "6": 1426
+            }
           },
           {
             "id": "howto_pip_5",
@@ -107459,7 +108609,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 738.0
+            },
+            "xByPageCountPx": {
+              "6": 1476
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -109542,6 +110699,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          1366,
+          1024
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -109566,7 +110729,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              24.0,
+              1366.0,
+              967.5
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1366,
+              1024
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -109659,6 +110839,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1366,
+              1024
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -112706,7 +113892,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -113188,7 +114375,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -117751,7 +118939,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            216.0,
+            241.0,
+            266.0,
+            291.0
+          ],
+          "5": [
+            203.5,
+            228.5,
+            253.5,
+            278.5,
+            303.5
+          ],
+          "6": [
+            191.0,
+            216.0,
+            241.0,
+            266.0,
+            291.0,
+            316.0
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -118215,7 +119426,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 208.5,
+              "5": 196.0,
+              "6": 183.5
+            },
+            "xByPageCountPx": {
+              "4": 417,
+              "5": 392,
+              "6": 367
+            }
           },
           {
             "id": "howto_pip_1",
@@ -118236,7 +119458,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 233.5,
+              "5": 221.0,
+              "6": 208.5
+            },
+            "xByPageCountPx": {
+              "4": 467,
+              "5": 442,
+              "6": 417
+            }
           },
           {
             "id": "howto_pip_2",
@@ -118257,7 +119490,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 258.5,
+              "5": 246.0,
+              "6": 233.5
+            },
+            "xByPageCountPx": {
+              "4": 517,
+              "5": 492,
+              "6": 467
+            }
           },
           {
             "id": "howto_pip_3",
@@ -118278,7 +119522,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 283.5,
+              "5": 271.0,
+              "6": 258.5
+            },
+            "xByPageCountPx": {
+              "4": 567,
+              "5": 542,
+              "6": 517
+            }
           },
           {
             "id": "howto_pip_4",
@@ -118299,7 +119554,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 296.0,
+              "6": 283.5
+            },
+            "xByPageCountPx": {
+              "5": 592,
+              "6": 567
+            }
           },
           {
             "id": "howto_pip_5",
@@ -118320,7 +119584,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 308.5
+            },
+            "xByPageCountPx": {
+              "6": 617
+            }
           },
           {
             "id": "btn_touch_guide",
@@ -118623,13 +119894,13 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               4.0,
-              518.12,
+              517.62,
               245.5,
               332.13
             ],
             "drawRectPx": [
               8,
-              1036,
+              1035,
               491,
               664
             ],
@@ -118647,13 +119918,13 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               257.5,
-              518.12,
+              517.62,
               245.5,
               332.13
             ],
             "drawRectPx": [
               515,
-              1036,
+              1035,
               491,
               664
             ],
@@ -118819,33 +120090,33 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               61.87,
-              802.25,
+              815.75,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
               124,
-              1604,
+              1632,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
                   80.43,
-                  816.97,
+                  825.95,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
                   161,
-                  1634,
+                  1652,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -118861,7 +120132,7 @@
             "targetControlId": "nudge_left",
             "connectorAnchorPt": [
               152.97,
-              878.25
+              875.75
             ]
           },
           {
@@ -118870,33 +120141,33 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               329.13,
-              802.25,
+              815.75,
               116.0,
-              46.0
+              34.0
             ],
             "drawRectPx": [
               658,
-              1604,
+              1632,
               232,
-              92
+              68
             ],
             "textSlots": [
               {
                 "rectPt": [
                   347.69,
-                  816.97,
+                  825.95,
                   78.88,
-                  16.56
+                  13.6
                 ],
                 "rectPx": [
                   695,
-                  1634,
+                  1652,
                   158,
-                  33
+                  27
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 9.2,
+                "lineHeightPt": 12.14,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -118912,7 +120183,7 @@
             "targetControlId": "nudge_right",
             "connectorAnchorPt": [
               354.03,
-              878.25
+              875.75
             ]
           },
           {
@@ -118921,13 +120192,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               6.0,
-              704.25,
+              721.75,
               232.0,
               92.0
             ],
             "drawRectPx": [
               12,
-              1408,
+              1444,
               464,
               184
             ],
@@ -118935,13 +120206,13 @@
               {
                 "rectPt": [
                   43.12,
-                  734.61,
+                  752.11,
                   157.76,
                   34.96
                 ],
                 "rectPx": [
                   86,
-                  1469,
+                  1504,
                   316,
                   70
                 ],
@@ -118963,7 +120234,7 @@
             "targetControlId": "flip_left",
             "connectorAnchorPt": [
               107.14,
-              952.25
+              949.0
             ]
           },
           {
@@ -118972,13 +120243,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               269.0,
-              704.25,
+              721.75,
               232.0,
               92.0
             ],
             "drawRectPx": [
               538,
-              1408,
+              1444,
               464,
               184
             ],
@@ -118986,13 +120257,13 @@
               {
                 "rectPt": [
                   306.12,
-                  734.61,
+                  752.11,
                   157.76,
                   34.96
                 ],
                 "rectPx": [
                   612,
-                  1469,
+                  1504,
                   316,
                   70
                 ],
@@ -119014,7 +120285,7 @@
             "targetControlId": "flip_right",
             "connectorAnchorPt": [
               399.86,
-              952.25
+              949.0
             ]
           },
           {
@@ -120403,6 +121674,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          507,
+          1024
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -120427,7 +121704,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              0.0,
+              24.0,
+              507.0,
+              967.5
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              507,
+              1024
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. TAP ANYWHERE TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -120520,6 +121814,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              507,
+              1024
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -123567,7 +124867,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -124049,7 +125350,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -128632,7 +129934,30 @@
           "molten_sugar_kingdom": 5,
           "neon_monster_jam": 5
         },
-        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), centered horizontally across ix..ix+iw at y = howto_pip_0.y with size = howto_pip_0.w and gap = 8 pt (compact) / 10 pt (standard).",
+        "pagePipCentersByCountPt": {
+          "4": [
+            602.5,
+            627.5,
+            652.5,
+            677.5
+          ],
+          "5": [
+            590.0,
+            615.0,
+            640.0,
+            665.0,
+            690.0
+          ],
+          "6": [
+            577.5,
+            602.5,
+            627.5,
+            652.5,
+            677.5,
+            702.5
+          ]
+        },
+        "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": [
           {
             "id": "backdrop",
@@ -129096,7 +130421,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 0",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 595.0,
+              "5": 582.5,
+              "6": 570.0
+            },
+            "xByPageCountPx": {
+              "4": 595,
+              "5": 582,
+              "6": 570
+            }
           },
           {
             "id": "howto_pip_1",
@@ -129117,7 +130453,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 1",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 620.0,
+              "5": 607.5,
+              "6": 595.0
+            },
+            "xByPageCountPx": {
+              "4": 620,
+              "5": 608,
+              "6": 595
+            }
           },
           {
             "id": "howto_pip_2",
@@ -129138,7 +130485,18 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 2",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 645.0,
+              "5": 632.5,
+              "6": 620.0
+            },
+            "xByPageCountPx": {
+              "4": 645,
+              "5": 632,
+              "6": 620
+            }
           },
           {
             "id": "howto_pip_3",
@@ -129159,7 +130517,18 @@
             "textSlots": [],
             "frameIndex": 1,
             "visibleWhen": "pageCount > 3",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "4": 670.0,
+              "5": 657.5,
+              "6": 645.0
+            },
+            "xByPageCountPx": {
+              "4": 670,
+              "5": 658,
+              "6": 645
+            }
           },
           {
             "id": "howto_pip_4",
@@ -129180,7 +130549,16 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 4",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "5": 682.5,
+              "6": 670.0
+            },
+            "xByPageCountPx": {
+              "5": 682,
+              "6": 670
+            }
           },
           {
             "id": "howto_pip_5",
@@ -129201,7 +130579,14 @@
             "textSlots": [],
             "frameIndex": 0,
             "visibleWhen": "pageCount > 5",
-            "dynamicCountFromTablePages": true
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 695.0
+            },
+            "xByPageCountPx": {
+              "6": 695
+            }
           },
           {
             "id": "btn_prev_page",
@@ -131219,6 +132604,12 @@
         "screenId": "pause_interrupted",
         "title": "PAUSED",
         "music": "none",
+        "fullScreenDismissHitRectPt": [
+          0,
+          0,
+          1280,
+          960
+        ],
         "elements": [
           {
             "id": "dim_veil",
@@ -131243,7 +132634,24 @@
               8,
               24,
               175
-            ]
+            ],
+            "touchRectPt": [
+              12.0,
+              12.0,
+              1256.0,
+              936.0
+            ],
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1280,
+              960
+            ],
+            "dismissTarget": "anywhere",
+            "action": {
+              "type": "resume_gameplay"
+            },
+            "voiceOverLabel": "PAUSED. CLICK WINDOW OR PRESS ESCAPE, P, OR F3 TO RESUME."
           },
           {
             "id": "modal_frame",
@@ -131336,6 +132744,12 @@
               }
             ],
             "dismissTarget": "anywhere",
+            "fullScreenDismissRectPt": [
+              0,
+              0,
+              1280,
+              960
+            ],
             "action": {
               "type": "resume_gameplay"
             },
@@ -134410,7 +135824,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -134892,7 +136307,8 @@
             ],
             "action": {
               "type": "navigate_root",
-              "target": "title"
+              "target": "title_if_no_save_else_title_continue",
+              "preservesOtherTableSavedGames": true
             }
           }
         ]
@@ -135846,6 +137262,12 @@
           "fadeInSec": 1.1
         }
       ],
+      "voiceTriggers": [
+        {
+          "t": 0.45,
+          "voice": "vo_multiball_academy"
+        }
+      ],
       "elements": {
         "backdrop": {
           "t0": 0.0,
@@ -136134,7 +137556,9 @@
           "additive": true
         },
         "sound": "sfx_button_confirm.wav",
+        "voice": "vo_select_table",
         "musicCrossfadeSec": 0.45,
+        "musicIncoming": "music_table_select.wav",
         "reduceMotion": {
           "durationSec": 0.16,
           "mode": "alpha_crossfade"
@@ -136176,6 +137600,7 @@
         },
         "sound": "sfx_back_close.wav",
         "musicCrossfadeSec": 0.45,
+        "musicIncoming": "music_menu_theme.wav",
         "reduceMotion": {
           "durationSec": 0.16,
           "mode": "alpha_crossfade"
@@ -136261,7 +137686,8 @@
             "seamAuraAlphaRange": [
               0.22,
               0.44
-            ]
+            ],
+            "loopSound": "sfx_loading_spin.wav"
           },
           "showLoadingLabelAfterClosedSec": 0.35,
           "loadingLabelFadeInSec": 0.18,
@@ -136294,7 +137720,8 @@
               "easing": "easeOutExpo",
               "additive": true
             },
-            "sound": "sfx_play_start.wav"
+            "sound": "sfx_play_start.wav",
+            "voice": "vo_play_ball"
           },
           {
             "name": "card_punch_bloom",
@@ -136327,7 +137754,7 @@
               1.05,
               0.5
             ],
-            "sound": "sfx_transition_curtain.wav",
+            "sound": "sfx_transition_wings_close.wav",
             "seamImpactAtSec": 0.48,
             "seamFx": [
               {
@@ -136365,7 +137792,8 @@
             "showLabelAfterSec": 0.35,
             "minLabelVisibleSec": 0.4,
             "spinnerAsset": "export/anim_pinball_spin.png",
-            "continuousSpinDegPerSec": 360.0
+            "continuousSpinDegPerSec": 360.0,
+            "loopSound": "sfx_loading_spin.wav"
           },
           {
             "name": "curtain_open_reveal",
@@ -136382,7 +137810,8 @@
             "playfieldRevealScale": [
               1.03,
               1.0
-            ]
+            ],
+            "sound": "sfx_transition_wings_open.wav"
           }
         ],
         "reduceMotion": {
@@ -136391,7 +137820,8 @@
           "showLabelAfterSec": 0.35,
           "fadeToPlayfieldSec": 0.22,
           "mode": "midnight_veil_crossfade",
-          "staticPinballFrame": 0
+          "staticPinballFrame": 0,
+          "sound": "sfx_transition_curtain.wav"
         }
       },
       "dialog_open": {
@@ -136515,6 +137945,31 @@
           "mode": "alpha_fade"
         }
       },
+      "dialog_error_open": {
+        "durationSec": 0.2,
+        "easing": "easeOutBack",
+        "veilAlpha": [
+          0.0,
+          0.72
+        ],
+        "scale": [
+          0.92,
+          1.0
+        ],
+        "alpha": [
+          0.0,
+          1.0
+        ],
+        "sound": "sfx_error_alert.wav",
+        "appliesTo": [
+          "dialog_error",
+          "table_select_error"
+        ],
+        "reduceMotion": {
+          "durationSec": 0.12,
+          "mode": "alpha_fade"
+        }
+      },
       "toast_slide": {
         "inSec": 0.22,
         "holdSec": 2.8,
@@ -136581,6 +138036,12 @@
         "additive": true
       },
       "sound": "sfx_table_switch.wav",
+      "voiceByTable": {
+        "flight_academy": "vo_table_flight_academy",
+        "abyss_carnival": "vo_table_abyss_carnival",
+        "molten_sugar_kingdom": "vo_table_molten_sugar_kingdom",
+        "neon_monster_jam": "vo_table_voltage_fang_festival"
+      },
       "reduceMotion": {
         "stepDurationSec": 0.16,
         "mode": "crossfade_card_and_wash",
@@ -136640,6 +138101,7 @@
           "additive": true
         },
         "sound": "sfx_button_confirm.wav",
+        "soundDisabled": "sfx_disabled_bump.wav",
         "reduceMotion": {
           "squashScale": [
             1.0,
@@ -136663,6 +138125,7 @@
           0.85
         ],
         "soundOnArm": "sfx_warning_arm.wav",
+        "soundOnConfirmReset": "sfx_reset_confirmed.wav",
         "reduceMotion": {
           "pulseHz": 0.0,
           "steadyGlowAlpha": 0.65
@@ -136709,6 +138172,28 @@
           "lampFlareSec": 0.06,
           "trailGlowEnabled": false
         }
+      },
+      "disabled_tap": {
+        "durationSec": 0.14,
+        "easing": "easeOutCubic",
+        "shakeOffsetXPt": [
+          -4.0,
+          4.0,
+          -2.0,
+          0.0
+        ],
+        "sound": "sfx_disabled_bump.wav",
+        "triggers": [
+          "button_disabled_tap",
+          "range_limit_bump"
+        ],
+        "reduceMotion": {
+          "shakeOffsetXPt": [
+            0.0,
+            0.0
+          ],
+          "durationSec": 0.08
+        }
       }
     },
     "celebrations": {
@@ -136732,6 +138217,12 @@
             "t": 1.65,
             "sound": "sfx_initials_lock.wav",
             "gain": 0.88
+          }
+        ],
+        "voiceTriggers": [
+          {
+            "t": 0.18,
+            "voice": "vo_new_high_score"
           }
         ],
         "starburst": {
@@ -136838,13 +138329,24 @@
           },
           {
             "t": 0.66,
-            "sound": "sfx_initials_lock.wav",
+            "sound": "sfx_rank_up.wav",
             "gain": 0.9
           },
           {
             "t": 0.72,
             "sound": "sfx_page_turn.wav",
             "gain": 0.45
+          }
+        ],
+        "voiceTriggers": [
+          {
+            "t": 0.05,
+            "voice": "vo_game_over"
+          },
+          {
+            "t": 0.72,
+            "voice": "vo_rank_up",
+            "condition": "table.supportsRanks and rankIncreased"
           }
         ],
         "scoreCountUp": {
@@ -137278,6 +138780,10 @@
           "t": 0.0
         },
         {
+          "voice": "vo_multiball_academy",
+          "t": 0.45
+        },
+        {
           "sound": "sfx_page_turn.wav",
           "t": 0.62
         },
@@ -137528,8 +139034,21 @@
           "t": 0.0
         },
         {
-          "sound": "sfx_transition_curtain.wav",
+          "voice": "vo_play_ball",
+          "t": 0.05
+        },
+        {
+          "sound": "sfx_transition_wings_close.wav",
           "t": 0.44
+        },
+        {
+          "loopSound": "sfx_loading_spin.wav",
+          "t": 0.8,
+          "stopAtSec": 1.06
+        },
+        {
+          "sound": "sfx_transition_wings_open.wav",
+          "t": 1.06
         }
       ]
     },
@@ -137629,6 +139148,10 @@
         {
           "sound": "sfx_new_high_score.wav",
           "t": 0.0
+        },
+        {
+          "voice": "vo_new_high_score",
+          "t": 0.18
         },
         {
           "sound": "sfx_initials_lock.wav",
@@ -137738,8 +139261,16 @@
           "t": 0.0
         },
         {
-          "sound": "sfx_initials_lock.wav",
+          "voice": "vo_game_over",
+          "t": 0.05
+        },
+        {
+          "sound": "sfx_rank_up.wav",
           "t": 0.66
+        },
+        {
+          "voice": "vo_rank_up",
+          "t": 0.72
         }
       ]
     },
@@ -137923,7 +139454,7 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.3",
+    "schemaVersion": "2.4",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "pauseBehavior": {
@@ -137934,7 +139465,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "An exact event match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.3, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.4, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "contrastRule": {
       "minTitleContrastRatio": 12.0,
       "minSubtitleContrastRatio": 10.0,
@@ -138066,11 +139597,16 @@
           1.6,
           2.4
         ],
+        "postTakeoverBehavior": {
+          "policy": "return_directly_to_baseline_never_repeat_small",
+          "shortTakeoverExtendRule": "Whenever a Tier 7-11 show's total duration is <= 2.4 s, widePanelTakeoverHoldSec equals the full show duration so the takeover never drops early into a brief sub-second tail.",
+          "longShowTailRule": "When a Tier 7-11 show's total duration exceeds the 2.4 s takeover cap (e.g. 2.6-3.5 s multiball or wizard start), at t = 2.4 s Window 1 smoothly restores the live score and Window 3 returns directly to calm steady baseline live status (active mode/multiball/ball-save readout or clean idle glass) \u2014 NEVER re-drawing the ended takeover's title and subtitle in small letters in Window 3."
+        },
         "widePanelTakeoverMapping": {
           "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
           "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '+500,000 ARROWS!', '+3,000,000!', '6 HITS FOR SUPER', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
-          "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
-          "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF."
+          "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold at each table's canonical widePanelPlacementByTable.<tableId>.line1YNorm so the player watches points count up live during the celebration.",
+          "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400') at each table's canonical widePanelPlacementByTable.<tableId>.line2YNorm in crisp #D6FCFF."
         },
         "replacesScoreOnPortraitStrip": true,
         "stripPhaseMode": "even_50_50_two_phase_split",
@@ -138166,15 +139702,22 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.4,
           "interruptsUpToTier": 5,
-          "note": "Matches show_overlap_policy.json v2.3 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+          "note": "Matches show_overlap_policy.json v2.4 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
           "events": [
             "game_over",
             "tilt",
             "mode_start:wizard",
-            "wizard:start",
+            "mode_start:meltdown",
+            "mode_start:encore_finale",
             "wizard:end",
+            "wizard:start",
+            "encore:finale",
             "jackpot:wizard_super",
-            "jackpot:super"
+            "jackpot:super",
+            "jackpot:kaiju_super",
+            "jackpot:festival_immortal",
+            "jackpot:crown_supernova",
+            "jackpot:band_super"
           ]
         },
         {
@@ -138186,13 +139729,19 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.0,
           "interruptsUpToTier": 4,
-          "note": "Matches show_overlap_policy.json v2.3 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
+          "note": "Matches show_overlap_policy.json v2.4 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
           "events": [
             "multiball_start",
             "multiball_start:*",
             "extra_ball",
             "combo:grand",
             "bonus:tower_super",
+            "bonus:skyline_detonation",
+            "bonus:golden_temper",
+            "bonus:standing_ovation",
+            "encore:chant",
+            "encore:start",
+            "band:full",
             "wizard:victory",
             "wizard:lit",
             "jackpot",
@@ -138205,7 +139754,10 @@
             "super_lit:*",
             "add_ball",
             "shoot_again",
-            "bonus"
+            "bonus",
+            "bonus:*",
+            "batch:royal_blend",
+            "band:solo_complete"
           ]
         },
         {
@@ -138216,7 +139768,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.6,
           "interruptsUpToTier": 3,
-          "note": "Matches show_overlap_policy.json v2.3 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+          "note": "Matches show_overlap_policy.json v2.4 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
           "events": [
             "mode_start",
             "mode_start:*",
@@ -138230,7 +139782,11 @@
             "voltage:5",
             "lanes:trench_sweep",
             "multiballEnd",
-            "drain"
+            "drain",
+            "band:recruit",
+            "band:recruit:*",
+            "batch:ready",
+            "batch:overboil"
           ]
         },
         {
@@ -138241,13 +139797,21 @@
           "boardMode": "strip_banner",
           "durationSec": 1.3,
           "interruptsUpToTier": 2,
-          "note": "Matches show_overlap_policy.json v2.3 progression_step (5); never interrupts >= tier 3 banners.",
+          "note": "Matches show_overlap_policy.json v2.4 progression_step (5); never interrupts >= tier 3 banners.",
           "events": [
             "mode_step:*",
             "mode_lit:*",
             "mode_ready",
             "mode_ending",
             "mode_timeout:*",
+            "mode:*",
+            "band:*",
+            "batch:*",
+            "boiler:*",
+            "heat:*",
+            "hype:*",
+            "crowd:*",
+            "golem:*",
             "tower_ending",
             "ball_save:ending",
             "voltage:*",
@@ -138273,7 +139837,7 @@
           "boardMode": "message_bay",
           "durationSec": 1.1,
           "interruptsUpToTier": 1,
-          "note": "Matches show_overlap_policy.json v2.3 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
+          "note": "Matches show_overlap_policy.json v2.4 shot_and_switch (4) and tactile_hit (3); updates status slot without covering live score, suppressed when superseded within 0.12 s.",
           "events": [
             "rail:*",
             "enter:hole_*",
@@ -138314,39 +139878,50 @@
         0.604,
         0.638
       ],
-      "line1YNorm": 0.562,
-      "line2YNorm": 0.678,
+      "line1YNorm": 0.566,
+      "line2YNorm": 0.68,
+      "hasStatusBulbs": true,
+      "statusBulbsYNorm": 0.736,
       "line1Font": "arcade_cyan",
       "line2Font": "arcade_cyan",
       "line2TintDefault": "#FFE85A",
-      "line1UpperGlassWindowNorm": {
-        "yCenter": 0.562,
-        "rect": [
-          0.24,
-          0.526,
-          0.52,
-          0.074
+      "rule": "Default fallback matches Abyss Carnival & Flight Academy. Game engine and preview renderer MUST read per-table coordinates from widePanelPlacementByTable[<tableId>] below (verbatim from show_overlap_policy.json v2.4) so every table's painted frame, neon tubes, dividers, and bulbs align 1:1."
+    },
+    "widePanelPlacementByTable": {
+      "abyss_carnival": {
+        "line1YNorm": 0.566,
+        "line2YNorm": 0.68,
+        "ornamentalDividerKeepoutYNorm": [
+          0.604,
+          0.638
         ],
-        "font": "arcade_cyan",
-        "minCapPt": 9.5
+        "hasStatusBulbs": true,
+        "statusBulbsYNorm": 0.736
       },
-      "line2LowerGlassWindowNorm": {
-        "yCenter": 0.678,
-        "rect": [
-          0.24,
-          0.64,
-          0.52,
-          0.074
-        ],
-        "font": "arcade_cyan",
-        "tintRgb": [
-          255,
-          232,
-          90
-        ],
-        "minCapPt": 9.5
+      "molten_sugar_kingdom": {
+        "line1YNorm": 0.578,
+        "line2YNorm": 0.687,
+        "ornamentalDividerKeepoutYNorm": null,
+        "hasStatusBulbs": false,
+        "statusBulbsYNorm": null
       },
-      "rule": "Matches show_overlap_policy.json v2.3 widePanelPlacement verbatim: BOTH Line 1 (y=0.562) and Line 2 (y=0.678, default tint #FFE85A) ALWAYS use the full ASCII 32..95 arcade_cyan glyph atlas strictly clear of the ornamental divider [0.604..0.638]. score_gold is used strictly for pure numeric score readouts."
+      "neon_monster_jam": {
+        "line1YNorm": 0.597,
+        "line2YNorm": 0.67,
+        "ornamentalDividerKeepoutYNorm": null,
+        "hasStatusBulbs": true,
+        "statusBulbsYNorm": 0.72
+      },
+      "flight_academy": {
+        "line1YNorm": 0.566,
+        "line2YNorm": 0.68,
+        "ornamentalDividerKeepoutYNorm": [
+          0.604,
+          0.638
+        ],
+        "hasStatusBulbs": true,
+        "statusBulbsYNorm": 0.736
+      }
     },
     "phoneAndPortraitStripPlacement": {
       "container": "hud_strip_center_bay",
@@ -138378,11 +139953,11 @@
     "idleHints": {
       "showAfterIdleAtPlungerSec": 2.0,
       "touch": {
-        "line1": "HOLD LEFT OR RIGHT TO FLIP",
-        "line2": "HOLD LAUNCH TO PULL"
+        "line1": "HOLD SIDES TO FLIP",
+        "line2": "HOLD TO LAUNCH"
       },
       "desktop": {
-        "line1": "Z / FLIP   X . UP NUDGE",
+        "line1": "Z / FLIP  X . NUDGE",
         "line2": "HOLD SPACE TO LAUNCH"
       }
     },
@@ -138952,13 +140527,34 @@
       "ui_sfx",
       "music"
     ],
-    "musicTargetLufs": -16.0,
+    "musicTargetLufs": -15.0,
+    "musicTableSelectTargetLufs": -14.5,
     "musicCrossfadeSec": 0.45,
     "pauseDuckDb": -8.0,
     "pauseDuckAttackSec": 0.06,
     "calloutDuckDb": -2.5,
     "calloutDuckAttackSec": 0.08,
-    "calloutDuckReleaseSec": 0.35
+    "calloutDuckReleaseSec": 0.35,
+    "quickRepeatPolicy": {
+      "defaultMinIntervalSec": 0.045,
+      "defaultMaxConcurrent": 2,
+      "defaultStealOldestFadeSec": 0.025,
+      "initialsStepRule": {
+        "sound": "sfx_initials_step.wav",
+        "repeatCadenceSec": 0.085,
+        "clipDurationSec": 0.12,
+        "minIntervalSec": 0.055,
+        "maxConcurrent": 2,
+        "stealOldestFadeSec": 0.025
+      }
+    },
+    "mutePolicy": {
+      "soundBusMuteRampSec": 0.03,
+      "musicBusMuteRampSec": 0.03,
+      "stopActiveSfxOnMute": true,
+      "volumeZeroMutesImmediately": true,
+      "musicUnmuteResumeBehavior": "fade_in_30ms_without_click"
+    }
   },
   "navigationStackPolicy": {
     "description": "Every pushed menu screen (table_select from Title, high_scores, how_to_play, settings, about_scores/info/licences, touch_guide) pushes onto a caller return stack.",
@@ -138977,6 +140573,7 @@
     "startingAnotherTablePreservesOtherSaves": true,
     "pauseLeaveAutoSaves": "Confirming TABLES or MAIN MENU in pause_menu saves the current ball and state into that table's save slot before leaving. Only NEW GAME in pause_menu resets the active table's run without saving.",
     "titleContinueRule": "CONTINUE on title_continue resumes the most recently saved table. NEW GAME on title_continue opens dialog_confirm ('REPLACE SAVED GAME?') before clearing that table's save and starting fresh.",
+    "gameOverMainMenuRule": "Finishing a game clears ONLY the finished table's saved slot and preserves all other tables' saved games; MAIN MENU on game_over / game_over_pack routes to title_continue whenever another table still holds an unfinished save, otherwise to title.",
     "tableSelectSavedIndicator": "Any table with an unfinished save displays saved_game_badge ('SAVED - BALL n'), changes btn_play_table to CONTINUE, and reveals btn_new_game_table ('NEW GAME'), which opens dialog_confirm ('REPLACE SAVED GAME?') before clearing that table's save and starting fresh."
   },
   "titlePlayTargetRule": {
@@ -139007,6 +140604,7 @@
     "defaultTableFromTitleOrTableSelect": "highlighted_or_last_played_table_else_flight_academy",
     "titleMaxChars": 28,
     "bodyMaxChars": 369,
+    "desktopTextFallbackRule": "When a pack table page supplies textDesktop, render textDesktop on Mac/Linux; otherwise render text and apply the universal desktop controls summary from menuKeyboardMap.gameplay (Z/LeftShift left flipper, //RightShift right flipper, Space launch, X/. nudge, Up bump, Esc/P/F3 pause).",
     "keyboardSwitching": {
       "switchTable": [
         "[",
@@ -139032,8 +140630,8 @@
         {
           "page": 2,
           "title": "2/6: THE SHOTS",
-          "textTouch": "LOOPS: THE OUTER ORBITS ROUND THE ARCH.\nRUNWAY AND SKYWAY: THE TWO RAMPS. LIT, THE SKYWAY SENDS THE BALL TO THE FLIGHT DECK.\nHANGAR: BEHIND THREE BAY DOORS. LOCKS BALLS.\nMISSION: THE SCOOP RIGHT OF CENTRE. STARTS SORTIES.\nAFTERBURNER: THE CENTRE LANE UNDER THE BANDIT DRONE.\nA BLINKING ARROW MEANS SHOOT THIS NOW.",
-          "textDesktop": "LOOPS: THE OUTER ORBITS ROUND THE ARCH.\nRUNWAY AND SKYWAY: THE TWO RAMPS. LIT, THE SKYWAY SENDS THE BALL TO THE FLIGHT DECK.\nHANGAR: BEHIND THREE BAY DOORS. LOCKS BALLS.\nMISSION: THE SCOOP RIGHT OF CENTRE. STARTS SORTIES.\nAFTERBURNER: THE CENTRE LANE UNDER THE BANDIT DRONE.\nA BLINKING ARROW MEANS SHOOT THIS NOW."
+          "textTouch": "LOOPS: THE OUTER ORBITS ROUND THE ARCH.\nRUNWAY AND SKYWAY: THE TWO RAMPS. LIT, THE SKYWAY SENDS THE BALL TO THE FLIGHT DECK.\nHANGAR: BEHIND THREE BAY DOORS. LOCKS BALLS.\nMISSION: THE SCOOP RIGHT OF CENTER. STARTS SORTIES.\nAFTERBURNER: THE CENTER LANE UNDER THE BANDIT DRONE.\nA BLINKING ARROW MEANS SHOOT THIS NOW.",
+          "textDesktop": "LOOPS: THE OUTER ORBITS ROUND THE ARCH.\nRUNWAY AND SKYWAY: THE TWO RAMPS. LIT, THE SKYWAY SENDS THE BALL TO THE FLIGHT DECK.\nHANGAR: BEHIND THREE BAY DOORS. LOCKS BALLS.\nMISSION: THE SCOOP RIGHT OF CENTER. STARTS SORTIES.\nAFTERBURNER: THE CENTER LANE UNDER THE BANDIT DRONE.\nA BLINKING ARROW MEANS SHOOT THIS NOW."
         },
         {
           "page": 3,
@@ -139097,5 +140695,22 @@
       }
     },
     "replayableFrom": "how_to_play.btn_touch_guide (Page 1 on all 4 table tabs on touch devices)"
+  },
+  "menuVoiceTriggers": {
+    "policy": "standalone_voice_entries_never_layered_inside_sfx",
+    "description": "Standalone announcer voice event IDs resolved via audio/audio.json so the engine's voice bus prevents spoken lines from talking over each other.",
+    "triggers": {
+      "title_intro": "vo_multiball_academy",
+      "table_select_open": "vo_select_table",
+      "table_focus:flight_academy": "vo_table_flight_academy",
+      "table_focus:abyss_carnival": "vo_table_abyss_carnival",
+      "table_focus:molten_sugar_kingdom": "vo_table_molten_sugar_kingdom",
+      "table_focus:neon_monster_jam": "vo_table_voltage_fang_festival",
+      "play_start": "vo_play_ball",
+      "new_high_score": "vo_new_high_score",
+      "rank_up": "vo_rank_up",
+      "game_over_rank": "vo_rank_up",
+      "game_over": "vo_game_over"
+    }
   }
 }

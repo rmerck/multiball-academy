@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0",
   "scope": "shared_menus_and_interface",
-  "originalityNote": "Luxury Arcade Conservatory menu music (lyria-4) and tactile foley + conservatory ensemble SFX (gemini-omni-1.2-flash & lyria-4, 48 kHz 16-bit stereo WAV), made for this game. AI-made with Google models, not recorded with a microphone. Zero files shared with any table or the classic game.",
+  "provenanceNote": "Luxury Arcade Conservatory menu music (lyria-4), tactile foley + conservatory ensemble SFX (gemini-omni-1.2-flash & lyria-4), and unified dual-voice announcer callouts (gemini-3.8-flash-tts via ../tables/announcer_chain.py, 48 kHz 16-bit stereo WAV), made for this game. AI-made with Google models, not recorded with a microphone. Zero audio files shared with any table or the classic game.",
   "sampleRateHz": 48000,
   "bitDepth": 16,
   "channels": 2,
@@ -9,7 +9,25 @@
     "crossfade": 0.45,
     "musicGain": 0.72,
     "sfxHeadroomDb": -1.5,
-    "maxVoices": 24
+    "maxVoices": 24,
+    "quickRepeatDefault": {
+      "minIntervalSec": 0.045,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.025
+    },
+    "mutePolicy": {
+      "soundBusMuteRampSec": 0.03,
+      "musicBusMuteRampSec": 0.03,
+      "stopActiveSfxOnMute": true,
+      "volumeZeroMutesImmediately": true,
+      "musicUnmuteResumeBehavior": "fade_in_30ms_without_click"
+    },
+    "voicePolicy": {
+      "singleChannelExclusive": true,
+      "interruptLowerOrEqualPriority": true,
+      "interruptFadeSec": 0.035,
+      "muteWithSoundBus": true
+    }
   },
   "music": [
     {
@@ -18,17 +36,17 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "bpm": 112,
+      "bpm": 110,
       "key": "F Major / D Minor7",
       "loop": true,
       "loopStartSec": 0.0,
-      "loopEndSec": 34.286,
+      "loopEndSec": 34.909,
       "loopStartSample": 0,
-      "loopEndSample": 1645714,
-      "durationSec": 34.286,
+      "loopEndSample": 1675636,
+      "durationSec": 34.909,
       "approxLufs": -15.0,
       "gain": 0.74,
-      "seamStep50msDb": 0.1386,
+      "seamStep50msDb": 0.2059,
       "triggers": [
         "title_screen",
         "high_scores",
@@ -37,7 +55,7 @@
         "about",
         "pause_menu_quiet"
       ],
-      "description": "Lush original Neon Arcade Conservatory lounge theme \u2014 warm Rhodes, sparkling celesta arpeggios, smooth brass horn stabs, inviting 112 BPM pocket groove",
+      "description": "Lush Neon Arcade Conservatory lounge theme \u2014 warm Rhodes, sparkling celesta arpeggios, smooth brass horn stabs, inviting 110 BPM pocket groove",
       "model": "lyria-4"
     },
     {
@@ -46,22 +64,22 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "bpm": 118,
+      "bpm": 120,
       "key": "G Major / E Minor9",
       "loop": true,
       "loopStartSec": 0.0,
-      "loopEndSec": 32.542,
+      "loopEndSec": 32.0,
       "loopStartSample": 0,
-      "loopEndSample": 1562034,
-      "durationSec": 32.542,
+      "loopEndSample": 1536000,
+      "durationSec": 32.0,
       "approxLufs": -14.5,
       "gain": 0.72,
-      "seamStep50msDb": 0.0449,
+      "seamStep50msDb": 0.025,
       "triggers": [
         "table_select",
         "initials_entry"
       ],
-      "description": "Upbeat original Arcade Hall Showcase groove \u2014 glossy chrome synth leads, shimmering glass bells, crisp upbeat rhythm for browsing Flight Academy, Abyss Carnival, Molten Sugar Kingdom, and Voltage Fang Festival",
+      "description": "Upbeat Arcade Hall Showcase groove \u2014 glossy chrome synth leads, shimmering glass bells, crisp upbeat 120 BPM rhythm for browsing Flight Academy, Abyss Carnival, Molten Sugar Kingdom, and Voltage Fang Festival",
       "model": "lyria-4"
     }
   ],
@@ -81,7 +99,7 @@
         "title_intro_reveal",
         "app_launch_fanfare"
       ],
-      "description": "Shimmering studio concert harp sweep & warm Fmaj9 conservatory celesta/brass title reveal",
+      "description": "Shimmering concert harp sweep & warm Fmaj9 conservatory celesta/brass title reveal",
       "source": "lyria-4 + gemini-omni-1.2-flash",
       "duckMusic": {
         "db": -6.0,
@@ -95,7 +113,7 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.135,
+      "durationSec": 0.115,
       "approxLufs": -22.5,
       "gain": 0.78,
       "pan": 0.0,
@@ -105,14 +123,17 @@
         "list_navigate",
         "tab_focus_move"
       ],
-      "description": "Crisp feather-touch machined brass & sapphire crystal micro-switch focus ticks with warm tactile presence (3 real takes)",
+      "description": "Crisp feather-touch machined brass & sapphire crystal micro-switch focus ticks with warm tactile presence (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_focus_move.wav",
         "sfx_focus_move_2.wav",
         "sfx_focus_move_3.wav"
       ],
-      "pitchJitter": 0.025
+      "pitchJitter": 0.025,
+      "minIntervalSec": 0.045,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "page_turn",
@@ -131,14 +152,17 @@
         "licence_page_turn",
         "high_scores_table_tab"
       ],
-      "description": "Silky gilded-vellum slide across brushed brass with soft conservatory harp whisper (3 real takes)",
+      "description": "Silky gilded-vellum slide across brushed brass with soft conservatory harp whisper (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_page_turn.wav",
         "sfx_page_turn_2.wav",
         "sfx_page_turn_3.wav"
       ],
-      "pitchJitter": 0.02
+      "pitchJitter": 0.02,
+      "minIntervalSec": 0.08,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.025
     },
     {
       "id": "table_switch",
@@ -155,14 +179,17 @@
         "table_select_next",
         "table_select_prev"
       ],
-      "description": "Tactile glass-and-chrome showcase carousel slide into brass indexing detent + celesta shimmer (3 real takes)",
+      "description": "Tactile glass-and-chrome showcase carousel slide into brass indexing detent + celesta shimmer (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_table_switch.wav",
         "sfx_table_switch_2.wav",
         "sfx_table_switch_3.wav"
       ],
-      "pitchJitter": 0.02
+      "pitchJitter": 0.02,
+      "minIntervalSec": 0.1,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.03
     },
     {
       "id": "button_confirm",
@@ -170,8 +197,8 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.22,
-      "approxLufs": -21.0,
+      "durationSec": 0.2,
+      "approxLufs": -21.01,
       "gain": 0.82,
       "pan": 0.0,
       "priority": 4,
@@ -180,14 +207,17 @@
         "button_activate",
         "dialog_ok"
       ],
-      "description": "Authentic walnut-and-brass arcade push-button snap with subtle sapphire crystal sheen (3 real takes)",
+      "description": "Walnut-and-brass arcade push-button snap with subtle sapphire crystal sheen (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_button_confirm.wav",
         "sfx_button_confirm_2.wav",
         "sfx_button_confirm_3.wav"
       ],
-      "pitchJitter": 0.02
+      "pitchJitter": 0.02,
+      "minIntervalSec": 0.06,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "play_start",
@@ -220,7 +250,7 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.24,
+      "durationSec": 0.22,
       "approxLufs": -21.5,
       "gain": 0.8,
       "pan": -0.06,
@@ -231,14 +261,17 @@
         "about_close",
         "touch_guide_dismiss"
       ],
-      "description": "Cushioned woody-brass mechanical release click with gentle descending conservatory glass tail (3 real takes)",
+      "description": "Cushioned woody-brass mechanical release click with gentle descending conservatory glass tail (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_back_close.wav",
         "sfx_back_close_2.wav",
         "sfx_back_close_3.wav"
       ],
-      "pitchJitter": 0.02
+      "pitchJitter": 0.02,
+      "minIntervalSec": 0.06,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "toggle_on",
@@ -246,7 +279,7 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.19,
+      "durationSec": 0.18,
       "approxLufs": -21.0,
       "gain": 0.8,
       "pan": 0.08,
@@ -255,14 +288,17 @@
         "setting_toggle_on",
         "sfx_menu_toggle_on"
       ],
-      "description": "Heavy machined-brass arcade cabinet rocker switch UP snap with subtle emerald crystal glint (3 real takes)",
+      "description": "Heavy machined-brass arcade cabinet rocker switch UP snap with subtle emerald crystal glint (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_toggle_on.wav",
         "sfx_toggle_on_2.wav",
         "sfx_toggle_on_3.wav"
       ],
-      "pitchJitter": 0.02
+      "pitchJitter": 0.02,
+      "minIntervalSec": 0.06,
+      "maxConcurrent": 1,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "toggle_off",
@@ -270,7 +306,7 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.22,
+      "durationSec": 0.198,
       "approxLufs": -21.5,
       "gain": 0.8,
       "pan": -0.08,
@@ -279,14 +315,17 @@
         "setting_toggle_off",
         "sfx_menu_toggle_off"
       ],
-      "description": "Cushioned brass-and-hardwood cabinet rocker switch DOWN clunk with warm glass settle (3 real takes)",
+      "description": "Cushioned brass-and-hardwood cabinet rocker switch DOWN clunk with warm glass settle (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_toggle_off.wav",
         "sfx_toggle_off_2.wav",
         "sfx_toggle_off_3.wav"
       ],
-      "pitchJitter": 0.02
+      "pitchJitter": 0.02,
+      "minIntervalSec": 0.06,
+      "maxConcurrent": 1,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "volume_step",
@@ -303,14 +342,17 @@
         "setting_volume_step",
         "sfx_menu_slider_tick"
       ],
-      "description": "Precision knurled brass rotary detent tick paired with clean calibrated crystal bell chime (3 real takes)",
+      "description": "Precision knurled brass rotary detent tick paired with clean calibrated crystal bell chime (3 takes)",
       "source": "gemini-omni-1.2-flash",
       "takes": [
         "sfx_volume_step.wav",
         "sfx_volume_step_2.wav",
         "sfx_volume_step_3.wav"
       ],
-      "pitchJitter": 0.015
+      "pitchJitter": 0.015,
+      "minIntervalSec": 0.055,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "disabled_bump",
@@ -318,7 +360,7 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.22,
+      "durationSec": 0.203,
       "approxLufs": -21.5,
       "gain": 0.78,
       "pan": 0.0,
@@ -327,14 +369,17 @@
         "button_disabled_tap",
         "range_limit_bump"
       ],
-      "description": "Polite muted solid mahogany-and-felt cabinet bumper thud with warm damped console resonance (3 real takes)",
+      "description": "Polite muted solid mahogany-and-felt cabinet bumper thud with warm damped console resonance (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_disabled_bump.wav",
         "sfx_disabled_bump_2.wav",
         "sfx_disabled_bump_3.wav"
       ],
-      "pitchJitter": 0.025
+      "pitchJitter": 0.025,
+      "minIntervalSec": 0.1,
+      "maxConcurrent": 1,
+      "stealOldestFadeSec": 0.02
     },
     {
       "id": "warning_arm",
@@ -352,7 +397,7 @@
         "confirm_new_game_arm",
         "confirm_leave_arm"
       ],
-      "description": "Delicate brass safety-arm click & refined two-tone amber conservatory caution chime (2 real takes)",
+      "description": "Delicate brass safety-arm click & refined two-tone amber conservatory caution chime (2 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_warning_arm.wav",
@@ -399,9 +444,11 @@
       "pan": 0.0,
       "priority": 5,
       "triggers": [
-        "pause_open"
+        "pause_open",
+        "dialog_open",
+        "dialog_confirm_open"
       ],
-      "description": "Soft velvet glass-shutter hush & warm settling conservatory lounge chord (2 loudness-matched real takes)",
+      "description": "Soft velvet glass-shutter hush & warm settling conservatory lounge chord for pause and standard dialogs (2 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_pause_open.wav",
@@ -428,7 +475,7 @@
       "triggers": [
         "pause_resume"
       ],
-      "description": "Crisp brass unlatch snap & bright energizing ascending conservatory crystal chime (2 loudness-matched real takes)",
+      "description": "Crisp brass unlatch snap & bright energizing ascending conservatory crystal chime (2 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_pause_resume.wav",
@@ -442,7 +489,7 @@
       "format": "48kHz 16-bit stereo WAV",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.16,
+      "durationSec": 0.12,
       "approxLufs": -22.5,
       "gain": 0.78,
       "pan": 0.0,
@@ -451,14 +498,17 @@
         "initials_letter_step",
         "initials_slot_select"
       ],
-      "description": "Authentic vintage Art Deco brass split-flap mechanical letter-drum clicks with crystal wheel glint (3 real takes)",
+      "description": "Vintage Art Deco brass split-flap mechanical letter-drum clicks with crystal wheel glint, tightened for 0.085 s repeats (3 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_initials_step.wav",
         "sfx_initials_step_2.wav",
         "sfx_initials_step_3.wav"
       ],
-      "pitchJitter": 0.025
+      "pitchJitter": 0.025,
+      "minIntervalSec": 0.055,
+      "maxConcurrent": 2,
+      "stealOldestFadeSec": 0.025
     },
     {
       "id": "initials_lock",
@@ -472,7 +522,8 @@
       "pan": 0.0,
       "priority": 5,
       "triggers": [
-        "initials_confirm_ok"
+        "initials_confirm_ok",
+        "new_high_score_lock"
       ],
       "description": "Authoritative brass letter-wheel lock stamp blooming into sparkling Hall-of-Fame chimes triad",
       "source": "gemini-omni-1.2-flash + lyria-4",
@@ -566,7 +617,7 @@
         "save_corrupted_alert",
         "dialog_error_open"
       ],
-      "description": "Refined polite warm wood-marimba & damped-brass two-tone conservatory alert (2 loudness-matched real takes)",
+      "description": "Refined polite warm wood-marimba & damped-brass two-tone conservatory alert for errors (2 takes)",
       "source": "gemini-omni-1.2-flash",
       "takes": [
         "sfx_error_alert.wav",
@@ -592,9 +643,10 @@
       "priority": 5,
       "triggers": [
         "transition_menu_to_table",
-        "transition_table_to_menu"
+        "transition_table_to_menu",
+        "reduce_motion_veil"
       ],
-      "description": "Silky heavy velvet & Art Deco brass theater shutter glide for Menu <-> Playfield transitions (2 real takes)",
+      "description": "Plush velvet-drape sweep & airy conservatory harp bloom for soft veil and Menu <-> Playfield transitions (2 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_transition_curtain.wav",
@@ -617,7 +669,7 @@
         "transition_wings_close",
         "curtain_close"
       ],
-      "description": "Twin velvet & brushed-brass theater wing shutters gliding smoothly shut into precision magnetic latch (2 real takes)",
+      "description": "Heavy twin brushed-brass theater wing shutters gliding smoothly shut into precision magnetic latch (2 takes)",
       "source": "gemini-omni-1.2-flash",
       "takes": [
         "sfx_transition_wings_close.wav",
@@ -640,7 +692,7 @@
         "transition_wings_open",
         "curtain_open"
       ],
-      "description": "Silky warm brass latch release & airy twin velvet theater wings gliding open with subtle celesta bloom (2 real takes)",
+      "description": "Silky warm brass latch release & airy twin velvet theater wings gliding open with subtle celesta bloom (2 takes)",
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_transition_wings_open.wav",
@@ -657,8 +709,8 @@
       "sampleRateHz": 48000,
       "channels": 2,
       "durationSec": 2.0,
-      "approxLufs": -25.0,
-      "seamStep50msDb": 0.0862,
+      "approxLufs": -25.5,
+      "seamStep50msDb": 0.1761,
       "gain": 0.65,
       "pan": 0.0,
       "priority": 3,
@@ -666,8 +718,265 @@
         "dialog_loading_loop",
         "table_loading_spin"
       ],
-      "description": "Warm, silky seamless stereo loop of a mirror-polished chrome pinball gliding smoothly inside a precision brass and crystal bowl during extended async table loads",
+      "description": "Click-free, silky seamless stereo loop of a mirror-polished chrome pinball gliding smoothly inside a precision brass and crystal bowl during extended async table loads",
       "source": "gemini-omni-1.2-flash"
+    }
+  ],
+  "voices": [
+    {
+      "id": "vo_multiball_academy",
+      "file": "vo_multiball_academy_titan.wav",
+      "line": "Multiball Academy!",
+      "persona": "titan / hype",
+      "voice": "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.405,
+      "measuredLufs": -11.1,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 10,
+      "cooldownSec": 0.8,
+      "triggers": [
+        "title_intro"
+      ],
+      "takes": [
+        "vo_multiball_academy_titan.wav",
+        "vo_multiball_academy_hype.wav"
+      ],
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.45
+      }
+    },
+    {
+      "id": "vo_select_table",
+      "file": "vo_select_table.wav",
+      "line": "Select Your Table!",
+      "persona": "titan",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.914,
+      "measuredLufs": -12.33,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 9,
+      "cooldownSec": 0.6,
+      "triggers": [
+        "table_select_open"
+      ],
+      "duckMusic": {
+        "db": -5.5,
+        "attack": 0.03,
+        "release": 0.4
+      }
+    },
+    {
+      "id": "vo_table_flight_academy",
+      "file": "vo_table_flight_academy.wav",
+      "line": "Flight Academy!",
+      "persona": "titan",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.701,
+      "measuredLufs": -10.54,
+      "gain": 0.86,
+      "pan": 0.0,
+      "priority": 8,
+      "cooldownSec": 0.35,
+      "triggers": [
+        "table_focus:flight_academy"
+      ],
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.03,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "vo_table_abyss_carnival",
+      "file": "vo_table_abyss_carnival.wav",
+      "line": "Abyss Carnival!",
+      "persona": "titan",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.851,
+      "measuredLufs": -10.72,
+      "gain": 0.86,
+      "pan": 0.0,
+      "priority": 8,
+      "cooldownSec": 0.35,
+      "triggers": [
+        "table_focus:abyss_carnival"
+      ],
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.03,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "vo_table_molten_sugar_kingdom",
+      "file": "vo_table_molten_sugar_kingdom.wav",
+      "line": "Molten Sugar Kingdom!",
+      "persona": "titan",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.458,
+      "measuredLufs": -10.13,
+      "gain": 0.86,
+      "pan": 0.0,
+      "priority": 8,
+      "cooldownSec": 0.35,
+      "triggers": [
+        "table_focus:molten_sugar_kingdom"
+      ],
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.03,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "vo_table_voltage_fang_festival",
+      "file": "vo_table_voltage_fang_festival.wav",
+      "line": "Voltage Fang Festival!",
+      "persona": "titan",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.596,
+      "measuredLufs": -10.83,
+      "gain": 0.86,
+      "pan": 0.0,
+      "priority": 8,
+      "cooldownSec": 0.35,
+      "triggers": [
+        "table_focus:neon_monster_jam"
+      ],
+      "duckMusic": {
+        "db": -5.0,
+        "attack": 0.03,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "vo_play_ball",
+      "file": "vo_play_ball.wav",
+      "line": "Play Ball!",
+      "persona": "hype",
+      "voice": "Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.644,
+      "measuredLufs": -10.03,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 10,
+      "cooldownSec": 0.8,
+      "triggers": [
+        "play_start"
+      ],
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.45
+      }
+    },
+    {
+      "id": "vo_new_high_score",
+      "file": "vo_new_high_score.wav",
+      "line": "New High Score!",
+      "persona": "hype",
+      "voice": "Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 2.019,
+      "measuredLufs": -10.48,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 10,
+      "cooldownSec": 1.0,
+      "triggers": [
+        "new_high_score"
+      ],
+      "duckMusic": {
+        "db": -7.0,
+        "attack": 0.03,
+        "release": 0.5
+      }
+    },
+    {
+      "id": "vo_rank_up",
+      "file": "vo_rank_up.wav",
+      "line": "Rank Up!",
+      "persona": "hype",
+      "voice": "Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.149,
+      "measuredLufs": -10.5,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 10,
+      "cooldownSec": 0.8,
+      "triggers": [
+        "rank_up",
+        "game_over_rank"
+      ],
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.45
+      }
+    },
+    {
+      "id": "vo_game_over",
+      "file": "vo_game_over.wav",
+      "line": "Game Over!",
+      "persona": "titan",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "format": "48kHz 16-bit stereo WAV",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "durationSec": 1.757,
+      "measuredLufs": -13.49,
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 10,
+      "cooldownSec": 1.0,
+      "triggers": [
+        "game_over"
+      ],
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.5
+      }
     }
   ]
 }

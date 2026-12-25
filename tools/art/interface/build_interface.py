@@ -567,8 +567,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         0.271/0.729, y=0.295; giant center launch/bump well at 0.500, y=0.515) with ZERO overlap!"""
         fl_art_w = dock_w_pt * 0.285
         fl_art_h = fl_art_w * flip_ar
-        nd_art_d = min(dock_w_pt * 0.118, dock_h_pt * 0.36)
-        ln_art_d = min(dock_w_pt * 0.195, dock_h_pt * 0.58)
+        nd_art_d = min(dock_w_pt * 0.118, dock_h_pt * 0.42)
+        ln_art_d = min(dock_w_pt * 0.195, dock_h_pt * 0.65)
 
         fl_cx = dock_x_pt + dock_w_pt * 0.190
         fr_cx = dock_x_pt + dock_w_pt * 0.810
@@ -581,10 +581,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
         # Non-overlapping touch zones aligned directly over the 5 sculpted wells (>= 44x44 pt, ZERO overlap!):
         nd_tw = max(44.0, nd_art_d)
-        nd_th = 44.0 if dock_h_pt < 124.0 else 48.0
-        top_pad = 1.0 if dock_h_pt < 100.0 else 2.0
-        mid_gap = 1.5 if dock_h_pt < 100.0 else 4.0
-        bot_pad = 0.5 if dock_h_pt < 100.0 else 2.0
+        nd_th = 44.0
+        top_pad = 0.5 if dock_h_pt < 96.0 else 1.5
+        mid_gap = 1.0 if dock_h_pt < 96.0 else 2.0
+        bot_pad = 0.5 if dock_h_pt < 96.0 else 2.0
         nd_tcy = dock_y_pt + top_pad + nd_th / 2.0
 
         fl_ty0 = dock_y_pt + top_pad + nd_th + mid_gap
@@ -707,16 +707,16 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     # -------------------------------------------------------------------------
     # ALL PORTRAIT MODES SHARE THE ULTRA-SLIM TOP LED SCOREBOARD BAR (`hud_strip_slim`)
-    # Sized generously (`48-60 pt`) so LED Status Board callouts stay bold (>= 8.3 pt caps) while maximizing playfield!
+    # Sized cleanly (`50-60 pt`) so LED Status Board callouts stay >= 10.0 pt caps while maximizing playfield!
     # -------------------------------------------------------------------------
     is_compact_portrait = (uw_pt / uh_pt < 0.62) and ((uh_pt - 50.0 - (uw_pt / pf_ar)) < 104.0)
     is_ipad_portrait = (uw_pt / uh_pt >= 0.62)
     strip_w_pt = min(uw_pt, 580.0 if uw_pt > 680.0 else uw_pt)
     if is_compact_portrait:
-        strip_h_pt = 48.0
+        strip_h_pt = 50.0
         gap_pt = 2.0
     elif is_ipad_portrait:
-        strip_h_pt = 54.0
+        strip_h_pt = 52.0
         gap_pt = 2.0
     else:
         strip_h_pt = max(50.0, min(60.0, strip_w_pt / 7.35))
@@ -725,8 +725,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     strip_y_pt = uy0_pt
 
     def mk_strip_meta():
-        sb = [strip_x_pt + strip_w_pt * 0.055, strip_y_pt + strip_h_pt * 0.24, strip_w_pt * 0.525, strip_h_pt * 0.63]
-        st = [strip_x_pt + strip_w_pt * 0.612, strip_y_pt + strip_h_pt * 0.24, strip_w_pt * 0.246, strip_h_pt * 0.63]
+        sb = [strip_x_pt + strip_w_pt * 0.060, strip_y_pt + strip_h_pt * 0.395, strip_w_pt * 0.520, strip_h_pt * 0.360]
+        st = [strip_x_pt + strip_w_pt * 0.616, strip_y_pt + strip_h_pt * 0.395, strip_w_pt * 0.238, strip_h_pt * 0.360]
         return {
             "rectPx": [int(round(strip_x_pt * scale)), int(round(strip_y_pt * scale)), int(round(strip_w_pt * scale)), int(round(strip_h_pt * scale))],
             "scoreBayPx": [int(round(v * scale)) for v in sb], "scoreBayPt": [round(v, 2) for v in sb],
@@ -741,11 +741,11 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     # -------------------------------------------------------------------------
     # MODE 3: IPAD UPRIGHT DOCKED (`0.62 <= uw/uh < 1.05` — iPad 11 & 13 Portrait!)
-    # Maximized playfield (~87-89% usable height!) strictly ABOVE a sleek 94pt 5-well `hud_deck` well clear of 32pt corners!
+    # Maximized playfield strictly ABOVE comfortable sculpted 5-well `hud_deck` (150-161 pt flippers, 74-78 pt launch, 48-50 pt nudge) well clear of 32pt corners!
     # -------------------------------------------------------------------------
     if is_ipad_portrait:
-        dock_w_pt = min(uw_pt - 96.0, 396.0)
-        dock_h_pt = 94.0
+        dock_w_pt = 564.0 if uw_pt >= 960.0 else min(uw_pt - 96.0, 528.0)
+        dock_h_pt = 120.0 if uw_pt >= 960.0 else 114.0
         dock_x_pt = ux0_pt + (uw_pt - dock_w_pt) / 2.0
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - gap_pt) - (strip_y_pt + strip_h_pt + gap_pt)
@@ -1114,6 +1114,45 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
     return layouts, mode_selection
 
 
+def refresh_interface_gameplay_previews(layouts: dict, fonts: dict):
+    """Redraw ALL 9 `tools/art/interface/preview_gameplay_*.png` directly from `ui.json["layouts"]`
+    (reading `export/abyss_carnival/` and `tables/abyss_carnival/` strictly READ-ONLY!)."""
+    mid_path = ABYSS_DIR / "preview_midgame_up.png"
+    if not mid_path.exists():
+        return
+    abyss_lit = Image.open(mid_path).convert("RGBA")
+    sur_ip = Image.open(ABYSS_DIR / "export" / "surround_iphone.png").convert("RGB")
+    sur_ipad_p = Image.open(ABYSS_DIR / "export" / "surround_ipad.png").convert("RGB")
+    sur_ipad_l = Image.open(ABYSS_DIR / "export" / "surround_ipad_landscape.png").convert("RGB")
+    sur_mac = Image.open(ABYSS_DIR / "export" / "surround_mac.png").convert("RGB")
+
+    skin = EXPORT / "abyss_carnival"
+    jw_sh = Image.open(EXPORT / "hud_jewels.png").convert("RGBA")
+    assets = {
+        "hud_strip": Image.open(skin / "hud_strip.png").convert("RGBA"),
+        "hud_deck": Image.open(skin / "hud_deck.png").convert("RGBA"),
+        "hud_panel": Image.open(skin / "hud_panel.png").convert("RGBA"),
+        "hud_jewels": [jw_sh.crop((i * 128, 0, (i + 1) * 128, 128)) for i in range(6)],
+    }
+    for cname in ("flip_left", "flip_right", "launch", "nudge_left", "nudge_right", "pause"):
+        assets[f"ctrl_{cname}_normal"] = Image.open(skin / f"ctrl_{cname}_normal.png").convert("RGBA")
+
+    preview_map = [
+        ("preview_gameplay_iphone.png",         "iphone_16_pro_max", sur_ip),
+        ("preview_gameplay_iphone_se.png",      "iphone_se",         sur_ip),
+        ("preview_gameplay_duo_outer.png",      "iphone_duo_outer",  sur_ip),
+        ("preview_gameplay_duo_inner.png",      "iphone_duo_inner",  sur_ipad_l),
+        ("preview_gameplay_ipad_portrait.png",  "ipad_13_portrait",  sur_ipad_p),
+        ("preview_gameplay_ipad_11_port.png",   "ipad_11_portrait",  sur_ipad_p),
+        ("preview_gameplay_ipad_landscape.png", "ipad_13_landscape", sur_ipad_l),
+        ("preview_gameplay_ipad_split.png",     "ipad_split_view",   sur_ipad_p),
+        ("preview_gameplay_desktop.png",        "desktop_mac_linux", sur_mac),
+    ]
+    for fname, skey, sur in preview_map:
+        save_stripped_png(render_gameplay_from_spec(layouts[skey], assets, fonts, abyss_lit, sur), HERE / fname)
+    print(f"Redrew all {len(preview_map)} `preview_gameplay_*.png` directly from updated ui.json['layouts']!")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--masters-dir", default=None, help="Path to external art masters root directory")
@@ -1147,6 +1186,8 @@ def main():
             "solve_validated_gameplay_layouts": solve_validated_gameplay_layouts,
         }
         build_menus_package(root, fonts, helpers)
+        ui_latest = json.loads((HERE / "ui.json").read_text(encoding="utf-8"))
+        refresh_interface_gameplay_previews(ui_latest["layouts"], fonts)
 
 
 if __name__ == "__main__":
