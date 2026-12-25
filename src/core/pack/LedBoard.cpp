@@ -30,7 +30,12 @@ StripWords stripWords(const BoardItem& item, float age) noexcept {
   const BoardWords& title = item.stripTitle[0] != '\0' ? item.stripTitle : item.title;
   const bool second =
       item.stripTwoPhase && item.stripSubtitle[0] != '\0' && age >= item.stripHold * 0.5F;
-  return {text(second ? item.stripSubtitle : title), text(item.stripBadge)};
+  // A callout with no badge puts its short second line in the narrow bay, so
+  // that no stale ball number stands there (portraitStripBadgeFallbackRule:
+  // banners and takeovers, tier 5 and up).
+  const bool badge = item.stripBadge[0] != '\0' || item.priority < 5;
+  return {text(second ? item.stripSubtitle : title),
+          text(badge ? item.stripBadge : item.stripSubtitle)};
 }
 
 void LedBoard::reset() noexcept {

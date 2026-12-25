@@ -42,8 +42,8 @@ struct BoardItem {
 };
 
 // What a phone's strip says of a callout that takes the score's place, `age`
-// seconds in: the wide bay's one line and the narrow bay's badge (empty: the
-// narrow bay keeps what it had).
+// seconds in: the wide bay's one line and the narrow bay's badge, or with no
+// badge its second line (empty: the narrow bay keeps what it had).
 struct StripWords {
   std::string_view left;
   std::string_view right;
