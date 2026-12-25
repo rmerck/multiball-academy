@@ -207,6 +207,8 @@ struct Presentation {
   // The table's light in each state; below 0: the script says.
   std::array<float, kLightStates> gi{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
   float tintWash = 0.14F;  // A gi tint's strength as added light.
+  // The background is clear round the table: the wash keeps to what is painted.
+  bool washInShape = false;
   bool lamps = false;      // lampRendering was given.
   float unlitAlpha = 0.0F;
   float unlitBrightness = 1.0F;

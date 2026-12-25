@@ -252,7 +252,7 @@ void packCheckPlungerLevel() {
 // A table the game ships must load: a show naming a lamp that is not there
 // would otherwise leave the picker's table unplayable.
 void packCheckShippedTables() {
-  for (const char* id : {"abyss_carnival"}) {
+  for (const char* id : {"abyss_carnival", "neon_monster_jam"}) {
     std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + id + "/table.json");
     const std::string json{std::istreambuf_iterator<char>(file), {}};
     std::string error;

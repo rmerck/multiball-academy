@@ -42,12 +42,15 @@ PLUNGER_SPEED = 1750.0
 OPENING_SIDES = 16
 # Tables with rules written in code, by the script's name. The loader refuses a
 # name it does not know, so a new table is listed here once it has one.
-TABLES = {"abyss_carnival": {"script": "abyss_carnival"}}
+TABLES = {"abyss_carnival": {"script": "abyss_carnival"},
+          # rules.ballSaveSeconds.ballStart.
+          "neon_monster_jam": {"script": "voltage_fang_festival", "ballSaveSeconds": 13}}
 
 # Triggers in audio.json that the engine knows by another name.
 TRIGGERS = {
     # Under its own id the sensor would sound it on every crossing.
-    "kickback_left": "kickback","ball_drain": "drain", "game_over": "gameOver"}
+    "kickback_left": "kickback", "kickback_amp_left": "kickback",
+    "ball_drain": "drain", "game_over": "gameOver"}
 # Sprites the rules know by a shorter name than their sheet's.
 SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_anglerfish_body": "canopy", "toy_ferris_base": "ferris_base",
@@ -245,6 +248,25 @@ class Builder:
                 show["tracks"] = [t for t in show.get("tracks", []) if t.get("sound") not in missing]
         if missing:
             print("no recording yet, so the game's own sound plays: " + ", ".join(missing))
+        # A song in tracks has no file of its own, so its shows use its name.
+        files.update({m["id"]: name for name, ident in MUSIC.items()
+                      for m in audio.get("music", []) if m.get("id") == ident and m.get("stems")})
+        # A "music" that is one track of a song in tracks is no song of its
+        # own: the rules fade that track in, so the show leaves it alone.
+        stems = {s["file"] for m in audio.get("music", []) for s in m.get("stems", [])}
+        layers = {m["id"] for m in audio.get("music", [])
+                  if not m.get("stems") and m.get("file") in stems}
+        for show in out["shows"]:
+            if layers:
+                show["tracks"] = [t for t in show.get("tracks", [])
+                                  if t.get("music") not in layers]
+        # A shake written {amp, freq} is the game's {units, freqHz}.
+        for show in out["shows"]:
+            for track in show.get("tracks", []):
+                shake = track.get("shake")
+                if shake and "amp" in shake:
+                    shake["units"] = shake.pop("amp")
+                    shake["freqHz"] = shake.pop("freq")
         for show in out["shows"]:
             for track in show.get("tracks", []):
                 for key in ("sound", "music"):
@@ -300,7 +322,9 @@ class Builder:
             m = music[ident]
             for part in [m] + m.get("stems", []):
                 wanted(part)
-            out.append({**{k: v for k, v in m.items() if k != "loop"},
+            # Its tracks stand in place of a file of its own.
+            skip = ("loop", "file") if m.get("stems") else ("loop",)
+            out.append({**{k: v for k, v in m.items() if k not in skip},
                         "name": name, "music": True,
                         "loopStart": m.get("loopStartSample") or 0,
                         "loopEnd": m.get("loopEndSample") or 0})
@@ -519,10 +543,14 @@ class Builder:
         show in both places (the hatch), another only once it is up."""
         solid, opening = r["solid"], r["opening"]
         ox, oy = opening["center"]
-        ring = [[round(ox + opening["radius"] * math.cos(turn), 2),
-                 round(oy + opening["radius"] * math.sin(turn), 2)]
-                for turn in (2.0 * math.pi * i / OPENING_SIDES for i in range(OPENING_SIDES))]
-        self.element(type="riser", id=r["id"], center=solid["center"], radius=solid["radius"],
+        # Either outline may be drawn point by point or be a circle.
+        ring = opening.get("points") or [
+            [round(ox + opening["radius"] * math.cos(turn), 2),
+             round(oy + opening["radius"] * math.sin(turn), 2)]
+            for turn in (2.0 * math.pi * i / OPENING_SIDES for i in range(OPENING_SIDES))]
+        shape = ({"points": solid["points"]} if "points" in solid
+                 else {"center": solid["center"], "radius": solid["radius"]})
+        self.element(type="riser", id=r["id"], **shape,
                      opening=ring, seconds=r["seconds"], hold=r["hold"],
                      kick=r["reboundImpulse"])
         for name, layer in r["layers"].items():
@@ -599,10 +627,16 @@ class Builder:
             fx, p = f["sheet"], f["placement"]
             cell = self.sheets[fx]["cellUnits"][0]
             at = moved(f["center"], p)
+            # A dome in its own colour where the sheet has one.
+            dark, bright = "flasher_off", "flasher_lit"
+            own = f.get("frame", "")
+            order = self.sheets[fx]["frameOrder"]
+            if own.endswith("_off") and own in order and own[:-4] + "_lit" in order:
+                dark, bright = own, own[:-4] + "_lit"
             # Beneath the lamps (order below 0), or the dark dome covers its flash.
-            self.sprite(f["id"], fx, at, order=-1, frame=self.frame(fx, "flasher_off"),
+            self.sprite(f["id"], fx, at, order=-1, frame=self.frame(fx, dark),
                         scale=p["scale"] * off, angle=p["angle"], **above)
-            self.lamp(f["id"], fx, "flasher_lit", at, cell * p["scale"] * lit,
+            self.lamp(f["id"], fx, bright, at, cell * p["scale"] * lit,
                       layer=1, tint=self.colors.get(f["color"], [255, 255, 255]))
         # Bursts the rules set off: a spark on a struck bumper, a ring at the lock.
         fx = "flashers_and_fx"
