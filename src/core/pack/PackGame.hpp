@@ -417,6 +417,7 @@ class PackGame {
     bool ramped = false;       // It came into this hole by a ramp's hand-over.
     bool deck = false;         // It came into this hole over the deck.
     float lead = 0.0F;         // How far along a way into a hole it began.
+    float pace = 0.0F;         // And how fast it came to it.
     bool subway = false;       // Let out of a hole, on its way to another.
     bool saved = false;        // A draining ball the ball save has.
     int back = -1;             // The rail it is rolling back out of.

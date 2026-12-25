@@ -237,6 +237,7 @@ void PackGame::overInto(Slot& ball, std::size_t rail) {
   const Element& e = spec_.elements[rail];
   const float seconds = secondsFor(e.endOver, std::abs(ball.speed), wayLength(e.endOver.way));
   startOver(ball, Over::Into, static_cast<int>(rail), std::max(1U, stepsOf(static_cast<double>(seconds))));
+  ball.pace = std::abs(ball.speed);
   // What this step ran past where the last stretch begins is not lost.
   const float last = wayLength(e.points) - apart(e.points[e.points.size() - 2], e.points.back());
   ball.lead = std::clamp(ball.along - last, 0.0F,
@@ -666,7 +667,19 @@ void PackGame::viewOver(const Slot& ball, Ball& out) const {
       if (!h->way.empty()) {
         const float length = wayLength(h->way);
         const float lead = std::min(ball.lead, length);
-        out.shown = wayPoint(h->way, lead + eased(h->ease, t) * (length - lead));
+        const float rest = length - lead;
+        float gone = eased(h->ease, t) * rest;
+        if (h->blend) {
+          // Goes in as fast as it came and comes to rest at the way's end. Its
+          // start is held to three times the way, so that it never shoots past.
+          const float pull = std::min(
+              ball.pace * static_cast<float>(ball.total) * static_cast<float>(kStepSeconds),
+              3.0F * rest);
+          const float t2 = t * t;
+          const float t3 = t2 * t;
+          gone = (t3 - 2.0F * t2 + t) * pull + (3.0F * t2 - 2.0F * t3) * rest;
+        }
+        out.shown = wayPoint(h->way, lead + gone);
       }
       out.alpha = 1.0F;
       laid(*h, t, out);
