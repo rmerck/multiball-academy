@@ -739,14 +739,15 @@ void PackShell::release(SDL_FingerID finger, float x, float y, bool cancelled) {
   if (it == touches_.end()) {
     return;
   }
+  // The system taking the only finger off the plunger is not letting go.
+  if (cancelled && it->hold == Hold::Launch && !keys_.plunger && game_ &&
+      std::ranges::count(touches_, Hold::Launch, &Touch::hold) == 1) {
+    game_->abandonPlunger();
+    latched_.plunger = false;
+  }
   const Touch touch = *it;
   touches_.erase(it);
   if (cancelled) {
-    if (touch.hold == Hold::Launch && !keys_.plunger && game_ &&
-        std::ranges::find(touches_, Hold::Launch, &Touch::hold) == touches_.end()) {
-      game_->abandonPlunger();
-      latched_.plunger = false;
-    }
     return;
   }
   // A menu button acts when the finger lifts from the one it went down on.
