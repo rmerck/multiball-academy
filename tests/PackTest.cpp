@@ -3795,7 +3795,7 @@ void packCheckStripPhasesAndPlacement() {
   // Tiers 7 to 11: the title, then the second phrase, half the time each.
   CHECK(says("jackpot:maw", 0.2F) == Bays("MAW JACKPOT!", "+1,500,000"));
   CHECK(says("jackpot:maw", 0.7F) == Bays("KEEP SHOOTING!", "+1,500,000"));
-  CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT THE MAW!", "SHOOT MAW"));
+  CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT THE MAW!", "JAW OPEN"));
   // Tiers 5 and 6: one phrase and its badge, throughout.
   CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", "TALLYING"));
   CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", "TALLYING"));
