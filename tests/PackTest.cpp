@@ -1325,6 +1325,37 @@ void packCheckAbyssLowerLanes() {
   t.wait(6.0);
   CHECK(t.tell("rail:ramp_abyss_drop") == 100'000);  // and only that one.
 
+  // The Ferris loop is one of the six: its Frenzy pod is doubled, and the
+  // surge does not carry to the shot after.
+  Scripted ferris;
+  startModes(ferris, 3);  // Ferris Frenzy.
+  ferris.wait(6.0);
+  const auto surge = [&ferris] {
+    for (const char* lane : {"enter:roll_left_combo", "enter:roll_left_safe",
+                             "enter:roll_right_inlane"}) {
+      ferris.tell(lane);
+    }
+  };
+  surge();
+  CHECK(ferris.tell("enter:loop_ferris") == 1'200'000);
+  ferris.wait(6.0);
+  // As much as with no surge at all (Coral Rush, still running, pays too).
+  Scripted even;
+  startModes(even, 3);
+  even.wait(6.0);
+  even.tell("enter:loop_ferris");
+  even.wait(6.0);
+  CHECK(ferris.tell("rail:ramp_abyss_drop") == even.tell("rail:ramp_abyss_drop"));
+  // With no pod to pay, the Ferris shot is still the next shot.
+  Scripted plain;
+  for (const char* lane : {"enter:roll_left_combo", "enter:roll_left_safe",
+                           "enter:roll_right_inlane"}) {
+    plain.tell(lane);
+  }
+  plain.tell("enter:loop_ferris");
+  plain.wait(6.0);
+  CHECK(plain.tell("rail:ramp_abyss_drop") == 100'000);
+
   // A lit lane moves with the flippers.
   t.tell("enter:roll_left_outlane");
   t.tell("flip:right");
@@ -1573,7 +1604,7 @@ void packCheckAbyssDesignerAnswers() {
   lanes.tell("enter:roll_left_safe");
   lanes.tell("enter:roll_right_inlane");
   CHECK(moment("lanes:reef_surge"));
-  // Reef Surge doubles the next shot on five lanes, the Ferris not one.
+  // Reef Surge doubles the next shot on all six pip lanes.
   CHECK(pip("lamp_shot_abyss_ramp_pip_1") == 1 && pip("lamp_shot_ferris_loop_pip_1") == 1);
   for (const char* id : {"left_outlane", "right_outlane", "left_combo", "left_safe",
                          "right_inlane"}) {

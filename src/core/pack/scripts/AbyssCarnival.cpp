@@ -208,7 +208,7 @@ class AbyssCarnival final : public TableScript {
     reefEnds_ = 0.0;
     return points * 2;
   }
-  void addPod(PackGame& game);
+  void addPod(PackGame& game, int surge = 1);  // 2: a Reef Surged shot.
   void lightExtraBall(PackGame& game) {
     if (extraBalls_ < 2 && !extraBallLit_) {
       extraBallLit_ = true;
@@ -543,12 +543,12 @@ void AbyssCarnival::closeJaw(PackGame& game) {
   game.turnSprite("jaw", 0.0F);
 }
 
-void AbyssCarnival::addPod(PackGame& game) {
+void AbyssCarnival::addPod(PackGame& game, int surge) {
   if (running(game, Frenzy)) {
     if (frenzyPods_ < 4) {
       ++frenzyPods_;
       const std::uint64_t before = game.score();
-      score(game, 600'000);
+      score(game, std::int64_t{600'000} * surge);
       if (frenzyPods_ < 4) {
         tellMode(game, "mode_step", Frenzy, frenzyPods_, 4 - frenzyPods_, game.score() - before);
       } else {
@@ -671,7 +671,10 @@ void AbyssCarnival::shot(PackGame& game, Shot which, bool loop, std::uint64_t pa
       break;
     case Ferris:
       flash(game, 3, 0.6);
-      addPod(game);
+      // The loop is one of the six pip lanes Reef Surge doubles; the targets
+      // beside it are not. It pays only in Frenzy, and is the next shot either
+      // way.
+      addPod(game, loop ? static_cast<int>(surged(game, 1)) : 1);
       break;
     case Prism:
     case Maw:
