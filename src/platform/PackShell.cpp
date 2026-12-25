@@ -1628,6 +1628,9 @@ void PackShell::drawTable(const SDL_FRect& where) {
     balls[i]->z = std::lerp(was->z, balls[i]->z, alpha);
     balls[i]->scale = std::lerp(was->scale, balls[i]->scale, alpha);
     balls[i]->alpha = std::lerp(was->alpha, balls[i]->alpha, alpha);
+    // The layer changes when the picture gets there, not a step before.
+    balls[i]->zLayer = was->zLayer;
+    balls[i]->shadowLayer = was->shadowLayer;
   }
   // Flashers are drawn after both levels, over ramps and toys.
   constexpr int kOverAll = 2;
@@ -1981,8 +1984,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
   const auto drawBurst = [&](const pack::Burst& burst) {
     const pack::PathFx& fx = *burst.fx;
     const float seconds = fx.seconds * (reduceMotion_ ? 0.75F : 1.0F);
-    const float u = game_->secondsSince(burst.born) / seconds;
-    if (u >= 1.0F) {
+    // Its age at the picture's moment, which lies before the newest step.
+    const float age = game_->secondsSince(burst.born) -
+                      (between ? (1.0F - alpha) * static_cast<float>(pack::PackGame::kStepSeconds)
+                               : 0.0F);
+    const float u = age / seconds;
+    if (age < 0.0F || u >= 1.0F) {
       return;
     }
     const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(fx.sheet)];
