@@ -58,7 +58,7 @@ Assets are external files, so the game checks them before it runs:
 - At startup every listed asset is read into memory and compared with the manifest. Any missing, resized or altered file, or anything that is not a regular file, stops the game with exit code 1 before a window opens.
 - Each image is then decoded from the same bytes that were hashed, so a file cannot be swapped between the check and the use.
 - The manifest is also the allowlist. A file that is not in it is never opened.
-- `ctest` runs `tools/test_asset_integrity.py`, which flips a bit, appends, truncates, empties and deletes each asset, and replaces it with a FIFO, a symbolic link to a genuine copy and a directory, and confirms every case is refused.
+- `ctest` runs `tools/test_asset_integrity.py`, over every shipped asset (pictures, sounds and JSON). It flips a bit, appends, truncates, empties and deletes, and replaces with a FIFO, a symbolic link to a genuine copy and a directory: each file alone, the kinds in turn, is refused, and each kind done to every file at once is reported for every file by name.
 
 What this does not cover: the hashes live in the executable, so someone able to replace the executable can replace them too. That is the job of code signing at release time (`codesign` and notarisation on macOS), which protects the executable and with it the manifest. A signed macOS bundle also seals the asset files themselves, but the system checks that seal only when Gatekeeper assesses the app, not at every start; the game's own check runs every time.
 
