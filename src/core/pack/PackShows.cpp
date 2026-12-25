@@ -656,10 +656,17 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
         const float level = std::clamp(a.level + (b.level - a.level) * u, 0.0F, 1.0F);
         if (t.kind == Track::Kind::Gi) {
           gi_ = level;
-          // A key's own colour before the track's.
-          tint_ = a.coloured   ? std::optional(a.colour)
-                  : t.tinted   ? std::optional(t.colour)
-                               : std::nullopt;
+          // The track's own colour before a key's; a key's runs into the
+          // next one's.
+          if (t.tinted) {
+            tint_ = t.colour;
+          } else if (a.coloured) {
+            const Tone onto = b.coloured ? b.colour : a.colour;
+            tint_ = Tone{between(a.colour.red, onto.red, u), between(a.colour.green, onto.green, u),
+                         between(a.colour.blue, onto.blue, u)};
+          } else {
+            tint_.reset();
+          }
           break;
         }
         for (const std::uint16_t lamp : t.lamps) {
@@ -707,6 +714,15 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
           for (const SpriteFrames& s : t.sprites) {
             sprites_[s.sprite].frame = s.frames.empty() ? spec.sprites[s.sprite].frame
                                                         : frameAt(s.frames, t.fps, since);
+          }
+        }
+        break;
+      case Track::Kind::Rising:
+        if (within) {
+          for (std::size_t i = 0; i < t.sprites.size(); ++i) {
+            if (stepsOf(t.offsets[i]) <= age) {
+              sprites_[t.sprites[i].sprite].frame = t.sprites[i].frames.front();
+            }
           }
         }
         break;

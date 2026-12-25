@@ -224,12 +224,14 @@ Times are seconds from the show's start. `t` is when a track begins and `seconds
 
 | Track | Fields, with what is taken when one is left out |
 |---|---|
+| Any | `easing` is read as `ease` |
 | Lamp keys | `lamps` (or `flashers`), `keys` [[t, level 0-1, colour?]], `ease`. Nothing before the first key; the last holds. No colour: the one before, else the lamp's tint. `bloomRadius` (88) for flashers |
 | Lamp wave | `lamps`, `order` (`clockwise`), `t`, `step` (0.05), `hold` (0.22), `fadeOut` (0.14), `repeats` (1), `repeatInterval` (lamps x step + hold/2), `color` or `palette` (tint), `level` (1), `origin` [x,y] (half the width, 0.52 of the height) |
 | Flasher wave | `flashers`, the same with `order` `simultaneous`, `step` 0.08 (0 if together), `hold` 0.14, `fadeOut` 0.16, `repeatInterval` max(0.42, n x step + hold + fadeOut), `intensity` (1), `bloomRadius` (the presentation's, else 88) |
-| Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. A key's own colour before the track's |
+| Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. The track's `tint` before a key's own colour. A key's colour runs into the next key's; a key without one lets the colour go |
 | Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, [1, 0], 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (true: its light is added; false: it is laid over), `layer` 0 for under the balls |
 | Sprite | `sprite` (a sprite, sheet or alias), `frame` or `frames` + `fps`, `t`, `seconds` |
+| Rising | `rising` (a riser), `sequence` [{`t`, `state`}]: from each `t` (from the show's start) the riser's pictures show that state, a frame of its sheet. The hatch is open for every state but `hatch_closed`, `down` and `..._hidden`; the body is hidden while the state is the hatch's |
 | Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
 | Shake | `shake` {`units`, `seconds`, `t`, `freqHz` 26} |
 | Popup | `popup` (text, `score` or `message`), `subtext`, `at`, `t`, `seconds`, `style` (`score_pop` or `banner_slam`), `size` (the style's), `color` (gold), `accentColor` (cyan), `riseUnits` (0), `ease` (the pop in), or `keys` [[t, dx, dy, alpha, scale]] in place of the style's movement. Text beginning with a digit or + is in the gold lettering. At most 4 a show, 47 characters |

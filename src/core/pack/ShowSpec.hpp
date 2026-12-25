@@ -307,6 +307,7 @@ struct Track {
     Gi,
     Fx,
     Sprite,
+    Rising,  // A riser's pictures, one state after another.
     Toy,
     Shake,
     Popup,
@@ -351,7 +352,8 @@ struct Track {
   bool underBalls = false;
   bool large = false;  // Big enough to count as a flash (LightShow.hpp).
 
-  // Sprite and Toy.
+  // Sprite and Toy. Rising: each entry puts one sprite on one frame from
+  // `offsets`' time (from the show's start) on.
   std::vector<SpriteFrames> sprites;
   std::vector<Key> angle;  // Degrees.
   std::vector<Key> rpm;

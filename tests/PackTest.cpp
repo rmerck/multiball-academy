@@ -2898,6 +2898,27 @@ void packCheckShowEffectDefaults() {
   CHECK(!said.additive && said.alpha.t == 0.5F && said.alpha.v == 0.5F);
 }
 
+// The room light's colour goes from key to key and is let go by a key without
+// one; "easing" is "ease"; a rising track puts the riser's pictures up.
+void packCheckShowRoomAndRising() {
+  constexpr std::string_view kRoom = R"(
+{"id": "room", "trigger": "x", "seconds": 1,
+ "tracks": [{"gi": [[0, 0, [200, 0, 0]], [0.5, 1, [0, 200, 0]], [0.75, 1]], "easing": "linear"}]})";
+  pack::PackGame game(showSpec(kRoom));
+  pack::PackShows shows;
+  stepShows(game, shows);
+  stepShows(game, shows, "x");
+  for (int i = 0; i < 30; ++i) {
+    stepShows(game, shows);
+  }
+  CHECK(shows.tint().has_value() && shows.tint()->red == 100 && shows.tint()->green == 100);
+  CHECK(std::abs(shows.gi() - 0.5F) < 0.001F);
+  for (int i = 0; i < 70; ++i) {
+    stepShows(game, shows);
+  }
+  CHECK(shows.playing("room") && !shows.tint().has_value());
+}
+
 void packCheckShowNamesAndTime() {
   pack::PackGame game(showSpec(kShows));
   pack::PackShows shows;
@@ -3875,6 +3896,7 @@ void testPack() {
   packCheckShowLoading();
   packCheckShowEaseNames();
   packCheckShowEffectDefaults();
+  packCheckShowRoomAndRising();
   packCheckShowNamesAndTime();
   packCheckShowsTwice();
   packCheckShowFlashLimit();

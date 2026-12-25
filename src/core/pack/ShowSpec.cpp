@@ -234,7 +234,9 @@ struct ShowReader {
     return out;
   }
 
-  std::vector<LampKey> lampKeys(const Json& v, float length, bool withColour) {
+  // `carries`: a lamp keeps a key's colour until another is named; the room's
+  // light lets it go, as the design has it.
+  std::vector<LampKey> lampKeys(const Json& v, float length, bool withColour, bool carries) {
     std::vector<LampKey> out;
     if (!v.isArray() || v.items().empty() || v.items().size() > kMaxKeys) {
       r.fail("keys: not a list of [time, level]");
@@ -253,7 +255,7 @@ struct ShowReader {
       if (n == 3) {
         key.coloured = true;
         key.colour = colour(k.items()[2], "key colour");
-      } else if (!out.empty()) {
+      } else if (carries && !out.empty()) {
         key.coloured = out.back().coloured;  // A colour carries on.
         key.colour = out.back().colour;
       }
@@ -515,6 +517,62 @@ struct ShowReader {
     return true;
   }
 
+  // {"rising": riser, "sequence": [{"t", "state"}]}: a state is a picture of
+  // the riser's sheet. As the design draws them: the hatch stands open for
+  // every state but the closed and hidden ones, and the body is not seen
+  // while the state is the hatch's own.
+  bool rising(const Json& v, Track& track, float length) {
+    track.kind = Track::Kind::Rising;
+    const std::string name = r.text(v["rising"], "rising");
+    const std::vector<std::uint16_t> parts = spritesCalled(name);
+    const Json& sequence = v["sequence"];
+    if (!sequence.isArray() || sequence.items().empty() || sequence.items().size() > kMaxKeys) {
+      r.fail("rising " + name + ": not a sequence of states");
+      return false;
+    }
+    float last = 0.0F;
+    for (const Json& step : sequence.items()) {
+      const float at = time(step["t"], "rising " + name, length, last);
+      const std::string state = r.text(step["state"], "state");
+      const bool hatchState = state.starts_with("hatch_");
+      const bool hidden = state == "down" || state.ends_with("_hidden");
+      for (const std::uint16_t i : parts) {
+        const Sprite& s = spec.sprites[i];
+        const auto own = std::ranges::find(spec.sheets, s.image, &Sheet::image);
+        if (own == spec.sheets.end() || s.frame >= static_cast<int>(own->frames.size())) {
+          continue;
+        }
+        const std::vector<std::string>& names = own->frames;
+        int frame = -1;
+        if (names[static_cast<std::size_t>(s.frame)].starts_with("hatch_")) {
+          frame = hidden || state == "hatch_closed" ? s.frame : s.frame + 1;
+        } else {
+          const auto it = hatchState || hidden
+                              ? std::ranges::find_if(
+                                    names, [](const std::string& n) { return n.ends_with("_hidden"); })
+                              : std::ranges::find(names, state);
+          if (it == names.end()) {
+            if (!hatchState && !hidden) {
+              r.fail("rising " + name + ": no picture called " + state);
+              return false;
+            }
+            continue;
+          }
+          frame = static_cast<int>(it - names.begin());
+        }
+        track.sprites.push_back({i, {static_cast<std::uint16_t>(frame)}});
+        track.offsets.push_back(at);
+      }
+    }
+    if (track.sprites.empty()) {
+      warn("rising " + name + " has no pictures, so it is not drawn");
+      return false;
+    }
+    track.t = track.offsets.front();
+    track.seconds = std::max(0.0F, length - track.t);
+    return true;
+  }
+
   bool toy(const Json& v, Track& track, float length) {
     track.kind = Track::Kind::Toy;
     const std::string name = r.text(v["toy"], "toy");
@@ -703,8 +761,9 @@ struct ShowReader {
     t.t = r.optional(v["t"], "t", 0.0, 0.0, kLongest);
     t.seconds = r.optional(v["seconds"], "track seconds",
                            static_cast<double>(std::max(0.0F, show.seconds - t.t)), 0.0, kLongest);
-    t.eases = !v["ease"].isNull();
-    t.ease = ease(v["ease"], Ease::Linear);
+    const Json& curveName = v["ease"].isNull() ? v["easing"] : v["ease"];
+    t.eases = !curveName.isNull();
+    t.ease = ease(curveName, Ease::Linear);
     const auto has = [&v](std::string_view key) { return !v[key].isNull(); };
     bool keep = true;
     if (has("lamps") || has("flashers") || has("flasher")) {
@@ -713,14 +772,14 @@ struct ShowReader {
       t.lamps = lamps(who, flashers);
       if (has("keys")) {
         t.kind = Track::Kind::Lamps;
-        t.keys = lampKeys(v["keys"], show.seconds, true);
+        t.keys = lampKeys(v["keys"], show.seconds, true, true);
         t.bloom = flashers ? r.optional(v["bloomRadius"], "bloomRadius", 88.0, 0.0, 1000.0) : 0.0F;
       } else {
         wave(v, t, flashers);
       }
     } else if (has("gi")) {
       t.kind = Track::Kind::Gi;
-      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, true);
+      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, true, false);
       if (has("tint")) {
         t.tinted = true;
         t.colour = colour(v["tint"], "tint");
@@ -729,6 +788,8 @@ struct ShowReader {
       keep = fx(v, t);
     } else if (has("sprite")) {
       keep = sprite(v, t);
+    } else if (has("rising")) {
+      keep = rising(v, t, show.seconds);
     } else if (has("toy")) {
       keep = toy(v, t, show.seconds);
     } else if (has("shake")) {
