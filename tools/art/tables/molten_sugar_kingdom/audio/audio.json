@@ -39,7 +39,6 @@
         "table_start",
         "normal_play"
       ],
-      "model": "lyria-4",
       "description": "Main volcanic candy foundry groove"
     },
     {
@@ -59,7 +58,6 @@
         "multiball_start:caldera",
         "multiball_start:forge_spark"
       ],
-      "model": "lyria-4",
       "description": "High-voltage multiball eruption frenzy"
     },
     {
@@ -75,9 +73,9 @@
       "targetLufs": -12.5,
       "measuredLufs": -12.6,
       "triggers": [
-        "mode_start:wizard"
+        "mode_start:wizard",
+        "wizard:start"
       ],
-      "model": "lyria-4",
       "description": "Colossal Great Sugar Eruption finale"
     }
   ],
@@ -594,7 +592,7 @@
         "ramp_licorice_spiral",
         "rail_caramel_cross"
       ],
-      "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 AI-made audio takes)",
+      "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 audio takes)",
       "durationSec": 0.9,
       "measuredLufs": -16.9
     },
@@ -613,7 +611,7 @@
       "triggers": [
         "ramp_cauldron_jump"
       ],
-      "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 AI-made audio takes)",
+      "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 audio takes)",
       "durationSec": 0.88,
       "measuredLufs": -17.2
     },
@@ -658,7 +656,7 @@
         "hole_chocolate_vuk",
         "char_forge_imps"
       ],
-      "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 AI-made audio takes)",
+      "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 audio takes)",
       "durationSec": 0.56,
       "measuredLufs": -17.22
     },
@@ -796,7 +794,7 @@
         "golem_wave_regen",
         "multiball_start:caldera"
       ],
-      "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 AI-made audio takes)",
+      "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 audio takes)",
       "durationSec": 1.22,
       "measuredLufs": -15.3
     },
@@ -945,7 +943,9 @@
         "multiball_start:shatter",
         "jackpot:core",
         "wizard_lit",
+        "wizard:lit",
         "mode_start:wizard",
+        "wizard:start",
         "jackpot:crown_supernova"
       ],
       "description": "Forged gold crown POP-PING, spun-sugar glass shatter & resolved drumless royal brass burst (2 takes)",
@@ -1026,11 +1026,14 @@
       "triggers": [
         "mode_complete",
         "batch_ready",
+        "batch:ready",
         "bank:bake",
         "bank:hot",
         "start",
         "mode_complete:eruption_victory",
+        "wizard:victory",
         "wizard_end",
+        "wizard:end",
         "bonus"
       ],
       "description": "Naturally resolved solo xylophone/celesta & drumless royal brass completion cadence (2 takes)",
@@ -1133,7 +1136,8 @@
       },
       "triggers": [
         "drain",
-        "batch_boilover"
+        "batch_boilover",
+        "wizard:failed"
       ],
       "description": "Playful descending marimba/bassoon sigh with cooling molten-lava steam hiss (2 takes)",
       "durationSec": 1.35,
@@ -1164,10 +1168,9 @@
       "file": "vo_molten_sugar_kingdom.wav",
       "line": "Molten Sugar Kingdom!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 76,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1184,10 +1187,9 @@
       "file": "vo_batch_ready.wav",
       "line": "Batch Ready!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 78,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1196,7 +1198,8 @@
       "durationSec": 1.7571,
       "measuredLufs": -12.02,
       "triggers": [
-        "batch_ready"
+        "batch_ready",
+        "batch:ready"
       ]
     },
     {
@@ -1204,10 +1207,9 @@
       "file": "vo_royal_blend.wav",
       "line": "Royal Blend!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 82,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1216,7 +1218,8 @@
       "durationSec": 1.8705,
       "measuredLufs": -10.29,
       "triggers": [
-        "batch_royal_blend"
+        "batch_royal_blend",
+        "batch:royal_blend"
       ]
     },
     {
@@ -1224,10 +1227,9 @@
       "file": "vo_caldera_overflow.wav",
       "line": "Caldera Overflow!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 86,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1244,10 +1246,9 @@
       "file": "vo_golden_temper.wav",
       "line": "Golden Temper!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 82,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1264,10 +1265,9 @@
       "file": "vo_great_sugar_eruption.wav",
       "line": "Great Sugar Eruption!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 92,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1276,7 +1276,8 @@
       "durationSec": 2.5293,
       "measuredLufs": -11.09,
       "triggers": [
-        "mode_start:wizard"
+        "mode_start:wizard",
+        "wizard:start"
       ]
     },
     {
@@ -1284,10 +1285,9 @@
       "file": "vo_game_over.wav",
       "line": "Game Over!",
       "voice": "Conservatory Titan (Enceladus-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 94,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1304,10 +1304,9 @@
       "file": "vo_overboil.wav",
       "line": "Overboil!",
       "voice": "Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 78,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1316,7 +1315,8 @@
       "durationSec": 1.3573,
       "measuredLufs": -11.58,
       "triggers": [
-        "batch_overboil"
+        "batch_overboil",
+        "batch:overboil"
       ]
     },
     {
@@ -1324,10 +1324,9 @@
       "file": "vo_ball_saved.wav",
       "line": "Ball Saved!",
       "voice": "Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 78,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1345,17 +1344,16 @@
       "file": "vo_tilt.wav",
       "line": "Tilt!",
       "voice": "Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
-      "gain": 0.88,
+      "gain": 0.94,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 100,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 0.9124,
-      "measuredLufs": -15.55,
+      "durationSec": 0.68,
+      "measuredLufs": -12.81,
       "triggers": [
         "tilt"
       ]
@@ -1365,10 +1363,9 @@
       "file": "vo_golem_shatter_titan.wav",
       "line": "Golem Shatter!",
       "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 86,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1389,10 +1386,9 @@
       "file": "vo_jackpot_titan.wav",
       "line": "Jackpot!",
       "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 85,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1410,17 +1406,17 @@
       "takes": [
         "vo_jackpot_titan.wav",
         "vo_jackpot_hype.wav"
-      ]
+      ],
+      "replaceCategory": "jackpot_repeat"
     },
     {
       "id": "vo_super_jackpot",
       "file": "vo_super_jackpot_titan.wav",
       "line": "Super Jackpot!",
       "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 90,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1442,10 +1438,9 @@
       "file": "vo_extra_ball_titan.wav",
       "line": "Extra Ball!",
       "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
-      "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
-      "priority": 12,
+      "priority": 88,
       "duckMusic": {
         "db": -6.5,
         "attack": 0.03,
@@ -1460,6 +1455,13 @@
       "takes": [
         "vo_extra_ball_titan.wav",
         "vo_extra_ball_hype.wav"
+      ],
+      "queueIfBlocked": true,
+      "maxQueueWaitSec": 1.8,
+      "match": "exact",
+      "excludeTriggers": [
+        "extra_ball:lit",
+        "extra_ball:reserve_points"
       ]
     }
   ]

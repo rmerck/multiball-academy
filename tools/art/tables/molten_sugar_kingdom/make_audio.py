@@ -2,15 +2,14 @@
 """
 Molten Sugar Kingdom — Audio Mastering & Asset Builder (v3.5).
 
-Slices, masters, calibrates, and packages audio AI-made with Google models,
-not recorded with a microphone (`gemini-omni-1.2-flash` volcanic candy-foundry
-SFX & continuous ball-physics loops, `lyria-4` music loops & drumless resolving
-royal-brass/mallet stingers, and `gemini-3.8-flash-tts` unified dual-voice
+Slices, masters, calibrates, and packages the volcanic candy-foundry
+SFX & continuous ball-physics loops, music loops & drumless resolving
+royal-brass/mallet stingers, and unified dual-voice
 Multiball Academy announcer callouts via `../announcer_chain.py`) into 48 kHz
 16-bit stereo WAVs + `audio/audio.json`.
 
 Zero procedural sine-wave / sweep generators are used anywhere in this pipeline.
-All music loops are calibrated directly from untouched `lyria-4` source tracks.
+All music loops are calibrated directly from untouched source tracks.
 """
 
 import argparse
@@ -32,6 +31,15 @@ TAKES_DIR = Path(os.environ.get("MOLTEN_RAW_AUDIO_DIR", str(HERE / "raw_takes"))
 ANNOUNCER_DIR = Path(os.environ.get("MOLTEN_ANNOUNCER_DIR", str(TAKES_DIR.parent / "announcer_sets")))
 SR = 48000
 _CACHE: dict[Path, np.ndarray] = {}
+
+
+def without_sources(node):
+    """A copy without the keys that only the source record (PROVENANCE.md) needs."""
+    if isinstance(node, dict):
+        return {k: without_sources(v) for k, v in node.items() if k not in ("source", "model", "provenanceNote")}
+    if isinstance(node, list):
+        return [without_sources(v) for v in node]
+    return node
 
 
 def load_wav(rel_path: str) -> np.ndarray:
@@ -487,7 +495,7 @@ def calibrate_music_loops() -> list[dict]:
     specs = [
         ("music_main", "music_main_loop.wav", 132, 16, 0.0, 0.0, "A Phrygian Dominant", -14.0, ["table_start", "normal_play"], "Main volcanic candy foundry groove"),
         ("music_multiball", "music_multiball.wav", 152, 12, 4.7368, 0.055, "C Minor", -13.0, ["multiball_start:shatter", "multiball_start:caldera", "multiball_start:forge_spark"], "High-voltage multiball eruption frenzy"),
-        ("music_wizard", "music_wizard_mode.wav", 160, 12, 3.0000, 0.065, "E Minor -> G Major", -12.5, ["mode_start:wizard"], "Colossal Great Sugar Eruption finale"),
+        ("music_wizard", "music_wizard_mode.wav", 160, 12, 3.0000, 0.065, "E Minor -> G Major", -12.5, ["mode_start:wizard", "wizard:start"], "Colossal Great Sugar Eruption finale"),
     ]
     out_list = []
     for mid, fname, bpm, bars, start_s, xf_s, key, target_lufs, triggers, desc in specs:
@@ -651,7 +659,7 @@ def build_all_audio():
     })
 
     # =========================================================================
-    # 2. PUNCHY CORE FOUNDRY MECHANICALS (bold solenoid body, AI-made foley)
+    # 2. PUNCHY CORE FOUNDRY MECHANICALS (bold solenoid body)
     # =========================================================================
     # Left Main Flipper: punchy forged-brass & cast-iron solenoid body (-20.0 LUFS so it commands foreground!)
     fl_specs = [
@@ -839,7 +847,7 @@ def build_all_audio():
         "description": "Punchy solenoid-driven glazed porcelain & rock-candy crystal pop bumpers (4 soft/hard takes)",
     })
 
-    # King Caramel Golem Armor Bash / Shatter (critic-praised! kept crisp and punchy!)
+    # King Caramel Golem Armor Bash / Shatter (crisp brittle amber spun-sugar glass impact)
     gb_specs = [
         ("sfx_golem_bash_01.wav", 0.370, 0.650, 6.378, 6.820, 4.496, 4.760, -18.5),
         ("sfx_golem_bash_02.wav", 5.398, 5.720, 6.520, 6.960, 8.995, 9.280, -18.2),
@@ -879,7 +887,7 @@ def build_all_audio():
         "description": "Brittle amber spun-sugar glass armor shatter & scattering crystal shards (4 soft/hard takes)",
     })
 
-    # F-U-D Sizzling Copper Drop Plates (critic-praised! pure hot skillet copper clank + steam sizzle)
+    # F-U-D Sizzling Copper Drop Plates (hot skillet copper clank + steam sizzle)
     md_specs = [
         ("sfx_melt_drop_01.wav", 1.258, 1.630, 5.55, 5.96, -19.0),
         ("sfx_melt_drop_02.wav", 2.358, 2.580, 5.70, 6.12, -18.8),
@@ -911,7 +919,7 @@ def build_all_audio():
         "description": "Heavy sizzling copper drop-target plate clanks with volcanic skillet steam sizzle (4 takes)",
     })
 
-    # B-A-K-E Chocolate Vault & Caldera Standups (critic-praised!)
+    # B-A-K-E Chocolate Vault & Caldera Standups
     bk_specs = [
         ("sfx_bake_standup_01.wav", "raw_omni/omni_drops_standups_crystal.wav", 7.582, 7.750, 18.12, 18.42, 0.374, 0.560),
         ("sfx_bake_standup_02.wav", "raw_omni/omni_drops_standups_crystal.wav", 8.564, 8.740, 22.45, 22.75, 5.402, 5.600),
@@ -952,7 +960,7 @@ def build_all_audio():
         "description": "Glazed chocolate-vault ceramic tile knock with bright candy-crystal sparkle (4 takes)",
     })
 
-    # Peppermint Gorge Spinner — CRITIC P0 FIX! Ultra-tight 105-115 ms pure crystalline peppermint-glass & copper blade flick!
+    # Peppermint Gorge Spinner — ultra-tight 78-112 ms crystalline peppermint-glass & copper blade flick
     # High-passed cleanly at 1350 Hz so zero low-mid overlap with flippers + machine-guns cleanly at 20 Hz!
     sp_specs = [
         ("sfx_spinner_peppermint_01.wav", 1.172, 1.255, 0.376, 0.460, 0.058, 0.145, 5.0),
@@ -991,7 +999,7 @@ def build_all_audio():
         "description": "Tight 110 ms crystalline peppermint-glass & copper candy-mill blade flick (4 rapid-fire takes)",
     })
 
-    # Clockwork Copper Peppermint Gear Ratchet — CRITIC P0 FIX! 100% pure mechanical clockwork gear whirr, ZERO music bleed!
+    # Clockwork Copper Peppermint Gear Ratchet — mechanical clockwork gear whirr, zero music bleed
     pg_specs = [
         ("sfx_peppermint_gear_01.wav", 6.365, 7.020, 0.058, 0.240),
         ("sfx_peppermint_gear_02.wav", 7.040, 7.720, 6.204, 6.390),
@@ -1017,7 +1025,7 @@ def build_all_audio():
         "description": "Pure clockwork hardwood-and-copper candy-mill gear ratchet whirr (3 physical takes)",
     })
 
-    # Captive Turquoise Sugar Cube (critic-praised!)
+    # Captive Turquoise Sugar Cube
     cc_specs = [
         ("sfx_captive_cube_01.wav", "raw_omni/omni_drops_standups_crystal.wav", 12.170, 12.440, 0.52, 0.85, 0.374, 0.560),
         ("sfx_captive_cube_02.wav", "raw_omni/omni_drops_standups_crystal.wav", 13.618, 13.900, 1.36, 1.70, 5.402, 5.590),
@@ -1051,7 +1059,7 @@ def build_all_audio():
         "description": "Faceted turquoise glass sugar cube slammed on brass rail with dulcimer crystal ring (4 takes)",
     })
 
-    # Rollovers (critic-praised! trimmed gently to -21.8 LUFS so flippers/bumpers stay bolder in foreground)
+    # Rollovers (trimmed gently to -21.8 LUFS so flippers/bumpers stay bolder in foreground)
     ro_specs = [
         ("sfx_rollover_hot_01.wav", 18.12, 18.42, 0.374, 0.540, 0.0),
         ("sfx_rollover_hot_02.wav", 2.02, 2.32, 5.402, 5.560, 2.0),
@@ -1094,7 +1102,7 @@ def build_all_audio():
 
     # =========================================================================
     # 3. 100% PURE PHYSICAL FOUNDRY RAMPS, CAULDRON, VUK, SCOOP, DIVERTER & LAUNCH
-    #    (CRITIC P0 FIX: ZERO ORCHESTRAL / MUSIC-BED BLEED ON HARDWARE PARTS!)
+    #    (ZERO ORCHESTRAL / MUSIC-BED BLEED ON HARDWARE PARTS)
     # =========================================================================
     # Licorice Spiral Ramp: pure glossy spiral glass ramp whoosh + airy tube glide + spun-sugar crystal shimmer (L->R)
     rl_specs = [
@@ -1121,7 +1129,7 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 8,
         "triggers": ["ramp_licorice_spiral", "rail_caramel_cross"],
-        "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 AI-made audio takes)",
+        "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 audio takes)",
     })
 
     # Cauldron Jump Ramp: pure cross-table ramp whoosh -> juicy thick molten caramel cauldron splash & sizzle (R->L)
@@ -1148,7 +1156,7 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 8,
         "triggers": ["ramp_cauldron_jump"],
-        "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 AI-made audio takes)",
+        "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 audio takes)",
     })
 
     # Bubbling Copper Cauldron Pour / Lock: 100% pure bubbling molten caramel glugs + sizzling steam + ONE pure copper kettle gong!
@@ -1203,7 +1211,7 @@ def build_all_audio():
         "pan": "element",
         "priority": 8,
         "triggers": ["hole_chocolate_vuk", "char_forge_imps"],
-        "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 AI-made audio takes)",
+        "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 audio takes)",
     })
 
     # Overboil Vent Saucer: boiler steam-valve hiss + iron saucer catch + bubbling caramel + single brass warning bell
@@ -1235,7 +1243,7 @@ def build_all_audio():
         "description": "Iron saucer catch, pressurized boiler steam vent hiss, bubbling kettle & copper warning bell (3 takes)",
     })
 
-    # Saucer Ball Eject (critic-praised!)
+    # Saucer Ball Eject
     ho_specs = [
         ("sfx_hole_out_01.wav", 4.315, 4.560, 2.02, 2.42, 0.055, 0.420),
         ("sfx_hole_out_02.wav", 6.372, 6.620, 4.52, 4.92, 6.202, 6.580),
@@ -1262,7 +1270,7 @@ def build_all_audio():
         "description": "Forged-brass solenoid saucer eject pop with sticky caramel glug & copper ring (3 takes)",
     })
 
-    # Left Lava Diverter Gate (critic-praised!)
+    # Left Lava Diverter Gate
     dv_specs = [
         ("sfx_lava_diverter_01.wav", 10.035, 10.750, 0.0),
         ("sfx_lava_diverter_02.wav", 10.500, 11.200, -1.0),
@@ -1286,7 +1294,7 @@ def build_all_audio():
         "description": "Forged-iron volcanic foundry diverter gate clang & pressurized steam vent (3 takes)",
     })
 
-    # Sticky Caramel Kicker & Magma Save Post (critic-praised!)
+    # Sticky Caramel Kicker & Magma Save Post
     kb_specs = [
         ("sfx_kickback_magma_01.wav", 10.145, 10.820, 2.00, 2.55),
         ("sfx_kickback_magma_02.wav", 13.090, 13.620, 4.50, 5.05),
@@ -1345,7 +1353,7 @@ def build_all_audio():
     # =========================================================================
     # 4. RISING LAVA ANVIL — 100% PURE FOUNDRY BELLOWS RISE, COPPER STRIKES & QUENCH
     # =========================================================================
-    # Anvil Rise — CRITIC P0 FIX! Pure heavy stone caldera hatch grinding + rising leather bellows + steam burst + iron lock!
+    # Anvil Rise — heavy stone caldera hatch grinding + rising leather bellows + steam burst + iron lock
     ar_specs = [
         ("sfx_lava_anvil_rise_01.wav", 0.04, 1.38, 10.04, 10.48, 0.0),
         ("sfx_lava_anvil_rise_02.wav", 4.92, 6.26, 10.04, 10.48, -1.2),
@@ -1368,10 +1376,10 @@ def build_all_audio():
         "priority": 10,
         "duckMusic": {"db": -4.0, "attack": 0.04, "release": 0.35},
         "triggers": ["rising_lava_anvil:rise", "tower_rise", "up:rising_lava_anvil", "golem_wave_regen", "multiball_start:caldera"],
-        "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 AI-made audio takes)",
+        "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 audio takes)",
     })
 
-    # Anvil Strikes (critic-praised! punched cleanly to -18.5 / -16.8 LUFS!)
+    # Anvil Strikes (punched cleanly to -18.5 / -16.8 LUFS)
     ah_specs = [
         ("sfx_lava_anvil_hit_01.wav", 1.982, 2.660, 0.374, 0.620, 5.55, 6.00, -18.8),
         ("sfx_lava_anvil_hit_02.wav", 2.782, 3.500, 5.402, 5.650, 10.50, 10.95, -18.4),
@@ -1405,7 +1413,7 @@ def build_all_audio():
         "description": "Blacksmith hammered-copper anvil ringing strikes with molten sparks & sizzle (4 takes)",
     })
 
-    # Anvil Lower (critic-praised!)
+    # Anvil Lower
     al_specs = [
         ("sfx_lava_anvil_lower_01.wav", 5.38, 6.55),
         ("sfx_lava_anvil_lower_02.wav", 11.52, 12.75),
@@ -1457,7 +1465,7 @@ def build_all_audio():
         "description": "Heavy cast-iron furnace cabinet shake with bubbling caramel cauldron slosh & steam puff (3 takes)",
     })
 
-    # Urgent Double-Strike Copper Boiler Pressure-Bell Tilt Warning — CRITIC P1 FIX! (-18.5 LUFS!)
+    # Urgent Double-Strike Copper Boiler Pressure-Bell Tilt Warning (-18.5 LUFS)
     tw_specs = [
         ("sfx_tilt_warn_01.wav", 7.045, 7.420, 8.818, 9.210),
         ("sfx_tilt_warn_02.wav", 8.818, 9.190, 7.045, 7.450),
@@ -1483,7 +1491,7 @@ def build_all_audio():
         "description": "Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (2 takes)",
     })
 
-    # Tilt Blackout — CRITIC P1 FIX! ZERO cheesy brass groan! 100% heavy iron gate slam + power relay drop + steam blowdown!
+    # Tilt Blackout — heavy iron gate slam + power relay drop + steam blowdown
     tilt_slam = slice_wav("raw_omni/omni_anvil_bellows_quench.wav", 10.035, 11.450)
     tilt_relay = fft_eq(pitch_shift_resample(slice_wav("raw_omni/omni_nudge_tilt_furnace.wav", 4.120, 4.380), -5.0), hp_hz=35.0, lp_hz=650.0)
     tilt_blow = slice_wav("raw_omni/omni_nudge_tilt_furnace.wav", 10.255, 12.600)
@@ -1504,7 +1512,7 @@ def build_all_audio():
 
     # =========================================================================
     # 6. DRUMLESS NATURALLY RESOLVED ROYAL CANDY FOUNDRY STINGERS & FANFARES
-    #    (CRITIC P1 FIX: ZERO MID-PHRASE CHOPS, ZERO FIGHTING DRUM BEATS!)
+    #    (NATURALLY RESOLVED BUTTON CHORDS, ZERO MID-PHRASE CHOPS)
     # =========================================================================
     # Golem Crown Pop: crisp physical forged-gold crown POP-PING + spun-sugar shatter at t=0 + resolved drumless brass chord!
     gc_specs = [
@@ -1534,13 +1542,15 @@ def build_all_audio():
             "multiball_start:shatter",
             "jackpot:core",
             "wizard_lit",
+            "wizard:lit",
             "mode_start:wizard",
+            "wizard:start",
             "jackpot:crown_supernova",
         ],
         "description": "Forged gold crown POP-PING, spun-sugar glass shatter & resolved drumless royal brass burst (2 takes)",
     })
 
-    # Skill Shot (critic-praised! Take 2 also uses natural resolved harp+celesta ending!)
+    # Skill Shot (Take 2 also uses natural resolved harp+celesta ending)
     ss_specs = [
         ("sfx_skill_shot_01.wav", 5.20, 6.50, 0.374, 0.560, 0.056, 0.380),
         ("sfx_skill_shot_02.wav", 36.35, 37.90, 5.402, 5.620, 6.202, 6.540),
@@ -1567,7 +1577,7 @@ def build_all_audio():
         "description": "Sparkling celesta, harp & hammered-dulcimer skill-shot flourish resolving cleanly (2 takes)",
     })
 
-    # Combo Chime (critic-praised!)
+    # Combo Chime
     cb_specs = [
         ("sfx_combo_chime_01.wav", 18.08, 18.54, 0.374, 0.520),
         ("sfx_combo_chime_02.wav", 4.52, 4.98, 5.402, 5.560),
@@ -1593,7 +1603,7 @@ def build_all_audio():
         "description": "Crisp rosewood marimba, hammered-dulcimer & sugar-crystal combo accent (3 takes)",
     })
 
-    # Mode / Batch / Bank Complete — CRITIC P1 FIX! Full naturally resolved solo xylophone/celesta & drumless royal brass endings!
+    # Mode / Batch / Bank Complete — naturally resolved solo xylophone/celesta & drumless royal brass endings
     mc_specs = [
         ("sfx_mode_complete_01.wav", "raw_lyria/lyria_mallet_chimes.wav", 133.90, 136.35, 0.056, 0.450),
         ("sfx_mode_complete_02.wav", "raw_lyria/lyria_drumless_buttons.wav", 78.00, 80.45, 6.202, 6.650),
@@ -1619,11 +1629,11 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 10,
         "duckMusic": {"db": -5.0, "attack": 0.03, "release": 0.42},
-        "triggers": ["mode_complete", "batch_ready", "bank:bake", "bank:hot", "start", "mode_complete:eruption_victory", "wizard_end", "bonus"],
+        "triggers": ["mode_complete", "batch_ready", "batch:ready", "bank:bake", "bank:hot", "start", "mode_complete:eruption_victory", "wizard:victory", "wizard_end", "wizard:end", "bonus"],
         "description": "Naturally resolved solo xylophone/celesta & drumless royal brass completion cadence (2 takes)",
     })
 
-    # Ball Saved (critic-praised!)
+    # Ball Saved
     bs_specs = [
         ("sfx_ball_saved_01.wav", 7.00, 8.10, 0.374, 0.560),
         ("sfx_ball_saved_02.wav", 25.40, 26.50, 7.876, 8.060),
@@ -1649,7 +1659,7 @@ def build_all_audio():
         "description": "Sparkling turquoise celesta & concert harp sugar-crystal ball rescue swirl (2 takes)",
     })
 
-    # Extra Ball Royal Palace Herald — CRITIC P1 FIX! Full resolved royal trumpet + tubular bell finale with full decay tail!
+    # Extra Ball Royal Palace Herald — full resolved royal trumpet + tubular bell finale with full decay tail
     eb_specs = [
         ("sfx_extra_ball_01.wav", "raw_lyria/lyria_extra_ball_royal.wav", 112.90, 115.65, 6.376, 6.950),
         ("sfx_extra_ball_02.wav", "raw_lyria/lyria_drumless_buttons.wav", 95.30, 99.10, 9.422, 10.050),
@@ -1674,7 +1684,7 @@ def build_all_audio():
         "description": "Majestic resolved royal palace trumpet, glockenspiel & tubular bell Extra Ball herald (2 takes)",
     })
 
-    # Heroic Volcanic Royal Jackpot Fanfares — CRITIC P1 FIX!
+    # Heroic Volcanic Royal Jackpot Fanfares
     # Prominent hammered-copper anvil ring at t=0 + 3 NATURALLY RESOLVED button-chord finales (ZERO mid-phrase chop!)
     jp_specs = [
         ("sfx_jackpot_01.wav", "raw_lyria/lyria_drumless_buttons.wav", 95.95, 99.10, 7.596, 8.450),
@@ -1714,7 +1724,7 @@ def build_all_audio():
         "description": "Hammered-copper anvil downbeat into naturally resolved royal brass & bell Jackpot fanfare (3 takes)",
     })
 
-    # Ball Drain (critic-praised! trimmed ~2.5 dB to -18.2 LUFS so it sits naturally with playfield hits)
+    # Ball Drain (trimmed ~2.5 dB to -18.2 LUFS so it sits naturally with playfield hits)
     dr_specs = [
         ("sfx_drain_01.wav", 14.95, 16.45, 5.45, 6.45),
         ("sfx_drain_02.wav", 21.85, 23.35, 11.65, 12.65),
@@ -1735,11 +1745,11 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 10,
         "duckMusic": {"db": -4.5, "attack": 0.04, "release": 0.45},
-        "triggers": ["drain", "batch_boilover"],
+        "triggers": ["drain", "batch_boilover", "wizard:failed"],
         "description": "Playful descending marimba/bassoon sigh with cooling molten-lava steam hiss (2 takes)",
     })
 
-    # Game Over (critic's #1 favorite stinger in the pack — preserved intact!)
+    # Game Over (royal candy foundry closing cadence)
     go_orch = fft_eq(slice_wav("raw_lyria/lyria_drain_gameover.wav", 50.32, 53.05), hp_hz=60.0, hi_shelf_hz=5000.0, hi_shelf_db=5.5)
     go_bell = fft_eq(slice_wav("raw_omni/omni_nudge_tilt_furnace.wav", 7.05, 7.45), hp_hz=700.0)
     go_steam = fft_eq(slice_wav("raw_omni/omni_anvil_bellows_quench.wav", 12.00, 13.15), hp_hz=1600.0)
@@ -1788,50 +1798,69 @@ def build_all_audio():
             if fi > 1:
                 stereo[:fi, 0] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
                 stereo[:fi, 1] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+        if out_fname == "vo_tilt.wav":
+            # Short single-syllable word ("Tilt!"): trim excess near-silent tail and level smoothly to ~-12.5 LUFS
+            max_n = min(len(stereo), int(round(0.68 * SR)))
+            if max_n < len(stereo):
+                stereo = stereo[:max_n].copy()
+                fo = min(int(round(0.055 * SR)), len(stereo) // 4)
+                if fo > 1:
+                    fade = 0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fo, dtype=np.float32)))
+                    stereo[-fo:, 0] *= fade
+                    stereo[-fo:, 1] *= fade
+            # Gentle smooth leveling + lookahead ceiling so "Tilt!" hits ~-12.5 LUFS with 0 flat peaks
+            for _ in range(3):
+                cur_lufs = approx_lufs(stereo)
+                if cur_lufs < -12.6:
+                    boost_db = min(2.4, -12.4 - cur_lufs)
+                    stereo = stereo * float(10.0 ** (boost_db / 20.0))
+                    stereo = soft_limit(stereo, ceil=0.835)
         _, dur, lufs = emit_wav(out_fname, stereo)
         return out_fname, dur, lufs
 
-    # 18 natural-register utterances across approved Titan & Hype batches (all spans verified by ear!)
+    # 18 natural-register utterances across approved Titan & Hype batches (all spans checked by onset slicing)
+    # Priorities strictly match tools/art/interface/show_overlap_policy.json -> channels.audio.voicePriorityScale (0..100).
+    # Engine rule: strictly higher priority interrupts; equal/lower drops.
     vo_entries = [
         # Ceremonial Conservatory Titan (Enceladus-MA) single-take lines
-        ("vo_molten_sugar_kingdom", "Molten Sugar Kingdom!", ["start"],
+        ("vo_molten_sugar_kingdom", "Molten Sugar Kingdom!", 76, {}, ["start"],
          [("vo_molten_sugar_kingdom.wav", "sig_titan_raw.wav", 31.345, 33.560, "titan")]),
-        ("vo_batch_ready", "Batch Ready!", ["batch_ready"],
+        ("vo_batch_ready", "Batch Ready!", 78, {}, ["batch_ready", "batch:ready"],
          [("vo_batch_ready.wav", "tables_titan_retake_raw.wav", 30.925, 32.260, "titan")]),
-        ("vo_royal_blend", "Royal Blend!", ["batch_royal_blend"],
+        ("vo_royal_blend", "Royal Blend!", 82, {}, ["batch_royal_blend", "batch:royal_blend"],
          [("vo_royal_blend.wav", "tables_titan_retake_raw.wav", 33.065, 34.450, "titan")]),
-        ("vo_caldera_overflow", "Caldera Overflow!", ["multiball_start:caldera"],
+        ("vo_caldera_overflow", "Caldera Overflow!", 86, {}, ["multiball_start:caldera"],
          [("vo_caldera_overflow.wav", "molten_titan_1_raw.wav", 37.500, 39.800, "titan")]),
-        ("vo_golden_temper", "Golden Temper!", ["bonus:golden_temper"],
+        ("vo_golden_temper", "Golden Temper!", 82, {}, ["bonus:golden_temper"],
          [("vo_golden_temper.wav", "molten_titan_1_raw.wav", 40.380, 42.100, "titan")]),
-        ("vo_great_sugar_eruption", "Great Sugar Eruption!", ["mode_start:wizard"],
+        ("vo_great_sugar_eruption", "Great Sugar Eruption!", 92, {}, ["mode_start:wizard", "wizard:start"],
          [("vo_great_sugar_eruption.wav", "sig_titan_raw.wav", 34.015, 36.210, "titan")]),
-        ("vo_game_over", "Game Over!", ["game_over"],
+        ("vo_game_over", "Game Over!", 94, {}, ["game_over"],
          [("vo_game_over.wav", "molten_titan_uniq_raw.wav", 25.435, 26.730, "titan")]),
         # Kinetic Arena Hype Master (Schedar-MA) single-take lines
-        ("vo_overboil", "Overboil!", ["batch_overboil"],
+        ("vo_overboil", "Overboil!", 78, {}, ["batch_overboil", "batch:overboil"],
          [("vo_overboil.wav", "molten_hype_1_raw.wav", 22.620, 24.000, "hype")]),
-        ("vo_ball_saved", "Ball Saved!", ["ball_save", "ballSaved"],
+        ("vo_ball_saved", "Ball Saved!", 78, {}, ["ball_save", "ballSaved"],
          [("vo_ball_saved.wav", "molten_hype_1_raw.wav", 31.760, 33.420, "hype")]),
-        ("vo_tilt", "Tilt!", ["tilt"],
+        ("vo_tilt", "Tilt!", 100, {"gain": 0.94}, ["tilt"],
          [("vo_tilt.wav", "molten_hype_1_raw.wav", 33.740, 34.480, "hype")]),
         # Dual-host alternating headline callouts (Titan + Hype non-repeating takes!)
-        ("vo_golem_shatter", "Golem Shatter!", ["multiball_start:shatter"],
+        ("vo_golem_shatter", "Golem Shatter!", 86, {}, ["multiball_start:shatter"],
          [("vo_golem_shatter_titan.wav", "tables_titan_retake_raw.wav", 35.255, 36.630, "titan"),
           ("vo_golem_shatter_hype.wav", "molten_hype_1_raw.wav", 24.340, 26.060, "hype")]),
-        ("vo_jackpot", "Jackpot!", ["jackpot", "jackpot:shard", "jackpot:volcano", "jackpot:eruption", "jackpot:victory_lap"],
+        ("vo_jackpot", "Jackpot!", 85, {"replaceCategory": "jackpot_repeat"}, ["jackpot", "jackpot:shard", "jackpot:volcano", "jackpot:eruption", "jackpot:victory_lap"],
          [("vo_jackpot_titan.wav", "molten_titan_uniq_raw.wav", 27.375, 28.350, "titan"),
           ("vo_jackpot_hype.wav", "molten_hype_1_raw.wav", 26.500, 27.620, "hype")]),
-        ("vo_super_jackpot", "Super Jackpot!", ["jackpot:core", "jackpot:crown_supernova"],
+        ("vo_super_jackpot", "Super Jackpot!", 90, {}, ["jackpot:core", "jackpot:crown_supernova"],
          [("vo_super_jackpot_titan.wav", "molten_titan_uniq_raw.wav", 28.845, 30.290, "titan"),
           ("vo_super_jackpot_hype.wav", "molten_hype_1_raw.wav", 27.940, 29.600, "hype")]),
-        ("vo_extra_ball", "Extra Ball!", ["extra_ball", "extraBall"],
+        ("vo_extra_ball", "Extra Ball!", 88, {"queueIfBlocked": True, "maxQueueWaitSec": 1.8, "match": "exact", "excludeTriggers": ["extra_ball:lit", "extra_ball:reserve_points"]}, ["extra_ball", "extraBall"],
          [("vo_extra_ball_titan.wav", "molten_titan_uniq_raw.wav", 30.865, 32.050, "titan"),
           ("vo_extra_ball_hype.wav", "molten_hype_1_raw.wav", 30.000, 31.440, "hype")]),
     ]
 
     emitted_vo_files: set[str] = set()
-    for vid, line, triggers, take_specs in vo_entries:
+    for vid, line, prio, extra_opts, triggers, take_specs in vo_entries:
         take_files: list[str] = []
         personas: list[str] = []
         durs: list[float] = []
@@ -1851,7 +1880,7 @@ def build_all_audio():
             "model": "gemini-3.8-flash-tts",
             "gain": 0.88,
             "pan": 0.0,
-            "priority": 12,
+            "priority": prio,
             "duckMusic": {"db": -6.5, "attack": 0.03, "release": 0.42},
             "durationSec": durs[0],
             "measuredLufs": lufses[0],
@@ -1859,6 +1888,7 @@ def build_all_audio():
         }
         if len(take_files) > 1:
             entry["takes"] = take_files
+        entry.update(extra_opts)
         voice_list.append(entry)
 
     # Remove any stale replaced vo_*.wav files so disk == manifest 1:1
@@ -1931,7 +1961,7 @@ def build_all_audio():
         "sfx": sfx_list,
         "voices": voice_list,
     }
-    (AUDIO_DIR / "audio.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    (AUDIO_DIR / "audio.json").write_text(json.dumps(without_sources(doc), indent=2) + "\n", encoding="utf-8")
 
     total_bytes = sum(p.stat().st_size for p in AUDIO_DIR.glob("*.wav"))
     print(f"Built Molten Sugar Kingdom audio library: {len(music_list)} music, {len(loop_list)} loop bindings, {len(sfx_list)} sfx entries, {len(voice_list)} voices ({len(emitted_vo_files)} voice files)")
