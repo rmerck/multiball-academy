@@ -437,6 +437,9 @@ class App {
   std::unique_ptr<PackShell> packs_;
   // Gives the window to the table list and the tables on it, or takes it back.
   void openTables();
+  [[nodiscard]] bool designedPause() const noexcept;
+  void followClassicPause(double seconds);
+  bool pauseTook(const SDL_Event& event);
   // The designed main page; `launch` when the application has just opened.
   void openMainPage(bool launch);
   void clearForTables();

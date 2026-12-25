@@ -53,6 +53,20 @@ PackShell::Preferences App::tablePreferences() const {
 void App::followTables() {
   const MenuCommand asked = packs_->takeRequest();
   switch (asked) {
+    case MenuCommand::Resume:
+      resumePlay();
+      break;
+    case MenuCommand::NewGame:
+      resumePlay();
+      latched_.newGame = true;
+      break;
+    case MenuCommand::Tables:
+      goToMainMenu();
+      openTables();
+      break;
+    case MenuCommand::MainMenu:
+      goToMainMenu();
+      break;
     case MenuCommand::PlayTable:
     case MenuCommand::NewTable:
       playClassic(asked == MenuCommand::NewTable);
@@ -97,6 +111,67 @@ void App::followTables() {
       break;
   }
   packs_->setPreferences(tablePreferences());
+}
+
+bool App::designedPause() const noexcept {
+  return designedFront_ && !frontOpen_ && (paused_ || autoPaused_) && !aboutOpen_ && !entry_ &&
+         !guideOpen_;
+}
+
+// Puts the designed pause up over the classic table, or takes it down, and
+// gives it its frame.
+void App::followClassicPause(double seconds) {
+  if (!designedFront_) {
+    return;
+  }
+  const bool wanted = designedPause();
+  if (wanted && !packs_->overClassic()) {
+    const bool interrupted =
+        layout_.idiom == screen::Idiom::Touch ? interrupted_ : !paused_;
+    packs_->setPreferences(tablePreferences());
+    packs_->pauseClassic(!interrupted, game_.rules().ball());
+  } else if (!wanted && packs_->overClassic()) {
+    packs_->endClassic();
+  }
+  if (packs_->overClassic()) {
+    packs_->classicFrame(seconds, reduceMotion_);
+    followTables();
+    accessibilityKey_ = ~std::uint64_t{0};
+  }
+}
+
+// True if the designed pause took the event.
+bool App::pauseTook(const SDL_Event& event) {
+  if (!packs_ || !packs_->overClassic()) {
+    return false;
+  }
+  if (accessibilityEvent_ != 0 && event.type == accessibilityEvent_) {
+    packs_->activate(event.user.code);
+  } else {
+    switch (event.type) {
+      case SDL_EVENT_KEY_DOWN:
+        if (event.key.scancode == SDL_SCANCODE_F4 || event.key.scancode == SDL_SCANCODE_F11) {
+          return false;
+        }
+        packs_->handleEvent(event);
+        break;
+      case SDL_EVENT_KEY_UP:
+        return false;
+      case SDL_EVENT_FINGER_DOWN:
+      case SDL_EVENT_FINGER_UP:
+      case SDL_EVENT_FINGER_MOTION:
+      case SDL_EVENT_FINGER_CANCELED:
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      case SDL_EVENT_MOUSE_BUTTON_UP:
+      case SDL_EVENT_MOUSE_MOTION:
+        packs_->handleEvent(event);
+        break;
+      default:
+        return false;
+    }
+  }
+  followTables();
+  return true;
 }
 
 void App::leaveTables() {

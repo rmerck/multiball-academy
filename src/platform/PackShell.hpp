@@ -82,6 +82,17 @@ class PackShell {
   // The menus' pictures and sounds are in.
   [[nodiscard]] bool menusReady() const noexcept { return !menuJob_; }
 
+  // The designed pause over the classic table, which the App draws itself:
+  // it hands the menus its input and frames while they are up, and takes
+  // what they ask for (takeRequest).
+  void pauseClassic(bool asked, int ball);
+  void endClassic();
+  [[nodiscard]] bool overClassic() const noexcept { return overClassic_; }
+  void classicFrame(double seconds, bool reduceMotion);
+  // Over the classic table's frame; the caller restores its presentation.
+  void classicRender();
+  [[nodiscard]] bool menusStill() const { return !menuJob_ && !menus_->animating(); }
+
   [[nodiscard]] bool open() const noexcept { return screen_ != Screen::Closed; }
   void openPicker();
   // The main page; `launch` when the application has just opened.
@@ -211,6 +222,7 @@ class PackShell {
   std::string lastPlayed_;
   std::string lastSaved_;
   bool classicSaved_ = false;
+  bool overClassic_ = false;
   int classicBall_ = 0;
   std::string chosenTitle_;
   unsigned sounds_ = 0;  // The curtain's, waiting to be played.

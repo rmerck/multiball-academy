@@ -349,12 +349,14 @@ int App::run() {
     // taking sound and a tail can never finish. With no audio device nothing
     // drains the mixer, so its voices never end and do not count.
     // With the tables up it is their game that moves or stands still.
-    const bool standing = tablesOpen() ? packs_->still() : halted();
+    const bool standing = tablesOpen() ? packs_->still()
+                                       : halted() && !(packs_ && packs_->overClassic() &&
+                                                       !packs_->menusStill());
     haltedFrames_ = standing ? haltedFrames_ + 1 : 0;
     SDL_Event event;
     if (sleepsWhileHalted(standing, options_.frameLimit.has_value(),
                           audio_ != nullptr &&
-                              (mixer_.busy() || (tablesOpen() && packs_->sounding())),
+                              (mixer_.busy() || (packs_ && packs_->sounding())),
                           haltedFrames_,
                           needsFrames()) &&
         SDL_WaitEventTimeout(&event, kHaltedWaitMs)) {
@@ -473,6 +475,7 @@ FrameResult App::iterate(bool restWhenStill) {
 
   // The initials prompt may have opened under the player's fingers.
   syncScreen();
+  followClassicPause(frameSeconds);
 
   // A finished game left standing goes back to the title and attract mode.
   if (gameOverStanding()) {
@@ -488,7 +491,14 @@ FrameResult App::iterate(bool restWhenStill) {
   // the game stands still.
   mixer_.setMusicPlaying(musicOn_ && (!isHalted || (frontOpen_ && !backgrounded_)));
   if (audio_) {
-    audio_->pump(mixer_);
+    if (packs_ && packs_->overClassic()) {
+      audio_->pump([this](std::span<float> out) {
+        AudioOutput::spread(mixer_, out);
+        packs_->addAudio(out);
+      });
+    } else {
+      audio_->pump(mixer_);
+    }
   }
   updateIdleTimer();
 
@@ -498,7 +508,8 @@ FrameResult App::iterate(bool restWhenStill) {
   // system forbids it.
   const bool cursorLit = (nowMs() / kCursorBlinkMs) % 2U == 0U;
   const bool blinked = entry_ && !aboutOpen_ && cursorLit != cursorWasLit_;
-  const bool still = isHalted && halted() && redrawsDue_ == 0 && !blinked && !frontAnimates();
+  const bool still = isHalted && halted() && redrawsDue_ == 0 && !blinked && !frontAnimates() &&
+                     !(packs_ && packs_->overClassic() && !packs_->menusStill());
   if (!backgrounded_ && (!restWhenStill || options_.frameLimit || !still)) {
     // The accumulator is frozen while halted, so alpha is stable and nothing snaps.
     render(timestep_.alpha(), cursorLit);
@@ -575,6 +586,9 @@ void App::handleEvent(const SDL_Event& event) {
       default:
         return;
     }
+  }
+  if (pauseTook(event)) {
+    return;
   }
   switch (event.type) {
     case SDL_EVENT_QUIT:
@@ -990,7 +1004,10 @@ void App::render(double alpha, bool cursorLit) {
   if (guideOpen_) {
     drawTouchGuide(r, layout_, true, art);
   }
-  if (showPaused && !aboutOpen_ && !entry_ && !guideOpen_) {
+  if (packs_ && packs_->overClassic()) {
+    packs_->classicRender();
+    restorePresentation();
+  } else if (showPaused && !aboutOpen_ && !entry_ && !guideOpen_) {
     drawPauseMenu(r, layout_,
                   MenuState{.muted = mixer_.muted(),
                             .musicOn = musicOn_,

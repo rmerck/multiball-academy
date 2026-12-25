@@ -186,6 +186,39 @@ void PackShell::stepMenus(double seconds, bool reduceMotion) {
   menus_->loading(screen_ == Screen::Loading && motion_.view().label > 0.0F);
 }
 
+void PackShell::pauseClassic(bool asked, int ball) {
+  refreshTables();
+  MenuModel& model = menus_->model();
+  model.active = kClassicId;
+  model.ball = ball;
+  releaseControls();
+  menus_->show(asked ? "pause_menu" : "pause_interrupted");
+  overClassic_ = true;
+}
+
+void PackShell::endClassic() {
+  overClassic_ = false;
+  releaseControls();
+  menus_->hide();
+}
+
+void PackShell::classicFrame(double seconds, bool reduceMotion) {
+  reduceMotion_ = reduceMotion;
+  stepMenus(seconds, reduceMotion);
+}
+
+void PackShell::classicRender() {
+  const screen::Surface s = surface();
+  int pixels = 0;
+  int unused = 0;
+  SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+  SDL_GetWindowSizeInPixels(window_, &pixels, &unused);
+  const float density = s.width > 0.0F && pixels > 0 ? static_cast<float>(pixels) / s.width : 1.0F;
+  SDL_SetRenderScale(renderer_, density, density);
+  menus_->render(renderer_);
+  SDL_SetRenderScale(renderer_, 1.0F, 1.0F);
+}
+
 void PackShell::setPreferences(const Preferences& now) {
   MenuModel& model = menus_->model();
   model.sound = now.sound;
@@ -708,6 +741,14 @@ void PackShell::act(const MenuResult& result) {
     return;
   }
   releaseControls();
+  if (overClassic_ &&
+      (result.command == MenuCommand::Resume || result.command == MenuCommand::NewGame ||
+       result.command == MenuCommand::Tables || result.command == MenuCommand::MainMenu)) {
+    // The classic game is the App's to go on with or leave.
+    request_ = result.command;
+    endClassic();
+    return;
+  }
   const auto play = [this](const std::string& id) {
     const auto at = std::ranges::find(entries_, id, &Entry::id);
     if (at == entries_.end()) {
