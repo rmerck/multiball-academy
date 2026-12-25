@@ -367,12 +367,13 @@ void PackGame::arrived(std::size_t slot) {
   } else if (pending_speed_ > 0.0F) {
     const float speed = pending_speed_;
     pending_speed_ = 0.0F;
-    launch(speed);
+    release(speed, pendingPull_, false);
   }
 }
 
 // Ages every hand-over by a step.
 void PackGame::driveOvers() {
+  driveStrike();
   std::erase_if(bursts_, [this](const Burst& b) {
     return static_cast<double>(steps_ - b.born) * kStepSeconds > static_cast<double>(b.fx->seconds);
   });
@@ -480,8 +481,24 @@ void PackGame::view(const Slot& ball, Ball& out) const {
     out.alpha = 0.0F;  // Between the holes.
   }
   viewOver(ball, out);
+  if (spec_.plunger.present) {
+    viewOnPlunger(ball, out);
+  }
   if (spec_.visuals.present) {
     out.scale *= sizeAt(spec_.visuals, out.z);
+  }
+}
+
+// The ball sits on the rod's tip and rides it down and back.
+void PackGame::viewOnPlunger(const Slot& ball, Ball& out) const noexcept {
+  const Vec2 rest = spec_.plunger.restCenter;
+  if (onPlunger(ball)) {
+    out.shown = {rest.x, rest.y + std::max(0.0F, plungerDraw())};
+    return;
+  }
+  if (ball.active && ball.over == Over::Auto &&
+      ball.age >= stepsOf(static_cast<double>(spec_.serve.autoServeSeconds))) {
+    out.shown = {rest.x, rest.y + plungerDraw()};  // Drawn back with the rod.
   }
 }
 

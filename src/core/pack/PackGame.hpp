@@ -94,6 +94,11 @@ struct SpriteState {
   bool visible = true;
   int frame = 0;
   Pose pose{};
+  // A spring stretched from `top` to `bottom`, table units (both 0: as it
+  // is), and the light on it as it tightens.
+  float top = 0.0F;
+  float bottom = 0.0F;
+  float glow = 0.0F;
 };
 
 // A number or word a moment can put into a show's text, as {key}. Both views
@@ -223,6 +228,10 @@ class PackGame {
   // What the hand-overs have set off and is still showing.
   [[nodiscard]] std::span<const Burst> bursts() const noexcept { return bursts_; }
   [[nodiscard]] std::span<const Pulse> pulses() const noexcept { return pulses_; }
+  // How far down the rod is drawn, table units; below 0 past its rest.
+  [[nodiscard]] float plungerDraw() const noexcept;
+  // And as a share of its whole travel.
+  [[nodiscard]] float plungerShare() const noexcept;
   // How long ago a burst or a pulse began.
   [[nodiscard]] float secondsSince(std::uint64_t born) const noexcept {
     return static_cast<float>(static_cast<double>(steps_ - born) * kStepSeconds);
@@ -453,6 +462,10 @@ class PackGame {
   void serve(std::size_t slot);
   void drain(std::size_t slot, bool saved);
   void launch(float speed);
+  void release(float speed, float pull, bool automatic);
+  void driveStrike();
+  [[nodiscard]] bool onPlunger(const Slot& ball) const noexcept;
+  [[nodiscard]] bool striking() const noexcept;  // And not yet struck.
   void fireAuto(std::size_t slot);
   // The last ball's end: its count first, if it has one, then "game_over".
   void endGame();
@@ -503,6 +516,7 @@ class PackGame {
   void view(const Slot& ball, Ball& out) const;
   void viewOnRail(const Slot& ball, Ball& out) const noexcept;
   void viewInHole(const Slot& ball, Ball& out) const;
+  void viewOnPlunger(const Slot& ball, Ball& out) const noexcept;
   void viewOver(const Slot& ball, Ball& out) const;
   void rolledBack(std::size_t rail, float part);
   void holdBall(std::size_t slot, std::size_t hole, float arrived);
@@ -544,7 +558,21 @@ class PackGame {
   std::vector<CueAt> cuesAt_;
   std::vector<Burst> bursts_;
   std::vector<Pulse> pulses_;
-  float pending_speed_ = 0.0F;  // A launch waiting for the ball to arrive.
+  float pending_speed_ = 0.0F;  // A launch waiting for the ball to arrive,
+  float pendingPull_ = 0.0F;    // and how far the rod was drawn for it.
+  // The rod let go, on a table with PlungerWays.
+  struct Strike {
+    bool on = false;
+    bool autoBall = false;   // The game's own.
+    std::uint32_t age = 0;
+    std::uint32_t tap = 0;   // Steps drawing a tap out,
+    std::uint32_t blow = 0;  // then striking,
+    std::uint32_t back = 0;  // then settling.
+    float from = 0.0F;       // The draw let go at,
+    float pulled = 0.0F;     // and struck from.
+    float speed = 0.0F;      // The launch's, metres a second.
+  };
+  Strike strike_;
   std::vector<std::string> pending_;  // Events waiting to be run.
   std::string music_;
   std::vector<TrackSet> tracks_;

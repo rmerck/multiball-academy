@@ -2,7 +2,6 @@
 // path"): draw order, heights, hand-overs and the plunger.
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -329,6 +328,75 @@ void entryCheck() {
   CHECK(fall > 50.0F);
 }
 
+// The ball rides the rod, is struck before it leaves, and leaves as fast.
+void plungerCheck() {
+  const std::string json = changed({{R"("elements": [)",
+      R"("ballPath": {"plunger": {"ballRestCenter": [570,1297], "maxFollowUnits": 50,
+        "springAnchorBottomY": 1390, "springRestTopY": 1330, "springMinHeightUnits": 10,
+        "springTensionGlow": {"color": "#45F5FF", "startPullFrac": 0.3, "maxAlpha": 0.4},
+        "pullTicks": {"thresholds": [0.2, 0.6], "sound": "tick", "gain": 0.5, "pitchStart": 0.9,
+          "pitchStep": 0.1},
+        "shortTapPull": {"pullFrac": 0.36, "drawDurationSec": 0.075, "easing": "easeOutQuad"},
+        "releaseStrike": {"durationMode": "matchLaunchSpeed", "easing": "easeInSine",
+          "terminalSlopeFactor": 1.5707963, "minDurationSec": 0.016, "maxDurationSec": 0.068,
+          "rebound": {"durationSec": 0.11, "overshootUnits": 5, "dampingCycles": 1.5}}}},
+        "elements": [)"}});
+  pack::PackGame plain(load(changed({})));
+  pack::PackGame ways(load(json));
+  run(plain, 120);
+  run(ways, 120);
+  int ticks = 0;
+  InputState held;
+  held.plunger = true;
+  for (int i = 0; i < 120; ++i) {
+    plain.step(held);
+    ways.step(held);
+    ticks += std::ranges::count(ways.sounds(), "tick") > 0 ? 1 : 0;
+  }
+  CHECK(ticks == 2);
+  CHECK(near(ways.plungerDraw(), 50.0F));
+  CHECK(near(ways.ballAt(0)->shown.y, 1347.0F) && ways.ballAt(0)->position.y < 1320.0F);
+  int plainAt = -1;
+  int waysAt = -1;
+  float speedPlain = 0.0F;
+  float speedWays = 0.0F;
+  float lowest = 0.0F;
+  for (int i = 0; i < 40; ++i) {
+    const float a = plain.ballAt(0)->position.y;
+    const float b = ways.ballAt(0)->position.y;
+    plain.step({});
+    ways.step({});
+    lowest = std::min(lowest, ways.plungerDraw());
+    if (plainAt < 0 && plain.ballAt(0)->position.y < a - 1.0F) {
+      plainAt = i;
+      speedPlain = a - plain.ballAt(0)->position.y;
+    }
+    if (waysAt < 0 && ways.ballAt(0)->position.y < b - 1.0F) {
+      waysAt = i;
+      speedWays = b - ways.ballAt(0)->position.y;
+    }
+  }
+  CHECK(plainAt >= 0 && waysAt > plainAt);
+  CHECK(near(speedPlain, speedWays));
+  CHECK(lowest < -1.0F && ways.plungerDraw() == 0.0F);
+  // A tap is drawn out before it is struck, and still launches.
+  pack::PackGame tap(load(json));
+  run(tap, 120);
+  run(tap, 2, true);
+  run(tap, 5);
+  CHECK(tap.plungerDraw() > 10.0F);
+  const std::vector<std::uint8_t> mid = tap.save();
+  pack::PackGame again(load(json));
+  CHECK(again.load(mid));
+  CHECK(again.save() == mid);
+  CHECK(near(again.plungerDraw(), tap.plungerDraw()));
+  // Contacts are not kept, so only what the plunger does is compared.
+  run(tap, 30);
+  run(again, 30);
+  CHECK(tap.ballAt(0)->position.y < 1250.0F);
+  CHECK(std::abs(again.ballAt(0)->position.y - tap.ballAt(0)->position.y) < 1.0F);
+}
+
 // The same play gives the same game, and a game saved in the middle of a
 // hand-over goes on as it would have.
 void saveCheck() {
@@ -368,6 +436,7 @@ void testBallPath() {
   holeCheck();
   drainCheck();
   entryCheck();
+  plungerCheck();
   saveCheck();
   orderCheck();
   heightCheck();

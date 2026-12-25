@@ -379,6 +379,8 @@ void PackGame::newGame() {
   bursts_.clear();
   pulses_.clear();
   pending_speed_ = 0.0F;
+  pendingPull_ = 0.0F;
+  strike_ = {};
   for (Slot& ball : slots_) {
     ball.over = Over::None;
     ball.subway = false;
@@ -605,12 +607,21 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
     if (part.down && s.downFrame >= 0 && e.kind != Element::Kind::Riser) {
       shown = s.downFrame;
     }
+  } else if (s.follow == Sprite::Follow::Plunger && spec_.plunger.present && s.frames > 1) {
+    // The spring is its first picture, stretched between its two ends.
+    const PlungerWays& p = spec_.plunger;
+    state.bottom = p.springBottom;
+    state.top = std::min(p.springTop + plungerDraw(), p.springBottom - p.springLeast);
+    const float pull = plungerShare();
+    if (p.glowAlpha > 0.0F && pull > p.glowFrom && p.glowFrom < 1.0F) {
+      state.glow = p.glowAlpha * (pull - p.glowFrom) / (1.0F - p.glowFrom);
+    }
   } else if (s.follow == Sprite::Follow::Plunger) {
     // One frame slides with the plunger; several show a spring closing.
     if (s.frames > 1) {
       shown = std::min(s.frames - 1, static_cast<int>(pull_ * static_cast<float>(s.frames)));
     } else {
-      state.pose.offset = {0.0F, pull_ * spec_.plungerTravel};
+      state.pose.offset = {0.0F, spec_.plunger.present ? plungerDraw() : pull_ * spec_.plungerTravel};
     }
   } else {
     state.pose = poseOf(s.motion, now);
@@ -839,7 +850,8 @@ void PackGame::step(const InputState& input) {
   lastBall_ = false;
   if (saveSteps_ > 0 && !ballAwaitingLaunch() &&
       std::ranges::none_of(slots_,
-                           [](const Slot& b) { return b.active && b.over == Over::Auto; })) {
+                           [](const Slot& b) { return b.active && b.over == Over::Auto; }) &&
+      !(strike_.autoBall && striking())) {
     if (--saveSteps_ == steps(3.0) && !tilted_) {
       setValue("seconds", std::int64_t{3});
       raiseMoment("ball_save:ending");
@@ -871,7 +883,7 @@ void PackGame::step(const InputState& input) {
     --serveWait_;
   } else if (queued_ > 0 && !ballAwaitingLaunch() &&
              (!spec_.serve.autoLaunch ||
-              (laneClear() && std::ranges::none_of(slots_, [](const Slot& b) {
+              (laneClear() && !strike_.on && std::ranges::none_of(slots_, [](const Slot& b) {
                  return b.active && blocked(b) && b.over != Over::Drain;
                })))) {
     for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
@@ -988,8 +1000,128 @@ void PackGame::serveLastBall() {
   }
 }
 
+// The rod is let go: the ball leaves when the strike has been made, no
+// sooner, at the speed the pull already set.
+void PackGame::release(float speed, float pull, bool automatic) {
+  const PlungerWays& p = spec_.plunger;
+  if (!p.present) {
+    launch(speed);
+    return;
+  }
+  strike_ = {};
+  strike_.on = true;
+  strike_.autoBall = automatic;
+  strike_.from = pull;
+  strike_.pulled = pull;
+  strike_.speed = speed;
+  if (!automatic && pull < p.tapFrac) {
+    strike_.pulled = p.tapFrac;
+    strike_.tap = steps(static_cast<double>(p.tapSeconds));
+  }
+  const float units = speed * unitsPerMetre_;
+  float travel = strike_.pulled * spec_.plungerTravel;
+  if (p.maxFollow > 0.0F) {
+    travel = std::min(travel, p.maxFollow);
+  }
+  const float seconds = p.matchSpeed && units > 0.0F
+                            ? std::clamp(p.slope * travel / units, p.minSeconds, p.maxSeconds)
+                            : p.seconds;
+  strike_.blow = std::max(1U, steps(static_cast<double>(seconds)));
+  strike_.back = steps(static_cast<double>(p.reboundSeconds));
+}
+
+bool PackGame::striking() const noexcept {
+  return strike_.on && strike_.age < strike_.tap + strike_.blow;
+}
+
+void PackGame::driveStrike() {
+  if (!strike_.on) {
+    return;
+  }
+  ++strike_.age;
+  const PlungerWays& p = spec_.plunger;
+  if (strike_.age == strike_.tap + strike_.blow) {
+    pathCue(p.impactSound, 1.0F, spec_.ballStart.x);
+    if (p.impactFx) {
+      burst(*p.impactFx, p.restCenter);
+    }
+    if (strike_.autoBall) {
+      for (Slot& ball : slots_) {
+        if (onPlunger(ball)) {
+          b2Body_SetLinearVelocity(ball.body, {spec_.launchDirection.x * strike_.speed,
+                                               spec_.launchDirection.y * strike_.speed});
+        }
+      }
+      cue("launch");
+    } else {
+      launch(strike_.speed);
+    }
+  }
+  if (strike_.age >= strike_.tap + strike_.blow + strike_.back) {
+    strike_.on = false;
+  }
+}
+
+bool PackGame::onPlunger(const Slot& ball) const noexcept {
+  if (!ball.active || blocked(ball) || ball.hole >= 0 || ball.rail >= 0 || ball.level != 0) {
+    return false;
+  }
+  const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+  const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
+  const float dx = p.x - metres(spec_.ballStart.x);
+  const float dy = p.y - metres(spec_.ballStart.y);
+  const float near = metres(spec_.ballRadius * 2.0F);
+  return dx * dx + dy * dy < near * near && v.x * v.x + v.y * v.y < 0.25F;
+}
+
+float PackGame::plungerDraw() const noexcept {
+  const PlungerWays& p = spec_.plunger;
+  const float travel = spec_.plungerTravel;
+  const auto held = [&](float pull) {
+    const float units = pull * travel;
+    return p.maxFollow > 0.0F ? std::min(units, p.maxFollow) : units;
+  };
+  if (!strike_.on) {
+    // A ball served by the game itself is drawn back before the strike.
+    const std::uint32_t roll = steps(static_cast<double>(spec_.serve.autoServeSeconds));
+    for (const Slot& ball : slots_) {
+      if (ball.active && ball.over == Over::Auto && ball.age >= roll && ball.total > roll) {
+        const float u = static_cast<float>(ball.age - roll) / static_cast<float>(ball.total - roll);
+        return held(spec_.serve.autoPullFrac * eased(spec_.serve.autoPullEase, u));
+      }
+    }
+    return held(pull_);
+  }
+  const Strike& s = strike_;
+  if (s.age < s.tap) {
+    const float u = static_cast<float>(s.age) / static_cast<float>(s.tap);
+    return held(std::lerp(s.from, s.pulled, eased(p.tapEase, u)));
+  }
+  if (s.age < s.tap + s.blow) {
+    const float u = static_cast<float>(s.age - s.tap) / static_cast<float>(s.blow);
+    return held(s.pulled) * (1.0F - eased(p.ease, u));
+  }
+  if (s.back == 0) {
+    return 0.0F;
+  }
+  // Past its rest and back, dying away.
+  const float u = static_cast<float>(s.age - s.tap - s.blow) / static_cast<float>(s.back);
+  return -p.overshoot * std::exp(-4.5F * u) * std::sin(6.2831853F * p.cycles * u);
+}
+
+float PackGame::plungerShare() const noexcept {
+  return spec_.plungerTravel > 0.0F
+             ? std::clamp(plungerDraw() / spec_.plungerTravel, 0.0F, 1.0F)
+             : 0.0F;
+}
+
 // The game's own launch, of a ball it served by itself.
 void PackGame::fireAuto(std::size_t slot) {
+  if (spec_.plunger.present) {
+    const float pull = spec_.serve.autoLaunch ? spec_.serve.autoPullFrac : 0.0F;
+    release(metres(spec_.plungerMaxSpeed * 0.9F), pull, true);
+    return;
+  }
   b2Body_SetLinearVelocity(slots_[slot].body,
                            {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
                             metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
@@ -1736,10 +1868,22 @@ void PackGame::driveParts(const InputState& input) {
 
   // The plunger: draw while held, launch on release. It works on a tilted
   // table too: a ball still on it has to leave, to drain and end the tilt.
-  if (input.plunger) {
+  const bool busy = striking();
+  if (input.plunger && !busy) {
+    const float was = pull_;
     pull_ = std::min(1.0F, pull_ + dt);
+    const PlungerWays& p = spec_.plunger;
+    for (std::size_t i = 0; i < p.ticks.size(); ++i) {
+      if (was < p.ticks[i] && pull_ >= p.ticks[i]) {
+        const std::size_t before = sounds_.size();
+        pathCue(p.tickSound, p.tickGain, spec_.ballStart.x);
+        if (sounds_.size() > before) {
+          cuesAt_.back().rate = p.tickPitch + p.tickStep * static_cast<float>(i);
+        }
+      }
+    }
   } else {
-    if (previous_.plunger && pull_ > 0.0F && ballAwaitingLaunch()) {
+    if (!busy && previous_.plunger && pull_ > 0.0F && ballAwaitingLaunch()) {
       const float speed = metres(spec_.plungerMinSpeed +
                                  (spec_.plungerMaxSpeed - spec_.plungerMinSpeed) * pull_);
       // A launch that rolls back has used none of the ball save.
@@ -1750,8 +1894,9 @@ void PackGame::driveParts(const InputState& input) {
       if (std::ranges::any_of(slots_,
                               [](const Slot& b) { return b.active && b.over == Over::Serve; })) {
         pending_speed_ = speed;
+        pendingPull_ = pull_;
       } else {
-        launch(speed);
+        release(speed, pull_, false);
       }
     }
     pull_ = 0.0F;

@@ -358,8 +358,62 @@ BallServe readServe(Reader& r, const Json& v, TableSpec& spec) {
     out.autoPullSeconds = number(r, a, "autoPullDurationSec", 0.0, 0.0, 10.0);
     out.autoPullFrac = number(r, a, "autoPullFrac", 0.0, 0.0, 1.0);
     out.autoSound = readSoundName(r, a["serveSound"], spec);
+    out.autoPullEase = readEase(r, a["autoPullEasing"]);
   }
   return out;
+}
+
+PlungerWays readPlunger(Reader& r, const Json& v, TableSpec& spec) {
+  PlungerWays p;
+  if (v.isNull()) {
+    return p;
+  }
+  p.present = true;
+  p.restCenter = r.point(v["ballRestCenter"], "ballRestCenter");
+  p.maxFollow = number(r, v, "maxFollowUnits", 0.0, 0.0, 10000.0);
+  p.springBottom = number(r, v, "springAnchorBottomY", 0.0, -100000.0, 100000.0);
+  p.springTop = number(r, v, "springRestTopY", 0.0, -100000.0, 100000.0);
+  p.springLeast = number(r, v, "springMinHeightUnits", 0.0, 0.0, 10000.0);
+  if (const Json& glow = v["springTensionGlow"];
+      !glow.isNull() && glow["enabled"].boolean(true)) {
+    p.glow = tone(r, glow["color"], "springTensionGlow.color");
+    p.glowFrom = number(r, glow, "startPullFrac", 0.0, 0.0, 1.0);
+    p.glowAlpha = number(r, glow, "maxAlpha", 0.0, 0.0, 1.0);
+    p.glowCalm = number(r, glow, "reduceMotionAlphaMul", 0.4, 0.0, 1.0);
+  }
+  if (const Json& ticks = v["pullTicks"]; !ticks.isNull()) {
+    for (const Json& t : ticks["thresholds"].items()) {
+      p.ticks.push_back(r.number(t, "pullTicks.thresholds", 0.0, 1.0));
+    }
+    p.tickSound = readSoundName(r, ticks["sound"], spec);
+    p.tickGain = number(r, ticks, "gain", 1.0, 0.0, 4.0);
+    p.tickPitch = number(r, ticks, "pitchStart", 1.0, 0.1, 4.0);
+    p.tickStep = number(r, ticks, "pitchStep", 0.0, -1.0, 1.0);
+  }
+  if (const Json& tap = v["shortTapPull"]; !tap.isNull()) {
+    p.tapFrac = number(r, tap, "pullFrac", 0.0, 0.0, 1.0);
+    p.tapSeconds = number(r, tap, "drawDurationSec", 0.0, 0.0, 1.0);
+    p.tapEase = readEase(r, tap["easing"]);
+  }
+  const Json& strike = v["releaseStrike"];
+  p.matchSpeed = strike["durationMode"].string() == "matchLaunchSpeed";
+  p.slope = number(r, strike, "terminalSlopeFactor", 1.5707963, 0.0, 100.0);
+  p.minSeconds = number(r, strike, "minDurationSec", 0.0, 0.0, 1.0);
+  p.maxSeconds = number(r, strike, "maxDurationSec", 1.0, static_cast<double>(p.minSeconds), 1.0);
+  p.seconds = number(r, strike, strike["durationSec"].isNull() ? "fallbackDurationSec" : "durationSec",
+                     0.0, 0.0, 1.0);
+  p.ease = readEase(r, strike["easing"]);
+  p.impactSound = readSoundName(r, strike["impactSound"], spec);
+  if (!strike["impactFx"].isNull()) {
+    p.impactFx = readFx(r, strike["impactFx"], spec);
+  }
+  if (const Json& back = strike["rebound"]; !back.isNull()) {
+    p.reboundSeconds = number(r, back, "durationSec", 0.0, 0.0, 2.0);
+    p.overshoot = number(r, back, "overshootUnits", 0.0, 0.0, 1000.0);
+    p.cycles = number(r, back, "dampingCycles", 0.0, 0.0, 100.0);
+    p.calmOvershoot = number(r, back, "reduceMotionOvershootUnits", 0.0, 0.0, 1000.0);
+  }
+  return p;
 }
 
 }  // namespace
@@ -485,7 +539,8 @@ void readBallPath(const Json& doc, TableSpec& spec, std::string& error) {
     spec.drainOver = readHandover(r, drain["transition"].isNull() ? drain : drain["transition"], spec);
   }
   spec.serve = readServe(r, path["ballServe"], spec);
-  spec.pathState |= spec.drainOver.present || spec.serve.present;
+  spec.plunger = readPlunger(r, path["plunger"], spec);
+  spec.pathState |= spec.drainOver.present || spec.serve.present || spec.plunger.present;
 }
 
 }  // namespace pinball::pack

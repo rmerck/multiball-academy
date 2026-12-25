@@ -1754,6 +1754,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
           pack::Pose& pose = state.pose;
           pose.offset.x = std::lerp(was.offset.x, pose.offset.x, alpha);
           pose.offset.y = std::lerp(was.offset.y, pose.offset.y, alpha);
+          state.top = std::lerp(previousSprites_[i].top, state.top, alpha);
           // The short way round: a spinning sprite's angle wraps.
           pose.angle = was.angle + std::remainder(pose.angle - was.angle, 6.2831853F) * alpha;
         }
@@ -1766,6 +1767,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
               std::lerp(state.pose.angle, *angle * kRadians, shows_.spriteAngleShare(i));
         }
         state.pose.angle += shows_.spriteSpin(i) * kRadians;
+        if (reduceMotion_ && sprite.follow == pack::Sprite::Follow::Plunger) {
+          // No overshoot past the rest.
+          state.pose.offset.y = std::max(state.pose.offset.y, -spec.plunger.calmOvershoot);
+          state.glow *= spec.plunger.glowCalm;
+          if (state.bottom > 0.0F) {
+            state.top = std::max(state.top, spec.plunger.springTop - spec.plunger.calmOvershoot);
+          }
+        }
         if (!reduceMotion_) {
           state.pose.offset.y += game_->spriteBob(i);
         }
@@ -1791,9 +1800,25 @@ void PackShell::drawTable(const SDL_FRect& where) {
         // Swelling, it grows about its pivot.
         const float size =
             game_->spriteSize(i) * (reduceMotion_ ? 1.0F : game_->spritePulse(i));
-        posed(art, &from, sprite.pivot.x + (sprite.x - sprite.pivot.x) * size,
-              sprite.pivot.y + (sprite.y - sprite.pivot.y) * size, sprite.w * size,
-              sprite.h * size, state.pose);
+        if (state.bottom > 0.0F) {
+          // A spring: its picture from one end to the other.
+          const SDL_FRect to = place(sprite.x, state.top, sprite.w, state.bottom - state.top);
+          renderPicture(renderer_, art, &from, &to);
+          if (state.glow > 0.0F) {
+            SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+            SDL_SetTextureColorMod(art, spec.plunger.glow.red, spec.plunger.glow.green,
+                                   spec.plunger.glow.blue);
+            SDL_SetTextureAlphaModFloat(art, state.glow);
+            renderPicture(renderer_, art, &from, &to);
+            SDL_SetTextureColorMod(art, 255, 255, 255);
+            SDL_SetTextureAlphaModFloat(art, 1.0F);
+            SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+          }
+        } else {
+          posed(art, &from, sprite.pivot.x + (sprite.x - sprite.pivot.x) * size,
+                sprite.pivot.y + (sprite.y - sprite.pivot.y) * size, sprite.w * size,
+                sprite.h * size, state.pose);
+        }
         if (own != nullptr) {
           SDL_SetTextureAlphaModFloat(art, 1.0F);
           SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);

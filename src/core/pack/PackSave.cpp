@@ -231,6 +231,7 @@ void PackGame::archive(Archive& a) {
       part.lastOut = 0;
     }
     pending_speed_ = 0.0F;
+    strike_ = {};
     return;
   }
   const int elements = static_cast<int>(spec_.elements.size());
@@ -269,6 +270,20 @@ void PackGame::archive(Archive& a) {
     a(part.lastOut);
   }
   a(pending_speed_);
+  a(pendingPull_);
+  a(strike_.on);
+  a(strike_.autoBall);
+  a(strike_.age);
+  a(strike_.tap);
+  a(strike_.blow);
+  a(strike_.back);
+  a(strike_.from);
+  a(strike_.pulled);
+  a(strike_.speed);
+  if (strike_.age > 36000U || strike_.tap > 36000U || strike_.blow > 36000U ||
+      strike_.back > 36000U) {
+    a.fail();
+  }
 }
 
 std::vector<std::uint8_t> PackGame::save() {

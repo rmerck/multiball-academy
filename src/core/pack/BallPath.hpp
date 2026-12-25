@@ -160,6 +160,42 @@ struct BallServe {
   float autoPullSeconds = 0.0F;
   float autoPullFrac = 0.0F;
   std::string autoSound;
+  Ease autoPullEase = Ease::Linear;
+};
+
+// The design's plunger.ballHandling: the ball on the rod, the spring under
+// it, and a strike before the ball leaves.
+struct PlungerWays {
+  bool present = false;
+  Vec2 restCenter{};        // Where the ball is seen at rest.
+  float maxFollow = 0.0F;   // Furthest it rides down with the rod; 0: all the way.
+  float springBottom = 0.0F;
+  float springTop = 0.0F;   // At rest.
+  float springLeast = 0.0F;
+  Tone glow{};
+  float glowFrom = 0.0F;    // Of the draw.
+  float glowAlpha = 0.0F;   // At full draw; 0: none.
+  float glowCalm = 0.4F;    // Of that, with reduced motion.
+  std::vector<float> ticks;
+  std::string tickSound;
+  float tickGain = 1.0F;
+  float tickPitch = 1.0F;
+  float tickStep = 0.0F;
+  float tapFrac = 0.0F;     // A shorter pull than this is drawn out to it,
+  float tapSeconds = 0.0F;  // in this long,
+  Ease tapEase = Ease::Linear;
+  bool matchSpeed = false;  // The strike reaches the ball's speed.
+  float slope = 1.5707963F;
+  float minSeconds = 0.0F;
+  float maxSeconds = 1.0F;
+  float seconds = 0.0F;     // Else, or with no speed, this long.
+  Ease ease = Ease::Linear;
+  std::string impactSound;
+  std::optional<PathFx> impactFx;
+  float reboundSeconds = 0.0F;
+  float overshoot = 0.0F;
+  float cycles = 0.0F;
+  float calmOvershoot = 0.0F;
 };
 
 // A curve's value at t, between its keys; `otherwise` with no curve.

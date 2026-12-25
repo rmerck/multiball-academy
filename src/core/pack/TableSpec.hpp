@@ -337,6 +337,7 @@ struct TableSpec {
   BallVisuals visuals;
   Handover drainOver;
   BallServe serve;
+  PlungerWays plunger;
   // A hand-over under way is part of a saved game.
   bool pathState = false;
 
