@@ -190,6 +190,7 @@ void PackShell::stepMenus(double seconds, bool reduceMotion) {
       menus_->ready();
     }
   }
+  menus_->punch(screen_ == Screen::Loading ? motion_.view().punch : 0.0F);
   menus_->update(seconds, reduceMotion, surface());
   menus_->loading(screen_ == Screen::Loading && motion_.view().label > 0.0F);
 }
@@ -427,6 +428,7 @@ void PackShell::unload() noexcept {
   previousSprites_.clear();
   music_.clear();
   showMusic_ = false;
+  replay_ = false;
 }
 
 void PackShell::beginLoad(int item) {
@@ -455,7 +457,11 @@ void PackShell::stepLoading(double seconds) {
     return;
   }
   auto load = pack::LoadCurtain::Load::Ready;
-  if (screen_ == Screen::Loading) {
+  if (replay_) {
+    if (curtainJob_) {
+      load = pack::LoadCurtain::Load::Pending;
+    }
+  } else if (screen_ == Screen::Loading) {
     load = pack::LoadCurtain::Load::Pending;
     if (tableJob_->done()) {
       Uploads& art = parts_->uploads;
@@ -475,7 +481,14 @@ void PackShell::stepLoading(double seconds) {
   fresh_ = false;
   if ((sounds_ & pack::LoadCurtain::kReveal) != 0) {
     sounds_ &= ~pack::LoadCurtain::kReveal;
-    if (motion_.failed()) {
+    if (replay_) {
+      replay_ = false;
+      newGame();
+      if (pauseOnArrival_) {
+        screen_ = Screen::Paused;
+        showPause(false);
+      }
+    } else if (motion_.failed()) {
       loadFailed();
     } else {
       arrive();
@@ -495,6 +508,27 @@ void PackShell::stepLoading(double seconds) {
     }
     sounds_ = 0;
   }
+}
+
+void PackShell::newGame() {
+  game_->newGame();
+  scoreKept_ = false;
+  newBest_ = false;
+  screen_ = Screen::Playing;
+}
+
+void PackShell::beginReplay() {
+  if (!game_ || !curtain_) {
+    return;
+  }
+  replay_ = true;
+  chosenTitle_ = playingEntry_.title;
+  pauseOnArrival_ = false;
+  sounds_ = 0;
+  fresh_ = true;
+  motion_.start(reduceMotion_);
+  screen_ = Screen::Loading;
+  menus_->playBall();
 }
 
 void PackShell::loadFailed() {
@@ -571,7 +605,7 @@ void PackShell::arrive() {
 
 // How a table that has just arrived is first seen: paused if it was left so,
 // else under the touch guide the first time, else in play.
-void PackShell::firstLook() {
+void PackShell::firstLook(bool notice) {
   if (pauseOnArrival_) {
     screen_ = Screen::Paused;
   }
@@ -583,6 +617,8 @@ void PackShell::firstLook() {
     screen_ = Screen::Paused;
     menus_->model().active = playingEntry_.id;  // Whose controls it shows.
     menus_->show("touch_guide");
+  } else if (notice) {
+    menus_->leave();
   } else {
     menus_->hide();
   }
@@ -618,7 +654,7 @@ void PackShell::reloadTextures() {
   if (menusStarted_) {
     startMenuJob();
   }
-  if (screen_ == Screen::Loading) {
+  if (screen_ == Screen::Loading && !replay_) {
     startTableJob();
   } else {
     loadTextures();
@@ -851,13 +887,6 @@ void PackShell::act(const MenuResult& result) {
       beginLoad(static_cast<int>(at - entries_.begin()) + 1);
     }
   };
-  const auto again = [this] {
-    game_->newGame();
-    scoreKept_ = false;
-    newBest_ = false;
-    screen_ = Screen::Playing;
-    menus_->hide();
-  };
   switch (result.command) {
     case MenuCommand::PlayTable:
       play(result.table);
@@ -878,17 +907,19 @@ void PackShell::act(const MenuResult& result) {
       break;
     case MenuCommand::Resume:
       // Played on, the saved copy is out of date and is not offered again.
+      // The ball waits until the pause has gone (frame()).
       forgetSavedGame();
       screen_ = Screen::Playing;
-      menus_->hide();
+      menus_->leave();
       break;
     case MenuCommand::NewGame:
       keepScore();
       forgetSavedGame();
-      again();
+      newGame();
+      menus_->leave();
       break;
     case MenuCommand::PlayAgain:
-      again();
+      beginReplay();
       break;
     case MenuCommand::Initials:
       keepInitials();
@@ -924,7 +955,7 @@ void PackShell::act(const MenuResult& result) {
       break;
     case MenuCommand::NoticeSeen:
       screen_ = Screen::Playing;
-      firstLook();
+      firstLook(true);
       break;
     case MenuCommand::GuideSeen:
       guideSeen_ = true;
@@ -1185,7 +1216,10 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   sound_.mixer().setPaused(screen_ == Screen::Paused);
   // As on the classic table (PauseClock): the first frame after standing
   // still, or after loading a table, adds no time.
-  const bool halted = !game_ || screen_ == Screen::Paused || screen_ == Screen::Picker;
+  // The ball waits for a menu on its way out; what the player presses
+  // meanwhile is kept for its first step.
+  const bool halted = !game_ || screen_ == Screen::Paused || screen_ == Screen::Picker ||
+                      screen_ == Screen::Loading || menus_->leaving();
   const double simulated = clock_.simulated(seconds, halted);
   if (halted) {
     return cues;
@@ -1809,7 +1843,7 @@ void PackShell::render() {
   if (game_ && screen_ != Screen::Picker) {
     drawScene(density);
   }
-  if (screen_ != Screen::Playing && menus_->shown() && !menuJob_) {
+  if ((screen_ != Screen::Playing || menus_->leaving()) && menus_->shown() && !menuJob_) {
     menus_->render(renderer_);
   }
   drawTransition(s.width, s.height);

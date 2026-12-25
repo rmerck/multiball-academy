@@ -180,7 +180,13 @@ class PackShell {
   // The textures and the curtain's next moment.
   void stepLoading(double seconds);
   void arrive();
-  void firstLook();
+  // PLAY AGAIN: the curtain closes over the end of the game, and a new one is
+  // under it as it opens.
+  void beginReplay();
+  // A new game of the table already loaded.
+  void newGame();
+  // `notice`: the unreadable save's notice is up, and closes as dialogs do.
+  void firstLook(bool notice = false);
   void loadFailed();
   void unload() noexcept;
   // Keeps the score of a game being given up or finished.
@@ -252,6 +258,7 @@ class PackShell {
   std::string chosenTitle_;
   unsigned sounds_ = 0;  // The curtain's, waiting to be played.
   bool fresh_ = false;   // The curtain has yet to take its first step.
+  bool replay_ = false;  // The curtain is up for PLAY AGAIN: nothing is read.
   bool pauseOnArrival_ = false;
 
   Screen screen_ = Screen::Closed;

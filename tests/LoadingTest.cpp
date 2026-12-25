@@ -95,6 +95,13 @@ int control(const PackShell& s, const std::string& label) {
 
 void press(PackShell& s, const std::string& label) {
   const int at = control(s, label);
+  if (at < 0) {
+    std::fprintf(stderr, "no control '%s'; have:", label.c_str());
+    for (const auto& c : s.controls()) {
+      std::fprintf(stderr, " [%s]", c.label.c_str());
+    }
+    std::fprintf(stderr, "\n");
+  }
   CHECK(at >= 0);
   s.activate(at);
 }
@@ -660,6 +667,113 @@ void testInitials(const Screen& on) {
   fs::remove_all(data);
 }
 
+// The motions on the way out of a menu lose no press and take none twice.
+void testPressesAcrossTransitions(const Screen& on) {
+  const fs::path data = fs::current_path() / "data";
+  fs::remove_all(data);
+  fs::create_directories(data);
+  auto s = gameEnded(on, data);
+  for (int i = 0; i < 180; ++i) {
+    frame(*s);  // Past the end screens' input guard.
+  }
+  if (control(*s, "INITIAL 1") >= 0) {
+    key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+    for (int i = 0; i < 180; ++i) {
+      frame(*s);
+    }
+  }
+  // PLAY AGAIN goes through the curtain, once however often it is pressed.
+  press(*s, "PLAY AGAIN");
+  CHECK(s->loading() && !s->playing());
+  key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  s->activate(0);
+  CHECK(s->loading());
+  CHECK(settle(*s) >= 90);
+  CHECK(s->playing() && s->finishedGames() == 1);
+
+  // RESUME: in play at once, so that a flipper pressed while the console is
+  // still going is held for the ball's first step.
+  key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+  press(*s, "RESUME GAME");
+  CHECK(s->playing() && control(*s, "RESUME GAME") < 0);
+  frame(*s);
+  key(*s, SDLK_Z, SDL_SCANCODE_Z);
+  CHECK(s->input().leftFlipper);
+  // And a pause asked for then is not lost under it.
+  key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(!s->playing() && control(*s, "RESUME GAME") >= 0);
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+  CHECK(!s->playing() && control(*s, "RESUME GAME") >= 0);
+
+  // MAIN MENU, then the dialog that NEW GAME asks with: the page behind it
+  // takes the next press while the dialog is still closing.
+  press(*s, "MAIN MENU");
+  frame(*s);
+  press(*s, "CONFIRM EXIT");
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+  CHECK(s->saved());
+  press(*s, "START NEW GAME");
+  for (int i = 0; i < 30; ++i) {
+    frame(*s);
+  }
+  press(*s, "CANCEL");
+  frame(*s);
+  press(*s, "SETTINGS");
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+  CHECK(control(*s, "RESET HIGH SCORES") >= 0);
+  press(*s, "BACK");
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+  // ABOUT's tabs answer while the last change is still going.
+  press(*s, "ABOUT");
+  for (int i = 0; i < 60; ++i) {
+    frame(*s);
+  }
+  press(*s, "LICENCES TAB");
+  CHECK(control(*s, "NEXT LICENCE PAGE") >= 0);
+  frame(*s);
+  press(*s, "SCORES TAB");
+  CHECK(control(*s, "NEXT LICENCE PAGE") < 0);
+  frame(*s);
+  press(*s, "LICENCES TAB");
+  CHECK(control(*s, "NEXT LICENCE PAGE") >= 0);
+  s.reset();
+
+  // A pause while PLAY AGAIN is up: the new game waits, paused.
+  fs::remove_all(data);
+  fs::create_directories(data);
+  s = gameEnded(on, data);
+  for (int i = 0; i < 180; ++i) {
+    frame(*s);
+  }
+  if (control(*s, "INITIAL 1") >= 0) {
+    key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+    for (int i = 0; i < 180; ++i) {
+      frame(*s);
+    }
+  }
+  press(*s, "PLAY AGAIN");
+  frame(*s);
+  s->pause();
+  CHECK(s->loading());
+  (void)settle(*s);
+  CHECK(!s->playing() && s->controls().size() == 1);
+  s->activate(0);
+  CHECK(s->playing());
+  fs::remove_all(data);
+}
+
 // A phone's narrow bay during a takeover: the badge alone, and with no badge
 // what it had before.
 void testNarrowBay() {
@@ -793,6 +907,7 @@ int main() {
     testUnreadableSave(on);
   testFinishedTableGame(on);
   testInitials(on);
+  testPressesAcrossTransitions(on);
     for (const char* table : {"abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"}) {
       testEverySettingAndPauseButton(on, pinball::screen::Idiom::Desktop, table);
       testEverySettingAndPauseButton(on, pinball::screen::Idiom::Touch, table);
