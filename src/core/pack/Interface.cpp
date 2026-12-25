@@ -332,6 +332,24 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
   put(ControlId::Launch, middle, row.launch, row.launch, row.launchTouch,
       square44 ? row.launchTouch : dock.h, 0.0F);
 
+  // The tray behind the row (design 5.12, hudDeckPlacementRule), never over
+  // the table.
+  const float end = out.table.y + out.table.h;
+  const float inset = std::max(0.0F, s.height - bottom);
+  // From the drawn edge of one flipper button to the other's.
+  const float span = whole - (row.flipperTouch - row.flipper);
+  if (square) {
+    const float w = std::min(u.w - 32.0F, span + 60.0F);
+    out.deck = {centre - w * 0.5F, end, w,
+                std::min(s.height - end - 2.0F, dock.h + std::min(18.0F, inset))};
+  } else if (out.mode == ScreenMode::Docked) {
+    const float w = tablet ? std::min(u.w - 16.0F, span + 60.0F) : u.w;
+    const float h = std::min(bottom - end - 6.0F, std::max(dock.h + 32.0F, row.launch + 44.0F));
+    out.deck = {middle - w * 0.5F, std::min(std::max(cy - h * 0.5F, end + 2.0F), bottom - h), w, h};
+  } else {
+    out.deck = {u.x, end, u.w, std::min(s.height - end, dock.h + std::min(22.0F, inset))};
+  }
+
   const float pause = std::min(42.0F, std::max(36.0F, sh * 0.78F));
   const float px = strip.x + sw * 0.905F;
   const float py = strip.y + sh * 0.585F;
