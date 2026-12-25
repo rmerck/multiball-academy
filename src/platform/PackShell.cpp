@@ -1196,6 +1196,7 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     forgetSavedGame();
     releaseControls();
     screen_ = Screen::Over;
+    ++finishedGames_;
     refreshTables();
     MenuModel& model = menus_->model();
     model.active = playingEntry_.id;

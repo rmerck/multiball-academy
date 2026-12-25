@@ -118,6 +118,12 @@ class PackShell {
   }
   [[nodiscard]] bool hasMusic() const noexcept;
   [[nodiscard]] bool playing() const noexcept { return screen_ == Screen::Playing; }
+  // Table games played to their end, for the review prompt.
+  [[nodiscard]] std::uint32_t finishedGames() const noexcept { return finishedGames_; }
+  // The main page is up, with no game behind it.
+  [[nodiscard]] bool onMainPage() const noexcept {
+    return screen_ == Screen::Picker && menus_->screen().starts_with("title");
+  }
   // A table has been chosen and is being read.
   [[nodiscard]] bool loading() const noexcept { return screen_ == Screen::Loading; }
   // Nothing on screen moves, and nothing is being read, until the next event.
@@ -139,6 +145,7 @@ class PackShell {
 
  private:
   enum class Screen : std::uint8_t { Closed, Picker, Loading, Playing, Paused, Over };
+  std::uint32_t finishedGames_ = 0;
   // What a finger or the mouse went down on.
   enum class Hold : std::uint8_t { None, Left, Right, Launch, Nudge, NudgeLeft, NudgeRight, Pause, Menu };
   struct Touch {

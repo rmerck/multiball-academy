@@ -395,6 +395,15 @@ FrameResult App::iterate(bool restWhenStill) {
     const PackShell::Cues cues =
         backgrounded_ ? PackShell::Cues{} : packs_->frame(frameSeconds, reduceMotion_);
     followTables();
+    if (packs_->finishedGames() != tableGamesCounted_) {
+      tableGamesCounted_ = packs_->finishedGames();
+      if (!options_.frameLimit && !options_.scene) {
+        countFinishedGame();
+      }
+    }
+    if (packs_->onMainPage()) {
+      maybeRequestReview();
+    }
     packs_->setVolumes(settings_.sound, musicOn_);
     mixer_.trigger(cues.synth);
     playHaptics(cues.felt);
@@ -828,13 +837,17 @@ void App::commitInitials() {
   }
 }
 
+void App::countFinishedGame() {
+  // Counted for the review prompt.
+  gameEndedThisRun_ = true;
+  settings_.gamesFinished = std::min(settings_.gamesFinished + 1, Settings::kMaxGames);
+  saveSettings();
+}
+
 void App::recordFinishedGame() {
   const bool over = game_.gameOver();
   if (over && !wasGameOver_ && !options_.frameLimit && !options_.scene) {
-    // A player's game, played to the end: counted for the review prompt.
-    gameEndedThisRun_ = true;
-    settings_.gamesFinished = std::min(settings_.gamesFinished + 1, Settings::kMaxGames);
-    saveSettings();
+    countFinishedGame();
   }
   if (over && !wasGameOver_) {
     // The game has just ended: enter it in the table if it made it.

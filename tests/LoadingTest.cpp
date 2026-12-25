@@ -396,6 +396,35 @@ void testQuitDuringTheLastCount(const Screen& on) {
   fs::remove_all(data);
 }
 
+// A table game played to its end counts for the store review, and the main
+// page afterwards is where it may be asked for.
+void testFinishedTableGame(const Screen& on) {
+  const fs::path data = fs::current_path() / "data";
+  fs::remove_all(data);
+  fs::create_directories(data);
+  const std::string directory = data.string() + "/";
+  const std::vector<std::uint8_t> bytes = lastBallAtTheDrain();
+  pinball::SaveStore saved(directory, "savedgame-abyss_carnival.bin");
+  CHECK(saved.writeBytes(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size())));
+  const auto s = shell(on, directory);
+  choose(*s);
+  (void)settle(*s);
+  CHECK(s->finishedGames() == 0 && !s->onMainPage());
+  s->activate(0);
+  for (int i = 0; i < 6000 && s->finishedGames() == 0; ++i) {
+    frame(*s);
+  }
+  CHECK(s->finishedGames() == 1 && !s->onMainPage());
+  for (int i = 0; i < 120; ++i) {
+    frame(*s);
+  }
+  CHECK(s->finishedGames() == 1);
+  s->openPicker();
+  frame(*s);
+  CHECK(s->onMainPage());
+  fs::remove_all(data);
+}
+
 // A phone's narrow bay during a takeover: the badge alone, and with no badge
 // what it had before.
 void testNarrowBay() {
@@ -526,6 +555,7 @@ int main() {
     testTouchAreas(on);
     testSavedGame(on);
     testQuitDuringTheLastCount(on);
+  testFinishedTableGame(on);
     testCurtainGoesOnPastDamage(on);
     testNarrowBay();
     testLoadError(on);

@@ -379,6 +379,9 @@ class App {
   void playHaptic(Haptic kind);
   // At the title, after a game, now and then: the system's review prompt.
   void maybeRequestReview();
+  // A player's game, on any table, has been played to its end.
+  void countFinishedGame();
+  std::uint32_t tableGamesCounted_ = 0;
   // What VoiceOver finds on the screen, when that has changed.
   void refreshAccessibility();
   // An accessibility element was activated.

@@ -467,7 +467,10 @@ void App::maybeRequestReview() {
   // Only from the title, only after a game of this run has ended and with
   // no game going on behind it, and only in a run that keeps the player's
   // files (it is they that remember the version asked).
-  if (!keepFiles_ || !game_.gameOver() || !reviewDue(settings_, kGameVersion, gameEndedThisRun_)) {
+  // With the tables' main page up there is no game behind it; otherwise the
+  // classic table's must be over.
+  const bool idle = tablesOpen() ? packs_->onMainPage() : game_.gameOver();
+  if (!keepFiles_ || !idle || !reviewDue(settings_, kGameVersion, gameEndedThisRun_)) {
     return;
   }
   settings_.reviewAskedVersion = kGameVersion;
