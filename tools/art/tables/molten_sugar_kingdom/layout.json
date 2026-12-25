@@ -4630,12 +4630,9 @@
         "drainSuppressWhenBallsInPlayGt1": true,
         "playfieldPopupsDisabled": true,
         "rapidFlashCooldownSec": 0.42,
-        "wideHudKeepoutYNorm": [
-          0.604,
-          0.638
-        ],
-        "wideHudLine1YNorm": 0.578,
-        "wideHudLine2YNorm": 0.687,
+        "wideHudKeepoutYNorm": null,
+        "wideHudLine1YNorm": 0.608,
+        "wideHudLine2YNorm": 0.745,
         "hasStatusBulbs": false,
         "statusBulbsYNorm": null,
         "widePanelTakeoverAllWindows": true,
@@ -4955,8 +4952,8 @@
     },
     "hudMotion": {
       "maxBannerLines": 2,
-      "widePanelMessageLine1YNorm": 0.578,
-      "widePanelMessageLine2YNorm": 0.687,
+      "widePanelMessageLine1YNorm": 0.608,
+      "widePanelMessageLine2YNorm": 0.745,
       "hasStatusBulbs": false,
       "statusBulbsYNorm": null,
       "portraitStripContract": {
@@ -4972,11 +4969,6 @@
         "exclusiveEventReplacesScoreSec": 1.8,
         "flipEase": "easeOutCubic"
       },
-      "scoreRollSpeedPerSec": 3400000,
-      "scorePopMinAward": 200000,
-      "scorePopPeakScale": 1.2,
-      "scorePopSeconds": 0.26,
-      "scorePopEase": "easeOutBack",
       "marqueeBulbsHz": 1.9,
       "marqueeBulbsMultiballHz": 2.3,
       "jewelStripIdlePattern": "steady_progress",
@@ -17633,9 +17625,9 @@
           "message": {
             "title": "SUGAR CHAIN #{chain}!",
             "subtitle": "+{points}",
-            "stripTitle": "SUGAR CHAIN #{chain}!",
+            "stripTitle": "#{chain} +{points}!",
             "stripSubtitle": "+{points}!",
-            "stripBadge": "COMBO!",
+            "stripBadge": "CHAIN!",
             "boardMode": "strip_banner",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,

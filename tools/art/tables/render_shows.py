@@ -1382,9 +1382,9 @@ class ShowRenderer:
             paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(14, int(kh * 0.027)), int(w2_w * 0.90), tint_rgb=self.ball_rgb, glow_rgba=(*self.ball_rgb, 145), stroke_px=2), kw * 0.50, w2_cy, w2_box, max(6, bay_rad - 2))
 
             w3_w = (w3_box[2] - w3_box[0]) - 16
-            th1 = max(15, int(kh * 0.028 * led_sc))
-            th2 = max(13, int(kh * 0.024 * led_sc))
-            # v2.4 postTakeoverBehavior + v2.9 widePanelWindow3LineRule (1-line title, <=2-line subtitle, clipped strictly inside glass!)
+            th1 = max(15, int(kh * 0.030 * led_sc))
+            th2 = max(13, int(kh * 0.026 * led_sc))
+            # v2.4 postTakeoverBehavior + v2.10 widePanelWindow3LineRule + ledTextSizing.cabinet.window3 (0.030 / 0.026)
             if (not takeover_ended) and text_ready:
                 if title_line:
                     paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y, w3_hi_box if has_divider else w3_box, bay_rad)
@@ -1396,15 +1396,35 @@ class ShowRenderer:
             pat = hd.get("jewelPattern", "chase")
             self.draw_jewel_strip(hud_rgba, kw, kh, bulbs_y, pat, t)
 
-        # Crisp desktop keyboard legend plate at bottom of HUD panel
-        if self.table_id in ("molten_sugar_kingdom", "neon_monster_jam"):
-            pdr = ImageDraw.Draw(hud_rgba, "RGBA")
-            px0, py0, px1, py1 = int(kw * 0.185), int(kh * 0.806), int(kw * 0.815), int(kh * 0.954)
-            border_c = (212, 134, 68, 245) if self.table_id == "molten_sugar_kingdom" else (0, 195, 255, 240)
-            pdr.rounded_rectangle([px0, py0, px1, py1], radius=max(8, int(kw * 0.032)), fill=(14, 8, 14, 238), outline=border_c, width=max(2, int(kw * 0.007)))
-        kb_tint = (255, 224, 100) if self.table_id == "molten_sugar_kingdom" else (125, 245, 255)
-        for ki, kline in enumerate(["[Z] / [/]  FLIP", "[SPACE]  LAUNCH", "[X] / [.]  NUDGE", "[ESC]  PAUSE"]):
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", kline, max(10, int(kh * 0.020)), int(kw * 0.54), tint_rgb=kb_tint), kw * 0.50, kh * (0.833 + ki * 0.031))
+        # Crisp desktop keyboard legend plate read directly from ui.json `hudPanel.keyLegend` (exact painted recess!)
+        kl = (self.ui_hp or {}).get("keyLegend") or {}
+        hp_r = (self.ui_hp or {}).get("rectPx") or [0, 0, kw, kh]
+        hp_x0, hp_y0, hp_w0, hp_h0 = float(hp_r[0]), float(hp_r[1]), max(1.0, float(hp_r[2])), max(1.0, float(hp_r[3]))
+        if kl.get("plateAsset") and kl.get("plateRectPx"):
+            pl_path = IFACE_EXPORT.parent / kl["plateAsset"]
+            if pl_path.exists():
+                px0, py0, pw0, ph0 = kl["plateRectPx"]
+                pl_x = int(round(((px0 - hp_x0) / hp_w0) * kw))
+                pl_y = int(round(((py0 - hp_y0) / hp_h0) * kh))
+                pl_w = max(8, int(round((pw0 / hp_w0) * kw)))
+                pl_h = max(8, int(round((ph0 / hp_h0) * kh)))
+                pl_im = Image.open(pl_path).convert("RGBA").resize((pl_w, pl_h), Image.Resampling.LANCZOS)
+                hud_rgba.alpha_composite(pl_im, (pl_x, pl_y))
+        kl_lines = kl.get("lines") or []
+        for ki, item in enumerate(kl_lines):
+            if isinstance(item, dict):
+                kline = str(item.get("text", ""))
+                cx_k = (((float(item["centerPx"][0]) - hp_x0) / hp_w0) * kw) if "centerPx" in item else (kw * 0.50)
+                ky = (((float(item["centerPx"][1]) - hp_y0) / hp_h0) * kh) if "centerPx" in item else (kh * (0.833 + ki * 0.031))
+                kl_h_px = max(10, int(round((float(item.get("fontSizePx", hp_h0 * 0.018)) / hp_h0) * kh)))
+                kl_max_w = int(round((float(item.get("maxWidthPx", hp_w0 * 0.56)) / hp_w0) * kw))
+                kl_col = tuple(item.get("colorRgb") or ((255, 224, 100) if self.table_id == "molten_sugar_kingdom" else (125, 245, 255)))
+            else:
+                kline = str(item)
+                cx_k, ky = kw * 0.50, kh * (0.833 + ki * 0.031)
+                kl_h_px, kl_max_w = max(10, int(kh * 0.020)), int(kw * 0.54)
+                kl_col = (255, 224, 100) if self.table_id == "molten_sugar_kingdom" else (125, 245, 255)
+            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", kline, kl_h_px, kl_max_w, tint_rgb=kl_col), cx_k, ky)
 
         # Composite HUD panel onto frame
         alpha_blend_rgba(frame, hud_rgba, self.pn_x + kw * 0.5, self.pn_y + kh * 0.5)
@@ -1518,16 +1538,23 @@ class ShowRenderer:
                 im = im.rotate(-cs["angleDeg"], resample=Image.Resampling.BICUBIC, expand=True)
             ctrl_draws.append((im, int(round(cs["artCenterPx"][0] * scale)), int(round(cs["artCenterPx"][1] * scale))))
 
-        # Exact strip bay boxes per skin
-        if self.table_id == "abyss_carnival":
-            lb = (int(sw * 0.056), int(sh * 0.340), int(sw * 0.580), int(sh * 0.805))
-            rb = (int(sw * 0.625), int(sh * 0.340), int(sw * 0.862), int(sh * 0.805))
-        elif self.table_id == "molten_sugar_kingdom":
-            lb = (int(sw * 0.064), int(sh * 0.268), int(sw * 0.562), int(sh * 0.728))
-            rb = (int(sw * 0.616), int(sh * 0.268), int(sw * 0.832), int(sh * 0.728))
-        else:
-            lb = (int(sw * 0.088), int(sh * 0.278), int(sw * 0.574), int(sh * 0.722))
-            rb = (int(sw * 0.638), int(sh * 0.278), int(sw * 0.844), int(sh * 0.722))
+        # Exact strip bay boxes read directly from ui.json `hudStrip` (single source of truth matching game 1:1!)
+        hs_r = spec["hudStrip"]["rectPx"]
+        sc_eff_s = float(spec.get("scaleFactor", 3.0)) * scale
+        sb_r = spec["hudStrip"]["scoreBayPx"]
+        tb_r = spec["hudStrip"]["statusBayPx"]
+        lb = (
+            int(round((sb_r[0] - hs_r[0]) * scale)), int(round((sb_r[1] - hs_r[1]) * scale)),
+            int(round((sb_r[0] + sb_r[2] - hs_r[0]) * scale)), int(round((sb_r[1] + sb_r[3] - hs_r[1]) * scale)),
+        )
+        rb = (
+            int(round((tb_r[0] - hs_r[0]) * scale)), int(round((tb_r[1] - hs_r[1]) * scale)),
+            int(round((tb_r[0] + tb_r[2] - hs_r[0]) * scale)), int(round((tb_r[1] + tb_r[3] - hs_r[1]) * scale)),
+        )
+        strip_v_inset_total = int(round(4.0 * sc_eff_s))  # frameVerticalInsetPt = 2.0 pt per side (4.0 pt total)
+        strip_lb_hpad_total = int(round(9.0 * sc_eff_s))  # leftBayTextHorizontalPaddingPt = 4.5 pt per side
+        strip_rb_hpad_total = int(round(6.0 * sc_eff_s))  # rightBayTextHorizontalPaddingPt = 3.0 pt per side
+        strip_rad = max(5, int(round(float(spec["hudStrip"].get("bayCornerRadiusPt", 5.0)) * sc_eff_s)))
 
         # Add 0.45 s pre-roll (normal rolling score) + show duration + 0.55 s post-roll (clean return to live score!)
         pre_s, post_s = 0.45, 0.55
@@ -1587,8 +1614,8 @@ class ShowRenderer:
             accent_rgb = rgb_of(hd.get("tubePulseColor", "gold"))
             lb_cx, lb_cy = (lb[0] + lb[2]) * 0.5, (lb[1] + lb[3]) * 0.5
             rb_cx, rb_cy = (rb[0] + rb[2]) * 0.5, (rb[1] + rb[3]) * 0.5
-            lb_w, lb_h = (lb[2] - lb[0]) - 14, (lb[3] - lb[1]) - 8
-            rb_w, rb_h = (rb[2] - rb[0]) - 10, (rb[3] - rb[1]) - 8
+            lb_w, lb_h = max(8, (lb[2] - lb[0]) - strip_lb_hpad_total), max(8, (lb[3] - lb[1]) - strip_v_inset_total)
+            rb_w, rb_h = max(8, (rb[2] - rb[0]) - strip_rb_hpad_total), max(8, (rb[3] - rb[1]) - strip_v_inset_total)
 
             def paste_strip(fg, fx, fy):
                 strip.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
@@ -1683,20 +1710,23 @@ class ShowRenderer:
         pcx = pc["artCenterPx"][0] * scale - sx
         pcy = pc["artCenterPx"][1] * scale - sy
 
-        if self.table_id == "abyss_carnival":
-            lb = (int(sw * 0.056), int(sh * 0.340), int(sw * 0.580), int(sh * 0.805))
-            rb = (int(sw * 0.625), int(sh * 0.340), int(sw * 0.862), int(sh * 0.805))
-        elif self.table_id == "molten_sugar_kingdom":
-            lb = (int(sw * 0.064), int(sh * 0.268), int(sw * 0.562), int(sh * 0.728))
-            rb = (int(sw * 0.616), int(sh * 0.268), int(sw * 0.832), int(sh * 0.728))
-        else:
-            lb = (int(sw * 0.088), int(sh * 0.278), int(sw * 0.574), int(sh * 0.722))
-            rb = (int(sw * 0.638), int(sh * 0.278), int(sw * 0.844), int(sh * 0.722))
+        hs_r = spec["hudStrip"]["rectPx"]
+        sc_eff_h = float(spec.get("scaleFactor", 3.0)) * scale
+        sb_r = spec["hudStrip"]["scoreBayPx"]
+        tb_r = spec["hudStrip"]["statusBayPx"]
+        lb = (
+            int(round((sb_r[0] - hs_r[0]) * scale)), int(round((sb_r[1] - hs_r[1]) * scale)),
+            int(round((sb_r[0] + sb_r[2] - hs_r[0]) * scale)), int(round((sb_r[1] + sb_r[3] - hs_r[1]) * scale)),
+        )
+        rb = (
+            int(round((tb_r[0] - hs_r[0]) * scale)), int(round((tb_r[1] - hs_r[1]) * scale)),
+            int(round((tb_r[0] + tb_r[2] - hs_r[0]) * scale)), int(round((tb_r[1] + tb_r[3] - hs_r[1]) * scale)),
+        )
 
         lb_cx, lb_cy = (lb[0] + lb[2]) * 0.5, (lb[1] + lb[3]) * 0.5
         rb_cx, rb_cy = (rb[0] + rb[2]) * 0.5, (rb[1] + rb[3]) * 0.5
-        lb_w, lb_h = (lb[2] - lb[0]) - 14, (lb[3] - lb[1]) - 8
-        rb_w, rb_h = (rb[2] - rb[0]) - 10, (rb[3] - rb[1]) - 8
+        lb_w, lb_h = max(8, (lb[2] - lb[0]) - int(round(9.0 * sc_eff_h))), max(8, (lb[3] - lb[1]) - int(round(4.0 * sc_eff_h)))
+        rb_w, rb_h = max(8, (rb[2] - rb[0]) - int(round(6.0 * sc_eff_h))), max(8, (rb[3] - rb[1]) - int(round(4.0 * sc_eff_h)))
 
         def render_msg_strip(show_d, rel_t):
             st = self.evaluate_show(show_d, min(float(show_d["seconds"]) - 1e-4, max(0.0, rel_t)))

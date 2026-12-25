@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.21",
+  "schemaVersion": "5.22",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -8922,7 +8922,7 @@
           "font": "arcade_cyan",
           "centerNorm": [
             0.5,
-            0.625
+            0.608
           ],
           "heightNorm": 0.03,
           "minHeightPt": 13.5,
@@ -8945,7 +8945,7 @@
           "font": "arcade_cyan",
           "centerNorm": [
             0.5,
-            0.735
+            0.745
           ],
           "heightNorm": 0.028,
           "minHeightPt": 13.0,
@@ -10810,21 +10810,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2404,
-                  897
+                  873
                 ],
                 "centerPt": [
                   801.44,
-                  299.1
+                  291.13
                 ],
                 "rectPx": [
                   2228,
-                  876,
+                  852,
                   353,
                   42
                 ],
                 "rectPt": [
                   742.64,
-                  292.07,
+                  284.09,
                   117.59,
                   14.07
                 ],
@@ -10851,21 +10851,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2404,
-                  1052
+                  1066
                 ],
                 "centerPt": [
                   801.44,
-                  350.69
+                  355.38
                 ],
                 "rectPx": [
                   2228,
-                  1032,
+                  1046,
                   353,
                   39
                 ],
                 "rectPt": [
                   742.64,
-                  344.12,
+                  348.81,
                   117.59,
                   13.13
                 ],
@@ -11609,21 +11609,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1959,
-                  782
+                  762
                 ],
                 "centerPt": [
                   979.33,
-                  390.94
+                  381.13
                 ],
                 "rectPx": [
                   1814,
-                  765,
+                  745,
                   290,
                   35
                 ],
                 "rectPt": [
                   906.92,
-                  382.28,
+                  372.46,
                   144.81,
                   17.33
                 ],
@@ -11650,21 +11650,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1959,
-                  909
+                  920
                 ],
                 "centerPt": [
                   979.33,
-                  454.47
+                  460.24
                 ],
                 "rectPx": [
                   1814,
-                  893,
+                  904,
                   290,
                   32
                 ],
                 "rectPt": [
                   906.92,
-                  446.38,
+                  452.16,
                   144.81,
                   16.17
                 ],
@@ -12408,21 +12408,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2270,
-                  991
+                  966
                 ],
                 "centerPt": [
                   1135.15,
-                  495.5
+                  482.84
                 ],
                 "rectPx": [
                   2084,
-                  969,
+                  943,
                   374,
                   45
                 ],
                 "rectPt": [
                   1041.77,
-                  484.33,
+                  471.67,
                   186.76,
                   22.34
                 ],
@@ -12449,21 +12449,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2270,
-                  1155
+                  1170
                 ],
                 "centerPt": [
                   1135.15,
-                  577.43
+                  584.88
                 ],
                 "rectPx": [
                   2084,
-                  1134,
+                  1149,
                   374,
                   42
                 ],
                 "rectPt": [
                   1041.77,
-                  567.0,
+                  574.45,
                   186.76,
                   20.85
                 ],
@@ -13207,21 +13207,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1000,
-                  583
+                  569
                 ],
                 "centerPt": [
                   999.98,
-                  582.96
+                  568.96
                 ],
                 "rectPx": [
                   897,
-                  571,
+                  557,
                   207,
                   25
                 ],
                 "rectPt": [
                   896.71,
-                  570.6,
+                  556.6,
                   206.54,
                   24.71
                 ],
@@ -13248,21 +13248,21 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1000,
-                  674
+                  682
                 ],
                 "centerPt": [
                   999.98,
-                  673.56
+                  681.8
                 ],
                 "rectPx": [
                   897,
-                  662,
+                  670,
                   207,
                   23
                 ],
                 "rectPt": [
                   896.71,
-                  662.03,
+                  670.27,
                   206.54,
                   23.06
                 ],
@@ -39393,9 +39393,10 @@
       {
         "id": "initials_active_slot_pulse",
         "file": "export/initials_slot_selected.png",
+        "mode": "steady_selected_plate_with_breathing_glow",
+        "authoritativeRef": "motion.celebrations.new_high_score.activeSlotGlow",
+        "zLayer": "behind_anchor_element",
         "pulseHz": 1.25,
-        "onSec": 0.4,
-        "offSec": 0.4,
         "triggers": [
           "initials_slot_active"
         ],
@@ -101610,29 +101611,29 @@
             "kind": "label_only",
             "asset": "",
             "drawRectPt": [
-              504.0,
+              305.5,
               641.0,
-              431.0,
+              340.0,
               20.0
             ],
             "drawRectPx": [
-              1512,
+              916,
               1923,
-              1293,
+              1020,
               60
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  504.0,
+                  305.5,
                   641.0,
-                  431.0,
+                  340.0,
                   20.0
                 ],
                 "rectPx": [
-                  1512,
+                  916,
                   1923,
-                  1293,
+                  1020,
                   60
                 ],
                 "font": "body_ice",
@@ -102538,29 +102539,29 @@
             "kind": "label_only",
             "asset": "",
             "drawRectPt": [
-              504.0,
+              305.5,
               641.0,
-              431.0,
+              340.0,
               20.0
             ],
             "drawRectPx": [
-              1512,
+              916,
               1923,
-              1293,
+              1020,
               60
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  504.0,
+                  305.5,
                   641.0,
-                  431.0,
+                  340.0,
                   20.0
                 ],
                 "rectPx": [
-                  1512,
+                  916,
                   1923,
-                  1293,
+                  1020,
                   60
                 ],
                 "font": "body_ice",
@@ -103582,29 +103583,29 @@
             "kind": "label_only",
             "asset": "",
             "drawRectPt": [
-              504.0,
+              305.5,
               641.0,
-              431.0,
+              340.0,
               20.0
             ],
             "drawRectPx": [
-              1512,
+              916,
               1923,
-              1293,
+              1020,
               60
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  504.0,
+                  305.5,
                   641.0,
-                  431.0,
+                  340.0,
                   20.0
                 ],
                 "rectPx": [
-                  1512,
+                  916,
                   1923,
-                  1293,
+                  1020,
                   60
                 ],
                 "font": "body_ice",
@@ -104559,29 +104560,29 @@
             "kind": "label_only",
             "asset": "",
             "drawRectPt": [
-              504.0,
+              305.5,
               641.0,
-              431.0,
+              340.0,
               20.0
             ],
             "drawRectPx": [
-              1512,
+              916,
               1923,
-              1293,
+              1020,
               60
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  504.0,
+                  305.5,
                   641.0,
-                  431.0,
+                  340.0,
                   20.0
                 ],
                 "rectPx": [
-                  1512,
+                  916,
                   1923,
-                  1293,
+                  1020,
                   60
                 ],
                 "font": "body_ice",
@@ -186985,7 +186986,24 @@
             1.02,
             1.0
           ],
-          "handoffNote": "Conservatory backdrop stays locked 1:1 from iosLaunchScreen with zero flash."
+          "launchScreenFadeOut": {
+            "t0": 0.0,
+            "t1": 0.28,
+            "easing": "easeOutCubic",
+            "alpha": [
+              0.52,
+              0.0
+            ],
+            "reduceMotion": {
+              "t0": 0.0,
+              "t1": 0.2,
+              "alpha": [
+                1.0,
+                0.0
+              ]
+            }
+          },
+          "handoffNote": "Conservatory backdrop stays locked 1:1 from iosLaunchScreen while the static launch screen fades out cleanly over 0.00..0.28 s with zero flash."
         },
         "title_logo": {
           "t0": 0.0,
@@ -187477,6 +187495,9 @@
                 0.5
               ],
               "sprite": "fx_neon_ring",
+              "t0": 0.0,
+              "t1": 0.3,
+              "durSec": 0.3,
               "baseSizeNormOfElementHeight": 2.2,
               "scale": [
                 0.45,
@@ -187757,6 +187778,47 @@
         "countsPageTurnsAsTabSwitch": false,
         "durationSec": 0.18,
         "easing": "easeOutCubic",
+        "directionRule": "Switching to a higher-index tab slides outgoing content 0 -> -18 pt while fading 1 -> 0 and incoming content +18 -> 0 pt while fading 0 -> 1 simultaneously; switching to a lower-index tab mirrors (outgoing 0 -> +18 pt, incoming -18 -> 0 pt).",
+        "outgoing": {
+          "offsetXPt": [
+            0.0,
+            -18.0
+          ],
+          "offsetXPtByDir": {
+            "next": [
+              0.0,
+              -18.0
+            ],
+            "prev": [
+              0.0,
+              18.0
+            ]
+          },
+          "alpha": [
+            1.0,
+            0.0
+          ]
+        },
+        "incoming": {
+          "offsetXPt": [
+            18.0,
+            0.0
+          ],
+          "offsetXPtByDir": {
+            "next": [
+              18.0,
+              0.0
+            ],
+            "prev": [
+              -18.0,
+              0.0
+            ]
+          },
+          "alpha": [
+            0.0,
+            1.0
+          ]
+        },
         "contentSlideXPt": [
           18.0,
           0.0
@@ -187799,6 +187861,10 @@
         "reduceMotion": {
           "durationSec": 0.1,
           "mode": "alpha_crossfade",
+          "offsetXPt": [
+            0.0,
+            0.0
+          ],
           "tabHighlightGlowEnabled": false
         }
       },
@@ -188455,6 +188521,8 @@
           "anchorElement": "<toggledSwitch>",
           "normPosInElement": "landingKnobCenterNorm",
           "sprite": "fx_spark_burst",
+          "t0": 0.12,
+          "startDelaySec": 0.12,
           "durSec": 0.2,
           "baseSizeNormOfElementHeight": 1.35,
           "scale": [
@@ -188475,7 +188543,8 @@
             225,
             240
           ],
-          "additive": true
+          "additive": true,
+          "timingNote": "Fires at t = 0.12 s right as the sliding octagonal knob snaps home on its destination detent (never before the knob arrives)."
         },
         "soundOn": "sfx_toggle_on.wav",
         "soundOff": "sfx_toggle_off.wav",
@@ -188622,6 +188691,46 @@
             1.0
           ]
         },
+        "headerFadeIn": {
+          "t0": 0.14,
+          "t1": 0.34,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "initials_title"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "subtitleFadeIn": {
+          "t0": 0.34,
+          "t1": 0.54,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "gameover_subtitle"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
         "soundTriggers": [
           {
             "t": 0.0,
@@ -188692,8 +188801,30 @@
           ],
           "additive": true
         },
+        "hintFadeIn": {
+          "t0": 0.62,
+          "t1": 0.84,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "initials_hint"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
         "activeSlotGlow": {
           "anchorElement": "initials_slot_<activeIndex>",
+          "zLayer": "behind_anchor_element",
+          "zOrderNote": "Render behind initials_slot_<activeIndex> (keeping initials_slot_selected.png steady) so the breathing golden aura frames the active tile without washing out the letter glyph.",
           "normPosInElement": [
             0.5,
             0.5
@@ -189015,6 +189146,47 @@
             1.0
           ]
         },
+        "headerFadeIn": {
+          "t0": 0.1,
+          "t1": 0.3,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "gameover_title",
+            "gameover_table"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "subtitleFadeIn": {
+          "t0": 0.34,
+          "t1": 0.54,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "gameover_subtitle"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
         "scoreCountUp": {
           "t0": 0.12,
           "t1": 0.72,
@@ -189237,6 +189409,47 @@
             "queueAfterCurrentVoice": true
           }
         ],
+        "headerFadeIn": {
+          "t0": 0.1,
+          "t1": 0.3,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "gameover_title",
+            "gameover_table"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "subtitleFadeIn": {
+          "t0": 0.34,
+          "t1": 0.54,
+          "easing": "easeOutCubic",
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "targets": [
+            "gameover_subtitle"
+          ],
+          "reduceMotion": {
+            "t0": 0.0,
+            "t1": 0.2,
+            "alpha": [
+              0.0,
+              1.0
+            ]
+          }
+        },
         "scoreCountUp": {
           "t0": 0.12,
           "t1": 0.72,
@@ -189368,22 +189581,22 @@
     },
     "hud_animations": {
       "authority": "table_layout_json_primary",
-      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.7) is the SINGLE authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, callout banners, and score pops. The entries below apply ONLY as fallback templates when a table omits those per-message fields.",
+      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.10) is the authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp is the SINGLE authoritative score count-up and digit-pop specification across all tables.",
       "fallbackScope": "tables_omitting_per_message_hud_fields",
       "scoreAwardPop": {
-        "fallbackOnlyWhenOmittedByTableLayout": true,
-        "canonicalSource": "table.presentation.hudMotion / hudChoreography (scorePopScale, scorePopMs) & hudBehavior.scoreCountUp",
+        "fallbackOnlyWhenOmittedByTableLayout": false,
+        "canonicalSource": "ui.json hudBehavior.scoreCountUp",
         "standardHit": {
           "minPoints": 1,
           "scalePeak": 1.07,
-          "durSec": 0.12,
-          "easing": "easeOutCubic"
+          "durSec": 0.18,
+          "easing": "easeOutQuart"
         },
         "bigAward": {
           "minPoints": 100000,
           "scalePeak": 1.17,
-          "durSec": 0.24,
-          "easing": "easeOutBack",
+          "durSec": 0.34,
+          "easing": "easeOutQuart",
           "glowSprite": "fx_bloom_orb",
           "glowAlpha": [
             0.55,
@@ -189394,17 +189607,17 @@
         "jackpotAward": {
           "minPoints": 1000000,
           "scalePeak": 1.26,
-          "durSec": 0.36,
-          "easing": "easeOutBack",
-          "rollDurationSec": 0.45,
+          "durSec": 0.52,
+          "easing": "easeOutQuart",
+          "rollDurationSec": 0.52,
           "sparkSprite": "fx_spark_burst",
           "additive": true
         }
       },
       "twoLineCalloutBanner": {
         "fallbackOnlyWhenOmittedByTableLayout": true,
-        "canonicalSource": "show_overlap_policy.json v2.7 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
-        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.7.",
+        "canonicalSource": "show_overlap_policy.json v2.10 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.10.",
         "splitThresholdChars": 16,
         "maxCharsPerLine": 20,
         "line1": {
@@ -189832,7 +190045,7 @@
           "fx": "fx_neon_ring",
           "sheet": "export/menu_fx.png",
           "t": 0.0,
-          "seconds": 0.28,
+          "seconds": 0.3,
           "scale": [
             0.45,
             1.85
@@ -190595,8 +190808,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.9",
-    "policyVersion": "2.9",
+    "schemaVersion": "2.10",
+    "policyVersion": "2.10",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -190623,7 +190836,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.9, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.10, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -190772,15 +190985,36 @@
       "backdropCornerRadiusSource": "Round all dark-glass backdropFill and message overlay rects using hudStrip.bayCornerRadiusPt (0.11 * stripHeight, ~5-8 pt) on score bars and hudPanel.bayCornerRadiusPt (0.028 * panelWidth, ~7-10 pt) on tall cabinets so corners never reach over rounded neon tubes.",
       "titleCoreColor": "#FFFDF5",
       "subtitleCoreColor": "#FFF4A6",
-      "tickerCoreColor": "#D6FCFF",
+      "tickerCoreColor": "#FFF4A6",
+      "soloRightBayBadgeColorHex": "#FFF4A6",
+      "soloRightBayBadgeColorRgb": [
+        255,
+        244,
+        166
+      ],
       "neverSameHueFillBehindText": true,
-      "note": "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid colored PERIMETER NEON RIM; crisp white/ivory/pale-gold letter cores sit over the obsidian glass with a dark drop-stroke and colored outer neon halo, guaranteeing >= 12:1 contrast on both wide panels and phone strips."
+      "note": "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid colored PERIMETER NEON RIM; crisp white/ivory (#FFFDF5) titles and warm gold (#FFF4A6) subtitles and solo portrait Right-Bay message_bay badges sit over the obsidian glass with a dark outline stroke and colored outer neon halo (ledTextStyling), guaranteeing >= 12:1 contrast on both wide panels and phone strips."
     },
     "scoreCountUp": {
       "enabled": true,
+      "authority": "single_source_for_all_tables",
+      "appliesTo": [
+        "abyss_carnival",
+        "molten_sugar_kingdom",
+        "neon_monster_jam",
+        "flight_academy"
+      ],
       "easing": "easeOutQuart",
       "numberFormat": "comma_grouped",
       "applyFormattingToPlainFallbackAndGameOver": true,
+      "retargetRule": "retarget_from_current_displayed_value",
+      "retargetDetail": "When a new score award arrives while a count-up is already rolling, retarget smoothly from the currently displayed integer to the new true score using the tier matching (newTrueScore - displayedScore), so catch-up after the latest scoring hit never exceeds 0.52 s.",
+      "instantSnapOnEvents": [
+        "drain",
+        "bonus",
+        "tilt",
+        "game_over"
+      ],
       "tiers": [
         {
           "maxDelta": 99999,
@@ -191077,6 +191311,10 @@
         "window2",
         "window3"
       ],
+      "appliesToPhoneStripWindows": [
+        "scoreBay",
+        "statusBay"
+      ],
       "fillHex": "#030610B8",
       "fillRgba": [
         3,
@@ -191085,6 +191323,7 @@
         184
       ],
       "cornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+      "phoneCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
       "scanlines": {
         "enabled": true,
         "stepPx": 4,
@@ -191092,7 +191331,31 @@
         "reduceMotionEnabled": true
       },
       "ballLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudPanel.texts.ballStatus.colorRgb",
-      "description": "All three tall-cabinet display windows render translucent obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest so score and ball readouts maintain high contrast and never flash dark when a timed message enters. The Window 2 BALL line keeps each table's own painted neon accent color from hudPanel.texts.ballStatus.colorRgb."
+      "phoneBallLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudStrip.texts.ballStatus.colorRgb",
+      "description": "All three tall-cabinet display windows AND both portrait phone score-bar bays (scoreBay & statusBay) render translucent obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest so score and ball readouts maintain high contrast and never flash dark when a timed message enters. The BALL/status line keeps each table's own painted neon accent color from hudPanel/hudStrip texts.ballStatus.colorRgb."
+    },
+    "phoneStripWindowsAtRest": {
+      "enabled": true,
+      "appliesToWindows": [
+        "scoreBay",
+        "statusBay"
+      ],
+      "fillHex": "#030610B8",
+      "fillRgba": [
+        3,
+        6,
+        16,
+        184
+      ],
+      "cornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
+      "scanlines": {
+        "enabled": true,
+        "stepPx": 4,
+        "darkeningAlpha": 0.14,
+        "reduceMotionEnabled": true
+      },
+      "ballLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudStrip.texts.ballStatus.colorRgb",
+      "description": "Portrait phone score-bar scoreBay and statusBay render continuous obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest (clipped to hudStrip.bayCornerRadiusPt), eliminating the bright-to-dark flash when a banner takes over."
     },
     "widePanelWindow3LineRule": {
       "maxTotalLines": 3,
@@ -191108,6 +191371,7 @@
     },
     "cabinetWindowGeometryAuthority": "ui.json layouts.<device>.hudPanel & tableSkins.<tableId>.layouts.<device>.hudPanel (scoreBay, statusBay, modeBay, missionBay, bayCornerRadiusPt) and tableSkins.<tableId>.panelJewelsNorm are the single authoritative cabinet window and bulb geometry used by both the game engine and render_shows.py. In v5.21, every cabinet's panelBaysNorm is aligned flush to the true painted dark-glass opening (eliminating Voltage Fang's wide dark border and Molten Sugar's upper bezel gap).",
     "phoneStripMessageFrameSpec": {
+      "windowBoxesAuthority": "ui.json (layouts.<device>.hudStrip & tableSkins.<tableId>.layouts.<device>.hudStrip scoreBayPx/statusBayPx)",
       "outerFrameStrokePt": 1.8,
       "outerFrameAlpha": 1.0,
       "innerGlowStrokePt": 1.2,
@@ -191119,11 +191383,12 @@
       "leftBayHeightFillRatio": 0.78,
       "rightBayHeightFillRatio": 0.74,
       "neverExceedInnerHeight": true,
+      "enforceMaxCapPt": false,
       "minCapPt": 10.0,
-      "maxLeftCapPt": 14.5,
-      "maxRightCapPt": 13.0,
+      "maxLeftCapPt": 28.0,
+      "maxRightCapPt": 26.0,
       "clipToInteriorGlass": true,
-      "description": "Exact portrait phone LED strip frame and text-inset metrics shared between the game engine and render_shows.py. Using 1.8 pt outer / 1.2 pt inner frames with 2.0 pt top/bottom inset and 0.78/0.74 height fill of innerHeight (bayHeightPt - 4.0 pt) guarantees crisp breathing room inside the colored frame (letters NEVER touch or cross the lit border) while keeping capitals >= 10.0 pt (10.5 pt on Abyss SE 19.0 pt bay; 14.9 pt on iPhone 16 Pro). Horizontal padding (4.5 pt/side Left Bay, 3.0 pt/side Right Bay) paired with concise <= 9-char Right-Bay badges guarantees zero scrolling on every phone."
+      "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). Letters scale proportionally to 0.78 (Left Bay) and 0.74 (Right Bay) of innerHeight = max(1.0, bayHeightPt - 4.0 pt) with enforceMaxCapPt: false (maxLeftCapPt/maxRightCapPt are high safety ceilings for upright iPad 13, never clamping phones). This keeps crisp breathing room inside the glowing 1.8/1.2 pt frame on every phone and upright iPad while guaranteeing >= 10.0 pt capitals on iPhone SE and bold proportional lettering on Molten, Voltage, and iPads."
     },
     "ledTextStyling": {
       "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
@@ -191200,13 +191465,228 @@
       "policyFile": "show_overlap_policy.json",
       "arbitration": "priority_queue_aligned_with_show_overlap_policy",
       "priorityMatchingRule": "exact_event_beats_wildcard",
-      "maxQueueDepth": 3,
+      "maxQueueDepth": 2,
       "stripMaxQueueDepth": 2,
       "protectedQueueEvents": [
-        "bonus"
+        "bonus",
+        "shoot_again"
       ],
       "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
-      "sameTierReplacementRule": "When an incoming event has the same tier >= 7 as the currently displaying HUD takeover (for example, two jackpots in a row): if the active takeover has already displayed for at least minHoldBeforeInterruptSec (0.45 s), the fresh equal-tier event immediately replaces it with a fresh enter transition; if displayed for < 0.45 s, it enters the front of the queue and starts cleanly at 0.45 s.",
+      "sameTierArbitrationByTier": {
+        "tiers1to4": {
+          "action": "replace_immediately",
+          "minHoldSec": 0.0,
+          "queueWhenBelowActive": false
+        },
+        "tiers5to6": {
+          "action": "replace_after_min_hold",
+          "minHoldSec": 0.35,
+          "queueWhenBelowActive": true,
+          "coalesceSameFamilyInQueue": true
+        },
+        "tiers7to9": {
+          "action": "replace_after_min_hold",
+          "minHoldSec": 0.45,
+          "queueWhenBelowActive": true,
+          "coalesceSameFamilyInQueue": true,
+          "exceptProtectedActive": [
+            "bonus"
+          ]
+        },
+        "tiers10to11": {
+          "action": "preempt_immediately_and_clear_queue",
+          "minHoldSec": 0.0,
+          "exceptProtectedActive": [
+            "bonus_for_game_over_unless_tilt"
+          ]
+        }
+      },
+      "sameTierReplacementRule": "Unified across ALL tiers (no exception for Tier 8): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-6 replace an active equal-tier message after 0.35 s (holding at most one pending equal-tier message to swap at 0.35 s, never stacking). Tiers 7-9 replace an active equal-tier takeover after minHoldBeforeInterruptSec (0.45 s) \u2014 e.g. consecutive jackpots, boss hits, or back-to-back major events; if displayed for < 0.45 s, the fresh equal-tier event replaces any older equal-tier waiting item at the front of the queue and swaps cleanly at 0.45 s. Protected active 'bonus' is never interrupted by equal/lower events (or by 'game_over' unless tiltLocked). Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
+      "maxQueueWaitSecByTier": {
+        "description": "Maximum time (seconds) a waiting HUD message may remain queued before starting display. Measured from enqueue timestamp to dequeue attempt; any queued item whose wait exceeds its limit is dropped silently so stale messages never display seconds after the moment passed. Protected lifecycle events ('drain', 'bonus', 'shoot_again') and Tiers 9-11 are exempt (null).",
+        "tier1to4": 0.0,
+        "tier5": 1.0,
+        "tier6": 1.5,
+        "tier7": 2.2,
+        "tier8": 3.0,
+        "tier9to11": null,
+        "eventOverrides": {
+          "ball_save": 1.2,
+          "ball_save:ending": 0.8,
+          "multiballEnd": 1.2,
+          "tilt:warn_1": 1.0,
+          "tilt:warn_2": 1.0,
+          "drain": null,
+          "bonus": null,
+          "shoot_again": null
+        }
+      },
+      "queueInvalidationRules": {
+        "checkPoints": [
+          "on_new_event_enqueue",
+          "on_dequeue_before_display"
+        ],
+        "sameFamilyQueueCollapse": {
+          "enabled": true,
+          "policy": "keep_newest_only_per_family",
+          "families": [
+            "exact_trigger_match",
+            "jackpot:eruption",
+            "jackpot:*",
+            "combo:*",
+            "mode_step:*",
+            "batch_progress",
+            "batch_boilover_warn",
+            "golem_armor_crack",
+            "thermometer_step",
+            "voltage:*",
+            "pod:lit",
+            "mode:hype_up",
+            "mode:groove_up",
+            "mode:band_progress",
+            "hit:rising_*",
+            "lock:*"
+          ],
+          "description": "When an incoming HUD message belongs to the same family as a message already waiting in the queue, replace the older queued entry with the fresh incoming entry (resetting its enqueue timestamp) so outdated intermediate steps (e.g. VOLCANO 60% after 40%/20%, or an earlier jackpot/combo/hype step) are never replayed."
+        },
+        "purgeQueuedOnArrival": [
+          {
+            "whenIncomingMatches": [
+              "multiball_start",
+              "multiball_start:*",
+              "mode_start:wizard",
+              "mode_start:meltdown",
+              "mode_start:encore_finale",
+              "wizard:start",
+              "encore:start",
+              "encore:finale",
+              "add_ball"
+            ],
+            "purgeQueuedMatching": [
+              "multiballEnd",
+              "mode_ending",
+              "mode_timeout:*",
+              "ball_save:ending",
+              "batch_boilover_warn",
+              "tower_ending",
+              "tier<=5"
+            ],
+            "reason": "Starting a multiball, wizard finale, or adding a ball immediately invalidates any queued 'ONE BALL LEFT!' / 'SET COMPLETE!' (multiballEnd) and obsolete warning/progression banners."
+          },
+          {
+            "whenIncomingMatches": [
+              "mode_complete:*",
+              "mode_timeout:*",
+              "wizard:end",
+              "wizard_end",
+              "wizard:victory",
+              "wizard:failed",
+              "jackpot:crown_supernova"
+            ],
+            "purgeQueuedMatching": [
+              "mode_step:*",
+              "mode_ending",
+              "batch_progress",
+              "batch_boilover_warn",
+              "golem_armor_crack",
+              "jackpot:eruption",
+              "mode:hype_up",
+              "mode:hype_duel_fade"
+            ],
+            "reason": "Finishing or failing a mode, boss, or wizard immediately purges queued intermediate progress/warning banners for that feature."
+          },
+          {
+            "whenIncomingMatches": [
+              "drain",
+              "bonus",
+              "tilt",
+              "game_over"
+            ],
+            "purgeQueuedMatching": [
+              "all_non_protected_tiers_1_to_8"
+            ],
+            "keepProtected": [
+              "bonus",
+              "shoot_again"
+            ],
+            "reason": "Once the final ball drains, tilts, or enters bonus/game over, never replay stale mid-play callouts (ball save, jackpots, progression, multiballEnd)."
+          }
+        ],
+        "dequeueTruthGuards": [
+          {
+            "events": [
+              "multiballEnd"
+            ],
+            "requireLiveCondition": "ballsInPlay == 1 && !multiballActive && !wizardActive",
+            "dropOtherwise": true,
+            "reason": "NEVER display 'ONE BALL LEFT!' or 'SET COMPLETE!' when 2+ balls are currently live (new multiball or finale started) or when ballsInPlay == 0 (already drained)."
+          },
+          {
+            "events": [
+              "ball_save"
+            ],
+            "requireLiveCondition": "ballsInPlay >= 1 && !tiltLocked",
+            "dropOtherwise": true
+          },
+          {
+            "events": [
+              "ball_save:ending"
+            ],
+            "requireLiveCondition": "ballsInPlay >= 1 && ballSaveActive && !tiltLocked",
+            "dropOtherwise": true
+          },
+          {
+            "events": [
+              "up:*",
+              "tower_rise",
+              "tower_ending",
+              "hit:rising_*"
+            ],
+            "requireLiveCondition": "risingObstacleUp && ballsInPlay >= 1",
+            "dropOtherwise": true
+          },
+          {
+            "events": [
+              "sunk:*"
+            ],
+            "requireLiveCondition": "!risingObstacleUp && ballsInPlay >= 1",
+            "dropOtherwise": true
+          },
+          {
+            "events": [
+              "mode_ending",
+              "batch_boilover_warn"
+            ],
+            "requireLiveCondition": "sourceModeStillActive && ballsInPlay >= 1",
+            "dropOtherwise": true
+          },
+          {
+            "events": [
+              "jackpot:eruption",
+              "mode_step:*",
+              "thermometer_step",
+              "golem_armor_crack",
+              "batch_progress",
+              "mode:hype_up",
+              "mode:band_progress",
+              "mode:groove_up",
+              "combo:*",
+              "voltage:*",
+              "pod:lit"
+            ],
+            "requireLiveCondition": "snapshotNotBehindLiveState && ballsInPlay >= 1",
+            "dropOtherwise": true,
+            "reason": "Drop any queued stepped progress or boss-HP snapshot (e.g. VOLCANO 60% when live boss HP is already 20%, or BAND 2/4 when band is 3/4, or old combo count after reset) whose captured value is no longer true."
+          },
+          {
+            "events": [
+              "tier<=8_except_drain_bonus_shoot_again"
+            ],
+            "requireLiveCondition": "!tiltLocked && !gameOver",
+            "dropOtherwise": true
+          }
+        ]
+      },
       "comboOnJackpotRule": "queue_combo_immediately_after_jackpot",
       "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
       "dedupConsecutiveIdentical": true,
@@ -191270,7 +191750,7 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.4,
           "interruptsUpToTier": 5,
-          "note": "Matches show_overlap_policy.json v2.4 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+          "note": "Matches show_overlap_policy.json v2.10 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
           "events": [
             "game_over",
             "tilt",
@@ -191297,7 +191777,7 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.0,
           "interruptsUpToTier": 4,
-          "note": "Matches show_overlap_policy.json v2.4 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
+          "note": "Matches show_overlap_policy.json v2.10 major_event (8) and feature_event (7). Equal-tier incoming replaces active after 0.45 s; protected end-of-ball bonus (2.2 s) ALWAYS finishes before shoot_again or game_over.",
           "events": [
             "multiball_start",
             "multiball_start:*",
@@ -191336,7 +191816,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.6,
           "interruptsUpToTier": 3,
-          "note": "Matches show_overlap_policy.json v2.4 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+          "note": "Matches show_overlap_policy.json v2.10 mode_and_lock (6). Equal Tier 6 replaces after 0.35 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
           "events": [
             "mode_start",
             "mode_start:*",
@@ -191365,7 +191845,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.3,
           "interruptsUpToTier": 2,
-          "note": "Matches show_overlap_policy.json v2.4 progression_step (5); never interrupts >= tier 3 banners.",
+          "note": "Matches show_overlap_policy.json v2.10 progression_step (5); equal Tier 5 replaces after 0.35 s, max queue wait 1.0 s with same-family collapse.",
           "events": [
             "mode_step:*",
             "mode_lit:*",
@@ -191467,8 +191947,8 @@
         "statusBulbsYNorm": 0.736
       },
       "molten_sugar_kingdom": {
-        "line1YNorm": 0.578,
-        "line2YNorm": 0.687,
+        "line1YNorm": 0.608,
+        "line2YNorm": 0.745,
         "ornamentalDividerKeepoutYNorm": null,
         "hasStatusBulbs": false,
         "statusBulbsYNorm": null
@@ -191503,7 +191983,7 @@
       "tier5to6PhaseMode": "single_phase_only",
       "tier7to11PhaseMode": "even_50_50_two_phase_split",
       "tier7to11MinPhaseSec": 0.8,
-      "tier1to4Behavior": "Keeps live score_gold untouched in the Left Bay (replacesScoreOnPortraitStrip: false) and updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter; attract/ball_serve hold their concise single-line stripBadge while in that state).",
+      "tier1to4Behavior": "Keeps live score_gold untouched in the Left Bay (replacesScoreOnPortraitStrip: false) and updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` in warm gold #FFF4A6 ([255, 244, 166], contrastRule.soloRightBayBadgeColorHex) for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter; attract/ball_serve hold their concise single-line stripBadge while in that state).",
       "tier3to4Behavior": "Updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter) without covering the live score in the Left Bay.",
       "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays in SINGLE-PHASE mode (Left = stripTitle >= 10.0 pt, Right = stripBadge >= 10.0 pt) for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
       "tier7to11Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt EVEN 50/50 2-phase stripTitle -> stripSubtitle (>= 0.80 s per phase) in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (deferring the next queued takeover until after a 1.2 s breather whenever continuous hidden score would exceed 3.6 s).",

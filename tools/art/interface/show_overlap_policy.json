@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.9",
+  "schemaVersion": "2.10",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -70,12 +70,145 @@
     "hud": {
       "arbitration": "priority_queue_aligned_with_ui_json",
       "role": "Primary arcade LED Status Board (DMD-style) owning all live scores, awards, mode/multiball callouts, timers, animated sprite overlays, color wipes, and marquee choreography on both wide panels and compact portrait strips.",
-      "maxQueueDepth": 3,
+      "scoreCountUpAuthority": "ui.json hudBehavior.scoreCountUp (duration-based easeOutQuart tiers 0.18 / 0.34 / 0.52 s with retarget_from_current_displayed_value apply uniformly to ALL tables; tables never declare linear scoreRollSpeedPerSec or separate scoreRollEasing).",
+      "maxQueueDepth": 2,
       "stripMaxQueueDepth": 2,
-      "protectedQueueEvents": ["bonus"],
+      "protectedQueueEvents": ["bonus", "shoot_again"],
       "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
-      "queueOverflowDetail": "When the queue is at capacity and a new HUD message arrives: NEVER evict an event in protectedQueueEvents (such as 'bonus'). Among non-protected items, if incoming tier > lowest queued tier, evict the lowest-tier item (tie-break: oldest queued); if incoming tier == lowest queued tier and incoming tier >= 7, evict the oldest equal-tier queued item; otherwise drop the incoming lower-priority item.",
-      "sameTierReplacementRule": "When an incoming event has the same tier >= 7 as the currently displaying HUD takeover (for example, two jackpots in a row): if the active takeover has already displayed for at least minHoldBeforeInterruptSec (0.45 s), the fresh equal-tier event immediately replaces it with a fresh enter transition; if displayed for < 0.45 s, it enters the front of the queue and starts cleanly at 0.45 s.",
+      "queueOverflowDetail": "When the queue is at capacity (2 slots) and a new queueable HUD message arrives: NEVER evict an event in protectedQueueEvents ('bonus', 'shoot_again'). First apply sameFamilyQueueCollapse (replacing any older queued message in the same family). If still full, evict the lowest-tier non-protected item (tie-break: oldest queued) whenever incoming tier >= lowest queued tier; otherwise drop the incoming lower-priority item.",
+      "sameTierArbitrationByTier": {
+        "tiers1to4": {
+          "action": "replace_immediately",
+          "minHoldSec": 0.0,
+          "queueWhenBelowActive": false
+        },
+        "tiers5to6": {
+          "action": "replace_after_min_hold",
+          "minHoldSec": 0.35,
+          "queueWhenBelowActive": true,
+          "coalesceSameFamilyInQueue": true
+        },
+        "tiers7to9": {
+          "action": "replace_after_min_hold",
+          "minHoldSec": 0.45,
+          "queueWhenBelowActive": true,
+          "coalesceSameFamilyInQueue": true,
+          "exceptProtectedActive": ["bonus"]
+        },
+        "tiers10to11": {
+          "action": "preempt_immediately_and_clear_queue",
+          "minHoldSec": 0.0,
+          "exceptProtectedActive": ["bonus_for_game_over_unless_tilt"]
+        }
+      },
+      "sameTierReplacementRule": "Unified across ALL tiers (no exception for Tier 8): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-6 replace an active equal-tier message after 0.35 s (holding at most one pending equal-tier message to swap at 0.35 s, never stacking). Tiers 7-9 replace an active equal-tier takeover after minHoldBeforeInterruptSec (0.45 s) — e.g. consecutive jackpots, boss hits, or back-to-back major events; if displayed for < 0.45 s, the fresh equal-tier event replaces any older equal-tier waiting item at the front of the queue and swaps cleanly at 0.45 s. Protected active 'bonus' is never interrupted by equal/lower events (or by 'game_over' unless tiltLocked). Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
+      "maxQueueWaitSecByTier": {
+        "description": "Maximum time (seconds) a waiting HUD message may remain queued before starting display. Measured from enqueue timestamp to dequeue attempt; any queued item whose wait exceeds its limit is dropped silently so stale messages never display seconds after the moment passed. Protected lifecycle events ('drain', 'bonus', 'shoot_again') and Tiers 9-11 are exempt (null).",
+        "tier1to4": 0.0,
+        "tier5": 1.0,
+        "tier6": 1.5,
+        "tier7": 2.2,
+        "tier8": 3.0,
+        "tier9to11": null,
+        "eventOverrides": {
+          "ball_save": 1.2,
+          "ball_save:ending": 0.8,
+          "multiballEnd": 1.2,
+          "tilt:warn_1": 1.0,
+          "tilt:warn_2": 1.0,
+          "drain": null,
+          "bonus": null,
+          "shoot_again": null
+        }
+      },
+      "queueInvalidationRules": {
+        "checkPoints": ["on_new_event_enqueue", "on_dequeue_before_display"],
+        "sameFamilyQueueCollapse": {
+          "enabled": true,
+          "policy": "keep_newest_only_per_family",
+          "families": [
+            "exact_trigger_match",
+            "jackpot:eruption",
+            "jackpot:*",
+            "combo:*",
+            "mode_step:*",
+            "batch_progress",
+            "batch_boilover_warn",
+            "golem_armor_crack",
+            "thermometer_step",
+            "voltage:*",
+            "pod:lit",
+            "mode:hype_up",
+            "mode:groove_up",
+            "mode:band_progress",
+            "hit:rising_*",
+            "lock:*"
+          ],
+          "description": "When an incoming HUD message belongs to the same family as a message already waiting in the queue, replace the older queued entry with the fresh incoming entry (resetting its enqueue timestamp) so outdated intermediate steps (e.g. VOLCANO 60% after 40%/20%, or an earlier jackpot/combo/hype step) are never replayed."
+        },
+        "purgeQueuedOnArrival": [
+          {
+            "whenIncomingMatches": ["multiball_start", "multiball_start:*", "mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale", "wizard:start", "encore:start", "encore:finale", "add_ball"],
+            "purgeQueuedMatching": ["multiballEnd", "mode_ending", "mode_timeout:*", "ball_save:ending", "batch_boilover_warn", "tower_ending", "tier<=5"],
+            "reason": "Starting a multiball, wizard finale, or adding a ball immediately invalidates any queued 'ONE BALL LEFT!' / 'SET COMPLETE!' (multiballEnd) and obsolete warning/progression banners."
+          },
+          {
+            "whenIncomingMatches": ["mode_complete:*", "mode_timeout:*", "wizard:end", "wizard_end", "wizard:victory", "wizard:failed", "jackpot:crown_supernova"],
+            "purgeQueuedMatching": ["mode_step:*", "mode_ending", "batch_progress", "batch_boilover_warn", "golem_armor_crack", "jackpot:eruption", "mode:hype_up", "mode:hype_duel_fade"],
+            "reason": "Finishing or failing a mode, boss, or wizard immediately purges queued intermediate progress/warning banners for that feature."
+          },
+          {
+            "whenIncomingMatches": ["drain", "bonus", "tilt", "game_over"],
+            "purgeQueuedMatching": ["all_non_protected_tiers_1_to_8"],
+            "keepProtected": ["bonus", "shoot_again"],
+            "reason": "Once the final ball drains, tilts, or enters bonus/game over, never replay stale mid-play callouts (ball save, jackpots, progression, multiballEnd)."
+          }
+        ],
+        "dequeueTruthGuards": [
+          {
+            "events": ["multiballEnd"],
+            "requireLiveCondition": "ballsInPlay == 1 && !multiballActive && !wizardActive",
+            "dropOtherwise": true,
+            "reason": "NEVER display 'ONE BALL LEFT!' or 'SET COMPLETE!' when 2+ balls are currently live (new multiball or finale started) or when ballsInPlay == 0 (already drained)."
+          },
+          {
+            "events": ["ball_save"],
+            "requireLiveCondition": "ballsInPlay >= 1 && !tiltLocked",
+            "dropOtherwise": true
+          },
+          {
+            "events": ["ball_save:ending"],
+            "requireLiveCondition": "ballsInPlay >= 1 && ballSaveActive && !tiltLocked",
+            "dropOtherwise": true
+          },
+          {
+            "events": ["up:*", "tower_rise", "tower_ending", "hit:rising_*"],
+            "requireLiveCondition": "risingObstacleUp && ballsInPlay >= 1",
+            "dropOtherwise": true
+          },
+          {
+            "events": ["sunk:*"],
+            "requireLiveCondition": "!risingObstacleUp && ballsInPlay >= 1",
+            "dropOtherwise": true
+          },
+          {
+            "events": ["mode_ending", "batch_boilover_warn"],
+            "requireLiveCondition": "sourceModeStillActive && ballsInPlay >= 1",
+            "dropOtherwise": true
+          },
+          {
+            "events": ["jackpot:eruption", "mode_step:*", "thermometer_step", "golem_armor_crack", "batch_progress", "mode:hype_up", "mode:band_progress", "mode:groove_up", "combo:*", "voltage:*", "pod:lit"],
+            "requireLiveCondition": "snapshotNotBehindLiveState && ballsInPlay >= 1",
+            "dropOtherwise": true,
+            "reason": "Drop any queued stepped progress or boss-HP snapshot (e.g. VOLCANO 60% when live boss HP is already 20%, or BAND 2/4 when band is 3/4, or old combo count after reset) whose captured value is no longer true."
+          },
+          {
+            "events": ["tier<=8_except_drain_bonus_shoot_again"],
+            "requireLiveCondition": "!tiltLocked && !gameOver",
+            "dropOtherwise": true
+          }
+        ]
+      },
       "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
       "queuedShowChannelSplitDetail": "When an event's HUD banner waits behind a higher-tier LED takeover, its playfield lamps, flashers, physical toys, VFX, and SFX STILL execute immediately on impact (subject to per-lamp priority); ONLY its HUD message waits in the LED queue so playfield feedback never lags behind the ball.",
       "dedupConsecutiveIdentical": true,
@@ -95,9 +228,11 @@
       "cabinetWindowsAtRest": {
         "enabled": true,
         "appliesToWindows": ["window1", "window2", "window3"],
+        "appliesToPhoneStripWindows": ["scoreBay", "statusBay"],
         "fillHex": "#030610B8",
         "fillRgba": [3, 6, 16, 184],
         "cornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+        "phoneCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
         "scanlines": {
           "enabled": true,
           "stepPx": 4,
@@ -105,7 +240,23 @@
           "reduceMotionEnabled": true
         },
         "ballLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudPanel.texts.ballStatus.colorRgb",
-        "description": "All three tall-cabinet display windows render translucent obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest so score and ball readouts maintain high contrast and never flash dark when a timed message enters. The Window 2 BALL line keeps each table's own painted neon accent color from hudPanel.texts.ballStatus.colorRgb."
+        "phoneBallLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudStrip.texts.ballStatus.colorRgb",
+        "description": "All three tall-cabinet display windows AND both portrait phone score-bar bays (scoreBay & statusBay) render translucent obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest so score and ball readouts maintain high contrast and never flash dark when a timed message enters. The BALL/status line keeps each table's own painted neon accent color from hudPanel/hudStrip texts.ballStatus.colorRgb."
+      },
+      "phoneStripWindowsAtRest": {
+        "enabled": true,
+        "appliesToWindows": ["scoreBay", "statusBay"],
+        "fillHex": "#030610B8",
+        "fillRgba": [3, 6, 16, 184],
+        "cornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
+        "scanlines": {
+          "enabled": true,
+          "stepPx": 4,
+          "darkeningAlpha": 0.14,
+          "reduceMotionEnabled": true
+        },
+        "ballLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudStrip.texts.ballStatus.colorRgb",
+        "description": "Portrait phone score-bar scoreBay and statusBay render continuous obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest (clipped to hudStrip.bayCornerRadiusPt), eliminating the bright-to-dark flash when a banner takes over."
       },
       "widePanelWindow3LineRule": {
         "maxTotalLines": 3,
@@ -120,6 +271,7 @@
         "description": "Window 3 NEVER stacks four cramped lines. Title ALWAYS stays on 1 crisp line (condensing horizontally down to 0.80x before scaling height). Subtitle stays on 1 line whenever it renders at >= 7.8 pt capitals (with up to 0.84x horizontal condense — keeping Mac and iPad 13 spacious 2-line layouts) and wraps cleanly onto at most 2 balanced lines ONLY on narrow cabinets (such as opened Duo or iPad mini) when a single line would dip below 7.8 pt, preserving generous margin inside the colored rim. All sliding/entering text is clipped strictly to the rounded interior glass bay."
       },
       "phoneStripMessageFrameSpec": {
+        "windowBoxesAuthority": "ui.json (layouts.<device>.hudStrip & tableSkins.<tableId>.layouts.<device>.hudStrip scoreBayPx/statusBayPx)",
         "outerFrameStrokePt": 1.8,
         "outerFrameAlpha": 1.0,
         "innerGlowStrokePt": 1.2,
@@ -131,11 +283,12 @@
         "leftBayHeightFillRatio": 0.78,
         "rightBayHeightFillRatio": 0.74,
         "neverExceedInnerHeight": true,
+        "enforceMaxCapPt": false,
         "minCapPt": 10.0,
-        "maxLeftCapPt": 14.5,
-        "maxRightCapPt": 13.0,
+        "maxLeftCapPt": 28.0,
+        "maxRightCapPt": 26.0,
         "clipToInteriorGlass": true,
-        "description": "Exact portrait phone LED strip frame and text-inset metrics shared between the game engine and render_shows.py. Using 1.8 pt outer / 1.2 pt inner frames with 2.0 pt top/bottom inset and 0.78/0.74 height fill of innerHeight (bayHeightPt - 4.0 pt) guarantees crisp breathing room inside the colored frame (letters NEVER touch or cross the lit border) while keeping capitals >= 10.0 pt (10.5 pt on Abyss SE 19.0 pt bay; 14.9 pt on iPhone 16 Pro). Horizontal padding (4.5 pt/side Left Bay, 3.0 pt/side Right Bay) paired with concise <= 9-char Right-Bay badges guarantees zero scrolling on every phone."
+        "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). Letters scale proportionally to 0.78 (Left Bay) and 0.74 (Right Bay) of innerHeight = max(1.0, bayHeightPt - 4.0 pt) with enforceMaxCapPt: false (maxLeftCapPt/maxRightCapPt are high safety ceilings for upright iPad 13, never clamping phones). This keeps crisp breathing room inside the glowing 1.8/1.2 pt frame on every phone and upright iPad while guaranteeing >= 10.0 pt capitals on iPhone SE and bold proportional lettering on Molten, Voltage, and iPads."
       },
       "ledTextStyling": {
         "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
@@ -427,9 +580,11 @@
         "backdropCornerRadiusSource": "Round all dark-glass backdropFill and message overlay rects using hudStrip.bayCornerRadiusPt (0.11 * stripHeight, ~5-8 pt) on score bars and hudPanel.bayCornerRadiusPt (0.028 * panelWidth, ~7-10 pt) on tall cabinets so corners never reach over rounded neon tubes.",
         "titleCoreColor": "#FFFDF5",
         "subtitleCoreColor": "#FFF4A6",
-        "tickerCoreColor": "#D6FCFF",
+        "tickerCoreColor": "#FFF4A6",
+        "soloRightBayBadgeColorHex": "#FFF4A6",
+        "soloRightBayBadgeColorRgb": [255, 244, 166],
         "neverSameHueFillBehindText": true,
-        "note": "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid colored PERIMETER NEON RIM; crisp white/ivory/pale-gold letter cores sit over the obsidian glass with a dark drop-stroke and colored outer neon halo, guaranteeing >= 12:1 contrast on both wide panels and phone strips."
+        "note": "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid colored PERIMETER NEON RIM; crisp white/ivory (#FFFDF5) titles and warm gold (#FFF4A6) subtitles and solo portrait Right-Bay message_bay badges sit over the obsidian glass with a dark outline stroke and colored outer neon halo (ledTextStyling), guaranteeing >= 12:1 contrast on both wide panels and phone strips."
       },
       "boardModes": {
         "message_bay": {
@@ -492,8 +647,8 @@
           "statusBulbsYNorm": 0.736
         },
         "molten_sugar_kingdom": {
-          "line1YNorm": 0.578,
-          "line2YNorm": 0.687,
+          "line1YNorm": 0.608,
+          "line2YNorm": 0.745,
           "ornamentalDividerKeepoutYNorm": null,
           "hasStatusBulbs": false,
           "statusBulbsYNorm": null
@@ -517,7 +672,7 @@
         "container": "hud_strip_center_bay",
         "statusSlotContainer": "hud_strip_status_bay",
         "stripTakeoverMinTier": 5,
-        "tier1to4Behavior": "Keeps live score_gold untouched in the Left Bay (replacesScoreOnPortraitStrip: false) and updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter; attract/ball_serve hold their concise single-line stripBadge while in that state).",
+        "tier1to4Behavior": "Keeps live score_gold untouched in the Left Bay (replacesScoreOnPortraitStrip: false) and updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` in warm gold #FFF4A6 ([255, 244, 166], contrastRule.soloRightBayBadgeColorHex) for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter; attract/ball_serve hold their concise single-line stripBadge while in that state).",
         "tier3to4Behavior": "Updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter) without covering the live score in the Left Bay.",
         "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays with single-line >= 10.0 pt stripTitle + stripBadge for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
         "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
@@ -616,7 +771,7 @@
       "uiMessageTier": 5,
       "boardMode": "full_board_takeover",
       "name": "grand_ceremony",
-      "behavior": "Preempts <= 8 on gi/lamps/hud; lower >= 7 HUD items queue cleanly behind; toys run in parallel.",
+      "behavior": "Preempts <= 8 on gi/lamps/hud (after 0.45 s if active is Tier 7-8; immediately over <= 6); equal Tier 9 incoming replaces active Tier 9 after 0.45 s (sameTierReplacementRule). Lower Tier 7-8 items may queue behind active Tier 9 subject to maxQueueWaitSecByTier and queueInvalidationRules; toys run in parallel.",
       "events": ["mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale", "wizard:end", "wizard:start", "encore:finale", "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super", "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super"]
     },
     {
@@ -624,7 +779,7 @@
       "uiMessageTier": 4,
       "boardMode": "full_board_takeover",
       "name": "major_event",
-      "behavior": "Preempts <= 7 on gi/lamps/hud; equal or tier 7 HUD items (such as rising obstacle rise on multiball start) queue sequentially on the LED board while physical toys run in parallel.",
+      "behavior": "Preempts <= 7 on gi/lamps/hud (after 0.45 s if active is Tier 7; immediately over <= 6); equal Tier 8 incoming replaces active Tier 8 after 0.45 s (sameTierReplacementRule). Distinct lower Tier 7 items (such as rising obstacle rise on multiball start) queue behind active Tier 8 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules while physical toys run in parallel.",
       "events": ["multiball_start", "multiball_start:*", "extra_ball", "combo:grand", "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation", "encore:chant", "encore:start", "band:full", "wizard:victory", "wizard:lit"]
     },
     {
@@ -632,7 +787,7 @@
       "uiMessageTier": 4,
       "boardMode": "full_board_takeover",
       "name": "feature_event",
-      "behavior": "Preempts <= 6 on gi/lamps/hud; queues behind >= 8 LED takeovers.",
+      "behavior": "Preempts <= 6 immediately on gi/lamps/hud; equal Tier 7 incoming replaces active Tier 7 after 0.45 s (sameTierReplacementRule), except protectedQueueEvents ('bonus', 'shoot_again') which never get interrupted by equal/lower events. Queues behind active Tier 8-9 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules.",
       "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus", "bonus:*", "batch:royal_blend", "band:solo_complete"]
     },
     {
@@ -640,7 +795,7 @@
       "uiMessageTier": 3,
       "boardMode": "strip_banner",
       "name": "mode_and_lock",
-      "behavior": "Preempts <= 5 on gi/lamps/hud; drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 (e.g. mystery:lit, mode_start:wizard) resolve via exact_event_beats_wildcard.",
+      "behavior": "Preempts <= 5 immediately on gi/lamps/hud; equal Tier 6 incoming replaces active Tier 6 after 0.35 s (never queues behind equal Tier 6). Behind active Tier 7-9, waits at most maxQueueWaitSecByTier (1.5 s; 1.2 s for ball_save and multiballEnd; drain exempt) and drops if invalidated by queueInvalidationRules. drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 (e.g. mystery:lit, mode_start:wizard) resolve via exact_event_beats_wildcard.",
       "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain", "band:recruit", "band:recruit:*", "batch:ready", "batch:overboil"]
     },
     {
@@ -648,7 +803,7 @@
       "uiMessageTier": 2,
       "boardMode": "strip_banner",
       "name": "progression_step",
-      "behavior": "Updates LED board if idle or <= 5; never interrupts >= 6 LED banners or major GI shows.",
+      "behavior": "Preempts <= 4 immediately; equal Tier 5 incoming replaces active Tier 5 after 0.35 s (never queues behind equal Tier 5). Behind active Tier 6-9, waits at most maxQueueWaitSecByTier (1.0 s) and collapses same-family updates so only the latest step survives; expires cleanly if > 1.0 s old or behind live state.",
       "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*", "post:up", "post:down", "diverter:*", "sunk:*"]
     },
     {
@@ -656,7 +811,7 @@
       "uiMessageTier": 1,
       "boardMode": "message_bay",
       "name": "shot_and_switch",
-      "behavior": "Short local playfield FX + status-slot HUD readout; suppressed on HUD when superseded by a same-frame higher event.",
+      "behavior": "Short local playfield FX + status-slot HUD readout; replaces <= 4 immediately, NEVER queued behind active >= 5 banners, and suppressed on HUD when superseded by a same-frame higher event.",
       "events": ["rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*"]
     },
     {
@@ -701,7 +856,7 @@
       { "winner": "tilt", "suppresses": ["tilt:warn_1", "tilt:warn_2", "nudge"] }
     ],
     "comboOnJackpotRule": "queue_combo_immediately_after_jackpot",
-    "comboOnJackpotDetail": "Combo steps (combo:1..3) earned on the same shot as a jackpot are NOT suppressed: the jackpot owns the immediate hero takeover, and the earned combo banner queues immediately behind it in the HUD queue (works identically on wide panels and portrait phone strips).",
+    "comboOnJackpotDetail": "Combo steps (combo:1..3, Tier 5) earned on the same shot as a jackpot (Tier 7) are NOT suppressed at impact: the jackpot owns the immediate hero takeover, and the combo queues behind it subject to normal Tier 5 freshness (maxQueueWaitSecByTier.tier5 = 1.0 s) and snapshot truth guards — so if the jackpot finishes or is replaced within 1.0 s the combo follows immediately, and otherwise expires cleanly rather than showing stale after a 2 s celebration (combo:grand is Tier 8 and preempts jackpot cleanly after 0.45 s).",
     "note": "Unless 'channels': ['all'] is specified (as for voltage:* suppressing duplicate hit:captive_* audio/lamps/FX on the same impact), suppression cancels only the redundant HUD/GI override of the superseded precursor while physical toy animations and distinct mechanical hits still run."
   },
   "stateGuards": {

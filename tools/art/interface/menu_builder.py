@@ -1627,11 +1627,14 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 ], extra={"voiceOverAnnouncement": "{tableTitle} COULD NOT BE LOADED"}))
                 r_top += eh + 10.0
 
-            # Right Pane Bottom: Footer
+            # Bottom Center: Footer centered across the calm dark marble floor between the two chrome bollards
+            # (clear of the glowing pink & cyan floor tubes under the right pane!)
             foot_h = 20.0
             foot_y = uy1 - foot_h - 8.0
-            els.append(_mk_static_el("footer_text", "label_only", "", rp_x0 + 8, foot_y, rp_w - 16, foot_h, sc, [
-                _mk_text([rp_x0 + 8, foot_y, rp_w - 16, foot_h], sc, "body_ice", 10.5, foot_txt,
+            foot_w = 340.0
+            foot_x = ux0 + (uw - foot_w) / 2.0
+            els.append(_mk_static_el("footer_text", "label_only", "", foot_x, foot_y, foot_w, foot_h, sc, [
+                _mk_text([foot_x, foot_y, foot_w, foot_h], sc, "body_ice", 10.5, foot_txt,
                          "VERSION 2.1.0  -  12 TABLES", "center", (175, 220, 248))
             ], extra={"textTemplate": foot_tpl_dynamic, "textTemplateSingle": foot_tpl_single,
                       "textTemplatePlural": foot_tpl_plural, "dynamicTableCount": True,
@@ -3738,7 +3741,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.21"
+    ui_doc["schemaVersion"] = "5.22"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -4849,9 +4852,10 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             {
                 "id": "initials_active_slot_pulse",
                 "file": "export/initials_slot_selected.png",
+                "mode": "steady_selected_plate_with_breathing_glow",
+                "authoritativeRef": "motion.celebrations.new_high_score.activeSlotGlow",
+                "zLayer": "behind_anchor_element",
                 "pulseHz": 1.25,
-                "onSec": 0.40,
-                "offSec": 0.40,
                 "triggers": ["initials_slot_active"],
                 "reduceMotion": {"mode": "steady_selected", "pulseHz": 0.0},
             },
@@ -5344,7 +5348,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.21 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
+    print(f"Validated & wrote ui.json v{ui_doc['schemaVersion']} ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!

@@ -594,11 +594,11 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [0, 240, 216], "glowRgba": [0, 240, 216, 110], "sampleText": "BALL 2  4X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.030, "minHeightPt": 13.5, "maxWidthNorm": 0.52,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.030, "minHeightPt": 13.5, "maxWidthNorm": 0.52,
                 "align": "center", "colorRgb": [255, 253, 245], "glowRgba": [255, 70, 175, 140], "sampleText": "GOLEM SHATTER!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.028, "minHeightPt": 13.0, "maxWidthNorm": 0.52,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.745], "heightNorm": 0.028, "minHeightPt": 13.0, "maxWidthNorm": 0.52,
                 "align": "center", "colorRgb": [255, 244, 166], "glowRgba": [255, 165, 30, 120], "sampleText": "OVERBOIL 4X HOT!",
             },
         },

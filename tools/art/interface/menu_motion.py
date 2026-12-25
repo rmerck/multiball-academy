@@ -210,7 +210,12 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "backdrop": {
                     "t0": 0.00, "t1": 0.45, "easing": "easeOutCubic",
                     "alpha": [1.0, 1.0], "scale": [1.02, 1.00],
-                    "handoffNote": "Conservatory backdrop stays locked 1:1 from iosLaunchScreen with zero flash.",
+                    "launchScreenFadeOut": {
+                        "t0": 0.00, "t1": 0.28, "easing": "easeOutCubic",
+                        "alpha": [0.52, 0.0],
+                        "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [1.0, 0.0]},
+                    },
+                    "handoffNote": "Conservatory backdrop stays locked 1:1 from iosLaunchScreen while the static launch screen fades out cleanly over 0.00..0.28 s with zero flash.",
                 },
                 "title_logo": {
                     "t0": 0.00, "t1": 0.40, "easing": "easeOutCubic",
@@ -419,7 +424,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     {"name": "button_actuate", "t0": 0.00, "t1": 0.14, "buttonState": "pressed",
                      "ringFx": {
                          "anchorElement": "<pressedLaunchButton>", "normCenterInElement": [0.50, 0.50],
-                         "sprite": "fx_neon_ring", "baseSizeNormOfElementHeight": 2.20,
+                         "sprite": "fx_neon_ring", "t0": 0.00, "t1": 0.30, "durSec": 0.30,
+                         "baseSizeNormOfElementHeight": 2.20,
                          "scale": [0.45, 1.85], "alpha": [0.95, 0.0],
                          "tintRef": "tableThemes.<launchingTableId>.primaryRgb",
                          "easing": "easeOutExpo", "additive": True,
@@ -501,6 +507,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "actions": ["select_scores_table", "select_howto_table", "select_about_tab"],
                 "countsPageTurnsAsTabSwitch": False,
                 "durationSec": 0.18, "easing": "easeOutCubic",
+                "directionRule": "Switching to a higher-index tab slides outgoing content 0 -> -18 pt while fading 1 -> 0 and incoming content +18 -> 0 pt while fading 0 -> 1 simultaneously; switching to a lower-index tab mirrors (outgoing 0 -> +18 pt, incoming -18 -> 0 pt).",
+                "outgoing": {"offsetXPt": [0.0, -18.0], "offsetXPtByDir": {"next": [0.0, -18.0], "prev": [0.0, 18.0]}, "alpha": [1.0, 0.0]},
+                "incoming": {"offsetXPt": [18.0, 0.0], "offsetXPtByDir": {"next": [18.0, 0.0], "prev": [-18.0, 0.0]}, "alpha": [0.0, 1.0]},
                 "contentSlideXPt": [18.0, 0.0], "contentAlpha": [0.0, 1.0],
                 "tabHighlightGlow": {
                     "anchorElement": "<newlySelectedTab>",
@@ -515,7 +524,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "additive": True,
                 },
                 "sound": "sfx_page_turn.wav",
-                "reduceMotion": {"durationSec": 0.10, "mode": "alpha_crossfade", "tabHighlightGlowEnabled": False},
+                "reduceMotion": {"durationSec": 0.10, "mode": "alpha_crossfade", "offsetXPt": [0.0, 0.0], "tabHighlightGlowEnabled": False},
             },
             "page_turn": {
                 "appliesTo": ["how_to_play_pages", "about_licences_pages"],
@@ -797,6 +806,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "anchorElement": "<toggledSwitch>",
                     "normPosInElement": "landingKnobCenterNorm",
                     "sprite": "fx_spark_burst",
+                    "t0": 0.12,
+                    "startDelaySec": 0.12,
                     "durSec": 0.20,
                     "baseSizeNormOfElementHeight": 1.35,
                     "scale": [0.22, 0.85],
@@ -804,6 +815,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "tintRgbOn": [90, 248, 255],
                     "tintRgbOff": [210, 225, 240],
                     "additive": True,
+                    "timingNote": "Fires at t = 0.12 s right as the sliding octagonal knob snaps home on its destination detent (never before the knob arrives).",
                 },
                 "soundOn": "sfx_toggle_on.wav", "soundOff": "sfx_toggle_off.wav",
                 "reduceMotion": {"slideDurationSec": 0.08, "easing": "linear", "sparkFxEnabled": False},
@@ -861,6 +873,16 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "t0": 0.00, "t1": 0.30, "easing": "easeOutBack", "easingOvershoot": 1.15,
                     "veilAlpha": [0.0, 0.72], "offsetYPt": [24.0, 0.0], "scale": [0.94, 1.00], "alpha": [0.0, 1.0],
                 },
+                "headerFadeIn": {
+                    "t0": 0.10, "t1": 0.30, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["gameover_title", "gameover_table"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
+                "subtitleFadeIn": {
+                    "t0": 0.34, "t1": 0.54, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["gameover_subtitle"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
                 "soundTriggers": [
                     {"t": 0.00, "sound": "sfx_new_high_score.wav", "gain": 0.95},
                     {"t": 0.30, "sound": "sfx_initials_step.wav", "repeatEverySec": 0.085, "untilSec": 1.58, "gain": 0.30},
@@ -886,8 +908,20 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "scale": [0.28, 1.25], "alpha": [0.88, 0.0],
                     "tintRgb": [255, 224, 90], "additive": True,
                 },
+                "headerFadeIn": {
+                    "t0": 0.14, "t1": 0.34, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["initials_title"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
+                "hintFadeIn": {
+                    "t0": 0.62, "t1": 0.84, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["initials_hint"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
                 "activeSlotGlow": {
                     "anchorElement": "initials_slot_<activeIndex>",
+                    "zLayer": "behind_anchor_element",
+                    "zOrderNote": "Render behind initials_slot_<activeIndex> (keeping initials_slot_selected.png steady) so the breathing golden aura frames the active tile without washing out the letter glyph.",
                     "normPosInElement": [0.50, 0.50],
                     "sprite": "fx_bloom_orb",
                     "startAfterSec": 0.90,
@@ -988,6 +1022,16 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "t0": 0.00, "t1": 0.30, "easing": "easeOutBack", "easingOvershoot": 1.15,
                     "veilAlpha": [0.0, 0.72], "offsetYPt": [24.0, 0.0], "scale": [0.94, 1.00], "alpha": [0.0, 1.0],
                 },
+                "headerFadeIn": {
+                    "t0": 0.10, "t1": 0.30, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["gameover_title", "gameover_table"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
+                "subtitleFadeIn": {
+                    "t0": 0.34, "t1": 0.54, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["gameover_subtitle"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
                 "scoreCountUp": {
                     "t0": 0.12, "t1": 0.72, "easing": "easeOutQuart",
                     "finalPunchScale": [1.00, 1.12, 1.00], "finalPunchDurSec": 0.22,
@@ -1067,6 +1111,16 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     {"t": 0.05, "voice": "vo_game_over"},
                     {"t": 1.55, "voice": "vo_rank_up", "condition": "newRankAchieved", "queueAfterCurrentVoice": True},
                 ],
+                "headerFadeIn": {
+                    "t0": 0.10, "t1": 0.30, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["gameover_title", "gameover_table"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
+                "subtitleFadeIn": {
+                    "t0": 0.34, "t1": 0.54, "easing": "easeOutCubic", "alpha": [0.0, 1.0],
+                    "targets": ["gameover_subtitle"],
+                    "reduceMotion": {"t0": 0.00, "t1": 0.20, "alpha": [0.0, 1.0]},
+                },
                 "scoreCountUp": {
                     "t0": 0.12, "t1": 0.72, "easing": "easeOutQuart",
                     "skipWhenEnteringFromInitials": True,
@@ -1114,26 +1168,26 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "authorityRule": (
                 "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, "
                 "tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + "
-                "show_overlap_policy.json v2.7) is the SINGLE authoritative specification for cabinet arch bulbs, "
-                "neon tube rim pulse, jewel strip patterns, callout banners, and score pops. The entries below "
-                "apply ONLY as fallback templates when a table omits those per-message fields."
+                "show_overlap_policy.json v2.10) is the authoritative specification for cabinet arch bulbs, "
+                "neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp "
+                "is the SINGLE authoritative score count-up and digit-pop specification across all tables."
             ),
             "fallbackScope": "tables_omitting_per_message_hud_fields",
             "scoreAwardPop": {
-                "fallbackOnlyWhenOmittedByTableLayout": True,
-                "canonicalSource": "table.presentation.hudMotion / hudChoreography (scorePopScale, scorePopMs) & hudBehavior.scoreCountUp",
-                "standardHit": {"minPoints": 1, "scalePeak": 1.07, "durSec": 0.12, "easing": "easeOutCubic"},
-                "bigAward": {"minPoints": 100000, "scalePeak": 1.17, "durSec": 0.24, "easing": "easeOutBack",
+                "fallbackOnlyWhenOmittedByTableLayout": False,
+                "canonicalSource": "ui.json hudBehavior.scoreCountUp",
+                "standardHit": {"minPoints": 1, "scalePeak": 1.07, "durSec": 0.18, "easing": "easeOutQuart"},
+                "bigAward": {"minPoints": 100000, "scalePeak": 1.17, "durSec": 0.34, "easing": "easeOutQuart",
                              "glowSprite": "fx_bloom_orb", "glowAlpha": [0.55, 0.0], "additive": True},
-                "jackpotAward": {"minPoints": 1000000, "scalePeak": 1.26, "durSec": 0.36, "easing": "easeOutBack",
-                                 "rollDurationSec": 0.45, "sparkSprite": "fx_spark_burst", "additive": True},
+                "jackpotAward": {"minPoints": 1000000, "scalePeak": 1.26, "durSec": 0.52, "easing": "easeOutQuart",
+                                 "rollDurationSec": 0.52, "sparkSprite": "fx_spark_burst", "additive": True},
             },
             "twoLineCalloutBanner": {
                 "fallbackOnlyWhenOmittedByTableLayout": True,
-                "canonicalSource": "show_overlap_policy.json v2.7 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+                "canonicalSource": "show_overlap_policy.json v2.10 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
                 "description": (
                     "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. "
-                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.7."
+                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.10."
                 ),
                 "splitThresholdChars": 16,
                 "maxCharsPerLine": 20,
@@ -1257,7 +1311,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "maxFlashHz": 1.0,
             "reduceMotion": {"seconds": 0.26, "mode": "midnight_veil_crossfade"},
             "tracks": [
-                {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.00, "seconds": 0.28, "scale": [0.45, 1.85], "alpha": [0.95, 0.0], "additive": True},
+                {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.00, "seconds": 0.30, "scale": [0.45, 1.85], "alpha": [0.95, 0.0], "additive": True},
                 {"target": "card_hero", "prop": "scale", "keys": [[0.08, 1.00], [0.48, 1.15]], "easing": "easeOutBack"},
                 {"target": "curtain_left", "prop": "normX", "keys": [[0.14, -0.55], [0.50, 0.00], [1.16, 0.00], [1.50, -0.56]], "easing": "easeInOutCubic"},
                 {"target": "curtain_right", "prop": "normX", "keys": [[0.14, 1.05], [0.50, 0.50], [1.16, 0.50], [1.50, 1.06]], "easing": "easeInOutCubic"},
@@ -1440,9 +1494,18 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "contrastRule": _copy.deepcopy(ch_hud["contrastRule"]),
         "scoreCountUp": {
             "enabled": True,
+            "authority": "single_source_for_all_tables",
+            "appliesTo": ["abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam", "flight_academy"],
             "easing": "easeOutQuart",
             "numberFormat": "comma_grouped",
             "applyFormattingToPlainFallbackAndGameOver": True,
+            "retargetRule": "retarget_from_current_displayed_value",
+            "retargetDetail": (
+                "When a new score award arrives while a count-up is already rolling, retarget smoothly "
+                "from the currently displayed integer to the new true score using the tier matching "
+                "(newTrueScore - displayedScore), so catch-up after the latest scoring hit never exceeds 0.52 s."
+            ),
+            "instantSnapOnEvents": ["drain", "bonus", "tilt", "game_over"],
             "tiers": [
                 {"maxDelta": 99999,   "durationSec": 0.18, "scalePeak": 1.07},
                 {"maxDelta": 999999,  "durationSec": 0.34, "scalePeak": 1.17},
@@ -1459,6 +1522,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "boardBackdropFxPolicy": _copy.deepcopy(ch_hud["boardBackdropFxPolicy"]),
         "boardModes": _copy.deepcopy(ch_hud["boardModes"]),
         "cabinetWindowsAtRest": _copy.deepcopy(ch_hud["cabinetWindowsAtRest"]),
+        "phoneStripWindowsAtRest": _copy.deepcopy(ch_hud["phoneStripWindowsAtRest"]),
         "widePanelWindow3LineRule": _copy.deepcopy(ch_hud["widePanelWindow3LineRule"]),
         "cabinetWindowGeometryAuthority": _copy.deepcopy(ch_hud["cabinetWindowGeometryAuthority"]),
         "phoneStripMessageFrameSpec": _copy.deepcopy(ch_hud["phoneStripMessageFrameSpec"]),
@@ -1469,16 +1533,14 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "policyFile": "show_overlap_policy.json",
             "arbitration": "priority_queue_aligned_with_show_overlap_policy",
             "priorityMatchingRule": "exact_event_beats_wildcard",
-            "maxQueueDepth": 3,
-            "stripMaxQueueDepth": 2,
-            "protectedQueueEvents": ["bonus"],
-            "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
-            "sameTierReplacementRule": (
-                "When an incoming event has the same tier >= 7 as the currently displaying HUD takeover "
-                "(for example, two jackpots in a row): if the active takeover has already displayed for at least "
-                "minHoldBeforeInterruptSec (0.45 s), the fresh equal-tier event immediately replaces it with a fresh "
-                "enter transition; if displayed for < 0.45 s, it enters the front of the queue and starts cleanly at 0.45 s."
-            ),
+            "maxQueueDepth": ch_hud["maxQueueDepth"],
+            "stripMaxQueueDepth": ch_hud["stripMaxQueueDepth"],
+            "protectedQueueEvents": _copy.deepcopy(ch_hud["protectedQueueEvents"]),
+            "queueOverflowRule": ch_hud["queueOverflowRule"],
+            "sameTierArbitrationByTier": _copy.deepcopy(ch_hud["sameTierArbitrationByTier"]),
+            "sameTierReplacementRule": ch_hud["sameTierReplacementRule"],
+            "maxQueueWaitSecByTier": _copy.deepcopy(ch_hud["maxQueueWaitSecByTier"]),
+            "queueInvalidationRules": _copy.deepcopy(ch_hud["queueInvalidationRules"]),
             "comboOnJackpotRule": "queue_combo_immediately_after_jackpot",
             "queuedShowChannelSplitRule": "playfield_immediate_hud_queued",
             "dedupConsecutiveIdentical": True,
@@ -1501,7 +1563,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 5, "showPriorityTiers": [11, 10, 9], "boardMode": "full_board_takeover",
                     "durationSec": 2.4, "interruptsUpToTier": 5,
-                    "note": "Matches show_overlap_policy.json v2.4 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+                    "note": "Matches show_overlap_policy.json v2.10 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
                     "events": [
                         "game_over", "tilt",
                         "mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale",
@@ -1513,7 +1575,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
                     "durationSec": 2.0, "interruptsUpToTier": 4,
-                    "note": "Matches show_overlap_policy.json v2.4 major_event (8) and feature_event (7). End-of-ball bonus (2.2 s, protectedQueueEvents) ALWAYS finishes before shoot_again or game_over begins.",
+                    "note": "Matches show_overlap_policy.json v2.10 major_event (8) and feature_event (7). Equal-tier incoming replaces active after 0.45 s; protected end-of-ball bonus (2.2 s) ALWAYS finishes before shoot_again or game_over.",
                     "events": [
                         "multiball_start", "multiball_start:*", "extra_ball", "combo:grand",
                         "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation",
@@ -1526,7 +1588,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
                     "durationSec": 1.6, "interruptsUpToTier": 3,
-                    "note": "Matches show_overlap_policy.json v2.4 mode_and_lock (6). drain is suppressed whenever ballsInPlay > 1 or tiltLocked.",
+                    "note": "Matches show_overlap_policy.json v2.10 mode_and_lock (6). Equal Tier 6 replaces after 0.35 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
                     "events": [
                         "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
                         "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*",
@@ -1537,7 +1599,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
                     "durationSec": 1.3, "interruptsUpToTier": 2,
-                    "note": "Matches show_overlap_policy.json v2.4 progression_step (5); never interrupts >= tier 3 banners.",
+                    "note": "Matches show_overlap_policy.json v2.10 progression_step (5); equal Tier 5 replaces after 0.35 s, max queue wait 1.0 s with same-family collapse.",
                     "events": [
                         "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
                         "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*",
@@ -1579,36 +1641,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "show_overlap_policy.json v2.4) so every table's painted frame, neon tubes, dividers, and bulbs align 1:1."
             ),
         },
-        "widePanelPlacementByTable": {
-            "abyss_carnival": {
-                "line1YNorm": 0.566,
-                "line2YNorm": 0.680,
-                "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
-                "hasStatusBulbs": True,
-                "statusBulbsYNorm": 0.736,
-            },
-            "molten_sugar_kingdom": {
-                "line1YNorm": 0.578,
-                "line2YNorm": 0.687,
-                "ornamentalDividerKeepoutYNorm": None,
-                "hasStatusBulbs": False,
-                "statusBulbsYNorm": None,
-            },
-            "neon_monster_jam": {
-                "line1YNorm": 0.597,
-                "line2YNorm": 0.670,
-                "ornamentalDividerKeepoutYNorm": None,
-                "hasStatusBulbs": True,
-                "statusBulbsYNorm": 0.720,
-            },
-            "flight_academy": {
-                "line1YNorm": 0.566,
-                "line2YNorm": 0.680,
-                "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
-                "hasStatusBulbs": True,
-                "statusBulbsYNorm": 0.736,
-            },
-        },
+        "widePanelPlacementByTable": _copy.deepcopy(ch_hud["widePanelPlacementByTable"]),
         "phoneAndPortraitStripPlacement": {
             "container": "hud_strip_center_bay",
             "statusSlotContainer": "hud_strip_status_bay",
@@ -2347,11 +2380,11 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             slot_h = max(8, int(round(sh_s * ds)))
             fs_px = max(9, int(round(float(s.get("fontSizePt", 14.0)) * sc_dev * ds)))
             col = text_color_override if (si == 0 and text_color_override is not None) else tuple(s["colorRgb"])
-            glow = (*col, 75) if (si == 0 and text_color_override is None) else None
+            glow = (*col, 75) if (s["font"] != "body_ice" and text_color_override is None) else None
+            # Match `menu_builder.render_menu_screen_from_ui_json()` 1:1 — do NOT shrink `g` (which includes
+            # glow/shadow padding) down to `slot_h`, or button lettering becomes half-size!
             g = render_glyph_string(loaded_fonts, s["font"], txt, fs_px,
-                                    max_w=max(8, int(round(slot_w * 0.96))), tint_rgb=col, glow_rgba=glow)
-            if g.height > slot_h and slot_h > 4:
-                g = g.resize((max(4, int(round(g.width * slot_h / float(g.height)))), slot_h), Image.Resampling.LANCZOS)
+                                    max_w=max(8, int(round(slot_w))), tracking_px=2, tint_rgb=col, glow_rgba=glow)
             gx = int(round(rel_x + (slot_w - g.width) * 0.5))
             gy = int(round(rel_y + (slot_h - g.height) * 0.5))
             im.alpha_composite(g, (max(0, gx), max(0, gy)))
@@ -3224,11 +3257,13 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
 
         focus_ids = ["btn_play", "btn_scores", "btn_howto", "btn_settings"]
         focus_seq = [els[bid] for bid in focus_ids]
-        # Clear all 4 buttons back to clean backdrop so each frame composites exact normal/focused states with zero double-brackets!
+        # Clear all 4 buttons back to clean backdrop (clamped strictly above `footer_text` so bottom hint is never clipped!)
+        foot_top_y = int(els["footer_text"]["r"][1]) - 1 if "footer_text" in els else H
         for bel in focus_seq:
             bx0, by0 = max(0, int(bel["r"][0]) - 14), max(0, int(bel["r"][1]) - 14)
-            bx1, by1 = min(W, int(bel["r"][0] + bel["w"]) + 14), min(H, int(bel["r"][1] + bel["h"]) + 14)
-            base_title.paste(bg_clean.crop((bx0, by0, bx1, by1)), (bx0, by0))
+            bx1, by1 = min(W, int(bel["r"][0] + bel["w"]) + 14), min(foot_top_y, int(bel["r"][1] + bel["h"]) + 14)
+            if by1 > by0:
+                base_title.paste(bg_clean.crop((bx0, by0, bx1, by1)), (bx0, by0))
         btn_imgs_norm = {bid: render_button_from_el(els[bid], asset_override=els[bid]["states"]["normal"]) for bid in focus_ids}
         btn_imgs_foc = {bid: render_button_from_el(els[bid], asset_override=els[bid]["states"].get("focused", els[bid]["states"]["normal"])) for bid in focus_ids}
 
@@ -3390,12 +3425,13 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                     u_el, d_el = els[f"btn_letter_up_{si}"], els[f"btn_letter_down_{si}"]
                     dy_s = lerp(26.0 * sc_eff, 0.0, us)
                     _alpha_paste_xform(frame, ic_up, u_el["cx"], u_el["cy"] + dy_s, alpha=usa)
-                    _alpha_paste_xform(frame, slot_sel if si == 0 else slot_nrm, s_el["cx"], s_el["cy"] + dy_s, alpha=usa)
+                    # Render activeSlotGlow BEHIND `initials_slot_selected.png` (`zLayer: behind_anchor_element`)
                     if si == 0 and t >= asg["startAfterSec"]:
                         ps = 0.5 + 0.5 * math.sin(2.0 * math.pi * asg["pulseHz"] * t)
                         _additive_paste(frame, fx["fx_bloom_orb"], s_el["cx"], s_el["cy"] + dy_s,
                                         scale=(max(s_el["w"] * asg["widthNormOfElement"], s_el["h"] * asg["heightNormOfElement"])) / 256.0,
                                         alpha=lerp(asg["alphaRange"][0], asg["alphaRange"][1], ps), tint_rgb=tuple(asg["tintRgb"]))
+                    _alpha_paste_xform(frame, slot_sel if si == 0 else slot_nrm, s_el["cx"], s_el["cy"] + dy_s, alpha=usa)
                     lg = render_glyph_string(loaded_fonts, "arcade_cyan", ch, max(16, int(s_el["h"] * 0.48)),
                                              tint_rgb=(255, 245, 165) if si == 0 else (200, 245, 255))
                     _alpha_paste_xform(frame, lg, s_el["cx"], s_el["cy"] + dy_s, alpha=usa)
@@ -3537,7 +3573,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                      {"file": "sfx_page_turn.wav", "t": 0.72, "gain": 0.45}])
 
     (out_dir / "motion.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Rendered {len(manifest['clips'])} live v5.21 motion reference clips (Desktop + iPhone 16 Pro) -> {out_dir / 'motion.json'}!")
+    print(f"Rendered {len(manifest['clips'])} live v5.22 motion reference clips (Desktop + iPhone 16 Pro) -> {out_dir / 'motion.json'}!")
 
 
 if __name__ == "__main__":
