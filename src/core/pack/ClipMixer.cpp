@@ -370,9 +370,10 @@ bool ClipMixer::busy() const noexcept {
   if (paused_ && pauseGain_ <= 0.0F) {
     return false;
   }
-  const auto going = [](const auto& s) { return s.clip != nullptr; };
-  return activeVoices() > 0 || std::ranges::any_of(loops_, going) || going(current_) ||
-         std::ranges::any_of(leaving_, going);
+  const auto going = [](const Track& t) { return t.count != 0; };
+  return activeVoices() > 0 ||
+         std::ranges::any_of(loops_, [](const Loop& l) { return l.clip != nullptr; }) ||
+         going(current_) || std::ranges::any_of(leaving_, going);
 }
 
 }  // namespace pinball::pack

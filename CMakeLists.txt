@@ -908,6 +908,9 @@ if(BUILD_TESTING)
     # The table converter refuses what the game would get wrong.
     add_test(NAME import_table
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tests/test_import_table.py)
+    # The table converter, on made-up sheets.
+    add_test(NAME import_table_mechanisms
+      COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/tables/test_import_table.py)
 
     # The built game must refuse to start if any asset is altered.
     add_test(NAME asset_integrity

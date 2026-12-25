@@ -2565,11 +2565,11 @@ void packCheckStripPhasesAndPlacement() {
   using Bays = std::pair<std::string, std::string>;
   // Tiers 7 to 11: the title, then the second phrase, half the time each.
   CHECK(says("jackpot:maw", 0.2F) == Bays("MAW JACKPOT!", "+1,500,000"));
-  CHECK(says("jackpot:maw", 0.7F) == Bays("+1,500,000", "+1,500,000"));
-  CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT MAW!", "+1,500,000"));
-  // Tiers 5 and 6: one phrase throughout; no badge, the bay stays as it was.
-  CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", ""));
-  CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", ""));
+  CHECK(says("jackpot:maw", 0.7F) == Bays("KEEP SHOOTING!", "+1,500,000"));
+  CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT THE MAW!", "SHOOT MAW"));
+  // Tiers 5 and 6: one phrase and its badge, throughout.
+  CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", "BONUS!"));
+  CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", "BONUS!"));
 
   const pack::BoardRules& abyss = t.game.spec().presentation.policy.board;
   CHECK(abyss.line1Y == 0.566F && abyss.line2Y == 0.680F && abyss.bulbsY == 0.736F);
@@ -2627,6 +2627,96 @@ void packCheckMixerBusy() {
   CHECK(!mixer.busy());
   mixer.setMusic(&tone, 1.0F);
   CHECK(mixer.busy());
+}
+
+// What a table with four flippers, a plunger on the left, no slingshots and a
+// rising obstacle its rules time needs of the engine.
+constexpr std::string_view kLeftTable = R"json({
+"format": 1, "id": "left", "title": "Left",
+"width": 720, "height": 960, "ballDiameter": 22,
+"plunger": {"ball": [53, 645]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[30,20],[690,20],[690,955],[30,955]]},
+ {"type": "wall", "points": [[76,955],[76,326]]},
+ {"type": "wall", "points": [[31,657],[75,657]]},
+ {"type": "flipper", "id": "low_left", "button": "left", "pivot": [274,868], "length": 93,
+  "baseRadius": 14, "tipRadius": 7, "restDeg": 24, "activeDeg": -32},
+ {"type": "flipper", "id": "low_right", "button": "right", "pivot": [508,844], "length": 95,
+  "baseRadius": 14, "tipRadius": 7, "restDeg": 152, "activeDeg": 208},
+ {"type": "flipper", "id": "wing", "button": "left", "pivot": [134,720], "length": 66,
+  "baseRadius": 11, "tipRadius": 6, "restDeg": 36, "activeDeg": -22},
+ {"type": "flipper", "id": "mid", "button": "right", "pivot": [628,496], "length": 66,
+  "baseRadius": 11, "tipRadius": 6, "restDeg": 140, "activeDeg": 198},
+ {"type": "drain", "center": [387,944], "size": [150,20]},
+ {"type": "riser", "id": "anvil", "center": [323,196], "radius": 27, "seconds": 0.62, "hold": 0}
+],
+"sprites": [
+ {"id": "gear", "image": "g.png", "x": 580, "y": 100, "w": 96, "h": 96, "pivot": [628,148]},
+ {"id": "crown", "image": "c.png", "x": 400, "y": 200, "w": 80, "h": 60, "pivot": [440,230]}
+],
+"shows": [
+ {"id": "turn", "trigger": "turn", "seconds": 1, "priority": 1, "tracks": [
+  {"toy": "crown", "angle": [[0, 0], [0.5, -28], [1, -28]]},
+  {"toy": "gear", "rpm": [[0, 36], [1, 36]]}]}
+],
+"rules": []
+})json";
+
+void packCheckLeftTable() {
+  pack::PackGame game(load(std::string(kLeftTable)));
+  const auto part = [&game](std::string_view id) {
+    return static_cast<std::size_t>(game.spec().findElement(id));
+  };
+  run(game, 0.5);
+  // Each button moves both of its flippers and neither of the other's.
+  run(game, 0.2, {.leftFlipper = true});
+  CHECK(game.elementPose(part("low_left")).angle != 0.0F);
+  CHECK(game.elementPose(part("wing")).angle != 0.0F);
+  CHECK(game.elementPose(part("low_right")).angle == 0.0F);
+  CHECK(game.elementPose(part("mid")).angle == 0.0F);
+  run(game, 0.2);
+  run(game, 0.2, {.rightFlipper = true});
+  CHECK(game.elementPose(part("low_right")).angle != 0.0F);
+  CHECK(game.elementPose(part("mid")).angle != 0.0F);
+  CHECK(game.elementPose(part("wing")).angle == 0.0F);
+  // The plunger on the left sends the ball up its own lane.
+  CHECK(game.ballAwaitingLaunch());
+  run(game, 1.2, {.plunger = true});
+  run(game, 0.3);
+  CHECK(!game.ballAwaitingLaunch());
+  CHECK(game.balls().at(0).position.x < 76.0F);
+  CHECK(game.balls().at(0).position.y < 400.0F);
+
+  // With no hold of its own it stays up, through a multiball and after,
+  // until it is told to go down.
+  game.raise("anvil");
+  run(game, 1.0);
+  CHECK(game.riserHeight(part("anvil")) == 1.0F);
+  CHECK(game.riserSecondsLeft("anvil") == 0.0);
+  game.startMultiball(2);
+  run(game, 1.0);
+  CHECK(game.isRaised("anvil"));
+  game.lower("anvil");
+  CHECK(!game.isRaised("anvil"));
+  run(game, 1.0);
+  CHECK(game.riserHeight(part("anvil")) == 0.0F);
+}
+
+void packCheckToyTracks() {
+  pack::PackGame game(load(std::string(kLeftTable)));
+  pack::PackShows shows;
+  const auto gear = static_cast<std::size_t>(game.spec().findSprite("gear"));
+  const auto crown = static_cast<std::size_t>(game.spec().findSprite("crown"));
+  stepShows(game, shows);
+  CHECK(!shows.spriteAngle(crown));
+  stepShows(game, shows, "turn");
+  for (int i = 0; i < 90; ++i) {
+    stepShows(game, shows);
+  }
+  CHECK(shows.spriteAngle(crown) && *shows.spriteAngle(crown) < -27.9F);
+  CHECK(shows.spriteSpin(gear) != 0.0F);
+  CHECK(shows.spriteSpin(crown) == 0.0F);
 }
 
 }  // namespace
@@ -2694,6 +2784,8 @@ void testPack() {
   packCheckShowSoundsWhereHit();
   packCheckAbyssAfterLoading();
   packCheckStripPhasesAndPlacement();
+  packCheckLeftTable();
+  packCheckToyTracks();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();
