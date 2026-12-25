@@ -4003,8 +4003,9 @@
   },
   "howToPlay": [
     {
-      "title": "1/5  SKILL SHOTS & NUDGE",
-      "text": "LEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE TO SAVE CLOSE DRAINS - 2 WARNINGS BEFORE TILT."
+      "title": "1/5  CONTROLS & SKILL SHOTS",
+      "text": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+      "textDesktop": "LEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT."
     },
     {
       "title": "2/5  LANES & BIO-SURGE",
@@ -4106,12 +4107,12 @@
       ],
       "widePanelLines": {
         "modeActive": [
-          "{mode} {seconds}S",
+          "{mode_short} {seconds}S",
           "{mode_goal}"
         ],
         "hurryUpActive": [
-          "PRISM SURGE {seconds}S",
-          "VALUE {hurry_value}"
+          "PRISM {seconds}S",
+          "{hurry_value}"
         ],
         "multiballActive": [
           "{multiball_name} {balls}B",
@@ -4122,11 +4123,11 @@
           "{mode_goal}"
         ],
         "risingSpireActive": [
-          "KRAKEN TOWER UP!",
-          "BASH {left}X FOR SUPER"
+          "KRAKEN TOWER!",
+          "BASH {left} HITS"
         ],
         "idleTableTelemetry": [
-          "BALL {ball}  BONUS {bonus_x}X",
+          "BALL {ball} - {bonus_x}X",
           "BIO-SURGE {mult}X"
         ]
       },
@@ -4135,8 +4136,8 @@
         "hurryUpActive": "{hurry_value_short}",
         "multiballActive": "{balls}B {multiball_short}",
         "wizardActive": "FINAL {seconds}S",
-        "risingSpireActive": "TOWER {left}X",
-        "idleTableTelemetry": "B{ball} {bonus_x}X"
+        "risingSpireActive": "{left} HITS!",
+        "idleTableTelemetry": "BALL{ball} {bonus_x}X"
       },
       "shortNames": {
         "modes": {
@@ -4157,7 +4158,7 @@
           "ferris": "FERRIS",
           "showdown": "SHOW"
         },
-        "wizardWide": "GRAND FINALE"
+        "wizardWide": "FINALE"
       },
       "modeGoals": {
         "jelly_rave": "BASH BUMPERS!",
@@ -13967,8 +13968,8 @@
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "KRAKEN TOWER UP!",
-            "stripSubtitle": "BASH TOWER 6X!",
-            "stripBadge": "BASH 6X!",
+            "stripSubtitle": "BASH 6 HITS!",
+            "stripBadge": "6 HITS!",
             "boardFx": "fx_jackpot_ring"
           }
         }
@@ -14299,12 +14300,11 @@
             299.0,
             584.0
           ],
-          "t": 0.0,
-          "step": 0.05,
-          "hold": 0.16,
-          "fadeOut": 0.2,
-          "repeats": 2,
-          "repeatInterval": 0.95,
+          "t": 0.52,
+          "step": 0.04,
+          "hold": 0.1,
+          "fadeOut": 0.14,
+          "repeats": 1,
           "color": "gold",
           "intensity": 0.94,
           "bloomRadius": 114.0
@@ -14413,16 +14413,16 @@
         {
           "flashers": "all",
           "order": "simultaneous",
-          "t": 0.0,
-          "hold": 0.14,
-          "fadeOut": 0.24,
+          "t": 0.04,
+          "hold": 0.1,
+          "fadeOut": 0.18,
           "palette": [
             "gold",
             "aqua",
             "magenta"
           ],
           "intensity": 0.9,
-          "bloomRadius": 124.0
+          "bloomRadius": 96.0
         }
       ]
     },

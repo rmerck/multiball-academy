@@ -91,26 +91,26 @@ def build_presentation() -> dict:
             "enabled": True,
             "priorityOrder": ["wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
             "widePanelLines": {
-                "modeActive": ["{mode} {seconds}S", "{mode_goal}"],
-                "hurryUpActive": ["PRISM SURGE {seconds}S", "VALUE {hurry_value}"],
+                "modeActive": ["{mode_short} {seconds}S", "{mode_goal}"],
+                "hurryUpActive": ["PRISM {seconds}S", "{hurry_value}"],
                 "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
                 "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
-                "risingSpireActive": ["KRAKEN TOWER UP!", "BASH {left}X FOR SUPER"],
-                "idleTableTelemetry": ["BALL {ball}  BONUS {bonus_x}X", "BIO-SURGE {mult}X"],
+                "risingSpireActive": ["KRAKEN TOWER!", "BASH {left} HITS"],
+                "idleTableTelemetry": ["BALL {ball} - {bonus_x}X", "BIO-SURGE {mult}X"],
             },
             "portraitStripRightBay": {
                 "modeActive": "{mode_short} {seconds}S",
                 "hurryUpActive": "{hurry_value_short}",
                 "multiballActive": "{balls}B {multiball_short}",
                 "wizardActive": "FINAL {seconds}S",
-                "risingSpireActive": "TOWER {left}X",
-                "idleTableTelemetry": "B{ball} {bonus_x}X",
+                "risingSpireActive": "{left} HITS!",
+                "idleTableTelemetry": "BALL{ball} {bonus_x}X",
             },
             "shortNames": {
                 "modes": {"jelly_rave": "JELLY", "coral_rush": "CORAL", "ferris_frenzy": "WHEEL", "prism_surge": "PRISM", "ticket_blitz": "BLITZ", "abyss_dive": "DIVE"},
                 "multiballsWide": {"maw": "MAW MB", "ferris": "FERRIS MB", "showdown": "SHOWDOWN"},
                 "multiballsStrip": {"maw": "MAW", "ferris": "FERRIS", "showdown": "SHOW"},
-                "wizardWide": "GRAND FINALE",
+                "wizardWide": "FINALE",
             },
             "modeGoals": {
                 "jelly_rave": "BASH BUMPERS!",
@@ -388,8 +388,9 @@ def build_how_to_play() -> list[dict]:
     """5 concise ALL-CAPS device-neutral How To Play pages with blank-line topic gaps (title <= 28, text <= 369)."""
     return [
         {
-            "title": "1/5  SKILL SHOTS & NUDGE",
-            "text": "LEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE TO SAVE CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+            "title": "1/5  CONTROLS & SKILL SHOTS",
+            "text": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+            "textDesktop": "LEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
         },
         {
             "title": "2/5  LANES & BIO-SURGE",
@@ -603,7 +604,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "wizard_victory_laps": "ALL JP!",
         "wizard_end_summary": "COMPLETE!",
         "add_ball_burst": "+1 BALL!",
-        "tower_rise": "BASH 6X!",
+        "tower_rise": "6 HITS!",
         "tower_ending_warning": "HURRY!",
         "kraken_tower_submerge": "SEALED!",
         "kraken_super_bonus": "+{points}",
@@ -667,7 +668,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "multiball_start_showdown": "ALL SHOTS 2X!",
         "wizard_finale_start": "ARROWS -> MAW!",
         "wizard_victory_laps": "ALL SHOTS JACKPOT!",
-        "tower_rise": "BASH TOWER 6X!",
+        "tower_rise": "BASH 6 HITS!",
         "jackpot_maw": "KEEP SHOOTING!",
         "jackpot_maw_super": "ARROWS RE-LIT!",
         "jackpot_ferris": "SHOOT FERRIS!",
@@ -878,17 +879,17 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
                 "combo_grand_midway": ["gold", "cyan", "magenta"],
                 "kraken_super_bonus": ["gold", "aqua", "magenta"],
             }
-            bt = first_fl_t if first_fl_t is not None else 0.04
+            bt = 0.04 if sid == "kraken_super_bonus" else (first_fl_t if first_fl_t is not None else 0.04)
             bpal = burst_pal_map.get(sid, [theme_col, "gold"])
             tracks.append({
                 "flashers": "all",
                 "order": "simultaneous",
                 "t": bt,
-                "hold": 0.14,
-                "fadeOut": 0.24,
+                "hold": 0.10 if sid == "kraken_super_bonus" else 0.14,
+                "fadeOut": 0.18 if sid == "kraken_super_bonus" else 0.24,
                 "palette": bpal,
                 "intensity": 0.94 if prio >= 9 else 0.90,
-                "bloomRadius": 134.0 if prio >= 9 else 124.0,
+                "bloomRadius": 96.0 if sid == "kraken_super_bonus" else (134.0 if prio >= 9 else 124.0),
             })
 
         # 2. High-energy importance-ranked GI curves (blazing P8/P9 surges, crisp recovery)
@@ -2498,7 +2499,7 @@ def build_shows() -> list[dict]:
                 {"sprite": "rising_kraken_spire", "frame": "hatch_closed", "t": 0.90, "seconds": 1.50},
                 {"gi": [[0.0, 0.54], [0.12, 1.0], [0.60, 0.26], [1.05, 1.0], [2.10, 0.58]], "ease": "easeOutCubic", "tint": "gold", "releaseToBaseline": True},
                 {"lamps": "all", "order": "radial_out", "origin": RING_CENTER, "t": 0.0, "step": 0.011, "hold": 0.26, "fadeOut": 0.18, "repeats": 1, "palette": ["gold", "cyan", "magenta"]},
-                {"flashers": "all", "order": "radial_out", "origin": RING_CENTER, "t": 0.0, "step": 0.05, "hold": 0.16, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 0.95, "color": "gold", "intensity": 1.0, "bloomRadius": 106},
+                {"flashers": "all", "order": "radial_out", "origin": RING_CENTER, "t": 0.52, "step": 0.04, "hold": 0.10, "fadeOut": 0.14, "repeats": 1, "color": "gold", "intensity": 0.94, "bloomRadius": 84},
                 {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [299, 584], "t": 0.0, "seconds": 0.95, "scale": [0.4, 3.2], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "gold", "additive": True},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [299, 584], "t": 0.12, "seconds": 0.72, "scale": [0.6, 2.5], "alpha": [1.0, 0.0], "color": "magenta", "additive": True},
                 {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [299, 460], "t": 0.45, "seconds": 0.95, "scale": [0.7, 2.8], "alpha": [0.98, 0.0], "color": "gold", "additive": True},
