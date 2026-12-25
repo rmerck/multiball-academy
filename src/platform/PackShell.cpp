@@ -1128,10 +1128,12 @@ void PackShell::key(const SDL_KeyboardEvent& event) {
   if (screen_ == Screen::Playing) {
     switch (event.scancode) {
       case SDL_SCANCODE_Z:
+      case SDL_SCANCODE_LSHIFT:
         held(keys_.leftFlipper, latched_.leftFlipper);
         flipped_ = true;
         return;
       case SDL_SCANCODE_SLASH:
+      case SDL_SCANCODE_RSHIFT:
         held(keys_.rightFlipper, latched_.rightFlipper);
         flipped_ = true;
         return;

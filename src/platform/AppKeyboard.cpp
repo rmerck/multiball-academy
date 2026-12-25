@@ -17,8 +17,10 @@ namespace {
 bool InputState::* controlFor(SDL_Scancode scancode) noexcept {
   switch (scancode) {
     case SDL_SCANCODE_Z:
+    case SDL_SCANCODE_LSHIFT:
       return &InputState::leftFlipper;
     case SDL_SCANCODE_SLASH:
+    case SDL_SCANCODE_RSHIFT:
       return &InputState::rightFlipper;
     case SDL_SCANCODE_SPACE:
       return &InputState::plunger;
@@ -37,7 +39,8 @@ bool InputState::* controlFor(SDL_Scancode scancode) noexcept {
 
 constexpr SDL_Scancode kControlKeys[] = {
     SDL_SCANCODE_Z, SDL_SCANCODE_SLASH, SDL_SCANCODE_SPACE, SDL_SCANCODE_X,
-    SDL_SCANCODE_PERIOD, SDL_SCANCODE_UP, SDL_SCANCODE_F2};
+    SDL_SCANCODE_PERIOD, SDL_SCANCODE_UP, SDL_SCANCODE_F2,
+    SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT};
 
 }  // namespace
 
@@ -161,7 +164,8 @@ void App::readInput() {
     latched_.*control = latched_.*control || touched.*control;
     // Held now, by a key or a finger, or pressed and released since the
     // last simulation step.
-    input_.*control = held || touching.*control || latched_.*control;
+    // Two keys drive each flipper.
+    input_.*control = input_.*control || held || touching.*control || latched_.*control;
   }
 }
 
