@@ -244,8 +244,8 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
   const float gap = slim ? 0.0F : 4.0F;
   const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
   out.strip = strip;
-  out.score = {strip.x + sw * 0.056F, strip.y + sh * 0.395F, sw * 0.526F, sh * 0.36F};
-  out.status = {strip.x + sw * 0.616F, strip.y + sh * 0.395F, sw * 0.238F, sh * 0.36F};
+  out.score = {strip.x + sw * 0.068F, strip.y + sh * 0.39F, sw * 0.5026F, sh * 0.416F};
+  out.status = {strip.x + sw * 0.625F, strip.y + sh * 0.39F, sw * 0.239F, sh * 0.416F};
 
   const float top = strip.y + sh + gap;
   float th = 0.0F;
