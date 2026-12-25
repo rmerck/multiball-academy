@@ -750,8 +750,8 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       [&](float alpha, float squash) {
         // A plain message (a hint, a rule's word) takes this window.
         if (now.message.empty()) {
-          text(renderer, now.status, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta, alpha,
-               squash);
+          text(renderer, now.statusShort.empty() ? now.status : now.statusShort,
+               r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta, alpha, squash);
           return;
         }
         say(renderer, phrase(magenta_, now.message), where.status, r.h * 0.25F, magenta, alpha,
@@ -830,7 +830,10 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   window(
       renderer, now, upper, item != nullptr,
       [&](float alpha, float squash) {
-        if (second.empty()) {
+        // With nothing to say, the table's status.
+        if (now.message.empty()) {
+          line(now.statusTop, rules.line1Y, 0.028F, 0.48F, lime, alpha, squash);
+        } else if (second.empty()) {
           line(first, rules.line1Y, 0.028F, 0.48F, lime, alpha, squash);
         } else {
           line(first, rules.line1Y - 0.019F, 0.026F, 0.48F, lime, alpha, squash);
@@ -851,6 +854,10 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   window(
       renderer, now, lower, below,
       [&](float alpha, float squash) {
+        if (!now.statusBottom.empty()) {
+          line(now.statusBottom, rules.line2Y, 0.028F, 0.48F, cyan, alpha, squash);
+          return;
+        }
         line("BEST", rules.line2Y - 0.035F, 0.020F, 0.44F, cyan, alpha, squash);
         line(grouped(now.best), rules.line2Y, 0.023F, 0.48F, gold, alpha, squash);
       },

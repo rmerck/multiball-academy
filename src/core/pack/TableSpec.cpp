@@ -467,6 +467,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.ballRadius = r.number(doc["ballDiameter"], "ballDiameter", 2.0, 1000.0) * 0.5F;
   t.balls = r.integer(doc["balls"], "balls", 3, 1, 10);
   t.ballSaveSeconds = r.optional(doc["ballSaveSeconds"], "ballSaveSeconds", 0.0, 0.0, 120.0);
+  t.tiltDecaySeconds = r.optional(doc["tiltDecaySeconds"], "tiltDecaySeconds", 5.0, 1.0, 120.0);
 
   const Json& plunger = doc["plunger"];
   t.ballStart = r.point(plunger["ball"], "plunger.ball");

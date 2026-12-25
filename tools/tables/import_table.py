@@ -44,7 +44,16 @@ OPENING_SIDES = 16
 # name it does not know, so a new table is listed here once it has one.
 TABLES = {"abyss_carnival": {"script": "abyss_carnival"},
           # rules.ballSaveSeconds.ballStart.
-          "neon_monster_jam": {"script": "voltage_fang_festival", "ballSaveSeconds": 13}}
+          "neon_monster_jam": {"script": "voltage_fang_festival", "ballSaveSeconds": 13},
+          # rules.ballSaveSeconds and tiltWarningDecaySec.
+          "molten_sugar_kingdom": {"script": "molten_sugar_kingdom", "ballSaveSeconds": 15,
+                                   "tiltDecaySeconds": 5.5}}
+# Diverters that bar the way at rest: the blade stands at its rest angle until
+# the rules open it. The others are down until the rules swing them out.
+REST_BLOCKS = {"diverter_lava_gate"}
+# Tables whose presentation.overlap.tableOverrides are added to the shared show
+# policy (the other tables were built without them).
+OVERLAP_OVERRIDES = {"molten_sugar_kingdom"}
 
 # Triggers in audio.json that the engine knows by another name.
 TRIGGERS = {
@@ -65,7 +74,9 @@ MESSAGE_KEYS = {
 # designer: left out, and said so on every import. Without them none of
 # Voltage's lines takes the score's place.
 REFUSED_MESSAGE_KEYS = {
-    "neon_monster_jam": {"replacesScore", "replacesScoreSec", "boardAnim"}}
+    "neon_monster_jam": {"replacesScore", "replacesScoreSec", "boardAnim"},
+    # stripHoldSec says the first; tubePulseColor is what the second is for.
+    "molten_sugar_kingdom": {"stripReplacesScoreSec", "tintFlash"}}
 # Sprites the rules know by a shorter name than their sheet's.
 SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_anglerfish_body": "canopy", "toy_ferris_base": "ferris_base",
@@ -232,6 +243,8 @@ class Builder:
             for name, value in policy.get("trackPrimitives", {}).get("namedColors", {}).items():
                 named[name] = [int(value[i:i + 2], 16) for i in (1, 3, 5)]
         out["colors"] = {**named, **COLORS, **TINTS, **d.get("colors", {})}
+        if d.get("tableId") in OVERLAP_OVERRIDES and "showPolicy" in out:
+            out["showPolicy"], out["shows"] = table_overrides(d, out["showPolicy"], out["shows"])
 
         groups = {}
         for lamp in d["lamps"]:
@@ -580,9 +593,10 @@ class Builder:
             turn = math.radians(degrees)
             return [round(pivot[0] + diverter["length"] * math.cos(turn), 2),
                     round(pivot[1] + diverter["length"] * math.sin(turn), 2)]
+        bars = diverter["id"] in REST_BLOCKS
         self.element(type="wall", id=diverter["id"],
-                     points=[pivot, tip(diverter["activeAngleDeg"])], radius=2.5,
-                     down=True, restitution=0.35)
+                     points=[pivot, tip(diverter["restAngleDeg" if bars else "activeAngleDeg"])],
+                     radius=2.5, down=not bars, restitution=0.35)
         self.mech_sprite(diverter, pivot, diverter["frame"],
                          angle=diverter["placement"]["closed"])
 
@@ -743,6 +757,27 @@ def ship_wav(source: Path, target: Path) -> None:
         w.setsampwidth(width)
         w.setframerate(rate)
         w.writeframes(data)
+
+
+def table_overrides(layout: dict, policy: dict, shows: list) -> tuple[dict, list]:
+    """The shared policy with the table's own coalescing rules, and the shows
+    with its other names for events turned into the ones the rules say."""
+    own = layout["presentation"]["overlap"]["tableOverrides"]
+    other = own.get("eventAliases", {})
+
+    def known(name):
+        return other.get(name, name)
+
+    def rename(show):
+        return {key: ([known(n) for n in value] if key in ("triggers", "until", "cancelOnEvents")
+                      else known(value) if key == "trigger" else value)
+                for key, value in show.items()}
+    same = policy.get("sameFrameCoalescing", {})
+    rules = same.get("rules", []) + [
+        {"winner": known(rule["winner"]), "suppresses": [known(n) for n in rule["suppresses"]]}
+        for rule in own.get("sameFrameCoalescingTableOverrides", [])]
+    return ({**policy, "sameFrameCoalescing": {**same, "rules": rules}},
+            [rename(show) for show in shows])
 
 
 def message_line(table: str, show: str, line: dict) -> dict:

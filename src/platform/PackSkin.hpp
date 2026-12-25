@@ -38,6 +38,11 @@ class PackSkin {
     std::string status;   // Ball, multiplier.
     std::string message;  // What the table is saying, if anything.
     std::string subtitle;  // A light show's second line.
+    // The table's status readout between callouts; empty: none. Two lines
+    // for the panel's third window and a short one for the strip's narrow bay.
+    std::string statusTop;
+    std::string statusBottom;
+    std::string statusShort;
     float scoreScale = 1.0F;
     int jewelShift = 0;  // A light show's chase along the jewels.
     std::array<bool, pack::kJewels> jewels{};

@@ -78,7 +78,7 @@ struct LiveValue {
   std::string_view text;  // Said instead of the number, if not empty.
 };
 struct LiveValues {
-  static constexpr std::size_t kMax = 12;
+  static constexpr std::size_t kMax = 24;
   std::array<LiveValue, kMax> all{};
   std::size_t count = 0;
   // Adds or replaces; past kMax it is left out.
@@ -150,6 +150,15 @@ class PackGame {
   [[nodiscard]] bool gameOver() const noexcept { return over_; }
   [[nodiscard]] bool tilted() const noexcept { return tilted_; }
   [[nodiscard]] bool ballSaveLit() const noexcept { return saveSteps_ > 0; }
+  [[nodiscard]] double ballSaveSecondsLeft() const noexcept {
+    return static_cast<double>(saveSteps_) * kStepSeconds;
+  }
+  // With those still to be served or saved.
+  [[nodiscard]] int ballsInPlay() const noexcept {
+    return static_cast<int>(ballCount()) + queued_;
+  }
+  // The script's status readout: see TableScript::status.
+  [[nodiscard]] std::string_view status(LiveValues& values) const;
   [[nodiscard]] const std::string& message() const noexcept { return message_; }
   [[nodiscard]] bool ballAwaitingLaunch() const noexcept;
   [[nodiscard]] float plungerPull() const noexcept { return pull_; }  // 0 to 1.

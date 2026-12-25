@@ -276,6 +276,7 @@ struct TableSpec {
   float ballRadius = 0.0F;
   int balls = 3;
   float ballSaveSeconds = 0.0F;
+  float tiltDecaySeconds = 5.0F;  // A nudge's warning is forgotten after this.
 
   Vec2 ballStart{};
   float plungerTravel = 40.0F;

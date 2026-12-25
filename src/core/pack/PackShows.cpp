@@ -159,7 +159,8 @@ void PackShows::fill(const PackGame& game, const Running& running, std::string_v
     into += text.substr(0, open);
     const std::string_view key = text.substr(open + 1, close - open - 1);
     text.remove_prefix(close + 1);
-    const bool sum = key == "points" || key == "base" || key == "total" || key == "best";
+    const bool sum = key == "points" || key == "base" || key == "total" || key == "best" ||
+                     key == "pot";
     if (const LiveValue* value = running.values.find(key)) {
       if (!value->text.empty()) {
         into += value->text;
@@ -181,6 +182,20 @@ void PackShows::fill(const PackGame& game, const Running& running, std::string_v
     }
     // Anything else no one has said: nothing stands there.
   }
+}
+
+bool PackShows::status(const PackGame& game, StatusWords& into) const {
+  Running now;
+  const std::string_view state = game.status(now.values);
+  for (const StatusLines& lines : game.spec().presentation.status) {
+    if (lines.state == state) {
+      fill(game, now, lines.top, into.top);
+      fill(game, now, lines.bottom, into.bottom);
+      fill(game, now, lines.strip, into.strip);
+      return true;
+    }
+  }
+  return false;
 }
 
 bool PackShows::replaces(const PackGame& game, std::size_t cue) const noexcept {

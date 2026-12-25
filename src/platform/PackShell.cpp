@@ -511,6 +511,11 @@ PackSkin::Readout PackShell::readout() const {
     if (now.board.item != nullptr || now.message == covered_) {
       now.message.clear();
     }
+    if (pack::PackShows::StatusWords said; shows_.status(*game_, said)) {
+      now.statusTop = std::move(said.top);
+      now.statusBottom = std::move(said.bottom);
+      now.statusShort = std::move(said.strip);
+    }
     if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
       const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(item->fxSheet)];
       float w = 0.0F;

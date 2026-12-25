@@ -969,6 +969,10 @@ void PackGame::countOut(const InputState& input) {
   }
 }
 
+std::string_view PackGame::status(LiveValues& values) const {
+  return script_ && !over_ && !tilted_ ? script_->status(*this, values) : std::string_view();
+}
+
 void PackGame::fire(const std::string& event) { pending_.push_back(event); }
 
 void PackGame::run(const Action& a) {
@@ -1563,7 +1567,8 @@ void PackGame::driveParts(const InputState& input) {
       raiseMoment(warnings_ == 1 ? "tilt:warn_1" : "tilt:warn_2");
     }
   }
-  if (warnings_ > 0 && !tilted_ && steps_ % steps(5.0) == 0) {
+  if (warnings_ > 0 && !tilted_ &&
+      steps_ % steps(static_cast<double>(spec_.tiltDecaySeconds)) == 0) {
     --warnings_;
   }
 }
@@ -1586,7 +1591,13 @@ void PackGame::readContacts() {
       const std::size_t index = tag - 1;
       const Element& e = spec_.elements[index];
       Part& part = parts_[index];
-      if (part.cooldown > 0 || part.down || e.kind == Element::Kind::Flipper || tilted_) {
+      if (e.kind == Element::Kind::Flipper) {
+        if (script_ && script_->hearsTouches() && !tilted_) {
+          fire("touch:" + e.id);
+        }
+        continue;
+      }
+      if (part.cooldown > 0 || part.down || tilted_) {
         continue;
       }
       // A riser still coming up is solid, but only one that is up is struck.

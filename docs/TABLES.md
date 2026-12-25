@@ -14,6 +14,7 @@ Coordinates are the table's own units, x right and y down. Angles are degrees, p
 | `id`, `title` | `id` is the folder's name |
 | `width`, `height`, `ballDiameter` | Any shape and size |
 | `balls`, `ballSaveSeconds` | Balls in a game (3), ball save after each serve (0) |
+| `tiltDecaySeconds` | A nudge warning is forgotten after this long (5) |
 | `plunger` | `ball` [x, y], `travel`, `maxSpeed` (units a second), `direction` [x, y] |
 | `art` | `background`, `ball`, and optional `overlay` (drawn over balls of level 0) and `backgroundLit` (the background with its lights on, blended over it as far as a script's `setDeckLight` says, always eased). With `giMask` (a grey picture of where that light falls, the three of one size) and a `showPolicy` that has a `compositeFormula`, the light and a show's tint follow the design's rule instead: `src/platform/DeckLight.hpp` |
 | `script` | Optional: the name of rules written in code (below) |
@@ -150,6 +151,12 @@ A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountS
 
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
 
+A script that needs to know which flipper made a shot says so (`hearsTouches`), and then hears `touch:<flipper id>` as a ball meets one. No other table gets the event.
+
+The converter keeps diverters that bar the way at rest (`REST_BLOCKS`) standing at their rest angle until the script opens them, and adds a design's `presentation.overlap.tableOverrides` for the tables in `OVERLAP_OVERRIDES`.
+
+A table that is built but not offered is named in `tables_off` in `cmake/GenerateAssetManifest.cmake`; take the name out to switch it on.
+
 ## Not yet supported
 
 Entering initials is the classic table's only. A table keeps its five best scores in `scores-<id>.txt`.
@@ -246,6 +253,8 @@ Every key is optional.
 Other keys are ignored.
 
 Flashers (lamps named `flasher_...`) are drawn over both levels.
+
+`baselineStatusDisplay` (when `enabled`) is what the board says between callouts: `widePanelLines` {state: [line, line]} and `portraitStripRightBay` {state: words}, with `{values}`. The states are the script's (`TableScript::status`). On the wide panel the two lines take the place of the best score; on the portrait strip the short one takes the place of the ball number.
 
 ### Show policy
 

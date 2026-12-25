@@ -1084,6 +1084,18 @@ struct ShowReader {
     p.jewelHz = field(hud, "jewelChaseHz", p.jewelHz, 0.0, 30.0);
     p.jewelFastHz = field(hud, "jewelChaseFastHz", p.jewelFastHz, 0.0, 30.0);
     trail(v["ballTrail"]);
+    const Json& readout = v["baselineStatusDisplay"];
+    if (!readout["enabled"].boolean()) {
+      return;
+    }
+    for (const auto& [state, lines] : readout["widePanelLines"].members()) {
+      if (p.status.size() >= 32 || lines.items().size() != 2) {
+        continue;
+      }
+      p.status.push_back({std::string(state), r.text(lines.items()[0], "status line", false),
+                          r.text(lines.items()[1], "status line", false),
+                          r.text(readout["portraitStripRightBay"][state], "status strip", false)});
+    }
   }
 
   void transition(const Json& v, Transition& into) {

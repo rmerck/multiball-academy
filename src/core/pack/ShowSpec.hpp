@@ -203,6 +203,16 @@ struct Policy {
   float window = 0.0F;
 };
 
+// The readout that stands between callouts while one of the script's states
+// holds (presentation.baselineStatusDisplay): the wide panel's two lines and
+// the portrait strip's narrow bay, with {values} to be filled in.
+struct StatusLines {
+  std::string state;
+  std::string top;
+  std::string bottom;
+  std::string strip;
+};
+
 struct Presentation {
   // The table's light in each state; below 0: the script says.
   std::array<float, kLightStates> gi{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
@@ -237,6 +247,7 @@ struct Presentation {
   float jewelHz = 4.5F;
   float jewelFastHz = 9.0F;
   Trail trail;
+  std::vector<StatusLines> status;
   Vec2 ringCenter{-1.0F, -1.0F};  // What "clockwise" goes round; below 0: the default.
   Policy policy;
 };

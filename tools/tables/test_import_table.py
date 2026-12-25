@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Checks import_table.py on the two ways a design may name what it draws."""
+import math
 import sys
 from pathlib import Path
 
@@ -96,6 +97,34 @@ def main() -> int:
             assert table == "abyss_carnival"
         else:
             assert table == "neon_monster_jam" and kept == {"title": "A"}
+    # A blade that bars the way at rest is there until the rules open it; the
+    # others' blades stay away until wanted.
+    blade = {"id": "diverter_lava_gate", "pivot": [100, 244], "length": 34.0,
+             "restAngleDeg": 32.0, "activeAngleDeg": 108.0, "sheet": "m", "frame": "b",
+             "placement": {"closed": 32.0, "open": 108.0, "offset": [0, 0], "scale": 1.0}}
+    for ident, angle, down in (("diverter_lava_gate", 32.0, False), ("diverter_other", 108.0, True)):
+        b = builder({"m": sheet("b")})
+        b.diverter({**blade, "id": ident})
+        wall = b.elements[0]
+        assert wall["down"] is down, wall
+        assert wall["points"][1] == [round(100 + 34 * math.cos(math.radians(angle)), 2),
+                                     round(244 + 34 * math.sin(math.radians(angle)), 2)], wall
+
+    # A table's own overlap rules and event names are added to the shared
+    # policy, for the tables that ask; the shared one is not changed.
+    layout = {"presentation": {"overlap": {"tableOverrides": {
+        "eventAliases": {"wizard:lit": "wizard_lit"},
+        "sameFrameCoalescingTableOverrides": [
+            {"winner": "wizard:lit", "suppresses": ["batch_poured"]}]}}}}
+    shared = {"sameFrameCoalescing": {"windowSec": 0.1, "rules": [
+        {"winner": "tilt", "suppresses": ["nudge"]}]}}
+    shows = [{"trigger": "wizard:lit", "until": ["wizard:lit"]}, {"triggers": ["wizard:lit", "a"]}]
+    policy, renamed = import_table.table_overrides(layout, shared, shows)
+    assert policy["sameFrameCoalescing"]["rules"][1] == {
+        "winner": "wizard_lit", "suppresses": ["batch_poured"]}
+    assert len(shared["sameFrameCoalescing"]["rules"]) == 1
+    assert renamed == [{"trigger": "wizard_lit", "until": ["wizard_lit"]},
+                       {"triggers": ["wizard_lit", "a"]}]
     print("import_table: ok")
     return 0
 
