@@ -229,7 +229,7 @@ class PackGame {
   void saveBall(double seconds);
   // Names the moment "multiball_start:<detail>", or with no detail
   // "multiball_start" when this is what begins a multiball.
-  void startMultiball(int ballsInPlay, std::string_view detail = {});
+  void startMultiball(int ballsInPlay, std::string_view detail = {}, std::uint64_t points = 0);
   [[nodiscard]] bool multiball() const noexcept { return multiball_; }
   [[nodiscard]] int multiplierValue() const noexcept { return multiplier_; }
   void addMultiplier(int by);

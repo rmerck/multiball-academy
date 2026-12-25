@@ -1039,6 +1039,84 @@ void endMultiball(Scripted& t) {
   t.tell("multiballEnd");
 }
 
+// What the moment of that name told for `event` says it paid; -1 if it was not
+// told.
+std::int64_t told(Scripted& t, std::string_view event, std::string_view moment) {
+  t.game.placeBall(0, {610, 900}, {});
+  t.game.step({});  // Forgets the moments before.
+  t.tell(event);
+  for (const pack::Moment& m : t.game.moments()) {
+    if (m.name == moment) {
+      return static_cast<std::int64_t>(m.points);
+    }
+  }
+  return -1;
+}
+
+// Every moment whose text shows {points} is told an amount.
+void packCheckAbyssToldAmounts() {
+  Scripted maw;
+  maw.tell("enter:hole_maw_lock");
+  maw.tell("enter:hole_maw_lock");
+  CHECK(told(maw, "enter:hole_maw_lock", "multiball_start:maw") == 500'000);
+  maw.tell("enter:hole_maw_lock");
+  maw.tell("enter:hole_maw_lock");
+  CHECK(told(maw, "enter:hole_maw_lock", "super_lit:maw") == 5'000'000);
+
+  Scripted ferris;
+  ferris.tell("enter:loop_ferris");
+  ferris.tell("enter:loop_ferris");
+  ferris.tell("enter:loop_ferris");
+  CHECK(told(ferris, "enter:loop_ferris", "multiball_start:ferris") == 500'000);
+
+  Scripted rave;
+  startModes(rave, 1);
+  CHECK(told(rave, "hit:bumper_jelly_uv", "mode_step:jelly_rave") == 125'000);
+  for (int i = 0; i < 16; ++i) {
+    rave.tell("hit:bumper_jelly_uv");
+  }
+  CHECK(told(rave, "hit:bumper_jelly_uv", "mode_lit:jelly_rave") == 3'000'000);
+
+  Scripted blitz;
+  startModes(blitz, 6);  // One visit goes on the extra ball of the fourth mode.
+  CHECK(told(blitz, "hit:target_ride_r", "mode_step:ticket_blitz") == 15'000);
+
+  Scripted dive;
+  startModes(dive, 7);
+  CHECK(told(dive, "rail:ramp_abyss_drop", "mode_step:abyss_dive") == 100'000);
+  CHECK(told(dive, "enter:hole_maw_lock", "mode_step:abyss_dive") == 250'000);
+  CHECK(told(dive, "rail:ramp_tidal_coaster", "mode_step:abyss_dive") == 125'000);
+
+  Scripted show;
+  startModes(show, 3);
+  for (int i = 0; i < 3; ++i) {
+    show.tell("enter:hole_maw_lock");
+  }
+  endMultiball(show);
+  // The Showdown doubles everything it pays, its own start among them.
+  CHECK(told(show, "enter:hole_ticket_booth", "multiball_start:showdown") == 2'000'000);
+
+  Scripted wizard;
+  startModes(wizard, 7);
+  for (int i = 0; i < 3; ++i) {
+    wizard.tell("enter:hole_maw_lock");
+  }
+  endMultiball(wizard);
+  wizard.wait(45.0);
+  for (int i = 0; i < 4; ++i) {
+    wizard.tell("enter:loop_ferris");
+  }
+  endMultiball(wizard);
+  CHECK(told(wizard, "enter:hole_ticket_booth", "mode_start:wizard") == 1'000'000);
+  wizard.tell("enter:hole_maw_lock");
+  wizard.tell("enter:hole_maw_lock");
+  CHECK(told(wizard, "enter:hole_maw_lock", "super_lit:wizard") == 10'000'000);
+  wizard.tell("enter:hole_maw_lock");  // The first super.
+  for (int i = 0; i < 3; ++i) {
+    wizard.tell("rail:ramp_tidal_coaster");
+  }
+}
+
 void packCheckAbyssWizardAndCheer() {
   Scripted t;
   t.tell("enter:roll_tick_t");
@@ -2224,6 +2302,7 @@ void testPack() {
   packCheckAbyssPrismSurge();
   packCheckAbyssMawJackpots();
   packCheckAbyssWizardAndCheer();
+  packCheckAbyssToldAmounts();
   packCheckAbyssSpinner();
   packCheckAbyssLowerLanes();
   packCheckAbyssVoltageTimeAndJaw();

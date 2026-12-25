@@ -963,12 +963,12 @@ void PackGame::saveBall(double length) {
   saveSteps_ = steps(std::clamp(length, 0.0, 600.0));
 }
 
-void PackGame::startMultiball(int ballsInPlay, std::string_view detail) {
+void PackGame::startMultiball(int ballsInPlay, std::string_view detail, std::uint64_t points) {
   const int wanted = std::min(ballsInPlay, static_cast<int>(kMaxBalls));
   const int have = static_cast<int>(ballCount()) + queued_;
   setValue("balls", std::int64_t{std::max(wanted, have)});
   if (!detail.empty()) {
-    raiseMoment("multiball_start:" + std::string(detail));
+    raiseMoment("multiball_start:" + std::string(detail), points);
   } else if (wanted > have && !multiball_) {
     raiseMoment("multiball_start");
   }
