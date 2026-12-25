@@ -147,7 +147,7 @@ Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"cou
 
 Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
-A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's table is not shipped yet: its script is tested on a table of the test's own (tests/VoltageTest.cpp). It saves only the fields its design lists, and works out the rest from the balls in play when a game is loaded.
+A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's table is built but not offered yet (below): its rules are tested on a table of the test's own, and a whole game is played on the built one (tests/VoltageTest.cpp). It saves only the fields its design lists, and works out the rest from the balls in play when a game is loaded.
 
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
 
@@ -155,7 +155,14 @@ A script that needs to know which flipper made a shot says so (`hearsTouches`), 
 
 The converter keeps diverters that bar the way at rest (`REST_BLOCKS`) standing at their rest angle until the script opens them, and adds a design's `presentation.overlap.tableOverrides` for the tables in `OVERLAP_OVERRIDES`.
 
-A table that is built but not offered yet lives in `assets_off/` (the same layout as `assets/`), so none of its files are copied into the game. To switch Molten Sugar Kingdom on: `git mv assets_off/tables/molten_sugar_kingdom assets/tables/ && git mv assets_off/tables/interface/molten_sugar_kingdom assets/tables/interface/`, then in `tools/art/SHA256SUMS` replace `assets_off/` with `assets/` and in `tests/MoltenTest.cpp` drop `/../../assets_off/tables`.
+A table that is built but not offered yet lives in `assets_off/` (the same layout as `assets/`), so none of its files are copied into the game: Molten Sugar Kingdom (`molten_sugar_kingdom`) and Voltage Fang Festival (`neon_monster_jam`). To switch one on:
+
+1. `git mv assets_off/tables/<id> assets/tables/ && git mv assets_off/tables/interface/<id> assets/tables/interface/`
+2. In `tools/art/SHA256SUMS`, replace `assets_off/` with `assets/` on its lines.
+3. In its test (`tests/MoltenTest.cpp` or `tests/VoltageTest.cpp`), drop `/../../assets_off/tables`.
+4. Run `import_menus.py` naming every table of the build (below) and update the menu pictures' sums, or the table has no card, how-to pages or tab art.
+
+`import_table.py` rebuilds a table where it lies. `import_interface.py` writes only `assets/tables/interface/`, after clearing it, so a switched-off table's skin is imported elsewhere and moved.
 
 ## Not yet supported
 

@@ -1,7 +1,9 @@
-// Voltage Fang Festival's rules (design 4.3), on a table of the test's own:
-// the design's table is not shipped yet.
+// Voltage Fang Festival's rules (design 4.3), on a table of the test's own, and
+// a game on the table as built in assets_off/: it is not offered yet.
 #include <array>
 #include <cstdint>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <set>
@@ -649,9 +651,41 @@ void saved() {
   CHECK(loaded.ball() == game.ball());
 }
 
+// The table as built loads with every file it names, and a whole game can be
+// played on it.
+void builtTable() {
+  const std::string folder =
+      std::string(PINBALL_TABLES_DIR) + "/../../assets_off/tables/neon_monster_jam/";
+  std::ifstream file(folder + "table.json");
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  std::string error;
+  auto spec = pack::loadTable(json, error);
+  CHECK(spec.has_value());
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  CHECK(spec->script == "voltage_fang_festival");
+  CHECK(spec->ballSaveSeconds == 13.0F);
+  for (const std::string& name : pack::tableFiles(*spec)) {
+    CHECK(std::ifstream(folder + name).good());
+  }
+  pack::PackGame game(std::move(*spec));
+  for (int i = 0; i < 600'000 && !game.gameOver(); ++i) {
+    pinball::InputState in;
+    in.plunger = i % 600 < 90;
+    in.leftFlipper = i % 170 < 20;
+    in.rightFlipper = i % 190 < 20;
+    game.step(in);
+  }
+  CHECK(game.gameOver());
+  CHECK(game.score() > 0);
+}
+
 }  // namespace
 
 void testVoltage() {
+  builtTable();
   recruits();
   relay();
   multipliers();
