@@ -1910,8 +1910,8 @@
       "id": "lamp_shot_soundboard_pip_1",
       "type": "lamp_insert",
       "center": [
-        348.3,
-        639.2
+        350.0,
+        638.0
       ],
       "shape": "bolt",
       "color": "purple",
@@ -1926,8 +1926,8 @@
       "id": "lamp_shot_soundboard_pip_2",
       "type": "lamp_insert",
       "center": [
-        335.7,
-        653.5
+        338.8,
+        650.9
       ],
       "shape": "bolt",
       "color": "purple",
@@ -1942,8 +1942,8 @@
       "id": "lamp_shot_rok_bank_arrow",
       "type": "lamp_insert",
       "center": [
-        142.5,
-        660.5
+        145.5,
+        668.5
       ],
       "shape": "arrow",
       "color": "red",
@@ -1958,8 +1958,8 @@
       "id": "lamp_shot_rok_bank_pip_1",
       "type": "lamp_insert",
       "center": [
-        175.6,
-        680.7
+        168.0,
+        696.5
       ],
       "shape": "bolt",
       "color": "red",
@@ -1974,8 +1974,8 @@
       "id": "lamp_shot_rok_bank_pip_2",
       "type": "lamp_insert",
       "center": [
-        177.0,
-        697.0
+        179.0,
+        709.0
       ],
       "shape": "bolt",
       "color": "red",
@@ -2294,8 +2294,8 @@
       "id": "lamp_drop_rok_k",
       "type": "lamp_insert",
       "center": [
-        136.0,
-        625.0
+        134.0,
+        636.5
       ],
       "shape": "pick",
       "color": "red",
@@ -2310,8 +2310,8 @@
       "id": "lamp_target_amp_a",
       "type": "lamp_insert",
       "center": [
-        132.5,
-        270.0
+        135.0,
+        268.0
       ],
       "shape": "bolt",
       "color": "yellow",
@@ -2327,7 +2327,7 @@
       "type": "lamp_insert",
       "center": [
         135.0,
-        288.0
+        287.5
       ],
       "shape": "bolt",
       "color": "yellow",
@@ -2342,8 +2342,8 @@
       "id": "lamp_target_amp_p",
       "type": "lamp_insert",
       "center": [
-        124.0,
-        314.0
+        123.5,
+        313.5
       ],
       "shape": "bolt",
       "color": "yellow",
@@ -3356,6 +3356,7 @@
     "coreSignature": "BUILD THE MONSTER BAND \u2014 every game begins with Drums alone; each recruited bandmate unmutes their synchronized live music stem on the beat, Full Band Multiball is the first time all 4 instruments rock together, and a non-tilted final-ball drain triggers the Crowd Encore Chant!",
     "musicLayers": {
       "syncMode": "sample_locked_parallel_loops",
+      "bpm": 148,
       "sampleRateHz": 48000,
       "channels": 2,
       "bitDepth": 16,
@@ -3363,13 +3364,16 @@
       "stems": [
         {
           "id": "music_main",
+          "name": "drums",
           "file": "music_stem_drums.wav",
           "instrument": "Drums",
           "bandmate": "Sparks the Drummer",
-          "activeByDefault": true
+          "activeByDefault": true,
+          "recruitEvent": "ball"
         },
         {
           "id": "music_layer_bass",
+          "name": "bass",
           "file": "music_stem_bass.wav",
           "instrument": "Fuzz Bass",
           "bandmate": "Fuzz the Bassist",
@@ -3378,6 +3382,7 @@
         },
         {
           "id": "music_layer_guitar",
+          "name": "guitar",
           "file": "music_stem_guitar.wav",
           "instrument": "Electric Guitar",
           "bandmate": "Riff the Guitarist",
@@ -3386,15 +3391,25 @@
         },
         {
           "id": "music_layer_lead",
+          "name": "lead",
           "file": "music_stem_lead.wav",
-          "instrument": "Kaiju Vocals",
+          "instrument": "Kaiju Lead + Vocal Roars",
           "bandmate": "Rex Decibel",
           "activeByDefault": false,
           "recruitEvent": "mode_start:band_vocals"
         }
       ],
-      "fullBandMixTrack": "music_multiball",
+      "fullBandMixTrack": "music_main",
+      "fullBandActiveStems": [
+        "drums",
+        "bass",
+        "guitar",
+        "lead"
+      ],
+      "fullBandMixNote": "FULL BAND MULTIBALL keeps `music_main` (148 BPM) playing continuously with ALL 4 SYNCED STEMS ON (`drums + bass + guitar + lead`) for the entire multiball \u2014 never switching away to `music_multiball`!",
+      "hypeDuelTrack": "music_multiball",
       "encoreFinaleTrack": "music_wizard",
+      "encoreChantTrack": "music_wizard",
       "postTiltRestartRule": "On tilt, all music stems mute immediately (`music: stop`); on next ball serve / launch, active band stems (`music_main` + any carried-over recruited bandmates) restart cleanly from bar 1."
     },
     "ballSaveSeconds": {
@@ -3538,7 +3553,7 @@
         },
         "vocals": {
           "event": "mode_start:band_vocals",
-          "stem": "stem_vocals",
+          "stem": "stem_lead",
           "howFirstCycle": "1 direct shot into open hole_kaiju_mouth",
           "howNextCycles": "2 direct shots into open hole_kaiju_mouth",
           "recruitPoints": 750000,
@@ -3546,8 +3561,15 @@
         }
       },
       "fullBandMultiball": {
-        "trigger": "Recruiting all 3 bandmates (so all 4 instruments \u2014 Drums, Bass, Guitar, Vocals \u2014 rock together for the first time!).",
+        "trigger": "Recruiting all 3 bandmates (so all 4 synced stems \u2014 Drums, Bass, Guitar, Kaiju Lead + Vocal Roars \u2014 rock together continuously on `music_main` at 148 BPM for the ENTIRE multiball!).",
         "event": "multiball_start:full_band",
+        "musicTrack": "music_main",
+        "activeStems": [
+          "drums",
+          "bass",
+          "guitar",
+          "lead"
+        ],
         "balls": 3,
         "ballSaveSec": 14.0,
         "timed": false,
@@ -3923,7 +3945,7 @@
     },
     {
       "event": "mode_start:band_vocals",
-      "when": "Rex Decibel recruited at Kaiju Mouth \u2014 stem_vocals unmutes on the beat",
+      "when": "Rex Decibel recruited at Kaiju Mouth \u2014 stem_lead (Kaiju vocal roars + lead guitar) unmutes on the beat",
       "values": [
         "points",
         "band"
@@ -3931,7 +3953,7 @@
     },
     {
       "event": "multiball_start:full_band",
-      "when": "all 4 instruments live \u2014 3-ball Full Band Multiball erupts",
+      "when": "all 4 synced stems live on music_main (148 BPM) \u2014 3-ball Full Band Multiball erupts",
       "values": [
         "balls",
         "band"
@@ -7352,8 +7374,20 @@
           }
         },
         {
-          "music": "music_multiball",
-          "t": 0.8
+          "music": "music_main",
+          "t": 0.0
+        },
+        {
+          "music": "music_layer_bass",
+          "t": 0.0
+        },
+        {
+          "music": "music_layer_guitar",
+          "t": 0.0
+        },
+        {
+          "music": "music_layer_lead",
+          "t": 0.0
         },
         {
           "sound": "sfx_kaiju_jaw",
@@ -7389,7 +7423,7 @@
         }
       ],
       "trigger": "multiball_start:full_band",
-      "music": "music_multiball",
+      "music": "music_main",
       "demoRisingState": "pyro_up_idle",
       "demoBalls": [
         {
@@ -11702,6 +11736,10 @@
           "seconds": 2.4
         },
         {
+          "music": "music_wizard",
+          "t": 2.43
+        },
+        {
           "sound": "sfx_crowd_encore_chant",
           "t": 0.0
         },
@@ -11735,6 +11773,7 @@
         }
       ],
       "trigger": "multiball_start:encore_chant",
+      "music": "music_wizard",
       "demoScoreStart": 38000000,
       "demoScoreEnd": 38000000,
       "demoValues": {
@@ -11802,7 +11841,7 @@
           "bloomRadius": 146.0
         },
         {
-          "music": "music_multiball",
+          "music": "music_wizard",
           "t": 0.0
         },
         {
@@ -11834,7 +11873,7 @@
         }
       ],
       "trigger": "mode_start:encore_ball",
-      "music": "music_multiball",
+      "music": "music_wizard",
       "demoValues": {
         "seconds": "15"
       }

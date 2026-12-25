@@ -398,17 +398,20 @@ def build_layout():
         ("shot_crowd_ramp",  184.0, 366.0, -18.0, "red",    (0.30, 0.95)),
         ("shot_kaiju_mouth", 258.0, 312.0,   0.0, "yellow", (0.00, 1.00)),
         ("shot_guitar_ramp", 322.0, 360.0,  16.0, "blue",   (-0.26, 0.96)),
-        ("shot_soundboard",  374.0, 610.0,  42.0, "purple", (-0.66, 0.75)),
     ]:
         add_lamp(f"lamp_{sname}_arrow", sx, sy, "arrow", col, "shot_arrows", angle=ang, size=22.0)
         for k in range(1, 3):
             px = sx + dx * (20 + k * 19)
             py = sy + dy * (20 + k * 19)
             add_lamp(f"lamp_{sname}_pip_{k}", px, py, "bolt", col, "shot_pips", size=12.0)
-    # Left R-O-K bank arrow + pips snapped cleanly onto painted chrome sockets around the purple floor bolt!
-    add_lamp("lamp_shot_rok_bank_arrow", 142.5, 660.5, "arrow", "red", "shot_arrows", angle=-34.0, size=22.0)
-    add_lamp("lamp_shot_rok_bank_pip_1", 175.6, 680.7, "bolt",  "red", "shot_pips",   size=12.0)
-    add_lamp("lamp_shot_rok_bank_pip_2", 177.0, 697.0, "bolt",  "red", "shot_pips",   size=12.0)
+    # Right Soundboard scoop shot arrow + 2 pips snapped dead-center onto native 4K chrome sockets!
+    add_lamp("lamp_shot_soundboard_arrow", 374.0, 610.0, "arrow", "purple", "shot_arrows", angle=42.0, size=22.0)
+    add_lamp("lamp_shot_soundboard_pip_1", 350.0, 638.0, "bolt",  "purple", "shot_pips",   size=12.0)
+    add_lamp("lamp_shot_soundboard_pip_2", 338.8, 650.9, "bolt",  "purple", "shot_pips",   size=12.0)
+    # Left R-O-K bank arrow + pips snapped dead-center onto native 4K chrome sockets around the purple floor bolt!
+    add_lamp("lamp_shot_rok_bank_arrow", 145.5, 668.5, "arrow", "red", "shot_arrows", angle=-34.0, size=22.0)
+    add_lamp("lamp_shot_rok_bank_pip_1", 168.0, 696.5, "bolt",  "red", "shot_pips",   size=12.0)
+    add_lamp("lamp_shot_rok_bank_pip_2", 179.0, 709.0, "bolt",  "red", "shot_pips",   size=12.0)
 
     # TWIN VERTICAL RAINBOW EQUALIZER VU-METER COLUMNS (centered on x = 250: cols at 224 & 276, 10 bars!)
     left_eq_modes = [
@@ -431,12 +434,14 @@ def build_layout():
     for i, lx in enumerate([232.0, 258.0, 284.0], start=1):
         add_lamp(f"lamp_kaiju_charge_{i}", lx, 272.0, "pick", "yellow", "kaiju_charge", size=14.0)
     for idx_d, dt in enumerate(drop_targets):
-        ox_d = 16.5 if idx_d == 2 else 22.0
-        oy_d = -3.0 if idx_d == 2 else -2.0
-        add_lamp(f"lamp_{dt['id']}", (dt["a"][0] + dt["b"][0]) / 2.0 + ox_d, (dt["a"][1] + dt["b"][1]) / 2.0 + oy_d, "pick", "red", "bank_rok", size=14.0)
-    for idx_a, (ox, oy) in enumerate([(6.5, 18.0), (21.0, 6.0), (22.0, 2.0)]):
+        if idx_d == 2:
+            # Clear of neon pink lightning bolt elbow while aligned beside drop_rok_k
+            add_lamp(f"lamp_{dt['id']}", 134.0, 636.5, "pick", "red", "bank_rok", size=14.0)
+        else:
+            add_lamp(f"lamp_{dt['id']}", (dt["a"][0] + dt["b"][0]) / 2.0 + 22.0, (dt["a"][1] + dt["b"][1]) / 2.0 - 2.0, "pick", "red", "bank_rok", size=14.0)
+    for idx_a, (lx, ly) in enumerate([(135.0, 268.0), (135.0, 287.5), (123.5, 313.5)]):
         st = standup_targets[idx_a]
-        add_lamp(f"lamp_{st['id']}", st["center"][0] + ox, st["center"][1] + oy, "bolt", "yellow", "bank_amp", size=14.0)
+        add_lamp(f"lamp_{st['id']}", lx, ly, "bolt", "yellow", "bank_amp", size=14.0)
     for st in standup_targets[3:6]:
         add_lamp(f"lamp_{st['id']}", st["center"][0] + 22.0, st["center"][1] + 2.0, "pick", "blue", "bank_solo", size=14.0)
     add_lamp("lamp_target_speaker_hi",  370.0, 558.0, "hex", "purple", "bank_speaker", size=14.0)

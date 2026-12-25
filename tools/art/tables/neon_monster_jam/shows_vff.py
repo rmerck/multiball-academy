@@ -246,18 +246,23 @@ def build_rules() -> dict:
         "coreSignature": "BUILD THE MONSTER BAND — every game begins with Drums alone; each recruited bandmate unmutes their synchronized live music stem on the beat, Full Band Multiball is the first time all 4 instruments rock together, and a non-tilted final-ball drain triggers the Crowd Encore Chant!",
         "musicLayers": {
             "syncMode": "sample_locked_parallel_loops",
+            "bpm": 148,
             "sampleRateHz": 48000,
             "channels": 2,
             "bitDepth": 16,
             "beatQuantizedFadeMs": 220,
             "stems": [
-                {"id": "music_main",         "file": "music_stem_drums.wav",  "instrument": "Drums",           "bandmate": "Sparks the Drummer",  "activeByDefault": True},
-                {"id": "music_layer_bass",   "file": "music_stem_bass.wav",   "instrument": "Fuzz Bass",       "bandmate": "Fuzz the Bassist",    "activeByDefault": False, "recruitEvent": "mode_start:band_bass"},
-                {"id": "music_layer_guitar", "file": "music_stem_guitar.wav", "instrument": "Electric Guitar", "bandmate": "Riff the Guitarist",  "activeByDefault": False, "recruitEvent": "mode_start:band_guitar"},
-                {"id": "music_layer_lead",   "file": "music_stem_lead.wav",   "instrument": "Kaiju Vocals",    "bandmate": "Rex Decibel",         "activeByDefault": False, "recruitEvent": "mode_start:band_vocals"},
+                {"id": "music_main",         "name": "drums",  "file": "music_stem_drums.wav",  "instrument": "Drums",                    "bandmate": "Sparks the Drummer",  "activeByDefault": True,  "recruitEvent": "ball"},
+                {"id": "music_layer_bass",   "name": "bass",   "file": "music_stem_bass.wav",   "instrument": "Fuzz Bass",                "bandmate": "Fuzz the Bassist",    "activeByDefault": False, "recruitEvent": "mode_start:band_bass"},
+                {"id": "music_layer_guitar", "name": "guitar", "file": "music_stem_guitar.wav", "instrument": "Electric Guitar",          "bandmate": "Riff the Guitarist",  "activeByDefault": False, "recruitEvent": "mode_start:band_guitar"},
+                {"id": "music_layer_lead",   "name": "lead",   "file": "music_stem_lead.wav",   "instrument": "Kaiju Lead + Vocal Roars", "bandmate": "Rex Decibel",         "activeByDefault": False, "recruitEvent": "mode_start:band_vocals"},
             ],
-            "fullBandMixTrack": "music_multiball",
+            "fullBandMixTrack": "music_main",
+            "fullBandActiveStems": ["drums", "bass", "guitar", "lead"],
+            "fullBandMixNote": "FULL BAND MULTIBALL keeps `music_main` (148 BPM) playing continuously with ALL 4 SYNCED STEMS ON (`drums + bass + guitar + lead`) for the entire multiball — never switching away to `music_multiball`!",
+            "hypeDuelTrack": "music_multiball",
             "encoreFinaleTrack": "music_wizard",
+            "encoreChantTrack": "music_wizard",
             "postTiltRestartRule": "On tilt, all music stems mute immediately (`music: stop`); on next ball serve / launch, active band stems (`music_main` + any carried-over recruited bandmates) restart cleanly from bar 1.",
         },
         "ballSaveSeconds": {
@@ -365,7 +370,7 @@ def build_rules() -> dict:
                 },
                 "vocals": {
                     "event": "mode_start:band_vocals",
-                    "stem": "stem_vocals",
+                    "stem": "stem_lead",
                     "howFirstCycle": "1 direct shot into open hole_kaiju_mouth",
                     "howNextCycles": "2 direct shots into open hole_kaiju_mouth",
                     "recruitPoints": 750000,
@@ -373,8 +378,10 @@ def build_rules() -> dict:
                 },
             },
             "fullBandMultiball": {
-                "trigger": "Recruiting all 3 bandmates (so all 4 instruments — Drums, Bass, Guitar, Vocals — rock together for the first time!).",
+                "trigger": "Recruiting all 3 bandmates (so all 4 synced stems — Drums, Bass, Guitar, Kaiju Lead + Vocal Roars — rock together continuously on `music_main` at 148 BPM for the ENTIRE multiball!).",
                 "event": "multiball_start:full_band",
+                "musicTrack": "music_main",
+                "activeStems": ["drums", "bass", "guitar", "lead"],
                 "balls": 3,
                 "ballSaveSec": 14.0,
                 "timed": False,
@@ -591,8 +598,8 @@ def build_moments() -> list[dict]:
         {"event": "mode:band_progress",          "when": "shot advances Bass, Guitar, or Vocals recruit toward joining the band",        "values": ["station", "left"]},
         {"event": "mode_start:band_bass",        "when": "Fuzz the Bassist recruited — stem_bass unmutes on the beat",                   "values": ["points", "band"]},
         {"event": "mode_start:band_guitar",      "when": "Riff the Guitarist recruited — stem_guitar unmutes on the beat",               "values": ["points", "band"]},
-        {"event": "mode_start:band_vocals",      "when": "Rex Decibel recruited at Kaiju Mouth — stem_vocals unmutes on the beat",       "values": ["points", "band"]},
-        {"event": "multiball_start:full_band",   "when": "all 4 instruments live — 3-ball Full Band Multiball erupts",                   "values": ["balls", "band"]},
+        {"event": "mode_start:band_vocals",      "when": "Rex Decibel recruited at Kaiju Mouth — stem_lead (Kaiju vocal roars + lead guitar) unmutes on the beat", "values": ["points", "band"]},
+        {"event": "multiball_start:full_band",   "when": "all 4 synced stems live on music_main (148 BPM) — 3-ball Full Band Multiball erupts", "values": ["balls", "band"]},
         {"event": "jackpot:solo_drums",          "when": "Step 1 Drum Solo cleared during Full Band Multiball",                          "values": ["points"]},
         {"event": "jackpot:solo_bass",           "when": "Step 2 Bass Solo cleared on Crowd Ramp during Full Band Multiball",            "values": ["points"]},
         {"event": "jackpot:solo_guitar",         "when": "Step 3 Guitar Solo cleared on Fretboard Ramp during Full Band Multiball",      "values": ["points"]},
@@ -1303,9 +1310,9 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     ))
     reg_msg("mode_start:band_vocals", "VOCALS JOIN!", "+{points} BAND {band}/4", 1.89, 6, "red")
 
-    # FULL BAND MULTIBALL (`multiball_start:full_band` — FIRST TIME ALL 4 STEMS PLAY TOGETHER!)
+    # FULL BAND MULTIBALL (`multiball_start:full_band` — STAYS ON `music_main` WITH ALL 4 SYNCED STEMS ON FOR THE ENTIRE MULTIBALL!)
     shows.append(_show(
-        "full_band_multiball", "multiball_start:full_band", 3.24, 8, music="music_multiball",
+        "full_band_multiball", "multiball_start:full_band", 3.24, 8, music="music_main",
         demo_rising="pyro_up_idle", demo_score=(9500000, 11200000),
         demo_values={"balls": "3", "band": "4"},
         demo_balls=[
@@ -1324,7 +1331,10 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.60, "seconds": 2.60},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.60, "seconds": 2.60},
             {"shake": {"t": 0.82, "seconds": 0.56, "amp": 8.6, "freq": 28.0}},
-            {"music": "music_multiball", "t": 0.80},
+            {"music": "music_main", "t": 0.0},
+            {"music": "music_layer_bass", "t": 0.0},
+            {"music": "music_layer_guitar", "t": 0.0},
+            {"music": "music_layer_lead", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 0.0},
             {"sound": "sfx_jackpot", "t": 0.82},
             _hud(
@@ -1950,7 +1960,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     # H. SIGNATURE ONCE-PER-GAME LAST-BALL ENCORE CHANT!
     # =========================================================================
     shows.append(_show(
-        "encore_chant", "multiball_start:encore_chant", 3.24, 8,
+        "encore_chant", "multiball_start:encore_chant", 3.24, 8, music="music_wizard",
         demo_score=(38000000, 38000000), demo_values={"band": "3", "seconds": "15"},
         tracks=[
             # Electric-indigo blackout -> 3 rhythmic stadium "EN-CORE!" light swells -> blinding gold flash!
@@ -1961,6 +1971,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [250, 480], "t": 2.43, "seconds": 0.78, "color": "yellow", "scale": [0.4, 3.2]},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.80, "seconds": 2.40},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.80, "seconds": 2.40},
+            {"music": "music_wizard", "t": 2.43},
             {"sound": "sfx_crowd_encore_chant", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 2.40},
             _hud(
@@ -1975,13 +1986,13 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     reg_msg("multiball_start:encore_chant", "EN-CORE! EN-CORE!", "CROWD DEMANDS {seconds}S", 3.24, 8, "yellow")
 
     shows.append(_show(
-        "encore_ball_start", "mode_start:encore_ball", 1.89, 6, music="music_multiball",
+        "encore_ball_start", "mode_start:encore_ball", 1.89, 6, music="music_wizard",
         demo_values={"seconds": "15"},
         tracks=[
             {"gi": [[0.0, 0.36, "yellow"], [0.22, 1.0, "yellow"], [1.20, 0.90, "cyan"], [1.89, 0.62]], "easing": "easeOutCubic"},
             {"lamps": ["group:shot_arrows", "group:locks", "group:eq_right"], "order": "bottom_up", "t": 0.0, "step": 0.03, "hold": 0.50, "fadeOut": 0.28, "color": "yellow"},
             {"flashers": ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_eq_crown"], "order": "simultaneous", "t": 0.10, "hold": 0.30, "fadeOut": 0.34, "color": "yellow", "intensity": 1.0, "bloomRadius": 146.0},
-            {"music": "music_multiball", "t": 0.0},
+            {"music": "music_wizard", "t": 0.0},
             {"sound": "sfx_launch", "t": 0.0},
             _hud(
                 1.89, "ENCORE LIVE!", "DOUBLE SHOTS {seconds}S!", "{seconds}S LIVE", "{seconds}S 2X",

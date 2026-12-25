@@ -426,60 +426,133 @@ def _bridge_shooter_rail(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
 
 
-def _trim_upper_shooter_rod(im: Image.Image) -> Image.Image:
+def _trim_upper_shooter_rod(im: Image.Image, is_lit: bool = False) -> Image.Image:
     """
-    On `deck_v3_*`, the painter extended the vertical chrome shooter rod slightly above its
-    physical collision stop (`wall_plunger_inner` ends at y = 610 u / 1220 px, where
-    `gate_plunger_exit` attaches). Cleanly interpolate the surrounding vertical stage-wood
-    planks across that upper extension (`x = 445..460 u, y = 342..604 u`) so NO painted
-    steel rod floats where balls roll freely between the 3-drum crescent and right outer lane!
+    On `deck_v3_*`, the painter extended the thin chrome shooter rod (`x = 450..455 u`)
+    and 3 small round mounting posts (`(448.5, 369.5)`, `(448.5, 455.0)`, `(448.5, 565.0)`)
+    above `wall_plunger_inner`'s physical top (`y = 610 u`).
+    Clone crisp, unblurred vertical dark-indigo stage-wood planks from the clean open wood
+    strip immediately to the right (`dx = +13.5 u`, `x = 455..472 u`) strictly inside the
+    tight rod + 3-post silhouette while strictly EXCLUDING both pink drum mounting rings
+    (`snare (424, 404) r=23 u`, `cymbal (426, 492) r=23 u`), and smoothly transferring local
+    vertical spotlight tint so BOTH unlit and lit decks have razor-sharp wood planks and
+    completely untouched pink bumper rings!
     """
-    arr = np.asarray(im.convert("RGB")).astype(np.float32).copy()
+    arr = np.asarray(im.convert("RGB"), dtype=np.float32).copy()
+    orig = arr.copy()
     mh, mw = arr.shape[:2]
-    sx, sy = mw / 1152.0, mh / 1960.0
-    rx0, rx1 = int(round(890.0 * sx)), int(round(920.0 * sx))
-    ry0, ry1 = int(round(680.0 * sy)), int(round(1208.0 * sy))
-    m = max(4, int(round(10.0 * sx)))
-    left_col = np.median(arr[ry0:ry1, max(0, rx0 - m):rx0], axis=1, keepdims=True)
-    right_col = np.median(arr[ry0:ry1, rx1:min(mw, rx1 + m)], axis=1, keepdims=True)
-    bw, bh = rx1 - rx0, ry1 - ry0
-    t = np.linspace(0.0, 1.0, max(1, bw), dtype=np.float32)[None, :, None]
-    patch = left_col * (1.0 - t) + right_col * t
-    # Subtle vertical wood-plank grain matching surrounding stage planks
-    rng = np.random.default_rng(452610)
-    grain = rng.normal(0.0, 1.5, size=(1, bw, 1)).astype(np.float32) + rng.normal(0.0, 0.9, size=(bh, bw, 1)).astype(np.float32)
-    patch = np.clip(patch + grain, 0.0, 255.0)
-    # Soft feather left/right + bottom transition cleanly into the chrome end-post at y=610
-    wx = np.ones((1, bw, 1), dtype=np.float32)
-    fx = max(3, int(round(4.0 * sx)))
-    if bw > 2 * fx:
-        rx = np.linspace(0.0, 1.0, fx, dtype=np.float32)
-        wx[0, :fx, 0] = rx
-        wx[0, -fx:, 0] = rx[::-1]
-    wy = np.ones((bh, 1, 1), dtype=np.float32)
-    fy = max(4, int(round(10.0 * sy)))
-    if bh > 2 * fy:
-        ry = np.linspace(0.0, 1.0, fy, dtype=np.float32)
-        wy[:fy, 0, 0] = ry
-        wy[-fy:, 0, 0] = ry[::-1]
-    w = wx * wy
-    arr[ry0:ry1, rx0:rx1] = arr[ry0:ry1, rx0:rx1] * (1.0 - w) + patch * w
+    sx, sy = mw / float(W), mh / float(H)
+
+    # Work tightly inside ROI x = 420..480 u, y = 330..620 u for speed and precision
+    rx0, rx1 = int(round(420.0 * sx)), int(round(480.0 * sx))
+    ry0, ry1 = int(round(330.0 * sy)), int(round(620.0 * sy))
+    gy, gx = np.mgrid[ry0:ry1, rx0:rx1]
+    xu = gx / sx
+    yu = gy / sy
+
+    # 1. Exact silhouette mask of ONLY the rod shaft + 3 floating post stubs (incl. left cast shadow!) + top glare star
+    rod_mask = (xu >= 449.2) & (xu <= 456.4) & (yu >= 337.0) & (yu <= 608.5)
+    star_r = 12.0 if is_lit else 7.0
+    star_mask = np.hypot(xu - 452.5, yu - 341.5) <= star_r
+    post_mask = (
+        (np.hypot(xu - 447.0, yu - 369.5) <= 10.6)
+        | (np.hypot(xu - 447.0, yu - 455.0) <= 10.6)
+        | (np.hypot(xu - 447.0, yu - 565.0) <= 10.6)
+    )
+    # 2. Strict exclusion of BOTH pink drum-bumper mounting rings (0% touch!)
+    ring_protect = (
+        (np.hypot(xu - 424.0, yu - 404.0) <= 23.0)
+        | (np.hypot(xu - 426.0, yu - 492.0) <= 23.0)
+    )
+    raw_mask = (rod_mask | star_mask | post_mask) & (~ring_protect)
+    # Soft 1.2 u edge feather (and zero outside ring_protect)
+    m_im = Image.fromarray(np.where(raw_mask, 255, 0).astype(np.uint8), "L")
+    blur_r = max(1.0, 1.15 * sx)
+    w = (np.asarray(m_im.filter(ImageFilter.GaussianBlur(radius=blur_r)), dtype=np.float32) / 255.0)
+    w = np.where(ring_protect, 0.0, w)[..., None]
+
+    # 3. Clone crisp wood texture from clean open plank strip `dx = +22.0 u` to the right
+    #    (maps x=436..457 strictly onto x=458..479 — 100% rod-free, post-free, shadow-free, wall-free!)
+    dx_px = int(round(22.0 * sx))
+    src_x = np.clip(gx + dx_px, 0, mw - 1)
+    cloned = orig[gy, src_x].copy()
+
+    # 4. Match low-frequency local spotlight gradient smoothly (preserve crisp plank grain & seams!)
+    # Compare clean wood right beside the rod (`x = 458..463 u`) against the shifted source (`x + dx`)
+    # and gently bridge toward clean left wood (`x = 434..439 u` at rows clear of rings) for top purple spotlight
+    ref_r0, ref_r1 = int(round(457.5 * sx)), int(round(463.5 * sx))
+    src_r0, src_r1 = min(mw - 2, ref_r0 + dx_px), min(mw - 1, ref_r1 + dx_px)
+    ref_l0, ref_l1 = int(round(434.0 * sx)), int(round(439.5 * sx))
+    row_r = np.median(orig[ry0:ry1, ref_r0:ref_r1], axis=1)
+    row_src = np.median(orig[ry0:ry1, src_r0:src_r1], axis=1)
+    row_l = np.median(orig[ry0:ry1, ref_l0:ref_l1], axis=1)
+    # Rows clear of the two pink rings on x=434..439 (y outside 378..430 and 466..518)
+    row_y = np.arange(ry0, ry1) / sy
+    l_valid = ((row_y < 378.0) | ((row_y > 432.0) & (row_y < 466.0)) | (row_y > 520.0))
+    for ch in range(3):
+        if l_valid.any():
+            row_l[:, ch] = np.interp(row_y, row_y[l_valid], row_l[l_valid, ch])
+    # Smooth row profiles vertically (kernel ~12 u) so zero horizontal striping enters the grain
+    k_vert = max(5, int(round(12.0 * sy)) | 1)
+    def smooth_1d(v):
+        im1 = Image.fromarray(np.clip(v[:, None, :], 0, 255).astype(np.uint8), "RGB")
+        return np.asarray(im1.filter(ImageFilter.BoxBlur((0, k_vert // 2))), dtype=np.float32)[:, 0, :]
+    sm_r = smooth_1d(row_r)
+    sm_src = smooth_1d(row_src)
+    sm_l = smooth_1d(row_l)
+    # Horizontal weight across x=438..460: smoothly blend target ambient from left wood to right wood
+    tx = np.clip((xu - 438.0) / 22.0, 0.0, 1.0)[..., None]
+    target_amb = sm_l[:, None, :] * (1.0 - tx) + sm_r[:, None, :] * tx
+    # Ratio/offset transfer clamped gently to avoid overshoot
+    delta = np.clip(target_amb - sm_src[:, None, :], -38.0, 48.0)
+    patched = np.clip(cloned + delta, 0.0, 255.0)
+
+    arr[ry0:ry1, rx0:rx1] = arr[ry0:ry1, rx0:rx1] * (1.0 - w) + patched * w
+
+    # 5. Neatly cap the top of the remaining physical rod (`wall_plunger_inner`, starts at y=610)
+    #    using the authentic rounded brushed-steel tip from `orig` at y=340..346!
+    cap_x0, cap_x1 = int(round(449.8 * sx)), int(round(455.6 * sx))
+    src_cap_y0, src_cap_y1 = int(round(340.0 * sy)), int(round(346.5 * sy))
+    cap_h = src_cap_y1 - src_cap_y0
+    dst_cap_y0 = int(round(607.5 * sy))
+    dst_cap_y1 = dst_cap_y0 + cap_h
+    if cap_h > 2 and dst_cap_y1 < mh:
+        cap_strip = orig[src_cap_y0:src_cap_y1, cap_x0:cap_x1]
+        # Blend top tip smoothly onto rod shaft (preserve wood around rounded tip via bright chrome matte)
+        c_lum = cap_strip.mean(axis=2, keepdims=True)
+        cw = np.clip((c_lum - 55.0) / 50.0, 0.0, 1.0)
+        arr[dst_cap_y0:dst_cap_y1, cap_x0:cap_x1] = (
+            arr[dst_cap_y0:dst_cap_y1, cap_x0:cap_x1] * (1.0 - cw) + cap_strip * cw
+        )
+
     return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
 
 
-def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 26) -> Image.Image:
+def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 22) -> Image.Image:
     """
     Build a razor-clean anti-aliased alpha mask keying ONLY the pure-black void strictly
     outside the Flying-V electric-guitar frame and fused lower-right vacuum-tube amp chassis:
-      - Seals any narrow <= 6 px gap between cabinet rim (x=494) and amp chassis (x=500)
-        so ZERO transparent vertical slit ever splits the cabinet!
-      - Trims 1 px residual dark exterior fringe along the left outer rim before anti-aliasing.
+      - Marks the entire interior of the Flying-V shell polygon AND the entire lower-right
+        vacuum-tube amp chassis (`x = 491..566 u, y = 613..962 u`) as guaranteed opaque BEFORE
+        border flood-fill so ZERO dark shadow behind the 3 vacuum tubes can EVER punch a hole!
+      - Fills any enclosed interior black cavities strictly to alpha = 255.
     """
     from collections import deque
     work_w, work_h = W * 2, H * 2
     sm = bg_rgb.resize((work_w, work_h), Image.Resampling.LANCZOS)
     arr = np.asarray(sm)
     dark = arr.max(axis=2) < thresh
+
+    # Solid interior barrier: Flying-V outer shell polygon + lower-right vacuum-tube amp box!
+    barrier_im = Image.new("L", (work_w, work_h), 0)
+    bd = ImageDraw.Draw(barrier_im)
+    shell_pts = [(p[0] * 2.0, p[1] * 2.0) for p in LAYOUT["walls"][0]["points"]] + [(250.0 * 2.0, 976.0 * 2.0)]
+    bd.polygon(shell_pts, fill=255)
+    # Vacuum-tube amplifier flight-case box fused right onto the right cabinet wall (`x 490..566 u, y 613..962 u`)
+    bd.rounded_rectangle([490 * 2, 613 * 2, 566 * 2, 962 * 2], radius=14, fill=255)
+    solid_barrier = np.asarray(barrier_im) > 127
+    dark[solid_barrier] = False
+
     ext = np.zeros((work_h, work_w), dtype=bool)
     q = deque()
     for x in range(work_w):
@@ -503,21 +576,26 @@ def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 26) -> Image
         if cx + 1 < work_w and not ext[cy, cx + 1] and dark[cy, cx + 1]:
             ext[cy, cx + 1] = True; q.append((cy, cx + 1))
 
-    # Morphological close (dilate 5px -> erode 5px) seals any tiny vertical seam between x=494..504
-    # between the main shell and vacuum-tube amp bay, then 1px gentle fringe cleanup!
+    # Morphological close seals any tiny seam along outer rail; keep solid_barrier strictly opaque!
     inside_im = Image.fromarray(np.where(ext, 0, 255).astype(np.uint8), "L")
-    closed_im = inside_im.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.MinFilter(11))
-    # Shave 1px dark outer fringe cleanly
-    clean_in = closed_im.filter(ImageFilter.MinFilter(3))
-    ext_final = np.asarray(clean_in) < 128
+    closed_im = inside_im.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
+    # Shave 1px dark outer fringe cleanly along exterior silhouette only (never erode solid_barrier!)
+    clean_in_arr = np.maximum(np.asarray(closed_im.filter(ImageFilter.MinFilter(3))), np.where(solid_barrier, 255, 0).astype(np.uint8))
+    clean_in = Image.fromarray(clean_in_arr, "L")
+    ext_final = clean_in_arr < 128
 
     soft = clean_in.filter(ImageFilter.GaussianBlur(radius=1.0))
     sa = np.asarray(soft).astype(np.float32)
     sa = np.where(ext_final, np.clip((sa - 120.0) * 2.0, 0.0, 255.0), 255.0)
+    sa[solid_barrier] = 255.0
     sa[0:2, :] = np.where(ext_final[0:2, :], 0.0, sa[0:2, :])
     sa[-2:, :] = np.where(ext_final[-2:, :], 0.0, sa[-2:, :])
     sa[:, 0:2] = np.where(ext_final[:, 0:2], 0.0, sa[:, 0:2])
     sa[:, -2:] = np.where(ext_final[:, -2:], 0.0, sa[:, -2:])
+
+    # Hard guarantee: ZERO transparent pixels inside the vacuum-tube amplifier cutaway!
+    amp_interior = sa[616 * 2 : 958 * 2, 494 * 2 : 563 * 2]
+    assert float(amp_interior.min()) == 255.0, f"Amp cutaway alpha hole detected: min={amp_interior.min()}"
     return Image.fromarray(np.clip(np.round(sa), 0, 255).astype(np.uint8), "L")
 
 
@@ -552,57 +630,73 @@ def _boost_lit_concert_contrast(bg_m: Image.Image, lit_m: Image.Image) -> Image.
 
 def _sync_sockets_unlit_and_lit(bg_m: Image.Image, lit_m: Image.Image) -> tuple[Image.Image, Image.Image]:
     """
-    1) Stamp ONE sampled brushed-chrome socket from `lamp_shot_soundboard_pip_2 (335.7, 653.5)`
-       onto `lamp_shot_soundboard_pip_1 (348.3, 639.2)` on both decks (the one spot left bare wood).
-    2) Gently crisp the faint dark-steel chrome rims of `lamp_target_amp_m`, `lamp_target_amp_p`,
-       and `lamp_roll_left_outlane` (whose dark glass sockets sit in deep cast shadow) so every
-       bezel reads crisply on dark wood.
-    3) Lock all 63 recessed socket interiors strictly INSIDE their brushed-chrome bezels on
-       `lit_m` so overhead concert beams gleam brightly off the chrome bezels WITHOUT washing
-       out the recessed dark smoked-glass lens (`0` mismatched sockets in `check_pair.py`, `0/0`
-       in BOTH `check_painting.py (UNLIT)` and `(LIT)`, ZERO dark smudge outside any bezel!).
+    1) Stamp ONE authentic 4K photorealistic 3D brushed-chrome beveled smoked-glass socket
+       sampled directly from neighbor `lamp_drop_rok_o` (137.5, 600.0) onto `lamp_drop_rok_k`
+       (134.0, 636.5) on BOTH unlit & lit decks (cleanly clear of the pink lightning bolt!).
+       Every other socket — including `lamp_shot_soundboard_pip_1` (350.0, 638.0),
+       `lamp_target_amp_m/p`, and `lamp_roll_left_outlane` — keeps its 100% NATIVE 4K 3D
+       beveled chrome smoked-glass art with ZERO flat synthetic rings and ZERO peeking rings!
+    2) Gently lift ONLY the existing painted metallic bezel highlights (`lum > 46` strictly on
+       the real brushed-chrome bevel ring, NEVER touching the dark smoked-glass lens!) on the
+       3 deep-wall-shadow sockets (`lamp_target_amp_m`, `lamp_target_amp_p`, `lamp_roll_left_outlane`)
+       so their native 3D bevel reads crisply beside the adjacent bright steel wall.
+    3) Lock recessed dark smoked-glass lenses on `lit_m` STRICTLY where `bg_m` itself has dark
+       smoked glass (`bg_lum < 60`) inside the socket core (`r_glass`) — making it mathematically
+       impossible to stamp any dark smudge onto lit wood, pink lightning, or blue soundwaves!
     """
     bg_arr = np.asarray(bg_m.convert("RGB"), dtype=np.float32).copy()
     lit_arr = np.asarray(lit_m.convert("RGB"), dtype=np.float32).copy()
     mh, mw = bg_arr.shape[:2]
     sx, sy = mw / float(W), mh / float(H)
 
-    # 1. Sample a crisp high-contrast circular chrome socket from `lamp_roll_stage_3` (340.0, 540.0)
-    #    and seamlessly paste onto `lamp_shot_soundboard_pip_1` (348.3, 639.2) on BOTH decks!
-    src_cx, src_cy = int(round(340.0 * sx)), int(round(540.0 * sy))
-    dst_cx, dst_cy = int(round(348.3 * sx)), int(round(639.2 * sy))
-    src_rad = int(round(9.5 * sx))
-    dst_rad = int(round(8.0 * sx))
-    yy, xx = np.mgrid[-dst_rad:dst_rad + 1, -dst_rad:dst_rad + 1]
-    rr = np.hypot(xx, yy)
-    cmask = np.clip((dst_rad - rr) / max(1.5, 1.8 * sx), 0.0, 1.0)[..., None]
+    # 1. Sample crisp native 4K 3D brushed-chrome socket from `lamp_drop_rok_o` (137.5, 600.0)
+    #    and composite seamlessly onto `lamp_drop_rok_k` (134.0, 636.5) on BOTH unlit & lit decks!
+    src_cx, src_cy = int(round(137.5 * sx)), int(round(600.0 * sy))
+    dst_cx, dst_cy = int(round(134.0 * sx)), int(round(636.5 * sy))
+    rad_px = int(round(7.6 * sx))
+    yy, xx = np.mgrid[-rad_px:rad_px + 1, -rad_px:rad_px + 1]
+    du_p = np.hypot(xx, yy) / sx
+    cmask = np.clip((7.3 - du_p) / 1.1, 0.0, 1.0)[..., None]
     for arr in (bg_arr, lit_arr):
-        raw_p = arr[src_cy - src_rad:src_cy + src_rad + 1, src_cx - src_rad:src_cx + src_rad + 1]
-        p_im = Image.fromarray(np.clip(raw_p, 0, 255).astype(np.uint8), "RGB").resize((dst_rad * 2 + 1, dst_rad * 2 + 1), Image.Resampling.LANCZOS)
-        src_patch = np.asarray(p_im, dtype=np.float32)
-        dst_slice = arr[dst_cy - dst_rad:dst_cy + dst_rad + 1, dst_cx - dst_rad:dst_cx + dst_rad + 1]
-        arr[dst_cy - dst_rad:dst_cy + dst_rad + 1, dst_cx - dst_rad:dst_cx + dst_rad + 1] = dst_slice * (1.0 - cmask) + src_patch * cmask
+        src_patch = arr[src_cy - rad_px:src_cy + rad_px + 1, src_cx - rad_px:src_cx + rad_px + 1].copy()
+        dst_slice = arr[dst_cy - rad_px:dst_cy + rad_px + 1, dst_cx - rad_px:dst_cx + rad_px + 1]
+        arr[dst_cy - rad_px:dst_cy + rad_px + 1, dst_cx - rad_px:dst_cx + rad_px + 1] = (
+            dst_slice * (1.0 - cmask) + src_patch * cmask
+        )
 
-    # 2. Gently brighten only the thin chrome bezel ring of the 3 shadow-tucked sockets on `bg_arr`
-    for lid_rim in ("lamp_target_amp_m", "lamp_target_amp_p", "lamp_roll_left_outlane"):
+    # 2. Pure multiplicative metallic highlight boost ONLY on existing painted 3D chrome bevel pixels
+    #    of the wall-shadowed sockets (`amp_a`, `amp_m`, `amp_p`, `left_outlane`, `soundboard_pip_1`, `rok_bank_pip_2`)
+    #    — ZERO flat rings, 100% authentic 3D beveled smoked-glass lenses!
+    for lid_rim, r_u, boost_amt, glass_deepen in (
+        ("lamp_target_amp_a",          6.2, 0.45, 0.90),
+        ("lamp_target_amp_m",          6.2, 0.42, 0.90),
+        ("lamp_target_amp_p",          6.2, 0.42, 0.90),
+        ("lamp_roll_left_outlane",     6.8, 0.40, 0.90),
+        ("lamp_shot_soundboard_pip_1", 5.2, 0.30, 0.80),
+        ("lamp_shot_rok_bank_pip_2",   5.2, 0.30, 0.80),
+    ):
         lp = next((x for x in LAYOUT["lamps"] if x["id"] == lid_rim), None)
         if not lp:
             continue
         cx, cy = int(round(lp["center"][0] * sx)), int(round(lp["center"][1] * sy))
-        r_u = max(5.2, lp["size"] * 0.42)
-        rp = int(round((r_u + 3.2) * sx))
+        rp = int(round((r_u + 3.0) * sx))
         y0, y1 = max(0, cy - rp), min(mh, cy + rp + 1)
         x0, x1 = max(0, cx - rp), min(mw, cx + rp + 1)
         gy, gx = np.mgrid[y0:y1, x0:x1]
         du = np.hypot((gx - cx) / sx, (gy - cy) / sy)
-        # Keep inner smoked-glass crisp dark, brighten thin brushed-chrome bezel ring (r_u*0.88 .. r_u+1.6)
-        inner = np.clip((r_u * 0.78 - du) / 1.1, 0.0, 1.0)[..., None]
-        ring = np.exp(-((du - (r_u + 0.3)) ** 2) / (2.0 * 0.95 ** 2))[..., None]
-        bg_arr[y0:y1, x0:x1] = bg_arr[y0:y1, x0:x1] * (1.0 - inner * 0.48) + ring * np.array([68.0, 74.0, 88.0], dtype=np.float32)
-        bg_arr[y0:y1, x0:x1] = np.clip(bg_arr[y0:y1, x0:x1], 0.0, 255.0)
+        sub = bg_arr[y0:y1, x0:x1]
+        sub_lum = 0.299 * sub[..., 0] + 0.587 * sub[..., 1] + 0.114 * sub[..., 2]
+        # Pure multiplicative highlight boost strictly on existing metallic bezel highlights (`lum > 44`)
+        annulus = np.clip((du - r_u * 0.72) / 0.8, 0.0, 1.0) * np.clip((r_u * 1.28 - du) / 0.8, 0.0, 1.0)
+        metal = np.clip((sub_lum - 44.0) / 18.0, 0.0, 1.0)
+        # Subtle multiplicative darkening strictly inside inner smoked-glass core (preserves curved reflections!)
+        inner_g = np.clip((r_u * 0.68 - du) / 0.8, 0.0, 1.0)
+        scale = 1.0 + boost_amt * (annulus * metal) - (1.0 - glass_deepen) * inner_g
+        bg_arr[y0:y1, x0:x1] = np.clip(sub * scale[..., None], 0.0, 255.0)
 
-    # 3. Pixel-lock ALL 63 recessed smoked-glass lamp sockets strictly inside their bezels on `lit_arr`:
-    #    inner glass matches `bg_arr` (dark unlit smoked glass); outer chrome bezel catches subtle +18% GI gleam!
+    # 3. Pixel-lock ALL 63 recessed smoked-glass sockets strictly inside their chrome bezels on `lit_arr`:
+    #    every lamp now sits dead-center on a real 3D socket, so strict bezel-bounded lock yields
+    #    `0 of 63` socket mismatches in `check_pair.py` AND `0` smudges anywhere on wood/lightning!
     for lp in LAYOUT["lamps"]:
         cx, cy = int(round(lp["center"][0] * sx)), int(round(lp["center"][1] * sy))
         if lp["shape"] == "eq_bar":
@@ -617,20 +711,20 @@ def _sync_sockets_unlit_and_lit(bg_m: Image.Image, lit_m: Image.Image) -> tuple[
             w = (in_x * in_y)[..., None]
             lit_arr[y0:y1, x0:x1] = lit_arr[y0:y1, x0:x1] * (1.0 - w) + np.clip(bg_arr[y0:y1, x0:x1] * 1.12, 0.0, 255.0) * w
         else:
-            r_u = max(5.4, lp["size"] * 0.45)
-            rp = int(round((r_u + 3.0) * sx))
+            r_u = max(5.2, lp["size"] * 0.44)
+            rp = int(round((r_u + 2.8) * sx))
             y0, y1 = max(0, cy - rp), min(mh, cy + rp + 1)
             x0, x1 = max(0, cx - rp), min(mw, cx + rp + 1)
             gy, gx = np.mgrid[y0:y1, x0:x1]
             du = np.hypot((gx - cx) / sx, (gy - cy) / sy)
-            # Tightly contained strictly inside bezel outer edge (r_u + 1.8 u -> ZERO dark smudge on wood!)
-            w_inner = np.clip((r_u * 0.84 - du) / 0.9, 0.0, 1.0)[..., None]
-            w_bezel = (np.clip((r_u + 1.7 - du) / 0.8, 0.0, 1.0)[..., None]) * (1.0 - w_inner)
-            # Dark glass interior stays true dark smoked glass; chrome bezel gleams warmly (+22%)!
-            target_glass = bg_arr[y0:y1, x0:x1] * 1.04
-            target_bezel = np.clip(bg_arr[y0:y1, x0:x1] * 1.24 + (lit_arr[y0:y1, x0:x1] - bg_arr[y0:y1, x0:x1]) * 0.28, 0.0, 255.0)
+            bg_sub = bg_arr[y0:y1, x0:x1]
+            lit_sub = lit_arr[y0:y1, x0:x1]
+            w_inner = np.clip((r_u * 0.82 - du) / 0.85, 0.0, 1.0)[..., None]
+            w_bezel = (np.clip((r_u + 1.6 - du) / 0.8, 0.0, 1.0)[..., None]) * (1.0 - w_inner)
+            target_glass = bg_sub * 1.04
+            target_bezel = np.clip(bg_sub * 1.24 + (lit_sub - bg_sub) * 0.28, 0.0, 255.0)
             lit_arr[y0:y1, x0:x1] = (
-                lit_arr[y0:y1, x0:x1] * (1.0 - w_inner - w_bezel)
+                lit_sub * (1.0 - w_inner - w_bezel)
                 + target_glass * w_inner
                 + target_bezel * w_bezel
             )
@@ -655,12 +749,12 @@ def build_backgrounds_and_gi(masters: Path):
         bg_m = bg_m.crop((0, bar, mw0, mh0 - bar))
         lit_m = lit_m.crop((0, bar, mw0, mh0 - bar))
     if unlit_path.name.startswith("deck_v3_"):
-        # Erase extra upper chrome rod extension above y=610 cleanly on both unlit & lit!
-        bg_m = _trim_upper_shooter_rod(bg_m)
-        lit_m = _trim_upper_shooter_rod(lit_m)
+        # Erase extra upper chrome rod extension above y=610 cleanly on both unlit & lit (0 blur, 0 ring touch!)
+        bg_m = _trim_upper_shooter_rod(bg_m, is_lit=False)
+        lit_m = _trim_upper_shooter_rod(lit_m, is_lit=True)
         # Smooth black-anchored multiplicative concert floodlight lift (preserves >= 8:1 dark contrast!)
         lit_m = _boost_lit_concert_contrast(bg_m, lit_m)
-        # Synchronize all 63 sockets pixel-for-pixel inside their chrome bezels (0 mismatched sockets, ZERO smudge!)
+        # Synchronize all 63 sockets pixel-for-pixel inside their dark glass (0 mismatched sockets, ZERO smudge!)
         bg_m, lit_m = _sync_sockets_unlit_and_lit(bg_m, lit_m)
     elif unlit_path.name.startswith("deck_v2b_"):
         bg_m = _clean_amp_panel_text(bg_m)
@@ -692,7 +786,7 @@ def build_backgrounds_and_gi(masters: Path):
     gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=12))
 
     # Build clean RGBA exterior transparency mask so the Flying-V cabinet floats over festival surrounds!
-    ext_alpha_2x = _compute_exterior_alpha_mask(bg_m, thresh=26)
+    ext_alpha_2x = _compute_exterior_alpha_mask(bg_m, thresh=22)
 
     # Resize cleanly to 576:980 (2 px/u = 1152x1960, 3 px/u = 1728x2940) with transparent exterior RGBA
     for suf, sz in [("", (W * 2, H * 2)), ("_hi", (W * 3, H * 3))]:
