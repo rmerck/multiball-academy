@@ -704,6 +704,38 @@ void resumedBonus() {
   CHECK(other.saw("extra_ball:lit"));
 }
 
+// Timers go on with what they had left, and a chain with its step and side.
+void resumedTimers() {
+  Molten t;
+  t.caramel();
+  t.tell("enter:hole_overboil_vent");
+  t.wait(8.0);
+  t.tell("touch:flip_left");
+  t.tell("enter:roll_lava_arch");
+  t.tell("touch:flip_right");
+  t.tell("enter:spinner_peppermint_gorge");
+  t.tell("touch:flip_left");
+  t.tell("hit:captive_sugar_cube");  // The third step; it holds the diverter open.
+  t.wait(2.0);
+  pack::Archive out;
+  t.script->archive(out);
+  Molten other;
+  CHECK(other.game.load(t.game.save()));
+  pack::Archive in(out.bytes());
+  other.script->archive(in);
+  CHECK(in.finished());
+  other.script->resumed(other.game);
+  other.tell("touch:flip_right");
+  other.tell("enter:hole_overboil_vent");
+  CHECK(other.value("combo:chain_5x", "chain") == 4);
+  other.seen.clear();
+  CHECK(other.game.isDown("diverter_lava_gate"));
+  other.wait(6.1);  // 8 s from the cube, 2 of them gone before the save.
+  CHECK(!other.game.isDown("diverter_lava_gate"));
+  other.wait(9.0);
+  CHECK(other.saw("batch_boilover"));
+}
+
 void wizard() {
   Molten t;
   t.caramel();
@@ -943,6 +975,7 @@ void testMolten() {
   skillShots();
   extraBalls();
   resumedBonus();
+  resumedTimers();
   tiltAndDrain();
   wizard();
   statusReadout();
