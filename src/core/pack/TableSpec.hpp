@@ -80,6 +80,7 @@ struct Element {
   // squared) for the first `crest` units of the path and rolls back out if it
   // stops; past the crest it gathers speed again up to `maxSpeed`.
   std::vector<Vec2> altPoints;
+  std::string into;  // The hole that takes the ball at the far end, if any.
   float minSpeed = 0.0F;  // Slower balls are not taken.
   float crest = 0.0F;
   float climb = 0.0F;

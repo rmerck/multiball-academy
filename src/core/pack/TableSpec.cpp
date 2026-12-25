@@ -251,6 +251,7 @@ Element readElement(Reader& r, const Json& v) {
       };
       path(v["points"], e.points);
       path(v["altPoints"], e.altPoints);
+      e.into = r.text(v["into"], "rail.into", false);
       if (e.points.size() < 2 || e.points.size() > 1024 || e.altPoints.size() == 1 ||
           e.altPoints.size() > 1024) {
         r.fail("rail '" + e.id + "': wrong number of points");
@@ -492,6 +493,17 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
       r.fail("element id used twice: " + e.id);
     }
     t.elements.push_back(std::move(e));
+  }
+  // Once all are read: a rail may be listed before the hole it ends in.
+  for (const Element& e : t.elements) {
+    if (e.into.empty()) {
+      continue;
+    }
+    const int hole = t.findElement(e.into);
+    if (hole < 0 || t.elements[static_cast<std::size_t>(hole)].kind != Element::Kind::Hole ||
+        !e.altPoints.empty()) {
+      r.fail("rail '" + e.id + "': ends in a hole, and then cannot be diverted");
+    }
   }
   for (const Json& v : doc["sprites"].items()) {
     Sprite s;

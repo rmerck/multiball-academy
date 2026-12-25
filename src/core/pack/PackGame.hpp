@@ -353,6 +353,7 @@ class PackGame {
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
+  void holdBall(std::size_t slot, std::size_t hole, float arrived);
   void driveRisers();
   [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
   // Whether a ball in a hole or on a rail is going to come out on it.

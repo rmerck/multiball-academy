@@ -711,9 +711,58 @@ constexpr std::string_view kExitTable = R"json({
   "exit": [300,500], "exitVelocity": [0,400]},
  {"type": "rail", "id": "ramp", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
   "points": [[500,700],[500,500],[300,500]]},
- {"type": "riser", "id": "wreck", "center": [300,500], "radius": 25, "seconds": 0.5}
+ {"type": "riser", "id": "wreck", "center": [300,500], "radius": 25, "seconds": 0.5},
+ {"type": "rail", "id": "jump", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
+  "points": [[60,700],[60,300],[100,200]], "into": "cup"}
+],
+"rules": [
+ {"on": "rail:jump", "do": [{"score": 100}]},
+ {"on": "enter:cup", "do": [{"score": 10}]}
 ]
 })json";
+
+// A rail may end in a hole, which takes the ball and lets it out as its own.
+void packCheckRailIntoHole() {
+  std::string error;
+  const auto spec = pack::loadTable(kExitTable, error);
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  pack::PackGame game(*spec);
+  game.placeBall(0, {60, 710}, {0, -600});
+  game.step({});
+  CHECK(game.balls().at(0).level == 1);
+  game.raise("wreck");
+  bool taken = false;
+  for (int i = 0; i < 400 && !taken; ++i) {
+    game.step({});
+    taken = std::ranges::any_of(game.sounds(), [](const std::string& cue) {
+      return cue.find("holeIn") != std::string::npos;
+    });
+  }
+  CHECK(taken);
+  game.step({});
+  // Held in the cup, on its level, and both the rail and the hole have scored.
+  CHECK(game.score() == 110);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.x == 100.0F && game.balls().at(0).position.y == 200.0F);
+  // What comes up where the cup lets out waits for the ball, on the rail too.
+  CHECK(game.riserHeight(5) == 0.0F);
+  run(game, 0.35);
+  CHECK(game.balls().at(0).position.x > 290.0F && game.balls().at(0).position.y > 500.0F);
+  CHECK(game.score() == 110);
+  // Only a hole will do, named once, and not for a rail that can be diverted.
+  const auto refused = [](std::string_view from, std::string_view to) {
+    std::string text(kExitTable);
+    text.replace(text.find(from), from.size(), to);
+    std::string why;
+    return !pack::loadTable(text, why) && !why.empty();
+  };
+  CHECK(refused(R"("into": "cup")", R"("into": "nowhere")"));
+  CHECK(refused(R"("into": "cup")", R"("into": "wreck")"));
+  CHECK(refused(R"("into": "cup")", R"("into": "cup", "altPoints": [[60,700],[60,300]])"));
+}
 
 void packCheckRiserExits() {
   std::string error;
@@ -2963,6 +3012,7 @@ void testPack() {
   packCheckTiltAndSprites();
   packCheckSameGameTwice();
   packCheckRails();
+  packCheckRailIntoHole();
   packCheckMechanisms();
   packCheckStuckBall();
   packCheckCuesWithoutFiles();

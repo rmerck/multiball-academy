@@ -1254,8 +1254,13 @@ bool PackGame::ballDueOn(const Element& riser) const noexcept {
       // Off the far end, or, short of the crest, perhaps back out of the mouth.
       const Element& rail = spec_.elements[static_cast<std::size_t>(ball.rail)];
       const std::vector<Vec2>& path = ball.diverted ? rail.altPoints : rail.points;
-      return riser.level == 0 && (covers(riser, path.back()) ||
-                                  (ball.along < rail.crest && covers(riser, path.front())));
+      const bool mouth = riser.level == 0 && ball.along < rail.crest && covers(riser, path.front());
+      if (!ball.diverted && !rail.into.empty()) {
+        const Element& hole = spec_.elements[static_cast<std::size_t>(spec_.findElement(rail.into))];
+        return mouth ||
+               (hole.toLevel.value_or(hole.level) == riser.level && covers(riser, hole.exit));
+      }
+      return mouth || (riser.level == 0 && covers(riser, path.back()));
     }
     return false;
   });
@@ -1331,6 +1336,21 @@ void PackGame::driveRails() {
     if (!back && !here.past) {
       b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(here.at.x), metres(here.at.y)}),
                           b2Rot{1.0F, 0.0F});
+      continue;
+    }
+    if (!back && !ball.diverted && !e.into.empty()) {
+      // The far end is in a hole, which has the ball from here.
+      const auto hole = static_cast<std::size_t>(spec_.findElement(e.into));
+      const float arrived = std::abs(ball.speed);
+      ball.rail = -1;
+      ball.level = spec_.elements[hole].level;
+      setLevelFilter(ball.shape, ball.level);
+      ball.inside.assign(spec_.elements.size(), false);
+      ball.inside[hole] = true;
+      if (!tilted_) {
+        fire("rail:" + e.id);
+      }
+      holdBall(slot, hole, arrived);
       continue;
     }
     // Off one end or the other, rolling on the way it was going.
@@ -1758,20 +1778,14 @@ void PackGame::driveBalls() {
       if (!entered) {
         continue;
       }
-      parts_[i].struck = steps_ + 1;
       const float arrived = lengthOf(b2Body_GetLinearVelocity(ball.body)) * unitsPerMetre_;
+      if (e.kind == Element::Kind::Hole) {
+        holdBall(slot, i, arrived);
+        break;
+      }
+      parts_[i].struck = steps_ + 1;
       if (!tilted_) {
         fire("enter:" + e.id);
-      }
-      if (e.kind == Element::Kind::Hole) {
-        ball.hole = static_cast<int>(i);
-        ball.held = steps(static_cast<double>(e.holdSeconds));
-        b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
-        b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
-                            b2Rot{1.0F, 0.0F});
-        b2Body_Disable(ball.body);
-        cue("holeIn", e.id, arrived);
-        break;
       }
       cue("sensor", e.id, arrived);
       if (e.toLevel) {
@@ -1783,6 +1797,22 @@ void PackGame::driveBalls() {
       drain(slot);
     }
   }
+}
+
+void PackGame::holdBall(std::size_t slot, std::size_t hole, float arrived) {
+  Slot& ball = slots_[slot];
+  const Element& e = spec_.elements[hole];
+  parts_[hole].struck = steps_ + 1;
+  if (!tilted_) {
+    fire("enter:" + e.id);
+  }
+  ball.hole = static_cast<int>(hole);
+  ball.held = steps(static_cast<double>(e.holdSeconds));
+  b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
+  b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
+                      b2Rot{1.0F, 0.0F});
+  b2Body_Disable(ball.body);
+  cue("holeIn", e.id, arrived);
 }
 
 void PackGame::drain(std::size_t slot) {

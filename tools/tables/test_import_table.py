@@ -61,6 +61,18 @@ def main() -> int:
     assert not keys(out) & set(made)
     assert {"file", "gain", "layers", "strength", "stems", "bpm"} <= keys(out)
     assert ("audio/b.wav", "b.wav") in b.files
+    # A ramp may let out on a wire, or into a hole, which the ball drops into
+    # where the path ends.
+    ramp = {"sheet": "r", "width": 20, "path": [[0, 100], [0, 50]]}
+    b = builder({"r": {**sheet("r"), "anchor": [0, 0]}})
+    b.layout.update(holes=[{"id": "cup", "center": [10, 20]}], ramps=[
+        {"id": "up", "exitTo": "wire", **ramp}, {"id": "jump", "exitTo": "cup", **ramp},
+        {"id": "wire", **ramp, "path": [[0, 50], [30, 80]]}])
+    b.ramps()
+    assert [e["points"] for e in b.elements] == [
+        [[0, 100], [0, 50], [30, 80]], [[0, 100], [0, 50], [10, 20]]]
+    assert [e.get("into") for e in b.elements] == [None, "cup"]
+    assert [e["crest"] for e in b.elements] == [50.0, 50.0]
     line = {"title": "A", "replacesScore": True}
     for table in ("abyss_carnival", "neon_monster_jam"):
         try:

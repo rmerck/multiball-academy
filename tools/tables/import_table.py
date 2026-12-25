@@ -653,16 +653,23 @@ class Builder:
 
     def ramps(self):
         by_id = {r["id"]: r for r in self.layout["ramps"]}
+        holes = {h["id"]: h for h in self.layout.get("holes", [])}
         for r in self.layout["ramps"]:
             if "exitTo" not in r:
                 continue
-            path = r["path"] + by_id[r["exitTo"]]["path"][1:]
+            # It lets out on a wire, or drops the ball into a hole.
+            into = {}
+            if r["exitTo"] in by_id:
+                path = r["path"] + by_id[r["exitTo"]]["path"][1:]
+            else:
+                path = r["path"] + [holes[r["exitTo"]]["center"]]
+                into = {"into": r["exitTo"]}
             # The climb ends at the highest point of the ramp.
             top = min(range(len(r["path"])), key=lambda i: r["path"][i][1])
             crest = sum(math.dist(path[i], path[i + 1]) for i in range(top))
             self.element(type="rail", id=r["id"], radius=r["width"] / 2.0, points=path,
                          crest=round(crest, 1), climb=round(RAMP_SHOT ** 2 / (2.0 * crest), 1),
-                         minSpeed=140, maxSpeed=900)
+                         minSpeed=140, maxSpeed=900, **into)
         for r in self.layout["ramps"]:
             sheet = self.sheets[r["sheet"]]
             w, h = sheet["cellUnits"]
