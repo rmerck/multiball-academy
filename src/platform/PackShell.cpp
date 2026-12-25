@@ -225,8 +225,7 @@ void PackShell::stepLoading(double seconds) {
   const Uint64 started = SDL_GetTicksNS();
   if (curtainJob_ && curtainJob_->done()) {
     Uploads& art = curtain_->uploads();
-    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
-    if (art.done()) {
+    if (art.finish(renderer_, kUploadNs)) {  // A damaged picture is left out.
       curtainJob_.reset();
     }
   }
@@ -940,6 +939,12 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     sound_.roll(game_->rolling());
   }
   rollScore(seconds);
+  // The score is kept as the last ball drains: the application may be quit
+  // during the count, and no unfinished game is then left behind.
+  if (game_->countingOut() && !scoreKept_) {
+    keepScore();
+    forgetSavedGame();
+  }
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
     forgetSavedGame();

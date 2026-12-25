@@ -64,6 +64,11 @@ bool Uploads::upload(SDL_Renderer* renderer, Uint64 budgetNs) {
   return !failed_;
 }
 
+bool Uploads::finish(SDL_Renderer* renderer, Uint64 budgetNs) {
+  (void)upload(renderer, budgetNs);
+  return done();
+}
+
 void Uploads::truncate(std::size_t size) {
   waiting_.resize(size);
   failed_ = std::ranges::any_of(waiting_, [](const Waiting& w) { return !w.pixels; });

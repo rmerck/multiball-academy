@@ -39,6 +39,7 @@ struct BoardItem {
   std::array<char, 48> name{};  // The moment that raised it.
   std::uint16_t show = 0;
   std::uint32_t serial = 0;  // One per callout.
+  bool carried = false;      // Earned before the ball's end, and said after it.
 };
 
 // What a phone's strip says of a callout that takes the score's place, `age`

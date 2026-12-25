@@ -23,6 +23,11 @@ bool same(const BoardItem& a, const BoardItem& b) noexcept {
 bool isBonus(const BoardItem& i) noexcept { return text(i.name) == "bonus"; }
 bool isShootAgain(const BoardItem& i) noexcept { return text(i.name) == "shoot_again"; }
 bool isDrain(const BoardItem& i) noexcept { return text(i.name) == "drain"; }
+bool isBallEnd(const BoardItem& i) noexcept {
+  return isDrain(i) || isBonus(i) || isShootAgain(i);
+}
+// The design's tiers from 7 up: what queues behind a greater one.
+constexpr int kEarned = 7;
 
 }  // namespace
 
@@ -87,16 +92,32 @@ void LedBoard::admit(const BoardItem& item, const BoardRules& rules, std::uint64
     top = std::max(top, waiting_[i].priority);
   }
   // The ball's end is over whatever came before it (but a tilt or game over):
-  // its bonus must not be kept waiting, or game over cuts it off.
-  if (rules.bonusFirst && isDrain(item) && top < 9) {
+  // its bonus must not be kept waiting, or game over cuts it off. What had
+  // been earned follows it; passing readouts are dropped.
+  if (rules.bonusFirst && isDrain(item) && top < 10) {
     std::size_t kept = 0;
     for (std::size_t i = 0; i < waitingCount_; ++i) {
       if (isBonus(waiting_[i]) || isShootAgain(waiting_[i])) {
         waiting_[kept++] = waiting_[i];
+      } else if (waiting_[i].priority >= kEarned) {
+        waiting_[kept] = waiting_[i];
+        waiting_[kept++].carried = true;
       }
     }
     waitingCount_ = kept;
     if (!up_ || !(isBonus(current_) || isShootAgain(current_))) {
+      // One cut short came before all that waits.
+      const float aged =
+          static_cast<float>(static_cast<double>(step - began_) * PackGame::kStepSeconds);
+      if (up_ && current_.priority >= kEarned && aged < hold() &&
+          waitingCount_ < waiting_.size()) {
+        std::copy_backward(waiting_.begin(),
+                           waiting_.begin() + static_cast<std::ptrdiff_t>(waitingCount_),
+                           waiting_.begin() + static_cast<std::ptrdiff_t>(waitingCount_) + 1);
+        waiting_[0] = current_;
+        waiting_[0].carried = true;
+        ++waitingCount_;
+      }
       begin(item, step);
       return;
     }
@@ -122,15 +143,19 @@ void LedBoard::admit(const BoardItem& item, const BoardRules& rules, std::uint64
   const std::size_t room =
       std::min(static_cast<std::size_t>(std::max(0, rules.queue)), waiting_.size() - 1);
   waiting_[waitingCount_++] = item;
-  // What is about to go up does not count against the queue's depth.
+  // What is about to go up does not count against the queue's depth. The
+  // ball's end is never what is dropped (the design's protectedQueueEvents).
   if (waitingCount_ > room + (up_ ? 0U : 1U)) {
-    std::size_t least = 0;
-    for (std::size_t i = 1; i < waitingCount_; ++i) {
-      if (waiting_[i].priority <= waiting_[least].priority) {
+    std::size_t least = waitingCount_;
+    for (std::size_t i = 0; i < waitingCount_; ++i) {
+      if (!(rules.bonusFirst && (isBonus(waiting_[i]) || isShootAgain(waiting_[i]))) &&
+          (least == waitingCount_ || waiting_[i].priority <= waiting_[least].priority)) {
         least = i;
       }
     }
-    remove(least);
+    if (least < waitingCount_) {
+      remove(least);
+    }
   }
 }
 
@@ -162,9 +187,13 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
   }
 
   if (waitingCount_ > 0) {
+    // What was carried over the ball's end waits for all that was not.
+    const auto before = [](const BoardItem& a, const BoardItem& b) {
+      return a.carried != b.carried ? b.carried : a.priority > b.priority;
+    };
     std::size_t next = 0;
     for (std::size_t i = 1; i < waitingCount_; ++i) {
-      if (waiting_[i].priority > waiting_[next].priority) {
+      if (before(waiting_[i], waiting_[next])) {
         next = i;
       }
     }
@@ -182,6 +211,7 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
     const bool ends = rules.bonusFirst && (isBonus(waiting_[next]) || isShootAgain(waiting_[next]));
     const bool interrupts =
         up_ && aged() >= rules.minHold && !(ends && isDrain(current_)) &&
+        !(waiting_[next].carried && isBallEnd(current_)) &&
         (waiting_[next].priority > current_.priority ||
          (waiting_[next].priority <= 5 && waiting_[next].priority == current_.priority));
     if (!up_ || interrupts) {

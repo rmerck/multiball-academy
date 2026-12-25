@@ -143,6 +143,8 @@ class PackGame {
   [[nodiscard]] int extraBalls() const noexcept { return extraBalls_; }
   [[nodiscard]] int multiplier() const noexcept { return multiplier_; }
   [[nodiscard]] bool gameOver() const noexcept { return over_; }
+  // The last ball is down and its bonus is being counted: the score is final.
+  [[nodiscard]] bool countingOut() const noexcept { return overSteps_ > 0; }
   [[nodiscard]] bool tilted() const noexcept { return tilted_; }
   [[nodiscard]] bool ballSaveLit() const noexcept { return saveSteps_ > 0; }
   [[nodiscard]] const std::string& message() const noexcept { return message_; }

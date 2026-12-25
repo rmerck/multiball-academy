@@ -21,6 +21,9 @@ class Uploads {
   // Creates textures until about budgetNs have passed (at least one piece; 0:
   // all of them). False once any has failed; the others are still made.
   bool upload(SDL_Renderer* renderer, Uint64 budgetNs);
+  // The same, for a caller that goes on without the failed ones: true once
+  // there is nothing left to make.
+  bool finish(SDL_Renderer* renderer, Uint64 budgetNs);
   [[nodiscard]] bool done() const noexcept { return next_ == waiting_.size(); }
   [[nodiscard]] bool failed() const noexcept { return failed_; }
   [[nodiscard]] std::size_t size() const noexcept { return waiting_.size(); }

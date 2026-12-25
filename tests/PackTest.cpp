@@ -290,7 +290,7 @@ struct EndOfBall {
                                [](const pack::Moment& m) { return m.name == "drain"; });
   }
   // Waits out the ball save and loses the ball; stops at the drain's own step.
-  void lose(const pinball::InputState& before = {}) {
+  void lose(const pinball::InputState& before = {}, const char* raised = nullptr) {
     const auto& elements = game.spec().elements;
     const auto drain = std::ranges::find(elements, pack::Element::Kind::Drain,
                                          &pack::Element::kind);
@@ -299,6 +299,11 @@ struct EndOfBall {
       step();
     }
     step(before);
+    if (raised != nullptr) {
+      game.step(before);
+      game.raiseMoment(raised, 1'000'000);
+      shows.observe(game);
+    }
     said.clear();
     for (int i = 0; i < 600; ++i) {
       game.placeBall(0, drain->center, {0, 100});
@@ -339,6 +344,19 @@ void packCheckAbyssEndOfBall() {
   t.wait(0.4);
   CHECK(t.game.gameOver());
   CHECK(t.said.size() == 3 && t.said[2] == "GAME OVER");
+
+  // A super jackpot still up as the last ball drains: the bonus is shown all
+  // the same, before the game is over.
+  EndOfBall grand;
+  for (int ball = 1; ball < 3; ++ball) {
+    grand.lose();
+    grand.wait(5.0);
+  }
+  grand.lose({}, "jackpot:super");
+  grand.wait(3.7);
+  CHECK(grand.game.gameOver());
+  CHECK(std::ranges::any_of(grand.said,
+                            [](const std::string& s) { return s.starts_with("BONUS"); }));
 
   // A flipper pressed during it skips the rest; one already held does not.
   EndOfBall skip;
@@ -2450,6 +2468,95 @@ void packCheckLedBoard() {
   CHECK(shows.board().transition == pack::BoardTransition::Fade);
 }
 
+// The ball's end on the board: the lost-ball line takes over, then the bonus,
+// and what had been earned follows them (show_overlap_policy.json: the bonus
+// is protected, and lower awards queue behind).
+void packCheckLedBallEnd() {
+  constexpr std::string_view kCallouts = R"(
+{"id": "readout", "trigger": "readout", "seconds": 1, "priority": 5, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "READOUT", "seconds": 1}}]},
+{"id": "drain", "trigger": "drain", "seconds": 1, "priority": 6, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "DRAINED", "seconds": 1}}]},
+{"id": "bonus", "trigger": "bonus", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "BONUS", "seconds": 1}}]},
+{"id": "again", "trigger": "shoot_again", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "AGAIN", "seconds": 1}}]},
+{"id": "tower", "trigger": "tower", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "TOWER", "seconds": 1}}]},
+{"id": "jackpot", "trigger": "jackpot", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "JACKPOT", "seconds": 1}}]},
+{"id": "extra", "trigger": "extra", "seconds": 1, "priority": 8, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "EXTRA", "seconds": 1}}]},
+{"id": "super", "trigger": "super", "seconds": 2, "priority": 9, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "SUPER", "seconds": 2}}]},
+{"id": "over", "trigger": "game_over", "seconds": 1, "priority": 11, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "OVER", "seconds": 1}}]})";
+  const pack::TableSpec spec = showSpec(kCallouts, R"("showPolicy": {
+    "channels": {"hud": {"maxQueueDepth": 3, "minHoldBeforeInterruptSec": 0.45}}},
+  )");
+  // The titles shown, in order, when `before` is up or waiting and then the
+  // moments of one step `at` the drain arrive.
+  const auto shown = [&spec](std::initializer_list<const char*> before,
+                             std::initializer_list<const char*> at, double played = 0.1) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    std::vector<std::string> said;
+    std::uint32_t serial = 0;
+    const auto step = [&](std::initializer_list<const char*> moments) {
+      game.step({});
+      for (const char* m : moments) {
+        game.raiseMoment(m);
+      }
+      shows.observe(game);
+    };
+    const auto steps = [](double s) { return static_cast<int>(s / pack::PackGame::kStepSeconds); };
+    step(before);
+    for (int i = 0; i < steps(played); ++i) {
+      step({});
+    }
+    step(at);
+    for (int i = 0; i < steps(12.0); ++i) {
+      const pack::BoardItem* item = shows.board().item;
+      if (item != nullptr && item->serial != serial) {
+        serial = item->serial;
+        said.emplace_back(item->title.data());
+      }
+      step({});
+    }
+    return said;
+  };
+  using Said = std::vector<std::string>;
+  // A passing readout goes; the lost-ball line does not wait for it.
+  CHECK(shown({"readout"}, {"drain", "bonus"}) == Said({"DRAINED", "BONUS"}));
+  // Earned on the step the ball drained: the bonus raising the tower.
+  CHECK(shown({}, {"drain", "bonus", "tower"}) == Said({"DRAINED", "BONUS", "TOWER"}));
+  // A jackpot still up, and an extra ball still waiting.
+  CHECK(shown({"jackpot"}, {"drain", "bonus"}) == Said({"DRAINED", "BONUS", "JACKPOT"}));
+  CHECK(shown({"extra", "jackpot"}, {"drain", "bonus", "shoot_again"}) ==
+        Said({"DRAINED", "BONUS", "AGAIN", "EXTRA", "JACKPOT"}));
+  // One that has had all its time is not said twice.
+  CHECK(shown({"jackpot"}, {"drain", "bonus"}, 1.05) == Said({"DRAINED", "BONUS"}));
+  // A priority 9 line up: the ball's end does not wait for it.
+  CHECK(shown({"super"}, {"drain", "bonus"}) == Said({"DRAINED", "BONUS", "SUPER"}));
+  // A full queue never loses the bonus.
+  const Said full = shown({}, {"drain", "bonus", "super", "extra", "extra", "jackpot", "tower"});
+  CHECK(full.size() >= 2 && full[0] == "DRAINED" && full[1] == "BONUS");
+  // Game over ends what was still to come.
+  pack::PackGame game(spec);
+  pack::PackShows shows;
+  stepShows(game, shows, "jackpot");
+  game.step({});
+  game.raiseMoment("drain");
+  game.raiseMoment("bonus");
+  shows.observe(game);
+  stepShows(game, shows, "game_over");
+  for (int i = 0; i < 600; ++i) {
+    stepShows(game, shows);
+    const pack::BoardItem* item = shows.board().item;
+    CHECK(item == nullptr || std::string_view(item->title.data()) == "OVER");
+  }
+}
+
 // A light show sounds a part's noise at the hit's own strength and from the
 // part that was hit, not from the first part that shares the sound.
 void packCheckShowSoundsWhereHit() {
@@ -2721,6 +2828,179 @@ void packCheckToyTracks() {
 
 }  // namespace
 
+// The show table with a flasher, a lamp big enough that its lighting is a
+// flash of the table, and whatever `more` adds.
+pack::TableSpec limiterSpec(std::string_view shows, std::string_view more = {}) {
+  std::string json = showTable(shows, more);
+  const std::size_t at = json.find(R"({"id": "word_a")");
+  CHECK(at != std::string::npos);
+  json.insert(at, R"({"id": "flasher_a", "image": "a.png", "x": 0, "y": 40, "w": 20, "h": 20},
+ {"id": "great", "image": "a.png", "x": 0, "y": 100, "w": 600, "h": 600},
+ )");
+  std::string error;
+  auto spec = pack::loadTable(json, error);
+  if (!error.empty()) {
+    std::fprintf(stderr, "limiter table: %s\n", error.c_str());
+  }
+  CHECK(spec.has_value());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+// The steps between one rise and the next, at its least, and the largest
+// change in one step either way.
+struct Rises {
+  int count = 0;
+  int apart = 1'000'000;
+  float up = 0.0F;
+  float down = 0.0F;
+  float before = 0.0F;
+  bool rising = false;
+  int last = -1;
+  void see(int step, float level) {
+    if (level > before + 1.0e-4F && !rising) {
+      if (last >= 0) {
+        apart = std::min(apart, step - last);
+      }
+      last = step;
+      ++count;
+    }
+    rising = level > before + 1.0e-4F || (rising && level >= before - 1.0e-4F);
+    up = std::max(up, level - before);
+    down = std::max(down, before - level);
+    before = level;
+  }
+};
+
+// Each of the flash limits, and each of Reduce Motion's, on its own: the deck,
+// a flasher, a great lamp, and a great burst.
+void packCheckFlashLimits() {
+  constexpr std::string_view kFlashing = R"(
+{"id": "deck", "trigger": "deck", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"gi": [[0, 0], [0.02, 1], [0.05, 1], [0.07, 0]]}]},
+{"id": "lamps", "trigger": "lamps", "seconds": 4, "loop": true, "priority": 5,
+ "tracks": [{"lamps": "all", "order": "simultaneous", "t": 0, "hold": 0.02, "fadeOut": 0,
+             "repeats": 100, "repeatInterval": 0.05}]},
+{"id": "burst", "trigger": "burst", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"fx": "boom", "at": [300, 700], "additive": true, "scale": [1, 2]}]})";
+  constexpr std::string_view kBoom = R"("sheets": {"boom": {"image": "boom.png",
+    "columns": 1, "rows": 1, "cell": [600, 600], "frames": ["boom"]}},)";
+  const std::string slow =
+      std::string(kBoom) + R"("presentation": {"reduceMotion": {"replaceStrobesWithFadeSec": 0.5}},)";
+  constexpr int kSteps = 960;
+  for (const bool soft : {false, true}) {
+    const int large = soft ? 150 : 120;
+    const auto play = [soft](const pack::TableSpec& spec, const char* moment, auto&& each) {
+      pack::PackGame game(spec);
+      pack::PackShows shows;
+      pack::PackLights lights;
+      shows.setReduceMotion(soft);
+      lights.setReduceMotion(soft);
+      for (int i = 0; i < kSteps; ++i) {
+        game.step({});
+        if (i == 1 && moment != nullptr) {
+          game.raiseMoment(moment);
+        }
+        shows.observe(game);
+        lights.observe(game, &shows);
+        each(i, game, shows, lights);
+      }
+    };
+
+    // The deck, under a show that strobes it.
+    Rises deck;
+    play(limiterSpec(kFlashing, kBoom), "deck",
+         [&](int i, auto&, auto&, pack::PackLights& lights) { deck.see(i, lights.deck()); });
+    CHECK(deck.count > 1 && deck.apart >= large);
+    CHECK(!soft || (deck.up <= 1.0F / 24.0F + 0.001F && deck.down <= 1.0F / 60.0F + 0.001F));
+    // A table that asks for a slower fade with less motion gets it.
+    Rises faded;
+    play(limiterSpec(kFlashing, slow), "deck",
+         [&](int i, auto&, auto&, pack::PackLights& lights) { faded.see(i, lights.deck()); });
+    CHECK(faded.count > 0);
+    CHECK(!soft || faded.up <= 1.0F / 60.0F + 0.001F);
+
+    // A lamp that covers much of the table, under a show's strobe.
+    Rises great;
+    const pack::TableSpec lamps = limiterSpec(kFlashing, kBoom);
+    const auto big = static_cast<std::size_t>(lamps.findLamp("great"));
+    play(lamps, "lamps", [&](int i, auto&, auto&, pack::PackLights& lights) {
+      great.see(i, lights.look(big).level);
+    });
+    CHECK(great.count > 1 && great.apart >= large);
+
+    // A flasher the rules switch far too often.
+    Rises flasher;
+    const auto dome = static_cast<std::size_t>(lamps.findLamp("flasher_a"));
+    pack::PackGame game(lamps);
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    for (int i = 0; i < kSteps; ++i) {
+      // On for a tenth of a step's hundred, so that a soft one goes right out.
+      const int period = soft ? 100 : 24;
+      game.setLamp("flasher_a", i % period < 12 ? 1 : 0);
+      game.step({});
+      lights.observe(game);
+      flasher.see(i, lights.look(dome).level);
+    }
+    CHECK(flasher.count > 1 && flasher.apart >= (soft ? 150 : 90));
+
+    // A burst that covers much of the table, asked for twelve times a second.
+    Rises burst;
+    float firstAlpha = -1.0F;
+    float narrowest = 1.0e9F;
+    float widest = 0.0F;
+    play(limiterSpec(kFlashing, kBoom), "burst",
+         [&](int i, auto&, pack::PackShows& shows, auto&) {
+           float alpha = 0.0F;
+           for (const auto& fx : shows.fx()) {
+             alpha = std::max(alpha, fx.alpha);
+             narrowest = std::min(narrowest, fx.width);
+             widest = std::max(widest, fx.width);
+           }
+           if (firstAlpha < 0.0F && alpha > 0.0F) {
+             firstAlpha = alpha;
+           }
+           burst.see(i, alpha > 0.0F ? 1.0F : 0.0F);
+         });
+    CHECK(burst.count > 1 && burst.apart >= large);
+    // With less motion it fades in, and neither grows nor shrinks.
+    CHECK(soft ? firstAlpha <= 1.0F / 24.0F + 0.001F : firstAlpha == 1.0F);
+    CHECK(soft ? widest == narrowest : widest > narrowest);
+  }
+
+  // The base game's deck, once up, is held up before it may fall.
+  pack::PackGame game(limiterSpec(kFlashing, kBoom));
+  pack::PackLights lights;
+  const auto observe = [&](float level, int steps) {
+    for (int i = 0; i < steps; ++i) {
+      game.setDeckLight(level);
+      game.step({});
+      lights.observe(game);
+    }
+  };
+  observe(0.0F, 2);
+  observe(1.0F, 40);
+  CHECK(lights.deck() == 1.0F);
+  observe(0.0F, 60);
+  CHECK(lights.deck() == 1.0F);
+}
+
+// A tilt forfeits the ball's bonus: nothing is added and nothing is said.
+void packCheckTiltForfeitsBonus() {
+  for (const bool tilted : {false, true}) {
+    Scripted t;
+    t.tell("rail:ramp_abyss_drop");
+    if (tilted) {
+      t.tell("tilt");
+    }
+    const std::uint64_t bonus = t.tell("drain");
+    CHECK(tilted ? bonus == 0 : bonus > 0);
+    CHECK(std::ranges::any_of(t.game.moments(), [](const pack::Moment& m) {
+            return m.name == "bonus";
+          }) != tilted);
+  }
+}
+
 void testPack() {
   packCheckAudio();
   packCheckMixerJoins();
@@ -2778,6 +3058,9 @@ void testPack() {
   packCheckShowValuesAndCues();
   packCheckShowPolicy();
   packCheckLedBoard();
+  packCheckLedBallEnd();
+  packCheckFlashLimits();
+  packCheckTiltForfeitsBonus();
   packCheckShippedTables();
   packCheckAbyssEndOfBall();
   packCheckReducedToySpin();
