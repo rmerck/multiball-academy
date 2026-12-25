@@ -48,7 +48,7 @@ void App::playClassic(bool fresh) {
 PackShell::Preferences App::tablePreferences() const {
   return {settings_.sound, musicOn_, settings_.haptics, hapticsAvailable_,
           static_cast<int>(settings_.volume), savedGame_.has_value(),
-          savedGame_ ? savedGame_->rules.ball : 0, settings_.touchGuideSeen};
+          savedGame_ ? savedGame_->rules.ball : 0, settings_.guideSeen()};
 }
 
 void App::followTables() {
@@ -103,8 +103,8 @@ void App::followTables() {
     case MenuCommand::GuideSeen:
       if (guideOpen_) {
         dismissGuide();
-      } else if (!settings_.touchGuideSeen) {
-        settings_.touchGuideSeen = true;
+      } else if (!settings_.guideSeen()) {
+        settings_.touchGuideVersion = Settings::kTouchGuide;
         saveSettings();
       }
       break;

@@ -1690,7 +1690,7 @@ void testTitleTouch() {
 
   // PLAY: the first game opens on the touch guide, which holds the game
   // until a tap; then the game runs and the guide is not shown again.
-  CHECK(!app->status().settings.touchGuideSeen);
+  CHECK(!app->status().settings.guideSeen());
   tap(*app, item(TitleItem::Play));
   status = app->status();
   CHECK(!status.frontOpen && status.guideOpen);
@@ -1699,7 +1699,7 @@ void testTitleTouch() {
   // A flipper press on the guide only dismisses it.
   tap(*app, flipperPoint(layout, true));
   status = app->status();
-  CHECK(!status.guideOpen && status.settings.touchGuideSeen);
+  CHECK(!status.guideOpen && status.settings.guideSeen());
   CHECK(frames(*app, 5));
   CHECK(app->status().steps > 0);
   // MAIN MENU in the pause asks, then goes.

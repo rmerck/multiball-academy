@@ -38,7 +38,7 @@ using screen::Rect;
 
 void testSettingsRoundTrip() {
   Settings defaults;
-  CHECK(defaults.sound && defaults.music && defaults.haptics && !defaults.touchGuideSeen);
+  CHECK(defaults.sound && defaults.music && defaults.haptics && defaults.touchGuideVersion == 0 && !defaults.guideSeen());
   CHECK(defaults.volume == 8 && defaults.gamesFinished == 0 && defaults.reviewAskedVersion.empty());
   Settings parsed;
   CHECK(parsed.parse(defaults.serialize()));
@@ -49,15 +49,23 @@ void testSettingsRoundTrip() {
   changed.volume = 0;
   changed.music = false;
   changed.haptics = false;
-  changed.touchGuideSeen = true;
+  changed.touchGuideVersion = Settings::kTouchGuide;
   changed.gamesFinished = 12;
   changed.reviewAskedVersion = "2.0.0";
   const std::string text = changed.serialize();
   CHECK(text ==
-        "PINBALL-SETTINGS 1\nsound 0\nvolume 0\nmusic 0\nhaptics 0\nguide 1\ngames 12\n"
+        "PINBALL-SETTINGS 1\nsound 0\nvolume 0\nmusic 0\nhaptics 0\nguide 1\nguideversion 2\ngames 12\n"
         "asked 2.0.0\n");
   CHECK(parsed.parse(text) && parsed == changed);
   CHECK(text.size() <= Settings::kMaxTextBytes);
+
+  // A file from before the guide had versions still loads; its guide was the
+  // first, so the new one is shown once more.
+  Settings old;
+  CHECK(old.parse("PINBALL-SETTINGS 1\nsound 1\nguide 1\n"));
+  CHECK(old.touchGuideVersion == 1 && !old.guideSeen());
+  CHECK(old.parse("PINBALL-SETTINGS 1\nguide 0\n"));
+  CHECK(old.touchGuideVersion == 0);
 
   // The largest values still fit and come back.
   Settings largest = changed;

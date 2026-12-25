@@ -42,9 +42,10 @@ bool parseFlag(std::string_view text, bool& out) noexcept {
   return false;
 }
 
-enum class Key : std::uint8_t { Sound, Volume, Music, Haptics, Guide, Games, Asked, Count };
+enum class Key : std::uint8_t { Sound, Volume, Music, Haptics, Guide, Games, Asked, GuideVersion, Count };
+constexpr std::uint8_t kMaxGuideVersion = 99;
 constexpr std::array<std::string_view, static_cast<std::size_t>(Key::Count)> kKeys{
-    "sound", "volume", "music", "haptics", "guide", "games", "asked"};
+    "sound", "volume", "music", "haptics", "guide", "games", "asked", "guideversion"};
 
 }  // namespace
 
@@ -63,8 +64,11 @@ std::string Settings::serialize() const {
   text += music ? '1' : '0';
   text += "\nhaptics ";
   text += haptics ? '1' : '0';
+  // Older versions read "guide" and pass over "guideversion".
   text += "\nguide ";
-  text += touchGuideSeen ? '1' : '0';
+  text += touchGuideVersion > 0 ? '1' : '0';
+  text += "\nguideversion ";
+  text += std::to_string(std::min(touchGuideVersion, kMaxGuideVersion));
   text += "\ngames ";
   text += std::to_string(std::min(gamesFinished, kMaxGames));
   text += "\nasked ";
@@ -136,8 +140,18 @@ bool Settings::parse(std::string_view text) noexcept {
       case Key::Haptics:
         ok = parseFlag(value, parsed.haptics);
         break;
-      case Key::Guide:
-        ok = parseFlag(value, parsed.touchGuideSeen);
+      case Key::Guide: {
+        // Before "guideversion" there was only the first guide.
+        bool dismissed = false;
+        ok = parseFlag(value, dismissed);
+        if (dismissed) {
+          parsed.touchGuideVersion = std::max<std::uint8_t>(parsed.touchGuideVersion, 1);
+        }
+        break;
+      }
+      case Key::GuideVersion:
+        ok = parseNumber(value, kMaxGuideVersion, number);
+        parsed.touchGuideVersion = static_cast<std::uint8_t>(number);
         break;
       case Key::Games:
         ok = parseNumber(value, kMaxGames, number);

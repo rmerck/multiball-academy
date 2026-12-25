@@ -25,14 +25,19 @@ struct Settings {
   std::uint8_t volume = 8;
   bool music = true;
   bool haptics = true;
-  // The touch guide was shown once and dismissed.
-  bool touchGuideSeen = false;
+  // The version of the touch guide last dismissed (0: none). A newer guide
+  // is shown once more.
+  std::uint8_t touchGuideVersion = 0;
   // Games played to the end, by a player, on this device.
   std::uint32_t gamesFinished = 0;
   // The version for which a store review was last asked for, or empty.
   std::string reviewAskedVersion;
 
   [[nodiscard]] bool operator==(const Settings&) const = default;
+
+  static constexpr std::uint8_t kTouchGuide = 2;
+  // The guide of this version has been dismissed.
+  [[nodiscard]] bool guideSeen() const noexcept { return touchGuideVersion >= kTouchGuide; }
 
   // The volume as a gain, 0 to 1.
   [[nodiscard]] float gain() const noexcept {

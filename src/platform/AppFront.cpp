@@ -118,7 +118,7 @@ void App::startGame() {
   confirmNewGame_ = false;
   confirmMainMenu_ = false;
   // The guide to the touch controls, once, before the player's first game.
-  guideOpen_ = layout_.idiom == screen::Idiom::Touch && !settings_.touchGuideSeen;
+  guideOpen_ = layout_.idiom == screen::Idiom::Touch && !settings_.guideSeen();
   latched_ = InputState{};
   // A new game whatever the one behind the title was doing; taken by the
   // first step after the guide.
@@ -176,8 +176,8 @@ void App::dismissGuide() {
     return;
   }
   guideOpen_ = false;
-  if (!settings_.touchGuideSeen) {
-    settings_.touchGuideSeen = true;
+  if (!settings_.guideSeen()) {
+    settings_.touchGuideVersion = Settings::kTouchGuide;
     saveSettings();
   }
   // The new game the title asked for is still latched for the first step.
