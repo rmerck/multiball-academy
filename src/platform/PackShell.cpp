@@ -1623,11 +1623,26 @@ void PackShell::drawTable(const SDL_FRect& where) {
         std::hypot(balls[i]->shown.x - was->shown.x, balls[i]->shown.y - was->shown.y) > jump) {
       continue;
     }
+    // One that is only seen in one of the two steps has the look of that step:
+    // it fades where it was, and does not slide into what comes after.
+    if (balls[i]->alpha <= 0.0F || was->alpha <= 0.0F) {
+      const float left = std::lerp(was->alpha, balls[i]->alpha, alpha);
+      if (balls[i]->alpha <= 0.0F) {
+        balls[i] = was;
+      }
+      balls[i]->alpha = left;
+      continue;
+    }
     balls[i]->shown.x = std::lerp(was->shown.x, balls[i]->shown.x, alpha);
     balls[i]->shown.y = std::lerp(was->shown.y, balls[i]->shown.y, alpha);
     balls[i]->z = std::lerp(was->z, balls[i]->z, alpha);
     balls[i]->scale = std::lerp(was->scale, balls[i]->scale, alpha);
     balls[i]->alpha = std::lerp(was->alpha, balls[i]->alpha, alpha);
+    balls[i]->light = std::lerp(was->light, balls[i]->light, alpha);
+    if (balls[i]->tintMix <= 0.0F) {
+      balls[i]->tint = was->tint;
+    }
+    balls[i]->tintMix = std::lerp(was->tintMix, balls[i]->tintMix, alpha);
     // The layer changes when the picture gets there, not a step before.
     balls[i]->zLayer = was->zLayer;
     balls[i]->shadowLayer = was->shadowLayer;
