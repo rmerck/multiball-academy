@@ -36,30 +36,30 @@
       "file": "flippers.png",
       "layer": "ball_plane",
       "cellUnits": [
-        146,
+        159,
         48
       ],
       "cellPixels": [
-        584,
+        636,
         192
       ],
       "columns": 2,
       "anchor": "pivot",
       "pivotsNorm": {
         "main_left_rest": [
-          0.1774,
+          0.1645,
           0.5
         ],
         "main_left_flash": [
-          0.1774,
+          0.1645,
           0.5
         ],
         "main_right_rest": [
-          0.8226,
+          0.8355,
           0.5
         ],
         "main_right_flash": [
-          0.8226,
+          0.8355,
           0.5
         ]
       },
@@ -320,7 +320,7 @@
         ],
         "one_way_gate": [
           0.5,
-          0.2
+          0.5
         ]
       },
       "frameOrder": [

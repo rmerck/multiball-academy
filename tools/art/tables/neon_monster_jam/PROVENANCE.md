@@ -1,12 +1,12 @@
 # Voltage Fang Festival (`neon_monster_jam`): Image & Music Provenance
 
-Every generated image and music master for **Voltage Fang Festival** (internal ID `neon_monster_jam` — used, reference-only, and rejected) is recorded below with its exact tag, status, model, dimensions, timestamp, SHA-256 hash, and verbatim prompt. High-resolution external masters live outside this public repository and are read by build scripts via `--masters-dir` or `PINBALL_ART_MASTERS`. The approved 4K style bible lives in `masters/style_bible.jpg`.
+Every generated image and music master for **Voltage Fang Festival** (internal ID `neon_monster_jam` — used, reference-only, and rejected) is recorded below with its exact tag, status, model, dimensions, timestamp, SHA-256 hash, and source take/prompt record (verbatim prompts for API paintings & music below; 1:1 model/source-take/SHA-256 record for all 154 active audio WAVs in Section 2). High-resolution external masters live outside this public repository and are read by build scripts via `--masters-dir` or `PINBALL_ART_MASTERS`. The approved 4K style bible lives in `masters/style_bible.jpg`.
 
 ## Generation tooling
 
 - **Images (paintings, transparent RGBA sprite sheets, overhead ramps, and UI skin):** Google Paid Gemini API (`gemini-nano-banana-3`), `thinkingLevel: HIGH`, `4K` for table/backglass/title/surround paintings and `2K`/`1K` native RGBA (`background: transparent`) for hardware sprites and UI controls.
 - **Music loops:** Google Paid Gemini API (`lyria-4`), converted from untouched raw masters to exact 64-beat 48 kHz 16-bit stereo PCM WAV loops with equal-power loop crossfade (`0.00 dB` seam step, `14.35 MB` combined < 25 MB).
-- **Sound effects & voiceovers:** Documented in `sound.md` and `audio/audio.json` (AI-made multi-take rock-festival SFX, loops, and callouts).
+- **Sound effects & voiceovers (`gemini-omni-1.2-flash`, `lyria-4`, `gemini-3.8-flash-tts`):** All 154 active WAVs (4 mono stems + 150 stereo music/loops/SFX/voices, `32.87 MB`) are AI-made with Google models, not recorded with a microphone, and recorded 1:1 with exact SHA-256 digests in Section 2.
 - **Originality & cleanliness review:** Every generated image was visually inspected before export for zero unwanted text/letters/numbers/logos (sculpted `VOLTAGE FANG FESTIVAL` lettering stamped deterministically onto `export/title.png` and `export/backglass.png` plaques), zero pearls/silver-ball lookalikes, zero real-world franchises or real pinball table reuse, and 1:1 alignment against `layout.json`.
 
 ## Generated assets
@@ -17,8 +17,8 @@ Every generated image and music master for **Voltage Fang Festival** (internal I
 | 2 | `monster_sb_v1_2k` | `monster_sb_v1_2k.img` | **rejected** | `gemini-nano-banana-3` | 2K (4:5) | 1817x2272 | 2026-12-24 10:42:28 | `0b67e7f428ca7828ec5dd683bf7d25ca04262d6fd3b60829a209e8fb807d278a` |
 | 3 | `monster_style_bible_4k` | `masters/style_bible.jpg` | **used** | `gemini-nano-banana-3` | 4K (4:5) | 3634x4544 | 2026-12-24 10:45:32 | `8a476047074233f4258009ea45cc2a794b2ca117e03c15547ebb0ad36b4603ea` |
 | 4 | `neon_ball` | `ball_bright_chrome.png` | **used** | `gemini-nano-banana-3` | 1K (1:1) | 1024x1024 | 2026-12-24 15:56:07 | `b6689c30d4c32270eab8b685b203aa9053a325701c12ca938c1a7dd4eddfd038` |
-| 5 | `neon_backglass_4k` | `backglass_master.jpg` | **used** | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 15:56:17 | `cacec2c81d363cf01b9e7cea281cda2437fc17b98cc9c33711baca16765bcc13` |
-| 6 | `neon_title_4k` | `title_master.jpg` | **used** | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 15:56:23 | `3d9a516887813d1b39f329a5515af00f8c1fd7c32b44033d86ab42efa5b21cdc` |
+| 5 | `neon_backglass_4k` | `backglass_master.jpg` | **superseded (v1 -> v4)** | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 15:56:17 | `cacec2c81d363cf01b9e7cea281cda2437fc17b98cc9c33711baca16765bcc13` |
+| 6 | `neon_title_4k` | `title_master.jpg` | **superseded (v1 -> v4)** | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 15:56:23 | `3d9a516887813d1b39f329a5515af00f8c1fd7c32b44033d86ab42efa5b21cdc` |
 | 7 | `neon_plunger` | `plunger_parts.png` | **used** | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:56:25 | `bf25fa7303da81a7d295b8ec9c1a9495e4781a4a87b1de3a215705e669bb59b9` |
 | 8 | `neon_flippers` | `flippers_3d.png` | **unused (ref)** | `gemini-nano-banana-3` | 2K (3:2) | 2496x1664 | 2026-12-24 15:56:25 | `04b83d54c1295839fb874e9face65ac628e6ae247902935004c38a2bdded5e4c` |
 | 9 | `neon_surround_ipad_land_4k` | `surround_ipad_land.jpg` | **used** | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 15:56:27 | `c638e92854fb590b4527d421518cb902d1ebab0b15384feeb0d55f8b67476d8b` |
@@ -76,6 +76,8 @@ Every generated image and music master for **Voltage Fang Festival** (internal I
 | 61 | `neon_v2c_deck_lit` | `deck_v2c_lit.jpg` | **superseded (v2c)** | `gemini-nano-banana-3` | 4K (9:16) | 3060x5440 | 2026-12-24 18:20:26 | `9db53f8149ab6767df412446ee5dae61bfe0651e5e70229c6411a506d1014664` |
 | 62 | `neon_v3_deck_unlit` | `deck_v3_unlit.jpg` | **used** | `gemini-nano-banana-3` | 4K (9:16) | 3060x5440 | 2026-12-24 19:42:55 | `eb49334952dd7edbad302fd166cc20616043b0a864c3f5b4f0d50f8d9a6bb139` |
 | 63 | `neon_v3_deck_lit` | `deck_v3_lit.jpg` | **used** | `gemini-nano-banana-3` | 4K (9:16) | 3060x5440 | 2026-12-24 19:43:28 | `ff1021844c06a67ceaef142d845aff19e930219eadbfff9a080a16919ddbbbf4` |
+| 64 | `neon_v4_backglass` | `backglass_master_v4.jpg` | **used** | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 21:06:00 | `305dc8e0d7a8005076ff2ac6e2ea961e9820dd44f7cf309d7d03c475e1d257e2` |
+| 65 | `neon_v4_title` | `title_master_v4.jpg` | **used** | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 21:06:00 | `95a39e951c4ac6711ef3833a2040f9ad535e34d353fd3a2da20293671c31b98b` |
 
 ## Prompts (verbatim)
 

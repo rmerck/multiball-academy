@@ -323,7 +323,7 @@ def tint_crystal(im: Image.Image, rgb, brightness: float = 1.0, alpha_scale: flo
 
 def _clean_amp_panel_text(im: Image.Image) -> Image.Image:
     """
-    Cleanly paint over tiny non-word AI dial markings on the lower-right vacuum-tube
+    Cleanly paint over tiny unreadable dial markings on the lower-right vacuum-tube
     amplifier faceplate and PCB using seamlessly blended neighboring brushed-metal / PCB
     texture (preserving exact lighting & gradient on both unlit and GI-lit decks).
     Coordinates are given in 1152 x 1960 reference pixels and scaled automatically.
@@ -834,17 +834,19 @@ def build_all_sheets(masters: Path):
         "timing": {"mode": "static_physics_actor"}, "trigger": "always_active_per_ball",
     }
 
-    # 2. TWO LONG 4.41:1 POWER-CHORD MAIN FLIPPERS (`flippers.png` — 2x2 discrete rest + hit_flash!)
-    # Physical collision span = length 108 + baseRadius 13.8 = 121.8 u; pivot diameter = 27.6 u (4.41:1).
-    # Lock BOTH rest & flash solid bodies (`alpha > 235`) to exact 121.8 x 27.6 u so ZERO shrink & 1:1 collision!
+    # 2. TWO SLEEK POWER-CHORD MAIN FLIPPERS (`flippers.png` — 2x2 discrete rest + hit_flash!)
+    # Read exact length & baseRadius straight from layout.json so collision & drawn bat match 1:1!
     fl_src_path = masters / "flippers_3d_v2.png" if (masters / "flippers_3d_v2.png").exists() else masters / "flippers_3d.png"
     fl_grid = slice_grid_bands(Image.open(fl_src_path), 2, 2)
-    fl_u = (146, 48)
-    fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)  # 584 x 192 px
-    target_bat_w = 121.8 * PPU              # 487.2 px exact end-to-end!
-    target_bat_h = 27.6 * PPU               # 110.4 px exact pivot thickness!
+    fl_spec = LAYOUT["flippers"][0]
+    bat_len_u = float(fl_spec["length"]) + float(fl_spec["baseRadius"])
+    bat_h_u = float(fl_spec["baseRadius"]) * 2.0
+    fl_u = (int(math.ceil(bat_len_u + 24.0)), 48)
+    fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
+    target_bat_w = bat_len_u * PPU
+    target_bat_h = bat_h_u * PPU
     fl_cells = []
-    left_pivot_x_norm = (fl_px[0] * 0.5 - target_bat_w * 0.5 + 13.8 * PPU) / fl_px[0]
+    left_pivot_x_norm = (fl_px[0] * 0.5 - target_bat_w * 0.5 + float(fl_spec["baseRadius"]) * PPU) / fl_px[0]
     right_pivot_x_norm = 1.0 - left_pivot_x_norm
     for r in range(2):
         rest_src, flash_src = trim_alpha(fl_grid[r][0]), trim_alpha(fl_grid[r][1])
@@ -1066,7 +1068,50 @@ def build_all_sheets(masters: Path):
     div_im = fit_in_cell(mp_grid[0][2], *gm_px, 0.06)
     gate_im = fit_in_cell(mp_grid[1][0], *gm_px, 0.06)
     post_up = fit_in_cell(mp_grid[1][1], *gm_px, 0.14)
-    post_down = ImageEnhance.Brightness(post_up).enhance(0.36)
+    # Build an unmistakable FLAT FLUSH RECESSED metal floor cap for `post_down` (ZERO protruding spring coil or raised dome!)
+    post_down = Image.new("RGBA", gm_px, (0, 0, 0, 0))
+    pd_arr = np.zeros((gm_px[1], gm_px[0], 4), dtype=np.float32)
+    pyy, pxx = np.mgrid[0:gm_px[1], 0:gm_px[0]].astype(np.float32)
+    pcx, pcy = gm_px[0] * 0.5, gm_px[1] * 0.5
+    pr = np.hypot(pxx - pcx, pyy - pcy)
+    r_outer = 9.5 * PPU * 1.18  # flush collar diameter matches retracted post well (~22.4 u!)
+    r_lip = r_outer * 0.80
+    r_well = r_outer * 0.66
+    # Subtle top-left directional bevel shading across brushed-gunmetal flush floor collar
+    ang_light = ((pxx - pcx) * -0.65 + (pyy - pcy) * -0.75) / max(1.0, r_outer)
+    # Outer dark shadow seam around flush floor well
+    m_shadow = (pr <= r_outer + 3.0) & (pr > r_outer - 1.5)
+    pd_arr[m_shadow, :3] = [8.0, 9.0, 16.0]
+    pd_arr[m_shadow, 3] = np.clip((r_outer + 3.0 - pr[m_shadow]) / 3.0 * 170.0, 0.0, 170.0)
+    # Flush brushed-steel outer collar ring (flat top-down metallic bezel)
+    m_collar = pr <= r_outer
+    base_col = np.clip(64.0 + 28.0 * ang_light[m_collar], 34.0, 118.0)
+    pd_arr[m_collar, 0] = base_col * 0.90
+    pd_arr[m_collar, 1] = base_col * 0.96
+    pd_arr[m_collar, 2] = base_col * 1.10
+    pd_arr[m_collar, 3] = np.clip((r_outer - pr[m_collar]) * 0.9 + 0.5, 0.0, 1.0) * 255.0
+    # Inner chamfered recessed step (`r_well .. r_lip`) — dark concave shadow groove
+    m_step = (pr <= r_lip) & (pr > r_well)
+    step_sh = np.clip(24.0 - 16.0 * ang_light[m_step], 10.0, 44.0)
+    pd_arr[m_step, 0] = step_sh * 0.88
+    pd_arr[m_step, 1] = step_sh * 0.92
+    pd_arr[m_step, 2] = step_sh * 1.08
+    # Flat recessed dark matte gunmetal floor cap (`r <= r_well`) with subtle crosshatch/slotted screw
+    m_cap = pr <= r_well
+    cap_sh = np.clip(30.0 + 8.0 * ang_light[m_cap], 18.0, 44.0)
+    pd_arr[m_cap, 0] = cap_sh * 0.86
+    pd_arr[m_cap, 1] = cap_sh * 0.88
+    pd_arr[m_cap, 2] = cap_sh * 1.04
+    # Thin dark center screw slot & 4 tiny flush mounting rivets on outer collar
+    m_slot = (np.abs(pyy - pcy) <= 1.6) & (np.abs(pxx - pcx) <= r_well * 0.42)
+    pd_arr[m_slot, :3] *= 0.45
+    for k_riv in range(4):
+        ra = math.radians(45.0 + k_riv * 90.0)
+        rx = pcx + math.cos(ra) * ((r_outer + r_lip) * 0.5)
+        ry = pcy + math.sin(ra) * ((r_outer + r_lip) * 0.5)
+        m_riv = np.hypot(pxx - rx, pyy - ry) <= 2.3
+        pd_arr[m_riv, :3] = [28.0, 32.0, 42.0]
+    post_down = clean_alpha(Image.fromarray(np.clip(np.round(pd_arr), 0, 255).astype(np.uint8), "RGBA"))
     kb_fire = fit_in_cell(mp_grid[1][2], *gm_px, 0.06)
     # Build 100% spark-free retracted `kickback_rest`: strip bright yellow/cyan sparks in upper 44% outside central plunger shaft!
     kba = np.asarray(kb_fire).copy()
@@ -1089,7 +1134,7 @@ def build_all_sheets(masters: Path):
         "file": "gates_and_mechs.png", "layer": "ball_plane",
         "cellUnits": list(gm_u), "cellPixels": list(gm_px),
         "columns": 6, "anchor": "centre",
-        "pivotsNorm": {"diverter_blade": [0.16, 0.50], "one_way_gate": [0.50, 0.20]},
+        "pivotsNorm": {"diverter_blade": [0.16, 0.50], "one_way_gate": [0.50, 0.50]},
         "frameOrder": ["diverter_blade", "one_way_gate", "post_down", "post_up", "kickback_rest", "kickback_fire"],
         "timing": {"diverterSweepMs": 120, "postToggleMs": 150, "kickbackFireMs": 110},
         "trigger": "diverter_stage_right, gate_plunger_exit, post_encore_save, kickback_amp_left",
@@ -1353,45 +1398,57 @@ def render_marquee_text(text: str, target_h: int, max_w: int, tint_rgb, glow_rgb
 
 
 def build_surrounds(masters: Path):
+    bg_src = "backglass_master_v4.jpg" if (masters / "backglass_master_v4.jpg").exists() else "backglass_master.jpg"
+    ti_src = "title_master_v4.jpg" if (masters / "title_master_v4.jpg").exists() else "title_master.jpg"
     sur_specs = [
         ("surround_iphone.jpg",    "surround_iphone.png",         (1320, 2868)),
         ("surround_ipad.jpg",      "surround_ipad.png",           (2064, 2752)),
         ("surround_ipad_land.jpg", "surround_ipad_landscape.png", (2752, 2064)),
         ("surround_mac.jpg",       "surround_mac.png",            (2880, 1800)),
-        ("backglass_master.jpg",   "backglass.png",               (1600, 1200)),
-        ("title_master.jpg",       "title.png",                   (1600, 900)),
+        (bg_src,                   "backglass.png",               (1600, 1200)),
+        (ti_src,                   "title.png",                   (1600, 900)),
     ]
     for src_name, dst_name, sz in sur_specs:
         src = masters / src_name
         if src.exists():
             im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
             if dst_name == "title.png":
-                # Stamp official title "VOLTAGE FANG FESTIVAL" inside the central concert-truss monitor plaque!
                 ca = im.convert("RGBA")
-                l1 = render_marquee_text("VOLTAGE FANG", 118, 596, (255, 232, 42), (255, 64, 48, 220))
-                l2 = render_marquee_text("FESTIVAL", 90, 480, (30, 210, 255), (168, 56, 255, 225))
-                ca.alpha_composite(l1, (int(round(sz[0] * 0.500 - l1.width / 2)), int(round(sz[1] * 0.625 - l1.height / 2))))
-                ca.alpha_composite(l2, (int(round(sz[0] * 0.500 - l2.width / 2)), int(round(sz[1] * 0.768 - l2.height / 2))))
+                if src_name == "title_master_v4.jpg":
+                    # Stamp asymmetric staggered rock-poster typography tilted +10.9 deg CCW
+                    # inside the jagged lightning-wing marquee (hot magenta/white + electric hazard yellow,
+                    # 100% distinct from Abyss gold-over-cyan and Molten copper crest!).
+                    plaque = Image.new("RGBA", (680, 240), (0, 0, 0, 0))
+                    l1 = render_marquee_text("VOLTAGE FANG", 92, 570, (255, 238, 255), (255, 28, 148, 245))
+                    l2 = render_marquee_text("FESTIVAL", 72, 430, (255, 232, 42), (255, 64, 36, 235))
+                    # Staggered punk-rock layout: VOLTAGE FANG upper-left, FESTIVAL tucked right-below
+                    plaque.alpha_composite(l1, (22, 16))
+                    plaque.alpha_composite(l2, (680 - l2.width - 36, 240 - l2.height - 14))
+                    rot = plaque.rotate(10.9, resample=Image.Resampling.BICUBIC, expand=True)
+                    ca.alpha_composite(rot, (int(round(804 - rot.width / 2)), int(round(612 - rot.height / 2))))
+                else:
+                    l1 = render_marquee_text("VOLTAGE FANG", 118, 596, (255, 232, 42), (255, 64, 48, 220))
+                    l2 = render_marquee_text("FESTIVAL", 90, 480, (30, 210, 255), (168, 56, 255, 225))
+                    ca.alpha_composite(l1, (int(round(sz[0] * 0.500 - l1.width / 2)), int(round(sz[1] * 0.625 - l1.height / 2))))
+                    ca.alpha_composite(l2, (int(round(sz[0] * 0.500 - l2.width / 2)), int(round(sz[1] * 0.768 - l2.height / 2))))
                 im = ca.convert("RGB")
             elif dst_name == "backglass.png":
-                # Re-tint inner plaque bay to deep ultraviolet-crimson (100% distinct from Abyss gold-over-teal!)
-                # and stamp official title "VOLTAGE FANG FESTIVAL" in blazing hot-crimson/magenta-glow rock lettering!
                 ca = im.convert("RGBA")
-                arr_bg = np.asarray(ca, dtype=np.float32)
-                bx0, by0, bx1, by1 = int(sz[0] * 0.275), int(sz[1] * 0.048), int(sz[0] * 0.725), int(sz[1] * 0.148)
-                sub = arr_bg[by0:by1, bx0:bx1, :3]
-                # Shift dark blue-teal plaque interior cleanly into deep rock ultraviolet-crimson glass
-                dark_glass = (sub[..., 0] < 95) & (sub[..., 2] > sub[..., 0])
-                sub[dark_glass, 0] = np.clip(sub[dark_glass, 0] * 1.45 + 16.0, 0, 255)
-                sub[dark_glass, 1] = np.clip(sub[dark_glass, 1] * 0.42, 0, 255)
-                sub[dark_glass, 2] = np.clip(sub[dark_glass, 2] * 0.92 + 12.0, 0, 255)
-                arr_bg[by0:by1, bx0:bx1, :3] = sub
-                ca = Image.fromarray(arr_bg.astype(np.uint8), "RGBA")
-                bn = render_marquee_text("VOLTAGE FANG FESTIVAL", 64, 620, (255, 242, 255), (255, 36, 148, 240))
-                ca.alpha_composite(bn, (int(round(sz[0] * 0.500 - bn.width / 2)), int(round(sz[1] * 0.098 - bn.height / 2))))
+                if src_name != "backglass_master_v4.jpg":
+                    arr_bg = np.asarray(ca, dtype=np.float32)
+                    bx0, by0, bx1, by1 = int(sz[0] * 0.275), int(sz[1] * 0.048), int(sz[0] * 0.725), int(sz[1] * 0.148)
+                    sub = arr_bg[by0:by1, bx0:bx1, :3]
+                    dark_glass = (sub[..., 0] < 95) & (sub[..., 2] > sub[..., 0])
+                    sub[dark_glass, 0] = np.clip(sub[dark_glass, 0] * 1.45 + 16.0, 0, 255)
+                    sub[dark_glass, 1] = np.clip(sub[dark_glass, 1] * 0.42, 0, 255)
+                    sub[dark_glass, 2] = np.clip(sub[dark_glass, 2] * 0.92 + 12.0, 0, 255)
+                    arr_bg[by0:by1, bx0:bx1, :3] = sub
+                    ca = Image.fromarray(arr_bg.astype(np.uint8), "RGBA")
+                bn = render_marquee_text("VOLTAGE FANG FESTIVAL", 66, 636, (255, 244, 255), (255, 36, 152, 245))
+                ca.alpha_composite(bn, (int(round(sz[0] * 0.500 - bn.width / 2)), int(round(sz[1] * 0.099 - bn.height / 2))))
                 im = ca.convert("RGB")
             save_stripped_png(im, EXPORT / dst_name)
-    print("Exported surrounds, backglass (stamped VOLTAGE FANG FESTIVAL), and title (stamped VOLTAGE FANG FESTIVAL) into export/")
+    print(f"Exported surrounds, {bg_src} -> backglass.png, and {ti_src} -> title.png into export/")
 
 
 def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> Image.Image:
@@ -1539,7 +1596,7 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
             ang = gp["open"] if full else gp["closed"]
             place_pivoted("gates_and_mechs", "diverter_blade", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.16, 0.50], ang, scale=gp["scale"])
         elif gm["id"] == "gate_plunger_exit":
-            place_pivoted("gates_and_mechs", "one_way_gate", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.50, 0.20], gp["angle"], scale=gp["scale"])
+            place_pivoted("gates_and_mechs", "one_way_gate", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.50, 0.50], gp["angle"], scale=gp["scale"])
         elif gm["id"] == "post_encore_save":
             place_centered("gates_and_mechs", "post_up" if full else "post_down", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
         elif gm["id"] == "kickback_amp_left":
