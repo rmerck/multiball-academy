@@ -1,6 +1,6 @@
 # Ball Path, Elevation, Layering, Mechanical Handling & Ball Trail Specification
 
-**Version:** 1.7  
+**Version:** 1.8  
 **Applies to:** All bundled tables (`abyss_carnival`, `molten_sugar_kingdom`, `neon_monster_jam`) and every future Multiball Academy pinball table.  
 **Target frame rate:** 120 Hz continuous interpolation (graceful degradation to 60 Hz; zero single-frame teleports, zero stop-start hand-over hitches, zero disappearing rollback frames, zero stepped spring jumps).
 
@@ -105,6 +105,13 @@ Every table defines a unified `presentation.ballTrail` block replacing spaced ci
     { "core": "#FFF0E0", "outer": "#FF7A38" }
   ],
   "bandStageScaling": null,
+  "launcherPhases": {
+    "serve": false,
+    "pull": false,
+    "strike": false,
+    "flight": true,
+    "resetAt": "flight"
+  },
   "reduceMotion": {
     "alphaMul": 0.45,
     "durationMul": 0.65
@@ -114,6 +121,7 @@ Every table defines a unified `presentation.ballTrail` block replacing spaced ci
 
 - **Why `continuous_ribbon` + `maxSampleSpacingUnits: 4.0`:** At `1,000..1,600 u/s`, subdividing any step larger than `4.0 u` into a continuous tapered polyline mesh (core + soft outer halo) produces a silky unbroken streak instead of separated dots.
 - **Trail layering:** Always draws at `ballCurrentZLayer - 1` so a trail on a lower wireform or ramp stays cleanly *behind* upper ramps, wheels, and monster heads right alongside its ball.
+- **Launcher phase gating & fresh reset (`launcherPhases`):** A ball being served onto the plunger, pulled backward (whether held manually, drawn quickly by `shortTapPull`, or cocked by `autoLaunchSequence`), or pushed forward along the rod during `releaseStrike` is still mechanically coupled to the launcher and MUST NOT emit a ribbon (`"serve": false`, `"pull": false`, `"strike": false`) — preventing upward spikes toward the serve hatch during fast pulls and preventing stale pull samples from projecting ahead of the rising ball at the turnaround. At `"resetAt": "flight"` (the exact moment the ball detaches from the plunger tip at `ballDetachesAtFrac: 1.0`), the engine clears all prior trail samples and enables ribbon sampling (`"flight": true`) so every manual, short-tap, and automatic launch ignites a fresh, unbroken comet streak trailing strictly behind the flying ball out of the launch burst.
 - **Contrast:** Each table chooses a deck color contrasting strongly against its playfield painting (magenta-gold on Abyss's cyan water deck; white-hot molten gold on Molten's dark basalt; electric cyan-white on Voltage's dark indigo stage) and switches to a contrasting `rampColors[rampId]` inside colored acrylic chutes.
 
 ---
@@ -602,5 +610,5 @@ Apply these rules from day one when designing, painting, rigging, and reviewing 
 6. **Keep hand-overs speed-continuous and handle missed-ramp rollbacks explicitly.** Never use an `easeInOut` curve that brakes a moving ball to zero at a tube exit; preserve entry speed with linear arc interpolation (`speedMode: "preserveEntrySpeed"`), and use `easeOutQuad` only where a ball decelerates into a liquid/pocket receiver. Keep rolling-back balls at `ramp.ballZLayer` until they clear the painted entrance flare so zero frames vanish. Trigger splashes and glints on the exact contact frame, mapped to real `flashers_and_fx` frames.
 7. **Always leave wireform drop ends physically open and land before the inlane switch.** Never paint a closed solid loop blocking a wire rail's exit. Slope `pathZ` down along the final stretch of the wire itself, then clamp the airborne drop (`maxDropDistanceUnits`) so touchdown occurs cleanly *before* the next rollover, with a table-specific deck landing sound and ripple.
 8. **Never leave a held ball sitting at full size on top of a hole, never fade a ball into glass at a rim or serve, seal serve hatches behind resting balls, and sync VUK bursts to `"out:<hole_id>"`.** Carve every hole and subway hold cleanly inside `ejectDelayMs` into (1) solid-steel sink/capture darkened into the dark throat/pocket (`zLayer = 15`, `shadowAlpha -> 0.0` behind the ball, `alpha` dropping only deep inside a dark opening — never over a bright surface or tongue!), (2) hidden underground hold/travel with a destination glow telegraph, and (3) solid-before-deck vertical lift/eject triggered in lockstep with `"out:<hole_id>"`. Provide `deckCapture` on any elevated receiver hole reachable from the deck. Give drains a physical gravity roll-out past the lower edge (aligning painted drop-off lips directly to `triggerY` and removing deck shadow immediately at the rim), drive animated shooter-lane serve hatches via `ballServe.wellAnimation` so they seal flush behind resting/launching balls, and anchor launch-show FX directly at `ballRestCenter` rather than ahead of the ball.
-9. **Align every rising obstacle's visual pedestal 1:1 with its `solid` collider, keep sinking towers solid until `solidUntilLowerHeightFrac`, and draw fast ball trails as unbroken, high-contrast ribbons with distinct per-table acoustics.** Never offset a rising tower's drawn base from its collision polygon; reserve `overhangLayer` (`zLayer = 26`) strictly for elevated upper-crown perspective depth so bouncing balls kiss the drawn wall cleanly on all eight sides. Set `solidUntilLowerHeightFrac` (`0.20`) and `hatchCloseAtLowerHeightFrac` (`0.18`), and never let `sunk:*` or `bonus:tower_super` shows pop a non-solid tower sprite back up. Use continuous subdivided tapered ribbons (`<= 4 u` spacing) layered immediately behind each ball (`ballZLayer - 1`) with colors chosen to contrast vividly against both the deck and every colored ramp, and give every table its own unmistakable Foley palette.
+9. **Align every rising obstacle's visual pedestal 1:1 with its `solid` collider, keep sinking towers solid until `solidUntilLowerHeightFrac`, and draw fast ball trails as unbroken, flight-only ribbons with distinct per-table acoustics.** Never offset a rising tower's drawn base from its collision polygon; reserve `overhangLayer` (`zLayer = 26`) strictly for elevated upper-crown perspective depth so bouncing balls kiss the drawn wall cleanly on all eight sides. Set `solidUntilLowerHeightFrac` (`0.20`) and `hatchCloseAtLowerHeightFrac` (`0.18`), and never let `sunk:*` or `bonus:tower_super` shows pop a non-solid tower sprite back up. Use continuous subdivided tapered ribbons (`<= 4 u` spacing) layered immediately behind each ball (`ballZLayer - 1`) with `launcherPhases` keeping the ribbon off during `serve`, `pull`, and `strike` and resetting the trail buffer cleanly at `"resetAt": "flight"` (so fast automatic pulls never leave spikes above or ahead of the ball), choose trail colors that contrast vividly against both the deck and every colored ramp, and give every table its own unmistakable Foley palette.
 10. **Verify every path frame-by-frame before handoff.** Render and visually inspect frame-by-frame contact sheets of manual + auto launches, every ramp ride, every rollback, every crossover, every mouth/funnel/cauldron hand-over, every wire drop, every hole/subway/VUK, every rising tower hit, and every drain/serve. If a single frame looks accidental, fix the art or curve before shipping.

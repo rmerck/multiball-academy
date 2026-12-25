@@ -6964,7 +6964,14 @@
         "alphaMul": 0.45,
         "durationMul": 0.65
       },
-      "reduceMotionAlphaMul": 0.45
+      "reduceMotionAlphaMul": 0.45,
+      "launcherPhases": {
+        "serve": false,
+        "pull": false,
+        "strike": false,
+        "flight": true,
+        "resetAt": "flight"
+      }
     },
     "hudMotion": {
       "maxBannerLines": 2,
