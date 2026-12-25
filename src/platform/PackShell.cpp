@@ -226,8 +226,7 @@ void PackShell::stepLoading(double seconds) {
   const Uint64 started = SDL_GetTicksNS();
   if (curtainJob_ && curtainJob_->done()) {
     Uploads& art = curtain_->uploads();
-    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
-    if (art.done()) {
+    if (art.finish(renderer_, kUploadNs)) {  // A damaged picture is left out.
       curtainJob_.reset();
     }
   }
@@ -960,6 +959,12 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     sound_.roll(game_->rolling());
   }
   rollScore(seconds);
+  // The score is kept as the last ball drains: the application may be quit
+  // during the count, and no unfinished game is then left behind.
+  if (game_->countingOut() && !scoreKept_) {
+    keepScore();
+    forgetSavedGame();
+  }
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
     forgetSavedGame();
@@ -1165,16 +1170,33 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const SDL_FRect from{cellW * static_cast<float>(lamp.frame % lamp.columns),
                          cellH * static_cast<float>(lamp.frame / lamp.columns), cellW, cellH};
     const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
-    // A dark edge round a lit shot arrow keeps it clear of the art.
-    const pack::Policy& policy = pres.policy;
-    const float collar = pres.collarPx >= 0.0F ? pres.collarPx : policy.collarPx;
-    if (collar > 0.0F && look.level > 0.0F && lamp.id.starts_with("lamp_shot_") &&
-        lamp.id.ends_with("_arrow")) {
-      const SDL_FRect edge = place(lamp.x - collar, lamp.y - collar, lamp.w + 2.0F * collar,
-                                   lamp.h + 2.0F * collar);
-      SDL_SetTextureColorMod(art, policy.collar.red, policy.collar.green, policy.collar.blue);
-      SDL_SetTextureAlphaModFloat(art, policy.collarAlpha * look.level);
-      SDL_RenderTextureRotated(renderer_, art, &from, &edge, static_cast<double>(lamp.angle),
+    const bool arrow = own && lamp.id.starts_with("lamp_shot_") && lamp.id.ends_with("_arrow");
+    const float cx = to.x + to.w * 0.5F;
+    const float cy = to.y + to.h * 0.5F;
+    const pack::Tone tone{look.red, look.green, look.blue};
+    const auto arrowHalo = [&] {
+      const float radius = pres.arrowHaloRadius > 0.0F ? pres.arrowHaloRadius : pres.haloRadius;
+      if (look.level > 0.0F && radius > 0.0F) {
+        glow(cx, cy, to.w * 0.5F * radius, tone,
+             (pres.arrowHaloRadius > 0.0F ? pres.arrowHaloAlpha : pres.haloAlpha) * look.level,
+             false);
+      }
+    };
+    // A lit shot arrow stands in a dark rim: its own shape, wider all round,
+    // over its halo, which would otherwise wash the rim out.
+    // The table's own rim, else the shared policy's.
+    const bool mine = pres.arrowCollarPx > 0.0F;
+    const float collar = mine ? pres.arrowCollarPx : pres.policy.collarPx;
+    const pack::Tone edge = mine ? pres.arrowCollar : pres.policy.collar;
+    const float edgeAlpha = mine ? pres.arrowCollarAlpha : pres.policy.collarAlpha;
+    const bool collared = arrow && collar > 0.0F && look.level > 0.0F;
+    if (collared) {
+      arrowHalo();
+      const float rim = collar * scale;
+      const SDL_FRect wider{to.x - rim, to.y - rim, to.w + 2.0F * rim, to.h + 2.0F * rim};
+      SDL_SetTextureColorMod(art, edge.red, edge.green, edge.blue);
+      SDL_SetTextureAlphaModFloat(art, edgeAlpha * look.level);
+      SDL_RenderTextureRotated(renderer_, art, &from, &wider, static_cast<double>(lamp.angle),
                                nullptr, SDL_FLIP_NONE);
     }
     const float shade = offShade + (1.0F - offShade) * look.level;
@@ -1198,12 +1220,13 @@ void PackShell::drawTable(const SDL_FRect& where) {
     if (look.level <= 0.0F) {
       continue;
     }
-    const float cx = to.x + to.w * 0.5F;
-    const float cy = to.y + to.h * 0.5F;
-    const pack::Tone tone{look.red, look.green, look.blue};
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
       glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
+    } else if (arrow) {
+      if (!collared) {
+        arrowHalo();
+      }
     } else if (own && pres.haloRadius > 0.0F) {
       glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
     }

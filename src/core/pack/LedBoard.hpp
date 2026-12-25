@@ -39,6 +39,7 @@ struct BoardItem {
   std::array<char, 48> name{};  // The moment that raised it.
   std::uint16_t show = 0;
   std::uint32_t serial = 0;  // One per callout.
+  bool carried = false;      // Earned before the ball's end, and said after it.
 };
 
 // What a phone's strip says of a callout that takes the score's place, `age`
@@ -65,6 +66,8 @@ class LedBoard {
   };
 
   void reset() noexcept;
+  // Whether a callout of that moment is up or waiting.
+  [[nodiscard]] bool holds(std::string_view name) const noexcept;
   // Which time a callout holds for.
   void setStrip(bool strip) noexcept { strip_ = strip; }
   // Raised in the step under way; taken or turned away by step().
