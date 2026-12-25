@@ -11,7 +11,7 @@
     "minPathWidth": 34.0
   },
   "renderOrder": [
-    "0 background (opaque static stepped copper-boiler volcanic deck ONLY \u2014 solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
+    "0 background (opaque static stepped copper-boiler volcanic deck ONLY — solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
     "10 under_ball (lamp inserts, rollovers, animated forge imps & gingerbread guard, golem magma core, spinning peppermint mill gear, rising anvil twin-leaf cast-iron blast doors)",
     "15 ball_below_deck (balls sinking into cauldron/holes/copper drain pit or lifting from serve/VUK wells)",
     "18 ball_deck_shadow (continuous 120 Hz soft cast shadows projected onto the playfield deck)",
@@ -1650,7 +1650,7 @@
               "alpha": 1.0
             },
             {
-              "t": 0.67,
+              "t": 0.86,
               "alpha": 1.0
             },
             {
@@ -1667,17 +1667,22 @@
             {
               "t": 0.35,
               "color": "#FFAA22",
-              "mix": 0.16
+              "mix": 0.14
             },
             {
-              "t": 0.8,
-              "color": "#FF9918",
+              "t": 0.72,
+              "color": "#FF9818",
               "mix": 0.32
             },
             {
+              "t": 0.86,
+              "color": "#280C02",
+              "mix": 0.68
+            },
+            {
               "t": 1.0,
-              "color": "#FF8800",
-              "mix": 0.36
+              "color": "#140402",
+              "mix": 0.92
             }
           ],
           "clipCircle": {
@@ -3086,7 +3091,7 @@
             "alpha": 1.0
           },
           {
-            "t": 0.667,
+            "t": 0.86,
             "alpha": 1.0
           },
           {
@@ -3103,17 +3108,22 @@
           {
             "t": 0.35,
             "color": "#FFAA22",
-            "mix": 0.16
+            "mix": 0.14
           },
           {
-            "t": 0.8,
-            "color": "#FF9918",
+            "t": 0.72,
+            "color": "#FF9818",
             "mix": 0.32
           },
           {
+            "t": 0.86,
+            "color": "#280C02",
+            "mix": 0.68
+          },
+          {
             "t": 1.0,
-            "color": "#FF8800",
-            "mix": 0.36
+            "color": "#140402",
+            "mix": 0.92
           }
         ],
         "events": [
@@ -3410,6 +3420,33 @@
           }
         }
       }
+    },
+    {
+      "id": "toy_drain_trough",
+      "type": "static_hardware",
+      "center": [
+        384.0,
+        928.0
+      ],
+      "size": [
+        176.0,
+        64.0
+      ],
+      "layers": {
+        "trough": {
+          "sheet": "toy_drain_trough",
+          "layer": "under_ball",
+          "zLayer": 10,
+          "placement": {
+            "scale": 1.0,
+            "offset": [
+              0.0,
+              0.0
+            ],
+            "angle": 0.0
+          }
+        }
+      }
     }
   ],
   "risingObstacles": [
@@ -3512,7 +3549,9 @@
             }
           }
         }
-      }
+      },
+      "solidUntilLowerHeightFrac": 0.2,
+      "hatchCloseAtLowerHeightFrac": 0.18
     }
   ],
   "plunger": {
@@ -3631,16 +3670,16 @@
           "z": 0.0
         },
         {
-          "t": 0.08,
-          "z": -0.1
+          "t": 0.06,
+          "z": -0.05
         },
         {
           "t": 0.28,
-          "z": -0.34
+          "z": -0.22
         },
         {
-          "t": 0.55,
-          "z": -0.45
+          "t": 0.65,
+          "z": -0.38
         },
         {
           "t": 1.0,
@@ -3823,6 +3862,46 @@
       "useReleaseStrike": true,
       "strikeSound": "sfx_plunger_strike",
       "staggerIntervalSec": 0.75
+    },
+    "wellAnimation": {
+      "toyId": "toy_serve_well",
+      "layerId": "well",
+      "sheet": "toy_serve_well",
+      "defaultFrame": "closed",
+      "onServeStart": [
+        {
+          "tSec": 0.0,
+          "frame": "opening_1"
+        },
+        {
+          "tSec": 0.03,
+          "frame": "opening_2"
+        },
+        {
+          "tSec": 0.06,
+          "frame": "open"
+        }
+      ],
+      "onBallOnRod": [
+        {
+          "tSec": 0.0,
+          "frame": "opening_2"
+        },
+        {
+          "tSec": 0.05,
+          "frame": "opening_1"
+        },
+        {
+          "tSec": 0.1,
+          "frame": "closed"
+        }
+      ],
+      "onLaunch": [
+        {
+          "tSec": 0.0,
+          "frame": "closed"
+        }
+      ]
     }
   },
   "lamps": [
@@ -5606,7 +5685,7 @@
         "flip_right",
         "flip_mid_right"
       ],
-      "definition": "Strictly alternating shots launched from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) \u2014 determined by the flipper the ball touched last before hitting a distinct major shot (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
+      "definition": "Strictly alternating shots launched from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) — determined by the flipper the ball touched last before hitting a distinct major shot (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
       "flatEscalatingBonusPoints": [
         250000,
         500000,
@@ -5715,7 +5794,7 @@
       ],
       "allowAnyFlipperWithinWindow": true,
       "maxFlipperTouches": null,
-      "rule": "Plunge in the High boiler band (>= 0.78 s) and shoot either ramp_cauldron_jump or ramp_licorice_spiral within 5.0 s of launch (any flipper hits allowed inside the 5.0 s window \u2014 no single-touch restriction).",
+      "rule": "Plunge in the High boiler band (>= 0.78 s) and shoot either ramp_cauldron_jump or ramp_licorice_spiral within 5.0 s of launch (any flipper hits allowed inside the 5.0 s window — no single-touch restriction).",
       "points": 1750000,
       "fillsLowestIncompleteBatchTo100Pct": true,
       "fallbackIfAllReadyForgePotAdd": 1000000,
@@ -5895,11 +5974,11 @@
         4
       ],
       "post45SecBehavior": "When the 45.0 s Candy Cataclysm timer expires, all remaining balls continue playing normally with Finale scoring disabled until single-ball play, then fire wizard_end and lower rising_lava_anvil immediately.",
-      "victoryEndEvent": "wizard_end (KING SHATTERED! \u2014 ONLY if Boss HP reached 0%; lowers rising_lava_anvil immediately)",
-      "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! \u2014 if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
+      "victoryEndEvent": "wizard_end (KING SHATTERED! — ONLY if Boss HP reached 0%; lowers rising_lava_anvil immediately)",
+      "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! — if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
       "clearsAllThreeQualificationFlagsOnEnd": true
     },
-    "savedGameStatePolicy": "A mid-game saved session preserves ALL active in-ball and cross-ball state cleanly \u2014 including EVERY end-of-ball bonus counter (rampsMadeThisBall, batchesPouredThisBall, targetsAndDropsThisBall, bumperHitsThisBall, spinnerHalfTurnsThisBall, anvilStrikesThisBall), all lit letters and dropped targets in B-A-K-E, F-U-D, H-O-T, and Caldera banks, cumulative Extra Ball progress counters (totalBatchesPouredThisGame, shatterMultiballsStartedThisGame, extraBallsEarnedThisGame, extraBallLit), Foundry Yield Bonus Multiplier, Overboil Heat & remaining timer, Anvil Temper, raised Anvil state, kickback/dam/diverter/chain timers, Batches, Foundry Pot, Golem Wave, and Wizard qualification \u2014 so continuing mid-ball pays the exact full bonus and loses zero bank or Extra Ball progress. End-of-ball resets fire ONLY on final ball drain (ballsInPlay == 0).",
+    "savedGameStatePolicy": "A mid-game saved session preserves ALL active in-ball and cross-ball state cleanly — including EVERY end-of-ball bonus counter (rampsMadeThisBall, batchesPouredThisBall, targetsAndDropsThisBall, bumperHitsThisBall, spinnerHalfTurnsThisBall, anvilStrikesThisBall), all lit letters and dropped targets in B-A-K-E, F-U-D, H-O-T, and Caldera banks, cumulative Extra Ball progress counters (totalBatchesPouredThisGame, shatterMultiballsStartedThisGame, extraBallsEarnedThisGame, extraBallLit), Foundry Yield Bonus Multiplier, Overboil Heat & remaining timer, Anvil Temper, raised Anvil state, kickback/dam/diverter/chain timers, Batches, Foundry Pot, Golem Wave, and Wizard qualification — so continuing mid-ball pays the exact full bonus and loses zero bank or Extra Ball progress. End-of-ball resets fire ONLY on final ball drain (ballsInPlay == 0).",
     "savedGameStateFields": [
       "score",
       "ballNumber",
@@ -5990,10 +6069,10 @@
       "drop_fud_bank": "Resets UP 1.2 s after all 3 F-U-D drops fall, and on each new ball.",
       "target_bake_bank": "Resets OFF 1.2 s after all 4 B-A-K-E standups are lit, and on each new ball.",
       "diverter_lava_gate": "Rest CLOSED (32 deg, pivoting at [100, 244] with 34 u blade deflecting left-arch balls into the 3-bumper Lava Gorge); swings OPEN (108 deg, tucked 100% flush along wall_plunger_inner) for 8.0 s on captive_sugar_cube bash (re-hitting resets 8.0 s) and stays OPEN while Caldera Overflow is primed (100% Thermometer), closing once a ball rolls through roll_lava_arch to erupt Caldera Overflow.",
-      "golem_hit_geometry": "Hits register strictly via the 3 radial solid bash-armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) ringing King Caramel's circular basalt throne \u2014 zero angular drop-guarded pockets!"
+      "golem_hit_geometry": "Hits register strictly via the 3 radial solid bash-armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) ringing King Caramel's circular basalt throne — zero angular drop-guarded pockets!"
     },
     "lampStates": {
-      "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter (pool: licorice ramp, cauldron jump, lava arch, overboil vent, bumper gorge \u2014 excluding golem core), Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (all 3 golem targets via golem arrow + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch (licorice ramp = Caramel Glaze, bumper gorge = Magma Brittle, overboil vent = Citrus Candy via peppermint spinner whenever not fast-blinking for a higher-priority feature); steady solid when primed for next Sugar Chain; off when inactive.",
+      "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter (pool: licorice ramp, cauldron jump, lava arch, overboil vent, bumper gorge — excluding golem core), Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (all 3 golem targets via golem arrow + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch (licorice ramp = Caramel Glaze, bumper gorge = Magma Brittle, overboil vent = Citrus Candy via peppermint spinner whenever not fast-blinking for a higher-priority feature); steady solid when primed for next Sugar Chain; off when inactive.",
       "group:shot_pips": "Pip 1 steady after 1 shot on that corridor this ball; Pip 2 steady after 2+ shots; both pulse smooth (1.2 Hz) during Caldera Overflow.",
       "group:batches": "Off at 0% ingredients; pulse smooth (1.2 Hz) while 1%..99% filling; blink fast (2.0 Hz) at 100% Ready to Pour; steady solid once poured in current 4-batch cycle.",
       "group:overboil_mult": "Shows active press-your-luck Overboil Heat (2X/3X/4X) as steady solid; blinks fast (2.0 Hz) during final 4 s boil-over warning; off at 1X.",
@@ -11848,13 +11927,13 @@
           "sheet": "flashers_and_fx",
           "at": [
             53,
-            300
+            648
           ],
-          "t": 0.2,
-          "seconds": 0.42,
+          "t": 0.03,
+          "seconds": 0.36,
           "scale": [
-            0.55,
-            1.95
+            0.45,
+            1.45
           ],
           "alpha": [
             0.94,
@@ -19188,15 +19267,9 @@
         },
         {
           "sprite": "rising_lava_anvil",
-          "frame": "anvil_emerging",
-          "t": 0.0,
-          "seconds": 0.34
-        },
-        {
-          "sprite": "rising_lava_anvil",
           "frame": "hatch_closed",
-          "t": 0.34,
-          "seconds": 0.81
+          "t": 0.0,
+          "seconds": 1.15
         },
         {
           "lamps": "group:anvil_temper",

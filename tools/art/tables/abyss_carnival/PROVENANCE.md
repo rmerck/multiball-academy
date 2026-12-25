@@ -682,4 +682,14 @@ Nine of the 12 new 48 kHz 16-bit stereo WAV files (`sfx_plunger_strike`, `sfx_fu
 |---|---|---|---|---|---|---|
 | `export/toy_serve_well.png` | Riveted antique-brass recessed submarine ball-elevator well (`zLayer: 10`, placed at `[609.0, 790.0]` cleanly clear of gold plunger plate for 100%-solid-steel `alpha = 1.0` serves); deterministic PIL/NumPy 3D metallic collar shader, `alpha < 8` scrubbed | RGBA PNG | 128x128 | 2026-12-25 | **used** | `1a53f16d8114b6b348e2b107b765007f1afde526f79c7b8667932c6069152623` |
 | `export/toy_ticket_booth.png` | Lossless complementary back depth layer (`zLayer: 12`, far-right doorway jamb & floor-level brass mounting flange split from original `toy_ticket_booth.png`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **used** | `e35326cd7935e0d6f2e3aee1c6a5d855b233472abd2d1aec9624ec82b15a980e` |
-| `export/toy_ticket_booth_over.png` | Lossless complementary front depth layer (`zLayer: 65`, dome, awning, marquee, left wall & curved cyan archway lintel over emerging ball; pixel-registered `344x344`, `anchor: "centre"`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **used** | `92c347d0eef15630d4a991c3284ccaa23d7d6ea830c8cc8141a6e4cb266b5206` |
+| `export/toy_ticket_booth_over.png` | Lossless complementary front depth layer (`zLayer: 65`, dome, awning, marquee, left wall & curved cyan archway lintel over emerging ball; pixel-registered `344x344`, `anchor: "centre"`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **superseded (v6.16 -> v6.17)** | `92c347d0eef15630d4a991c3284ccaa23d7d6ea830c8cc8141a6e4cb266b5206` |
+
+---
+
+## 11. Abyss Carnival v6.17 (Closing 4-Frame Brass Serve Iris & Hollow Ticket Booth Doorway Cutout)
+
+| Export Asset | Role & Derivation | Spec | Pixels | Date (Local) | Status | SHA-256 |
+|---|---|---|---|---|---|---|
+| `export/toy_serve_well.png` | 4-frame closing 6-blade spiral antique-brass submarine iris shutter (`columns: 4`, `frameOrder: ["closed", "opening_1", "opening_2", "open"]`, `zLayer: 10`, driven by `ballServe.wellAnimation` at `[609.0, 790.0]` so the hatch seals flush behind resting, pulled, and launching balls); deterministic 4x-supersampled PIL/NumPy 3D metallic shader, `alpha < 8` scrubbed | RGBA PNG | 512x128 | 2026-12-25 | **used** | `78b1eb78c8481905d06f99149ae6ff077fb98abfe0a3ad7090f4269c0ad19057` |
+| `export/toy_ticket_booth.png` | Lossless complementary back depth layer (`zLayer: 12`, dark doorway interior cavity + far-right doorway jamb & floor-level brass mounting flange split from original `toy_ticket_booth.png`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **used** | `b70612576a54b7f293bb10b621322d2ed18007e4d2e4cb10a81354e8e77494fa` |
+| `export/toy_ticket_booth_over.png` | Lossless complementary front depth layer (`zLayer: 65`, dome, awning, marquee, left wall & clean hollow curved cyan archway cutout with dark doorway interior removed; pixel-registered `344x344`, `anchor: "centre"`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **used** | `87a2babd7f5f801decce91844dff84454659174508da06a615d71b8196f5738f` |

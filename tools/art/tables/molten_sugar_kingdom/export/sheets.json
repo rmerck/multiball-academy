@@ -743,22 +743,38 @@
     },
     "toy_serve_well": {
       "file": "toy_serve_well.png",
-      "layer": "under_ball",
-      "cellUnits": [
-        32,
-        32
-      ],
       "cellPixels": [
         128,
         128
       ],
-      "columns": 1,
-      "anchor": "centre",
-      "frameOrder": [
-        "idle"
+      "cellUnits": [
+        32,
+        32
       ],
-      "timing": {},
-      "trigger": "shooter lane hammered-copper ball-elevator serve well (zLayer 10)"
+      "columns": 4,
+      "frameOrder": [
+        "closed",
+        "opening_1",
+        "opening_2",
+        "open"
+      ],
+      "anchor": "center"
+    },
+    "toy_drain_trough": {
+      "file": "toy_drain_trough.png",
+      "cellPixels": [
+        704,
+        256
+      ],
+      "cellUnits": [
+        176,
+        64
+      ],
+      "columns": 1,
+      "frameOrder": [
+        "trough"
+      ],
+      "anchor": "center"
     }
   }
 }

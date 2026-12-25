@@ -867,3 +867,12 @@ Synthesized via original Python/NumPy physical-modeling DSP (inharmonic tubular 
 | `toy_rising_pyro_over.png` | Refined pixel-registered 6-frame overhang (`zLayer: 26`, `py <= 146` upper golden plasma crown only) paired with centered `solid [182.0, 520.0] r=20.5` and `scale: 0.90` tower (`74%..96%` seen all 8 sides); `alpha < 8` scrubbed | 2026-12-25 | 2064x344 | `fc98aa34483915ae00397a0115a71251c511d43fc3407e6c25545bf5691e6acb` |
 
 *(Removed redundant `export/rail_truss_right_over.png` so both chrome truss wireforms ride cleanly as open 4-rod cradles at `zLayer 30` with balls visibly atop both rails and crossbars at `zLayer 35`.)*
+
+---
+
+## 5. Voltage Fang Festival v4.13 (Closing 4-Frame Chrome Serve Hatch & Deepened Kaiju Gullet Eye)
+
+| Export Sheet | Derivation / Process | Date | Pixels | SHA-256 |
+| :--- | :--- | :--- | :--- | :--- |
+| `toy_serve_well.png` | 4-frame closing twin-leaf brushed-chrome & neon-cyan stage-deck serve hatch (`columns: 4`, `frameOrder: ["closed", "opening_1", "opening_2", "open"]`, `zLayer: 10`, `cellUnits: [24, 24]`, centered at `[473.0, 777.5]` clear of `lamp_plunger_pip_1` and the blue plunger tip, driven by `ballServe.wellAnimation` with `6.0 u` serve roll-out); deterministic 4x-supersampled PIL/NumPy 3D metallic shader, `alpha < 8` scrubbed | 2026-12-25 | 384x96 | `199683240f60986e4c34fa8024bd5854387a42eee01a5e3a844e784ae0d0832d` |
+| `toy_kaiju_throat.png` | Surgical radial darkening of the flat inner vortex center (`r < 0.23` -> deep `#07030D` gullet void while preserving 100% of the glowing magenta/blue neon spiral coils; lifted to `[264.0, 211.0]` inside the transparent open gullet between the upper fangs and orange tongue), `alpha < 8` scrubbed | 2026-12-25 | 312x312 | `643dd6b43aa6c941974fd8b2eef93e9ea988914c253832c556668f5085dbcf83` |

@@ -967,22 +967,22 @@
     },
     "toy_serve_well": {
       "file": "toy_serve_well.png",
-      "layer": "under_ball",
-      "cellUnits": [
-        26,
-        26
-      ],
       "cellPixels": [
-        104,
-        104
+        96,
+        96
       ],
-      "columns": 1,
-      "anchor": "centre",
+      "cellUnits": [
+        24,
+        24
+      ],
+      "columns": 4,
       "frameOrder": [
-        "idle"
+        "closed",
+        "opening_1",
+        "opening_2",
+        "open"
       ],
-      "timing": {},
-      "trigger": "shooter lane brushed-chrome ball-elevator serve well (zLayer 10)"
+      "anchor": "center"
     }
   }
 }

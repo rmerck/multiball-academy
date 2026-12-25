@@ -255,4 +255,13 @@ All **148 active audio files** in `tools/art/tables/molten_sugar_kingdom/audio/`
 
 | Export Asset | Role & Derivation | Spec | Pixels | Date (Local) | Status | SHA-256 |
 |---|---|---|---|---|---|---|
-| `export/toy_serve_well.png` | Riveted hammered-copper & ember-rim recessed ball-elevator well (`zLayer: 10`, placed at `[53.0, 631.0]` strictly above orange plunger tip for 100%-solid-steel `alpha = 1.0` serves); deterministic PIL/NumPy 3D metallic collar shader, `alpha < 8` scrubbed | RGBA PNG | 128x128 | 2026-12-25 | **used** | `8624c28a473dc41a725d4e5db209475bda0f0fbee6ba12119b1f84d7a121d7a2` |
+| `export/toy_serve_well.png` | Riveted hammered-copper & ember-rim recessed ball-elevator well (`zLayer: 10`, placed at `[53.0, 631.0]` strictly above orange plunger tip for 100%-solid-steel `alpha = 1.0` serves); deterministic PIL/NumPy 3D metallic collar shader, `alpha < 8` scrubbed | RGBA PNG | 128x128 | 2026-12-25 | **superseded (v3.16 -> v3.17)** | `8624c28a473dc41a725d4e5db209475bda0f0fbee6ba12119b1f84d7a121d7a2` |
+
+---
+
+## 4. Molten Sugar Kingdom v3.17 (Closing 4-Frame Copper Blast-Door Serve Hatch & Flush Foundry Drain Trough)
+
+| Export Asset | Role & Derivation | Spec | Pixels | Date (Local) | Status | SHA-256 |
+|---|---|---|---|---|---|---|
+| `export/toy_serve_well.png` | 4-frame closing twin-leaf riveted hammered-copper blast-door serve hatch (`columns: 4`, `frameOrder: ["closed", "opening_1", "opening_2", "open"]`, `zLayer: 10`, driven by `ballServe.wellAnimation` at `[53.0, 631.0]` so the blast doors seal flush behind resting, pulled, and launching balls); deterministic 4x-supersampled PIL/NumPy 3D metallic shader, `alpha < 8` scrubbed | RGBA PNG | 512x128 | 2026-12-25 | **used** | `1000107141445b6b2439348a9beb4d65dde38a1c043eac0b3511826831049eb2` |
+| `export/toy_drain_trough.png` | Flush volcanic-basalt & recessed cast-iron deck bridge (`y = 899..934`) + beveled golden-copper drop-off lip (`y = 933..937`) opening into a full-width (`x = 316..448`) pitch-black foundry drain chasm aligned strictly to `drain.triggerY = 936.0` (`zLayer: 10`, `center: [384.0, 928.0]`, `cellUnits: [176, 64]`); deterministic PIL/NumPy shader matched to `background_lit.png` palette, `alpha < 8` scrubbed | RGBA PNG | 704x256 | 2026-12-25 | **used** | `6c0d91504c02777dc2b064344249875cd9053ba8946280fc8083c6a3dfd1738a` |
