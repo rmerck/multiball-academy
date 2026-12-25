@@ -252,7 +252,7 @@ void packCheckPlungerLevel() {
 // A table the game ships must load: a show naming a lamp that is not there
 // would otherwise leave the picker's table unplayable.
 void packCheckShippedTables() {
-  for (const char* id : {"abyss_carnival", "neon_monster_jam"}) {
+  for (const char* id : {"abyss_carnival"}) {
     std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + id + "/table.json");
     const std::string json{std::istreambuf_iterator<char>(file), {}};
     std::string error;
@@ -2726,58 +2726,48 @@ void packCheckToyTracks() {
 
 }  // namespace
 
-// Voltage's rules, told what happened by hand, over its own shipped table.
+// Voltage Fang Festival's script on a table of the test's own, with only the
+// elements the test shoots at: its design is not shipped yet.
+pack::TableSpec voltageTable(bool scripted) {
+  const std::string text = std::string(R"json({"format": 1, "id": "voltage", "title": "Voltage",
+"width": 640, "height": 960, "ballDiameter": 22,
+)json") + (scripted ? R"("script": "voltage_fang_festival",)" : "") + R"json(
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "hole", "id": "hole_kaiju_mouth", "center": [300,200], "radius": 20, "hold": 0.3,
+  "exit": [300,400], "exitVelocity": [0,200]},
+ {"type": "target", "id": "target_amp_a", "points": [[100,230],[100,270]]},
+ {"type": "target", "id": "target_amp_m", "points": [[100,330],[100,370]]},
+ {"type": "target", "id": "target_amp_p", "points": [[100,430],[100,470]]}
+]})json";
+  std::string error;
+  auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+// The rules, told what happened by hand.
 struct Voltage {
-  Voltage() : game(shipped()), script(pack::makeScript("voltage_fang_festival")) {
+  Voltage() : game(voltageTable(false)), script(pack::makeScript("voltage_fang_festival")) {
     tell("start");
     tell("ball");
-  }
-  static pack::TableSpec shipped(bool scripted = false) {
-    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/table.json");
-    const std::string json{std::istreambuf_iterator<char>(file), {}};
-    std::string error;
-    auto spec = pack::loadTable(json, error);
-    CHECK(spec.has_value());
-    if (spec && !scripted) {
-      spec->script.clear();
-    }
-    return spec ? std::move(*spec) : pack::TableSpec{};
   }
   void tell(std::string_view event) {
     script->event(game, event);
     script->step(game);
     note();
   }
-  // One step, the ball held where nothing is.
-  void step() {
-    game.placeBall(0, {278, 700}, {});
-    game.step({});
-    script->step(game);
-    note();
-  }
   void wait(double seconds) {
     for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
-      step();
-    }
-  }
-  // Loses the ball in play, telling the script as the engine would.
-  void lose() {
-    const auto& elements = game.spec().elements;
-    const auto drain =
-        std::ranges::find(elements, pack::Element::Kind::Drain, &pack::Element::kind);
-    wait(25.0);  // Past any ball save.
-    for (int i = 0; i < 600; ++i) {
-      game.placeBall(0, drain->center, {0, 100});
+      game.placeBall(0, {450, 600}, {});
       game.step({});
+      script->step(game);
       note();
-      if (std::ranges::any_of(game.moments(),
-                              [](const pack::Moment& m) { return m.name == "drain"; })) {
-        script->event(game, "drain");
-        note();
-        return;
-      }
     }
-    CHECK(seen.contains("drain"));
   }
   void note() {
     for (const pack::Moment& m : game.moments()) {
@@ -2822,56 +2812,34 @@ void packCheckVoltageBand() {
   CHECK(t.saw("jackpot:band_super"));
 }
 
-// Voltage under its own rules, the ball put where it has to go.
+// The script running as the table's own, the ball put where it has to go.
 struct VoltageGame {
-  VoltageGame() : game(Voltage::shipped(true)) { step({}); }
-  void step(const pinball::InputState& input) {
-    game.step(input);
+  VoltageGame() : game(voltageTable(true)) { step(); }
+  void step() {
+    game.step({});
     for (const pack::Moment& m : game.moments()) {
       seen.emplace(m.name);
     }
   }
   [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
-  [[nodiscard]] const pack::Element& element(std::string_view id) const {
-    const int found = game.spec().findElement(id);
-    CHECK(found >= 0);
-    return game.spec().elements[static_cast<std::size_t>(std::max(found, 0))];
-  }
-  // Into an element from whichever side it is open to.
-  void shoot(const std::string& id, const std::string& moment) {
-    // A target is a segment: its middle.
-    const pack::Element& e = element(id);
-    const pinball::Vec2 at =
-        e.points.size() == 2 ? pinball::Vec2{(e.points[0].x + e.points[1].x) / 2.0F,
-                                             (e.points[0].y + e.points[1].y) / 2.0F}
-                             : e.center;
-    for (const pinball::Vec2 from : {pinball::Vec2{0, 24}, {24, 0}, {-24, 0}, {0, -24},
-                                     {18, 18}, {-18, 18}}) {
-      game.placeBall(0, {at.x + from.x, at.y + from.y}, {from.x * -30.0F, from.y * -30.0F});
-      for (int i = 0; i < 30 && !saw(moment); ++i) {
-        step({});
-      }
-      if (saw(moment)) {
-        return;
-      }
+  void shoot(pinball::Vec2 from, pinball::Vec2 velocity) {
+    game.placeBall(0, from, velocity);
+    for (int i = 0; i < 60; ++i) {
+      step();
     }
-    CHECK(saw(moment));
   }
   void wait(double seconds) {
     for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
-      game.placeBall(0, {278, 700}, {});
-      step({});
+      game.placeBall(0, {450, 600}, {});
+      step();
     }
   }
   void lose() {
     wait(25.0);  // Past any ball save.
     seen.erase("drain");
-    const auto drain = std::ranges::find(game.spec().elements, pack::Element::Kind::Drain,
-                                         &pack::Element::kind);
-    const pinball::Vec2 at = drain->center;
     for (int i = 0; i < 600 && !saw("drain"); ++i) {
-      game.placeBall(0, at, {0, 100});
-      step({});
+      game.placeBall(0, {300, 940}, {0, 100});
+      step();
     }
     CHECK(saw("drain"));
   }
@@ -2879,6 +2847,7 @@ struct VoltageGame {
   std::set<std::string, std::less<>> seen;
 };
 
+// The script's last ball encore: the game waits, serves one more, and ends.
 void packCheckVoltageEncore() {
   VoltageGame t;
   t.lose();
@@ -2886,11 +2855,11 @@ void packCheckVoltageEncore() {
   t.lose();
   t.wait(6.0);
   // Two bandmates, and the last ball lost: the crowd calls them back.
-  t.shoot("drop_rok_r", "hit:drop_rok_r");
-  t.shoot("drop_rok_o", "hit:drop_rok_o");
-  t.shoot("drop_rok_k", "hit:drop_rok_k");
-  CHECK(t.saw("mode_start:band_guitar"));
-  t.shoot("hole_kaiju_mouth", "enter:hole_kaiju_mouth");
+  for (const float y : {250.0F, 350.0F, 450.0F}) {
+    t.shoot({120, y}, {-600, 0});
+  }
+  CHECK(t.saw("mode_start:band_bass"));
+  t.shoot({300, 215}, {0, -200});
   CHECK(t.saw("mode_start:band_vocals"));
   t.lose();
   t.wait(12.0);
@@ -2904,26 +2873,53 @@ void packCheckVoltageEncore() {
 
 // A game saved part-way goes on as the one it was saved from.
 void packCheckVoltageSaved() {
-  pack::PackGame game(Voltage::shipped(true));
+  pack::PackGame game(voltageTable(true));
   const auto play = [](pack::PackGame& g, int from, int to) {
     for (int i = from; i < to; ++i) {
       pinball::InputState in;
       in.plunger = i % 600 < 90;
       in.leftFlipper = i % 170 < 20;
-      in.rightFlipper = i % 130 < 20;
       g.step(in);
     }
   };
   play(game, 0, 6000);
   const auto bytes = game.save();
   CHECK(!bytes.empty());
-  pack::PackGame again(Voltage::shipped(true));
+  pack::PackGame again(voltageTable(true));
   CHECK(again.load(bytes));
   CHECK(again.score() == game.score());
   play(game, 6000, 7200);
   play(again, 6000, 7200);
   CHECK(again.score() == game.score());
   CHECK(again.ball() == game.ball());
+}
+
+// A riser drawn by points sounds from their middle, a gi key may carry its own
+// colour, and a clear background keeps a wash to what is painted.
+void packCheckPointsRiserAndWash() {
+  std::string error;
+  const auto spec = pack::loadTable(R"json({"format": 1, "id": "r", "title": "R",
+"width": 640, "height": 960, "ballDiameter": 22, "plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "riser", "id": "lift", "points": [[100,100],[140,100],[140,140],[100,140]],
+  "seconds": 0.5}]})json",
+                                    error);
+  CHECK(error.empty() && spec);
+  if (spec) {
+    const auto& lift = spec->elements.at(2);
+    CHECK(lift.center.x == 120.0F && lift.center.y == 120.0F);
+  }
+  const pack::TableSpec lit = showSpec(
+      R"({"id": "g", "trigger": "x", "seconds": 1,
+          "tracks": [{"gi": [[0, 1, "cyan"], [1, 0]]}]})",
+      R"("presentation": {"backgroundTransparency": {"enabled": true}},)");
+  CHECK(lit.presentation.washInShape);
+  CHECK(!lit.shows.empty() && !lit.shows[0].tracks.empty() &&
+        lit.shows[0].tracks[0].keys.at(0).coloured);
 }
 
 void testPack() {
@@ -2987,6 +2983,7 @@ void testPack() {
   packCheckVoltageBand();
   packCheckVoltageEncore();
   packCheckVoltageSaved();
+  packCheckPointsRiserAndWash();
   packCheckAbyssEndOfBall();
   packCheckReducedToySpin();
   packCheckShowSoundsWhereHit();
