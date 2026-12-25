@@ -688,7 +688,8 @@ void testNarrowBay() {
       CHECK(where.strip.w > 0.0F);
       std::uint32_t serial = 0;
       // The narrow bay's pixels with a takeover saying this, or with none.
-      const auto bay = [&](const char* subtitle, const char* badge, bool callout = true) {
+      const auto bay = [&](const char* subtitle, const char* badge, bool callout = true,
+                           const char* small = nullptr) {
         pack::BoardItem item;
         item.priority = 7;
         item.mode = pack::BoardMode::Takeover;
@@ -700,6 +701,11 @@ void testNarrowBay() {
         copy("MAW JACKPOT!", item.stripTitle);
         copy(subtitle, item.stripSubtitle);
         copy(badge, item.stripBadge);
+        if (small != nullptr) {
+          item.mode = pack::BoardMode::MessageBay;
+          item.replacesScore = false;
+          copy(small, item.stripTitle);
+        }
         pinball::PackSkin::Readout now;
         now.score = 1'234'567;
         now.status = "BALL 1";
@@ -727,6 +733,13 @@ void testNarrowBay() {
       const auto badged = bay("", "+1.5M");
       CHECK(badged != before);
       CHECK(bay("KEEP SHOOTING!", "+1.5M") == badged);
+      // A small message's one line in that bay is its badge, whatever its
+      // title says (boardModes.message_bay).
+      const auto small = [&](const char* title, const char* badge) {
+        return bay("", badge, true, title);
+      };
+      CHECK(small("READY TO LAUNCH", "LAUNCH!") == small("SOMETHING ELSE", "LAUNCH!"));
+      CHECK(small("READY TO LAUNCH", "LAUNCH!") != small("READY TO LAUNCH", "J-A-W!"));
     }
   }
   SDL_DestroyRenderer(renderer);
