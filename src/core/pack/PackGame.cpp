@@ -1716,7 +1716,7 @@ void PackGame::driveRails() {
         ball.speed = arrived;
         overInto(ball, index);
       }
-      holdBall(slot, hole, arrived);
+      holdBall(slot, hole, arrived, true);
       // Off a rail it was going the rail's way, whatever its body says.
       ball.flight = {here.heading.x * arrived, here.heading.y * arrived};
       continue;
@@ -2125,13 +2125,13 @@ void PackGame::driveBalls() {
       if (mustWait(from)) {
         continue;
       }
-      const bool arrival = holdPlan(ball).arrival;
+      const HoldPlan plan = holdPlan(ball);
       const int level = hole.toLevel.value_or(hole.level);
       const std::vector<bool> inside = ball.inside;
       placeBall(slot, hole.exit, hole.exitVelocity, level);
       // Still over the hole it came from: not taken again until it leaves.
       ball.inside = inside;
-      released(ball, from, arrival);
+      released(ball, from, plan.arrival, plan.eject > 0);
       cue("holeOut");
       continue;
     }
@@ -2240,14 +2240,18 @@ void PackGame::driveBalls() {
   }
 }
 
-void PackGame::holdBall(std::size_t slot, std::size_t hole, float arrived) {
+void PackGame::holdBall(std::size_t slot, std::size_t hole, float arrived, bool fromRamp) {
   Slot& ball = slots_[slot];
   const Element& e = spec_.elements[hole];
   parts_[hole].struck = steps_ + 1;
   if (!tilted_) {
     fire("enter:" + e.id);
   }
-  // Where and how it was caught, for the way in.
+  // Where and how it was caught, for the way in. It came over the deck unless
+  // a ramp brought it, or it is above the deck's reach.
+  Ball before{};
+  view(ball, before);
+  ball.deck = !fromRamp && before.z <= kDeckHeight;
   const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
   const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
   ball.from = {p.x * unitsPerMetre_, p.y * unitsPerMetre_};

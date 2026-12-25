@@ -53,6 +53,8 @@ BallVisuals readVisuals(Reader& r, const Json& v) {
   out.elevatedHighlightLift = number("elevatedHighlightLift", 0.0, 1.0);
   out.belowDeckMinScale = number("belowDeckMinScale", 1.0, 4.0);
   out.belowDeckShadowAlpha = number("belowDeckShadowAlpha", 0.0, 1.0);
+  out.shadowZLayerOffset = static_cast<int>(
+      r.optional(v["shadowZLayerOffset"], "shadowZLayerOffset", 0.0, -100.0, 0.0));
   return out;
 }
 
@@ -300,6 +302,9 @@ HoleHandling readHole(Reader& r, const Json& v, TableSpec& spec) {
   out.present = true;
   out.capture = readHandover(r, v["capture"], spec);
   out.eject = readHandover(r, v["eject"], spec);
+  out.deckCapture = readHandover(r, v["deckCapture"], spec);
+  out.deckUnderSeconds =
+      number(r, v, "deckUndergroundHoldDurationSec", 0.0, 0.0, 600.0);
   const Json& under = v["undergroundHold"];
   out.hidden = under["ballHidden"].boolean(true);
   out.undergroundEvents = readEvents(r, under["events"], spec);
@@ -498,7 +503,7 @@ float sizeAt(const BallVisuals& v, float z) noexcept {
 
 BallShadow shadowAt(const BallVisuals& v, float z) noexcept {
   if (z < 0.0F) {
-    const float d = std::min(-z / kBelowDeck, 1.0F);
+    const float d = std::min(-z / (v.shadowZLayerOffset != 0 ? kShadowGone : kBelowDeck), 1.0F);
     return {v.shadowOffset, between(v.shadowAlpha, v.belowDeckShadowAlpha, d), v.shadowBlur};
   }
   const float u = std::min(z, 1.0F);

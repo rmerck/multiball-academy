@@ -920,7 +920,7 @@ struct ShowReader {
       r.fail("show '" + s.id + "' has no trigger");
     }
     for (const std::string& trigger : s.triggers) {
-      for (const std::string_view prefix : {"hit:", "enter:", "rail:", "back:", "spin:", "up:", "sunk:"}) {
+      for (const std::string_view prefix : {"hit:", "enter:", "out:", "rail:", "back:", "spin:", "up:", "sunk:"}) {
         if (trigger.starts_with(prefix) && spec.findSource(trigger, prefix) < 0) {
           warn(s.id + ": " + trigger + " names no element, so it never happens");
         }

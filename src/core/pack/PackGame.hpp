@@ -408,6 +408,7 @@ class PackGame {
     Vec2 from{};               // Where a drain or a capture began,
     Vec2 flight{};             // and the ball's speed then, units a second.
     bool ramped = false;       // It came into this hole by a ramp's hand-over.
+    bool deck = false;         // It came into this hole over the deck.
     bool subway = false;       // Let out of a hole, on its way to another.
     bool saved = false;        // A draining ball the ball save has.
     int back = -1;             // The rail it is rolling back out of.
@@ -513,7 +514,8 @@ class PackGame {
   void overDeck(Slot& ball, std::size_t rail, float speed);
   void overInto(Slot& ball, std::size_t rail);
   void holdEvents(Slot& ball, std::uint32_t done);
-  void released(Slot& ball, std::size_t hole, bool arrival);
+  void released(Slot& ball, std::size_t hole, bool arrival, bool seen);
+  [[nodiscard]] const Handover& captureOf(const Slot& ball) const noexcept;
   void serveInto(std::size_t slot, bool drained, bool automatic);
   void arrived(std::size_t slot);
   void driveOvers();
@@ -524,7 +526,7 @@ class PackGame {
   void viewOnPlunger(const Slot& ball, Ball& out) const noexcept;
   void viewOver(const Slot& ball, Ball& out) const;
   void rolledBack(std::size_t rail, float part);
-  void holdBall(std::size_t slot, std::size_t hole, float arrived);
+  void holdBall(std::size_t slot, std::size_t hole, float arrived, bool fromRamp = false);
   void driveRisers();
   [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
   // Whether a ball in a hole or on a rail is going to come out on it.

@@ -252,17 +252,23 @@ PackGame::HoldPlan PackGame::holdPlan(const Slot& ball) const noexcept {
   // A lift that goes nowhere is made while the ball is still held; one with a
   // way out, or that keeps the ball's speed, lies over the ball once it is out.
   plan.after = madeAfter(eject, e);
-  if (!plan.arrival && h.capture.present && !(h.dedupeWithRamp && ball.ramped)) {
+  const Handover& in = captureOf(ball);
+  if (!plan.arrival && in.present && !(h.dedupeWithRamp && ball.ramped)) {
     const float speed = std::sqrt(ball.flight.x * ball.flight.x + ball.flight.y * ball.flight.y);
-    const std::vector<Vec2> way = fromHere(h.capture, ball.from, e.center);
+    const std::vector<Vec2> way = fromHere(in, ball.from, e.center);
     plan.capture = std::min(
         plan.total,
-        stepsOf(static_cast<double>(secondsFor(h.capture, speed, wayLength(way)))));
+        stepsOf(static_cast<double>(secondsFor(in, speed, wayLength(way)))));
   }
   if (eject.present && !plan.after) {
     plan.eject = std::min(plan.total - plan.capture, stepsOf(static_cast<double>(eject.seconds)));
   }
   return plan;
+}
+
+const Handover& PackGame::captureOf(const Slot& ball) const noexcept {
+  const HoleHandling& h = spec_.elements[static_cast<std::size_t>(ball.hole)].handling;
+  return ball.deck && h.deckCapture.present ? h.deckCapture : h.capture;
 }
 
 // Sounds and bursts of a hole's phases, the hold `done` steps along.
@@ -284,7 +290,7 @@ void PackGame::holdEvents(Slot& ball, std::uint32_t done) {
                static_cast<float>(in) * per, e.center);
     return in == 0;
   };
-  (void)phase(h.capture.events, 0, plan.capture);
+  (void)phase(captureOf(ball).events, 0, plan.capture);
   const std::uint32_t under = plan.total - plan.capture - plan.eject;
   // The events' times are of the wait the data names, within what there is.
   const auto named = [under](float seconds) {
@@ -295,7 +301,8 @@ void PackGame::holdEvents(Slot& ball, std::uint32_t done) {
       burst(*h.destinationFx, e.center);
     }
   } else {
-    const std::uint32_t length = named(h.underSeconds);
+    const std::uint32_t length =
+        named(ball.deck && h.deckUnderSeconds > 0.0F ? h.deckUnderSeconds : h.underSeconds);
     if (phase(h.undergroundEvents, plan.capture, length)) {
       pathCue(h.travelSound, 1.0F, e.center.x);
     }
@@ -307,13 +314,21 @@ void PackGame::holdEvents(Slot& ball, std::uint32_t done) {
       burst(*h.destinationFx, e.center);
     }
   }
+  // A lift made while the ball is still held is where it is seen to come out.
+  if (plan.eject > 0 && done == plan.total - plan.eject && !tilted_) {
+    fire("out:" + e.id);
+  }
   (void)phase((plan.arrival ? h.arrivalEject : h.eject).events, plan.total - plan.eject, plan.eject);
 }
 
 // A ball has been let out of a hole.
-void PackGame::released(Slot& ball, std::size_t hole, bool arrival) {
+void PackGame::released(Slot& ball, std::size_t hole, bool arrival, bool seen) {
   const Element& e = spec_.elements[hole];
   parts_[hole].lastOut = steps_;
+  // Unless its lift already said so.
+  if (!seen && !tilted_) {
+    fire("out:" + e.id);
+  }
   const HoleHandling& h = e.handling;
   ball.over = Over::None;  // What led it in is over.
   // To another hole by the subway?
@@ -509,6 +524,9 @@ void PackGame::view(const Slot& ball, Ball& out) const {
   }
   if (spec_.visuals.present) {
     out.scale *= sizeAt(spec_.visuals, out.z);
+    if (const int behind = spec_.visuals.shadowZLayerOffset; behind != 0) {
+      out.shadowLayer = std::min(out.shadowLayer, out.zLayer + behind);
+    }
   }
 }
 
@@ -585,10 +603,11 @@ void PackGame::viewInHole(const Slot& ball, Ball& out) const {
   const std::uint32_t done = plan.total - std::min(ball.held, plan.total);
   if (done < plan.capture) {
     const float t = static_cast<float>(done) / static_cast<float>(plan.capture);
-    out.shown = comingIn(h.capture, t,
+    const Handover& in = captureOf(ball);
+    out.shown = comingIn(in, t,
                          static_cast<float>(plan.capture) * static_cast<float>(kStepSeconds),
                          ball.from, ball.flight, e.center);
-    laid(h.capture, t, out);
+    laid(in, t, out);
   } else if (plan.eject > 0 && done >= plan.total - plan.eject) {
     const Handover& eject = plan.arrival ? h.arrivalEject : h.eject;
     const float t = static_cast<float>(done - (plan.total - plan.eject)) /

@@ -560,9 +560,42 @@ void ribbonCheck() {
   CHECK(ribbons.ribbons().empty());
 }
 
+// "out:" as a hole lets go; the deck's own way in; no shadow under the deck.
+void outAndDeckCheck() {
+  pack::BallVisuals v;
+  v.shadowAlpha = 0.5F;
+  v.shadowZLayerOffset = -1;
+  CHECK(near(pack::shadowAt(v, -0.02F).alpha, 0.25F));
+  CHECK(pack::shadowAt(v, -0.04F).alpha == 0.0F && pack::shadowAt(v, -0.4F).alpha == 0.0F);
+
+  const std::string handled = changed(
+      {{R"("exit": [450,260], "exitVelocity": [0,300]})",
+        R"("exit": [450,260], "exitVelocity": [0,300], "ballHandling": {
+          "capture": {"durationSec": 0.3, "scaleCurve": [{"t": 0, "scale": 2}]},
+          "deckCapture": {"durationSec": 0.1, "clipCircle": null,
+            "scaleCurve": [{"t": 0, "scale": 0.5}]},
+          "deckUndergroundHoldDurationSec": 0.4}})"},
+       {R"({"on": "enter:saucer", "do": [{"lamp": "word_b"}, {"score": 500}]},)",
+        R"({"on": "enter:saucer", "do": [{"lamp": "word_b"}, {"score": 500}]},
+           {"on": "out:saucer", "do": [{"score": 70}]},)"}});
+  pack::PackGame game(load(handled));
+  game.placeBall(0, {450, 200}, {0, 0});
+  game.step({});
+  CHECK(game.ballAt(0)->scale == 0.5F);
+  const std::uint64_t caught = game.score();
+  int steps = 0;
+  while (steps < 200 && game.ballAt(0)->position.y == 200.0F) {
+    CHECK(game.score() == caught);
+    game.step({});
+    ++steps;
+  }
+  CHECK(steps < 200 && game.score() == caught + 70);
+}
+
 }  // namespace
 
 void testBallPath() {
+  outAndDeckCheck();
   slopeCheck();
   ribbonCheck();
   intoCheck();

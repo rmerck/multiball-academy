@@ -153,6 +153,13 @@ streak behind each ball in place of the row of glows: `deckColor`, `rampColors`
 (by rail, else `default`), `multiballPalette` and `bandStageScaling` choose its
 colours.
 
+A hole tells rules and shows `"out:<hole id>"` in the step it lets the ball
+go (or as its lift begins, where the lift is made during the hold).
+`"deckCapture"` in `ballHandling`, with `deckUndergroundHoldDurationSec`, is the
+way in for a ball that rolled in over the deck (height up to 0.20) where that
+differs from one a ramp brings. With `shadowZLayerOffset` in `ballVisuals`, a
+shadow lies behind its ball and is gone by height -0.04.
+
 A saved game keeps a hand-over that is under way. Bursts and lamp pulses are
 not kept.
 

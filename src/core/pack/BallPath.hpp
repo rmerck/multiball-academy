@@ -27,9 +27,16 @@ struct BallVisuals {
   float elevatedHighlightLift = 0.0F;
   float belowDeckMinScale = 1.0F;  // At height -0.45 and lower.
   float belowDeckShadowAlpha = 0.0F;
+  // A shadow lies at least this many places behind its ball (negative); 0: it
+  // keeps to the surface's place, and fades below the deck with the ball's size.
+  int shadowZLayerOffset = 0;
 };
 
 inline constexpr float kBelowDeck = 0.45F;  // The design's deepest height.
+// Plan 2.2 and 4: a shadow is at its below-deck strength this far down, and a
+// ball no higher than this came to a hole over the deck.
+inline constexpr float kShadowGone = 0.04F;
+inline constexpr float kDeckHeight = 0.20F;
 
 struct BallShadow {
   Vec2 offset{};
@@ -142,6 +149,10 @@ struct HoleHandling {
   bool present = false;
   Handover capture;
   Handover eject;
+  // For a ball that rolled in over the deck, where that differs from one off a
+  // ramp above.
+  Handover deckCapture;
+  float deckUnderSeconds = 0.0F;
   bool hidden = true;  // Out of sight while it is held.
   std::vector<PathEvent> undergroundEvents;
   std::string travelSound;

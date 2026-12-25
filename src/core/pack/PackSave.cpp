@@ -246,6 +246,7 @@ void PackGame::archive(Archive& a) {
     a(ball.flight.x);
     a(ball.flight.y);
     a(ball.ramped);
+    a(ball.deck);
     a(ball.subway);
     a(ball.saved);
     a(ball.back);
