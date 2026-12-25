@@ -122,14 +122,14 @@ def build_layout():
         {
             "id": "flip_left", "type": "flipper", "side": "left",
             "pivot": [204.0, 848.0], "length": 88.0, "baseRadius": 15.6, "tipRadius": 7.5,
-            "restAngleDeg": 27.0, "activeAngleDeg": -32.5,
+            "restAngleDeg": 27.0, "activeAngleDeg": -30.0,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_left", "layer": "ball_plane",
             "placement": {"scale": 1.095, "offset": [0.0, 0.0], "angle": 27.0},
         },
         {
             "id": "flip_right", "type": "flipper", "side": "right",
             "pivot": [394.0, 848.0], "length": 88.0, "baseRadius": 15.6, "tipRadius": 7.5,
-            "restAngleDeg": 153.0, "activeAngleDeg": 212.5,
+            "restAngleDeg": 153.0, "activeAngleDeg": 210.0,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_right", "layer": "ball_plane",
             "placement": {"scale": 1.092, "offset": [0.0, 0.0], "angle": -27.0},
         },
