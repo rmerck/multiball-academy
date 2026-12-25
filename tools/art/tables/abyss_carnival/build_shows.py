@@ -89,13 +89,14 @@ def build_presentation() -> dict:
         },
         "baselineStatusDisplay": {
             "enabled": True,
-            "priorityOrder": ["wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
+            "priorityOrder": ["wizardVictoryActive", "wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
             "widePanelLines": {
                 "modeActive": ["{mode_short} {seconds}S", "{mode_goal}"],
                 "hurryUpActive": ["PRISM {seconds}S", "{hurry_value}"],
                 "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
                 "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
-                "risingSpireActive": ["KRAKEN TOWER!", "BASH {left} HITS"],
+                "wizardVictoryActive": ["VICTORY LAPS!", "ALL JACKPOTS!"],
+                "risingSpireActive": ["KRAKEN TOWER!", "{left} TO SUPER!"],
                 "idleTableTelemetry": ["BALL {ball} - {bonus_x}X", "BIO-SURGE {mult}X"],
             },
             "portraitStripRightBay": {
@@ -103,7 +104,8 @@ def build_presentation() -> dict:
                 "hurryUpActive": "{hurry_value_short}",
                 "multiballActive": "{balls}B {multiball_short}",
                 "wizardActive": "FINAL {seconds}S",
-                "risingSpireActive": "{left} HITS!",
+                "wizardVictoryActive": "VICTORY!",
+                "risingSpireActive": "TOWER {left}",
                 "idleTableTelemetry": "BALL{ball} {bonus_x}X",
             },
             "shortNames": {
@@ -750,7 +752,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
                 elif "{points}" in s_raw and "HITS" not in s_raw:
                     m["stripBadge"] = "+{points}"
                 elif "{left} HITS" in s_raw:
-                    m["stripBadge"] = "{left} HITS!"
+                    m["stripBadge"] = "{left} LEFT!"
                 elif "{seconds}S" in s_raw:
                     m["stripBadge"] = "{seconds}S!"
                 elif "EXTRA BALL" in t_raw:

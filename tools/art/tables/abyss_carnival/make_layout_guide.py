@@ -498,7 +498,7 @@ def build_layout():
             "hurry_value_short": "Compact live Prism Surge value (<= 7 chars, e.g. 3.4M!) for portrait strip Right Bay.",
             "multiball_name": "Short multiball display name (<= 14 chars so '{multiball_name} {balls}B' stays <= 20 chars): MAW MB, FERRIS MB, SHOWDOWN.",
             "multiball_short": "Readable multiball label (<= 6 chars so '{balls}B {multiball_short}' stays <= 9 chars): MAW, FERRIS, SHOW.",
-            "wizard_name": "Compact wizard mode header (<= 14 chars so '{wizard_name} {seconds}S' stays <= 20 chars): GRAND FINALE.",
+            "wizard_name": "Compact wizard mode header (<= 10 chars so '{wizard_name} {seconds}S' stays <= 14 chars on Duo Inner and all wide panels): FINALE.",
         },
         "howToPlay": build_how_to_play(),
         "presentation": build_presentation(),
