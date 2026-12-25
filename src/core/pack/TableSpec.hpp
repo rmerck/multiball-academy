@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/Vec2.hpp"
+#include "core/pack/BallPath.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
 #include "core/pack/ShowSpec.hpp"
@@ -105,6 +106,9 @@ struct Element {
   int ballZLayer = -1;
   int joinZLayer = -1;
   int joinBallZLayer = -1;
+  // Rail. The height at each of `points`, 1 the highest, or none.
+  std::vector<float> pathZ;
+  std::vector<Covered> covered;
 };
 
 // One picture of a sprite made of several, drawn at its own zLayer: a ramp's
@@ -323,6 +327,7 @@ struct TableSpec {
 
   // The table numbers its pictures or its balls, and is drawn in that order.
   bool layered = false;
+  BallVisuals visuals;
 
   std::vector<Element> elements;
   std::vector<Sprite> sprites;

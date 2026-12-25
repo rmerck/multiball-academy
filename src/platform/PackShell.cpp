@@ -1625,6 +1625,9 @@ void PackShell::drawTable(const SDL_FRect& where) {
     }
     balls[i]->shown.x = std::lerp(was->shown.x, balls[i]->shown.x, alpha);
     balls[i]->shown.y = std::lerp(was->shown.y, balls[i]->shown.y, alpha);
+    balls[i]->z = std::lerp(was->z, balls[i]->z, alpha);
+    balls[i]->scale = std::lerp(was->scale, balls[i]->scale, alpha);
+    balls[i]->alpha = std::lerp(was->alpha, balls[i]->alpha, alpha);
   }
   // Flashers are drawn after both levels, over ramps and toys.
   constexpr int kOverAll = 2;
@@ -1789,10 +1792,78 @@ void PackShell::drawTable(const SDL_FRect& where) {
     glow(area.x + dot.at.x * scale, area.y + dot.at.y * scale, dot.radius * scale, dot.colour,
          dot.alpha, false, dot.additive);
   };
+  const pack::BallVisuals& visuals = spec.visuals;
+  // Black, solid to `inner` and faded out by `outer`.
+  const auto softDisc = [this](float x, float y, float inner, float outer, float alpha) {
+    constexpr int kSides = 24;
+    std::array<SDL_Vertex, 1 + 2 * kSides> at{};
+    std::array<int, 9 * kSides> order{};
+    const SDL_FColor full{0.0F, 0.0F, 0.0F, alpha};
+    const SDL_FColor gone{0.0F, 0.0F, 0.0F, 0.0F};
+    at[0] = {{x, y}, full, {}};
+    for (int i = 0; i < kSides; ++i) {
+      const float turn = 6.2831853F * static_cast<float>(i) / kSides;
+      const float c = std::cos(turn);
+      const float s = std::sin(turn);
+      at[static_cast<std::size_t>(1 + i)] = {{x + c * inner, y + s * inner}, full, {}};
+      at[static_cast<std::size_t>(1 + kSides + i)] = {{x + c * outer, y + s * outer}, gone, {}};
+      const int next = (i + 1) % kSides;
+      const std::array<int, 9> three{0,          1 + i,          1 + next,
+                                     1 + i,      1 + kSides + i, 1 + kSides + next,
+                                     1 + i,      1 + kSides + next, 1 + next};
+      std::ranges::copy(three, order.begin() + 9 * i);
+    }
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(renderer_, nullptr, at.data(), static_cast<int>(at.size()), order.data(),
+                       static_cast<int>(order.size()));
+  };
+  // A soft dark disc where the ball's shadow falls.
+  const auto drawShadow = [&](const pack::Ball& ball) {
+    if (!visuals.present) {
+      return;
+    }
+    const pack::BallShadow shadow = pack::shadowAt(visuals, ball.z);
+    const float alpha = std::clamp(shadow.alpha * ball.alpha, 0.0F, 1.0F);
+    const float r = spec.ballRadius * ball.scale;
+    if (alpha <= 0.0F || r <= 0.0F) {
+      return;
+    }
+    softDisc(area.x + (ball.shown.x + shadow.offset.x) * scale,
+             area.y + (ball.shown.y + shadow.offset.y) * scale,
+             std::max(0.0F, r - shadow.blur) * scale, (r + shadow.blur) * scale, alpha);
+  };
   const auto drawBall = [&](const pack::Ball& ball) {
-    const float r = spec.ballImageSize * 0.5F;
+    if (ball.alpha <= 0.0F) {
+      return;
+    }
+    SDL_Texture* const art = texture(spec.ballImage);
+    const float r = spec.ballImageSize * 0.5F * ball.scale;
     const SDL_FRect to = place(ball.shown.x - r, ball.shown.y - r, 2 * r, 2 * r);
-    renderPicture(renderer_, texture(spec.ballImage), nullptr, &to);
+    if (visuals.present && visuals.contrastRim > 0.0F) {
+      // Its own shape in black, wider all round.
+      const float rim = visuals.contrastRim * scale;
+      const SDL_FRect wider{to.x - rim, to.y - rim, to.w + 2.0F * rim, to.h + 2.0F * rim};
+      SDL_SetTextureColorMod(art, 0, 0, 0);
+      SDL_SetTextureAlphaModFloat(art, ball.alpha);
+      renderPicture(renderer_, art, nullptr, &wider);
+    }
+    const auto channel = [&ball](std::uint8_t c) {
+      const float mixed = std::lerp(255.0F, static_cast<float>(c), ball.tintMix) * ball.light;
+      return static_cast<Uint8>(std::clamp(mixed, 0.0F, 255.0F) + 0.5F);
+    };
+    SDL_SetTextureColorMod(art, channel(ball.tint.red), channel(ball.tint.green),
+                           channel(ball.tint.blue));
+    SDL_SetTextureAlphaModFloat(art, ball.alpha);
+    renderPicture(renderer_, art, nullptr, &to);
+    const float lift = visuals.present ? pack::highlightAt(visuals, ball.z) : 0.0F;
+    if (lift > 0.0F) {
+      SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+      SDL_SetTextureAlphaModFloat(art, lift * ball.alpha);
+      renderPicture(renderer_, art, nullptr, &to);
+      SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+    }
+    SDL_SetTextureColorMod(art, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(art, 1.0F);
   };
   const auto layer = [&](int level) {
     // Sprites with a negative order lie under the lamps.
@@ -1816,6 +1887,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
     }
     for (const auto& ball : balls) {
       if (ball && ball->level == level) {
+        drawShadow(*ball);
         drawBall(*ball);
       }
     }
@@ -1833,8 +1905,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
     }
     for (std::size_t i = 0; i < balls.size(); ++i) {
       if (balls[i]) {
-        items.push_back({Kind::Ball, balls[i]->zLayer, static_cast<int>(i), -1, 0, 0.0F,
+        items.push_back({Kind::Ball, balls[i]->zLayer, static_cast<int>(i), -1, 0, balls[i]->z,
                          balls[i]->shown.y});
+        if (visuals.present) {
+          items.push_back({Kind::Shadow, balls[i]->shadowLayer, static_cast<int>(i), -1,
+                           static_cast<int>(i)});
+        }
       }
     }
     pack::sortDrawItems(items);
@@ -1860,6 +1936,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
           drawBall(*balls[index]);
           break;
         case Kind::Shadow:
+          drawShadow(*balls[index]);
           break;
       }
     }

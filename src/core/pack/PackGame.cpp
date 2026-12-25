@@ -802,6 +802,39 @@ void PackGame::view(const Slot& ball, Ball& out) const noexcept {
     if (const int own = wire ? e.joinBallZLayer : e.ballZLayer; own >= 0) {
       out.zLayer = own;
     }
+    // Its shadow falls on the bed it rides.
+    if (const int bed = wire ? e.joinZLayer : e.zLayer; bed >= 0) {
+      out.shadowLayer = bed + 1;
+    }
+    if (!ball.diverted) {
+      const std::size_t last = e.points.size() - 1;
+      std::size_t i = 0;
+      float part = ball.along;
+      float length = 0.0F;
+      while (true) {
+        length = std::hypot(e.points[i + 1].x - e.points[i].x, e.points[i + 1].y - e.points[i].y);
+        if (part <= length || i + 1 == last) {
+          break;
+        }
+        part -= length;
+        ++i;
+      }
+      const float u = length > 0.0F ? std::clamp(part / length, 0.0F, 1.0F) : 0.0F;
+      if (!e.pathZ.empty()) {
+        out.z = std::lerp(e.pathZ[i], e.pathZ[i + 1], u);
+      }
+      const float at = static_cast<float>(i) + u;
+      for (const Covered& c : e.covered) {
+        if (at >= static_cast<float>(c.from) && at <= static_cast<float>(c.to)) {
+          out.tint = c.tint;
+          out.tintMix = c.mix;
+          out.light = c.brightness;
+        }
+      }
+    }
+  }
+  if (spec_.visuals.present) {
+    out.scale = sizeAt(spec_.visuals, out.z);
   }
 }
 

@@ -117,6 +117,58 @@ void orderCheck() {
                          error));
 }
 
+constexpr std::string_view kVisuals = R"("presentation": {"ballVisuals": {
+  "shadowOffsetUnits": [3, 5], "shadowAlpha": 0.7, "shadowBlurUnits": 2,
+  "elevatedScale": 1.1, "elevatedShadowOffsetUnits": [9, 13], "elevatedShadowAlpha": 0.4,
+  "elevatedShadowBlurUnits": 6, "elevatedHighlightLift": 0.2, "belowDeckMinScale": 0.5,
+  "belowDeckShadowAlpha": 0, "shadowZLayerOffset": -1}},
+"elements": [)";
+
+bool near(float a, float b) { return std::abs(a - b) < 0.02F; }
+
+void heightCheck() {
+  const std::string rail = withRail(R"("zLayer": 70, "ballZLayer": 75,
+    "pathZ": [0.0, 1.0, 0.5], "coveredSegments": [{"fromIndex": 0, "toIndex": 1,
+      "ballTint": "#FF66C4", "ballTintMix": 0.2, "brightnessMul": 0.9}])");
+  const std::string json =
+      changed({{R"("elements": [)", kVisuals}, {R"({"type": "drain")", rail}});
+  const pack::TableSpec spec = load(json);
+  const pack::BallVisuals& v = spec.visuals;
+  CHECK(v.present);
+  CHECK(near(pack::sizeAt(v, 0.0F), 1.0F) && near(pack::sizeAt(v, 0.5F), 1.05F));
+  CHECK(near(pack::sizeAt(v, 2.0F), 1.1F) && near(pack::sizeAt(v, -0.45F), 0.5F));
+  const pack::BallShadow high = pack::shadowAt(v, 1.0F);
+  CHECK(near(high.offset.x, 9.0F) && near(high.alpha, 0.4F) && near(high.blur, 6.0F));
+  CHECK(near(pack::shadowAt(v, -0.45F).alpha, 0.0F));
+  CHECK(near(pack::highlightAt(v, 0.5F), 0.1F));
+
+  pack::PackGame game(load(json));
+  CHECK(game.ballAt(0)->z == 0.0F && game.ballAt(0)->shadowLayer == pack::kLayerShadow);
+  game.placeBall(0, {200, 900}, {0, -900});
+  float highest = 0.0F;
+  float largest = 0.0F;
+  bool tinted = false;
+  for (int i = 0; i < 120; ++i) {
+    game.step({});
+    const auto ball = game.ballAt(0);
+    highest = std::max(highest, ball->z);
+    largest = std::max(largest, ball->scale);
+    if (ball->zLayer == 75 && ball->tintMix > 0.0F) {
+      tinted = ball->shadowLayer == 71 && near(ball->light, 0.9F) && ball->tint.green == 0x66;
+    }
+  }
+  CHECK(highest > 0.9F);
+  CHECK(largest > 1.08F);
+  CHECK(tinted);
+
+  std::string error;
+  CHECK(!pack::loadTable(
+      changed({{R"({"type": "drain")", withRail(R"("pathZ": [0.0, 1.0])")}}), error));
+}
+
 }  // namespace
 
-void testBallPath() { orderCheck(); }
+void testBallPath() {
+  orderCheck();
+  heightCheck();
+}

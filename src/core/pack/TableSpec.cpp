@@ -720,6 +720,9 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   // Last: shows name lamps, sprites, sounds and elements.
   if (error.empty()) {
     readShows(doc, t, error);
+    if (error.empty()) {
+      readBallPath(doc, t, error);
+    }
     for (const std::string& file : tableFiles(t)) {
       if (!safeFile(file, ".png") && !safeFile(file, ".wav")) {
         r.fail("file name not allowed: " + file);

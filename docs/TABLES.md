@@ -104,6 +104,17 @@ sprites over the balls 65, a ball on a rail 75, flashers and bursts 90. Each
 ball has its own number. Balls sharing one are drawn the higher in front, then
 the nearer the player.
 
+### Height
+
+A rail may give `"pathZ"`, a height from -0.45 (under the table) to 1 for each
+of its `points`, and `"coveredSegments"`: `{"fromIndex", "toIndex", "ballTint",
+"ballTintMix", "brightnessMul"}`, indices into `points`. How height shows is
+`presentation.ballVisuals` as the design writes it: the ball's size, its cast
+shadow and the light on top of it, and the dark edge `darkContrastRimPx` (table
+units, like the other `Px` values). A ball's shadow falls at zLayer 18, or one
+above the bed of the rail it rides. `rollSpinFromVelocity` and
+`shadowZLayerOffset` are not read.
+
 ## Sounds
 
 `sounds` is a list of `{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's frames. Files play in stereo at 48 kHz (other rates are resampled); a mono file plays in the middle. The output is limited to just under full scale. Keys the game does not know are ignored.

@@ -369,6 +369,7 @@ set(PINBALL_CORE_SOURCES
   src/core/LightShow.cpp
   src/core/Polygon.cpp
   src/core/OverlayLayout.cpp
+  src/core/pack/BallPath.cpp
   src/core/pack/ClipMixer.cpp
   src/core/pack/DrawOrder.cpp
   src/core/pack/Json.cpp

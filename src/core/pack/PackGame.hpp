@@ -32,6 +32,13 @@ struct Ball {
   // the picture may show it elsewhere.
   Vec2 shown{};
   int zLayer = 20;  // Among the table's pictures.
+  float z = 0.0F;     // Height: 0 on the deck, 1 the highest, below 0 under it.
+  float scale = 1.0F;  // Of its size, its height included.
+  float alpha = 1.0F;
+  float light = 1.0F;  // Of its own brightness,
+  Tone tint{};         // and the colour it takes this far.
+  float tintMix = 0.0F;
+  int shadowLayer = 18;  // Where its shadow falls.
 };
 
 // Where a part is now: how far it has moved and turned (radians) from where
