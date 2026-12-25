@@ -22,6 +22,7 @@ bool same(const BoardItem& a, const BoardItem& b) noexcept {
 // The end of a ball's bonus, and the ball it is shown before.
 bool isBonus(const BoardItem& i) noexcept { return text(i.name) == "bonus"; }
 bool isShootAgain(const BoardItem& i) noexcept { return text(i.name) == "shoot_again"; }
+bool isDrain(const BoardItem& i) noexcept { return text(i.name) == "drain"; }
 
 }  // namespace
 
@@ -73,16 +74,31 @@ void LedBoard::admit(const BoardItem& item, const BoardRules& rules, std::uint64
       return;
     }
   }
+  // The most important thing up or waiting.
+  int top = up_ ? current_.priority : -1;
+  for (std::size_t i = 0; i < waitingCount_; ++i) {
+    top = std::max(top, waiting_[i].priority);
+  }
+  // The ball's end is over whatever came before it (but a tilt or game over):
+  // its bonus must not be kept waiting, or game over cuts it off.
+  if (rules.bonusFirst && isDrain(item) && top < 9) {
+    std::size_t kept = 0;
+    for (std::size_t i = 0; i < waitingCount_; ++i) {
+      if (isBonus(waiting_[i]) || isShootAgain(waiting_[i])) {
+        waiting_[kept++] = waiting_[i];
+      }
+    }
+    waitingCount_ = kept;
+    if (!up_ || !(isBonus(current_) || isShootAgain(current_))) {
+      begin(item, step);
+      return;
+    }
+  }
   if (item.priority >= 10) {
     // Two of these (game over after a tilt): the later one is what is true.
     waitingCount_ = 0;
     begin(item, step);
     return;
-  }
-  // The most important thing up or waiting.
-  int top = up_ ? current_.priority : -1;
-  for (std::size_t i = 0; i < waitingCount_; ++i) {
-    top = std::max(top, waiting_[i].priority);
   }
   if (item.priority <= 5) {
     if (top > item.priority) {
@@ -153,15 +169,23 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
         }
       }
     }
-    const BoardItem& candidate = waiting_[next];
     // Below 6 the newest takes over from an equal; from 6 up only a greater
-    // one interrupts. Either way what is up has had its least time.
+    // one interrupts. Either way what is up has had its least time. Nothing
+    // of the ball's end cuts the drain's own line short.
+    const bool ends = rules.bonusFirst && (isBonus(waiting_[next]) || isShootAgain(waiting_[next]));
     const bool interrupts =
-        up_ && aged() >= rules.minHold &&
-        (candidate.priority > current_.priority ||
-         (candidate.priority <= 5 && candidate.priority == current_.priority));
+        up_ && aged() >= rules.minHold && !(ends && isDrain(current_)) &&
+        (waiting_[next].priority > current_.priority ||
+         (waiting_[next].priority <= 5 && waiting_[next].priority == current_.priority));
     if (!up_ || interrupts) {
-      begin(candidate, step);
+      // The bonus is announced before it is counted.
+      for (std::size_t i = 0; ends && i < waitingCount_; ++i) {
+        if (isDrain(waiting_[i])) {
+          next = i;
+          break;
+        }
+      }
+      begin(waiting_[next], step);
       remove(next);
     }
   }

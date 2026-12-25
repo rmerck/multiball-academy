@@ -12,7 +12,7 @@ namespace pinball::pack {
 namespace {
 
 // Raise when anything written here or by a script changes.
-constexpr std::uint32_t kFormat = 3;
+constexpr std::uint32_t kFormat = 4;
 constexpr std::uint32_t kMagic = 0x4B50424DU;  // "MBPK"
 constexpr std::size_t kChecksumBytes = 8;
 
@@ -184,6 +184,7 @@ void PackGame::archive(Archive& a) {
   a(steps_);
   a(score_);
   a(saveSteps_);
+  a(overSteps_);
   a(messageSteps_);
   a(pull_);
   a(ball_);

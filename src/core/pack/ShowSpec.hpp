@@ -103,6 +103,8 @@ struct BoardRules {
   bool dedup = true;
   float minHold = 0.45F;
   bool bonusFirst = true;
+  // How long the end of ball bonus is left to run before game over; 0: none.
+  float bonusSeconds = 0.0F;
   // Where a wide panel's two lines are, as shares of its height, and the
   // ornament between them.
   float line1Y = 0.562F;

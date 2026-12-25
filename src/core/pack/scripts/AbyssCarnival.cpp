@@ -298,6 +298,7 @@ class AbyssCarnival final : public TableScript {
   bool wizardPlayed_ = false;
   std::uint64_t wizardFrom_ = 0;  // The score the wizard mode began at.
   bool towerWarned_ = false;      // Its last seconds have been said.
+  bool bonusLost_ = false;        // A tilt forfeits the ball's bonus.
   std::string music_;
 
   std::uint64_t spireMark_ = kSpireFirstMark;  // The next score that raises it.
@@ -377,6 +378,7 @@ void AbyssCarnival::archive(Archive& a) {
   a(saveEnding_);
   a(wizardPlayed_);
   a(wizardFrom_);
+  a(bonusLost_);
   a(music_);
   a(spireMark_);
   a(spireHits_);
@@ -1209,12 +1211,16 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     game.addScore(static_cast<std::uint64_t>(bonus_ * times));
     game.setValue("base", bonus_);
     game.setValue("total", bonus_ * times);
-    tell(game, "bonus", game.score() - before);
     std::string total = std::to_string(bonus_ * times);
     for (auto at = static_cast<std::ptrdiff_t>(total.size()) - 3; at > 0; at -= 3) {
       total.insert(static_cast<std::size_t>(at), 1, ',');
     }
-    game.say("BONUS " + total);
+    // A forfeited bonus is not spoken of ("suppressBonusZeroText").
+    if (!bonusLost_) {
+      tell(game, "bonus", game.score() - before);
+      game.say("BONUS " + total);
+    }
+    bonusLost_ = false;
     modeEnds_.fill(0.0);
     superRave_ = false;
     // A multiball lost all at once: single-ball play resumes with the mouth shut.
@@ -1229,6 +1235,7 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     superLit_ = false;
   } else if (name == "tilt") {
     bonus_ = 0;
+    bonusLost_ = true;
     modeEnds_.fill(0.0);
   }
 }

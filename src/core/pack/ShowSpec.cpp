@@ -980,6 +980,9 @@ struct ShowReader {
     b.minHold = field(v, "minHoldBeforeInterruptSec", b.minHold, 0.0, 10.0);
     b.bonusFirst =
         v["bonusBeforeShootAgainRule"].isNull() || v["bonusBeforeShootAgainRule"].boolean();
+    if (v["bonusBeforeGameOverRule"].isNull() || v["bonusBeforeGameOverRule"].boolean()) {
+      b.bonusSeconds = field(v, "bonusDurationSec", 0.0F, 0.0, 10.0);
+    }
     for (std::size_t i = 0; i < kBoardTransitions; ++i) {
       const Json& t = v["transitions"][kBoardMotions[i]];
       BoardRules::Motion& m = b.motion[i];

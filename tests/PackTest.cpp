@@ -261,6 +261,136 @@ void packCheckShippedTables() {
   }
 }
 
+// The shipped Abyss Carnival table with its board, for how a ball ends.
+struct EndOfBall {
+  EndOfBall() : game(shipped()) { step(); }
+
+  static pack::TableSpec shipped() {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+    const std::string json{std::istreambuf_iterator<char>(file), {}};
+    std::string error;
+    auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
+    return spec ? std::move(*spec) : pack::TableSpec{};
+  }
+  void step(const pinball::InputState& input = {}) {
+    game.step(input);
+    shows.observe(game);
+    const pack::BoardItem* item = shows.board().item;
+    if (item != nullptr && item->serial != serial) {
+      serial = item->serial;
+      // The serve's looping line is of no interest here.
+      if (std::string_view(item->name.data()) != "ball") {
+        said.emplace_back(item->title.data());
+      }
+    }
+  }
+  [[nodiscard]] bool drained() const {
+    return std::ranges::any_of(game.moments(),
+                               [](const pack::Moment& m) { return m.name == "drain"; });
+  }
+  // Waits out the ball save and loses the ball; stops at the drain's own step.
+  void lose(const pinball::InputState& before = {}) {
+    const auto& elements = game.spec().elements;
+    const auto drain = std::ranges::find(elements, pack::Element::Kind::Drain,
+                                         &pack::Element::kind);
+    for (int i = 0; i < static_cast<int>(25.0 / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {610, 900}, {});
+      step();
+    }
+    step(before);
+    said.clear();
+    for (int i = 0; i < 600; ++i) {
+      game.placeBall(0, drain->center, {0, 100});
+      step(before);
+      if (drained()) {
+        return;
+      }
+    }
+    CHECK(false);
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      step();
+    }
+  }
+  pack::PackGame game;
+  pack::PackShows shows;
+  std::vector<std::string> said;  // The callouts' titles since the drain began.
+  std::uint32_t serial = 0;
+};
+
+void packCheckAbyssEndOfBall() {
+  EndOfBall t;
+  for (const int ball : {1, 2}) {
+    t.lose();
+    t.wait(5.0);
+    // The ball that drained, and its bonus after the line that announces it.
+    CHECK(t.said.size() >= 2);
+    CHECK(t.said.size() >= 2 && t.said[0] == "BALL " + std::to_string(ball) + " DRAINED");
+    CHECK(t.said.size() >= 2 && t.said[1].starts_with("BONUS"));
+  }
+  // The last ball: its bonus runs to the end, and only then is the game over.
+  t.lose();
+  CHECK(!t.game.gameOver());
+  t.wait(3.3);
+  CHECK(!t.game.gameOver());
+  CHECK(t.said.size() == 2 && t.said[1].starts_with("BONUS"));
+  t.wait(0.4);
+  CHECK(t.game.gameOver());
+  CHECK(t.said.size() == 3 && t.said[2] == "GAME OVER");
+
+  // A flipper pressed during it skips the rest; one already held does not.
+  EndOfBall skip;
+  skip.lose();
+  skip.wait(5.0);
+  skip.lose();
+  skip.wait(5.0);
+  skip.lose({.leftFlipper = true});
+  skip.step({.leftFlipper = true});
+  CHECK(!skip.game.gameOver());
+  skip.step({});
+  skip.step({.rightFlipper = true});
+  CHECK(skip.game.gameOver());
+
+  // Saved in the middle of the count, it is finished after loading.
+  EndOfBall saved;
+  saved.lose();
+  saved.wait(5.0);
+  saved.lose();
+  saved.wait(5.0);
+  saved.lose();
+  saved.wait(1.0);
+  pack::PackGame loaded(EndOfBall::shipped());
+  CHECK(loaded.load(saved.game.save()));
+  run(loaded, 2.4);
+  CHECK(!loaded.gameOver());
+  run(loaded, 0.4);
+  CHECK(loaded.gameOver());
+
+  // A tilted last ball forfeits its bonus: the game is over at once.
+  EndOfBall tilt;
+  tilt.lose();
+  tilt.wait(5.0);
+  tilt.lose();
+  tilt.wait(5.0);
+  for (int i = 0; i < 3; ++i) {
+    tilt.step({.nudgeUp = true});
+    tilt.step({});
+  }
+  CHECK(tilt.game.tilted());
+  for (int i = 0; i < 600 && !tilt.game.gameOver(); ++i) {
+    const auto& elements = tilt.game.spec().elements;
+    tilt.game.placeBall(0, std::ranges::find(elements, pack::Element::Kind::Drain,
+                                             &pack::Element::kind)->center, {0, 100});
+    tilt.said.clear();
+    tilt.step();
+  }
+  CHECK(tilt.game.gameOver());
+  CHECK(std::ranges::none_of(tilt.said,
+                             [](const std::string& s) { return s.starts_with("BONUS"); }));
+}
+
 void packCheckMovedBumperKick() {
   pack::PackGame game(load(changed(R"("center": [300,400], "radius": 40)",
                                    R"("center": [300,400], "radius": 40,
@@ -2325,6 +2455,7 @@ void testPack() {
   packCheckShowPolicy();
   packCheckLedBoard();
   packCheckShippedTables();
+  packCheckAbyssEndOfBall();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

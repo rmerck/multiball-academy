@@ -334,6 +334,9 @@ void PackGame::newGame() {
   multiball_ = false;
   tilted_ = false;
   over_ = false;
+  overSteps_ = 0;
+  drainedBall_ = 0;
+  lastBall_ = false;
   messageSteps_ = 0;
   pull_ = 0.0F;
   serve(0);
@@ -744,6 +747,12 @@ void PackGame::step(const InputState& input) {
     previous_ = input;
     return;
   }
+  if (overSteps_ > 0) {
+    countOut(input);
+    return;
+  }
+  drainedBall_ = 0;
+  lastBall_ = false;
   if (saveSteps_ > 0 && !ballAwaitingLaunch()) {
     if (--saveSteps_ == steps(3.0) && !tilted_) {
       setValue("seconds", std::int64_t{3});
@@ -835,6 +844,10 @@ void PackGame::step(const InputState& input) {
     runScript(event);
     if (!muted_) {
       raiseMoment(event, score_ - before);
+      // Its words name the ball that drained, not the one now being served.
+      if (event == "drain" && drainedBall_ > 0 && momentCount_ > 0) {
+        moments_[momentCount_ - 1].values.set({"ball", drainedBall_, {}});
+      }
     }
   }
   pending_.clear();
@@ -843,6 +856,56 @@ void PackGame::step(const InputState& input) {
     script_->step(*this);
   }
   previous_ = input;
+  if (lastBall_) {
+    // The design: the end of ball bonus runs to completion before game over,
+    // after the line that announces it (show_overlap_policy.json).
+    lastBall_ = false;
+    const BoardRules& board = spec_.presentation.policy.board;
+    const bool counted = board.bonusSeconds > 0.0F &&
+                         std::ranges::any_of(moments(), [](const Moment& m) {
+                           return m.name == "bonus";
+                         });
+    if (!counted) {
+      endGame();
+      return;
+    }
+    float wait = board.bonusSeconds;
+    for (const Show& show : spec_.shows) {
+      if (std::ranges::find(show.triggers, "drain") == show.triggers.end()) {
+        continue;
+      }
+      for (const Track& track : show.tracks) {
+        if (track.kind == Track::Kind::Message) {
+          wait += track.seconds;
+          break;
+        }
+      }
+    }
+    overSteps_ = steps(static_cast<double>(wait));
+  }
+}
+
+void PackGame::endGame() {
+  overSteps_ = 0;
+  over_ = true;
+  cue("gameOver");
+  raiseMoment("game_over");
+}
+
+// No ball is in play and no rule hears anything: the parts come to rest, and a
+// flipper pressed afresh skips what is left.
+void PackGame::countOut(const InputState& input) {
+  const bool skipped = (input.leftFlipper && !previous_.leftFlipper) ||
+                       (input.rightFlipper && !previous_.rightFlipper);
+  driveParts(InputState{});
+  const float slice = static_cast<float>(kStepSeconds) / kSlices;
+  for (int i = 0; i < kSlices; ++i) {
+    b2World_Step(world_, slice, kSubSteps);
+  }
+  previous_ = input;
+  if (skipped || --overSteps_ == 0) {
+    endGame();
+  }
 }
 
 void PackGame::fire(const std::string& event) { pending_.push_back(event); }
@@ -1677,6 +1740,7 @@ void PackGame::drain(std::size_t slot) {
     return;  // Others play on.
   }
   fire("drain");
+  drainedBall_ = ball_;
   multiball_ = false;
   tilted_ = false;
   warnings_ = 0;
@@ -1687,9 +1751,8 @@ void PackGame::drain(std::size_t slot) {
     messageSteps_ = kMessageSteps;
     raiseMoment("shoot_again");
   } else if (ball_ >= spec_.balls) {
-    over_ = true;
-    cue("gameOver");
-    raiseMoment("game_over");
+    lastBall_ = true;
+    saveSteps_ = 0;
     return;
   } else {
     ++ball_;

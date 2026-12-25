@@ -306,6 +306,9 @@ class PackGame {
   void archive(Archive& a);
   void serve(std::size_t slot);
   void drain(std::size_t slot);
+  // The last ball's end: its count first, if it has one, then "game_over".
+  void endGame();
+  void countOut(const InputState& input);
   void driveParts(const InputState& input);
   void driveBalls();
   void readContacts();
@@ -362,6 +365,9 @@ class PackGame {
   std::uint64_t steps_ = 0;
   std::uint64_t score_ = 0;
   std::uint32_t saveSteps_ = 0;
+  std::uint32_t overSteps_ = 0;  // Left of the last ball's count.
+  int drainedBall_ = 0;          // The ball this step drained, or 0.
+  bool lastBall_ = false;        // And it was the last.
   std::uint32_t messageSteps_ = 0;
   float pull_ = 0.0F;
   int ball_ = 1;
