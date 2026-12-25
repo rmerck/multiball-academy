@@ -18,9 +18,9 @@ Complete record of every generated image and audio asset for **Molten Sugar King
 | 3 | `` | `surround_ipad.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 14:37:45 | **superseded/ref** | `ed339a808571ea4985f5879b36d7312ce1e33a22e69fc7a8a700386db28469e2` |
 | 4 | `` | `surround_ipad_land.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 14:37:47 | **used** | `313ac16ec0c034f9634b5e06d4494be4d76ff9ae6fca4f657b23b62e5f225613` |
 | 5 | `` | `backglass_master.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 14:37:56 | **superseded/ref** | `d11060256442ea7c0bfe8514f95d559d47274a2d055e5051b0cb90aeefb77577` |
-| 6 | `` | `music_main_loop.wav` | `lyria-4` | 48kHz stereo | 2894144 bytes raw | 2026-12-24 14:38:05 | **used** | `94ee31e40513251debc899360d4a145966618126797fc6d8448eaefd44f0dccb` |
-| 7 | `` | `music_multiball.wav` | `lyria-4` | 48kHz stereo | 4976384 bytes raw | 2026-12-24 14:38:08 | **used** | `9a29a91b036187cfe4d49136aabcca9ef1563db204b49d83ffcfa0668d7df25b` |
-| 8 | `` | `music_wizard_mode.wav` | `lyria-4` | 48kHz stereo | 4699904 bytes raw | 2026-12-24 14:38:10 | **used** | `2d6fcaebfe84abc4e84c6d051be3e0193b6096ebb95fb530ade6afd2864889a1` |
+| 6 | `` | `music_originals/music_main_loop.wav` (raw input -> `audio/music_main_loop.wav` in Section 2) | `lyria-4` | 48kHz stereo | 2894144 bytes raw | 2026-12-24 14:38:05 | **used (raw master)** | `94ee31e40513251debc899360d4a145966618126797fc6d8448eaefd44f0dccb` |
+| 7 | `` | `music_originals/music_multiball.wav` (raw input -> `audio/music_multiball.wav` in Section 2) | `lyria-4` | 48kHz stereo | 4976384 bytes raw | 2026-12-24 14:38:08 | **used (raw master)** | `9a29a91b036187cfe4d49136aabcca9ef1563db204b49d83ffcfa0668d7df25b` |
+| 8 | `` | `music_originals/music_wizard_mode.wav` (raw input -> `audio/music_wizard_mode.wav` in Section 2) | `lyria-4` | 48kHz stereo | 4699904 bytes raw | 2026-12-24 14:38:10 | **used (raw master)** | `2d6fcaebfe84abc4e84c6d051be3e0193b6096ebb95fb530ade6afd2864889a1` |
 | 9 | `` | `surround_mac.jpg` | `gemini-nano-banana-3` | 4K (16:9) | 5440x3060 | 2026-12-24 14:38:40 | **used** | `5b9e0dcfa1179a41b9bcc999435b9b32ed8c6f366013002c22f668e9f7becad7` |
 | 10 | `` | `deck_unlit.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 14:38:56 | **superseded/ref** | `c7919b006688a0e1693b7401086f3eaa3ad58b8c564fb129914cf4a1db25e8fc` |
 | 11 | `` | `bumper_candy.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:02:09 | **superseded/ref** | `3a4152aff8c43d7e53e5be2308b361e0c18bce291b7ecc3739b2768b0da45a7f` |
@@ -33,7 +33,7 @@ Complete record of every generated image and audio asset for **Molten Sugar King
 | 18 | `` | `toy_cauldron_and_gear.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:03:03 | **used** | `d4ffe5daf2e15070821ac8aaeb264f81b6a701a061df07a739fa4da69cfd4cb9` |
 | 19 | `` | `rollovers_and_targets.png` | `gemini-nano-banana-3` | 2K (3:2) | 2496x1664 | 2026-12-24 15:03:07 | **used** | `8e1f8ee4e96e5da86556f5a560c8280c68bc815aaccf11f853e9fc586dd8b94e` |
 | 20 | `` | `toy_sugar_golem_parts.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:03:15 | **used** | `dc5ba6d7febfa7d679dcd0579238ea142e309c5bf4b19b02d9e0033f9639306c` |
-| 21 | `` | `toy_rising_anvil.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:03:21 | **used** | `24b637b8c9a8eac92c025d26e79e0f3e8416ee04d9a75c7c4a180ba6d4ed3831` |
+| 21 | `` | `toy_rising_anvil.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:03:21 | **superseded/ref** | `24b637b8c9a8eac92c025d26e79e0f3e8416ee04d9a75c7c4a180ba6d4ed3831` |
 | 22 | `` | `inserts_molten.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:03:37 | **used** | `a19d9a5d97558045c880abe17c2ce5bf5b85b739fb29ed07f7a3cb5958a4740a` |
 | 23 | `` | `fx_and_flashers.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 15:03:43 | **used** | `972ce6acb8a6b388089fc7d81b09f69332650b81cd08fd5a37139a03a4c4bc8f` |
 | 24 | `` | `deck_unlit_clean.jpg` | `gemini-nano-banana-3` | 4K (3:4) | 3504x4672 | 2026-12-24 15:03:49 | **superseded/ref** | `0293f1b3a8e1a377299a761f5ef87da5c925388b1171a8e6bf4aaefdf488511a` |
@@ -72,6 +72,7 @@ Complete record of every generated image and audio asset for **Molten Sugar King
 | 57 | `molten_unique_bumpers` | `bumpers_candy_v2.png` | `gemini-nano-banana-3` | 2K (16:9) | 2720x1530 | 2026-12-24 18:38:00 | **used** | `b7f05f87bf8ab3a19247a61f569e4563fbc3a9c7d6cfa3610d139537075c9111` |
 | 58 | `molten_unique_flippers` | `flippers_molten_v2.png` | `gemini-nano-banana-3` | 2K (3:4) | 1752x2336 | 2026-12-24 18:38:10 | **used** | `b9dce7447c7ba1495a2360ab08c08504334cccf60eb2ab8d4eaf2701c3faacbd` |
 | 59 | `molten_unique_mechs` | `captive_and_mechs_molten_v2.png` | `gemini-nano-banana-3` | 2K (3:2) | 2496x1664 | 2026-12-24 18:38:20 | **used** | `fb93f832e83bb7f4a20522c1924357fdca46b31d8f8f8d8e89f13e256fbbd245` |
+| 60 | `molten_blast_door_1k` | `toy_rising_anvil_v2.png` | `gemini-nano-banana-3` | 2K (21:9) | 3061x1312 | 2026-12-24 20:49:30 | **used** | `ede30716f4104c953ad81c253baf90aea30e47bf7cb4bfacc1c72f7c619e7f90` |
 
 ## 2. Audio Assets (`audio/*.wav`, v3.5)
 

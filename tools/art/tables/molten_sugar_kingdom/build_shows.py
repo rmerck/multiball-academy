@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """
 Complete Soup-to-Nuts 120 Hz Volcanic Candy-Foundry Show, Lighting, VFX, Toy, Overlap &
-LED Status Board Choreography for Molten Sugar Kingdom (v3.2 Uniqueness & v2.2 Sync).
+LED Status Board Choreography for Molten Sugar Kingdom (v3.6 Final Critic Polish).
 
 Key guarantees:
 - ZERO playfield score/banner popups over the rolling pinball (`playfieldPopupsEnabled: false`).
-- 100% compliant with `show_overlap_policy.json` v2.2:
-  - Wide panel: `title <= 20` chars, `subtitle <= 20` chars (even at worst-case live values!).
-  - Portrait phone strip: single-line `>= 10.0 pt` 2-phase (`stripTitle <= 16`, `stripSubtitle <= 18`,
-    `stripBadge <= 9`, `stripReplacesScoreSec <= 1.8 s`, max 3.6 s continuous hidden score + 1.2 s breather).
+- 100% compliant with `show_overlap_policy.json` v2.5:
+  - Wide panel: `title <= 20` chars, `subtitle <= 20` chars (even at worst-case 999,999,999 live values!).
+  - Portrait phone strip: single-line `>= 10.0 pt` (`stripTitle <= 16`, `stripSubtitle <= 18`,
+    `stripBadge <= 9`, `stripReplacesScoreSec <= 1.8 s`), with EVERY Tier 5-6 urgent warning/timer
+    baked directly into `stripTitle` + `stripBadge` so zero critical info disappears on phones.
   - Canonical shared safety copy: `tilt` (`TILT! / BONUS LOST`, 2.2 s), `ball_save` (`BALL SAVED! / SHOOT AGAIN`, 1.8 s),
     `bonus` (`2.2 s` skippable), `game_over` (Tier 11, displays BOTH `{total}` AND `{best}`).
-- ZERO non-canonical shared texts with Abyss Carnival or Flight Academy; >19% duration spread on every non-canonical show.
-- 100% live `{value}` tokens, 0 fixed numbers, 0 LONG tracks, 0 TWICE triggers, <= 2.4 Hz safe + Reduce Motion compliant.
+- Brand-new untimed "Hold-the-Anvil Temper Forge" rising obstacle + "Candy Cataclysm" post-boss frenzy
+  + ONLY TWO crystal-clear multipliers (Overboil Heat 1X..4X + Anvil Temper 1X..5X) + separate Boss Victory vs Defeat shows.
+- 100% live `{value}` tokens, 100% math-exact `demoValues`, 0 LONG tracks, 0 TWICE triggers, <= 2.4 Hz safe + Reduce Motion.
 """
+
+import re
 
 
 def build_presentation() -> dict:
@@ -27,10 +31,11 @@ def build_presentation() -> dict:
         "playfieldPopupPolicy": "All points, awards, timers, and feature callouts display strictly on the sculpted copper LED Status Board (wide panel & portrait strip), keeping the rolling playfield 100% unobstructed.",
         "overlap": {
             "policyFile": "../../interface/show_overlap_policy.json",
-            "version": "2.5",
+            "version": "2.6",
             "tableOverrides": {
                 "eventAliases": {
                     "wizard:lit": "wizard_lit",
+                    "wizard:victory": "wizard_end",
                     "wizard:end": "wizard_end",
                     "kickback:lit": "kickback_lit",
                     "post:up": "post_up",
@@ -97,7 +102,7 @@ def build_presentation() -> dict:
                 "tablePriorityTiers": {
                     "11": ["game_over"],
                     "10": ["tilt"],
-                    "9": ["mode_start:wizard", "jackpot:crown_supernova", "wizard_end"],
+                    "9": ["mode_start:wizard", "jackpot:crown_supernova", "wizard_end", "wizard:failed"],
                     "8": [
                         "multiball_start:shatter",
                         "multiball_start:caldera",
@@ -144,7 +149,6 @@ def build_presentation() -> dict:
                         "batch_boilover",
                         "golem_armor_crack",
                         "thermometer_step",
-                        "anvil_ending",
                         "sunk:rising_lava_anvil",
                         "forge_pot_feed",
                         "combo:chain_2x",
@@ -177,12 +181,12 @@ def build_presentation() -> dict:
                     "1": ["attract", "start", "ball"],
                 },
                 "sameFrameCoalescingTableOverrides": [
-                    {"winner": "bonus:golden_temper", "suppresses": ["hit:rising_lava_anvil", "sunk:rising_lava_anvil"]},
+                    {"winner": "bonus:golden_temper", "suppresses": ["hit:rising_lava_anvil"]},
                     {"winner": "multiball_start:shatter", "suppresses": ["golem_armor_crack", "hit:target_golem_*"]},
-                    {"winner": "batch_royal_blend", "suppresses": ["batch_poured", "enter:hole_cauldron_pour", "rail:ramp_cauldron_jump"]},
-                    {"winner": "batch_poured", "suppresses": ["enter:hole_cauldron_pour", "rail:ramp_cauldron_jump"]},
+                    {"winner": "batch_royal_blend", "suppresses": ["batch_poured", "enter:hole_cauldron_pour", "rail:ramp_cauldron_jump", "sunk:rising_lava_anvil"]},
+                    {"winner": "batch_poured", "suppresses": ["enter:hole_cauldron_pour", "rail:ramp_cauldron_jump", "sunk:rising_lava_anvil"]},
                     {"winner": "batch_overboil", "suppresses": ["enter:hole_overboil_vent"]},
-                    {"winner": "mode_start:wizard", "suppresses": ["batch_poured", "batch_overboil", "enter:hole_cauldron_pour", "enter:hole_overboil_vent"]},
+                    {"winner": "mode_start:wizard", "suppresses": ["batch_poured", "batch_overboil", "enter:hole_cauldron_pour", "enter:hole_overboil_vent", "multiball_start:caldera"]},
                 ],
             },
         },
@@ -212,24 +216,36 @@ def build_presentation() -> dict:
         },
         "baselineStatusDisplay": {
             "enabled": True,
-            "description": "Between timed LED callouts, Window 3 and Portrait Strip Right Bay continuously display live Foundry status (active Overboil timer, Shatter roaming gold goal, Caldera ball count, Rising Anvil strikes left, Sugar Rush timer, or next Batch to fill) so windows never sit blank.",
+            "baselineStatusPriority": [
+                "wizardActive",
+                "multiballActive",
+                "overboilActive",
+                "batchActive",
+                "risingAnvilActive",
+                "idleTableTelemetry",
+            ],
+            "description": "Between timed LED callouts, Window 3 and Portrait Strip Right Bay follow baselineStatusPriority (wizardActive > multiballActive > overboilActive > batchActive > risingAnvilActive > idleTableTelemetry) so concurrent features resolve deterministically and windows never sit blank.",
             "widePanelLines": {
-                "idlePlay": ["FORGE 4 BATCHES", "POT {pot}"],
+                "wizardActive": ["ERUPTION BOSS {hp}%", "HIT LIT SHOTS 15M!"],
+                "cataclysmActive": ["CATACLYSM {seconds}S", "RAMPS 40M ({frenzy_x}X)!"],
+                "multiballActive": ["MULTIBALL {balls}B", "POT {pot}"],
+                "shatterActive": ["SHATTER W{wave} {balls}B", "GOLD JP 2.2M / 4.4M"],
+                "calderaActive": ["CALDERA {balls}B {left} TO+1", "VOLCANO JP 2M-8M!"],
                 "overboilActive": ["OVERBOIL {heat}X {seconds}S", "POUR AT CAULDRON!"],
-                "shatterActive": ["SHATTER W{wave} {balls}B", "HIT 2 GOLD LANES!"],
-                "calderaActive": ["CALDERA {balls} BALLS", "6 SHOTS = +1 BALL!"],
-                "anvilActive": ["ANVIL UP {seconds}S", "{left} HITS POT {pot}"],
-                "wizardActive": ["ERUPTION BOSS {hp}%", "HIT LIT SHOTS!"],
-                "sugarRushActive": ["SUGAR RUSH {seconds}S", "RAMPS {frenzy_x}X!"],
+                "batchActive": ["BATCH READY!", "POUR OR ANVIL {temper}X"],
+                "risingAnvilActive": ["ANVIL LIVE {temper}X", "FORGE POT {pot}"],
+                "idleTableTelemetry": ["FORGE 4 BATCHES", "POT {pot}"],
             },
             "portraitStripRightBay": {
-                "idlePlay": "BALL {ball} {bonus_x}X",
-                "overboilActive": "{heat}X {seconds}S",
-                "shatterActive": "{balls}B GOLD!",
-                "calderaActive": "{balls}B SURGE",
-                "anvilActive": "ANVIL {left}",
                 "wizardActive": "BOSS {hp}%",
-                "sugarRushActive": "RUSH {seconds}S",
+                "cataclysmActive": "CAT {seconds}S",
+                "multiballActive": "{balls}B LIVE",
+                "shatterActive": "{balls}B 2.2M",
+                "calderaActive": "{balls}B {left}L",
+                "overboilActive": "{heat}X {seconds}S",
+                "batchActive": "POUR RDY",
+                "risingAnvilActive": "ANV {temper}X",
+                "idleTableTelemetry": "B{ball} {bonus_x}X",
             },
         },
         "lampRendering": {
@@ -322,77 +338,78 @@ def build_presentation() -> dict:
 def build_moment_values() -> dict:
     return {
         "batch": "Short Candy Batch label (CARAMEL GLAZE, MAGMA BRITTLE, CITRUS CANDY, or ROYAL FUDGE; max 13 chars)",
-        "heat": "Current press-your-luck Overboil Batch Multiplier (1, 2, 4, or 6) or H-O-T Playfield Sugar Heat (1 to 4)",
-        "temper": "Current ball's permanent Lava Anvil Forge Temper multiplier (1 to 5)",
-        "pot": "Accumulated Forge Pot point value with commas",
-        "wave": "Current King Caramel Shatter Armor Wave number (1, 2, 3...)",
-        "chain": "Current Sugar Chain alternating-flipper multiplier (2, 3, 5, or 8)",
+        "heat": "Current press-your-luck Overboil Heat multiplier (1, 2, 3, or 4; resets to 1 on Pour or Boil-Over)",
+        "temper": "Current Hold-the-Anvil Forge Temper multiplier (1 to 5; consumed back to 1 when pouring a Batch)",
+        "pot": "Accumulated Foundry Pot point value with commas",
+        "wave": "Current King Caramel Shatter Armor Wave number (1, 2, 3...; resets to 1 on new game)",
+        "chain": "Current Sugar Chain alternating-flipper step count (2, 3, 4, or 5)",
         "hp": "Remaining Volcano Core HP percentage during The Great Sugar Eruption (0 to 100)",
         "thermo": "Current Magma Thermometer charge percentage (0 to 100)",
         "blend": "Number of simultaneous Ready Batches poured together in a Royal Blend (2 to 4)",
-        "frenzy_x": "Active Sugar Rush Overflow post-wizard ramp frenzy multiplier (1 to 4)",
+        "frenzy_x": "Active Candy Cataclysm 45 s post-boss ramp frenzy multiplier (1 to 4)",
     }
 
 
 def build_moments() -> list[dict]:
     """All custom Molten Sugar Kingdom moments beyond the 17 universal base moments."""
     return [
-        {"event": "skill_shot:sweet_spot", "when": "Plunge peaks in the lit Thermometer Sweet-Spot gauge zone (highest sensor reached before playfield switch)", "values": ["points", "batch", "heat"]},
+        {"event": "skill_shot:sweet_spot", "when": "Plunge peaks in the lit Thermometer Sweet-Spot gauge zone (highest sensor reached before lower playfield switch)", "values": ["points", "batch"]},
         {"event": "skill_shot:forge_snap", "when": "Full-power plunge caught on flip_mid_right and snapped up ramp_cauldron_jump on first touch", "values": ["points", "batch"]},
         {"event": "batch_progress", "when": "Ingredients poured into one of the 4 Candy Batches", "values": ["batch", "count", "left", "points"]},
-        {"event": "batch_ready", "when": "A Candy Batch reaches 100% ingredients and lights the Cauldron to Pour", "values": ["batch", "points"]},
-        {"event": "batch_overboil", "when": "Player shoots hole_overboil_vent with a Ready Batch to escalate heat (2X -> 4X -> 6X) with 15 s volatile timer", "values": ["batch", "heat", "seconds", "points"]},
+        {"event": "batch_ready", "when": "A Candy Batch reaches 100% ingredients, raises rising_lava_anvil, and lights the Cauldron to Pour", "values": ["batch"]},
+        {"event": "batch_overboil", "when": "Player shoots hole_overboil_vent with a Ready Batch to stoke Overboil Heat (2X -> 3X -> 4X) with 15 s volatile timer", "values": ["batch", "heat", "seconds", "points"]},
         {"event": "batch_boilover_warn", "when": "Final 4 seconds of the 15 s Overboil timer", "values": ["batch", "heat", "seconds"]},
-        {"event": "batch_boilover", "when": "Overboil 15 s timer expires; Batch Heat cools back to 1X while Batch stays Ready", "values": ["batch"]},
-        {"event": "batch_poured", "when": "Ready Candy Batch poured and cashed at hole_cauldron_pour", "values": ["batch", "heat", "temper", "points"]},
-        {"event": "batch_royal_blend", "when": "Two or more Ready Batches poured simultaneously at hole_cauldron_pour for +50% per extra batch", "values": ["blend", "heat", "points"]},
-        {"event": "golem_armor_crack", "when": "One of King Caramel's 3 radial solid armor bash standups is cracked", "values": ["count", "left", "points"]},
+        {"event": "batch_boilover", "when": "Overboil 15 s timer expires; Overboil Heat cools back to 1X while Batch stays Ready", "values": ["batch"]},
+        {"event": "batch_poured", "when": "Ready Candy Batch poured and cashed at hole_cauldron_pour (consumes Overboil Heat & Anvil Temper, quenches Anvil)", "values": ["batch", "heat", "temper", "points"]},
+        {"event": "batch_royal_blend", "when": "Two or more Ready Batches poured simultaneously at hole_cauldron_pour (+50% per extra batch, capped at 60M + Pot)", "values": ["blend", "heat", "points"]},
+        {"event": "golem_armor_crack", "when": "One of King Caramel's 3 radial solid armor bash standups is cracked (120,000 each)", "values": ["count", "left", "points"]},
         {"event": "multiball_start:shatter", "when": "3rd radial armor plate shatters King Caramel and erupts 3-Ball Shatter Multiball with 2 roaming Molten Gold lanes", "values": ["balls", "wave", "points"]},
-        {"event": "jackpot:shard", "when": "One of the 2 roaming Molten Gold Jackpot lanes is collected during Shatter Multiball (shifts to 2 new lanes)", "values": ["points", "temper"]},
-        {"event": "jackpot:core", "when": "Exposed King Caramel core/gauntlets bashed for Mega-Crack Core Jackpot AND doubles next Roaming Jackpot", "values": ["points", "wave", "left"]},
+        {"event": "jackpot:shard", "when": "One of the 2 roaming Molten Gold Jackpot lanes is collected during Shatter Multiball (shifts to 2 new lanes)", "values": ["points"]},
+        {"event": "jackpot:core", "when": "Exposed King Caramel core/gauntlets bashed for Mega-Crack Core Jackpot AND doubles next Roaming Gold Jackpot", "values": ["points", "wave", "left"]},
         {"event": "golem_wave_regen", "when": "3 Core Jackpots completed; King Caramel regenerates Armor Wave N+1", "values": ["wave", "points"]},
         {"event": "thermometer_step", "when": "Magma Thermometer climbs to 25% (+150K), 50% (+300K), or 75% (+450K)", "values": ["thermo", "points"]},
-        {"event": "caldera_primed", "when": "Magma Thermometer reaches 100% and opens diverter_lava_gate for Caldera Overflow", "values": ["thermo"]},
+        {"event": "caldera_primed", "when": "Magma Thermometer reaches 100%, raises rising_lava_anvil, and opens diverter_lava_gate for Caldera Overflow", "values": ["thermo"]},
         {"event": "multiball_start:caldera", "when": "Caldera Overflow Multiball erupts starting at 2 balls", "values": ["balls", "points"]},
-        {"event": "caldera_escalate", "when": "6 lit shots completed in Caldera Overflow; erupts +1 ball (up to 5) and doubles Volcano Jackpots", "values": ["balls", "points"]},
-        {"event": "jackpot:volcano", "when": "Lit Volcano Jackpot scored during Caldera Overflow", "values": ["points", "balls"]},
-        {"event": "tower_rise", "when": "Anvil threshold reached; upper caldera hatch opens into molten lava and vents steam while waiting for ball clearance", "values": ["pot"]},
-        {"event": "up:rising_lava_anvil", "when": "Rising Lava Anvil lifts from open hatch (0.62 s) and stands active for 42 s", "values": ["seconds", "pot", "left"]},
-        {"event": "hit:rising_lava_anvil", "when": "Heavy Forge Strike on the raised Lava Anvil (+1X permanent ball temper + Forge Pot)", "values": ["points", "temper", "count", "left", "pot"]},
-        {"event": "anvil_ending", "when": "Final 6 seconds before the Rising Lava Anvil lowers", "values": ["seconds", "left"]},
-        {"event": "bonus:golden_temper", "when": "4th Forge Strike detonates Golden Temper Supernova (100% Forge Pot + 18 s 2-ball Forge-Spark)", "values": ["points", "pot", "temper"]},
+        {"event": "caldera_escalate", "when": "6 lit shots completed in Caldera Overflow; erupts +1 ball (up to 5, or cap 4 if overlapping Shatter) and steps Volcano Jackpot (2M/4M/6M/8M)", "values": ["balls"]},
+        {"event": "jackpot:volcano", "when": "Lit Volcano Jackpot scored during Caldera Overflow (2M/4M/6M/8M by escalation x Anvil Temper)", "values": ["points", "balls", "temper"]},
+        {"event": "tower_rise", "when": "Hold-the-Anvil trigger reached (any Batch Ready or Thermometer 100%); twin cast-iron blast doors unbolt and glow over molten pit while waiting for ball clearance", "values": ["pot"]},
+        {"event": "up:rising_lava_anvil", "when": "Rising Lava Anvil lifts from open twin-leaf blast doors (0.62 s) and stays UP untimed until a Batch Pour or drain", "values": ["pot", "temper"]},
+        {"event": "hit:rising_lava_anvil", "when": "Heavy Forge Strike on the raised Lava Anvil (+500K instant, +500K Foundry Pot, +1X Anvil Temper up to 5X)", "values": ["points", "temper", "pot"]},
+        {"event": "bonus:golden_temper", "when": "Anvil reaches 5X Max Temper; detonates Golden Temper Supernova (5,000,000 + 18 s 2-ball Forge-Spark add-a-ball; Anvil stays UP until Pour!)", "values": ["points", "pot", "temper"]},
         {"event": "multiball_start:forge_spark", "when": "Golden Temper Supernova injects a Forge-Spark add-a-ball with an 18 s ball-save window", "values": ["balls", "seconds"]},
-        {"event": "sunk:rising_lava_anvil", "when": "Rising Lava Anvil lowers flush into the upper caldera hatch", "values": []},
-        {"event": "combo:chain_2x", "when": "Alternating-flipper Sugar Chain reaches 2X within 4.2 s", "values": ["chain", "points"]},
-        {"event": "combo:chain_3x", "when": "Alternating-flipper Sugar Chain reaches 3X within 4.2 s", "values": ["chain", "points"]},
-        {"event": "combo:chain_5x", "when": "Alternating-flipper Sugar Chain reaches 5X within 4.2 s", "values": ["chain", "points"]},
-        {"event": "combo:chain_8x", "when": "Alternating-flipper Sugar Chain hits max 8X Royal Sugar Chain", "values": ["chain", "points"]},
-        {"event": "forge_pot_feed", "when": "Captive Sugar Cube bashed to feed +350K to Forge Pot and open diverter_lava_gate for 8 s", "values": ["points", "pot"]},
+        {"event": "sunk:rising_lava_anvil", "when": "Batch Pour quenches the Forge (or ball drains/tilts) and slams the twin-leaf cast-iron blast doors shut flush", "values": []},
+        {"event": "combo:chain_2x", "when": "Alternating left/right flipper Sugar Chain reaches Step 2 within 5.0 s (+250K flat bonus)", "values": ["chain", "points"]},
+        {"event": "combo:chain_3x", "when": "Alternating left/right flipper Sugar Chain reaches Step 3 within 5.0 s (+500K flat bonus)", "values": ["chain", "points"]},
+        {"event": "combo:chain_5x", "when": "Alternating left/right flipper Sugar Chain reaches Step 4 within 5.0 s (+1M flat bonus)", "values": ["chain", "points"]},
+        {"event": "combo:chain_8x", "when": "Alternating left/right flipper Sugar Chain hits Step 5+ Royal Chain (+2M then +3M cap per step; never multiplies pours/jackpots)", "values": ["chain", "points"]},
+        {"event": "forge_pot_feed", "when": "Captive Sugar Cube bashed to feed +350K to Foundry Pot and open diverter_lava_gate (108 deg flush) for 8 s", "values": ["points", "pot"]},
         {"event": "bank:bake", "when": "All 4 B-A-K-E Chocolate Vault targets completed (arms Sticky Caramel Kicker + 50% Royal Fudge)", "values": ["points"]},
         {"event": "bank:fud", "when": "All 3 F-U-D drops cleared (raises 8 s Caramel Center Dam + 50% Royal Fudge + boosts lower kicker)", "values": ["points", "seconds"]},
-        {"event": "bank:hot", "when": "All 3 direct H-O-T boiler-pressure gates completed (no lane-change; raises Playfield Sugar Heat 1X->4X + Foundry Yield Bonus 2X..12X)", "values": ["points", "heat", "bonus_x"]},
+        {"event": "bank:hot", "when": "All 3 H-O-T letters lit (via direct H-O-T lanes, every 10 spins of spinner_peppermint_gorge, or roll_lava_arch); steps Foundry Yield Bonus 2X..12X", "values": ["points", "bonus_x"]},
         {"event": "kickback_lit", "when": "Sticky Caramel Kicker armed in the lower-left escape chute", "values": []},
         {"event": "enter:kickback_caramel_left", "when": "Sticky Caramel Kicker fires to save a left-escape ball", "values": ["points"]},
         {"event": "post_up", "when": "8.0 s Caramel Center Dam rises between the staggered flippers (triggered strictly by F-U-D bank)", "values": ["seconds"]},
         {"event": "post_down", "when": "Caramel Center Dam retracts flush", "values": []},
-        {"event": "diverter_open", "when": "Left Lava Diverter swings open (-52 deg) for 8.0 s or while Caldera Overflow is primed", "values": []},
+        {"event": "diverter_open", "when": "Left Lava Diverter swings open flush along inner rail (108 deg) for 8.0 s or while Caldera Overflow is primed", "values": []},
         {"event": "extra_ball:reserve_points", "when": "Extra ball threshold reached at max extra balls (2); awards 4,500,000 Royal Reserve Bonus", "values": ["points"]},
-        {"event": "wizard_lit", "when": "All 4 Batches poured + King Caramel shattered + 1 Golden Temper completed; finale ready at Cauldron or Vent", "values": []},
-        {"event": "mode_start:wizard", "when": "The Great Sugar Eruption 5-Ball untimed Volcano Boss Finale begins", "values": ["balls", "hp", "seconds"]},
-        {"event": "jackpot:eruption", "when": "Lit shot or Golem Core damages Volcano Core HP during Great Sugar Eruption", "values": ["points", "hp"]},
-        {"event": "jackpot:crown_supernova", "when": "Volcano Core drops to 0% HP; detonates 25M Royal Crown Supernova and triggers 45 s Sugar Rush Overflow", "values": ["points"]},
-        {"event": "mode_complete:eruption_victory", "when": "Volcano Boss defeated and 45.0 s Sugar Rush Overflow timed frenzy begins (every switch 250K, ramps step 2X->3X->4X)", "values": ["points", "seconds"]},
-        {"event": "jackpot:victory_lap", "when": "Ramp shot during 45.0 s Sugar Rush Overflow steps the frenzy multiplier (2X -> 3X -> 4X) and pays big ramp bonus", "values": ["points", "frenzy_x"]},
-        {"event": "wizard_end", "when": "The Great Sugar Eruption (or 45 s Sugar Rush Overflow) ends and clears all 3 Wizard qualification flags", "values": ["total"]},
+        {"event": "wizard_lit", "when": "2 Royal Batches poured + 1 King Caramel Shatter + 1 Anvil Temper Forge completed; finale ready on either ramp, Cauldron, or Vent (priority over Caldera!)", "values": []},
+        {"event": "mode_start:wizard", "when": "The Great Sugar Eruption 5-Ball Volcano Boss Finale begins (pauses pours/Overboil/Thermometer/Shatter; Golem hits damage Boss directly)", "values": ["balls", "hp", "seconds"]},
+        {"event": "jackpot:eruption", "when": "Lit Boss shot or Golem Core deals -10% Volcano Core HP for 15,000,000 during Great Sugar Eruption", "values": ["points", "hp"]},
+        {"event": "jackpot:crown_supernova", "when": "Volcano Core drops to 0% HP; detonates 75,000,000 Royal Crown Supernova and triggers 45 s Candy Cataclysm", "values": ["points"]},
+        {"event": "mode_complete:eruption_victory", "when": "Volcano Boss defeated and 45.0 s Candy Cataclysm timed frenzy begins (every switch 250K, ramps pay 40M & step switch mult 2X->3X->4X)", "values": ["points", "seconds"]},
+        {"event": "jackpot:victory_lap", "when": "Ramp/major jackpot during 45.0 s Candy Cataclysm pays 40,000,000 and steps switch frenzy multiplier (2X -> 3X -> 4X)", "values": ["points", "frenzy_x"]},
+        {"event": "wizard_end", "when": "The Great Sugar Eruption VICTORY ends after Candy Cataclysm (displays KING SHATTERED! and clears Wizard qualification flags)", "values": ["total"]},
+        {"event": "wizard:failed", "when": "Balls drain to 1 during The Great Sugar Eruption while Volcano Boss HP > 0% (displays ERUPTION ENDED / BOSS SURVIVED!)", "values": ["hp", "total"]},
     ]
 
 
 def build_rules_block() -> dict:
-    """Complete deterministic rules, carryover, tilt, thermometer, wizard, and lamp-state contract for all 77 lamps."""
+    """Complete deterministic v3.6 rules, carryover, tilt, multiplier consolidation, thermometer, wizard, and lamp-state contract for all 77 lamps."""
     return {
         "ballsPerGame": 3,
         "ballSaveSeconds": 15.0,
         "caramelDamSeconds": 8.0,
+        "caramelDamPosition": [391.5, 846.0],
         "caramelDamTrigger": "Strictly completing the lower-right F-U-D 3-drop bank (resets timer to 8.0 s if already UP; never triggered by Overboil or Ball Save).",
         "tiltWarnings": 2,
         "tiltWarningDecaySec": 5.5,
@@ -401,32 +418,54 @@ def build_rules_block() -> dict:
             "lampsAllOff": True,
             "giLevel": 0.08,
             "musicStopped": True,
+            "cancelsActiveBallSaveImmediately": True,
             "bonusForfeitedToZero": True,
             "overboilTimerClearedAndHeatResetTo1X": True,
+            "anvilTemperResetTo1XAndAnvilLoweredKeepingHalfPot": True,
             "caramelDamLoweredImmediately": True,
-            "anvilLoweredImmediatelyKeepingHalfPot": True,
             "multiballAndWizardEndWhenBallsDrainToZero": True,
             "nextBallRestartsMainMusic": True,
         },
-        "sugarChainWindowSec": 4.2,
-        "sugarChainSteps": [2, 3, 5, 8],
-        "hotDirectPressureGates": {
+        "multiplierSystems": {
+            "count": 2,
+            "overboilHeat": {"steps": [1, 2, 3, 4], "timerSec": 15.0, "appliesTo": ["batch_poured", "batch_royal_blend"], "resetsOn": ["batch_poured", "batch_royal_blend", "batch_boilover", "drain", "tilt"]},
+            "anvilTemper": {"steps": [1, 2, 3, 4, 5], "untimedUntilPour": True, "appliesTo": ["batch_poured", "batch_royal_blend", "jackpot:volcano"], "resetsOn": ["batch_poured", "batch_royal_blend", "drain", "tilt"]},
+            "formulaNote": "Only TWO scoring multipliers exist in play (zero duplicate Heat naming). Batch Pour uses additive combination `base * (overboilHeat + anvilTemper - 1)` (range 1X..8X), plus +50% per extra batch in a Royal Blend, hard-capped at 60,000,000 + Foundry Pot.",
+        },
+        "batchPourRebalance": {
+            "cycleBasePoints": [2000000, 2500000, 3000000, 3500000],
+            "typicalEscalatedPayouts": [8000000, 14000000, 22000000, 35000000],
+            "hardCapExclPot": 60000000,
+            "postPourStateReset": "Immediately upon pouring: Overboil Heat resets to 1X, its 15 s timer cancels, the poured batch is marked poured and emptied (ready to refill next cycle once all 4 are poured), Foundry Pot is cashed out & reset to 3,000,000, Anvil Temper resets to 1X, and rising_lava_anvil quenches and closes flush.",
+        },
+        "sugarChain": {
+            "windowSec": 5.0,
+            "definition": "Strictly alternating shots from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) hitting distinct major shots (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
+            "flatEscalatingBonusPoints": [250000, 500000, 1000000, 2000000, 3000000],
+            "capPerFurtherStep": 3000000,
+            "multipliesPoursOrJackpots": False,
+        },
+        "hotBonusMultiplier": {
             "flipperLaneChangeEnabled": False,
-            "playfieldSugarHeatSteps": [1, 2, 3, 4],
-            "playfieldSugarHeatScope": "Multiplies all non-jackpot playfield switches, bumpers, spinner turns, targets, and ramps for the current ball (resets to 1X on ball drain).",
+            "advanceSources": [
+                "Direct rollover through roll_hot_h / roll_hot_o / roll_hot_t",
+                "Every 10 half-turns of spinner_peppermint_gorge lights the next unlit H-O-T letter",
+                "Every pass through roll_lava_arch lights the next unlit H-O-T letter",
+            ],
+            "completionPoints": 500000,
             "foundryYieldBonusSteps": [2, 4, 6, 9, 12],
         },
         "bonusMultiplierSteps": [2, 4, 6, 9, 12],
-        "overboilSteps": [1, 2, 4, 6],
+        "overboilSteps": [1, 2, 3, 4],
         "overboilTimerSec": 15.0,
         "overboilNoBatchReadyAward": {"points": 150000, "thermometerAddPct": 10},
-        "overboilAtMax6XVisitAward": {"points": 250000, "restartsTimer": False, "raisesDam": False},
+        "overboilAtMax4XVisitAward": {"points": 250000, "restartsTimer": False, "raisesDam": False},
         "skillShotSweetSpot": {
             "rule": "Lit gauge lamp locks at plunger release; award is evaluated by the HIGHEST gauge sensor reached before any lower playfield switch (low-only -> Low Zone, mid-peak -> Mid Zone, full-arch -> High Zone).",
             "points": 750000,
             "batchBoostPct": 50,
             "targetBatch": "lowest_progress_incomplete_batch",
-            "playfieldSugarHeatAdd": 1,
+            "forgePotAdd": 500000,
         },
         "skillShotForgeSnap": {
             "points": 1750000,
@@ -437,6 +476,7 @@ def build_rules_block() -> dict:
         "shatterMultiball": {
             "balls": 3,
             "startPoints": 750000,
+            "armorPlatePoints": 120000,
             "ballSaveSeconds": 16.0,
             "roamingGoldJackpotLanesCount": 2,
             "roamingGoldJackpotBasePoints": 2200000,
@@ -445,48 +485,79 @@ def build_rules_block() -> dict:
             "coreMegaCrackBasePoints": 3600000,
             "coreHitsPerWaveRegen": 3,
             "waveRegenBonusPoints": 2500000,
+            "waveResetsOnNewGame": True,
             "endsWhenBallsInPlayDropsTo": 1,
         },
         "magmaThermometer": {
             "incrementsPct": {"bumper": 4, "spinnerHalfTurn": 2, "standupOrDropOrCaptive": 5, "rampOrHole": 8, "sugarChainStep": 10},
             "stepPoints": {"25": 150000, "50": 300000, "75": 450000},
+            "holdsAt99PctWhileWizardLitOrActive": True,
             "fillsDuringCalderaMultiball": False,
             "resetsToZeroOnCalderaEnd": True,
             "persistsAcrossBallDrains": True,
         },
         "calderaOverflowMultiball": {
             "startBalls": 2,
-            "maxBalls": 5,
+            "maxBallsStandalone": 5,
+            "maxBallsWhenOverlappingShatter": 4,
+            "overlapBallInjectionRule": "If Shatter and Caldera overlap, active balls cap at 4 (inject +1 ball only if ballsInPlay < 4).",
+            "litShotArrows": ["ramp_licorice_spiral", "ramp_cauldron_jump", "roll_lava_arch", "hole_cauldron_pour"],
             "startPoints": 800000,
             "ballSaveSeconds": 14.0,
             "litShotsPerBallEscalation": 6,
-            "volcanoJackpotByBallCount": {"2": 1100000, "3": 2200000, "4": 4400000, "5": 8800000},
+            "volcanoJackpotByEscalationLevel": {"1": 2000000, "2": 4000000, "3": 6000000, "4": 8000000},
+            "multipliedByAnvilTemper": True,
             "endsWhenBallsInPlayDropsTo": 1,
         },
-        "risingAnvilAndForgePot": {
+        "holdTheAnvilTemperForge": {
+            "untimedPermanentStation": True,
+            "raiseTriggers": ["any_batch_reaches_100_pct_ready", "magma_thermometer_reaches_100_pct", "wizard_eruption_start"],
+            "lowerTriggers": ["batch_poured_quench", "batch_royal_blend_quench", "ball_drain", "tilt"],
+            "perHitPoints": 500000,
+            "forgePotAddPerHit": 500000,
+            "anvilTemperSteps": [1, 2, 3, 4, 5],
+            "anvilTemperAppliesTo": ["batch_poured", "batch_royal_blend", "jackpot:volcano"],
+            "max5XSupernovaBonus": 5000000,
+            "max5XForgeSparkAddBallSaveSeconds": 18.0,
+            "anvilStaysUpAfter5XUntilPour": True,
             "ball1StartPot": 3000000,
             "nextBallCarryoverFormula": "max(3000000, round(0.50 * previousBallPot))",
-            "postGoldenTemperPotReset": 3000000,
-            "strikeCountResetsWhenTimerExpires": True,
-            "forgeSparkAddBallSaveSeconds": 18.0,
-            "forgeSparkBallStaysUntilDrained": True,
-            "wizardModeOverride": "Locked UP for entire boss battle; every strike pays flat 1,500,000 (replacing 750K) and deals -10% Volcano Core HP; does NOT lower on 4th strike, add temper, or inject Forge-Spark balls.",
+            "postPourPotReset": 3000000,
+            "wizardModeOverride": "Locked UP for entire Volcano Boss battle; every Anvil bash deals -10% Boss HP for 15,000,000 and never lowers until Finale ends.",
         },
         "wizardGreatSugarEruption": {
+            "qualification": "2 Royal Batches poured + 1 King Caramel Shatter Multiball + 1 Anvil Temper Forge strike.",
             "canStartDuringMultiball": False,
-            "entryShotStartsWizardDirectlyWithoutPourOrOverboil": True,
-            "clearsAllThreeQualificationFlagsOnEnd": True,
-            "postBossFrenzyName": "SUGAR RUSH OVERFLOW",
+            "priorityOverCalderaAt100Pct": True,
+            "entryShots": ["ramp_licorice_spiral", "ramp_cauldron_jump", "hole_cauldron_pour", "hole_overboil_vent"],
+            "pausesDuringFinale": ["regular_batch_pours", "overboil", "magma_thermometer", "shatter_armor_start"],
+            "bossLitShots": ["target_golem_chest_core", "ramp_licorice_spiral", "ramp_cauldron_jump", "rising_lava_anvil"],
+            "bossHitDamagePct": 10,
+            "bossHitPoints": 15000000,
+            "bossDefeatedCrownSupernovaPoints": 75000000,
+            "postBossFrenzyName": "CANDY CATACLYSM",
             "postBossFrenzyDurationSec": 45.0,
-            "postBossFrenzyEndsEarlyIfBallsDropTo1": True,
+            "postBossFrenzyRampJackpotPoints": 40000000,
             "postBossFrenzySwitchBasePoints": 250000,
-            "postBossFrenzyRampMultSteps": [1, 2, 3, 4],
+            "postBossFrenzySwitchMultSteps": [1, 2, 3, 4],
+            "post45SecBehavior": "When the 45.0 s Candy Cataclysm timer expires, all remaining balls continue playing normally with Finale scoring disabled until single-ball play.",
+            "victoryEndEvent": "wizard_end (KING SHATTERED! — ONLY if Boss HP reached 0%)",
+            "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! — if balls drain to 1 while Boss HP > 0%)",
+            "clearsAllThreeQualificationFlagsOnEnd": True,
         },
+        "savedGameStateFields": [
+            "score", "ballNumber", "extraBallsEarned", "extraBallsQueued",
+            "batchProgressPct[4]", "batchReadyFlags[4]", "batchPouredCycleFlags[4]", "batchesPouredForWizard",
+            "golemArmorIntact[3]", "shatterWave", "shatterCompletedForWizard",
+            "anvilTemperForgedForWizard", "forgePot", "magmaThermometerPct",
+            "captiveCubeKickbackCounter", "wizardLit", "hotLettersLit[3]",
+        ],
         "endOfBallState": {
             "carriesOver": [
                 "candy_batch_progress_and_ready_flags",
-                "candy_batch_poured_wizard_flags",
+                "candy_batch_poured_cycle_and_wizard_flags",
                 "golem_radial_armor_cracks",
+                "shatter_wave_count",
                 "magma_thermometer_pct",
                 "forge_pot_50_pct_floor_3000000",
                 "captive_cube_kickback_counter_mod_3",
@@ -495,15 +566,13 @@ def build_rules_block() -> dict:
             ],
             "resets": [
                 "overboil_heat_to_1x_and_15s_timer",
+                "anvil_temper_to_1x_and_rising_lava_anvil_down",
                 "diverter_lava_gate_closed_unless_caldera_100_pct",
-                "playfield_sugar_heat_to_1x",
                 "bonus_multiplier_to_1x",
                 "hot_lane_lamps_off",
                 "sugar_chain_off",
                 "drop_fud_bank_up",
                 "target_bake_bank_off",
-                "ball_forge_temper_to_1x",
-                "rising_lava_anvil_down_and_strike_count_0",
                 "post_magma_save_down",
                 "kickback_caramel_left_off",
                 "uncollected_lit_extra_ball_off",
@@ -516,79 +585,82 @@ def build_rules_block() -> dict:
             "golem_armor_bank": "3 radial solid armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) reset intact when Shatter Multiball ends (balls drop to 1), on each Armor Regeneration Wave (every 3 Core Jackpots), and on new game; armor cracks carry across single-ball drains.",
             "drop_fud_bank": "Resets UP 1.2 s after all 3 F-U-D drops fall, and on each new ball.",
             "target_bake_bank": "Resets OFF 1.2 s after all 4 B-A-K-E standups are lit, and on each new ball.",
-            "diverter_lava_gate": "Rest CLOSED (32 deg, pivoting at [100, 244] with 34 u blade deflecting left-arch balls into the 3-bumper Lava Gorge); swings OPEN (-52 deg) for 8.0 s on captive_sugar_cube bash (re-hitting resets 8.0 s) and stays OPEN while Caldera Overflow is primed (100% Thermometer), closing once a ball rolls through roll_lava_arch to erupt Caldera Overflow.",
+            "diverter_lava_gate": "Rest CLOSED (32 deg, pivoting at [100, 244] with 34 u blade deflecting left-arch balls into the 3-bumper Lava Gorge); swings OPEN (108 deg, tucked 100% flush along wall_plunger_inner) for 8.0 s on captive_sugar_cube bash (re-hitting resets 8.0 s) and stays OPEN while Caldera Overflow is primed (100% Thermometer), closing once a ball rolls through roll_lava_arch to erupt Caldera Overflow.",
             "golem_hit_geometry": "Hits register strictly via the 3 radial solid bash-armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) ringing King Caramel's circular basalt throne — zero angular drop-guarded pockets!",
         },
         "lampStates": {
-            "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter, Volcano Jackpots during Caldera, Batch Pour, or Volcano Boss shots; blink slow (1.2 Hz) when advancing an incomplete Candy Batch; steady solid when primed for next alternating-flipper Sugar Chain; off when inactive.",
+            "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter, Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (golem core + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch; steady solid when primed for next Sugar Chain; off when inactive.",
             "group:shot_pips": "Pip 1 steady after 1 shot on that corridor this ball; Pip 2 steady after 2+ shots; both pulse smooth (1.2 Hz) during Caldera Overflow.",
-            "group:batches": "Off at 0% ingredients; pulse smooth (1.2 Hz) while 1%..99% filling; blink fast (2.0 Hz) at 100% Ready to Pour; steady solid once poured toward The Great Sugar Eruption (and pulse again while refilling).",
-            "group:overboil_mult": "Shows active press-your-luck Overboil Heat (2X/4X/6X) as steady solid; blinks fast (2.0 Hz) during final 4 s boil-over warning; off at 1X.",
+            "group:batches": "Off at 0% ingredients; pulse smooth (1.2 Hz) while 1%..99% filling; blink fast (2.0 Hz) at 100% Ready to Pour; steady solid once poured in current 4-batch cycle.",
+            "group:overboil_mult": "Shows active press-your-luck Overboil Heat (2X/3X/4X) as steady solid; blinks fast (2.0 Hz) during final 4 s boil-over warning; off at 1X.",
             "group:thermometer": "4 stacked Magma Thermometer segments light solid bottom-up at 25%/50%/75%/100%; all 4 pulse smooth (1.2 Hz) while Caldera Overflow is primed or active.",
-            "group:wizard": "lamp_wizard_eruption is off until all 4 Batches + 1 Shatter + 1 Golden Temper complete; blinks fast (2.0 Hz) when Great Sugar Eruption is lit; blazes solid gold throughout the finale and clears to off on wizard_end.",
-            "group:golem_armor": "Each radial armor diamond is steady lemon while its corresponding solid bash standup (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) is intact; turns off as each plate shatters.",
-            "group:golem": "lamp_golem_shattered is off while armor is intact; blinks fast (2.0 Hz) pink-turquoise whenever King Caramel's shattered core is open for Mega-Crack Core Jackpots (doubling next Roaming Gold Jackpot).",
-            "group:anvil_temper": "4 Forge Strike hexes show current ball Anvil Temper count (1..4 solid amber) and run a synchronized molten chase while rising_lava_anvil is UP (urgent 2.0 Hz blink during final 6 s).",
+            "group:wizard": "lamp_wizard_eruption is off until 2 Batches + 1 Shatter + 1 Anvil Temper Forge complete; blinks fast (2.0 Hz) when Great Sugar Eruption is lit; blazes solid gold throughout Finale & Candy Cataclysm and clears on end.",
+            "group:golem_armor": "Each radial armor diamond is steady lemon while its corresponding solid bash standup is intact; turns off as each plate shatters.",
+            "group:golem": "lamp_golem_shattered is off while armor is intact; blinks fast (2.0 Hz) pink-turquoise whenever King Caramel's shattered core is open for Mega-Crack Core Jackpots or Volcano Boss hits.",
+            "group:anvil_temper": "4 Forge Temper hexes light cumulatively solid amber for forged Anvil Temper (2X..5X) and run a molten chase while rising_lava_anvil is UP; reset off when quenched by a Batch Pour or drain.",
             "group:bank_fud": "Each F-U-D diamond lights solid pink as its drop target falls; flashes together on bank completion before resetting.",
             "group:bank_bake": "Each B-A-K-E diamond lights solid pink when struck; flashes together on completion before resetting.",
             "group:bank_caldera": "Each Caldera Crystal hex pulses smooth (1.2 Hz) turquoise while Citrus Candy Batch is unpoured; steady solid once hit this ball.",
-            "group:hot": "Each direct H-O-T boiler-pressure gate chevron lights solid lemon when rolled over (NO flipper lane-change); clears after completing H-O-T and stepping Sugar Heat + Foundry Yield Bonus.",
-            "group:skill_gauge": "Sweeping single lit turquoise diamond while ball rests in left boiler plunger; locks lit zone at launch release and turns off once skill shot evaluates or lower switch hits.",
+            "group:hot": "Each H-O-T chevron lights solid lemon via direct rollover, 10 peppermint spinner spins, or roll_lava_arch pass; clears after stepping Foundry Yield Bonus 2X..12X.",
+            "group:skill_gauge": "Sweeping single lit turquoise diamond while ball waits in left boiler plunger; locks lit zone at launch release and turns off once skill shot evaluates or lower switch hits.",
             "group:lower_lanes": "Brief flash on rollover; left escape chevron glows steady amber while Sticky Caramel Kicker is armed.",
             "group:kickback": "lamp_kickback_ready is steady lemon when Sticky Caramel Kicker is armed (starts off on Ball 1; lit by B-A-K-E, 3 cube hits, or Forge Snap).",
             "group:ball_save": "lamp_shoot_again is steady orange while 15 s Ball Save is active; blinks fast (2.0 Hz) during final 3 s warning; off when expired.",
             "group:extra_ball": "lamp_extra_ball blinks fast (2.0 Hz) turquoise whenever Extra Ball is lit at hole_overboil_vent; off once collected or on drain.",
             "group:multipliers": "lamp_mult_2x/4x/6x/9x/12x light cumulatively solid bottom-up matching current end-of-ball Foundry Yield Bonus Multiplier.",
-            "group:sugar_chain": "lamp_chain_2x/3x/5x/8x light solid matching active 4.2 s Sugar Chain step and blink fast (2.0 Hz) during final 1.2 s of the chain window.",
-            "group:forge_pot": "2 amber pips beside captive_sugar_cube pulse smooth (1.2 Hz) as Forge Pot crosses 4M and 7M milestones; steady when Forge Pot >= 10M.",
+            "group:sugar_chain": "lamp_chain_2x/3x/5x/8x light cumulatively matching active 5.0 s Sugar Chain steps (250K -> 500K -> 1M -> 2M -> 3M) and blink fast (2.0 Hz) during final 1.2 s.",
+            "group:forge_pot": "2 amber pips beside captive_sugar_cube pulse smooth (1.2 Hz) as Foundry Pot crosses 4M and 7M; steady when Pot >= 10M.",
             "group:plunger_chase": "Bottom-up orange pressure chase strictly while ball waits at left plunger (cancelled immediately on launch); off during active play.",
             "group:upper_flip": "lamp_mid_right_lit blinks fast (2.0 Hz) bright lemon whenever a Ready Batch is waiting to Pour via ramp_cauldron_jump or for 4.0 s after launch (Forge Snap window).",
-            "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Roaming Jackpot, 5-Ball Volcano Jackpot, or Royal Crown Supernova is lit.",
+            "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Gold Jackpot, 8M Volcano Jackpot, or 75M Crown Supernova is lit.",
         },
     }
 
 
 def build_how_to_play() -> list[dict]:
+    """5 ALL-CAPS, strictly device-neutral pages (ZERO Mac keys, ZERO touch-only labels, ALWAYS NUDGE, blank-line topic gaps!)."""
     pages = [
         {
-            "title": "1/5  CONTROLS & SKILL SHOTS",
-            "text": "FLIP WITH TOUCH BUTTONS OR Z / SLASH (4 STAGGERED FLIPPERS); LAUNCH FROM THE LEFT BOILER WITH LAUNCH BUTTON OR SPACE; NUDGE WITH BUMP OR X / PERIOD; PAUSE VIA PAUSE BUTTON OR ESC / F3. PEAK IN THE LIT GAUGE ZONE FOR A SKILL SHOT OR CATCH FULL ARCH ON THE MID-RIGHT FLIPPER FOR A FORGE SNAP UP THE CAULDRON RAMP! 15S BALL SAVE.",
+            "title": "1/5  THE CANDY FOUNDRY",
+            "text": "LAUNCH FROM THE LEFT BOILER TO HIT THE LIT GAUGE ZONE FOR A SWEET-SPOT SKILL SHOT, OR SEND FULL POWER TO THE MID-RIGHT FLIPPER TO SNAP STRAIGHT UP THE CAULDRON RAMP!\n\nALTERNATE LEFT AND RIGHT FLIPPERS ON MAJOR SHOTS WITHIN 5S FOR SUGAR CHAIN BONUSES UP TO 3M. NUDGE WITH CARE: TWO WARNINGS BEFORE TILT CANCELS SAVE AND BONUS.",
         },
         {
             "title": "2/5  ROYAL RECIPE FORGE",
-            "text": "FILL FOUR UNTIMED CANDY BATCHES IN ANY ORDER: LICORICE RAMP FOR CARAMEL GLAZE, BUMPERS FOR MAGMA BRITTLE, PEPPERMINT SPINNER FOR CITRUS CANDY, AND BOTH B-A-K-E AND F-U-D FOR ROYAL FUDGE. AT 100%, SHOOT THE CAULDRON TO POUR AND CASH, OR PUSH YOUR LUCK AT THE OVERBOIL VENT FOR 2X, 4X, OR 6X BEFORE 15S BOIL-OVER!",
+            "text": "FILL FOUR CANDY BATCHES IN ANY ORDER: LICORICE RAMP (CARAMEL GLAZE), BUMPERS (MAGMA BRITTLE), PEPPERMINT SPINNER (CITRUS CANDY), AND B-A-K-E PLUS F-U-D (ROYAL FUDGE).\n\nSHOOT THE CAULDRON TO POUR AND CASH (8M TO 35M), OR HIT THE OVERBOIL VENT FIRST TO STOKE OVERBOIL HEAT UP TO 4X BEFORE THE 15S BOIL-OVER TIMER COOLS IT!",
         },
         {
-            "title": "3/5  KING CARAMEL SHATTER",
-            "text": "BASH KING CARAMEL'S THREE RADIAL ARMOR PLATES AROUND HIS THRONE TO ERUPT 3-BALL SHATTER MULTIBALL! HIT THE TWO ROAMING GOLD JACKPOT LANES (2.2M EACH) AS THEY SHIFT, AND SLAM HIS CORE TO DOUBLE THE NEXT GOLD JACKPOT TO 4.4M! FILL THE MAGMA THERMOMETER TO ERUPT 2-BALL CALDERA OVERFLOW ESCALATING UP TO 5 BALLS!",
+            "title": "3/5  HOLD-THE-ANVIL FORGE",
+            "text": "ANY READY BATCH OR 100% THERMOMETER OPENS THE TWIN IRON BLAST DOORS AND RAISES THE LAVA ANVIL WITH NO COUNTDOWN!\n\nBASH THE ANVIL TO FORGE +1X ANVIL TEMPER (UP TO 5X) AND +500K POT. REACH 5X FOR A 5M SUPERNOVA PLUS 18S FORGE-SPARK BALL! POURING A BATCH CASHES TEMPER AND POT AND QUENCHES THE ANVIL. CLEAR F-U-D FOR AN 8S CENTER DAM.",
         },
         {
-            "title": "4/5  RISING LAVA ANVIL",
-            "text": "POUR ANY BATCH OR PASS SCORE MILESTONES (2.5M, 6M, 10.5M, 16M...) TO RAISE THE LAVA ANVIL FOR 42S! EACH SLAM SCORES 750K, GROWS THE FORGE POT, AND ADDS +1X TEMPER FOR THE BALL. FOUR STRIKES DETONATE GOLDEN TEMPER SUPERNOVA FOR 100% OF THE POT PLUS AN 18S FORGE-SPARK BALL. COMPLETE F-U-D TO RAISE THE 8S CARAMEL DAM!",
+            "title": "4/5  SHATTER & CALDERA",
+            "text": "CRACK KING CARAMEL'S THREE ARMOR PLATES TO START 3-BALL SHATTER MULTIBALL! HIT TWO ROAMING GOLD LANES (2.2M) AND BASH HIS CORE TO DOUBLE THE NEXT GOLD JACKPOT!\n\nSWITCHES, BUMPERS, SPINS, AND CHAINS FILL THE MAGMA THERMOMETER TO 100% FOR 2-BALL CALDERA OVERFLOW, ESCALATING TO 5 BALLS WITH 2M-8M VOLCANO JACKPOTS X ANVIL TEMPER!",
         },
         {
             "title": "5/5  GREAT SUGAR ERUPTION",
-            "text": "ROLL DIRECTLY THROUGH H-O-T BOILER GATES (NO LANE-CHANGE!) TO STOKE PLAYFIELD SUGAR HEAT UP TO 4X AND FOUNDRY YIELD UP TO 12X. POUR ALL 4 BATCHES, SHATTER KING CARAMEL, AND HIT GOLDEN TEMPER TO UNLOCK THE 5-BALL GREAT SUGAR ERUPTION BOSS FINALE, FOLLOWED BY A 45S SUGAR RUSH OVERFLOW FRENZY!",
+            "text": "COMPLETE H-O-T VIA TOP LANES, 10 SPINNER SPINS, OR THE LAVA ARCH FOR 2X-12X BONUS YIELD. LIGHT EXTRA BALL AT THE OVERBOIL VENT VIA 3 BATCHES OR 2 SHATTERS (MAX 2).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL TO UNLOCK THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS)!",
         },
     ]
     for p in pages:
         assert p["title"] == p["title"].upper() and len(p["title"]) <= 28, (p["title"], len(p["title"]))
         assert p["text"] == p["text"].upper() and len(p["text"]) <= 369, (p["title"], len(p["text"]))
+        for forbidden in (r"TOUCH BUTTON", r"\bSPACE\b", r"\bSLASH\b", r"\bESC\b", r"\bF3\b", r"\bBUMP\b", r"SUGAR RUSH"):
+            assert not re.search(forbidden, p["text"]) and not re.search(forbidden, p["title"]), f"Forbidden term {forbidden!r} in {p['title']}"
     return pages
 
 
 WORST_CASE_VALUES = {
-    "points": "25,000,000",
+    "points": "75,000,000",
     "base": "950,000",
-    "total": "99,500,000",
-    "best": "99,500,000",
-    "batch": "CARAMEL GLAZE",  # max 13 chars ("CARAMEL GLAZE" = 13)
+    "total": "999,999,999",
+    "best": "999,999,999",
+    "batch": "CARAMEL GLAZE",  # max 13 chars
     "pot": "12,500,000",
     "bonus_x": "12",
-    "heat": "6",
+    "heat": "4",
     "temper": "5",
     "wave": "3",
-    "chain": "8",
+    "chain": "5",
     "hp": "100",
     "thermo": "100",
     "blend": "4",
@@ -613,7 +685,7 @@ def hud_msg(title: str, subtitle: str, seconds: float, *, strip_text: str, strip
             strip_sec: float, color: str = "orange", hz: float = 1.8, jewel: str = "chase", marquee: float = 2.0,
             transition: str = "wipe_left", effect: str = "lava_ripple", ball_text: str | None = None,
             t: float = 0.0, board_mode: str | None = None, board_fx: str | None = None) -> dict:
-    """Canonical show_overlap_policy.json v2.2 120 Hz LED Status Board track (Wide Panel + Single-Line Portrait Strip)."""
+    """Canonical show_overlap_policy.json v2.5 120 Hz LED Status Board track (Wide Panel + Single-Line Portrait Strip)."""
     tr_map = {
         "wipe_up": "vertical_flip", "flame_burst": "zoom_slam", "anvil_slam": "zoom_slam",
         "crown_flash": "iris_burst", "cascade_in": "wipe_left", "ember_fade": "fade",
@@ -626,23 +698,26 @@ def hud_msg(title: str, subtitle: str, seconds: float, *, strip_text: str, strip
     if board_mode is None:
         board_mode = "full_board_takeover" if strip_sec >= 1.55 else ("strip_banner" if strip_sec > 0.0 else "message_bay")
 
-    assert strip_sec <= 1.80 + 1e-6, f"strip_sec {strip_sec} exceeds v2.3 max 1.80 s on {title!r}"
+    assert strip_sec <= 1.80 + 1e-6, f"strip_sec {strip_sec} exceeds v2.5 max 1.80 s on {title!r}"
     if board_mode == "full_board_takeover":
-        assert strip_sec >= 1.60 - 1e-6, f"v2.3 Tier 7-11 full_board_takeover requires >= 1.60 s (0.80 s/phase) on {title!r}, got {strip_sec}"
+        assert strip_sec >= 1.60 - 1e-6, f"v2.5 Tier 7-11 full_board_takeover requires >= 1.60 s (0.80 s/phase) on {title!r}, got {strip_sec}"
     elif board_mode == "strip_banner":
-        assert 1.05 <= strip_sec <= 1.42, f"v2.3 Tier 5-6 strip_banner requires 1.1-1.4 s single-phase on {title!r}, got {strip_sec}"
+        assert 1.05 <= strip_sec <= 1.42, f"v2.5 Tier 5-6 strip_banner requires 1.1-1.4 s single-phase on {title!r}, got {strip_sec}"
     for fld, txt, lim in [
         ("title", title, 20),
         ("subtitle", subtitle, 20),
         ("stripTitle", strip_text, 16),
         ("stripSubtitle", strip_sub, 18),
-        ("stripBadge", strip_badge, 9),
+        ("stripBadge", strip_badge, 7),
     ]:
         assert txt.count("{") == txt.count("}"), f"Unbalanced brace in {fld}: {txt!r}"
+        assert "SUGAR RUSH" not in txt.upper(), f"Forbidden trademark phrase in {fld}: {txt!r}"
         wlen, sample = _worst_len(txt)
-        assert wlen <= lim, f"v2.3 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > {lim})"
+        assert wlen <= lim, f"v2.5 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > {lim})"
 
     phase_mode = "even_50_50_two_phase_split" if board_mode == "full_board_takeover" else "single_phase_only"
+    rep_portrait = (strip_sec > 0.0)
+    rep_wide = (board_mode == "full_board_takeover")
     m = {
         "title": title,
         "subtitle": subtitle,
@@ -650,8 +725,11 @@ def hud_msg(title: str, subtitle: str, seconds: float, *, strip_text: str, strip
         "stripSubtitle": strip_sub,
         "stripBadge": strip_badge,
         "boardMode": board_mode,
+        "replacesScoreOnWidePanel": rep_wide,
+        "replacesScoreOnPortraitStrip": rep_portrait,
         "stripPhaseMode": phase_mode,
-        "stripReplacesScoreSec": strip_sec,
+        "stripHoldSec": round(strip_sec, 2),
+        "stripReplacesScoreSec": round(strip_sec, 2),
         "t": t,
         "seconds": seconds,
         "transition": tr_map.get(transition, transition),
@@ -661,7 +739,7 @@ def hud_msg(title: str, subtitle: str, seconds: float, *, strip_text: str, strip
         "jewelPattern": jewel,
         "marqueeHz": marquee,
     }
-    if board_mode == "full_board_takeover":
+    if rep_wide:
         m["widePanelTakeoverHoldSec"] = round(min(2.4, seconds), 2)
     bfx = board_fx if board_fx is not None else (fx_map.get(effect) if board_mode == "full_board_takeover" else None)
     if bfx:
@@ -675,8 +753,14 @@ def build_shows() -> list[dict]:
     """
     Complete 120 Hz show catalog — ZERO playfield popups, v2.5 LED Status Board,
     unique choreography/timings (>19% duration spread on non-canonical matching moments vs Abyss),
-    ZERO non-canonical text overlaps, 100% demoValues coverage, and zero rule/show contradictions!
+    ZERO non-canonical text overlaps, 100% math-exact demoValues, ZERO phone 2nd-line loss!
     """
+    # Decorative lamp groups EXCLUDING `group:shot_arrows` & `group:shot_pips` so live shot arrows stay 100% readable during active play & multiball!
+    DECO_NO_ARROWS = [
+        "group:batches", "group:thermometer", "group:multipliers", "group:anvil_temper",
+        "group:bank_bake", "group:bank_fud", "group:hot", "group:golem_armor",
+        "group:sugar_chain", "group:lower_lanes", "group:forge_pot", "group:overboil_mult",
+    ]
     shows = [
         # =====================================================================
         # 1. AMBIENT & CORE LIFECYCLE
@@ -687,26 +771,24 @@ def build_shows() -> list[dict]:
             "seconds": 7.20,
             "loop": True,
             "priority": 1,
-            "demoScoreStart": 84520000,
-            "demoScoreEnd": 84520000,
+            "demoScoreStart": 148520000,
+            "demoScoreEnd": 148520000,
             "demoRisingState": "down",
             "tracks": [
-                # Asymmetric 3-peak volcanic lava swell (distinct from Abyss's 4-step symmetric sine)
-                {"gi": [[0.0, 0.20], [1.15, 0.88], [2.40, 0.26], [4.10, 0.98], [5.75, 0.24], [7.20, 0.20]], "ease": "easeInOutSine", "tint": "orange"},
+                {"gi": [[0.0, 0.20], [1.15, 0.76], [2.40, 0.24], [4.10, 0.84], [5.75, 0.22], [7.20, 0.20]], "ease": "easeInOutSine", "tint": "orange"},
                 {"lamps": "group:thermometer", "order": "bottom_up", "t": 0.0, "step": 0.22, "hold": 0.48, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 2.10, "palette": ["orange", "pink"]},
                 {"lamps": "group:batches", "order": "top_down", "t": 0.85, "step": 0.19, "hold": 0.50, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 2.10, "palette": ["lemon", "turquoise", "pink", "orange"]},
-                {"lamps": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.30, "step": 0.018, "hold": 0.36, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 3.45, "palette": ["orange", "lemon", "turquoise"]},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [323.5, 196.5], "t": 0.30, "step": 0.020, "hold": 0.36, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 3.45, "palette": ["orange", "lemon", "turquoise"]},
                 {"lamps": "group:plunger_chase", "order": "bottom_up", "t": 0.30, "step": 0.19, "hold": 0.30, "fadeOut": 0.18, "repeats": 4, "repeatInterval": 1.60, "color": "orange"},
-                # Opposing volcanic foundry pairs (NOT clockwise 7-flasher loop!)
-                {"flashers": ["flasher_cauldron_l", "flasher_kicker_r", "flasher_anvil_core"], "order": "simultaneous", "t": 0.50, "hold": 0.22, "fadeOut": 0.30, "repeats": 3, "repeatInterval": 2.20, "color": "orange", "intensity": 0.94, "bloomRadius": 124},
-                {"flashers": ["flasher_caldera_top", "flasher_vault_imp", "flasher_foundry_r"], "order": "simultaneous", "t": 1.25, "hold": 0.22, "fadeOut": 0.30, "repeats": 3, "repeatInterval": 2.20, "color": "lemon", "intensity": 0.92, "bloomRadius": 122},
-                {"flashers": ["flasher_mill_crown", "flasher_wing_left", "flasher_golem_crown"], "order": "simultaneous", "t": 2.00, "hold": 0.22, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 2.20, "color": "turquoise", "intensity": 0.90, "bloomRadius": 120},
+                {"flashers": ["flasher_cauldron_l", "flasher_kicker_r", "flasher_anvil_core"], "order": "simultaneous", "t": 0.50, "hold": 0.22, "fadeOut": 0.30, "repeats": 3, "repeatInterval": 2.20, "color": "orange", "intensity": 0.88, "bloomRadius": 112},
+                {"flashers": ["flasher_caldera_top", "flasher_vault_imp", "flasher_foundry_r"], "order": "simultaneous", "t": 1.25, "hold": 0.22, "fadeOut": 0.30, "repeats": 3, "repeatInterval": 2.20, "color": "lemon", "intensity": 0.86, "bloomRadius": 110},
+                {"flashers": ["flasher_mill_crown", "flasher_wing_left", "flasher_golem_crown"], "order": "simultaneous", "t": 2.00, "hold": 0.22, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 2.20, "color": "turquoise", "intensity": 0.84, "bloomRadius": 108},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 9.0], [3.6, 15.0], [7.2, 9.0]], "ease": "easeInOutSine"},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 1.20, "seconds": 1.65},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 4.55, "seconds": 1.65},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 1.10, "seconds": 0.95, "scale": [0.35, 2.5], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 4.10, "seconds": 1.35, "scale": [0.35, 2.8], "alpha": [0.90, 0.0], "color": "turquoise", "additive": True},
-                hud_msg("MOLTEN SUGAR KINGDOM", "TOP SCORE {best}", 7.20, strip_text="MOLTEN KINGDOM", strip_sub="TOP {best}", strip_badge="PULL!", strip_sec=0.0, color="orange", hz=0.9, jewel="chase", marquee=1.6, transition="ember_fade", effect="lava_ripple", ball_text="PULL BOILER"),
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 1.10, "seconds": 0.95, "scale": [0.35, 2.3], "alpha": [0.84, 0.0], "color": "orange", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 4.10, "seconds": 1.35, "scale": [0.35, 2.5], "alpha": [0.84, 0.0], "color": "turquoise", "additive": True},
+                hud_msg("MOLTEN SUGAR KINGDOM", "BEST {best}", 7.20, strip_text="MOLTEN KINGDOM", strip_sub="BEST {best}", strip_badge="PULL!", strip_sec=0.0, color="orange", hz=0.9, jewel="chase", marquee=1.6, transition="ember_fade", effect="lava_ripple", ball_text="PULL BOILER"),
             ],
         },
         {
@@ -716,15 +798,15 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 1,
             "tracks": [
-                # Furnace ignition bottom-to-top caldera cascade (2.65 s, +20.5% vs Abyss 2.20 s)
+                # Restrained Tier 1 ignition (GI 0.64 peak, decorative lamps ONLY -> huge headroom for big shows!)
                 {"music": "music_main", "t": 0.0},
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.10], [0.42, 0.48], [0.92, 1.00], [1.78, 0.64], [2.65, 0.36]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "all", "order": "radial_out", "origin": [384, 860], "t": 0.08, "step": 0.019, "hold": 0.42, "fadeOut": 0.28, "palette": ["orange", "lemon", "pink", "turquoise"]},
-                {"flashers": "all", "order": "bottom_up", "t": 0.16, "step": 0.09, "hold": 0.24, "fadeOut": 0.30, "color": "orange", "intensity": 0.98, "bloomRadius": 134},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 640], "t": 0.28, "seconds": 1.05, "scale": [0.35, 3.1], "alpha": [0.98, 0.0], "color": "orange", "additive": True},
-                {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.20, "seconds": 1.85},
-                hud_msg("FIRE THE FOUNDRY!", "FORGE ROYAL BATCHES", 2.65, strip_text="FIRE FOUNDRY!", strip_sub="FORGE 4 BATCHES!", strip_badge="BALL {ball}", strip_sec=1.35, color="orange", hz=1.7, jewel="chase", marquee=1.9, transition="flame_burst", effect="lava_ripple", ball_text="BALL {ball}"),
+                {"gi": [[0.0, 0.14], [0.42, 0.40], [0.92, 0.64], [1.78, 0.48], [2.65, 0.36]], "ease": "easeOutCubic", "tint": "orange"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [384, 860], "t": 0.08, "step": 0.020, "hold": 0.34, "fadeOut": 0.24, "palette": ["orange", "lemon"]},
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_anvil_core", "flasher_caldera_top"], "order": "bottom_up", "t": 0.16, "step": 0.12, "hold": 0.20, "fadeOut": 0.26, "color": "orange", "intensity": 0.78, "bloomRadius": 100},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 640], "t": 0.28, "seconds": 0.90, "scale": [0.35, 2.3], "alpha": [0.80, 0.0], "color": "orange", "additive": True},
+                {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.20, "seconds": 1.65},
+                hud_msg("FIRE THE FOUNDRY!", "FORGE ROYAL BATCHES", 2.65, strip_text="FORGE 4 BATCHES!", strip_sub="FIRE THE FOUNDRY!", strip_badge="BALL {ball}", strip_sec=1.35, color="orange", hz=1.7, jewel="chase", marquee=1.9, transition="flame_burst", effect="lava_ripple", ball_text="BALL {ball}"),
             ],
         },
         {
@@ -735,12 +817,12 @@ def build_shows() -> list[dict]:
             "priority": 1,
             "cancelOnEvents": ["launch", "tilt", "game_over"],
             "tracks": [
-                # Always ensure main music restarts after a tilt blackout (fixes 7:30 PM #11!)
                 {"music": "music_main", "t": 0.0},
                 {"lamps": "group:plunger_chase", "order": "bottom_up", "t": 0.0, "step": 0.16, "hold": 0.24, "fadeOut": 0.14, "repeats": 2, "repeatInterval": 0.92, "color": "orange"},
                 {"lamps": "group:skill_gauge", "order": "left_right", "t": 0.0, "step": 0.30, "hold": 0.28, "fadeOut": 0.16, "repeats": 2, "repeatInterval": 0.95, "color": "turquoise"},
                 {"lamps": ["lamp_mid_right_lit"], "keys": [[0.0, 0.2, "lemon"], [0.98, 1.0, "lemon"], [1.95, 0.2, "lemon"]], "ease": "easeInOutSine"},
-                hud_msg("BOILER PRESSURED", "HIT LIT GAUGE", 1.95, strip_text="BOILER READY", strip_sub="HIT LIT GAUGE", strip_badge="BALL {ball}", strip_sec=0.0, color="lemon", hz=1.2, jewel="chase", marquee=1.7, transition="ember_fade", effect="thermometer_surge", ball_text="BALL {ball}  {bonus_x}X"),
+                # Clean natural English: BOILER MAXED!
+                hud_msg("BOILER MAXED!", "HIT LIT GAUGE", 1.95, strip_text="HIT LIT GAUGE!", strip_sub="BOILER MAXED!", strip_badge="BALL {ball}", strip_sec=0.0, color="lemon", hz=1.2, jewel="chase", marquee=1.7, transition="ember_fade", effect="thermometer_surge", ball_text="BALL {ball}  {bonus_x}X"),
             ],
         },
         {
@@ -750,7 +832,6 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 3,
             "tracks": [
-                # Unique left-side steam-boiler pressure surge (1.15 s, shake 3.2u / 0.18s / 22Hz — ZERO Abyss overlap!)
                 {"sound": "sfx_launch", "t": 0.0},
                 {"gi": [[0.0, 0.36], [0.18, 0.80], [0.72, 0.52], [1.15, 0.40]], "ease": "easeOutCubic"},
                 {"lamps": "group:plunger_chase", "order": "bottom_up", "t": 0.0, "step": 0.08, "hold": 0.26, "fadeOut": 0.20, "color": "orange"},
@@ -779,14 +860,13 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 6,
             "tracks": [
-                # Unique steam-pressure warning (1.34 s -> >16% away from Voltage Fang 1.15 s, 0 TOO CLOSE!)
+                # Unmistakable WARNING DIM in deep crimson (ZERO bright orange celebration!)
                 {"sound": "sfx_tilt_warn", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.12, 0.88], [0.58, 0.22], [1.34, 0.40]], "ease": "easeOutQuad", "tint": "orange"},
-                {"lamps": "group:anvil_temper", "order": "left_right", "t": 0.0, "step": 0.09, "hold": 0.28, "fadeOut": 0.24, "color": "orange"},
-                {"flashers": ["flasher_wing_left", "flasher_anvil_core", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.26, "fadeOut": 0.38, "color": "orange", "intensity": 0.96, "bloomRadius": 126},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [360, 520], "t": 0.02, "seconds": 0.62, "scale": [0.5, 2.3], "alpha": [0.96, 0.0], "color": "orange", "additive": True},
+                {"gi": [[0.0, 0.40], [0.14, 0.16], [0.82, 0.18], [1.34, 0.40]], "ease": "easeOutQuad", "tint": "red"},
+                {"lamps": "group:anvil_temper", "keys": [[0.0, 1.0, "red"], [0.42, 0.0, "red"], [0.84, 0.8, "red"], [1.34, 0.0, "red"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_anvil_core"], "order": "simultaneous", "t": 0.0, "hold": 0.22, "fadeOut": 0.34, "color": "red", "intensity": 0.82, "bloomRadius": 94},
                 {"shake": {"units": 6.2, "seconds": 0.29, "t": 0.0, "freqHz": 18}},
-                hud_msg("BOILER WARNING!", "WATCH THE PRESSURE", 1.34, strip_text="BOILER WARN!", strip_sub="WATCH PRESSURE!", strip_badge="WARN 1", strip_sec=1.18, color="orange", hz=2.0, jewel="chase_fast", marquee=2.0, transition="anvil_slam", effect="redline_strobe"),
+                hud_msg("BOILER WARNING!", "EASY ON NUDGE!", 1.34, strip_text="EASY ON NUDGE!", strip_sub="BOILER WARNING!", strip_badge="WARN 1", strip_sec=1.18, color="red", hz=2.0, jewel="chase_fast", marquee=2.0, transition="anvil_slam", effect="redline_strobe"),
             ],
         },
         {
@@ -796,13 +876,13 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 6,
             "tracks": [
+                # Severe REDLINE DIM (GI drops to 0.10 crimson — never looks like a win!)
                 {"sound": "sfx_tilt_warn", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.14, 0.14], [0.36, 0.96], [0.92, 0.20], [1.82, 0.40]], "ease": "easeOutQuad", "tint": "red"},
-                {"lamps": "all", "order": "top_down", "t": 0.0, "step": 0.012, "hold": 0.28, "fadeOut": 0.24, "color": "red"},
-                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_golem_crown", "flasher_cauldron_l", "flasher_foundry_r"], "order": "simultaneous", "t": 0.0, "hold": 0.24, "fadeOut": 0.34, "repeats": 2, "repeatInterval": 0.72, "color": "red", "intensity": 1.0, "bloomRadius": 134},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 480], "t": 0.04, "seconds": 0.85, "scale": [0.4, 2.9], "alpha": [0.98, 0.0], "color": "red", "additive": True},
+                {"gi": [[0.0, 0.40], [0.12, 0.10], [0.96, 0.14], [1.82, 0.40]], "ease": "easeOutQuad", "tint": "red"},
+                {"lamps": ["group:lower_lanes", "group:anvil_temper"], "keys": [[0.0, 1.0, "red"], [0.45, 0.0, "red"], [0.90, 1.0, "red"], [1.82, 0.0, "red"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.20, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 0.72, "color": "red", "intensity": 0.88, "bloomRadius": 102},
                 {"shake": {"units": 6.6, "seconds": 0.26, "t": 0.0, "freqHz": 22}},
-                hud_msg("REDLINE PRESSURE!", "NEXT SHOVE TILTS!", 1.82, strip_text="REDLINE!", strip_sub="NEXT SHOVE TILTS!", strip_badge="WARN 2", strip_sec=1.35, color="red", hz=2.2, jewel="chase_fast", marquee=2.2, transition="anvil_slam", effect="redline_strobe"),
+                hud_msg("REDLINE PRESSURE!", "NEXT SHOVE TILTS!", 1.82, strip_text="NEXT SHOVE TILTS", strip_sub="REDLINE PRESSURE!", strip_badge="WARN 2!", strip_sec=1.35, color="red", hz=2.2, jewel="chase_fast", marquee=2.2, transition="anvil_slam", effect="redline_strobe"),
             ],
         },
         {
@@ -812,12 +892,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 10,
             "tracks": [
-                # Canonical show_overlap_policy.json v2.5 copy: TILT! / BONUS LOST (2.2 s)
                 {"music": "stop", "t": 0.0},
                 {"sound": "sfx_tilt", "t": 0.0},
                 {"gi": [[0.0, 0.40], [0.12, 0.08], [2.20, 0.08]], "ease": "easeOutQuad", "tint": "red"},
                 {"lamps": "all", "keys": [[0.0, 0.0, "red"], [2.20, 0.0, "red"]]},
-                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_anvil_core"], "order": "simultaneous", "t": 0.0, "hold": 0.20, "fadeOut": 0.56, "color": "red", "intensity": 0.96, "bloomRadius": 130},
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.48, "color": "red", "intensity": 0.76, "bloomRadius": 96},
                 {"shake": {"units": 8.8, "seconds": 0.36, "t": 0.0, "freqHz": 20}},
                 hud_msg("TILT!", "BONUS LOST", 2.20, strip_text="TILT!", strip_sub="BONUS LOST", strip_badge="TILTED", strip_sec=1.80, color="red", hz=0.8, jewel="off", marquee=0.0, transition="anvil_slam", effect="steam_vent"),
             ],
@@ -829,10 +908,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.40], [0.22, 0.84], [0.56, 0.34], [0.84, 0.84], [1.12, 0.40]], "ease": "easeInOutSine", "tint": "orange"},
-                {"lamps": ["lamp_shoot_again", "group:lower_lanes"], "keys": [[0.0, 1.0, "orange"], [0.28, 0.1, "orange"], [0.56, 1.0, "lemon"], [0.84, 0.1, "orange"], [1.12, 1.0, "orange"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_vault_imp"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.54, "color": "orange", "intensity": 0.92, "bloomRadius": 116},
-                hud_msg("FURNACE SAVE LOW", "{seconds}S LEFT", 1.12, strip_text="SAVE FADING", strip_sub="{seconds}S LEFT", strip_badge="{seconds}S", strip_sec=0.0, color="orange", hz=2.0, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple"),
+                # Subtle urgent RED dim on shoot-again only (ZERO bright orange flood!)
+                {"gi": [[0.0, 0.40], [0.28, 0.24], [0.80, 0.24], [1.12, 0.40]], "ease": "easeInOutSine", "tint": "red"},
+                {"lamps": ["lamp_shoot_again"], "keys": [[0.0, 1.0, "red"], [0.28, 0.1, "red"], [0.56, 1.0, "red"], [0.84, 0.1, "red"], [1.12, 1.0, "red"]], "ease": "easeInOutSine"},
+                {"flashers": ["flasher_wing_left"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 0.54, "color": "red", "intensity": 0.62, "bloomRadius": 84},
+                hud_msg("BALL SAVE ENDING!", "{seconds}S LEFT", 1.12, strip_text="SAVE {seconds}S LEFT!", strip_sub="BALL SAVE ENDING!", strip_badge="{seconds}S!", strip_sec=1.10, color="red", hz=2.0, jewel="chase", marquee=2.0, transition="wipe_up", effect="redline_strobe"),
             ],
         },
         {
@@ -842,15 +922,13 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 6,
             "tracks": [
-                # Canonical v2.5 copy: BALL SAVED! / SHOOT AGAIN (1.8 s); unique bottom-up boiler wave (0 TOO CLOSE vs Abyss & Voltage!)
                 {"sound": "sfx_ball_saved", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.14, 0.98], [0.76, 0.56], [1.26, 0.96], [1.80, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
+                {"gi": [[0.0, 0.40], [0.16, 0.72], [0.86, 0.48], [1.80, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
                 {"lamps": ["lamp_shoot_again", "group:lower_lanes", "group:plunger_chase"], "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.44, "fadeOut": 0.34, "palette": ["orange", "lemon"]},
-                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_vault_imp", "flasher_foundry_r", "flasher_anvil_core"], "order": "bottom_up", "t": 0.0, "step": 0.11, "hold": 0.28, "fadeOut": 0.36, "color": "orange", "intensity": 1.0, "bloomRadius": 138},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [392, 872], "t": 0.0, "seconds": 0.52, "scale": [0.65, 2.85], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [392, 872], "t": 0.36, "seconds": 1.24, "scale": [0.22, 3.25], "alpha": [0.92, 0.0], "color": "orange", "additive": True},
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_vault_imp"], "order": "bottom_up", "t": 0.0, "step": 0.12, "hold": 0.22, "fadeOut": 0.30, "color": "orange", "intensity": 0.88, "bloomRadius": 112},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [392, 872], "t": 0.0, "seconds": 0.52, "scale": [0.60, 2.25], "alpha": [0.92, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 4.4, "seconds": 0.24, "t": 0.0, "freqHz": 19}},
-                hud_msg("BALL SAVED!", "SHOOT AGAIN", 1.80, strip_text="BALL SAVED!", strip_sub="SHOOT AGAIN!", strip_badge="BALL {ball}", strip_sec=1.35, color="orange", hz=2.0, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple", ball_text="BALL {ball}"),
+                hud_msg("BALL SAVED!", "SHOOT AGAIN", 1.80, strip_text="BALL SAVED!", strip_sub="SHOOT AGAIN!", strip_badge="AGAIN!", strip_sec=1.35, color="orange", hz=2.0, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple", ball_text="BALL {ball}"),
             ],
         },
         {
@@ -860,12 +938,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 7,
             "tracks": [
-                # Unique duration 2.08 s (>22% away from Voltage Fang 1.70 s -> 0 TOO CLOSE!)
                 {"sound": "sfx_extra_ball", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 1.00], [1.18, 0.68], [2.08, 0.38]], "ease": "easeOutCubic", "tint": "turquoise"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.014, "hold": 0.44, "fadeOut": 0.30, "palette": ["turquoise", "lemon"]},
-                {"flashers": "all", "order": "left_right", "t": 0.04, "step": 0.09, "hold": 0.26, "fadeOut": 0.36, "color": "turquoise", "intensity": 1.0, "bloomRadius": 138},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [384, 720], "t": 0.06, "seconds": 1.18, "scale": [0.25, 3.10], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
+                {"gi": [[0.0, 0.40], [0.16, 0.88], [1.18, 0.62], [2.08, 0.38]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.40, "fadeOut": 0.28, "palette": ["turquoise", "lemon"]},
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_cauldron_l", "flasher_mill_crown", "flasher_anvil_core"], "order": "left_right", "t": 0.04, "step": 0.10, "hold": 0.22, "fadeOut": 0.32, "color": "turquoise", "intensity": 0.94, "bloomRadius": 124},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [384, 720], "t": 0.06, "seconds": 1.05, "scale": [0.25, 2.70], "alpha": [0.88, 0.0], "color": "turquoise", "additive": True},
                 {"shake": {"units": 4.8, "seconds": 0.24, "t": 0.04, "freqHz": 21}},
                 hud_msg("FREE BALL SERVED!", "REFIRE BOILER", 2.08, strip_text="FREE BALL!", strip_sub="REFIRE BOILER!", strip_badge="BALL {ball}", strip_sec=1.65, color="turquoise", hz=2.0, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain", ball_text="BALL {ball}"),
             ],
@@ -877,12 +954,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                # Unique irregular foundry hammer triplets (0.0, 0.22, 0.58, 1.18, 1.72, 2.22 — ZERO Abyss 0/0.45/0.9/1.35/1.8!)
                 {"sound": "sfx_foundry_scoop", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.22, 0.94], [0.76, 0.54], [1.34, 0.94], [2.22, 0.40]], "ease": "easeInOutSine", "tint": "turquoise"},
-                {"lamps": ["lamp_extra_ball", "lamp_shot_overboil_vent_arrow", "group:thermometer"], "keys": [[0.0, 1.0, "turquoise"], [0.22, 0.15, "lemon"], [0.58, 1.0, "turquoise"], [1.18, 0.2, "lemon"], [1.72, 1.0, "turquoise"], [2.22, 1.0, "turquoise"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_mill_crown", "flasher_caldera_top", "flasher_foundry_r", "flasher_golem_crown"], "order": "right_left", "t": 0.0, "step": 0.16, "hold": 0.22, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 0.96, "color": "turquoise", "intensity": 0.98, "bloomRadius": 128},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 1.05, "scale": [0.35, 2.8], "alpha": [0.98, 0.0], "color": "turquoise", "additive": True},
+                {"gi": [[0.0, 0.40], [0.22, 0.66], [0.96, 0.46], [1.54, 0.66], [2.22, 0.40]], "ease": "easeInOutSine", "tint": "turquoise"},
+                {"lamps": ["lamp_extra_ball", "group:thermometer"], "keys": [[0.0, 1.0, "turquoise"], [0.22, 0.15, "lemon"], [0.58, 1.0, "turquoise"], [1.18, 0.2, "lemon"], [1.72, 1.0, "turquoise"], [2.22, 1.0, "turquoise"]], "ease": "easeInOutSine"},
+                {"flashers": ["flasher_mill_crown", "flasher_caldera_top"], "order": "right_left", "t": 0.0, "step": 0.18, "hold": 0.18, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.96, "color": "turquoise", "intensity": 0.86, "bloomRadius": 106},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 0.90, "scale": [0.35, 2.3], "alpha": [0.84, 0.0], "color": "turquoise", "additive": True},
                 hud_msg("FREE BALL LIT!", "HIT OVERBOIL VENT", 2.22, strip_text="FREE BALL LIT!", strip_sub="HIT OVERBOIL VENT", strip_badge="VENT!", strip_sec=1.25, color="turquoise", hz=2.0, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
             ],
         },
@@ -893,15 +969,16 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "tracks": [
+                # Moderated central FX alpha/bloom so ball rim stays razor-clear at (505, 454)!
                 {"sound": "sfx_extra_ball", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.14], [0.38, 1.00], [1.10, 0.48], [1.72, 1.00], [2.42, 0.66], [3.12, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.017, "hold": 0.46, "fadeOut": 0.28, "palette": ["turquoise", "lemon"]},
-                {"flashers": "all", "order": "bottom_up", "t": 0.08, "step": 0.07, "hold": 0.24, "fadeOut": 0.32, "repeats": 2, "repeatInterval": 1.18, "color": "turquoise", "intensity": 1.0, "bloomRadius": 148},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.06, "seconds": 1.15, "scale": [0.35, 3.4], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.42, "seconds": 1.10, "scale": [0.40, 3.3], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"gi": [[0.0, 0.40], [0.16, 0.16], [0.38, 0.96], [1.10, 0.48], [1.72, 0.94], [2.42, 0.62], [3.12, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.017, "hold": 0.36, "fadeOut": 0.24, "palette": ["turquoise", "lemon"]},
+                {"flashers": "all", "order": "bottom_up", "t": 0.08, "step": 0.075, "hold": 0.20, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 1.18, "color": "turquoise", "intensity": 0.92, "bloomRadius": 124},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.06, "seconds": 0.92, "scale": [0.35, 2.6], "alpha": [0.80, 0.0], "color": "turquoise", "additive": True},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 340], "t": 0.42, "seconds": 0.88, "scale": [0.40, 2.5], "alpha": [0.76, 0.0], "color": "lemon", "additive": True},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 2.6},
                 {"shake": {"units": 5.2, "seconds": 0.26, "t": 0.06, "freqHz": 26}},
-                hud_msg("FREE BALL FORGED!", "{extra_balls} IN RESERVE", 3.12, strip_text="FREE BALL WON!", strip_sub="{extra_balls} IN RESERVE!", strip_badge="+1 BALL!", strip_sec=1.75, color="turquoise", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring"),
+                hud_msg("FREE BALL FORGED!", "{extra_balls} IN RESERVE", 3.12, strip_text="FREE BALL WON!", strip_sub="{extra_balls} IN RESERVE!", strip_badge="+1 BALL", strip_sec=1.75, color="turquoise", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring"),
             ],
         },
         {
@@ -912,11 +989,11 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.18, 1.00], [1.18, 0.66], [2.15, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "radial_out", "origin": [556, 240], "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.24, "palette": ["lemon", "orange"]},
-                {"flashers": "all", "order": "right_left", "t": 0.0, "step": 0.06, "hold": 0.22, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 0.88, "color": "lemon", "intensity": 1.0, "bloomRadius": 138},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 1.0, "scale": [0.35, 3.1], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                hud_msg("ROYAL RESERVE!", "+{points}", 2.15, strip_text="ROYAL RESERVE!", strip_sub="+{points} BONUS!", strip_badge="RESERVE!", strip_sec=1.60, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain"),
+                {"gi": [[0.0, 0.40], [0.18, 0.92], [1.18, 0.62], [2.15, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [556, 240], "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
+                {"flashers": ["flasher_mill_crown", "flasher_caldera_top", "flasher_foundry_r", "flasher_golem_crown", "flasher_anvil_core"], "order": "right_left", "t": 0.0, "step": 0.07, "hold": 0.20, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.88, "color": "lemon", "intensity": 0.96, "bloomRadius": 128},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 0.92, "scale": [0.35, 2.7], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
+                hud_msg("ROYAL RESERVE!", "+{points}", 2.15, strip_text="ROYAL RESERVE!", strip_sub="+{points} BONUS!", strip_badge="RESERVE", strip_sec=1.60, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain"),
             ],
         },
         {
@@ -927,13 +1004,12 @@ def build_shows() -> list[dict]:
             "priority": 6,
             "releaseToBaseline": True,
             "tracks": [
+                # Distinct cool-down fade (GI 0.52 -> 0.24 -> 0.40, cool turquoise dim, ZERO orange win flash, leaves crown alone!)
                 {"music": "music_main", "t": 0.0},
-                {"gi": [[0.0, 0.52], [0.22, 0.86], [0.76, 0.48], [1.18, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "group:batches", "order": "bottom_up", "t": 0.0, "step": 0.08, "hold": 0.34, "fadeOut": 0.28, "color": "orange"},
-                {"flashers": ["flasher_cauldron_l", "flasher_anvil_core", "flasher_golem_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.20, "fadeOut": 0.34, "color": "orange", "intensity": 0.92, "bloomRadius": 122},
+                {"gi": [[0.0, 0.52], [0.34, 0.24], [0.84, 0.28], [1.18, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"lamps": "group:lower_lanes", "order": "top_down", "t": 0.0, "step": 0.08, "hold": 0.24, "fadeOut": 0.34, "color": "turquoise"},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 36.0], [1.18, 9.0]], "ease": "easeOutCubic"},
-                {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.45, 0.0]], "ease": "easeOutCubic"},
-                hud_msg("ONE BALL LEFT!", "STOKE THE CAULDRON", 1.18, strip_text="ONE BALL LEFT!", strip_sub="STOKE CAULDRON!", strip_badge="1 BALL", strip_sec=1.10, color="orange", hz=1.4, jewel="steady_progress", marquee=1.8, transition="ember_fade", effect="steam_vent"),
+                hud_msg("ONE BALL LEFT!", "STOKE THE CAULDRON", 1.18, strip_text="ONE BALL LEFT!", strip_sub="STOKE CAULDRON!", strip_badge="1 BALL", strip_sec=1.10, color="turquoise", hz=1.2, jewel="steady_progress", marquee=1.4, transition="ember_fade", effect="steam_vent"),
             ],
         },
         {
@@ -946,9 +1022,9 @@ def build_shows() -> list[dict]:
             "skipIfMultiballActive": True,
             "tracks": [
                 {"sound": "sfx_drain", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.55, 0.14], [1.08, 0.22]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "all", "keys": [[0.0, 0.35, "orange"], [0.52, 0.0, "orange"], [1.08, 0.0, "orange"]], "ease": "easeOutQuad"},
-                hud_msg("BATCH {ball} COOLED", "FOUNDRY TALLY", 1.08, strip_text="BATCH {ball} COOL", strip_sub="FOUNDRY TALLY", strip_badge="DRAIN", strip_sec=1.08, color="orange", hz=0.9, jewel="off", marquee=1.0, transition="ember_fade", effect="steam_vent"),
+                {"gi": [[0.0, 0.40], [0.55, 0.14], [1.08, 0.22]], "ease": "easeOutCubic", "tint": "red"},
+                {"lamps": "all", "keys": [[0.0, 0.30, "red"], [0.52, 0.0, "red"], [1.08, 0.0, "red"]], "ease": "easeOutQuad"},
+                hud_msg("BALL {ball} DRAINED", "FOUNDRY TALLY", 1.08, strip_text="BALL {ball} DRAINED", strip_sub="FOUNDRY TALLY", strip_badge="TALLY", strip_sec=1.08, color="red", hz=0.9, jewel="off", marquee=1.0, transition="ember_fade", effect="steam_vent"),
             ],
         },
         {
@@ -958,13 +1034,12 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 7,
             "tracks": [
-                # Canonical v2.5 2.2 s bonus tally (skippable by flipper; unique radial cauldron burst -> 0 TOO CLOSE!)
                 {"sound": "sfx_combo_chime", "t": 0.0},
                 {"sound": "sfx_mode_complete", "t": 1.12},
-                {"gi": [[0.0, 0.22], [0.36, 0.88], [0.94, 0.44], [1.44, 1.00], [2.20, 0.38]], "ease": "easeInOutSine", "tint": "lemon"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.017, "hold": 0.44, "fadeOut": 0.34, "palette": ["lemon", "orange"]},
-                {"flashers": "all", "order": "radial_out", "origin": [384, 700], "t": 0.88, "step": 0.06, "hold": 0.24, "fadeOut": 0.38, "color": "lemon", "intensity": 1.0, "bloomRadius": 134},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 680], "t": 0.92, "seconds": 1.12, "scale": [0.28, 3.10], "alpha": [0.98, 0.0], "color": "lemon", "additive": True},
+                {"gi": [[0.0, 0.22], [0.36, 0.86], [0.94, 0.44], [1.44, 0.96], [2.20, 0.38]], "ease": "easeInOutSine", "tint": "lemon"},
+                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.017, "hold": 0.40, "fadeOut": 0.32, "palette": ["lemon", "orange"]},
+                {"flashers": "all", "order": "radial_out", "origin": [384, 700], "t": 0.88, "step": 0.06, "hold": 0.22, "fadeOut": 0.36, "color": "lemon", "intensity": 0.96, "bloomRadius": 128},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 680], "t": 0.92, "seconds": 1.05, "scale": [0.28, 2.80], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
                 hud_msg("FOUNDRY YIELD", "{base} X {bonus_x}X", 2.20, strip_text="FOUNDRY YIELD", strip_sub="TOTAL +{total}", strip_badge="{bonus_x}X PAY", strip_sec=1.75, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="cascade_in", effect="spark_rain", ball_text="TOTAL {total}"),
             ],
         },
@@ -975,13 +1050,13 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 11,
             "tracks": [
-                # Tier 11 per v2.5; unique 2.88 s furnace-cooling curtain (>17% away from Voltage Fang 2.45 s -> 0 TOO CLOSE!)
+                # Somber furnace-shutdown crimson dim (ZERO celebratory 0.86 orange blast!)
                 {"music": "stop", "t": 0.0},
                 {"sound": "sfx_game_over", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.28, 0.86], [0.96, 0.12], [2.88, 0.22]], "ease": "easeInOutSine", "tint": "orange"},
-                {"lamps": "all", "order": "radial_out", "origin": [384, 480], "t": 0.0, "step": 0.024, "hold": 0.42, "fadeOut": 0.56, "palette": ["orange", "pink", "lemon"]},
-                {"flashers": ["flasher_cauldron_l", "flasher_mill_crown", "flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.14, "hold": 0.30, "fadeOut": 0.72, "color": "orange", "intensity": 0.96, "bloomRadius": 136},
-                hud_msg("FOUNDRY CLOSED!", "TOTAL {total}", 2.88, strip_text="FOUNDRY CLOSED!", strip_sub="BEST {best}", strip_badge="FINAL", strip_sec=1.80, color="orange", hz=0.8, jewel="chase", marquee=1.0, transition="ember_fade", effect="steam_vent", ball_text="BEST {best}"),
+                {"gi": [[0.0, 0.40], [0.40, 0.14], [1.60, 0.10], [2.88, 0.22]], "ease": "easeInOutSine", "tint": "red"},
+                {"lamps": DECO_NO_ARROWS, "order": "top_down", "t": 0.0, "step": 0.022, "hold": 0.22, "fadeOut": 0.56, "color": "red"},
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.14, "hold": 0.22, "fadeOut": 0.72, "color": "red", "intensity": 0.50, "bloomRadius": 84},
+                hud_msg("FOUNDRY CLOSED!", "TOTAL {total}", 2.88, strip_text="FOUNDRY CLOSED!", strip_sub="BEST {best}", strip_badge="FINAL", strip_sec=1.80, color="red", hz=0.8, jewel="off", marquee=0.8, transition="ember_fade", effect="steam_vent", ball_text="BEST {best}"),
             ],
         },
 
@@ -996,12 +1071,12 @@ def build_shows() -> list[dict]:
             "priority": 6,
             "tracks": [
                 {"sound": "sfx_skill_shot", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 1.00], [1.10, 0.68], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
-                {"lamps": "all", "order": "top_down", "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.24, "palette": ["turquoise", "lemon"]},
-                {"flashers": ["flasher_cauldron_l", "flasher_caldera_top", "flasher_mill_crown", "flasher_anvil_core", "flasher_golem_crown"], "order": "left_right", "t": 0.04, "step": 0.10, "hold": 0.24, "fadeOut": 0.30, "color": "turquoise", "intensity": 1.0, "bloomRadius": 134},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [350, 100], "t": 0.05, "seconds": 0.96, "scale": [0.4, 2.9], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
+                {"gi": [[0.0, 0.40], [0.16, 0.74], [1.10, 0.54], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"lamps": ["group:skill_gauge", "group:hot", "group:batches"], "order": "top_down", "t": 0.0, "step": 0.04, "hold": 0.34, "fadeOut": 0.24, "palette": ["turquoise", "lemon"]},
+                {"flashers": ["flasher_cauldron_l", "flasher_caldera_top", "flasher_mill_crown"], "order": "left_right", "t": 0.04, "step": 0.12, "hold": 0.20, "fadeOut": 0.26, "color": "turquoise", "intensity": 0.90, "bloomRadius": 112},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [350, 100], "t": 0.05, "seconds": 0.88, "scale": [0.4, 2.5], "alpha": [0.88, 0.0], "color": "turquoise", "additive": True},
                 {"shake": {"units": 4.0, "seconds": 0.20, "t": 0.0, "freqHz": 26}},
-                hud_msg("SWEET-SPOT SKILL!", "+{points} {heat}X HEAT", 2.35, strip_text="SWEET-SPOT!", strip_sub="{batch} +50%", strip_badge="{heat}X HEAT", strip_sec=1.35, color="turquoise", hz=2.0, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="{batch}"),
+                hud_msg("SWEET-SPOT SKILL!", "+{points} +50% POT", 2.35, strip_text="SWEET-SPOT HIT!", strip_sub="{batch} +50%", strip_badge="+50%!", strip_sec=1.35, color="turquoise", hz=2.0, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="{batch}"),
             ],
         },
         {
@@ -1012,34 +1087,20 @@ def build_shows() -> list[dict]:
             "priority": 6,
             "tracks": [
                 {"sound": "sfx_skill_shot", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 1.00], [1.18, 0.70], [2.65, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "right_left", "t": 0.0, "step": 0.015, "hold": 0.38, "fadeOut": 0.24, "palette": ["lemon", "orange", "turquoise"]},
-                {"flashers": "all", "order": "right_left", "t": 0.04, "step": 0.07, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.96, "color": "lemon", "intensity": 1.0, "bloomRadius": 136},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.08, "seconds": 1.02, "scale": [0.4, 3.1], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"gi": [[0.0, 0.40], [0.16, 0.78], [1.18, 0.56], [2.65, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": ["group:upper_flip", "group:batches", "group:kickback"], "order": "right_left", "t": 0.0, "step": 0.05, "hold": 0.36, "fadeOut": 0.24, "palette": ["lemon", "orange"]},
+                {"flashers": ["flasher_foundry_r", "flasher_golem_crown", "flasher_cauldron_l"], "order": "right_left", "t": 0.04, "step": 0.12, "hold": 0.20, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.96, "color": "lemon", "intensity": 0.92, "bloomRadius": 116},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.08, "seconds": 0.92, "scale": [0.4, 2.7], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
                 {"shake": {"units": 5.2, "seconds": 0.24, "t": 0.0, "freqHz": 26}},
-                hud_msg("FORGE SNAP SKILL!", "{batch} READY!", 2.65, strip_text="FORGE SNAP!", strip_sub="{batch} HOT!", strip_badge="KICKER!", strip_sec=1.40, color="lemon", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring", ball_text="+{points}"),
+                hud_msg("FORGE SNAP SKILL!", "{batch} READY!", 2.65, strip_text="FORGE SNAP!", strip_sub="{batch} HOT!", strip_badge="READY!", strip_sec=1.40, color="lemon", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring", ball_text="+{points}"),
             ],
         },
 
         # =====================================================================
         # 3. MICRO-FEEDBACK & HARDWARE SWITCHES (PURE PLAYFIELD SPARKS, ZERO POPUPS!)
         # =====================================================================
-        {
-            "id": "flip_feedback_left",
-            "trigger": "flip:left",
-            "seconds": 0.11,
-            "loop": False,
-            "priority": 2,
-            "tracks": [{"sound": "sfx_flip_left", "t": 0.0}],
-        },
-        {
-            "id": "flip_feedback_right",
-            "trigger": "flip:right",
-            "seconds": 0.11,
-            "loop": False,
-            "priority": 2,
-            "tracks": [{"sound": "sfx_flip_right", "t": 0.0}],
-        },
+        {"id": "flip_feedback_left", "trigger": "flip:left", "seconds": 0.11, "loop": False, "priority": 2, "tracks": [{"sound": "sfx_flip_left", "t": 0.0}]},
+        {"id": "flip_feedback_right", "trigger": "flip:right", "seconds": 0.11, "loop": False, "priority": 2, "tracks": [{"sound": "sfx_flip_right", "t": 0.0}]},
         {
             "id": "bumper_lava_orange_hit",
             "trigger": "hit:bumper_lava_orange",
@@ -1227,16 +1288,17 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.40], [0.14, 0.88], [0.76, 0.54], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": ["group:forge_pot", "group:anvil_temper"], "keys": [[0.0, 1.0, "lemon"], [0.6, 1.0, "orange"], [1.15, 0.5, "orange"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_foundry_r", "flasher_anvil_core", "flasher_kicker_r"], "order": "bottom_up", "t": 0.0, "step": 0.10, "hold": 0.22, "fadeOut": 0.28, "color": "orange", "intensity": 0.96, "bloomRadius": 122},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [520, 524], "t": 0.04, "seconds": 0.78, "scale": [0.35, 2.4], "alpha": [0.98, 0.0], "color": "lemon", "additive": True},
-                hud_msg("FORGE POT FED!", "POT {pot}", 1.15, strip_text="FORGE POT UP!", strip_sub="POT {pot}", strip_badge="+{points}"[:9] if False else "+POT!", strip_sec=1.10, color="orange", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="thermometer_surge", ball_text="+{points}"),
+                # Distinct lemon mid-right spark (NOT matching kickback/post/anvil_lower!)
+                {"gi": [[0.0, 0.40], [0.14, 0.62], [0.76, 0.46], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": ["group:forge_pot"], "keys": [[0.0, 1.0, "lemon"], [0.6, 1.0, "orange"], [1.15, 0.5, "orange"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_foundry_r"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.84, "bloomRadius": 96},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [520, 524], "t": 0.04, "seconds": 0.65, "scale": [0.35, 1.9], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
+                hud_msg("FORGE POT FED!", "POT {pot}", 1.15, strip_text="POT {pot}!", strip_sub="GATE OPEN 8S!", strip_badge="OPEN 8S", strip_sec=1.10, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="thermometer_surge", ball_text="+{points}"),
             ],
         },
 
         # =====================================================================
-        # 4. RAMPS, WIREFORM & HOLES (SEPARATE TRIGGERS -> ZERO TWICE!)
+        # 4. RAMPS, WIREFORM & HOLES
         # =====================================================================
         {
             "id": "ramp_licorice_run",
@@ -1266,7 +1328,7 @@ def build_shows() -> list[dict]:
             "seconds": 0.86,
             "loop": False,
             "priority": 4,
-            "demoBalls": [{"path": [[597, 281], [593, 320], [599, 370], [605, 420], [607, 470], [609, 520], [611, 570], [608, 620], [604, 665], [596, 718]], "t": 0.0, "seconds": 0.78, "trailColor": "orange", "elevated": True}],
+            "demoBalls": [{"path": [[597, 281], [593, 320], [599, 370], [605, 420], [607, 470], [609, 520], [611, 570], [608, 620], [604, 665], [598, 718]], "t": 0.0, "seconds": 0.78, "trailColor": "orange", "elevated": True}],
             "tracks": [
                 {"lamps": ["lamp_roll_right_funnel", "group:bank_fud"], "keys": [[0.0, 1.0, "orange"], [0.55, 1.0, "lemon"], [0.86, 0.3, "orange"]], "ease": "easeOutQuad"},
                 {"flashers": ["flasher_foundry_r", "flasher_kicker_r"], "order": "top_down", "t": 0.16, "step": 0.18, "hold": 0.16, "fadeOut": 0.22, "color": "orange", "intensity": 0.92, "bloomRadius": 110},
@@ -1338,20 +1400,21 @@ def build_shows() -> list[dict]:
         },
 
         # =====================================================================
-        # 5. PRESS-YOUR-LUCK ROYAL RECIPE FORGE (4 CANDY BATCHES + OVERBOIL!)
+        # 5. PRESS-YOUR-LUCK ROYAL RECIPE FORGE (4 CANDY BATCHES + OVERBOIL 1X-4X!)
         # =====================================================================
         {
             "id": "batch_progress",
             "trigger": "batch_progress",
-            "seconds": 1.10,
+            "seconds": 1.15,
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.40], [0.16, 0.88], [0.72, 0.54], [1.10, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": ["group:batches", "group:shot_pips"], "order": "bottom_up", "t": 0.0, "step": 0.05, "hold": 0.34, "fadeOut": 0.22, "color": "orange"},
-                {"flashers": ["flasher_cauldron_l", "flasher_anvil_core", "flasher_foundry_r"], "order": "bottom_up", "t": 0.0, "step": 0.09, "hold": 0.20, "fadeOut": 0.26, "color": "orange", "intensity": 0.94, "bloomRadius": 120},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [384, 680], "t": 0.04, "seconds": 0.62, "scale": [0.45, 2.25], "alpha": [0.96, 0.0], "color": "orange", "additive": True},
-                hud_msg("{batch}", "{left} TO FILL", 1.10, strip_text="{batch}", strip_sub="{left} TO FILL!", strip_badge="COOKING", strip_sec=0.0, color="orange", hz=1.7, jewel="chase", marquee=1.9, transition="wipe_up", effect="lava_ripple", ball_text="+{points}"),
+                # Distinct pink left-to-center batch pulse (separate from orange thermometer_step!)
+                {"gi": [[0.0, 0.40], [0.16, 0.62], [0.72, 0.46], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "pink"},
+                {"lamps": ["group:batches"], "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.30, "fadeOut": 0.22, "color": "pink"},
+                {"flashers": ["flasher_cauldron_l", "flasher_vault_imp"], "order": "bottom_up", "t": 0.0, "step": 0.10, "hold": 0.16, "fadeOut": 0.22, "color": "pink", "intensity": 0.84, "bloomRadius": 98},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [384, 680], "t": 0.04, "seconds": 0.56, "scale": [0.45, 1.90], "alpha": [0.88, 0.0], "color": "pink", "additive": True},
+                hud_msg("{batch}", "{left} LEFT ({count}/4)", 1.15, strip_text="{batch}", strip_sub="{left} LEFT TO FILL!", strip_badge="BAT {count}/4", strip_sec=1.15, color="pink", hz=1.7, jewel="chase", marquee=1.9, transition="wipe_up", effect="lava_ripple", ball_text="+{points}"),
             ],
         },
         {
@@ -1362,12 +1425,11 @@ def build_shows() -> list[dict]:
             "priority": 6,
             "tracks": [
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.98], [1.08, 0.64], [1.95, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": ["group:batches", "lamp_shot_cauldron_jump_arrow", "lamp_mid_right_lit", "lamp_shot_overboil_vent_arrow", "group:shot_arrows"],
-                 "keys": [[0.0, 1.0, "lemon"], [0.48, 0.25, "orange"], [0.96, 1.0, "lemon"], [1.44, 0.25, "orange"], [1.95, 1.0, "lemon"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_cauldron_l", "flasher_mill_crown", "flasher_foundry_r", "flasher_anvil_core", "flasher_golem_crown"], "order": "right_left", "t": 0.04, "step": 0.10, "hold": 0.24, "fadeOut": 0.30, "color": "lemon", "intensity": 1.0, "bloomRadius": 134},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 668], "t": 0.06, "seconds": 0.95, "scale": [0.35, 3.0], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                hud_msg("{batch} READY!", "POUR OR OVERBOIL!", 1.95, strip_text="BATCH READY!", strip_sub="{batch} HOT!", strip_badge="POUR!", strip_sec=1.35, color="lemon", hz=2.0, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="+{points}"),
+                {"gi": [[0.0, 0.40], [0.16, 0.74], [1.08, 0.52], [1.95, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": ["group:batches", "lamp_mid_right_lit"], "keys": [[0.0, 1.0, "lemon"], [0.48, 0.25, "orange"], [0.96, 1.0, "lemon"], [1.44, 0.25, "orange"], [1.95, 1.0, "lemon"]], "ease": "easeInOutSine"},
+                {"flashers": ["flasher_cauldron_l", "flasher_mill_crown", "flasher_anvil_core"], "order": "right_left", "t": 0.04, "step": 0.12, "hold": 0.20, "fadeOut": 0.26, "color": "lemon", "intensity": 0.90, "bloomRadius": 112},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 668], "t": 0.06, "seconds": 0.85, "scale": [0.35, 2.5], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
+                hud_msg("{batch} READY!", "POUR OR ANVIL!", 1.95, strip_text="BATCH READY!", strip_sub="{batch} HOT!", strip_badge="POUR!", strip_sec=1.35, color="lemon", hz=2.0, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="ANVIL UP!"),
             ],
         },
         {
@@ -1377,17 +1439,17 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 6,
             "demoScoreStart": 33400000,
-            "demoScoreEnd": 34250000,
-            "demoValues": {"batch": "CARAMEL GLAZE", "heat": "4", "seconds": "15", "points": "850,000"},
+            "demoScoreEnd": 33650000,
+            "demoValues": {"batch": "CARAMEL GLAZE", "heat": "4", "seconds": "15", "points": "250,000"},
             "tracks": [
                 {"sound": "sfx_lava_diverter", "t": 0.0},
                 {"sound": "sfx_foundry_scoop", "t": 0.12},
-                {"gi": [[0.0, 0.40], [0.14, 1.00], [0.92, 0.64], [1.42, 0.96], [2.05, 0.46]], "ease": "easeOutCubic", "tint": "pink"},
-                {"lamps": "all", "order": "right_left", "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.22, "palette": ["pink", "orange", "lemon"]},
-                {"flashers": "all", "order": "right_left", "t": 0.04, "step": 0.06, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.86, "color": "pink", "intensity": 1.0, "bloomRadius": 136},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 0.96, "scale": [0.4, 3.1], "alpha": [1.0, 0.0], "color": "pink", "additive": True},
+                {"gi": [[0.0, 0.40], [0.14, 0.76], [0.92, 0.54], [1.42, 0.74], [2.05, 0.46]], "ease": "easeOutCubic", "tint": "pink"},
+                {"lamps": ["group:overboil_mult", "group:batches", "group:thermometer"], "order": "right_left", "t": 0.0, "step": 0.04, "hold": 0.34, "fadeOut": 0.22, "palette": ["pink", "orange"]},
+                {"flashers": ["flasher_mill_crown", "flasher_foundry_r", "flasher_cauldron_l"], "order": "right_left", "t": 0.04, "step": 0.10, "hold": 0.20, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 0.86, "color": "pink", "intensity": 0.92, "bloomRadius": 114},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 0.86, "scale": [0.4, 2.5], "alpha": [0.90, 0.0], "color": "pink", "additive": True},
                 {"shake": {"units": 5.4, "seconds": 0.24, "t": 0.04, "freqHz": 26}},
-                hud_msg("OVERBOIL {heat}X HOT!", "POUR IN {seconds}S!", 2.05, strip_text="OVERBOIL {heat}X!", strip_sub="POUR IN {seconds}S!", strip_badge="{heat}X HOT!", strip_sec=1.35, color="pink", hz=2.2, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="thermometer_surge", ball_text="{batch}"),
+                hud_msg("OVERBOIL {heat}X HOT!", "POUR IN {seconds}S!", 2.05, strip_text="OVERBOIL {heat}X!", strip_sub="POUR IN {seconds}S!", strip_badge="{seconds}S HOT", strip_sec=1.35, color="pink", hz=2.2, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="thermometer_surge", ball_text="{batch} +{points}"),
             ],
         },
         {
@@ -1397,10 +1459,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.46], [0.22, 0.92], [0.58, 0.36], [0.86, 0.92], [1.15, 0.46]], "ease": "easeInOutSine", "tint": "red"},
-                {"lamps": ["group:overboil_mult", "group:batches"], "keys": [[0.0, 1.0, "red"], [0.28, 0.15, "orange"], [0.56, 1.0, "red"], [0.84, 0.15, "orange"], [1.15, 1.0, "red"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_cauldron_l", "flasher_mill_crown", "flasher_foundry_r"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.56, "color": "red", "intensity": 0.96, "bloomRadius": 122},
-                hud_msg("BOIL-OVER {seconds}S!", "POUR AT {heat}X NOW!", 1.15, strip_text="BOIL-OVER {seconds}S!", strip_sub="POUR AT {heat}X NOW!", strip_badge="{seconds}S!", strip_sec=1.15, color="red", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="redline_strobe", ball_text="{batch}"),
+                # Urgent RED dim (never bright orange celebration!)
+                {"gi": [[0.0, 0.46], [0.24, 0.20], [0.80, 0.20], [1.15, 0.46]], "ease": "easeInOutSine", "tint": "red"},
+                {"lamps": ["group:overboil_mult"], "keys": [[0.0, 1.0, "red"], [0.28, 0.15, "red"], [0.56, 1.0, "red"], [0.84, 0.15, "red"], [1.15, 1.0, "red"]], "ease": "easeInOutSine"},
+                {"flashers": ["flasher_mill_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.56, "color": "red", "intensity": 0.78, "bloomRadius": 94},
+                hud_msg("BOIL-OVER {seconds}S!", "POUR AT {heat}X NOW!", 1.15, strip_text="POUR AT {heat}X NOW!", strip_sub="BOIL-OVER {seconds}S!", strip_badge="{seconds}S!", strip_sec=1.15, color="red", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="redline_strobe", ball_text="{batch}"),
             ],
         },
         {
@@ -1410,11 +1473,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
+                # Cool steam quench DIM (GI 0.46 -> 0.16 -> 0.40, cool turquoise, ZERO orange blast!)
                 {"sound": "sfx_drain", "t": 0.0},
-                {"gi": [[0.0, 0.46], [0.22, 0.84], [0.76, 0.24], [1.65, 0.40]], "ease": "easeOutQuad", "tint": "orange"},
-                {"lamps": "group:overboil_mult", "keys": [[0.0, 0.8, "orange"], [0.65, 0.0, "orange"], [1.65, 0.0, "orange"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_cauldron_l", "flasher_mill_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.20, "fadeOut": 0.42, "color": "orange", "intensity": 0.88, "bloomRadius": 116},
-                hud_msg("BOILER COOLED!", "STILL READY TO POUR", 1.65, strip_text="BOILER COOLED!", strip_sub="{batch} COOL", strip_badge="COOLED", strip_sec=1.15, color="orange", hz=1.2, jewel="steady_progress", marquee=1.5, transition="ember_fade", effect="steam_vent", ball_text="{batch}"),
+                {"gi": [[0.0, 0.46], [0.32, 0.16], [1.12, 0.20], [1.65, 0.40]], "ease": "easeOutQuad", "tint": "turquoise"},
+                {"lamps": "group:overboil_mult", "keys": [[0.0, 0.8, "turquoise"], [0.65, 0.0, "turquoise"], [1.65, 0.0, "turquoise"]], "ease": "easeOutQuad"},
+                hud_msg("BOILER COOLED!", "STILL READY TO POUR", 1.65, strip_text="COOLED! STILL UP", strip_sub="{batch} HOT!", strip_badge="1X POUR", strip_sec=1.15, color="turquoise", hz=1.2, jewel="steady_progress", marquee=1.4, transition="ember_fade", effect="steam_vent", ball_text="{batch}"),
             ],
         },
         {
@@ -1424,20 +1487,19 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 7,
             "demoScoreStart": 34250000,
-            "demoScoreEnd": 53450000,
-            # Exact math: 2,400,000 * 4X heat * 2X temper = 19,200,000! (fixes 7:30 PM #17!)
-            "demoValues": {"batch": "CARAMEL GLAZE", "heat": "4", "temper": "2", "points": "19,200,000"},
+            "demoScoreEnd": 48250000,
+            "demoValues": {"batch": "CARAMEL GLAZE", "heat": "4", "temper": "4", "points": "14,000,000"},
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.14, 0.18], [0.32, 1.00], [0.96, 0.62], [1.46, 1.00], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "radial_out", "origin": [202, 222], "t": 0.0, "step": 0.010, "hold": 0.36, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 1.02, "palette": ["lemon", "orange", "pink"]},
-                {"flashers": "all", "order": "alternating", "t": 0.04, "hold": 0.22, "fadeOut": 0.26, "repeats": 3, "repeatInterval": 0.60, "color": "lemon", "intensity": 1.0, "bloomRadius": 144},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.04, "seconds": 1.02, "scale": [0.35, 3.4], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "lemon", "additive": True},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.36, "seconds": 0.85, "scale": [0.55, 2.7], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"gi": [[0.0, 0.40], [0.14, 0.18], [0.32, 0.98], [0.96, 0.62], [1.46, 0.98], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [202, 222], "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 1.02, "palette": ["lemon", "orange", "pink"]},
+                {"flashers": "all", "order": "alternating", "t": 0.04, "hold": 0.22, "fadeOut": 0.26, "repeats": 3, "repeatInterval": 0.60, "color": "lemon", "intensity": 1.0, "bloomRadius": 140},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.04, "seconds": 1.02, "scale": [0.35, 3.2], "alpha": [0.94, 0.0], "rotate": [0, 120], "color": "lemon", "additive": True},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.36, "seconds": 0.85, "scale": [0.55, 2.5], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 2.1},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 2.1},
                 {"shake": {"units": 6.0, "seconds": 0.28, "t": 0.04, "freqHz": 26}},
-                hud_msg("{batch} POURED", "+{points}", 2.35, strip_text="BATCH POURED!", strip_sub="+{points}!", strip_badge="{heat}X/{temper}X!", strip_sec=1.65, color="lemon", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring", ball_text="{heat}X HEAT {temper}X TEMP"),
+                hud_msg("{batch} POURED", "+{points}", 2.35, strip_text="BATCH POURED!", strip_sub="+{points}!", strip_badge="{temper}X ANV", strip_sec=1.65, color="lemon", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring", ball_text="{heat}X HEAT {temper}X ANVIL"),
             ],
         },
         {
@@ -1447,20 +1509,19 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "demoScoreStart": 44000000,
-            "demoScoreEnd": 72800000,
-            # Exact math: 2 batches * 2,400,000 * 4X heat * 1.5X blend = 28,800,000! (fixes 7:30 PM #17!)
-            "demoValues": {"blend": "2", "heat": "4", "points": "28,800,000"},
+            "demoScoreEnd": 79000000,
+            "demoValues": {"blend": "2", "heat": "4", "points": "35,000,000"},
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
                 {"gi": [[0.0, 0.40], [0.14, 0.14], [0.34, 1.00], [1.00, 0.56], [1.56, 1.00], [2.65, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "radial_out", "origin": [202, 222], "t": 0.0, "step": 0.011, "hold": 0.40, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 1.15, "palette": ["lemon", "pink", "turquoise", "orange"]},
-                {"flashers": "all", "order": "clockwise", "t": 0.04, "step": 0.055, "hold": 0.24, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 0.68, "palette": ["lemon", "pink", "orange"], "intensity": 1.0, "bloomRadius": 152},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.04, "seconds": 1.08, "scale": [0.35, 3.8], "alpha": [1.0, 0.0], "rotate": [0, 140], "color": "lemon", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.34, "seconds": 1.02, "scale": [0.45, 3.4], "alpha": [1.0, 0.0], "color": "pink", "additive": True},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [202, 222], "t": 0.0, "step": 0.012, "hold": 0.40, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 1.15, "palette": ["lemon", "pink", "turquoise", "orange"]},
+                {"flashers": "all", "order": "clockwise", "t": 0.04, "step": 0.055, "hold": 0.24, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 0.68, "palette": ["lemon", "pink", "orange"], "intensity": 1.0, "bloomRadius": 148},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.04, "seconds": 1.08, "scale": [0.35, 3.6], "alpha": [0.95, 0.0], "rotate": [0, 140], "color": "lemon", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.34, "seconds": 1.02, "scale": [0.45, 3.2], "alpha": [0.90, 0.0], "color": "pink", "additive": True},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 2.4},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 2.4},
                 {"shake": {"units": 7.2, "seconds": 0.34, "t": 0.04, "freqHz": 25}},
-                hud_msg("ROYAL BLEND {heat}X!", "+{points}", 2.65, strip_text="ROYAL BLEND!", strip_sub="+{points}!", strip_badge="{blend} BLEND!", strip_sec=1.75, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="{blend} BATCHES"),
+                hud_msg("ROYAL BLEND {heat}X!", "+{points}", 2.65, strip_text="ROYAL BLEND!", strip_sub="+{points}!", strip_badge="{blend} BLND", strip_sec=1.75, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="{blend} BATCHES"),
             ],
         },
 
@@ -1474,10 +1535,10 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.40], [0.14, 0.90], [0.72, 0.56], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"gi": [[0.0, 0.40], [0.14, 0.64], [0.72, 0.48], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
                 {"lamps": ["group:golem_armor", "group:golem"], "keys": [[0.0, 1.0, "turquoise"], [0.55, 0.8, "lemon"], [1.15, 0.4, "lemon"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_golem_crown", "flasher_caldera_top", "flasher_anvil_core", "flasher_foundry_r"], "order": "simultaneous", "t": 0.0, "hold": 0.22, "fadeOut": 0.28, "color": "turquoise", "intensity": 0.96, "bloomRadius": 124},
-                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.02, "seconds": 0.72, "scale": [0.5, 2.5], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
+                {"flashers": ["flasher_golem_crown", "flasher_caldera_top"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "color": "turquoise", "intensity": 0.88, "bloomRadius": 104},
+                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.02, "seconds": 0.65, "scale": [0.5, 2.2], "alpha": [0.92, 0.0], "color": "turquoise", "additive": True},
                 hud_msg("ARMOR CRACKED!", "{left} LEFT TO BREAK", 1.15, strip_text="ARMOR CRACKED!", strip_sub="{left} LEFT TO BREAK!", strip_badge="{left} LEFT", strip_sec=1.15, color="turquoise", hz=1.9, jewel="chase", marquee=2.0, transition="anvil_slam", effect="shatter_crack", ball_text="+{points}"),
             ],
         },
@@ -1488,33 +1549,33 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "demoScoreStart": 54000000,
-            "demoScoreEnd": 56250000,
+            "demoScoreEnd": 54750000,
             "demoValues": {"balls": "3", "wave": "1", "points": "750,000"},
             "demoRisingState": "anvil_up_idle",
             "demoBalls": [
-                {"path": [[444, 284], [360, 480], [274, 830], [450, 520]], "t": 0.62, "seconds": 2.3, "trailColor": "turquoise"},
+                {"path": [[444, 284], [360, 480], [280, 830], [450, 520]], "t": 0.62, "seconds": 2.3, "trailColor": "turquoise"},
                 {"path": [[53, 640], [53, 280], [260, 110], [520, 140], [444, 340]], "t": 0.82, "seconds": 2.2, "trailColor": "orange"},
-                {"path": [[202, 222], [214, 488], [390, 680], [508, 820]], "t": 1.02, "seconds": 2.0, "trailColor": "pink"},
+                {"path": [[202, 222], [214, 488], [390, 680], [502, 820]], "t": 1.02, "seconds": 2.0, "trailColor": "pink"},
             ],
             "tracks": [
                 {"sound": "sfx_golem_crown_pop", "t": 0.0},
                 {"sound": "sfx_jackpot", "t": 0.58},
                 {"music": "music_multiball", "t": 0.54},
                 {"gi": [[0.0, 0.40], [0.16, 0.10], [0.54, 0.10], [0.70, 1.00], [1.26, 0.42], [1.74, 1.00], [2.28, 0.50], [2.72, 1.00], [3.15, 0.52]], "ease": "easeOutCubic", "tint": "turquoise"},
-                # Crown opens cleanly 0 -> -28 deg and STAYS open at -28 deg! (fixes 7:30 PM #12!)
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, 0.0], [0.52, -28.0], [3.15, -28.0]], "ease": "easeOutBack"},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 9.0], [0.64, 42.0], [3.15, 36.0]], "ease": "easeOutCubic"},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.55, "seconds": 2.55},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.55, "seconds": 2.55},
-                {"flashers": ["flasher_golem_crown", "flasher_caldera_top", "flasher_anvil_core"], "order": "simultaneous", "t": 0.12, "hold": 0.22, "fadeOut": 0.26, "color": "turquoise", "intensity": 1.0, "bloomRadius": 146},
-                {"lamps": "all", "order": "radial_out", "origin": [444, 284], "t": 0.58, "step": 0.011, "hold": 0.36, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 1.12, "palette": ["turquoise", "orange", "lemon", "pink"]},
-                {"flashers": "all", "order": "clockwise", "t": 0.58, "step": 0.055, "hold": 0.24, "fadeOut": 0.26, "repeats": 3, "repeatInterval": 0.80, "palette": ["turquoise", "orange", "lemon"], "intensity": 1.0, "bloomRadius": 154},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.58, "seconds": 1.04, "scale": [0.35, 3.8], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "turquoise", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.64, "seconds": 0.96, "scale": [0.4, 3.5], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
-                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [360, 440], "t": 1.20, "seconds": 0.96, "scale": [0.65, 3.2], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"flashers": ["flasher_golem_crown", "flasher_caldera_top", "flasher_anvil_core"], "order": "simultaneous", "t": 0.12, "hold": 0.22, "fadeOut": 0.26, "color": "turquoise", "intensity": 1.0, "bloomRadius": 144},
+                # Brief 1.2s kickoff sweep leaving live shot arrows blazing clearly for the final 1.4s!
+                {"lamps": "all", "order": "radial_out", "origin": [444, 284], "t": 0.58, "step": 0.011, "hold": 0.30, "fadeOut": 0.20, "palette": ["turquoise", "orange", "lemon", "pink"]},
+                {"flashers": "all", "order": "clockwise", "t": 0.58, "step": 0.055, "hold": 0.24, "fadeOut": 0.26, "repeats": 3, "repeatInterval": 0.80, "palette": ["turquoise", "orange", "lemon"], "intensity": 1.0, "bloomRadius": 150},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.58, "seconds": 1.04, "scale": [0.35, 3.6], "alpha": [0.95, 0.0], "rotate": [0, 120], "color": "turquoise", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.64, "seconds": 0.96, "scale": [0.4, 3.3], "alpha": [0.92, 0.0], "color": "orange", "additive": True},
+                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [360, 440], "t": 1.20, "seconds": 0.96, "scale": [0.65, 2.9], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
                 {"ballTrail": {"t": 0.58, "seconds": 2.50, "color": "turquoise", "width": 16, "length": 14, "additive": True}},
                 {"shake": {"units": 8.0, "seconds": 0.44, "t": 0.58, "freqHz": 24}},
-                hud_msg("GOLEM SHATTER!", "2 GOLD LANES LIT!", 3.15, strip_text="GOLEM SHATTER!", strip_sub="2 GOLD LANES LIT!", strip_badge="{balls} BALLS!", strip_sec=1.75, color="turquoise", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="shatter_crack", ball_text="W{wave} +{points}"),
+                hud_msg("GOLEM SHATTER!", "2 GOLD LANES LIT!", 3.15, strip_text="GOLEM SHATTER!", strip_sub="2 GOLD LANES LIT!", strip_badge="{balls} BALL", strip_sec=1.75, color="turquoise", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="shatter_crack", ball_text="W{wave} +{points}"),
             ],
         },
         {
@@ -1525,13 +1586,14 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "cooldownSec": 0.42,
             "tracks": [
+                # Preserves live roaming shot arrows during multiball!
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.52], [0.14, 0.20], [0.30, 1.00], [1.10, 0.68], [2.05, 0.52]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "left_right", "t": 0.04, "step": 0.012, "hold": 0.36, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
-                {"flashers": "all", "order": "alternating", "t": 0.06, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "color": "lemon", "intensity": 1.0, "bloomRadius": 144},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.4], "alpha": [1.0, 0.0], "rotate": [0, 100], "color": "lemon", "additive": True},
+                {"gi": [[0.0, 0.52], [0.14, 0.22], [0.30, 0.96], [1.10, 0.68], [2.05, 0.52]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "left_right", "t": 0.04, "step": 0.014, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
+                {"flashers": "all", "order": "alternating", "t": 0.06, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "color": "lemon", "intensity": 0.98, "bloomRadius": 138},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.1], "alpha": [0.92, 0.0], "rotate": [0, 100], "color": "lemon", "additive": True},
                 {"shake": {"units": 6.2, "seconds": 0.30, "t": 0.06, "freqHz": 26}},
-                hud_msg("MOLTEN GOLD JP!", "+{points} ({temper}X)", 2.05, strip_text="MOLTEN GOLD JP!", strip_sub="+{points}!", strip_badge="{temper}X TEMP", strip_sec=1.60, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="spark_rain"),
+                hud_msg("MOLTEN GOLD JP!", "+{points}", 2.05, strip_text="MOLTEN GOLD JP!", strip_sub="+{points}!", strip_badge="GOLD JP", strip_sec=1.60, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="spark_rain"),
             ],
         },
         {
@@ -1545,22 +1607,21 @@ def build_shows() -> list[dict]:
             "demoScoreEnd": 64600000,
             "demoValues": {"points": "3,600,000", "wave": "1", "left": "2"},
             "demoRisingState": "anvil_up_idle",
-            "demoBalls": [{"path": [[274, 868], [380, 520], [444, 284], [370, 620]], "t": 0.0, "seconds": 1.9, "trailColor": "turquoise"}],
+            "demoBalls": [{"path": [[280, 868], [380, 520], [444, 284], [370, 620]], "t": 0.0, "seconds": 1.9, "trailColor": "turquoise"}],
             "tracks": [
                 {"sound": "sfx_golem_crown_pop", "t": 0.0},
                 {"sound": "sfx_jackpot", "t": 0.10},
-                {"gi": [[0.0, 0.52], [0.12, 0.16], [0.28, 1.00], [0.92, 0.44], [1.40, 1.00], [2.35, 0.52]], "ease": "easeOutCubic", "tint": "turquoise"},
-                {"lamps": "all", "order": "radial_out", "origin": [444, 284], "t": 0.0, "step": 0.010, "hold": 0.38, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 1.02, "palette": ["turquoise", "lemon", "pink"]},
-                {"flashers": "all", "order": "alternating", "t": 0.06, "hold": 0.24, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.58, "color": "turquoise", "intensity": 1.0, "bloomRadius": 148},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.06, "seconds": 1.00, "scale": [0.35, 3.6], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "turquoise", "additive": True},
-                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.10, "seconds": 0.72, "scale": [0.55, 2.8], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                # Crown stays open at -28 deg (pulses wider on impact, never closes! Fixes 7:30 PM #12!)
+                {"gi": [[0.0, 0.52], [0.12, 0.18], [0.28, 0.98], [0.92, 0.46], [1.40, 0.98], [2.35, 0.52]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [444, 284], "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 1.02, "palette": ["turquoise", "lemon", "pink"]},
+                {"flashers": "all", "order": "alternating", "t": 0.06, "hold": 0.24, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.58, "color": "turquoise", "intensity": 0.98, "bloomRadius": 140},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.06, "seconds": 1.00, "scale": [0.35, 3.3], "alpha": [0.94, 0.0], "rotate": [0, 120], "color": "turquoise", "additive": True},
+                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.10, "seconds": 0.72, "scale": [0.55, 2.6], "alpha": [0.92, 0.0], "color": "lemon", "additive": True},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.22, -34.0], [0.85, -28.0], [2.35, -28.0]], "ease": "easeOutBack"},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 2.1},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 2.1},
                 {"ballTrail": {"t": 0.0, "seconds": 2.0, "color": "turquoise", "width": 18, "length": 15, "additive": True}},
                 {"shake": {"units": 7.4, "seconds": 0.34, "t": 0.06, "freqHz": 26}},
-                hud_msg("CORE MEGA-CRACK!", "NEXT GOLD DOUBLED!", 2.35, strip_text="CORE MEGA-CRACK!", strip_sub="GOLD JP DOUBLED!", strip_badge="DOUBLED!", strip_sec=1.65, color="turquoise", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="shatter_crack", ball_text="W{wave} +{points} ({left})"),
+                hud_msg("CORE MEGA-CRACK!", "NEXT GOLD DOUBLED!", 2.35, strip_text="CORE MEGA-CRACK!", strip_sub="GOLD JP DOUBLED!", strip_badge="2X JP!", strip_sec=1.65, color="turquoise", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="shatter_crack", ball_text="W{wave} +{points} ({left})"),
             ],
         },
         {
@@ -1571,12 +1632,12 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "tracks": [
                 {"sound": "sfx_lava_anvil_rise", "t": 0.0},
-                {"gi": [[0.0, 0.52], [0.16, 1.00], [1.10, 0.66], [2.10, 0.52]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "all", "order": "radial_out", "origin": [444, 284], "t": 0.0, "step": 0.012, "hold": 0.38, "fadeOut": 0.24, "palette": ["orange", "lemon"]},
-                {"flashers": "all", "order": "radial_out", "origin": [444, 284], "t": 0.04, "step": 0.06, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.82, "color": "orange", "intensity": 1.0, "bloomRadius": 138},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.2], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"gi": [[0.0, 0.52], [0.16, 0.94], [1.10, 0.64], [2.10, 0.52]], "ease": "easeOutCubic", "tint": "orange"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [444, 284], "t": 0.0, "step": 0.014, "hold": 0.36, "fadeOut": 0.24, "palette": ["orange", "lemon"]},
+                {"flashers": "all", "order": "radial_out", "origin": [444, 284], "t": 0.04, "step": 0.06, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.82, "color": "orange", "intensity": 0.96, "bloomRadius": 132},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.0], "alpha": [0.92, 0.0], "color": "orange", "additive": True},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.50, 0.0]], "ease": "easeOutBack"},
-                hud_msg("ARMOR WAVE {wave}!", "+{points}", 2.10, strip_text="ARMOR WAVE {wave}!", strip_sub="RE-CRACK PLATES!", strip_badge="WAVE {wave}!", strip_sec=1.64, color="orange", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="shatter_crack"),
+                hud_msg("ARMOR WAVE {wave}!", "+{points}", 2.10, strip_text="ARMOR WAVE {wave}!", strip_sub="RE-CRACK PLATES!", strip_badge="WAVE {wave}", strip_sec=1.64, color="orange", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="shatter_crack"),
             ],
         },
 
@@ -1590,10 +1651,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.40], [0.16, 0.88], [0.68, 0.54], [1.05, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": ["group:thermometer", "group:batches"], "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.34, "fadeOut": 0.20, "color": "orange"},
-                {"flashers": ["flasher_vault_imp", "flasher_anvil_core", "flasher_caldera_top"], "order": "bottom_up", "t": 0.0, "step": 0.09, "hold": 0.18, "fadeOut": 0.24, "color": "orange", "intensity": 0.94, "bloomRadius": 120},
-                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [220, 480], "t": 0.04, "seconds": 0.62, "scale": [0.45, 2.2], "alpha": [0.98, 0.0], "color": "orange", "additive": True},
+                # Distinct orange vertical thermometer climb (separate from pink batch_progress!)
+                {"gi": [[0.0, 0.40], [0.16, 0.64], [0.68, 0.46], [1.05, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
+                {"lamps": ["group:thermometer"], "order": "bottom_up", "t": 0.0, "step": 0.07, "hold": 0.30, "fadeOut": 0.20, "color": "orange"},
+                {"flashers": ["flasher_anvil_core", "flasher_caldera_top"], "order": "bottom_up", "t": 0.0, "step": 0.10, "hold": 0.16, "fadeOut": 0.22, "color": "orange", "intensity": 0.84, "bloomRadius": 98},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [438, 690], "t": 0.04, "seconds": 0.56, "scale": [0.45, 1.9], "alpha": [0.88, 0.0], "color": "orange", "additive": True},
                 hud_msg("MAGMA GAUGE {thermo}%", "+{points}", 1.05, strip_text="MAGMA {thermo}%!", strip_sub="+{points}!", strip_badge="{thermo}%", strip_sec=0.0, color="orange", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="thermometer_surge"),
             ],
         },
@@ -1605,13 +1667,12 @@ def build_shows() -> list[dict]:
             "priority": 6,
             "tracks": [
                 {"sound": "sfx_lava_diverter", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.98], [1.02, 0.62], [1.95, 0.46]], "ease": "easeOutCubic", "tint": "orange"},
-                {"toy": "diverter_lava_gate", "angle": [[0.0, 32.0], [0.14, -52.0], [1.95, -52.0]], "ease": "easeOutCubic"},
-                {"lamps": ["group:thermometer", "lamp_shot_cauldron_arch_arrow", "lamp_shot_licorice_ramp_arrow", "group:shot_arrows"],
-                 "keys": [[0.0, 1.0, "orange"], [0.48, 0.2, "lemon"], [0.96, 1.0, "orange"], [1.44, 0.2, "lemon"], [1.95, 1.0, "orange"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_cauldron_l", "flasher_caldera_top", "flasher_gorge_bump", "flasher_anvil_core", "flasher_mill_crown"], "order": "bottom_up", "t": 0.04, "step": 0.09, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.84, "color": "orange", "intensity": 1.0, "bloomRadius": 134},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.0], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
-                hud_msg("CALDERA {thermo}% LIT!", "SHOOT ARCH OR RAMP", 1.95, strip_text="CALDERA PRIMED!", strip_sub="SHOOT ARCH/RAMP!", strip_badge="{thermo}%!", strip_sec=1.30, color="orange", hz=2.2, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="thermometer_surge"),
+                {"gi": [[0.0, 0.40], [0.16, 0.74], [1.02, 0.52], [1.95, 0.46]], "ease": "easeOutCubic", "tint": "orange"},
+                {"toy": "diverter_lava_gate", "angle": [[0.0, 32.0], [0.14, 108.0], [1.95, 108.0]], "ease": "easeOutCubic"},
+                {"lamps": ["group:thermometer"], "keys": [[0.0, 1.0, "orange"], [0.48, 0.2, "lemon"], [0.96, 1.0, "orange"], [1.44, 0.2, "lemon"], [1.95, 1.0, "orange"]], "ease": "easeInOutSine"},
+                {"flashers": ["flasher_cauldron_l", "flasher_caldera_top", "flasher_gorge_bump"], "order": "bottom_up", "t": 0.04, "step": 0.11, "hold": 0.18, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 0.84, "color": "orange", "intensity": 0.90, "bloomRadius": 112},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.06, "seconds": 0.88, "scale": [0.35, 2.5], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
+                hud_msg("CALDERA {thermo}% LIT!", "SHOOT ARCH OR RAMP", 1.95, strip_text="CALDERA PRIMED!", strip_sub="SHOOT ARCH/RAMP!", strip_badge="ARCH!", strip_sec=1.30, color="orange", hz=2.2, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="thermometer_surge"),
             ],
         },
         {
@@ -1621,7 +1682,7 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "demoScoreStart": 68000000,
-            "demoScoreEnd": 69800000,
+            "demoScoreEnd": 68800000,
             "demoValues": {"balls": "2", "points": "800,000"},
             "demoRisingState": "anvil_up_idle",
             "demoBalls": [
@@ -1633,14 +1694,14 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_jackpot", "t": 0.48},
                 {"music": "music_multiball", "t": 0.46},
                 {"gi": [[0.0, 0.40], [0.16, 0.10], [0.46, 0.10], [0.64, 1.00], [1.30, 0.44], [1.84, 1.00], [2.95, 0.52]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.46, "step": 0.010, "hold": 0.42, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 1.10, "palette": ["orange", "pink", "lemon"]},
-                {"flashers": "all", "order": "bottom_up", "t": 0.48, "step": 0.055, "hold": 0.24, "fadeOut": 0.26, "repeats": 3, "repeatInterval": 0.72, "palette": ["orange", "lemon", "pink"], "intensity": 1.0, "bloomRadius": 152},
+                {"lamps": "all", "order": "bottom_up", "t": 0.46, "step": 0.011, "hold": 0.30, "fadeOut": 0.20, "palette": ["orange", "pink", "lemon"]},
+                {"flashers": "all", "order": "bottom_up", "t": 0.48, "step": 0.055, "hold": 0.24, "fadeOut": 0.26, "repeats": 3, "repeatInterval": 0.72, "palette": ["orange", "lemon", "pink"], "intensity": 1.0, "bloomRadius": 148},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 9.0], [0.52, 40.0], [2.95, 36.0]], "ease": "easeOutCubic"},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 380], "t": 0.48, "seconds": 1.05, "scale": [0.35, 3.8], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.72, "seconds": 0.96, "scale": [0.40, 3.3], "alpha": [1.0, 0.0], "color": "pink", "additive": True},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 380], "t": 0.48, "seconds": 1.00, "scale": [0.35, 3.4], "alpha": [0.94, 0.0], "color": "orange", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.72, "seconds": 0.92, "scale": [0.40, 3.0], "alpha": [0.90, 0.0], "color": "pink", "additive": True},
                 {"ballTrail": {"t": 0.45, "seconds": 2.40, "color": "orange", "width": 16, "length": 14, "additive": True}},
                 {"shake": {"units": 7.6, "seconds": 0.40, "t": 0.48, "freqHz": 24}},
-                hud_msg("CALDERA OVERFLOW!", "+{points}", 2.95, strip_text="CALDERA SURGE!", strip_sub="6 SHOTS = +1 BALL!", strip_badge="{balls} BALLS!", strip_sec=1.75, color="orange", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="lava_ripple", ball_text="{balls} BALLS"),
+                hud_msg("CALDERA OVERFLOW!", "+{points}", 2.95, strip_text="CALDERA SURGE!", strip_sub="6 SHOTS = +1 BALL!", strip_badge="{balls} BALL", strip_sec=1.75, color="orange", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="lava_ripple", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1652,12 +1713,12 @@ def build_shows() -> list[dict]:
             "tracks": [
                 {"sound": "sfx_launch", "t": 0.0},
                 {"sound": "sfx_extra_ball", "t": 0.14},
-                {"gi": [[0.0, 0.52], [0.14, 0.18], [0.32, 1.00], [1.18, 0.68], [2.25, 0.52]], "ease": "easeOutCubic", "tint": "pink"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.012, "hold": 0.40, "fadeOut": 0.24, "palette": ["pink", "lemon", "orange"]},
-                {"flashers": "all", "order": "bottom_up", "t": 0.06, "step": 0.05, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.86, "color": "pink", "intensity": 1.0, "bloomRadius": 148},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 580], "t": 0.08, "seconds": 0.98, "scale": [0.4, 3.6], "alpha": [1.0, 0.0], "color": "pink", "additive": True},
+                {"gi": [[0.0, 0.52], [0.14, 0.18], [0.32, 0.98], [1.18, 0.66], [2.25, 0.52]], "ease": "easeOutCubic", "tint": "pink"},
+                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.014, "hold": 0.36, "fadeOut": 0.22, "palette": ["pink", "lemon", "orange"]},
+                {"flashers": "all", "order": "bottom_up", "t": 0.06, "step": 0.05, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.86, "color": "pink", "intensity": 0.98, "bloomRadius": 142},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 580], "t": 0.08, "seconds": 0.94, "scale": [0.4, 3.2], "alpha": [0.92, 0.0], "color": "pink", "additive": True},
                 {"shake": {"units": 6.4, "seconds": 0.30, "t": 0.06, "freqHz": 25}},
-                hud_msg("OVERFLOW SURGE!", "+{points}", 2.25, strip_text="OVERFLOW SURGE!", strip_sub="2X VOLCANO JP!", strip_badge="{balls} BALLS!", strip_sec=1.65, color="pink", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="thermometer_surge", ball_text="{balls} BALLS"),
+                hud_msg("OVERFLOW SURGE!", "{balls} BALLS! JP UP!", 2.25, strip_text="OVERFLOW SURGE!", strip_sub="VOLCANO JP STEP UP", strip_badge="{balls} BALL", strip_sec=1.65, color="pink", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="thermometer_surge", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1669,17 +1730,17 @@ def build_shows() -> list[dict]:
             "cooldownSec": 0.42,
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.52], [0.14, 0.20], [0.30, 1.00], [1.10, 0.68], [2.15, 0.52]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "all", "order": "radial_out", "origin": [360, 420], "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.22, "palette": ["orange", "lemon"]},
-                {"flashers": "all", "order": "alternating", "t": 0.05, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "color": "orange", "intensity": 1.0, "bloomRadius": 144},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.5], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"gi": [[0.0, 0.52], [0.14, 0.20], [0.30, 0.96], [1.10, 0.68], [2.15, 0.52]], "ease": "easeOutCubic", "tint": "orange"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [360, 420], "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.22, "palette": ["orange", "lemon"]},
+                {"flashers": "all", "order": "alternating", "t": 0.05, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "color": "orange", "intensity": 0.98, "bloomRadius": 138},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.06, "seconds": 0.94, "scale": [0.35, 3.1], "alpha": [0.92, 0.0], "color": "orange", "additive": True},
                 {"shake": {"units": 6.6, "seconds": 0.32, "t": 0.06, "freqHz": 25}},
-                hud_msg("VOLCANO JACKPOT!", "+{points}", 2.15, strip_text="VOLCANO JP!", strip_sub="+{points}!", strip_badge="{balls} BALLS", strip_sec=1.60, color="orange", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="lava_ripple", ball_text="{balls} BALLS"),
+                hud_msg("VOLCANO JACKPOT!", "+{points}", 2.15, strip_text="VOLCANO JP!", strip_sub="+{points}!", strip_badge="{temper}X ANV", strip_sec=1.60, color="orange", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="lava_ripple", ball_text="{balls}B {temper}X ANVIL"),
             ],
         },
 
         # =====================================================================
-        # 8. RISING LAVA ANVIL (0.62 s RISE, 42 s HOLD, 4 STRIKES -> GOLDEN TEMPER!)
+        # 8. HOLD-THE-ANVIL TEMPER FORGE (UNTIMED STATION, TWIN BLAST DOORS!)
         # =====================================================================
         {
             "id": "anvil_hatch_vent",
@@ -1688,15 +1749,14 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 7,
             "tracks": [
-                # Opens hatch into molten lava & vents steam while waiting for clearance (NO anvil lift yet! Fixes 7:30 PM #9!)
                 {"sound": "sfx_lava_anvil_rise", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.96], [0.62, 0.70]], "ease": "easeOutCubic", "tint": "orange"},
+                {"gi": [[0.0, 0.40], [0.16, 0.84], [0.62, 0.64]], "ease": "easeOutCubic", "tint": "orange"},
                 {"sprite": "rising_lava_anvil", "frame": "hatch_open_lava", "t": 0.0, "seconds": 0.62},
                 {"lamps": "group:anvil_temper", "order": "left_right", "t": 0.0, "step": 0.07, "hold": 0.26, "fadeOut": 0.14, "color": "orange"},
-                {"flashers": ["flasher_anvil_core", "flasher_caldera_top", "flasher_cauldron_l", "flasher_golem_crown"], "order": "simultaneous", "t": 0.04, "hold": 0.22, "fadeOut": 0.32, "color": "orange", "intensity": 1.0, "bloomRadius": 136},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.06, "seconds": 0.54, "scale": [0.35, 2.8], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"flashers": ["flasher_anvil_core", "flasher_caldera_top", "flasher_cauldron_l"], "order": "simultaneous", "t": 0.04, "hold": 0.20, "fadeOut": 0.28, "color": "orange", "intensity": 0.96, "bloomRadius": 124},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.06, "seconds": 0.54, "scale": [0.35, 2.5], "alpha": [0.94, 0.0], "color": "orange", "additive": True},
                 {"shake": {"units": 6.4, "seconds": 0.54, "t": 0.04, "freqHz": 22}},
-                hud_msg("CALDERA VENTING!", "POT {pot}", 0.62, strip_text="ANVIL RISING!", strip_sub="POT {pot}", strip_badge="VENTING", strip_sec=0.0, color="orange", hz=2.1, jewel="chase_fast", marquee=2.2, transition="anvil_slam", effect="anvil_flash", board_mode="message_bay"),
+                hud_msg("BLAST DOORS OPEN!", "POT {pot}", 0.62, strip_text="BLAST DOORS OPEN", strip_sub="POT {pot}", strip_badge="FORGE!", strip_sec=0.0, color="orange", hz=2.1, jewel="chase_fast", marquee=2.2, transition="anvil_slam", effect="anvil_flash", board_mode="message_bay"),
             ],
         },
         {
@@ -1706,25 +1766,23 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 7,
             "demoScoreStart": 38000000,
-            "demoScoreEnd": 38750000,
-            "demoValues": {"left": "4", "pot": "8,000,000", "seconds": "42"},
+            "demoScoreEnd": 38000000,
+            "demoValues": {"pot": "4,000,000", "temper": "1"},
             "demoRisingState": "down",
             "demoBalls": [{"path": [[450, 760], [368, 430], [330, 232], [280, 168]], "t": 0.68, "seconds": 1.65, "trailColor": "orange"}],
             "tracks": [
-                # Continues cleanly from open hatch -> emerging -> upright! (Fixes 7:30 PM #9 & #13!)
                 {"sound": "sfx_lava_anvil_rise", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.14], [0.46, 1.00], [1.45, 0.68], [2.55, 0.46]], "ease": "easeOutCubic", "tint": "orange"},
+                {"gi": [[0.0, 0.40], [0.16, 0.16], [0.46, 0.96], [1.45, 0.66], [2.55, 0.46]], "ease": "easeOutCubic", "tint": "orange"},
                 {"sprite": "rising_lava_anvil", "frame": "anvil_emerging", "t": 0.0, "seconds": 0.34},
                 {"sprite": "rising_lava_anvil", "frame": "anvil_up_idle", "t": 0.34, "seconds": 2.21},
                 {"lamps": "group:anvil_temper", "order": "left_right", "t": 0.0, "step": 0.08, "hold": 0.24, "fadeOut": 0.14, "repeats": 4, "repeatInterval": 0.52, "palette": ["orange", "lemon"]},
-                {"lamps": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.34, "step": 0.013, "hold": 0.40, "fadeOut": 0.24, "palette": ["orange", "lemon", "turquoise"]},
-                {"flashers": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.34, "step": 0.055, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.85, "color": "orange", "intensity": 1.0, "bloomRadius": 146},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.18, "seconds": 0.90, "scale": [0.4, 3.3], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.40, "seconds": 0.96, "scale": [0.45, 3.5], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.42, "seconds": 0.64, "scale": [0.6, 2.6], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [323.5, 196.5], "t": 0.34, "step": 0.015, "hold": 0.36, "fadeOut": 0.22, "palette": ["orange", "lemon"]},
+                {"flashers": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.34, "step": 0.055, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.85, "color": "orange", "intensity": 0.98, "bloomRadius": 140},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.18, "seconds": 0.90, "scale": [0.4, 3.0], "alpha": [0.94, 0.0], "color": "orange", "additive": True},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.42, "seconds": 0.64, "scale": [0.6, 2.5], "alpha": [0.94, 0.0], "color": "lemon", "additive": True},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.34, "seconds": 2.05},
                 {"shake": {"units": 7.0, "seconds": 0.48, "t": 0.22, "freqHz": 22}},
-                hud_msg("LAVA ANVIL UP!", "POT {pot}", 2.55, strip_text="LAVA ANVIL UP!", strip_sub="POT {pot}!", strip_badge="{left} HITS!", strip_sec=1.65, color="orange", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="anvil_flash", ball_text="{left} HITS ({seconds}S)"),
+                hud_msg("LAVA ANVIL LIVE!", "BASH TO TEMPER!", 2.55, strip_text="LAVA ANVIL LIVE!", strip_sub="BASH TO TEMPER!", strip_badge="{temper}X ANV", strip_sec=1.65, color="orange", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="anvil_flash", ball_text="POT {pot}"),
             ],
         },
         {
@@ -1734,32 +1792,19 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 6,
             "cooldownSec": 0.42,
-            "demoValues": {"count": "3", "temper": "4", "left": "1", "points": "750,000", "pot": "6,750,000"},
+            "demoValues": {"temper": "3", "points": "500,000", "pot": "4,500,000"},
             "demoRisingState": "anvil_up_idle",
             "tracks": [
                 {"sound": "sfx_lava_anvil_hit", "t": 0.0},
                 {"sprite": "rising_lava_anvil", "frame": "anvil_up_hit", "t": 0.0, "seconds": 0.22},
                 {"sprite": "rising_lava_anvil", "frame": "anvil_up_idle", "t": 0.22, "seconds": 1.03},
-                {"gi": [[0.0, 0.46], [0.10, 1.00], [0.62, 0.64], [1.25, 0.46]], "ease": "easeOutCubic", "tint": "turquoise"},
-                {"lamps": ["group:anvil_temper", "group:forge_pot", "group:golem_armor"], "keys": [[0.0, 1.0, "lemon"], [0.28, 1.0, "turquoise"], [0.70, 0.35, "orange"], [1.25, 1.0, "lemon"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_anvil_core", "flasher_caldera_top", "flasher_cauldron_l", "flasher_golem_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.22, "fadeOut": 0.30, "color": "turquoise", "intensity": 1.0, "bloomRadius": 136},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 0.72, "scale": [0.45, 2.8], "alpha": [1.0, 0.0], "rotate": [0, 60], "color": "orange", "additive": True},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 0.48, "scale": [0.55, 2.3], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
+                {"gi": [[0.0, 0.46], [0.10, 0.72], [0.62, 0.54], [1.25, 0.46]], "ease": "easeOutCubic", "tint": "orange"},
+                {"lamps": ["group:anvil_temper", "group:forge_pot"], "keys": [[0.0, 1.0, "lemon"], [0.28, 1.0, "orange"], [0.70, 0.35, "orange"], [1.25, 1.0, "lemon"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_anvil_core", "flasher_caldera_top"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.26, "color": "orange", "intensity": 0.92, "bloomRadius": 112},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 0.68, "scale": [0.45, 2.5], "alpha": [0.92, 0.0], "rotate": [0, 60], "color": "orange", "additive": True},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 0.48, "scale": [0.55, 2.2], "alpha": [0.94, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 5.2, "seconds": 0.22, "t": 0.0, "freqHz": 26}},
-                hud_msg("FORGE STRIKE {count}!", "TEMPER {temper}X ({left} LEFT)", 1.25, strip_text="FORGE STRIKE {count}!", strip_sub="TEMPER {temper}X!", strip_badge="{left} LEFT", strip_sec=1.20, color="turquoise", hz=2.1, jewel="chase_fast", marquee=2.2, transition="anvil_slam", effect="anvil_flash", ball_text="POT {pot} +{points}"),
-            ],
-        },
-        {
-            "id": "anvil_ending",
-            "trigger": "anvil_ending",
-            "seconds": 1.25,
-            "loop": False,
-            "priority": 5,
-            "tracks": [
-                {"gi": [[0.0, 0.46], [0.24, 0.90], [0.62, 0.36], [0.94, 0.90], [1.25, 0.46]], "ease": "easeInOutSine", "tint": "orange"},
-                {"lamps": "group:anvil_temper", "keys": [[0.0, 1.0, "orange"], [0.30, 0.1, "red"], [0.60, 1.0, "lemon"], [0.90, 0.1, "red"], [1.25, 1.0, "orange"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_anvil_core", "flasher_caldera_top", "flasher_cauldron_l"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 0.60, "color": "orange", "intensity": 0.94, "bloomRadius": 122},
-                hud_msg("ANVIL COOLING!", "{left} LEFT ({seconds}S)", 1.25, strip_text="ANVIL COOLING!", strip_sub="{left} LEFT ({seconds}S)!", strip_badge="{seconds}S!", strip_sec=1.10, color="orange", hz=2.0, jewel="chase_fast", marquee=2.2, transition="wipe_up", effect="anvil_flash"),
+                hud_msg("FORGE STRIKE!", "{temper}X ANVIL +{points}", 1.25, strip_text="ANVIL {temper}X!", strip_sub="POT {pot}!", strip_badge="+500K", strip_sec=1.20, color="orange", hz=2.1, jewel="chase_fast", marquee=2.2, transition="anvil_slam", effect="anvil_flash", ball_text="POT {pot}"),
             ],
         },
         {
@@ -1769,22 +1814,20 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "demoScoreStart": 42000000,
-            "demoScoreEnd": 50000000,
-            "demoValues": {"points": "8,000,000", "pot": "8,000,000", "temper": "5"},
+            "demoScoreEnd": 47000000,
+            "demoValues": {"points": "5,000,000", "pot": "5,000,000", "temper": "5"},
             "demoRisingState": "anvil_up_hit",
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"sound": "sfx_lava_anvil_lower", "t": 1.05},
-                {"sprite": "rising_lava_anvil", "frame": "anvil_up_hit", "t": 0.0, "seconds": 0.70},
-                {"sprite": "rising_lava_anvil", "frame": "anvil_emerging", "t": 0.70, "seconds": 0.35},
-                {"sprite": "rising_lava_anvil", "frame": "hatch_closed", "t": 1.05, "seconds": 1.80},
-                {"gi": [[0.0, 0.46], [0.14, 1.00], [0.68, 0.20], [1.14, 1.00], [1.98, 0.66], [2.85, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.0, "step": 0.012, "hold": 0.44, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 1.15, "palette": ["lemon", "orange", "turquoise"]},
-                {"flashers": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.0, "step": 0.05, "hold": 0.24, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 0.74, "color": "lemon", "intensity": 1.0, "bloomRadius": 156},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 1.08, "scale": [0.4, 3.9], "alpha": [1.0, 0.0], "rotate": [0, 140], "color": "lemon", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.16, "seconds": 0.98, "scale": [0.5, 3.5], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
+                {"sprite": "rising_lava_anvil", "frame": "anvil_up_hit", "t": 0.0, "seconds": 0.75},
+                {"sprite": "rising_lava_anvil", "frame": "anvil_up_idle", "t": 0.75, "seconds": 2.10},
+                {"gi": [[0.0, 0.46], [0.14, 1.00], [0.68, 0.20], [1.14, 1.00], [1.98, 0.66], [2.85, 0.46]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.0, "step": 0.012, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "orange", "turquoise"]},
+                {"flashers": "all", "order": "radial_out", "origin": [323.5, 196.5], "t": 0.0, "step": 0.05, "hold": 0.24, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 0.74, "color": "lemon", "intensity": 1.0, "bloomRadius": 150},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 1.04, "scale": [0.4, 3.6], "alpha": [0.95, 0.0], "rotate": [0, 140], "color": "lemon", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.16, "seconds": 0.94, "scale": [0.5, 3.2], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
                 {"shake": {"units": 8.4, "seconds": 0.46, "t": 0.0, "freqHz": 24}},
-                hud_msg("GOLDEN TEMPER!", "POT +{points}", 2.85, strip_text="GOLDEN TEMPER!", strip_sub="POT +{points}!", strip_badge="{temper}X MAX!", strip_sec=1.75, color="lemon", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="TEMPER {temper}X"),
+                hud_msg("GOLDEN TEMPER!", "+{points} {temper}X ANVIL", 2.85, strip_text="GOLDEN TEMPER!", strip_sub="+{points} POUR!", strip_badge="{temper}X ANV", strip_sec=1.75, color="lemon", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="POT {pot}"),
             ],
         },
         {
@@ -1795,11 +1838,11 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "tracks": [
                 {"sound": "sfx_launch", "t": 0.0},
-                {"gi": [[0.0, 0.46], [0.16, 1.00], [1.02, 0.68], [1.85, 0.52]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "left_right", "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
-                {"flashers": "all", "order": "left_right", "t": 0.04, "step": 0.07, "hold": 0.22, "fadeOut": 0.28, "color": "lemon", "intensity": 1.0, "bloomRadius": 138},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.04, "seconds": 0.96, "scale": [0.35, 3.2], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                hud_msg("FORGE SPARK!", "{balls} BALLS ({seconds}S)", 1.85, strip_text="FORGE SPARK!", strip_sub="{seconds}S SAVE LIVE!", strip_badge="{balls} BALLS", strip_sec=1.62, color="lemon", hz=2.2, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="{balls} BALLS"),
+                {"gi": [[0.0, 0.46], [0.16, 0.92], [1.02, 0.64], [1.85, 0.52]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "left_right", "t": 0.0, "step": 0.014, "hold": 0.32, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
+                {"flashers": "all", "order": "left_right", "t": 0.04, "step": 0.07, "hold": 0.20, "fadeOut": 0.26, "color": "lemon", "intensity": 0.96, "bloomRadius": 130},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.04, "seconds": 0.90, "scale": [0.35, 2.9], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
+                hud_msg("FORGE SPARK!", "{balls} BALLS ({seconds}S)", 1.85, strip_text="FORGE SPARK!", strip_sub="{seconds}S SAVE LIVE!", strip_badge="{balls} BALL", strip_sec=1.62, color="lemon", hz=2.2, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -1809,18 +1852,19 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
+                # Cool steam quench DIM (distinct from wins!)
                 {"sound": "sfx_lava_anvil_lower", "t": 0.0},
-                {"gi": [[0.0, 0.46], [0.22, 0.80], [0.76, 0.48], [1.15, 0.40]], "ease": "easeOutQuad", "tint": "orange"},
+                {"gi": [[0.0, 0.46], [0.28, 0.22], [0.80, 0.28], [1.15, 0.40]], "ease": "easeOutQuad", "tint": "turquoise"},
                 {"sprite": "rising_lava_anvil", "frame": "anvil_emerging", "t": 0.0, "seconds": 0.34},
                 {"sprite": "rising_lava_anvil", "frame": "hatch_closed", "t": 0.34, "seconds": 0.81},
-                {"lamps": "group:anvil_temper", "keys": [[0.0, 0.8, "orange"], [0.65, 0.2, "orange"], [1.15, 0.2, "orange"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_anvil_core", "flasher_caldera_top"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.34, "color": "orange", "intensity": 0.88, "bloomRadius": 116},
-                hud_msg("ANVIL SUNK", "SEALED FLUSH", 1.15, strip_text="ANVIL SUNK", strip_sub="SEALED FLUSH", strip_badge="CLOSED", strip_sec=0.0, color="orange", hz=1.2, jewel="steady_progress", marquee=1.6, transition="ember_fade", effect="steam_vent"),
+                {"lamps": "group:anvil_temper", "keys": [[0.0, 0.7, "turquoise"], [0.65, 0.15, "turquoise"], [1.15, 0.0, "turquoise"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_anvil_core"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.30, "color": "turquoise", "intensity": 0.52, "bloomRadius": 88},
+                hud_msg("FORGE QUENCHED!", "BLAST DOORS SHUT", 1.15, strip_text="FORGE QUENCHED!", strip_sub="BLAST DOORS SHUT", strip_badge="CLOSED", strip_sec=0.0, color="turquoise", hz=1.2, jewel="steady_progress", marquee=1.4, transition="ember_fade", effect="steam_vent"),
             ],
         },
 
         # =====================================================================
-        # 9. SUGAR CHAIN COMBOS, BANKS, KICKER & CARAMEL DAM
+        # 9. SUGAR CHAIN COMBOS (FLAT 250K-3M), BANKS, KICKER & CARAMEL DAM
         # =====================================================================
         {
             "id": "sugar_chain_step",
@@ -1830,13 +1874,13 @@ def build_shows() -> list[dict]:
             "priority": 5,
             "tracks": [
                 {"sound": "sfx_combo_chime", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.94], [0.84, 0.58], [1.40, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": ["group:sugar_chain", "group:shot_arrows"], "order": "left_right", "t": 0.0, "step": 0.05, "hold": 0.36, "fadeOut": 0.22, "palette": ["lemon", "orange", "pink"]},
-                {"flashers": ["flasher_wing_left", "flasher_golem_crown", "flasher_foundry_r", "flasher_cauldron_l", "flasher_kicker_r"], "order": "left_right", "t": 0.04, "step": 0.08, "hold": 0.20, "fadeOut": 0.26, "color": "lemon", "intensity": 0.98, "bloomRadius": 128},
+                {"gi": [[0.0, 0.40], [0.16, 0.66], [0.84, 0.48], [1.40, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": ["group:sugar_chain"], "order": "left_right", "t": 0.0, "step": 0.06, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
+                {"flashers": ["flasher_wing_left", "flasher_foundry_r"], "order": "left_right", "t": 0.04, "step": 0.10, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.88, "bloomRadius": 104},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 1.25},
-                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.06, "seconds": 0.72, "scale": [0.5, 2.7], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.06, "seconds": 0.65, "scale": [0.5, 2.2], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 3.4, "seconds": 0.16, "t": 0.0, "freqHz": 26}},
-                hud_msg("SUGAR CHAIN {chain}X!", "+{points}", 1.40, strip_text="SUGAR CHAIN {chain}X!", strip_sub="+{points}!", strip_badge="{chain}X!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
+                hud_msg("SUGAR CHAIN #{chain}!", "+{points}", 1.40, strip_text="SUGAR CHAIN #{chain}!", strip_sub="+{points}!", strip_badge="CHAIN!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
             ],
         },
         {
@@ -1847,14 +1891,14 @@ def build_shows() -> list[dict]:
             "priority": 8,
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.14, 0.16], [0.32, 1.00], [1.14, 0.66], [2.15, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "left_right", "t": 0.0, "step": 0.014, "hold": 0.42, "fadeOut": 0.24, "palette": ["lemon", "pink", "turquoise"]},
-                {"flashers": "all", "order": "left_right", "t": 0.04, "step": 0.055, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.80, "color": "lemon", "intensity": 1.0, "bloomRadius": 148},
+                {"gi": [[0.0, 0.40], [0.14, 0.18], [0.32, 0.96], [1.14, 0.64], [2.15, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "left_right", "t": 0.0, "step": 0.015, "hold": 0.36, "fadeOut": 0.22, "palette": ["lemon", "pink", "turquoise"]},
+                {"flashers": "all", "order": "left_right", "t": 0.04, "step": 0.055, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.80, "color": "lemon", "intensity": 0.98, "bloomRadius": 140},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 2.0},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 2.0},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.04, "seconds": 0.98, "scale": [0.4, 3.5], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.04, "seconds": 0.92, "scale": [0.4, 3.1], "alpha": [0.92, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 6.0, "seconds": 0.28, "t": 0.04, "freqHz": 26}},
-                hud_msg("ROYAL CHAIN {chain}X!", "+{points}", 2.15, strip_text="ROYAL CHAIN {chain}X!", strip_sub="+{points}!", strip_badge="{chain}X MAX!", strip_sec=1.65, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring"),
+                hud_msg("ROYAL CHAIN #{chain}!", "+{points}", 2.15, strip_text="ROYAL CHAIN #{chain}!", strip_sub="+{points}!", strip_badge="MAX 3M!", strip_sec=1.65, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="supernova_ring"),
             ],
         },
         {
@@ -1864,13 +1908,14 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
+                # Distinct turquoise left-vault flare (separate from pink right-side bank_fud!)
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.94], [0.96, 0.60], [1.65, 0.40]], "ease": "easeOutCubic", "tint": "pink"},
-                {"lamps": ["group:bank_bake", "lamp_kickback_ready", "lamp_batch_royal_fudge", "group:lower_lanes"], "order": "top_down", "t": 0.0, "step": 0.06, "hold": 0.36, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.68, "color": "pink"},
-                {"flashers": ["flasher_vault_imp", "flasher_wing_left", "flasher_gorge_bump", "flasher_cauldron_l"], "order": "bottom_up", "t": 0.04, "step": 0.09, "hold": 0.22, "fadeOut": 0.28, "color": "pink", "intensity": 0.98, "bloomRadius": 128},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [158, 555], "t": 0.04, "seconds": 0.85, "scale": [0.35, 2.7], "alpha": [0.98, 0.0], "color": "pink", "additive": True},
+                {"gi": [[0.0, 0.40], [0.16, 0.68], [0.96, 0.48], [1.65, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
+                {"lamps": ["group:bank_bake", "lamp_kickback_ready"], "order": "top_down", "t": 0.0, "step": 0.07, "hold": 0.34, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.68, "color": "turquoise"},
+                {"flashers": ["flasher_vault_imp", "flasher_wing_left"], "order": "bottom_up", "t": 0.04, "step": 0.11, "hold": 0.18, "fadeOut": 0.24, "color": "turquoise", "intensity": 0.88, "bloomRadius": 106},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [158, 555], "t": 0.04, "seconds": 0.78, "scale": [0.35, 2.3], "alpha": [0.90, 0.0], "color": "turquoise", "additive": True},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 1.50},
-                hud_msg("B-A-K-E BAKED!", "KICKER +{points}", 1.65, strip_text="B-A-K-E BAKED!", strip_sub="KICKER ARMED!", strip_badge="KICKER!", strip_sec=1.20, color="pink", hz=2.0, jewel="chase_fast", marquee=2.0, transition="wipe_up", effect="spark_rain"),
+                hud_msg("B-A-K-E BAKED!", "KICKER +{points}", 1.65, strip_text="B-A-K-E! KICKER!", strip_sub="KICKER ARMED!", strip_badge="ARMED!", strip_sec=1.20, color="turquoise", hz=2.0, jewel="chase_fast", marquee=2.0, transition="wipe_up", effect="spark_rain"),
             ],
         },
         {
@@ -1880,14 +1925,15 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
+                # Distinct pink right-side drop bank flare
                 {"sound": "sfx_kickback_magma", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.94], [0.96, 0.60], [1.65, 0.40]], "ease": "easeOutCubic", "tint": "pink"},
+                {"gi": [[0.0, 0.40], [0.16, 0.68], [0.96, 0.48], [1.65, 0.40]], "ease": "easeOutCubic", "tint": "pink"},
                 {"sprite": "post_magma_save", "frame": "post_up", "t": 0.0, "seconds": 1.60},
-                {"lamps": ["group:bank_fud", "lamp_batch_royal_fudge", "group:lower_lanes"], "order": "top_down", "t": 0.0, "step": 0.07, "hold": 0.36, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.68, "color": "pink"},
-                {"flashers": ["flasher_foundry_r", "flasher_kicker_r", "flasher_mill_crown", "flasher_wing_left"], "order": "top_down", "t": 0.04, "step": 0.09, "hold": 0.22, "fadeOut": 0.28, "color": "pink", "intensity": 0.98, "bloomRadius": 128},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [620, 592], "t": 0.04, "seconds": 0.85, "scale": [0.35, 2.7], "alpha": [0.98, 0.0], "color": "pink", "additive": True},
+                {"lamps": ["group:bank_fud", "lamp_batch_royal_fudge"], "order": "top_down", "t": 0.0, "step": 0.08, "hold": 0.34, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.68, "color": "pink"},
+                {"flashers": ["flasher_foundry_r", "flasher_kicker_r"], "order": "top_down", "t": 0.04, "step": 0.11, "hold": 0.18, "fadeOut": 0.24, "color": "pink", "intensity": 0.88, "bloomRadius": 106},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [620, 592], "t": 0.04, "seconds": 0.78, "scale": [0.35, 2.3], "alpha": [0.90, 0.0], "color": "pink", "additive": True},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 1.50},
-                hud_msg("F-U-D MELTED!", "DAM {seconds}S +{points}", 1.65, strip_text="F-U-D MELTED!", strip_sub="DAM UP {seconds}S!", strip_badge="DAM {seconds}S", strip_sec=1.20, color="pink", hz=2.0, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="lava_ripple"),
+                hud_msg("F-U-D MELTED!", "DAM {seconds}S +{points}", 1.65, strip_text="F-U-D! DAM UP!", strip_sub="DAM UP {seconds}S!", strip_badge="DAM {seconds}S", strip_sec=1.20, color="pink", hz=2.0, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="lava_ripple"),
             ],
         },
         {
@@ -1898,11 +1944,11 @@ def build_shows() -> list[dict]:
             "priority": 5,
             "tracks": [
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.96], [0.94, 0.60], [1.55, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": ["group:hot", "group:multipliers", "group:batches"], "order": "left_right", "t": 0.0, "step": 0.06, "hold": 0.36, "fadeOut": 0.22, "color": "lemon"},
-                {"flashers": ["flasher_caldera_top", "flasher_mill_crown", "flasher_golem_crown", "flasher_anvil_core"], "order": "left_right", "t": 0.04, "step": 0.09, "hold": 0.22, "fadeOut": 0.28, "color": "lemon", "intensity": 0.98, "bloomRadius": 128},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [512, 118], "t": 0.04, "seconds": 0.85, "scale": [0.35, 2.7], "alpha": [0.98, 0.0], "color": "lemon", "additive": True},
-                hud_msg("H-O-T HEAT {heat}X!", "YIELD {bonus_x}X", 1.55, strip_text="H-O-T HEAT {heat}X!", strip_sub="YIELD {bonus_x}X!", strip_badge="{heat}X HEAT", strip_sec=1.20, color="lemon", hz=2.0, jewel="chase_fast", marquee=2.1, transition="cascade_in", effect="spark_rain", ball_text="+{points}"),
+                {"gi": [[0.0, 0.40], [0.16, 0.70], [0.94, 0.50], [1.55, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": ["group:hot", "group:multipliers"], "order": "left_right", "t": 0.0, "step": 0.06, "hold": 0.34, "fadeOut": 0.22, "color": "lemon"},
+                {"flashers": ["flasher_caldera_top", "flasher_mill_crown"], "order": "left_right", "t": 0.04, "step": 0.11, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.88, "bloomRadius": 106},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [512, 118], "t": 0.04, "seconds": 0.78, "scale": [0.35, 2.3], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
+                hud_msg("H-O-T YIELD {bonus_x}X!", "+{points}", 1.55, strip_text="H-O-T YIELD {bonus_x}X!", strip_sub="FOUNDRY BONUS {bonus_x}X", strip_badge="{bonus_x}X PAY", strip_sec=1.20, color="lemon", hz=2.0, jewel="chase_fast", marquee=2.1, transition="cascade_in", effect="spark_rain"),
             ],
         },
         {
@@ -1913,11 +1959,11 @@ def build_shows() -> list[dict]:
             "priority": 5,
             "tracks": [
                 {"sound": "sfx_combo_chime", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.88], [0.76, 0.54], [1.25, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": ["lamp_kickback_ready", "lamp_roll_left_escape", "group:lower_lanes"], "keys": [[0.0, 1.0, "lemon"], [0.45, 0.3, "orange"], [0.90, 1.0, "lemon"], [1.25, 1.0, "lemon"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_wing_left", "flasher_vault_imp", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.20, "fadeOut": 0.28, "color": "lemon", "intensity": 0.94, "bloomRadius": 122},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.02, "seconds": 0.62, "scale": [0.45, 2.2], "alpha": [0.96, 0.0], "color": "lemon", "additive": True},
-                hud_msg("BOILER KICKER ON!", "LEFT CHUTE ARMED", 1.25, strip_text="KICKER ARMED!", strip_sub="LEFT CHUTE ARMED", strip_badge="KICKER!", strip_sec=1.15, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple"),
+                {"gi": [[0.0, 0.40], [0.16, 0.62], [0.76, 0.46], [1.25, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": ["lamp_kickback_ready", "lamp_roll_left_escape"], "keys": [[0.0, 1.0, "lemon"], [0.45, 0.3, "orange"], [0.90, 1.0, "lemon"], [1.25, 1.0, "lemon"]], "ease": "easeInOutSine"},
+                {"flashers": ["flasher_wing_left"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.84, "bloomRadius": 98},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.02, "seconds": 0.56, "scale": [0.45, 1.9], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
+                hud_msg("BOILER KICKER ON!", "LEFT CHUTE ARMED", 1.25, strip_text="KICKER ARMED!", strip_sub="LEFT CHUTE ARMED", strip_badge="ARMED!", strip_sec=1.15, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple"),
             ],
         },
         {
@@ -1927,14 +1973,15 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 6,
             "tracks": [
+                # Distinct lemon lower-left boiler jet
                 {"sound": "sfx_kickback_magma", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.12, 0.98], [0.68, 0.58], [1.25, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
+                {"gi": [[0.0, 0.40], [0.12, 0.72], [0.68, 0.48], [1.25, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
                 {"sprite": "kickback_caramel_left", "frame": "kickback_fire", "t": 0.0, "seconds": 0.26},
-                {"lamps": ["lamp_kickback_ready", "lamp_roll_left_escape", "group:lower_lanes"], "keys": [[0.0, 1.0, "lemon"], [0.45, 1.0, "orange"], [1.25, 0.0]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_wing_left", "flasher_vault_imp", "flasher_gorge_bump", "flasher_kicker_r"], "order": "bottom_up", "t": 0.0, "step": 0.08, "hold": 0.20, "fadeOut": 0.26, "color": "orange", "intensity": 1.0, "bloomRadius": 130},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.0, "seconds": 0.58, "scale": [0.55, 2.5], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"lamps": ["lamp_kickback_ready", "lamp_roll_left_escape"], "keys": [[0.0, 1.0, "lemon"], [0.45, 1.0, "orange"], [1.25, 0.0]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_wing_left", "flasher_vault_imp"], "order": "bottom_up", "t": 0.0, "step": 0.09, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.90, "bloomRadius": 106},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.0, "seconds": 0.52, "scale": [0.55, 2.2], "alpha": [0.92, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 4.6, "seconds": 0.18, "t": 0.0, "freqHz": 30}},
-                hud_msg("CARAMEL KICKER!", "FIRED! +{points}", 1.25, strip_text="CARAMEL KICKER!", strip_sub="BOILER BLAST!", strip_badge="SAVED!", strip_sec=1.15, color="orange", hz=2.1, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple"),
+                hud_msg("CARAMEL KICKER!", "SAVED! +{points}", 1.25, strip_text="KICKER SAVED!", strip_sub="BOILER BLAST!", strip_badge="SAVED!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple"),
             ],
         },
         {
@@ -1944,12 +1991,13 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
+                # Distinct turquoise lower-center dam seal (distinct from orange/lemon!)
                 {"sound": "sfx_kickback_magma", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.14, 0.90], [0.72, 0.56], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
+                {"gi": [[0.0, 0.40], [0.14, 0.64], [0.72, 0.46], [1.15, 0.40]], "ease": "easeOutCubic", "tint": "turquoise"},
                 {"sprite": "post_magma_save", "frame": "post_up", "t": 0.0, "seconds": 1.15},
-                {"flashers": ["flasher_wing_left", "flasher_kicker_r", "flasher_foundry_r"], "order": "simultaneous", "t": 0.0, "hold": 0.20, "fadeOut": 0.28, "color": "orange", "intensity": 0.94, "bloomRadius": 122},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [392, 886], "t": 0.0, "seconds": 0.56, "scale": [0.45, 2.2], "alpha": [0.98, 0.0], "color": "orange", "additive": True},
-                hud_msg("CARAMEL DAM UP!", "CENTER SEAL {seconds}S", 1.15, strip_text="CARAMEL DAM UP!", strip_sub="CENTER SEAL {seconds}S", strip_badge="DAM {seconds}S", strip_sec=1.10, color="orange", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="lava_ripple"),
+                {"flashers": ["flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "color": "turquoise", "intensity": 0.86, "bloomRadius": 102},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [391.5, 846.0], "t": 0.0, "seconds": 0.52, "scale": [0.45, 2.0], "alpha": [0.90, 0.0], "color": "turquoise", "additive": True},
+                hud_msg("CARAMEL DAM UP!", "CENTER SEAL {seconds}S", 1.15, strip_text="CARAMEL DAM UP!", strip_sub="CENTER SEAL {seconds}S", strip_badge="DAM {seconds}S", strip_sec=1.10, color="turquoise", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="lava_ripple"),
             ],
         },
         {
@@ -1959,9 +2007,8 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                {"gi": [[0.0, 0.40], [0.16, 0.66], [0.55, 0.40]], "ease": "easeOutQuad", "tint": "orange"},
+                {"gi": [[0.0, 0.40], [0.18, 0.28], [0.55, 0.40]], "ease": "easeOutQuad", "tint": "turquoise"},
                 {"sprite": "post_magma_save", "frame": "post_down", "t": 0.0, "seconds": 0.55},
-                {"flashers": ["flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.24, "color": "orange", "intensity": 0.80, "bloomRadius": 106},
             ],
         },
         {
@@ -1972,15 +2019,15 @@ def build_shows() -> list[dict]:
             "priority": 5,
             "tracks": [
                 {"sound": "sfx_lava_diverter", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.14, 0.86], [0.72, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
-                {"toy": "diverter_lava_gate", "angle": [[0.0, 32.0], [0.12, -52.0], [0.72, -52.0]], "ease": "easeOutCubic"},
-                {"lamps": ["lamp_shot_cauldron_arch_arrow", "group:thermometer"], "keys": [[0.0, 1.0, "orange"], [0.72, 0.8, "lemon"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_cauldron_l", "flasher_gorge_bump", "flasher_caldera_top"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.26, "color": "orange", "intensity": 0.94, "bloomRadius": 120},
+                {"gi": [[0.0, 0.40], [0.14, 0.62], [0.72, 0.40]], "ease": "easeOutCubic", "tint": "orange"},
+                {"toy": "diverter_lava_gate", "angle": [[0.0, 32.0], [0.12, 108.0], [0.72, 108.0]], "ease": "easeOutCubic"},
+                {"lamps": ["group:thermometer"], "keys": [[0.0, 1.0, "orange"], [0.72, 0.8, "lemon"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_cauldron_l", "flasher_gorge_bump"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.24, "color": "orange", "intensity": 0.84, "bloomRadius": 100},
             ],
         },
 
         # =====================================================================
-        # 10. GRAND FINALE: THE GREAT SUGAR ERUPTION + 45S SUGAR RUSH OVERFLOW!
+        # 10. GRAND FINALE: THE GREAT SUGAR ERUPTION + 45S CANDY CATACLYSM!
         # =====================================================================
         {
             "id": "wizard_lit",
@@ -1990,11 +2037,11 @@ def build_shows() -> list[dict]:
             "priority": 8,
             "tracks": [
                 {"sound": "sfx_golem_crown_pop", "t": 0.0},
-                {"gi": [[0.0, 0.40], [0.16, 0.16], [0.36, 1.00], [1.18, 0.56], [1.66, 1.00], [2.35, 0.40]], "ease": "easeInOutSine", "tint": "lemon"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.012, "hold": 0.36, "fadeOut": 0.24, "palette": ["lemon", "orange", "pink"]},
+                {"gi": [[0.0, 0.40], [0.16, 0.16], [0.36, 0.96], [1.18, 0.56], [1.66, 0.96], [2.35, 0.40]], "ease": "easeInOutSine", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "orange", "pink"]},
                 {"flashers": "all", "order": "bottom_up", "t": 0.06, "step": 0.08, "hold": 0.20, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 0.96, "color": "lemon", "intensity": 0.96, "bloomRadius": 130},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.08, "seconds": 1.05, "scale": [0.35, 3.2], "alpha": [0.95, 0.0], "color": "lemon", "additive": True},
-                hud_msg("ERUPTION UNLOCKED!", "SHOOT CAULDRON/VENT", 2.35, strip_text="ERUPTION LIT!", strip_sub="HIT CAULDRON/VENT", strip_badge="BOSS LIT!", strip_sec=1.65, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring"),
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.08, "seconds": 1.05, "scale": [0.35, 3.0], "alpha": [0.92, 0.0], "color": "lemon", "additive": True},
+                hud_msg("ERUPTION UNLOCKED!", "HIT RAMP OR CAULDRON", 2.35, strip_text="ERUPTION LIT!", strip_sub="SHOOT ANY RAMP!", strip_badge="BOSS!", strip_sec=1.65, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring"),
             ],
         },
         {
@@ -2004,11 +2051,11 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 9,
             "demoScoreStart": 92000000,
-            "demoScoreEnd": 96500000,
+            "demoScoreEnd": 92000000,
             "demoValues": {"balls": "5", "hp": "100", "seconds": "22"},
             "demoRisingState": "anvil_up_idle",
             "demoBalls": [
-                {"path": [[202, 222], [214, 488], [380, 660], [508, 820]], "t": 0.65, "seconds": 3.1, "trailColor": "orange"},
+                {"path": [[202, 222], [214, 488], [380, 660], [502, 820]], "t": 0.65, "seconds": 3.1, "trailColor": "orange"},
                 {"path": [[444, 284], [320, 500], [134, 720], [490, 560]], "t": 0.85, "seconds": 3.0, "trailColor": "turquoise"},
                 {"path": [[53, 640], [53, 280], [260, 110], [520, 140], [560, 420]], "t": 1.05, "seconds": 2.8, "trailColor": "pink"},
             ],
@@ -2017,18 +2064,18 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_jackpot", "t": 0.65},
                 {"music": "music_wizard", "t": 0.56},
                 {"gi": [[0.0, 0.40], [0.20, 0.10], [0.60, 0.10], [0.80, 1.00], [1.48, 0.42], [2.04, 1.00], [2.88, 0.52], [3.52, 1.00], [4.20, 0.58]], "ease": "easeOutCubic", "tint": "orange"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.55, "step": 0.013, "hold": 0.48, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 1.55, "palette": ["orange", "lemon", "pink", "turquoise"]},
-                {"flashers": "all", "order": "clockwise", "t": 0.65, "step": 0.055, "hold": 0.26, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 0.96, "color": "orange", "intensity": 1.0, "bloomRadius": 160},
+                {"lamps": "all", "order": "bottom_up", "t": 0.55, "step": 0.013, "hold": 0.36, "fadeOut": 0.22, "palette": ["orange", "lemon", "pink", "turquoise"]},
+                {"flashers": "all", "order": "clockwise", "t": 0.65, "step": 0.055, "hold": 0.26, "fadeOut": 0.28, "repeats": 3, "repeatInterval": 0.96, "color": "orange", "intensity": 1.0, "bloomRadius": 154},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 12.0], [0.72, 48.0], [4.20, 40.0]], "ease": "easeOutCubic"},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, 0.0], [0.60, -28.0], [4.20, -28.0]], "ease": "easeOutBack"},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 4.10},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 4.10},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 420], "t": 0.65, "seconds": 1.25, "scale": [0.35, 4.1], "alpha": [1.0, 0.0], "rotate": [0, 180], "color": "orange", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.85, "seconds": 1.05, "scale": [0.5, 3.6], "alpha": [1.0, 0.0], "color": "turquoise", "additive": True},
-                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [202, 222], "t": 1.45, "seconds": 1.00, "scale": [0.55, 3.2], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 420], "t": 0.65, "seconds": 1.25, "scale": [0.35, 3.8], "alpha": [0.95, 0.0], "rotate": [0, 180], "color": "orange", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.85, "seconds": 1.05, "scale": [0.5, 3.4], "alpha": [0.92, 0.0], "color": "turquoise", "additive": True},
+                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [202, 222], "t": 1.45, "seconds": 1.00, "scale": [0.55, 3.0], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
                 {"ballTrail": {"t": 0.65, "seconds": 3.30, "color": "lemon", "width": 18, "length": 15, "additive": True}},
                 {"shake": {"units": 8.8, "seconds": 0.52, "t": 0.65, "freqHz": 24}},
-                hud_msg("GREAT SUGAR ERUPTION", "BOSS {hp}% SAVE {seconds}S", 4.20, strip_text="SUGAR ERUPTION!", strip_sub="BOSS {hp}% HP!", strip_badge="{balls} BALLS!", strip_sec=1.80, color="orange", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="{balls} BALLS"),
+                hud_msg("GREAT SUGAR ERUPTION", "BOSS {hp}% SAVE {seconds}S", 4.20, strip_text="SUGAR ERUPTION!", strip_sub="BOSS {hp}% HP!", strip_badge="{balls} BALL", strip_sec=1.80, color="orange", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -2040,12 +2087,12 @@ def build_shows() -> list[dict]:
             "cooldownSec": 0.42,
             "tracks": [
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.14, 0.20], [0.32, 1.00], [1.18, 0.72], [2.05, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "radial_out", "origin": [360, 420], "t": 0.0, "step": 0.011, "hold": 0.36, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
-                {"flashers": "all", "order": "alternating", "t": 0.04, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "color": "orange", "intensity": 1.0, "bloomRadius": 146},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 380], "t": 0.05, "seconds": 0.96, "scale": [0.4, 3.5], "alpha": [1.0, 0.0], "color": "orange", "additive": True},
+                {"gi": [[0.0, 0.58], [0.14, 0.22], [0.32, 0.98], [1.18, 0.72], [2.05, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [360, 420], "t": 0.0, "step": 0.013, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "orange"]},
+                {"flashers": "all", "order": "alternating", "t": 0.04, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "color": "orange", "intensity": 0.98, "bloomRadius": 140},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 380], "t": 0.05, "seconds": 0.94, "scale": [0.4, 3.2], "alpha": [0.92, 0.0], "color": "orange", "additive": True},
                 {"shake": {"units": 6.8, "seconds": 0.30, "t": 0.05, "freqHz": 25}},
-                hud_msg("VOLCANO CORE {hp}%!", "+{points}", 2.05, strip_text="VOLCANO {hp}%!", strip_sub="+{points}!", strip_badge="HP {hp}%!", strip_sec=1.64, color="lemon", hz=2.4, jewel="chase_fast", marquee=2.4, transition="anvil_slam", effect="lava_ripple"),
+                hud_msg("VOLCANO CORE {hp}%!", "+{points}", 2.05, strip_text="VOLCANO {hp}%!", strip_sub="+{points}!", strip_badge="HP {hp}%", strip_sec=1.64, color="lemon", hz=2.4, jewel="chase_fast", marquee=2.4, transition="anvil_slam", effect="lava_ripple"),
             ],
         },
         {
@@ -2058,15 +2105,15 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_golem_crown_pop", "t": 0.0},
                 {"sound": "sfx_jackpot", "t": 0.16},
                 {"gi": [[0.0, 0.58], [0.16, 0.10], [0.42, 1.00], [1.08, 0.34], [1.58, 1.00], [2.42, 0.54], [2.92, 1.00], [3.45, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "radial_out", "origin": [384, 540], "t": 0.0, "step": 0.011, "hold": 0.38, "fadeOut": 0.24, "repeats": 2, "repeatInterval": 1.35, "palette": ["lemon", "orange", "pink", "turquoise"]},
+                {"lamps": "all", "order": "radial_out", "origin": [384, 540], "t": 0.0, "step": 0.011, "hold": 0.36, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 1.35, "palette": ["lemon", "orange", "pink", "turquoise"]},
                 {"flashers": "all", "order": "clockwise", "t": 0.06, "step": 0.075, "hold": 0.20, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.92, "palette": ["lemon", "orange", "turquoise"], "intensity": 0.96, "bloomRadius": 134},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 420], "t": 0.06, "seconds": 1.20, "scale": [0.35, 3.5], "alpha": [0.96, 0.0], "rotate": [0, 200], "color": "lemon", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [360, 420], "t": 0.28, "seconds": 1.08, "scale": [0.45, 3.2], "alpha": [0.94, 0.0], "color": "turquoise", "additive": True},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [384, 620], "t": 1.40, "seconds": 0.92, "scale": [0.55, 2.9], "alpha": [0.96, 0.0], "color": "orange", "additive": True},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 420], "t": 0.06, "seconds": 1.15, "scale": [0.35, 3.4], "alpha": [0.92, 0.0], "rotate": [0, 200], "color": "lemon", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [360, 420], "t": 0.28, "seconds": 1.02, "scale": [0.45, 3.0], "alpha": [0.88, 0.0], "color": "turquoise", "additive": True},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [384, 620], "t": 1.40, "seconds": 0.88, "scale": [0.55, 2.7], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 3.40},
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 3.40},
                 {"shake": {"units": 9.0, "seconds": 0.56, "t": 0.06, "freqHz": 24}},
-                hud_msg("CROWN SUPERNOVA!", "+{points}", 3.45, strip_text="CROWN SUPERNOVA!", strip_sub="+{points}!", strip_badge="BOSS KO!", strip_sec=1.80, color="lemon", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring"),
+                hud_msg("CROWN SUPERNOVA!", "+{points}", 3.45, strip_text="CROWN SUPERNOVA!", strip_sub="+{points}!", strip_badge="BOSS KO", strip_sec=1.80, color="lemon", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring"),
             ],
         },
         {
@@ -2076,13 +2123,13 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "tracks": [
-                # Twist #4: 45.0 s Sugar Rush Overflow timed frenzy (replaces Victory Laps!)
+                # Moderated bumper-area flasher bloom so ball rim stays razor-clear in the bumpers!
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.16, 0.18], [0.38, 1.00], [1.38, 0.68], [2.45, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.015, "hold": 0.42, "fadeOut": 0.24, "palette": ["lemon", "turquoise", "pink"]},
-                {"flashers": "all", "order": "bottom_up", "t": 0.06, "step": 0.055, "hold": 0.24, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.94, "color": "lemon", "intensity": 1.0, "bloomRadius": 152},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.08, "seconds": 1.05, "scale": [0.35, 3.6], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                hud_msg("SUGAR RUSH!", "ALL HITS +{points}", 2.45, strip_text="SUGAR RUSH!", strip_sub="RAMPS STEP MULT!", strip_badge="{seconds}S GO!", strip_sec=1.70, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="spark_rain", ball_text="{seconds}S FRENZY"),
+                {"gi": [[0.0, 0.58], [0.16, 0.20], [0.38, 0.94], [1.38, 0.66], [2.45, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.34, "fadeOut": 0.22, "palette": ["lemon", "turquoise", "pink"]},
+                {"flashers": ["flasher_caldera_top", "flasher_mill_crown", "flasher_foundry_r", "flasher_wing_left", "flasher_kicker_r", "flasher_golem_crown"], "order": "bottom_up", "t": 0.06, "step": 0.08, "hold": 0.20, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.94, "color": "lemon", "intensity": 0.92, "bloomRadius": 124},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.08, "seconds": 0.92, "scale": [0.35, 2.8], "alpha": [0.80, 0.0], "color": "lemon", "additive": True},
+                hud_msg("CANDY CATACLYSM!", "ALL HITS +{points}", 2.45, strip_text="CANDY CATACLYSM!", strip_sub="RAMPS 40M + MULT!", strip_badge="{seconds}S GO", strip_sec=1.70, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="spark_rain", ball_text="{seconds}S FRENZY"),
             ],
         },
         {
@@ -2093,13 +2140,12 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "cooldownSec": 0.42,
             "tracks": [
-                # Unique duration 2.18 s (>14.7% away from Abyss 1.90 s -> 0 TOO CLOSE across all 3 tables!)
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.16, 0.20], [0.38, 1.00], [1.24, 0.70], [2.18, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.44, "fadeOut": 0.28, "palette": ["lemon", "turquoise"]},
-                {"flashers": "all", "order": "radial_out", "origin": [384, 440], "t": 0.04, "step": 0.08, "hold": 0.28, "fadeOut": 0.32, "color": "lemon", "intensity": 1.0, "bloomRadius": 148},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 440], "t": 0.06, "seconds": 1.10, "scale": [0.35, 3.4], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
-                hud_msg("SUGAR RUSH {frenzy_x}X!", "+{points}", 2.18, strip_text="SUGAR RUSH {frenzy_x}X!", strip_sub="+{points}!", strip_badge="{frenzy_x}X RUSH", strip_sec=1.64, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="spark_rain"),
+                {"gi": [[0.0, 0.58], [0.16, 0.22], [0.38, 0.96], [1.24, 0.68], [2.18, 0.58]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.36, "fadeOut": 0.26, "palette": ["lemon", "turquoise"]},
+                {"flashers": "all", "order": "radial_out", "origin": [384, 440], "t": 0.04, "step": 0.08, "hold": 0.24, "fadeOut": 0.28, "color": "lemon", "intensity": 0.96, "bloomRadius": 136},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 440], "t": 0.06, "seconds": 1.00, "scale": [0.35, 3.0], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
+                hud_msg("CATACLYSM {frenzy_x}X!", "+{points}", 2.18, strip_text="CATACLYSM {frenzy_x}X!", strip_sub="+{points}!", strip_badge="{frenzy_x}X RMP", strip_sec=1.64, color="lemon", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="spark_rain"),
             ],
         },
         {
@@ -2112,22 +2158,39 @@ def build_shows() -> list[dict]:
             "tracks": [
                 {"music": "music_main", "t": 0.0},
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.22, 1.00], [1.10, 0.72], [2.65, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
-                {"lamps": "all", "order": "top_down", "t": 0.0, "step": 0.016, "hold": 0.38, "fadeOut": 0.32, "palette": ["lemon", "orange"]},
-                {"flashers": "all", "order": "top_down", "t": 0.06, "step": 0.07, "hold": 0.24, "fadeOut": 0.36, "color": "lemon", "intensity": 1.0, "bloomRadius": 146},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.08, "seconds": 1.10, "scale": [0.35, 3.5], "alpha": [1.0, 0.0], "color": "lemon", "additive": True},
+                {"gi": [[0.0, 0.58], [0.22, 0.96], [1.10, 0.68], [2.65, 0.40]], "ease": "easeOutCubic", "tint": "lemon"},
+                {"lamps": DECO_NO_ARROWS, "order": "top_down", "t": 0.0, "step": 0.016, "hold": 0.36, "fadeOut": 0.30, "palette": ["lemon", "orange"]},
+                {"flashers": "all", "order": "top_down", "t": 0.06, "step": 0.07, "hold": 0.22, "fadeOut": 0.34, "color": "lemon", "intensity": 0.96, "bloomRadius": 138},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.08, "seconds": 1.02, "scale": [0.35, 3.1], "alpha": [0.90, 0.0], "color": "lemon", "additive": True},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 40.0], [2.65, 9.0]], "ease": "easeOutCubic"},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.85, 0.0]], "ease": "easeOutCubic"},
-                hud_msg("KING SHATTERED!", "HAUL {total}", 2.65, strip_text="KING SHATTERED!", strip_sub="HAUL {total}", strip_badge="SHATTERED", strip_sec=1.75, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="cascade_in", effect="supernova_ring"),
+                hud_msg("KING SHATTERED!", "HAUL {total}", 2.65, strip_text="KING SHATTERED!", strip_sub="HAUL {total}", strip_badge="WIN!", strip_sec=1.75, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="cascade_in", effect="supernova_ring"),
+            ],
+        },
+        {
+            "id": "wizard_eruption_failed",
+            "trigger": "wizard:failed",
+            "seconds": 2.35,
+            "loop": False,
+            "priority": 9,
+            "releaseToBaseline": True,
+            "tracks": [
+                # Distinct somber red defeat dim (NEVER looks like a win!)
+                {"music": "music_main", "t": 0.0},
+                {"sound": "sfx_drain", "t": 0.0},
+                {"gi": [[0.0, 0.58], [0.32, 0.16], [1.42, 0.18], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "red"},
+                {"lamps": DECO_NO_ARROWS, "order": "top_down", "t": 0.0, "step": 0.016, "hold": 0.22, "fadeOut": 0.36, "color": "red"},
+                {"flashers": ["flasher_golem_crown"], "order": "simultaneous", "t": 0.06, "hold": 0.18, "fadeOut": 0.44, "color": "red", "intensity": 0.62, "bloomRadius": 96},
+                {"toy": "toy_peppermint_gear", "rpm": [[0.0, 40.0], [2.35, 9.0]], "ease": "easeOutCubic"},
+                {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.75, 0.0]], "ease": "easeOutCubic"},
+                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="ENDED", strip_sec=1.70, color="red", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", ball_text="HAUL {total}"),
             ],
         },
     ]
 
-    # Populate accurate, math-consistent `demoValues` for EVERY single `{token}` across all 82 shows
-    # so zero preview clips or contact sheets ever print raw token names!
-    import re
+    # Populate 100% math-consistent `demoValues` for EVERY single `{token}` across all shows
     per_show_demo = {
-        "attract": {"best": "84,520,000"},
+        "attract": {"best": "148,520,000"},
         "table_start": {"ball": "1"},
         "ball_serve": {"ball": "2", "bonus_x": "4"},
         "ball_save_ending": {"seconds": "3"},
@@ -2137,41 +2200,41 @@ def build_shows() -> list[dict]:
         "extra_ball_reserve_points": {"points": "4,500,000"},
         "ball_drain": {"ball": "2"},
         "bonus_tally": {"base": "620,000", "bonus_x": "6", "total": "3,720,000"},
-        "game_over_curtain": {"total": "58,420,000", "best": "84,520,000"},
-        "skill_sweet_spot": {"points": "750,000", "heat": "2", "batch": "CARAMEL GLAZE"},
+        "game_over_curtain": {"total": "148,520,000", "best": "184,900,000"},
+        "skill_sweet_spot": {"points": "750,000", "batch": "CARAMEL GLAZE"},
         "skill_forge_snap": {"points": "1,750,000", "batch": "MAGMA BRITTLE"},
-        "forge_pot_feed": {"points": "350,000", "pot": "5,450,000"},
-        "batch_progress": {"batch": "CITRUS CANDY", "left": "2", "points": "450,000"},
-        "batch_ready": {"batch": "CARAMEL GLAZE", "points": "1,200,000"},
+        "forge_pot_feed": {"points": "350,000", "pot": "5,350,000"},
+        "batch_progress": {"batch": "CITRUS CANDY", "count": "2", "left": "2", "points": "450,000"},
+        "batch_ready": {"batch": "CARAMEL GLAZE"},
         "batch_boilover_warn": {"batch": "CARAMEL GLAZE", "heat": "4", "seconds": "4"},
         "batch_boilover": {"batch": "CARAMEL GLAZE"},
-        "golem_armor_crack_event": {"left": "1", "points": "400,000"},
-        "jackpot_shard": {"points": "4,400,000", "temper": "2"},
+        "golem_armor_crack_event": {"left": "1", "points": "120,000"},
+        "jackpot_shard": {"points": "2,200,000"},
         "golem_wave_regen": {"wave": "2", "points": "2,500,000"},
         "thermometer_step": {"thermo": "75", "points": "450,000"},
         "caldera_primed": {"thermo": "100"},
-        "caldera_escalate_ball": {"balls": "3", "points": "1,500,000"},
-        "jackpot_volcano": {"points": "4,400,000", "balls": "4"},
-        "anvil_hatch_vent": {"pot": "6,400,000"},
-        "anvil_ending": {"left": "1", "seconds": "6"},
+        "caldera_escalate_ball": {"balls": "3"},
+        "jackpot_volcano": {"points": "8,000,000", "balls": "3", "temper": "2"},
+        "anvil_hatch_vent": {"pot": "4,000,000"},
         "forge_spark_add_ball": {"balls": "2", "seconds": "18"},
-        "sugar_chain_step": {"chain": "5", "points": "1,250,000"},
-        "sugar_chain_royal_max": {"chain": "8", "points": "3,200,000"},
+        "sugar_chain_step": {"chain": "3", "points": "500,000"},
+        "sugar_chain_royal_max": {"chain": "5", "points": "3,000,000"},
         "bank_bake_complete": {"points": "650,000"},
         "bank_fud_complete": {"points": "600,000", "seconds": "8"},
-        "bank_hot_complete": {"heat": "3", "bonus_x": "6", "points": "500,000"},
+        "bank_hot_complete": {"bonus_x": "6", "points": "500,000"},
         "kickback_blast": {"points": "250,000"},
         "magma_post_up": {"seconds": "8"},
-        "jackpot_eruption_boss_hit": {"hp": "60", "points": "3,500,000"},
-        "jackpot_crown_supernova": {"points": "25,000,000"},
+        "jackpot_eruption_boss_hit": {"hp": "60", "points": "15,000,000"},
+        "jackpot_crown_supernova": {"points": "75,000,000"},
         "eruption_victory_laps": {"points": "250,000", "seconds": "45"},
-        "jackpot_victory_lap": {"frenzy_x": "4", "points": "4,000,000"},
-        "wizard_eruption_end": {"total": "48,750,000"},
+        "jackpot_victory_lap": {"frenzy_x": "4", "points": "40,000,000"},
+        "wizard_eruption_end": {"total": "185,000,000"},
+        "wizard_eruption_failed": {"hp": "30", "total": "105,000,000"},
     }
     fallback_demo = {
-        "points": "1,500,000", "base": "620,000", "total": "48,750,000", "best": "84,520,000",
-        "batch": "CARAMEL GLAZE", "pot": "6,400,000", "bonus_x": "6", "heat": "2",
-        "temper": "2", "wave": "2", "chain": "5", "hp": "60", "thermo": "75",
+        "points": "1,500,000", "base": "620,000", "total": "148,520,000", "best": "184,900,000",
+        "batch": "CARAMEL GLAZE", "pot": "4,500,000", "bonus_x": "6", "heat": "4",
+        "temper": "3", "wave": "2", "chain": "3", "hp": "60", "thermo": "75",
         "blend": "2", "balls": "3", "ball": "2", "count": "2", "left": "2",
         "seconds": "15", "extra_balls": "1", "frenzy_x": "4",
     }

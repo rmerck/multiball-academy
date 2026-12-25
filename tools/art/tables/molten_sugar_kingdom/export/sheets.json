@@ -470,7 +470,7 @@
         "secondsPerFrame": 0.12,
         "hitHoldMs": 130
       },
-      "trigger": "rising_lava_anvil batch pour / score milestones / 4 forge strikes"
+      "trigger": "rising_lava_anvil Hold-the-Anvil Temper Forge (twin cast-iron blast doors)"
     },
     "char_forge_imps": {
       "file": "char_forge_imps.png",

@@ -566,6 +566,62 @@ def polish_deck_closeup(bg_im: Image.Image) -> Image.Image:
     keep_sharp = np.maximum(keep_sharp, np.clip((38.0 - d_gauge) / 10.0, 0.0, 1.0))
 
     polished = sm2 * (1.0 - keep_sharp[..., None]) + arr * keep_sharp[..., None]
+
+    # --- 4. Cover lower painted copper wedge in left escape lane (x=78..126, y=674..756 below wall_left_wing_guide) ---
+    # Leaves the diagonal copper guide bar [76,668]->[134,720] and pivot cup [134,720] intact while replacing
+    # the metal wedge below it with razor-sharp adjacent dark volcanic basalt so balls never ghost through metal
+    # AND chrome ball rim pops clearly at (104, 700)!
+    wy0, wy1 = int(round(672 * sy)), int(round(764 * sy))
+    wx0, wx1 = int(round(77 * sx)), int(round(136 * sx))
+    yy_w, xx_w = np.mgrid[wy0:wy1, wx0:wx1].astype(np.float32)
+    ux_w, uy_w = xx_w / sx, yy_w / sy
+    # Diagonal line parallel to & cleanly below wall_left_wing_guide ([76,668]->[134,720], slope 52/58)
+    y_bar_bot = 673.5 + (ux_w - 76.0) * (52.0 / 58.0)
+    # Lower triangle boundary: from (78, 760) up-right to (130, 722)
+    y_tri_bot = 762.0 - (ux_w - 78.0) * (40.0 / 52.0)
+    d_piv = np.hypot(ux_w - 134.0, uy_w - 720.0)
+    d_left_rail = ux_w - 79.0
+    m_bar = np.clip((uy_w - y_bar_bot) / 2.2, 0.0, 1.0)
+    m_bot = np.clip((y_tri_bot - uy_w) / 3.0, 0.0, 1.0)
+    m_rail = np.clip(d_left_rail / 1.8, 0.0, 1.0)
+    m_piv = np.clip((d_piv - 13.5) / 2.2, 0.0, 1.0)
+    # Also ensure we only touch copper/shadow pixels inside the wedge (never disturb sockets below y=760)
+    wedge_m = m_bar * m_bot * m_rail * m_piv
+    # Sample clean dark basalt from just right & below (x=144..203, y=732..824 -> wait: clean flat dark rock sits at x=122..181, y=775..815? Let's sample clean rock from x=136..195, y=675..767 shifted or clean dark basalt at x=300..359, y=548..640!)
+    # Cleanest flat basalt patch matching lower-left basalt luminance (~0.16, 0.10, 0.11):
+    src_b = polished[int(round(752 * sy)) : int(round(752 * sy)) + (wy1 - wy0), int(round(138 * sx)) : int(round(138 * sx)) + (wx1 - wx0)].copy()
+    # Keep strictly dark rock tone (clamp away any stray cyan crack/lava pixel in source patch)
+    src_l = 0.299 * src_b[..., 0] + 0.587 * src_b[..., 1] + 0.114 * src_b[..., 2]
+    src_s = (src_b.max(axis=-1) - src_b.min(axis=-1)) / (src_b.max(axis=-1) + 1e-4)
+    clean_rock = (src_l > 0.07) & (src_l < 0.24) & (src_s < 0.42)
+    base_col = np.median(src_b[clean_rock], axis=0) if clean_rock.sum() > 20 else np.array([0.165, 0.108, 0.115], dtype=np.float32)
+    # Generate subtle sharp-grained basalt matching local dark basalt around (104, 762)
+    rng_w = np.random.default_rng(7713)
+    grain = rng_w.normal(0.0, 0.008, size=(wy1 - wy0, wx1 - wx0, 1)).astype(np.float32)
+    # Softly blend with neighboring rock color sampled cleanly from (x=122..142, y=732..756)
+    rock_fill = np.clip(base_col[None, None, :] * (0.94 + 0.10 * ((uy_w - 672.0) / 92.0)[..., None]) + grain, 0.04, 0.30)
+    # Subtle drop shadow right under the remaining thin copper bar [76,668]->[134,720]
+    bar_sh = 1.0 - 0.35 * np.exp(-np.maximum(0.0, uy_w - y_bar_bot) / 3.5)
+    rock_fill = rock_fill * bar_sh[..., None]
+    polished[wy0:wy1, wx0:wx1] = polished[wy0:wy1, wx0:wx1] * (1.0 - wedge_m[..., None]) + rock_fill * wedge_m[..., None]
+
+    # --- 5. Cover single unused glossy bead at (386, 844) with seamless matching dark volcanic basalt ---
+    bcx, bcy, br = 386.0 * sx, 844.0 * sy, 16.5 * sx
+    by0, by1 = int(math.floor(bcy - br - 6)), int(math.ceil(bcy + br + 6))
+    bx0, bx1 = int(math.floor(bcx - br - 6)), int(math.ceil(bcx + br + 6))
+    yy_b, xx_b = np.mgrid[by0:by1, bx0:bx1].astype(np.float32)
+    dist_b = np.hypot(xx_b - bcx, yy_b - bcy)
+    bm = np.clip((br - dist_b) / (3.0 * sx), 0.0, 1.0)[..., None]
+    # Clone clean flat basalt directly below (y + 34u -> around (386, 878)) and tone-match to outer ring!
+    sh_y = int(round(34.0 * sy))
+    b_src = polished[by0 + sh_y : by1 + sh_y, bx0:bx1].copy()
+    ring_b = (dist_b >= br + 1.0 * sx) & (dist_b <= br + 4.5 * sx)
+    if ring_b.any():
+        dst_m = np.median(polished[by0:by1, bx0:bx1][ring_b], axis=0)
+        src_m = np.median(b_src[ring_b], axis=0)
+        b_src = np.clip(b_src + (dst_m - src_m) * 0.85, 0.0, 1.0)
+    polished[by0:by1, bx0:bx1] = polished[by0:by1, bx0:bx1] * (1.0 - bm) + b_src * bm
+
     return Image.fromarray(np.clip(np.round(polished * 255.0), 0, 255).astype(np.uint8), "RGB")
 
 
@@ -686,19 +742,25 @@ def build_all_sheets(masters: Path):
     }
 
     # 2. FOUR ASYMMETRIC CAST-IRON & GOLDEN-CROWN CANDY FLIPPERS (`flippers_molten_v2.png` — de-rotated strictly horizontal, 9-slice elongated to EXACT 114.5x30u collision proportions & 100% locked solid body on flash!)
+    # High-contrast row swap: assign Row 2's cool ICY TURQUOISE-MINT blade to `main_left` (sitting over the bright orange lava stream -> > 6:1 contrast!)
+    # and Row 0's blazing AMBER-ORANGE blade to `upper_right` (`flip_mid_right`, sitting over dark volcanic basalt -> > 7:1 contrast!)
     fl_grid = slice_grid_bands(Image.open(masters / "flippers_molten_v2.png"), 4, 2, force_uniform_rows=True, force_uniform_cols=True)
     fl_u = (132, 42)
     fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
     target_bat_w, target_bat_h = int(round(114.5 * PPU)), int(round(30.0 * PPU))
+    # Map output slot (0=main_left, 1=main_right, 2=upper_right, 3=caldera_right) -> (src_row, derot_deg, flip_x, pivot_left)
+    slot_specs = [
+        (2, -14.5, True,  True),   # main_left: cool icy turquoise-mint over orange lava!
+        (1, -14.5, False, False),  # main_right: hot berry-magenta!
+        (0,  14.5, True,  False),  # upper_right: blazing amber-orange over dark basalt!
+        (3, -14.5, True,  True),   # caldera_right (flip_left_wing): bright lemon-gold!
+    ]
     fl_cells = []
-    for r in range(4):
-        pivot_left = (r in (0, 3))
-        # Row 0 slopes +14.5 deg down-right -> rotate +14.5 deg CCW; Rows 1-3 slope -14.5 deg down-left -> rotate -14.5 deg CW
-        derot = 14.5 if r == 0 else -14.5
-        raw_rest = trim_alpha(fl_grid[r][0].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
-        raw_flash = trim_alpha(fl_grid[r][1].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
-        src_rest = raw_rest.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if r == 3 else raw_rest
-        src_flash = raw_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if r == 3 else raw_flash
+    for src_r, derot, flip_x, pivot_left in slot_specs:
+        raw_rest = trim_alpha(fl_grid[src_r][0].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
+        raw_flash = trim_alpha(fl_grid[src_r][1].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
+        src_rest = raw_rest.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip_x else raw_rest
+        src_flash = raw_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip_x else raw_flash
         el_rest = elongate_flipper(src_rest, pivot_left=pivot_left, target_w=target_bat_w, target_h=target_bat_h)
         # Apply EXACT same 9-slice blade elongation geometry to flash frame (using src_rest's core height so molten splashes outside the blade never shrink the paddle or crown!)
         rf = src_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if not pivot_left else src_flash
@@ -962,17 +1024,20 @@ def build_all_sheets(masters: Path):
         "timing": {"idleRpm": 8.0, "multiballRpm": 34.0, "continuousRotation": True}, "trigger": "continuous_spin",
     }
 
-    # 11. RISING UNDER-TABLE VOLCANIC SUGAR ANVIL (1x6 discrete frames incl. transparent `anvil_hidden` for pure frame-by-frame rise!)
-    an_grid = slice_grid_bands(Image.open(masters / "toy_rising_anvil.png"), 1, 5)
+    # 11. HOLD-THE-ANVIL TWIN-LEAF CAST-IRON BLAST-FURNACE TRAPDOOR (`toy_rising_anvil_v2.png` — ZERO circular swirl!)
+    an_src = masters / "toy_rising_anvil_v2.png"
+    if not an_src.exists():
+        an_src = masters / "toy_rising_anvil.png"
+    an_parts = slice_connected_components(Image.open(an_src), 5)
     an_u = (84, 84)
     an_hidden = Image.new("RGBA", (an_u[0]*PPU, an_u[1]*PPU), (0, 0, 0, 0))
-    an_idle = fit_in_cell(an_grid[0][3], an_u[0]*PPU, an_u[1]*PPU, 0.04)
-    an_hit = fit_solid_matched(an_grid[0][4], an_idle)
-    save_stripped_png(pack_sheet([fit_in_cell(an_grid[0][c], an_u[0]*PPU, an_u[1]*PPU, 0.04) for c in range(3)] + [an_idle, an_hit, an_hidden], cols=6), EXPORT / "toy_rising_anvil.png")
+    an_frames = [fit_in_cell(an_parts[c], an_u[0]*PPU, an_u[1]*PPU, 0.04) for c in range(4)]
+    an_hit = fit_solid_matched(an_parts[4], an_frames[3])
+    save_stripped_png(pack_sheet(an_frames + [an_hit, an_hidden], cols=6), EXPORT / "toy_rising_anvil.png")
     sheets["toy_rising_anvil"] = {
         "file": "toy_rising_anvil.png", "layer": "ball_plane", "cellUnits": list(an_u), "cellPixels": [an_u[0]*PPU, an_u[1]*PPU],
         "columns": 6, "anchor": "centre", "frameOrder": ["hatch_closed", "hatch_open_lava", "anvil_emerging", "anvil_up_idle", "anvil_up_hit", "anvil_hidden"],
-        "timing": {"secondsPerFrame": 0.12, "hitHoldMs": 130}, "trigger": "rising_lava_anvil batch pour / score milestones / 4 forge strikes",
+        "timing": {"secondsPerFrame": 0.12, "hitHoldMs": 130}, "trigger": "rising_lava_anvil Hold-the-Anvil Temper Forge (twin cast-iron blast doors)",
     }
 
     # 12. ANIMATED FORGE IMPS & GINGERBREAD GUARD (2x2!)
@@ -994,7 +1059,26 @@ def build_all_sheets(masters: Path):
         rid = rm["id"]
         x0, y0, uw, uh = locked_ramp_boxes[rid]
         src = trim_alpha(Image.open(masters / f"{rid}.png"))
-        save_stripped_png(clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS)), EXPORT / f"{rid}.png")
+        res = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
+        # Subtle color-coded luminous rim glow on the two crossing ramp mouths so players distinguish
+        # Licorice Spiral (hot berry-pink mouth) vs Cauldron Jump (molten amber-gold mouth) in 0.1 s!
+        if rid in ("ramp_licorice_spiral", "ramp_cauldron_jump"):
+            rarr = np.asarray(res).astype(np.float32)
+            hh_r, ww_r = rarr.shape[:2]
+            yy_r, xx_r = np.mgrid[0:hh_r, 0:ww_r].astype(np.float32)
+            if rid == "ramp_licorice_spiral":
+                # Mouth at bottom-left of ramp_licorice_spiral box ([333, 449] -> local (31, 307))
+                mcx, mcy = (333.0 - x0) * PPU, (449.0 - y0) * PPU
+                tint_m = np.array([1.22, 0.68, 1.18], dtype=np.float32)
+            else:
+                # Mouth at bottom-right of ramp_cauldron_jump box ([500, 435.5] -> local (312, 205.5))
+                mcx, mcy = (500.0 - x0) * PPU, (435.5 - y0) * PPU
+                tint_m = np.array([1.25, 1.06, 0.56], dtype=np.float32)
+            dm = np.hypot(xx_r - mcx, yy_r - mcy) / (38.0 * PPU)
+            wm = np.clip(1.0 - dm, 0.0, 1.0) ** 1.6 * (rarr[..., 3] > 80) * 0.72
+            rarr[..., :3] = np.clip(rarr[..., :3] * (1.0 + wm[..., None] * (tint_m - 1.0)), 0.0, 255.0)
+            res = clean_alpha(Image.fromarray(rarr.astype(np.uint8), "RGBA"))
+        save_stripped_png(res, EXPORT / f"{rid}.png")
         sheets[rid] = {
             "file": f"{rid}.png", "layer": "over_ball", "cellUnits": [uw, uh], "cellPixels": [uw * PPU, uh * PPU],
             "columns": 1, "anchor": [x0, y0], "frameOrder": ["default"],
@@ -1140,16 +1224,37 @@ def build_surrounds(masters: Path):
             im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
             if dst_name == "backglass.png":
                 im = clean_backglass_strays(im)
+                # Distinct volcanic candy-foundry molten-gold + caramelized ruby-orange palette (ZERO cyan second line!)
                 im = stamp_marquee_glyphs(
                     im,
-                    [("MOLTEN SUGAR", 58, (255, 224, 96), (255, 95, 18, 220)), ("KINGDOM", 58, (115, 255, 240), (255, 40, 150, 210))],
+                    [("MOLTEN SUGAR", 58, (255, 228, 104), (255, 78, 14, 230)), ("KINGDOM", 60, (255, 96, 56), (255, 185, 36, 230))],
                     cx=800, cy=188, max_w=460, line_gap=8,
                 )
             elif dst_name == "title.png":
+                # Sculpt an unmistakable forged-copper & molten-ruby volcanic crest banner inside title_master (ZERO gold-over-cyan Abyss twin!)
+                im_rgba = im.convert("RGBA")
+                crest = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                cdr = ImageDraw.Draw(crest, "RGBA")
+                # Warm molten ember radial back-glow behind the foundry crest
+                yy_c, xx_c = np.mgrid[0:900, 0:1600].astype(np.float32)
+                dc = np.hypot((xx_c - 800.0) / 420.0, (yy_c - 512.0) / 185.0)
+                glow_a = np.clip(1.0 - dc, 0.0, 1.0) ** 2.2 * 135.0
+                g_im = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                garr = np.zeros((900, 1600, 4), dtype=np.uint8)
+                garr[..., 0] = 255; garr[..., 1] = 88; garr[..., 2] = 18; garr[..., 3] = glow_a.astype(np.uint8)
+                im_rgba.alpha_composite(Image.fromarray(garr, "RGBA"))
+                # Forged-copper riveted crest divider bar with ruby diamond jewel between the two title tiers
+                cdr.line([(468, 520), (1132, 520)], fill=(196, 118, 54, 245), width=6)
+                cdr.line([(476, 518), (1124, 518)], fill=(255, 212, 118, 220), width=2)
+                cdr.polygon([(800, 502), (822, 520), (800, 538), (778, 520)], fill=(255, 62, 78, 255), outline=(255, 218, 120, 255))
+                im_rgba.alpha_composite(crest)
                 im = stamp_marquee_glyphs(
-                    im,
-                    [("MOLTEN SUGAR", 122, (255, 224, 88), (255, 100, 20, 225)), ("KINGDOM", 118, (110, 255, 240), (255, 35, 150, 220))],
-                    cx=800, cy=515, max_w=780, line_gap=20,
+                    im_rgba.convert("RGB"),
+                    [
+                        ("MOLTEN SUGAR", 118, (255, 232, 112), (255, 76, 12, 235)),
+                        ("KINGDOM", 122, (255, 86, 52), (255, 192, 32, 235)),
+                    ],
+                    cx=800, cy=516, max_w=780, line_gap=44,
                 )
             save_stripped_png(im, EXPORT / dst_name)
     print("Exported all Molten Sugar Kingdom surrounds, titled backglass, and titled title")

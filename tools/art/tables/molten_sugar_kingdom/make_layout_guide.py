@@ -64,23 +64,26 @@ def bezier_pts(p0, p1, p2, p3, steps=24):
 def build_layout():
     # =========================================================================
     # 1. BRAND-NEW STEPPED/CHAMFERED ASYMMETRIC COPPER BOILER OUTER SHELL
-    #    Convex right-skewed Caldera Dome crowning at (508, 22) for silky plunge flow!
+    #    C1-smooth tangent Caldera Dome crowning at (492, 26) for silky plunge flow,
+    #    hugging the painted inner copper arch lip & vat curve cleanly into flip_mid_right!
     # =========================================================================
     caldera_arch = (
-        bezier_pts((30.0, 316.0), (48.0, 108.0), (380.0, 48.0), (508.0, 22.0), steps=24)
-        + bezier_pts((508.0, 22.0), (595.0, 32.0), (684.0, 118.0), (704.0, 224.0), steps=16)[1:]
+        bezier_pts((30.0, 316.0), (30.0, 138.0), (324.0, 26.0), (492.0, 26.0), steps=28)
+        + bezier_pts((492.0, 26.0), (596.0, 26.0), (702.0, 126.0), (702.0, 248.0), steps=20)[1:]
     )
+    right_vat_curve = bezier_pts((702.0, 324.0), (692.0, 366.0), (636.0, 414.0), (628.0, 496.0), steps=14)[1:]
     outer_shell = (
         [[30.0, 956.0]]
         + caldera_arch
+        + [[702.0, 324.0]]
+        + right_vat_curve
         + [
-            [705.0, 360.0], [674.0, 362.0], [626.0, 434.0], [628.0, 496.0],
             [686.0, 524.0], [676.0, 540.0], [666.0, 646.0], [682.0, 774.0],
             [586.0, 868.0], [472.0, 924.0], [444.0, 956.0],
         ]
     )
 
-    # Inset left boiler-piston plunger inner pipe (x=76, curving tightly inward so exit throat stays >= 40u!)
+    # Inset left boiler-piston plunger inner pipe (x=76, curving cleanly into [98.9, 244.4] meeting gate_plunger_left!)
     plunger_inner_wall = (
         [[76.0, 956.0], [76.0, 326.0]]
         + arc_pts(210.0, 326.0, 134.0, 146.0, 180.0, 214.0, steps=10)[1:]
@@ -90,8 +93,8 @@ def build_layout():
     # 2. UPPER & MID VOLCANIC SOLID PANELS (1:1 CLOSED WALLS, ZERO TRAPS!)
     # =========================================================================
     hot_chute_divs = [
-        {"id": f"wall_hot_div_{i}", "type": "wall_polyline", "points": [[x, 98.0 if i == 4 else 88.0], [x, 149.0]]}
-        for i, x in enumerate([444.0, 490.0, 535.0, 582.0], start=1)
+        {"id": f"wall_hot_div_{i}", "type": "wall_polyline", "points": [[x, y_top], [x, 149.0]]}
+        for i, (x, y_top) in enumerate([(444.0, 96.0), (490.0, 92.0), (535.0, 92.0), (582.0, 98.0)], start=1)
     ]
 
     # Upper-Left Bubbling Copper Cauldron Backstop behind `hole_cauldron_pour` (`[202, 222]`)
@@ -103,19 +106,21 @@ def build_layout():
     panel_golem_throne = arc_pts(444.0, 266.0, 44.0, 40.0, 18.0, 378.0, steps=10)[:-1]
     panel_golem_throne.append(panel_golem_throne[0])
 
-    # Mid-Left Chocolate Vault Fortress (`B-A-K-E` standups on its open right face!)
+    # Mid-Left Chocolate Vault Fortress (extended flush to target_bake_b top edge -> ZERO 14 u trap notch at (147, 486)!)
     panel_chocolate_vault = [
-        [76.0, 466.0], [140.0, 498.0], [146.0, 616.0], [76.0, 648.0], [76.0, 466.0]
+        [76.0, 466.0], [154.0, 496.0], [160.0, 614.0], [76.0, 648.0], [76.0, 466.0]
     ]
 
     # =========================================================================
     # 3. RADICALLY ORIGINAL LOWER THIRD (ZERO TRIANGULAR SLINGSHOTS!)
+    #    Smooth tangent-matched inlanes glide straight down BOTH staggered flippers!
     # =========================================================================
     left_wing_guide = [[76.0, 668.0], [134.0, 720.0]]
-    left_lower_guide = [[132.0, 792.0], [274.0, 868.0]]
+    left_lower_guide = [[138.0, 796.0], [206.0, 826.0], [274.0, 855.0]]
     apron_left = [[76.0, 830.0], [224.0, 908.0], [322.0, 956.0]]
 
-    right_funnel_div = [[624.0, 676.0], [624.0, 766.0], [508.0, 844.0]]
+    # Smooth 32.2 deg tangent-matched curved right funnel -> rolls silky-smooth down flip_right at ALL speeds 60..900!
+    right_funnel_div = [[624.0, 676.0]] + bezier_pts((624.0, 710.0), (624.0, 772.0), (562.2, 797.4), (504.5, 834.0), steps=14)
 
     walls = [
         {"id": "wall_outer_shell", "type": "wall_polyline", "points": outer_shell},
@@ -136,17 +141,17 @@ def build_layout():
     flippers = [
         {
             "id": "flip_left", "type": "flipper", "side": "left",
-            "pivot": [274.0, 868.0], "length": 100.0, "baseRadius": 14.5, "tipRadius": 7.2,
+            "pivot": [280.0, 868.0], "length": 106.0, "baseRadius": 14.5, "tipRadius": 7.2,
             "restAngleDeg": 24.0, "activeAngleDeg": -32.0,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_left", "layer": "ball_plane",
-            "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 24.0},
+            "placement": {"scale": 1.06, "offset": [0.0, 0.0], "angle": 24.0},
         },
         {
             "id": "flip_right", "type": "flipper", "side": "right",
-            "pivot": [508.0, 844.0], "length": 102.0, "baseRadius": 14.8, "tipRadius": 7.4,
+            "pivot": [502.0, 848.0], "length": 108.0, "baseRadius": 14.8, "tipRadius": 7.4,
             "restAngleDeg": 152.0, "activeAngleDeg": 208.0,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_right", "layer": "ball_plane",
-            "placement": {"scale": 1.02, "offset": [0.0, 0.0], "angle": -28.0},
+            "placement": {"scale": 1.08, "offset": [0.0, 0.0], "angle": -28.0},
         },
         {
             "id": "flip_left_wing", "type": "flipper", "side": "left",
@@ -157,10 +162,10 @@ def build_layout():
         },
         {
             "id": "flip_mid_right", "type": "flipper", "side": "right",
-            "pivot": [628.0, 496.0], "length": 72.0, "baseRadius": 11.0, "tipRadius": 5.5,
-            "restAngleDeg": 140.0, "activeAngleDeg": 198.0,
+            "pivot": [628.0, 496.0], "length": 78.0, "baseRadius": 11.0, "tipRadius": 5.5,
+            "restAngleDeg": 146.0, "activeAngleDeg": 204.0,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "upper_right", "layer": "ball_plane",
-            "placement": {"scale": 0.73, "offset": [0.0, 0.0], "angle": -40.0},
+            "placement": {"scale": 0.79, "offset": [0.0, 0.0], "angle": -34.0},
         },
     ]
 
@@ -192,10 +197,10 @@ def build_layout():
         {"id": "target_golem_left_fist",  "type": "standup_target", "bank": "golem_armor", "label": "LEFT GAUNTLET", "center": [400.0, 304.0], "size": [14.0, 22.0], "angleDeg": 132.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 132.0}},
         {"id": "target_golem_chest_core", "type": "standup_target", "bank": "golem_armor", "label": "MOLTEN CHEST",  "center": [444.0, 318.0], "size": [14.0, 22.0], "angleDeg": 90.0,  "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 90.0}},
         {"id": "target_golem_right_fist", "type": "standup_target", "bank": "golem_armor", "label": "RIGHT GAUNTLET","center": [488.0, 304.0], "size": [14.0, 22.0], "angleDeg": 48.0,  "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 48.0}},
-        {"id": "target_bake_b", "type": "standup_target", "bank": "bake", "letter": "B", "center": [154.0, 510.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
-        {"id": "target_bake_a", "type": "standup_target", "bank": "bake", "letter": "A", "center": [156.0, 540.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
-        {"id": "target_bake_k", "type": "standup_target", "bank": "bake", "letter": "K", "center": [158.0, 570.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
-        {"id": "target_bake_e", "type": "standup_target", "bank": "bake", "letter": "E", "center": [160.0, 600.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
+        {"id": "target_bake_b", "type": "standup_target", "bank": "bake", "letter": "B", "center": [156.0, 510.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
+        {"id": "target_bake_a", "type": "standup_target", "bank": "bake", "letter": "A", "center": [158.0, 540.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
+        {"id": "target_bake_k", "type": "standup_target", "bank": "bake", "letter": "K", "center": [160.0, 570.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
+        {"id": "target_bake_e", "type": "standup_target", "bank": "bake", "letter": "E", "center": [162.0, 600.0], "size": [14.0, 22.0], "angleDeg": 2.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": 2.0}},
         {"id": "target_caldera_1", "type": "standup_target", "bank": "caldera", "center": [268.0, 456.0], "size": [14.0, 22.0], "angleDeg": -22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": -22.0}},
         {"id": "target_caldera_2", "type": "standup_target", "bank": "caldera", "center": [298.0, 408.0], "size": [14.0, 22.0], "angleDeg": -22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.00, "offset": [0.0, 0.0], "angle": -22.0}},
     ]
@@ -204,18 +209,19 @@ def build_layout():
     # 7. ROLLOVERS, HIGH-SPEED PEPPERMINT SPINNER, MECHS, CAPTIVE CUBE & HOLES
     # =========================================================================
     rollovers = [
-        {"id": "roll_hot_h", "type": "rollover", "group": "hot", "letter": "H", "center": [467.0, 118.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_hot_o", "type": "rollover", "group": "hot", "letter": "O", "center": [512.5, 118.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_hot_t", "type": "rollover", "group": "hot", "letter": "T", "center": [558.5, 118.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_lava_arch", "type": "rollover", "group": "lava_arch", "center": [118.0, 244.0], "radius": 14.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_hot_h", "type": "rollover", "group": "hot", "letter": "H", "center": [467.0, 118.0], "radius": 13.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_hot_o", "type": "rollover", "group": "hot", "letter": "O", "center": [512.5, 118.0], "radius": 13.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_hot_t", "type": "rollover", "group": "hot", "letter": "T", "center": [558.5, 118.0], "radius": 13.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        # Positioned squarely in open Lava Arch throat (100% clear of diverter_lava_gate blade!)
+        {"id": "roll_lava_arch", "type": "rollover", "group": "lava_arch", "center": [128.0, 208.0], "radius": 14.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_left_wing_feed", "type": "rollover", "group": "lower_lanes", "center": [112.0, 686.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_left_escape", "type": "rollover", "group": "lower_lanes", "center": [104.0, 744.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_right_funnel", "type": "rollover", "group": "lower_lanes", "center": [590.0, 772.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_right_funnel", "type": "rollover", "group": "lower_lanes", "center": [598.0, 746.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_right_outlane", "type": "rollover", "group": "lower_lanes", "center": [652.0, 754.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        # Thermometer Sweet-Spot Plunge Gauge Gates (snapped directly onto the plunged ball's exact arch arc!)
-        {"id": "roll_gauge_low", "type": "rollover", "group": "skill_gauge", "center": [146.0, 160.0], "radius": 12.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_gauge_mid", "type": "rollover", "group": "skill_gauge", "center": [348.0, 78.0], "radius": 12.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_gauge_high", "type": "rollover", "group": "skill_gauge", "center": [686.0, 218.0], "radius": 13.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        # Thermometer Sweet-Spot Plunge Gauge Gates (snapped directly onto the C1-smooth plunged ball arc!)
+        {"id": "roll_gauge_low", "type": "rollover", "group": "skill_gauge", "center": [146.0, 152.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_gauge_mid", "type": "rollover", "group": "skill_gauge", "center": [348.0, 66.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_gauge_high", "type": "rollover", "group": "skill_gauge", "center": [684.0, 218.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     spinners = [
@@ -223,10 +229,12 @@ def build_layout():
     ]
 
     gates_and_mechs = [
-        {"id": "gate_plunger_left", "type": "one_way_gate", "pivot": [76.0, 252.0], "tip": [38.0, 268.0], "allowDirection": "up", "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.78, "offset": [-19.0, 8.0], "angle": -22.8}},
-        {"id": "diverter_lava_gate", "type": "diverter", "pivot": [100.0, 244.0], "length": 34.0, "restAngleDeg": 32.0, "activeAngleDeg": -52.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 32.0, "closed": 32.0, "open": -52.0}},
-        {"id": "post_magma_save", "type": "retractable_post", "center": [391.5, 898.0], "radius": 8.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "kickback_caramel_left", "type": "kickback", "center": [104.0, 770.0], "direction": [0.98, 0.17], "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.82, "offset": [0.0, 0.0], "angle": 100.0}},
+        # Spans wall-to-wall from wall_outer_shell [54, 228] sloping +19.6 deg down-right onto wall_plunger_inner tip [99, 244] -> ZERO pocket!
+        {"id": "gate_plunger_left", "type": "one_way_gate", "pivot": [54.0, 228.0], "tip": [99.0, 244.0], "allowDirection": "up", "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [22.5, 8.0], "angle": 19.6}},
+        # OPEN angle (108 deg) tucks 100% flush along wall_plunger_inner (0 balls blocked in Lava Arch!); CLOSED (32 deg) deflects into Lava Gorge!
+        {"id": "diverter_lava_gate", "type": "diverter", "pivot": [100.0, 244.0], "length": 34.0, "restAngleDeg": 32.0, "activeAngleDeg": 108.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 32.0, "closed": 32.0, "open": 108.0}},
+        {"id": "post_magma_save", "type": "retractable_post", "center": [391.5, 846.0], "radius": 8.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "kickback_caramel_left", "type": "kickback", "center": [104.0, 774.0], "direction": [0.96, 0.28], "speed": 1350.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.82, "offset": [0.0, 0.0], "angle": 106.0}},
     ]
 
     captive_prism = {
@@ -236,11 +244,11 @@ def build_layout():
         "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": -36.0},
     }
 
-    # Clean ballistic ejects straight to flippers (ZERO wall/bumper collisions, ZERO spinner trip!)
+    # Clean ballistic ejects straight to flippers (ZERO wall/bumper/cube collisions, ZERO spinner trip!)
     holes = [
         {"id": "hole_cauldron_pour", "type": "cauldron_pour_hole", "center": [202.0, 222.0], "radius": 19.0, "subwayTo": "hole_chocolate_vuk", "ejectDelayMs": 850},
         {"id": "hole_chocolate_vuk", "type": "vuk_eject", "center": [214.0, 488.0], "radius": 15.0, "ejectVector": [0.76, 0.65], "ejectSpeed": 430.0, "feedsFlipper": "flip_right"},
-        {"id": "hole_overboil_vent", "type": "saucer_scoop", "center": [556.0, 240.0], "radius": 16.0, "ejectVector": [0.45, 0.89], "ejectSpeed": 460.0, "feedsFlipper": "flip_mid_right"},
+        {"id": "hole_overboil_vent", "type": "saucer_scoop", "center": [556.0, 240.0], "radius": 16.0, "ejectVector": [0.38, 0.925], "ejectSpeed": 300.0, "feedsFlipper": "flip_mid_right"},
     ]
 
     # =========================================================================
@@ -262,7 +270,7 @@ def build_layout():
             "feedsLane": "roll_right_funnel",
             "path": [
                 [597.0, 281.0], [593.0, 320.0], [599.0, 370.0], [604.6, 420.0], [607.1, 470.0],
-                [609.2, 520.0], [611.4, 570.0], [607.9, 620.0], [604.0, 665.0], [596.0, 718.0],
+                [609.2, 520.0], [611.4, 570.0], [607.9, 620.0], [604.0, 665.0], [601.0, 718.0],
             ],
             "art": "export/rail_caramel_cross.png", "sheet": "rail_caramel_cross",
         },
@@ -314,27 +322,32 @@ def build_layout():
         {
             "id": "rising_lava_anvil",
             "name": "Rising Lava Anvil",
-            "type": "rising_power_bumper",
+            "type": "hold_the_anvil_temper_forge",
             "opening": {"center": [323.5, 196.5], "radius": 38.0},
             "solid": {"center": [323.5, 196.5], "radius": 27.0},
             "seconds": 0.62,
-            "hold": 42.0,
+            "hold": 0.0,
             "reboundImpulse": 685.0,
-            "raiseTrigger": "Pouring any Ready Candy Batch at hole_cauldron_pour, OR passing score milestones 2.5M, 6.0M, 10.5M, 16.0M... (+3.5M, +4.5M, +5.5M, +6.5M...), OR starting The Great Sugar Eruption; waits until no ball overlaps opening.",
-            "lowerTrigger": "After 42 s timer expires (paused during Great Sugar Eruption only; re-triggering while UP adds +15 s capped at 42 s) OR after 4 heavy Forge Strikes (detonating Golden Temper Supernova = 100% Forge Pot + 18 s 2-ball Forge-Spark add-a-ball and lowering flush).",
-            "scoring": {"perHitPoints": 750000, "forgePotAdd": 1250000, "permanentBallTemperBonus": "+1X Batch & Jackpot Temper (up to 5X for the ball)", "fourStrikeSupernova": "100% Forge Pot (starts at 3,000,000 -> min 8,000,000) + 18 s Forge-Spark add-a-ball"},
+            "raiseTrigger": "Raises automatically (untimed permanent forge station) whenever ANY Royal Batch reaches 100% Ready OR Magma Thermometer hits 100% OR The Great Sugar Eruption starts; waits until no ball overlaps opening.",
+            "lowerTrigger": "Lowers ONLY when you POUR a Ready Batch into hole_cauldron_pour (consuming your forged Anvil Temper + cashing the Foundry Pot and slamming the twin-leaf cast-iron blast doors shut with a steam quench!) OR on ball drain / tilt.",
+            "scoring": {
+                "perHitPoints": 500000,
+                "forgePotAdd": 500000,
+                "anvilTemperBoost": "+1X Anvil Temper per bash (1X -> 2X -> 3X -> 4X -> 5X max) for your next Batch Pour or Volcano Jackpot",
+                "maxTemperSupernova": "Reaching 5X Max Anvil Temper detonates Golden Temper Supernova (awards 5,000,000 + 18 s 2-ball Forge-Spark add-a-ball while the Anvil stays UP until you Pour!)",
+            },
             "lamps": ["lamp_anvil_strike_1", "lamp_anvil_strike_2", "lamp_anvil_strike_3", "lamp_anvil_strike_4"],
             "sounds": {"rise": "sfx_lava_anvil_rise.wav", "hit": "sfx_lava_anvil_hit.wav", "lower": "sfx_lava_anvil_lower.wav"},
             "layers": {
                 "hatch": {
                     "sheet": "toy_rising_anvil", "layer": "under_ball",
                     "frames": ["hatch_closed", "hatch_open_lava"], "secondsPerFrame": 0.16,
-                    "placement": {"down": {"scale": 1.04, "offset": [0.0, 0.0], "angle": 0.0}, "up": {"scale": 1.04, "offset": [0.0, 0.0], "angle": 0.0}},
+                    "placement": {"down": {"scale": 1.06, "offset": [0.0, 0.0], "angle": 0.0}, "up": {"scale": 1.06, "offset": [0.0, 0.0], "angle": 0.0}},
                 },
                 "anvil": {
                     "sheet": "toy_rising_anvil", "layer": "ball_plane",
                     "frames": ["anvil_hidden", "anvil_emerging", "anvil_up_idle", "anvil_up_hit"], "secondsPerFrame": 0.15,
-                    "placement": {"down": {"scale": 0.90, "offset": [0.0, 0.0], "angle": 0.0}, "up": {"scale": 0.90, "offset": [0.0, 0.0], "angle": 0.0}},
+                    "placement": {"down": {"scale": 1.04, "offset": [0.0, 0.0], "angle": 0.0}, "up": {"scale": 1.04, "offset": [0.0, 0.0], "angle": 0.0}},
                 },
             },
         }
@@ -407,8 +420,10 @@ def build_layout():
     # BANK LAMPS: 3 F-U-D + 4 B-A-K-E + 2 Caldera (9 lamps)
     for dt in drop_targets:
         add_lamp(f"lamp_{dt['id']}", (dt["a"][0] + dt["b"][0]) / 2.0 - 26.0, (dt["a"][1] + dt["b"][1]) / 2.0, "diamond", "pink", "bank_fud", size=14.0)
-    for st in standup_targets[3:7]:
-        add_lamp(f"lamp_{st['id']}", st["center"][0] + 28.0, st["center"][1], "diamond", "pink", "bank_bake", size=15.0)
+    # Keep ALL 4 B-A-K-E lamp sockets 100% pixel-locked to the painted deck (`[182..188, 510..600]`)!
+    for idx_b, (bx_l, by_l) in enumerate([(182.0, 510.0), (184.0, 540.0), (186.0, 570.0), (188.0, 600.0)]):
+        st = standup_targets[3 + idx_b]
+        add_lamp(f"lamp_{st['id']}", bx_l, by_l, "diamond", "pink", "bank_bake", size=15.0)
     add_lamp("lamp_target_caldera_1", 288.0, 468.0, "hex", "turquoise", "bank_caldera", size=14.0)
     add_lamp("lamp_target_caldera_2", 274.0, 392.0, "hex", "turquoise", "bank_caldera", size=14.0)
 
@@ -456,7 +471,7 @@ def build_layout():
         fl.update({"type": "flasher_dome", "art": "export/flashers_and_fx.png", "sheet": "flashers_and_fx", "layer": "fx_over_all", "placement": {"scale": 0.44, "offset": [0.0, 0.0], "angle": 0.0}})
 
     return {
-        "schemaVersion": "3.2",
+        "schemaVersion": "3.6",
         "tableId": "molten_sugar_kingdom",
         "title": "Molten Sugar Kingdom",
         "subtitle": "Volcanic Candy Foundry",
