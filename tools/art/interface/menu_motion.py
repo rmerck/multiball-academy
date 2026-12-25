@@ -185,65 +185,50 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "curtainTransitionMode": "0.24s midnight veil crossfade",
         },
         "title_intro": {
+            "bloomDurationSec": 0.45,
             "durationSec": 3.00,
             "skippable": True,
+            "seamlessFromLaunchScreen": True,
             "handsOffTo": "title_ambient",
             "soundTriggers": [
                 {"t": 0.00, "sound": "sfx_title_intro.wav", "gain": 0.92},
-                {"t": 0.62, "sound": "sfx_page_turn.wav", "gain": 0.55},
-                {"t": 0.92, "sound": "sfx_focus_move.wav", "gain": 0.40},
-                {"t": 0.40, "music": "music_menu_theme.wav", "fadeInSec": 1.10},
+                {"t": 0.25, "music": "music_menu_theme.wav", "fadeInSec": 0.90},
             ],
             "voiceTriggers": [
-                {"t": 0.45, "voice": "vo_multiball_academy"},
+                {"t": 0.30, "voice": "vo_multiball_academy"},
             ],
             "elements": {
                 "backdrop": {
-                    "t0": 0.00, "t1": 0.40, "easing": "easeOutCubic",
-                    "alpha": [0.0, 1.0], "scale": [1.04, 1.00],
+                    "t0": 0.00, "t1": 0.45, "easing": "easeOutCubic",
+                    "alpha": [1.0, 1.0], "scale": [1.02, 1.00],
+                    "handoffNote": "Conservatory backdrop stays locked 1:1 from iosLaunchScreen with zero flash.",
                 },
                 "title_logo": {
-                    "t0": 0.14, "t1": 0.72, "easing": "easeOutBack",
-                    "offsetYPt": [-52.0, 0.0], "scale": [0.84, 1.00], "alpha": [0.0, 1.0],
-                },
-                "title_intro_trail": {
-                    "t0": 0.30, "t1": 0.92, "easing": "easeOutCubic",
-                    "pinballAsset": "export/anim_pinball_spin.png",
-                    "cometSprite": "fx_comet_trail",
-                    "pathControlNormInLogo": [[0.02, 0.80], [0.50, 0.30], [0.98, 0.16]],
-                    "pinballSizePt": 30.0,
-                    "continuousSpinDegPerSec": 420.0,
-                    "impactAtSec": 0.62,
-                    "impactFx": [
-                        {"sprite": "fx_spark_burst", "durSec": 0.48, "scale": [0.35, 1.35], "alpha": [0.95, 0.0], "additive": True},
-                        {"sprite": "fx_glint_flare", "durSec": 0.42, "scale": [0.25, 1.15], "alpha": [1.0, 0.0], "angleDeg": [-12, 24], "additive": True},
-                    ],
+                    "t0": 0.00, "t1": 0.40, "easing": "easeOutCubic",
+                    "fromLaunchCrestCenterY": True, "scale": [1.08, 1.00], "alpha": [1.0, 1.0],
                 },
                 "title_logo_sheen": {
-                    "t0": 0.56, "t1": 1.36, "easing": "easeInOutSine",
+                    "t0": 0.30, "t1": 1.05, "easing": "easeInOutSine",
                     "asset": "export/anim_logo_sheen.png",
-                    "normX": [-0.35, 1.35], "alpha": [0.0, 0.92, 0.0], "additive": True,
+                    "normX": [-0.35, 1.35], "alpha": [0.0, 0.88, 0.0], "additive": True,
                 },
-                "marquee_ticker": {
-                    "t0": 0.70, "t1": 1.08, "easing": "easeOutCubic",
-                    "offsetYPt": [16.0, 0.0], "alpha": [0.0, 1.0],
-                },
-                "featured_table_card": {
-                    "t0": 0.74, "t1": 1.24, "easing": "easeOutBack",
-                    "offsetYPt": [28.0, 0.0], "scale": [0.90, 1.00], "alpha": [0.0, 1.0],
+                "carousel_stage": {
+                    "t0": 0.08, "t1": 0.45, "easing": "easeOutBack",
+                    "targets": ["card_hero", "card_prev", "card_next", "btn_prev_table", "btn_next_table"],
+                    "offsetYPt": [26.0, 0.0], "scale": [0.92, 1.00], "alpha": [0.0, 1.0],
                 },
                 "buttons_stagger": {
-                    "order": ["btn_continue", "btn_play", "btn_tables", "btn_scores", "btn_howto", "btn_settings", "btn_about"],
-                    "startSec": 0.86, "staggerSec": 0.065, "itemDurSec": 0.34,
+                    "order": ["btn_continue", "btn_new_game", "btn_play", "btn_scores", "btn_howto", "btn_settings", "btn_about"],
+                    "startSec": 0.14, "staggerSec": 0.045, "itemDurSec": 0.28,
                     "easing": "easeOutBack",
-                    "offsetYPt": [24.0, 0.0], "scale": [0.93, 1.00], "alpha": [0.0, 1.0],
+                    "offsetYPt": [18.0, 0.0], "scale": [0.95, 1.00], "alpha": [0.0, 1.0],
                 },
                 "ambient_tail": {
-                    "t0": 1.40, "t1": 3.00,
+                    "t0": 0.45, "t1": 3.00,
                     "activates": "title_ambient",
                 },
             },
-            "reduceMotion": {"durationSec": 0.22, "mode": "all_alpha_fade", "skipIntroTrail": True},
+            "reduceMotion": {"durationSec": 0.20, "mode": "all_alpha_fade", "skipIntroTrail": True},
         },
         "title_ambient": {
             "durationSec": 6.00,
@@ -440,12 +425,17 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
         },
         "table_select_switch": {
-            "stepDurationSec": 0.38,
-            "easingCard": "easeOutBack",
+            "gestureRef": "carouselGesture",
+            "stepDurationSec": 0.28,
+            "easingCard": "springCrisp",
+            "springStiffness": 340.0,
+            "springDamping": 32.0,
             "easingWash": "easeInOutSine",
             "cardDepthCurve": {
-                "heroScale": 1.00, "heroPunchScale": 1.03, "heroBrightness": 1.00,
-                "flankScale": 0.72, "flankBrightness": 0.65,
+                "heroScale": 1.00, "heroPunchScale": 1.02, "heroBrightness": 1.00, "heroOpacity": 1.00,
+                "flankScale": 0.80, "flankBrightness": 0.58, "flankOpacity": 1.00,
+                "flankDepthShadeHex": "#0A0E22", "flankDropShadow": True,
+                "cardArtParallax": 0.18,
             },
             "themeHaloWash": {
                 "sprite": "fx_bloom_orb",
@@ -665,7 +655,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
         },
     }
 
-    # Unified `shows` array directly mirroring Claude's `show_format_example.json` schema!
+    # Unified `shows` array in the same format as `show_format_example.json`.
     shows: list[dict[str, Any]] = [
         {
             "id": "menu_title_intro",
@@ -852,7 +842,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "2.5",
+        "schemaVersion": "2.6",
+        "policyVersion": "2.6",
         "overlapPolicyFile": "show_overlap_policy.json",
         "playfieldPopupsEnabled": False,
         "giDefaults": {
@@ -888,7 +879,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ),
         },
         "ledStatusBoardRole": (
-            "Per show_overlap_policy.json v2.5, playfield scoring/banner popups are DISABLED. "
+            "Per show_overlap_policy.json v2.6, playfield scoring/banner popups are DISABLED. "
             "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
             "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
         ),
@@ -1620,10 +1611,10 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             return btn_cache[key]
         im = Image.open(HERE / asset_rel).convert("RGBA").resize((w, h), Image.Resampling.LANCZOS)
         if sub:
-            g1 = render_glyph_string(loaded_fonts, "arcade_cyan", label, max(12, int(h * 0.34)), max_w=int(w * 0.62), tint_rgb=tint, glow_rgba=(*tint, 80))
-            g2 = render_glyph_string(loaded_fonts, "body_ice", sub, max(9, int(h * 0.19)), max_w=int(w * 0.60), tint_rgb=(255, 232, 145))
-            im.alpha_composite(g1, ((w - g1.width) // 2, int(h * 0.16)))
-            im.alpha_composite(g2, ((w - g2.width) // 2, int(h * 0.51)))
+            g1 = render_glyph_string(loaded_fonts, "arcade_cyan", label, max(12, int(h * 0.25)), max_w=int(w * 0.62), tint_rgb=tint, glow_rgba=(*tint, 80))
+            g2 = render_glyph_string(loaded_fonts, "body_ice", sub, max(9, int(h * 0.17)), max_w=int(w * 0.60), tint_rgb=(255, 232, 145))
+            im.alpha_composite(g1, ((w - g1.width) // 2, int(h * 0.28)))
+            im.alpha_composite(g2, ((w - g2.width) // 2, int(h * 0.56)))
         else:
             g1 = render_glyph_string(loaded_fonts, "arcade_cyan", label, max(12, int(h * 0.38)), max_w=int(w * 0.64), tint_rgb=tint, glow_rgba=(*tint, 80))
             im.alpha_composite(g1, ((w - g1.width) // 2, (h - g1.height) // 2))
@@ -1704,12 +1695,282 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
     }
 
     def want(clip_name: str) -> bool:
+        if only_clip == "v57_main":
+            return clip_name in ("app_launch_to_title", "table_select_swipe")
         return (only_clip is None) or (only_clip == clip_name)
 
+    # Helper to tint & darken solid opaque peeking cards (`opacity: 1.0, dim: 0.58, depthShade: #0A0E22`)
+    def shade_card(im: Image.Image, dim: float) -> Image.Image:
+        if dim >= 0.99:
+            return im
+        arr = np.asarray(im, dtype=np.float32).copy()
+        w_sh = clamp01((1.0 - dim) / 0.42)
+        arr[..., :3] *= dim
+        arr[..., 0] = arr[..., 0] * (1.0 - 0.16 * w_sh) + 10.0 * (0.16 * w_sh)
+        arr[..., 1] = arr[..., 1] * (1.0 - 0.16 * w_sh) + 14.0 * (0.16 * w_sh)
+        arr[..., 2] = arr[..., 2] * (1.0 - 0.16 * w_sh) + 34.0 * (0.16 * w_sh)
+        return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+
     # =========================================================================
-    # CLIP 1: `title_intro` (3.0 s = 90 frames) — Strictly driven by `ui.json` coordinates!
+    # CLIP 1 & 1B: `app_launch_to_title` (2.0 s = 60 frames) — Static iOS Launch Screen
+    # seamless 0.45 s bloom straight onto the Unified Main Carousel + ambient tail!
     # =========================================================================
-    if want("title_intro"):
+    if want("app_launch_to_title") or want("title_intro"):
+        d_lt = out_dir / "app_launch_to_title"
+        d_lt.mkdir(parents=True, exist_ok=True)
+        n_lt = int(round(2.0 * fps))
+        logo_cx, logo_cy, logo_w, logo_h = _rect_center_size(dt_title_els["title_logo"])
+        logo_sz = logo_raw.resize((logo_w, logo_h), Image.Resampling.LANCZOS)
+        hero_cx, hero_cy, hero_w, hero_h = _rect_center_size(dt_title_els["card_hero"])
+        prev_cx, prev_cy, prev_w, prev_h = _rect_center_size(dt_title_els["card_prev"])
+        next_cx, next_cy, next_w, next_h = _rect_center_size(dt_title_els["card_next"])
+        pl_cx, pl_cy, pl_w, pl_h = _rect_center_size(dt_title_els["btn_prev_table"])
+        nr_cx, nr_cy, nr_w, nr_h = _rect_center_size(dt_title_els["btn_next_table"])
+        mb_cx, mb_cy, mb_w, mb_h = _rect_center_size(dt_title_els["table_meta_bar"])
+        ft_cx, ft_cy, _, _ = _rect_center_size(dt_title_els["footer_text"])
+        ic_prev_m = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((pl_w, pl_h), Image.Resampling.LANCZOS)
+        ic_next_m = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((nr_w, nr_h), Image.Resampling.LANCZOS)
+        mb_im = marquee_bar.resize((mb_w, mb_h), Image.Resampling.LANCZOS).copy()
+        mb_g = render_glyph_string(loaded_fonts, "body_ice", "CARRIER DECK PINBALL  -  BEST: 12,450,000", 12, max_w=int(mb_w * 0.86), tint_rgb=(235, 250, 255))
+        mb_im.alpha_composite(mb_g, ((mb_w - mb_g.width) // 2, (mb_h - mb_g.height) // 2))
+        ft_g = render_glyph_string(loaded_fonts, "body_ice", "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL", 11, max_w=920, tint_rgb=(175, 220, 248))
+
+        card_hero_im = card_composed["flight_academy"].resize((hero_w, hero_h), Image.Resampling.LANCZOS)
+        card_prev_im = shade_card(card_composed["neon_monster_jam"].resize((prev_w, prev_h), Image.Resampling.LANCZOS), 0.58)
+        card_next_im = shade_card(card_composed["abyss_carnival"].resize((next_w, next_h), Image.Resampling.LANCZOS), 0.58)
+
+        ls_land_p = EXPORT / "launch_screen_landscape.png"
+        ls_still = center_crop_resize(Image.open(ls_land_p).convert("RGB"), W, H).convert("RGBA") if ls_land_p.exists() else backdrop.copy()
+
+        u_btn_specs = [
+            ("btn_play",     "export/btn_play_focused.png",     "PLAY",        (255, 245, 175), "FLIGHT ACADEMY", True),
+            ("btn_scores",   "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255), None, False),
+            ("btn_howto",    "export/btn_menu_normal.png",      "HOW TO PLAY", (210, 250, 255), None, False),
+            ("btn_settings", "export/btn_secondary_normal.png", "SETTINGS",    (225, 232, 255), None, False),
+            ("btn_about",    "export/btn_secondary_normal.png", "ABOUT",       (255, 200, 240), None, False),
+        ]
+        u_btns = []
+        for bid, arel, lbl, tint, sub, foc in u_btn_specs:
+            bcx, bcy, bw, bh = _rect_center_size(dt_title_els[bid])
+            u_btns.append((get_btn(arel, bw, bh, lbl, tint, sub, focused=foc), bcx, bcy))
+
+        pip_coords = [_rect_center_size(dt_title_els[f"table_pip_{pi}"])[:2] for pi in range(4)]
+
+        for fi in range(n_lt):
+            t = fi / fps
+            if t < 0.12:
+                # Hold exact static iOS launch screen for first 120 ms before seamless 0.45 s bloom!
+                frame = ls_still.copy()
+            else:
+                tb = t - 0.12
+                frame = backdrop.copy()
+                # Subtle Conservatory glow bloom + seamless vignette fade out from launch screen
+                if tb < 0.30:
+                    u_fade = 1.0 - ease_out_cubic(seg(tb, 0.0, 0.28))
+                    _alpha_paste_xform(frame, ls_still, W / 2, H / 2, alpha=u_fade * 0.55)
+                breath = 0.5 + 0.5 * math.sin(tb * 2.0 * math.pi / 3.0)
+                _additive_paste(frame, fx["bloom"], hero_cx, hero_cy, scale=4.2, alpha=lerp(0.20, 0.34, breath), tint_rgb=(26, 120, 255))
+
+                # Carousel stage (solid opaque depth-shaded peeking cards + hero card + < / > arrows) bloom in 0.06..0.45 s!
+                if tb >= 0.06:
+                    u_c = ease_out_back(seg(tb, 0.06, 0.45), overshoot=1.15)
+                    u_ca = ease_out_cubic(seg(tb, 0.06, 0.30))
+                    dy_c = lerp(26.0, 0.0, u_c)
+                    sc_c = lerp(0.92, 1.00, u_c)
+                    _alpha_paste_xform(frame, card_prev_im, prev_cx - lerp(28.0, 0.0, u_ca), prev_cy + dy_c, scale=sc_c, alpha=u_ca)
+                    _alpha_paste_xform(frame, card_next_im, next_cx + lerp(28.0, 0.0, u_ca), next_cy + dy_c, scale=sc_c, alpha=u_ca)
+                    _alpha_paste_xform(frame, card_hero_im, hero_cx, hero_cy + dy_c, scale=sc_c, alpha=u_ca)
+                    if tb >= 0.38:
+                        draw_card_bulbs(frame, hero_cx, hero_cy + dy_c, hero_w * sc_c, hero_h * sc_c, tb, (255, 210, 110), (70, 225, 255))
+                    _alpha_paste_xform(frame, ic_prev_m, pl_cx, pl_cy, alpha=u_ca)
+                    _alpha_paste_xform(frame, ic_next_m, nr_cx, nr_cy, alpha=u_ca)
+
+                # Crest glides smoothly from launch-screen center (H*0.42) up to top title_logo!
+                u_l = ease_out_cubic(seg(tb, 0.00, 0.40))
+                ly = lerp(H * 0.42, logo_cy, u_l)
+                lsc = lerp(1.12, 1.00, u_l)
+                _alpha_paste_xform(frame, logo_sz, logo_cx, ly, scale=lsc, alpha=1.0)
+                if 0.28 <= tb <= 1.05:
+                    us = ease_in_out_sine(seg(tb, 0.28, 1.05))
+                    _additive_paste(frame, sheen_raw, logo_cx + lerp(-logo_w * 0.42, logo_w * 0.42, us), ly, scale=0.38, alpha=math.sin(us * math.pi) * 0.78)
+
+                # Meta bar + 4 jewels + Primary PLAY & 4 utility buttons stagger in cleanly by 0.45 s!
+                if tb >= 0.12:
+                    um = ease_out_cubic(seg(tb, 0.12, 0.42))
+                    _alpha_paste_xform(frame, mb_im, mb_cx, mb_cy + lerp(14.0, 0.0, um), alpha=um)
+                    for pi, (px_p, py_p) in enumerate(pip_coords):
+                        _alpha_paste_xform(frame, jewels[4 if pi == 0 else 0], px_p, py_p, scale=0.145, alpha=um)
+                for bi, (bim, bx_c, by_c) in enumerate(u_btns):
+                    bs = 0.14 + bi * 0.045
+                    if tb >= bs:
+                        ub = ease_out_back(seg(tb, bs, bs + 0.28), overshoot=1.10)
+                        uba = ease_out_cubic(seg(tb, bs, bs + 0.18))
+                        _alpha_paste_xform(frame, bim, bx_c, by_c + lerp(18.0, 0.0, ub), scale=lerp(0.95, 1.00, ub), alpha=uba)
+                if tb >= 0.28:
+                    _alpha_paste_xform(frame, ft_g, ft_cx, ft_cy, alpha=ease_out_cubic(seg(tb, 0.28, 0.48)))
+
+            save_jpg(frame, d_lt / f"{fi + 1:04d}.jpg")
+        manifest["clips"].append({
+            "name": "app_launch_to_title",
+            "dir": "app_launch_to_title",
+            "frames": n_lt,
+            "seconds": 2.0,
+            "description": "Seamless static iOS Launch Screen handoff (0.45 s rapid bloom) directly onto the Unified Main Carousel with solid opaque peeking cards, crest glide, and ambient marquee bulbs.",
+            "audio": [
+                {"file": "sfx_title_intro.wav", "t": 0.12, "gain": 0.92},
+                {"file": "music_menu_theme.wav", "t": 0.35, "gain": 0.55, "fadeIn": 0.90},
+                {"file": "vo_multiball_academy", "t": 0.42, "gain": 0.90},
+            ],
+        })
+    elif "app_launch_to_title" in existing_clips:
+        manifest["clips"].append(existing_clips["app_launch_to_title"])
+
+    # =========================================================================
+    # CLIP 2B: `table_select_swipe` (2.5 s = 75 frames) — Direct-manipulation finger swipe
+    # across the Unified Main Carousel with solid opaque depth-shaded peeking cards!
+    # =========================================================================
+    if want("table_select_swipe") or want("table_select_switch"):
+        d_sw = out_dir / "table_select_swipe"
+        d_sw.mkdir(parents=True, exist_ok=True)
+        n_sw = int(round(2.5 * fps))
+        logo_cx, logo_cy, logo_w, logo_h = _rect_center_size(dt_title_els["title_logo"])
+        logo_sz = logo_raw.resize((logo_w, logo_h), Image.Resampling.LANCZOS)
+        hero_cx, hero_cy, hero_w, hero_h = _rect_center_size(dt_title_els["card_hero"])
+        pl_cx, pl_cy, pl_w, pl_h = _rect_center_size(dt_title_els["btn_prev_table"])
+        nr_cx, nr_cy, nr_w, nr_h = _rect_center_size(dt_title_els["btn_next_table"])
+        mb_cx, mb_cy, mb_w, mb_h = _rect_center_size(dt_title_els["table_meta_bar"])
+        ft_cx, ft_cy, _, _ = _rect_center_size(dt_title_els["footer_text"])
+        ic_prev_m = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((pl_w, pl_h), Image.Resampling.LANCZOS)
+        ic_next_m = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((nr_w, nr_h), Image.Resampling.LANCZOS)
+        ft_g = render_glyph_string(loaded_fonts, "body_ice", "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL", 11, max_w=920, tint_rgb=(175, 220, 248))
+        pip_coords = [_rect_center_size(dt_title_els[f"table_pip_{pi}"])[:2] for pi in range(4)]
+
+        sw_order = ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"]
+        sw_titles = {
+            "flight_academy": "FLIGHT ACADEMY",
+            "abyss_carnival": "ABYSS CARNIVAL",
+            "molten_sugar_kingdom": "MOLTEN SUGAR KINGDOM",
+            "neon_monster_jam": "VOLTAGE FANG FESTIVAL",
+        }
+        sw_meta = {
+            "flight_academy":       "CARRIER DECK PINBALL  -  BEST: 12,450,000",
+            "abyss_carnival":       "DEEP-SEA FUNFAIR  -  BEST: 48,925,400",
+            "molten_sugar_kingdom": "ROYAL CANDY FOUNDRY  -  BEST: 24,810,000",
+            "neon_monster_jam":     "KAIJU ROCK FESTIVAL  -  BEST: 37,540,000",
+        }
+        cards_h = {tid: card_composed[tid].resize((hero_w, hero_h), Image.Resampling.LANCZOS) for tid in sw_order}
+        util_static = []
+        for bid, arel, lbl, tint in [
+            ("btn_scores",   "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255)),
+            ("btn_howto",    "export/btn_menu_normal.png",      "HOW TO PLAY", (210, 250, 255)),
+            ("btn_settings", "export/btn_secondary_normal.png", "SETTINGS",    (225, 232, 255)),
+            ("btn_about",    "export/btn_secondary_normal.png", "ABOUT",       (255, 200, 240)),
+        ]:
+            bcx, bcy, bw, bh = _rect_center_size(dt_title_els[bid])
+            util_static.append((get_btn(arel, bw, bh, lbl, tint), bcx, bcy))
+        play_cx, play_cy, play_w, play_h = _rect_center_size(dt_title_els["btn_play"])
+        play_btns_by_tid = {
+            tid: get_btn("export/btn_play_focused.png", play_w, play_h, "PLAY", (255, 245, 175), sw_titles[tid], focused=True)
+            for tid in sw_order
+        }
+        card_step_x = hero_w * 0.86
+
+        # Swipe 1: Flight Academy (0) -> Abyss Carnival (1) at 0.30..0.85 (drag + 0.28s critically-damped spring settle)
+        # Swipe 2: Abyss Carnival (1) -> Molten Sugar Kingdom (2) at 1.35..1.90
+        for fi in range(n_sw):
+            t = fi / fps
+            if t < 0.30:
+                pos = 0.0
+            elif t < 0.57:
+                # 1:1 finger drag phase
+                pos = 0.38 * ease_in_out_sine(seg(t, 0.30, 0.57))
+            elif t < 0.85:
+                # 0.28 s critically-damped spring settle to idx 1
+                pos = lerp(0.38, 1.00, ease_out_cubic(seg(t, 0.57, 0.85)))
+            elif t < 1.35:
+                pos = 1.0
+            elif t < 1.62:
+                pos = 1.0 + 0.38 * ease_in_out_sine(seg(t, 1.35, 1.62))
+            elif t < 1.90:
+                pos = lerp(1.38, 2.00, ease_out_cubic(seg(t, 1.62, 1.90)))
+            else:
+                pos = 2.0
+
+            frame = backdrop.copy()
+            i0 = int(math.floor(pos)) % 4
+            i1 = (i0 + 1) % 4
+            frac = pos - math.floor(pos)
+            th_a, th_b = themes[sw_order[i0]], themes[sw_order[i1]]
+            wash_rgb = lerp_rgb(tuple(th_a["ambientWashRgb"]), tuple(th_b["ambientWashRgb"]), ease_in_out_sine(frac))
+            _additive_paste(frame, fx["bloom"], hero_cx, hero_cy, scale=4.6, alpha=0.42, tint_rgb=wash_rgb)
+
+            # Cyclic carousel cards sorted back-to-front (100% solid opaque peeking cards dimmed to 0.58 + midnight depth shade!)
+            draw_list = []
+            for idx, tid in enumerate(sw_order):
+                rel = ((idx - pos + 2.0) % 4.0) - 2.0
+                dist = abs(rel)
+                if dist > 1.55:
+                    continue
+                sc_c = lerp(1.00, 0.80, clamp01(dist))
+                dim_c = lerp(1.00, 0.58, clamp01(dist))
+                al_c = 1.0 if dist <= 1.05 else clamp01(1.0 - (dist - 1.05) / 0.45)
+                cx_c = hero_cx + rel * card_step_x
+                draw_list.append((dist, tid, cx_c, hero_cy, sc_c, dim_c, al_c))
+            draw_list.sort(key=lambda item: -item[0])
+            for dist, tid, cx_c, cy_c, sc_c, dim_c, al_c in draw_list:
+                c_im = shade_card(cards_h[tid], dim_c)
+                _alpha_paste_xform(frame, c_im, cx_c, cy_c, scale=sc_c, alpha=al_c)
+                if dist < 0.25:
+                    tc = themes[tid]
+                    draw_card_bulbs(frame, cx_c, cy_c, hero_w * sc_c, hero_h * sc_c, t, tuple(tc["bulbChaseRgbA"]), tuple(tc["bulbChaseRgbB"]))
+
+            # Persistent Main Page chrome: Logo, chevrons right beside hero card, meta bar, jewels, PLAY CTA, utility dock, footer!
+            _alpha_paste_xform(frame, logo_sz, logo_cx, logo_cy)
+            _alpha_paste_xform(frame, ic_prev_m, pl_cx, pl_cy)
+            _alpha_paste_xform(frame, ic_next_m, nr_cx, nr_cy)
+            active_idx = int(round(pos)) % 4
+            active_tid = sw_order[active_idx]
+            mbar = marquee_bar.resize((mb_w, mb_h), Image.Resampling.LANCZOS).copy()
+            mg = render_glyph_string(loaded_fonts, "body_ice", sw_meta[active_tid], 12, max_w=int(mb_w * 0.86), tint_rgb=(235, 250, 255))
+            mbar.alpha_composite(mg, ((mb_w - mg.width) // 2, (mb_h - mg.height) // 2))
+            _alpha_paste_xform(frame, mbar, mb_cx, mb_cy)
+            for pi, (px_p, py_p) in enumerate(pip_coords):
+                _alpha_paste_xform(frame, jewels[4 if pi == active_idx else 0], px_p, py_p, scale=0.145)
+            _alpha_paste_xform(frame, play_btns_by_tid[active_tid], play_cx, play_cy)
+            for bim, bx_c, by_c in util_static:
+                _alpha_paste_xform(frame, bim, bx_c, by_c)
+            _alpha_paste_xform(frame, ft_g, ft_cx, ft_cy)
+            save_jpg(frame, d_sw / f"{fi + 1:04d}.jpg")
+        manifest["clips"].append({
+            "name": "table_select_swipe",
+            "dir": "table_select_swipe",
+            "frames": n_sw,
+            "seconds": 2.5,
+            "description": "Direct-manipulation finger swipe across the Unified Main Carousel (Flight Academy -> Abyss Carnival -> Molten Sugar Kingdom) with 100% opaque 0.58-dimmed peeking cards, 1.00<->0.80 scale, theme halo wash, and 0.28s spring settle.",
+            "audio": [
+                {"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.52},
+                {"file": "sfx_table_switch.wav", "t": 0.57, "gain": 0.90},
+                {"file": "vo_table_abyss_carnival", "t": 0.60, "gain": 0.90},
+                {"file": "sfx_table_switch.wav", "t": 1.62, "gain": 0.90},
+                {"file": "vo_table_molten_sugar_kingdom", "t": 1.65, "gain": 0.90},
+            ],
+        })
+    elif "table_select_swipe" in existing_clips:
+        manifest["clips"].append(existing_clips["table_select_swipe"])
+
+    # Fast-path return when rendering ONLY the 2 new v5.7 clips (preserves all other clips in motion.json!)
+    if only_clip in ("app_launch_to_title", "table_select_swipe", "v57_main"):
+        for cname in ("title_intro", "table_select_switch", "table_launch", "new_high_score", "game_over_rank", "how_to_play_switch"):
+            if cname in existing_clips:
+                manifest["clips"].append(existing_clips[cname])
+        (out_dir / "motion.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        print(f"Rendered v5.7 clip ({only_clip}) -> {len(manifest['clips'])} clips listed in motion.json!")
+        return
+
+    # =========================================================================
+    # CLIP 1: `title_intro` (3.0 s = 90 frames) — Legacy full intro alias
+    # =========================================================================
+    if want("title_intro_legacy"):
         d1 = out_dir / "title_intro"
         d1.mkdir(parents=True, exist_ok=True)
         n1 = int(round(3.0 * fps))
