@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -220,6 +221,99 @@ void packCheckTiltAtThePlunger() {
   run(game, 0.5);
   CHECK(game.ball() == 2);
   CHECK(!game.tilted());
+}
+
+// Every shipped table's plunger: the hold sets the launch, a tap is the softest
+// that still leaves the lane, and a full draw is the table's top speed.
+pack::TableSpec shippedTable(const std::filesystem::path& file) {
+  std::ifstream in(file);
+  return load({std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
+}
+
+// Draws the waiting ball back for this many steps and lets go.
+void plunge(pack::PackGame& game, int held) {
+  for (int i = 0; i < held; ++i) {
+    game.step({.plunger = true});
+  }
+  game.step({});
+}
+
+void packCheckShippedPlungers() {
+  int tables = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(PINBALL_TABLES_DIR)) {
+    const std::filesystem::path file = entry.path() / "table.json";
+    if (!std::filesystem::exists(file)) {
+      continue;
+    }
+    ++tables;
+    const pack::TableSpec spec = shippedTable(file);
+    // Softer than a table that does not say.
+    CHECK(spec.plungerMinSpeed < 0.75F * spec.plungerMaxSpeed);
+    std::array<float, 3> early{};
+    std::array<Vec2, 3> later{};
+    const std::array<int, 3> holds{1, 60, 120};
+    for (std::size_t i = 0; i < holds.size(); ++i) {
+      pack::PackGame game{pack::TableSpec(spec)};
+      run(game, 1.5);
+      const float rest = game.balls()[0].position.y;
+      plunge(game, holds[i]);
+      run(game, 0.1);
+      early[i] = rest - game.balls()[0].position.y;
+      run(game, 1.4);
+      later[i] = game.balls()[0].position;
+    }
+    CHECK(early[0] + 10.0F < early[1]);
+    CHECK(early[1] + 10.0F < early[2]);
+    for (std::size_t i = 0; i < holds.size(); ++i) {
+      const Vec2 a = later[i];
+      const Vec2 b = later[(i + 1) % holds.size()];
+      CHECK(std::hypot(a.x - b.x, a.y - b.y) > spec.ballRadius);
+    }
+    // No length of hold leaves the ball to roll back.
+    for (int held = 1; held <= 120; ++held) {
+      pack::PackGame game{pack::TableSpec(spec)};
+      run(game, 1.5);
+      plunge(game, held);
+      bool back = false;
+      for (int i = 0; i < 960 && game.score() == 0 && !back; ++i) {
+        game.step({});
+        back = i > 30 && game.ballAwaitingLaunch();
+      }
+      if (back) {
+        std::fprintf(stderr, "%s: a hold of %d steps rolls back\n",
+                     entry.path().filename().string().c_str(), held);
+      }
+      CHECK(!back);
+    }
+  }
+  CHECK(tables > 0);
+}
+
+// A launch too weak for the lane (a nudge can make one) rolls back to the
+// plunger: nothing is used up or scored, and it can be launched again.
+void packCheckWeakLaunchReturns() {
+  pack::TableSpec spec =
+      shippedTable(std::filesystem::path(PINBALL_TABLES_DIR) / "abyss_carnival/table.json");
+  spec.plungerMinSpeed = 0.3F * spec.plungerMaxSpeed;
+  const double save = static_cast<double>(spec.ballSaveSeconds);
+  pack::PackGame game(std::move(spec));
+  run(game, 1.5);
+  for (int i = 0; i < 4; ++i) {
+    plunge(game, 1);
+    CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
+    run(game, 0.5);
+    CHECK(!game.ballAwaitingLaunch());
+    run(game, 9.5);
+    CHECK(game.ballAwaitingLaunch());
+    CHECK(game.score() == 0);
+    CHECK(game.ball() == 1);
+    CHECK(game.ballCount() == 1);
+  }
+  plunge(game, 120);
+  CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
+  run(game, 8.0);
+  CHECK(!game.ballAwaitingLaunch());
+  CHECK(game.score() > 0);
 }
 
 void packCheckSameGameTwice() {
@@ -3790,6 +3884,8 @@ void testPack() {
   packCheckFlippersAndDrains();
   packCheckTiltAndSprites();
   packCheckTiltAtThePlunger();
+  packCheckShippedPlungers();
+  packCheckWeakLaunchReturns();
   packCheckSameGameTwice();
   packCheckRails();
   packCheckRailIntoHole();

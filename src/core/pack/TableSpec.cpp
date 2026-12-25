@@ -473,6 +473,10 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.ballStart = r.point(plunger["ball"], "plunger.ball");
   t.plungerTravel = r.optional(plunger["travel"], "plunger.travel", 40.0, 0.0, 2000.0);
   t.plungerMaxSpeed = r.optional(plunger["maxSpeed"], "plunger.maxSpeed", 1250.0, 100.0, 10000.0);
+  // A table that does not say keeps three quarters of full.
+  t.plungerMinSpeed = r.optional(plunger["minSpeed"], "plunger.minSpeed",
+                                 0.75 * static_cast<double>(t.plungerMaxSpeed), 75.0,
+                                 static_cast<double>(t.plungerMaxSpeed));
   if (!plunger["direction"].isNull()) {
     t.launchDirection = r.point(plunger["direction"], "plunger.direction");
   }
