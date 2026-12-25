@@ -5,6 +5,8 @@
 // VoiceOver finds on the menu screens.
 #include "platform/ios/IosSystem.hpp"
 
+#include "core/ScreenLayout.hpp"
+
 #import <AVFAudio/AVFAudio.h>
 #import <CoreHaptics/CoreHaptics.h>
 #import <Foundation/Foundation.h>
@@ -390,6 +392,12 @@ void attachWindow(SDL_Window* window) noexcept {
     UIWindow* const uiWindow = (__bridge UIWindow*)SDL_GetPointerProperty(
         SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
     gView = uiWindow.rootViewController.view;
+    // An iPad window is not made smaller than the design allows
+    // (ipadMinWindowSizePt). SDL's own minimum size does nothing here.
+    if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+      uiWindow.windowScene.sizeRestrictions.minimumSize =
+          CGSizeMake(screen::kPadMinWindowWidth, screen::kPadMinWindowHeight);
+    }
   }
 }
 

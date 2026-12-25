@@ -101,6 +101,9 @@ inline constexpr float kMinHitPoints = 44.0F;
 // correct picture, with smaller controls.
 inline constexpr float kMinSceneWidth = 352.0F;
 inline constexpr float kMinSceneHeight = 602.0F;
+// The smallest window asked for on an iPad.
+inline constexpr float kPadMinWindowWidth = 500.0F;
+inline constexpr float kPadMinWindowHeight = 600.0F;
 // True if the surface's safe area is at least the smallest scene.
 [[nodiscard]] bool meetsMinimumScene(const Surface& surface) noexcept;
 
