@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.26",
+  "schemaVersion": "5.27",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -191669,7 +191669,7 @@
   ],
   "hudBehavior": {
     "schemaVersion": "2.14",
-    "policyVersion": "2.14",
+    "policyVersion": "2.15",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -192436,21 +192436,30 @@
       "tactileHitsRestored": true,
       "disabledInReduceMotion": true,
       "reduceMotionScale": 0.0,
-      "note": "Two-tier single-pulse recoil thud up to 6.0 logical units with proportional point-space cap maxDisplacementPt = 4.9 pt: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full logical strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u). (4) Rendered displacement scales proportionally by screenScale = min(1.0, 4.9 / max(0.001, 6.0 * pointsPerTableUnit)) so iPhone runs at 100% (3.3-3.8 pt), Mac 1280x960 at ~86% (4.9 pt), iPad 11 at ~79% (4.9 pt), iPad 13 at ~68-69% (4.9 pt, below its 70% threshold), and 2560x1440 full-screen Mac at ~56-58% (4.9 pt) \u2014 keeping displacement right at the 4-5 pt single-edge crossover, preserving full punch hierarchy between minor and major hits, and keeping all five release screen sizes strictly under the 20% target. Logical thresholds (>= 3.0 u) always evaluate BEFORE screenScale."
+      "note": "Two-tier single-pulse recoil thud up to 6.0 logical units with proportional point-space cap maxDisplacementPt = 4.9 pt: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full logical strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u). (4) Rendered displacement scales proportionally by screenScale = min(1.0, 4.9 / max(0.001, 6.0 * pointsPerTableUnit)) so iPhone runs at 100% (3.3-3.8 pt), Mac 1280x960 at ~86% (4.9 pt), iPad 11 at ~79% (4.9 pt), iPad 13 at ~68-69% (4.9 pt, below its 70% threshold), and 2560x1440 full-screen Mac at ~56-58% (4.9 pt) \u2014 keeping displacement right at the 4-5 pt single-edge crossover, preserving full punch hierarchy between minor and major hits, and keeping all five release screen sizes strictly under the 20% target. Logical thresholds (>= 3.0 u) always evaluate BEFORE screenScale.",
+      "fullSecondShakeRule": {
+        "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+        "neverDropOrDelayShake": true,
+        "neverThrottleLightsForShakeReservation": true,
+        "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+        "saturatedSecondAmplitudeScale": 0.48,
+        "saturatedSecondMaxAmplitudeUnits": 2.8,
+        "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball."
+      }
     },
     "globalPhotosensitivityGuard": {
       "maxFullTableFlashHz": 2.4,
       "includesCameraShakeInFlashBudget": true,
       "cameraShakeFlashThresholdUnits": 3.0,
       "cameraShakeCountsAsFullTableFlash": true,
-      "shakeVsLightFlashPriority": "shake_never_waits_lights_defer_in_full_second",
+      "shakeVsLightFlashPriority": "shake_never_waits_scale_push_to_0_48_when_gt_40pct_field_has_3_flashes",
       "maxAffectedAreaFracW3C": 0.25,
       "targetReleaseMarginAreaFrac": 0.2,
       "minIntervalBetweenBigFlashesSec": 0.38,
       "bigFlashThresholdDeltaGI": 0.35,
       "bigFlashMinSimultaneousFlashers": 3,
       "flashGuardAction": "clamp_and_delay_with_smooth_fade",
-      "flashGuardDetail": "Any camera push with effectiveAmplitudeUnits >= 3.0 counts as 1 full-table flash in the rolling 1.0 s 3-flash W3C budget; camera pushes NEVER wait for light flashes \u2014 when the rolling 1.0 s budget is full, incoming light flashes defer via smooth clamp/fade. When a scheduled big light flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, do NOT hard-strobe and do NOT silently discard its cue: clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade, and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
+      "flashGuardDetail": "Any camera push with effectiveAmplitudeUnits >= 3.0 counts as 1 full-table flash in the rolling 1.0 s 3-flash W3C budget. Camera pushes NEVER wait for light flashes and lights are NEVER held back to reserve shake slots: when a strong push (>= 3.0 u) arrives in a rolling 1.0 s window where > 40% of the field has already had 3 flashes, fire it immediately at 0.48x amplitude (<= 2.8 u logical), keeping affected area <= 21% (< 25% W3C) on every screen size while ~19 of 20 strong pushes stay at 100% full strength. When a scheduled big light flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
       "reduceMotion": {
         "maxFlashHz": 1.2,
         "minIntervalBetweenPulsesSec": 0.72,
@@ -192466,6 +192475,15 @@
         "shakeScale": 0.0,
         "hudTransition": "fade_0_16s",
         "continuousToySpinScale": 0.35
+      },
+      "shakeInFullSecondPolicy": {
+        "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+        "neverDropOrDelayShake": true,
+        "neverThrottleLightsForShakeReservation": true,
+        "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+        "saturatedSecondAmplitudeScale": 0.48,
+        "saturatedSecondMaxAmplitudeUnits": 2.8,
+        "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball."
       }
     },
     "toyRpmLayerRule": "When a toy has spinRpmIdle, spinRpmMultiball, or a show rpm track, rotate ONLY layers explicitly marked 'rotatesWithRpm': true (e.g. toy_ferris_wheel.wheel, toy_peppermint_gear.gear, toy_vinyl_turntable.platter). NEVER rotate layers marked 'rotatesWithRpm': false (bolted bases such as toy_ferris_wheel.base or articulated arms such as toy_vinyl_turntable.tonearm). Fallback if rotatesWithRpm is omitted: rotate only layers that have 'pivot' and no 'closed'/'open' angles.",
@@ -193121,6 +193139,17 @@
         ],
         "smooth120Hz": true
       }
+    },
+    "stateGuards": {
+      "multiballDrainSuppression": "When ballsInPlay > 1, draining one ball does NOT trigger the single-ball drain show or dim lights; only losing the final active ball triggers drain.",
+      "tiltLockDrainGuard": "While tiltLocked is true, drain keeps GI at tilt_locked (0.08) and all lamps off until the next ball starts or game_over fires.",
+      "ballServeCancellation": "The ball waiting-at-plunger show has cancelOnEvents: ['launch', 'tilt', 'game_over'] and never continues looping after launch.",
+      "tiltDuringBallSaveOrLauncherRule": {
+        "tiltDuringBallSaveDrainWaitOrServe": "cancel_ball_save_and_count_ball_lost_immediately",
+        "tiltWhileFreshSingleBallInLauncher": "ignore_nudge_tilt_until_ball_leaves_launcher",
+        "tiltWhileSavedOrExtraBallWaitingInLauncher": "cancel_launch_and_reclaim_to_trough",
+        "detail": "Consistent with How to Play (TILT CANCELS ACTIVE BALL SAVE) and real arcade pinball: (1) If the player tilts while a saved ball is draining, waiting in the trough, or rising into the launcher before entering play, cancel ball save immediately, abort the serve, count that ball as lost at once (bonus forfeited), clear tiltLocked, and serve the NEXT ball cleanly untilted (or trigger game_over if it was the final ball). (2) If a saved ball or pending multiball extra ball is sitting in the launcher when the player tilts, cancel its launch and reclaim it to the trough rather than serving a dead ball into dead flippers; once any remaining playfield balls drain, end the ball and advance untilted. (3) Before a fresh ball first enters play (ballsInPlay == 1 && !ballHasEnteredPlay), ignore tilt warnings until the ball leaves the shooter lane so a player can never dead-tilt an unlaunched ball."
+      }
     }
   },
   "moments": {
@@ -193308,7 +193337,7 @@
     }
   },
   "haptics": {
-    "schemaVersion": "1.0",
+    "schemaVersion": "2.0",
     "platforms": [
       "iphone_only"
     ],
@@ -193321,28 +193350,154 @@
     "engine": "CoreHaptics_CHHapticPattern_with_UIImpact_fallback",
     "events": {
       "flip:left": {
-        "style": "rigid",
+        "style": "dynamic_by_press_strength",
+        "strengthInput": "pressStrength01",
         "intensity": 0.55,
         "sharpness": 0.85,
+        "durationSec": 0.026,
+        "tiers": [
+          {
+            "tier": "soft",
+            "fromStrength": 0.0,
+            "toStrength": 0.34,
+            "intensityRange": [
+              0.16,
+              0.34
+            ],
+            "sharpnessRange": [
+              0.42,
+              0.58
+            ],
+            "durationSecRange": [
+              0.014,
+              0.02
+            ]
+          },
+          {
+            "tier": "mid",
+            "fromStrength": 0.35,
+            "toStrength": 0.74,
+            "intensityRange": [
+              0.4,
+              0.7
+            ],
+            "sharpnessRange": [
+              0.68,
+              0.84
+            ],
+            "durationSecRange": [
+              0.022,
+              0.03
+            ]
+          },
+          {
+            "tier": "hard",
+            "fromStrength": 0.75,
+            "toStrength": 1.0,
+            "intensityRange": [
+              0.78,
+              1.0
+            ],
+            "sharpnessRange": [
+              0.88,
+              0.98
+            ],
+            "durationSecRange": [
+              0.034,
+              0.048
+            ],
+            "upperStopEchoClick": {
+              "minStrength": 0.85,
+              "delayMs": 12,
+              "intensity": 0.42,
+              "sharpness": 0.95,
+              "durationSec": 0.012
+            }
+          }
+        ],
         "cooldownMs": 20
       },
       "flip:right": {
-        "style": "rigid",
+        "style": "dynamic_by_press_strength",
+        "strengthInput": "pressStrength01",
         "intensity": 0.55,
         "sharpness": 0.85,
+        "durationSec": 0.026,
+        "tiers": [
+          {
+            "tier": "soft",
+            "fromStrength": 0.0,
+            "toStrength": 0.34,
+            "intensityRange": [
+              0.16,
+              0.34
+            ],
+            "sharpnessRange": [
+              0.42,
+              0.58
+            ],
+            "durationSecRange": [
+              0.014,
+              0.02
+            ]
+          },
+          {
+            "tier": "mid",
+            "fromStrength": 0.35,
+            "toStrength": 0.74,
+            "intensityRange": [
+              0.4,
+              0.7
+            ],
+            "sharpnessRange": [
+              0.68,
+              0.84
+            ],
+            "durationSecRange": [
+              0.022,
+              0.03
+            ]
+          },
+          {
+            "tier": "hard",
+            "fromStrength": 0.75,
+            "toStrength": 1.0,
+            "intensityRange": [
+              0.78,
+              1.0
+            ],
+            "sharpnessRange": [
+              0.88,
+              0.98
+            ],
+            "durationSecRange": [
+              0.034,
+              0.048
+            ],
+            "upperStopEchoClick": {
+              "minStrength": 0.85,
+              "delayMs": 12,
+              "intensity": 0.42,
+              "sharpness": 0.95,
+              "durationSec": 0.012
+            }
+          }
+        ],
         "cooldownMs": 20
       },
       "bumper": {
         "style": "medium",
-        "intensity": 0.7,
-        "sharpness": 0.75,
-        "cooldownMs": 35
+        "intensity": 0.78,
+        "sharpness": 0.8,
+        "durationSec": 0.024,
+        "cooldownMs": 32
       },
       "slingshot": {
         "style": "medium",
-        "intensity": 0.65,
-        "sharpness": 0.8,
-        "cooldownMs": 35
+        "intensity": 0.74,
+        "sharpness": 0.84,
+        "durationSec": 0.022,
+        "cooldownMs": 32
       },
       "drop_target": {
         "style": "rigid",
@@ -193615,7 +193770,57 @@
         "intensity": 0.8,
         "sharpness": 0.5,
         "cooldownMs": 120
+      },
+      "ball_flipper_hit": {
+        "style": "dynamic_by_ball_exit_speed",
+        "formula": "impactNorm = clamp(ballExitSpeedUnitsPerSec / 2400.0, 0.0, 1.0); intensity = 0.20 + 0.68 * impactNorm",
+        "intensityRange": [
+          0.2,
+          0.88
+        ],
+        "sharpness": 0.9,
+        "durationSec": 0.018,
+        "cooldownMs": 25
+      },
+      "riser_hit": {
+        "style": "heavy",
+        "intensity": 0.88,
+        "sharpness": 0.72,
+        "durationSec": 0.036,
+        "cooldownMs": 60
       }
+    },
+    "gameplayFeelFile": "../tables/gameplay_feel.json",
+    "controllerRumble": {
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
+      "respectSettingsKey": "settings.hapticsEnabled",
+      "stereoMotorBias": {
+        "flip_left": {
+          "leftMotor": 0.85,
+          "rightMotor": 0.15
+        },
+        "flip_right": {
+          "leftMotor": 0.15,
+          "rightMotor": 0.85
+        }
+      },
+      "intensityRange": [
+        0.15,
+        0.9
+      ],
+      "sharpnessRange": [
+        0.45,
+        0.95
+      ],
+      "durationSecRange": [
+        0.02,
+        0.048
+      ],
+      "cooldownMs": 25
     }
   },
   "audioMixPolicy": {
@@ -201219,5 +201424,6 @@
     "preservesDisabledTableScores": true,
     "confirmActionCommand": "reset_enabled_table_high_scores",
     "description": "Reset High Scores in Settings clears high scores ONLY for tables currently enabled in the active build, leaving archived/disabled table scores (such as v2.0.0 Flight Academy scores) untouched on disk."
-  }
+  },
+  "gameplayFeelFile": "../tables/gameplay_feel.json"
 }

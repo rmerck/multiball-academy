@@ -1035,8 +1035,17 @@ def build_presentation() -> dict:
         "playfieldPopupPolicy": "All points, awards, timers, and feature callouts display strictly on the sculpted copper LED Status Board (wide panel & portrait strip), keeping the rolling playfield 100% unobstructed.",
         "overlap": {
             "policyFile": "../../interface/show_overlap_policy.json",
-            "version": "2.8",
+            "version": "2.15",
             "tableOverrides": {
+                "fullSecondShakeRule": {
+                    "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+                    "neverDropOrDelayShake": True,
+                    "neverThrottleLightsForShakeReservation": True,
+                    "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+                    "saturatedSecondAmplitudeScale": 0.48,
+                    "saturatedSecondMaxAmplitudeUnits": 2.8,
+                    "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball.",
+                },
                 "eventAliases": {
                     "wizard:lit": "wizard_lit",
                     "wizard:victory": "wizard_end",
@@ -1235,6 +1244,15 @@ def build_presentation() -> dict:
             "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
             "disabledInReduceMotion": True,
             "reduceMotionScale": 0.0,
+            "fullSecondShakeRule": {
+                "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+                "neverDropOrDelayShake": True,
+                "neverThrottleLightsForShakeReservation": True,
+                "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+                "saturatedSecondAmplitudeScale": 0.48,
+                "saturatedSecondMaxAmplitudeUnits": 2.8,
+                "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball.",
+            },
         },
         "giBaseline": {
             "attract": 0.38,
@@ -1301,8 +1319,11 @@ def build_presentation() -> dict:
             "maxSampleSpacingUnits": 4.0,
             "trailDurationSec": 0.14,
             "maxPoints": 36,
-            "normalMinSpeedUnitsPerSec": 460.0,
-            "fullOpacitySpeedUnitsPerSec": 920.0,
+            "normalMinSpeedUnitsPerSec": 560.0,
+            "fullOpacitySpeedUnitsPerSec": 1450.0,
+            "powerShotSpeedUnitsPerSec": 1950.0,
+            "powerShotCoreWidthScale": 1.18,
+            "powerShotAlpha": 0.96,
             "coreWidthUnits": 8.5,
             "outerWidthUnits": 17.5,
             "tipTaperExponent": 1.45,
@@ -1532,6 +1553,12 @@ def build_rules_block() -> dict:
             "caramelDamLoweredImmediately": True,
             "multiballAndWizardEndWhenBallsDrainToZero": True,
             "nextBallRestartsMainMusic": True,
+            "tiltDuringBallSaveOrLauncherRule": {
+                "tiltDuringBallSaveDrainWaitOrServe": "cancel_ball_save_and_count_ball_lost_immediately",
+                "tiltWhileFreshSingleBallInLauncher": "ignore_nudge_tilt_until_ball_leaves_launcher",
+                "tiltWhileSavedOrExtraBallWaitingInLauncher": "cancel_launch_and_reclaim_to_trough",
+                "detail": "Consistent with How to Play (TILT CANCELS ACTIVE BALL SAVE) and real arcade pinball: (1) If the player tilts while a saved ball is draining, waiting in the trough, or rising into the launcher before entering play, cancel ball save immediately, abort the serve, count that ball as lost at once (bonus forfeited), clear tiltLocked, and serve the NEXT ball cleanly untilted (or trigger game_over if it was the final ball). (2) If a saved ball or pending multiball extra ball is sitting in the launcher when the player tilts, cancel its launch and reclaim it to the trough rather than serving a dead ball into dead flippers; once any remaining playfield balls drain, end the ball and advance untilted. (3) Before a fresh ball first enters play (ballsInPlay == 1 && !ballHasEnteredPlay), ignore tilt warnings until the ball leaves the shooter lane so a player can never dead-tilt an unlaunched ball.",
+            },
         },
         "points": {
             "bumper_lava_orange": {"base": 45000, "overboilOrMultiball": 90000},
@@ -1869,14 +1896,14 @@ def build_rules_block() -> dict:
 def build_how_to_play() -> list[dict]:
     """6 ALL-CAPS pages (1/6..6/6): Page 1 splits cleanly into touch (text/textTouch) and Mac/keyboard (textDesktop); Pages 2-6 are strictly device-neutral."""
     touch_p1 = (
-        "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. "
+        "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. "
         "4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\n"
         "SKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE "
         "(750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP "
         "(1.75M + READY BATCH)!"
     )
     desktop_p1 = (
-        "FLIP: Z, / OR LEFT/RIGHT SHIFT (4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT). "
+        "FLIP: Z, / OR LEFT/RIGHT SHIFT (QUICK TAP = SOFT SLAP, HOLD = FULL POWER; 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT). "
         "LAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). "
         "PAUSE: ESC, P OR F3.\n\n"
         "SKILL SHOTS: HOLD SPACE FOR THE LIT LOW, MID OR HIGH BOILER GAUGE BAND "

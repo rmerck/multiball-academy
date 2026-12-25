@@ -1,5 +1,6 @@
 {
-  "schemaVersion": "4.11",
+  "schemaVersion": "4.12",
+  "gameplayFeelFile": "../gameplay_feel.json",
   "tableId": "neon_monster_jam",
   "title": "Voltage Fang Festival",
   "subtitle": "Flying-V Rooftop Rock Arena",
@@ -11,12 +12,12 @@
     "minPathWidth": 34.0
   },
   "renderOrder": [
-    "background (opaque static Flying-V rooftop concert-stage indigo deck ONLY — solid walls 1:1, dark unlit sockets ONLY, ZERO moving/overhead parts)",
+    "background (opaque static Flying-V rooftop concert-stage indigo deck ONLY \u2014 solid walls 1:1, dark unlit sockets ONLY, ZERO moving/overhead parts)",
     "under_ball (lamp inserts, rollovers, animated blue guitarist & yellow drummer, kaiju throat, spinning vinyl turntable platter, rising pyro hex stage trapdoor)",
     "ball_plane (playfield balls, 2 staggered left-high/right-low main flippers, short inboard Amp-Cannon plunger rod+spring, sweeping 3-drum crescent bumpers, single high-right crimson speaker slingshot, exposed R-O-K drops, A-M-P/3-Stage Solo/DJ speaker standups, lightning & vinyl spinners, gate/diverter/post/kickback, captive guitar pick, hinged kaiju jaw, hexagonal rising pyro amp tower when UP)",
     "over_ball (full-stage X-crossover electric-blue guitar-fretboard & amp-crimson crowd-surf skybridge ramps, truss wireforms, kaiju upper head, turntable tonearm)",
     "elevated_balls (balls riding on X-crossover ramps or truss wireforms)",
-    "fx_over_all (faceted colored concert strobe flasher domes, sparks, shockwave rings — ZERO floating text popups)"
+    "fx_over_all (faceted colored concert strobe flasher domes, sparks, shockwave rings \u2014 ZERO floating text popups)"
   ],
   "walls": [
     {
@@ -408,6 +409,12 @@
           0.0
         ],
         "angle": 23.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 10.5,
+        "max": 24.0,
+        "curveExponent": 0.85,
+        "return": 19.5
       }
     },
     {
@@ -434,6 +441,12 @@
           0.0
         ],
         "angle": -16.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 10.5,
+        "max": 24.0,
+        "curveExponent": 0.85,
+        "return": 19.5
       }
     }
   ],
@@ -476,7 +489,8 @@
         ],
         "angle": 0.0,
         "inset": 2.0
-      }
+      },
+      "kickSpeed": 930.0
     }
   ],
   "bumpers": [
@@ -499,7 +513,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 1040.0
     },
     {
       "id": "bumper_drum_tom_l",
@@ -520,7 +535,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 1040.0
     },
     {
       "id": "bumper_drum_cymbal",
@@ -541,7 +557,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 1040.0
     }
   ],
   "dropTargets": [
@@ -1137,7 +1154,7 @@
         886.0
       ],
       "radius": 9.0,
-      "reboundImpulse": 540.0,
+      "reboundImpulse": 680.0,
       "art": "export/gates_and_mechs.png",
       "sheet": "gates_and_mechs",
       "frames": [
@@ -1152,7 +1169,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "minReboundSpeed": 680.0,
+      "restitution": 0.88
     },
     {
       "id": "kickback_amp_left",
@@ -1165,7 +1184,7 @@
         -0.14,
         -0.99
       ],
-      "speed": 1160.0,
+      "speed": 1260.0,
       "art": "export/gates_and_mechs.png",
       "sheet": "gates_and_mechs",
       "frames": [
@@ -1180,7 +1199,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 1260.0
     }
   ],
   "captivePrism": {
@@ -2903,7 +2923,7 @@
       "seconds": 0.36,
       "hold": 0,
       "timed": false,
-      "reboundImpulse": 710.0,
+      "reboundImpulse": 960.0,
       "raiseTrigger": "Rises automatically on your first Band Recruit (or after 2 recruits since last Pyro rise) OR completing the A-M-P standup bank, subject to a 12.0 s post-detonation cooldown (NO countdown timer; engine waits until no ball overlaps opening).",
       "lowerTrigger": "Drops flush IMMEDIATELY on 1 direct hit (detonating the charged Pyro Bank + awarding up to 1 Add-A-Ball per multiball OR 10.0 s Stage Encore Ball Save, then starting a 12.0 s re-raise cooldown), OR on ball drain / tilt.",
       "pyroRaiseCooldownSec": 12.0,
@@ -3117,6 +3137,10 @@
           "reduceMotionOvershootUnits": 0.0
         }
       }
+    },
+    "launchSpeedUnitsPerSec": {
+      "min": 680.0,
+      "max": 1920.0
     }
   },
   "lamps": [
@@ -4150,7 +4174,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_roof_left",
@@ -4164,7 +4190,7 @@
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
       "frame": "flasher_yellow_off",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -4172,7 +4198,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_vinyl_top",
@@ -4186,7 +4214,7 @@
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
       "frame": "flasher_blue_off",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -4194,7 +4222,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_amp_left",
@@ -4216,7 +4246,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_solo_left",
@@ -4230,7 +4262,7 @@
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
       "frame": "flasher_blue_off",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -4238,7 +4270,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_vuk_right",
@@ -4260,7 +4294,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_scoop_r",
@@ -4274,7 +4310,7 @@
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
       "frame": "flasher_off",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -4282,7 +4318,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_eq_crown",
@@ -4296,7 +4334,7 @@
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
       "frame": "flasher_yellow_off",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -4304,7 +4342,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_sling_r",
@@ -4318,7 +4358,7 @@
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
       "frame": "flasher_off",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -4326,7 +4366,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     }
   ],
   "presentation": {
@@ -4353,7 +4395,7 @@
     "gpuNotes": "Batch additive lamp and flasher blooms into a single half-res additive pass; route 100% of text, score awards, and animated callout graphics to the 120 Hz LED Status Board so the playfield stays unobstructed at locked 120 Hz.",
     "overlap": {
       "policyFile": "../../interface/show_overlap_policy.json",
-      "policyVersion": "2.10",
+      "policyVersion": "2.15",
       "popup": "disabled_all_callouts_on_led_hud",
       "giReleaseSec": 0.3,
       "giReleaseEasing": "easeOutQuad",
@@ -4462,7 +4504,17 @@
             "nudge"
           ]
         }
-      ]
+      ],
+      "shakeVsLightFlashPriority": "shake_never_waits_scale_push_to_0_48_when_gt_40pct_field_has_3_flashes",
+      "fullSecondShakeRule": {
+        "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+        "neverDropOrDelayShake": true,
+        "neverThrottleLightsForShakeReservation": true,
+        "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+        "saturatedSecondAmplitudeScale": 0.48,
+        "saturatedSecondMaxAmplitudeUnits": 2.8,
+        "detail": "Approved measured Option 1 (show_overlap_policy.json v2.15): keep full unrestricted playfield lighting and full-strength camera pushes (~95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits) so affected area stays strictly under W3C 25% on every screen size."
+      }
     },
     "giBaseline": {
       "attract": 0.38,
@@ -4516,8 +4568,8 @@
       "maxSampleSpacingUnits": 4.0,
       "trailDurationSec": 0.14,
       "maxPoints": 36,
-      "normalMinSpeedUnitsPerSec": 460.0,
-      "fullOpacitySpeedUnitsPerSec": 920.0,
+      "normalMinSpeedUnitsPerSec": 560.0,
+      "fullOpacitySpeedUnitsPerSec": 1450.0,
       "coreWidthUnits": 8.5,
       "outerWidthUnits": 17.5,
       "tipTaperExponent": 1.45,
@@ -4620,7 +4672,10 @@
         "strike": false,
         "flight": true,
         "resetAt": "flight"
-      }
+      },
+      "powerShotSpeedUnitsPerSec": 1950.0,
+      "powerShotCoreWidthScale": 1.18,
+      "powerShotAlpha": 0.96
     },
     "ballTrails": {
       "normalMinSpeedUnitsPerSec": 460.0,
@@ -4692,7 +4747,16 @@
       "secondMajorWithinOneSecMaxUnits": 2.8,
       "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "disabledInReduceMotion": true,
-      "reduceMotionScale": 0.0
+      "reduceMotionScale": 0.0,
+      "fullSecondShakeRule": {
+        "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+        "neverDropOrDelayShake": true,
+        "neverThrottleLightsForShakeReservation": true,
+        "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+        "saturatedSecondAmplitudeScale": 0.48,
+        "saturatedSecondMaxAmplitudeUnits": 2.8,
+        "detail": "Approved measured Option 1 (show_overlap_policy.json v2.15): keep full unrestricted playfield lighting and full-strength camera pushes (~95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits) so affected area stays strictly under W3C 25% on every screen size."
+      }
     },
     "playfieldPopups": {
       "enabled": false,
@@ -16095,7 +16159,8 @@
       "sameTrackOrdering": "higher_z_in_front_tiebreak_y",
       "occupiedHoleBehavior": "independent_capture_into_underground_fifo",
       "holeQueueMinEjectStaggerSec": 0.4,
-      "shooterLaneQueueClearYOffsetUnits": -60.0
+      "shooterLaneQueueClearYOffsetUnits": -60.0,
+      "shakeInFullSecondPolicy": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated"
     },
     "reduceMotionPolicy": {
       "keepSpatialOcclusionAndElevation": true,
@@ -16108,11 +16173,55 @@
       "wireLandingSettleBounceScale": 1.0,
       "transitionFxAlphaMul": 0.5,
       "transitionFxDurationMul": 0.75
+    },
+    "flipperVisuals": {
+      "neverTriggersGiFlash": true,
+      "neverTriggersCameraShake": true,
+      "photosensitivitySafeNote": "Flipper visual feedback is strictly local to the flipper blade and ball contact point (< 1.5% table area) so rapid flipping never contributes to the W3C 3-flash/s limit.",
+      "bladeGlint": {
+        "softMaxStrength": 0.34,
+        "softAlpha": 0.0,
+        "midAlphaRange": [
+          0.18,
+          0.3
+        ],
+        "midDurationSec": 0.06,
+        "hardAlphaRange": [
+          0.38,
+          0.55
+        ],
+        "hardDurationSec": 0.085,
+        "blend": "additive",
+        "colors": {
+          "left": "#24F0FF",
+          "right": "#FF2EC4"
+        }
+      },
+      "hardBallContactSpark": {
+        "minFlipStrength": 0.75,
+        "minBallExitSpeedUnitsPerSec": 1850.0,
+        "sheet": "flashers_and_fx",
+        "frames": [
+          "fx_spark_2",
+          "fx_spark_3"
+        ],
+        "sizeUnits": 26.0,
+        "durationSec": 0.11,
+        "alphaStart": 0.85,
+        "alphaEnd": 0.0,
+        "blend": "additive",
+        "zLayer": 90,
+        "reduceMotionReplacement": {
+          "mode": "soft_alpha_halo",
+          "durationSec": 0.24,
+          "maxAlpha": 0.35
+        }
+      }
     }
   },
   "rules": {
     "ballsPerGame": 3,
-    "coreSignature": "BUILD THE MONSTER BAND — every game begins with Drums alone; each recruited bandmate unmutes their synchronized live music stem on the beat, Full Band Multiball is the first time all 4 instruments rock together, and a non-tilted final-ball drain triggers the Crowd Encore Chant!",
+    "coreSignature": "BUILD THE MONSTER BAND \u2014 every game begins with Drums alone; each recruited bandmate unmutes their synchronized live music stem on the beat, Full Band Multiball is the first time all 4 instruments rock together, and a non-tilted final-ball drain triggers the Crowd Encore Chant!",
     "musicLayers": {
       "syncMode": "sample_locked_parallel_loops",
       "bpm": 148,
@@ -16165,7 +16274,7 @@
         "guitar",
         "lead"
       ],
-      "fullBandMixNote": "FULL BAND MULTIBALL keeps `music_main` (148 BPM) playing continuously with ALL 4 SYNCED STEMS ON (`drums + bass + guitar + lead`) for the entire multiball — never switching away to `music_multiball`!",
+      "fullBandMixNote": "FULL BAND MULTIBALL keeps `music_main` (148 BPM) playing continuously with ALL 4 SYNCED STEMS ON (`drums + bass + guitar + lead`) for the entire multiball \u2014 never switching away to `music_multiball`!",
       "hypeDuelTrack": "music_multiball",
       "encoreFinaleTrack": "music_wizard",
       "encoreChantTrack": "music_wizard",
@@ -16212,7 +16321,13 @@
       "endsActiveMultiballOrEncore": true,
       "retractsPyroAndSavePost": true,
       "mutesMusicUntilNextBall": true,
-      "skipsEncoreChantIfFinalBall": true
+      "skipsEncoreChantIfFinalBall": true,
+      "tiltDuringBallSaveOrLauncherRule": {
+        "tiltDuringBallSaveDrainWaitOrServe": "cancel_ball_save_and_count_ball_lost_immediately",
+        "tiltWhileFreshSingleBallInLauncher": "ignore_nudge_tilt_until_ball_leaves_launcher",
+        "tiltWhileSavedOrExtraBallWaitingInLauncher": "cancel_launch_and_reclaim_to_trough",
+        "detail": "Consistent with How to Play (TILT CANCELS ACTIVE BALL SAVE) and real arcade pinball: (1) If the player tilts while a saved ball is draining, waiting in the trough, or rising into the launcher before entering play, cancel ball save immediately, abort the serve, count that ball as lost at once (bonus forfeited), clear tiltLocked, and serve the NEXT ball cleanly untilted (or trigger game_over if it was the final ball). (2) If a saved ball or pending multiball extra ball is sitting in the launcher when the player tilts, cancel its launch and reclaim it to the trough rather than serving a dead ball into dead flippers; once any remaining playfield balls drain, end the ball and advance untilted. (3) Before a fresh ball first enters play (ballsInPlay == 1 && !ballHasEnteredPlay), ignore tilt warnings until the ball leaves the shooter lane so a player can never dead-tilt an unlaunched ball."
+      }
     },
     "multiballOverlapPolicy": {
       "simultaneousMultiballsAllowed": false,
@@ -16221,7 +16336,7 @@
       "fullBandQueuedOnTilt": "If the player tilts while fullBandQueued is true (queued behind Crowd Hype Duel or post-Finale multi-ball play), fullBandQueued clears to false and currentBandRoster resets cleanly to Drums alone (['drums']), forfeiting the queued Full Band just like tilting out of an active multiball (everRecruitedMembers stays preserved for Last-Ball Encore).",
       "afterFinale45sMultiBall": "When Headliner Encore Finale's strict 45.0 s timer expires with multiple balls still live, normal play continues cleanly without forced drains, and NO new Multiball (Crowd Hype Duel or Full Band) can start until liveBalls returns to 1 (Crowd Hype holds at 99%; if a 3rd bandmate joins during post-Finale multi-ball play it sets fullBandQueued = true and erupts automatically once down to 1 ball). A newly qualified Headliner Encore Finale can start immediately at Soundboard Scoop or Kaiju Mouth even with multiple balls live.",
       "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball, Headliner Encore Finale, or post-Finale multi-ball play is running, Crowd Hype holds at 99% until play returns to 1 ball and the 20.0 s post-Duel cooldown is clear.",
-      "finaleDuringMultiball": "Headliner Encore Finale starts IMMEDIATELY upon entering Soundboard Scoop (hole_soundboard_scoop) or Kaiju Mouth (hole_kaiju_mouth) whenever finaleLit is true — even if Full Band Multiball, Crowd Hype Duel, or post-Finale multi-ball play is active or winding down — cleanly concluding the active multiball and topping active balls up to 4!"
+      "finaleDuringMultiball": "Headliner Encore Finale starts IMMEDIATELY upon entering Soundboard Scoop (hole_soundboard_scoop) or Kaiju Mouth (hole_kaiju_mouth) whenever finaleLit is true \u2014 even if Full Band Multiball, Crowd Hype Duel, or post-Finale multi-ball play is active or winding down \u2014 cleanly concluding the active multiball and topping active balls up to 4!"
     },
     "perBallResetsAndCarryover": {
       "resetsOnBallDrain": [
@@ -16233,11 +16348,11 @@
         "crowdHypePercent (drops to 15% floor if above 15% outside Duel; stays 0% during 20.0 s post-Duel cooldown)"
       ],
       "carriesOverAcrossBalls": [
-        "everRecruitedMembers (persistent set across ENTIRE game — never reset by Full Band Multiball, checked for Last-Ball Encore!)",
+        "everRecruitedMembers (persistent set across ENTIRE game \u2014 never reset by Full Band Multiball, checked for Last-Ball Encore!)",
         "currentBandRoster (Bass, Guitar, Vocals stay in the band across balls until Full Band Multiball finishes)",
         "rampCounts and A-M-P / R-O-K band-recruit progress (carry over across balls until Full Band Multiball starts)",
         "bandCycleCount (number of Full Band Multiballs started this game)",
-        "milestonesCompleted (Full Band Live, Sold-Out Stadium, Pyro Showstopper — 0 to 3)",
+        "milestonesCompleted (Full Band Live, Sold-Out Stadium, Pyro Showstopper \u2014 0 to 3)",
         "extraBallsAwarded (max 1 per game)",
         "backstageShuffleBag (remaining uncollected perks)",
         "kickbackArmed (stays armed across balls until fired)",
@@ -16379,7 +16494,7 @@
       "resetsOnDrainOrTilt": true
     },
     "buildTheBand": {
-      "startingInstrument": "Drums (music_stem_drums.wav — Sparks the Drummer starts active automatically as Member #1 of 4)",
+      "startingInstrument": "Drums (music_stem_drums.wav \u2014 Sparks the Drummer starts active automatically as Member #1 of 4)",
       "drumsCountTowardBand": {
         "drumsStartsAsMember1": true,
         "secondBandmateDefinition": "First recruited bandmate (Bass, Guitar, or Vocals -> 2/4 active bandmates).",
@@ -16422,7 +16537,7 @@
         }
       },
       "fullBandMultiball": {
-        "trigger": "Recruiting all 3 bandmates (so all 4 synced stems — Drums, Bass, Guitar, Kaiju Lead + Vocal Roars — rock together continuously on `music_main` at 148 BPM for the ENTIRE multiball! Queued automatically if 3rd member joins during Crowd Hype Duel).",
+        "trigger": "Recruiting all 3 bandmates (so all 4 synced stems \u2014 Drums, Bass, Guitar, Kaiju Lead + Vocal Roars \u2014 rock together continuously on `music_main` at 148 BPM for the ENTIRE multiball! Queued automatically if 3rd member joins during Crowd Hype Duel).",
         "event": "multiball_start:full_band",
         "musicTrack": "music_main",
         "activeStems": [
@@ -16436,7 +16551,7 @@
         "timed": false,
         "endsWhenBallsReach": 1,
         "milestoneAwarded": "milestone_1_full_band",
-        "milestoneRequirement": "Awarded ONLY after completing at least 1 Band Solo (Step 1 Drum Solo or further) during Full Band Multiball — NEVER merely on draining down to 1 ball!",
+        "milestoneRequirement": "Awarded ONLY after completing at least 1 Band Solo (Step 1 Drum Solo or further) during Full Band Multiball \u2014 NEVER merely on draining down to 1 ball!",
         "soloRelayOrder": [
           {
             "step": 1,
@@ -16518,7 +16633,7 @@
         "rotatesEveryFullSpinnerRevolutions": 8,
         "rotatesEveryHalfTurns": 16,
         "alsoRotatedBy": "Completing both DJ Speakers (target_speaker_hi + target_speaker_sub)",
-        "speakerPairOrder": "score_before_rotate — completing both DJ Speakers scores its 700,000 pair bonus first (not tripled by Spotlight), then rotates the 3X Spotlight clockwise to the next station.",
+        "speakerPairOrder": "score_before_rotate \u2014 completing both DJ Speakers scores its 700,000 pair bonus first (not tripled by Spotlight), then rotates the 3X Spotlight clockwise to the next station.",
         "triplesOnlyActiveStation": true,
         "maxCombinedPlayfieldMultiplier": 16,
         "doesNotTriple": [
@@ -16616,12 +16731,12 @@
       "riseSeconds": 0.36,
       "holdSeconds": 0.0,
       "timed": false,
-      "reboundImpulse": 710.0,
+      "reboundImpulse": 960.0,
       "pyroRaiseCooldownSec": 12.0,
       "recruitsRequiredToReRaise": 2,
       "maxPyroAddBallsPerMultiball": 1,
       "trigger": "Rises automatically on your first Band Recruit (or after 2 recruits since last Pyro rise) OR completing the A-M-P standup bank, subject to a 12.0 s post-detonation cooldown (NO countdown timer; engine waits until no ball overlaps opening).",
-      "stageShieldRole": "While UP, blocks the center-left drain lane AND charges passively (+300,000 per ANY other playfield shot — ramps, drums, spinners, standups, drops, captive pick, Soundboard Scoop, VUK).",
+      "stageShieldRole": "While UP, blocks the center-left drain lane AND charges passively (+300,000 per ANY other playfield shot \u2014 ramps, drums, spinners, standups, drops, captive pick, Soundboard Scoop, VUK).",
       "baseDetonationPoints": 1500000,
       "passiveChargePerShot": 300000,
       "maxPyroBank": 15000000,
@@ -16685,7 +16800,7 @@
           "ramp_crowd_surf"
         ],
         "points": 1750000,
-        "reward": "Rip 5+ spins on EITHER spinner within 6.0 s of launch OR make a full-power plunge (>= 0.90 s hold crossing the upper roof arch roll_amp_skill_3/2/1 or hole_stage_vuk) and shoot ramp_guitar_fretboard or ramp_crowd_surf within 5.0 s of VUK eject / arch exit -> Instant Bassist Recruit + 15.0 s 2X Amp Strobe (if Fuzz the Bassist is already recruited, immediately recruits the next unrecruited bandmate — Guitar, then Vocals — or awards +2,500,000 Overdrive Bonus if all 3 are already recruited!)"
+        "reward": "Rip 5+ spins on EITHER spinner within 6.0 s of launch OR make a full-power plunge (>= 0.90 s hold crossing the upper roof arch roll_amp_skill_3/2/1 or hole_stage_vuk) and shoot ramp_guitar_fretboard or ramp_crowd_surf within 5.0 s of VUK eject / arch exit -> Instant Bassist Recruit + 15.0 s 2X Amp Strobe (if Fuzz the Bassist is already recruited, immediately recruits the next unrecruited bandmate \u2014 Guitar, then Vocals \u2014 or awards +2,500,000 Overdrive Bonus if all 3 are already recruited!)"
       },
       "rooftopArchChord": {
         "event": "skill_shot:arch_chord",
@@ -16697,7 +16812,7 @@
     },
     "backstageRider": {
       "litBy": "Completing 3-Stage Solo Bank (target_solo_1..3) OR R-O-K drop bank.",
-      "selectionMode": "5-perk non-repeating shuffle bag (each perk awarded once in random order before reshuffling — never a fixed ladder!).",
+      "selectionMode": "5-perk non-repeating shuffle bag (each perk awarded once in random order before reshuffling \u2014 never a fixed ladder!).",
       "scoopName": "Soundboard Scoop (hole_soundboard_scoop)",
       "scoopPriorityOrder": [
         "1_start_headliner_encore_finale_immediately_if_qualified_even_during_multiball",
@@ -16761,7 +16876,7 @@
         "complete_target_solo_bank"
       ],
       "oneShotTurnsOffOnFire": true,
-      "impulse": 1160.0
+      "impulse": 1260.0
     },
     "extraBall": {
       "maxPerGame": 1,
@@ -16791,7 +16906,7 @@
         "bumper_drum_snare",
         "captive_guitar_pick"
       ],
-      "spotlightEscalationMode": "per_spotlight_hit — tier rises from 6M -> 10M -> 16M -> 25M (cap) ONLY when the player collects a lit Spotlight hit (never on missed 8.0 s jumps).",
+      "spotlightEscalationMode": "per_spotlight_hit \u2014 tier rises from 6M -> 10M -> 16M -> 25M (cap) ONLY when the player collects a lit Spotlight hit (never on missed 8.0 s jumps).",
       "spotlightEscalation": [
         6000000,
         10000000,
@@ -16808,7 +16923,7 @@
     "lastBallEncoreChant": {
       "oncePerGame": true,
       "encoreRosterMemory": "Engine tracks persistent everRecruitedMembers across the ENTIRE game (separate from resettable currentBandRoster) so Last-Ball Encore checks len(everRecruitedMembers) >= 2 even after Full Band Multiball resets currentBandRoster.",
-      "trigger": "Non-tilted drain of final ball (Ball 3, or Extra Ball) when len(everRecruitedMembers) >= 2 — fires AFTER final End-of-Ball Bonus completes.",
+      "trigger": "Non-tilted drain of final ball (Ball 3, or Extra Ball) when len(everRecruitedMembers) >= 2 \u2014 fires AFTER final End-of-Ball Bonus completes.",
       "chantEvent": "multiball_start:encore_chant",
       "chantSeconds": 3.24,
       "encoreStartEvent": "mode_start:encore_ball",
@@ -16900,9 +17015,9 @@
       "forfeitedOnTilt": true
     },
     "milestoneLampMap": {
-      "lamp_mode_stage_dive": "Milestone #1 — FULL BAND LIVE (steady after >= 1 Band Solo cleared in Full Band Multiball; pulses 2.0 Hz during Full Band Multiball)",
-      "lamp_mode_guitar_shred": "Milestone #2 — SOLD-OUT STADIUM (steady after Crowd Hype Duel win; pulses 2.0 Hz during Crowd Hype Duel)",
-      "lamp_mode_drum_solo": "Milestone #3 — PYRO SHOWSTOPPER (steady after One-Shot Pyro Rig detonated; pulses 2.0 Hz while Pyro Rig UP)",
+      "lamp_mode_stage_dive": "Milestone #1 \u2014 FULL BAND LIVE (steady after >= 1 Band Solo cleared in Full Band Multiball; pulses 2.0 Hz during Full Band Multiball)",
+      "lamp_mode_guitar_shred": "Milestone #2 \u2014 SOLD-OUT STADIUM (steady after Crowd Hype Duel win; pulses 2.0 Hz during Crowd Hype Duel)",
+      "lamp_mode_drum_solo": "Milestone #3 \u2014 PYRO SHOWSTOPPER (steady after One-Shot Pyro Rig detonated; pulses 2.0 Hz while Pyro Rig UP)",
       "lamp_mode_vinyl_scratch": "Crowd Hype 50%+ Ready Meter (steady at >= 50% Hype; pulses 2.0 Hz at >= 75%)",
       "lamp_mode_amp_overload": "2X Amp Strobe Timer Active (pulses 2.0 Hz while 2X Amp Strobe active)",
       "lamp_mode_kaiju_roar": "Last-Ball Encore Armed (steady red once len(everRecruitedMembers) >= 2)"
@@ -16976,7 +17091,7 @@
     },
     {
       "event": "mode_start:band_bass",
-      "when": "Fuzz the Bassist recruited — stem_bass unmutes on the beat",
+      "when": "Fuzz the Bassist recruited \u2014 stem_bass unmutes on the beat",
       "values": [
         "points",
         "band"
@@ -16984,7 +17099,7 @@
     },
     {
       "event": "mode_start:band_guitar",
-      "when": "Riff the Guitarist recruited — stem_guitar unmutes on the beat",
+      "when": "Riff the Guitarist recruited \u2014 stem_guitar unmutes on the beat",
       "values": [
         "points",
         "band"
@@ -16992,7 +17107,7 @@
     },
     {
       "event": "mode_start:band_vocals",
-      "when": "Rex Decibel recruited at Kaiju Mouth — stem_lead (Kaiju vocal roars + lead guitar) unmutes on the beat",
+      "when": "Rex Decibel recruited at Kaiju Mouth \u2014 stem_lead (Kaiju vocal roars + lead guitar) unmutes on the beat",
       "values": [
         "points",
         "band"
@@ -17000,7 +17115,7 @@
     },
     {
       "event": "multiball_start:full_band",
-      "when": "all 4 synced stems live on music_main (148 BPM) — 3-ball Full Band Multiball erupts",
+      "when": "all 4 synced stems live on music_main (148 BPM) \u2014 3-ball Full Band Multiball erupts",
       "values": [
         "balls",
         "band"
@@ -17100,7 +17215,7 @@
     },
     {
       "event": "tower_ending",
-      "when": "One-Shot Pyro Detonator reaches full passive charge (5+ shots — smash once to blast!)",
+      "when": "One-Shot Pyro Detonator reaches full passive charge (5+ shots \u2014 smash once to blast!)",
       "values": [
         "points"
       ]
@@ -17217,7 +17332,7 @@
     },
     {
       "event": "mode_complete:finale_lit",
-      "when": "all 3 Concert Milestones cleared — Headliner Encore Finale lit at Soundboard Scoop or Kaiju Mouth",
+      "when": "all 3 Concert Milestones cleared \u2014 Headliner Encore Finale lit at Soundboard Scoop or Kaiju Mouth",
       "values": []
     },
     {
@@ -17775,9 +17890,9 @@
   "howToPlay": [
     {
       "title": "1/6  CONTROLS & SKILL SHOTS",
-      "text": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!",
-      "textTouch": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!",
-      "textDesktop": "FLIP: Z, / OR LEFT/RIGHT SHIFT.\nLAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!"
+      "text": "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT; CANCELS BALL SAVE).\n\nSKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!",
+      "textTouch": "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT; CANCELS BALL SAVE).\n\nSKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!",
+      "textDesktop": "FLIP: Z, / OR SHIFT (QUICK TAP = SOFT, HOLD = FULL).\nLAUNCH: SPACE. NUDGE: X, . OR UP (2 WARNINGS; TILT CANCELS BALL SAVE). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS IN 6S FOR 950K + A & M LIT, OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!"
     },
     {
       "title": "2/6  BUILD THE MONSTER BAND",

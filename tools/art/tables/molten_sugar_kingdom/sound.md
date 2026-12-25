@@ -1,4 +1,4 @@
-# Molten Sugar Kingdom — Soundtrack, Audio & SFX Design (v3.15)
+# Molten Sugar Kingdom — Soundtrack, Audio & SFX Design (v3.16)
 
 ## 1. Sonic Identity: Volcanic Royal Candy Foundry
 **Molten Sugar Kingdom** uses a **Volcanic Royal Candy Foundry** audio library, derived from the raw takes listed in `PROVENANCE.md` and acoustically separated from every other table in the collection:
@@ -10,9 +10,9 @@
 ---
 
 ## 2. Format, Engine Schema & Headroom Architecture
-All **148 active WAV files** inside `audio/` (`37.5 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** using smooth lookahead envelope peak limiting (**0 flat-topped peaks**), mono-compatible stereo imaging (**<= 2.2 dB** fold-down loss on phone speakers), and `4.5–6.0 ms` cosine layer-edge fades (zero internal layer-boundary clicks), with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
+All **160 active WAV files** inside `audio/` (`38.0 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** using smooth lookahead envelope peak limiting (**0 flat-topped peaks**), mono-compatible stereo imaging (**<= 2.2 dB** fold-down loss on phone speakers), and `4.5–6.0 ms` cosine layer-edge fades (zero internal layer-boundary clicks), with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
 
-`audio/audio.json` (`schemaVersion: "3.15"`) drives the stereo multi-take playback engine with:
+`audio/audio.json` (`schemaVersion: "3.16"`) drives the stereo multi-take playback engine with:
 - **Bus Balance (`mix`):** `sfxGain: 0.88`, `musicGain: 0.54`, `voiceGain: 0.90`, `crossfade: 0.45 s`, `duckMusicDbOnCallout: -6.5 dB` (`0.03 s` attack / `0.40 s` release), `pauseFadeSec: 0.06 s`, `maxVoices: 24`, priority order `callout > mechanical > stinger > loop > music`.
 - **Headroom & Loudness Hierarchy (True ITU-R BS.1770 K-Weighted Integrated LUFS):**
   - Every SFX and voice entry obeys `peak * gain <= 0.80` with **0 flat-topped peaks** and **<= 2.0 dB** inter-take loudness spread (`UNEVEN TAKES: 0`), preserving clean polyphonic headroom during chaotic multiball play.
@@ -20,7 +20,7 @@ All **148 active WAV files** inside `audio/` (`37.5 MB` total, safely under the 
   - Flagship fanfares sit around `-14.6` to `-13.8 LUFS` and dynamically duck the music bus by `-4.0` to `-12.0 dB`; unified dual-host announcer callouts are mastered through `../announcer_chain.py` to `-10.3` to `-13.5 LUFS` integrated BS.1770 (`<= 0.84` peak ceiling, `gain: 0.88`, `vo_tilt` leveled to `-12.8 LUFS` at `gain: 0.94`, ducking music `-6.5 dB`).
 - **Anti-Fatigue & Spatial Realism:**
   - **Multi-take rotation (`takes`):** 3–4 distinct takes on every frequent playfield event, 2 seamless takes on every continuous loop, and 2 alternating dual-host takes (`titan` + `hype`) on recurring headline callouts.
-  - **Velocity dynamics (`strength` + `gainByStrength`):** Soft takes (`from: 0`) and hard takes (`from: 550` table units/s) on main flippers, bumpers, golem armor bashes, drop targets, standups, captive sugar cube, and lava anvil strikes.
+  - **Velocity dynamics (`strength` + `strengthInput` + `gainByStrength` + `pitchByStrength`):** 3-tier `pressStrength01` velocity-layered flipper audio (`soft` `0.00..0.34`, `mid` `0.35..0.74`, `hard` `0.75..1.00`) across `sfx_flip_left`, `sfx_flip_right`, and `sfx_upper_flipper` (8 takes each: 2 soft, 4 mid, 2 hard, `gain: 0.82`) synced to `../gameplay_feel.json`, plus velocity-split soft/hard takes on bumpers (`from: 880` u/s), rising lava anvil strikes (`from: 860` u/s), golem armor bashes, drop targets, standups, and the captive sugar cube.
   - **Spatial stereo panning (`pan`):** Flipper and launch WAVs are mastered centered (`pan=0.0` in the audio files) so the engine's `audio.json` panning (`-0.35` / `+0.35` / `-0.48`) applies cleanly once without double-panning; dynamic `"pan": "element"` handles playfield toys, targets, rollovers, and rolling loops.
   - **Layered accents (`layers`):** `sfx_golem_crown_pop` attaches a single delayed (`35 ms`) heavy crystal shatter layer (`sfx_golem_bash_04.wav`) beneath the primary forged gold crown pop-ping and royal brass burst (never self-listing its primary file at `0 ms`, and never placing spoken callouts inside SFX `layers`).
 
@@ -53,9 +53,9 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 ## 5. Sound Effects Catalog (43 SFX IDs)
 
 ### Core Mechanicals, Ball-Path Transitions & Cabinet Hardware
-- **`sfx_flip_left` (4 soft/hard takes, pan `-0.35`):** Heavy forged-brass & cast-iron left foundry flipper with warm copper solenoid punch (`flip_left`, `flip:left`).
-- **`sfx_flip_right` (4 soft/hard takes, pan `+0.35`):** Hammered-copper right foundry flipper with bright brass-spring snap (`flip_right`, `flip:right`).
-- **`sfx_upper_flipper` (4 takes, `pan: "element"`):** Tight compact brass-solenoid snap for upper cross-fire flippers (`flip_left_wing`, `flip_mid_right`).
+- **`sfx_flip_left` (8 takes: 2 soft, 4 mid, 2 hard; `pressStrength01`, `gain: 0.82`, pan `-0.35`):** Heavy forged-brass & cast-iron left foundry flipper — gentle damped linkage tap (`soft`), crisp everyday solenoid snap (`mid`), and thunderous stop-bracket clang-thump (`hard`) (`flip_left`, `flip:left`).
+- **`sfx_flip_right` (8 takes: 2 soft, 4 mid, 2 hard; `pressStrength01`, `gain: 0.82`, pan `+0.35`):** Distinct hammered-copper right foundry flipper — delicate bright-spring tap (`soft`), crisp copper punch (`mid`), and resonant brass-spring stop-bracket snap-thump (`hard`) (`flip_right`, `flip:right`).
+- **`sfx_upper_flipper` (8 takes: 2 soft, 4 mid, 2 hard; `pressStrength01`, `gain: 0.82`, `pan: "element"`):** Tight compact brass-solenoid cross-fire wing & mid-right flippers (`flip_left_wing`, `flip_mid_right`) scaled `0.94x` gain / `+0.03` pitch offset.
 - **`sfx_plunger_pull_tick` (3 takes, pan `-0.48`):** Cast-iron boiler pressure-valve ratchet click with crisp dry steam puff (`plunger_pull_tick`).
 - **`sfx_plunger_strike` (2 takes, pan `-0.48`):** Heavy forged-copper boiler-piston striker slam & pressurized steam burst (`plunger_strike`).
 - **`sfx_ball_serve` (2 takes, pan `-0.48`):** Cast-iron boiler-gate clack with warm copper shooter-lane roll-in onto the plunger tip (`ball_serve`).
@@ -128,7 +128,7 @@ All **14 voice entries (18 WAV files)** come from the raw takes listed in `PROVE
 
 ---
 
-## 7. Quality Review & v3.15 Engineering Hardening
+## 7. Quality Review & v3.15–v3.16 Engineering Hardening
 All audio assets were verified by automated measurement covering all 18 unified dual-host announcer clips, music loop joins, individual SFX (including all 7 v3.15 Ball-Path Foley families), and a full-gameplay mix:
 
 - **Design & Mix Refinements Settled (v3.4–v3.5):**
@@ -138,10 +138,12 @@ All audio assets were verified by automated measurement covering all 18 unified 
   - Smooth lookahead envelope peak limiting (**0 flat-topped peaks**), `4.5–6.0 ms` cosine fades on every mixed layer, phone-speaker mono compatibility (**0 mono loss alerts**), equalized multi-take loudness spread (**0 uneven takes**), and centered flipper/launch WAVs so `audio.json` panning applies once without double-panning.
 - **v3.15 Ball-Path Foley Expansion:**
   - Added 7 distinct Volcanic Candy Foundry Foley families (`16` new 48 kHz stereo WAVs) mastered directly from Molten Sugar Kingdom's raw foundry takes: `sfx_plunger_pull_tick` (3 takes), `sfx_plunger_strike` (2 takes), `sfx_funnel_catch` (3 takes), `sfx_cauldron_plunge` (2 takes), `sfx_ball_land` (3 takes), `sfx_ball_serve` (2 takes), and `sfx_subway_rumble` (1 take), all obeying `peak * gain <= 0.78`, `<= 1.5 dB` inter-take spread, zero flat peaks, and zero acoustic similarity collisions across sibling tables or shared menus.
+- **v3.16 3-Tier Dynamic Flipper Velocity Layers & Faster-Table Thresholds (`gameplay_feel.json` v1.0):**
+  - Added `12` new 48 kHz 16-bit stereo WAVs (`sfx_flip_left_soft/hard_01..02`, `sfx_flip_right_soft/hard_01..02`, `sfx_upper_flipper_soft/hard_01..02`) mastered strictly from Molten Sugar Kingdom's archived `gemini-omni-1.2-flash` foundry raw takes while keeping all 12 existing `mid` takes untouched; upgraded all three flipper events to 3-tier `pressStrength01` interpolation (`soft` `0.00`, `mid` `0.35`, `hard` `0.75`, `gain: 0.82`) and raised faster-table hard impact thresholds on `sfx_bumper_candy` (`880` u/s) and `sfx_lava_anvil_hit` (`860` u/s).
 
 ---
 
 ## 8. Validation & Rebuild
-- **Audio verification:** 150 referenced audio takes across 43 SFX + 3 music loops + 5 continuous loop bindings + 14 voice callouts (`148` active WAV files, `37.5 MB < 40 MB`), zero clipping, zero flat peaks, zero late onsets, zero dull/pure-tone flags, zero mono fold-down issues, zero uneven takes, zero loud headroom alerts, and zero voice pitch outliers.
+- **Audio verification:** 162 referenced audio takes across 43 SFX + 3 music loops + 5 continuous loop bindings + 14 voice callouts (`160` active WAV files, `38.0 MB < 40 MB`), zero clipping, zero flat peaks, zero late onsets, zero dull/pure-tone flags, zero mono fold-down issues, zero uneven takes, zero loud headroom alerts, and zero voice pitch outliers.
 - **Cross-table uniqueness:** Zero hash or acoustic spectrogram similarity collisions across all tables and shared menus.
 - **Rebuild command:** `python make_audio.py --raw-dir <path_to_raw_audio_takes> --announcer-dir <path_to_announcer_sets>`

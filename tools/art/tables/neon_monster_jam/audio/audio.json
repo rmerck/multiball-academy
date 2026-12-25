@@ -289,39 +289,169 @@
       "id": "sfx_flip_left",
       "file": "sfx_flip_left_01.wav",
       "takes": [
+        "sfx_flip_left_soft_01.wav",
+        "sfx_flip_left_soft_02.wav",
         "sfx_flip_left_01.wav",
         "sfx_flip_left_02.wav",
         "sfx_flip_left_03.wav",
-        "sfx_flip_left_04.wav"
+        "sfx_flip_left_04.wav",
+        "sfx_flip_left_hard_01.wav",
+        "sfx_flip_left_hard_02.wav"
+      ],
+      "strengthInput": "pressStrength01",
+      "strength": [
+        {
+          "from": 0.0,
+          "tier": "soft",
+          "takes": [
+            "sfx_flip_left_soft_01.wav",
+            "sfx_flip_left_soft_02.wav"
+          ],
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
+          ]
+        },
+        {
+          "from": 0.35,
+          "tier": "mid",
+          "takes": [
+            "sfx_flip_left_01.wav",
+            "sfx_flip_left_02.wav",
+            "sfx_flip_left_03.wav",
+            "sfx_flip_left_04.wav"
+          ],
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_flip_left_hard_01.wav",
+            "sfx_flip_left_hard_02.wav"
+          ],
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
+          ]
+        }
       ],
       "triggers": [
         "flip_left",
         "flip:left"
       ],
       "gain": 0.8,
+      "gainByStrength": [
+        0.38,
+        0.98
+      ],
+      "pitchByStrength": [
+        0.9,
+        1.09
+      ],
       "pan": -0.35,
       "pitchJitter": 0.025,
       "priority": 2,
-      "description": "Hardwood-cabinet left flipper solenoid thump + rock pedal click"
+      "description": "3-tier velocity-layered left flipper solenoid (soft pedal tap, mid hardwood thump, hard rock-cabinet stop-bracket slam)"
     },
     {
       "id": "sfx_flip_right",
       "file": "sfx_flip_right_01.wav",
       "takes": [
+        "sfx_flip_right_soft_01.wav",
+        "sfx_flip_right_soft_02.wav",
         "sfx_flip_right_01.wav",
         "sfx_flip_right_02.wav",
         "sfx_flip_right_03.wav",
-        "sfx_flip_right_04.wav"
+        "sfx_flip_right_04.wav",
+        "sfx_flip_right_hard_01.wav",
+        "sfx_flip_right_hard_02.wav"
+      ],
+      "strengthInput": "pressStrength01",
+      "strength": [
+        {
+          "from": 0.0,
+          "tier": "soft",
+          "takes": [
+            "sfx_flip_right_soft_01.wav",
+            "sfx_flip_right_soft_02.wav"
+          ],
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
+          ]
+        },
+        {
+          "from": 0.35,
+          "tier": "mid",
+          "takes": [
+            "sfx_flip_right_01.wav",
+            "sfx_flip_right_02.wav",
+            "sfx_flip_right_03.wav",
+            "sfx_flip_right_04.wav"
+          ],
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_flip_right_hard_01.wav",
+            "sfx_flip_right_hard_02.wav"
+          ],
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
+          ]
+        }
       ],
       "triggers": [
         "flip_right",
         "flip:right"
       ],
       "gain": 0.8,
+      "gainByStrength": [
+        0.38,
+        0.98
+      ],
+      "pitchByStrength": [
+        0.9,
+        1.09
+      ],
       "pan": 0.35,
       "pitchJitter": 0.025,
       "priority": 2,
-      "description": "Hardwood-cabinet right flipper solenoid thump + crisp rim snap"
+      "description": "3-tier velocity-layered right flipper solenoid (soft bronze rim-tap, mid hardwood rim snap, hard rock-cabinet stop-bracket slam)"
     },
     {
       "id": "sfx_drum_snare",
@@ -341,7 +471,7 @@
           ]
         },
         {
-          "from": 560,
+          "from": 880,
           "takes": [
             "sfx_drum_snare_hard_01.wav",
             "sfx_drum_snare_hard_02.wav"
@@ -385,7 +515,7 @@
           ]
         },
         {
-          "from": 560,
+          "from": 880,
           "takes": [
             "sfx_drum_tom_hard_01.wav",
             "sfx_drum_tom_hard_02.wav"
@@ -429,7 +559,7 @@
           ]
         },
         {
-          "from": 560,
+          "from": 880,
           "takes": [
             "sfx_drum_cymbal_hard_01.wav",
             "sfx_drum_cymbal_hard_02.wav"
@@ -473,7 +603,7 @@
           ]
         },
         {
-          "from": 540,
+          "from": 820,
           "takes": [
             "sfx_slingshot_hard_01.wav",
             "sfx_slingshot_hard_02.wav"
@@ -947,7 +1077,7 @@
           ]
         },
         {
-          "from": 560,
+          "from": 860,
           "takes": [
             "sfx_pyro_riser_hit.wav",
             "sfx_pyro_riser_hit_hard_02.wav"

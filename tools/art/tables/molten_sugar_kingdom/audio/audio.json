@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.15",
+  "schemaVersion": "3.16",
   "tableId": "molten_sugar_kingdom",
   "sampleRateHz": 48000,
   "bitDepth": 16,
@@ -191,31 +191,71 @@
       "id": "sfx_flip_left",
       "file": "sfx_flip_left_01.wav",
       "takes": [
+        "sfx_flip_left_soft_01.wav",
+        "sfx_flip_left_soft_02.wav",
         "sfx_flip_left_01.wav",
         "sfx_flip_left_02.wav",
         "sfx_flip_left_03.wav",
-        "sfx_flip_left_04.wav"
+        "sfx_flip_left_04.wav",
+        "sfx_flip_left_hard_01.wav",
+        "sfx_flip_left_hard_02.wav"
       ],
       "strength": [
         {
-          "from": 0,
+          "from": 0.0,
+          "tier": "soft",
           "takes": [
-            "sfx_flip_left_01.wav",
-            "sfx_flip_left_02.wav"
+            "sfx_flip_left_soft_01.wav",
+            "sfx_flip_left_soft_02.wav"
+          ],
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
           ]
         },
         {
-          "from": 550,
+          "from": 0.35,
+          "tier": "mid",
           "takes": [
+            "sfx_flip_left_01.wav",
+            "sfx_flip_left_02.wav",
             "sfx_flip_left_03.wav",
             "sfx_flip_left_04.wav"
+          ],
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_flip_left_hard_01.wav",
+            "sfx_flip_left_hard_02.wav"
+          ],
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
           ]
         }
       ],
-      "gain": 0.86,
+      "gain": 0.82,
       "gainByStrength": [
-        0.8,
-        0.94
+        0.38,
+        0.98
       ],
       "pitchJitter": 0.025,
       "pan": -0.35,
@@ -224,39 +264,84 @@
         "flip_left",
         "flip:left"
       ],
-      "description": "Heavy forged-brass & cast-iron left foundry flipper with warm copper solenoid punch (4 takes)",
+      "description": "Heavy forged-brass & cast-iron left foundry flipper with 3-tier velocity-layered solenoid punch (8 takes: 2 soft, 4 mid, 2 hard)",
       "durationSec": 0.28,
-      "measuredLufs": -17.36
+      "measuredLufs": -17.36,
+      "strengthInput": "pressStrength01",
+      "pitchByStrength": [
+        0.9,
+        1.09
+      ]
     },
     {
       "id": "sfx_flip_right",
       "file": "sfx_flip_right_01.wav",
       "takes": [
+        "sfx_flip_right_soft_01.wav",
+        "sfx_flip_right_soft_02.wav",
         "sfx_flip_right_01.wav",
         "sfx_flip_right_02.wav",
         "sfx_flip_right_03.wav",
-        "sfx_flip_right_04.wav"
+        "sfx_flip_right_04.wav",
+        "sfx_flip_right_hard_01.wav",
+        "sfx_flip_right_hard_02.wav"
       ],
       "strength": [
         {
-          "from": 0,
+          "from": 0.0,
+          "tier": "soft",
           "takes": [
-            "sfx_flip_right_01.wav",
-            "sfx_flip_right_02.wav"
+            "sfx_flip_right_soft_01.wav",
+            "sfx_flip_right_soft_02.wav"
+          ],
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
           ]
         },
         {
-          "from": 550,
+          "from": 0.35,
+          "tier": "mid",
           "takes": [
+            "sfx_flip_right_01.wav",
+            "sfx_flip_right_02.wav",
             "sfx_flip_right_03.wav",
             "sfx_flip_right_04.wav"
+          ],
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_flip_right_hard_01.wav",
+            "sfx_flip_right_hard_02.wav"
+          ],
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
           ]
         }
       ],
-      "gain": 0.86,
+      "gain": 0.82,
       "gainByStrength": [
-        0.8,
-        0.94
+        0.38,
+        0.98
       ],
       "pitchJitter": 0.025,
       "pan": 0.35,
@@ -265,20 +350,29 @@
         "flip_right",
         "flip:right"
       ],
-      "description": "Hammered-copper right foundry flipper with bright resonant brass-spring punch (4 takes)",
+      "description": "Hammered-copper right foundry flipper with 3-tier velocity-layered brass-spring punch (8 takes: 2 soft, 4 mid, 2 hard)",
       "durationSec": 0.29,
-      "measuredLufs": -16.09
+      "measuredLufs": -16.09,
+      "strengthInput": "pressStrength01",
+      "pitchByStrength": [
+        0.9,
+        1.09
+      ]
     },
     {
       "id": "sfx_upper_flipper",
       "file": "sfx_upper_flipper_01.wav",
       "takes": [
+        "sfx_upper_flipper_soft_01.wav",
+        "sfx_upper_flipper_soft_02.wav",
         "sfx_upper_flipper_01.wav",
         "sfx_upper_flipper_02.wav",
         "sfx_upper_flipper_03.wav",
-        "sfx_upper_flipper_04.wav"
+        "sfx_upper_flipper_04.wav",
+        "sfx_upper_flipper_hard_01.wav",
+        "sfx_upper_flipper_hard_02.wav"
       ],
-      "gain": 0.84,
+      "gain": 0.82,
       "pitchJitter": 0.03,
       "pan": "element",
       "priority": 10,
@@ -286,9 +380,70 @@
         "flip_left_wing",
         "flip_mid_right"
       ],
-      "description": "Tight compact brass-solenoid cross-fire wing & mid-right flippers (4 physical takes)",
+      "description": "Tight compact brass-solenoid cross-fire wing & mid-right flippers with 3-tier velocity layers (8 takes: 2 soft, 4 mid, 2 hard)",
       "durationSec": 0.23,
-      "measuredLufs": -18.99
+      "measuredLufs": -18.99,
+      "strengthInput": "pressStrength01",
+      "strength": [
+        {
+          "from": 0.0,
+          "tier": "soft",
+          "takes": [
+            "sfx_upper_flipper_soft_01.wav",
+            "sfx_upper_flipper_soft_02.wav"
+          ],
+          "gainRange": [
+            0.36,
+            0.53
+          ],
+          "pitchRange": [
+            0.93,
+            0.99
+          ]
+        },
+        {
+          "from": 0.35,
+          "tier": "mid",
+          "takes": [
+            "sfx_upper_flipper_01.wav",
+            "sfx_upper_flipper_02.wav",
+            "sfx_upper_flipper_03.wav",
+            "sfx_upper_flipper_04.wav"
+          ],
+          "gainRange": [
+            0.58,
+            0.77
+          ],
+          "pitchRange": [
+            1.0,
+            1.05
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_upper_flipper_hard_01.wav",
+            "sfx_upper_flipper_hard_02.wav"
+          ],
+          "gainRange": [
+            0.81,
+            0.92
+          ],
+          "pitchRange": [
+            1.06,
+            1.12
+          ]
+        }
+      ],
+      "gainByStrength": [
+        0.36,
+        0.92
+      ],
+      "pitchByStrength": [
+        0.93,
+        1.12
+      ]
     },
     {
       "id": "sfx_bumper_candy",
@@ -308,7 +463,7 @@
           ]
         },
         {
-          "from": 550,
+          "from": 880,
           "takes": [
             "sfx_bumper_candy_03.wav",
             "sfx_bumper_candy_04.wav"
@@ -817,7 +972,7 @@
           ]
         },
         {
-          "from": 550,
+          "from": 860,
           "takes": [
             "sfx_lava_anvil_hit_03.wav",
             "sfx_lava_anvil_hit_04.wav"

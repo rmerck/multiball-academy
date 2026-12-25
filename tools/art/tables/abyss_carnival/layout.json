@@ -1,5 +1,6 @@
 {
-  "schemaVersion": "3.1",
+  "schemaVersion": "3.2",
+  "gameplayFeelFile": "../gameplay_feel.json",
   "tableId": "abyss_carnival",
   "title": "Abyss Carnival",
   "subtitle": "Bioluminescent Deep-Sea Funfair",
@@ -11,7 +12,7 @@
     "minPathWidth": 34.0
   },
   "renderOrder": [
-    "background (opaque static rich underwater-carnival deck ONLY — matching solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
+    "background (opaque static rich underwater-carnival deck ONLY \u2014 matching solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
     "under_ball (lamp inserts, rollovers, animated octopus floor art, toy bases, maw throat, rising obstacle flush hatch)",
     "ball_plane (playfield balls, 3 flippers, plunger rod+spring, 4 jellyfish bumpers, slingshots, drop/standup targets, 2 spinners, gates, diverter, save post, kickback, captive prism, hinged maw jaw, rising Kraken Bell-Tower spire when UP)",
     "over_ball (elevated ramps, wireform returns, anglerfish upper canopy, rotating Ferris wheel, ticket booth awning)",
@@ -841,6 +842,12 @@
           0.0
         ],
         "angle": 27.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 11.5,
+        "max": 26.0,
+        "curveExponent": 0.85,
+        "return": 19.5
       }
     },
     {
@@ -867,6 +874,12 @@
           0.0
         ],
         "angle": -27.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 11.5,
+        "max": 26.0,
+        "curveExponent": 0.85,
+        "return": 19.5
       }
     },
     {
@@ -893,6 +906,12 @@
           0.0
         ],
         "angle": 30.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 13.0,
+        "max": 27.0,
+        "curveExponent": 0.85,
+        "return": 20.5
       }
     }
   ],
@@ -935,7 +954,8 @@
         ],
         "angle": 0.0,
         "inset": 2.0
-      }
+      },
+      "kickSpeed": 880.0
     },
     {
       "id": "sling_right",
@@ -975,7 +995,8 @@
         ],
         "angle": 0.0,
         "inset": 2.0
-      }
+      },
+      "kickSpeed": 880.0
     }
   ],
   "bumpers": [
@@ -998,7 +1019,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 940.0
     },
     {
       "id": "bumper_jelly_magenta",
@@ -1019,7 +1041,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 940.0
     },
     {
       "id": "bumper_jelly_lime",
@@ -1040,7 +1063,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 940.0
     },
     {
       "id": "bumper_jelly_uv",
@@ -1061,7 +1085,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 940.0
     }
   ],
   "dropTargets": [
@@ -1778,7 +1803,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "minReboundSpeed": 680.0,
+      "restitution": 0.88
     },
     {
       "id": "kickback_left",
@@ -3741,7 +3768,7 @@
       },
       "seconds": 0.48,
       "hold": 35.0,
-      "reboundImpulse": 620.0,
+      "reboundImpulse": 920.0,
       "raiseTrigger": "score >= 1,500,000 (repeats every +3,000,000 pts), OR start of any Multiball, OR completing R-I-D-E bank; game waits until no ball overlaps opening.",
       "lowerTrigger": "After 35 s timer expires (paused during Multiball) OR after 6 direct bash hits (which explodes a 5,000,000 Kraken Bell Super Bonus and submerges).",
       "scoring": {
@@ -3920,6 +3947,10 @@
           "reduceMotionOvershootUnits": 0.0
         }
       }
+    },
+    "launchSpeedUnitsPerSec": {
+      "min": 1100.0,
+      "max": 1920.0
     }
   },
   "lamps": [
@@ -5120,7 +5151,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5128,7 +5159,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_top_right",
@@ -5141,7 +5174,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5149,7 +5182,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_reef_center",
@@ -5162,7 +5197,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5170,7 +5205,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_ferris_crown",
@@ -5191,7 +5228,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_abyss_ramp",
@@ -5212,7 +5251,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_maw_crown",
@@ -5233,7 +5274,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_coaster_entry",
@@ -5254,7 +5297,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_ticket_booth",
@@ -5267,7 +5312,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5275,7 +5320,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_sling_left",
@@ -5296,7 +5343,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_sling_right",
@@ -5317,7 +5366,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     }
   ],
   "rules": {
@@ -5797,7 +5848,7 @@
             "roll_tick_c",
             "roll_tick_k"
           ],
-          "resolution": "Entering the currently lit (flipper-steered) T-I-C-K lane immediately awards Precision Skill Shot (+1,000,000 and +1 Bonus X) and closes skillLive — never preempted by roll_skill_soft."
+          "resolution": "Entering the currently lit (flipper-steered) T-I-C-K lane immediately awards Precision Skill Shot (+1,000,000 and +1 Bonus X) and closes skillLive \u2014 never preempted by roll_skill_soft."
         },
         "super": {
           "armEvent": "skill_shot:super_armed",
@@ -5943,7 +5994,7 @@
       },
       "lamp_hurry_up_left": {
         "off": "Prism Surge Hurry-Up inactive.",
-        "blink_fast": "2.0 Hz lime: Live countdown active — bash captive_prism to collect."
+        "blink_fast": "2.0 Hz lime: Live countdown active \u2014 bash captive_prism to collect."
       },
       "lamp_mystery_lit": {
         "off": "No mode, mystery, extra ball, Grand Midway finale, Ringmaster Showdown qualification/jackpot, or wizard ready at hole_ticket_booth.",
@@ -5960,6 +6011,22 @@
       "lamp_geyser_ready": {
         "off": "Maw subway idle.",
         "solid": "Maw lock open or ball traveling subway to hole_geyser_vuk."
+      }
+    },
+    "tilt": {
+      "warningsBeforeTilt": 2,
+      "warningEvents": [
+        "tilt:warn_1",
+        "tilt:warn_2"
+      ],
+      "tiltEvent": "tilt",
+      "cancelsActiveBallSave": true,
+      "forfeitsEndOfBallBonus": true,
+      "tiltDuringBallSaveOrLauncherRule": {
+        "tiltDuringBallSaveDrainWaitOrServe": "cancel_ball_save_and_count_ball_lost_immediately",
+        "tiltWhileFreshSingleBallInLauncher": "ignore_nudge_tilt_until_ball_leaves_launcher",
+        "tiltWhileSavedOrExtraBallWaitingInLauncher": "cancel_launch_and_reclaim_to_trough",
+        "detail": "Consistent with How to Play (TILT CANCELS ACTIVE BALL SAVE) and real arcade pinball: (1) If the player tilts while a saved ball is draining, waiting in the trough, or rising into the launcher before entering play, cancel ball save immediately, abort the serve, count that ball as lost at once (bonus forfeited), clear tiltLocked, and serve the NEXT ball cleanly untilted (or trigger game_over if it was the final ball). (2) If a saved ball or pending multiball extra ball is sitting in the launcher when the player tilts, cancel its launch and reclaim it to the trough rather than serving a dead ball into dead flippers; once any remaining playfield balls drain, end the ball and advance untilted. (3) Before a fresh ball first enters play (ballsInPlay == 1 && !ballHasEnteredPlay), ignore tilt warnings until the ball leaves the shooter lane so a player can never dead-tilt an unlaunched ball."
       }
     }
   },
@@ -6045,8 +6112,8 @@
   "howToPlay": [
     {
       "title": "1/5  CONTROLS & SKILL SHOTS",
-      "text": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
-      "textDesktop": "FLIP: Z, / OR LEFT/RIGHT SHIFT (LEFT ALSO FIRES UPPER-LEFT FLIPPER).\n\nLAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S."
+      "text": "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT (CANCELS BALL SAVE).",
+      "textDesktop": "FLIP: Z, / OR LEFT/RIGHT SHIFT (QUICK TAP = SOFT SLAP, HOLD = FULL POWER; LEFT ALSO FIRES UPPER FLIPPER).\n\nLAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT; CANCELS BALL SAVE). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S."
     },
     {
       "title": "2/5  LANES & BIO-SURGE",
@@ -6080,7 +6147,10 @@
       "alternatingRule": "Even-indexed lamps phase [0.0..0.5], odd-indexed lamps phase [0.5..1.0] with smooth fade.",
       "giRestoreMode": "release_to_live_game_state_baseline",
       "toyRestoreMode": "blend_to_live_physical_pose",
-      "phoneMessageDisplay": "hud_strip_center_bay_flip"
+      "phoneMessageDisplay": "hud_strip_center_bay_flip",
+      "policyVersion": "2.15",
+      "shakeVsLightFlashPriority": "shake_never_waits_scale_push_to_0_48_when_gt_40pct_field_has_3_flashes",
+      "fullSecondShakePolicy": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated"
     },
     "easings": {
       "linear": "t",
@@ -6317,7 +6387,16 @@
       "secondMajorWithinOneSecMaxUnits": 2.8,
       "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "disabledInReduceMotion": true,
-      "reduceMotionScale": 0.0
+      "reduceMotionScale": 0.0,
+      "fullSecondShakeRule": {
+        "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+        "neverDropOrDelayShake": true,
+        "neverThrottleLightsForShakeReservation": true,
+        "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+        "saturatedSecondAmplitudeScale": 0.48,
+        "saturatedSecondMaxAmplitudeUnits": 2.8,
+        "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball."
+      }
     },
     "flasherRendering": {
       "drawLayer": "fx_over_all",
@@ -6336,8 +6415,8 @@
       "maxSampleSpacingUnits": 4.0,
       "trailDurationSec": 0.14,
       "maxPoints": 36,
-      "normalMinSpeedUnitsPerSec": 460.0,
-      "fullOpacitySpeedUnitsPerSec": 920.0,
+      "normalMinSpeedUnitsPerSec": 560.0,
+      "fullOpacitySpeedUnitsPerSec": 1450.0,
       "coreWidthUnits": 8.5,
       "outerWidthUnits": 17.5,
       "tipTaperExponent": 1.45,
@@ -6410,7 +6489,10 @@
         "strike": false,
         "flight": true,
         "resetAt": "flight"
-      }
+      },
+      "powerShotSpeedUnitsPerSec": 1950.0,
+      "powerShotCoreWidthScale": 1.18,
+      "powerShotAlpha": 0.96
     },
     "hudMotion": {
       "maxBannerLines": 2,
@@ -9241,6 +9323,51 @@
       "transitionFx": {
         "alphaMul": 0.5,
         "durationMul": 0.75
+      }
+    },
+    "flipperVisuals": {
+      "neverTriggersGiFlash": true,
+      "neverTriggersCameraShake": true,
+      "photosensitivitySafeNote": "Flipper visual feedback is strictly local to the flipper blade and ball contact point (< 1.5% table area) so rapid flipping never contributes to the W3C 3-flash/s limit.",
+      "bladeGlint": {
+        "softMaxStrength": 0.34,
+        "softAlpha": 0.0,
+        "midAlphaRange": [
+          0.18,
+          0.3
+        ],
+        "midDurationSec": 0.06,
+        "hardAlphaRange": [
+          0.38,
+          0.55
+        ],
+        "hardDurationSec": 0.085,
+        "blend": "additive",
+        "colors": {
+          "left": "#45F5FF",
+          "right": "#FF44D8",
+          "upper": "#FFE14D"
+        }
+      },
+      "hardBallContactSpark": {
+        "minFlipStrength": 0.75,
+        "minBallExitSpeedUnitsPerSec": 1850.0,
+        "sheet": "flashers_and_fx",
+        "frames": [
+          "fx_spark_2",
+          "fx_spark_3"
+        ],
+        "sizeUnits": 26.0,
+        "durationSec": 0.11,
+        "alphaStart": 0.85,
+        "alphaEnd": 0.0,
+        "blend": "additive",
+        "zLayer": 90,
+        "reduceMotionReplacement": {
+          "mode": "soft_alpha_halo",
+          "durationSec": 0.24,
+          "maxAlpha": 0.35
+        }
       }
     }
   },

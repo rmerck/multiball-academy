@@ -1,6 +1,7 @@
 {
-  "schemaVersion": "3.15",
+  "schemaVersion": "3.16",
   "tableId": "molten_sugar_kingdom",
+  "gameplayFeelFile": "../gameplay_feel.json",
   "title": "Molten Sugar Kingdom",
   "subtitle": "Volcanic Candy Foundry",
   "units": {
@@ -11,7 +12,7 @@
     "minPathWidth": 34.0
   },
   "renderOrder": [
-    "0 background (opaque static stepped copper-boiler volcanic deck ONLY — solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
+    "0 background (opaque static stepped copper-boiler volcanic deck ONLY \u2014 solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
     "10 under_ball (lamp inserts, rollovers, animated forge imps & gingerbread guard, golem magma core, spinning peppermint mill gear, rising anvil twin-leaf cast-iron blast doors)",
     "15 ball_below_deck (balls sinking into cauldron/holes/copper drain pit or lifting from serve/VUK wells)",
     "18 ball_deck_shadow (continuous 120 Hz soft cast shadows projected onto the playfield deck)",
@@ -686,6 +687,12 @@
           0.0
         ],
         "angle": 24.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 11.0,
+        "max": 24.8,
+        "curveExponent": 0.85,
+        "return": 19.5
       }
     },
     {
@@ -712,6 +719,12 @@
           0.0
         ],
         "angle": -28.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 11.0,
+        "max": 24.8,
+        "curveExponent": 0.85,
+        "return": 19.5
       }
     },
     {
@@ -738,6 +751,12 @@
           0.0
         ],
         "angle": 36.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 12.5,
+        "max": 26.5,
+        "curveExponent": 0.85,
+        "return": 20.5
       }
     },
     {
@@ -764,6 +783,12 @@
           0.0
         ],
         "angle": -34.0
+      },
+      "angularSpeedRadPerSec": {
+        "min": 12.5,
+        "max": 26.5,
+        "curveExponent": 0.85,
+        "return": 20.5
       }
     }
   ],
@@ -788,7 +813,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 980.0
     },
     {
       "id": "bumper_berry_pink",
@@ -809,7 +835,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 980.0
     },
     {
       "id": "bumper_mint_turq",
@@ -830,7 +857,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 980.0
     },
     {
       "id": "bumper_lemon_rogue",
@@ -851,7 +879,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 980.0
     },
     {
       "id": "bumper_lower_kicker",
@@ -872,7 +901,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "kickSpeed": 1060.0
     }
   ],
   "dropTargets": [
@@ -1538,7 +1568,7 @@
         0.96,
         0.28
       ],
-      "speed": 1350.0,
+      "speed": 1320.0,
       "art": "export/gates_and_mechs.png",
       "sheet": "gates_and_mechs",
       "frames": [
@@ -1553,7 +1583,8 @@
           0.0
         ],
         "angle": 106.0
-      }
+      },
+      "kickSpeed": 1320.0
     }
   ],
   "captivePrism": {
@@ -3470,7 +3501,7 @@
       },
       "seconds": 0.62,
       "hold": 0.0,
-      "reboundImpulse": 685.0,
+      "reboundImpulse": 980.0,
       "raiseTrigger": "Raises automatically (untimed permanent forge station) whenever ANY Royal Batch reaches 100% Ready OR Magma Thermometer hits 100% OR The Great Sugar Eruption starts; waits until no ball overlaps opening.",
       "lowerTrigger": "Lowers ONLY when you POUR a Ready Batch into hole_cauldron_pour (consuming your forged Anvil Temper + cashing the Foundry Pot and slamming the twin-leaf cast-iron blast doors shut with a steam quench!) OR on ball drain / tilt.",
       "scoring": {
@@ -3648,6 +3679,10 @@
           "reduceMotionOvershootUnits": 0.0
         }
       }
+    },
+    "launchSpeedUnitsPerSec": {
+      "min": 910.0,
+      "max": 1880.0
     }
   },
   "drain": {
@@ -5158,7 +5193,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_caldera_top",
@@ -5171,7 +5208,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5179,7 +5216,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_mill_crown",
@@ -5192,7 +5231,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5200,7 +5239,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_gorge_bump",
@@ -5213,7 +5254,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5221,7 +5262,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_golem_crown",
@@ -5242,7 +5285,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_vault_imp",
@@ -5263,7 +5308,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_foundry_r",
@@ -5284,13 +5331,15 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_wing_left",
       "center": [
-        106.0,
-        728.0
+        108.0,
+        886.0
       ],
       "color": "lemon",
       "radius": 11.0,
@@ -5305,7 +5354,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "fx_over_all",
+      "lightLayer": "fx_over_all"
     },
     {
       "id": "flasher_kicker_r",
@@ -5318,7 +5369,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5326,7 +5377,9 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     },
     {
       "id": "flasher_anvil_core",
@@ -5339,7 +5392,7 @@
       "type": "flasher_dome",
       "art": "export/flashers_and_fx.png",
       "sheet": "flashers_and_fx",
-      "layer": "fx_over_all",
+      "layer": "under_ball",
       "placement": {
         "scale": 0.44,
         "offset": [
@@ -5347,12 +5400,14 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "bodyLayer": "under_ball",
+      "lightLayer": "under_ball"
     }
   ],
   "rules": {
     "ballsPerGame": 3,
-    "ballSaveSeconds": 15.0,
+    "ballSaveSeconds": 11.0,
     "caramelDamSeconds": 8.0,
     "caramelDamPosition": [
       391.5,
@@ -5362,7 +5417,7 @@
     "savePostBounce": {
       "event": "hit:post_magma_save",
       "awardPoints": 25000,
-      "thermometerPct": 3,
+      "thermometerPct": 1,
       "multipliedByPlayfieldMultiplier": false,
       "multipliedByCandyCataclysmFrenzyX": true
     },
@@ -5389,7 +5444,13 @@
       "anvilTemperResetTo1XAndAnvilLoweredKeepingHalfPot": true,
       "caramelDamLoweredImmediately": true,
       "multiballAndWizardEndWhenBallsDrainToZero": true,
-      "nextBallRestartsMainMusic": true
+      "nextBallRestartsMainMusic": true,
+      "tiltDuringBallSaveOrLauncherRule": {
+        "tiltDuringBallSaveDrainWaitOrServe": "cancel_ball_save_and_count_ball_lost_immediately",
+        "tiltWhileFreshSingleBallInLauncher": "ignore_nudge_tilt_until_ball_leaves_launcher",
+        "tiltWhileSavedOrExtraBallWaitingInLauncher": "cancel_launch_and_reclaim_to_trough",
+        "detail": "Consistent with How to Play (TILT CANCELS ACTIVE BALL SAVE) and real arcade pinball: (1) If the player tilts while a saved ball is draining, waiting in the trough, or rising into the launcher before entering play, cancel ball save immediately, abort the serve, count that ball as lost at once (bonus forfeited), clear tiltLocked, and serve the NEXT ball cleanly untilted (or trigger game_over if it was the final ball). (2) If a saved ball or pending multiball extra ball is sitting in the launcher when the player tilts, cancel its launch and reclaim it to the trough rather than serving a dead ball into dead flippers; once any remaining playfield balls drain, end the ball and advance untilted. (3) Before a fresh ball first enters play (ballsInPlay == 1 && !ballHasEnteredPlay), ignore tilt warnings until the ball leaves the shooter lane so a player can never dead-tilt an unlaunched ball."
+      }
     },
     "points": {
       "bumper_lava_orange": {
@@ -5685,7 +5746,7 @@
         "flip_right",
         "flip_mid_right"
       ],
-      "definition": "Strictly alternating shots launched from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) — determined by the flipper the ball touched last before hitting a distinct major shot (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
+      "definition": "Strictly alternating shots launched from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) \u2014 determined by the flipper the ball touched last before hitting a distinct major shot (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
       "flatEscalatingBonusPoints": [
         250000,
         500000,
@@ -5728,7 +5789,7 @@
     "overboilTimerSec": 15.0,
     "overboilNoBatchReadyAward": {
       "points": 150000,
-      "thermometerAddPct": 10
+      "thermometerAddPct": 4
     },
     "overboilAtMax4XVisitAward": {
       "points": 250000,
@@ -5794,7 +5855,7 @@
       ],
       "allowAnyFlipperWithinWindow": true,
       "maxFlipperTouches": null,
-      "rule": "Plunge in the High boiler band (>= 0.78 s) and shoot either ramp_cauldron_jump or ramp_licorice_spiral within 5.0 s of launch (any flipper hits allowed inside the 5.0 s window — no single-touch restriction).",
+      "rule": "Plunge in the High boiler band (>= 0.78 s) and shoot either ramp_cauldron_jump or ramp_licorice_spiral within 5.0 s of launch (any flipper hits allowed inside the 5.0 s window \u2014 no single-touch restriction).",
       "points": 1750000,
       "fillsLowestIncompleteBatchTo100Pct": true,
       "fallbackIfAllReadyForgePotAdd": 1000000,
@@ -5804,7 +5865,7 @@
       "balls": 3,
       "startPoints": 750000,
       "armorPlatePoints": 120000,
-      "ballSaveSeconds": 16.0,
+      "ballSaveSeconds": 8.0,
       "roamingGoldJackpotLanesCount": 2,
       "roamingGoldJackpotPool": [
         "ramp_licorice_spiral",
@@ -5835,18 +5896,18 @@
       "roamingShiftOnHit": true,
       "crownCoreDoublesNextRoamingJackpot": true,
       "coreMegaCrackBasePoints": 3600000,
-      "coreHitsPerWaveRegen": 3,
+      "coreHitsPerWaveRegen": 4,
       "waveRegenBonusPoints": 2500000,
       "waveResetsOnNewGame": true,
       "endsWhenBallsInPlayDropsTo": 1
     },
     "magmaThermometer": {
       "incrementsPct": {
-        "bumper": 4,
-        "spinnerHalfTurn": 2,
-        "standupOrDropOrCaptive": 5,
-        "rampOrHole": 8,
-        "sugarChainStep": 10
+        "bumper": 2,
+        "spinnerHalfTurn": 1,
+        "standupOrDropOrCaptive": 2,
+        "rampOrHole": 4,
+        "sugarChainStep": 5
       },
       "stepPoints": {
         "25": 150000,
@@ -5861,8 +5922,8 @@
     "calderaOverflowMultiball": {
       "startBalls": 2,
       "maxBallsStandalone": 5,
-      "maxBallsWhenOverlappingShatter": 4,
-      "overlapBallInjectionRule": "If Shatter and Caldera overlap, active balls cap at 4 (inject +1 ball only if ballsInPlay < 4).",
+      "maxBallsWhenOverlappingShatter": 3,
+      "overlapBallInjectionRule": "If Shatter and Caldera overlap, active balls cap at 3 (inject +1 ball only if ballsInPlay < 3).",
       "litShotArrows": [
         "ramp_licorice_spiral",
         "ramp_cauldron_jump",
@@ -5878,7 +5939,7 @@
       "volcanoJackpotAwardedOnEveryLitShot": true,
       "volcanoJackpotRule": "Every hit to any of the 4 litShotArrows immediately awards jackpot:volcano from Shot #1 onward (2M/4M/6M/8M by current escalation level x active Anvil Temper 1X..5X) and increments the 6-shot escalation counter.",
       "startPoints": 800000,
-      "ballSaveSeconds": 14.0,
+      "ballSaveSeconds": 8.0,
       "litShotsPerBallEscalation": 6,
       "volcanoJackpotByEscalationLevel": {
         "1": 2000000,
@@ -5923,7 +5984,7 @@
         "jackpot:volcano"
       ],
       "max5XSupernovaBonus": 5000000,
-      "max5XForgeSparkAddBallSaveSeconds": 18.0,
+      "max5XForgeSparkAddBallSaveSeconds": 8.0,
       "anvilStaysUpAfter5XUntilPour": true,
       "ball1StartPot": 3000000,
       "nextBallCarryoverFormula": "max(3000000, round(0.50 * previousBallPot))",
@@ -5974,11 +6035,11 @@
         4
       ],
       "post45SecBehavior": "When the 45.0 s Candy Cataclysm timer expires, all remaining balls continue playing normally with Finale scoring disabled until single-ball play, then fire wizard_end and lower rising_lava_anvil immediately.",
-      "victoryEndEvent": "wizard_end (KING SHATTERED! — ONLY if Boss HP reached 0%; lowers rising_lava_anvil immediately)",
-      "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! — if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
+      "victoryEndEvent": "wizard_end (KING SHATTERED! \u2014 ONLY if Boss HP reached 0%; lowers rising_lava_anvil immediately)",
+      "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! \u2014 if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
       "clearsAllThreeQualificationFlagsOnEnd": true
     },
-    "savedGameStatePolicy": "A mid-game saved session preserves ALL active in-ball and cross-ball state cleanly — including EVERY end-of-ball bonus counter (rampsMadeThisBall, batchesPouredThisBall, targetsAndDropsThisBall, bumperHitsThisBall, spinnerHalfTurnsThisBall, anvilStrikesThisBall), all lit letters and dropped targets in B-A-K-E, F-U-D, H-O-T, and Caldera banks, cumulative Extra Ball progress counters (totalBatchesPouredThisGame, shatterMultiballsStartedThisGame, extraBallsEarnedThisGame, extraBallLit), Foundry Yield Bonus Multiplier, Overboil Heat & remaining timer, Anvil Temper, raised Anvil state, kickback/dam/diverter/chain timers, Batches, Foundry Pot, Golem Wave, and Wizard qualification — so continuing mid-ball pays the exact full bonus and loses zero bank or Extra Ball progress. End-of-ball resets fire ONLY on final ball drain (ballsInPlay == 0).",
+    "savedGameStatePolicy": "A mid-game saved session preserves ALL active in-ball and cross-ball state cleanly \u2014 including EVERY end-of-ball bonus counter (rampsMadeThisBall, batchesPouredThisBall, targetsAndDropsThisBall, bumperHitsThisBall, spinnerHalfTurnsThisBall, anvilStrikesThisBall), all lit letters and dropped targets in B-A-K-E, F-U-D, H-O-T, and Caldera banks, cumulative Extra Ball progress counters (totalBatchesPouredThisGame, shatterMultiballsStartedThisGame, extraBallsEarnedThisGame, extraBallLit), Foundry Yield Bonus Multiplier, Overboil Heat & remaining timer, Anvil Temper, raised Anvil state, kickback/dam/diverter/chain timers, Batches, Foundry Pot, Golem Wave, and Wizard qualification \u2014 so continuing mid-ball pays the exact full bonus and loses zero bank or Extra Ball progress. End-of-ball resets fire ONLY on final ball drain (ballsInPlay == 0).",
     "savedGameStateFields": [
       "score",
       "ballNumber",
@@ -6052,7 +6113,7 @@
       ]
     },
     "pouredBatchesRepeatable": true,
-    "maxExtraBalls": 2,
+    "maxExtraBalls": 1,
     "extraBallLitThresholds": [
       "every_3rd_batch_poured",
       "every_2nd_shatter_multiball_started"
@@ -6069,10 +6130,10 @@
       "drop_fud_bank": "Resets UP 1.2 s after all 3 F-U-D drops fall, and on each new ball.",
       "target_bake_bank": "Resets OFF 1.2 s after all 4 B-A-K-E standups are lit, and on each new ball.",
       "diverter_lava_gate": "Rest CLOSED (32 deg, pivoting at [100, 244] with 34 u blade deflecting left-arch balls into the 3-bumper Lava Gorge); swings OPEN (108 deg, tucked 100% flush along wall_plunger_inner) for 8.0 s on captive_sugar_cube bash (re-hitting resets 8.0 s) and stays OPEN while Caldera Overflow is primed (100% Thermometer), closing once a ball rolls through roll_lava_arch to erupt Caldera Overflow.",
-      "golem_hit_geometry": "Hits register strictly via the 3 radial solid bash-armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) ringing King Caramel's circular basalt throne — zero angular drop-guarded pockets!"
+      "golem_hit_geometry": "Hits register strictly via the 3 radial solid bash-armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) ringing King Caramel's circular basalt throne \u2014 zero angular drop-guarded pockets!"
     },
     "lampStates": {
-      "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter (pool: licorice ramp, cauldron jump, lava arch, overboil vent, bumper gorge — excluding golem core), Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (all 3 golem targets via golem arrow + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch (licorice ramp = Caramel Glaze, bumper gorge = Magma Brittle, overboil vent = Citrus Candy via peppermint spinner whenever not fast-blinking for a higher-priority feature); steady solid when primed for next Sugar Chain; off when inactive.",
+      "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter (pool: licorice ramp, cauldron jump, lava arch, overboil vent, bumper gorge \u2014 excluding golem core), Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (all 3 golem targets via golem arrow + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch (licorice ramp = Caramel Glaze, bumper gorge = Magma Brittle, overboil vent = Citrus Candy via peppermint spinner whenever not fast-blinking for a higher-priority feature); steady solid when primed for next Sugar Chain; off when inactive.",
       "group:shot_pips": "Pip 1 steady after 1 shot on that corridor this ball; Pip 2 steady after 2+ shots; both pulse smooth (1.2 Hz) during Caldera Overflow.",
       "group:batches": "Off at 0% ingredients; pulse smooth (1.2 Hz) while 1%..99% filling; blink fast (2.0 Hz) at 100% Ready to Pour; steady solid once poured in current 4-batch cycle.",
       "group:overboil_mult": "Shows active press-your-luck Overboil Heat (2X/3X/4X) as steady solid; blinks fast (2.0 Hz) during final 4 s boil-over warning; off at 1X.",
@@ -6101,9 +6162,9 @@
   "howToPlay": [
     {
       "title": "1/6  CONTROLS & SKILL SHOTS",
-      "text": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!",
-      "textTouch": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!",
-      "textDesktop": "FLIP: Z, / OR LEFT/RIGHT SHIFT (4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT). LAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: HOLD SPACE FOR THE LIT LOW, MID OR HIGH BOILER GAUGE BAND (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!"
+      "text": "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!",
+      "textTouch": "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!",
+      "textDesktop": "FLIP: Z, / OR SHIFT (QUICK TAP = SOFT, HOLD = FULL; 4 FLIPPERS: LEFT+WING, RIGHT+MID). LAUNCH: SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: HOLD SPACE FOR THE LIT LOW, MID OR HIGH BOILER GAUGE BAND (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!"
     },
     {
       "title": "2/6  THE CANDY FOUNDRY",
@@ -6115,7 +6176,7 @@
     },
     {
       "title": "4/6  HOLD-THE-ANVIL FORGE",
-      "text": "ANY READY BATCH OR 100% THERMOMETER OPENS THE TWIN IRON BLAST DOORS AND RAISES THE LAVA ANVIL WITH NO COUNTDOWN (RE-RAISES ON NEW BALLS IF ANY BATCH IS READY)!\n\nBASH THE ANVIL TO FORGE +1X ANVIL TEMPER (UP TO 5X) AND +500K POT. REACH 5X FOR A 5M SUPERNOVA PLUS 18S FORGE-SPARK BALL! POURING CASHES TEMPER AND POT AND QUENCHES IT."
+      "text": "ANY READY BATCH OR 100% THERMOMETER OPENS THE TWIN IRON BLAST DOORS AND RAISES THE LAVA ANVIL WITH NO COUNTDOWN (RE-RAISES ON NEW BALLS IF ANY BATCH IS READY)!\n\nBASH THE ANVIL TO FORGE +1X ANVIL TEMPER (UP TO 5X) AND +500K POT. REACH 5X FOR A 5M SUPERNOVA PLUS 8S FORGE-SPARK BALL! POURING CASHES TEMPER AND POT AND QUENCHES IT."
     },
     {
       "title": "5/6  SHATTER & CALDERA",
@@ -6535,7 +6596,7 @@
     "playfieldPopupPolicy": "All points, awards, timers, and feature callouts display strictly on the sculpted copper LED Status Board (wide panel & portrait strip), keeping the rolling playfield 100% unobstructed.",
     "overlap": {
       "policyFile": "../../interface/show_overlap_policy.json",
-      "version": "2.8",
+      "version": "2.15",
       "tableOverrides": {
         "eventAliases": {
           "wizard:lit": "wizard_lit",
@@ -6762,7 +6823,16 @@
               "multiball_start:caldera"
             ]
           }
-        ]
+        ],
+        "fullSecondShakeRule": {
+          "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+          "neverDropOrDelayShake": true,
+          "neverThrottleLightsForShakeReservation": true,
+          "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+          "saturatedSecondAmplitudeScale": 0.48,
+          "saturatedSecondMaxAmplitudeUnits": 2.8,
+          "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball."
+        }
       }
     },
     "reduceMotion": {
@@ -6805,7 +6875,16 @@
       "secondMajorWithinOneSecMaxUnits": 2.8,
       "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "disabledInReduceMotion": true,
-      "reduceMotionScale": 0.0
+      "reduceMotionScale": 0.0,
+      "fullSecondShakeRule": {
+        "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+        "neverDropOrDelayShake": true,
+        "neverThrottleLightsForShakeReservation": true,
+        "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+        "saturatedSecondAmplitudeScale": 0.48,
+        "saturatedSecondMaxAmplitudeUnits": 2.8,
+        "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball."
+      }
     },
     "giBaseline": {
       "attract": 0.38,
@@ -6907,8 +6986,8 @@
       "maxSampleSpacingUnits": 4.0,
       "trailDurationSec": 0.14,
       "maxPoints": 36,
-      "normalMinSpeedUnitsPerSec": 460.0,
-      "fullOpacitySpeedUnitsPerSec": 920.0,
+      "normalMinSpeedUnitsPerSec": 560.0,
+      "fullOpacitySpeedUnitsPerSec": 1450.0,
       "coreWidthUnits": 8.5,
       "outerWidthUnits": 17.5,
       "tipTaperExponent": 1.45,
@@ -6971,7 +7050,10 @@
         "strike": false,
         "flight": true,
         "resetAt": "flight"
-      }
+      },
+      "powerShotSpeedUnitsPerSec": 1950.0,
+      "powerShotCoreWidthScale": 1.18,
+      "powerShotAlpha": 0.96
     },
     "hudMotion": {
       "maxBannerLines": 2,
@@ -11345,6 +11427,51 @@
       "spinnerPitchRiseSemitonesPerRev": 0.38,
       "spinnerPitchRiseMaxSemitones": 6.5,
       "impsAndGuardCheerSec": 1.35
+    },
+    "flipperVisuals": {
+      "neverTriggersGiFlash": true,
+      "neverTriggersCameraShake": true,
+      "photosensitivitySafeNote": "Flipper visual feedback is strictly local to the flipper blade and ball contact point (< 1.5% table area) so rapid flipping never contributes to the W3C 3-flash/s limit.",
+      "bladeGlint": {
+        "softMaxStrength": 0.34,
+        "softAlpha": 0.0,
+        "midAlphaRange": [
+          0.18,
+          0.3
+        ],
+        "midDurationSec": 0.06,
+        "hardAlphaRange": [
+          0.38,
+          0.55
+        ],
+        "hardDurationSec": 0.085,
+        "blend": "additive",
+        "colors": {
+          "left": "#FFB830",
+          "right": "#FF5EC4",
+          "upper": "#44F8E2"
+        }
+      },
+      "hardBallContactSpark": {
+        "minFlipStrength": 0.75,
+        "minBallExitSpeedUnitsPerSec": 1850.0,
+        "sheet": "flashers_and_fx",
+        "frames": [
+          "fx_spark_2",
+          "fx_spark_3"
+        ],
+        "sizeUnits": 26.0,
+        "durationSec": 0.11,
+        "alphaStart": 0.85,
+        "alphaEnd": 0.0,
+        "blend": "additive",
+        "zLayer": 90,
+        "reduceMotionReplacement": {
+          "mode": "soft_alpha_halo",
+          "durationSec": 0.24,
+          "maxAlpha": 0.35
+        }
+      }
     }
   },
   "shows": [

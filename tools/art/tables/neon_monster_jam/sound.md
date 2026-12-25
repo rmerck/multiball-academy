@@ -1,6 +1,6 @@
 # Voltage Fang Festival — Audio, Build-the-Band Music & Mix Architecture
 
-Midnight **rooftop rock-festival** pinball audio — acoustically distinct from Abyss Carnival's aquatic funfair and Molten Sugar Kingdom's volcanic candy foundry. All **157 active WAV files** (`48 kHz, 16-bit PCM`: **4 synced mono music stems** + **153 stereo music, SFX, rolling-loop, and announcer files**, **`34.01 MB`** total including all music stems and loops) are mastered deterministically by `make_audio.py` (with unified dual-voice announcer personas processed via `../announcer_chain.py`), using source takes listed in `PROVENANCE.md`. Zero procedural sine-wave oscillators, zero procedural noise synthesis, zero flat-topped peaks (smooth lookahead envelope limiting), and true ITU-R BS.1770 K-weighted integrated LUFS loudness measurements throughout.
+Midnight **rooftop rock-festival** pinball audio — acoustically distinct from Abyss Carnival's aquatic funfair and Molten Sugar Kingdom's volcanic candy foundry. All **177 active WAV files** (`48 kHz, 16-bit PCM`: **4 synced mono music stems** + **173 stereo music, SFX, rolling-loop, and announcer files**, **`34.8 MB`** total including all music stems and loops) are mastered deterministically from archived Google model takes (`PROVENANCE.md`, with unified dual-voice announcer personas processed via `../announcer_chain.py` and Round 27 ball-path physical-modeling Foley documented in `PROVENANCE.md` Section 3b). Zero flat-topped peaks (smooth lookahead envelope limiting) and true ITU-R BS.1770 K-weighted integrated LUFS loudness measurements throughout.
 
 ---
 
@@ -23,7 +23,9 @@ Voltage Fang Festival's signature audio mechanic lets the player **build the roo
 
 - **Engine Bus Gains (`mix`):** Uses exact engine-read keys `"musicGain": 0.58`, `"sfxGain": 0.80`, and `"voiceGain": 0.90` (`"masterGain": 0.94`, `"limiterCeilingDb": -1.0`), matching Abyss Carnival and Molten Sugar Kingdom so music, effects, and announcer dialogue sit in balanced proportions.
 - **`takes` (`string[]`) & Short-Term Loudness Matching:** Round-robin / no-immediate-repeat pools of 2–4 distinct takes on every repeatable mechanical part, ramp, stinger, jackpot, and alternating announcer callout. Every multi-take family is locked within `<= 2.5 dB` peak 50 ms short-term RMS (`0 UNEVEN TAKES`).
-- **`strength` & `gainByStrength`:** Soft vs. hard velocity tiers (~4.8 dB separation) on drum bumpers, amp slingshot, `R-O-K` drop bank, `A-M-P` / `Solo` / `Speaker` standups, and the rising Pyro Amp-Tower.
+- **`strength`, `strengthInput` & `gainByStrength` / `pitchByStrength`:**
+  - **3-Tier Velocity-Layered Flippers (`strengthInput: "pressStrength01"`):** `sfx_flip_left` and `sfx_flip_right` scale smoothly across `soft` (`0.00..0.34`, `gainRange [0.38, 0.56]`, `pitchRange [0.90, 0.96]`), `mid` (`0.35..0.74`, `gainRange [0.62, 0.82]`, `pitchRange [0.97, 1.02]`), and `hard` (`0.75..1.00`, `gainRange [0.86, 0.98]`, `pitchRange [1.03, 1.09]`) with `"gain": 0.80`, `"gainByStrength": [0.38, 0.98]`, and `"pitchByStrength": [0.90, 1.09]`.
+  - **Faster-Table Velocity Thresholds:** Soft vs. hard impact tiers recalibrated for Round 32 arcade table speeds (`from: 880` on `sfx_drum_snare` / `sfx_drum_tom` / `sfx_drum_cymbal`, `from: 820` on `sfx_slingshot`, `from: 860` on `sfx_pyro_riser_hit`, plus `R-O-K` drops and `A-M-P` / `Solo` / `Speaker` standups).
 - **Accurate Spatial Panning (Zero Double-Panning, Zero Against-the-Ball):**
   - `sfx_ramp_guitar_01..03.wav` sweeps **right-to-left** (`+0.44 -> -0.44`, matching `ramp_guitar_fretboard` path `x: 330 -> 64`) with `"pan": 0.0`.
   - `sfx_ramp_crowd_surf_01..03.wav` sweeps **left-to-right** (`-0.44 -> +0.44`, matching `ramp_crowd_surf` path `x: 176 -> 506`) with `"pan": 0.0`.
@@ -36,7 +38,7 @@ Voltage Fang Festival's signature audio mechanic lets the player **build the roo
 ## 3. Sound Effect, Loop & Unified Dual-Voice Announcer Palette
 
 ### Hardware, Drum-Kit, Stingers & Stage Mechanics (`42` SFX Groups)
-- **Flippers (`sfx_flip_left`, `sfx_flip_right`, 4 takes each):** Hardwood-cabinet solenoid thump paired with rock-pedal clicks and 2-stage stop-post snaps.
+- **Flippers (`sfx_flip_left`, `sfx_flip_right`, 8 takes each across 3 velocity tiers):** 2 `soft` damped hardwood guitar-pedal / bronze rim-tap takes (`0.17 s`), 4 `mid` hardwood-cabinet solenoid thump takes (`0.19–0.21 s`), and 2 `hard` explosive rock-cabinet bass-thump + stop-bracket solenoid slam takes (`0.23–0.24 s`), driven continuously by `pressStrength01`.
 - **3-Drum Crescent Bumper Nest (`sfx_drum_snare`, `sfx_drum_tom`, `sfx_drum_cymbal`, 4 velocity takes each):** Matched-shell rock snare hits (all 4 takes share a cohesive snare-shell fundamental with natural stick-impact variation), resonant concert tom booms with kit sympathy, and hammered bronze splash/crash cymbals.
 - **Amp Slingshot (`sfx_slingshot`, 4 velocity takes), `R-O-K` Drop Bank (`sfx_drop_jam_rok`, 4 crisp single-hit velocity takes), `A-M-P` / `Solo` / `Speaker` Standups (`sfx_amp_standup`, 4 crisp single-hit velocity takes), Captive Crystal Guitar Pick (`sfx_captive_pick`, 4 takes), Rollovers (`sfx_rollover_amp`, 4 takes):** Single-strike mechanical impacts (~160–230 ms, zero double-hit bounce) accented with muted guitar punches, breaker clacks, pinch harmonics, and centered pentatonic rollover pings.
 - **Vinyl Spinners (`sfx_spinner_vinyl`, 4 takes) & Turntable Whirl (`sfx_turntable_whirl`, 3 takes):** Short single-stroke DJ needle-zip ticks built for rapid spins, plus needle drops and platter backspins.
@@ -88,6 +90,6 @@ Standalone entries inside `audio.json -> voices` ONLY (never inside SFX `layers`
 
 ## 4. Verification Summary
 
-- **Automated Audio Verification:** `163` active sound files across `47` effects + `6` music/stem loops (**`34.4 MB`**) -> **0** missing, **0** unused, **0** format/clipped/cut/late/seam/tone/dull/flat-peak/mono/uneven/loud/same-sides/one-take issues.
+- **Automated Audio Verification:** `171` active sound files across `47` effects + `6` music/stem loops (**`34.8 MB`**) -> **0** missing, **0** unused, **0** format/clipped/cut/late/seam/tone/dull/flat-peak/mono/uneven/loud/same-sides/one-take issues.
 - **Voice Pitch Verification (voice consistency checks):** **0** lines more than two half steps outside the approved `titan` (`93–109 Hz`) / `hype` (`139–182 Hz`) reference range across all `31` spoken WAVs.
 - **Show & Cross-Table Uniqueness Verification (automated show checks, cross-table uniqueness checks):** **104 shows, 0 points**; **0** waveform collisions (`>= 0.6`) and **0** spectrogram collisions (`>= 0.85`) against Abyss Carnival, Molten Sugar Kingdom, and Shared Menus.

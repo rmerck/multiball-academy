@@ -1,0 +1,615 @@
+{
+  "schemaVersion": "1.0",
+  "id": "multiball_academy_gameplay_feel",
+  "appliesTo": [
+    "abyss_carnival",
+    "molten_sugar_kingdom",
+    "neon_monster_jam"
+  ],
+  "description": "Canonical dynamic flipper feel, press-strength input mapping, per-table physics kicks, velocity-layered audio scaling, iPhone Core Haptics, controller rumble, and local visual impact effects for Multiball Academy. Designed so gentle taps deliver controlled soft slaps and hard smacks let the ball rip at authentic arcade pinball velocity, while players on flat-resting iPads, keyboards, controllers, or accessibility setups always retain full-table shot reach.",
+  "engineBallSpeedCapUnitsPerSec": 2750.0,
+  "pressStrengthInput": {
+    "outputRange": [
+      0.0,
+      1.0
+    ],
+    "tiers": {
+      "soft": {
+        "minStrength": 0.0,
+        "maxStrength": 0.34,
+        "intent": "Controlled soft slap, live catch, cradle nudge, or cross-table tap pass"
+      },
+      "mid": {
+        "minStrength": 0.35,
+        "maxStrength": 0.74,
+        "intent": "Crisp everyday arcade pinball shot that reliably climbs all ramps and top arches"
+      },
+      "hard": {
+        "minStrength": 0.75,
+        "maxStrength": 1.0,
+        "intent": "Full-coil power smack that lets the ball rip at maximum arcade velocity"
+      }
+    },
+    "touch": {
+      "platforms": [
+        "iphone",
+        "ipad"
+      ],
+      "strategy": "two_stage_contact_plus_motion_jolt_with_flat_surface_fallback",
+      "stage1ImmediateOnTouchDown": {
+        "latencyMs": 0,
+        "source": "touch_major_radius_relative_to_personal_baseline",
+        "personalBaselineRadiusPt": {
+          "initialIphonePt": 18.0,
+          "initialIpadPt": 22.0,
+          "emaAlpha": 0.08,
+          "minBaselinePt": 10.0,
+          "maxBaselinePt": 38.0
+        },
+        "contactRatioMapping": {
+          "softRatio": 0.72,
+          "normalRatio": 1.0,
+          "hardRatio": 1.32,
+          "softStrength": 0.18,
+          "normalStrength": 0.68,
+          "hardStrength": 0.96,
+          "piecewiseLinear": true
+        },
+        "initialSwingStartClamp": [
+          0.38,
+          0.84
+        ],
+        "fallbackWhenRadiusUnavailable": 0.72
+      },
+      "stage2MotionJoltMidSwingUpdate": {
+        "sensor": "CoreMotion_userAcceleration_highPass_gravityRemoved",
+        "minSampleRateHz": 100,
+        "sampleWindowBeforeTouchMs": 4,
+        "minSettleWindowMs": 10,
+        "maxSettleWindowMs": 14,
+        "resolveEarlyOnPeakTurnaround": true,
+        "joltGMapping": {
+          "minG": 0.035,
+          "maxG": 0.44,
+          "curveExponent": 0.78,
+          "formula": "s_jolt = pow(clamp((peakJoltG - 0.035) / (0.44 - 0.035), 0.0, 1.0), 0.78)",
+          "referencePoints": {
+            "featherTap_0_05g": 0.07,
+            "softTap_0_09g": 0.21,
+            "normalPress_0_19g": 0.47,
+            "firmSmack_0_32g": 0.76,
+            "fullSmack_0_44g": 1.0
+          }
+        },
+        "handheldDetection": {
+          "tiltFromFlatMinDeg": 10.0,
+          "ambientGyroRmsMinRadPerSec": 0.03,
+          "recentTouchesWindowCount": 5,
+          "recentTouchesMinPeakJoltG": 0.11,
+          "isHandheldRule": "true if tiltFromFlatDeg >= 10.0 OR ambientGyroRmsRadPerSec >= 0.03 OR max(last5TouchJoltG) >= 0.11"
+        },
+        "blendWeights": {
+          "handheld": {
+            "joltWeight": 0.75,
+            "contactWeight": 0.25,
+            "minNormalHoldFloor": 0.0
+          },
+          "flatTableOrStationary": {
+            "joltWeight": 0.15,
+            "contactWeight": 0.85,
+            "normalContactCenterStrength": 0.72,
+            "note": "Automatically protects players whose iPad or iPhone rests flat on a table or who tap gently: normal contact ratio (~1.0) delivers full brisk arcade strength (0.72), fingertip feather taps (ratio <= 0.75) deliver soft slaps (0.20..0.42), and broad firm presses (ratio >= 1.25) deliver hard smacks (0.90..1.00)."
+          }
+        },
+        "updatesFlipperSpeedMidSwing": true,
+        "neverSlowsAlreadyDetachedBall": true
+      },
+      "shortTapReleaseCutoff": {
+        "enabled": true,
+        "appliesToAllSurfaces": true,
+        "maxDurationMs": 42,
+        "minDurationMs": 14,
+        "behavior": "Releasing a touch before the flipper reaches its upper stop cuts solenoid upward drive immediately (authentic physical tap-pass / soft slap), even on a flat table or accessibility mode."
+      },
+      "accessibilityAndPointerFallback": {
+        "fixedPowerStrength": 0.82,
+        "usedWhen": "CoreMotion denied/unavailable AND touch majorRadius unavailable (e.g. mouse/trackpad/Switch Control/Simulator), or when a player opts out of touch-force variance; shortTapReleaseCutoff remains active for soft slaps."
+      }
+    },
+    "keyboard": {
+      "platforms": [
+        "macos",
+        "ipad_external_keyboard"
+      ],
+      "source": "binary_keydown_with_short_tap_release_cutoff",
+      "defaultStrength": 0.88,
+      "shortTapCutoff": {
+        "enabled": true,
+        "minTapMs": 14,
+        "maxTapMs": 42,
+        "effectiveFeedbackStrengthRange": [
+          0.15,
+          0.45
+        ],
+        "behavior": "Holding or pressing normally fires crisp full-arcade strength (0.88) so keyboard players easily clear every ramp and top arch; releasing within <= 42 ms immediately cuts solenoid upward drive for authentic pinball soft slaps and tap passes."
+      }
+    },
+    "controller": {
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
+      "analogTriggers": {
+        "inputs": [
+          "L2",
+          "R2"
+        ],
+        "deadzone": 0.06,
+        "fullPull": 0.96,
+        "initialSampleWindowMs": 14,
+        "depthWeight": 0.65,
+        "pullVelocityWeight": 0.35,
+        "fullPullVelocityPerSec": 10.0,
+        "monotonicUpgradeDuringSwing": true,
+        "formula": "depthNorm = clamp((trigger - 0.06) / (0.96 - 0.06), 0.0, 1.0); velNorm = clamp(peakPullVelPerSec / 10.0, 0.0, 1.0); strength = clamp(0.65 * depthNorm + 0.35 * velNorm, 0.0, 1.0)"
+      },
+      "digitalButtons": {
+        "inputs": [
+          "L1",
+          "R1",
+          "face_buttons"
+        ],
+        "defaultStrength": 0.88,
+        "shortTapCutoffMs": 42,
+        "behavior": "Matches keyboard: crisp full arcade strength (0.88) on normal press, immediate solenoid cutoff on quick release (<= 42 ms) for soft slaps."
+      }
+    }
+  },
+  "flipperDynamics": {
+    "speedCurveFormula": "angularSpeedRadPerSec = minRadPerSec + (maxRadPerSec - minRadPerSec) * pow(clamp(strength, 0.0, 1.0), 0.85)",
+    "curveExponent": 0.85,
+    "returnSpeedRadPerSec": 19.5,
+    "allowMidSwingSpeedUpdate": true,
+    "midSwingUpdateSmoothingMs": 4.0,
+    "tables": {
+      "abyss_carnival": {
+        "flip_left": {
+          "lengthUnits": 88.0,
+          "minRadPerSec": 11.5,
+          "maxRadPerSec": 26.0,
+          "returnRadPerSec": 19.5
+        },
+        "flip_right": {
+          "lengthUnits": 88.0,
+          "minRadPerSec": 11.5,
+          "maxRadPerSec": 26.0,
+          "returnRadPerSec": 19.5
+        },
+        "flip_upper_left": {
+          "lengthUnits": 66.0,
+          "minRadPerSec": 13.0,
+          "maxRadPerSec": 27.0,
+          "returnRadPerSec": 20.5
+        }
+      },
+      "molten_sugar_kingdom": {
+        "flip_left": {
+          "lengthUnits": 106.0,
+          "minRadPerSec": 11.0,
+          "maxRadPerSec": 24.8,
+          "returnRadPerSec": 19.5
+        },
+        "flip_right": {
+          "lengthUnits": 108.0,
+          "minRadPerSec": 11.0,
+          "maxRadPerSec": 24.8,
+          "returnRadPerSec": 19.5
+        },
+        "flip_left_wing": {
+          "lengthUnits": 72.0,
+          "minRadPerSec": 12.5,
+          "maxRadPerSec": 26.5,
+          "returnRadPerSec": 20.5
+        },
+        "flip_mid_right": {
+          "lengthUnits": 78.0,
+          "minRadPerSec": 12.5,
+          "maxRadPerSec": 26.5,
+          "returnRadPerSec": 20.5
+        }
+      },
+      "neon_monster_jam": {
+        "flip_left": {
+          "lengthUnits": 120.5,
+          "minRadPerSec": 10.5,
+          "maxRadPerSec": 24.0,
+          "returnRadPerSec": 19.5
+        },
+        "flip_right": {
+          "lengthUnits": 120.5,
+          "minRadPerSec": 10.5,
+          "maxRadPerSec": 24.0,
+          "returnRadPerSec": 19.5
+        }
+      }
+    }
+  },
+  "tableKicksAndLaunchers": {
+    "units": "tableUnitsPerSec",
+    "abyss_carnival": {
+      "popBumpers": {
+        "ids": [
+          "bumper_jelly_cyan",
+          "bumper_jelly_magenta",
+          "bumper_jelly_lime",
+          "bumper_jelly_uv"
+        ],
+        "kickSpeed": 940.0
+      },
+      "slingshots": {
+        "ids": [
+          "sling_left",
+          "sling_right"
+        ],
+        "kickSpeed": 880.0
+      },
+      "risingObstacles": {
+        "rising_kraken_spire": {
+          "reboundImpulse": 920.0
+        }
+      },
+      "kickbacks": {
+        "kickback_left": {
+          "kickSpeed": 1350.0
+        }
+      },
+      "savePosts": {
+        "post_reef_save": {
+          "minReboundSpeed": 680.0,
+          "restitution": 0.88
+        }
+      },
+      "plunger": {
+        "minLaunchSpeed": 1100.0,
+        "maxLaunchSpeed": 1920.0
+      }
+    },
+    "molten_sugar_kingdom": {
+      "popBumpers": {
+        "ids": [
+          "bumper_lava_orange",
+          "bumper_berry_pink",
+          "bumper_mint_turq",
+          "bumper_lemon_rogue"
+        ],
+        "kickSpeed": 980.0
+      },
+      "lowerKickerBumper": {
+        "ids": [
+          "bumper_lower_kicker"
+        ],
+        "kickSpeed": 1060.0
+      },
+      "slingshots": {
+        "ids": [],
+        "kickSpeed": 0.0
+      },
+      "risingObstacles": {
+        "rising_lava_anvil": {
+          "reboundImpulse": 980.0
+        }
+      },
+      "kickbacks": {
+        "kickback_caramel_left": {
+          "kickSpeed": 1320.0
+        }
+      },
+      "savePosts": {
+        "post_magma_save": {
+          "minReboundSpeed": 680.0,
+          "restitution": 0.88
+        }
+      },
+      "plunger": {
+        "minLaunchSpeed": 910.0,
+        "maxLaunchSpeed": 1880.0
+      }
+    },
+    "neon_monster_jam": {
+      "popBumpers": {
+        "ids": [
+          "bumper_drum_snare",
+          "bumper_drum_tom_l",
+          "bumper_drum_cymbal"
+        ],
+        "kickSpeed": 1040.0
+      },
+      "slingshots": {
+        "ids": [
+          "sling_amp_right"
+        ],
+        "kickSpeed": 930.0
+      },
+      "risingObstacles": {
+        "rising_pyro_riser": {
+          "reboundImpulse": 960.0
+        }
+      },
+      "kickbacks": {
+        "kickback_amp_left": {
+          "kickSpeed": 1260.0
+        }
+      },
+      "savePosts": {
+        "post_encore_save": {
+          "minReboundSpeed": 680.0,
+          "restitution": 0.88
+        }
+      },
+      "plunger": {
+        "minLaunchSpeed": 680.0,
+        "maxLaunchSpeed": 1920.0
+      }
+    }
+  },
+  "strengthSensoryResponse": {
+    "audio": {
+      "dispatchTiming": "Fire immediately upon Stage 2 jolt settlement (<= 14 ms on touch, 0 ms on keyboard/controller) so the exact velocity tier plays with zero double-trigger.",
+      "tiers": [
+        {
+          "tier": "soft",
+          "fromStrength": 0.0,
+          "toStrength": 0.34,
+          "takeSuffix": "_soft",
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
+          ],
+          "pitchJitter": 0.02
+        },
+        {
+          "tier": "mid",
+          "fromStrength": 0.35,
+          "toStrength": 0.74,
+          "takeSuffix": "",
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ],
+          "pitchJitter": 0.025
+        },
+        {
+          "tier": "hard",
+          "fromStrength": 0.75,
+          "toStrength": 1.0,
+          "takeSuffix": "_hard",
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
+          ],
+          "pitchJitter": 0.02
+        }
+      ],
+      "interpolation": "Linearly interpolate gain and pitch within the active tier's [fromStrength, toStrength] range so loudness and solenoid pitch climb smoothly with zero audible steps.",
+      "upperFlipperGainScale": 0.94,
+      "upperFlipperPitchOffset": 0.03,
+      "fasterTableImpactThresholdUnitsPerSec": {
+        "bumperHardFrom": 880.0,
+        "slingshotHardFrom": 820.0,
+        "riserHardFrom": 860.0
+      }
+    },
+    "haptics": {
+      "iphoneCoreHaptics": {
+        "platforms": [
+          "iphone_only"
+        ],
+        "disabledOn": [
+          "ipad",
+          "macos",
+          "linux"
+        ],
+        "respectSettingsKey": "settings.hapticsEnabled",
+        "cooldownMs": 20,
+        "flipTiers": [
+          {
+            "tier": "soft",
+            "fromStrength": 0.0,
+            "toStrength": 0.34,
+            "intensityRange": [
+              0.16,
+              0.34
+            ],
+            "sharpnessRange": [
+              0.42,
+              0.58
+            ],
+            "durationSecRange": [
+              0.014,
+              0.02
+            ]
+          },
+          {
+            "tier": "mid",
+            "fromStrength": 0.35,
+            "toStrength": 0.74,
+            "intensityRange": [
+              0.4,
+              0.7
+            ],
+            "sharpnessRange": [
+              0.68,
+              0.84
+            ],
+            "durationSecRange": [
+              0.022,
+              0.03
+            ]
+          },
+          {
+            "tier": "hard",
+            "fromStrength": 0.75,
+            "toStrength": 1.0,
+            "intensityRange": [
+              0.78,
+              1.0
+            ],
+            "sharpnessRange": [
+              0.88,
+              0.98
+            ],
+            "durationSecRange": [
+              0.034,
+              0.048
+            ],
+            "upperStopEchoClick": {
+              "minStrength": 0.85,
+              "delayMs": 12,
+              "intensity": 0.42,
+              "sharpness": 0.95,
+              "durationSec": 0.012
+            }
+          }
+        ],
+        "ballFlipperContact": {
+          "event": "ball_flipper_hit",
+          "formula": "impactNorm = clamp(ballExitSpeedUnitsPerSec / 2400.0, 0.0, 1.0); intensity = 0.20 + 0.68 * impactNorm",
+          "intensityRange": [
+            0.2,
+            0.88
+          ],
+          "sharpness": 0.9,
+          "durationSec": 0.018,
+          "cooldownMs": 25
+        }
+      },
+      "controllerRumble": {
+        "platforms": [
+          "ios",
+          "ipados",
+          "macos"
+        ],
+        "respectSettingsKey": "settings.hapticsEnabled",
+        "stereoMotorBias": {
+          "flip_left": {
+            "leftMotor": 0.85,
+            "rightMotor": 0.15
+          },
+          "flip_right": {
+            "leftMotor": 0.15,
+            "rightMotor": 0.85
+          }
+        },
+        "intensityRange": [
+          0.15,
+          0.9
+        ],
+        "sharpnessRange": [
+          0.45,
+          0.95
+        ],
+        "durationSecRange": [
+          0.02,
+          0.048
+        ],
+        "cooldownMs": 25
+      }
+    },
+    "visuals": {
+      "neverTriggersGiFlash": true,
+      "neverTriggersCameraShake": true,
+      "photosensitivitySafeNote": "Flipper visual feedback is strictly local to the flipper blade and ball contact point (< 1.5% table area) so rapid flipping never contributes to the W3C 3-flash/s limit.",
+      "bladeGlint": {
+        "softMaxStrength": 0.34,
+        "softAlpha": 0.0,
+        "midAlphaRange": [
+          0.18,
+          0.3
+        ],
+        "midDurationSec": 0.06,
+        "hardAlphaRange": [
+          0.38,
+          0.55
+        ],
+        "hardDurationSec": 0.085,
+        "blend": "additive",
+        "colorByTable": {
+          "abyss_carnival": {
+            "left": "#45F5FF",
+            "right": "#FF44D8",
+            "upper": "#FFE14D"
+          },
+          "molten_sugar_kingdom": {
+            "left": "#FFB830",
+            "right": "#FF5EC4",
+            "upper": "#44F8E2"
+          },
+          "neon_monster_jam": {
+            "left": "#24F0FF",
+            "right": "#FF2EC4"
+          }
+        }
+      },
+      "hardBallContactSpark": {
+        "minFlipStrength": 0.75,
+        "minBallExitSpeedUnitsPerSec": 1850.0,
+        "sheet": "flashers_and_fx",
+        "frames": [
+          "fx_spark_2",
+          "fx_spark_3"
+        ],
+        "sizeUnits": 26.0,
+        "durationSec": 0.11,
+        "alphaStart": 0.85,
+        "alphaEnd": 0.0,
+        "blend": "additive",
+        "zLayer": 90,
+        "reduceMotionReplacement": {
+          "mode": "soft_alpha_halo",
+          "durationSec": 0.24,
+          "maxAlpha": 0.35
+        }
+      },
+      "ballTrailCalibration": {
+        "normalMinSpeedUnitsPerSec": 560.0,
+        "fullOpacitySpeedUnitsPerSec": 1450.0,
+        "powerShotSpeedUnitsPerSec": 1950.0,
+        "powerShotCoreWidthScale": 1.18,
+        "powerShotAlpha": 0.96,
+        "note": "Recalibrated for 2,000-2,700 u/s hard flipper shots so gentle soft slaps roll as clean steel while hard smacks blaze with an unmistakable hyper-shot comet core."
+      }
+    }
+  },
+  "shipTodayMinimumScope": {
+    "targetBuild": "Build 12 (App Store submission today)",
+    "mustHaveToday": [
+      "Dynamic flipper angular speeds per table (11.5..26.0 Abyss main / 13.0..27.0 upper; 11.0..24.8 Molten main / 12.5..26.5 wing & mid-right; 10.5..24.0 Voltage; 19.5 rad/s return)",
+      "Touch pressStrength01 from CoreMotion userAcceleration jolt (0.035..0.44 g, exp 0.78, <=14 ms settle) with automatic flat-table/stationary fallback (default 0.72 brisk power) + early short-tap release cutoff (<=42 ms) for soft slaps on all devices",
+      "Keyboard defaultStrength 0.88 + short-tap cutoff (<=42 ms); Controller L2/R2 analog trigger depth (deadzone 0.06..0.96)",
+      "Faster table kicks per table: bumpers (940 Abyss, 980/1060 Molten, 1040 Voltage), slingshots (880 Abyss, 930 Voltage), risers (920/980/960), kickbacks (1350/1320/1260), launchers (max 1920/1880/1920)",
+      "Dynamic flipper audio loudness (gain 0.38..0.98) and pitch (0.90..1.09) scaled by pressStrength01 (works immediately on existing flipper WAVs, and automatically picks up new _soft/_hard takes if bundled)",
+      "Dynamic iPhone Core Haptics scaled by pressStrength01 (intensity 0.16..1.00, sharpness 0.42..0.98, duration 14..48 ms) + ball_flipper_hit contact pulse",
+      "Updated How to Play Page 1 wording (touch & desktop) matching dynamic flip behavior",
+      "Section 3 shake-in-full-second rule (0.48x / <=2.8 u when >40% of field already has 3 flashes in rolling 1.0 s), Section 4 Molten flasher_wing_left moved to [108, 886], and Section 5 tilt-cancels-ball-save-immediately rule"
+    ],
+    "mayDeferToNextUpdate": [
+      "Personal rolling EMA contact-radius calibration (Build 12 can start touch swing at fixed 0.68 until CoreMotion jolt resolves at 10-14 ms, falling back to 0.72 on flat surfaces)",
+      "Dedicated _soft and _hard flipper WAV takes (if bundling takes extra time today; existing WAVs with dynamic gain+pitch ship cleanly today and _soft/_hard takes drop in seamlessly)",
+      "Flipper blade additive glint, hardBallContactSpark particle burst, and ballTrail hyper-shot width boost above 1,950 u/s",
+      "12 ms upperStopEchoClick secondary haptic tap and controller stereo rumble bias"
+    ]
+  }
+}

@@ -157,10 +157,74 @@
       "triggers": [
         "flip_left"
       ],
+      "strengthInput": "pressStrength01",
+      "strength": [
+        {
+          "from": 0.0,
+          "tier": "soft",
+          "takes": [
+            "sfx_flip_left_soft_01.wav",
+            "sfx_flip_left_soft_02.wav"
+          ],
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
+          ]
+        },
+        {
+          "from": 0.35,
+          "tier": "mid",
+          "takes": [
+            "sfx_flip_left_01.wav",
+            "sfx_flip_left_02.wav",
+            "sfx_flip_left_03.wav"
+          ],
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_flip_left_hard_01.wav",
+            "sfx_flip_left_hard_02.wav"
+          ],
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
+          ]
+        }
+      ],
       "takes": [
+        "sfx_flip_left_soft_01.wav",
+        "sfx_flip_left_soft_02.wav",
         "sfx_flip_left_01.wav",
         "sfx_flip_left_02.wav",
-        "sfx_flip_left_03.wav"
+        "sfx_flip_left_03.wav",
+        "sfx_flip_left_hard_01.wav",
+        "sfx_flip_left_hard_02.wav"
+      ],
+      "gainByStrength": [
+        0.38,
+        0.98
+      ],
+      "pitchByStrength": [
+        0.9,
+        1.09
       ]
     },
     {
@@ -176,10 +240,74 @@
       "triggers": [
         "flip_right"
       ],
+      "strengthInput": "pressStrength01",
+      "strength": [
+        {
+          "from": 0.0,
+          "tier": "soft",
+          "takes": [
+            "sfx_flip_right_soft_01.wav",
+            "sfx_flip_right_soft_02.wav"
+          ],
+          "gainRange": [
+            0.38,
+            0.56
+          ],
+          "pitchRange": [
+            0.9,
+            0.96
+          ]
+        },
+        {
+          "from": 0.35,
+          "tier": "mid",
+          "takes": [
+            "sfx_flip_right_01.wav",
+            "sfx_flip_right_02.wav",
+            "sfx_flip_right_03.wav"
+          ],
+          "gainRange": [
+            0.62,
+            0.82
+          ],
+          "pitchRange": [
+            0.97,
+            1.02
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_flip_right_hard_01.wav",
+            "sfx_flip_right_hard_02.wav"
+          ],
+          "gainRange": [
+            0.86,
+            0.98
+          ],
+          "pitchRange": [
+            1.03,
+            1.09
+          ]
+        }
+      ],
       "takes": [
+        "sfx_flip_right_soft_01.wav",
+        "sfx_flip_right_soft_02.wav",
         "sfx_flip_right_01.wav",
         "sfx_flip_right_02.wav",
-        "sfx_flip_right_03.wav"
+        "sfx_flip_right_03.wav",
+        "sfx_flip_right_hard_01.wav",
+        "sfx_flip_right_hard_02.wav"
+      ],
+      "gainByStrength": [
+        0.38,
+        0.98
+      ],
+      "pitchByStrength": [
+        0.9,
+        1.09
       ]
     },
     {
@@ -195,10 +323,74 @@
       "triggers": [
         "flip_upper_left"
       ],
+      "strengthInput": "pressStrength01",
+      "strength": [
+        {
+          "from": 0.0,
+          "tier": "soft",
+          "takes": [
+            "sfx_upper_flipper_soft_01.wav",
+            "sfx_upper_flipper_soft_02.wav"
+          ],
+          "gainRange": [
+            0.36,
+            0.53
+          ],
+          "pitchRange": [
+            0.93,
+            0.99
+          ]
+        },
+        {
+          "from": 0.35,
+          "tier": "mid",
+          "takes": [
+            "sfx_upper_flipper_01.wav",
+            "sfx_upper_flipper_02.wav",
+            "sfx_upper_flipper_03.wav"
+          ],
+          "gainRange": [
+            0.58,
+            0.77
+          ],
+          "pitchRange": [
+            1.0,
+            1.05
+          ]
+        },
+        {
+          "from": 0.75,
+          "tier": "hard",
+          "takes": [
+            "sfx_upper_flipper_hard_01.wav",
+            "sfx_upper_flipper_hard_02.wav"
+          ],
+          "gainRange": [
+            0.81,
+            0.92
+          ],
+          "pitchRange": [
+            1.06,
+            1.12
+          ]
+        }
+      ],
       "takes": [
+        "sfx_upper_flipper_soft_01.wav",
+        "sfx_upper_flipper_soft_02.wav",
         "sfx_upper_flipper_01.wav",
         "sfx_upper_flipper_02.wav",
-        "sfx_upper_flipper_03.wav"
+        "sfx_upper_flipper_03.wav",
+        "sfx_upper_flipper_hard_01.wav",
+        "sfx_upper_flipper_hard_02.wav"
+      ],
+      "gainByStrength": [
+        0.36,
+        0.92
+      ],
+      "pitchByStrength": [
+        0.93,
+        1.12
       ]
     },
     {
@@ -224,7 +416,7 @@
           ]
         },
         {
-          "from": 500,
+          "from": 820,
           "takes": [
             "sfx_slingshot_h01.wav",
             "sfx_slingshot_h02.wav",
@@ -270,7 +462,7 @@
           ]
         },
         {
-          "from": 550,
+          "from": 880,
           "takes": [
             "sfx_bumper_jelly_h01.wav",
             "sfx_bumper_jelly_h02.wav",
@@ -784,7 +976,7 @@
           ]
         },
         {
-          "from": 550,
+          "from": 860,
           "takes": [
             "sfx_kraken_spire_hit_h01.wav",
             "sfx_kraken_spire_hit_h02.wav",

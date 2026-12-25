@@ -876,3 +876,20 @@ Synthesized via original Python/NumPy physical-modeling DSP (inharmonic tubular 
 | :--- | :--- | :--- | :--- | :--- |
 | `toy_serve_well.png` | 4-frame closing twin-leaf brushed-chrome & neon-cyan stage-deck serve hatch (`columns: 4`, `frameOrder: ["closed", "opening_1", "opening_2", "open"]`, `zLayer: 10`, `cellUnits: [24, 24]`, centered at `[473.0, 777.5]` clear of `lamp_plunger_pip_1` and the blue plunger tip, driven by `ballServe.wellAnimation` with `6.0 u` serve roll-out); deterministic 4x-supersampled PIL/NumPy 3D metallic shader, `alpha < 8` scrubbed | 2026-12-25 | 384x96 | `199683240f60986e4c34fa8024bd5854387a42eee01a5e3a844e784ae0d0832d` |
 | `toy_kaiju_throat.png` | Surgical radial darkening of the flat inner vortex center (`r < 0.23` -> deep `#07030D` gullet void while preserving 100% of the glowing magenta/blue neon spiral coils; lifted to `[264.0, 211.0]` inside the transparent open gullet between the upper fangs and orange tongue), `alpha < 8` scrubbed | 2026-12-25 | 312x312 | `643dd6b43aa6c941974fd8b2eef93e9ea988914c253832c556668f5085dbcf83` |
+
+---
+
+## 6. Round 32 (`schemaVersion 4.12`) 3-Tier Velocity-Layered Flipper Audio Addendum (2026-12-25)
+
+Eight new `48 kHz 16-bit` stereo PCM WAVs (`soft` and `hard` tiers for both left and right flippers; all 8 existing mid-tier takes `sfx_flip_left_01..04.wav` and `sfx_flip_right_01..04.wav` remain untouched) were built strictly from Voltage Fang Festival's own archived `gemini-omni-1.2-flash` raw foley takes (zero new paid API calls, zero synthetic oscillators, zero procedural noise). Verified clean with `check_sounds.py` across all **177 active WAVs** (`171` non-music sound files across `47` effects + `6` music/stem files, **`34.8 MB`** total, `0` defects):
+
+| Active File (`audio/`) | Kind | Google Model(s) | Date | Source Take(s) | Duration | SHA-256 |
+| :--- | :--- | :--- | :---: | :--- | :---: | :--- |
+| `sfx_flip_left_soft_01.wav` | SFX (`soft`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, targets_rollovers.wav` | 0.17 s | `d23a669dd9e96b181cbfcd31577a6434615b40381a7706bc1f51c6d124e20f2d` |
+| `sfx_flip_left_soft_02.wav` | SFX (`soft`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, targets_rollovers.wav` | 0.17 s | `9a0d46ea4b87471d21b16bbda430c2060478cce38b60b93e5ee2a558d3665c20` |
+| `sfx_flip_left_hard_01.wav` | SFX (`hard`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, drum_snare_toms.wav, breaker_tilt_kickback.wav` | 0.23 s | `eec123f2ef5b929d79a890c5a7567306e843580a698ec9fec43f0f6ee7ad0671` |
+| `sfx_flip_left_hard_02.wav` | SFX (`hard`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, drum_snare_toms.wav, breaker_tilt_kickback.wav` | 0.24 s | `20b015aabf8502f1ea96a2a6eb8632d9a6d1822a1cbf500e3b884a0666a1b747` |
+| `sfx_flip_right_soft_01.wav` | SFX (`soft`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, drum_cymbals.wav, targets_rollovers.wav` | 0.17 s | `ea45bea7b63f712bc3ebaaab56c42e205e618b16690f72c12f28df0badfa2fad` |
+| `sfx_flip_right_soft_02.wav` | SFX (`soft`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, drum_cymbals.wav, targets_rollovers.wav` | 0.17 s | `3dadb01136432fea65fe54256591327ec6bc1d7c7a784d49567c52ac7d2431b5` |
+| `sfx_flip_right_hard_01.wav` | SFX (`hard`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, drum_snare_toms.wav, drum_cymbals.wav, targets_rollovers.wav, breaker_tilt_kickback.wav` | 0.23 s | `12f640c3b2617baa83b9c638339e08e43b7576dfb3adcf2430077254a2de15e1` |
+| `sfx_flip_right_hard_02.wav` | SFX (`hard`) | `gemini-omni-1.2-flash` | 2026-12-25 | `flippers_mechs.wav, amp_sling_switches.wav, drum_snare_toms.wav, drum_cymbals.wav, targets_rollovers.wav, breaker_tilt_kickback.wav` | 0.23 s | `cffe9d33733c38b8a82801290e1ba8fa518bd687dddd5924af11225d92b63d8a` |

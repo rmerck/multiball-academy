@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.14",
+  "schemaVersion": "2.15",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -17,13 +17,13 @@
   "channels": {
     "gi": {
       "arbitration": "highest_priority_wins_with_smooth_blend",
-      "releaseSec": 0.30,
+      "releaseSec": 0.3,
       "releaseEasing": "easeOutQuad",
       "baselineFormula": "Shows apply an override envelope over liveGameState.baseGI; when a show ends, GI smoothly returns to liveGameState.baseGI (never a hardcoded value).",
       "defaultBaseLevels": {
         "attract": 0.38,
         "ball_at_plunger": 0.36,
-        "normal_play": 0.40,
+        "normal_play": 0.4,
         "mode_active": 0.46,
         "multiball_active": 0.52,
         "wizard_active": 0.58,
@@ -49,7 +49,7 @@
     "flashers": {
       "arbitration": "additive_capped_at_1_0",
       "drawLayer": "fx_over_all",
-      "drawNote": "Always rendered above ramps, rails, and toys."
+      "drawNote": "Elevated/protected domes mounted on ramps, toys, slingshots, or solid aprons draw both bodyLayer and lightLayer on fx_over_all. Flush playfield flashers positioned in open deck lanes draw BOTH bodyLayer and lightLayer on under_ball (layer: under_ball) so the chrome steel ball rolls cleanly over the fixture and stays sharply silhouetted against the backlighting bloom without ever being washed out."
     },
     "toys": {
       "arbitration": "per_toy_parallel_priority",
@@ -64,7 +64,7 @@
       "shakeArbitration": "two_tier_single_recoil_kick_budgeted",
       "cameraShake": {
         "waveform": "single_recoil_kick",
-        "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) — strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
+        "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) \u2014 strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
         "maxAmplitudeUnits": 6.0,
         "maxDisplacementPt": 4.9,
         "screenScaleMode": "proportional_by_table_scale",
@@ -78,14 +78,14 @@
         "yShare": 0.42,
         "dampingDecay": 6.5,
         "maxDurationSec": 0.22,
-        "minIntervalBetweenShakesSec": 0.50,
+        "minIntervalBetweenShakesSec": 0.5,
         "maxShakesPerSec": 2.0,
         "majorThresholdUnits": 3.0,
-        "minorCooldownSec": 0.50,
+        "minorCooldownSec": 0.5,
         "majorPreemptsMinorCooldown": true,
         "majorPreemptsRunningMinor": true,
-        "majorFullStrengthCooldownSec": 1.00,
-        "majorMinIntervalSec": 0.50,
+        "majorFullStrengthCooldownSec": 1.0,
+        "majorMinIntervalSec": 0.5,
         "secondMajorWithinOneSecAmplitudeScale": 0.48,
         "secondMajorWithinOneSecMaxUnits": 2.8,
         "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
@@ -93,9 +93,9 @@
         "tactileHitsRestored": true,
         "disabledInReduceMotion": true,
         "reduceMotionScale": 0.0,
-        "note": "Two-tier single-pulse recoil thud up to 6.0 logical units with proportional point-space cap maxDisplacementPt = 4.9 pt: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full logical strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u). (4) Rendered displacement scales proportionally by screenScale = min(1.0, 4.9 / max(0.001, 6.0 * pointsPerTableUnit)) so iPhone runs at 100% (3.3-3.8 pt), Mac 1280x960 at ~86% (4.9 pt), iPad 11 at ~79% (4.9 pt), iPad 13 at ~68-69% (4.9 pt, below its 70% threshold), and 2560x1440 full-screen Mac at ~56-58% (4.9 pt) — keeping displacement right at the 4-5 pt single-edge crossover, preserving full punch hierarchy between minor and major hits, and keeping all five release screen sizes strictly under the 20% target. Logical thresholds (>= 3.0 u) always evaluate BEFORE screenScale."
+        "note": "Two-tier single-pulse recoil thud up to 6.0 logical units with proportional point-space cap maxDisplacementPt = 4.9 pt: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full logical strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u). (4) Rendered displacement scales proportionally by screenScale = min(1.0, 4.9 / max(0.001, 6.0 * pointsPerTableUnit)) so iPhone runs at 100% (3.3-3.8 pt), Mac 1280x960 at ~86% (4.9 pt), iPad 11 at ~79% (4.9 pt), iPad 13 at ~68-69% (4.9 pt, below its 70% threshold), and 2560x1440 full-screen Mac at ~56-58% (4.9 pt) \u2014 keeping displacement right at the 4-5 pt single-edge crossover, preserving full punch hierarchy between minor and major hits, and keeping all five release screen sizes strictly under the 20% target. Logical thresholds (>= 3.0 u) always evaluate BEFORE screenScale."
       },
-      "note": "Playfield FX are purely optical (sparks, shockwave rings, ripples, comet trails, ball trails) — zero floating text over the playfield."
+      "note": "Playfield FX are purely optical (sparks, shockwave rings, ripples, comet trails, ball trails) \u2014 zero floating text over the playfield."
     },
     "popup": {
       "enabled": false,
@@ -107,7 +107,10 @@
       "scoreCountUpAuthority": "ui.json hudBehavior.scoreCountUp (duration-based easeOutQuart tiers 0.18 / 0.34 / 0.52 s stepped at maxDisplayUpdateHz = 5.0 [minDisplayUpdateIntervalSec = 0.20, snapImmediatelyWhenDeltaBelow = 50000] during live gameplay so large-display digits stay crisp and strictly <= 2.5 cycles/s < 3.0 Hz; retarget_from_current_displayed_value applies uniformly to ALL tables; tables never declare linear scoreRollSpeedPerSec or separate scoreRollEasing).",
       "maxQueueDepth": 2,
       "stripMaxQueueDepth": 2,
-      "protectedQueueEvents": ["bonus", "shoot_again"],
+      "protectedQueueEvents": [
+        "bonus",
+        "shoot_again"
+      ],
       "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
       "queueOverflowDetail": "When the queue is at capacity (2 slots) and a new queueable HUD message arrives: NEVER evict an event in protectedQueueEvents ('bonus', 'shoot_again'). First apply sameFamilyQueueCollapse (replacing any older queued message in the same family). If still full, evict the lowest-tier non-protected item (tie-break: oldest queued) whenever incoming tier >= lowest queued tier; otherwise drop the incoming lower-priority item.",
       "sameTierArbitrationByTier": {
@@ -127,28 +130,40 @@
           "minHoldSec": null,
           "queueWhenBelowActive": true,
           "coalesceSameFamilyInQueue": true,
-          "exceptProtectedActive": ["bonus"]
+          "exceptProtectedActive": [
+            "bonus"
+          ]
         },
         "tiers10to11": {
           "action": "preempt_immediately_and_clear_queue",
           "minHoldSec": 0.0,
-          "exceptProtectedActive": ["bonus_for_game_over_unless_tilt"]
+          "exceptProtectedActive": [
+            "bonus_for_game_over_unless_tilt"
+          ]
         }
       },
       "higherTierPreemptionRule": {
         "description": "Strictly higher tiers (incoming.tier > active.tier) may preempt an active lower-tier message ONLY after the active message has stayed up long enough to read cleanly (eliminating sub-0.6 s cuts and preserving Phase 2 payout amounts on portrait phones). Equal tiers NEVER cut each other in Tiers 5-9.",
         "preemptingTier1to4Sec": 0.0,
-        "preemptingTier5to6Sec": 0.70,
+        "preemptingTier5to6Sec": 0.7,
         "preemptingTier7to8WidePanelSec": 0.75,
         "preemptingTier7to8PortraitStripSec": 1.35,
         "preemptingByTier10to11Sec": 0.0,
-        "protectedActiveNeverPreemptedExceptTilt": ["bonus"]
+        "protectedActiveNeverPreemptedExceptTilt": [
+          "bonus"
+        ]
       },
       "tier5MultiballQuietRule": {
         "enabled": true,
         "suppressTier5HudDuringMultiball": true,
         "condition": "ballsInPlay > 1 || wizardActive",
-        "playfieldChannelsStillFireImmediately": ["lamps", "flashers", "toys", "fx", "audio"],
+        "playfieldChannelsStillFireImmediately": [
+          "lamps",
+          "flashers",
+          "toys",
+          "fx",
+          "audio"
+        ],
         "description": "During active Multiball or Wizard Finale (ballsInPlay > 1 or wizardActive), Tier 5 progression/combo/spotlight/hype/thermometer/armor/batch-progress shows still execute 100% of their playfield lamps, flashers, toys, VFX, and audio immediately, while suppressing their Tier 5 HUD banner so Tier 6-9 jackpots, solos, multiball announcements, and live score stay unobstructed and never fight over the score bar."
       },
       "sameTierReplacementRule": "Unified across ALL tiers (Option B+ readability-first): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-9 NEVER cut short an active equal-tier message; an equal-tier incoming message enters the queue (collapsing older same-family queued entries via sameFamilyQueueCollapse) and displays cleanly after the active message finishes, subject to maxQueueWaitSecByTier. Only a STRICTLY HIGHER tier may preempt an active Tier 5-8 message, and ONLY after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s over Tier 7-8 on wide cabinets; 1.35 s over Tier 7-8 on portrait phones so Phase 2 payout amounts are always seen). Protected active 'bonus' is never interrupted except by 'tilt'. Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
@@ -172,7 +187,10 @@
         }
       },
       "queueInvalidationRules": {
-        "checkPoints": ["on_new_event_enqueue", "on_dequeue_before_display"],
+        "checkPoints": [
+          "on_new_event_enqueue",
+          "on_dequeue_before_display"
+        ],
         "sameFamilyQueueCollapse": {
           "enabled": true,
           "policy": "keep_newest_only_per_family",
@@ -198,62 +216,132 @@
         },
         "purgeQueuedOnArrival": [
           {
-            "whenIncomingMatches": ["multiball_start:*", "mode_start:wizard", "mode_start:encore_finale", "add_ball"],
-            "purgeQueuedMatching": ["multiballEnd", "mode_ending", "mode_timeout:*", "ball_save:ending", "batch_boilover_warn", "tower_ending", "tier<=5"],
+            "whenIncomingMatches": [
+              "multiball_start:*",
+              "mode_start:wizard",
+              "mode_start:encore_finale",
+              "add_ball"
+            ],
+            "purgeQueuedMatching": [
+              "multiballEnd",
+              "mode_ending",
+              "mode_timeout:*",
+              "ball_save:ending",
+              "batch_boilover_warn",
+              "tower_ending",
+              "tier<=5"
+            ],
             "reason": "Starting a multiball, wizard finale, or adding a ball immediately invalidates any queued 'ONE BALL LEFT!' / 'SET COMPLETE!' (multiballEnd) and obsolete warning/progression banners."
           },
           {
-            "whenIncomingMatches": ["mode_complete:*", "mode_timeout:*", "wizard:end", "wizard_end", "wizard:victory", "wizard:failed", "jackpot:crown_supernova"],
-            "purgeQueuedMatching": ["mode_step:*", "mode_ending", "batch_progress", "batch_boilover_warn", "golem_armor_crack", "jackpot:eruption", "mode:hype_up", "mode:hype_duel_fade"],
+            "whenIncomingMatches": [
+              "mode_complete:*",
+              "mode_timeout:*",
+              "wizard:end",
+              "wizard_end",
+              "wizard:victory",
+              "wizard:failed",
+              "jackpot:crown_supernova"
+            ],
+            "purgeQueuedMatching": [
+              "mode_step:*",
+              "mode_ending",
+              "batch_progress",
+              "batch_boilover_warn",
+              "golem_armor_crack",
+              "jackpot:eruption",
+              "mode:hype_up",
+              "mode:hype_duel_fade"
+            ],
             "reason": "Finishing or failing a mode, boss, or wizard immediately purges queued intermediate progress/warning banners for that feature."
           },
           {
-            "whenIncomingMatches": ["drain", "bonus", "tilt", "game_over"],
-            "purgeQueuedMatching": ["all_non_protected_tiers_1_to_8"],
-            "keepProtected": ["bonus", "shoot_again"],
+            "whenIncomingMatches": [
+              "drain",
+              "bonus",
+              "tilt",
+              "game_over"
+            ],
+            "purgeQueuedMatching": [
+              "all_non_protected_tiers_1_to_8"
+            ],
+            "keepProtected": [
+              "bonus",
+              "shoot_again"
+            ],
             "reason": "Once the final ball drains, tilts, or enters bonus/game over, never replay stale mid-play callouts (ball save, jackpots, progression, multiballEnd)."
           }
         ],
         "dequeueTruthGuards": [
           {
-            "events": ["multiballEnd"],
+            "events": [
+              "multiballEnd"
+            ],
             "requireLiveCondition": "ballsInPlay == 1 && !multiballActive && !wizardActive",
             "dropOtherwise": true,
             "reason": "NEVER display 'ONE BALL LEFT!' or 'SET COMPLETE!' when 2+ balls are currently live (new multiball or finale started) or when ballsInPlay == 0 (already drained)."
           },
           {
-            "events": ["ball_save"],
+            "events": [
+              "ball_save"
+            ],
             "requireLiveCondition": "ballsInPlay >= 1 && !tiltLocked",
             "dropOtherwise": true
           },
           {
-            "events": ["ball_save:ending"],
+            "events": [
+              "ball_save:ending"
+            ],
             "requireLiveCondition": "ballsInPlay >= 1 && ballSaveActive && !tiltLocked",
             "dropOtherwise": true
           },
           {
-            "events": ["up:*", "tower_rise", "tower_ending", "hit:rising_*"],
+            "events": [
+              "up:*",
+              "tower_rise",
+              "tower_ending",
+              "hit:rising_*"
+            ],
             "requireLiveCondition": "risingObstacleUp && ballsInPlay >= 1",
             "dropOtherwise": true
           },
           {
-            "events": ["sunk:*"],
+            "events": [
+              "sunk:*"
+            ],
             "requireLiveCondition": "!risingObstacleUp && ballsInPlay >= 1",
             "dropOtherwise": true
           },
           {
-            "events": ["mode_ending", "batch_boilover_warn"],
+            "events": [
+              "mode_ending",
+              "batch_boilover_warn"
+            ],
             "requireLiveCondition": "sourceModeStillActive && ballsInPlay >= 1",
             "dropOtherwise": true
           },
           {
-            "events": ["jackpot:eruption", "mode_step:*", "thermometer_step", "golem_armor_crack", "batch_progress", "mode:hype_up", "mode:band_progress", "mode:groove_up", "combo:*", "voltage:*", "pod:lit"],
+            "events": [
+              "jackpot:eruption",
+              "mode_step:*",
+              "thermometer_step",
+              "golem_armor_crack",
+              "batch_progress",
+              "mode:hype_up",
+              "mode:band_progress",
+              "mode:groove_up",
+              "combo:*",
+              "voltage:*",
+              "pod:lit"
+            ],
             "requireLiveCondition": "snapshotNotBehindLiveState && ballsInPlay >= 1",
             "dropOtherwise": true,
             "reason": "Drop any queued stepped progress or boss-HP snapshot (e.g. VOLCANO 60% when live boss HP is already 20%, or BAND 2/4 when band is 3/4, or old combo count after reset) whose captured value is no longer true."
           },
           {
-            "events": ["tier<=8_except_drain_bonus_shoot_again"],
+            "events": [
+              "tier<=8_except_drain_bonus_shoot_again"
+            ],
             "requireLiveCondition": "!tiltLocked && !gameOver",
             "dropOtherwise": true
           }
@@ -271,16 +359,36 @@
       "bonusBeforeGameOverRule": true,
       "bonusBeforeGameOverDetail": "On the final ball's drain (when tiltLocked is false), end-of-ball bonus runs to completion (2.2 s, or skipped immediately on flipper press) BEFORE game_over fires; game_over never truncates a live bonus tally. When tiltLocked is true, bonus is forfeited (0) and game_over triggers directly after drain.",
       "canonicalSharedCopy": {
-        "tilt": { "title": "TILT!", "subtitle": "BONUS LOST", "durationSec": 2.2 },
-        "ball_save": { "title": "BALL SAVED!", "subtitle": "SHOOT AGAIN", "durationSec": 1.8 }
+        "tilt": {
+          "title": "TILT!",
+          "subtitle": "BONUS LOST",
+          "durationSec": 2.2
+        },
+        "ball_save": {
+          "title": "BALL SAVED!",
+          "subtitle": "SHOOT AGAIN",
+          "durationSec": 1.8
+        }
       },
       "cabinetWindowGeometryAuthority": "ui.json layouts.<device>.hudPanel & tableSkins.<tableId>.layouts.<device>.hudPanel (scoreBay, statusBay, modeBay, missionBay, bayCornerRadiusPt) and tableSkins.<tableId>.panelJewelsNorm are the single authoritative cabinet window and bulb geometry used by both the game engine and render_shows.py. In v5.21, every cabinet's panelBaysNorm is aligned flush to the true painted dark-glass opening (eliminating Voltage Fang's wide dark border and Molten Sugar's upper bezel gap).",
       "cabinetWindowsAtRest": {
         "enabled": true,
-        "appliesToWindows": ["window1", "window2", "window3"],
-        "appliesToPhoneStripWindows": ["scoreBay", "statusBay"],
+        "appliesToWindows": [
+          "window1",
+          "window2",
+          "window3"
+        ],
+        "appliesToPhoneStripWindows": [
+          "scoreBay",
+          "statusBay"
+        ],
         "fillHex": "#030610B8",
-        "fillRgba": [3, 6, 16, 184],
+        "fillRgba": [
+          3,
+          6,
+          16,
+          184
+        ],
         "cornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
         "phoneCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
         "scanlines": {
@@ -295,9 +403,17 @@
       },
       "phoneStripWindowsAtRest": {
         "enabled": true,
-        "appliesToWindows": ["scoreBay", "statusBay"],
+        "appliesToWindows": [
+          "scoreBay",
+          "statusBay"
+        ],
         "fillHex": "#030610B8",
-        "fillRgba": [3, 6, 16, 184],
+        "fillRgba": [
+          3,
+          6,
+          16,
+          184
+        ],
         "cornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
         "scanlines": {
           "enabled": true,
@@ -312,13 +428,13 @@
         "maxTotalLines": 3,
         "titleMaxLines": 1,
         "subtitleMaxLines": 2,
-        "titleHorizCondenseMin": 0.80,
+        "titleHorizCondenseMin": 0.8,
         "subtitleHorizCondenseMin": 0.84,
         "subtitleWrapToTwoLinesWhenSingleLineCapPtBelow": 7.8,
         "threeLineCapScale": 0.88,
         "verticalMarginInsetPt": 3.0,
         "clipToInteriorGlass": true,
-        "description": "Window 3 NEVER stacks four cramped lines. Title ALWAYS stays on 1 crisp line (condensing horizontally down to 0.80x before scaling height). Subtitle stays on 1 line whenever it renders at >= 7.8 pt capitals (with up to 0.84x horizontal condense — keeping Mac and iPad 13 spacious 2-line layouts) and wraps cleanly onto at most 2 balanced lines ONLY on narrow cabinets (such as opened Duo or iPad mini) when a single line would dip below 7.8 pt, preserving generous margin inside the colored rim. All sliding/entering text is clipped strictly to the rounded interior glass bay."
+        "description": "Window 3 NEVER stacks four cramped lines. Title ALWAYS stays on 1 crisp line (condensing horizontally down to 0.80x before scaling height). Subtitle stays on 1 line whenever it renders at >= 7.8 pt capitals (with up to 0.84x horizontal condense \u2014 keeping Mac and iPad 13 spacious 2-line layouts) and wraps cleanly onto at most 2 balanced lines ONLY on narrow cabinets (such as opened Duo or iPad mini) when a single line would dip below 7.8 pt, preserving generous margin inside the colored rim. All sliding/entering text is clipped strictly to the rounded interior glass bay."
       },
       "phoneStripMessageFrameSpec": {
         "windowBoxesAuthority": "ui.json (layouts.<device>.hudStrip & tableSkins.<tableId>.layouts.<device>.hudStrip scoreBayPx/statusBayPx)",
@@ -341,38 +457,52 @@
         "tierEmphasis": {
           "description": "Distinct visual hierarchy on portrait phone score bars so Tier 7-11 Jackpots, Multiballs, and Wizard takeovers immediately feel ~20% bigger, brighter, and punchier than Tier 5-6 small banners and Tier 1-4 badges.",
           "message_bay": {
-            "tiers": [1, 2, 3, 4],
+            "tiers": [
+              1,
+              2,
+              3,
+              4
+            ],
             "rightBayHeightFillRatio": 0.68,
             "outerFrameStrokePt": 1.2,
             "outerFrameAlpha": 0.85,
             "innerGlowStrokePt": 0.8,
             "innerGlowAlpha": 0.22,
             "haloAlpha": 0.55,
-            "enterScalePeak": 1.00,
+            "enterScalePeak": 1.0,
             "cornerGlints": false
           },
           "strip_banner": {
-            "tiers": [5, 6],
+            "tiers": [
+              5,
+              6
+            ],
             "leftBayHeightFillRatio": 0.72,
             "rightBayHeightFillRatio": 0.68,
             "outerFrameStrokePt": 1.4,
-            "outerFrameAlpha": 0.90,
+            "outerFrameAlpha": 0.9,
             "innerGlowStrokePt": 1.0,
             "innerGlowAlpha": 0.28,
-            "haloAlpha": 0.60,
-            "enterScalePeak": 1.00,
+            "haloAlpha": 0.6,
+            "enterScalePeak": 1.0,
             "cornerGlints": false
           },
           "full_board_takeover": {
-            "tiers": [7, 8, 9, 10, 11],
+            "tiers": [
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
             "leftBayHeightFillRatio": 0.86,
-            "rightBayHeightFillRatio": 0.80,
+            "rightBayHeightFillRatio": 0.8,
             "outerFrameStrokePt": 2.6,
-            "outerFrameAlpha": 1.00,
+            "outerFrameAlpha": 1.0,
             "innerGlowStrokePt": 1.8,
             "innerGlowAlpha": 0.55,
             "haloAlpha": 0.95,
-            "enterScalePeak": 1.20,
+            "enterScalePeak": 1.2,
             "cornerGlints": true,
             "cornerGlintSpec": {
               "sprite": "fx_glint_star",
@@ -381,7 +511,7 @@
               "pulseHz": 2.0,
               "reduceMotionEnabled": false
             },
-            "reduceMotionEnterScalePeak": 1.00
+            "reduceMotionEnterScalePeak": 1.0
           }
         },
         "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). tierEmphasis gives Tier 7-11 hero takeovers ~20% larger capitals (0.86/0.80 vs 0.72/0.68), double-thick 2.6 pt pulsing neon rims, 1.20x zoom_slam punch, 0.95 outer halos, and outer corner glints so jackpots and multiballs stand apart at a glance on phones."
@@ -390,7 +520,11 @@
         "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
         "darkOutlineStroke": {
           "enabled": true,
-          "colorRgb": [3, 5, 14],
+          "colorRgb": [
+            3,
+            5,
+            14
+          ],
           "colorHex": "#03050E",
           "radiusNormOfLineHeight": 0.045,
           "minRadiusPt": 1.0,
@@ -405,7 +539,11 @@
         },
         "dropShadow": {
           "enabled": true,
-          "colorRgb": [2, 4, 12],
+          "colorRgb": [
+            2,
+            4,
+            12
+          ],
           "alpha": 0.78,
           "offsetXNormOfLineHeight": 0.045,
           "offsetYNormOfLineHeight": 0.072,
@@ -419,16 +557,24 @@
           "leftBayLineHeightFracOfInnerH": 0.78,
           "rightBayLineHeightFracOfInnerH": 0.74,
           "byBoardMode": {
-            "message_bay": { "rightBayLineHeightFracOfInnerH": 0.68 },
-            "strip_banner": { "leftBayLineHeightFracOfInnerH": 0.72, "rightBayLineHeightFracOfInnerH": 0.68 },
-            "full_board_takeover": { "leftBayLineHeightFracOfInnerH": 0.86, "rightBayLineHeightFracOfInnerH": 0.80 }
+            "message_bay": {
+              "rightBayLineHeightFracOfInnerH": 0.68
+            },
+            "strip_banner": {
+              "leftBayLineHeightFracOfInnerH": 0.72,
+              "rightBayLineHeightFracOfInnerH": 0.68
+            },
+            "full_board_takeover": {
+              "leftBayLineHeightFracOfInnerH": 0.86,
+              "rightBayLineHeightFracOfInnerH": 0.8
+            }
           },
           "innerHeightFormula": "max(1.0, bayHeightPt - 2.0 * frameVerticalInsetPt)",
           "neverExceedInnerHeight": true
         },
         "cabinet": {
           "window1": {
-            "verticalInsetFrac": 0.10,
+            "verticalInsetFrac": 0.1,
             "verticalInsetPxAt960H": 6.0,
             "innerHeightFormula": "window1Height - 2.0 * min(window1Height * 0.10, 6.0 * scaleFrom960)",
             "singleLineHeightFracOfInnerH": 0.72,
@@ -442,7 +588,7 @@
             "lineHeightFracOfInnerH": 0.66
           },
           "window3": {
-            "line1HeightNormOfCabinetH": 0.030,
+            "line1HeightNormOfCabinetH": 0.03,
             "line2HeightNormOfCabinetH": 0.026
           }
         }
@@ -458,12 +604,30 @@
         "enabled": true,
         "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
         "widePanelLines": {
-          "modeActive": ["{mode_short} {seconds}S", "{mode_goal}"],
-          "hurryUpActive": ["{mode_short} {seconds}S", "{hurry_value}"],
-          "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
-          "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
-          "risingObstacleActive": ["{obstacle_name}", "{obstacle_goal}"],
-          "idleTableTelemetry": ["BALL {ball} - {bonus_x}X", "MULT {mult}X"]
+          "modeActive": [
+            "{mode_short} {seconds}S",
+            "{mode_goal}"
+          ],
+          "hurryUpActive": [
+            "{mode_short} {seconds}S",
+            "{hurry_value}"
+          ],
+          "multiballActive": [
+            "{multiball_name} {balls}B",
+            "{mode_goal}"
+          ],
+          "wizardActive": [
+            "{wizard_name} {seconds}S",
+            "{mode_goal}"
+          ],
+          "risingObstacleActive": [
+            "{obstacle_name}",
+            "{obstacle_goal}"
+          ],
+          "idleTableTelemetry": [
+            "BALL {ball} - {bonus_x}X",
+            "MULT {mult}X"
+          ]
         },
         "portraitStripRightBay": {
           "modeActive": "{mode_short} {seconds}S",
@@ -501,11 +665,27 @@
             "backdropCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt"
           },
           "transitions": {
-            "appear": { "kind": "fade", "seconds": 0.18, "easing": "easeOutQuad" },
-            "stateChange": { "kind": "crossfade", "seconds": 0.14, "easing": "easeOutQuad" },
+            "appear": {
+              "kind": "fade",
+              "seconds": 0.18,
+              "easing": "easeOutQuad"
+            },
+            "stateChange": {
+              "kind": "crossfade",
+              "seconds": 0.14,
+              "easing": "easeOutQuad"
+            },
             "liveValueTick": "immediate_in_place",
-            "leave": { "kind": "fade", "seconds": 0.16, "easing": "easeOutQuad" },
-            "reduceMotion": { "kind": "fade", "seconds": 0.08, "easing": "linear" }
+            "leave": {
+              "kind": "fade",
+              "seconds": 0.16,
+              "easing": "easeOutQuad"
+            },
+            "reduceMotion": {
+              "kind": "fade",
+              "seconds": 0.08,
+              "easing": "linear"
+            }
           }
         },
         "shotArrowLitHaloDefaults": {
@@ -540,21 +720,45 @@
         "maxContinuousScoreHiddenSec": 3.6,
         "scoreRevealBreatherSec": 1.2,
         "appliesToPreemptingMessages": true,
-        "breatherBypassTiersOnly": [10, 11],
+        "breatherBypassTiersOnly": [
+          10,
+          11
+        ],
         "pauseQueuedTtlDuringBreather": false,
         "overflowBehavior": "defer_next_or_preempting_takeover_until_breather_complete",
         "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST. Wall-clock staleness TTL keeps ticking during the breather for non-protected playfield items (so stale jackpots or risers are never shown >3 s late), while protectedQueueEvents ('bonus', 'shoot_again') remain exempt. Only Tier 10-11 (tilt, game_over) bypass the breather.",
         "tier5to6PhaseMode": "single_phase_only",
         "tier7to11PhaseMode": "even_50_50_two_phase_split",
-        "tier7to11MinPhaseSec": 0.80,
+        "tier7to11MinPhaseSec": 0.8,
         "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay. Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s, calm 0.72/0.68 sizing) are strictly SINGLE-PHASE (and Tier 5 HUD banners suppress during active multiball/wizard per tier5MultiballQuietRule). Tiers 7-11 (full_board_takeover, 1.6-1.8 s, bold 0.86/0.80 sizing + 2.6 pt double rim + corner glints) use an EVEN 50/50 2-PHASE SPLIT (first 50% = stripTitle >= 0.80 s, second 50% = distinct stripSubtitle >= 0.80 s, Right Bay = stripBadge). Continuous hidden score across both queued AND preempting Tiers 5-9 never exceeds 3.6 s before a mandatory 1.2 s live-score breather."
       },
       "transitions": {
-        "wipe_left": { "enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic" },
-        "zoom_slam": { "enterSec": 0.22, "exitSec": 0.16, "scalePeak": 1.18, "easing": "easeOutBack" },
-        "iris_burst": { "enterSec": 0.24, "exitSec": 0.18, "easing": "easeOutQuart" },
-        "vertical_flip": { "enterSec": 0.18, "exitSec": 0.16, "easing": "easeOutCubic" },
-        "fade": { "enterSec": 0.16, "exitSec": 0.14, "easing": "easeOutQuad" }
+        "wipe_left": {
+          "enterSec": 0.2,
+          "exitSec": 0.16,
+          "easing": "easeOutCubic"
+        },
+        "zoom_slam": {
+          "enterSec": 0.22,
+          "exitSec": 0.16,
+          "scalePeak": 1.18,
+          "easing": "easeOutBack"
+        },
+        "iris_burst": {
+          "enterSec": 0.24,
+          "exitSec": 0.18,
+          "easing": "easeOutQuart"
+        },
+        "vertical_flip": {
+          "enterSec": 0.18,
+          "exitSec": 0.16,
+          "easing": "easeOutCubic"
+        },
+        "fade": {
+          "enterSec": 0.16,
+          "exitSec": 0.14,
+          "easing": "easeOutQuad"
+        }
       },
       "messageHandoffRule": {
         "policy": "continuous_obsidian_underlay_zero_score_flicker",
@@ -566,7 +770,7 @@
           "wipe_left": "Incoming message's opaque #030610D9 glass + neon rim + text sweeps right-to-left directly across the frozen outgoing message (curtain wipe), dropping the outgoing underlay once enter progress reaches 1.0.",
           "zoom_slam": "Keep full-window #030610D9 obsidian glass continuous at 1.0 alpha while outgoing text crossfades out in 0.08 s and incoming text slams in over enterSec (0.22 s).",
           "iris_burst": "Keep full-window #030610D9 obsidian glass continuous at 1.0 alpha while outgoing text crossfades out in 0.08 s and incoming blooms in over enterSec (0.24 s).",
-          "vertical_flip": "Keep full-window #030610D9 obsidian glass continuous; flip outgoing text scaleY 1->0 over first 50% (0.09 s), then flip incoming text scaleY 0->1 over second 50% (0.09 s) — score never flashes between halves.",
+          "vertical_flip": "Keep full-window #030610D9 obsidian glass continuous; flip outgoing text scaleY 1->0 over first 50% (0.09 s), then flip incoming text scaleY 0->1 over second 50% (0.09 s) \u2014 score never flashes between halves.",
           "fade": "Keep full-window #030610D9 obsidian glass continuous while crossfading outgoing text out (0.08 s) and incoming text in (0.16 s).",
           "outgoingCrossfadeSec": 0.08
         },
@@ -599,34 +803,70 @@
           "chase": {
             "stepHz": 2.4,
             "formula": "frame(i, t) = ((i + floor(t * 2.4)) % 5) + 1",
-            "reduceMotion": { "stepHz": 1.2 }
+            "reduceMotion": {
+              "stepHz": 1.2
+            }
           },
           "chase_fast": {
             "stepHz": 2.8,
             "formula": "frame(i, t) = ((i + floor(t * 2.8)) % 5) + 1",
-            "reduceMotion": { "stepHz": 1.4 }
+            "reduceMotion": {
+              "stepHz": 1.4
+            }
           },
           "burst": {
             "cycleHz": 2.0,
             "ringWindows": [
-              { "bulbs": [2, 3], "dist": 0, "uStart": 0.00, "uEnd": 0.55 },
-              { "bulbs": [1, 4], "dist": 1, "uStart": 0.16, "uEnd": 0.72 },
-              { "bulbs": [0, 5], "dist": 2, "uStart": 0.32, "uEnd": 0.88 }
+              {
+                "bulbs": [
+                  2,
+                  3
+                ],
+                "dist": 0,
+                "uStart": 0.0,
+                "uEnd": 0.55
+              },
+              {
+                "bulbs": [
+                  1,
+                  4
+                ],
+                "dist": 1,
+                "uStart": 0.16,
+                "uEnd": 0.72
+              },
+              {
+                "bulbs": [
+                  0,
+                  5
+                ],
+                "dist": 2,
+                "uStart": 0.32,
+                "uEnd": 0.88
+              }
             ],
             "formula": "u = (t * 2.0) % 1.0; lit when uStart <= u <= uEnd with frame = ((floor(t * 2.0) + dist) % 5) + 1, else frame 0.",
-            "reduceMotion": { "cycleHz": 1.0, "mode": "smooth_center_out_fade" }
+            "reduceMotion": {
+              "cycleHz": 1.0,
+              "mode": "smooth_center_out_fade"
+            }
           },
           "strobe": {
             "toggleHz": 2.2,
             "formula": "step = floor(t * 2.2); lit when (i + step) % 2 == 0 with frame = ((step % 5) + 1), else frame 0 (strictly under WCAG 3.0 Hz).",
-            "reduceMotion": { "toggleHz": 1.0, "mode": "smooth_even_odd_crossfade" }
+            "reduceMotion": {
+              "toggleHz": 1.0,
+              "mode": "smooth_even_odd_crossfade"
+            }
           },
           "fade": {
             "cycleHz": 1.0,
             "minLitOpacity": 0.15,
-            "maxLitOpacity": 1.00,
+            "maxLitOpacity": 1.0,
             "formula": "env = 0.5 - 0.5 * cos(2 * pi * 1.0 * t); blend lit frame ((i % 5) + 1) over frame 0 with opacity = 0.15 + 0.85 * env.",
-            "reduceMotion": { "cycleHz": 0.6 }
+            "reduceMotion": {
+              "cycleHz": 0.6
+            }
           }
         }
       },
@@ -652,7 +892,7 @@
           "coordinateSpace": "Normalized [0..1, 0..1] inside the active LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt).",
           "windowRoutingRule": {
             "full_board_takeover": "Render in anim.target.widePanel (typically 'window1', or 'window2'/'window3'/'all_windows' when specified).",
-            "strip_banner": "Always render inside 'window3' (the active message bay — split into w3_hi_box and w3_lo_box when ornamentalDividerKeepoutYNorm is present, otherwise full w3_box) while Window 1 holds SCORE.",
+            "strip_banner": "Always render inside 'window3' (the active message bay \u2014 split into w3_hi_box and w3_lo_box when ornamentalDividerKeepoutYNorm is present, otherwise full w3_box) while Window 1 holds SCORE.",
             "message_bay": "Always render inside 'window3' (the active message bay) while Window 1 holds SCORE."
           },
           "portraitStripPolicy": {
@@ -686,7 +926,11 @@
         "subtitleCoreColor": "#FFF4A6",
         "tickerCoreColor": "#FFF4A6",
         "soloRightBayBadgeColorHex": "#FFF4A6",
-        "soloRightBayBadgeColorRgb": [255, 244, 166],
+        "soloRightBayBadgeColorRgb": [
+          255,
+          244,
+          166
+        ],
         "neverSameHueFillBehindText": true,
         "note": "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid colored PERIMETER NEON RIM; crisp white/ivory (#FFFDF5) titles and warm gold (#FFF4A6) subtitles and solo portrait Right-Bay message_bay badges sit over the obsidian glass with a dark outline stroke and colored outer neon halo (ledTextStyling), guaranteeing >= 12:1 contrast on both wide panels and phone strips."
       },
@@ -697,24 +941,33 @@
           "replacesScoreOnPortraitStrip": false,
           "portraitStripSingleLineBadgeOnly": true,
           "portraitStripDefaultHoldSec": 1.1,
-          "portraitStripHoldRangeSec": [0.6, 1.2]
+          "portraitStripHoldRangeSec": [
+            0.6,
+            1.2
+          ]
         },
         "strip_banner": {
           "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >=10 pt stripTitle and Right Bay to >=10 pt stripBadge in SINGLE-PHASE mode (no rapid second phrase!) for 1.1-1.4 s, then flips cleanly back to score.",
           "replacesScoreOnWidePanel": false,
           "replacesScoreOnPortraitStrip": true,
           "stripPhaseMode": "single_phase_only",
-          "stripHoldSec": [1.1, 1.4]
+          "stripHoldSec": [
+            1.1,
+            1.4
+          ]
         },
         "full_board_takeover": {
           "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for up to 2.4 s (while Window 3 still displays live rolling score!) and BOTH bays of the portrait phone strip transform in single-line >=10 pt EVEN 50/50 2-phase mode (0.80-0.90 s per phase) for 1.6-1.8 s, then wipe cleanly back to normal score layout.",
           "replacesScoreOnWidePanel": true,
           "widePanelTakeoverAllWindows": true,
-          "widePanelTakeoverHoldSec": [1.6, 2.4],
+          "widePanelTakeoverHoldSec": [
+            1.6,
+            2.4
+          ],
           "postTakeoverBehavior": {
             "policy": "return_directly_to_baseline_never_repeat_small",
             "shortTakeoverExtendRule": "Whenever a Tier 7-11 show's total duration is <= 2.4 s, widePanelTakeoverHoldSec equals the full show duration so the takeover never drops early into a brief sub-second tail.",
-            "longShowTailRule": "When a Tier 7-11 show's total duration exceeds the 2.4 s takeover cap (e.g. 2.6-3.5 s multiball or wizard start), at t = 2.4 s Window 1 smoothly restores the live score and Window 3 returns directly to calm steady baseline live status (active mode/multiball/ball-save readout or clean idle glass) — NEVER re-drawing the ended takeover's title and subtitle in small letters in Window 3."
+            "longShowTailRule": "When a Tier 7-11 show's total duration exceeds the 2.4 s takeover cap (e.g. 2.6-3.5 s multiball or wizard start), at t = 2.4 s Window 1 smoothly restores the live score and Window 3 returns directly to calm steady baseline live status (active mode/multiball/ball-save readout or clean idle glass) \u2014 NEVER re-drawing the ended takeover's title and subtitle in small letters in Window 3."
           },
           "widePanelTakeoverMapping": {
             "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
@@ -724,7 +977,10 @@
           },
           "replacesScoreOnPortraitStrip": true,
           "stripPhaseMode": "even_50_50_two_phase_split",
-          "stripHoldSec": [1.6, 1.8],
+          "stripHoldSec": [
+            1.6,
+            1.8
+          ],
           "portraitStripTakeoverMapping": {
             "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (first 50%, >= 0.80 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (second 50%, >= 0.80 s) whenever stripSubtitle adds distinct info.",
             "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + SINGLE-LINE >= 10.0 pt #FFF4A6 stripBadge (e.g. '3 BALLS!', '+3.0M!', '6 HITS!', 'COMBO!')."
@@ -732,9 +988,12 @@
         }
       },
       "widePanelPlacement": {
-        "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+        "ornamentalDividerKeepoutYNorm": [
+          0.604,
+          0.638
+        ],
         "line1YNorm": 0.566,
-        "line2YNorm": 0.680,
+        "line2YNorm": 0.68,
         "hasStatusBulbs": true,
         "statusBulbsYNorm": 0.736,
         "line1Font": "arcade_cyan",
@@ -745,8 +1004,11 @@
       "widePanelPlacementByTable": {
         "abyss_carnival": {
           "line1YNorm": 0.566,
-          "line2YNorm": 0.680,
-          "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+          "line2YNorm": 0.68,
+          "ornamentalDividerKeepoutYNorm": [
+            0.604,
+            0.638
+          ],
           "hasStatusBulbs": true,
           "statusBulbsYNorm": 0.736
         },
@@ -759,15 +1021,18 @@
         },
         "neon_monster_jam": {
           "line1YNorm": 0.597,
-          "line2YNorm": 0.670,
+          "line2YNorm": 0.67,
           "ornamentalDividerKeepoutYNorm": null,
           "hasStatusBulbs": true,
-          "statusBulbsYNorm": 0.720
+          "statusBulbsYNorm": 0.72
         },
         "flight_academy": {
           "line1YNorm": 0.566,
-          "line2YNorm": 0.680,
-          "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+          "line2YNorm": 0.68,
+          "ornamentalDividerKeepoutYNorm": [
+            0.604,
+            0.638
+          ],
           "hasStatusBulbs": true,
           "statusBulbsYNorm": 0.736
         }
@@ -793,7 +1058,10 @@
       ],
       "musicCrossfadeSec": 0.35,
       "voicePriorityScale": {
-        "scaleRange": [0, 100],
+        "scaleRange": [
+          0,
+          100
+        ],
         "note": "ONE unified global priority scale shared across ALL FOUR audio.json files (interface, abyss_carnival, molten_sugar_kingdom, neon_monster_jam) and ui.json so cross-layer announcer calls never collide or drop wrongly.",
         "tiers": {
           "100_tilt_system": 100,
@@ -830,8 +1098,11 @@
             "playBallVoiceOnContinue": false,
             "announceTableNameOnCarouselBrowse": true,
             "announceDefaultFrontTableOnAppLaunch": false,
-            "tableStartAudioOnly": ["table_start_sfx", "music_main"],
-            "summary": "Table names are announced strictly during Main Page carousel browsing (table_focus:<slug>). Opening any table — via PLAY (after browsing or directly on the default front table), PLAY AGAIN, Pause NEW GAME, or CONTINUE — NEVER repeats the table name. PLAY and PLAY AGAIN play vo_play_ball ('Play Ball!') during the shutter wings transition; table 'start' plays only the table's opening sound effect, main music, and light show."
+            "tableStartAudioOnly": [
+              "table_start_sfx",
+              "music_main"
+            ],
+            "summary": "Table names are announced strictly during Main Page carousel browsing (table_focus:<slug>). Opening any table \u2014 via PLAY (after browsing or directly on the default front table), PLAY AGAIN, Pause NEW GAME, or CONTINUE \u2014 NEVER repeats the table name. PLAY and PLAY AGAIN play vo_play_ball ('Play Ball!') during the shutter wings transition; table 'start' plays only the table's opening sound effect, main music, and light show."
           },
           "recentTableSelectDedupSec": null,
           "recentTableSelectDedupNote": "Superseded by tableOpeningVoiceRule (announceTableNameOnStart: false): table-opening name voice entries carry triggers: [] on every bundled table so a table name is never repeated on opening regardless of dwell time on the Main Page, and never plays on PLAY AGAIN, Pause NEW GAME, or CONTINUE."
@@ -854,10 +1125,36 @@
         "idleTableTelemetry"
       ],
       "tableSpecificResolution": {
-        "abyss_carnival": ["wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
-        "molten_sugar_kingdom": ["wizardActive", "multiballActive", "overboilActive", "batchActive", "risingAnvilActive", "idleTableTelemetry"],
-        "neon_monster_jam": ["wizardActive", "multiballActive", "hypeDuelActive", "bandProgressActive", "risingPyroActive", "idleTableTelemetry"],
-        "flight_academy": ["multiballActive", "missionActive", "hurryUpActive", "idleTableTelemetry"]
+        "abyss_carnival": [
+          "wizardActive",
+          "multiballActive",
+          "hurryUpActive",
+          "modeActive",
+          "risingSpireActive",
+          "idleTableTelemetry"
+        ],
+        "molten_sugar_kingdom": [
+          "wizardActive",
+          "multiballActive",
+          "overboilActive",
+          "batchActive",
+          "risingAnvilActive",
+          "idleTableTelemetry"
+        ],
+        "neon_monster_jam": [
+          "wizardActive",
+          "multiballActive",
+          "hypeDuelActive",
+          "bandProgressActive",
+          "risingPyroActive",
+          "idleTableTelemetry"
+        ],
+        "flight_academy": [
+          "multiballActive",
+          "missionActive",
+          "hurryUpActive",
+          "idleTableTelemetry"
+        ]
       }
     },
     "howToPlayDeviceNeutralRule": {
@@ -876,7 +1173,9 @@
       "boardMode": "full_board_takeover",
       "name": "game_over_curtain",
       "behavior": "Highest exclusive state strictly above tilt. Fires ONLY after end-of-ball bonus finishes (unless tiltLocked forfeited bonus). Cancels all shows <= 10, clears HUD queue, enters game_over baseline.",
-      "events": ["game_over"]
+      "events": [
+        "game_over"
+      ]
     },
     {
       "tier": 10,
@@ -884,7 +1183,9 @@
       "boardMode": "full_board_takeover",
       "name": "tilt_lockout",
       "behavior": "Immediately cancels all shows <= 9 on all channels, clears HUD queue, forfeits bonus, enters tiltLocked baseline until next ball or game_over.",
-      "events": ["tilt"]
+      "events": [
+        "tilt"
+      ]
     },
     {
       "tier": 9,
@@ -892,7 +1193,17 @@
       "boardMode": "full_board_takeover",
       "name": "grand_ceremony",
       "behavior": "Preempts <= 8 on gi/lamps/hud after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s wide / 1.35 s phone over Tier 7-8; 0.0 s over <= 4). Equal Tier 9 queues behind active Tier 9 until completion (never cuts equal tier). Lower Tier 7-8 items may queue behind active Tier 9 subject to maxQueueWaitSecByTier and queueInvalidationRules; toys run in parallel.",
-      "events": ["mode_start:wizard", "mode_start:encore_finale", "wizard:end", "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super", "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super"]
+      "events": [
+        "mode_start:wizard",
+        "mode_start:encore_finale",
+        "wizard:end",
+        "jackpot:wizard_super",
+        "jackpot:super",
+        "jackpot:kaiju_super",
+        "jackpot:festival_immortal",
+        "jackpot:crown_supernova",
+        "jackpot:band_super"
+      ]
     },
     {
       "tier": 8,
@@ -900,7 +1211,19 @@
       "boardMode": "full_board_takeover",
       "name": "major_event",
       "behavior": "Preempts <= 7 on gi/lamps/hud after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s wide / 1.35 s phone over Tier 7; 0.0 s over <= 4). Equal Tier 8 waits until active Tier 8 finishes (never cuts equal tier). Distinct lower Tier 7 items (such as rising obstacle rise on multiball start) queue behind active Tier 8 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules while physical toys run in parallel.",
-      "events": ["multiball_start:*", "extra_ball", "combo:grand", "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation", "encore:chant", "band:full", "wizard:victory", "wizard:lit"]
+      "events": [
+        "multiball_start:*",
+        "extra_ball",
+        "combo:grand",
+        "bonus:tower_super",
+        "bonus:skyline_detonation",
+        "bonus:golden_temper",
+        "bonus:standing_ovation",
+        "encore:chant",
+        "band:full",
+        "wizard:victory",
+        "wizard:lit"
+      ]
     },
     {
       "tier": 7,
@@ -908,7 +1231,22 @@
       "boardMode": "full_board_takeover",
       "name": "feature_event",
       "behavior": "Preempts <= 6 on gi/lamps/hud after higherTierPreemptionRule readable minimum hold (0.70 s over Tier 5-6; 0.0 s over <= 4). Equal Tier 7 waits until active Tier 7 finishes (collapsing older queued same-family jackpots via sameFamilyQueueCollapse), and protectedQueueEvents ('bonus', 'shoot_again') are never interrupted except by tilt. Queues behind active Tier 8-9 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules.",
-      "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus", "bonus:*", "batch:royal_blend", "band:solo_complete"]
+      "events": [
+        "jackpot",
+        "jackpot:*",
+        "mode_complete",
+        "mode_complete:*",
+        "skill_shot:super",
+        "tower_rise",
+        "up:*",
+        "super_lit:*",
+        "add_ball",
+        "shoot_again",
+        "bonus",
+        "bonus:*",
+        "batch:royal_blend",
+        "band:solo_complete"
+      ]
     },
     {
       "tier": 6,
@@ -916,15 +1254,61 @@
       "boardMode": "strip_banner",
       "name": "mode_and_lock",
       "behavior": "Preempts <= 5 on gi/lamps/hud (0.70 s min hold over active Tier 5; 0.0 s over <= 4). Equal Tier 6 waits until active Tier 6 finishes (never cuts equal Tier 6). Behind active Tier 7-9, waits at most maxQueueWaitSecByTier (1.5 s; 1.2 s for ball_save and multiballEnd; drain exempt) and drops if invalidated by queueInvalidationRules. drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 resolve via exact_event_beats_wildcard.",
-      "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain", "band:recruit", "band:recruit:*", "batch:ready", "batch:overboil"]
+      "events": [
+        "mode_start",
+        "mode_start:*",
+        "lock:*",
+        "mystery:*",
+        "skill_shot:*",
+        "ball_save",
+        "tilt:warn_1",
+        "tilt:warn_2",
+        "enter:kickback_*",
+        "voltage:5",
+        "lanes:trench_sweep",
+        "multiballEnd",
+        "drain",
+        "band:recruit",
+        "band:recruit:*",
+        "batch:ready",
+        "batch:overboil"
+      ]
     },
     {
       "tier": 5,
       "uiMessageTier": 2,
       "boardMode": "strip_banner",
       "name": "progression_step",
-      "behavior": "Preempts <= 4 immediately; equal Tier 5 waits until active Tier 5 finishes (collapsing older queued same-family steps — never cuts combos or spotlight shifts under 0.6 s). During active Multiball or Wizard Finale (ballsInPlay > 1 || wizardActive), Tier 5 HUD banners are suppressed per tier5MultiballQuietRule while playfield lamps/flashers/FX/SFX still fire immediately. Behind active Tier 6-9 in single-ball play, waits at most maxQueueWaitSecByTier (1.0 s) before expiring.",
-      "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*", "post:up", "post:down", "diverter:*", "sunk:*"]
+      "behavior": "Preempts <= 4 immediately; equal Tier 5 waits until active Tier 5 finishes (collapsing older queued same-family steps \u2014 never cuts combos or spotlight shifts under 0.6 s). During active Multiball or Wizard Finale (ballsInPlay > 1 || wizardActive), Tier 5 HUD banners are suppressed per tier5MultiballQuietRule while playfield lamps/flashers/FX/SFX still fire immediately. Behind active Tier 6-9 in single-ball play, waits at most maxQueueWaitSecByTier (1.0 s) before expiring.",
+      "events": [
+        "mode_step:*",
+        "mode_lit:*",
+        "mode_ready",
+        "mode_ending",
+        "mode_timeout:*",
+        "mode:*",
+        "band:*",
+        "batch:*",
+        "boiler:*",
+        "heat:*",
+        "hype:*",
+        "crowd:*",
+        "golem:*",
+        "tower_ending",
+        "ball_save:ending",
+        "voltage:*",
+        "bank:*",
+        "lanes:*",
+        "combo:*",
+        "pod:lit",
+        "extra_ball:lit",
+        "mystery:lit",
+        "kickback:*",
+        "post:up",
+        "post:down",
+        "diverter:*",
+        "sunk:*"
+      ]
     },
     {
       "tier": 4,
@@ -932,7 +1316,22 @@
       "boardMode": "message_bay",
       "name": "shot_and_switch",
       "behavior": "Short local playfield FX + status-slot HUD readout; replaces <= 4 immediately, NEVER queued behind active >= 5 banners, and suppressed on HUD when superseded by a same-frame higher event.",
-      "events": ["rail:*", "ramp_rollback", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:post_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*"]
+      "events": [
+        "rail:*",
+        "ramp_rollback",
+        "enter:hole_*",
+        "enter:loop_*",
+        "enter:spinner_*",
+        "hit:rising_*",
+        "hit:post_*",
+        "hit:target_*",
+        "hit:drop_*",
+        "hit:captive_*",
+        "hit:toy_*",
+        "toy_*",
+        "char_*",
+        "spin:*"
+      ]
     },
     {
       "tier": 3,
@@ -940,7 +1339,15 @@
       "boardMode": "message_bay",
       "name": "tactile_hit",
       "behavior": "Local playfield FX, brief lamp accent, and audio only; never overrides >= 5 GI or LED board banners.",
-      "events": ["hit:bumper_*", "hit:sling_*", "hit:kicker_*", "enter:roll_*", "enter:gate_*", "launch", "nudge"]
+      "events": [
+        "hit:bumper_*",
+        "hit:sling_*",
+        "hit:kicker_*",
+        "enter:roll_*",
+        "enter:gate_*",
+        "launch",
+        "nudge"
+      ]
     },
     {
       "tier": 2,
@@ -948,7 +1355,10 @@
       "boardMode": "message_bay",
       "name": "micro_feedback",
       "behavior": "Audio + tiny local pivot flash only; zero interference with gi/lamps/hud/toys.",
-      "events": ["flip:left", "flip:right"]
+      "events": [
+        "flip:left",
+        "flip:right"
+      ]
     },
     {
       "tier": 1,
@@ -956,47 +1366,137 @@
       "boardMode": "message_bay",
       "name": "ambient_state",
       "behavior": "Loops only while in matching state; ball/ball_serve cancels immediately on launch, tilt, or game_over; attract cancels immediately on start; ambient_wave yields immediately when any priority >= 3 show starts.",
-      "events": ["attract", "start", "ball", "ball_serve", "ambient_wave"]
+      "events": [
+        "attract",
+        "start",
+        "ball",
+        "ball_serve",
+        "ambient_wave"
+      ]
     }
   ],
   "sameFrameCoalescing": {
     "windowSec": 0.12,
     "rules": [
-      { "winner": "multiball_start:*", "suppresses": ["lock:*", "rail:*", "enter:hole_*"] },
-      { "winner": "bonus:tower_super", "suppresses": ["hit:rising_*", "sunk:*"] },
-      { "winner": "jackpot:super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*"] },
-      { "winner": "jackpot:wizard_super", "suppresses": ["jackpot:*", "rail:*", "enter:hole_*"] },
-      { "winner": "jackpot:*", "suppresses": ["rail:*"] },
-      { "winner": "combo:grand", "suppresses": ["rail:*", "combo:1", "combo:2", "combo:3"] },
-      { "winner": "voltage:*", "suppresses": ["hit:captive_*"], "channels": ["all"] },
-      { "winner": "mode_complete:*", "suppresses": ["mode_step:*", "rail:*", "enter:hole_*"] },
-      { "winner": "mode_start:*", "suppresses": ["enter:hole_*"] },
-      { "winner": "mystery:*", "suppresses": ["enter:hole_*"] },
-      { "winner": "skill_shot:*", "suppresses": ["enter:roll_*", "rail:*"] },
-      { "winner": "tilt", "suppresses": ["tilt:warn_1", "tilt:warn_2", "nudge"] }
+      {
+        "winner": "multiball_start:*",
+        "suppresses": [
+          "lock:*",
+          "rail:*",
+          "enter:hole_*"
+        ]
+      },
+      {
+        "winner": "bonus:tower_super",
+        "suppresses": [
+          "hit:rising_*",
+          "sunk:*"
+        ]
+      },
+      {
+        "winner": "jackpot:super",
+        "suppresses": [
+          "jackpot:*",
+          "rail:*",
+          "enter:hole_*"
+        ]
+      },
+      {
+        "winner": "jackpot:wizard_super",
+        "suppresses": [
+          "jackpot:*",
+          "rail:*",
+          "enter:hole_*"
+        ]
+      },
+      {
+        "winner": "jackpot:*",
+        "suppresses": [
+          "rail:*"
+        ]
+      },
+      {
+        "winner": "combo:grand",
+        "suppresses": [
+          "rail:*",
+          "combo:1",
+          "combo:2",
+          "combo:3"
+        ]
+      },
+      {
+        "winner": "voltage:*",
+        "suppresses": [
+          "hit:captive_*"
+        ],
+        "channels": [
+          "all"
+        ]
+      },
+      {
+        "winner": "mode_complete:*",
+        "suppresses": [
+          "mode_step:*",
+          "rail:*",
+          "enter:hole_*"
+        ]
+      },
+      {
+        "winner": "mode_start:*",
+        "suppresses": [
+          "enter:hole_*"
+        ]
+      },
+      {
+        "winner": "mystery:*",
+        "suppresses": [
+          "enter:hole_*"
+        ]
+      },
+      {
+        "winner": "skill_shot:*",
+        "suppresses": [
+          "enter:roll_*",
+          "rail:*"
+        ]
+      },
+      {
+        "winner": "tilt",
+        "suppresses": [
+          "tilt:warn_1",
+          "tilt:warn_2",
+          "nudge"
+        ]
+      }
     ],
     "comboOnJackpotRule": "queue_combo_immediately_after_jackpot",
-    "comboOnJackpotDetail": "Combo steps (combo:1..3, Tier 5) earned on the same shot as a jackpot (Tier 7) are NOT suppressed at impact: the jackpot owns the immediate hero takeover, and the combo queues behind it subject to normal Tier 5 freshness (maxQueueWaitSecByTier.tier5 = 1.0 s) and snapshot truth guards — so if the jackpot finishes or is replaced within 1.0 s the combo follows immediately, and otherwise expires cleanly rather than showing stale after a 2 s celebration (combo:grand is Tier 8 and preempts jackpot cleanly after 0.45 s).",
+    "comboOnJackpotDetail": "Combo steps (combo:1..3, Tier 5) earned on the same shot as a jackpot (Tier 7) are NOT suppressed at impact: the jackpot owns the immediate hero takeover, and the combo queues behind it subject to normal Tier 5 freshness (maxQueueWaitSecByTier.tier5 = 1.0 s) and snapshot truth guards \u2014 so if the jackpot finishes or is replaced within 1.0 s the combo follows immediately, and otherwise expires cleanly rather than showing stale after a 2 s celebration (combo:grand is Tier 8 and preempts jackpot cleanly after 0.45 s).",
     "note": "Unless 'channels': ['all'] is specified (as for voltage:* suppressing duplicate hit:captive_* audio/lamps/FX on the same impact), suppression cancels only the redundant HUD/GI override of the superseded precursor while physical toy animations and distinct mechanical hits still run."
   },
   "stateGuards": {
     "multiballDrainSuppression": "When ballsInPlay > 1, draining one ball does NOT trigger the single-ball drain show or dim lights; only losing the final active ball triggers drain.",
     "tiltLockDrainGuard": "While tiltLocked is true, drain keeps GI at tilt_locked (0.08) and all lamps off until the next ball starts or game_over fires.",
-    "ballServeCancellation": "The ball waiting-at-plunger show has cancelOnEvents: ['launch', 'tilt', 'game_over'] and never continues looping after launch."
+    "ballServeCancellation": "The ball waiting-at-plunger show has cancelOnEvents: ['launch', 'tilt', 'game_over'] and never continues looping after launch.",
+    "tiltDuringBallSaveOrLauncherRule": {
+      "tiltDuringBallSaveDrainWaitOrServe": "cancel_ball_save_and_count_ball_lost_immediately",
+      "tiltWhileFreshSingleBallInLauncher": "ignore_nudge_tilt_until_ball_leaves_launcher",
+      "tiltWhileSavedOrExtraBallWaitingInLauncher": "cancel_launch_and_reclaim_to_trough",
+      "detail": "Consistent with How to Play (TILT CANCELS ACTIVE BALL SAVE) and real arcade pinball: (1) If the player tilts while a saved ball is draining, waiting in the trough, or rising into the launcher before entering play, cancel ball save immediately, abort the serve, count that ball as lost at once (bonus forfeited), clear tiltLocked, and serve the NEXT ball cleanly untilted (or trigger game_over if it was the final ball). (2) If a saved ball or pending multiball extra ball is sitting in the launcher when the player tilts, cancel its launch and reclaim it to the trough rather than serving a dead ball into dead flippers; once any remaining playfield balls drain, end the ball and advance untilted. (3) Before a fresh ball first enters play (ballsInPlay == 1 && !ballHasEnteredPlay), ignore tilt warnings until the ball leaves the shooter lane so a player can never dead-tilt an unlaunched ball."
+    }
   },
   "globalPhotosensitivityGuard": {
     "maxFullTableFlashHz": 2.4,
     "includesCameraShakeInFlashBudget": true,
     "cameraShakeFlashThresholdUnits": 3.0,
     "cameraShakeCountsAsFullTableFlash": true,
-    "shakeVsLightFlashPriority": "shake_never_waits_lights_defer_in_full_second",
+    "shakeVsLightFlashPriority": "shake_never_waits_scale_push_to_0_48_when_gt_40pct_field_has_3_flashes",
     "maxAffectedAreaFracW3C": 0.25,
-    "targetReleaseMarginAreaFrac": 0.20,
+    "targetReleaseMarginAreaFrac": 0.2,
     "minIntervalBetweenBigFlashesSec": 0.38,
     "bigFlashThresholdDeltaGI": 0.35,
     "bigFlashMinSimultaneousFlashers": 3,
     "flashGuardAction": "clamp_and_delay_with_smooth_fade",
-    "flashGuardDetail": "Any camera push with effectiveAmplitudeUnits >= 3.0 counts as 1 full-table flash in the rolling 1.0 s 3-flash W3C budget; camera pushes NEVER wait for light flashes — when the rolling 1.0 s budget is full, incoming light flashes defer via smooth clamp/fade. When a scheduled big light flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, do NOT hard-strobe and do NOT silently discard its cue: clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade, and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
+    "flashGuardDetail": "Any camera push with effectiveAmplitudeUnits >= 3.0 counts as 1 full-table flash in the rolling 1.0 s 3-flash W3C budget. Camera pushes NEVER wait for light flashes and lights are NEVER held back to reserve shake slots: when a strong push (>= 3.0 u) arrives in a rolling 1.0 s window where > 40% of the field has already had 3 flashes, fire it immediately at 0.48x amplitude (<= 2.8 u logical), keeping affected area <= 21% (< 25% W3C) on every screen size while ~19 of 20 strong pushes stay at 100% full strength. When a scheduled big light flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
     "reduceMotion": {
       "maxFlashHz": 1.2,
       "minIntervalBetweenPulsesSec": 0.72,
@@ -1012,6 +1512,15 @@
       "shakeScale": 0.0,
       "hudTransition": "fade_0_16s",
       "continuousToySpinScale": 0.35
+    },
+    "shakeInFullSecondPolicy": {
+      "action": "scale_push_to_0_48_max_2_8u_when_rolling_second_saturated",
+      "neverDropOrDelayShake": true,
+      "neverThrottleLightsForShakeReservation": true,
+      "fieldAlreadyAt3FlashesAreaThresholdFrac": 0.4,
+      "saturatedSecondAmplitudeScale": 0.48,
+      "saturatedSecondMaxAmplitudeUnits": 2.8,
+      "detail": "Approved measured Option 1: keep full unrestricted playfield lighting and full-strength camera pushes (95% of strong pushes stay 100% full strength). Whenever > 40% of the field has ALREADY had 3 flashes in the rolling 1.0 s window and a strong push (>= 3.0 u) arrives, fire the push immediately scaled by 0.48 (capped at <= 2.8 u logical, matching secondMajorWithinOneSecAmplitudeScale/MaxUnits). Verified to bring the single worst second from 31.6% -> 19.0% (iPad 11) and 35.9% -> 20.9% (iPad 13), strictly under W3C 25%, affecting only ~1 strong push in 20 even with the faster ball."
     }
   },
   "trackPrimitives": {
@@ -1063,5 +1572,6 @@
       "radial_out": "Canonical alias of radial (sorted outward from track 'origin' or presentation.ringCenter).",
       "alternating": "Even-indexed lamps illuminate on phase [0.0..0.5], odd-indexed lamps on phase [0.5..1.0], fading smoothly between halves."
     }
-  }
+  },
+  "gameplayFeelFile": "../tables/gameplay_feel.json"
 }

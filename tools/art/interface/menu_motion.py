@@ -1538,8 +1538,12 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "ledTextStyling": _copy.deepcopy(ch_hud["ledTextStyling"]),
         "ledTextSizing": _copy.deepcopy(ch_hud["ledTextSizing"]),
         "cabinetWindow1TitleWrapRule": _copy.deepcopy(ch_hud["cabinetWindow1TitleWrapRule"]),
-        "cameraShakePolicy": _copy.deepcopy(ch["fx"]["cameraShake"]),
+        "cameraShakePolicy": {
+            **_copy.deepcopy(ch["fx"]["cameraShake"]),
+            "fullSecondShakeRule": _copy.deepcopy(policy["globalPhotosensitivityGuard"].get("shakeInFullSecondPolicy", {})),
+        },
         "globalPhotosensitivityGuard": _copy.deepcopy(policy["globalPhotosensitivityGuard"]),
+        "stateGuards": _copy.deepcopy(policy["stateGuards"]),
         "toyRpmLayerRule": ch["toys"]["rpmLayerRule"],
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
@@ -1633,11 +1637,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                     ],
                 },
             ],
-            "stateGuards": {
-                "multiballDrainSuppression": "When ballsInPlay > 1, draining one ball does NOT trigger the single-ball drain show, message, or dim lights; only losing the final active ball triggers drain.",
-                "tiltLockDrainGuard": "While tiltLocked is true, drain keeps GI at tilt_locked (0.08) and all lamps off until the next ball starts or game_over fires.",
-                "ballServeCancellation": "The waiting-at-plunger ball show has cancelOnEvents: ['launch', 'tilt', 'game_over'] and never loops after launch.",
-            },
+            "stateGuards": _copy.deepcopy(policy["stateGuards"]),
         },
         "widePanelPlacement": {
             "appliesTo": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
@@ -1825,17 +1825,24 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         },
     }
 
+    _gf_path = HERE.parent / "tables" / "gameplay_feel.json"
+    _gf = json.loads(_gf_path.read_text(encoding="utf-8")) if _gf_path.exists() else {}
+    _flip_tiers = _gf.get("strengthSensoryResponse", {}).get("haptics", {}).get("iphoneCoreHaptics", {}).get("flipTiers", [])
+    _ctrl_rumble = _gf.get("strengthSensoryResponse", {}).get("haptics", {}).get("controllerRumble", {})
     haptics: dict[str, Any] = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.0",
+        "gameplayFeelFile": "../tables/gameplay_feel.json",
         "platforms": ["iphone_only"],
         "disabledOn": ["ipad", "macos", "linux"],
         "respectSettingsKey": "settings.hapticsEnabled",
         "engine": "CoreHaptics_CHHapticPattern_with_UIImpact_fallback",
         "events": {
-            "flip:left":         {"style": "rigid",     "intensity": 0.55, "sharpness": 0.85, "cooldownMs": 20},
-            "flip:right":        {"style": "rigid",     "intensity": 0.55, "sharpness": 0.85, "cooldownMs": 20},
-            "bumper":            {"style": "medium",    "intensity": 0.70, "sharpness": 0.75, "cooldownMs": 35},
-            "slingshot":         {"style": "medium",    "intensity": 0.65, "sharpness": 0.80, "cooldownMs": 35},
+            "flip:left":         {"style": "dynamic_by_press_strength", "strengthInput": "pressStrength01", "intensity": 0.55, "sharpness": 0.85, "durationSec": 0.026, "tiers": _copy.deepcopy(_flip_tiers), "cooldownMs": 20},
+            "flip:right":        {"style": "dynamic_by_press_strength", "strengthInput": "pressStrength01", "intensity": 0.55, "sharpness": 0.85, "durationSec": 0.026, "tiers": _copy.deepcopy(_flip_tiers), "cooldownMs": 20},
+            "ball_flipper_hit":  {"style": "dynamic_by_ball_exit_speed", "formula": "impactNorm = clamp(ballExitSpeedUnitsPerSec / 2400.0, 0.0, 1.0); intensity = 0.20 + 0.68 * impactNorm", "intensityRange": [0.20, 0.88], "sharpness": 0.90, "durationSec": 0.018, "cooldownMs": 25},
+            "bumper":            {"style": "medium",    "intensity": 0.78, "sharpness": 0.80, "durationSec": 0.024, "cooldownMs": 32},
+            "slingshot":         {"style": "medium",    "intensity": 0.74, "sharpness": 0.84, "durationSec": 0.022, "cooldownMs": 32},
+            "riser_hit":         {"style": "heavy",     "intensity": 0.88, "sharpness": 0.72, "durationSec": 0.036, "cooldownMs": 60},
             "drop_target":       {"style": "rigid",     "intensity": 0.60, "sharpness": 0.90, "cooldownMs": 30},
             "standup_target":    {"style": "light",     "intensity": 0.45, "sharpness": 0.70, "cooldownMs": 30},
             "spinner_tick":      {"style": "selection", "intensity": 0.22, "sharpness": 0.95, "cooldownMs": 35},
@@ -1862,6 +1869,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "ui_new_high_score": {"style": "success",   "sharpness": 0.85, "burstMs": [[0, 0.70], [100, 0.85], [200, 1.00]], "cooldownMs": 300},
             "ui_error":          {"style": "error",     "intensity": 0.80, "sharpness": 0.50, "cooldownMs": 120},
         },
+        "controllerRumble": _copy.deepcopy(_ctrl_rumble),
     }
 
     audio_mix_policy: dict[str, Any] = {

@@ -143,6 +143,7 @@ def build_layout():
             "id": "flip_left", "type": "flipper", "side": "left",
             "pivot": [280.0, 868.0], "length": 106.0, "baseRadius": 14.5, "tipRadius": 7.2,
             "restAngleDeg": 24.0, "activeAngleDeg": -32.0,
+            "angularSpeedRadPerSec": {"min": 11.0, "max": 24.8, "curveExponent": 0.85, "return": 19.5},
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_left", "layer": "ball_plane",
             "placement": {"scale": 1.06, "offset": [0.0, 0.0], "angle": 24.0},
         },
@@ -150,6 +151,7 @@ def build_layout():
             "id": "flip_right", "type": "flipper", "side": "right",
             "pivot": [502.0, 848.0], "length": 108.0, "baseRadius": 14.8, "tipRadius": 7.4,
             "restAngleDeg": 152.0, "activeAngleDeg": 208.0,
+            "angularSpeedRadPerSec": {"min": 11.0, "max": 24.8, "curveExponent": 0.85, "return": 19.5},
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_right", "layer": "ball_plane",
             "placement": {"scale": 1.08, "offset": [0.0, 0.0], "angle": -28.0},
         },
@@ -157,6 +159,7 @@ def build_layout():
             "id": "flip_left_wing", "type": "flipper", "side": "left",
             "pivot": [134.0, 720.0], "length": 72.0, "baseRadius": 11.0, "tipRadius": 5.5,
             "restAngleDeg": 36.0, "activeAngleDeg": -22.0,
+            "angularSpeedRadPerSec": {"min": 12.5, "max": 26.5, "curveExponent": 0.85, "return": 20.5},
             "art": "export/flippers.png", "sheet": "flippers", "frame": "caldera_right", "layer": "ball_plane",
             "placement": {"scale": 0.73, "offset": [0.0, 0.0], "angle": 36.0},
         },
@@ -164,6 +167,7 @@ def build_layout():
             "id": "flip_mid_right", "type": "flipper", "side": "right",
             "pivot": [628.0, 496.0], "length": 78.0, "baseRadius": 11.0, "tipRadius": 5.5,
             "restAngleDeg": 146.0, "activeAngleDeg": 204.0,
+            "angularSpeedRadPerSec": {"min": 12.5, "max": 26.5, "curveExponent": 0.85, "return": 20.5},
             "art": "export/flippers.png", "sheet": "flippers", "frame": "upper_right", "layer": "ball_plane",
             "placement": {"scale": 0.79, "offset": [0.0, 0.0], "angle": -34.0},
         },
@@ -175,11 +179,11 @@ def build_layout():
     # 5. FIVE 100%-OPEN ROCK-CANDY POP BUMPERS (ZERO HIDDEN UNDER ANY RAMP!)
     # =========================================================================
     bumpers = [
-        {"id": "bumper_lava_orange", "type": "pop_bumper", "center": [158.0, 318.0], "radius": 23.0, "color": "orange", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_berry_pink", "type": "pop_bumper", "center": [244.0, 352.0], "radius": 23.0, "color": "pink", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_mint_turq", "type": "pop_bumper", "center": [178.0, 420.0], "radius": 23.0, "color": "turquoise", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_lemon_rogue", "type": "pop_bumper", "center": [556.0, 368.0], "radius": 22.0, "color": "lemon", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.77, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_lower_kicker", "type": "pop_bumper", "center": [546.0, 718.0], "radius": 27.0, "color": "pink", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_lava_orange", "type": "pop_bumper", "center": [158.0, 318.0], "radius": 23.0, "kickSpeed": 980.0, "color": "orange", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_berry_pink", "type": "pop_bumper", "center": [244.0, 352.0], "radius": 23.0, "kickSpeed": 980.0, "color": "pink", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_mint_turq", "type": "pop_bumper", "center": [178.0, 420.0], "radius": 23.0, "kickSpeed": 980.0, "color": "turquoise", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_lemon_rogue", "type": "pop_bumper", "center": [556.0, 368.0], "radius": 22.0, "kickSpeed": 980.0, "color": "lemon", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.77, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_lower_kicker", "type": "pop_bumper", "center": [546.0, 718.0], "radius": 27.0, "kickSpeed": 1060.0, "color": "pink", "art": "export/bumper_candy.png", "sheet": "bumper_candy", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     # =========================================================================
@@ -234,7 +238,7 @@ def build_layout():
         # OPEN angle (108 deg) tucks 100% flush along wall_plunger_inner (0 balls blocked in Lava Arch!); CLOSED (32 deg) deflects into Lava Gorge!
         {"id": "diverter_lava_gate", "type": "diverter", "pivot": [100.0, 244.0], "length": 34.0, "restAngleDeg": 32.0, "activeAngleDeg": 108.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 32.0, "closed": 32.0, "open": 108.0}},
         {"id": "post_magma_save", "type": "retractable_post", "center": [391.5, 846.0], "radius": 8.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "kickback_caramel_left", "type": "kickback", "center": [104.0, 774.0], "direction": [0.96, 0.28], "speed": 1350.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.82, "offset": [0.0, 0.0], "angle": 106.0}},
+        {"id": "kickback_caramel_left", "type": "kickback", "center": [104.0, 774.0], "direction": [0.96, 0.28], "speed": 1320.0, "kickSpeed": 1320.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.82, "offset": [0.0, 0.0], "angle": 106.0}},
     ]
 
     captive_prism = {
@@ -813,7 +817,7 @@ def build_layout():
             "solid": {"center": [323.5, 196.5], "radius": 27.0},
             "seconds": 0.62,
             "hold": 0.0,
-            "reboundImpulse": 685.0,
+            "reboundImpulse": 980.0,
             "raiseTrigger": "Raises automatically (untimed permanent forge station) whenever ANY Royal Batch reaches 100% Ready OR Magma Thermometer hits 100% OR The Great Sugar Eruption starts; waits until no ball overlaps opening.",
             "lowerTrigger": "Lowers ONLY when you POUR a Ready Batch into hole_cauldron_pour (consuming your forged Anvil Temper + cashing the Foundry Pot and slamming the twin-leaf cast-iron blast doors shut with a steam quench!) OR on ball drain / tilt.",
             "scoring": {
@@ -845,6 +849,7 @@ def build_layout():
     plunger = {
         "id": "plunger_main", "type": "plunger",
         "laneCenterX": 53.0, "laneWidth": 44.0, "restTopY": 656.0, "maxPullUnits": 52.0,
+        "launchSpeedUnitsPerSec": {"min": 910.0, "max": 1880.0},
         "width": 34.0, "rodHeight": 62.0, "springHeight": 52.0,
         "rodSheet": "plunger_rod", "springSheet": "plunger_spring", "layer": "ball_plane",
         "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0},
@@ -1088,7 +1093,7 @@ def build_layout():
         {"id": "flasher_golem_crown", "center": [444.0, 240.0], "color": "lemon", "radius": 12.0},
         {"id": "flasher_vault_imp", "center": [112.0, 550.0], "color": "orange", "radius": 12.0},
         {"id": "flasher_foundry_r", "center": [652.0, 448.0], "color": "pink", "radius": 12.0},
-        {"id": "flasher_wing_left", "center": [106.0, 728.0], "color": "lemon", "radius": 11.0},
+        {"id": "flasher_wing_left", "center": [108.0, 886.0], "color": "lemon", "radius": 11.0},
         {"id": "flasher_kicker_r", "center": [546.0, 666.0], "color": "pink", "radius": 11.0},
         {"id": "flasher_anvil_core", "center": [314.0, 126.0], "color": "orange", "radius": 11.0},
     ]
@@ -1096,8 +1101,9 @@ def build_layout():
         fl.update({"type": "flasher_dome", "art": "export/flashers_and_fx.png", "sheet": "flashers_and_fx", "layer": "fx_over_all", "placement": {"scale": 0.44, "offset": [0.0, 0.0], "angle": 0.0}})
 
     return {
-        "schemaVersion": "3.15",
+        "schemaVersion": "3.16",
         "tableId": "molten_sugar_kingdom",
+        "gameplayFeelFile": "../gameplay_feel.json",
         "title": "Molten Sugar Kingdom",
         "subtitle": "Volcanic Candy Foundry",
         "units": {"width": W, "height": H, "aspect": "3:4", "ballDiameter": BALL_D, "minPathWidth": 34.0},
