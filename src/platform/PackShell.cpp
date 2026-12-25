@@ -1516,7 +1516,7 @@ void PackShell::drawBoardLights(const pack::DesignScreen& where, const PackSkin:
 void PackShell::drawFx(const SDL_FRect& area, bool underBalls) {
   const pack::TableSpec& spec = game_->spec();
   const float scale = area.w / spec.width;
-  const Vec2 shake = shows_.shake();
+  const Vec2 shake = shows_.shake() * spec.presentation.policy.kick.drawn(scale);
   for (const pack::PackShows::FxView& fx : shows_.fx()) {
     if (fx.underBalls != underBalls) {
       continue;
@@ -1585,7 +1585,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
   const pack::TableSpec& spec = game_->spec();
   const float scale = where.w / spec.width;
   // A show's shake moves the picture, not the frame it is seen through.
-  const Vec2 shake = shows_.shake();
+  const Vec2 shake = shows_.shake() * spec.presentation.policy.kick.drawn(scale);
   const SDL_FRect area{where.x + shake.x * scale, where.y + shake.y * scale, where.w, where.h};
   const pack::Presentation& pres = spec.presentation;
   const auto place = [&](float x, float y, float w, float h) {

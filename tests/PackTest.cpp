@@ -4572,7 +4572,7 @@ void packCheckLedRuleFields() {
   CHECK(now.guards.size() == 1 && now.guards[0].tier == 8);
   CHECK(now.guards[0].needs == (pack::BoardRules::kNoTilt | pack::BoardRules::kNotOver));
   const auto& kick = full.presentation.policy.kick;
-  CHECK(kick.present && kick.most == 5.0F && kick.raises && kick.between == 0.5F);
+  CHECK(kick.present && kick.most == 5.0F && kick.between == 0.5F && kick.firm == 0.0F);
 }
 
 // How long what is up stands before a greater one takes its place.
@@ -4755,8 +4755,9 @@ void packCheckDesignRules() {
   CHECK(abyss.rule("skillShot.tiers.soft.points").number() == 500000.0);
 }
 
-// The table's push: one at a time, half a second apart at the least, a
-// stronger one raising the one under way.
+// The table's push: one at a time. A light one keeps half a second from the one
+// before it; a firm one waits for no light one, and of two within a second the
+// second is smaller, so that it is no flash.
 void packCheckShowKick() {
   constexpr std::string_view kShakes = R"(
 {"id": "soft", "trigger": "soft", "seconds": 1, "priority": 5,
@@ -4765,7 +4766,10 @@ void packCheckShowKick() {
  "tracks": [{"shake": {"units": 9, "seconds": 0.2}}]})";
   const pack::TableSpec spec = showSpec(kShakes, R"("showPolicy": {"channels": {"fx": {
     "cameraShake": {"waveform": "single_recoil_kick", "maxAmplitudeUnits": 6,
-      "coalesceDuringCooldown": "higher_amplitude_wins"}}}},)");
+      "majorPreemptsMinorCooldown": true, "majorThresholdUnits": 3, "minorCooldownSec": 0.5,
+      "majorMinIntervalSec": 0.5, "majorFullStrengthCooldownSec": 1,
+      "secondMajorWithinOneSecAmplitudeScale": 0.48,
+      "secondMajorWithinOneSecMaxUnits": 2.8}}}},)");
   // The furthest of each push, and the step it began.
   const auto pushes = [&spec](std::map<int, const char*> at) {
     pack::PackGame game(spec);
@@ -4788,10 +4792,26 @@ void packCheckShowKick() {
   };
   const auto apart = pushes({{1, "soft"}, {31, "soft"}, {59, "soft"}, {62, "soft"}});
   CHECK(apart.size() == 2 && apart[1].first - apart[0].first >= 60);
-  const auto raised = pushes({{1, "soft"}, {4, "hard"}});
-  CHECK(raised.size() == 1 && raised[0].second > 2.5F);
+  // It goes on from where the light one has the table.
+  const auto over = pushes({{1, "soft"}, {4, "hard"}});
+  CHECK(over.size() == 1 && over[0].second > 5.0F);
+  const auto waiting = pushes({{1, "soft"}, {31, "hard"}});
+  CHECK(waiting.size() == 2 && waiting[1].first <= 33 && waiting[1].second > 5.0F);
   const auto weaker = pushes({{1, "hard"}, {4, "soft"}});
   CHECK(weaker.size() == 1 && weaker[0].second > 5.0F);
+  const auto tooSoon = pushes({{1, "hard"}, {40, "hard"}});
+  CHECK(tooSoon.size() == 1);
+  const auto second = pushes({{1, "hard"}, {90, "hard"}});
+  CHECK(second.size() == 2 && second[1].second > 2.0F && second[1].second <= 2.801F);
+  const auto later = pushes({{1, "hard"}, {130, "hard"}});
+  CHECK(later.size() == 2 && later[1].second > 5.0F);
+
+  // On a large screen every push goes that much less far, a small one too.
+  pack::Policy::Kick limited = spec.presentation.policy.kick;
+  CHECK(limited.drawn(1.5F) == 1.0F);  // No limit.
+  limited.mostPoints = 4.5F;
+  CHECK(limited.drawn(0.6F) == 1.0F);  // 3.6 points at the most.
+  CHECK(std::abs(limited.drawn(1.5F) - 0.5F) < 0.001F);
 }
 
 // Balanced lines: no more of them than filling each would make, and none

@@ -415,7 +415,21 @@ struct Policy {
     float back = 2.2F;      // then back, as what is left of the time to this.
     float across = 0.42F;   // Its up and down for its side to side.
     float between = 0.5F;   // From the start of one to the next, at least.
-    bool raises = false;    // A stronger one meanwhile makes the running one so.
+    // One of `firm` units or more (0: they are all alike) waits for no lighter
+    // one, only for the last firm one: `firmApart` seconds at the least, and
+    // within `firmWhole` it is `againShare` of itself, `againMost` at the most.
+    float firm = 0.0F;
+    float firmApart = 0.5F;
+    float firmWhole = 1.0F;
+    float againShare = 0.48F;
+    float againMost = 2.8F;
+    // How far the strongest goes on the screen, in points; 0: as far as it does.
+    float mostPoints = 0.0F;
+
+    // The part of every push that is drawn where a table unit is `scale` points.
+    [[nodiscard]] float drawn(float scale) const noexcept {
+      return mostPoints > 0.0F && most * scale > mostPoints ? mostPoints / (most * scale) : 1.0F;
+    }
   } kick;
   BoardRules board;
   // Status lines for states a table's own readout does not word.

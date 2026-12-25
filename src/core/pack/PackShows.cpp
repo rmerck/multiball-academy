@@ -142,6 +142,7 @@ void PackShows::reset() noexcept {
   gi_ = -1.0F;
   shake_ = {};
   pushUnits_ = 0.0F;
+  firmAt_ = wholeAt_ = 0;
   step_ = 0;
   active_ = {};
   waiting_.fill({});
@@ -1027,26 +1028,39 @@ float timeOut(const Policy::Kick& kick, float seconds) noexcept {
 }
 }  // namespace
 
-// One push at a time: the next begins no sooner than the design allows. Of two
-// at once the stronger is felt, and a stronger one while another runs makes
-// that one so, with no new start.
+// One push at a time. A light one begins no sooner than the design allows after
+// the last. A firm one waits for no light one and starts from where that one has
+// the table; soon after another firm one it comes lighter. Of two at once the
+// stronger is felt.
 void PackShows::push(const Policy::Kick& kick, const Track& t, std::uint64_t step) noexcept {
-  const float units = std::min(t.units, kick.most);
-  if (pushUnits_ <= 0.0F || step - pushAt_ >= stepsOf(kick.between) ||
-      (step == pushAt_ && units > pushUnits_)) {
-    pushAt_ = raisedAt_ = step;
-    pushUnits_ = raisedFrom_ = units;
-    pushSeconds_ = std::min(t.seconds, kick.longest);
-  } else if (kick.raises && units > pushUnits_ && secondsBetween(pushAt_, step) < pushSeconds_) {
-    raisedFrom_ = pushStrength(kick, step);
-    raisedAt_ = step;
-    pushUnits_ = units;
+  const bool here = pushUnits_ > 0.0F && step == pushAt_;
+  const auto within = [step](std::uint64_t at, float seconds) {
+    return at != 0 && at != step + 1 && step + 1 - at < stepsOf(seconds);
+  };
+  float units = std::min(t.units, kick.most);
+  const bool firm = kick.firm > 0.0F && units >= kick.firm;
+  if (firm ? within(firmAt_, kick.firmApart)
+           : pushUnits_ > 0.0F && !here && step - pushAt_ < stepsOf(kick.between)) {
+    return;
   }
-}
-
-float PackShows::pushStrength(const Policy::Kick& kick, std::uint64_t step) const noexcept {
-  const float raised = std::min(1.0F, secondsBetween(raisedAt_, step) / timeOut(kick, pushSeconds_));
-  return raisedFrom_ + (pushUnits_ - raisedFrom_) * raised;
+  if (firm && within(wholeAt_, kick.firmWhole)) {
+    units = std::min(units * kick.againShare, kick.againMost);
+  }
+  if (here && units <= pushUnits_) {
+    return;
+  }
+  if (firm) {
+    firmAt_ = step + 1;
+    if (units >= kick.firm) {
+      wholeAt_ = step + 1;
+    }
+  }
+  if (!here) {
+    pushFrom_ = pushed(kick, step).x;
+  }
+  pushAt_ = step;
+  pushUnits_ = units;
+  pushSeconds_ = std::min(t.seconds, kick.longest);
 }
 
 Vec2 PackShows::pushed(const Policy::Kick& kick, std::uint64_t step) const noexcept {
@@ -1056,9 +1070,8 @@ Vec2 PackShows::pushed(const Policy::Kick& kick, std::uint64_t step) const noexc
   }
   const float out = timeOut(kick, pushSeconds_);
   const float reach =
-      pushStrength(kick, step) *
-      (since < out ? since / out
-                   : std::pow(1.0F - (since - out) / (pushSeconds_ - out), kick.back));
+      since < out ? std::lerp(pushFrom_, pushUnits_, since / out)
+                  : pushUnits_ * std::pow(1.0F - (since - out) / (pushSeconds_ - out), kick.back);
   return {reach, reach * kick.across};
 }
 

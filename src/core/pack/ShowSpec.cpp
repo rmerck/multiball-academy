@@ -1039,8 +1039,17 @@ struct ShowReader {
     p.kick.back = field(kick, "returnExponent", p.kick.back, 0.1, 10.0);
     p.kick.across = field(kick, "yShare", p.kick.across, -10.0, 10.0);
     p.kick.between = field(kick, "minIntervalBetweenShakesSec", p.kick.between, 0.0, 10.0);
-    p.kick.raises = kick["coalesceDuringCooldown"].string().find("higher_amplitude_wins") !=
-                    std::string::npos;
+    if (kick["majorPreemptsMinorCooldown"].boolean()) {
+      p.kick.firm = field(kick, "majorThresholdUnits", 3.0F, 0.0, 200.0);
+      p.kick.between = field(kick, "minorCooldownSec", p.kick.between, 0.0, 10.0);
+      p.kick.firmApart = field(kick, "majorMinIntervalSec", p.kick.firmApart, 0.0, 10.0);
+      p.kick.firmWhole = field(kick, "majorFullStrengthCooldownSec", p.kick.firmWhole, 0.0, 10.0);
+      p.kick.againShare =
+          field(kick, "secondMajorWithinOneSecAmplitudeScale", p.kick.againShare, 0.0, 1.0);
+      p.kick.againMost =
+          field(kick, "secondMajorWithinOneSecMaxUnits", p.kick.againMost, 0.0, 200.0);
+    }
+    p.kick.mostPoints = field(kick, "maxDisplacementPt", 0.0F, 0.0, 200.0);
     const Json& popup = channels["popup"];
     if (popup.isObject()) {
       p.banners = field(popup, "maxBannerSlots", 0.0F, 0.0, 8.0) >= 1.0F;
