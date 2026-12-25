@@ -3782,9 +3782,42 @@
       "hardCapExclPot": 60000000,
       "postPourStateReset": "Immediately upon pouring: Overboil Heat resets to 1X, its 15 s timer cancels, every poured batch is marked poured and emptied (ready to refill next cycle once all 4 are poured), Foundry Pot is cashed out & reset to 3,000,000, Anvil Temper resets to 1X, and rising_lava_anvil quenches and closes flush."
     },
+    "batchProgressTokens": {
+      "countDefinition": "Number of Candy Batches currently Ready OR Poured in the active 4-batch cycle (0..4, displayed in '({count}/4)' and 'BAT {count}/4').",
+      "leftDefinition": "Remaining hits/half-turns of the triggering shot needed to finish THIS batch: ceil((100 - batchProgressPct) / shotIncrementPct) (Caramel Glaze: 2..1 ramps; Magma Brittle: 7..1 bumpers; Royal Fudge: 1 remaining bank; Citrus Candy: 19..1 spinner half-turns when triggered by spinner_peppermint_gorge, or 3..1 caldera hits when triggered by target_caldera_1/2).",
+      "spinnerProgressCalloutCooldownSec": 0.75,
+      "spinnerProgressCalloutRule": "Every spinner half-turn awards +5% Citrus Candy and 35,000 pts immediately, while firing the batch_progress HUD callout at most once every 0.75 s (or immediately on completion -> batch_ready) so fast rips show crisp countdown updates without flooding 19 back-to-back banners."
+    },
+    "batchIndicatorLamps": {
+      "caramel_glaze": [
+        "lamp_shot_licorice_ramp_arrow"
+      ],
+      "magma_brittle": [
+        "lamp_shot_gorge_bumpers_arrow"
+      ],
+      "citrus_candy": [
+        "lamp_shot_overboil_vent_arrow",
+        "lamp_caldera_1",
+        "lamp_caldera_2"
+      ],
+      "royal_fudge": [
+        "group:bank_bake",
+        "group:bank_fud"
+      ],
+      "citrusArrowRule": "Because spinner_peppermint_gorge sits on the Overboil Vent lane, lamp_shot_overboil_vent_arrow blinks slow (1.2 Hz) whenever Citrus Candy is incomplete and the Overboil Vent is not already fast-blinking for Overboil, Extra Ball, Shatter, or Wizard; group:bank_caldera also pulses smooth (1.2 Hz) turquoise."
+    },
     "sugarChain": {
       "windowSec": 5.0,
-      "definition": "Strictly alternating shots from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) hitting distinct major shots (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
+      "flipperSideDetection": "last_flipper_touched_before_shot",
+      "leftFlipperIds": [
+        "flip_left",
+        "flip_left_wing"
+      ],
+      "rightFlipperIds": [
+        "flip_right",
+        "flip_mid_right"
+      ],
+      "definition": "Strictly alternating shots launched from left-side flippers (flip_left or flip_left_wing) <-> right-side flippers (flip_right or flip_mid_right) \u2014 determined by the flipper the ball touched last before hitting a distinct major shot (ramps, holes, spinner, golem, captive cube, lava arch) within 5.0 s.",
       "flatEscalatingBonusPoints": [
         250000,
         500000,
@@ -3853,6 +3886,31 @@
       "armorPlatePoints": 120000,
       "ballSaveSeconds": 16.0,
       "roamingGoldJackpotLanesCount": 2,
+      "roamingGoldJackpotPool": [
+        "ramp_licorice_spiral",
+        "ramp_cauldron_jump",
+        "roll_lava_arch",
+        "hole_overboil_vent",
+        "bumper_gorge"
+      ],
+      "roamingGoldJackpotLamps": [
+        "lamp_shot_licorice_ramp_arrow",
+        "lamp_shot_cauldron_jump_arrow",
+        "lamp_shot_cauldron_arch_arrow",
+        "lamp_shot_overboil_vent_arrow",
+        "lamp_shot_gorge_bumpers_arrow"
+      ],
+      "bumperGorgeSwitches": [
+        "bumper_lava_orange",
+        "bumper_berry_pink",
+        "bumper_mint_turq"
+      ],
+      "roamingGoldJackpotStartIndices": [
+        0,
+        1
+      ],
+      "roamingGoldJackpotAdvanceStep": 2,
+      "roamingGoldJackpotOrderRule": "Starts on indices [0, 1] (ramp_licorice_spiral + ramp_cauldron_jump) and advances both indices by +2 mod 5 on every jackpot:shard hit ([0,1] -> [2,3] -> [4,0] -> [1,2] -> [3,4] -> [0,1]), always lighting 2 fresh lanes with zero immediate repeat. King Caramel's golem core arrow is intentionally excluded because golem hits award the dedicated 3,600,000 Crown Core Double-Up.",
       "roamingGoldJackpotBasePoints": 2200000,
       "roamingShiftOnHit": true,
       "crownCoreDoublesNextRoamingJackpot": true,
@@ -3891,6 +3949,14 @@
         "roll_lava_arch",
         "hole_cauldron_pour"
       ],
+      "volcanoJackpotShots": [
+        "ramp_licorice_spiral",
+        "ramp_cauldron_jump",
+        "roll_lava_arch",
+        "hole_cauldron_pour"
+      ],
+      "volcanoJackpotAwardedOnEveryLitShot": true,
+      "volcanoJackpotRule": "Every hit to any of the 4 litShotArrows immediately awards jackpot:volcano from Shot #1 onward (2M/4M/6M/8M by current escalation level x active Anvil Temper 1X..5X) and increments the 6-shot escalation counter.",
       "startPoints": 800000,
       "ballSaveSeconds": 14.0,
       "litShotsPerBallEscalation": 6,
@@ -3962,7 +4028,9 @@
         "shatter_armor_start"
       ],
       "bossLitShots": [
+        "target_golem_left_fist",
         "target_golem_chest_core",
+        "target_golem_right_fist",
         "ramp_licorice_spiral",
         "ramp_cauldron_jump",
         "rising_lava_anvil"
@@ -3972,6 +4040,11 @@
       "bossDefeatedCrownSupernovaPoints": 75000000,
       "postBossFrenzyName": "CANDY CATACLYSM",
       "postBossFrenzyDurationSec": 45.0,
+      "postBossFrenzyRampShots": [
+        "ramp_licorice_spiral",
+        "ramp_cauldron_jump"
+      ],
+      "postBossFrenzyRampRule": "During 45.0 s Candy Cataclysm, ONLY the two ramps (ramp_licorice_spiral and ramp_cauldron_jump) award jackpot:victory_lap (CATACLYSM RAMP! flat 40,000,000) and step the switch frenzy multiplier (1X -> 2X -> 3X -> 4X). All other switches (including rising_lava_anvil and golem targets) pay 250,000 * frenzy_x.",
       "postBossFrenzyRampJackpotPoints": 40000000,
       "postBossFrenzySwitchBasePoints": 250000,
       "postBossFrenzySwitchMultSteps": [
@@ -4061,9 +4134,14 @@
     "pouredBatchesRepeatable": true,
     "maxExtraBalls": 2,
     "extraBallLitThresholds": [
-      "3_total_batches_poured",
-      "2_shatter_multiballs_started"
+      "every_3rd_batch_poured",
+      "every_2nd_shatter_multiball_started"
     ],
+    "extraBallRepeatingThresholds": {
+      "everyNBatchesPoured": 3,
+      "everyNShatterMultiballsStarted": 2
+    },
+    "extraBallThresholdRule": "Repeating thresholds: EVERY 3rd Batch poured (3, 6, 9, ...) and EVERY 2nd Shatter Multiball started (2, 4, 6, ...) triggers an Extra Ball award. While extraBallsEarnedThisGame < 2 and Extra Ball is not already lit, light Extra Ball at hole_overboil_vent (extra_ball:lit). Once extraBallsEarnedThisGame >= 2 (or if Extra Ball is already lit when another repeating threshold hits), immediately award 4,500,000 Royal Reserve (extra_ball:reserve_points).",
     "extraBallReservePoints": 4500000,
     "maxSimultaneousBalls": 5,
     "resets": {
@@ -4074,7 +4152,7 @@
       "golem_hit_geometry": "Hits register strictly via the 3 radial solid bash-armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) ringing King Caramel's circular basalt throne \u2014 zero angular drop-guarded pockets!"
     },
     "lampStates": {
-      "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter, Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (golem core + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch; steady solid when primed for next Sugar Chain; off when inactive.",
+      "group:shot_arrows": "Blink fast (2.0 Hz) on the 2 active roaming Molten Gold Jackpot lanes during Shatter (pool: licorice ramp, cauldron jump, lava arch, overboil vent, bumper gorge \u2014 excluding golem core), Caldera lit arrows (both ramps + lava arch + cauldron), Batch Pour, or Volcano Boss shots (all 3 golem targets via golem arrow + both ramps + anvil); blink slow (1.2 Hz) when advancing an incomplete Candy Batch (licorice ramp = Caramel Glaze, bumper gorge = Magma Brittle, overboil vent = Citrus Candy via peppermint spinner whenever not fast-blinking for a higher-priority feature); steady solid when primed for next Sugar Chain; off when inactive.",
       "group:shot_pips": "Pip 1 steady after 1 shot on that corridor this ball; Pip 2 steady after 2+ shots; both pulse smooth (1.2 Hz) during Caldera Overflow.",
       "group:batches": "Off at 0% ingredients; pulse smooth (1.2 Hz) while 1%..99% filling; blink fast (2.0 Hz) at 100% Ready to Pour; steady solid once poured in current 4-batch cycle.",
       "group:overboil_mult": "Shows active press-your-luck Overboil Heat (2X/3X/4X) as steady solid; blinks fast (2.0 Hz) during final 4 s boil-over warning; off at 1X.",
@@ -4124,6 +4202,8 @@
   ],
   "momentValues": {
     "batch": "Short Candy Batch label (CARAMEL GLAZE, MAGMA BRITTLE, CITRUS CANDY, or ROYAL FUDGE; max 13 chars)",
+    "count": "In batch_progress: number of Candy Batches currently Ready OR Poured in the active 4-batch cycle (0 to 4, shown as ({count}/4) and BAT {count}/4). In golem_armor_crack: radial armor plates cracked so far (1 to 3).",
+    "left": "In batch_progress: remaining hits/half-turns of the triggering shot needed to finish THIS batch (ceil((100 - batchProgressPct) / shotIncrementPct): 2..1 ramps for Caramel Glaze, 7..1 bumpers for Magma Brittle, 19..1 spinner half-turns or 3..1 caldera hits for Citrus Candy, 1 bank for Royal Fudge). In golem_armor_crack/jackpot:core: remaining armor plates or core hits to next regen.",
     "heat": "Current press-your-luck Overboil Heat multiplier (1, 2, 3, or 4; resets to 1 on Pour or Boil-Over)",
     "temper": "Current Hold-the-Anvil Forge Temper multiplier (1 to 5; consumed back to 1 when pouring a Batch)",
     "total_x": "Combined Batch Pour multiplier (Overboil Heat + Anvil Temper - 1, range 1 to 8)",
@@ -4438,7 +4518,7 @@
     },
     {
       "event": "extra_ball:reserve_points",
-      "when": "Extra ball threshold reached at max extra balls (2); awards 4,500,000 Royal Reserve Bonus",
+      "when": "Repeating extra ball threshold (every 3rd batch poured or every 2nd Shatter started) reached at max extra balls (2) or while Extra Ball is already lit; awards 4,500,000 Royal Reserve Bonus",
       "values": [
         "points"
       ]
@@ -4459,7 +4539,7 @@
     },
     {
       "event": "jackpot:eruption",
-      "when": "Lit Boss shot or Golem Core deals -10% Volcano Core HP for 15,000,000 during Great Sugar Eruption",
+      "when": "Lit Boss shot (any of the 3 Golem targets, either ramp, or rising_lava_anvil) deals -10% Volcano Core HP for 15,000,000 during Great Sugar Eruption",
       "values": [
         "points",
         "hp"
@@ -4483,7 +4563,7 @@
     },
     {
       "event": "jackpot:victory_lap",
-      "when": "Ramp/major jackpot during 45.0 s Candy Cataclysm pays 40,000,000 and steps switch frenzy multiplier (2X -> 3X -> 4X)",
+      "when": "Ramp jackpot (ramp_licorice_spiral or ramp_cauldron_jump) during 45.0 s Candy Cataclysm pays flat 40,000,000 and steps switch frenzy multiplier (2X -> 3X -> 4X)",
       "values": [
         "points",
         "frenzy_x"
