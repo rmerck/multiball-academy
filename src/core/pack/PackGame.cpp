@@ -1514,8 +1514,9 @@ void PackGame::driveParts(const InputState& input) {
     }
   }
 
-  // The plunger: draw while held, launch on release.
-  if (input.plunger && !tilted_) {
+  // The plunger: draw while held, launch on release. It works on a tilted
+  // table too: a ball still on it has to leave, to drain and end the tilt.
+  if (input.plunger) {
     pull_ = std::min(1.0F, pull_ + dt);
   } else {
     if (previous_.plunger && pull_ > 0.0F && ballAwaitingLaunch()) {
