@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "id": "multiball_academy_gameplay_feel",
   "appliesTo": [
     "abyss_carnival",
@@ -611,5 +611,77 @@
       "Flipper blade additive glint, hardBallContactSpark particle burst, and ballTrail hyper-shot width boost above 1,950 u/s",
       "12 ms upperStopEchoClick secondary haptic tap and controller stereo rumble bias"
     ]
+  },
+  "nextUpdatePlan": {
+    "targetBuild": "Next update after App Store review build (v1.1 \u2014 does NOT block frozen review build)",
+    "reason": "Measured in frozen Build 12: a full flipper swing finishes in ~41 ms while human keystrokes average ~116 ms (80-150 ms), so duration-based soft flips are practically unreachable on keyboards; similarly, a touch device lying flat on a table without majorRadius calibration defaults to fixed strength 0.72.",
+    "keyboard": {
+      "primaryFlipKeys": {
+        "left": [
+          "Z",
+          "LeftShift"
+        ],
+        "right": [
+          "Slash",
+          "RightShift"
+        ],
+        "strength": 0.92,
+        "latencyMs": 0,
+        "note": "Zero-latency full arcade power on every press."
+      },
+      "dedicatedSoftFlipKeys": {
+        "left": [
+          "A"
+        ],
+        "right": [
+          "Quote"
+        ],
+        "alternateModifier": "Option/Alt + any primary flip key",
+        "strength": 0.22,
+        "latencyMs": 0,
+        "audioTier": "soft",
+        "note": "Dedicated soft-slap keys sitting directly above Z and / on QWERTY keyboards (plus Option+flip for Shift players) give instant, 100% reliable soft slaps, live catches, and tap passes without fighting a 41 ms swing timer."
+      },
+      "earlyReleaseCutoff": {
+        "enabled": true,
+        "maxDurationMs": 28,
+        "note": "Kept as a physical solenoid detail on ultra-short flicks, but never relied on as the primary soft-flip method."
+      },
+      "howToPlayDesktopUpdateWhenShipped": "Add: SOFT FLIP: A / QUOTE (OR OPTION + FLIP) once these bindings are live in the next update."
+    },
+    "flatTableTouch": {
+      "appliesWhen": "isHandheld == false (device resting flat on a table/desk with negligible CoreMotion jolt)",
+      "primarySignal": {
+        "source": "touch_major_radius_relative_to_personal_baseline",
+        "personalBaselineRadiusPt": {
+          "initialIphonePt": 18.0,
+          "initialIpadPt": 22.0,
+          "emaAlpha": 0.08,
+          "minBaselinePt": 10.0,
+          "maxBaselinePt": 38.0
+        },
+        "flatTableContactMapping": {
+          "softRatio": 0.78,
+          "normalRatio": 1.0,
+          "hardRatio": 1.24,
+          "softStrength": 0.18,
+          "normalStrength": 0.72,
+          "hardStrength": 0.98,
+          "piecewiseLinear": true,
+          "note": "Fingertip feather taps (small contact area) immediately trigger 0.18 soft slaps, normal comfortable presses stay at 0.72 brisk full-table power, and broad firm thumb/pad smacks trigger 0.98 rippers with zero accelerometer movement."
+        }
+      },
+      "secondaryTactileCue": {
+        "source": "touch_zone_vertical_bias_on_coarse_radius_digitizers",
+        "upperZoneSoftBias": -0.14,
+        "lowerButtonHardBias": 0.1,
+        "note": "Light fingertip taps higher in the flipper zone lean gently softer while firm presses squarely on the sculpted flipper pad lean punchier, assisting iPads with coarse majorRadius quantization without ever preventing normal presses from clearing ramps."
+      },
+      "applePencilOrForceOverride": {
+        "enabled": true,
+        "note": "If UITouch.maximumPossibleForce > 0 (e.g. Apple Pencil on iPad), map normalized force directly across [0.15, 1.00]."
+      },
+      "handheldUnchanged": "Handheld CoreMotion jolt mapping (measured 1,297 -> 1,704 -> 2,294 -> 2,654 u/s across strengths 0.05..1.00) stays unchanged."
+    }
   }
 }
