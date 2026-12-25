@@ -68,6 +68,7 @@ enum class MenuCommand : std::uint8_t {
   PlayAgain,
   Sound,
   Music,
+  Tick,  // A swipe turned the list: a light tap in the hand.
   VolumeDown,
   VolumeUp,
   Haptics,
@@ -247,7 +248,10 @@ class Menus {
   void begin(Change change);
   void focusFirst();
   void moveFocus(int step);
-  void step(int delta);      // The carousel.
+  bool step(int delta);      // The carousel; false if it cannot go that way.
+  // The list's cards follow a finger (carouselGesture).
+  [[nodiscard]] const pack::MenuElement* element(std::string_view id) const;
+  [[nodiscard]] MenuResult endSwipe(float x);
   void turn(int delta);      // A page.
   void tab(int index);       // A table's tab.
 
@@ -282,6 +286,14 @@ class Menus {
   Change change_ = Change::None;
   double changed_ = 0.0;
   int carousel_ = 0;  // The list's table.
+  bool swipeable_ = false;  // The finger went down on the cards' band.
+  bool swiping_ = false;    // And has moved far enough to drag them.
+  float downX_ = 0.0F;
+  float drag_ = 0.0F;
+  float lastX_ = 0.0F;  // Where the finger was a moment ago, for its speed.
+  double lastAt_ = 0.0;
+  float settleFrom_ = 0.0F;  // The cards' way still to go after a swipe.
+  double settledAt_ = -10.0;
   int turned_ = 0;    // Which way it last went.
   double turnedAt_ = -10.0;
   int focus_ = -1;    // An element of the top screen.

@@ -76,6 +76,11 @@ void App::followTables() {
       settings_.haptics = !settings_.haptics;
       saveSettings();
       break;
+    case MenuCommand::Tick:
+      if (settings_.haptics) {
+        playHaptic(Haptic::Flipper);
+      }
+      break;
     case MenuCommand::TestHaptics:
       if (settings_.haptics) {
         hapticTest_.start(nowMs());

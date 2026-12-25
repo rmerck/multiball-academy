@@ -782,6 +782,7 @@ void PackShell::act(const MenuResult& result) {
     case MenuCommand::VolumeUp:
     case MenuCommand::Haptics:
     case MenuCommand::TestHaptics:
+    case MenuCommand::Tick:
       request_ = result.command;
       break;
     case MenuCommand::None:
@@ -946,6 +947,13 @@ void PackShell::handleEvent(const SDL_Event& event) {
           press(kMouse, event.button.x, event.button.y);
         } else {
           release(kMouse, event.button.x, event.button.y, false);
+        }
+      }
+      break;
+    case SDL_EVENT_FINGER_MOTION:
+      for (const Touch& touch : touches_) {
+        if (touch.finger == event.tfinger.fingerID && touch.hold == Hold::Menu) {
+          menus_->pointerMove(event.tfinger.x * s.width, event.tfinger.y * s.height);
         }
       }
       break;

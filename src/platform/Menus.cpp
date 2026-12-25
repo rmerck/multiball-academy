@@ -40,6 +40,11 @@ bool pausing(std::string_view name) { return name.starts_with("pause_"); }
 
 bool listing(std::string_view name) { return name.starts_with("table_select"); }
 bool titled(std::string_view name) { return name.starts_with("title"); }
+// carouselGesture: what commits a swipe, and how long the cards settle.
+constexpr float kSwipeSlop = 8.0F;
+constexpr float kSwipeShare = 0.22F;  // Of the card's width.
+constexpr float kFlick = 420.0F;      // Points a second.
+constexpr double kSettle = 0.28;
 // motion.title_intro: ready for taps, and the whole of it.
 constexpr double kIntroReady = 1.4;
 constexpr double kIntroCalm = 0.22;
@@ -390,7 +395,7 @@ const std::vector<std::string>& Menus::licencePages() const {
 bool Menus::visible(const View& view, const pack::MenuElement& e) const {
   const std::string& id = e.id;
   if (e.kind == "tab" && !e.action.table.empty()) {
-    return table(e.action.table) != nullptr;
+    return tableCount() > 1 && table(e.action.table) != nullptr;
   }
   if (listing(view.name)) {
     if (e.visibleWhen == "selectedTable.hasSavedGame") {
@@ -398,9 +403,14 @@ bool Menus::visible(const View& view, const pack::MenuElement& e) const {
       return t != nullptr && t->saved;
     }
     if (id.starts_with("table_pip_")) {
-      return ordinal(id) < tableCount();
+      // One table has no dots; from eight a counter stands for them.
+      return tableCount() > 1 && tableCount() < 8 && ordinal(id) < tableCount();
     }
     if (id == "card_prev" || id == "card_next" || e.action.type == "carousel_step") {
+      if (tableCount() == 2 && e.kind == "table_card_preview") {
+        // Two tables: the neighbour is on its real side only.
+        return id == "card_prev" ? carousel_ == 1 : carousel_ == 0;
+      }
       return tableCount() > 1;
     }
     if (id == "error_banner") {
@@ -445,6 +455,11 @@ bool Menus::visible(const View& view, const pack::MenuElement& e) const {
 }
 
 bool Menus::enabled(const View& view, const pack::MenuElement& e) const {
+  if (e.action.type == "carousel_step" && tableCount() == 2) {
+    // No wrapping with two.
+    const int next = carousel_ + e.action.delta;
+    return next >= 0 && next < 2;
+  }
   if (e.id == "btn_vol_minus") {
     return model_.volume > 0;
   }
@@ -476,13 +491,29 @@ screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
   const bool tabbed = e.kind == "tab" && !e.action.table.empty();
   if (const pack::MenuPage* const p = page(view.name); p != nullptr && (pip || tabbed)) {
     std::vector<float> xs;
+    float end = 0.0F;
     for (const pack::MenuElement& other : p->elements) {
       if (pip ? other.id.starts_with("table_pip_")
               : other.kind == "tab" && !other.action.table.empty()) {
         xs.push_back(other.rect.x);
+        end = std::max(end, other.rect.x + other.rect.w);
       }
     }
-    if (xs.size() > 1) {
+    if (tabbed && xs.size() > 1 && tableCount() > 1 && tableCount() <= 4) {
+      // Equal widths, the tables there are sharing the row.
+      const float left = std::ranges::min(xs);
+      const float gap = std::max(0.0F, (end - left - e.rect.w * static_cast<float>(xs.size())) /
+                                           static_cast<float>(xs.size() - 1));
+      const float n = static_cast<float>(tableCount());
+      const float wide = (end - left - gap * (n - 1.0F)) / n;
+      int at = 0;
+      while (at + 1 < tableCount() && tableId(at) != e.action.table) {
+        ++at;
+      }
+      const float k = wide / e.rect.w;
+      out.x = left + static_cast<float>(at) * (wide + gap) + (r.x - e.rect.x) * k;
+      out.w = r.w * k;
+    } else if (xs.size() > 1) {
       out.x += (xs[1] - xs[0]) * 0.5F * static_cast<float>(std::max(0, 4 - tableCount()));
     }
   }
@@ -987,6 +1018,13 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     // A step of the list: the cards glide one place, the new one coming
     // forward.
     const double since = time_ - turnedAt_;
+    if (isTop && swiping_) {
+      to.x += drag_;
+    } else if (const double settling = time_ - settledAt_;
+               !reduceMotion_ && settling < kSettle) {
+      to.x += settleFrom_ *
+              (1.0F - easeOutCubic(static_cast<float>(settling / kSettle)));
+    }
     if (!reduceMotion_ && since < kCarousel) {
       const float t = easeOutBack(static_cast<float>(since / kCarousel));
       to.x += static_cast<float>(turned_) * to.w * (1.0F - t);
@@ -996,8 +1034,8 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
         scale *= s;
         bright = std::min(1.0F, 0.65F + 0.35F * t);
       }
-    } else if (reduceMotion_ && since < 0.16) {
-      alpha *= static_cast<float>(since / 0.16);
+    } else if (reduceMotion_ && std::min(since, time_ - settledAt_) < 0.18) {
+      alpha *= static_cast<float>(std::min(since, time_ - settledAt_) / 0.18);
     }
   }
   const bool pressedNow = isTop && squashed_ == index && time_ - pressedAt_ < kPressSeconds;
@@ -1121,6 +1159,27 @@ void Menus::render(SDL_Renderer* renderer) const {
   if (stack_.empty()) {
     return;
   }
+  // Drawn last of all: from eight tables, "3 / 12" where the dots were.
+  struct Counter {
+    const Menus& menus;
+    SDL_Renderer* renderer;
+    ~Counter() {
+      const pack::MenuElement* const pip = menus.element("table_pip_0");
+      const int n = menus.tableCount();
+      if (pip == nullptr || n < 8 || !listing(menus.screen())) {
+        return;
+      }
+      const screen::Rect at = menus.fit_.map(pip->rect);
+      pack::MenuText slot;
+      slot.font = "body_ice";
+      slot.size = 13.0F;
+      const std::string words = std::to_string(((menus.carousel_ % n) + n) % n + 1) + " / " +
+                                std::to_string(n);
+      menus.write(renderer, words, slot,
+                  {menus.surface_.width * 0.5F - 60.0F, at.y, 120.0F, at.h}, menus.fit_.scale,
+                  1.0F);
+    }
+  } const counter{*this, renderer};
   // A dialog is drawn over the screen that opened it.
   const auto base = [](const std::vector<View>& s) {
     return s.size() > 1 && s.back().name == kDialog ? s.size() - 2 : s.size() - 1;
@@ -1327,10 +1386,11 @@ void Menus::moveFocus(int by) {
   sound("focus_move");
 }
 
-void Menus::step(int delta) {
-  if (tableCount() < 2) {
+bool Menus::step(int delta) {
+  const int next = carousel_ + delta;
+  if (tableCount() < 2 || (tableCount() == 2 && (next < 0 || next > 1))) {
     sound("disabled_bump");
-    return;
+    return false;
   }
   carousel_ = (carousel_ + delta + tableCount()) % tableCount();
   turned_ = delta;
@@ -1340,6 +1400,48 @@ void Menus::step(int delta) {
   stack_.back().name = "table_select";
   sound("table_switch");
   speak("vo_table_" + selected());
+  return true;
+}
+
+const pack::MenuElement* Menus::element(std::string_view id) const {
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return nullptr;
+  }
+  const auto it = std::ranges::find(p->elements, id, &pack::MenuElement::id);
+  return it == p->elements.end() ? nullptr : &*it;
+}
+
+MenuResult Menus::endSwipe(float x) {
+  swiping_ = false;
+  const pack::MenuElement* const hero = element("card_hero");
+  if (hero == nullptr) {
+    return {};
+  }
+  const double took = time_ - lastAt_;
+  const float speed =
+      took > 0.0 ? (x - lastX_) / static_cast<float>(took) / fit_.scale : 0.0F;
+  const float width = hero->rect.w * fit_.scale;
+  const bool far = std::abs(drag_) >= width * kSwipeShare;
+  const bool flicked = std::abs(speed) >= kFlick && speed * drag_ > 0.0F;
+  settleFrom_ = drag_;
+  settledAt_ = time_;
+  if (!far && !flicked) {
+    return {};
+  }
+  const int way = drag_ < 0.0F ? 1 : -1;
+  if (!step(way)) {
+    return {};
+  }
+  // The card now in the middle starts where it was, one place along.
+  const pack::MenuElement* const next = element("card_next");
+  const float place = next != nullptr ? (next->rect.x + next->rect.w * 0.5F -
+                                         hero->rect.x - hero->rect.w * 0.5F) *
+                                            fit_.scale
+                                      : width;
+  settleFrom_ = drag_ + static_cast<float>(way) * place;
+  turnedAt_ = -10.0;
+  return {MenuCommand::Tick, {}};
 }
 
 void Menus::turn(int delta) {
@@ -1554,9 +1656,30 @@ void Menus::pointerDown(float x, float y) {
     return;
   }
   pressed_ = elementAt(x, y);
+  swiping_ = false;
+  swipeable_ = false;
+  const pack::MenuElement* const hero = element("card_hero");
+  if (hero != nullptr && !stack_.empty() && listing(top().name) && tableCount() > 1) {
+    const screen::Rect band = fit_.map(hero->rect);
+    swipeable_ = y >= band.y && y < band.y + band.h;
+    downX_ = lastX_ = x;
+    lastAt_ = time_;
+    drag_ = 0.0F;
+  }
 }
 
 void Menus::pointerMove(float x, float y) {
+  if (swipeable_) {
+    drag_ = x - downX_;
+    if (!swiping_ && std::abs(drag_) > kSwipeSlop * fit_.scale) {
+      swiping_ = true;
+      pressed_ = -1;
+    }
+    if (time_ - lastAt_ > 0.08) {
+      lastX_ = x;
+      lastAt_ = time_;
+    }
+  }
   if (idiom_ == screen::Idiom::Desktop) {
     const int over = elementAt(x, y);
     if (over >= 0) {
@@ -1568,6 +1691,17 @@ void Menus::pointerMove(float x, float y) {
 
 MenuResult Menus::pointerUp(float x, float y, bool cancelled) {
   const int was = std::exchange(pressed_, -1);
+  swipeable_ = false;
+  if (swiping_) {
+    if (cancelled) {
+      swiping_ = false;
+      settleFrom_ = drag_;
+      settledAt_ = time_;
+      return {};
+    }
+    drag_ = x - downX_;
+    return endSwipe(x);
+  }
   if (cancelled || stack_.empty()) {
     return {};
   }
@@ -1727,7 +1861,7 @@ bool Menus::animating() const noexcept {
   if (stack_.empty()) {
     return false;
   }
-  if (time_ - changed_ < 0.4 || time_ - turnedAt_ < kCarousel || time_ - pressedAt_ < 0.25) {
+  if (swiping_ || time_ - settledAt_ < kSettle || time_ - changed_ < 0.4 || time_ - turnedAt_ < kCarousel || time_ - pressedAt_ < 0.25) {
     return true;
   }
   const std::string& name = stack_.back().name;
