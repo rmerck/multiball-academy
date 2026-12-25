@@ -197,7 +197,14 @@ class PackGame {
   [[nodiscard]] std::string_view status(LiveValues& values) const;
   [[nodiscard]] const std::string& message() const noexcept { return message_; }
   [[nodiscard]] bool ballAwaitingLaunch() const noexcept;
-  [[nodiscard]] float plungerPull() const noexcept { return pull_; }  // 0 to 1.
+  // 0 to 1. A draw let go of stands until the ball it was for has left, so
+  // that a table's rules still know it when they hear of the launch.
+  [[nodiscard]] float plungerPull() const noexcept {
+    if (pending_speed_ > 0.0F) {
+      return pendingPull_;
+    }
+    return strike_.speed > 0.0F && !strike_.autoBall && striking() ? strike_.from : pull_;
+  }
   [[nodiscard]] std::size_t ballCount() const noexcept;
   [[nodiscard]] int ballsQueued() const noexcept { return queued_; }  // Still to serve.
   [[nodiscard]] std::vector<Ball> balls() const;

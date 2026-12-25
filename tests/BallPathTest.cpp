@@ -592,9 +592,32 @@ void outAndDeckCheck() {
   CHECK(steps < 200 && game.score() == caught + 70);
 }
 
+// Rules still know the draw while the rod strikes; a ball not yet at rest on
+// the rod goes at once.
+void strikeCheck() {
+  const std::string json = changed({{R"("elements": [)",
+      R"("ballPath": {"plunger": {"ballRestCenter": [570,1297],
+        "releaseStrike": {"durationSec": 0.05}}}, "elements": [)"}});
+  pack::PackGame game(load(json));
+  run(game, 120);
+  run(game, 30, true);
+  run(game, 1);
+  CHECK(near(game.plungerPull(), 0.25F) && game.ballAt(0)->position.y > 1290.0F);
+  run(game, 12);
+  CHECK(game.plungerPull() == 0.0F && game.ballAt(0)->position.y < 1290.0F);
+  pack::PackGame rolling(load(json));
+  run(rolling, 120);
+  rolling.placeBall(0, {570, 1290}, {0, -200});
+  run(rolling, 30, true);
+  rolling.placeBall(0, {570, 1290}, {0, -200});
+  run(rolling, 2);
+  CHECK(rolling.plungerPull() == 0.0F && rolling.ballAt(0)->position.y < 1288.0F);
+}
+
 }  // namespace
 
 void testBallPath() {
+  strikeCheck();
   outAndDeckCheck();
   slopeCheck();
   ribbonCheck();

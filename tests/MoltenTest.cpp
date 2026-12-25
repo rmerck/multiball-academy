@@ -148,7 +148,8 @@ struct Molten {
       }
       const auto balls = game.balls();
       for (const pack::Ball& b : balls) {
-        if (b.slot != 0) {
+        // One already over the drain is left to finish its way down it.
+        if (b.slot != 0 && b.position.y < hole->center.y - hole->radius) {
           game.placeBall(static_cast<std::size_t>(b.slot), hole->center, {0.0F, 100.0F});
         }
       }

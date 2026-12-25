@@ -1029,6 +1029,13 @@ void PackGame::release(float speed, float pull, bool automatic) {
                             : p.seconds;
   strike_.blow = std::max(1U, steps(static_cast<double>(seconds)));
   strike_.back = steps(static_cast<double>(p.reboundSeconds));
+  // A ball not yet at rest on the rod is not on it: it goes at once, from
+  // where it is, and the rod strikes under it.
+  if (!automatic &&
+      std::ranges::none_of(slots_, [this](const Slot& b) { return onPlunger(b); })) {
+    launch(speed);
+    strike_.speed = 0.0F;  // Sent.
+  }
 }
 
 bool PackGame::striking() const noexcept {
@@ -1060,7 +1067,7 @@ void PackGame::driveStrike() {
         }
       }
       cue("launch");
-    } else {
+    } else if (strike_.speed > 0.0F) {
       launch(strike_.speed);
     }
   }

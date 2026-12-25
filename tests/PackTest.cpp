@@ -277,6 +277,10 @@ void packCheckShippedPlungers() {
       run(game, 1.5);
       const float rest = game.balls()[0].position.y;
       plunge(game, holds[i]);
+      // The rod strikes first (ball path): the climb counts from when it goes.
+      for (int s = 0; s < 60 && rest - game.balls()[0].position.y < 1.0F; ++s) {
+        game.step({});
+      }
       run(game, 0.1);
       early[i] = rest - game.balls()[0].position.y;
       run(game, 1.4);
@@ -387,7 +391,8 @@ void packCheckSavedBallLeaves() {
   CHECK(drain != spec.elements.end());
   game.placeBall(0, drain->center, {});
   bool saved = false;
-  for (int i = 0; i < 6; ++i) {
+  // It is saved as it goes out of sight, up to 0.65 s after it is lost.
+  for (int i = 0; i < 90; ++i) {
     game.step({});
     saved = saved || raised(game, "ball_save");
   }
@@ -534,7 +539,10 @@ struct EndOfBall {
     }
     said.clear();
     for (int i = 0; i < 600; ++i) {
-      game.placeBall(0, drain->center, {0, 100});
+      // Put there once: it takes a moment to roll out of sight.
+      if (game.balls().empty() || game.balls()[0].position.y < drain->center.y - 30.0F) {
+        game.placeBall(0, drain->center, {0, 100});
+      }
       step(before);
       if (drained()) {
         return;
@@ -627,8 +635,11 @@ void packCheckAbyssEndOfBall() {
   CHECK(tilt.game.tilted());
   for (int i = 0; i < 600 && !tilt.game.gameOver(); ++i) {
     const auto& elements = tilt.game.spec().elements;
-    tilt.game.placeBall(0, std::ranges::find(elements, pack::Element::Kind::Drain,
-                                             &pack::Element::kind)->center, {0, 100});
+    const Vec2 at = std::ranges::find(elements, pack::Element::Kind::Drain,
+                                      &pack::Element::kind)->center;
+    if (tilt.game.balls().empty() || tilt.game.balls()[0].position.y < at.y - 30.0F) {
+      tilt.game.placeBall(0, at, {0, 100});
+    }
     tilt.said.clear();
     tilt.step();
   }
