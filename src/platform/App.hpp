@@ -42,6 +42,10 @@
 namespace pinball {
 
 struct AppOptions {
+  // Hands a web address to the system's browser. Empty, nothing is ever
+  // opened: only the game's own entry points set it, so that no test can put
+  // a page on the screen of the person whose machine runs it.
+  std::function<bool(const char*)> openLink;
   // Exit after this many rendered frames. Used by automated smoke tests.
   std::optional<std::uint32_t> frameLimit;
   // Keyboard and a fixed canvas, or touch controls and a canvas that
