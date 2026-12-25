@@ -79,7 +79,7 @@ struct LiveValue {
   std::string_view text;  // Said instead of the number, if not empty.
 };
 struct LiveValues {
-  static constexpr std::size_t kMax = 12;
+  static constexpr std::size_t kMax = 24;
   std::array<LiveValue, kMax> all{};
   std::size_t count = 0;
   // Adds or replaces; past kMax it is left out.
@@ -153,7 +153,15 @@ class PackGame {
   [[nodiscard]] bool countingOut() const noexcept { return overSteps_ > 0; }
   [[nodiscard]] bool tilted() const noexcept { return tilted_; }
   [[nodiscard]] bool ballSaveLit() const noexcept { return saveSteps_ > 0; }
-  [[nodiscard]] double ballSaveSecondsLeft() const noexcept { return saveSteps_ * kStepSeconds; }
+  [[nodiscard]] double ballSaveSecondsLeft() const noexcept {
+    return static_cast<double>(saveSteps_) * kStepSeconds;
+  }
+  // With those still to be served or saved.
+  [[nodiscard]] int ballsInPlay() const noexcept {
+    return static_cast<int>(ballCount()) + queued_;
+  }
+  // The script's status readout: see TableScript::status.
+  [[nodiscard]] std::string_view status(LiveValues& values) const;
   [[nodiscard]] const std::string& message() const noexcept { return message_; }
   [[nodiscard]] bool ballAwaitingLaunch() const noexcept;
   [[nodiscard]] float plungerPull() const noexcept { return pull_; }  // 0 to 1.
@@ -277,6 +285,18 @@ class PackGame {
   [[nodiscard]] std::vector<std::uint8_t> save();
   [[nodiscard]] bool load(std::span<const std::uint8_t> bytes);
 
+  // For a script that owes one more ball after the last has drained (heard
+  // as "drain"). deferEnd() keeps the game open with no ball in play;
+  // serveLastBall() then launches one, with no ball save, and its drain ends
+  // the game as the last did; finishGame() gives up on it instead.
+  [[nodiscard]] bool lastBallDrained() const noexcept { return lastBall_; }
+  // How long the end of ball bonus takes to count out on the board, or 0 if
+  // none was told this step.
+  [[nodiscard]] double bonusCountSeconds() const noexcept;
+  void deferEnd() noexcept { lastBall_ = false; }
+  void serveLastBall();
+  void finishGame();
+
   // For tests: puts a ball somewhere, moving.
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);
 
@@ -346,6 +366,7 @@ class PackGame {
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
+  void holdBall(std::size_t slot, std::size_t hole, float arrived);
   void driveRisers();
   [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
   // Whether a ball in a hole or on a rail is going to come out on it.

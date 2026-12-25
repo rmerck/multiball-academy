@@ -29,6 +29,10 @@ struct TableParts {
   bool ok = false;
 };
 
+// The key in `textures` of the background's shape in greys (how much of a
+// wash each place takes), made for a table whose wash keeps to it.
+inline constexpr const char* kShapeKey = "#shape";
+
 [[nodiscard]] std::optional<pack::TableSpec> readSpec(const AssetLoader& assets,
                                                       const std::string& id, std::string& error);
 

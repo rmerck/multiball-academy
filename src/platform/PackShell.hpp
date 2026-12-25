@@ -252,6 +252,7 @@ class PackShell {
   pack::PackLights lights_;
   pack::SoundBoard sound_;
   pack::PackShows shows_;
+  pack::StatusBoard statusBoard_;
   pack::PackTrail trail_;
   TexturePtr softGlow_;
   TexturePtr starGlow_;

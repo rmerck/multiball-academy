@@ -23,6 +23,7 @@ void runSuites() {
   testLightShow();
   testLaunch();
   testCourses();
+  testMolten();
   testMultiball();
   testNudge();
   testPack();

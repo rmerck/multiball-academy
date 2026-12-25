@@ -887,28 +887,53 @@ void PackGame::step(const InputState& input) {
     // The design: the end of ball bonus runs to completion before game over,
     // after the line that announces it (show_overlap_policy.json).
     lastBall_ = false;
-    const BoardRules& board = spec_.presentation.policy.board;
-    const bool counted = board.bonusSeconds > 0.0F &&
-                         std::ranges::any_of(moments(), [](const Moment& m) {
-                           return m.name == "bonus";
-                         });
-    if (!counted) {
+    const double wait = bonusCountSeconds();
+    if (wait <= 0.0) {
       endGame();
       return;
     }
-    float wait = board.bonusSeconds;
-    for (const Show& show : spec_.shows) {
-      if (std::ranges::find(show.triggers, "drain") == show.triggers.end()) {
-        continue;
-      }
-      for (const Track& track : show.tracks) {
-        if (track.kind == Track::Kind::Message) {
-          wait += track.seconds;
-          break;
-        }
+    overSteps_ = steps(wait);
+  }
+}
+
+double PackGame::bonusCountSeconds() const noexcept {
+  const BoardRules& board = spec_.presentation.policy.board;
+  const bool counted =
+      board.bonusSeconds > 0.0F &&
+      std::ranges::any_of(moments(), [](const Moment& m) { return m.name == "bonus"; });
+  if (!counted) {
+    return 0.0;
+  }
+  float wait = board.bonusSeconds;
+  for (const Show& show : spec_.shows) {
+    if (std::ranges::find(show.triggers, "drain") == show.triggers.end()) {
+      continue;
+    }
+    for (const Track& track : show.tracks) {
+      if (track.kind == Track::Kind::Message) {
+        wait += track.seconds;
+        break;
       }
     }
-    overSteps_ = steps(static_cast<double>(wait));
+  }
+  return static_cast<double>(wait);
+}
+
+void PackGame::serveLastBall() {
+  if (over_ || ballCount() > 0) {
+    return;
+  }
+  serve(0);
+  b2Body_SetLinearVelocity(slots_[0].body,
+                           {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
+                            metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
+  saveSteps_ = 0;
+  cue("launch");
+}
+
+void PackGame::finishGame() {
+  if (!over_) {
+    endGame();
   }
 }
 
@@ -942,6 +967,10 @@ void PackGame::countOut(const InputState& input) {
   if (skipped || --overSteps_ == 0) {
     endGame();
   }
+}
+
+std::string_view PackGame::status(LiveValues& values) const {
+  return script_ && !over_ && !tilted_ ? script_->status(*this, values) : std::string_view();
 }
 
 void PackGame::fire(const std::string& event) { pending_.push_back(event); }
@@ -1229,8 +1258,13 @@ bool PackGame::ballDueOn(const Element& riser) const noexcept {
       // Off the far end, or, short of the crest, perhaps back out of the mouth.
       const Element& rail = spec_.elements[static_cast<std::size_t>(ball.rail)];
       const std::vector<Vec2>& path = ball.diverted ? rail.altPoints : rail.points;
-      return riser.level == 0 && (covers(riser, path.back()) ||
-                                  (ball.along < rail.crest && covers(riser, path.front())));
+      const bool mouth = riser.level == 0 && ball.along < rail.crest && covers(riser, path.front());
+      if (!ball.diverted && !rail.into.empty()) {
+        const Element& hole = spec_.elements[static_cast<std::size_t>(spec_.findElement(rail.into))];
+        return mouth ||
+               (hole.toLevel.value_or(hole.level) == riser.level && covers(riser, hole.exit));
+      }
+      return mouth || (riser.level == 0 && covers(riser, path.back()));
     }
     return false;
   });
@@ -1306,6 +1340,21 @@ void PackGame::driveRails() {
     if (!back && !here.past) {
       b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(here.at.x), metres(here.at.y)}),
                           b2Rot{1.0F, 0.0F});
+      continue;
+    }
+    if (!back && !ball.diverted && !e.into.empty()) {
+      // The far end is in a hole, which has the ball from here.
+      const auto hole = static_cast<std::size_t>(spec_.findElement(e.into));
+      const float arrived = std::abs(ball.speed);
+      ball.rail = -1;
+      ball.level = spec_.elements[hole].level;
+      setLevelFilter(ball.shape, ball.level);
+      ball.inside.assign(spec_.elements.size(), false);
+      ball.inside[hole] = true;
+      if (!tilted_) {
+        fire("rail:" + e.id);
+      }
+      holdBall(slot, hole, arrived);
       continue;
     }
     // Off one end or the other, rolling on the way it was going.
@@ -1518,7 +1567,8 @@ void PackGame::driveParts(const InputState& input) {
       raiseMoment(warnings_ == 1 ? "tilt:warn_1" : "tilt:warn_2");
     }
   }
-  if (warnings_ > 0 && !tilted_ && steps_ % steps(5.0) == 0) {
+  if (warnings_ > 0 && !tilted_ &&
+      steps_ % steps(static_cast<double>(spec_.tiltDecaySeconds)) == 0) {
     --warnings_;
   }
 }
@@ -1541,7 +1591,13 @@ void PackGame::readContacts() {
       const std::size_t index = tag - 1;
       const Element& e = spec_.elements[index];
       Part& part = parts_[index];
-      if (part.cooldown > 0 || part.down || e.kind == Element::Kind::Flipper || tilted_) {
+      if (e.kind == Element::Kind::Flipper) {
+        if (script_ && script_->hearsTouches() && !tilted_) {
+          fire("touch:" + e.id);
+        }
+        continue;
+      }
+      if (part.cooldown > 0 || part.down || tilted_) {
         continue;
       }
       // A riser still coming up is solid, but only one that is up is struck.
@@ -1733,20 +1789,14 @@ void PackGame::driveBalls() {
       if (!entered) {
         continue;
       }
-      parts_[i].struck = steps_ + 1;
       const float arrived = lengthOf(b2Body_GetLinearVelocity(ball.body)) * unitsPerMetre_;
+      if (e.kind == Element::Kind::Hole) {
+        holdBall(slot, i, arrived);
+        break;
+      }
+      parts_[i].struck = steps_ + 1;
       if (!tilted_) {
         fire("enter:" + e.id);
-      }
-      if (e.kind == Element::Kind::Hole) {
-        ball.hole = static_cast<int>(i);
-        ball.held = steps(static_cast<double>(e.holdSeconds));
-        b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
-        b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
-                            b2Rot{1.0F, 0.0F});
-        b2Body_Disable(ball.body);
-        cue("holeIn", e.id, arrived);
-        break;
       }
       cue("sensor", e.id, arrived);
       if (e.toLevel) {
@@ -1758,6 +1808,22 @@ void PackGame::driveBalls() {
       drain(slot);
     }
   }
+}
+
+void PackGame::holdBall(std::size_t slot, std::size_t hole, float arrived) {
+  Slot& ball = slots_[slot];
+  const Element& e = spec_.elements[hole];
+  parts_[hole].struck = steps_ + 1;
+  if (!tilted_) {
+    fire("enter:" + e.id);
+  }
+  ball.hole = static_cast<int>(hole);
+  ball.held = steps(static_cast<double>(e.holdSeconds));
+  b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
+  b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
+                      b2Rot{1.0F, 0.0F});
+  b2Body_Disable(ball.body);
+  cue("holeIn", e.id, arrived);
 }
 
 void PackGame::drain(std::size_t slot) {

@@ -384,6 +384,8 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/PackSave.cpp
   src/core/pack/SoundBoard.cpp
   src/core/pack/scripts/AbyssCarnival.cpp
+  src/core/pack/scripts/MoltenSugar.cpp
+  src/core/pack/scripts/VoltageFang.cpp
   src/core/pack/TableSpec.cpp
   src/core/pack/Wav.cpp
   src/core/Physics.cpp
@@ -758,6 +760,7 @@ if(BUILD_TESTING)
     tests/LoadCurtainTest.cpp
     tests/MenuDesignTest.cpp
     tests/CourseTest.cpp
+    tests/MoltenTest.cpp
     tests/MultiballTest.cpp
     tests/NudgeTest.cpp
     tests/PackTest.cpp

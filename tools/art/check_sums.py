@@ -32,14 +32,15 @@ def main(root, make_all_only=False):
         with open(path, "rb") as f:
             if hashlib.sha256(f.read()).hexdigest() != digest:
                 problems.append("differs: " + name)
-    assets = os.path.join(root, "assets")
-    for base, _, files in os.walk(assets):
-        for file in files:
-            name = os.path.relpath(os.path.join(base, file), root).replace(os.sep, "/")
-            if make_all_only and name.startswith(TABLE_A):
-                continue
-            if name.endswith(".png") and name not in listed:
-                problems.append("not in SHA256SUMS: " + name)
+    # assets_off/ holds the tables that are not offered yet.
+    for folder in ("assets", "assets_off"):
+        for base, _, files in os.walk(os.path.join(root, folder)):
+            for file in files:
+                name = os.path.relpath(os.path.join(base, file), root).replace(os.sep, "/")
+                if make_all_only and name.startswith(TABLE_A):
+                    continue
+                if name.endswith(".png") and name not in listed:
+                    problems.append("not in SHA256SUMS: " + name)
     if problems:
         sys.exit("\n".join(problems))
     print("check_sums: %d file(s) ok" % len(listed))

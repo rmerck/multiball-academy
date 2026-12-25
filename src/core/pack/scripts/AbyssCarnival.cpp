@@ -94,6 +94,9 @@ class AbyssCarnival final : public TableScript {
   void step(PackGame& game) override;
   void archive(Archive& a) override;
   void resumed(PackGame& game) override { common(game); }
+  // For the board's readout between callouts; it changes nothing.
+  [[nodiscard]] std::string_view status(const PackGame& game,
+                                        LiveValues& values) const override;
 
  private:
   [[nodiscard]] bool running(const PackGame& game, Mode m) const {
@@ -315,6 +318,79 @@ class AbyssCarnival final : public TableScript {
   int spireHits_ = 0;                          // Since it last came up.
   double spireVoltageEnds_ = 0.0;              // Its +1X.
 };
+
+std::string_view AbyssCarnival::status(const PackGame& game, LiveValues& values) const {
+  const Presentation& pres = game.spec().presentation;
+  const auto put = [&values](std::string_view key, std::int64_t number) {
+    values.set({key, number, {}});
+  };
+  const auto say = [&values](std::string_view key, std::string_view words) {
+    values.set({key, 0, words});
+  };
+  const auto word = [&pres](std::string_view group, std::string_view name) {
+    std::array<char, 64> key{};
+    std::size_t n = group.copy(key.data(), 32);
+    key[n++] = '.';
+    n += name.copy(key.data() + n, key.size() - n);
+    return pres.statusWord({key.data(), n});
+  };
+  const double now = game.seconds();
+  const auto left = [now](double until) {
+    return static_cast<std::int64_t>(std::ceil(std::max(0.0, until - now)));
+  };
+  put("ball", game.ball());
+  put("balls", game.ballsInPlay());
+  put("bonus_x", bonusStep_ == 0 ? 1 : kBonusSteps[static_cast<std::size_t>(bonusStep_ - 1)]);
+  put("mult", voltage_ + (now < spireVoltageEnds_ ? 1 : 0));
+  if (wizard_) {
+    if (wizardSupers_ >= 2) {
+      return "wizardVictoryActive";  // The laps have no time limit.
+    }
+    say("wizard_name", pres.statusWord("wizardWide"));
+    put("seconds", left(wizardEnds_));
+    say("mode_goal", word("goals", "wizard_finale"));
+    return "wizardActive";
+  }
+  if (game.multiball()) {
+    const std::string_view which = showdown_    ? "showdown"
+                                   : mawBall_   ? "maw"
+                                   : ferrisBall_ ? "ferris"
+                                                : "";
+    say("multiball_name", which.empty() ? std::string_view("MULTIBALL")
+                                        : word("multiballsWide", which));
+    say("multiball_short", which.empty() ? std::string_view("BALLS")
+                                         : word("multiballsStrip", which));
+    say("mode_goal", word("goals", showdown_ ? "showdown_multiball"
+                                   : mawBall_  ? "maw_multiball"
+                                               : "ferris_multiball"));
+    return "multiballActive";
+  }
+  // The hurry-up before any other mode.
+  std::size_t mode = running(game, Surge) ? static_cast<std::size_t>(Surge) : kModes;
+  for (std::size_t m = 0; mode == kModes && m < kModes; ++m) {
+    if (running(game, static_cast<Mode>(m))) {
+      mode = m;
+    }
+  }
+  if (mode < kModes) {
+    say("mode", kModeNames[mode]);
+    say("mode_short", word("modes", kModeMoments[mode]));
+    say("mode_goal", word("goals", mode == JellyRave && superRave_
+                                       ? std::string_view("jelly_rave_finale")
+                                       : std::string_view(kModeMoments[mode])));
+    put("seconds", left(modeEnds_[mode]));
+    if (mode == Surge) {
+      put("hurry_value", surgeValue_);
+      return "hurryUpActive";
+    }
+    return "modeActive";
+  }
+  if (game.isRaised(kSpire)) {
+    put("left", kSpireHits - spireHits_);
+    return "risingSpireActive";
+  }
+  return "idleTableTelemetry";
+}
 
 void AbyssCarnival::archive(Archive& a) {
   a(tick_);

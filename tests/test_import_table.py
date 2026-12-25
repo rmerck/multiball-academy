@@ -15,6 +15,7 @@ def sounds(entry):
     """Converts a design that has this one effect."""
     builder = object.__new__(import_table.Builder)
     builder.files = set()
+    builder.layout = {"tableId": "t"}
     music = [{"id": ident, "file": ident + ".wav"} for ident in import_table.MUSIC.values()]
     return builder.sounds({"sfx": [{"id": "sfx_x", "triggers": ["x"], **entry}], "music": music})
 

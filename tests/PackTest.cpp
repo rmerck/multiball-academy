@@ -279,8 +279,13 @@ void packCheckShippedTables() {
     std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + id + "/table.json");
     const std::string json{std::istreambuf_iterator<char>(file), {}};
     std::string error;
-    CHECK(pack::loadTable(json, error).has_value());
+    const auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
     CHECK(error.empty());
+    // Every file it names is there.
+    for (const std::string& name : spec ? pack::tableFiles(*spec) : std::vector<std::string>{}) {
+      CHECK(std::ifstream(std::string(PINBALL_TABLES_DIR) + "/" + id + "/" + name).good());
+    }
   }
 }
 
@@ -725,9 +730,58 @@ constexpr std::string_view kExitTable = R"json({
   "exit": [300,500], "exitVelocity": [0,400]},
  {"type": "rail", "id": "ramp", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
   "points": [[500,700],[500,500],[300,500]]},
- {"type": "riser", "id": "wreck", "center": [300,500], "radius": 25, "seconds": 0.5}
+ {"type": "riser", "id": "wreck", "center": [300,500], "radius": 25, "seconds": 0.5},
+ {"type": "rail", "id": "jump", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
+  "points": [[60,700],[60,300],[100,200]], "into": "cup"}
+],
+"rules": [
+ {"on": "rail:jump", "do": [{"score": 100}]},
+ {"on": "enter:cup", "do": [{"score": 10}]}
 ]
 })json";
+
+// A rail may end in a hole, which takes the ball and lets it out as its own.
+void packCheckRailIntoHole() {
+  std::string error;
+  const auto spec = pack::loadTable(kExitTable, error);
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  pack::PackGame game(*spec);
+  game.placeBall(0, {60, 710}, {0, -600});
+  game.step({});
+  CHECK(game.balls().at(0).level == 1);
+  game.raise("wreck");
+  bool taken = false;
+  for (int i = 0; i < 400 && !taken; ++i) {
+    game.step({});
+    taken = std::ranges::any_of(game.sounds(), [](const std::string& cue) {
+      return cue.find("holeIn") != std::string::npos;
+    });
+  }
+  CHECK(taken);
+  game.step({});
+  // Held in the cup, on its level, and both the rail and the hole have scored.
+  CHECK(game.score() == 110);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.x == 100.0F && game.balls().at(0).position.y == 200.0F);
+  // What comes up where the cup lets out waits for the ball, on the rail too.
+  CHECK(game.riserHeight(5) == 0.0F);
+  run(game, 0.35);
+  CHECK(game.balls().at(0).position.x > 290.0F && game.balls().at(0).position.y > 500.0F);
+  CHECK(game.score() == 110);
+  // Only a hole will do, named once, and not for a rail that can be diverted.
+  const auto refused = [](std::string_view from, std::string_view to) {
+    std::string text(kExitTable);
+    text.replace(text.find(from), from.size(), to);
+    std::string why;
+    return !pack::loadTable(text, why) && !why.empty();
+  };
+  CHECK(refused(R"("into": "cup")", R"("into": "nowhere")"));
+  CHECK(refused(R"("into": "cup")", R"("into": "wreck")"));
+  CHECK(refused(R"("into": "cup")", R"("into": "cup", "altPoints": [[60,700],[60,300]])"));
+}
 
 void packCheckRiserExits() {
   std::string error;
@@ -1048,6 +1102,50 @@ struct Scripted {
   pack::PackGame game;
   std::unique_ptr<pack::TableScript> script;
 };
+
+// What the board reads between callouts: the script's state and the values its
+// words ask for.
+void packCheckAbyssStatus() {
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+  std::string error;
+  auto spec = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return;
+  }
+  spec->script.clear();  // The test tells the script itself.
+  struct {
+    pack::PackGame game;
+    std::unique_ptr<pack::TableScript> script;
+    void tell(std::string_view event) {
+      script->event(game, event);
+      script->step(game);
+    }
+  } t{pack::PackGame(std::move(*spec)), pack::makeScript("abyss_carnival")};
+  t.tell("start");
+  t.tell("ball");
+  pack::LiveValues values;
+  const auto said = [&values](std::string_view key) {
+    const pack::LiveValue* v = values.find(key);
+    return v != nullptr ? v->text : std::string_view();
+  };
+  CHECK(t.script->status(t.game, values) == "idleTableTelemetry");
+  for (int i = 0; i < 3; ++i) {
+    t.tell("enter:loop_ferris");
+    t.tell("enter:spinner_ferris_orbit");
+  }
+  values = {};
+  CHECK(t.script->status(t.game, values) == "multiballActive");
+  CHECK(said("multiball_name") == "FERRIS MB");
+  CHECK(said("multiball_short") == "FERRIS");
+  CHECK(said("mode_goal") == "FERRIS + RAMPS");
+  // The table's words, else the policy's.
+  const auto& pres = t.game.spec().presentation;
+  CHECK(!pres.status.empty());
+  CHECK(std::ranges::any_of(pres.policy.status, [](const pack::StatusLines& l) {
+    return l.state == "idleTableTelemetry";
+  }));
+}
 
 void packCheckAbyssCombos() {
   Scripted t;
@@ -1459,6 +1557,10 @@ void packCheckAbyssToldAmounts() {
   }
   // A lap pays 5,000,000, not the super just collected.
   CHECK(told(wizard, "enter:hole_maw_lock", "wizard:victory") == 5'000'000);
+  // The board's readout has a state of its own for the untimed laps.
+  pack::LiveValues values;
+  CHECK(wizard.script->status(wizard.game, values) == "wizardVictoryActive");
+  CHECK(values.find("seconds") == nullptr);
 }
 
 void packCheckAbyssWizardAndCheer() {
@@ -2182,6 +2284,18 @@ void packCheckMixerJoins() {
   out = render(late, 4800);
   CHECK(out.back() == 0.0F);
   CHECK(biggestStep(out) < 0.002F);
+}
+
+// "masterGain" is over everything the table plays.
+void packCheckMasterGain() {
+  const pack::SoundMix mix =
+      load(changed(R"("sounds": [)", R"("mix": {"masterGain": 0.5, "sfxGain": 0.8,
+                                            "voiceGain": 1.5}, "sounds": [)"))
+          .mix;
+  CHECK(mix.sfxGain == 0.4F);
+  CHECK(mix.voiceGain == 0.75F);
+  CHECK(mix.musicGain == 0.5F);
+  CHECK(mix.loopGain == 0.5F);
 }
 
 void packCheckSoundBoard() {
@@ -3175,6 +3289,202 @@ void packCheckToyTracks() {
 
 }  // namespace
 
+// Voltage Fang Festival's script on a table of the test's own, with only the
+// elements the test shoots at: its design is not shipped yet.
+pack::TableSpec voltageTable(bool scripted) {
+  const std::string text = std::string(R"json({"format": 1, "id": "voltage", "title": "Voltage",
+"width": 640, "height": 960, "ballDiameter": 22,
+)json") + (scripted ? R"("script": "voltage_fang_festival",)" : "") + R"json(
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "hole", "id": "hole_kaiju_mouth", "center": [300,200], "radius": 20, "hold": 0.3,
+  "exit": [300,400], "exitVelocity": [0,200]},
+ {"type": "target", "id": "target_amp_a", "points": [[100,230],[100,270]]},
+ {"type": "target", "id": "target_amp_m", "points": [[100,330],[100,370]]},
+ {"type": "target", "id": "target_amp_p", "points": [[100,430],[100,470]]}
+]})json";
+  std::string error;
+  auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+// The rules, told what happened by hand.
+struct Voltage {
+  Voltage() : game(voltageTable(false)), script(pack::makeScript("voltage_fang_festival")) {
+    tell("start");
+    tell("ball");
+  }
+  void tell(std::string_view event) {
+    script->event(game, event);
+    script->step(game);
+    note();
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {450, 600}, {});
+      game.step({});
+      script->step(game);
+      note();
+    }
+  }
+  void note() {
+    for (const pack::Moment& m : game.moments()) {
+      seen.emplace(m.name);
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  pack::PackGame game;
+  std::unique_ptr<pack::TableScript> script;
+  std::set<std::string, std::less<>> seen;
+};
+
+void packCheckVoltageBand() {
+  Voltage t;
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(!t.saw("mode_start:band_bass"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("mode_start:band_bass"));
+  // One guitar ramp is not enough: two, or the R-O-K bank.
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(!t.saw("mode_start:band_guitar"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("mode_start:band_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("mode_start:band_vocals"));
+  t.wait(2.0);
+  CHECK(t.saw("multiball_start:full_band"));
+  CHECK(t.game.multiball());
+  // The solo relay, in its order, then the band's super.
+  for (int i = 0; i < 4; ++i) {
+    t.tell("hit:bumper_drum_snare");
+  }
+  CHECK(t.saw("jackpot:solo_drums"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("jackpot:solo_bass"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("jackpot:solo_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("jackpot:solo_vocals"));
+  CHECK(!t.saw("jackpot:band_super"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("jackpot:band_super"));
+}
+
+// The script running as the table's own, the ball put where it has to go.
+struct VoltageGame {
+  VoltageGame() : game(voltageTable(true)) { step(); }
+  void step() {
+    game.step({});
+    for (const pack::Moment& m : game.moments()) {
+      seen.emplace(m.name);
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  void shoot(pinball::Vec2 from, pinball::Vec2 velocity) {
+    game.placeBall(0, from, velocity);
+    for (int i = 0; i < 60; ++i) {
+      step();
+    }
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {450, 600}, {});
+      step();
+    }
+  }
+  void lose() {
+    wait(25.0);  // Past any ball save.
+    seen.erase("drain");
+    for (int i = 0; i < 600 && !saw("drain"); ++i) {
+      game.placeBall(0, {300, 940}, {0, 100});
+      step();
+    }
+    CHECK(saw("drain"));
+  }
+  pack::PackGame game;
+  std::set<std::string, std::less<>> seen;
+};
+
+// The script's last ball encore: the game waits, serves one more, and ends.
+void packCheckVoltageEncore() {
+  VoltageGame t;
+  t.lose();
+  t.wait(6.0);
+  t.lose();
+  t.wait(6.0);
+  // Two bandmates, and the last ball lost: the crowd calls them back.
+  for (const float y : {250.0F, 350.0F, 450.0F}) {
+    t.shoot({120, y}, {-600, 0});
+  }
+  CHECK(t.saw("mode_start:band_bass"));
+  t.shoot({300, 215}, {0, -200});
+  CHECK(t.saw("mode_start:band_vocals"));
+  t.lose();
+  t.wait(12.0);
+  CHECK(t.saw("multiball_start:encore_chant"));
+  CHECK(t.saw("mode_start:encore_ball"));
+  CHECK(!t.game.gameOver());
+  t.lose();
+  t.wait(8.0);
+  CHECK(t.game.gameOver());
+}
+
+// A game saved part-way goes on as the one it was saved from.
+void packCheckVoltageSaved() {
+  pack::PackGame game(voltageTable(true));
+  const auto play = [](pack::PackGame& g, int from, int to) {
+    for (int i = from; i < to; ++i) {
+      pinball::InputState in;
+      in.plunger = i % 600 < 90;
+      in.leftFlipper = i % 170 < 20;
+      g.step(in);
+    }
+  };
+  play(game, 0, 6000);
+  const auto bytes = game.save();
+  CHECK(!bytes.empty());
+  pack::PackGame again(voltageTable(true));
+  CHECK(again.load(bytes));
+  CHECK(again.score() == game.score());
+  play(game, 6000, 7200);
+  play(again, 6000, 7200);
+  CHECK(again.score() == game.score());
+  CHECK(again.ball() == game.ball());
+}
+
+// A riser drawn by points sounds from their middle, a gi key may carry its own
+// colour, and a clear background keeps a wash to what is painted.
+void packCheckPointsRiserAndWash() {
+  std::string error;
+  const auto spec = pack::loadTable(R"json({"format": 1, "id": "r", "title": "R",
+"width": 640, "height": 960, "ballDiameter": 22, "plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "riser", "id": "lift", "points": [[100,100],[140,100],[140,140],[100,140]],
+  "seconds": 0.5}]})json",
+                                    error);
+  CHECK(error.empty() && spec);
+  if (spec) {
+    const auto& lift = spec->elements.at(2);
+    CHECK(lift.center.x == 120.0F && lift.center.y == 120.0F);
+  }
+  const pack::TableSpec lit = showSpec(
+      R"({"id": "g", "trigger": "x", "seconds": 1,
+          "tracks": [{"gi": [[0, 1, "cyan"], [1, 0]]}]})",
+      R"("presentation": {"backgroundTransparency": {"enabled": true}},)");
+  CHECK(lit.presentation.washInShape);
+  CHECK(!lit.shows.empty() && !lit.shows[0].tracks.empty() &&
+        lit.shows[0].tracks[0].keys.at(0).coloured);
+}
+
 // The show table with a flasher, a lamp big enough that its lighting is a
 // flash of the table, and whatever `more` adds.
 pack::TableSpec limiterSpec(std::string_view shows, std::string_view more = {}) {
@@ -3360,6 +3670,7 @@ void testPack() {
   packCheckAudio();
   packCheckMixerJoins();
   packCheckMixerBusy();
+  packCheckMasterGain();
   packCheckSoundBoard();
   packCheckSoundMoments();
   packCheckCueStrength();
@@ -3375,6 +3686,7 @@ void testPack() {
   packCheckTiltAndSprites();
   packCheckSameGameTwice();
   packCheckRails();
+  packCheckRailIntoHole();
   packCheckMechanisms();
   packCheckStuckBall();
   packCheckCuesWithoutFiles();
@@ -3385,6 +3697,7 @@ void testPack() {
   packCheckSpireScore();
   packCheckSpireTimeAndMultiball();
   packCheckSpireSaved();
+  packCheckAbyssStatus();
   packCheckAbyssCombos();
   packCheckAbyssVoltageAndSkill();
   packCheckAbyssTicketsAndMystery();
@@ -3426,6 +3739,10 @@ void testPack() {
   packCheckArrowHalo();
   packCheckTiltForfeitsBonus();
   packCheckShippedTables();
+  packCheckVoltageBand();
+  packCheckVoltageEncore();
+  packCheckVoltageSaved();
+  packCheckPointsRiserAndWash();
   packCheckAbyssEndOfBall();
   packCheckAbyssBonusSkipAndPost();
   packCheckReducedToySpin();

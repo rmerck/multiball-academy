@@ -116,7 +116,9 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
   }
   // And the LED board's.
   const pack::BoardRules& board = spec.presentation.policy.board;
-  for (const pack::Tone tone : {board.title, board.subtitle, board.ticker}) {
+  const pack::StatusStyle& status = board.status;
+  for (const pack::Tone tone : {board.title, board.subtitle, board.ticker, status.line1,
+                                status.line2, status.strip, status.idle, status.hurry}) {
     if (std::ranges::find(tints, tone) == tints.end()) {
       tints.push_back(tone);
     }
@@ -141,6 +143,26 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
   }
   if (masked && !cancelled.load(std::memory_order_relaxed)) {
     decodeDeck(assets, folder, spec, out);
+  } else if (spec.presentation.washInShape) {
+    if (SurfacePtr art = assets.loadSurface(folder + spec.background)) {
+      SurfacePtr white(SDL_ConvertSurface(art.get(), SDL_PIXELFORMAT_RGBA32));
+      if (white) {
+        for (int y = 0; y < white->h; ++y) {
+          auto* p = static_cast<Uint8*>(white->pixels) + static_cast<std::ptrdiff_t>(y) * white->pitch;
+          for (int x = 0; x < white->w; ++x, p += 4) {
+            // The design's "raveTint": as much of the colour as the surface
+            // reflects, so that black paint stays black.
+            const float light = (0.299F * static_cast<float>(p[0]) +
+                                 0.587F * static_cast<float>(p[1]) +
+                                 0.114F * static_cast<float>(p[2])) /
+                                255.0F;
+            const float share = std::clamp((light - 0.028F) / 0.24F, 0.03F, 1.0F);
+            p[0] = p[1] = p[2] = static_cast<Uint8>(share * 255.0F);
+          }
+        }
+        out.uploads.add(out.textures[kShapeKey], std::move(white));
+      }
+    }
   }
   out.ok = !out.uploads.failed();
 }

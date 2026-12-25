@@ -11,6 +11,7 @@ namespace pinball::pack {
 
 class Archive;
 class PackGame;
+struct LiveValues;
 
 class TableScript {
  public:
@@ -25,6 +26,14 @@ class TableScript {
   virtual void step(PackGame& game) = 0;
   // Everything the script remembers, for a saved game.
   virtual void archive(Archive& a) = 0;
+  // Whether "touch:<flipper id>" is heard as a ball meets a flipper.
+  [[nodiscard]] virtual bool hearsTouches() const noexcept { return false; }
+  // The state the table is in, by the name its design's status readout has for
+  // it (empty: none), and the values that readout's words ask for.
+  [[nodiscard]] virtual std::string_view status(const PackGame& /*game*/,
+                                                LiveValues& /*values*/) const {
+    return {};
+  }
   // A saved game is about to be told again: set what moments' words ask for.
   virtual void resumed(PackGame& /*game*/) {}
 };
