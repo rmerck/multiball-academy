@@ -396,7 +396,8 @@ void attachWindow(SDL_Window* window) noexcept {
     // (ipadMinWindowSizePt). SDL's own minimum size does nothing here.
     if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
       uiWindow.windowScene.sizeRestrictions.minimumSize =
-          CGSizeMake(screen::kPadMinWindowWidth, screen::kPadMinWindowHeight);
+          CGSizeMake(static_cast<CGFloat>(screen::kPadMinWindowWidth),
+                     static_cast<CGFloat>(screen::kPadMinWindowHeight));
     }
   }
 }
