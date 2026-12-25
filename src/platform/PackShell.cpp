@@ -432,7 +432,6 @@ void PackShell::unload() noexcept {
   idleSince_ = -1.0;
   transition_ = nullptr;  // It points into the table.
   shows_.reset();
-  covered_.clear();
   trail_.reset();
   game_.reset();
   previousBalls_.fill(std::nullopt);
@@ -538,7 +537,6 @@ void PackShell::arrive() {
   game_ = std::make_unique<pack::PackGame>(std::move(*parts->spec));
   lights_.reset();
   shows_.reset();
-  covered_.clear();
   trail_.reset();
   tintAlpha_ = 0.0F;
   scorePop_ = 0.0F;
@@ -803,9 +801,9 @@ PackSkin::Readout PackShell::readout() const {
     now.rules = &spec.presentation.policy.board;
     now.board = shows_.board();
     now.reduceMotion = reduceMotion_;
-    if (now.board.item != nullptr || now.message == covered_) {
-      now.message.clear();
-    }
+    // The designed display says it all: the game's own words (BALL SAVED,
+    // SHOOT AGAIN, TILT) never reach it, in the breather between two either.
+    now.message.clear();
     now.statusBoard = &statusBoard_;
     // The backbox's second window says the ball and the bonus multiplier
     // ("BALL {ball}  {bonus_x}X", window2BallAndMultiplierFormat).
@@ -1233,12 +1231,6 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
       idleSince_ = -1.0;
     } else if (idleSince_ < 0.0) {
       idleSince_ = game_->seconds();
-    }
-    // What a callout spoke over does not come back when it has gone.
-    if (game_->message().empty()) {
-      covered_.clear();
-    } else if (shows_.board().item != nullptr) {
-      covered_ = game_->message();
     }
     for (std::size_t k = 0; k < game_->sounds().size(); ++k) {
       const std::string& cue = game_->sounds()[k];
@@ -1763,8 +1755,9 @@ void PackShell::drawHud(const pack::PackLayout& where) {
     status += "  EXTRA " + std::to_string(game_->extraBalls());
   }
   std::string_view message = game_->message();
-  if (const pack::BoardItem* item = shows_.board().item; item != nullptr) {
-    message = item->title.data();
+  if (shows_.boarded()) {
+    const pack::BoardItem* const item = shows_.board().item;
+    message = item != nullptr ? std::string_view(item->title.data()) : std::string_view();
   }
   std::string best = "BEST " + std::to_string(std::max(scores_.best(), game_->score()));
   // Until the flippers have been found, say where they are.
