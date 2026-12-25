@@ -19,6 +19,24 @@ struct Duck {
   float releaseSeconds = 0.0F;
 };
 
+// When a change to one of a song's tracks begins: at once, or at the song's
+// next beat or bar.
+enum class At : std::uint8_t { Now, Beat, Bar };
+
+// Whether a track is to be heard, and how it gets there.
+struct TrackSet {
+  bool on = true;
+  At at = At::Now;
+  float fadeSeconds = 0.05F;
+};
+
+// One of the loops a song is made of.
+struct SongLayer {
+  const Clip* clip = nullptr;
+  float gain = 1.0F;
+  bool on = true;  // Heard from the start of the song.
+};
+
 // How one effect is played.
 struct Play {
   float gain = 1.0F;
@@ -40,6 +58,10 @@ class ClipMixer {
   static constexpr std::size_t kMostVoices = 32;
   static constexpr float kPauseFadeSeconds = 0.05F;
   static constexpr std::size_t kLoops = 2;
+  // The most loops one song is made of. They take none of the voices.
+  static constexpr std::size_t kTracks = 8;
+  // A track's fade is never shorter than this.
+  static constexpr float kLeastTrackFade = 0.005F;
   // What the limiter holds the output to.
   static constexpr float kCeiling = 0.98F;
   static constexpr float kCrossfadeSeconds = 0.5F;
@@ -56,6 +78,15 @@ class ClipMixer {
   // Null: fade to silence. The same clip again changes nothing.
   void setMusic(const Clip* clip, float gain, std::size_t loopStart = 0,
                 std::size_t loopEnd = 0) noexcept;
+  // Music made of several loops of one length, all read at one place, so
+  // that they cannot drift. Otherwise as setMusic, of which it is the
+  // general form: a song with the same clips carries on. bpm 0: no beat,
+  // and every change is at once. Beats are counted from the first frame.
+  void setSong(std::span<const SongLayer> layers, float gain, std::size_t loopStart = 0,
+               std::size_t loopEnd = 0, float bpm = 0.0F, int beatsPerBar = 4) noexcept;
+  // Fades one track of the song in or out; the others and the place in the
+  // song are untouched. May be called every frame with the same values.
+  void setTrack(std::size_t track, const TrackSet& set) noexcept;
   void setCrossfade(float seconds) noexcept;
   void setLimits(std::size_t voices, std::size_t callouts, float pauseFadeSeconds) noexcept;
   // Frames of sound made since the mixer began.
@@ -99,8 +130,20 @@ class ClipMixer {
     std::size_t end = 0;
     Stereo last;
   };
-  struct Track {
+  struct Layer {
     const Clip* clip = nullptr;
+    float gain = 1.0F;
+    float level = 1.0F;  // The fade, 0 to 1.
+    float step = 0.0F;   // Of the fade, a frame.
+    bool on = true;
+    bool waiting = false;  // `on` turns over at the next beat or bar.
+    At when = At::Now;
+  };
+  struct Track {
+    std::array<Layer, kTracks> layers{};
+    std::size_t count = 0;  // Zero: no music.
+    double beat = 0.0;      // Frames; zero: none.
+    double bar = 0.0;
     std::size_t at = 0;
     std::size_t loopStart = 0;
     std::size_t loopEnd = 0;

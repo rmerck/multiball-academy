@@ -921,6 +921,8 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
       }
     }
     sound_.step(*game_, &shows_);
+    // Before any change of music, so that a new song starts as asked.
+    sound_.tracks(game_->tracks());
     // A show's "stop" or own music lasts until the table's changes, or the
     // next ball.
     const bool nextBall = showMusic_ && std::ranges::any_of(game_->moments(), [](const auto& m) {

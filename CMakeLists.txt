@@ -760,6 +760,7 @@ if(BUILD_TESTING)
     tests/Sha256Test.cpp
     tests/MusicTest.cpp
     tests/SoundTest.cpp
+    tests/StemsTest.cpp
     tests/TableGeometryTest.cpp
     tests/TargetTest.cpp
     tests/TouchControlsTest.cpp

@@ -229,6 +229,14 @@ struct SoundMix {
   int effectRank = 0;
 };
 
+// One loop of a song made of several (docs/TABLES.md, "Songs in tracks").
+struct Stem {
+  std::string name;
+  std::string file;
+  float gain = 1.0F;
+  bool on = true;  // Heard until a script says otherwise.
+};
+
 struct SoundFile {
   std::string name;  // What Action::Sound and the built-in events call it.
   std::string file;
@@ -236,6 +244,11 @@ struct SoundFile {
   bool music = false;
   std::uint32_t loopStart = 0;  // Frames, music only.
   std::uint32_t loopEnd = 0;    // 0: the end of the file.
+  // Music in tracks, in place of one file: none, or up to ClipMixer::kTracks.
+  std::vector<Stem> stems{};
+  std::size_t firstStem = 0;  // Where they stand among all the table's.
+  float bpm = 0.0F;           // Of music in tracks; 0: no beat.
+  int beatsPerBar = 4;
   // All optional; see docs/TABLES.md. `takes` holds `file` if none is named.
   std::vector<std::string> takes{};
   std::vector<SoundBand> bands{};
@@ -256,6 +269,7 @@ struct SoundFile {
 struct TableSpec {
   std::string id;
   std::string title;
+  std::size_t stemCount = 0;  // Of all the songs in tracks together.
   float width = 0.0F;
   float height = 0.0F;
   float ballRadius = 0.0F;

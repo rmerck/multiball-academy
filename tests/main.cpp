@@ -37,6 +37,7 @@ void runSuites() {
   testSha256();
   testMusic();
   testSound();
+  testStems();
   testTableGeometry();
   testTargets();
   testTouchControls();

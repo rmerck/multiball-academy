@@ -51,6 +51,13 @@ std::uint64_t fingerprint(TableSpec spec) {
   for (Sprite& sprite : spec.sprites) {
     a(sprite.id);
   }
+  // Only where there are songs in tracks: other tables' saves stand.
+  for (SoundFile& sound : spec.sounds) {
+    for (Stem& stem : sound.stems) {
+      a(sound.name);
+      a(stem.name);
+    }
+  }
   return hashed(a.bytes());
 }
 
@@ -173,6 +180,11 @@ void PackGame::archive(Archive& a) {
   }
 
   a(music_);
+  // Nothing on a table with no song in tracks. A restored song starts from
+  // its beginning with these already in force.
+  for (TrackSet& track : tracks_) {
+    a(track.on);
+  }
   a(message_);
   a(previous_.leftFlipper);
   a(previous_.rightFlipper);

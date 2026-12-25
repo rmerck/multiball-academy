@@ -107,6 +107,27 @@ A loop has `"loop": true` and the name `ball_rolling` (the fastest ball loose on
 
 Music has `"music": true`.
 
+### Songs in tracks
+
+A music entry may be several loops of one song in place of one `file`:
+
+```json
+{"name": "main", "music": true, "bpm": 136, "beatsPerBar": 4, "loopStart": 0, "loopEnd": 0,
+ "stems": [{"name": "drums", "file": "main_drums.wav", "gain": 1.0, "on": true},
+           {"name": "bass", "file": "main_bass.wav", "on": false}]}
+```
+
+One to eight stems. They are read at one place in the song, so they start on the same sample and stay together through pause, the background, a change of audio output and a change of which are heard. `on` (default true) says whether a stem is heard until a script says otherwise. A script calls `PackGame::setTrack(song, stem, on, at, fadeSeconds)`: `at` is `At::Now` (default), `At::Beat` or `At::Bar`, and the fade (default 0.05 s, never under 0.005) is linear and begins there. Asking for the old state again before the beat or bar arrives takes the request back. Stems use none of `maxVoices`. A saved game keeps which stems are on; the song starts again from its beginning.
+
+What the files must be:
+
+- All stems of a song at one sample rate and of exactly the same number of frames, or the table does not load. Use 48000 Hz; 16 or 24 bit PCM or 32 bit float; mono or stereo (they may differ).
+- Exported from one session from the same start, so that frame 0 is the same moment in each.
+- `loopStart` and `loopEnd` are in the files' frames and hold for every stem. Each stem must loop without a click by itself.
+- Beats are counted from frame 0 at exactly `bpm`: a beat is 2880000 / `bpm` frames at 48 kHz. Make the loop (and any lead-in before `loopStart`) a whole number of bars, to the nearest frame.
+- The stems are summed: leave headroom, or the limiter turns the whole output down.
+- Files are held in memory unpacked: 23 MB a minute for a stereo stem, 11.5 MB for a mono one.
+
 `mix`, at the table's top level: `sfxGain`, `musicGain`, `voiceGain`, `loopGain` (each times the sound's own), `musicCrossfadeSec` or `crossfade` (equal power, default 0.5), `pauseFadeSec` (0.05), `maxVoices` (24, up to 32), `maxConcurrentCallouts` (1), `duckMusicDbOnCallout`, `duckAttackSec` and `duckReleaseSec` (for a line with no `duckMusic`), and `priorityOrder`: of `callout` and `mechanical`, the one named first gives way last.
 
 ## Rules

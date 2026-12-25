@@ -34,6 +34,12 @@ float read(const Clip& clip, double at, std::size_t channel) noexcept {
                           part * (3.0F * (b - c) + d - a)));
 }
 
+// Whether the frame is the one nearest a whole number of periods.
+bool onGrid(std::size_t frame, double period) noexcept {
+  const double periods = std::round(static_cast<double>(frame) / period);
+  return std::llround(periods * period) == static_cast<long long>(frame);
+}
+
 }  // namespace
 
 void ClipMixer::release(Stereo& last) noexcept {
@@ -133,12 +139,21 @@ void ClipMixer::setCrossfade(float seconds) noexcept { crossfade_ = std::max(0.0
 
 void ClipMixer::setMusic(const Clip* clip, float gain, std::size_t loopStart,
                          std::size_t loopEnd) noexcept {
-  if (clip == current_.clip) {
+  const SongLayer one{clip};
+  setSong(std::span(&one, clip == nullptr ? 0U : 1U), gain, loopStart, loopEnd);
+}
+
+void ClipMixer::setSong(std::span<const SongLayer> layers, float gain, std::size_t loopStart,
+                        std::size_t loopEnd, float bpm, int beatsPerBar) noexcept {
+  layers = layers.first(std::min(layers.size(), kTracks));
+  if (layers.size() == current_.count &&
+      std::ranges::equal(layers, std::span(current_.layers).first(current_.count), {},
+                         &SongLayer::clip, &Layer::clip)) {
     return;
   }
-  if (current_.clip != nullptr) {
+  if (current_.count != 0) {
     // A free place to fade out in, or else the quietest one's.
-    auto place = std::ranges::find(leaving_, nullptr, &Track::clip);
+    auto place = std::ranges::find(leaving_, std::size_t{0}, &Track::count);
     if (place == leaving_.end()) {
       place = std::ranges::min_element(leaving_, {}, &Track::fade);
       release(place->last);
@@ -146,12 +161,55 @@ void ClipMixer::setMusic(const Clip* clip, float gain, std::size_t loopStart,
     *place = current_;
   }
   current_ = {};
-  if (clip == nullptr || clip->samples.empty()) {
+  // The shortest loop sets the length; a table's songs are checked for one
+  // length before they get here.
+  std::size_t size = 0;
+  for (const SongLayer& layer : layers) {
+    if (layer.clip != nullptr && !layer.clip->samples.empty()) {
+      size = size == 0 ? layer.clip->frames() : std::min(size, layer.clip->frames());
+    }
+  }
+  if (size == 0) {
     return;
   }
-  const std::size_t size = clip->frames();
+  for (std::size_t i = 0; i < layers.size(); ++i) {
+    const SongLayer& from = layers[i];
+    Layer& to = current_.layers[i];
+    to.clip = from.clip != nullptr && !from.clip->samples.empty() ? from.clip : nullptr;
+    to.gain = from.gain;
+    to.on = from.on;
+    to.level = from.on ? 1.0F : 0.0F;
+  }
+  current_.count = layers.size();
   const std::size_t end = loopEnd == 0 || loopEnd > size ? size : loopEnd;
-  current_ = {clip, 0, loopStart < end ? loopStart : 0, end, gain, 0.0F, {}};
+  current_.loopStart = loopStart < end ? loopStart : 0;
+  current_.loopEnd = end;
+  current_.gain = gain;
+  if (bpm > 0.0F) {
+    current_.beat = static_cast<double>(kClipRate) * 60.0 / static_cast<double>(bpm);
+    current_.bar = current_.beat * std::max(1, beatsPerBar);
+  }
+}
+
+void ClipMixer::setTrack(std::size_t track, const TrackSet& set) noexcept {
+  if (track >= current_.count) {
+    return;
+  }
+  Layer& layer = current_.layers[track];
+  layer.step = 1.0F / (std::max(kLeastTrackFade, set.fadeSeconds) * kRate);
+  layer.waiting = false;
+  if (set.on == layer.on) {
+    return;
+  }
+  const double period = set.at == At::Bar    ? current_.bar
+                        : set.at == At::Beat ? current_.beat
+                                             : 0.0;
+  if (period > 0.0) {
+    layer.waiting = true;
+    layer.when = set.at;
+  } else {
+    layer.on = set.on;
+  }
 }
 
 void ClipMixer::stop() noexcept {
@@ -234,13 +292,27 @@ ClipMixer::Stereo ClipMixer::mix() noexcept {
 
   // Equal power across a change of music, so that it does not sag between.
   const auto play = [this, &out](Track& track) {
-    const Clip& clip = *track.clip;
     const float shape =
         track.fade >= 1.0F ? 1.0F : std::sin(track.fade * std::numbers::pi_v<float> / 2.0F);
     const float level = track.gain * shape * musicVolume_ * duck_;
-    const float left = clip.samples[track.at * clip.channels];
-    const float right = clip.channels > 1 ? clip.samples[track.at * clip.channels + 1] : left;
-    track.last = {left * level, right * level};
+    Stereo sum;
+    for (std::size_t i = 0; i < track.count; ++i) {
+      Layer& layer = track.layers[i];
+      if (layer.waiting &&
+          onGrid(track.at, layer.when == At::Bar ? track.bar : track.beat)) {
+        layer.on = !layer.on;
+        layer.waiting = false;
+      }
+      if (layer.clip != nullptr && layer.level > 0.0F) {
+        const Clip& clip = *layer.clip;
+        const float left = clip.samples[track.at * clip.channels];
+        const float right = clip.channels > 1 ? clip.samples[track.at * clip.channels + 1] : left;
+        sum.left += left * layer.gain * layer.level;
+        sum.right += right * layer.gain * layer.level;
+      }
+      layer.level = std::clamp(layer.level + (layer.on ? layer.step : -layer.step), 0.0F, 1.0F);
+    }
+    track.last = {sum.left * level, sum.right * level};
     out.left += track.last.left;
     out.right += track.last.right;
     if (++track.at >= track.loopEnd) {
@@ -248,12 +320,12 @@ ClipMixer::Stereo ClipMixer::mix() noexcept {
     }
   };
   const float step = 1.0F / (crossfade_ * kRate);
-  if (current_.clip != nullptr) {
+  if (current_.count != 0) {
     current_.fade = std::min(1.0F, current_.fade + step);
     play(current_);
   }
   for (Track& track : leaving_) {
-    if (track.clip == nullptr) {
+    if (track.count == 0) {
       continue;
     }
     track.fade -= step;
