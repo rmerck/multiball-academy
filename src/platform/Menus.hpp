@@ -125,6 +125,8 @@ class Menus {
   // owner holds the ball until then.
   void leave();
   [[nodiscard]] bool leaving() const noexcept { return change_ == Change::Leave && shown(); }
+  // A press acts on the page: its pictures are in and its intro is over.
+  [[nodiscard]] bool takingPresses() const noexcept { return shown() && !introducing(); }
   // How far the curtain's card_punch_bloom is, 0 to 1; 0 with none.
   void punch(float through) noexcept { punch_ = through; }
   // Its button_actuate ring, how far through; negative with none.

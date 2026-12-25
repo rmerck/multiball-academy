@@ -126,6 +126,10 @@ class PackShell {
   [[nodiscard]] bool onMainPage() const noexcept {
     return screen_ == Screen::Picker && menus_->screen().starts_with("title");
   }
+  // The menus are up and a press acts on them.
+  [[nodiscard]] bool menusTakingPresses() const noexcept {
+    return screen_ == Screen::Picker && menus_->takingPresses();
+  }
   // A table has been chosen and is being read.
   [[nodiscard]] bool loading() const noexcept { return screen_ == Screen::Loading; }
   // Nothing on screen moves, and nothing is being read, until the next event.

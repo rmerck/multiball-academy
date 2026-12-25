@@ -3109,7 +3109,7 @@ MenuResult Menus::press(int index) {
 }
 
 MenuResult Menus::pressed(int index) {
-  if (stack_.empty() || index < 0 || leaving()) {
+  if (stack_.empty() || index < 0 || leaving() || introDue_) {
     return {};
   }
   const View view = top();
@@ -3285,7 +3285,11 @@ void Menus::pointerDown(float x, float y) {
   keyboard_ = false;
   (void)dismissError();
   if (introducing()) {
-    skipIntro();
+    // Until the pictures are in there is no page to have touched, and its
+    // intro has not begun to be skipped.
+    if (!introDue_) {
+      skipIntro();
+    }
     pressed_ = -1;
     return;
   }
@@ -3391,7 +3395,10 @@ MenuResult Menus::key(const SDL_KeyboardEvent& event) {
   }
   const SDL_Keycode k = event.key;
   if (introducing()) {
-    skipIntro();
+    // As for a touch: keys wait for the pictures.
+    if (!introDue_) {
+      skipIntro();
+    }
     return {};
   }
   const std::string name = top().name;

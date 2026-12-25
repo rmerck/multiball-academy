@@ -246,6 +246,10 @@ class App {
     // The last move of VoiceOver's focus asked of the system, and the label
     // of the element it went to; how many such moves there have been.
     AccessibilityMove accessibilityMove;
+    // The designed menus are up and a press acts on them, or a table from
+    // a file is being played.
+    bool menusTakingPresses;
+    bool tablePlaying;
   };
   [[nodiscard]] Status status() const;
   // How many frames a standing picture is drawn for after each event.

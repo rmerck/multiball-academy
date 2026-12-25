@@ -2523,6 +2523,21 @@ void testLoopRate() {
   setAudioDriver("dummy");
 }
 
+// Runs frames until the app says so, however long the loading threads take.
+template <typename Ready>
+bool framesUntil(App& app, Ready ready) {
+  const Uint64 until = SDL_GetTicks() + 60'000;
+  while (!ready(app.status())) {
+    if (app.frame() != FrameResult::Continue || SDL_GetTicks() > until) {
+      return false;
+    }
+    SDL_Delay(5);  // The loading threads' turn.
+  }
+  return true;
+}
+bool takingPresses(const App::Status& status) { return status.menusTakingPresses; }
+bool tablePlaying(const App::Status& status) { return status.tablePlaying; }
+
 // As the game is built: the designed main page, Flight Academy started from
 // it, and the designed pause over that table.
 void testDesignedFront() {
@@ -2533,19 +2548,14 @@ void testDesignedFront() {
   if (!app) {
     return;
   }
-  // The menus' pictures are read on a thread of their own.
-  const auto settle = [&app] {
-    for (int i = 0; i < 300; ++i) {
-      if (!frames(*app, 1)) {
-        return;
-      }
-      SDL_Delay(10);
-    }
-  };
-  settle();
+  // The menus' pictures are read on a thread of their own, and keys wait for
+  // them: this early press does nothing.
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  CHECK(app->status().frontOpen);
+  CHECK(framesUntil(*app, takingPresses));
   CHECK(app->status().steps == 0);
   // Return on the main page is PLAY: Flight Academy begins.
-  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
   key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
   CHECK(frames(*app, 30));
   CHECK(!app->status().frontOpen && app->status().steps > 0);
@@ -2586,13 +2596,11 @@ void testWithoutFlightAcademy() {
     if (!app) {
       return;
     }
-    for (int i = 0; i < 300 && app->frame() == FrameResult::Continue; ++i) {
-      SDL_Delay(10);
-    }
+    CHECK(framesUntil(*app, takingPresses));
     // F2 and Return start the one table there is, never the classic one.
     key(*app, SDLK_F2, SDL_SCANCODE_F2);
     key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
-    CHECK(frames(*app, 60));
+    CHECK(framesUntil(*app, tablePlaying));
     CHECK(app->status().steps == 0);
   }
   CHECK(read(game) == kept);
@@ -2615,10 +2623,11 @@ void testPausedTableFinishesItsSound() {
       SDL_Delay(5);  // The loading thread's turn.
     }
   };
-  run(60);  // The main page's pictures.
+  CHECK(framesUntil(*app, takingPresses));
   key(*app, SDLK_RIGHT, SDL_SCANCODE_RIGHT);  // To the table from a file.
   key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
-  run(800);  // Read behind the curtain, then on the table with its music.
+  CHECK(framesUntil(*app, tablePlaying));  // Read behind the curtain.
+  run(100);
   CHECK(app->status().soundAudible);
   CHECK(app->status().steps == 0);  // The classic table's: never begun.
   key(*app, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);

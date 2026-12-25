@@ -810,6 +810,8 @@ App::Status App::status() const {
   status.frontOpen = frontOpen_;
   status.front = front_.state();
   status.introDone = introDone();
+  status.menusTakingPresses = packs_ && packs_->menusTakingPresses();
+  status.tablePlaying = packs_ && packs_->playing();
   status.attractSteps = attractSteps_;
   status.attractGames = attractGames_;
   status.guideOpen = guideOpen_;
