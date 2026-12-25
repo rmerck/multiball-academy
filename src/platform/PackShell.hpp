@@ -253,6 +253,8 @@ class PackShell {
   std::unique_ptr<BackgroundJob> tableJob_;
   std::unique_ptr<Menus> menus_;
   std::unique_ptr<BackgroundJob> menuJob_;  // Null once the menus are ready.
+  // The picture iOS showed while the app started, until the menus are in.
+  TexturePtr launchArt_;
   pack::LoadCurtain motion_;
   // The wings between a table's menus and the main one, and what waits under
   // them (None once it is done).

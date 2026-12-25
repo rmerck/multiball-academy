@@ -91,7 +91,7 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("frameIndex", "f"), ("fitMode", "fit"), ("tableId", "table"),
                        ("dimFactor", "dim"), ("artSlotNorm", "slot"), ("rgba", "rgba"),
                        ("dimAlpha", "veil"), ("voiceOverLabel", "say"), ("stateLabels", "labels"),
-                       ("clipRectPt", "clip"),
+                       ("clipRectPt", "clip"), ("stageEdgeFadePt", "fade"),
                        ("xByPageCountPt", "xs"), ("rotationDegPerSec", "spin"),
                        ("innerNorm", "inner"), ("hasBakedBackglassTitle", "baked"),
                        ("depthShadeRgb", "shade"), ("textTemplateSingle", "one"), ("zoneCutoutRectsPt", "cut")):
@@ -282,6 +282,8 @@ def main() -> int:
         name = Path(ui["iosLaunchScreen"][key]).name
         shutil.copyfile(interface / ui["iosLaunchScreen"][key], launch / name)
         strip_metadata(launch / name)
+        # The game draws it too, until its menus are in.
+        shutil.copyfile(launch / name, out / name)
         images.append({"idiom": idiom, "filename": name, "scale": "1x"})
     (launch / "Contents.json").write_text(json.dumps(
         {"images": images, "info": {"author": "xcode", "version": 1}}, indent=2) + "\n")

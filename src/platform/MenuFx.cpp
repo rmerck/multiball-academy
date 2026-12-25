@@ -260,17 +260,23 @@ void Menus::drawVolumeLights(SDL_Renderer* renderer, const SDL_FRect& first, flo
 }
 
 // The spinning ball that marks the keyboard's place, and its glint.
-void Menus::drawMarker(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const {
+void Menus::drawMarker(SDL_Renderer* renderer, const SDL_FRect& to, float alpha, bool row) const {
   SDL_Texture* const art = picture("anim_pinball_spin.png");
   float w = 0.0F;
   float h = 0.0F;
   if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
     return;
   }
-  const float bob = reduceMotion_ ? 0.0F : 2.2F * std::sin(static_cast<float>(time_) * kTau * 1.2F);
+  const float bob = reduceMotion_ ? 0.0F
+                                  : (row ? 2.0F : 2.2F) *
+                                        std::sin(static_cast<float>(time_) * kTau * 1.2F);
   const float side = 20.0F * fit_.scale;
   const SDL_FRect from{0.0F, 0.0F, w / 4.0F, h};
-  const SDL_FRect at{to.x - 26.0F * fit_.scale, to.y + (to.h - side) * 0.5F + bob, side, side};
+  // horizontalRowPlacement: centred 12 pt above, else 26 pt to the left.
+  const SDL_FRect at =
+      row ? SDL_FRect{to.x + (to.w - side) * 0.5F, to.y - 12.0F * fit_.scale - side * 0.5F + bob,
+                      side, side}
+          : SDL_FRect{to.x - 26.0F * fit_.scale, to.y + (to.h - side) * 0.5F + bob, side, side};
   SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
   renderPictureRotated(renderer, art, &from, &at, reduceMotion_ ? 0.0 : 180.0 * time_, nullptr,
                        SDL_FLIP_NONE);
@@ -330,30 +336,45 @@ void Menus::drawConfetti(SDL_Renderer* renderer) const {
     Rgb tint;
   };
   static constexpr std::array<Wave, 5> kWaves{{
-      {0.34, 1.40, Fx::Confetti, 0.29F, 0.30F, -0.04F, 0.22F, 0.14F, 0.28F, 0.45F, 1.35F, 0.35F,
+      {0.26, 0.96, Fx::Confetti, 0.24F, 0.20F, -0.04F, 0.06F, 0.04F, 0.24F, 0.42F, 1.18F, 0.35F,
        -18.0F, 26.0F, {255, 220, 95}},
-      {0.38, 1.40, Fx::Confetti, 0.71F, 0.30F, 0.04F, 0.22F, 0.14F, 0.28F, 0.45F, 1.35F, 0.35F,
+      {0.30, 0.96, Fx::Confetti, 0.76F, 0.20F, 0.04F, 0.06F, 0.04F, 0.24F, 0.42F, 1.18F, 0.35F,
        18.0F, -26.0F, {0, 240, 255}},
-      {0.96, 1.25, Fx::Spark, 0.50F, 0.27F, 0.0F, 0.15F, 0.08F, 0.26F, 0.40F, 1.30F, 0.30F, 0.0F,
+      {0.62, 0.88, Fx::Spark, 0.50F, 0.17F, 0.0F, 0.04F, 0.03F, 0.22F, 0.38F, 1.15F, 0.30F, 0.0F,
        32.0F, {255, 115, 225}},
-      {1.65, 1.30, Fx::Confetti, 0.34F, 0.32F, -0.05F, 0.20F, 0.15F, 0.30F, 0.50F, 1.42F, 0.35F,
+      {1.02, 0.85, Fx::Confetti, 0.28F, 0.21F, -0.04F, 0.05F, 0.04F, 0.24F, 0.42F, 1.18F, 0.35F,
        -22.0F, 24.0F, {255, 235, 120}},
-      {1.69, 1.30, Fx::Confetti, 0.66F, 0.32F, 0.05F, 0.20F, 0.15F, 0.30F, 0.50F, 1.42F, 0.35F,
+      {1.06, 0.84, Fx::Confetti, 0.72F, 0.21F, 0.04F, 0.05F, 0.04F, 0.24F, 0.42F, 1.18F, 0.35F,
        22.0F, -24.0F, {120, 255, 210}},
   }};
   const screen::Rect m = fit_.map(cabinet->rect);
-  for (const Wave& w : kWaves) {
-    const float u = ease::share(shownFor(), w.at, w.length);
-    if (u <= 0.0F || u >= 1.0F) {
-      continue;
+  // clipMaxYNormInElement: nothing falls past it, onto the letters; the last
+  // of the way there fades, in steps.
+  constexpr int kBands = 4;
+  const float floor = m.y + 0.44F * m.h;
+  const float soft = 14.0F * fit_.scale;
+  for (int band = 0; band <= kBands; ++band) {
+    const float top = band == 0 ? 0.0F : floor - soft + soft * static_cast<float>(band - 1) / kBands;
+    const float bottom = band == 0 ? floor - soft : top + soft / kBands;
+    const float solid = band == 0 ? 1.0F : 1.0F - (static_cast<float>(band) - 0.5F) / kBands;
+    const int from = static_cast<int>(std::lround(top));
+    const SDL_Rect clip{0, from, static_cast<int>(std::ceil(surface_.width)),
+                        static_cast<int>(std::lround(bottom)) - from};
+    SDL_SetRenderClipRect(renderer, &clip);
+    for (const Wave& w : kWaves) {
+      const float u = ease::share(shownFor(), w.at, w.length);
+      if (u <= 0.0F || u >= 1.0F) {
+        continue;
+      }
+      const auto dt = static_cast<float>(shownFor() - w.at);
+      const float side = std::min(m.w, m.h) * w.size * std::lerp(w.from, w.to, ease::outCubic(u));
+      fx(renderer, w.sprite, m.x + (w.x + w.driftX * u) * m.w,
+         m.y + (w.y + w.driftY * u + 0.5F * w.gravity * dt * dt) * m.h, side, side,
+         solid * std::sin(u * std::numbers::pi_v<float>) * (1.0F - w.fade * u), &w.tint,
+         static_cast<double>(std::lerp(w.angle0, w.angle1, u)));
     }
-    const auto dt = static_cast<float>(shownFor() - w.at);
-    const float side = std::min(m.w, m.h) * w.size * std::lerp(w.from, w.to, ease::outCubic(u));
-    fx(renderer, w.sprite, m.x + (w.x + w.driftX * u) * m.w,
-       m.y + (w.y + w.driftY * u + 0.5F * w.gravity * dt * dt) * m.h, side, side,
-       std::sin(u * std::numbers::pi_v<float>) * (1.0F - w.fade * u), &w.tint,
-       static_cast<double>(std::lerp(w.angle0, w.angle1, u)));
   }
+  SDL_SetRenderClipRect(renderer, nullptr);
 }
 
 // What the two celebrations add at an element: the rings, glows and glints
@@ -438,7 +459,7 @@ Menus::Arrival Menus::arrival(const View& view, const pack::MenuElement& e) cons
     }
     const float u = ease::share(t, 0.24, 0.4);
     out.alpha = 0.92F * u;
-    out.size = std::lerp(0.22F, 1.0F, ease::outBack(u));
+    out.size = std::lerp(0.22F, 1.0F, ease::outBack(u, 1.3F));
   } else if (e.id == "rank_medal") {
     if (reduceMotion_) {
       out.alpha = ease::share(t, 0.0, 0.2);
@@ -446,17 +467,18 @@ Menus::Arrival Menus::arrival(const View& view, const pack::MenuElement& e) cons
     }
     const float u = ease::share(t, 0.34, 0.34);
     out.alpha = u;
-    out.rise = -64.0F * (1.0F - ease::outBack(u));
-    out.size = std::lerp(1.38F, 1.0F, ease::outBack(u));
+    out.rise = -64.0F * (1.0F - ease::outBack(u, 1.45F));
+    out.size = std::lerp(1.38F, 1.0F, ease::outBack(u, 1.45F));
   } else if (e.kind == "button") {
     if (reduceMotion_) {
       out.alpha = ease::share(t, 0.0, 0.2);
       return out;
     }
     const int at = e.id == "btn_play_again" ? 0 : e.id == "btn_high_scores" ? 1 : 2;
-    const float u = ease::share(t, 0.70 + 0.06 * at, 0.24);
+    // buttonsStagger: the last lands as the guard lifts.
+    const float u = ease::share(t, 0.62 + 0.04 * at, 0.2);
     out.alpha = u;
-    out.rise = 22.0F * (1.0F - ease::outBack(u));
+    out.rise = 22.0F * (1.0F - ease::outBack(u, 1.15F));
   }
   return out;
 }

@@ -84,6 +84,7 @@ MenuElement element(const Json& j) {
   out.alone = rect(j["w"]);
   out.pill = rect(j["pill"]);
   out.clip = rect(j["clip"]);
+  out.fade = number(j["fade"], 0.0F);
   for (const Json& r : j["wt"].items()) {
     out.aloneTexts.push_back(rect(r));
   }

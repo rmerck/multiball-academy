@@ -309,6 +309,9 @@ class Menus {
   void drawCards(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha, float rise,
                  float size, bool isTop) const;
   // `side`: 0 in the middle, 1 at the side (smaller, darker, tinted).
+  // One pass of the row; drawCards() makes several where the stage's edges fade.
+  void drawCardRow(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha, float rise,
+                   float size, bool isTop) const;
   void drawCard(SDL_Renderer* renderer, const pack::MenuPage& on, int which, const SDL_FRect& to,
                 float alpha, float side, float pan) const;
   void drawHalo(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha) const;
@@ -333,7 +336,8 @@ class Menus {
                   float alpha) const;
   void drawVolumeLights(SDL_Renderer* renderer, const SDL_FRect& first, float wide,
                         float alpha) const;
-  void drawMarker(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
+  // `row`: above the control, not to its left.
+  void drawMarker(SDL_Renderer* renderer, const SDL_FRect& to, float alpha, bool row) const;
   void drawTabGlow(SDL_Renderer* renderer, const SDL_FRect& tab, float alpha) const;
   void drawDialogFlare(SDL_Renderer* renderer) const;
   void drawConfetti(SDL_Renderer* renderer) const;
@@ -364,7 +368,7 @@ class Menus {
   [[nodiscard]] SDL_FRect savedPill(const pack::MenuPage& on, const pack::MenuElement& card,
                                     const pack::MenuElement& hero, const SDL_FRect& to) const;
   [[nodiscard]] float tabScroll(const View& view) const;
-  void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
+  void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha, bool row) const;
   void drawPicture(SDL_Renderer* renderer, const std::string& name, const SDL_FRect& to,
                    float alpha, float bright = 1.0F) const;
   void drawCell(SDL_Renderer* renderer, std::string_view sheet, int column, int columns,
@@ -496,6 +500,7 @@ class Menus {
   double volumeAt_ = -10.0;
   mutable std::vector<Still> snapshot_;  // Textures are made as they are drawn.
   int overCues_ = 0;  // GAME OVER's later sounds made.
+  bool fromInitials_ = false;  // GAME OVER follows the name: its score stands.
   bool reduceMotion_ = false;
   InitialsEntry entry_;
   int cheered_ = 0;         // How many of the new score's cues have been made.

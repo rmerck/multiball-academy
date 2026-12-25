@@ -21,9 +21,6 @@ namespace pinball {
 
 namespace {
 
-// showAfterIdleAtPlungerSec.
-constexpr double kHintAfter = 2.0;
-
 constexpr std::string_view kRoot = "tables/";
 constexpr std::string_view kSpecFile = "/table.json";
 // Of a 120 Hz frame's 8.3 ms, what making textures may take.
@@ -155,6 +152,14 @@ void PackShell::openMain(bool launch) {
     menus_->select(playingEntry_.id);
   }
   menus_->showTitle(launch);
+  // iosLaunchScreen.handoffNote: no dark blue between that picture and the
+  // main page. A phone's is upright and a tablet's is wide, as iOS has them.
+  if (launch && menuJob_) {
+    const screen::Surface s = surface();
+    const bool wide = idiom_ == screen::Idiom::Touch ? SDL_IsTablet() : s.width > s.height;
+    launchArt_ = assets_->loadTexture(renderer_, wide ? "tables/menu/launch_screen_landscape.png"
+                                                      : "tables/menu/launch_screen_portrait.png");
+  }
 }
 
 void PackShell::openMenus() {
@@ -196,6 +201,7 @@ void PackShell::stepMenus(double seconds, bool reduceMotion) {
     (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
     if (art.done()) {
       menuJob_.reset();
+      launchArt_.reset();
       menus_->ready();
     }
   }
@@ -823,12 +829,16 @@ PackSkin::Readout PackShell::readout() const {
     } else if (now.message.empty() && now.waiting && now.keys) {
       now.message = "HOLD SPACE";
     }
-  } else if (idleSince_ >= 0.0 && game_->seconds() - idleSince_ >= kHintAfter) {
-    // The design's idle hints (ui.json hudBehavior.idleHints): the cabinet's
-    // third window only, never a phone's bar.
-    now.hint = now.keys ? std::array<std::string_view, 2>{"Z / FLIP  X . NUDGE",
-                                                          "HOLD SPACE TO LAUNCH"}
-                        : std::array<std::string_view, 2>{"HOLD SIDES TO FLIP", "HOLD TO LAUNCH"};
+  } else if (const pack::IdleHints* const hints = skin_ ? &skin_->idleHints() : nullptr;
+             hints != nullptr && idleSince_ >= 0.0 &&
+             game_->seconds() - idleSince_ >= static_cast<double>(hints->after)) {
+    // The design's idle hints (ui.json hudBehavior.idleHints), for the
+    // cabinet's third window and for a phone's bar.
+    const std::array<std::string, 2>& lines = now.keys ? hints->desktop : hints->touch;
+    now.hint = {lines[0], lines[1]};
+    const double up = game_->seconds() - idleSince_ - static_cast<double>(hints->after);
+    now.stripHint = {hints->strip[static_cast<std::size_t>(up / static_cast<double>(hints->every)) % 2],
+                     hints->stripBadge};
   }
   // At rest the panel's jewels count the table's lit mode lamps.
   const pack::TableSpec& spec = game_->spec();
@@ -1960,6 +1970,14 @@ void PackShell::render() {
     SDL_SetRenderDrawColor(renderer_, 18, 18, 58, 255);
   }
   SDL_RenderClear(renderer_);
+  if (screen_ == Screen::Picker && menuJob_ && launchArt_) {
+    float w = 0.0F;
+    float h = 0.0F;
+    SDL_GetTextureSize(launchArt_.get(), &w, &h);
+    const float k = std::max(s.width / w, s.height / h);  // Aspect fill.
+    const SDL_FRect to{(s.width - w * k) * 0.5F, (s.height - h * k) * 0.5F, w * k, h * k};
+    renderPicture(renderer_, launchArt_.get(), nullptr, &to);
+  }
   // A change of screen the table has a transition for begins one.
   if (screen_ != drawnScreen_) {
     transition_ = nullptr;
