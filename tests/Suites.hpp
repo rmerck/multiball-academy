@@ -37,3 +37,4 @@ void testStems();
 void testTableGeometry();
 void testTargets();
 void testTouchControls();
+void testVoltage();

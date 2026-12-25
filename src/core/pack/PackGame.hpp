@@ -79,7 +79,7 @@ struct LiveValue {
   std::string_view text;  // Said instead of the number, if not empty.
 };
 struct LiveValues {
-  static constexpr std::size_t kMax = 12;
+  static constexpr std::size_t kMax = 16;
   std::array<LiveValue, kMax> all{};
   std::size_t count = 0;
   // Adds or replaces; past kMax it is left out.
@@ -158,6 +158,7 @@ class PackGame {
   [[nodiscard]] bool ballAwaitingLaunch() const noexcept;
   [[nodiscard]] float plungerPull() const noexcept { return pull_; }  // 0 to 1.
   [[nodiscard]] std::size_t ballCount() const noexcept;
+  [[nodiscard]] int ballsQueued() const noexcept { return queued_; }  // Still to serve.
   [[nodiscard]] std::vector<Ball> balls() const;
 
   [[nodiscard]] bool lampLit(std::size_t lamp) const noexcept;

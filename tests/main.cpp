@@ -41,6 +41,7 @@ void runSuites() {
   testTableGeometry();
   testTargets();
   testTouchControls();
+  testVoltage();
   testFront();
 }
 
