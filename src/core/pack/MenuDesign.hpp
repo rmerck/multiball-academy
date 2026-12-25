@@ -1,0 +1,110 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/ScreenLayout.hpp"
+
+// The designed menus (assets/tables/menu/, made by
+// tools/tables/import_menus.py from the designer's ui.json): every element of
+// every screen on each reference screen, in points.
+namespace pinball::pack {
+
+// The screens ui.json lays out, one file of assets/tables/menu/ each.
+inline constexpr std::array<std::string_view, 12> kMenuReferences{
+    "desktop_mac_linux",  "iphone_se",         "iphone_15",         "iphone_16_pro",
+    "iphone_16_pro_max",  "iphone_duo_outer",  "iphone_duo_inner",  "ipad_11_portrait",
+    "ipad_11_landscape",  "ipad_13_portrait",  "ipad_13_landscape", "ipad_split_view"};
+
+struct MenuText {
+  screen::Rect rect{};
+  std::string font;
+  float size = 12.0F;
+  int align = 1;  // 0 left, 1 centre, 2 right.
+  bool wrap = false;
+  std::array<std::uint8_t, 3> colour{255, 255, 255};
+  std::string words;  // The design's own; screens replace what varies.
+  float lineHeight = 0.0F;
+};
+
+// What a press does; `type` is empty for an element that is not pressed.
+struct MenuAction {
+  std::string type;
+  std::string target;
+  std::string table;
+  std::string key;
+  std::string command;
+  std::string result;
+  std::string url;
+  int delta = 0;
+};
+
+struct MenuElement {
+  std::string id;
+  std::string kind;
+  std::string picture;
+  std::map<std::string, std::string, std::less<>> states;  // State to picture.
+  screen::Rect rect{};
+  screen::Rect touch{};
+  int order = -1;  // The keyboard's.
+  std::string state;
+  std::string visibleWhen;
+  int frame = 0;
+  std::string table;
+  float dim = 1.0F;
+  std::array<float, 4> slot{};  // Where a card's art goes, as parts of it.
+  std::array<std::uint8_t, 4> rgba{5, 8, 24, 185};
+  float veil = 0.0F;  // How dark a backdrop is made.
+  std::string say;
+  std::map<std::string, std::string, std::less<>> labels;  // By state.
+  std::map<std::string, float, std::less<>> xByCount;
+  float spin = 0.0F;  // Degrees a second.
+  std::array<float, 4> inner{};
+  bool baked = false;  // The card's art carries its own title.
+  MenuAction action;
+  std::vector<MenuText> texts;
+
+  [[nodiscard]] bool pressable() const noexcept { return !action.type.empty(); }
+};
+
+struct MenuPage {
+  std::string music;
+  std::vector<MenuElement> elements;
+};
+
+struct MenuDevice {
+  float width = 0.0F;
+  float height = 0.0F;
+  std::map<std::string, MenuPage, std::less<>> pages;
+};
+
+[[nodiscard]] std::optional<MenuDevice> parseMenuDevice(std::string_view json);
+
+// The reference screen whose shape is nearest this surface's.
+struct MenuReference {
+  std::string_view name;
+  float width;
+  float height;
+};
+[[nodiscard]] MenuReference menuReference(const screen::Surface& surface,
+                                          screen::Idiom idiom) noexcept;
+
+// Where a reference screen's points go on a surface: scaled evenly to fit and
+// centred. A surface of the reference's own size is left as it is.
+struct MenuFit {
+  float scale = 1.0F;
+  float x = 0.0F;
+  float y = 0.0F;
+
+  [[nodiscard]] screen::Rect map(const screen::Rect& r) const noexcept {
+    return {x + r.x * scale, y + r.y * scale, r.w * scale, r.h * scale};
+  }
+};
+[[nodiscard]] MenuFit menuFit(const screen::Surface& surface, const MenuReference& on) noexcept;
+
+}  // namespace pinball::pack

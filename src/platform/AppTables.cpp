@@ -15,10 +15,56 @@ namespace pinball {
 void App::openTables() {
   latched_ = InputState{};
   input_ = InputState{};
+  packs_->setPreferences(tablePreferences());
   packs_->openPicker();
   accessibilityKey_ = ~std::uint64_t{0};
   accessibilityPage_ = ~std::uint64_t{0};
   tablesAccessibility_.clear();
+}
+
+PackShell::Preferences App::tablePreferences() const {
+  return {settings_.sound, musicOn_, settings_.haptics, hapticsAvailable_,
+          static_cast<int>(settings_.volume)};
+}
+
+void App::followTables() {
+  const MenuCommand asked = packs_->takeRequest();
+  switch (asked) {
+    case MenuCommand::Sound:
+      setSound(!settings_.sound);
+      break;
+    case MenuCommand::Music:
+      setMusic(!musicOn_);
+      break;
+    case MenuCommand::VolumeDown:
+    case MenuCommand::VolumeUp:
+      settings_.volume = static_cast<std::uint8_t>(
+          std::clamp(static_cast<int>(settings_.volume) +
+                         (asked == MenuCommand::VolumeUp ? 1 : -1),
+                     0, static_cast<int>(Settings::kMaxVolume)));
+      applySettings();
+      saveSettings();
+      break;
+    case MenuCommand::Haptics:
+      settings_.haptics = !settings_.haptics;
+      saveSettings();
+      break;
+    case MenuCommand::TestHaptics:
+      if (settings_.haptics) {
+        hapticTest_.start(nowMs());
+      }
+      break;
+    case MenuCommand::ResetScores:
+      highScores_ = HighScores{};
+      newHighScore_ = false;
+      if (keepFiles_) {
+        (void)scoreStore_.save(highScores_);
+      }
+      break;
+    default:
+      break;
+  }
+  packs_->setPreferences(tablePreferences());
 }
 
 void App::leaveTables() {

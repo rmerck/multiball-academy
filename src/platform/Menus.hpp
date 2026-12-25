@@ -1,0 +1,289 @@
+#pragma once
+
+#include <SDL3/SDL.h>
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/HighScores.hpp"
+#include "core/ScreenLayout.hpp"
+#include "core/pack/ClipMixer.hpp"
+#include "core/pack/MenuDesign.hpp"
+#include "platform/Assets.hpp"
+#include "platform/Uploads.hpp"
+
+// The designed menus (assets/tables/menu/): choosing a table, the pause
+// console, high scores, how to play, settings, about, the end of a game and
+// the dialogs. It draws what the design lays out, keeps which screen is up
+// and what has the focus, plays the menus' music, effects and announcer, and
+// hands back what the player asked for. It does nothing to the game itself.
+namespace pinball {
+
+struct MenuTable {
+  std::string id;
+  std::string title;  // For a table the design's catalogue does not have.
+  bool saved = false;
+  int ball = 0;  // The saved game's; 0 if not known.
+  std::vector<HighScore> scores;
+};
+
+// What the screens show, kept up to date by the owner.
+struct MenuModel {
+  std::vector<MenuTable> tables;  // In the order of the design's catalogue.
+  bool sound = true;
+  bool music = true;
+  bool haptics = true;
+  bool hapticsAvailable = false;
+  int volume = 8;
+  // The game on the table behind a pause or a game over.
+  std::string active;
+  int ball = 0;
+  std::uint64_t score = 0;
+  std::uint64_t best = 0;
+  bool newBest = false;
+  std::string problem;  // Why the last table chosen did not load.
+};
+
+enum class MenuCommand : std::uint8_t {
+  None,
+  PlayTable,  // Play `table`, resuming its saved game if it has one.
+  NewTable,   // Confirmed: forget `table`'s saved game and start anew.
+  Classic,    // Back to the classic table's own title.
+  Resume,
+  NewGame,
+  Tables,  // Save and leave for the table list.
+  MainMenu,
+  PlayAgain,
+  Sound,
+  Music,
+  VolumeDown,
+  VolumeUp,
+  Haptics,
+  TestHaptics,
+  ResetScores,
+};
+
+struct MenuResult {
+  MenuCommand command = MenuCommand::None;
+  std::string table;
+};
+
+class Menus {
+ public:
+  // Null if the menus' files are not usable.
+  [[nodiscard]] static std::unique_ptr<Menus> create(const AssetLoader& assets,
+                                                     screen::Idiom idiom,
+                                                     const screen::Surface& surface);
+
+  // Reads and decodes the pictures and sounds; may run off the main thread.
+  // Nothing is drawn until the uploads it leaves are made.
+  void decode(const AssetLoader& assets, const std::atomic<bool>& cancelled);
+  [[nodiscard]] Uploads& uploads() noexcept { return uploads_; }
+  // The job is done and its pictures uploaded: the menus may be drawn and
+  // heard. unready() before decoding again (the graphics device came back).
+  void ready();
+  void unready() noexcept { heard_ = false; }
+  // The loading loop, while the curtain's label is up.
+  void loading(bool on) noexcept;
+  // Where the last button pressed was, for the curtain's ring.
+  [[nodiscard]] screen::Rect pressedFrame() const noexcept { return pressedFrame_; }
+
+  // Shows a screen of the design as the root: "table_select", "pause_menu",
+  // "pause_interrupted" or "game_over_pack".
+  void show(std::string_view screen);
+  // Nothing of the menus is on screen: their music fades out.
+  void hide();
+  // The curtain goes over the menu: "Play Ball!".
+  void playBall();
+  [[nodiscard]] bool shown() const noexcept { return !stack_.empty(); }
+  [[nodiscard]] std::string_view screen() const noexcept;
+  [[nodiscard]] MenuModel& model() noexcept { return model_; }
+
+  void update(double seconds, bool reduceMotion, const screen::Surface& surface);
+  void render(SDL_Renderer* renderer) const;
+
+  // In the window's points.
+  void pointerDown(float x, float y);
+  [[nodiscard]] MenuResult pointerUp(float x, float y, bool cancelled);
+  void pointerMove(float x, float y);
+  [[nodiscard]] MenuResult key(const SDL_KeyboardEvent& key);
+
+  // What VoiceOver finds: the buttons on screen.
+  struct Control {
+    std::string label;
+    screen::Rect frame;
+  };
+  [[nodiscard]] std::vector<Control> controls() const;
+  [[nodiscard]] MenuResult activate(int index);
+
+  void addAudio(std::span<float> out) noexcept { mixer_.render(out); }
+  [[nodiscard]] bool sounding() const noexcept { return mixer_.busy(); }
+  // Something on screen is moving.
+  [[nodiscard]] bool animating() const noexcept;
+
+  // The table the list is turned to.
+  [[nodiscard]] const std::string& selected() const noexcept;
+  void select(std::string_view table);
+
+ private:
+  struct Font {
+    std::array<TexturePtr, 3> atlas;  // The atlas, halved, halved again.
+    struct Glyph {
+      SDL_FRect from{};
+      float drop = 0.0F;
+      float advance = 0.0F;
+    };
+    std::map<char, Glyph> glyphs;
+    float lineHeight = 1.0F;
+    float space = 0.0F;
+    float tracking = 0.0F;
+    bool tinted = true;
+  };
+  struct Sfx {
+    std::vector<pack::Clip> takes;
+    float gain = 1.0F;
+    float pan = 0.0F;
+    float jitter = 0.0F;
+    int priority = 3;
+    double minInterval = 0.045;
+    pack::Duck duck{};
+    std::size_t loopStart = 0;
+    std::size_t loopEnd = 0;
+    std::size_t last = 0;
+    double played = -10.0;
+  };
+  struct Info {
+    std::string id;
+    std::string title;
+    std::string tagline;
+    std::string art;
+    std::vector<std::string> ranks;
+  };
+  struct View {
+    std::string name;
+    int table = 0;  // Of the scores and the how-to tabs.
+    int page = 0;   // Of how-to and the licences.
+  };
+  // Where and how strongly one screen is drawn during a change.
+  struct Xform {
+    float alpha = 1.0F;
+    float dx = 0.0F;
+    float grow = 1.0F;
+  };
+  enum class Change : std::uint8_t { None, Push, Pop, Dialog, Pause, Endgame, Fade };
+
+  Menus() = default;
+
+  [[nodiscard]] const pack::MenuPage* page(std::string_view name) const;
+  [[nodiscard]] const View& top() const noexcept { return stack_.back(); }
+  [[nodiscard]] const Info* info(std::string_view id) const;
+  [[nodiscard]] const MenuTable* table(std::string_view id) const;
+  [[nodiscard]] int tableCount() const noexcept { return static_cast<int>(model_.tables.size()); }
+  [[nodiscard]] const std::string& tableId(int index) const;
+
+  [[nodiscard]] bool visible(const View& view, const pack::MenuElement& e) const;
+  [[nodiscard]] bool enabled(const View& view, const pack::MenuElement& e) const;
+  [[nodiscard]] bool pressable(const View& view, const pack::MenuElement& e) const;
+  // Where the element is, in the reference screen's points.
+  [[nodiscard]] screen::Rect place(const View& view, const pack::MenuElement& e,
+                                   const screen::Rect& r) const;
+  [[nodiscard]] std::string words(const View& view, const pack::MenuElement& e,
+                                  std::size_t slot) const;
+  [[nodiscard]] std::string stateOf(const View& view, const pack::MenuElement& e,
+                                    int index) const;
+  [[nodiscard]] std::string spoken(const View& view, const pack::MenuElement& e) const;
+  [[nodiscard]] std::vector<int> focusable() const;
+  [[nodiscard]] int elementAt(float x, float y) const;
+
+  void drawView(SDL_Renderer* renderer, const View& view, const Xform& how, bool isTop) const;
+  void drawElement(SDL_Renderer* renderer, const View& view, const pack::MenuElement& e,
+                   int index, const Xform& how, bool isTop) const;
+  [[nodiscard]] SDL_Texture* picture(std::string_view name) const;
+  void drawCard(SDL_Renderer* renderer, const pack::MenuElement& e, const SDL_FRect& to,
+                float alpha, float bright) const;
+  void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
+  void drawPicture(SDL_Renderer* renderer, const std::string& name, const SDL_FRect& to,
+                   float alpha, float bright = 1.0F) const;
+  void drawCell(SDL_Renderer* renderer, std::string_view sheet, int column, int columns,
+                int row, int rows, const SDL_FRect& to, float alpha, bool additive = false) const;
+  void write(SDL_Renderer* renderer, std::string_view text, const pack::MenuText& slot,
+             const SDL_FRect& to, float scale, float alpha) const;
+  [[nodiscard]] static float measure(const Font& font, std::string_view text);
+  [[nodiscard]] static std::vector<std::string> wrap(const Font& font, std::string_view text,
+                                                     float width);
+  // The licence text as the pages of the current screen's bay.
+  [[nodiscard]] const std::vector<std::string>& licencePages() const;
+  [[nodiscard]] int pageCount(const View& view) const;
+
+  [[nodiscard]] int current() const;
+  [[nodiscard]] MenuResult press(int index);
+  [[nodiscard]] bool guarded() const noexcept;
+  [[nodiscard]] MenuResult back();
+  void push(View view, Change change);
+  void pop(Change change);
+  void replace(View view, Change change);
+  void begin(Change change);
+  void focusFirst();
+  void moveFocus(int step);
+  void step(int delta);      // The carousel.
+  void turn(int delta);      // A page.
+  void tab(int index);       // A table's tab.
+
+  void sound(const std::string& name, float rate = 1.0F);
+  void speak(const std::string& name);
+  void playMusic();
+
+  screen::Idiom idiom_ = screen::Idiom::Desktop;
+  pack::MenuReference reference_{};
+  pack::MenuDevice device_;
+  pack::MenuFit fit_{};
+  screen::Surface surface_{};
+  const AssetLoader* assets_ = nullptr;
+  MenuModel model_;
+  std::vector<Info> catalog_;
+  // By table: title, on a touch screen, with a keyboard.
+  std::map<std::string, std::vector<std::array<std::string, 3>>, std::less<>> howTo_;
+  std::map<std::string, std::array<float, 4>, std::less<>> slices_;
+
+  Uploads uploads_;
+  std::map<std::string, TexturePtr, std::less<>> pictures_;
+  std::map<std::string, Font, std::less<>> fonts_;
+  std::map<std::string, Sfx, std::less<>> sounds_;
+  pack::ClipMixer mixer_;
+  bool heard_ = false;
+  std::string song_;
+  std::uint32_t random_ = 0x9e3779b9U;
+  int spoken_ = 0;
+
+  std::vector<View> stack_;
+  std::vector<View> leaving_;  // What was up before the change under way.
+  Change change_ = Change::None;
+  double changed_ = 0.0;
+  int carousel_ = 0;  // The list's table.
+  int turned_ = 0;    // Which way it last went.
+  double turnedAt_ = -10.0;
+  int focus_ = -1;    // An element of the top screen.
+  int pressed_ = -1;
+  int hover_ = -1;
+  screen::Rect pressedFrame_{};
+  bool keyboard_ = false;  // The keyboard has been used: show the focus.
+  std::string armed_;      // A button that waits for a second press.
+  double time_ = 0.0;
+  double shownAt_ = 0.0;   // When the top screen came up.
+  double pressedAt_ = -10.0;
+  int squashed_ = -1;
+  bool reduceMotion_ = false;
+  // The licences as pages, and the width they were wrapped to.
+  mutable std::vector<std::string> licences_;
+  mutable float licenceWidth_ = 0.0F;
+};
+
+}  // namespace pinball

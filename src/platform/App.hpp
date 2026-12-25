@@ -436,6 +436,9 @@ class App {
   // Gives the window to the table list and the tables on it, or takes it back.
   void openTables();
   void leaveTables();
+  [[nodiscard]] PackShell::Preferences tablePreferences() const;
+  // Makes the changes the tables' menus have asked for.
+  void followTables();
   void restorePresentation();
   void refreshTablesAccessibility();
   std::string tablesAccessibility_;  // What VoiceOver was last told of them.

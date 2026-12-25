@@ -375,6 +375,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/ShowSpec.cpp
   src/core/pack/TableScript.cpp
   src/core/pack/Interface.cpp
+  src/core/pack/MenuDesign.cpp
   src/core/pack/LoadCurtain.cpp
   src/core/pack/PackSave.cpp
   src/core/pack/SoundBoard.cpp
@@ -431,6 +432,7 @@ add_library(pinball_platform STATIC
   src/platform/AudioOutput.cpp
   src/platform/Curtain.cpp
   src/platform/EmbeddedManifest.cpp
+  src/platform/Menus.cpp
   src/platform/FrontScreens.cpp
   src/platform/Hud.cpp
   src/platform/InitialsScreen.cpp
@@ -745,6 +747,7 @@ if(BUILD_TESTING)
     tests/LightShowTest.cpp
     tests/LaunchTest.cpp
     tests/LoadCurtainTest.cpp
+    tests/MenuDesignTest.cpp
     tests/CourseTest.cpp
     tests/MultiballTest.cpp
     tests/NudgeTest.cpp

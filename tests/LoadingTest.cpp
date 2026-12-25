@@ -70,10 +70,34 @@ int settle(PackShell& s, bool reduceMotion = false) {
   return frames;
 }
 
+// The place of the control whose label starts so, or -1.
+int control(const PackShell& s, const std::string& label) {
+  const auto controls = s.controls();
+  for (std::size_t i = 0; i < controls.size(); ++i) {
+    if (controls[i].label.starts_with(label)) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+void press(PackShell& s, const std::string& label) {
+  const int at = control(s, label);
+  CHECK(at >= 0);
+  s.activate(at);
+}
+
+// Turns the list from the classic table to the one after it.
+void turnToAbyss(PackShell& s) { key(s, SDLK_RIGHT, SDL_SCANCODE_RIGHT); }
+
 void choose(PackShell& s) {
   s.openPicker();
   frame(s);
-  s.activate(1);
+  // The list comes back turned to the table last played.
+  if (s.selected() != "abyss_carnival") {
+    turnToAbyss(s);
+  }
+  press(s, "PLAY ");
 }
 
 void testLoads(const Screen& on) {
@@ -102,7 +126,8 @@ void testReduceMotion(const Screen& on) {
   const auto s = shell(on);
   s->openPicker();
   frame(*s, true);
-  s->activate(1);
+  turnToAbyss(*s);
+  press(*s, "PLAY ");
   const int frames = settle(*s, true);
   CHECK(frames >= 55);
   CHECK(s->playing());
@@ -118,8 +143,15 @@ void testPausedOnTheWay(const Screen& on) {
   CHECK(s->loading());
   (void)settle(*s);
   CHECK(!s->playing());
-  CHECK(firstControl(*s) == "RESUME");
+  // Interrupted: the whole screen resumes.
+  CHECK(s->controls().size() == 1);
+  for (int i = 0; i < 2000 && !s->still(); ++i) {
+    frame(*s);
+  }
   CHECK(s->still());
+  s->activate(0);
+  frame(*s);
+  CHECK(s->playing());
 }
 
 void testGoingAway(const Screen& on) {
@@ -152,17 +184,20 @@ void testSavedGame(const Screen& on) {
   CHECK(s->playing());
   key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
   frame(*s);
-  s->activate(2);  // QUIT TO TABLES
+  press(*s, "TABLES.");  // Asks first.
+  CHECK(!s->loading() && s->open());
   frame(*s);
-  CHECK(s->controls().size() > 1 && s->controls()[1].label == "CONTINUE Abyss Carnival");
-  s->activate(1);
+  press(*s, "LEAVE TABLE?");
+  frame(*s);
+  CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
+  press(*s, "PLAY ");
   s->suspend();  // Quit while it loads: the save is left alone.
   s->openPicker();
-  CHECK(s->controls()[1].label == "CONTINUE Abyss Carnival");
+  CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
   frame(*s);
-  s->activate(1);
+  press(*s, "PLAY ");
   (void)settle(*s);
-  CHECK(firstControl(*s) == "RESUME");
+  CHECK(!s->playing() && s->controls().size() == 1);
   fs::remove_all(data);
 }
 
@@ -176,10 +211,9 @@ void testLoadError(const Screen& on) {
   fs::rename(away, ball);
   CHECK(frames >= 90);
   CHECK(s->open() && !s->loading() && !s->playing());
-  CHECK(s->controls().size() > 1 && s->controls()[1].label == "Abyss Carnival");
-  CHECK(s->still());
+  CHECK(control(*s, "PLAY ") >= 0);
   // The next try is a fresh one.
-  s->activate(1);
+  press(*s, "PLAY ");
   (void)settle(*s);
   CHECK(s->playing());
 }

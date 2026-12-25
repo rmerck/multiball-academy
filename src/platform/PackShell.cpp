@@ -21,12 +21,11 @@ constexpr std::string_view kRoot = "tables/";
 constexpr std::string_view kSpecFile = "/table.json";
 // Of a 120 Hz frame's 8.3 ms, what making textures may take.
 constexpr Uint64 kUploadNs = 4'000'000;
-constexpr const char* kClassicTitle = "FLIGHT ACADEMY";
+constexpr const char* kClassicId = "flight_academy";
+constexpr const char* kClassicTitle = "Flight Academy";
 constexpr SDL_Color kText{255, 255, 255, 255};
 constexpr SDL_Color kQuiet{170, 180, 220, 255};
 constexpr SDL_Color kAccent{255, 214, 64, 255};
-// A finished game cannot be dismissed by the flipper presses still coming.
-constexpr double kOverGuardSeconds = 1.0;
 constexpr SDL_FingerID kMouse = ~SDL_FingerID{0};
 
 bool inside(const screen::Rect& r, float x, float y) noexcept {
@@ -105,14 +104,25 @@ std::unique_ptr<PackShell> PackShell::create(SDL_Window* window, SDL_Renderer* r
   if (entries.empty()) {
     return nullptr;
   }
+  auto files = std::make_unique<AssetLoader>(std::move(assets));
+  int width = 0;
+  int height = 0;
+  SDL_GetWindowSize(window, &width, &height);
+  auto menus = Menus::create(*files, idiom,
+                             {static_cast<float>(width), static_cast<float>(height), 0, 0, 0, 0});
+  if (!menus) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The menus' files are not usable");
+    return nullptr;
+  }
   return std::unique_ptr<PackShell>(new PackShell(window, renderer, idiom, std::move(dataDirectory),
-                                                  keepScores, std::move(assets),
-                                                  std::move(entries)));
+                                                  keepScores, std::move(files), std::move(entries),
+                                                  std::move(menus)));
 }
 
 PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom idiom,
-                     std::string dataDirectory, bool keepScores, AssetLoader assets,
-                     std::vector<Entry> entries)
+                     std::string dataDirectory, bool keepScores,
+                     std::unique_ptr<AssetLoader> assets, std::vector<Entry> entries,
+                     std::unique_ptr<Menus> menus)
     : window_(window),
       renderer_(renderer),
       idiom_(idiom),
@@ -120,6 +130,7 @@ PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom i
       keepScores_(keepScores),
       assets_(std::move(assets)),
       entries_(std::move(entries)),
+      menus_(std::move(menus)),
       timestep_(pack::PackGame::kStepSeconds, 12) {}
 
 void PackShell::openPicker() {
@@ -128,11 +139,95 @@ void PackShell::openPicker() {
   parts_.reset();
   motion_.stop();
   screen_ = Screen::Picker;
-  focus_ = 0;
+  refreshTables();
+  menus_->model().problem.clear();
+  menus_->select(playingEntry_.id.empty() ? std::string_view(kClassicId) : playingEntry_.id);
+  menus_->show("table_select");
+  if (!menuJob_ && !menusStarted_) {
+    startMenuJob();
+  }
   // Its pictures are read ahead, so that they are there when a table is chosen.
   if (!curtain_) {
     curtain_ = std::make_unique<Curtain>();
     startCurtainJob();
+  }
+}
+
+void PackShell::startMenuJob() {
+  menuJob_.reset();
+  menusStarted_ = true;
+  menus_->unready();
+  menus_->uploads() = {};
+  menuJob_ = std::make_unique<BackgroundJob>(
+      [menus = menus_.get(), assets = assets_.get()](const std::atomic<bool>& cancelled) {
+        menus->decode(*assets, cancelled);
+      });
+}
+
+void PackShell::stepMenus(double seconds, bool reduceMotion) {
+  if (menuJob_ && menuJob_->done()) {
+    Uploads& art = menus_->uploads();
+    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
+    if (art.done()) {
+      menuJob_.reset();
+      menus_->ready();
+    }
+  }
+  menus_->update(seconds, reduceMotion, surface());
+  menus_->loading(screen_ == Screen::Loading && motion_.view().label > 0.0F);
+}
+
+void PackShell::setPreferences(const Preferences& now) {
+  MenuModel& model = menus_->model();
+  model.sound = now.sound;
+  model.music = now.music;
+  model.haptics = now.haptics;
+  model.hapticsAvailable = now.hapticsAvailable;
+  model.volume = now.volume;
+}
+
+void PackShell::refreshTables() {
+  const auto scores = [this](const std::string& file) {
+    std::vector<HighScore> out;
+    if (keepScores_) {
+      const HighScores kept = ScoreStore(dataDirectory_, file).load();
+      for (std::size_t i = 0; i < kept.size(); ++i) {
+        out.push_back(kept.at(i));
+      }
+    }
+    return out;
+  };
+  std::vector<MenuTable>& tables = menus_->model().tables;
+  tables.clear();
+  tables.push_back({kClassicId, kClassicTitle, false, 0, scores("highscores.txt")});
+  for (const Entry& entry : entries_) {
+    MenuTable t{entry.id, entry.title, false, 0, scores("scores-" + entry.id + ".txt")};
+    if (keepScores_ && savedGame(entry.id).present()) {
+      t.saved = true;
+      for (const std::uint8_t c : savedBall(entry.id).readBytes()) {
+        t.ball = c >= '0' && c <= '9' && t.ball < 100 ? t.ball * 10 + (c - '0') : t.ball;
+      }
+    }
+    tables.push_back(std::move(t));
+  }
+}
+
+bool PackShell::saved() const {
+  return keepScores_ && savedGame(selected()).present();
+}
+
+void PackShell::resetScores() {
+  scores_ = {};
+  newBest_ = false;
+  if (keepScores_) {
+    for (const Entry& entry : entries_) {
+      (void)ScoreStore(dataDirectory_, "scores-" + entry.id + ".txt").save(HighScores{});
+    }
+  }
+  refreshTables();
+  // The classic table's scores are the App's.
+  for (MenuTable& t : menus_->model().tables) {
+    t.scores.clear();
   }
 }
 
@@ -141,7 +236,7 @@ void PackShell::startCurtainJob() {
   // Here, not in the job: a texture half filled is this thread's to free.
   curtain_->uploads() = {};
   curtainJob_ = std::make_unique<BackgroundJob>(
-      [art = curtain_.get(), assets = &assets_](const std::atomic<bool>& cancelled) {
+      [art = curtain_.get(), assets = assets_.get()](const std::atomic<bool>& cancelled) {
         art->decode(*assets, cancelled);
       });
 }
@@ -154,11 +249,15 @@ void PackShell::startTableJob() {
   tableJob_.reset();
   parts_ = std::make_unique<TableParts>();
   tableJob_ = std::make_unique<BackgroundJob>(
-      [out = parts_.get(), assets = &assets_,
+      [out = parts_.get(), assets = assets_.get(),
        id = entries_[static_cast<std::size_t>(chosen_ - 1)].id,
        on = skinScreen()](const std::atomic<bool>& cancelled) {
         decodeTable(*assets, id, on, *out, cancelled);
       });
+}
+
+SaveStore PackShell::savedBall(const std::string& id) const {
+  return SaveStore(dataDirectory_, "savedball-" + id + ".txt");
 }
 
 SaveStore PackShell::savedGame(const std::string& id) const {
@@ -171,6 +270,8 @@ bool PackShell::saveGame() {
     return false;
   }
   const std::vector<std::uint8_t> bytes = game_->save();
+  // Which ball, for the list's badge: the save itself is the game's alone.
+  (void)savedBall(playingEntry_.id).writeBytes(std::to_string(game_->ball()));
   return savedGame(playingEntry_.id)
       .writeBytes(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
@@ -178,6 +279,7 @@ bool PackShell::saveGame() {
 void PackShell::forgetSavedGame() {
   if (keepScores_) {
     (void)savedGame(playingEntry_.id).remove();
+    (void)savedBall(playingEntry_.id).remove();
   }
 }
 
@@ -210,15 +312,15 @@ void PackShell::unload() noexcept {
 void PackShell::beginLoad(int item) {
   unload();
   chosen_ = item;
-  focus_ = item;
   chosenTitle_ = entries_[static_cast<std::size_t>(item - 1)].title;
-  problem_.clear();
+  menus_->model().problem.clear();
   pauseOnArrival_ = false;
   sounds_ = 0;
   fresh_ = true;
   startTableJob();
   motion_.start(reduceMotion_);
   screen_ = Screen::Loading;
+  menus_->playBall();
 }
 
 void PackShell::stepLoading(double seconds) {
@@ -277,11 +379,11 @@ void PackShell::stepLoading(double seconds) {
 }
 
 void PackShell::loadFailed() {
-  problem_ = chosenTitle_ + " COULD NOT BE LOADED";
   tableJob_.reset();
   parts_.reset();
   screen_ = Screen::Picker;
-  focus_ = chosen_;
+  menus_->model().problem = chosenTitle_ + " COULD NOT BE LOADED";
+  menus_->show("table_select_error");
   if (!curtainJob_ && !curtain_->errorSound.samples.empty()) {
     sound_.mixer().play(curtain_->errorSound, 1.0F);
   }
@@ -310,7 +412,6 @@ void PackShell::arrive() {
   }
   scoreStore_.reset();
   scores_ = {};
-  focus_ = 0;
   if (keepScores_) {
     scoreStore_ = std::make_unique<ScoreStore>(dataDirectory_, "scores-" + entry.id + ".txt");
     scores_ = scoreStore_->load();
@@ -324,7 +425,6 @@ void PackShell::arrive() {
     const std::vector<std::uint8_t> bytes = store.readBytes();
     if (!bytes.empty() && store.take() && game_->load(bytes)) {
       screen_ = Screen::Paused;
-      focus_ = 0;
       flipped_ = true;
     } else if (!bytes.empty()) {
       (void)store.remove();
@@ -332,7 +432,11 @@ void PackShell::arrive() {
   }
   if (pauseOnArrival_) {
     screen_ = Screen::Paused;
-    focus_ = 0;
+  }
+  if (screen_ == Screen::Paused) {
+    showPause(false);
+  } else {
+    menus_->hide();
   }
   shows_.observe(*game_);
   lights_.observe(*game_, &shows_);
@@ -354,7 +458,7 @@ void PackShell::loadTextures() {
   on.tableHeight = spec.height;
   TableParts parts;
   const std::atomic<bool> cancelled{false};
-  decodeArt(assets_, playingEntry_.id, spec, on, parts, cancelled);
+  decodeArt(*assets_, playingEntry_.id, spec, on, parts, cancelled);
   (void)parts.uploads.upload(renderer_, 0);
   textures_ = std::move(parts.textures);
   skin_ = std::move(parts.skin);
@@ -365,6 +469,9 @@ void PackShell::loadTextures() {
 void PackShell::reloadTextures() {
   if (curtain_) {
     startCurtainJob();
+  }
+  if (menusStarted_) {
+    startMenuJob();
   }
   if (screen_ == Screen::Loading) {
     startTableJob();
@@ -389,12 +496,20 @@ void PackShell::keepScore() {
   }
 }
 
-void PackShell::pause() noexcept {
+void PackShell::showPause(bool asked) {
+  refreshTables();
+  MenuModel& model = menus_->model();
+  model.active = playingEntry_.id;
+  model.ball = game_->ball();
+  menus_->show(asked ? "pause_menu" : "pause_interrupted");
+}
+
+void PackShell::pause(bool asked) {
   releaseControls();
   pauseOnArrival_ = pauseOnArrival_ || screen_ == Screen::Loading;
   if (screen_ == Screen::Playing) {
     screen_ = Screen::Paused;
-    focus_ = 0;
+    showPause(asked);
   }
   // The system may end the application without another word.
   (void)saveGame();
@@ -414,7 +529,10 @@ bool PackShell::hasMusic() const noexcept {
   return game_ && std::ranges::any_of(game_->spec().sounds, &pack::SoundFile::music);
 }
 
-void PackShell::addAudio(std::span<float> out) noexcept { sound_.mixer().render(out); }
+void PackShell::addAudio(std::span<float> out) noexcept {
+  sound_.mixer().render(out);
+  menus_->addAudio(out);
+}
 
 screen::Surface PackShell::surface() const noexcept {
   int width = 0;
@@ -539,107 +657,83 @@ PackSkin::Readout PackShell::readout() const {
   return now;
 }
 
-std::vector<std::string> PackShell::items() const {
-  switch (screen_) {
-    case Screen::Picker:
-    case Screen::Loading: {
-      std::vector<std::string> out{kClassicTitle};
-      for (const Entry& entry : entries_) {
-        const bool waiting = keepScores_ && savedGame(entry.id).present();
-        out.push_back(waiting ? "CONTINUE " + entry.title : entry.title);
-      }
-      return out;
-    }
-    case Screen::Paused:
-      return {"RESUME", "NEW GAME", "QUIT TO TABLES"};
-    case Screen::Over:
-      return {"PLAY AGAIN", "TABLES"};
-    case Screen::Closed:
-    case Screen::Playing:
-      break;
-  }
-  return {};
-}
-
-std::vector<SDL_FRect> PackShell::itemBoxes() const {
-  const screen::Surface s = surface();
-  const auto count = static_cast<float>(items().size());
-  const float safeHeight = s.height - s.safeTop - s.safeBottom;
-  const float safeWidth = s.width - s.safeLeft - s.safeRight;
-  const float width = std::min(360.0F, safeWidth - 32.0F);
-  const float head = std::min(140.0F, safeHeight * 0.3F);
-  // Buttons shrink to fit a long list, but never under a finger's size.
-  const float height =
-      std::clamp((safeHeight - head) / std::max(1.0F, count) - 12.0F, 44.0F, 64.0F);
-  const float total = count * (height + 12.0F);
-  const float x = s.safeLeft + (safeWidth - width) * 0.5F;
-  float y = s.safeTop + head + std::max(0.0F, (safeHeight - head - total) * 0.4F);
-  std::vector<SDL_FRect> boxes;
-  for (std::size_t i = 0; i < items().size(); ++i) {
-    boxes.push_back({x, y, width, height});
-    y += height + 12.0F;
-  }
-  return boxes;
-}
-
-int PackShell::itemAt(float x, float y) const {
-  const std::vector<SDL_FRect> boxes = itemBoxes();
-  for (std::size_t i = 0; i < boxes.size(); ++i) {
-    const SDL_FPoint point{x, y};
-    if (SDL_PointInRectFloat(&point, &boxes[i])) {
-      return static_cast<int>(i);
-    }
-  }
-  return -1;
-}
-
-void PackShell::choose(int item) {
-  const auto count = static_cast<int>(items().size());
-  if (item < 0 || item >= count) {
+void PackShell::act(const MenuResult& result) {
+  if (result.command == MenuCommand::None) {
     return;
   }
   releaseControls();
-  switch (screen_) {
-    case Screen::Picker:
-      if (item == 0) {
+  const auto play = [this](const std::string& id) {
+    const auto at = std::ranges::find(entries_, id, &Entry::id);
+    if (at == entries_.end()) {
+      screen_ = Screen::Closed;
+      menus_->hide();
+    } else {
+      beginLoad(static_cast<int>(at - entries_.begin()) + 1);
+    }
+  };
+  const auto again = [this] {
+    game_->newGame();
+    scoreKept_ = false;
+    newBest_ = false;
+    screen_ = Screen::Playing;
+    menus_->hide();
+  };
+  switch (result.command) {
+    case MenuCommand::PlayTable:
+      play(result.table);
+      break;
+    case MenuCommand::NewTable:
+      if (keepScores_) {
+        (void)savedGame(result.table).remove();
+        (void)savedBall(result.table).remove();
+      }
+      play(result.table);
+      break;
+    case MenuCommand::Classic:
+      screen_ = Screen::Closed;
+      menus_->hide();
+      break;
+    case MenuCommand::Resume:
+      // Played on, the saved copy is out of date and is not offered again.
+      forgetSavedGame();
+      screen_ = Screen::Playing;
+      menus_->hide();
+      break;
+    case MenuCommand::NewGame:
+      keepScore();
+      forgetSavedGame();
+      again();
+      break;
+    case MenuCommand::PlayAgain:
+      again();
+      break;
+    case MenuCommand::Tables:
+    case MenuCommand::MainMenu:
+      // The game waits for the next visit.
+      if (saveGame()) {
+        game_.reset();
+      }
+      if (result.command == MenuCommand::Tables) {
+        openPicker();
+      } else {
+        unload();
         screen_ = Screen::Closed;
-      } else {
-        beginLoad(item);
+        menus_->hide();
       }
       break;
-    case Screen::Paused:
-      if (item == 0) {
-        // Played on, the saved copy is out of date and is not offered again.
-        forgetSavedGame();
-        screen_ = Screen::Playing;
-      } else if (item == 1) {
-        keepScore();
-        forgetSavedGame();
-        game_->newGame();
-        scoreKept_ = false;
-        newBest_ = false;
-        screen_ = Screen::Playing;
-      } else {
-        // The game waits for the next visit.
-        if (saveGame()) {
-          game_.reset();
-        }
-        openPicker();
-      }
+    case MenuCommand::ResetScores:
+      resetScores();
+      request_ = result.command;
       break;
-    case Screen::Over:
-      if (item == 0) {
-        game_->newGame();
-        scoreKept_ = false;
-        newBest_ = false;
-        screen_ = Screen::Playing;
-      } else {
-        openPicker();
-      }
+    case MenuCommand::Sound:
+    case MenuCommand::Music:
+    case MenuCommand::VolumeDown:
+    case MenuCommand::VolumeUp:
+    case MenuCommand::Haptics:
+    case MenuCommand::TestHaptics:
+      request_ = result.command;
       break;
-    case Screen::Closed:
-    case Screen::Loading:
-    case Screen::Playing:
+    case MenuCommand::None:
       break;
   }
 }
@@ -663,19 +757,20 @@ std::vector<PackShell::Control> PackShell::controls() const {
     }
     return out;
   }
-  const std::vector<std::string> labels = items();
-  const std::vector<SDL_FRect> boxes = itemBoxes();
-  for (std::size_t i = 0; i < boxes.size(); ++i) {
-    out.push_back({labels[i], {boxes[i].x, boxes[i].y, boxes[i].w, boxes[i].h}});
+  for (Menus::Control& c : menus_->controls()) {
+    out.push_back({std::move(c.label), c.frame});
   }
   return out;
 }
 
 void PackShell::activate(int index) {
+  if (screen_ == Screen::Loading) {
+    return;
+  }
   if (screen_ != Screen::Playing) {
-    choose(index);
+    act(menus_->activate(index));
   } else if (index == 0) {
-    pause();
+    pause(true);
   } else if (index == 1) {
     latched_.plunger = true;
   } else if (index == 2) {
@@ -689,7 +784,7 @@ void PackShell::press(SDL_FingerID finger, float x, float y) {
   if (screen_ == Screen::Loading) {
     return;
   }
-  Touch touch{finger, Hold::None, -1};
+  Touch touch{finger, Hold::None};
   if (screen_ == Screen::Playing) {
     const pack::PackLayout where = layout();
     if (inside(where.pause, x, y)) {
@@ -713,11 +808,8 @@ void PackShell::press(SDL_FingerID finger, float x, float y) {
       }
     }
   } else {
-    touch.item = itemAt(x, y);
-    if (touch.item >= 0) {
-      touch.hold = Hold::Item;
-      focus_ = touch.item;
-    }
+    touch.hold = Hold::Menu;
+    menus_->pointerDown(x, y);
   }
   touches_.push_back(touch);
 }
@@ -729,15 +821,11 @@ void PackShell::release(SDL_FingerID finger, float x, float y, bool cancelled) {
   }
   const Touch touch = *it;
   touches_.erase(it);
-  if (cancelled) {
-    return;
-  }
   // A menu button acts when the finger lifts from the one it went down on.
-  if (touch.hold == Hold::Pause && inside(layout().pause, x, y)) {
-    pause();
-  } else if (touch.hold == Hold::Item && itemAt(x, y) == touch.item &&
-             (screen_ != Screen::Over || overSeconds_ >= kOverGuardSeconds)) {
-    choose(touch.item);
+  if (touch.hold == Hold::Menu) {
+    act(menus_->pointerUp(x, y, cancelled));
+  } else if (!cancelled && touch.hold == Hold::Pause && inside(layout().pause, x, y)) {
+    pause(true);
   }
 }
 
@@ -774,27 +862,12 @@ void PackShell::key(const SDL_KeyboardEvent& event) {
     }
     if (down && !event.repeat &&
         (event.key == SDLK_ESCAPE || event.key == SDLK_F3 || event.scancode == SDL_SCANCODE_P)) {
-      pause();
+      pause(true);
     }
     return;
   }
-  if (!down || event.repeat || screen_ == Screen::Loading) {
-    return;
-  }
-  const auto count = static_cast<int>(items().size());
-  if (count == 0) {
-    return;
-  }
-  if (event.key == SDLK_UP) {
-    focus_ = (focus_ + count - 1) % count;
-  } else if (event.key == SDLK_DOWN) {
-    focus_ = (focus_ + 1) % count;
-  } else if (event.key == SDLK_RETURN || event.key == SDLK_KP_ENTER) {
-    if (screen_ != Screen::Over || overSeconds_ >= kOverGuardSeconds) {
-      choose(focus_);
-    }
-  } else if (event.key == SDLK_ESCAPE) {
-    choose(screen_ == Screen::Over ? 1 : 0);
+  if (screen_ != Screen::Loading) {
+    act(menus_->key(event));
   }
 }
 
@@ -823,6 +896,11 @@ void PackShell::handleEvent(const SDL_Event& event) {
         } else {
           release(kMouse, event.button.x, event.button.y, false);
         }
+      }
+      break;
+    case SDL_EVENT_MOUSE_MOTION:
+      if (idiom_ == screen::Idiom::Desktop && event.motion.which != SDL_TOUCH_MOUSEID) {
+        menus_->pointerMove(event.motion.x, event.motion.y);
       }
       break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -880,10 +958,8 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   shownWidth_ = now.width;
   shownHeight_ = now.height;
   stepLoading(seconds);
+  stepMenus(seconds, reduceMotion);
   sound_.mixer().setPaused(screen_ == Screen::Paused);
-  if (screen_ == Screen::Over) {
-    overSeconds_ += std::clamp(seconds, 0.0, 0.1);
-  }
   // As on the classic table (PauseClock): the first frame after standing
   // still, or after loading a table, adds no time.
   const bool halted = !game_ || screen_ == Screen::Paused || screen_ == Screen::Picker;
@@ -945,8 +1021,13 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     forgetSavedGame();
     releaseControls();
     screen_ = Screen::Over;
-    overSeconds_ = 0.0;
-    focus_ = 0;
+    refreshTables();
+    MenuModel& model = menus_->model();
+    model.active = playingEntry_.id;
+    model.score = game_->score();
+    model.best = scores_.best();
+    model.newBest = newBest_;
+    menus_->show("game_over_pack");
   }
   return cues;
 }
@@ -1329,38 +1410,6 @@ void PackShell::drawHud(const pack::PackLayout& where) {
   }
 }
 
-void PackShell::drawMenu() {
-  const screen::Surface s = surface();
-  if (screen_ != Screen::Picker && screen_ != Screen::Loading) {
-    fill(renderer_, {0.0F, 0.0F, s.width, s.height}, 6, 6, 24, 200);
-  }
-  const std::vector<SDL_FRect> boxes = itemBoxes();
-  if (boxes.empty()) {
-    return;
-  }
-  const std::vector<std::string> labels = items();
-  const float middle = boxes.front().x + boxes.front().w * 0.5F;
-  const float width = boxes.front().w;
-  float y = std::max(s.safeTop + 8.0F, boxes.front().y - 96.0F);
-  std::string_view title = "CHOOSE A TABLE";
-  if (screen_ == Screen::Paused) {
-    title = "PAUSED";
-  } else if (screen_ == Screen::Over) {
-    title = "GAME OVER";
-  }
-  line(renderer_, title, middle, y, 3.5F, width, kText);
-  if (screen_ == Screen::Over) {
-    line(renderer_, std::to_string(game_->score()), middle, y + 36.0F, 4.0F, width, kAccent);
-    line(renderer_, newBest_ ? "NEW BEST" : "BEST " + std::to_string(scores_.best()), middle,
-         y + 70.0F, 2.0F, width, kQuiet);
-  } else if (screen_ == Screen::Picker && !problem_.empty()) {
-    line(renderer_, problem_, middle, y + 40.0F, 1.5F, width, kAccent);
-  }
-  for (std::size_t i = 0; i < boxes.size(); ++i) {
-    button(renderer_, boxes[i], labels[i], static_cast<int>(i) == focus_);
-  }
-}
-
 void PackShell::drawTransition(float width, float height) {
   if (transition_ == nullptr || transition_->type == pack::Transition::Type::None) {
     return;
@@ -1424,13 +1473,10 @@ void PackShell::render() {
     transition_ = nullptr;
     if (game_) {
       const pack::Transitions& all = game_->spec().transitions;
-      if (screen_ == Screen::Over) {
-        transition_ = &all.gameOver;
-      } else if (drawnScreen_ == Screen::Picker && screen_ != Screen::Closed &&
-                 screen_ != Screen::Loading) {
+      // The pause and the end of a game move as the menus' design says.
+      if (drawnScreen_ == Screen::Picker && screen_ != Screen::Closed &&
+          screen_ != Screen::Loading) {
         transition_ = &all.toTable;
-      } else if (screen_ == Screen::Paused && drawnScreen_ != Screen::Loading) {
-        transition_ = &all.pause;
       }
     }
     drawnScreen_ = screen_;
@@ -1452,16 +1498,14 @@ void PackShell::render() {
   if (game_ && screen_ != Screen::Picker) {
     drawScene(density);
   }
-  if (screen_ != Screen::Playing) {
-    drawMenu();
+  if (screen_ != Screen::Playing && menus_->shown() && !menuJob_) {
+    menus_->render(renderer_);
   }
   drawTransition(s.width, s.height);
   SDL_SetRenderViewport(renderer_, nullptr);
   if (motion_.active() && !curtainJob_) {
-    const std::vector<SDL_FRect> boxes = itemBoxes();
     SDL_FPoint press{s.width * 0.5F, s.height * 0.5F};
-    if (screen_ == Screen::Loading && static_cast<std::size_t>(chosen_) < boxes.size()) {
-      const SDL_FRect& b = boxes[static_cast<std::size_t>(chosen_)];
+    if (const screen::Rect b = menus_->pressedFrame(); screen_ == Screen::Loading && b.w > 0.0F) {
       press = {b.x + b.w * 0.5F, b.y + b.h * 0.5F};
     }
     curtain_->draw(renderer_, motion_.view(), s.width, s.height, press, chosenTitle_);

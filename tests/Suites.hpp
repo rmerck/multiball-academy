@@ -4,6 +4,7 @@
 // header, and is called from main.cpp. A declared suite with no definition
 // fails to link.
 void testAcceptance();
+void testMenuDesign();
 void testArgs();
 void testAssetName();
 void testBumpers();
