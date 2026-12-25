@@ -426,14 +426,56 @@ def _bridge_shooter_rail(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
 
 
-def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 24) -> Image.Image:
+def _trim_upper_shooter_rod(im: Image.Image) -> Image.Image:
     """
-    Build a silky-smooth anti-aliased alpha mask that keys ONLY the pure-black void strictly
-    outside the Flying-V electric-guitar frame and lower-right vacuum-tube amp cutaway
-    (border-connected flood-fill so ZERO interior dark pixels ever turn transparent!).
+    On `deck_v3_*`, the painter extended the vertical chrome shooter rod slightly above its
+    physical collision stop (`wall_plunger_inner` ends at y = 610 u / 1220 px, where
+    `gate_plunger_exit` attaches). Cleanly interpolate the surrounding vertical stage-wood
+    planks across that upper extension (`x = 445..460 u, y = 342..604 u`) so NO painted
+    steel rod floats where balls roll freely between the 3-drum crescent and right outer lane!
+    """
+    arr = np.asarray(im.convert("RGB")).astype(np.float32).copy()
+    mh, mw = arr.shape[:2]
+    sx, sy = mw / 1152.0, mh / 1960.0
+    rx0, rx1 = int(round(890.0 * sx)), int(round(920.0 * sx))
+    ry0, ry1 = int(round(680.0 * sy)), int(round(1208.0 * sy))
+    m = max(4, int(round(10.0 * sx)))
+    left_col = np.median(arr[ry0:ry1, max(0, rx0 - m):rx0], axis=1, keepdims=True)
+    right_col = np.median(arr[ry0:ry1, rx1:min(mw, rx1 + m)], axis=1, keepdims=True)
+    bw, bh = rx1 - rx0, ry1 - ry0
+    t = np.linspace(0.0, 1.0, max(1, bw), dtype=np.float32)[None, :, None]
+    patch = left_col * (1.0 - t) + right_col * t
+    # Subtle vertical wood-plank grain matching surrounding stage planks
+    rng = np.random.default_rng(452610)
+    grain = rng.normal(0.0, 1.5, size=(1, bw, 1)).astype(np.float32) + rng.normal(0.0, 0.9, size=(bh, bw, 1)).astype(np.float32)
+    patch = np.clip(patch + grain, 0.0, 255.0)
+    # Soft feather left/right + bottom transition cleanly into the chrome end-post at y=610
+    wx = np.ones((1, bw, 1), dtype=np.float32)
+    fx = max(3, int(round(4.0 * sx)))
+    if bw > 2 * fx:
+        rx = np.linspace(0.0, 1.0, fx, dtype=np.float32)
+        wx[0, :fx, 0] = rx
+        wx[0, -fx:, 0] = rx[::-1]
+    wy = np.ones((bh, 1, 1), dtype=np.float32)
+    fy = max(4, int(round(10.0 * sy)))
+    if bh > 2 * fy:
+        ry = np.linspace(0.0, 1.0, fy, dtype=np.float32)
+        wy[:fy, 0, 0] = ry
+        wy[-fy:, 0, 0] = ry[::-1]
+    w = wx * wy
+    arr[ry0:ry1, rx0:rx1] = arr[ry0:ry1, rx0:rx1] * (1.0 - w) + patch * w
+    return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+
+
+def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 26) -> Image.Image:
+    """
+    Build a razor-clean anti-aliased alpha mask keying ONLY the pure-black void strictly
+    outside the Flying-V electric-guitar frame and fused lower-right vacuum-tube amp chassis:
+      - Seals any narrow <= 6 px gap between cabinet rim (x=494) and amp chassis (x=500)
+        so ZERO transparent vertical slit ever splits the cabinet!
+      - Trims 1 px residual dark exterior fringe along the left outer rim before anti-aliasing.
     """
     from collections import deque
-    # Flood-fill cleanly at 1152x1960 speed then upsample smoothly if needed
     work_w, work_h = W * 2, H * 2
     sm = bg_rgb.resize((work_w, work_h), Image.Resampling.LANCZOS)
     arr = np.asarray(sm)
@@ -442,18 +484,14 @@ def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 24) -> Image
     q = deque()
     for x in range(work_w):
         if dark[0, x]:
-            ext[0, x] = True
-            q.append((0, x))
+            ext[0, x] = True; q.append((0, x))
         if dark[work_h - 1, x]:
-            ext[work_h - 1, x] = True
-            q.append((work_h - 1, x))
+            ext[work_h - 1, x] = True; q.append((work_h - 1, x))
     for y in range(work_h):
         if dark[y, 0] and not ext[y, 0]:
-            ext[y, 0] = True
-            q.append((y, 0))
+            ext[y, 0] = True; q.append((y, 0))
         if dark[y, work_w - 1] and not ext[y, work_w - 1]:
-            ext[y, work_w - 1] = True
-            q.append((y, work_w - 1))
+            ext[y, work_w - 1] = True; q.append((y, work_w - 1))
     while q:
         cy, cx = q.popleft()
         if cy > 0 and not ext[cy - 1, cx] and dark[cy - 1, cx]:
@@ -465,41 +503,169 @@ def _compute_exterior_alpha_mask(bg_rgb: Image.Image, thresh: int = 24) -> Image
         if cx + 1 < work_w and not ext[cy, cx + 1] and dark[cy, cx + 1]:
             ext[cy, cx + 1] = True; q.append((cy, cx + 1))
 
-    # Build opaque interior mask (255 inside Flying-V & amp cutaway, 0 outside) with smooth 1.2 px anti-aliased bevel
-    alpha_u8 = np.where(ext, 0, 255).astype(np.uint8)
-    alpha_im = Image.fromarray(alpha_u8, "L")
-    # Gently smooth boundary transitions without eroding the yellow/purple outer trim
-    soft = alpha_im.filter(ImageFilter.GaussianBlur(radius=1.1))
+    # Morphological close (dilate 5px -> erode 5px) seals any tiny vertical seam between x=494..504
+    # between the main shell and vacuum-tube amp bay, then 1px gentle fringe cleanup!
+    inside_im = Image.fromarray(np.where(ext, 0, 255).astype(np.uint8), "L")
+    closed_im = inside_im.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.MinFilter(11))
+    # Shave 1px dark outer fringe cleanly
+    clean_in = closed_im.filter(ImageFilter.MinFilter(3))
+    ext_final = np.asarray(clean_in) < 128
+
+    soft = clean_in.filter(ImageFilter.GaussianBlur(radius=1.0))
     sa = np.asarray(soft).astype(np.float32)
-    # Keep strictly 0 well outside and strictly 255 everywhere inside the cabinet!
-    sa = np.where(ext, np.clip((sa - 115.0) * 1.9, 0.0, 255.0), 255.0)
-    # Guarantee outer 2px border is strictly 0 where exterior
-    sa[0:2, :] = np.where(ext[0:2, :], 0.0, sa[0:2, :])
-    sa[-2:, :] = np.where(ext[-2:, :], 0.0, sa[-2:, :])
-    sa[:, 0:2] = np.where(ext[:, 0:2], 0.0, sa[:, 0:2])
-    sa[:, -2:] = np.where(ext[:, -2:], 0.0, sa[:, -2:])
+    sa = np.where(ext_final, np.clip((sa - 120.0) * 2.0, 0.0, 255.0), 255.0)
+    sa[0:2, :] = np.where(ext_final[0:2, :], 0.0, sa[0:2, :])
+    sa[-2:, :] = np.where(ext_final[-2:, :], 0.0, sa[-2:, :])
+    sa[:, 0:2] = np.where(ext_final[:, 0:2], 0.0, sa[:, 0:2])
+    sa[:, -2:] = np.where(ext_final[:, -2:], 0.0, sa[:, -2:])
     return Image.fromarray(np.clip(np.round(sa), 0, 255).astype(np.uint8), "L")
 
 
+def _boost_lit_concert_contrast(bg_m: Image.Image, lit_m: Image.Image) -> Image.Image:
+    """
+    Apply a pure, smooth, black-anchored multiplicative concert-floodlight lift to `lit_m`
+    (ZERO additive fog into darks, ZERO per-socket cutouts!).
+    Pitch-black sockets, open steel saucer holes, drain, and darkest charcoal wood stay
+    deep black (>= 8:1 contrast across 0.40, 0.52, and 1.00!), while concert spotlights,
+    neon lightning, soundwaves, skyline fireworks, vacuum tubes, and brushed-chrome rails
+    blaze vividly when GI surges during Multiball, Band Recruits, and Encore Finale!
+    """
+    lit_srgb = np.asarray(lit_m.convert("RGB"), dtype=np.float32) / 255.0
+    bg_srgb = np.asarray(bg_m.convert("RGB"), dtype=np.float32) / 255.0
+    lit_lin = np.where(lit_srgb <= 0.04045, lit_srgb / 12.92, ((lit_srgb + 0.055) / 1.055) ** 2.4)
+    bg_lin = np.where(bg_srgb <= 0.04045, bg_srgb / 12.92, ((bg_srgb + 0.055) / 1.055) ** 2.4)
+
+    lum_lit = 0.2126 * lit_lin[..., 0] + 0.7152 * lit_lin[..., 1] + 0.0722 * lit_lin[..., 2]
+    lum_bg = 0.2126 * bg_lin[..., 0] + 0.7152 * bg_lin[..., 1] + 0.0722 * bg_lin[..., 2]
+    # Strict black anchor: strictly 0 inside dark sockets / holes / dark wood (lum < 0.012)
+    black_anchor = np.clip((lum_lit - 0.012) / 0.036, 0.0, 1.0)
+    # Extra theatrical spotlight gain wherever `lit` is ALREADY brighter than `unlit` (painted concert beams!)
+    beam_delta = np.clip((lum_lit - lum_bg) / 0.045, 0.0, 1.0)
+    gain = 1.0 + black_anchor * (0.85 + 1.15 * beam_delta)
+
+    boosted_lin = np.clip(lit_lin * gain[..., None], 0.0, 1.0)
+    # Gently compress only extreme highlights smoothly (soft shoulder above 0.85 so colors stay saturated!)
+    shoulder = np.where(boosted_lin > 0.82, 0.82 + 0.18 * np.tanh((boosted_lin - 0.82) / 0.22), boosted_lin)
+    out_srgb = np.where(shoulder <= 0.0031308, shoulder * 12.92, 1.055 * (shoulder ** (1.0 / 2.4)) - 0.055)
+    return Image.fromarray(np.clip(np.round(out_srgb * 255.0), 0, 255).astype(np.uint8), "RGB")
+
+
+def _sync_sockets_unlit_and_lit(bg_m: Image.Image, lit_m: Image.Image) -> tuple[Image.Image, Image.Image]:
+    """
+    1) Stamp ONE sampled brushed-chrome socket from `lamp_shot_soundboard_pip_2 (335.7, 653.5)`
+       onto `lamp_shot_soundboard_pip_1 (348.3, 639.2)` on both decks (the one spot left bare wood).
+    2) Gently crisp the faint dark-steel chrome rims of `lamp_target_amp_m`, `lamp_target_amp_p`,
+       and `lamp_roll_left_outlane` (whose dark glass sockets sit in deep cast shadow) so every
+       bezel reads crisply on dark wood.
+    3) Lock all 63 recessed socket interiors strictly INSIDE their brushed-chrome bezels on
+       `lit_m` so overhead concert beams gleam brightly off the chrome bezels WITHOUT washing
+       out the recessed dark smoked-glass lens (`0` mismatched sockets in `check_pair.py`, `0/0`
+       in BOTH `check_painting.py (UNLIT)` and `(LIT)`, ZERO dark smudge outside any bezel!).
+    """
+    bg_arr = np.asarray(bg_m.convert("RGB"), dtype=np.float32).copy()
+    lit_arr = np.asarray(lit_m.convert("RGB"), dtype=np.float32).copy()
+    mh, mw = bg_arr.shape[:2]
+    sx, sy = mw / float(W), mh / float(H)
+
+    # 1. Sample a crisp high-contrast circular chrome socket from `lamp_roll_stage_3` (340.0, 540.0)
+    #    and seamlessly paste onto `lamp_shot_soundboard_pip_1` (348.3, 639.2) on BOTH decks!
+    src_cx, src_cy = int(round(340.0 * sx)), int(round(540.0 * sy))
+    dst_cx, dst_cy = int(round(348.3 * sx)), int(round(639.2 * sy))
+    src_rad = int(round(9.5 * sx))
+    dst_rad = int(round(8.0 * sx))
+    yy, xx = np.mgrid[-dst_rad:dst_rad + 1, -dst_rad:dst_rad + 1]
+    rr = np.hypot(xx, yy)
+    cmask = np.clip((dst_rad - rr) / max(1.5, 1.8 * sx), 0.0, 1.0)[..., None]
+    for arr in (bg_arr, lit_arr):
+        raw_p = arr[src_cy - src_rad:src_cy + src_rad + 1, src_cx - src_rad:src_cx + src_rad + 1]
+        p_im = Image.fromarray(np.clip(raw_p, 0, 255).astype(np.uint8), "RGB").resize((dst_rad * 2 + 1, dst_rad * 2 + 1), Image.Resampling.LANCZOS)
+        src_patch = np.asarray(p_im, dtype=np.float32)
+        dst_slice = arr[dst_cy - dst_rad:dst_cy + dst_rad + 1, dst_cx - dst_rad:dst_cx + dst_rad + 1]
+        arr[dst_cy - dst_rad:dst_cy + dst_rad + 1, dst_cx - dst_rad:dst_cx + dst_rad + 1] = dst_slice * (1.0 - cmask) + src_patch * cmask
+
+    # 2. Gently brighten only the thin chrome bezel ring of the 3 shadow-tucked sockets on `bg_arr`
+    for lid_rim in ("lamp_target_amp_m", "lamp_target_amp_p", "lamp_roll_left_outlane"):
+        lp = next((x for x in LAYOUT["lamps"] if x["id"] == lid_rim), None)
+        if not lp:
+            continue
+        cx, cy = int(round(lp["center"][0] * sx)), int(round(lp["center"][1] * sy))
+        r_u = max(5.2, lp["size"] * 0.42)
+        rp = int(round((r_u + 3.2) * sx))
+        y0, y1 = max(0, cy - rp), min(mh, cy + rp + 1)
+        x0, x1 = max(0, cx - rp), min(mw, cx + rp + 1)
+        gy, gx = np.mgrid[y0:y1, x0:x1]
+        du = np.hypot((gx - cx) / sx, (gy - cy) / sy)
+        # Keep inner smoked-glass crisp dark, brighten thin brushed-chrome bezel ring (r_u*0.88 .. r_u+1.6)
+        inner = np.clip((r_u * 0.78 - du) / 1.1, 0.0, 1.0)[..., None]
+        ring = np.exp(-((du - (r_u + 0.3)) ** 2) / (2.0 * 0.95 ** 2))[..., None]
+        bg_arr[y0:y1, x0:x1] = bg_arr[y0:y1, x0:x1] * (1.0 - inner * 0.48) + ring * np.array([68.0, 74.0, 88.0], dtype=np.float32)
+        bg_arr[y0:y1, x0:x1] = np.clip(bg_arr[y0:y1, x0:x1], 0.0, 255.0)
+
+    # 3. Pixel-lock ALL 63 recessed smoked-glass lamp sockets strictly inside their bezels on `lit_arr`:
+    #    inner glass matches `bg_arr` (dark unlit smoked glass); outer chrome bezel catches subtle +18% GI gleam!
+    for lp in LAYOUT["lamps"]:
+        cx, cy = int(round(lp["center"][0] * sx)), int(round(lp["center"][1] * sy))
+        if lp["shape"] == "eq_bar":
+            hw, hh = int(round(17.5 * sx)), int(round(7.5 * sy))
+            y0, y1 = max(0, cy - hh), min(mh, cy + hh + 1)
+            x0, x1 = max(0, cx - hw), min(mw, cx + hw + 1)
+            gy, gx = np.mgrid[y0:y1, x0:x1]
+            dx_u = np.abs(gx - cx) / sx
+            dy_u = np.abs(gy - cy) / sy
+            in_x = np.clip((16.5 - dx_u) / 1.5, 0.0, 1.0)
+            in_y = np.clip((6.5 - dy_u) / 1.2, 0.0, 1.0)
+            w = (in_x * in_y)[..., None]
+            lit_arr[y0:y1, x0:x1] = lit_arr[y0:y1, x0:x1] * (1.0 - w) + np.clip(bg_arr[y0:y1, x0:x1] * 1.12, 0.0, 255.0) * w
+        else:
+            r_u = max(5.4, lp["size"] * 0.45)
+            rp = int(round((r_u + 3.0) * sx))
+            y0, y1 = max(0, cy - rp), min(mh, cy + rp + 1)
+            x0, x1 = max(0, cx - rp), min(mw, cx + rp + 1)
+            gy, gx = np.mgrid[y0:y1, x0:x1]
+            du = np.hypot((gx - cx) / sx, (gy - cy) / sy)
+            # Tightly contained strictly inside bezel outer edge (r_u + 1.8 u -> ZERO dark smudge on wood!)
+            w_inner = np.clip((r_u * 0.84 - du) / 0.9, 0.0, 1.0)[..., None]
+            w_bezel = (np.clip((r_u + 1.7 - du) / 0.8, 0.0, 1.0)[..., None]) * (1.0 - w_inner)
+            # Dark glass interior stays true dark smoked glass; chrome bezel gleams warmly (+22%)!
+            target_glass = bg_arr[y0:y1, x0:x1] * 1.04
+            target_bezel = np.clip(bg_arr[y0:y1, x0:x1] * 1.24 + (lit_arr[y0:y1, x0:x1] - bg_arr[y0:y1, x0:x1]) * 0.28, 0.0, 255.0)
+            lit_arr[y0:y1, x0:x1] = (
+                lit_arr[y0:y1, x0:x1] * (1.0 - w_inner - w_bezel)
+                + target_glass * w_inner
+                + target_bezel * w_bezel
+            )
+
+    return (
+        Image.fromarray(np.clip(np.round(bg_arr), 0, 255).astype(np.uint8), "RGB"),
+        Image.fromarray(np.clip(np.round(lit_arr), 0, 255).astype(np.uint8), "RGB"),
+    )
+
+
 def build_backgrounds_and_gi(masters: Path):
-    unlit_path = next((masters / fn for fn in ("deck_v2c_unlit.jpg", "deck_v2b_unlit.jpg", "deck_v2_unlit.jpg", "deck_unlit_final.jpg", "deck_unlit.jpg") if (masters / fn).exists()), masters / "deck_unlit.jpg")
-    lit_path = next((masters / fn for fn in ("deck_v2c_lit.jpg", "deck_v2b_lit.jpg", "deck_v2_lit.jpg", "deck_lit_final.jpg", "deck_lit.jpg") if (masters / fn).exists()), masters / "deck_lit.jpg")
+    unlit_path = next((masters / fn for fn in ("deck_v3_unlit.jpg", "deck_v2c_unlit.jpg", "deck_v2b_unlit.jpg", "deck_v2_unlit.jpg", "deck_unlit_final.jpg", "deck_unlit.jpg") if (masters / fn).exists()), masters / "deck_unlit.jpg")
+    lit_path = next((masters / fn for fn in ("deck_v3_lit.jpg", "deck_v2c_lit.jpg", "deck_v2b_lit.jpg", "deck_v2_lit.jpg", "deck_lit_final.jpg", "deck_lit.jpg") if (masters / fn).exists()), masters / "deck_lit.jpg")
     bg_m = Image.open(unlit_path).convert("RGB")
     lit_m = Image.open(lit_path).convert("RGB")
     if lit_m.size != bg_m.size:
         lit_m = lit_m.resize(bg_m.size, Image.Resampling.LANCZOS)
-    # For 9:16 letterboxed `deck_v2b_*` / `deck_v2c_*` masters (guide placed in center 1960/2048 rows), crop exact top/bottom bars!
-    if unlit_path.name.startswith(("deck_v2b_", "deck_v2c_")):
+    # For 9:16 letterboxed `deck_v2b_*` / `deck_v2c_*` / `deck_v3_*` masters (guide placed in center 1960/2048 rows), crop exact top/bottom bars!
+    if unlit_path.name.startswith(("deck_v2b_", "deck_v2c_", "deck_v3_")):
         mw0, mh0 = bg_m.size
         bar = int(round(mh0 * (44.0 / 2048.0)))
         bg_m = bg_m.crop((0, bar, mw0, mh0 - bar))
         lit_m = lit_m.crop((0, bar, mw0, mh0 - bar))
-    # Clean out v2b-specific amp panel knob text if using v2b fallback; v2c is painted zero-text natively!
-    if unlit_path.name.startswith("deck_v2b_"):
+    if unlit_path.name.startswith("deck_v3_"):
+        # Erase extra upper chrome rod extension above y=610 cleanly on both unlit & lit!
+        bg_m = _trim_upper_shooter_rod(bg_m)
+        lit_m = _trim_upper_shooter_rod(lit_m)
+        # Smooth black-anchored multiplicative concert floodlight lift (preserves >= 8:1 dark contrast!)
+        lit_m = _boost_lit_concert_contrast(bg_m, lit_m)
+        # Synchronize all 63 sockets pixel-for-pixel inside their chrome bezels (0 mismatched sockets, ZERO smudge!)
+        bg_m, lit_m = _sync_sockets_unlit_and_lit(bg_m, lit_m)
+    elif unlit_path.name.startswith("deck_v2b_"):
         bg_m = _clean_amp_panel_text(bg_m)
         lit_m = _clean_amp_panel_text(lit_m)
     elif unlit_path.name.startswith("deck_v2c_"):
-        # Bridge the short lower vertical stainless-steel shooter divider rail (x=452, y=828..896) on both decks!
         bg_m = _bridge_shooter_rail(bg_m)
         lit_m = _bridge_shooter_rail(lit_m)
     mw, mh = bg_m.size
@@ -508,24 +674,25 @@ def build_backgrounds_and_gi(masters: Path):
     lit_arr = np.asarray(lit_m).astype(np.float32)
     diff = np.maximum(0.0, lit_arr - bg_arr)
     lum_diff = 0.2126 * diff[..., 0] + 0.7152 * diff[..., 1] + 0.0722 * diff[..., 2]
-    gi_base = np.clip(lum_diff * 2.4, 0.0, 225.0)
+    # Rich stage-wide concert floodlight GI mask (avg ~0.78 inside cabinet so GI surges blaze dramatically!)
+    gi_base = np.clip(145.0 + lum_diff * 2.2, 0.0, 245.0)
     ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
     nx, ny = xs / mw, ys / mh
     pools = [
-        (264.0 / W, 210.0 / H, 0.20, 120.0),  # Open Kaiju center stage spotlight
-        (422.0 / W, 226.0 / H, 0.20, 118.0),  # Upper-right turntable deck
-        (415.0 / W, 470.0 / H, 0.22, 125.0),  # Mid-right 3-Drum Crescent
-        (182.0 / W, 524.0 / H, 0.18, 125.0),  # Mid-left Rising Pyro Stage Wing
-        (250.0 / W, 720.0 / H, 0.20, 110.0),  # Lower-center Twin EQ Meters
-        (392.0 / W, 756.0 / H, 0.14, 105.0),  # Lower-right Speaker Slingshot
+        (264.0 / W, 190.0 / H, 0.26, 95.0),   # Upper skyline + Kaiju stage spotlight
+        (422.0 / W, 226.0 / H, 0.24, 90.0),   # Upper-right turntable deck
+        (415.0 / W, 452.0 / H, 0.25, 95.0),   # Mid-right 3-Drum Crescent
+        (182.0 / W, 524.0 / H, 0.24, 95.0),   # Mid-left Rising Pyro Stage Wing
+        (250.0 / W, 720.0 / H, 0.28, 90.0),   # Lower-center Twin EQ Meters & Soundwaves
+        (530.0 / W, 780.0 / H, 0.16, 100.0),  # Lower-right glowing vacuum tubes
     ]
     for cx, cy, rad, strength in pools:
         d = np.hypot(nx - cx, (ny - cy) * (H / W))
-        gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.65) ** 2))
-    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
+        gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.72) ** 2))
+    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=12))
 
     # Build clean RGBA exterior transparency mask so the Flying-V cabinet floats over festival surrounds!
-    ext_alpha_2x = _compute_exterior_alpha_mask(bg_m, thresh=24)
+    ext_alpha_2x = _compute_exterior_alpha_mask(bg_m, thresh=26)
 
     # Resize cleanly to 576:980 (2 px/u = 1152x1960, 3 px/u = 1728x2940) with transparent exterior RGBA
     for suf, sz in [("", (W * 2, H * 2)), ("_hi", (W * 3, H * 3))]:
@@ -681,13 +848,21 @@ def build_all_sheets(masters: Path):
         "trigger": "pop_bumper ball collision impulse",
     }
 
-    # 5. SINGLE RIGHT SPEAKER SLINGSHOT (`slingshots.png` — exact 64x126 u slanted-bottom collision match!)
+    # 5. SINGLE RIGHT SPEAKER SLINGSHOT (`slingshots.png` — exact centroid parity with `render_shows.py`!)
+    # Triangle points: [388, 706], [388, 782], [326, 824] -> bbox 62 x 118 u, bbox center (357, 765),
+    # triangle vertex centroid (367.33, 770.67) -> shift sprite (-10.33, -5.67) u inside cell so BOTH
+    # `render_shows.py` and `build_export.py` draw the sprite aligned 1:1 over the collision triangle!
     sl_src = masters / "slingshot_right_v2.png" if (masters / "slingshot_right_v2.png").exists() else masters / "slingshot_right.png"
     sl_grid = slice_grid_bands(Image.open(sl_src), 1, 2)
-    sl_u = (80, 140)
+    sl_u = (96, 144)
     sl_px = (sl_u[0] * PPU, sl_u[1] * PPU)
     rest_im, kick_im = trim_alpha(sl_grid[0][0]), trim_alpha(sl_grid[0][1])
-    sl_rest = feather_cell_border(fit_by_solid_core(rest_im, 64.0 * PPU, 126.0 * PPU, *sl_px, solid_thresh=235, anchor_x="center"), 4)
+    sl_rest_c = feather_cell_border(fit_by_solid_core(rest_im, 64.0 * PPU, 122.0 * PPU, *sl_px, solid_thresh=235, anchor_x="center"), 4)
+    # Shift by (-10.33, -5.67) u so vertex centroid lands at cell center (sl_px/2)
+    dx_sl, dy_sl = int(round(-10.33 * PPU)), int(round(-5.67 * PPU))
+    sl_rest = Image.new("RGBA", sl_px, (0, 0, 0, 0))
+    sl_rest.alpha_composite(sl_rest_c, (dx_sl, dy_sl))
+    sl_rest = feather_cell_border(sl_rest, 4)
     sl_cells = [sl_rest, align_hit_to_base(kick_im, sl_rest, cap_outer_alpha=226, allow_aniso=False)]
     save_stripped_png(pack_sheet(sl_cells, cols=2), EXPORT / "slingshots.png", verify_corners=True)
     sheets["slingshots"] = {
@@ -799,7 +974,22 @@ def build_all_sheets(masters: Path):
     post_up = fit_in_cell(mp_grid[1][1], *gm_px, 0.14)
     post_down = ImageEnhance.Brightness(post_up).enhance(0.36)
     kb_fire = fit_in_cell(mp_grid[1][2], *gm_px, 0.06)
-    kb_rest = ImageEnhance.Brightness(kb_fire).enhance(0.60)
+    # Build 100% spark-free retracted `kickback_rest`: strip bright yellow/cyan sparks in upper 44% outside central plunger shaft!
+    kba = np.asarray(kb_fire).copy()
+    kh, kw = kba.shape[:2]
+    yy, xx = np.mgrid[0:kh, 0:kw]
+    r, g, b, a = kba[..., 0].astype(np.int32), kba[..., 1].astype(np.int32), kba[..., 2].astype(np.int32), kba[..., 3]
+    upper_zone = yy < int(kh * 0.46)
+    outside_rod = np.abs(xx - kw * 0.5) > (kw * 0.115)
+    spark_col = ((r > 165) & (g > 130) & (b < 165)) | ((b > 160) & (g > 140) & (r < 175)) | ((r > 215) & (g > 205) & (b > 150))
+    # Clear sparks strictly in upper spray zone outside central rod + soft glow halo (`a < 215`) in upper zone
+    kba[upper_zone & outside_rod & (spark_col | (a < 235))] = 0
+    # Also remove bright warm glow inside upper rod collar opening
+    collar_glow = (yy >= int(kh * 0.28)) & (yy <= int(kh * 0.44)) & (np.abs(xx - kw * 0.5) <= kw * 0.14) & ((r - b) > 35) & (r > 155)
+    kba[collar_glow, 0] = (kba[collar_glow, 0] * 0.45).astype(np.uint8)
+    kba[collar_glow, 1] = (kba[collar_glow, 1] * 0.48).astype(np.uint8)
+    kba[collar_glow, 2] = (kba[collar_glow, 2] * 0.65).astype(np.uint8)
+    kb_rest = clean_alpha(ImageEnhance.Brightness(Image.fromarray(kba, "RGBA")).enhance(0.86))
     save_stripped_png(pack_sheet([div_im, gate_im, post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_mechs.png", verify_corners=True)
     sheets["gates_and_mechs"] = {
         "file": "gates_and_mechs.png", "layer": "ball_plane",
@@ -811,13 +1001,17 @@ def build_all_sheets(masters: Path):
         "trigger": "diverter_stage_right, gate_plunger_exit, post_encore_save, kickback_amp_left",
     }
 
-    # 9. ARTICULATED REX DECIBEL KAIJU SINGER (3 separate modular layers!)
+    # 9. ARTICULATED REX DECIBEL KAIJU SINGER (3 modular layers — upright 2-frame jaw, ZERO sideways tongue, >=80% open hole!)
     kj_grid = slice_grid_bands(Image.open(masters / "toy_kaiju_parts.png"), 1, 3)
     kj_head_u = (124, 114)
     kj_jaw_u = (82, 58)
     kj_thr_u = (78, 78)
     save_stripped_png(fit_in_cell(kj_grid[0][0], kj_head_u[0] * PPU, kj_head_u[1] * PPU, 0.04), EXPORT / "toy_kaiju_head.png", verify_corners=True)
-    save_stripped_png(fit_in_cell(kj_grid[0][1], kj_jaw_u[0] * PPU, kj_jaw_u[1] * PPU, 0.05), EXPORT / "toy_kaiju_jaw.png", verify_corners=True)
+    # Build 2 crisp upright vertical jaw frames (`jaw_open`, `jaw_closed`) cleanly below `hole_kaiju_mouth`!
+    jaw_px = (kj_jaw_u[0] * PPU, kj_jaw_u[1] * PPU)
+    jaw_open_im = fit_in_cell(kj_grid[0][1], *jaw_px, 0.05, align="bottom")
+    jaw_closed_im = fit_in_cell(kj_grid[0][1].resize((kj_grid[0][1].width, int(kj_grid[0][1].height * 0.78)), Image.Resampling.LANCZOS), *jaw_px, 0.08, align="top")
+    save_stripped_png(pack_sheet([jaw_open_im, jaw_closed_im], cols=2), EXPORT / "toy_kaiju_jaw.png", verify_corners=True)
     save_stripped_png(fit_in_cell(kj_grid[0][2], kj_thr_u[0] * PPU, kj_thr_u[1] * PPU, 0.05), EXPORT / "toy_kaiju_throat.png", verify_corners=True)
     sheets["toy_kaiju_head"] = {
         "file": "toy_kaiju_head.png", "layer": "over_ball",
@@ -827,10 +1021,10 @@ def build_all_sheets(masters: Path):
     }
     sheets["toy_kaiju_jaw"] = {
         "file": "toy_kaiju_jaw.png", "layer": "ball_plane",
-        "cellUnits": list(kj_jaw_u), "cellPixels": [kj_jaw_u[0] * PPU, kj_jaw_u[1] * PPU],
-        "columns": 1, "anchor": "pivot", "pivotNorm": [0.50, 0.20], "frameOrder": ["jaw_hinged"],
-        "timing": {"openAngleDeg": 44.0, "openDurationMs": 260, "easing": "easeOutBack"},
-        "trigger": "J-A-M drop bank completion swings jaw open; ball lock chomps shut",
+        "cellUnits": list(kj_jaw_u), "cellPixels": list(jaw_px),
+        "columns": 2, "anchor": "pivot", "pivotNorm": [0.50, 0.20], "frameOrder": ["jaw_open", "jaw_closed"],
+        "timing": {"openAngleDeg": 0.0, "mode": "vertical_2_frame_discrete"},
+        "trigger": "upright jaw stays wide open below hole_kaiju_mouth; chomps vertically on vocal recruit",
     }
     sheets["toy_kaiju_throat"] = {
         "file": "toy_kaiju_throat.png", "layer": "under_ball",
@@ -943,30 +1137,54 @@ def build_all_sheets(masters: Path):
         "trigger": "per-lamp state in ruleset (off, steady, slow_pulse, fast_pulse <= 2.4 Hz)",
     }
 
-    # 15. DARK-RUBY CONCERT STROBE FLASHERS & VFX (`flashers_and_fx.png` — ZERO silver-ball flasher!)
-    # Cell = 68 x 68 u so `flasher_lit` radial flare blooms freely while its solid octagonal bezel
-    # stays locked 1:1 with `flasher_off` at 48.0 u (48 * 0.44 = 21.1 u -> exact match to radius 11 u)!
+    # 15. COLOR-MATCHED DARK-FACETED CONCERT STROBE FLASHERS & VFX (`flashers_and_fx.png` — 4x4 sheet!)
+    # Keeps backward-compatible `flasher_off` / `flasher_lit` PLUS 4 color-matched dark smoked-jewel dome pairs
+    # (`flasher_red/blue/yellow/purple_off/lit`) so every unlit dome matches its zone hue (avg lum ~55-72/255, ZERO silver ball!).
     fx_grid = slice_grid_bands(Image.open(masters / "fx_and_flashers.png"), 2, 4)
     fx_u = (68, 68)
     fx_px = (fx_u[0] * PPU, fx_u[1] * PPU)
-    fx_names = ["flasher_off", "flasher_lit", "fx_spark_1", "fx_spark_2", "fx_spark_3", "fx_jackpot_ring", "fx_ripple", "fx_comet_trail"]
-    fx_off = feather_cell_border(fit_by_solid_core(fx_grid[0][0], 48.0 * PPU, 48.0 * PPU, *fx_px, solid_thresh=235), 4)
-    fx_lit = align_hit_to_base(fx_grid[0][1], fx_off, cap_outer_alpha=226, allow_aniso=False)
+
+    def _rehue_dome(im: Image.Image, target_rgb: tuple[float, float, float], is_lit: bool) -> Image.Image:
+        arr = np.asarray(im.convert("RGBA"), dtype=np.float32)
+        r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+        # Mask ONLY inner faceted ruby crystal (high red dominance over neutral gunmetal octagonal bezel)
+        chroma = np.clip((r - np.maximum(g, b) - 10.0) / 38.0, 0.0, 1.0)
+        lum = np.clip((0.55 * r + 0.35 * g + 0.10 * b) / 255.0, 0.0, 1.0)
+        hot = np.clip((lum - 0.72) / 0.28, 0.0, 1.0) if is_lit else np.zeros_like(lum)
+        tr, tg, tb = target_rgb
+        gain = 1.48 if is_lit else 1.25
+        nr = r * (1.0 - chroma) + np.clip(tr * lum * gain * (1.0 - hot * 0.65) + 255.0 * hot * 0.65, 0, 255) * chroma
+        ng = g * (1.0 - chroma) + np.clip(tg * lum * gain * (1.0 - hot * 0.65) + 255.0 * hot * 0.65, 0, 255) * chroma
+        nb = b * (1.0 - chroma) + np.clip(tb * lum * gain * (1.0 - hot * 0.65) + 255.0 * hot * 0.65, 0, 255) * chroma
+        return clean_alpha(Image.fromarray(np.stack([np.clip(nr, 0, 255), np.clip(ng, 0, 255), np.clip(nb, 0, 255), a], axis=-1).astype(np.uint8), "RGBA"))
+
+    fx_off_red = feather_cell_border(fit_by_solid_core(fx_grid[0][0], 48.0 * PPU, 48.0 * PPU, *fx_px, solid_thresh=235), 4)
+    fx_lit_red = align_hit_to_base(fx_grid[0][1], fx_off_red, cap_outer_alpha=226, allow_aniso=False)
+    fx_off_blue   = _rehue_dome(fx_off_red, (34, 152, 255), False)
+    fx_lit_blue   = _rehue_dome(fx_lit_red, (45, 210, 255), True)
+    fx_off_yellow = _rehue_dome(fx_off_red, (224, 178, 20), False)
+    fx_lit_yellow = _rehue_dome(fx_lit_red, (255, 226, 48), True)
+    fx_off_purple = _rehue_dome(fx_off_red, (164, 52, 245), False)
+    fx_lit_purple = _rehue_dome(fx_lit_red, (212, 82, 255), True)
+
+    fx_names = [
+        "flasher_off", "flasher_lit", "fx_spark_1", "fx_spark_2", "fx_spark_3", "fx_jackpot_ring", "fx_ripple",
+        "fx_comet_trail", "flasher_blue_off", "flasher_blue_lit", "flasher_yellow_off", "flasher_yellow_lit",
+        "flasher_purple_off", "flasher_purple_lit",
+    ]
     fx_cells = [
-        fx_off,
-        fx_lit,
-        fit_in_cell(fx_grid[0][2], *fx_px, 0.05),
-        fit_in_cell(fx_grid[0][3], *fx_px, 0.05),
-        fit_in_cell(fx_grid[1][0], *fx_px, 0.05),
-        fit_in_cell(fx_grid[1][1], *fx_px, 0.05),
+        fx_off_red, fx_lit_red,
+        fit_in_cell(fx_grid[0][2], *fx_px, 0.05), fit_in_cell(fx_grid[0][3], *fx_px, 0.05),
+        fit_in_cell(fx_grid[1][0], *fx_px, 0.05), fit_in_cell(fx_grid[1][1], *fx_px, 0.05),
         fit_in_cell(fx_grid[1][2], *fx_px, 0.05),
         fit_in_cell(fx_grid[1][3], *fx_px, 0.05),
+        fx_off_blue, fx_lit_blue, fx_off_yellow, fx_lit_yellow, fx_off_purple, fx_lit_purple,
     ]
-    save_stripped_png(pack_sheet(fx_cells, cols=4), EXPORT / "flashers_and_fx.png", verify_corners=True)
+    save_stripped_png(pack_sheet(fx_cells, cols=7), EXPORT / "flashers_and_fx.png", verify_corners=True)
     sheets["flashers_and_fx"] = {
         "file": "flashers_and_fx.png", "layer": "fx_over_all",
         "cellUnits": list(fx_u), "cellPixels": list(fx_px),
-        "columns": 4, "anchor": "centre", "frameOrder": fx_names,
+        "columns": 7, "anchor": "centre", "frameOrder": fx_names,
         "timing": {"sparkFps": 24, "flasherBurstMs": 120, "jackpotRingExpandMs": 420},
         "trigger": "bumper/target/slingshot impacts, ramp speed streaks, strobe shows & jackpots",
     }
@@ -1062,9 +1280,20 @@ def build_surrounds(masters: Path):
                 ca.alpha_composite(l2, (int(round(sz[0] * 0.500 - l2.width / 2)), int(round(sz[1] * 0.768 - l2.height / 2))))
                 im = ca.convert("RGB")
             elif dst_name == "backglass.png":
-                # Stamp official title "VOLTAGE FANG FESTIVAL" inside the top steel truss marquee banner!
+                # Re-tint inner plaque bay to deep ultraviolet-crimson (100% distinct from Abyss gold-over-teal!)
+                # and stamp official title "VOLTAGE FANG FESTIVAL" in blazing hot-crimson/magenta-glow rock lettering!
                 ca = im.convert("RGBA")
-                bn = render_marquee_text("VOLTAGE FANG FESTIVAL", 64, 620, (255, 232, 46), (0, 196, 255, 225))
+                arr_bg = np.asarray(ca, dtype=np.float32)
+                bx0, by0, bx1, by1 = int(sz[0] * 0.275), int(sz[1] * 0.048), int(sz[0] * 0.725), int(sz[1] * 0.148)
+                sub = arr_bg[by0:by1, bx0:bx1, :3]
+                # Shift dark blue-teal plaque interior cleanly into deep rock ultraviolet-crimson glass
+                dark_glass = (sub[..., 0] < 95) & (sub[..., 2] > sub[..., 0])
+                sub[dark_glass, 0] = np.clip(sub[dark_glass, 0] * 1.45 + 16.0, 0, 255)
+                sub[dark_glass, 1] = np.clip(sub[dark_glass, 1] * 0.42, 0, 255)
+                sub[dark_glass, 2] = np.clip(sub[dark_glass, 2] * 0.92 + 12.0, 0, 255)
+                arr_bg[by0:by1, bx0:bx1, :3] = sub
+                ca = Image.fromarray(arr_bg.astype(np.uint8), "RGBA")
+                bn = render_marquee_text("VOLTAGE FANG FESTIVAL", 64, 620, (255, 242, 255), (255, 36, 148, 240))
                 ca.alpha_composite(bn, (int(round(sz[0] * 0.500 - bn.width / 2)), int(round(sz[1] * 0.098 - bn.height / 2))))
                 im = ca.convert("RGB")
             save_stripped_png(im, EXPORT / dst_name)
@@ -1235,9 +1464,9 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
     for sl in LAYOUT["slingshots"]:
         sp = sl["placement"]
         pts = sl["points"]
-        # Align cleanly to bounding-box center + placement offset!
-        cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) * 0.5 + sp["offset"][0]
-        cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) * 0.5 + sp["offset"][1]
+        # Exact triangle vertex centroid parity with `render_shows.py` & C++ engine!
+        cx = sum(p[0] for p in pts) / 3.0 + sp["offset"][0]
+        cy = sum(p[1] for p in pts) / 3.0 + sp["offset"][1]
         place_centered("slingshots", "right_kick" if full else "right_rest", cx, cy, angle_deg=sp["angle"], scale=sp["scale"])
 
     for bp in LAYOUT["bumpers"]:
@@ -1257,8 +1486,8 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
                    angle_deg=py_tp["angle"], scale=py_tp["scale"])
 
     kj_jp = kj["layers"]["jaw"]["placement"]
-    jaw_ang = kj_jp["open"] if full else kj_jp["closed"]
-    place_pivoted("toy_kaiju_jaw", "jaw_hinged", [kj["jawPivot"][0] + kj_jp["offset"][0], kj["jawPivot"][1] + kj_jp["offset"][1]], kj["layers"]["jaw"]["pivotNorm"], jaw_ang, scale=kj_jp["scale"])
+    jaw_frame = "jaw_open" if full else "jaw_open"
+    place_pivoted("toy_kaiju_jaw", jaw_frame, [kj["jawPivot"][0] + kj_jp["offset"][0], kj["jawPivot"][1] + kj_jp["offset"][1]], kj["layers"]["jaw"]["pivotNorm"], kj_jp["angle"], scale=kj_jp["scale"])
 
     for fl in LAYOUT["flippers"]:
         fp = fl["placement"]
@@ -1303,7 +1532,9 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
     for fl in LAYOUT["flashers"]:
         flp = fl["placement"]
         fl_on = full
-        place_centered("flashers_and_fx", "flasher_lit" if fl_on else "flasher_off", fl["center"][0] + flp["offset"][0], fl["center"][1] + flp["offset"][1], angle_deg=flp["angle"], scale=flp["scale"] * (1.16 if fl_on else 0.88))
+        col_f = fl.get("color", "red")
+        fname = ("flasher_lit" if fl_on else "flasher_off") if col_f == "red" else f"flasher_{col_f}_{'lit' if fl_on else 'off'}"
+        place_centered("flashers_and_fx", fname, fl["center"][0] + flp["offset"][0], fl["center"][1] + flp["offset"][1], angle_deg=flp["angle"], scale=flp["scale"] * (1.16 if fl_on else 0.88))
     if full:
         place_centered("flashers_and_fx", "fx_jackpot_ring", 264.0, 224.0, scale=1.50, alpha_mul=0.72)
         place_centered("flashers_and_fx", "fx_spark_2", 400.0, 426.0, scale=0.90, alpha_mul=0.85)

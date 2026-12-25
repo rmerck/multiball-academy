@@ -163,12 +163,12 @@
       "file": "slingshots.png",
       "layer": "ball_plane",
       "cellUnits": [
-        80,
-        140
+        96,
+        144
       ],
       "cellPixels": [
-        320,
-        560
+        384,
+        576
       ],
       "columns": 2,
       "anchor": "centre",
@@ -371,21 +371,21 @@
         328,
         232
       ],
-      "columns": 1,
+      "columns": 2,
       "anchor": "pivot",
       "pivotNorm": [
         0.5,
         0.2
       ],
       "frameOrder": [
-        "jaw_hinged"
+        "jaw_open",
+        "jaw_closed"
       ],
       "timing": {
-        "openAngleDeg": 44.0,
-        "openDurationMs": 260,
-        "easing": "easeOutBack"
+        "openAngleDeg": 0.0,
+        "mode": "vertical_2_frame_discrete"
       },
-      "trigger": "J-A-M drop bank completion swings jaw open; ball lock chomps shut"
+      "trigger": "upright jaw stays wide open below hole_kaiju_mouth; chomps vertically on vocal recruit"
     },
     "toy_kaiju_throat": {
       "file": "toy_kaiju_throat.png",
@@ -534,54 +534,6 @@
       },
       "trigger": "rising_pyro_riser score marks / multiball / J-A-M raise & ball slam"
     },
-    "ramp_guitar_fretboard": {
-      "file": "ramp_guitar_fretboard.png",
-      "layer": "over_ball",
-      "cellUnits": [
-        368,
-        290
-      ],
-      "cellPixels": [
-        1472,
-        1160
-      ],
-      "columns": 1,
-      "anchor": [
-        26,
-        64
-      ],
-      "frameOrder": [
-        "default"
-      ],
-      "timing": {
-        "mode": "static_overhead_track"
-      },
-      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
-    },
-    "rail_truss_left": {
-      "file": "rail_truss_left.png",
-      "layer": "over_ball",
-      "cellUnits": [
-        114,
-        664
-      ],
-      "cellPixels": [
-        456,
-        2656
-      ],
-      "columns": 1,
-      "anchor": [
-        22,
-        180
-      ],
-      "frameOrder": [
-        "default"
-      ],
-      "timing": {
-        "mode": "static_overhead_track"
-      },
-      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
-    },
     "ramp_crowd_surf": {
       "file": "ramp_crowd_surf.png",
       "layer": "over_ball",
@@ -621,6 +573,54 @@
       "anchor": [
         400,
         140
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "ramp_guitar_fretboard": {
+      "file": "ramp_guitar_fretboard.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        368,
+        290
+      ],
+      "cellPixels": [
+        1472,
+        1160
+      ],
+      "columns": 1,
+      "anchor": [
+        26,
+        64
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "rail_truss_left": {
+      "file": "rail_truss_left.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        114,
+        664
+      ],
+      "cellPixels": [
+        456,
+        2656
+      ],
+      "columns": 1,
+      "anchor": [
+        22,
+        180
       ],
       "frameOrder": [
         "default"
@@ -670,7 +670,7 @@
         272,
         272
       ],
-      "columns": 4,
+      "columns": 7,
       "anchor": "centre",
       "frameOrder": [
         "flasher_off",
@@ -680,7 +680,13 @@
         "fx_spark_3",
         "fx_jackpot_ring",
         "fx_ripple",
-        "fx_comet_trail"
+        "fx_comet_trail",
+        "flasher_blue_off",
+        "flasher_blue_lit",
+        "flasher_yellow_off",
+        "flasher_yellow_lit",
+        "flasher_purple_off",
+        "flasher_purple_lit"
       ],
       "timing": {
         "sparkFps": 24,

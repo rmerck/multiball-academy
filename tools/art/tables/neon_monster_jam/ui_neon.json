@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.2",
+  "schemaVersion": "5.3",
   "tableId": "neon_monster_jam",
   "title": "Voltage Fang Festival",
   "artDirection": "Voltage Fang Festival Road-Case & Guitar-Amp Hardware Skin (Slim Top LED Status Bar + Zero-Overlap 5-Well Control Deck)",
@@ -61,6 +61,13 @@
         0.37,
         0.056
       ]
+    },
+    "widePanelTextPlacement": {
+      "line1YNorm": 0.597,
+      "line2YNorm": 0.67,
+      "ornamentalDividerKeepoutYNorm": null,
+      "hasStatusBulbs": true,
+      "statusBulbsYNorm": 0.72
     }
   },
   "tableSkins": {

@@ -75,7 +75,7 @@ def build_layout():
     right_horn = arc_pts(426.0, 78.0, 58.0, 44.0, 218.0, 345.0, steps=8)
 
     outer_shell = (
-        [[44.0, 978.0], [44.0, 706.0], [86.0, 488.0], [24.0, 246.0], [76.0, 86.0]]
+        [[44.0, 978.0], [44.0, 760.0], [78.0, 676.0], [86.0, 488.0], [24.0, 246.0], [76.0, 86.0]]
         + left_horn[1:]
         + [[264.0, 112.0]]
         + right_horn
@@ -83,27 +83,24 @@ def build_layout():
     )
 
     # Short inboard Amp-Cannon Launch Chute (`x = 452..494`, 36 u clear channel, stops at y = 610!).
-    # Lower-right corner (`x = 494..576, y = 602..980`) is a dramatic carved speaker-cabinet cutaway!
     plunger_inner_wall = [[452.0, 978.0], [452.0, 610.0]]
 
     # =========================================================================
-    # 2. CURVED STAGE ISLANDS — ZERO ANGULAR 3-DROP POCKET, 100% SLOPED TOPS!
+    # 2. CURVED STAGE ISLANDS — ZERO ANGULAR 3-DROP POCKET, 100% SLOPED TOPS, ZERO KICKBACK OBSTRUCTION!
     # =========================================================================
-    # Open curved semi-arch crown behind Rex Decibel's wide-open Kaiju Mouth (`[264, 224]`)!
-    # Steep peaked crest (`> 22 deg`) so balls roll smoothly off either shoulder, ZERO front barrier!
     panel_kaiju_crown = [
         [222.0, 230.0], [238.0, 196.0], [264.0, 184.0], [290.0, 196.0], [306.0, 230.0],
         [290.0, 222.0], [264.0, 204.0], [238.0, 222.0], [222.0, 230.0],
     ]
 
-    # Upper-Left Hazard-Yellow Amp-Stack Wall tucked cleanly along the left upper guitar bout!
+    # Upper-Left Amp-Stack Wall (steep downhill roof `[42, 192] -> [130, 238]` -> ZERO stuck pocket, A-M-P fanned across distinct flipper rays!)
     panel_amp_left = [
-        [24.0, 246.0], [64.0, 266.0], [76.0, 344.0], [56.0, 362.0], [24.0, 246.0],
+        [42.0, 192.0], [130.0, 238.0], [94.0, 326.0], [50.0, 336.0], [24.0, 246.0], [42.0, 192.0],
     ]
 
-    # Mid-Left Guitar-Waist Speaker Bump fused smoothly to `wall_outer_shell` (steep downhill roof -> ZERO trap!)
+    # Mid-Left Guitar-Waist Speaker Bump fused cleanly into top of `target_solo_1` (steep downhill roof -> ZERO stuck pocket!)
     panel_solo_left = [
-        [60.0, 386.0], [100.0, 412.0], [110.0, 482.0], [86.0, 488.0], [60.0, 386.0],
+        [64.0, 388.0], [108.0, 412.0], [118.0, 488.0], [86.0, 488.0], [64.0, 388.0],
     ]
 
     # Upper-Right DJ Booth Speaker Pod fused flush against `wall_outer_shell` (ZERO behind-pod trap!)
@@ -111,9 +108,9 @@ def build_layout():
         [524.0, 166.0], [554.0, 204.0], [556.0, 276.0], [516.0, 258.0], [514.0, 194.0], [524.0, 166.0],
     ]
 
-    # Lower-Left Road-Case Monitor Bump backing the exposed `R-O-K` 3-Drop Circuit-Breaker Bank!
+    # Lower-Left Road-Case Monitor Bump sitting cleanly ABOVE the 22-deg kickback deflector (`[44,760]->[78,676]`)!
     panel_rok_left = [
-        [56.0, 616.0], [88.0, 636.0], [104.0, 720.0], [44.0, 728.0], [56.0, 616.0],
+        [84.0, 540.0], [108.0, 562.0], [118.0, 636.0], [80.0, 624.0], [84.0, 540.0],
     ]
 
     # =========================================================================
@@ -163,89 +160,89 @@ def build_layout():
 
     # =========================================================================
     # 5. SINGLE COMPACT HIGH-RIGHT CRIMSON SPEAKER SLINGSHOT ONLY (ZERO left slingshot!)
-    #    Exact geometry matching `slingshots.png` 1:1 (`64 x 126 u` triangle)!
+    #    Shifted 8 u left (`336..400`) opening the right express shot highway to VUK & DJ speakers!
     # =========================================================================
     slingshots = [
         {
             "id": "sling_amp_right", "type": "slingshot",
-            "points": [[408.0, 692.0], [408.0, 772.0], [344.0, 818.0]],
-            "kickerEdge": [[408.0, 692.0], [344.0, 818.0]],
+            "points": [[388.0, 706.0], [388.0, 782.0], [326.0, 824.0]],
+            "kickerEdge": [[388.0, 706.0], [326.0, 824.0]],
             "art": "export/slingshots.png", "sheet": "slingshots", "layer": "ball_plane",
             "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0, "inset": 2.0},
         },
     ]
 
     # =========================================================================
-    # 6. SWEEPING DIAGONAL 3-DRUM SPARKLE CRESCENT (ZERO 2x2 bumper square!)
-    #    Wide open shot highway to `spinner_vinyl_record` + open launch highway on x = 468..536!
+    # 6. SWEEPING OPEN 3-DRUM SPARKLE TRIANGLE (`x = 396..428`, `y = 408..502`)
+    #    100% CLEAR OF: launch lane (`x=473`), `ramp_guitar_fretboard` slow-ball arc,
+    #    `spinner_vinyl_record`, AND direct `flip_left` shots to `hole_stage_vuk` & speakers!
     # =========================================================================
     bumpers = [
-        {"id": "bumper_drum_snare",  "type": "pop_bumper", "center": [400.0, 426.0], "radius": 20.0, "color": "red",    "art": "export/bumper_drums.png", "sheet": "bumper_drums", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_drum_tom_l",  "type": "pop_bumper", "center": [468.0, 474.0], "radius": 20.0, "color": "blue",   "art": "export/bumper_drums.png", "sheet": "bumper_drums", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "bumper_drum_cymbal", "type": "pop_bumper", "center": [378.0, 520.0], "radius": 20.0, "color": "yellow", "art": "export/bumper_drums.png", "sheet": "bumper_drums", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_drum_snare",  "type": "pop_bumper", "center": [424.0, 404.0], "radius": 18.0, "color": "red",    "art": "export/bumper_drums.png", "sheet": "bumper_drums", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_drum_tom_l",  "type": "pop_bumper", "center": [396.0, 452.0], "radius": 18.0, "color": "blue",   "art": "export/bumper_drums.png", "sheet": "bumper_drums", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "bumper_drum_cymbal", "type": "pop_bumper", "center": [426.0, 492.0], "radius": 18.0, "color": "yellow", "art": "export/bumper_drums.png", "sheet": "bumper_drums", "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     # =========================================================================
-    # 7. EXPOSED LOWER-LEFT `R-O-K` 3-DROP CIRCUIT BREAKERS (ZERO guarded drop pocket!)
-    #    & EXPOSED STAGE STANDUP TARGETS (`A-M-P`, `3-Stage Solo`, `DJ Speakers`)
+    # 7. EXPOSED LOWER-LEFT `R-O-K` 3-DROP BANK & CLEAR STAGE STANDUPS (0% RAIL OCCLUSION, 100% DIRECT SHOTS!)
     # =========================================================================
     drop_targets = [
-        # Exposed Lower-Left `R-O-K` 3-Drop Circuit-Breaker Bank angled squarely at `flip_right`!
-        {"id": "drop_rok_r", "type": "drop_target", "bank": "rok", "letter": "R", "a": [96.0, 642.0],  "b": [101.0, 662.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 76.0}},
-        {"id": "drop_rok_o", "type": "drop_target", "bank": "rok", "letter": "O", "a": [103.0, 670.0], "b": [108.0, 690.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 76.0}},
-        {"id": "drop_rok_k", "type": "drop_target", "bank": "rok", "letter": "K", "a": [110.0, 698.0], "b": [115.0, 718.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 76.0}},
+        # Exposed Mid-Lower-Left `R-O-K` 3-Drop Bank cleanly clear of `rail_truss_left` AND kickback lane!
+        {"id": "drop_rok_r", "type": "drop_target", "bank": "rok", "letter": "R", "a": [110.0, 566.0], "b": [113.0, 586.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
+        {"id": "drop_rok_o", "type": "drop_target", "bank": "rok", "letter": "O", "a": [114.0, 592.0], "b": [117.0, 612.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
+        {"id": "drop_rok_k", "type": "drop_target", "bank": "rok", "letter": "K", "a": [118.0, 618.0], "b": [121.0, 638.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
     ]
 
     standup_targets = [
-        # Upper-Left `A-M-P` Amplifier Speaker Standups (`flip_right` shot!)
-        {"id": "target_amp_a", "type": "standup_target", "bank": "amp", "letter": "A", "center": [76.0, 272.0], "size": [14.0, 22.0], "angleDeg": -12.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -12.0}},
-        {"id": "target_amp_m", "type": "standup_target", "bank": "amp", "letter": "M", "center": [81.0, 304.0], "size": [14.0, 22.0], "angleDeg": -12.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -12.0}},
-        {"id": "target_amp_p", "type": "standup_target", "bank": "amp", "letter": "P", "center": [86.0, 336.0], "size": [14.0, 22.0], "angleDeg": -12.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -12.0}},
-        # Mid-Left 3-Stage Solo Bank Standups right along the guitar waist (`flip_right` shot!)
-        {"id": "target_solo_1", "type": "standup_target", "bank": "solo", "center": [108.0, 418.0], "size": [14.0, 22.0], "angleDeg": -12.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -12.0}},
-        {"id": "target_solo_2", "type": "standup_target", "bank": "solo", "center": [113.0, 450.0], "size": [14.0, 22.0], "angleDeg": -12.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -12.0}},
-        {"id": "target_solo_3", "type": "standup_target", "bank": "solo", "center": [118.0, 482.0], "size": [14.0, 22.0], "angleDeg": -12.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -12.0}},
-        # Top-Right DJ Booth Speaker Standups beside the Vinyl Turntable!
-        {"id": "target_speaker_hi",  "type": "standup_target", "bank": "speaker", "center": [504.0, 210.0], "size": [14.0, 22.0], "angleDeg": 6.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 6.0}},
-        {"id": "target_speaker_sub", "type": "standup_target", "bank": "speaker", "center": [500.0, 244.0], "size": [14.0, 22.0], "angleDeg": 6.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 6.0}},
+        # Upper-Left `A-M-P` Amplifier Standups fanned across distinct `flip_right` rays (slow & fast ball shots!)
+        {"id": "target_amp_a", "type": "standup_target", "bank": "amp", "letter": "A", "center": [126.0, 252.0], "size": [14.0, 22.0], "angleDeg": 22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 22.0}},
+        {"id": "target_amp_m", "type": "standup_target", "bank": "amp", "letter": "M", "center": [114.0, 282.0], "size": [14.0, 22.0], "angleDeg": 22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 22.0}},
+        {"id": "target_amp_p", "type": "standup_target", "bank": "amp", "letter": "P", "center": [102.0, 312.0], "size": [14.0, 22.0], "angleDeg": 22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 22.0}},
+        # Mid-Left 3-Stage Solo Standups (`0%` under `rail_truss_left`, squarely open to `flip_right`!)
+        {"id": "target_solo_1", "type": "standup_target", "bank": "solo", "center": [114.0, 418.0], "size": [14.0, 22.0], "angleDeg": -10.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -10.0}},
+        {"id": "target_solo_2", "type": "standup_target", "bank": "solo", "center": [119.0, 448.0], "size": [14.0, 22.0], "angleDeg": -10.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -10.0}},
+        {"id": "target_solo_3", "type": "standup_target", "bank": "solo", "center": [124.0, 478.0], "size": [14.0, 22.0], "angleDeg": -10.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -10.0}},
+        # Mid-Right Stage Monitor Speaker Standups angled steeply (-34 deg) facing `flip_left` (ZERO stuck shelf, 100% clear of cymbal & launch!)
+        {"id": "target_speaker_hi",  "type": "standup_target", "bank": "speaker", "center": [394.0, 548.0], "size": [14.0, 22.0], "angleDeg": -34.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -34.0}},
+        {"id": "target_speaker_sub", "type": "standup_target", "bank": "speaker", "center": [414.0, 576.0], "size": [14.0, 22.0], "angleDeg": -34.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -34.0}},
     ]
 
     # =========================================================================
     # 8. ROLLOVERS, 2 HIGH-SPEED SPINNERS, MECHS & CAPTIVE CRYSTAL GUITAR PICK
     # =========================================================================
     rollovers = [
-        # 3 Soundcheck Plunge Skill-Shot Rollovers along the Right-Wing Launch Highway & Right Horn!
-        {"id": "roll_amp_skill_1", "type": "rollover", "group": "amp_skill", "center": [482.0, 500.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_amp_skill_2", "type": "rollover", "group": "amp_skill", "center": [484.0, 368.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_amp_skill_3", "type": "rollover", "group": "amp_skill", "center": [426.0, 64.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        # 3 Mid-Stage Concert Spotlight Rollovers (double as Pyro Tower canister status lamps!)
+        # 3 Upper-Right Concert Roof Arch Rollovers (ZERO in launch line, ZERO under rail!)
+        {"id": "roll_amp_skill_1", "type": "rollover", "group": "amp_skill", "center": [356.0, 74.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_amp_skill_2", "type": "rollover", "group": "amp_skill", "center": [416.0, 62.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_amp_skill_3", "type": "rollover", "group": "amp_skill", "center": [472.0, 82.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        # 3 Mid-Stage Concert Spotlight Rollovers (also track Pyro Stage Rig canister progress!)
         {"id": "roll_stage_1", "type": "rollover", "group": "stage_lights", "center": [216.0, 424.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_stage_2", "type": "rollover", "group": "stage_lights", "center": [286.0, 408.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_stage_3", "type": "rollover", "group": "stage_lights", "center": [356.0, 576.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        # Asymmetric Lower Lanes (`left outlane + left inlane`, `right inlane` ONLY)
-        {"id": "roll_left_outlane", "type": "rollover", "group": "lower_lanes", "center": [64.0,  844.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_stage_3", "type": "rollover", "group": "stage_lights", "center": [340.0, 514.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        # Asymmetric Lower Lanes (`roll_left_outlane` cleanly ABOVE `kickback_amp_left` -> 0% overlap!)
+        {"id": "roll_left_outlane", "type": "rollover", "group": "lower_lanes", "center": [64.0,  790.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_left_inlane",  "type": "rollover", "group": "lower_lanes", "center": [108.0, 838.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_right_inlane", "type": "rollover", "group": "lower_lanes", "center": [416.0, 846.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
-    # TWO High-Speed Uncovered Spinners squarely inside `flip_right` and `flip_left` aim cones!
+    # TWO High-Speed Uncovered Spinners squarely inside `flip_right` and `flip_left` aim cones (clear of A-M-P shot rays!)
     spinners = [
-        {"id": "spinner_left_lightning", "type": "spinner", "a": [112.0, 376.0], "b": [154.0, 356.0], "center": [133.0, 366.0], "width": 46.5, "art": "export/spinner_vinyl.png", "sheet": "spinner_vinyl", "layer": "ball_plane", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": -25.5}},
+        {"id": "spinner_left_lightning", "type": "spinner", "a": [150.0, 396.0], "b": [192.0, 376.0], "center": [171.0, 386.0], "width": 46.5, "art": "export/spinner_vinyl.png", "sheet": "spinner_vinyl", "layer": "ball_plane", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": -25.5}},
         {"id": "spinner_vinyl_record",   "type": "spinner", "a": [348.0, 316.0], "b": [392.0, 336.0], "center": [370.0, 326.0], "width": 48.3, "art": "export/spinner_vinyl.png", "sheet": "spinner_vinyl", "layer": "ball_plane", "placement": {"scale": 0.98, "offset": [0.0, 0.0], "angle": 24.4}},
     ]
 
     gates_and_mechs = [
-        # One-way wire gate at top of short inboard Amp-Cannon launch chute (`y = 610`, sloped down-left!)
-        {"id": "gate_plunger_exit", "type": "one_way_gate", "pivot": [452.0, 610.0], "tip": [491.0, 596.0], "allowDirection": "up", "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.84, "offset": [0.0, 0.0], "angle": -20.0}},
-        # Upper-right DJ pod diverter pointing steeply DOWN-LEFT (116 -> 146 deg) so balls always roll cleanly onto the Vinyl Turntable with ZERO V-cradle trap!
+        # One-way wire gate centered 1:1 on `(452, 610) -> (491, 596)` (`center = [471.5, 603.0]`)!
+        {"id": "gate_plunger_exit", "type": "one_way_gate", "pivot": [452.0, 610.0], "tip": [491.0, 596.0], "allowDirection": "up", "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [19.5, -7.0], "angle": -19.7}},
+        # Upper-right DJ pod diverter (routes right-highway high-speed shots onto the Turntable during Remix/Solos!)
         {"id": "diverter_stage_right", "type": "diverter", "pivot": [520.0, 174.0], "length": 30.0, "restAngleDeg": 116.0, "activeAngleDeg": 146.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": 116.0, "closed": 116.0, "open": 146.0}},
-        # Retractable illuminated Encore Save Post between staggered main flippers (`[248, 934]`)!
-        {"id": "post_encore_save", "type": "retractable_post", "center": [248.0, 934.0], "radius": 8.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.78, "offset": [0.0, 0.0], "angle": 0.0}},
-        # High-voltage Left-Outlane Amp-Feedback Kickback (`x = 64`)!
-        {"id": "kickback_amp_left", "type": "kickback", "center": [64.0, 844.0], "direction": [0.0, -1.0], "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}},
+        # Retractable illuminated Encore Save Post centered cleanly between staggered flipper tips (`gap < 13.5 u` BOTH sides!)
+        {"id": "post_encore_save", "type": "retractable_post", "center": [248.0, 926.5], "radius": 10.5, "reboundImpulse": 540.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.94, "offset": [0.0, 0.0], "angle": 0.0}},
+        # High-voltage Left-Outlane Amp-Feedback Kickback (`x = 64`, shoots straight up outlane -> smooth 12-deg outer wall deflects up-right into stage!)
+        {"id": "kickback_amp_left", "type": "kickback", "center": [64.0, 848.0], "direction": [0.0, -1.0], "speed": 1380.0, "art": "export/gates_and_mechs.png", "sheet": "gates_and_mechs", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
-    # Angular Triangular Captive Crystal Guitar Pick shifted slightly left (`[212, 354]`) so BOTH flippers ALSO have wide-open straight shots to `hole_kaiju_mouth`!
+    # Angular Triangular Captive Crystal Guitar Pick squarely in both flipper cones!
     captive_prism = {
         "id": "captive_guitar_pick", "type": "captive_newton_pick", "shape": "guitar_pick_crystal",
         "home": [212.0, 354.0], "trackEnd": [202.0, 322.0], "radius": 13.0,
@@ -253,34 +250,22 @@ def build_layout():
         "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": -18.0},
     }
 
-    # THREE OPEN HOLES (ZERO 3-drop-guarded pocket!):
-    # 1) Upper-Center Wide-Open Kaiju Mouth (`[264, 224]` — direct Vocal Charge & Feeding Window capture!)
-    # 2) Upper-Right Backstage VUK (`[508, 306]` — ejects cleanly >= 20 u above drum crescent onto `flip_left`!)
-    # 3) Lower-Right Soundboard Scoop (`[414, 594]` — squarely in `flip_left` aim cone, ejects onto `flip_left`!)
+    # THREE OPEN HOLES (100% direct flipper shots to ALL THREE!):
+    # 1) Upper-Center Wide-Open Kaiju Mouth (`[264, 224]` — `>= 75%` visually open!)
+    # 2) Upper-Right Stage VUK (`[444, 360]` — clear of `rail_truss_right`, direct `flip_left` shot, ejects cleanly ABOVE 3-drum triangle onto `flip_left`!)
+    # 3) Lower-Right Soundboard Scoop (`[414, 594]` — direct `flip_left` shot, ejects onto `flip_left`!)
     holes = [
-        {"id": "hole_kaiju_mouth",      "type": "lock_hole",    "center": [264.0, 224.0], "radius": 18.0, "subwayTo": "hole_stage_vuk", "ejectDelayMs": 640, "maxLockedBalls": 3},
-        {"id": "hole_stage_vuk",        "type": "vuk_eject",    "center": [508.0, 306.0], "radius": 15.0, "ejectVector": [-0.819, -0.574],  "ejectSpeed": 302.0, "feedsFlipper": "flip_left"},
-        {"id": "hole_soundboard_scoop", "type": "saucer_scoop", "center": [414.0, 594.0], "radius": 16.0, "ejectVector": [-0.940, 0.342],   "ejectSpeed": 420.0, "feedsFlipper": "flip_left"},
+        {"id": "hole_kaiju_mouth",      "type": "lock_hole",    "center": [264.0, 224.0], "radius": 18.0, "subwayTo": "hole_stage_vuk", "ejectDelayMs": 640, "maxLockedBalls": 1},
+        {"id": "hole_stage_vuk",        "type": "vuk_eject",    "center": [422.0, 304.0], "radius": 15.0, "ejectVector": [-0.999, -0.052],  "ejectSpeed": 260.0, "feedsFlipper": "flip_left"},
+        {"id": "hole_soundboard_scoop", "type": "saucer_scoop", "center": [424.0, 628.0], "radius": 16.0, "ejectVector": [-0.940, 0.342],   "ejectSpeed": 420.0, "feedsFlipper": "flip_left"},
     ]
 
     # =========================================================================
     # 9. FULL-STAGE X-CROSSOVER TWIN-GUITAR SKYBRIDGE RAMPS & WIREFORMS (`over_ball`)!
     #    ZERO same-side ramps — BOTH ramps cross completely over the stage to feed the OPPOSITE side!
+    #    Array order draws `ramp_crowd_surf` UNDER `ramp_guitar_fretboard` (high upper skybridge on top!)
     # =========================================================================
     ramps = [
-        {
-            # RIGHT-CENTER ENTRY (`flip_left`) -> CROSSES HIGH RIGHT-to-LEFT -> `rail_truss_left` -> `flip_left`!
-            "id": "ramp_guitar_fretboard", "type": "elevated_ramp", "layer": "over_ball", "width": 36.0,
-            "entryFlipper": "flip_left", "exitTo": "rail_truss_left",
-            "path": [[330.0, 316.0], [348.0, 232.0], [356.0, 160.0], [344.0, 138.0], [328.0, 125.0], [264.0, 126.0], [186.0, 102.0], [122.0, 102.0], [84.0, 140.0], [64.0, 208.0]],
-            "art": "export/ramp_guitar_fretboard.png", "sheet": "ramp_guitar_fretboard",
-        },
-        {
-            "id": "rail_truss_left", "type": "wireform_return", "layer": "over_ball", "width": 22.0,
-            "feedsLane": "roll_left_inlane",
-            "path": [[64.0, 208.0], [56.0, 326.0], [90.0, 498.0], [83.0, 692.0], [100.0, 818.0]],
-            "art": "export/rail_truss_left.png", "sheet": "rail_truss_left",
-        },
         {
             # LEFT-CENTER ENTRY (`flip_right`) -> CROSSES LEFT-to-RIGHT -> `rail_truss_right` -> `flip_right`!
             "id": "ramp_crowd_surf", "type": "elevated_ramp", "layer": "over_ball", "width": 36.0,
@@ -294,6 +279,19 @@ def build_layout():
             "path": [[506.0, 168.0], [534.0, 318.0], [516.0, 488.0], [442.0, 668.0], [428.0, 792.0]],
             "art": "export/rail_truss_right.png", "sheet": "rail_truss_right",
         },
+        {
+            # RIGHT-CENTER ENTRY (`flip_left`) -> CROSSES HIGH RIGHT-to-LEFT OVER `ramp_crowd_surf` -> `rail_truss_left` -> `flip_left`!
+            "id": "ramp_guitar_fretboard", "type": "elevated_ramp", "layer": "over_ball", "width": 36.0,
+            "entryFlipper": "flip_left", "exitTo": "rail_truss_left",
+            "path": [[330.0, 316.0], [348.0, 232.0], [356.0, 160.0], [344.0, 138.0], [328.0, 125.0], [264.0, 126.0], [186.0, 102.0], [122.0, 102.0], [84.0, 140.0], [64.0, 208.0]],
+            "art": "export/ramp_guitar_fretboard.png", "sheet": "ramp_guitar_fretboard",
+        },
+        {
+            "id": "rail_truss_left", "type": "wireform_return", "layer": "over_ball", "width": 22.0,
+            "feedsLane": "roll_left_inlane",
+            "path": [[64.0, 208.0], [56.0, 326.0], [90.0, 498.0], [83.0, 692.0], [100.0, 818.0]],
+            "art": "export/rail_truss_left.png", "sheet": "rail_truss_left",
+        },
     ]
 
     # =========================================================================
@@ -302,11 +300,11 @@ def build_layout():
     toys = [
         {
             "id": "toy_kaiju_singer", "type": "articulated_toy", "center": [264.0, 192.0], "angleDeg": 0.0, "size": [124.0, 124.0],
-            "jawPivot": [264.0, 224.0], "jawOpenAngleDeg": 44.0,
+            "jawPivot": [264.0, 224.0], "jawOpenAngleDeg": 0.0,
             "layers": {
-                "throat": {"sheet": "toy_kaiju_throat", "layer": "under_ball", "placement": {"scale": 0.90, "offset": [0.0, 24.0], "angle": 0.0}},
-                "jaw": {"sheet": "toy_kaiju_jaw", "layer": "ball_plane", "pivotNorm": [0.5, 0.2], "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0, "closed": 0.0, "open": 44.0}},
-                "head": {"sheet": "toy_kaiju_head", "layer": "over_ball", "placement": {"scale": 0.98, "offset": [0.0, -14.0], "angle": 0.0}},
+                "throat": {"sheet": "toy_kaiju_throat", "layer": "under_ball", "placement": {"scale": 0.88, "offset": [0.0, 32.0], "angle": 0.0}},
+                "jaw": {"sheet": "toy_kaiju_jaw", "layer": "ball_plane", "frames": ["jaw_open", "jaw_closed"], "pivotNorm": [0.5, 0.2], "placement": {"scale": 0.72, "offset": [0.0, 26.0], "angle": 0.0, "closed": 0.0, "open": 0.0}},
+                "head": {"sheet": "toy_kaiju_head", "layer": "over_ball", "placement": {"scale": 0.94, "offset": [0.0, -34.0], "angle": 0.0}},
             },
         },
         {
@@ -318,14 +316,14 @@ def build_layout():
             },
         },
         {
-            "id": "char_blue_guitarist", "type": "animated_character", "center": [172.0, 742.0], "size": [100.0, 94.0],
+            "id": "char_blue_guitarist", "type": "animated_character", "center": [168.0, 766.0], "size": [94.0, 88.0],
             "layer": "under_ball", "sheet": "char_blue_guitarist",
-            "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0},
+            "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": 0.0},
         },
         {
-            "id": "char_yellow_drummer", "type": "animated_character", "center": [332.0, 656.0], "size": [100.0, 94.0],
+            "id": "char_yellow_drummer", "type": "animated_character", "center": [314.0, 720.0], "size": [92.0, 86.0],
             "layer": "under_ball", "sheet": "char_yellow_drummer",
-            "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0},
+            "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0},
         },
     ]
 
@@ -351,11 +349,11 @@ def build_layout():
             "opening": {"points": hex_pts(182.0, 524.0, 36.0), "center": [182.0, 524.0], "radius": 36.0},
             "solid": {"points": hex_pts(182.0, 524.0, 23.0)},
             "seconds": 0.36,
-            "hold": 24.0,
+            "hold": 18.0,
             "reboundImpulse": 710.0,
-            "raiseTrigger": "Live Crowd Decibel Meter crosses 100 dB OR start of any Multiball (Vinyl Scratch Duel, Kaiju Feedback, or Headliner Rooftop Meltdown); engine waits until no ball overlaps opening.",
-            "lowerTrigger": "After 24.0 s hold expires (timer runs live during Multiball; re-trigger while up adds +8.0 s capped at 24.0 s; resets on ball drain) OR after 3 slams (SKYLINE DETONATION +5,500,000 + Add-a-Ball).",
-            "scoring": {"hit1": 650000, "hit2": 1100000, "hit3SkylineDetonation": 5500000, "multiballReward": "Add-a-Ball", "singleBallReward": "+30 dB Surge + 10 s Ball Save"},
+            "raiseTrigger": "Recruiting your 2nd Monster Bandmate OR starting Full Band Multiball OR Backstage Pyro Rig perk; engine waits until no ball overlaps opening.",
+            "lowerTrigger": "After strict 18.0 s fuse expires (NO timer top-up; retracts on tilt or single-ball drain) OR after 3 slams (PYRO CURTAIN BLAST +3,400,000 + Instant Target Sweep + +1X Groove Multiplier).",
+            "scoring": {"hit1": 550000, "hit2": 1100000, "hit3PyroCurtainBlast": 3400000, "extraReward": "Instant Target Sweep (1 unhit letter in R-O-K and A-M-P) + +1X Groove Multiplier"},
             "lamps": ["lamp_roll_stage_1", "lamp_roll_stage_2", "lamp_roll_stage_3"],
             "sounds": {"rise": "sfx_pyro_riser_rise.wav", "hit": "sfx_pyro_riser_hit.wav", "lower": "sfx_pyro_riser_lower.wav"},
             "layers": {
@@ -395,9 +393,8 @@ def build_layout():
             "art": "export/inserts.png", "sheet": "inserts", "layer": "under_ball",
         })
 
-    # 5 Hyper-Speed Fan Shot Arrows + 2 Lightning Pips each (15 lamps — ALL in open stage floor!)
+    # 5 Hyper-Speed Fan Shot Arrows + 2 Lightning Pips each (15 lamps — bullseye-aligned to deck_v3 chrome sockets!)
     for sname, sx, sy, ang, col, (dx, dy) in [
-        ("shot_rok_bank",    148.0, 668.0, -44.0, "red",    (0.66, 0.75)),
         ("shot_crowd_ramp",  184.0, 366.0, -18.0, "red",    (0.30, 0.95)),
         ("shot_kaiju_mouth", 258.0, 312.0,   0.0, "yellow", (0.00, 1.00)),
         ("shot_guitar_ramp", 322.0, 360.0,  16.0, "blue",   (-0.26, 0.96)),
@@ -405,13 +402,13 @@ def build_layout():
     ]:
         add_lamp(f"lamp_{sname}_arrow", sx, sy, "arrow", col, "shot_arrows", angle=ang, size=22.0)
         for k in range(1, 3):
-            px = sx + dx * (20 + k * 17)
-            py = sy + dy * (20 + k * 17)
-            if sname == "shot_rok_bank" and k == 1:
-                px, py = 168.9, 696.3  # Exact painted socket center on deck_v2c
-            elif sname == "shot_rok_bank" and k == 2:
-                px, py = 179.6, 709.0  # Exact painted socket center on deck_v2c
+            px = sx + dx * (20 + k * 19)
+            py = sy + dy * (20 + k * 19)
             add_lamp(f"lamp_{sname}_pip_{k}", px, py, "bolt", col, "shot_pips", size=12.0)
+    # Left R-O-K bank arrow + pips snapped cleanly onto painted chrome sockets around the purple floor bolt!
+    add_lamp("lamp_shot_rok_bank_arrow", 142.5, 660.5, "arrow", "red", "shot_arrows", angle=-34.0, size=22.0)
+    add_lamp("lamp_shot_rok_bank_pip_1", 175.6, 680.7, "bolt",  "red", "shot_pips",   size=12.0)
+    add_lamp("lamp_shot_rok_bank_pip_2", 177.0, 697.0, "bolt",  "red", "shot_pips",   size=12.0)
 
     # TWIN VERTICAL RAINBOW EQUALIZER VU-METER COLUMNS (centered on x = 250: cols at 224 & 276, 10 bars!)
     left_eq_modes = [
@@ -428,55 +425,59 @@ def build_layout():
         add_lamp(f"lamp_{rname}", 276.0, 780.0 - i * 28.0, "eq_bar", col, "eq_right", size=22.0)
     add_lamp("lamp_wizard_encore", 250.0, 632.0, "starburst", "yellow", "wizard", size=26.0)
 
-    # 3 Kaiju Feeding Locks + 3 Kaiju Vocal Charge Picks + 3 R-O-K + 3 A-M-P + 3 Solo + 2 Speaker (17 lamps)
+    # 3 Bandmate Active Stem Badges (`lock_1..3` = Bass / Guitar / Vocals) + 3 Call-and-Response Beats + 3 R-O-K + 3 A-M-P + 3 Solo + 2 Speaker (17 lamps)
     for i, lx in enumerate([214.0, 250.0, 286.0], start=1):
         add_lamp(f"lamp_lock_{i}", lx, 588.0, "pick", "red", "locks", size=18.0)
     for i, lx in enumerate([232.0, 258.0, 284.0], start=1):
         add_lamp(f"lamp_kaiju_charge_{i}", lx, 272.0, "pick", "yellow", "kaiju_charge", size=14.0)
-    for dt in drop_targets:
-        add_lamp(f"lamp_{dt['id']}", (dt["a"][0] + dt["b"][0]) / 2.0 + 22.0, (dt["a"][1] + dt["b"][1]) / 2.0 - 3.0, "pick", "red", "bank_rok", size=14.0)
-    for st in standup_targets[:3]:
-        add_lamp(f"lamp_{st['id']}", st["center"][0] + 22.0, st["center"][1] + 2.0, "bolt", "yellow", "bank_amp", size=14.0)
+    for idx_d, dt in enumerate(drop_targets):
+        ox_d = 16.5 if idx_d == 2 else 22.0
+        oy_d = -3.0 if idx_d == 2 else -2.0
+        add_lamp(f"lamp_{dt['id']}", (dt["a"][0] + dt["b"][0]) / 2.0 + ox_d, (dt["a"][1] + dt["b"][1]) / 2.0 + oy_d, "pick", "red", "bank_rok", size=14.0)
+    for idx_a, (ox, oy) in enumerate([(6.5, 18.0), (21.0, 6.0), (22.0, 2.0)]):
+        st = standup_targets[idx_a]
+        add_lamp(f"lamp_{st['id']}", st["center"][0] + ox, st["center"][1] + oy, "bolt", "yellow", "bank_amp", size=14.0)
     for st in standup_targets[3:6]:
         add_lamp(f"lamp_{st['id']}", st["center"][0] + 22.0, st["center"][1] + 2.0, "pick", "blue", "bank_solo", size=14.0)
-    add_lamp("lamp_target_speaker_hi",  484.0, 212.0, "hex", "purple", "bank_speaker", size=14.0)
-    add_lamp("lamp_target_speaker_sub", 480.0, 246.0, "hex", "purple", "bank_speaker", size=14.0)
+    add_lamp("lamp_target_speaker_hi",  370.0, 558.0, "hex", "purple", "bank_speaker", size=14.0)
+    add_lamp("lamp_target_speaker_sub", 390.0, 586.0, "hex", "purple", "bank_speaker", size=14.0)
 
-    # 3 Skill Shots + 3 Stage Lights + 3 Lower Lanes + Kickback + Shoot Again + Extra Ball + 4 Plunger Chase + 4 Accents (20 lamps)
-    add_lamp("lamp_roll_amp_skill_1", 514.0, 488.0, "bolt", "yellow", "amp_skill", size=15.0)
-    add_lamp("lamp_roll_amp_skill_2", 514.0, 368.0, "bolt", "yellow", "amp_skill", size=15.0)
-    add_lamp("lamp_roll_amp_skill_3", 402.0, 86.0,  "bolt", "yellow", "amp_skill", size=15.0)
+    # 3 Upper-Arch Rollover Lamps + 3 Stage Lights + 3 Lower Lanes + Kickback + Shoot Again + Extra Ball + 4 Plunger Chase + 4 Accents (20 lamps — ZERO rail/char occlusion!)
+    add_lamp("lamp_roll_amp_skill_1", 356.0, 96.0,  "bolt", "yellow", "amp_skill", size=15.0)
+    add_lamp("lamp_roll_amp_skill_2", 416.0, 84.0,  "bolt", "yellow", "amp_skill", size=15.0)
+    add_lamp("lamp_roll_amp_skill_3", 464.0, 104.0, "bolt", "yellow", "amp_skill", size=15.0)
     add_lamp("lamp_roll_stage_1",     216.0, 452.0, "hex",  "blue",   "stage_lights", size=15.0)
     add_lamp("lamp_roll_stage_2",     286.0, 438.0, "hex",  "blue",   "stage_lights", size=15.0)
-    add_lamp("lamp_roll_stage_3",     356.0, 602.0, "hex",  "blue",   "stage_lights", size=15.0)
-    add_lamp("lamp_roll_left_outlane",  64.0, 814.0, "chevron", "red",  "lower_lanes", size=15.0)
+    add_lamp("lamp_roll_stage_3",     340.0, 540.0, "hex",  "blue",   "stage_lights", size=15.0)
+    add_lamp("lamp_roll_left_outlane",  64.0, 764.0, "chevron", "red",  "lower_lanes", size=15.0)
     add_lamp("lamp_roll_left_inlane",  120.0, 846.0, "chevron", "blue", "lower_lanes", size=15.0)
     add_lamp("lamp_roll_right_inlane", 402.0, 864.0, "chevron", "blue", "lower_lanes", size=15.0)
-    add_lamp("lamp_kickback_ready",     64.0, 784.0, "starburst", "yellow", "kickback", size=18.0)
+    add_lamp("lamp_kickback_ready",     64.0, 738.0, "starburst", "yellow", "kickback", size=18.0)
     add_lamp("lamp_shoot_again",       250.0, 846.0, "starburst", "red",    "ball_save", size=24.0)
-    add_lamp("lamp_extra_ball",        388.0, 566.0, "starburst", "yellow", "extra_ball", size=18.0)
-    # 4 Short Inboard Amp-Cannon Plunger Chase Chevrons (`x = 473`, y = 636..756!)
+    add_lamp("lamp_extra_ball",        356.0, 602.0, "starburst", "yellow", "extra_ball", size=18.0)
+    # 4 Short Inboard Amp-Cannon Plunger Chase Chevrons (`x = 473`, y = 656..770 -> 0% under rail!)
     for k in range(1, 5):
-        add_lamp(f"lamp_plunger_pip_{k}", 473.0, 792.0 - k * 38.0, "chevron", "yellow", "plunger_chase", size=14.0)
+        add_lamp(f"lamp_plunger_pip_{k}", 473.0, 796.0 - k * 34.0, "chevron", "yellow", "plunger_chase", size=14.0)
     add_lamp("lamp_super_jackpot", 250.0, 540.0, "starburst", "yellow", "jackpots", size=22.0)
     add_lamp("lamp_vinyl_boost",   370.0, 358.0, "bolt",      "purple", "vinyl",    size=16.0)
     add_lamp("lamp_captive_boost", 214.0, 388.0, "hex",       "blue",   "captive",  size=16.0)
     add_lamp("lamp_kaiju_open",    250.0, 488.0, "arrow",     "red",    "kaiju",    angle=0.0, size=18.0)
 
-    # 9 Concert Strobe Flasher Domes (faceted dark-crimson/amber/blue crystal domes — ZERO silver ball look!)
+    # 9 Color-Matched Concert Strobe Flasher Domes cleanly mounted OFF ramps, rails, targets, and slingshot!
     flashers = [
-        {"id": "flasher_kaiju_top",  "center": [264.0, 126.0], "color": "purple", "radius": 11.0},
-        {"id": "flasher_roof_left",  "center": [126.0, 58.0],  "color": "yellow", "radius": 11.0},
-        {"id": "flasher_vinyl_top",  "center": [454.0, 72.0],  "color": "blue",   "radius": 11.0},
-        {"id": "flasher_amp_left",   "center": [48.0,  298.0], "color": "yellow", "radius": 11.0},
-        {"id": "flasher_solo_left",  "center": [82.0,  448.0], "color": "blue",   "radius": 11.0},
-        {"id": "flasher_vuk_right",  "center": [536.0, 234.0], "color": "purple", "radius": 11.0},
-        {"id": "flasher_scoop_r",    "center": [444.0, 586.0], "color": "red",    "radius": 11.0},
+        {"id": "flasher_kaiju_top",  "center": [264.0, 92.0],  "color": "purple", "radius": 11.0},
+        {"id": "flasher_roof_left",  "center": [126.0, 54.0],  "color": "yellow", "radius": 11.0},
+        {"id": "flasher_vinyl_top",  "center": [448.0, 54.0],  "color": "blue",   "radius": 11.0},
+        {"id": "flasher_amp_left",   "center": [38.0,  248.0], "color": "yellow", "radius": 11.0},
+        {"id": "flasher_solo_left",  "center": [108.0, 536.0], "color": "blue",   "radius": 11.0},
+        {"id": "flasher_vuk_right",  "center": [540.0, 224.0], "color": "purple", "radius": 11.0},
+        {"id": "flasher_scoop_r",    "center": [438.0, 542.0], "color": "red",    "radius": 11.0},
         {"id": "flasher_eq_crown",   "center": [250.0, 610.0], "color": "yellow", "radius": 11.0},
-        {"id": "flasher_sling_r",    "center": [392.0, 756.0], "color": "red",    "radius": 11.0},
+        {"id": "flasher_sling_r",    "center": [364.0, 682.0], "color": "red",    "radius": 11.0},
     ]
     for fl in flashers:
-        fl.update({"type": "flasher_dome", "art": "export/flashers_and_fx.png", "sheet": "flashers_and_fx", "layer": "fx_over_all", "placement": {"scale": 0.44, "offset": [0.0, 0.0], "angle": 0.0}})
+        fname = "flasher_off" if fl["color"] == "red" else f"flasher_{fl['color']}_off"
+        fl.update({"type": "flasher_dome", "art": "export/flashers_and_fx.png", "sheet": "flashers_and_fx", "frame": fname, "layer": "fx_over_all", "placement": {"scale": 0.44, "offset": [0.0, 0.0], "angle": 0.0}})
 
     shows, messages = build_shows_and_messages()
     return {
@@ -558,8 +559,8 @@ def draw_guides(layout: dict):
     # Fill Flying-V playfield polygon cleanly (pure jet-black exterior outside cabinet!)
     shell_poly = [(p[0] * S, p[1] * S) for p in layout["walls"][0]["points"]] + [(250 * S, 976 * S)]
     dd.polygon(shell_poly, fill=(18, 11, 36, 255))
-    # Draw lower-right vacuum-tube amplifier chassis bay outside the shell in neutral steel gray
-    dd.rounded_rectangle([502 * S, 616 * S, 566 * S, 960 * S], radius=16, fill=(24, 24, 34, 255), outline=(110, 122, 142, 255), width=5)
+    # Draw lower-right vacuum-tube amplifier chassis bay fused cleanly to right shell (`x = 492..566`, ZERO slit!)
+    dd.rounded_rectangle([492 * S, 614 * S, 566 * S, 962 * S], radius=16, fill=(24, 24, 34, 255), outline=(110, 122, 142, 255), width=5)
     for w in layout["walls"]:
         pts = [(p[0] * S, p[1] * S) for p in w["points"]]
         if w.get("closed"):
@@ -573,7 +574,9 @@ def draw_guides(layout: dict):
     dd.polygon(hpts, fill=(12, 10, 24, 255), outline=(128, 136, 156, 220))
     for h in layout["holes"]:
         cx, cy, r = h["center"][0] * S, h["center"][1] * S, h["radius"] * S
-        dd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(4, 2, 10, 255), outline=(128, 136, 156, 220), width=3)
+        # Thick metallic saucer collar + deep pitch-black recessed hole (clearly distinct from lamp sockets!)
+        dd.ellipse([cx - (r + 5 * S), cy - (r + 5 * S), cx + (r + 5 * S), cy + (r + 5 * S)], fill=(54, 60, 74, 255), outline=(150, 160, 178, 255), width=4)
+        dd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(1, 1, 4, 255), outline=(36, 40, 52, 255), width=3)
     for cx_col in (224, 276):
         dd.rounded_rectangle([(cx_col - 22) * S, 654 * S, (cx_col + 22) * S, 798 * S], radius=8, fill=(14, 10, 26, 255), outline=(136, 146, 168, 210), width=4)
     for fl in layout["flippers"]:
@@ -587,7 +590,12 @@ def draw_guides(layout: dict):
             r = lp["size"] * 0.42 * S
             dd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(8, 5, 18, 255), outline=(140, 145, 175, 180), width=2)
     dk.save(HERE / "deck_guide.png")
-    print(f"Saved Voltage Fang Festival v2 FLYING-V 576x980 layout.json ({len(layout['lamps'])} single-source lamps, {len(layout['shows'])} shows)")
+    # Also save exact 9:16 letterboxed `v2_guides/deck_guide_v3_9x16.png` (`1152 x 2048`) for 4K NB3 painting!
+    g916 = Image.new("RGB", (W * S, 2048), (0, 0, 0))
+    g916.paste(dk, (0, 44))
+    (HERE / "v2_guides").mkdir(exist_ok=True)
+    g916.save(HERE / "v2_guides" / "deck_guide_v3_9x16.png")
+    print(f"Saved Voltage Fang Festival v3 FLYING-V 576x980 layout.json ({len(layout['lamps'])} single-source lamps, {len(layout['shows'])} shows)")
 
 
 def main():

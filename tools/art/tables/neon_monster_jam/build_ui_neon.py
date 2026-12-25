@@ -466,7 +466,7 @@ def render_gameplay_screen(spec: dict, assets: dict, fonts: dict, table_mid: Ima
     canvas.alpha_composite(t_res, (px, py))
 
     mode = spec["mode"]
-    score_str, ball_str, mode_str, combo_str = "64,280,500", "BALL 2 6X", "VINYL DUEL!", "4-WAY RIFF +1.2M"
+    score_str, ball_str, mode_str, combo_str = "64,280,500", "BALL 2 6X", "FULL BAND LIVE!", "4-WAY SHRED +1.8M"
     if mode in ("portrait_docked", "portrait_compact_docked", "ipad_portrait_docked"):
         sx, sy, sw, sh = spec["hudStrip"]["rectPx"]
         strip = assets["hud_strip"].resize((sw, sh), Image.Resampling.LANCZOS).copy()
@@ -496,7 +496,7 @@ def render_gameplay_screen(spec: dict, assets: dict, fonts: dict, table_mid: Ima
         paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", ball_str, max(11, int(round(kh * 0.027))), max_w=int(kw * 0.36), tint_rgb=(255, 115, 150), glow_rgba=(255, 30, 60, 105)), kw * 0.50, kh * 0.419)
         # Lower Purple Mode / Mission / Combo / Jewels Bay (`x=0.315..0.685`, `y=0.548..0.754`) — evenly spaced vertically with generous side margins!
         paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", mode_str, max(10, int(round(kh * 0.021))), max_w=int(kw * 0.305), tint_rgb=(255, 236, 75), glow_rgba=(255, 220, 20, 110)), kw * 0.50, kh * 0.578)
-        paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", "110 DB SURGE", max(9, int(round(kh * 0.017))), max_w=int(kw * 0.295), glow_rgba=(0, 180, 255, 95)), kw * 0.50, kh * 0.618)
+        paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", "BAND 3/4  SOLOS", max(9, int(round(kh * 0.017))), max_w=int(kw * 0.295), glow_rgba=(0, 180, 255, 95)), kw * 0.50, kh * 0.618)
         paste_centered(panel, render_glyph_string(fonts, "arcade_cyan", combo_str, max(9, int(round(kh * 0.019))), max_w=int(kw * 0.305), tint_rgb=(205, 155, 255), glow_rgba=(150, 50, 255, 105)), kw * 0.50, kh * 0.666)
         jw_d = max(8, int(round(kw * 0.046)))
         for xf, st in zip([0.358, 0.415, 0.472, 0.528, 0.585, 0.642], [1, 1, 2, 4, 5, 0]):
@@ -590,7 +590,7 @@ def main():
         print(f"  {sname:18s} [{ls['mode']:24s}] table={pw:5.0f}x{ph:5.0f}pt -> W:{pw/uw*100:4.0f}% H:{ph/uh*100:4.0f}% Area:{(pw*ph)/(uw*uh)*100:4.0f}%")
 
     ui_neon = {
-        "schemaVersion": "5.2",
+        "schemaVersion": "5.3",
         "tableId": "neon_monster_jam",
         "title": "Voltage Fang Festival",
         "artDirection": "Voltage Fang Festival Road-Case & Guitar-Amp Hardware Skin (Slim Top LED Status Bar + Zero-Overlap 5-Well Control Deck)",
@@ -602,6 +602,13 @@ def main():
             "ipadCornerKeepoutPt": {"bottomLeft": [32, 32], "bottomRight": [32, 32]},
             "hudStripBaysNorm": {"score": [0.095, 0.24, 0.475, 0.52], "status": [0.640, 0.24, 0.195, 0.52], "pauseCenter": [0.903, 0.500]},
             "hudPanelBaysNorm": {"score": [0.305, 0.184, 0.390, 0.106], "status": [0.275, 0.382, 0.450, 0.074], "mode": [0.315, 0.556, 0.370, 0.082], "mission": [0.315, 0.642, 0.370, 0.056]},
+            "widePanelTextPlacement": {
+                "line1YNorm": 0.597,
+                "line2YNorm": 0.670,
+                "ornamentalDividerKeepoutYNorm": None,
+                "hasStatusBulbs": True,
+                "statusBulbsYNorm": 0.720,
+            },
         },
         "tableSkins": {
             "neon_monster_jam": {
