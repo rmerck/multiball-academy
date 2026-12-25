@@ -1695,7 +1695,11 @@ void PackGame::driveRails() {
     const PathPoint end = back ? along(path, 0.0F) : here;
     const float speed = ball.speed;
     const bool diverted = ball.diverted;
-    placeBall(slot, end.at, {end.heading.x * speed, end.heading.y * speed}, 0);
+    // The rest of this step's way is not lost: the ball runs on by it.
+    const float most = std::abs(speed) * dt;
+    const float rest = std::clamp(back ? ball.along : ball.along - lengthOf(path), -most, most);
+    placeBall(slot, {end.at.x + end.heading.x * rest, end.at.y + end.heading.y * rest},
+              {end.heading.x * speed, end.heading.y * speed}, 0);
     ball.inside[index] = true;
     if (!back && !diverted) {
       overDeck(ball, index, std::abs(speed));
