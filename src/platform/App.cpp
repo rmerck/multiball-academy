@@ -296,13 +296,14 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
   }
   front_.configure(frontConfig());
   titleRun_ = options.showTitle && !options.frameLimit && !options.scene;
-  if (titleRun_) {
-    openFront();
-  }
   packs_ = PackShell::create(window_.get(), renderer_.get(), layout_.idiom,
                              options.dataDirectory, keepFiles_);
-  if (packs_ && titleRun_ && options.startOnTables) {
-    openTables();
+  designedFront_ = packs_ && titleRun_ && options.startOnTables;
+  if (designedFront_) {
+    frontOpen_ = true;  // Nothing is in play behind it.
+    openMainPage(true);
+  } else if (titleRun_) {
+    openFront();
   }
   audioRouteChangesSeen_ = ios::audioRouteChanges();
   if (options_.backgroundAudioOpen) {
@@ -574,8 +575,6 @@ void App::handleEvent(const SDL_Event& event) {
       default:
         return;
     }
-  } else if (openedFromTables(event)) {
-    return;
   }
   switch (event.type) {
     case SDL_EVENT_QUIT:
@@ -965,9 +964,6 @@ void App::render(double alpha, bool cursorLit) {
               art);
     if (aboutOpen_) {
       drawAbout(r, highScores_, layout_, aboutPage_, art);
-    }
-    if (tablesButtonShown()) {
-      drawTablesButton();
     }
     drawFrameStats();
     presented_ = SDL_RenderPresent(r);

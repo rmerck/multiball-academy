@@ -134,6 +134,17 @@ PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom i
       timestep_(pack::PackGame::kStepSeconds, 12) {}
 
 void PackShell::openPicker() {
+  openMenus();
+  menus_->select(playingEntry_.id.empty() ? std::string_view(lastPlayed_.empty() ? std::string_view(kClassicId) : std::string_view(lastPlayed_)) : std::string_view(playingEntry_.id));
+  menus_->show("table_select");
+}
+
+void PackShell::openMain(bool launch) {
+  openMenus();
+  menus_->showTitle(launch);
+}
+
+void PackShell::openMenus() {
   unload();
   tableJob_.reset();
   parts_.reset();
@@ -141,8 +152,6 @@ void PackShell::openPicker() {
   screen_ = Screen::Picker;
   refreshTables();
   menus_->model().problem.clear();
-  menus_->select(playingEntry_.id.empty() ? std::string_view(kClassicId) : playingEntry_.id);
-  menus_->show("table_select");
   if (!menuJob_ && !menusStarted_) {
     startMenuJob();
   }
@@ -184,6 +193,19 @@ void PackShell::setPreferences(const Preferences& now) {
   model.haptics = now.haptics;
   model.hapticsAvailable = now.hapticsAvailable;
   model.volume = now.volume;
+  classicSaved_ = now.classicSaved;
+  classicBall_ = now.classicBall;
+}
+
+void PackShell::noteTable(const std::string& id, bool saved) {
+  lastPlayed_ = id;
+  if (saved) {
+    lastSaved_ = id;
+  }
+  if (keepScores_) {
+    (void)SaveStore(dataDirectory_, "menus-last.txt")
+        .writeBytes(lastPlayed_ + '\n' + lastSaved_ + '\n');
+  }
 }
 
 void PackShell::refreshTables() {
@@ -199,7 +221,8 @@ void PackShell::refreshTables() {
   };
   std::vector<MenuTable>& tables = menus_->model().tables;
   tables.clear();
-  tables.push_back({kClassicId, kClassicTitle, false, 0, scores("highscores.txt")});
+  tables.push_back(
+      {kClassicId, kClassicTitle, classicSaved_, classicBall_, scores("highscores.txt")});
   for (const Entry& entry : entries_) {
     MenuTable t{entry.id, entry.title, false, 0, scores("scores-" + entry.id + ".txt")};
     if (keepScores_ && savedGame(entry.id).present()) {
@@ -209,6 +232,27 @@ void PackShell::refreshTables() {
       }
     }
     tables.push_back(std::move(t));
+  }
+  if (keepScores_) {
+    const std::vector<std::uint8_t> kept = SaveStore(dataDirectory_, "menus-last.txt").readBytes();
+    const std::string text(kept.begin(), kept.end());
+    const std::size_t end = text.find('\n');
+    if (end != std::string::npos) {
+      lastPlayed_ = text.substr(0, end);
+      lastSaved_ = text.substr(end + 1, text.find('\n', end + 1) - end - 1);
+    }
+  }
+  // PLAY names the last table played; CONTINUE the last game saved, else any.
+  MenuModel& model = menus_->model();
+  model.lastPlayed = kClassicId;
+  model.continued.clear();
+  for (const MenuTable& t : tables) {
+    if (t.id == lastPlayed_) {
+      model.lastPlayed = t.id;
+    }
+    if (t.saved && (model.continued.empty() || t.id == lastSaved_)) {
+      model.continued = t.id;
+    }
   }
 }
 
@@ -272,6 +316,7 @@ bool PackShell::saveGame() {
   const std::vector<std::uint8_t> bytes = game_->save();
   // Which ball, for the list's badge: the save itself is the game's alone.
   (void)savedBall(playingEntry_.id).writeBytes(std::to_string(game_->ball()));
+  noteTable(playingEntry_.id, true);
   return savedGame(playingEntry_.id)
       .writeBytes(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
@@ -395,6 +440,7 @@ void PackShell::arrive() {
   tableJob_.reset();
   const std::unique_ptr<TableParts> parts = std::move(parts_);
   playingEntry_ = entry;
+  noteTable(entry.id, false);
   clips_ = std::move(parts->clips);
   textures_ = std::move(parts->textures);
   skin_ = std::move(parts->skin);
@@ -665,6 +711,10 @@ void PackShell::act(const MenuResult& result) {
   const auto play = [this](const std::string& id) {
     const auto at = std::ranges::find(entries_, id, &Entry::id);
     if (at == entries_.end()) {
+      // The classic table is the App's: it takes up its saved game, or
+      // starts one.
+      noteTable(id, false);
+      request_ = MenuCommand::PlayTable;
       screen_ = Screen::Closed;
       menus_->hide();
     } else {
@@ -688,6 +738,9 @@ void PackShell::act(const MenuResult& result) {
         (void)savedBall(result.table).remove();
       }
       play(result.table);
+      if (request_ == MenuCommand::PlayTable) {
+        request_ = MenuCommand::NewTable;
+      }
       break;
     case MenuCommand::Classic:
       screen_ = Screen::Closed;
@@ -716,9 +769,7 @@ void PackShell::act(const MenuResult& result) {
       if (result.command == MenuCommand::Tables) {
         openPicker();
       } else {
-        unload();
-        screen_ = Screen::Closed;
-        menus_->hide();
+        openMain(false);
       }
       break;
     case MenuCommand::ResetScores:

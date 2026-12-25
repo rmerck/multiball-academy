@@ -21,7 +21,7 @@ from import_interface import strip_metadata  # noqa: E402
 # Pictures are kept at this share of the design's size.
 SCALE = 2 / 3
 # The screens the game shows; the rest of the design is not yet used.
-SCREENS = ["table_select", "table_select_error", "high_scores", "how_to_play",
+SCREENS = ["title", "title_continue", "table_select", "table_select_error", "high_scores", "how_to_play",
            "settings", "pause_menu", "pause_interrupted", "about_scores",
            "about_info", "about_licences", "game_over_pack", "dialog_confirm"]
 SHEETS = ["hud_jewels", "rank_medals", "anim_focus_corners", "anim_celebration_burst",
@@ -30,8 +30,8 @@ MUSIC = ["menu_theme_main", "menu_theme_table_select"]
 SOUNDS = ["focus_move", "page_turn", "table_switch", "button_confirm", "back_close",
           "toggle_on", "toggle_off", "volume_step", "disabled_bump", "warning_arm",
           "reset_confirmed", "pause_open", "pause_resume", "new_high_score",
-          "game_over_curtain"]
-VOICES = ["vo_select_table", "vo_play_ball", "vo_new_high_score", "vo_game_over"]
+          "game_over_curtain", "title_intro"]
+VOICES = ["vo_multiball_academy", "vo_select_table", "vo_play_ball", "vo_new_high_score", "vo_game_over"]
 NINE = {"buttons": ["play", "menu", "secondary", "danger"]}
 
 
@@ -146,6 +146,7 @@ def main() -> int:
 
     for sheet in SHEETS:
         pictures.add(f"export/{sheet}.png", scale=1)
+    pictures.add("export/anim_logo_sheen.png", scale=1)
 
     slices = {}
     for family in (ui["menuAssets"]["buttons"], {"tab": ui["menuAssets"]["tabs"]},

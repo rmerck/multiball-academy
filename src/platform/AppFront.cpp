@@ -42,7 +42,7 @@ constexpr std::string_view kGuideSpoken =
 
 // What an accessibility element's code says: which group of controls, and
 // the target in it.
-enum class AccessGroup : std::int32_t { Front = 1, PauseMenu = 2, About = 3, Dismiss = 4, Tables = 5 };
+enum class AccessGroup : std::int32_t { Front = 1, PauseMenu = 2, About = 3, Dismiss = 4 };
 constexpr std::int32_t accessCode(AccessGroup group, std::uint8_t kind, std::uint8_t index) {
   return (static_cast<std::int32_t>(group) << 16) | (static_cast<std::int32_t>(kind) << 8) | index;
 }
@@ -61,6 +61,25 @@ bool App::introDone() const noexcept {
 void App::skipIntro() { introSeconds_ = std::max(introSeconds_, kTitleIntroSeconds); }
 
 void App::openFront() {
+  if (designedFront_) {
+    // A game left unfinished waits to be continued from the main page.
+    saveGameInProgress();
+    if (wroteSave_) {
+      savedGame_ = saveStore_.load();
+      wroteSave_ = false;
+    }
+    frontOpen_ = true;
+    gameOverIdle_ = 0.0;
+    frontFinger_.reset();
+    aboutOpen_ = false;
+    paused_ = false;
+    touch_.cancelAll();
+    overlayTaps_.cancel();
+    maybeRequestReview();
+    redrawsDue_ = kRedrawsAfterEvent;
+    openMainPage(false);
+    return;
+  }
   frontOpen_ = true;
   gameOverIdle_ = 0.0;
   front_.configure(frontConfig());
@@ -575,14 +594,6 @@ std::vector<App::AccessItem> App::accessibilityItems() const {
                   front(Kind::Item, static_cast<std::uint8_t>(i)), Role::Button);
             }
           }
-          if (tablesButtonShown()) {
-            const SDL_FRect at = tablesButton();
-            using Unit = decltype(title.logo.x);
-            add("TABLES",
-                {static_cast<Unit>(at.x), static_cast<Unit>(at.y), static_cast<Unit>(at.w),
-                 static_cast<Unit>(at.h)},
-                accessCode(AccessGroup::Tables, 0, 0), Role::Button);
-          }
           break;
         }
         case FrontPage::Scores: {
@@ -748,11 +759,6 @@ void App::handleAccessibilityAction(std::int32_t code) {
     case AccessGroup::About:
       if (screen() == Screen::About) {
         touchAbout({static_cast<OverlayTarget::Kind>(kind), index});
-      }
-      break;
-    case AccessGroup::Tables:
-      if (tablesButtonShown()) {
-        openTables();
       }
       break;
     case AccessGroup::Dismiss:

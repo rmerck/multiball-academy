@@ -1790,12 +1790,12 @@ void testAboutAccessibility() {
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, "HIGH SCORES", Role::Header) != nullptr);
   CHECK(findItem(items, "NO GAMES FINISHED YET", Role::Text) != nullptr);
-  CHECK(findItem(items, "AN ORIGINAL GAME BY RYAN MERCK", Role::Text) != nullptr);
+  CHECK(findItem(items, "CREATED SOLELY BY RYAN MERCK", Role::Text) != nullptr);
   CHECK(findItem(items, "PRIVACY POLICY", Role::Button) == nullptr);
   CHECK(findItem(items, "LICENCE PAGE", Role::Button) == nullptr);
 
   // ABOUT: the version, the build, the privacy statement and the button to
-  // the policy, where the button is drawn. No contact address is shown.
+  // the policy, where the button is drawn, and the address to write to.
   tap(*app, centreOf(about.tabs[1]));
   CHECK(frames(*app, 1));
   CHECK(app->status().about.page == AboutPage::About);
@@ -1806,8 +1806,8 @@ void testAboutAccessibility() {
   common(items);
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, std::string("BUILD ") + pinball::kBuildNumber, Role::Text) != nullptr);
+  CHECK(findItem(items, "HANGAR@INTERNETSPACEJUNK.COM", Role::Text) != nullptr);
   for (const App::AccessItem& item : items) {
-    CHECK(item.label.find('@') == std::string::npos);
     CHECK(item.label.find("SUPPORT") == std::string::npos);
   }
   CHECK(findItem(items, "YOUR PRIVACY", Role::Header) != nullptr);

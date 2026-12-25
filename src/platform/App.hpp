@@ -330,6 +330,8 @@ class App {
   // In AppFront.cpp: the front screens. Opens the title, attract mode
   // behind it, from the start or from the pause menu.
   void openFront();
+  // The designed main page stands in for the classic title.
+  bool designedFront_ = false;
   // From the title: a new game, after the touch guide if it is the
   // player's first.
   void startGame();
@@ -435,6 +437,10 @@ class App {
   std::unique_ptr<PackShell> packs_;
   // Gives the window to the table list and the tables on it, or takes it back.
   void openTables();
+  // The designed main page; `launch` when the application has just opened.
+  void openMainPage(bool launch);
+  void clearForTables();
+  void playClassic(bool fresh);
   void leaveTables();
   [[nodiscard]] PackShell::Preferences tablePreferences() const;
   // Makes the changes the tables' menus have asked for.
@@ -442,11 +448,7 @@ class App {
   void restorePresentation();
   void refreshTablesAccessibility();
   std::string tablesAccessibility_;  // What VoiceOver was last told of them.
-  void drawTablesButton();
   [[nodiscard]] bool tablesOpen() const noexcept { return packs_ && packs_->open(); }
-  [[nodiscard]] SDL_FRect tablesButton() const noexcept;
-  [[nodiscard]] bool tablesButtonShown() const noexcept;
-  bool openedFromTables(const SDL_Event& event);
   FixedTimestep timestep_{Game::kStepSeconds, 8};
   // Keeps time spent standing still out of the simulation (see frame()).
   PauseClock clock_;

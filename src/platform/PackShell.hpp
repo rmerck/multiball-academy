@@ -68,6 +68,9 @@ class PackShell {
     bool haptics = true;
     bool hapticsAvailable = false;
     int volume = 8;
+    // The classic table's saved game.
+    bool classicSaved = false;
+    int classicBall = 0;
   };
   void setPreferences(const Preferences& now);
   // A change of those choices, or of the classic table's scores, that the
@@ -81,6 +84,8 @@ class PackShell {
 
   [[nodiscard]] bool open() const noexcept { return screen_ != Screen::Closed; }
   void openPicker();
+  // The main page; `launch` when the application has just opened.
+  void openMain(bool launch);
   // False once the player has chosen the classic table.
   void handleEvent(const SDL_Event& event);
   // Steps the game by the time that has passed.
@@ -127,6 +132,11 @@ class PackShell {
 
   [[nodiscard]] screen::Surface surface() const noexcept;
   [[nodiscard]] pack::PackLayout layout() const noexcept;
+  // What both of the above do before their screen is shown.
+  void openMenus();
+  // Which table was played last and which game was saved last, kept between
+  // runs.
+  void noteTable(const std::string& id, bool saved);
   // Does what a menu asked for.
   void act(const MenuResult& result);
   // The tables, their saved games and scores, as the menus show them.
@@ -198,6 +208,10 @@ class PackShell {
   bool menusStarted_ = false;
   int chosen_ = 0;  // The table being loaded: 1 + its place in entries_.
   MenuCommand request_ = MenuCommand::None;
+  std::string lastPlayed_;
+  std::string lastSaved_;
+  bool classicSaved_ = false;
+  int classicBall_ = 0;
   std::string chosenTitle_;
   unsigned sounds_ = 0;  // The curtain's, waiting to be played.
   bool fresh_ = false;   // The curtain has yet to take its first step.

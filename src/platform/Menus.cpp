@@ -39,6 +39,10 @@ constexpr float kVoiceFade = 0.035F;
 bool pausing(std::string_view name) { return name.starts_with("pause_"); }
 
 bool listing(std::string_view name) { return name.starts_with("table_select"); }
+bool titled(std::string_view name) { return name.starts_with("title"); }
+// motion.title_intro: ready for taps, and the whole of it.
+constexpr double kIntroReady = 1.4;
+constexpr double kIntroCalm = 0.22;
 
 float easeOutCubic(float t) { return 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t); }
 
@@ -195,7 +199,8 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
   std::vector<std::string> wanted{"hud_jewels.png",         "rank_medals.png",
                                   "anim_focus_corners.png", "anim_celebration_burst.png",
                                   "anim_bulb_glow.png",     "anim_pinball_spin.png",
-                                  "menu_fx.png",            "volume_lamps.png"};
+                                  "menu_fx.png",            "volume_lamps.png",
+                                  "anim_logo_sheen.png"};
   // Of every reference screen: a fold or a turn changes which is in use.
   for (const std::string_view screen : pack::kMenuReferences) {
     if (const auto device = readDevice(assets, screen)) {
@@ -280,6 +285,11 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
 void Menus::ready() {
   heard_ = true;
   song_.clear();
+  if (introDue_) {
+    introDue_ = false;
+    introAt_ = time_;
+    introCues_ = 0;
+  }
   if (screen() == "table_select") {
     speak("vo_select_table");
   }
@@ -409,6 +419,9 @@ bool Menus::visible(const View& view, const pack::MenuElement& e) const {
       (id == "lbl_toggle_haptics" || id == "toggle_haptics" || id == "btn_test_haptics")) {
     return false;
   }
+  if (titled(view.name) && id == "marquee_ticker" && model_.tables.empty()) {
+    return false;
+  }
   if (view.name == "about_info" && id == "btn_privacy_policy") {
     return !std::string_view(kPrivacyUrl).empty();
   }
@@ -531,6 +544,43 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
       return model_.problem;
     }
   }
+  if (titled(view.name)) {
+    const std::string count = std::to_string(tableCount()) +
+                              (tableCount() == 1 ? " TABLE" : " TABLES");
+    if (e.kind == "table_card_preview") {
+      return model_.lastPlayed == kClassic ? title(kClassic) : std::string();
+    }
+    if (id == "marquee_ticker") {
+      const HighScore* top = nullptr;
+      for (const MenuTable& t : model_.tables) {
+        for (const HighScore& s : t.scores) {
+          if (top == nullptr || s.score > top->score) {
+            top = &s;
+          }
+        }
+      }
+      std::string line = count + " READY";
+      if (top != nullptr) {
+        line += "  -  TOP SCORE: " + std::string(top->initials.begin(), top->initials.end()) +
+                " " + grouped(top->score);
+      }
+      return line;
+    }
+    if (id == "footer_text") {
+      return std::string("VERSION ") + kGameVersion + "  -  " + count;
+    }
+    if (id == "btn_play" && slot == 1) {
+      return title(model_.lastPlayed);
+    }
+    if (id == "btn_continue" && slot == 1) {
+      const MenuTable* const t = table(model_.continued);
+      std::string line = title(model_.continued);
+      if (t != nullptr && t->ball > 0) {
+        line += " - BALL " + std::to_string(t->ball);
+      }
+      return line;
+    }
+  }
   if (view.name == "how_to_play") {
     if (id == "howto_table_name") {
       return title(tableId(view.table));
@@ -590,6 +640,12 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
   }
   if (view.name == "about_info" && id == "about_info_block" && slot == 1) {
     return std::string("VERSION ") + kGameVersion + "   -   BUILD " + std::string(kBuildNumber);
+  }
+  // The design's words name the creator alone; the publisher and the address
+  // to write to go with them.
+  if (view.name == "about_info" && id == "about_info_block" && slot == 2) {
+    return std::string("SPACEJUNK HANGAR,\nBY INTERNET SPACEJUNK.\nSOLE CREATOR: RYAN MERCK.\n") +
+           "ALL ART AND SOUND ARE ORIGINAL.\n" + kContactAddress;
   }
   if (view.name == "about_licences") {
     const std::vector<std::string>& pages = licencePages();
@@ -821,7 +877,7 @@ void Menus::drawCard(SDL_Renderer* renderer, const pack::MenuElement& e, const S
           {to.x + e.slot[0] * to.w, to.y + e.slot[1] * to.h, e.slot[2] * to.w, e.slot[3] * to.h},
           alpha, bright);
   }
-  if (e.id != "card_hero") {
+  if (e.id != "card_hero" && e.id != "featured_table_card") {
     return;
   }
   // The marquee's bulbs, chasing round the frame at 2 steps a second.
@@ -892,6 +948,40 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
   SDL_FRect to = moved(e.rect);
   float scale = fit_.scale * how.grow;
   float bright = e.dim;
+  float rise = 0.0F;  // Still to come up, in the design's points.
+  float size = 1.0F;
+  if (isTop && titled(view.name) && introTime() < kIntroReady) {
+    // motion.title_intro: each part in its turn.
+    double from = 0.0;
+    double until = 0.4;
+    float below = 0.0F;
+    float small = 1.0F;
+    if (reduceMotion_) {
+      until = kIntroCalm;
+    } else if (e.id == "title_logo") {
+      from = 0.14, until = 0.72, below = -52.0F, small = 0.84F;
+    } else if (e.kind == "marquee") {
+      from = 0.7, until = 1.08, below = 16.0F;
+    } else if (e.kind == "table_card_preview") {
+      from = 0.74, until = 1.24, below = 28.0F, small = 0.9F;
+    } else if (e.kind == "button" || e.kind == "label_only") {
+      static constexpr std::array<std::string_view, 7> kOrder{
+          "btn_continue", "btn_play",     "btn_tables", "btn_scores",
+          "btn_howto",    "btn_settings", "btn_about"};
+      const auto at = std::ranges::find(kOrder, std::string_view(e.id)) - kOrder.begin();
+      from = std::min(0.86 + 0.065 * static_cast<double>(at), kIntroReady - 0.34);
+      until = from + 0.34, below = 24.0F, small = 0.93F;
+    }
+    const float u =
+        std::clamp(static_cast<float>((introTime() - from) / (until - from)), 0.0F, 1.0F);
+    const float over = easeOutBack(u);
+    alpha *= std::min(1.0F, easeOutCubic(u));
+    rise = below * (1.0F - over);
+    size = small + (1.0F - small) * over;
+    to.y += rise * scale;
+    to = shrunk(to, size);
+    scale *= size;
+  }
   const bool card = e.kind == "table_card_preview";
   if (card) {
     // A step of the list: the cards glide one place, the new one coming
@@ -979,7 +1069,7 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
 
   for (std::size_t i = 0; i < e.texts.size(); ++i) {
     SDL_FRect at = moved(e.texts[i].rect);
-    if (card) {
+    if (card || rise != 0.0F || size != 1.0F) {
       // Moving with the card.
       const screen::Rect r = e.texts[i].rect;
       at = {to.x + (r.x - e.rect.x) / e.rect.w * to.w, to.y + (r.y - e.rect.y) / e.rect.h * to.h,
@@ -993,6 +1083,25 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     drawCell(renderer, "menu_fx.png", 1, 3, 1, 2,
              {to.x + (to.w - side) * 0.5F, to.y + (to.h - side) * 0.5F, side, side},
              0.8F * (1.0F - u) * alpha, true);
+  }
+  if (e.id == "title_logo" && !reduceMotion_) {
+    // The sheen: across the logo as it lands, then every 6 seconds.
+    const double since = introTime() - 0.56;
+    const double sweep = since < 6.0 ? since : std::fmod(since, 6.0);
+    if (since >= 0.0 && sweep < 0.85) {
+      const float u = static_cast<float>(sweep / 0.85);
+      const float x = to.x + to.w * (-0.35F + 1.7F * u);
+      const SDL_Rect clip{static_cast<int>(to.x), static_cast<int>(to.y), static_cast<int>(to.w),
+                          static_cast<int>(to.h)};
+      SDL_SetRenderClipRect(renderer, &clip);
+      drawCell(renderer, "anim_logo_sheen.png", 0, 1, 0, 1,
+               {x - to.w * 0.25F, to.y, to.w * 0.5F, to.h},
+               0.92F * std::sin(u * std::numbers::pi_v<float>) * alpha, true);
+      SDL_SetRenderClipRect(renderer, nullptr);
+    }
+    if (isTop && introTime() < kIntroReady) {
+      drawTrail(renderer, to);
+    }
   }
   if (isTop && keyboard_ && focus_ == index) {
     drawFocus(renderer, to, alpha);
@@ -1095,6 +1204,58 @@ void Menus::show(std::string_view name) {
   } else if (name == "game_over_pack") {
     sound("game_over_curtain");
     speak("vo_game_over");
+  }
+}
+
+void Menus::showTitle(bool launch) {
+  leaving_ = stack_;
+  select(model_.lastPlayed);
+  stack_.assign(1, View{model_.continued.empty() ? "title" : "title_continue", 0, 0});
+  begin(Change::Fade);
+  if (launch) {
+    leaving_.clear();
+    changed_ = -10.0;
+    introCues_ = 0;
+    introAt_ = time_;
+    introDue_ = !heard_;
+  }
+}
+
+double Menus::introTime() const noexcept {
+  return introDue_ ? 0.0 : time_ - introAt_;
+}
+
+bool Menus::introducing() const noexcept {
+  return !stack_.empty() && titled(top().name) &&
+         introTime() < (reduceMotion_ ? kIntroCalm : kIntroReady);
+}
+
+// The ball that flies along the logo as it lands.
+void Menus::drawTrail(SDL_Renderer* renderer, const SDL_FRect& logo) const {
+  const float u = static_cast<float>((introTime() - 0.3) / 0.62);
+  if (u < 0.0F) {
+    return;
+  }
+  const auto at = [&logo](float p) {
+    const float a = (1.0F - p) * (1.0F - p);
+    const float b = 2.0F * (1.0F - p) * p;
+    const float c = p * p;
+    return SDL_FPoint{logo.x + logo.w * (a * 0.02F + b * 0.5F + c * 0.98F),
+                      logo.y + logo.h * (a * 0.8F + b * 0.3F + c * 0.16F)};
+  };
+  const float side = 30.0F * fit_.scale;
+  if (u < 1.0F) {
+    const SDL_FPoint p = at(easeOutCubic(u));
+    drawCell(renderer, "anim_pinball_spin.png", static_cast<int>(introTime() * 420.0 / 90.0) % 4,
+             4, 0, 1, {p.x - side * 0.5F, p.y - side * 0.5F, side, side}, 1.0F);
+  }
+  // The spark where it strikes.
+  const float hit = static_cast<float>((introTime() - 0.62) / 0.48);
+  if (hit >= 0.0F && hit < 1.0F) {
+    const SDL_FPoint p = at(0.86F);
+    const float wide = side * 4.0F * (0.35F + hit);
+    drawCell(renderer, "menu_fx.png", 1, 3, 1, 2,
+             {p.x - wide * 0.5F, p.y - wide * 0.5F, wide, wide}, 0.95F * (1.0F - hit), true);
   }
 }
 
@@ -1225,8 +1386,13 @@ MenuResult Menus::back() {
   if (name == "game_over_pack") {
     return {MenuCommand::Tables, {}};
   }
+  if (titled(name)) {
+    return {};
+  }
+  // A list reached from a game: back is the main page.
   sound("back_close");
-  return {MenuCommand::Classic, {}};
+  showTitle(false);
+  return {};
 }
 
 int Menus::current() const {
@@ -1284,10 +1450,26 @@ MenuResult Menus::press(int index) {
     return {e.id == "btn_tables" ? MenuCommand::Tables : MenuCommand::MainMenu, {}};
   }
   armed_.clear();
+  if (titled(view.name)) {
+    // PLAY, the card and CONTINUE act on their own tables.
+    if (a.type == "start_table" || a.type == "resume_saved_table" ||
+        a.type == "confirm_replace_save_then_start") {
+      select(a.type == "resume_saved_table" ? model_.continued : model_.lastPlayed);
+    }
+    const MenuTable* const t = table(selected());
+    if (a.type == "resume_saved_table" || a.type == "start_table" ||
+        (a.type == "confirm_replace_save_then_start" && (t == nullptr || !t->saved))) {
+      sound("button_confirm");
+      return {MenuCommand::PlayTable, selected()};
+    }
+  }
   if (a.type == "push_screen") {
     if (page(a.target) != nullptr) {
       sound("button_confirm");
       push({a.target, current(), 0}, Change::Push);
+      if (a.target == "table_select") {
+        speak("vo_select_table");
+      }
     }
   } else if (a.type == "pop_to_caller" || a.type == "pop_to_caller_or_fallback") {
     return back();
@@ -1366,6 +1548,11 @@ int Menus::elementAt(float x, float y) const {
 
 void Menus::pointerDown(float x, float y) {
   keyboard_ = false;
+  if (introducing()) {
+    skipIntro();
+    pressed_ = -1;
+    return;
+  }
   pressed_ = elementAt(x, y);
 }
 
@@ -1406,6 +1593,10 @@ MenuResult Menus::key(const SDL_KeyboardEvent& event) {
     return {};
   }
   const SDL_Keycode k = event.key;
+  if (introducing()) {
+    skipIntro();
+    return {};
+  }
   const std::string name = top().name;
   const bool confirm = k == SDLK_RETURN || k == SDLK_KP_ENTER;
   const bool pauseKey = k == SDLK_F3 || event.scancode == SDL_SCANCODE_P;
@@ -1489,6 +1680,14 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
   const bool on = e.id.ends_with("sound")   ? model_.sound
                   : e.id.ends_with("music") ? model_.music
                                             : model_.haptics;
+  const auto named = [this](const std::string& id) {
+    const Info* const found = info(id);
+    return found != nullptr ? found->title : id;
+  };
+  const MenuTable* const saved = table(model_.continued);
+  fill("{lastPlayedTableTitle}", named(model_.lastPlayed));
+  fill("{savedTableTitle}", named(model_.continued));
+  fill("{savedBall}", std::to_string(saved != nullptr ? saved->ball : 0));
   fill("{tableTitle}", i != nullptr ? i->title : which);
   fill("{ON_OR_OFF}", on ? "ON" : "OFF");
   fill("{volume}", std::to_string(model_.volume));
@@ -1532,6 +1731,9 @@ bool Menus::animating() const noexcept {
     return true;
   }
   const std::string& name = stack_.back().name;
+  if (titled(name) && (introducing() || !reduceMotion_)) {
+    return true;
+  }
   // The bulbs, the armed glow, the starburst and the focus.
   return !reduceMotion_ &&
          (listing(name) || name == "game_over_pack" || !armed_.empty() || (keyboard_ && focus_ >= 0));
@@ -1624,6 +1826,27 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
   }
   mixer_.setVolumes(model_.sound ? 1.0F : 0.0F, model_.music ? 1.0F : 0.0F);
   playMusic();
+  // The sounds of the main page building itself, at their moments.
+  if (heard_ && introducing()) {
+    struct Cue {
+      double at;
+      const char* name;
+      bool voice;
+    };
+    static constexpr std::array<Cue, 4> kCues{{{0.0, "title_intro", false},
+                                               {0.45, "vo_multiball_academy", true},
+                                               {0.62, "page_turn", false},
+                                               {0.92, "focus_move", false}}};
+    while (introCues_ < static_cast<int>(kCues.size()) &&
+           introTime() >= kCues[static_cast<std::size_t>(introCues_)].at) {
+      const Cue& cue = kCues[static_cast<std::size_t>(introCues_++)];
+      if (cue.voice) {
+        speak(cue.name);
+      } else if (!reduceMotion_) {
+        sound(cue.name);
+      }
+    }
+  }
 }
 
 }  // namespace pinball

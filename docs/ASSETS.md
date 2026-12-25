@@ -1,6 +1,6 @@
 # Art and assets
 
-All art is original. The sprites, the UI art and the icons are drawn by Python scripts in `tools/art` (skia-python, numpy, Pillow) from the same geometry the physics uses, with no image editor and no pixels from outside the scripts. Table A's art (`assets/table_a`) is made from masters rendered in Blender, finished in GIMP and generated with Gemini, each logged with its source, and then cut and composed by scripts from the same layout (`tools/art/table_a/README.md`, `PROVENANCE.md` there). The look is "rendered 3D" in the manner of early-1990s pre-rendered graphics: spot-lit deck plates, chrome, glossy plastic, cast shadows, an ordered dither, with pixel lettering in the display windows.
+All art is original. The sprites, the UI art and the icons are drawn by Python scripts in `tools/art` (skia-python, numpy, Pillow) from the same geometry the physics uses, with no image editor and no pixels from outside the scripts. Table A's art (`assets/table_a`) is made from masters rendered in Blender, finished in GIMP or taken from other sources, each logged with its source, and then cut and composed by scripts from the same layout (`tools/art/table_a/README.md`, `PROVENANCE.md` there). The look is "rendered 3D" in the manner of early-1990s pre-rendered graphics: spot-lit deck plates, chrome, glossy plastic, cast shadows, an ordered dither, with pixel lettering in the display windows.
 
 ## What draws what
 

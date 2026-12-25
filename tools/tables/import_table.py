@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds assets/tables/<id>/ from one of Antigravity's table design folders.
+"""Builds assets/tables/<id>/ from one of the designer's table design folders.
 
 Usage: import_table.py <design-folder> [<out-folder>]
 

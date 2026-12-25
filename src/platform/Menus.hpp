@@ -44,6 +44,10 @@ struct MenuModel {
   bool hapticsAvailable = false;
   int volume = 8;
   // The game on the table behind a pause or a game over.
+  // The table PLAY on the main page starts, and the saved game CONTINUE
+  // takes up (empty: none, and the main page has no CONTINUE).
+  std::string lastPlayed;
+  std::string continued;
   std::string active;
   int ball = 0;
   std::uint64_t score = 0;
@@ -99,6 +103,10 @@ class Menus {
   // Shows a screen of the design as the root: "table_select", "pause_menu",
   // "pause_interrupted" or "game_over_pack".
   void show(std::string_view screen);
+  // The main page: "title", or "title_continue" while a game is saved.
+  // `launch`: the application has just opened, and the page builds itself
+  // (the design's title_intro), from the moment its pictures are in.
+  void showTitle(bool launch);
   // Nothing of the menus is on screen: their music fades out.
   void hide();
   // The curtain goes over the menu: "Play Ball!".
@@ -227,6 +235,12 @@ class Menus {
   [[nodiscard]] MenuResult press(int index);
   [[nodiscard]] bool guarded() const noexcept;
   [[nodiscard]] MenuResult back();
+  // How long the main page has been building; past the design's length
+  // when it is built.
+  [[nodiscard]] double introTime() const noexcept;
+  [[nodiscard]] bool introducing() const noexcept;
+  void skipIntro() noexcept { introAt_ = -10.0; introDue_ = false; }
+  void drawTrail(SDL_Renderer* renderer, const SDL_FRect& logo) const;
   void push(View view, Change change);
   void pop(Change change);
   void replace(View view, Change change);
@@ -281,6 +295,9 @@ class Menus {
   double pressedAt_ = -10.0;
   int squashed_ = -1;
   bool reduceMotion_ = false;
+  double introAt_ = -10.0;  // When the main page began to build.
+  bool introDue_ = false;   // It waits for the pictures.
+  int introCues_ = 0;       // How many of its sounds have been made.
   // The licences as pages, and the width they were wrapped to.
   mutable std::vector<std::string> licences_;
   mutable float licenceWidth_ = 0.0F;

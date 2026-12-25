@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds assets/tables/interface/ from Antigravity's interface folder.
+"""Builds assets/tables/interface/ from the designer's interface folder.
 
 Usage: import_interface.py <interface-folder> <table-design-folder> [...]
 

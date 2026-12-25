@@ -34,6 +34,10 @@ namespace pinball {
 void drawAbout(SDL_Renderer* renderer, const HighScores& scores, const screen::Layout& layout,
                const AboutState& state, const OverlayArt& art = {});
 
+// Who made the game, and how to write to them: shown here and on the
+// designed menus' About page.
+inline constexpr const char* kContactAddress = "HANGAR@INTERNETSPACEJUNK.COM";
+
 // How many pages the licence text takes in this layout. At least 1.
 [[nodiscard]] std::size_t licencePageCount(const screen::Layout& layout) noexcept;
 // The notices of the game and of the libraries built into it.
