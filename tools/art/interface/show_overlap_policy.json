@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.6",
+  "schemaVersion": "2.7",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -190,6 +190,114 @@
         "vertical_flip": { "enterSec": 0.18, "exitSec": 0.16, "easing": "easeOutCubic" },
         "fade": { "enterSec": 0.16, "exitSec": 0.14, "easing": "easeOutQuad" }
       },
+      "messageHandoffRule": {
+        "policy": "continuous_obsidian_underlay_zero_score_flicker",
+        "description": "When one LED Status Board message replaces another (interrupt/preemption OR advancing immediately to the next queued message such as ball_drained -> bonus or jackpot -> combo), NEVER uncover the bare underlying score/ball readout between them.",
+        "interruptAndReplace": {
+          "underlay": "hold_outgoing_message_opaque_frozen_under_incoming",
+          "keepBackdropContinuous": true,
+          "backdropFill": "#030610D9",
+          "wipe_left": "Incoming message's opaque #030610D9 glass + neon rim + text sweeps right-to-left directly across the frozen outgoing message (curtain wipe), dropping the outgoing underlay once enter progress reaches 1.0.",
+          "zoom_slam": "Keep full-window #030610D9 obsidian glass continuous at 1.0 alpha while outgoing text crossfades out in 0.08 s and incoming text slams in over enterSec (0.22 s).",
+          "iris_burst": "Keep full-window #030610D9 obsidian glass continuous at 1.0 alpha while outgoing text crossfades out in 0.08 s and incoming blooms in over enterSec (0.24 s).",
+          "vertical_flip": "Keep full-window #030610D9 obsidian glass continuous; flip outgoing text scaleY 1->0 over first 50% (0.09 s), then flip incoming text scaleY 0->1 over second 50% (0.09 s) — score never flashes between halves.",
+          "fade": "Keep full-window #030610D9 obsidian glass continuous while crossfading outgoing text out (0.08 s) and incoming text in (0.16 s).",
+          "outgoingCrossfadeSec": 0.08
+        },
+        "queuedAdvance": {
+          "skipExitToScoreWhenQueueNonEmpty": true,
+          "exception": "Only when phoneStripScoreVisibilityRule requires a mandatory 1.2 s live-score breather (after 3.6 s continuous hidden score on portrait phones) does the active message run its normal exit transition back to score before the next queued message starts.",
+          "handoffTransition": "Identical to interruptAndReplace: transition directly from the completed message's final frame to the next queued message over continuous opaque #030610D9 glass with zero exit-to-score gap."
+        },
+        "returnToBaseline": {
+          "condition": "Active message finishes and HUD queue is empty (or mandatory 1.2 s phone breather starts).",
+          "transition": "Play the active transition's exitSec (0.14-0.16 s) cleanly revealing live score and baseline status telemetry underneath."
+        },
+        "reduceMotion": {
+          "keepBackdropContinuous": true,
+          "directCrossfadeSec": 0.14,
+          "easing": "linear"
+        }
+      },
+      "jewelPatterns": {
+        "appliesTo": "Tall cabinets with hasStatusBulbs == true (6 bulbs indexed i = 0..5 using hud_jewels.png frames 0=off, 1..5=lit gem colors).",
+        "patterns": {
+          "off": {
+            "description": "All 6 bulbs remain dark (frame 0).",
+            "reduceMotion": "same"
+          },
+          "steady_progress": {
+            "description": "Bulbs 0..(litCount-1) stay lit solid at frame (i % 5) + 1 reflecting live table progress (0..6); remaining bulbs frame 0.",
+            "reduceMotion": "same"
+          },
+          "chase": {
+            "stepHz": 4.5,
+            "formula": "frame(i, t) = ((i + floor(t * 4.5)) % 5) + 1",
+            "reduceMotion": { "stepHz": 1.5 }
+          },
+          "chase_fast": {
+            "stepHz": 9.0,
+            "formula": "frame(i, t) = ((i + floor(t * 9.0)) % 5) + 1",
+            "reduceMotion": { "stepHz": 2.0 }
+          },
+          "burst": {
+            "cycleHz": 2.0,
+            "ringWindows": [
+              { "bulbs": [2, 3], "dist": 0, "uStart": 0.00, "uEnd": 0.55 },
+              { "bulbs": [1, 4], "dist": 1, "uStart": 0.16, "uEnd": 0.72 },
+              { "bulbs": [0, 5], "dist": 2, "uStart": 0.32, "uEnd": 0.88 }
+            ],
+            "formula": "u = (t * 2.0) % 1.0; lit when uStart <= u <= uEnd with frame = ((floor(t * 2.0) + dist) % 5) + 1, else frame 0.",
+            "reduceMotion": { "cycleHz": 1.0, "mode": "smooth_center_out_fade" }
+          },
+          "strobe": {
+            "toggleHz": 2.2,
+            "formula": "step = floor(t * 2.2); lit when (i + step) % 2 == 0 with frame = ((step % 5) + 1), else frame 0 (strictly under WCAG 3.0 Hz).",
+            "reduceMotion": { "toggleHz": 1.0, "mode": "smooth_even_odd_crossfade" }
+          },
+          "fade": {
+            "cycleHz": 1.0,
+            "minLitOpacity": 0.15,
+            "maxLitOpacity": 1.00,
+            "formula": "env = 0.5 - 0.5 * cos(2 * pi * 1.0 * t); blend lit frame ((i % 5) + 1) over frame 0 with opacity = 0.15 + 0.85 * env.",
+            "reduceMotion": { "cycleHz": 0.6 }
+          }
+        }
+      },
+      "boardBackdropFxPolicy": {
+        "simpleBoardFx": {
+          "description": "Single-sprite rotating boardFx emblem (e.g. fx_jackpot_ring, fx_eruption_ring, fx_spark_1..3) is drawn ONLY on the tall cabinet widePanel when no richer boardAnim supersedes it, and is NEVER drawn on the slim portrait phone score bar.",
+          "widePanel": {
+            "enabled": true,
+            "takeoverWindow": "window1",
+            "bannerWindow": "window3",
+            "scaleOfWindowWidth": 0.62,
+            "rotateDegPerSec": 50.0,
+            "alpha": 0.24,
+            "blend": "alpha_tinted",
+            "supersededWhenBoardAnimPresent": true
+          },
+          "portraitStrip": {
+            "enabled": false
+          }
+        },
+        "boardAnimations": {
+          "description": "Executable 120 Hz multi-sprite LED Status Board scenes defined in each table's layout.json under presentation.boardAnimations[animId] (and mirrored in presentation.hudChoreography.boardAnimations where present) and referenced by HUD track field 'boardAnim'.",
+          "coordinateSpace": "Normalized [0..1, 0..1] inside the target LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt / hudStrip.bayCornerRadiusPt).",
+          "requiredFields": {
+            "target": "{ widePanel: 'window1'|'window2'|'window3'|'all_windows', portraitStrip: 'left_bay'|'right_bay'|'both_bays'|'none' }",
+            "layering": "'behind_text' | 'flanking_text'",
+            "textBehavior": "{ mode: 'stay_readable_above'|'delay_reveal'|'pulse_with_beat', textStartSec: number, widePanelAlpha: number, portraitStripAlpha: number, darkenCenterScrimAlpha: number }",
+            "loop": "boolean (wraps local animation clock modulo cycleSec while HUD message is active when true, clamps to cycleSec when false)",
+            "cycleSec": "positive duration in seconds of one animation cycle",
+            "portraitStripEnabled": "boolean (when false or target.portraitStrip == 'none', omitted cleanly on phone strips)",
+            "portraitStripScaleMul": "number scaling sprite size on phone strips while preserving flank margins",
+            "reduceMotion": "{ mode: 'calm_static_fade', sampleAtSec: number, alphaScale: number, fadeInSec: number, fadeOutSec: number }",
+            "sprites": "Ordered array of sprite tracks: { id, sheet, frames: [frameName, ...], frameRateHz, sizeMode: 'window_height'|'window_width'|'window_min', blend: 'alpha'|'additive', zOrder, x: [[t, v], ...], y: [[t, v], ...], scale: [[t, v], ...], rotateDeg: [[t, v], ...], alpha: [[t, v], ...], tint: colorName|rgb|null, ease: easingName }"
+          },
+          "centerTextContrastProtection": "Whenever darkenCenterScrimAlpha > 0, composite a soft centered obsidian radial/horizontal scrim (#030610 at darkenCenterScrimAlpha over the inner 62% of window width) between sprites and text so #FFFDF5/#FFF4A6 letters always maintain >= 12:1 contrast."
+        }
+      },
       "contrastRule": {
         "minTitleContrastRatio": 12.0,
         "minSubtitleContrastRatio": 10.0,
@@ -203,9 +311,12 @@
       },
       "boardModes": {
         "message_bay": {
-          "description": "Default mode for tiers 1-4: score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast (#FFFDF5 / #FFF4A6 over #030610 obsidian glass) 2-line callout clear of any divider ornament.",
+          "description": "Default mode for tiers 1-4 (and non-takeover minor cues): on tall cabinets, score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast 2-line callout. On portrait phone strips, live score_gold ALWAYS stays visible in the Left Bay (replacesScoreOnPortraitStrip: false), while ONLY the narrow Right Bay shows ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) of `stripBadge` for `stripHoldSec` (1.0-1.2 s, or matching show seconds when shorter, or looping while attract/ball_serve is active).",
           "replacesScoreOnWidePanel": false,
-          "replacesScoreOnPortraitStrip": false
+          "replacesScoreOnPortraitStrip": false,
+          "portraitStripSingleLineBadgeOnly": true,
+          "portraitStripDefaultHoldSec": 1.1,
+          "portraitStripHoldRangeSec": [0.6, 1.2]
         },
         "strip_banner": {
           "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >=10 pt stripTitle and Right Bay to >=10 pt stripBadge in SINGLE-PHASE mode (no rapid second phrase!) for 1.1-1.4 s, then flips cleanly back to score.",
@@ -284,7 +395,8 @@
         "container": "hud_strip_center_bay",
         "statusSlotContainer": "hud_strip_status_bay",
         "stripTakeoverMinTier": 5,
-        "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
+        "tier1to4Behavior": "Keeps live score_gold untouched in the Left Bay (replacesScoreOnPortraitStrip: false) and updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter; attract/ball_serve hold their concise single-line stripBadge while in that state).",
+        "tier3to4Behavior": "Updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter) without covering the live score in the Left Bay.",
         "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays with single-line >= 10.0 pt stripTitle + stripBadge for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
         "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
         "restoreTarget": "Live comma-grouped score and status telemetry."

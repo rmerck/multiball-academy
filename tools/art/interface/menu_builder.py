@@ -1538,7 +1538,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 (("btn_scores", "btn_menu", "HIGH SCORES", "HIGH SCORES", {"type": "push_screen", "target": "high_scores", "tableRef": "selected"}),
                  ("btn_howto", "btn_menu", "HOW TO PLAY", "HOW TO PLAY", {"type": "push_screen", "target": "how_to_play", "tableRef": "selected"})),
                 (("btn_settings", "btn_secondary", "SETTINGS", "SETTINGS", {"type": "push_screen", "target": "settings"}),
-                 ("btn_about", "btn_secondary", "ABOUT", "ABOUT", {"type": "push_screen", "target": "about_scores"})),
+                 ("btn_about", "btn_secondary", "ABOUT", "ABOUT", {"type": "push_screen", "target": "about_info"})),
             ]:
                 for j, (bid, fam, lbl, lng, act) in enumerate(pair):
                     t_col = (210, 250, 255) if fam == "btn_menu" else ((225, 232, 255) if bid == "btn_settings" else (255, 200, 240))
@@ -1738,7 +1738,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                     ("btn_scores",   "btn_menu",      "HIGH SCORES", "HIGH SCORES", (210, 250, 255), {"type": "push_screen", "target": "high_scores", "tableRef": "selected"}),
                     ("btn_howto",    "btn_menu",      "HOW TO PLAY", "HOW TO PLAY", (210, 250, 255), {"type": "push_screen", "target": "how_to_play", "tableRef": "selected"}),
                     ("btn_settings", "btn_secondary", "SETTINGS",    "SETTINGS",    (225, 232, 255), {"type": "push_screen", "target": "settings"}),
-                    ("btn_about",    "btn_secondary", "ABOUT",       "ABOUT",       (255, 200, 240), {"type": "push_screen", "target": "about_scores"}),
+                    ("btn_about",    "btn_secondary", "ABOUT",       "ABOUT",       (255, 200, 240), {"type": "push_screen", "target": "about_info"}),
                 ]
                 for ui_idx, (bid, fam, lbl, lng, tcol, act) in enumerate(util_items):
                     els.append(_mk_button_el(bid, fam, ux_start + ui_idx * (ub_w + ugap), util_y, ub_w, util_h, sc,
@@ -1755,7 +1755,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                     (("btn_scores", "btn_menu", "HIGH SCORES", "HIGH SCORES", (210, 250, 255), {"type": "push_screen", "target": "high_scores", "tableRef": "selected"}),
                      ("btn_howto",  "btn_menu", "HOW TO PLAY", "HOW TO PLAY", (210, 250, 255), {"type": "push_screen", "target": "how_to_play", "tableRef": "selected"})),
                     (("btn_settings", "btn_secondary", "SETTINGS", "SETTINGS", (225, 232, 255), {"type": "push_screen", "target": "settings"}),
-                     ("btn_about",    "btn_secondary", "ABOUT",    "ABOUT",    (255, 200, 240), {"type": "push_screen", "target": "about_scores"})),
+                     ("btn_about",    "btn_secondary", "ABOUT",    "ABOUT",    (255, 200, 240), {"type": "push_screen", "target": "about_info"})),
                 ]
                 kb_u = 4
                 for r_idx, pair in enumerate(pairs):
@@ -2684,11 +2684,11 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 ry = sc_y0 + ri * rh
                 cy_ab = ry + rh / 2.0
                 if narrow_ab:
-                    r_slot_ab = _mk_text([ix + iw * 0.32, ry + rh * 0.54, iw * 0.66, rh * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235))
+                    r_slot_ab = _mk_text([ix + iw * 0.32, ry + rh * 0.56, iw * 0.66, rh * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235))
                     r_slot_ab["visibleWhen"] = "table.supportsRanks == true"
                     els.append(_mk_static_el(f"about_score_{ri}", "score_row", "", ix + 4, ry, iw - 8, rh, sc, [
-                        _mk_text([ix + 4, ry + rh * 0.25, iw * 0.30, 20], sc, "arcade_cyan", 12.0 if is_compact else 14.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
-                        _mk_text([ix + iw * 0.32, ry + 3, iw * 0.66, rh * 0.48], sc, "score_gold", 13.0 if is_compact else 15.5, sc_s, "999,999,999,999", "right", (255, 232, 130)),
+                        _mk_text([ix + 4, cy_ab - 10, iw * 0.30, 20], sc, "arcade_cyan", 12.0 if is_compact else 14.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
+                        _mk_text([ix + iw * 0.32, cy_ab - 11, iw * 0.66, 22], sc, "score_gold", 13.0 if is_compact else 15.5, sc_s, "999,999,999,999", "right", (255, 232, 130)),
                         r_slot_ab,
                     ], extra={"showRankSlotWhen": "table.supportsRanks == true", "scoreCenterYWhenRankHidden": True,
                               "voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
@@ -2827,7 +2827,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             screen_out["supportsRanksBinding"] = "activeTable.supportsRanks"
             screen_out["rankFreeLayoutRule"] = (
                 "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), "
-                "hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+                "hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
             )
         return screen_out
 
@@ -2864,14 +2864,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                     extra={"frameIndex": 7}))
         drum_top_limit = crest_cy + crest_sz * 0.725 + 6.0
     else:
-        # On compact short heights (e.g. Duo Inner), place twin small starburst accents cleanly flanking the score edges!
-        flank_sz = 38.0
-        in_els.append(_mk_static_el("celebration_burst", "animation_layer", "export/anim_celebration_burst.png",
-                                    ix + 4, iy + 14, flank_sz, flank_sz, sc,
-                                    extra={"pivotNorm": [0.5, 0.5], "rotationDegPerSec": 14.0, "reduceMotionAlpha": 0.65}))
-        in_els.append(_mk_static_el("celebration_burst_r", "animation_layer", "export/anim_celebration_burst.png",
-                                    ix + iw - flank_sz - 4, iy + 14, flank_sz, flank_sz, sc,
-                                    extra={"pivotNorm": [0.5, 0.5], "rotationDegPerSec": -14.0, "reduceMotionAlpha": 0.65}))
+        # On compact short heights (iPhone SE, Duo Outer, iPad 11 Landscape), omit orphan starbursts when the trophy does not fit!
         drum_top_limit = iy + 70.0
     drum_bot_limit = hint_y_in - 6.0
     drum_avail_h = drum_bot_limit - drum_top_limit
@@ -3291,6 +3284,50 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
     else:
         hero_glow_im, hero_glow_pos = None, (0, 0)
 
+    # Exact 9-slice source-pixel insets matching ui_doc["nineSlicePolicy"] so design previews match the game 1:1!
+    NS_INSETS_BY_PREFIX = (
+        ("export/btn_play_", [230, 140, 230, 140]),
+        ("export/btn_menu_", [230, 150, 230, 150]),
+        ("export/btn_danger_", [230, 160, 230, 160]),
+        ("export/btn_secondary_", [230, 160, 230, 160]),
+        ("export/tab_", [96, 60, 96, 60]),
+        ("export/volume_bar_frame.png", [80, 56, 80, 56]),
+        ("export/panel_console_tall.png", [226, 440, 226, 240]),
+        ("export/panel_console_wide.png", [385, 450, 385, 340]),
+        ("export/dialog_frame.png", [290, 440, 290, 320]),
+        ("export/marquee_bar.png", [110, 52, 110, 52]),
+        ("export/toast_banner.png", [250, 140, 250, 140]),
+        ("export/guide_callout_plaque.png", [190, 210, 190, 210]),
+    )
+
+    def _lookup_ns_insets(asset_path: str) -> list[int] | None:
+        for pref, ins in NS_INSETS_BY_PREFIX:
+            if asset_path.startswith(pref):
+                return ins
+        return None
+
+    def _render_nine_slice(src: Image.Image, tw: int, th: int, insets: list[int]) -> Image.Image:
+        sw, sh = src.size
+        l, t, r, b = insets
+        bsc = min(tw / float(sw), th / float(sh))
+        dl = max(1, min(int(round(l * bsc)), tw // 2))
+        dr = max(1, min(int(round(r * bsc)), tw - dl))
+        dt = max(1, min(int(round(t * bsc)), th // 2))
+        db = max(1, min(int(round(b * bsc)), th - dt))
+        out_ns = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        xs_s = [0, l, sw - r, sw]
+        ys_s = [0, t, sh - b, sh]
+        xs_d = [0, dl, tw - dr, tw]
+        ys_d = [0, dt, th - db, th]
+        for ry_i in range(3):
+            for rx_i in range(3):
+                dw_p = xs_d[rx_i + 1] - xs_d[rx_i]
+                dh_p = ys_d[ry_i + 1] - ys_d[ry_i]
+                if dw_p > 0 and dh_p > 0:
+                    patch = src.crop((xs_s[rx_i], ys_s[ry_i], xs_s[rx_i + 1], ys_s[ry_i + 1]))
+                    out_ns.alpha_composite(patch.resize((dw_p, dh_p), Image.Resampling.LANCZOS), (xs_d[rx_i], ys_d[ry_i]))
+        return out_ns
+
     for el in screen_spec["elements"]:
         kind = el["kind"]
         if el.get("visibleWhen") == "scoreCount == 0":
@@ -3316,7 +3353,9 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
             canvas.alpha_composite(Image.new("RGBA", (w, h), (r, g, b, a)), (x, y))
         elif kind in ("button", "icon_button", "toggle_switch", "tab", "initials_slot"):
             st = el["defaultState"]
-            im = get_img(el["states"][st]).resize((w, h), Image.Resampling.LANCZOS)
+            st_asset = el["states"][st]
+            ns_ins = _lookup_ns_insets(st_asset) if kind in ("button", "tab") else None
+            im = _render_nine_slice(get_img(st_asset), w, h, ns_ins) if ns_ins else get_img(st_asset).resize((w, h), Image.Resampling.LANCZOS)
             canvas.alpha_composite(im, (x, y))
             # If desktop focused button, also accent with subtle anim_focus_corners brackets!
             if "focused" in st and kind in ("button", "toggle_switch", "initials_slot"):
@@ -3383,7 +3422,9 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
             cell = sh.crop((fi * 192, 0, (fi + 1) * 192, 192)).resize((w, h), Image.Resampling.LANCZOS)
             canvas.alpha_composite(cell, (x, y))
         elif kind == "volume_meter":
-            frame = get_img(el["asset"]).resize((w, h), Image.Resampling.LANCZOS)
+            vm_asset = el["asset"]
+            vm_ns = _lookup_ns_insets(vm_asset)
+            frame = _render_nine_slice(get_img(vm_asset), w, h, vm_ns) if vm_ns else get_img(vm_asset).resize((w, h), Image.Resampling.LANCZOS)
             canvas.alpha_composite(frame, (x, y))
             lamps = get_img(el["lampsAsset"])
             l_off = lamps.crop((0, 0, 64, 160))
@@ -3477,7 +3518,9 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
                     dr_st.polygon([(scx, ay_px + ar // 2), (scx - ar, ay_px - ar), (scx + ar, ay_px - ar)],
                                   fill=(col_st[0], col_st[1], col_st[2], 245))
                 canvas.alpha_composite(stem_ov, (0, 0))
-            im = get_img(el["asset"]).resize((w, h), Image.Resampling.LANCZOS)
+            el_asset = el["asset"]
+            el_ns = _lookup_ns_insets(el_asset)
+            im = _render_nine_slice(get_img(el_asset), w, h, el_ns) if el_ns else get_img(el_asset).resize((w, h), Image.Resampling.LANCZOS)
             canvas.alpha_composite(im, (x, y))
 
         # Draw text slots strictly within each element's declared `textSlots`!
@@ -3554,7 +3597,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.18"
+    ui_doc["schemaVersion"] = "5.19"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -4684,7 +4727,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         {
             "id": "push_subpage",
             "from": ["title", "table_select", "pause_menu", "game_over", "game_over_pack"],
-            "to": ["high_scores", "how_to_play", "settings", "about_scores", "touch_guide"],
+            "to": ["high_scores", "how_to_play", "settings", "about_scores", "about_info", "touch_guide"],
             "durationSec": 0.26, "easing": "easeOutCubic", "sound": "sfx_button_confirm.wav",
             "outgoing": {"offsetXPt": [0.0, -36.0], "alpha": [1.0, 0.0]},
             "incoming": {"offsetXPt": [36.0, 0.0], "alpha": [0.0, 1.0]},
@@ -4749,7 +4792,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         },
         {
             "id": "modal_dialog_open_close",
-            "from": "any", "to": ["about_scores", "dialog_confirm", "dialog_error", "dialog_loading"],
+            "from": "any", "to": ["about_scores", "about_info", "dialog_confirm", "dialog_error", "dialog_loading"],
             "openSec": 0.20, "closeSec": 0.14, "easing": "easeOutBack",
             "soundOpen": "sfx_pause_open.wav",
             "soundErrorOpen": "sfx_error_alert.wav",
@@ -5057,7 +5100,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.18 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
+    print(f"Validated & wrote ui.json v5.19 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!

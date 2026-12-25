@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.18",
+  "schemaVersion": "5.19",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -38999,6 +38999,7 @@
         "how_to_play",
         "settings",
         "about_scores",
+        "about_info",
         "touch_guide"
       ],
       "durationSec": 0.26,
@@ -39244,6 +39245,7 @@
       "from": "any",
       "to": [
         "about_scores",
+        "about_info",
         "dialog_confirm",
         "dialog_error",
         "dialog_loading"
@@ -39696,7 +39698,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -40626,7 +40628,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -41672,7 +41674,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -42651,7 +42653,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -47809,13 +47811,13 @@
               {
                 "rectPt": [
                   65.03,
-                  255.29,
+                  259.76,
                   75.88,
                   20.0
                 ],
                 "rectPx": [
                   130,
-                  511,
+                  520,
                   152,
                   40
                 ],
@@ -47836,15 +47838,15 @@
               {
                 "rectPt": [
                   141.97,
-                  243.82,
+                  258.76,
                   166.94,
-                  27.79
+                  22.0
                 ],
                 "rectPx": [
                   284,
-                  488,
+                  518,
                   334,
-                  56
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -47863,13 +47865,13 @@
               {
                 "rectPt": [
                   141.97,
-                  272.08,
+                  273.24,
                   166.94,
                   20.84
                 ],
                 "rectPx": [
                   284,
-                  544,
+                  546,
                   334,
                   42
                 ],
@@ -47913,13 +47915,13 @@
               {
                 "rectPt": [
                   65.03,
-                  313.18,
+                  317.65,
                   75.88,
                   20.0
                 ],
                 "rectPx": [
                   130,
-                  626,
+                  635,
                   152,
                   40
                 ],
@@ -47940,15 +47942,15 @@
               {
                 "rectPt": [
                   141.97,
-                  301.71,
+                  316.65,
                   166.94,
-                  27.79
+                  22.0
                 ],
                 "rectPx": [
                   284,
-                  603,
+                  633,
                   334,
-                  56
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -47967,13 +47969,13 @@
               {
                 "rectPt": [
                   141.97,
-                  329.97,
+                  331.12,
                   166.94,
                   20.84
                 ],
                 "rectPx": [
                   284,
-                  660,
+                  662,
                   334,
                   42
                 ],
@@ -48017,13 +48019,13 @@
               {
                 "rectPt": [
                   65.03,
-                  371.07,
+                  375.54,
                   75.88,
                   20.0
                 ],
                 "rectPx": [
                   130,
-                  742,
+                  751,
                   152,
                   40
                 ],
@@ -48044,15 +48046,15 @@
               {
                 "rectPt": [
                   141.97,
-                  359.6,
+                  374.54,
                   166.94,
-                  27.79
+                  22.0
                 ],
                 "rectPx": [
                   284,
-                  719,
+                  749,
                   334,
-                  56
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -48071,13 +48073,13 @@
               {
                 "rectPt": [
                   141.97,
-                  387.85,
+                  389.01,
                   166.94,
                   20.84
                 ],
                 "rectPx": [
                   284,
-                  776,
+                  778,
                   334,
                   42
                 ],
@@ -48121,13 +48123,13 @@
               {
                 "rectPt": [
                   65.03,
-                  428.96,
+                  433.43,
                   75.88,
                   20.0
                 ],
                 "rectPx": [
                   130,
-                  858,
+                  867,
                   152,
                   40
                 ],
@@ -48148,15 +48150,15 @@
               {
                 "rectPt": [
                   141.97,
-                  417.48,
+                  432.43,
                   166.94,
-                  27.79
+                  22.0
                 ],
                 "rectPx": [
                   284,
-                  835,
+                  865,
                   334,
-                  56
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -48175,13 +48177,13 @@
               {
                 "rectPt": [
                   141.97,
-                  445.74,
+                  446.9,
                   166.94,
                   20.84
                 ],
                 "rectPx": [
                   284,
-                  891,
+                  894,
                   334,
                   42
                 ],
@@ -48225,13 +48227,13 @@
               {
                 "rectPt": [
                   65.03,
-                  486.84,
+                  491.32,
                   75.88,
                   20.0
                 ],
                 "rectPx": [
                   130,
-                  974,
+                  983,
                   152,
                   40
                 ],
@@ -48252,15 +48254,15 @@
               {
                 "rectPt": [
                   141.97,
-                  475.37,
+                  490.32,
                   166.94,
-                  27.79
+                  22.0
                 ],
                 "rectPx": [
                   284,
-                  951,
+                  981,
                   334,
-                  56
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -48279,13 +48281,13 @@
               {
                 "rectPt": [
                   141.97,
-                  503.63,
+                  504.79,
                   166.94,
                   20.84
                 ],
                 "rectPx": [
                   284,
-                  1007,
+                  1010,
                   334,
                   42
                 ],
@@ -48359,7 +48361,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -49475,54 +49477,6 @@
                 "maxChars": 15
               }
             ]
-          },
-          {
-            "id": "celebration_burst",
-            "kind": "animation_layer",
-            "asset": "export/anim_celebration_burst.png",
-            "drawRectPt": [
-              65.03,
-              174.82,
-              38.0,
-              38.0
-            ],
-            "drawRectPx": [
-              130,
-              350,
-              76,
-              76
-            ],
-            "textSlots": [],
-            "pivotNorm": [
-              0.5,
-              0.5
-            ],
-            "rotationDegPerSec": 14.0,
-            "reduceMotionAlpha": 0.65
-          },
-          {
-            "id": "celebration_burst_r",
-            "kind": "animation_layer",
-            "asset": "export/anim_celebration_burst.png",
-            "drawRectPt": [
-              271.97,
-              174.82,
-              38.0,
-              38.0
-            ],
-            "drawRectPx": [
-              544,
-              350,
-              76,
-              76
-            ],
-            "textSlots": [],
-            "pivotNorm": [
-              0.5,
-              0.5
-            ],
-            "rotationDegPerSec": -14.0,
-            "reduceMotionAlpha": 0.65
           },
           {
             "id": "btn_letter_up_0",
@@ -51892,7 +51846,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -52822,7 +52776,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -53868,7 +53822,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -54847,7 +54801,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -60005,13 +59959,13 @@
               {
                 "rectPt": [
                   67.96,
-                  322.12,
+                  330.04,
                   79.52,
                   20.0
                 ],
                 "rectPx": [
                   204,
-                  966,
+                  990,
                   239,
                   60
                 ],
@@ -60032,15 +59986,15 @@
               {
                 "rectPt": [
                   148.79,
-                  307.2,
+                  329.04,
                   174.95,
-                  34.41
+                  22.0
                 ],
                 "rectPx": [
                   446,
-                  922,
+                  987,
                   525,
-                  103
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -60059,13 +60013,13 @@
               {
                 "rectPt": [
                   148.79,
-                  342.9,
+                  344.34,
                   174.95,
                   25.8
                 ],
                 "rectPx": [
                   446,
-                  1029,
+                  1033,
                   525,
                   77
                 ],
@@ -60109,13 +60063,13 @@
               {
                 "rectPt": [
                   67.96,
-                  393.79,
+                  401.71,
                   79.52,
                   20.0
                 ],
                 "rectPx": [
                   204,
-                  1181,
+                  1205,
                   239,
                   60
                 ],
@@ -60136,15 +60090,15 @@
               {
                 "rectPt": [
                   148.79,
-                  378.88,
+                  400.71,
                   174.95,
-                  34.41
+                  22.0
                 ],
                 "rectPx": [
                   446,
-                  1137,
+                  1202,
                   525,
-                  103
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -60163,13 +60117,13 @@
               {
                 "rectPt": [
                   148.79,
-                  414.58,
+                  416.02,
                   174.95,
                   25.8
                 ],
                 "rectPx": [
                   446,
-                  1244,
+                  1248,
                   525,
                   77
                 ],
@@ -60213,13 +60167,13 @@
               {
                 "rectPt": [
                   67.96,
-                  465.47,
+                  473.39,
                   79.52,
                   20.0
                 ],
                 "rectPx": [
                   204,
-                  1396,
+                  1420,
                   239,
                   60
                 ],
@@ -60240,15 +60194,15 @@
               {
                 "rectPt": [
                   148.79,
-                  450.55,
+                  472.39,
                   174.95,
-                  34.41
+                  22.0
                 ],
                 "rectPx": [
                   446,
-                  1352,
+                  1417,
                   525,
-                  103
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -60267,13 +60221,13 @@
               {
                 "rectPt": [
                   148.79,
-                  486.26,
+                  487.69,
                   174.95,
                   25.8
                 ],
                 "rectPx": [
                   446,
-                  1459,
+                  1463,
                   525,
                   77
                 ],
@@ -60317,13 +60271,13 @@
               {
                 "rectPt": [
                   67.96,
-                  537.15,
+                  545.07,
                   79.52,
                   20.0
                 ],
                 "rectPx": [
                   204,
-                  1611,
+                  1635,
                   239,
                   60
                 ],
@@ -60344,15 +60298,15 @@
               {
                 "rectPt": [
                   148.79,
-                  522.23,
+                  544.07,
                   174.95,
-                  34.41
+                  22.0
                 ],
                 "rectPx": [
                   446,
-                  1567,
+                  1632,
                   525,
-                  103
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -60371,13 +60325,13 @@
               {
                 "rectPt": [
                   148.79,
-                  557.94,
+                  559.37,
                   174.95,
                   25.8
                 ],
                 "rectPx": [
                   446,
-                  1674,
+                  1678,
                   525,
                   77
                 ],
@@ -60421,13 +60375,13 @@
               {
                 "rectPt": [
                   67.96,
-                  608.83,
+                  616.75,
                   79.52,
                   20.0
                 ],
                 "rectPx": [
                   204,
-                  1826,
+                  1850,
                   239,
                   60
                 ],
@@ -60448,15 +60402,15 @@
               {
                 "rectPt": [
                   148.79,
-                  593.91,
+                  615.75,
                   174.95,
-                  34.41
+                  22.0
                 ],
                 "rectPx": [
                   446,
-                  1782,
+                  1847,
                   525,
-                  103
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -60475,13 +60429,13 @@
               {
                 "rectPt": [
                   148.79,
-                  629.62,
+                  631.05,
                   174.95,
                   25.8
                 ],
                 "rectPx": [
                   446,
-                  1889,
+                  1893,
                   525,
                   77
                 ],
@@ -60555,7 +60509,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -64083,7 +64037,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -65013,7 +64967,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -66059,7 +66013,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -67038,7 +66992,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -72196,13 +72150,13 @@
               {
                 "rectPt": [
                   69.43,
-                  329.87,
+                  338.41,
                   81.34,
                   20.0
                 ],
                 "rectPx": [
                   208,
-                  990,
+                  1015,
                   244,
                   60
                 ],
@@ -72223,15 +72177,15 @@
               {
                 "rectPt": [
                   152.19,
-                  314.33,
+                  337.41,
                   178.96,
-                  35.59
+                  22.0
                 ],
                 "rectPx": [
                   457,
-                  943,
+                  1012,
                   537,
-                  107
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -72250,13 +72204,13 @@
               {
                 "rectPt": [
                   152.19,
-                  351.37,
+                  352.86,
                   178.96,
                   26.7
                 ],
                 "rectPx": [
                   457,
-                  1054,
+                  1059,
                   537,
                   80
                 ],
@@ -72300,13 +72254,13 @@
               {
                 "rectPt": [
                   69.43,
-                  404.02,
+                  412.56,
                   81.34,
                   20.0
                 ],
                 "rectPx": [
                   208,
-                  1212,
+                  1238,
                   244,
                   60
                 ],
@@ -72327,15 +72281,15 @@
               {
                 "rectPt": [
                   152.19,
-                  388.49,
+                  411.56,
                   178.96,
-                  35.59
+                  22.0
                 ],
                 "rectPx": [
                   457,
-                  1165,
+                  1235,
                   537,
-                  107
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -72354,13 +72308,13 @@
               {
                 "rectPt": [
                   152.19,
-                  425.53,
+                  427.01,
                   178.96,
                   26.7
                 ],
                 "rectPx": [
                   457,
-                  1277,
+                  1281,
                   537,
                   80
                 ],
@@ -72404,13 +72358,13 @@
               {
                 "rectPt": [
                   69.43,
-                  478.18,
+                  486.72,
                   81.34,
                   20.0
                 ],
                 "rectPx": [
                   208,
-                  1435,
+                  1460,
                   244,
                   60
                 ],
@@ -72431,15 +72385,15 @@
               {
                 "rectPt": [
                   152.19,
-                  462.64,
+                  485.72,
                   178.96,
-                  35.59
+                  22.0
                 ],
                 "rectPx": [
                   457,
-                  1388,
+                  1457,
                   537,
-                  107
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -72458,13 +72412,13 @@
               {
                 "rectPt": [
                   152.19,
-                  499.68,
+                  501.17,
                   178.96,
                   26.7
                 ],
                 "rectPx": [
                   457,
-                  1499,
+                  1503,
                   537,
                   80
                 ],
@@ -72508,13 +72462,13 @@
               {
                 "rectPt": [
                   69.43,
-                  552.33,
+                  560.87,
                   81.34,
                   20.0
                 ],
                 "rectPx": [
                   208,
-                  1657,
+                  1683,
                   244,
                   60
                 ],
@@ -72535,15 +72489,15 @@
               {
                 "rectPt": [
                   152.19,
-                  536.79,
+                  559.87,
                   178.96,
-                  35.59
+                  22.0
                 ],
                 "rectPx": [
                   457,
-                  1610,
+                  1680,
                   537,
-                  107
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -72562,13 +72516,13 @@
               {
                 "rectPt": [
                   152.19,
-                  573.84,
+                  575.32,
                   178.96,
                   26.7
                 ],
                 "rectPx": [
                   457,
-                  1722,
+                  1726,
                   537,
                   80
                 ],
@@ -72612,13 +72566,13 @@
               {
                 "rectPt": [
                   69.43,
-                  626.49,
+                  635.02,
                   81.34,
                   20.0
                 ],
                 "rectPx": [
                   208,
-                  1879,
+                  1905,
                   244,
                   60
                 ],
@@ -72639,15 +72593,15 @@
               {
                 "rectPt": [
                   152.19,
-                  610.95,
+                  634.02,
                   178.96,
-                  35.59
+                  22.0
                 ],
                 "rectPx": [
                   457,
-                  1833,
+                  1902,
                   537,
-                  107
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -72666,13 +72620,13 @@
               {
                 "rectPt": [
                   152.19,
-                  647.99,
+                  649.47,
                   178.96,
                   26.7
                 ],
                 "rectPx": [
                   457,
-                  1944,
+                  1948,
                   537,
                   80
                 ],
@@ -72746,7 +72700,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -76274,7 +76228,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -77204,7 +77158,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -78250,7 +78204,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -79229,7 +79183,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -84387,13 +84341,13 @@
               {
                 "rectPt": [
                   75.61,
-                  350.39,
+                  361.6,
                   89.03,
                   20.0
                 ],
                 "rectPx": [
                   227,
-                  1051,
+                  1085,
                   267,
                   60
                 ],
@@ -84414,15 +84368,15 @@
               {
                 "rectPt": [
                   166.58,
-                  332.18,
+                  360.6,
                   195.87,
-                  40.72
+                  22.0
                 ],
                 "rectPx": [
                   500,
-                  997,
+                  1082,
                   588,
-                  122
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -84441,13 +84395,13 @@
               {
                 "rectPt": [
                   166.58,
-                  374.99,
+                  376.69,
                   195.87,
                   30.54
                 ],
                 "rectPx": [
                   500,
-                  1125,
+                  1130,
                   588,
                   92
                 ],
@@ -84491,13 +84445,13 @@
               {
                 "rectPt": [
                   75.61,
-                  435.22,
+                  446.43,
                   89.03,
                   20.0
                 ],
                 "rectPx": [
                   227,
-                  1306,
+                  1339,
                   267,
                   60
                 ],
@@ -84518,15 +84472,15 @@
               {
                 "rectPt": [
                   166.58,
-                  417.02,
+                  445.43,
                   195.87,
-                  40.72
+                  22.0
                 ],
                 "rectPx": [
                   500,
-                  1251,
+                  1336,
                   588,
-                  122
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -84545,13 +84499,13 @@
               {
                 "rectPt": [
                   166.58,
-                  459.83,
+                  461.52,
                   195.87,
                   30.54
                 ],
                 "rectPx": [
                   500,
-                  1379,
+                  1385,
                   588,
                   92
                 ],
@@ -84595,13 +84549,13 @@
               {
                 "rectPt": [
                   75.61,
-                  520.06,
+                  531.27,
                   89.03,
                   20.0
                 ],
                 "rectPx": [
                   227,
-                  1560,
+                  1594,
                   267,
                   60
                 ],
@@ -84622,15 +84576,15 @@
               {
                 "rectPt": [
                   166.58,
-                  501.85,
+                  530.27,
                   195.87,
-                  40.72
+                  22.0
                 ],
                 "rectPx": [
                   500,
-                  1506,
+                  1591,
                   588,
-                  122
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -84649,13 +84603,13 @@
               {
                 "rectPt": [
                   166.58,
-                  544.66,
+                  546.36,
                   195.87,
                   30.54
                 ],
                 "rectPx": [
                   500,
-                  1634,
+                  1639,
                   588,
                   92
                 ],
@@ -84699,13 +84653,13 @@
               {
                 "rectPt": [
                   75.61,
-                  604.9,
+                  616.11,
                   89.03,
                   20.0
                 ],
                 "rectPx": [
                   227,
-                  1815,
+                  1848,
                   267,
                   60
                 ],
@@ -84726,15 +84680,15 @@
               {
                 "rectPt": [
                   166.58,
-                  586.69,
+                  615.11,
                   195.87,
-                  40.72
+                  22.0
                 ],
                 "rectPx": [
                   500,
-                  1760,
+                  1845,
                   588,
-                  122
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -84753,13 +84707,13 @@
               {
                 "rectPt": [
                   166.58,
-                  629.5,
+                  631.2,
                   195.87,
                   30.54
                 ],
                 "rectPx": [
                   500,
-                  1889,
+                  1894,
                   588,
                   92
                 ],
@@ -84803,13 +84757,13 @@
               {
                 "rectPt": [
                   75.61,
-                  689.73,
+                  700.94,
                   89.03,
                   20.0
                 ],
                 "rectPx": [
                   227,
-                  2069,
+                  2103,
                   267,
                   60
                 ],
@@ -84830,15 +84784,15 @@
               {
                 "rectPt": [
                   166.58,
-                  671.52,
+                  699.94,
                   195.87,
-                  40.72
+                  22.0
                 ],
                 "rectPx": [
                   500,
-                  2015,
+                  2100,
                   588,
-                  122
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -84857,13 +84811,13 @@
               {
                 "rectPt": [
                   166.58,
-                  714.34,
+                  716.03,
                   195.87,
                   30.54
                 ],
                 "rectPx": [
                   500,
-                  2143,
+                  2148,
                   588,
                   92
                 ],
@@ -84937,7 +84891,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -88465,7 +88419,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -89395,7 +89349,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -90441,7 +90395,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -91420,7 +91374,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -96578,13 +96532,13 @@
               {
                 "rectPt": [
                   66.17,
-                  234.54,
+                  238.92,
                   77.3,
                   20.0
                 ],
                 "rectPx": [
                   199,
-                  704,
+                  717,
                   232,
                   60
                 ],
@@ -96605,15 +96559,15 @@
               {
                 "rectPt": [
                   144.62,
-                  223.17,
+                  237.92,
                   170.05,
-                  27.6
+                  22.0
                 ],
                 "rectPx": [
                   434,
-                  669,
+                  714,
                   510,
-                  83
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -96632,13 +96586,13 @@
               {
                 "rectPt": [
                   144.62,
-                  251.22,
+                  252.36,
                   170.05,
                   20.7
                 ],
                 "rectPx": [
                   434,
-                  754,
+                  757,
                   510,
                   62
                 ],
@@ -96682,13 +96636,13 @@
               {
                 "rectPt": [
                   66.17,
-                  292.04,
+                  296.41,
                   77.3,
                   20.0
                 ],
                 "rectPx": [
                   199,
-                  876,
+                  889,
                   232,
                   60
                 ],
@@ -96709,15 +96663,15 @@
               {
                 "rectPt": [
                   144.62,
-                  280.66,
+                  295.41,
                   170.05,
-                  27.6
+                  22.0
                 ],
                 "rectPx": [
                   434,
-                  842,
+                  886,
                   510,
-                  83
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -96736,13 +96690,13 @@
               {
                 "rectPt": [
                   144.62,
-                  308.71,
+                  309.86,
                   170.05,
                   20.7
                 ],
                 "rectPx": [
                   434,
-                  926,
+                  930,
                   510,
                   62
                 ],
@@ -96786,13 +96740,13 @@
               {
                 "rectPt": [
                   66.17,
-                  349.54,
+                  353.91,
                   77.3,
                   20.0
                 ],
                 "rectPx": [
                   199,
-                  1049,
+                  1062,
                   232,
                   60
                 ],
@@ -96813,15 +96767,15 @@
               {
                 "rectPt": [
                   144.62,
-                  338.16,
+                  352.91,
                   170.05,
-                  27.6
+                  22.0
                 ],
                 "rectPx": [
                   434,
-                  1014,
+                  1059,
                   510,
-                  83
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -96840,13 +96794,13 @@
               {
                 "rectPt": [
                   144.62,
-                  366.21,
+                  367.36,
                   170.05,
                   20.7
                 ],
                 "rectPx": [
                   434,
-                  1099,
+                  1102,
                   510,
                   62
                 ],
@@ -96890,13 +96844,13 @@
               {
                 "rectPt": [
                   66.17,
-                  407.03,
+                  411.41,
                   77.3,
                   20.0
                 ],
                 "rectPx": [
                   199,
-                  1221,
+                  1234,
                   232,
                   60
                 ],
@@ -96917,15 +96871,15 @@
               {
                 "rectPt": [
                   144.62,
-                  395.66,
+                  410.41,
                   170.05,
-                  27.6
+                  22.0
                 ],
                 "rectPx": [
                   434,
-                  1187,
+                  1231,
                   510,
-                  83
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -96944,13 +96898,13 @@
               {
                 "rectPt": [
                   144.62,
-                  423.71,
+                  424.86,
                   170.05,
                   20.7
                 ],
                 "rectPx": [
                   434,
-                  1271,
+                  1275,
                   510,
                   62
                 ],
@@ -96994,13 +96948,13 @@
               {
                 "rectPt": [
                   66.17,
-                  464.53,
+                  468.9,
                   77.3,
                   20.0
                 ],
                 "rectPx": [
                   199,
-                  1394,
+                  1407,
                   232,
                   60
                 ],
@@ -97021,15 +96975,15 @@
               {
                 "rectPt": [
                   144.62,
-                  453.15,
+                  467.9,
                   170.05,
-                  27.6
+                  22.0
                 ],
                 "rectPx": [
                   434,
-                  1359,
+                  1404,
                   510,
-                  83
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 13.0,
@@ -97048,13 +97002,13 @@
               {
                 "rectPt": [
                   144.62,
-                  481.2,
+                  482.35,
                   170.05,
                   20.7
                 ],
                 "rectPx": [
                   434,
-                  1444,
+                  1447,
                   510,
                   62
                 ],
@@ -97128,7 +97082,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -98244,54 +98198,6 @@
                 "maxChars": 15
               }
             ]
-          },
-          {
-            "id": "celebration_burst",
-            "kind": "animation_layer",
-            "asset": "export/anim_celebration_burst.png",
-            "drawRectPt": [
-              66.17,
-              154.17,
-              38.0,
-              38.0
-            ],
-            "drawRectPx": [
-              199,
-              462,
-              114,
-              114
-            ],
-            "textSlots": [],
-            "pivotNorm": [
-              0.5,
-              0.5
-            ],
-            "rotationDegPerSec": 14.0,
-            "reduceMotionAlpha": 0.65
-          },
-          {
-            "id": "celebration_burst_r",
-            "kind": "animation_layer",
-            "asset": "export/anim_celebration_burst.png",
-            "drawRectPt": [
-              277.83,
-              154.17,
-              38.0,
-              38.0
-            ],
-            "drawRectPx": [
-              833,
-              462,
-              114,
-              114
-            ],
-            "textSlots": [],
-            "pivotNorm": [
-              0.5,
-              0.5
-            ],
-            "rotationDegPerSec": -14.0,
-            "reduceMotionAlpha": 0.65
           },
           {
             "id": "btn_letter_up_0",
@@ -100752,7 +100658,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -101758,7 +101664,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -102744,7 +102650,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -103731,7 +103637,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -108836,13 +108742,13 @@
               {
                 "rectPt": [
                   565.88,
-                  238.52,
+                  244.23,
                   94.57,
                   20.0
                 ],
                 "rectPx": [
                   1698,
-                  716,
+                  733,
                   284,
                   60
                 ],
@@ -108863,15 +108769,15 @@
               {
                 "rectPt": [
                   662.76,
-                  225.81,
+                  243.23,
                   208.06,
-                  30.16
+                  22.0
                 ],
                 "rectPx": [
                   1988,
-                  677,
+                  730,
                   624,
-                  90
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -108890,13 +108796,13 @@
               {
                 "rectPt": [
                   662.76,
-                  256.74,
+                  258.0,
                   208.06,
                   22.62
                 ],
                 "rectPx": [
                   1988,
-                  770,
+                  774,
                   624,
                   68
                 ],
@@ -108940,13 +108846,13 @@
               {
                 "rectPt": [
                   565.88,
-                  301.35,
+                  307.06,
                   94.57,
                   20.0
                 ],
                 "rectPx": [
                   1698,
-                  904,
+                  921,
                   284,
                   60
                 ],
@@ -108967,15 +108873,15 @@
               {
                 "rectPt": [
                   662.76,
-                  288.64,
+                  306.06,
                   208.06,
-                  30.16
+                  22.0
                 ],
                 "rectPx": [
                   1988,
-                  866,
+                  918,
                   624,
-                  90
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -108994,13 +108900,13 @@
               {
                 "rectPt": [
                   662.76,
-                  319.58,
+                  320.83,
                   208.06,
                   22.62
                 ],
                 "rectPx": [
                   1988,
-                  959,
+                  962,
                   624,
                   68
                 ],
@@ -109044,13 +108950,13 @@
               {
                 "rectPt": [
                   565.88,
-                  364.19,
+                  369.9,
                   94.57,
                   20.0
                 ],
                 "rectPx": [
                   1698,
-                  1093,
+                  1110,
                   284,
                   60
                 ],
@@ -109071,15 +108977,15 @@
               {
                 "rectPt": [
                   662.76,
-                  351.48,
+                  368.9,
                   208.06,
-                  30.16
+                  22.0
                 ],
                 "rectPx": [
                   1988,
-                  1054,
+                  1107,
                   624,
-                  90
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -109098,13 +109004,13 @@
               {
                 "rectPt": [
                   662.76,
-                  382.41,
+                  383.67,
                   208.06,
                   22.62
                 ],
                 "rectPx": [
                   1988,
-                  1147,
+                  1151,
                   624,
                   68
                 ],
@@ -109148,13 +109054,13 @@
               {
                 "rectPt": [
                   565.88,
-                  427.02,
+                  432.73,
                   94.57,
                   20.0
                 ],
                 "rectPx": [
                   1698,
-                  1281,
+                  1298,
                   284,
                   60
                 ],
@@ -109175,15 +109081,15 @@
               {
                 "rectPt": [
                   662.76,
-                  414.31,
+                  431.73,
                   208.06,
-                  30.16
+                  22.0
                 ],
                 "rectPx": [
                   1988,
-                  1243,
+                  1295,
                   624,
-                  90
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -109202,13 +109108,13 @@
               {
                 "rectPt": [
                   662.76,
-                  445.25,
+                  446.5,
                   208.06,
                   22.62
                 ],
                 "rectPx": [
                   1988,
-                  1336,
+                  1340,
                   624,
                   68
                 ],
@@ -109252,13 +109158,13 @@
               {
                 "rectPt": [
                   565.88,
-                  489.86,
+                  495.57,
                   94.57,
                   20.0
                 ],
                 "rectPx": [
                   1698,
-                  1470,
+                  1487,
                   284,
                   60
                 ],
@@ -109279,15 +109185,15 @@
               {
                 "rectPt": [
                   662.76,
-                  477.15,
+                  494.57,
                   208.06,
-                  30.16
+                  22.0
                 ],
                 "rectPx": [
                   1988,
-                  1431,
+                  1484,
                   624,
-                  90
+                  66
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -109306,13 +109212,13 @@
               {
                 "rectPt": [
                   662.76,
-                  508.08,
+                  509.34,
                   208.06,
                   22.62
                 ],
                 "rectPx": [
                   1988,
-                  1524,
+                  1528,
                   624,
                   68
                 ],
@@ -109386,7 +109292,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -112914,7 +112820,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -113796,7 +113702,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -114794,7 +114700,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -115725,7 +115631,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -121457,7 +121363,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -124985,7 +124891,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -125867,7 +125773,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -126865,7 +126771,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -127796,7 +127702,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -133495,7 +133401,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -134611,54 +134517,6 @@
                 "maxChars": 15
               }
             ]
-          },
-          {
-            "id": "celebration_burst",
-            "kind": "animation_layer",
-            "asset": "export/anim_celebration_burst.png",
-            "drawRectPt": [
-              259.3,
-              244.25,
-              38.0,
-              38.0
-            ],
-            "drawRectPx": [
-              519,
-              488,
-              76,
-              76
-            ],
-            "textSlots": [],
-            "pivotNorm": [
-              0.5,
-              0.5
-            ],
-            "rotationDegPerSec": 14.0,
-            "reduceMotionAlpha": 0.65
-          },
-          {
-            "id": "celebration_burst_r",
-            "kind": "animation_layer",
-            "asset": "export/anim_celebration_burst.png",
-            "drawRectPt": [
-              896.7,
-              244.25,
-              38.0,
-              38.0
-            ],
-            "drawRectPx": [
-              1793,
-              488,
-              76,
-              76
-            ],
-            "textSlots": [],
-            "pivotNorm": [
-              0.5,
-              0.5
-            ],
-            "rotationDegPerSec": -14.0,
-            "reduceMotionAlpha": 0.65
           },
           {
             "id": "btn_letter_up_0",
@@ -137028,7 +136886,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -137910,7 +137768,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -138908,7 +138766,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -139839,7 +139697,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -145571,7 +145429,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -149099,7 +148957,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -149981,7 +149839,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -150979,7 +150837,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -151910,7 +151768,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -157609,7 +157467,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -161137,7 +160995,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -162067,7 +161925,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -163113,7 +162971,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -164092,7 +163950,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -169065,13 +168923,13 @@
               {
                 "rectPt": [
                   86.51,
-                  342.27,
+                  357.47,
                   102.59,
                   20.0
                 ],
                 "rectPx": [
                   173,
-                  685,
+                  715,
                   205,
                   40
                 ],
@@ -169092,15 +168950,15 @@
               {
                 "rectPt": [
                   191.95,
-                  320.08,
+                  356.47,
                   225.7,
-                  48.37
+                  22.0
                 ],
                 "rectPx": [
                   384,
-                  640,
+                  713,
                   451,
-                  97
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -169119,13 +168977,13 @@
               {
                 "rectPt": [
                   191.95,
-                  371.5,
+                  373.52,
                   225.7,
                   36.28
                 ],
                 "rectPx": [
                   384,
-                  743,
+                  747,
                   451,
                   73
                 ],
@@ -169169,13 +169027,13 @@
               {
                 "rectPt": [
                   86.51,
-                  443.06,
+                  458.25,
                   102.59,
                   20.0
                 ],
                 "rectPx": [
                   173,
-                  886,
+                  916,
                   205,
                   40
                 ],
@@ -169196,15 +169054,15 @@
               {
                 "rectPt": [
                   191.95,
-                  420.86,
+                  457.25,
                   225.7,
-                  48.37
+                  22.0
                 ],
                 "rectPx": [
                   384,
-                  842,
+                  914,
                   451,
-                  97
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -169223,13 +169081,13 @@
               {
                 "rectPt": [
                   191.95,
-                  472.28,
+                  474.3,
                   225.7,
                   36.28
                 ],
                 "rectPx": [
                   384,
-                  945,
+                  949,
                   451,
                   73
                 ],
@@ -169273,13 +169131,13 @@
               {
                 "rectPt": [
                   86.51,
-                  543.84,
+                  559.03,
                   102.59,
                   20.0
                 ],
                 "rectPx": [
                   173,
-                  1088,
+                  1118,
                   205,
                   40
                 ],
@@ -169300,15 +169158,15 @@
               {
                 "rectPt": [
                   191.95,
-                  521.64,
+                  558.03,
                   225.7,
-                  48.37
+                  22.0
                 ],
                 "rectPx": [
                   384,
-                  1043,
+                  1116,
                   451,
-                  97
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -169327,13 +169185,13 @@
               {
                 "rectPt": [
                   191.95,
-                  573.06,
+                  575.08,
                   225.7,
                   36.28
                 ],
                 "rectPx": [
                   384,
-                  1146,
+                  1150,
                   451,
                   73
                 ],
@@ -169377,13 +169235,13 @@
               {
                 "rectPt": [
                   86.51,
-                  644.62,
+                  659.81,
                   102.59,
                   20.0
                 ],
                 "rectPx": [
                   173,
-                  1289,
+                  1320,
                   205,
                   40
                 ],
@@ -169404,15 +169262,15 @@
               {
                 "rectPt": [
                   191.95,
-                  622.42,
+                  658.81,
                   225.7,
-                  48.37
+                  22.0
                 ],
                 "rectPx": [
                   384,
-                  1245,
+                  1318,
                   451,
-                  97
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -169431,13 +169289,13 @@
               {
                 "rectPt": [
                   191.95,
-                  673.84,
+                  675.86,
                   225.7,
                   36.28
                 ],
                 "rectPx": [
                   384,
-                  1348,
+                  1352,
                   451,
                   73
                 ],
@@ -169481,13 +169339,13 @@
               {
                 "rectPt": [
                   86.51,
-                  745.4,
+                  760.59,
                   102.59,
                   20.0
                 ],
                 "rectPx": [
                   173,
-                  1491,
+                  1521,
                   205,
                   40
                 ],
@@ -169508,15 +169366,15 @@
               {
                 "rectPt": [
                   191.95,
-                  723.2,
+                  759.59,
                   225.7,
-                  48.37
+                  22.0
                 ],
                 "rectPx": [
                   384,
-                  1446,
+                  1519,
                   451,
-                  97
+                  44
                 ],
                 "font": "score_gold",
                 "fontSizePt": 15.5,
@@ -169535,13 +169393,13 @@
               {
                 "rectPt": [
                   191.95,
-                  774.62,
+                  776.64,
                   225.7,
                   36.28
                 ],
                 "rectPx": [
                   384,
-                  1549,
+                  1553,
                   451,
                   73
                 ],
@@ -169615,7 +169473,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -173143,7 +173001,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -174025,7 +173883,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -175023,7 +174881,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -175954,7 +175812,7 @@
             ],
             "action": {
               "type": "push_screen",
-              "target": "about_scores"
+              "target": "about_info"
             }
           },
           {
@@ -181702,7 +181560,7 @@
           }
         ],
         "supportsRanksBinding": "activeTable.supportsRanks",
-        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and vertically center the score readout in each row."
+        "rankFreeLayoutRule": "When activeTable.supportsRanks is false (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival), hide the rank textSlot on about_score_0..4 and keep BOTH initials and score aligned on the exact same vertical row centerline."
       },
       "about_info": {
         "screenId": "about_info",
@@ -186201,13 +186059,12 @@
       }
     },
     "hud_animations": {
-      "appliesToAllTables": [
-        "flight_academy",
-        "abyss_carnival",
-        "molten_sugar_kingdom",
-        "neon_monster_jam"
-      ],
+      "authority": "table_layout_json_primary",
+      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.7) is the SINGLE authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, callout banners, and score pops. The entries below apply ONLY as fallback templates when a table omits those per-message fields.",
+      "fallbackScope": "tables_omitting_per_message_hud_fields",
       "scoreAwardPop": {
+        "fallbackOnlyWhenOmittedByTableLayout": true,
+        "canonicalSource": "table.presentation.hudMotion / hudChoreography (scorePopScale, scorePopMs) & hudBehavior.scoreCountUp",
         "standardHit": {
           "minPoints": 1,
           "scalePeak": 1.07,
@@ -186237,9 +186094,11 @@
         }
       },
       "twoLineCalloutBanner": {
-        "description": "Prevents long callouts (e.g. 'KRAKEN BELL SUPER BONUS / 5,000,000' or 'ABYSS CARNIVAL / PRESS LAUNCH TO DIVE') from ever crushing into tiny unreadable single-line text or crossing the ~63% wide-panel ornamental divider.",
+        "fallbackOnlyWhenOmittedByTableLayout": true,
+        "canonicalSource": "show_overlap_policy.json v2.7 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.7.",
         "splitThresholdChars": 16,
-        "maxCharsPerLine": 24,
+        "maxCharsPerLine": 20,
         "line1": {
           "role": "eventTitle",
           "font": "arcade_cyan",
@@ -186257,7 +186116,7 @@
             232,
             128
           ],
-          "note": "Always uses full ASCII 32..95 arcade_cyan tinted warm gold so text prompts (PRESS LAUNCH TO DIVE, SHOOT AGAIN, BONUS LOST, READY TO LAUNCH) render every letter cleanly; switches to score_gold ONLY when the entire line contains pure numeric score characters."
+          "note": "Uses full ASCII 32..95 arcade_cyan tinted warm gold; switches to score_gold ONLY for pure numeric score strings."
         },
         "enter": {
           "durSec": 0.22,
@@ -186277,8 +186136,8 @@
         },
         "holdSec": 1.65,
         "exit": {
-          "durSec": 0.18,
-          "easing": "easeInCubic",
+          "durSec": 0.16,
+          "easing": "easeOutQuad",
           "offsetXPt": [
             0.0,
             -28.0
@@ -186288,9 +186147,9 @@
             0.0
           ]
         },
-        "marqueeScrollIfLineExceeds24Chars": {
+        "marqueeScrollIfLineExceeds20Chars": {
           "speedPtPerSec": 48.0,
-          "pauseStartSec": 0.4
+          "pauseStartSec": 0.35
         },
         "reduceMotion": {
           "enterMode": "alpha_fade_0.14s",
@@ -186299,25 +186158,27 @@
         }
       },
       "marqueeTopArchBulbChase": {
+        "fallbackOnlyWhenOmittedByTableLayout": true,
+        "canonicalSource": "table show message.marqueeHz (default presentation.hudMotion.marqueeBulbsHz, 7 alternating warm-gold arch bulbs at 3 * marqueeHz steps/sec)",
         "asset": "export/anim_bulb_glow.png",
         "smoothCrossfade120Hz": true,
         "states": {
           "idle": {
-            "hz": 1.0,
-            "pattern": "warm_wave"
+            "hz": 1.6,
+            "pattern": "alternating_theater_chase"
           },
           "mode_start": {
-            "hz": 1.8,
-            "pattern": "chase_clockwise"
+            "hz": 2.0,
+            "pattern": "alternating_theater_chase"
           },
           "multiball_start": {
-            "hz": 2.2,
+            "hz": 2.3,
             "pattern": "alternating_theater_chase",
             "colorRef": "tableThemes.<tableId>"
           },
           "jackpot": {
-            "hz": 2.2,
-            "pattern": "outward_burst_chase",
+            "hz": 2.4,
+            "pattern": "alternating_theater_chase",
             "durSec": 1.6
           }
         },
@@ -186328,6 +186189,8 @@
         }
       },
       "jewelStripWave": {
+        "fallbackOnlyWhenOmittedByTableLayout": true,
+        "canonicalSource": "show_overlap_policy.json v2.7 channels.hud.jewelPatterns + table show message.jewelPattern (off, steady_progress, chase, chase_fast, burst, strobe, fade)",
         "asset": "export/hud_jewels.png",
         "triggers": [
           "mode_complete",
@@ -186346,6 +186209,8 @@
         "easing": "easeOutBack"
       },
       "neonTubeRimPulse": {
+        "fallbackOnlyWhenOmittedByTableLayout": true,
+        "canonicalSource": "table show message.tubePulseHz & message.tubePulseColor",
         "sprite": "fx_bloom_orb",
         "triggers": [
           "multiball_start",
@@ -186371,6 +186236,9 @@
         }
       },
       "centerControlLaunchBumpMorph": {
+        "appliesTo": [
+          "flight_academy"
+        ],
         "triggers": [
           "hud_launch_to_bump",
           "hud_bump_to_launch"
@@ -187220,8 +187088,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.6",
-    "policyVersion": "2.6",
+    "schemaVersion": "2.7",
+    "policyVersion": "2.7",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -187248,7 +187116,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.6, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.7, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -187485,11 +187353,161 @@
         "easing": "easeOutQuad"
       }
     },
+    "messageHandoffRule": {
+      "policy": "continuous_obsidian_underlay_zero_score_flicker",
+      "description": "When one LED Status Board message replaces another (interrupt/preemption OR advancing immediately to the next queued message such as ball_drained -> bonus or jackpot -> combo), NEVER uncover the bare underlying score/ball readout between them.",
+      "interruptAndReplace": {
+        "underlay": "hold_outgoing_message_opaque_frozen_under_incoming",
+        "keepBackdropContinuous": true,
+        "backdropFill": "#030610D9",
+        "wipe_left": "Incoming message's opaque #030610D9 glass + neon rim + text sweeps right-to-left directly across the frozen outgoing message (curtain wipe), dropping the outgoing underlay once enter progress reaches 1.0.",
+        "zoom_slam": "Keep full-window #030610D9 obsidian glass continuous at 1.0 alpha while outgoing text crossfades out in 0.08 s and incoming text slams in over enterSec (0.22 s).",
+        "iris_burst": "Keep full-window #030610D9 obsidian glass continuous at 1.0 alpha while outgoing text crossfades out in 0.08 s and incoming blooms in over enterSec (0.24 s).",
+        "vertical_flip": "Keep full-window #030610D9 obsidian glass continuous; flip outgoing text scaleY 1->0 over first 50% (0.09 s), then flip incoming text scaleY 0->1 over second 50% (0.09 s) \u2014 score never flashes between halves.",
+        "fade": "Keep full-window #030610D9 obsidian glass continuous while crossfading outgoing text out (0.08 s) and incoming text in (0.16 s).",
+        "outgoingCrossfadeSec": 0.08
+      },
+      "queuedAdvance": {
+        "skipExitToScoreWhenQueueNonEmpty": true,
+        "exception": "Only when phoneStripScoreVisibilityRule requires a mandatory 1.2 s live-score breather (after 3.6 s continuous hidden score on portrait phones) does the active message run its normal exit transition back to score before the next queued message starts.",
+        "handoffTransition": "Identical to interruptAndReplace: transition directly from the completed message's final frame to the next queued message over continuous opaque #030610D9 glass with zero exit-to-score gap."
+      },
+      "returnToBaseline": {
+        "condition": "Active message finishes and HUD queue is empty (or mandatory 1.2 s phone breather starts).",
+        "transition": "Play the active transition's exitSec (0.14-0.16 s) cleanly revealing live score and baseline status telemetry underneath."
+      },
+      "reduceMotion": {
+        "keepBackdropContinuous": true,
+        "directCrossfadeSec": 0.14,
+        "easing": "linear"
+      }
+    },
+    "jewelPatterns": {
+      "appliesTo": "Tall cabinets with hasStatusBulbs == true (6 bulbs indexed i = 0..5 using hud_jewels.png frames 0=off, 1..5=lit gem colors).",
+      "patterns": {
+        "off": {
+          "description": "All 6 bulbs remain dark (frame 0).",
+          "reduceMotion": "same"
+        },
+        "steady_progress": {
+          "description": "Bulbs 0..(litCount-1) stay lit solid at frame (i % 5) + 1 reflecting live table progress (0..6); remaining bulbs frame 0.",
+          "reduceMotion": "same"
+        },
+        "chase": {
+          "stepHz": 4.5,
+          "formula": "frame(i, t) = ((i + floor(t * 4.5)) % 5) + 1",
+          "reduceMotion": {
+            "stepHz": 1.5
+          }
+        },
+        "chase_fast": {
+          "stepHz": 9.0,
+          "formula": "frame(i, t) = ((i + floor(t * 9.0)) % 5) + 1",
+          "reduceMotion": {
+            "stepHz": 2.0
+          }
+        },
+        "burst": {
+          "cycleHz": 2.0,
+          "ringWindows": [
+            {
+              "bulbs": [
+                2,
+                3
+              ],
+              "dist": 0,
+              "uStart": 0.0,
+              "uEnd": 0.55
+            },
+            {
+              "bulbs": [
+                1,
+                4
+              ],
+              "dist": 1,
+              "uStart": 0.16,
+              "uEnd": 0.72
+            },
+            {
+              "bulbs": [
+                0,
+                5
+              ],
+              "dist": 2,
+              "uStart": 0.32,
+              "uEnd": 0.88
+            }
+          ],
+          "formula": "u = (t * 2.0) % 1.0; lit when uStart <= u <= uEnd with frame = ((floor(t * 2.0) + dist) % 5) + 1, else frame 0.",
+          "reduceMotion": {
+            "cycleHz": 1.0,
+            "mode": "smooth_center_out_fade"
+          }
+        },
+        "strobe": {
+          "toggleHz": 2.2,
+          "formula": "step = floor(t * 2.2); lit when (i + step) % 2 == 0 with frame = ((step % 5) + 1), else frame 0 (strictly under WCAG 3.0 Hz).",
+          "reduceMotion": {
+            "toggleHz": 1.0,
+            "mode": "smooth_even_odd_crossfade"
+          }
+        },
+        "fade": {
+          "cycleHz": 1.0,
+          "minLitOpacity": 0.15,
+          "maxLitOpacity": 1.0,
+          "formula": "env = 0.5 - 0.5 * cos(2 * pi * 1.0 * t); blend lit frame ((i % 5) + 1) over frame 0 with opacity = 0.15 + 0.85 * env.",
+          "reduceMotion": {
+            "cycleHz": 0.6
+          }
+        }
+      }
+    },
+    "boardBackdropFxPolicy": {
+      "simpleBoardFx": {
+        "description": "Single-sprite rotating boardFx emblem (e.g. fx_jackpot_ring, fx_eruption_ring, fx_spark_1..3) is drawn ONLY on the tall cabinet widePanel when no richer boardAnim supersedes it, and is NEVER drawn on the slim portrait phone score bar.",
+        "widePanel": {
+          "enabled": true,
+          "takeoverWindow": "window1",
+          "bannerWindow": "window3",
+          "scaleOfWindowWidth": 0.62,
+          "rotateDegPerSec": 50.0,
+          "alpha": 0.24,
+          "blend": "alpha_tinted",
+          "supersededWhenBoardAnimPresent": true
+        },
+        "portraitStrip": {
+          "enabled": false
+        }
+      },
+      "boardAnimations": {
+        "description": "Executable 120 Hz multi-sprite LED Status Board scenes defined in each table's layout.json under presentation.boardAnimations[animId] (and mirrored in presentation.hudChoreography.boardAnimations where present) and referenced by HUD track field 'boardAnim'.",
+        "coordinateSpace": "Normalized [0..1, 0..1] inside the target LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt / hudStrip.bayCornerRadiusPt).",
+        "requiredFields": {
+          "target": "{ widePanel: 'window1'|'window2'|'window3'|'all_windows', portraitStrip: 'left_bay'|'right_bay'|'both_bays'|'none' }",
+          "layering": "'behind_text' | 'flanking_text'",
+          "textBehavior": "{ mode: 'stay_readable_above'|'delay_reveal'|'pulse_with_beat', textStartSec: number, widePanelAlpha: number, portraitStripAlpha: number, darkenCenterScrimAlpha: number }",
+          "loop": "boolean (wraps local animation clock modulo cycleSec while HUD message is active when true, clamps to cycleSec when false)",
+          "cycleSec": "positive duration in seconds of one animation cycle",
+          "portraitStripEnabled": "boolean (when false or target.portraitStrip == 'none', omitted cleanly on phone strips)",
+          "portraitStripScaleMul": "number scaling sprite size on phone strips while preserving flank margins",
+          "reduceMotion": "{ mode: 'calm_static_fade', sampleAtSec: number, alphaScale: number, fadeInSec: number, fadeOutSec: number }",
+          "sprites": "Ordered array of sprite tracks: { id, sheet, frames: [frameName, ...], frameRateHz, sizeMode: 'window_height'|'window_width'|'window_min', blend: 'alpha'|'additive', zOrder, x: [[t, v], ...], y: [[t, v], ...], scale: [[t, v], ...], rotateDeg: [[t, v], ...], alpha: [[t, v], ...], tint: colorName|rgb|null, ease: easingName }"
+        },
+        "centerTextContrastProtection": "Whenever darkenCenterScrimAlpha > 0, composite a soft centered obsidian radial/horizontal scrim (#030610 at darkenCenterScrimAlpha over the inner 62% of window width) between sprites and text so #FFFDF5/#FFF4A6 letters always maintain >= 12:1 contrast."
+      }
+    },
     "boardModes": {
       "message_bay": {
-        "description": "Default mode for tiers 1-4: score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast (#FFFDF5 / #FFF4A6 over #030610 obsidian glass) 2-line callout clear of any divider ornament.",
+        "description": "Default mode for tiers 1-4 (and non-takeover minor cues): on tall cabinets, score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast 2-line callout. On portrait phone strips, live score_gold ALWAYS stays visible in the Left Bay (replacesScoreOnPortraitStrip: false), while ONLY the narrow Right Bay shows ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) of `stripBadge` for `stripHoldSec` (1.0-1.2 s, or matching show seconds when shorter, or looping while attract/ball_serve is active).",
         "replacesScoreOnWidePanel": false,
-        "replacesScoreOnPortraitStrip": false
+        "replacesScoreOnPortraitStrip": false,
+        "portraitStripSingleLineBadgeOnly": true,
+        "portraitStripDefaultHoldSec": 1.1,
+        "portraitStripHoldRangeSec": [
+          0.6,
+          1.2
+        ]
       },
       "strip_banner": {
         "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with a glowing neon perimeter rim + deep obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >=10 pt stripTitle and Right Bay to >=10 pt stripBadge in SINGLE-PHASE mode (no rapid second phrase!) for 1.1-1.4 s, then flips cleanly back to score.",
@@ -187839,7 +187857,8 @@
       "tier5to6PhaseMode": "single_phase_only",
       "tier7to11PhaseMode": "even_50_50_two_phase_split",
       "tier7to11MinPhaseSec": 0.8,
-      "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
+      "tier1to4Behavior": "Keeps live score_gold untouched in the Left Bay (replacesScoreOnPortraitStrip: false) and updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter; attract/ball_serve hold their concise single-line stripBadge while in that state).",
+      "tier3to4Behavior": "Updates ONLY the narrow Right Bay with ONE SINGLE LINE (>= 10.0 pt caps, NEVER two stacked lines) displaying `stripBadge` for `stripHoldSec` (1.0-1.2 s, or show.seconds when shorter) without covering the live score in the Left Bay.",
       "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays in SINGLE-PHASE mode (Left = stripTitle >= 10.0 pt, Right = stripBadge >= 10.0 pt) for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
       "tier7to11Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt EVEN 50/50 2-phase stripTitle -> stripSubtitle (>= 0.80 s per phase) in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (deferring the next queued takeover until after a 1.2 s breather whenever continuous hidden score would exceed 3.6 s).",
       "restoreTarget": "Live comma-grouped score and status telemetry."

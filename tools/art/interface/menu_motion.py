@@ -578,8 +578,18 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
         },
         "hud_animations": {
-            "appliesToAllTables": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
+            "authority": "table_layout_json_primary",
+            "authorityRule": (
+                "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, "
+                "tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + "
+                "show_overlap_policy.json v2.7) is the SINGLE authoritative specification for cabinet arch bulbs, "
+                "neon tube rim pulse, jewel strip patterns, callout banners, and score pops. The entries below "
+                "apply ONLY as fallback templates when a table omits those per-message fields."
+            ),
+            "fallbackScope": "tables_omitting_per_message_hud_fields",
             "scoreAwardPop": {
+                "fallbackOnlyWhenOmittedByTableLayout": True,
+                "canonicalSource": "table.presentation.hudMotion / hudChoreography (scorePopScale, scorePopMs) & hudBehavior.scoreCountUp",
                 "standardHit": {"minPoints": 1, "scalePeak": 1.07, "durSec": 0.12, "easing": "easeOutCubic"},
                 "bigAward": {"minPoints": 100000, "scalePeak": 1.17, "durSec": 0.24, "easing": "easeOutBack",
                              "glowSprite": "fx_bloom_orb", "glowAlpha": [0.55, 0.0], "additive": True},
@@ -587,12 +597,14 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                                  "rollDurationSec": 0.45, "sparkSprite": "fx_spark_burst", "additive": True},
             },
             "twoLineCalloutBanner": {
+                "fallbackOnlyWhenOmittedByTableLayout": True,
+                "canonicalSource": "show_overlap_policy.json v2.7 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
                 "description": (
-                    "Prevents long callouts (e.g. 'KRAKEN BELL SUPER BONUS / 5,000,000' or 'ABYSS CARNIVAL / PRESS LAUNCH TO DIVE') "
-                    "from ever crushing into tiny unreadable single-line text or crossing the ~63% wide-panel ornamental divider."
+                    "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. "
+                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.7."
                 ),
                 "splitThresholdChars": 16,
-                "maxCharsPerLine": 24,
+                "maxCharsPerLine": 20,
                 "line1": {"role": "eventTitle", "font": "arcade_cyan", "minCapPt": 8.5, "colorRef": "tableThemes.<tableId>.accentRgb"},
                 "line2": {
                     "role": "valueOrGoal",
@@ -601,31 +613,37 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "numericOnlyRegex": "^[0-9,:+X ]+$",
                     "minCapPt": 8.5,
                     "colorRgb": [255, 232, 128],
-                    "note": "Always uses full ASCII 32..95 arcade_cyan tinted warm gold so text prompts (PRESS LAUNCH TO DIVE, SHOOT AGAIN, BONUS LOST, READY TO LAUNCH) render every letter cleanly; switches to score_gold ONLY when the entire line contains pure numeric score characters.",
+                    "note": "Uses full ASCII 32..95 arcade_cyan tinted warm gold; switches to score_gold ONLY for pure numeric score strings.",
                 },
                 "enter": {"durSec": 0.22, "easing": "easeOutBack", "offsetXPt": [38.0, 0.0], "scale": [1.10, 1.00], "alpha": [0.0, 1.0]},
                 "holdSec": 1.65,
-                "exit": {"durSec": 0.18, "easing": "easeInCubic", "offsetXPt": [0.0, -28.0], "alpha": [1.0, 0.0]},
-                "marqueeScrollIfLineExceeds24Chars": {"speedPtPerSec": 48.0, "pauseStartSec": 0.40},
+                "exit": {"durSec": 0.16, "easing": "easeOutQuad", "offsetXPt": [0.0, -28.0], "alpha": [1.0, 0.0]},
+                "marqueeScrollIfLineExceeds20Chars": {"speedPtPerSec": 48.0, "pauseStartSec": 0.35},
                 "reduceMotion": {"enterMode": "alpha_fade_0.14s", "scale": 1.00, "offsetXPt": 0.0},
             },
             "marqueeTopArchBulbChase": {
+                "fallbackOnlyWhenOmittedByTableLayout": True,
+                "canonicalSource": "table show message.marqueeHz (default presentation.hudMotion.marqueeBulbsHz, 7 alternating warm-gold arch bulbs at 3 * marqueeHz steps/sec)",
                 "asset": "export/anim_bulb_glow.png",
                 "smoothCrossfade120Hz": True,
                 "states": {
-                    "idle": {"hz": 1.0, "pattern": "warm_wave"},
-                    "mode_start": {"hz": 1.8, "pattern": "chase_clockwise"},
-                    "multiball_start": {"hz": 2.2, "pattern": "alternating_theater_chase", "colorRef": "tableThemes.<tableId>"},
-                    "jackpot": {"hz": 2.2, "pattern": "outward_burst_chase", "durSec": 1.60},
+                    "idle": {"hz": 1.6, "pattern": "alternating_theater_chase"},
+                    "mode_start": {"hz": 2.0, "pattern": "alternating_theater_chase"},
+                    "multiball_start": {"hz": 2.3, "pattern": "alternating_theater_chase", "colorRef": "tableThemes.<tableId>"},
+                    "jackpot": {"hz": 2.4, "pattern": "alternating_theater_chase", "durSec": 1.60},
                 },
                 "reduceMotion": {"hz": 0.0, "steadyFrame": 1, "alpha": 0.70},
             },
             "jewelStripWave": {
+                "fallbackOnlyWhenOmittedByTableLayout": True,
+                "canonicalSource": "show_overlap_policy.json v2.7 channels.hud.jewelPatterns + table show message.jewelPattern (off, steady_progress, chase, chase_fast, burst, strobe, fade)",
                 "asset": "export/hud_jewels.png",
                 "triggers": ["mode_complete", "extra_ball", "skill_shot", "combo", "bonus"],
                 "stepSec": 0.065, "holdSec": 0.22, "scalePop": [1.00, 1.24, 1.00], "easing": "easeOutBack",
             },
             "neonTubeRimPulse": {
+                "fallbackOnlyWhenOmittedByTableLayout": True,
+                "canonicalSource": "table show message.tubePulseHz & message.tubePulseColor",
                 "sprite": "fx_bloom_orb",
                 "triggers": ["multiball_start", "jackpot", "tower_rise", "extra_ball", "ball_save"],
                 "hz": 2.0,
@@ -636,6 +654,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "reduceMotion": {"hz": 0.40, "alphaRange": [0.20, 0.42]},
             },
             "centerControlLaunchBumpMorph": {
+                "appliesTo": ["flight_academy"],
                 "triggers": ["hud_launch_to_bump", "hud_bump_to_launch"],
                 "durSec": 0.20, "easing": "easeOutCubic",
                 "scaleX": [1.00, 0.05, 1.00], "swapAssetAtNormT": 0.50,
@@ -880,6 +899,9 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "textOverflowRule": _copy.deepcopy(ch_hud["textOverflowRule"]),
         "phoneStripScoreVisibilityRule": _copy.deepcopy(ch_hud["phoneStripScoreVisibilityRule"]),
         "transitions": _copy.deepcopy(ch_hud["transitions"]),
+        "messageHandoffRule": _copy.deepcopy(ch_hud["messageHandoffRule"]),
+        "jewelPatterns": _copy.deepcopy(ch_hud["jewelPatterns"]),
+        "boardBackdropFxPolicy": _copy.deepcopy(ch_hud["boardBackdropFxPolicy"]),
         "boardModes": _copy.deepcopy(ch_hud["boardModes"]),
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
@@ -1037,7 +1059,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "tier5to6PhaseMode": "single_phase_only",
             "tier7to11PhaseMode": "even_50_50_two_phase_split",
             "tier7to11MinPhaseSec": 0.80,
-            "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
+            "tier1to4Behavior": ch_hud["phoneAndPortraitStripPlacement"]["tier1to4Behavior"],
+            "tier3to4Behavior": ch_hud["phoneAndPortraitStripPlacement"]["tier3to4Behavior"],
             "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays in SINGLE-PHASE mode (Left = stripTitle >= 10.0 pt, Right = stripBadge >= 10.0 pt) for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
             "tier7to11Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt EVEN 50/50 2-phase stripTitle -> stripSubtitle (>= 0.80 s per phase) in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (deferring the next queued takeover until after a 1.2 s breather whenever continuous hidden score would exceed 3.6 s).",
             "restoreTarget": "Live comma-grouped score and status telemetry.",

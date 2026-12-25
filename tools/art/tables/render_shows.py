@@ -62,15 +62,27 @@ def apply_ease(u: float, name: str | None) -> float:
     u = max(0.0, min(1.0, u))
     if not name or name == "linear":
         return u
+    if name == "easeInQuad":
+        return u * u
     if name == "easeOutQuad":
         return 1.0 - (1.0 - u) ** 2
+    if name == "easeInOutQuad":
+        return 2.0 * u * u if u < 0.5 else 1.0 - ((-2.0 * u + 2.0) ** 2) / 2.0
+    if name == "easeInCubic":
+        return u ** 3
     if name == "easeOutCubic":
         return 1.0 - (1.0 - u) ** 3
+    if name == "easeInOutCubic":
+        return 4.0 * u ** 3 if u < 0.5 else 1.0 - ((-2.0 * u + 2.0) ** 3) / 2.0
+    if name == "easeOutQuart":
+        return 1.0 - (1.0 - u) ** 4
     if name == "easeInOutSine":
         return 0.5 - 0.5 * math.cos(math.pi * u)
     if name == "easeOutBack":
         c1, c3 = 1.70158, 2.70158
         return 1.0 + c3 * ((u - 1.0) ** 3) + c1 * ((u - 1.0) ** 2)
+    if name == "step":
+        return 1.0 if u >= 1.0 else 0.0
     return u
 
 
@@ -494,21 +506,179 @@ class ShowRenderer:
         cy = origin[1] if origin else self.H * 0.52
         if order == "clockwise":
             return sorted(items, key=lambda x: math.atan2(x["center"][1] - cy, x["center"][0] - cx))
-        if order == "counter_clockwise":
+        if order in ("counter_clockwise", "counterclockwise"):
             return sorted(items, key=lambda x: -math.atan2(x["center"][1] - cy, x["center"][0] - cx))
         if order == "bottom_up":
             return sorted(items, key=lambda x: -x["center"][1])
         if order == "top_down":
             return sorted(items, key=lambda x: x["center"][1])
-        if order == "left_right":
+        if order in ("left_right", "left_to_right"):
             return sorted(items, key=lambda x: x["center"][0])
-        if order == "right_left":
+        if order in ("right_left", "right_to_left"):
             return sorted(items, key=lambda x: -x["center"][0])
-        if order == "radial_out":
+        if order in ("radial_out", "radial"):
             return sorted(items, key=lambda x: math.hypot(x["center"][0] - cx, x["center"][1] - cy))
         if order == "radial_in":
             return sorted(items, key=lambda x: -math.hypot(x["center"][0] - cx, x["center"][1] - cy))
         return items
+
+    def get_board_anim_def(self, anim_id: str | None) -> dict | None:
+        if not anim_id:
+            return None
+        ba = self.pres.get("boardAnimations")
+        if isinstance(ba, dict) and anim_id in ba:
+            return ba[anim_id]
+        hc = self.pres.get("hudChoreography") or {}
+        ba2 = hc.get("boardAnimations")
+        if isinstance(ba2, dict) and anim_id in ba2:
+            return ba2[anim_id]
+        return None
+
+    def render_board_animation(self, canvas_rgba: Image.Image, box: tuple[int, int, int, int],
+                               anim_def: dict, local_t: float, radius: int = 8,
+                               is_portrait_strip: bool = False):
+        """Render an executable 120 Hz multi-sprite boardAnimation clipped strictly to `box`."""
+        sprites = anim_def.get("sprites")
+        if not sprites:
+            return
+        x0, y0, x1, y1 = box
+        bw, bh = max(1, x1 - x0), max(1, y1 - y0)
+        cyc = max(0.05, float(anim_def.get("cycleSec", 1.2)))
+        t_anim = (local_t % cyc) if anim_def.get("loop", True) else min(local_t, cyc)
+        scale_mul = float(anim_def.get("portraitStripScaleMul", 0.85)) if is_portrait_strip else 1.0
+
+        # Render into a window-local float32 RGBA layer so additive & alpha sprites composite crisply!
+        win_rgb = np.zeros((bh, bw, 3), dtype=np.float32)
+        win_a = np.zeros((bh, bw), dtype=np.float32)
+
+        ordered_sprites = sorted(sprites, key=lambda sp: float(sp.get("zOrder", 0)))
+        for sp in ordered_sprites:
+            sname = sp.get("sheet")
+            fr_list = sp.get("frames") or ([sp["frame"]] if "frame" in sp else [])
+            if not sname or not fr_list:
+                continue
+            fr_hz = float(sp.get("frameRateHz", 0.0))
+            if len(fr_list) > 1 and fr_hz > 0.0:
+                fidx = int(t_anim * fr_hz) % len(fr_list)
+            else:
+                fidx = 0
+            fname = fr_list[fidx]
+            if (sname, fname) not in self.frames:
+                continue
+            ease = sp.get("ease") or sp.get("easing")
+            nx, _ = eval_keyframes(sp.get("x", [[0.0, 0.5]]), t_anim, 0.5, ease=ease)
+            ny, _ = eval_keyframes(sp.get("y", [[0.0, 0.5]]), t_anim, 0.5, ease=ease)
+            sc_v, _ = eval_keyframes(sp.get("scale", [[0.0, 0.6]]), t_anim, 0.6, ease=ease)
+            rot_v, _ = eval_keyframes(sp.get("rotateDeg", [[0.0, 0.0]]), t_anim, 0.0, ease=ease)
+            al_v, _ = eval_keyframes(sp.get("alpha", [[0.0, 0.85]]), t_anim, 0.85, ease=ease)
+            if al_v <= 0.01 or sc_v <= 0.01:
+                continue
+            base_im = self.frames[(sname, fname)]
+            tint = sp.get("tint")
+            if tint is not None:
+                base_im = tint_fx_rgba(base_im, rgb_of(tint))
+            ar = base_im.width / max(1.0, float(base_im.height))
+            smode = sp.get("sizeMode", "window_height")
+            eff_sc = max(0.02, sc_v * scale_mul)
+            if smode == "window_width":
+                tw = max(2, int(round(bw * eff_sc)))
+                th = max(2, int(round(tw / ar)))
+            elif smode == "window_min":
+                m = min(bw, bh) * eff_sc
+                if ar >= 1.0:
+                    tw = max(2, int(round(m))); th = max(2, int(round(m / ar)))
+                else:
+                    th = max(2, int(round(m))); tw = max(2, int(round(m * ar)))
+            else:  # window_height
+                th = max(2, int(round(bh * eff_sc)))
+                tw = max(2, int(round(th * ar)))
+            im = base_im.resize((tw, th), Image.Resampling.LANCZOS)
+            if abs(rot_v) > 0.25:
+                im = im.rotate(-rot_v, resample=Image.Resampling.BICUBIC, expand=True)
+            arr = np.asarray(im, dtype=np.float32)
+            ph, pw = arr.shape[:2]
+            cx = nx * bw
+            cy = ny * bh
+            px0 = int(round(cx - pw * 0.5))
+            py0 = int(round(cy - ph * 0.5))
+            sx0, sy0 = max(0, -px0), max(0, -py0)
+            dx0, dy0 = max(0, px0), max(0, py0)
+            cw = min(pw - sx0, bw - dx0)
+            ch = min(ph - sy0, bh - dy0)
+            if cw <= 0 or ch <= 0:
+                continue
+            sub = arr[sy0:sy0 + ch, sx0:sx0 + cw]
+            sa = np.clip((sub[..., 3] / 255.0) * al_v, 0.0, 1.0)
+            if sp.get("blend", "alpha") == "additive":
+                win_rgb[dy0:dy0 + ch, dx0:dx0 + cw] += sub[..., :3] * sa[..., None]
+                win_a[dy0:dy0 + ch, dx0:dx0 + cw] = np.clip(win_a[dy0:dy0 + ch, dx0:dx0 + cw] + sa * 0.85, 0.0, 1.0)
+            else:
+                # Standard Porter-Duff over on premultiplied-style window buffer
+                dst_r = win_rgb[dy0:dy0 + ch, dx0:dx0 + cw]
+                dst_a = win_a[dy0:dy0 + ch, dx0:dx0 + cw]
+                out_a = sa + dst_a * (1.0 - sa)
+                win_rgb[dy0:dy0 + ch, dx0:dx0 + cw] = sub[..., :3] * sa[..., None] + dst_r * (1.0 - sa[..., None])
+                win_a[dy0:dy0 + ch, dx0:dx0 + cw] = out_a
+
+        # Apply rounded-rect window clip mask strictly matching draw_led_window!
+        mask_im = Image.new("L", (bw, bh), 0)
+        ImageDraw.Draw(mask_im).rounded_rectangle([2, 2, bw - 3, bh - 3], radius=max(2, radius - 1), fill=255)
+        mask_f = np.asarray(mask_im, dtype=np.float32) / 255.0
+
+        # Composite onto canvas_rgba cleanly (support both alpha + additive glow inside clipped glass)
+        base_crop = np.asarray(canvas_rgba.crop((x0, y0, x1, y1)), dtype=np.float32)
+        eff_a = np.clip(win_a * mask_f, 0.0, 1.0)[..., None]
+        # Un-premultiply safe blend: add win_rgb (already premultiplied by sa) over dimmed base_crop
+        out_rgb = np.clip(base_crop[..., :3] * (1.0 - eff_a * 0.72) + win_rgb * mask_f[..., None], 0.0, 255.0)
+        out_rgba = np.concatenate([out_rgb, base_crop[..., 3:4]], axis=-1)
+        canvas_rgba.paste(Image.fromarray(out_rgba.astype(np.uint8), "RGBA"), (x0, y0))
+
+        # Optional center text contrast protection scrim (#030610 soft band over central 62% of window)
+        tb = anim_def.get("textBehavior") or {}
+        scrim_a = float(tb.get("darkenCenterScrimAlpha", 0.0))
+        if scrim_a > 0.01:
+            xx = np.linspace(-1.0, 1.0, bw, dtype=np.float32)[None, :]
+            yy = np.linspace(-1.0, 1.0, bh, dtype=np.float32)[:, None]
+            band = np.exp(-((xx / 0.68) ** 4) - ((yy / 0.88) ** 4)) * scrim_a * mask_f
+            sc_arr = np.zeros((bh, bw, 4), dtype=np.uint8)
+            sc_arr[..., 0] = 3; sc_arr[..., 1] = 6; sc_arr[..., 2] = 15
+            sc_arr[..., 3] = np.clip(band * 255.0, 0, 255).astype(np.uint8)
+            canvas_rgba.alpha_composite(Image.fromarray(sc_arr, "RGBA"), (x0, y0))
+
+    def draw_jewel_strip(self, hud_rgba: Image.Image, kw: int, kh: int, bulbs_y: float, pat: str, t: float, progress_count: int = 3):
+        """Render all 7 canonical jewelPatterns verbatim from show_overlap_policy.json v2.7."""
+        xs = [0.325, 0.395, 0.465, 0.535, 0.605, 0.675]
+        pat = str(pat or "chase").lower()
+        for j_idx, xf in enumerate(xs):
+            cx, cy = kw * xf, kh * bulbs_y
+            if pat == "off":
+                im = self.jewels[0]
+            elif pat == "steady_progress":
+                im = self.jewels[((j_idx % 5) + 1) if j_idx < progress_count else 0]
+            elif pat == "chase_fast":
+                phase = int(t * 9.0)
+                im = self.jewels[((j_idx + phase) % 5) + 1]
+            elif pat == "chase":
+                phase = int(t * 4.5)
+                im = self.jewels[((j_idx + phase) % 5) + 1]
+            elif pat == "burst":
+                u = (t * 2.0) % 1.0
+                cyc_n = int(t * 2.0)
+                dist = 0 if j_idx in (2, 3) else (1 if j_idx in (1, 4) else 2)
+                u0, u1 = (0.00, 0.55) if dist == 0 else ((0.16, 0.72) if dist == 1 else (0.32, 0.88))
+                im = self.jewels[((cyc_n + dist) % 5) + 1] if (u0 <= u <= u1) else self.jewels[0]
+            elif pat == "strobe":
+                step = int(t * 2.2)
+                im = self.jewels[((step % 5) + 1)] if ((j_idx + step) % 2 == 0) else self.jewels[0]
+            elif pat == "fade":
+                env = 0.5 - 0.5 * math.cos(2.0 * math.pi * 1.0 * t)
+                op = 0.15 + 0.85 * env
+                lit = self.jewels[(j_idx % 5) + 1]
+                im = Image.blend(self.jewels[0], lit, op)
+            else:
+                phase = int(t * 4.5)
+                im = self.jewels[((j_idx + phase) % 5) + 1]
+            hud_rgba.alpha_composite(im, (int(round(cx - im.width * 0.5)), int(round(cy - im.height * 0.5))))
 
     def evaluate_show(self, show: dict, t: float):
         """Evaluate every track of `show` at time `t` seconds."""
@@ -530,7 +700,7 @@ class ShowRenderer:
         for tr in show.get("tracks") or []:
             # 1. GI
             if "gi" in tr:
-                gi_val, c = eval_keyframes(tr["gi"], t, gi_base, ease=tr.get("ease"))
+                gi_val, c = eval_keyframes(tr["gi"], t, gi_base, ease=tr.get("ease") or tr.get("easing"))
                 if "tint" in tr:
                     gi_tint = rgb_of(tr["tint"])
                 elif c is not None:
@@ -542,7 +712,7 @@ class ShowRenderer:
                 if not targets:
                     continue
                 if "keys" in tr:
-                    br, col = eval_keyframes(tr["keys"], t, 0.0, ease=tr.get("ease"))
+                    br, col = eval_keyframes(tr["keys"], t, 0.0, ease=tr.get("ease") or tr.get("easing"))
                     for lp in targets:
                         c_use = col if col is not None else rgb_of(lp["color"])
                         prev = lamp_states.get(lp["id"], (0.0, c_use))
@@ -550,9 +720,9 @@ class ShowRenderer:
                             lamp_states[lp["id"]] = (br, c_use)
                 else:
                     order = tr.get("order", "clockwise")
-                    ordered = self.sort_elements(targets, order, tr.get("origin"))
+                    ordered = targets if order == "simultaneous" else self.sort_elements(targets, order, tr.get("origin"))
                     t0 = float(tr.get("t", 0.0))
-                    step = float(tr.get("step", 0.05))
+                    step = 0.0 if order == "simultaneous" else float(tr.get("step", 0.05))
                     hold = float(tr.get("hold", 0.22))
                     fade = float(tr.get("fadeOut", 0.14))
                     repeats = int(tr.get("repeats", 1))
@@ -650,11 +820,12 @@ class ShowRenderer:
 
             # 6. TOY MOTION (jaw angle, wheel/gear RPM, crown tilt!)
             elif "toy" in tr:
+                t_ease = tr.get("ease") or tr.get("easing")
                 if "angle" in tr:
-                    ang, _ = eval_keyframes(tr["angle"], t, 0.0, ease=tr.get("ease"))
+                    ang, _ = eval_keyframes(tr["angle"], t, 0.0, ease=t_ease)
                     toy_angles[tr["toy"]] = ang
                 if "rpm" in tr:
-                    rpm, _ = eval_keyframes(tr["rpm"], t, 6.0, ease=tr.get("ease"))
+                    rpm, _ = eval_keyframes(tr["rpm"], t, 6.0, ease=t_ease)
                     toy_rpms[tr["toy"]] = rpm
 
             # 7. CAMERA SHAKE
@@ -1088,9 +1259,13 @@ class ShowRenderer:
         sub_line = fmt_live(hd.get("subtitle", "")) if hd else ""
         ball_line = fmt_live(hd.get("ballText", "BALL 2  3X"))
 
+        anim_def = self.get_board_anim_def(hd.get("boardAnim")) if hd else None
+        anim_local_t = max(0.0, t - hd_t0)
+        tb_anim = (anim_def.get("textBehavior") or {}) if anim_def else {}
+        text_ready = anim_local_t >= float(tb_anim.get("textStartSec", 0.0))
+
         if is_takeover:
-            # === TRUE 3-WINDOW FULL-BOARD TAKEOVER (show_overlap_policy.json v2.1) ===
-            # Deep obsidian LED-matrix glass (#030610) + vivid colored PERIMETER NEON RIM across ALL THREE windows!
+            # === TRUE 3-WINDOW FULL-BOARD TAKEOVER (show_overlap_policy.json v2.7) ===
             draw_led_window(hud_rgba, w1_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=10)
             draw_led_window(hud_rgba, w2_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=8)
             if has_divider:
@@ -1099,29 +1274,39 @@ class ShowRenderer:
             else:
                 draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=True, radius=10)
 
-            # Subtle animated boardFx emblem clipped softly behind the lower-window perimeter (never obscuring text contrast!)
-            bfx_name = hd.get("boardFx")
-            if bfx_name and ("flashers_and_fx", bfx_name) in self.frames:
-                bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", bfx_name)], accent_rgb)
-                bsz = int((w1_box[2] - w1_box[0]) * 0.62)
-                bfx_r = bfx_im.resize((bsz, bsz), Image.Resampling.LANCZOS).rotate(-(t * 50.0), resample=Image.Resampling.BICUBIC, expand=True)
-                arr_b = np.asarray(bfx_r).copy()
-                arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.24, 0, 255).astype(np.uint8)
-                paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, (w1_box[1] + w1_box[3]) * 0.5)
+            # Executable 120 Hz boardAnimation supersedes simple boardFx!
+            if anim_def and anim_def.get("sprites"):
+                wt = (anim_def.get("target") or {}).get("widePanel", "window1")
+                if wt in ("window1", "all_windows"):
+                    self.render_board_animation(hud_rgba, w1_box, anim_def, anim_local_t, radius=10, is_portrait_strip=False)
+                if wt in ("window2", "all_windows"):
+                    self.render_board_animation(hud_rgba, w2_box, anim_def, anim_local_t, radius=8, is_portrait_strip=False)
+                if wt in ("window3", "all_windows"):
+                    self.render_board_animation(hud_rgba, w3_box, anim_def, anim_local_t, radius=10, is_portrait_strip=False)
+            else:
+                bfx_name = hd.get("boardFx")
+                if bfx_name and ("flashers_and_fx", bfx_name) in self.frames:
+                    bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", bfx_name)], accent_rgb)
+                    bsz = int((w1_box[2] - w1_box[0]) * 0.62)
+                    bfx_r = bfx_im.resize((bsz, bsz), Image.Resampling.LANCZOS).rotate(-(t * 50.0), resample=Image.Resampling.BICUBIC, expand=True)
+                    arr_b = np.asarray(bfx_r).copy()
+                    arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.24, 0, 255).astype(np.uint8)
+                    paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, (w1_box[1] + w1_box[3]) * 0.5)
 
             # WINDOW 1 (TOP LARGE BAY): GIANT HERO CALLOUT TITLE (2x+ larger! #FFFDF5 core over #030610 -> >= 14:1 contrast!)
             w1_w = (w1_box[2] - w1_box[0]) - 18
             w1_h = (w1_box[3] - w1_box[1]) - 12
             w1_cy = (w1_box[1] + w1_box[3]) * 0.5
             hero_lines = wrap_takeover_title(title_line)
-            if len(hero_lines) == 1:
-                th_big = max(36, int(w1_h * 0.72 * min(1.08, led_sc)))
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 215), stroke_px=2), kw * 0.50 + led_dx, w1_cy)
-            else:
-                th_big = max(28, int(w1_h * 0.45 * min(1.06, led_sc)))
-                gap_y = int(w1_h * 0.24)
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, w1_cy - gap_y)
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[1], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), kw * 0.50 + led_dx, w1_cy + gap_y)
+            if text_ready:
+                if len(hero_lines) == 1:
+                    th_big = max(36, int(w1_h * 0.72 * min(1.08, led_sc)))
+                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 215), stroke_px=2), kw * 0.50 + led_dx, w1_cy)
+                else:
+                    th_big = max(28, int(w1_h * 0.45 * min(1.06, led_sc)))
+                    gap_y = int(w1_h * 0.24)
+                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, w1_cy - gap_y)
+                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[1], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), kw * 0.50 + led_dx, w1_cy + gap_y)
 
             # WINDOW 2 (MIDDLE NEON BAY): BIG KINETIC PAYOFF / AWARD LINE (#FFF4A6 over #030610 -> >= 13:1 contrast!)
             w2_w = (w2_box[2] - w2_box[0]) - 18
@@ -1129,7 +1314,8 @@ class ShowRenderer:
             w2_cy = (w2_box[1] + w2_box[3]) * 0.5
             mid_text = sub_line if sub_line else ball_line
             th_mid = max(22, int(w2_h * 0.66 * min(1.06, led_sc)))
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", mid_text, th_mid, int(w2_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 195), stroke_px=2), kw * 0.50 + led_dx, w2_cy)
+            if text_ready:
+                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", mid_text, th_mid, int(w2_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 195), stroke_px=2), kw * 0.50 + led_dx, w2_cy)
 
             # WINDOW 3 (BOTTOM TALL BAY): LIVE ROLLING SCORE (upper bay) + TELEMETRY TICKER (lower bay)!
             w3_w = (w3_box[2] - w3_box[0]) - 18
@@ -1140,10 +1326,25 @@ class ShowRenderer:
             draw_led_window(hud_rgba, w1_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=10)
             draw_led_window(hud_rgba, w2_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=8)
             if has_divider:
-                draw_led_window(hud_rgba, w3_hi_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd), radius=6)
-                draw_led_window(hud_rgba, w3_lo_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd), radius=6)
+                draw_led_window(hud_rgba, w3_hi_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=6)
+                draw_led_window(hud_rgba, w3_lo_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=6)
             else:
-                draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd), radius=10)
+                draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=10)
+
+            # On mid-tier strip_banner / message_bay shows, render boardAnim cleanly inside Window 3!
+            if (not takeover_ended) and anim_def and anim_def.get("sprites"):
+                if has_divider:
+                    self.render_board_animation(hud_rgba, w3_hi_box, anim_def, anim_local_t, radius=6, is_portrait_strip=False)
+                    self.render_board_animation(hud_rgba, w3_lo_box, anim_def, anim_local_t, radius=6, is_portrait_strip=False)
+                else:
+                    self.render_board_animation(hud_rgba, w3_box, anim_def, anim_local_t, radius=10, is_portrait_strip=False)
+            elif (not takeover_ended) and hd.get("boardFx") and ("flashers_and_fx", hd["boardFx"]) in self.frames:
+                bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", hd["boardFx"])], accent_rgb)
+                bsz = int((w3_box[2] - w3_box[0]) * 0.56)
+                bfx_r = bfx_im.resize((bsz, bsz), Image.Resampling.LANCZOS).rotate(-(t * 50.0), resample=Image.Resampling.BICUBIC, expand=True)
+                arr_b = np.asarray(bfx_r).copy()
+                arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.22, 0, 255).astype(np.uint8)
+                paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, (w3_box[1] + w3_box[3]) * 0.5)
 
             w1_w = (w1_box[2] - w1_box[0]) - 16
             w1_cy = (w1_box[1] + w1_box[3]) * 0.5
@@ -1158,19 +1359,16 @@ class ShowRenderer:
             th1 = max(16, int(kh * 0.030 * led_sc))
             th2 = max(14, int(kh * 0.026 * led_sc))
             # v2.4 postTakeoverBehavior: NEVER repeat ended takeover text small in Window 3!
-            if not takeover_ended:
+            if (not takeover_ended) and text_ready:
                 if title_line:
                     paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
                 if sub_line:
                     paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y)
 
-        # Chasing animated jewel strip ONLY on panels that have painted indicator bulbs (canonical widePanelPlacementByTable)!
+        # Chasing animated jewel strip ONLY on panels that have painted indicator bulbs (canonical v2.7 jewelPatterns)!
         if bulbs_y is not None:
             pat = hd.get("jewelPattern", "chase")
-            phase = int(t * (9.0 if "fast" in pat else 4.5))
-            for j_idx, xf in enumerate([0.325, 0.395, 0.465, 0.535, 0.605, 0.675]):
-                j_state = ((j_idx + phase) % 5) + 1 if "chase" in pat else (0 if pat == "off" else ((phase % 5) + 1 if (j_idx + phase) % 2 == 0 else 0))
-                paste_hud(self.jewels[j_state], kw * xf, kh * bulbs_y)
+            self.draw_jewel_strip(hud_rgba, kw, kh, bulbs_y, pat, t)
 
         # Crisp desktop keyboard legend plate at bottom of HUD panel
         if self.table_id in ("molten_sugar_kingdom", "neon_monster_jam"):
@@ -1348,12 +1546,16 @@ class ShowRenderer:
             for cim, ccx, ccy in ctrl_draws:
                 canvas.alpha_composite(cim, (ccx - cim.width // 2, ccy - cim.height // 2))
 
-            # Build LIVE animated portrait LED Status Strip (show_overlap_policy.json v2.2: single-line >=10 pt 2-phase swap!)
+            # Build LIVE animated portrait LED Status Strip (show_overlap_policy.json v2.7!)
             strip = hud_strip_base.copy()
             st = self.evaluate_show(show, st_t)
             hd = st["hud"] or {}
-            strip_hold = min(1.8, float(hd.get("stripHoldSec", min(sh_dur, 1.8))))
-            in_takeover = (pre_s <= gt < pre_s + strip_hold) and bool(hd)
+            bmode_s = hd.get("boardMode", "message_bay")
+            replaces_strip = bool(hd.get("replacesScoreOnPortraitStrip", bmode_s != "message_bay"))
+            default_hold = min(sh_dur, 1.1) if bmode_s == "message_bay" else min(sh_dur, 1.8)
+            raw_hold = hd.get("stripHoldSec")
+            strip_hold = min(1.8, float(raw_hold if (raw_hold is not None and float(raw_hold) > 0.0) else default_hold))
+            in_active = (pre_s <= gt < pre_s + strip_hold) and bool(hd)
             score_u = max(0.0, min(1.0, (gt - pre_s) / max(0.4, sh_dur * 0.85)))
             score_now = int(round(lerp(score0, score1, score_u)))
             accent_rgb = rgb_of(hd.get("tubePulseColor", "gold"))
@@ -1365,22 +1567,38 @@ class ShowRenderer:
             def paste_strip(fg, fx, fy):
                 strip.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
 
-            if in_takeover:
+            if in_active and replaces_strip:
                 rel_t = gt - pre_s
                 ent = min(1.0, rel_t / 0.20)
                 sc_pop = 0.72 + 0.34 * apply_ease(ent, "easeOutBack") if ent < 1.0 else (1.0 + 0.03 * math.sin(2.0 * math.pi * 2.2 * gt))
                 draw_led_window(strip, lb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
                 draw_led_window(strip, rb, accent_rgb, gt, pulse_hz=2.2, active_rim=True, radius=6)
+                # v2.7 boardBackdropFxPolicy: simple boardFx is NEVER drawn on portrait strips;
+                # only bespoke boardAnimations with portraitStripEnabled == True render on phone!
+                anim_def_s = self.get_board_anim_def(hd.get("boardAnim"))
+                if anim_def_s and anim_def_s.get("portraitStripEnabled", False) and anim_def_s.get("sprites"):
+                    pt = (anim_def_s.get("target") or {}).get("portraitStrip", "none")
+                    if pt in ("left_bay", "both_bays"):
+                        self.render_board_animation(strip, lb, anim_def_s, rel_t, radius=6, is_portrait_strip=True)
+                    if pt in ("right_bay", "both_bays"):
+                        self.render_board_animation(strip, rb, anim_def_s, rel_t, radius=6, is_portrait_strip=True)
                 t_txt = fmt_live(hd.get("stripTitle") or hd.get("title") or "")
                 s_txt = fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or "")
                 b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(s_txt, hd, show["id"])
-                # Tiers 5-6 (strip_banner) stay single-phase; Tiers 7-11 (full_board_takeover) use even 50/50 split (>=0.80 s each!)
-                is_two_phase = (hd.get("boardMode") == "full_board_takeover") and (strip_hold >= 1.5)
+                is_two_phase = (bmode_s == "full_board_takeover") and (hd.get("stripPhaseMode") != "single_phase_only") and (strip_hold >= 1.5)
                 use_phase2 = is_two_phase and (rel_t >= strip_hold * 0.50) and bool(s_txt) and (s_txt.upper() != t_txt.upper()) and (s_txt.upper() != b_txt.upper())
                 left_txt = s_txt if use_phase2 else t_txt
                 left_tint = (255, 244, 166) if use_phase2 else (255, 253, 245)
                 paste_strip(render_text_sprite(self.fonts, "arcade_cyan", left_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=left_tint, glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)
                 paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.74 * min(1.06, sc_pop))), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2), rb_cx, rb_cy)
+            elif in_active and not replaces_strip:
+                # v2.7 message_bay on phones: keep live score_gold untouched in Left Bay,
+                # update ONLY narrow Right Bay with ONE SINGLE LINE >= 10 pt of stripBadge!
+                draw_led_window(strip, lb, (0, 245, 255), gt, pulse_hz=1.0, active_rim=False, radius=6)
+                draw_led_window(strip, rb, accent_rgb, gt, pulse_hz=1.8, active_rim=True, radius=6)
+                paste_strip(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(18, int(lb_h * 0.78)), int(lb_w * 0.92), glow_rgba=(255, 200, 50, 150), stroke_px=2), lb_cx, lb_cy)
+                b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(fmt_live(hd.get("stripTitle") or hd.get("title") or ""), hd, show["id"])
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.74)), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(*accent_rgb, 190), stroke_px=2), rb_cx, rb_cy)
             else:
                 draw_led_window(strip, lb, (0, 245, 255), gt, pulse_hz=1.0, active_rim=False, radius=6)
                 draw_led_window(strip, rb, (255, 40, 180), gt, pulse_hz=1.0, active_rim=False, radius=6)
@@ -1422,6 +1640,114 @@ class ShowRenderer:
             manifest_path.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
         print(f"  Rendered iPhone portrait strip clip {self.table_id}/{clip_name}: {n_frames} frames ({total_dur:.2f}s @ {fps}fps) in {time.time() - t_start:.1f}s")
 
+    def render_iphone_handoff_clip(self, show_a: dict, show_b: dict, out_root: Path, clip_name: str = "iphone_strip_handoff", fps: int = 30):
+        """Render a 30 fps phone-strip contact sheet demonstrating v2.7 `messageHandoffRule`
+        (e.g. drain -> bonus_tally): outgoing message frozen on opaque #030610D9 glass while
+        incoming wipes/slams directly over it with ZERO bare score flicker."""
+        ui_doc = json.loads((TABLES_ROOT.parent / "interface" / "ui.json").read_text(encoding="utf-8"))
+        t_lays = ui_doc["layouts"] if self.table_id == "abyss_carnival" else ui_doc["tableSkins"][self.table_id]["layouts"]
+        spec = t_lays["iphone_16_pro"]
+        scale = 0.5
+        sx, sy, sw, sh = [int(round(v * scale)) for v in spec["hudStrip"]["rectPx"]]
+        skin_dir = IFACE_EXPORT / self.table_id
+        hud_strip_base = Image.open(skin_dir / "hud_strip.png").convert("RGBA").resize((sw, sh), Image.Resampling.LANCZOS)
+        pc = spec["controls"]["pause"]
+        pause_d = max(16, int(round(pc["artSizePx"][0] * scale)))
+        pause_im = Image.open(skin_dir / "ctrl_pause_normal.png").convert("RGBA").resize((pause_d, pause_d), Image.Resampling.LANCZOS)
+        pcx = pc["artCenterPx"][0] * scale - sx
+        pcy = pc["artCenterPx"][1] * scale - sy
+
+        if self.table_id == "abyss_carnival":
+            lb = (int(sw * 0.056), int(sh * 0.340), int(sw * 0.580), int(sh * 0.805))
+            rb = (int(sw * 0.625), int(sh * 0.340), int(sw * 0.862), int(sh * 0.805))
+        elif self.table_id == "molten_sugar_kingdom":
+            lb = (int(sw * 0.064), int(sh * 0.268), int(sw * 0.562), int(sh * 0.728))
+            rb = (int(sw * 0.616), int(sh * 0.268), int(sw * 0.832), int(sh * 0.728))
+        else:
+            lb = (int(sw * 0.088), int(sh * 0.278), int(sw * 0.574), int(sh * 0.722))
+            rb = (int(sw * 0.638), int(sh * 0.278), int(sw * 0.844), int(sh * 0.722))
+
+        lb_cx, lb_cy = (lb[0] + lb[2]) * 0.5, (lb[1] + lb[3]) * 0.5
+        rb_cx, rb_cy = (rb[0] + rb[2]) * 0.5, (rb[1] + rb[3]) * 0.5
+        lb_w, lb_h = (lb[2] - lb[0]) - 14, (lb[3] - lb[1]) - 8
+        rb_w, rb_h = (rb[2] - rb[0]) - 10, (rb[3] - rb[1]) - 8
+
+        def render_msg_strip(show_d, rel_t):
+            st = self.evaluate_show(show_d, min(float(show_d["seconds"]) - 1e-4, max(0.0, rel_t)))
+            hd = st["hud"] or {}
+            demo_vals = {"points": "1,250,000", "base": "450,000", "bonus_x": "6", "total": "2,700,000", "mult": "3", "ball": "2", "balls": "3", "left": "2", "seconds": "25"}
+            demo_vals.update({k: str(v) for k, v in (show_d.get("demoValues") or {}).items()})
+            def fmt(s):
+                o = str(s or "")
+                for k, v in demo_vals.items(): o = o.replace("{" + k + "}", v)
+                return o
+            accent = rgb_of(hd.get("tubePulseColor", "gold"))
+            im = hud_strip_base.copy()
+            draw_led_window(im, lb, accent, rel_t, pulse_hz=2.0, active_rim=True, radius=6)
+            draw_led_window(im, rb, accent, rel_t, pulse_hz=2.0, active_rim=True, radius=6)
+            anim_def = self.get_board_anim_def(hd.get("boardAnim"))
+            if anim_def and anim_def.get("portraitStripEnabled", False) and anim_def.get("sprites"):
+                pt = (anim_def.get("target") or {}).get("portraitStrip", "none")
+                if pt in ("left_bay", "both_bays"):
+                    self.render_board_animation(im, lb, anim_def, rel_t, radius=6, is_portrait_strip=True)
+                if pt in ("right_bay", "both_bays"):
+                    self.render_board_animation(im, rb, anim_def, rel_t, radius=6, is_portrait_strip=True)
+            t_txt = fmt(hd.get("stripTitle") or hd.get("title") or "")
+            b_txt = fmt(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(fmt(hd.get("subtitle") or ""), hd, show_d["id"])
+            im_t = render_text_sprite(self.fonts, "arcade_cyan", t_txt, max(16, int(lb_h * 0.78)), int(lb_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent, 215), stroke_px=2)
+            im_b = render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.74)), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2)
+            im.alpha_composite(im_t, (int(round(lb_cx - im_t.width * 0.5)), int(round(lb_cy - im_t.height * 0.5))))
+            im.alpha_composite(im_b, (int(round(rb_cx - im_b.width * 0.5)), int(round(rb_cy - im_b.height * 0.5))))
+            im.alpha_composite(pause_im, (int(round(pcx - pause_im.width * 0.5)), int(round(pcy - pause_im.height * 0.5))))
+            return im, hd
+
+        # 0.20 s of outgoing show_a, then immediate v2.7 zero-flicker handoff into show_b (0.50 s)
+        pre_a = 0.20
+        post_b = 0.50
+        n_frames = int(round((pre_a + post_b) * fps))
+        table_out = out_root / self.table_id
+        clip_dir = table_out / clip_name
+        clip_dir.mkdir(parents=True, exist_ok=True)
+        for old in clip_dir.glob("*.jpg"):
+            old.unlink()
+        rows_im = []
+        out_frozen, _ = render_msg_strip(show_a, float(show_a["seconds"]) * 0.65)
+        for fi in range(n_frames):
+            gt = fi / float(fps)
+            if gt < pre_a:
+                fr, _ = render_msg_strip(show_a, float(show_a["seconds"]) * 0.50 + gt)
+            else:
+                bt = gt - pre_a
+                inc_im, hd_b = render_msg_strip(show_b, bt)
+                trans = hd_b.get("transition", "wipe_left")
+                enter_s = 0.20 if trans == "wipe_left" else 0.18
+                u = apply_ease(min(1.0, bt / enter_s), "easeOutCubic")
+                if u >= 1.0:
+                    fr = inc_im
+                elif trans == "wipe_left":
+                    # Opaque right-to-left curtain wipe directly over frozen outgoing strip!
+                    fr = out_frozen.copy()
+                    for box in (lb, rb):
+                        bx0, by0, bx1, by1 = box
+                        cut = int(round(bx1 - (bx1 - bx0) * u))
+                        if cut < bx1:
+                            fr.paste(inc_im.crop((cut, by0, bx1, by1)), (cut, by0))
+                else:
+                    fr = Image.blend(out_frozen, inc_im, u)
+            fr_rgb = fr.convert("RGB")
+            fr_rgb.save(clip_dir / f"{fi + 1:04d}.jpg", quality=92)
+            if fi % 2 == 0 and len(rows_im) < 12:
+                rows_im.append((gt - pre_a, fr_rgb))
+
+        sheet = Image.new("RGB", (sw + 90, len(rows_im) * (sh + 6) + 12), (8, 10, 18))
+        dr = ImageDraw.Draw(sheet)
+        for idx, (ts, rim) in enumerate(rows_im):
+            yy = 6 + idx * (sh + 6)
+            dr.text((8, yy + sh // 2 - 6), f"{ts:+5.2f}s", fill=(255, 232, 110))
+            sheet.paste(rim, (84, yy))
+        sheet.save(clip_dir / "contact_sheet.jpg", quality=92)
+        print(f"  Rendered iPhone handoff clip {self.table_id}/{clip_name}: {n_frames} frames ({show_a['id']} -> {show_b['id']})")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -1431,6 +1757,7 @@ def main():
     ap.add_argument("--shows", default=None, help="Comma-separated subset of show IDs to render")
     ap.add_argument("--iphone-show", default=None, help="Optional show ID to also render as a portrait iPhone 16 Pro LED strip clip")
     ap.add_argument("--iphone-clip-name", default="iphone_strip_takeover", help="Output folder name for portrait iPhone strip clip")
+    ap.add_argument("--handoff", default=None, help="Optional pair showA,showB for zero-flicker phone handoff proof")
     args = ap.parse_args()
     only = set(args.shows.split(",")) if args.shows else None
     rend = ShowRenderer(Path(args.table))
@@ -1439,6 +1766,11 @@ def main():
     if args.iphone_show:
         sh = next(s for s in rend.layout["shows"] if s["id"] == args.iphone_show)
         rend.render_iphone_strip_clip(sh, Path(args.out_root), clip_name=args.iphone_clip_name, fps=args.fps)
+    if args.handoff:
+        sa, sb = args.handoff.split(",", 1)
+        s1 = next(s for s in rend.layout["shows"] if s["id"] == sa.strip())
+        s2 = next(s for s in rend.layout["shows"] if s["id"] == sb.strip())
+        rend.render_iphone_handoff_clip(s1, s2, Path(args.out_root), clip_name=f"iphone_handoff_{sa.strip()}_{sb.strip()}", fps=args.fps)
 
 
 if __name__ == "__main__":

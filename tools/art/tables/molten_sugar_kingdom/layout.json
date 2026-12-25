@@ -4599,7 +4599,7 @@
     "playfieldPopupPolicy": "All points, awards, timers, and feature callouts display strictly on the sculpted copper LED Status Board (wide panel & portrait strip), keeping the rolling playfield 100% unobstructed.",
     "overlap": {
       "policyFile": "../../interface/show_overlap_policy.json",
-      "version": "2.6",
+      "version": "2.7",
       "tableOverrides": {
         "eventAliases": {
           "wizard:lit": "wizard_lit",
@@ -4993,6 +4993,4107 @@
         "redline_strobe"
       ]
     },
+    "boardAnimations": {
+      "lava_ripple": {
+        "target": {
+          "widePanel": "window3",
+          "portraitStrip": "none"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.5,
+        "portraitStripEnabled": false,
+        "portraitStripScaleMul": 0.78,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "lava_ripple_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_ripple"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.5,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.48
+              ],
+              [
+                1.5,
+                0.48
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.28
+              ],
+              [
+                0.75,
+                0.56
+              ],
+              [
+                1.5,
+                0.28
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                50.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.75,
+                0.62
+              ],
+              [
+                1.5,
+                0.18
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "lava_ripple_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_ripple"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.5,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.48
+              ],
+              [
+                1.5,
+                0.48
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.54
+              ],
+              [
+                0.75,
+                0.26
+              ],
+              [
+                1.5,
+                0.54
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -50.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.58
+              ],
+              [
+                0.75,
+                0.16
+              ],
+              [
+                1.5,
+                0.58
+              ]
+            ],
+            "tint": "amber",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "cauldron_flank_left",
+            "sheet": "toy_cauldron",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.13
+              ],
+              [
+                1.5,
+                0.13
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                0.75,
+                0.83
+              ],
+              [
+                1.5,
+                0.88
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.3
+              ],
+              [
+                0.75,
+                0.34
+              ],
+              [
+                1.5,
+                0.3
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -4.0
+              ],
+              [
+                0.75,
+                4.0
+              ],
+              [
+                1.5,
+                -4.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.76
+              ],
+              [
+                0.75,
+                0.88
+              ],
+              [
+                1.5,
+                0.76
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "cauldron_flank_right",
+            "sheet": "toy_cauldron",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.87
+              ],
+              [
+                1.5,
+                0.87
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                0.75,
+                0.89
+              ],
+              [
+                1.5,
+                0.84
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.32
+              ],
+              [
+                0.75,
+                0.28
+              ],
+              [
+                1.5,
+                0.32
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                4.0
+              ],
+              [
+                0.75,
+                -4.0
+              ],
+              [
+                1.5,
+                4.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.86
+              ],
+              [
+                0.75,
+                0.74
+              ],
+              [
+                1.5,
+                0.86
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "cauldron_ember_wisp",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.14
+              ],
+              [
+                0.75,
+                0.19
+              ],
+              [
+                1.5,
+                0.14
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.66
+              ],
+              [
+                1.1,
+                0.32
+              ],
+              [
+                1.5,
+                0.66
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.14
+              ],
+              [
+                0.55,
+                0.26
+              ],
+              [
+                1.15,
+                0.1
+              ],
+              [
+                1.5,
+                0.14
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.25,
+                0.66
+              ],
+              [
+                1.05,
+                0.0
+              ],
+              [
+                1.5,
+                0.0
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeOutQuad"
+          }
+        ]
+      },
+      "spark_rain": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "left_bay"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.2,
+        "portraitStripEnabled": true,
+        "portraitStripScaleMul": 0.78,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "spark_drop_l1",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1",
+              "fx_spark_2"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.08
+              ],
+              [
+                0.9,
+                0.22
+              ],
+              [
+                1.2,
+                0.08
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.1
+              ],
+              [
+                0.9,
+                0.9
+              ],
+              [
+                1.2,
+                0.1
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.22
+              ],
+              [
+                0.42,
+                0.5
+              ],
+              [
+                0.9,
+                0.18
+              ],
+              [
+                1.2,
+                0.22
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -20.0
+              ],
+              [
+                0.9,
+                40.0
+              ],
+              [
+                1.2,
+                -20.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.16,
+                0.88
+              ],
+              [
+                0.76,
+                0.74
+              ],
+              [
+                0.92,
+                0.0
+              ],
+              [
+                1.2,
+                0.0
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "spark_drop_l2",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_2",
+              "fx_spark_3"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.2
+              ],
+              [
+                0.3,
+                0.2
+              ],
+              [
+                1.14,
+                0.09
+              ],
+              [
+                1.2,
+                0.2
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.12
+              ],
+              [
+                0.3,
+                0.12
+              ],
+              [
+                1.14,
+                0.88
+              ],
+              [
+                1.2,
+                0.12
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.3,
+                0.2
+              ],
+              [
+                0.72,
+                0.44
+              ],
+              [
+                1.14,
+                0.18
+              ],
+              [
+                1.2,
+                0.18
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                15.0
+              ],
+              [
+                1.14,
+                -45.0
+              ],
+              [
+                1.2,
+                15.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.3,
+                0.0
+              ],
+              [
+                0.46,
+                0.84
+              ],
+              [
+                1.0,
+                0.68
+              ],
+              [
+                1.16,
+                0.0
+              ],
+              [
+                1.2,
+                0.0
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "spark_drop_r1",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_3",
+              "fx_spark_1"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.92
+              ],
+              [
+                0.9,
+                0.78
+              ],
+              [
+                1.2,
+                0.92
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.12
+              ],
+              [
+                0.9,
+                0.92
+              ],
+              [
+                1.2,
+                0.12
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.22
+              ],
+              [
+                0.44,
+                0.5
+              ],
+              [
+                0.9,
+                0.18
+              ],
+              [
+                1.2,
+                0.22
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                20.0
+              ],
+              [
+                0.9,
+                -40.0
+              ],
+              [
+                1.2,
+                20.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.16,
+                0.88
+              ],
+              [
+                0.76,
+                0.74
+              ],
+              [
+                0.92,
+                0.0
+              ],
+              [
+                1.2,
+                0.0
+              ]
+            ],
+            "tint": "yellow",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "spark_drop_r2",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1",
+              "fx_spark_3"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.8
+              ],
+              [
+                0.32,
+                0.8
+              ],
+              [
+                1.14,
+                0.91
+              ],
+              [
+                1.2,
+                0.8
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.1
+              ],
+              [
+                0.32,
+                0.1
+              ],
+              [
+                1.14,
+                0.86
+              ],
+              [
+                1.2,
+                0.1
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.32,
+                0.2
+              ],
+              [
+                0.74,
+                0.44
+              ],
+              [
+                1.14,
+                0.18
+              ],
+              [
+                1.2,
+                0.18
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -15.0
+              ],
+              [
+                1.14,
+                45.0
+              ],
+              [
+                1.2,
+                -15.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.32,
+                0.0
+              ],
+              [
+                0.48,
+                0.82
+              ],
+              [
+                1.0,
+                0.66
+              ],
+              [
+                1.16,
+                0.0
+              ],
+              [
+                1.2,
+                0.0
+              ]
+            ],
+            "tint": "pink",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "spark_crest_glow",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_2"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.14
+              ],
+              [
+                0.6,
+                0.86
+              ],
+              [
+                1.2,
+                0.14
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.24
+              ],
+              [
+                0.6,
+                0.76
+              ],
+              [
+                1.2,
+                0.24
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.3
+              ],
+              [
+                0.6,
+                0.4
+              ],
+              [
+                1.2,
+                0.3
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.2,
+                120.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.24
+              ],
+              [
+                0.6,
+                0.42
+              ],
+              [
+                1.2,
+                0.24
+              ]
+            ],
+            "tint": "amber",
+            "ease": "easeInOutSine"
+          }
+        ]
+      },
+      "crown_flare": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "left_bay"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.4,
+        "portraitStripEnabled": true,
+        "portraitStripScaleMul": 0.82,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "crown_ring_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.4,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.4,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.56
+              ],
+              [
+                0.7,
+                0.86
+              ],
+              [
+                1.4,
+                0.56
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.34
+              ],
+              [
+                0.7,
+                0.74
+              ],
+              [
+                1.4,
+                0.34
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "crown_ring_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.4,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.4,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                0.7,
+                0.54
+              ],
+              [
+                1.4,
+                0.84
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                -90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.72
+              ],
+              [
+                0.7,
+                0.32
+              ],
+              [
+                1.4,
+                0.72
+              ]
+            ],
+            "tint": "amber",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "imps_cheer_left",
+            "sheet": "char_forge_imps",
+            "frames": [
+              "cheer",
+              "idle"
+            ],
+            "frameRateHz": 2.14,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.13
+              ],
+              [
+                1.4,
+                0.13
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.74
+              ],
+              [
+                0.7,
+                0.66
+              ],
+              [
+                1.4,
+                0.74
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.48
+              ],
+              [
+                0.7,
+                0.54
+              ],
+              [
+                1.4,
+                0.48
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -5.0
+              ],
+              [
+                0.7,
+                5.0
+              ],
+              [
+                1.4,
+                -5.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                0.7,
+                0.96
+              ],
+              [
+                1.4,
+                0.84
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "imps_cheer_right",
+            "sheet": "char_forge_imps",
+            "frames": [
+              "idle",
+              "cheer"
+            ],
+            "frameRateHz": 2.14,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.87
+              ],
+              [
+                1.4,
+                0.87
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.66
+              ],
+              [
+                0.7,
+                0.74
+              ],
+              [
+                1.4,
+                0.66
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.54
+              ],
+              [
+                0.7,
+                0.48
+              ],
+              [
+                1.4,
+                0.54
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                5.0
+              ],
+              [
+                0.7,
+                -5.0
+              ],
+              [
+                1.4,
+                5.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.94
+              ],
+              [
+                0.7,
+                0.82
+              ],
+              [
+                1.4,
+                0.94
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "crown_flank_left",
+            "sheet": "toy_sugar_golem_crown",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.16
+              ],
+              [
+                1.4,
+                0.16
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.34
+              ],
+              [
+                0.7,
+                0.25
+              ],
+              [
+                1.4,
+                0.34
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.44
+              ],
+              [
+                0.7,
+                0.52
+              ],
+              [
+                1.4,
+                0.44
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -14.0
+              ],
+              [
+                0.7,
+                10.0
+              ],
+              [
+                1.4,
+                -14.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.9
+              ],
+              [
+                0.7,
+                1.0
+              ],
+              [
+                1.4,
+                0.9
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "crown_flank_right",
+            "sheet": "toy_sugar_golem_crown",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                1.4,
+                0.84
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.26
+              ],
+              [
+                0.7,
+                0.35
+              ],
+              [
+                1.4,
+                0.26
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                0.7,
+                0.44
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                14.0
+              ],
+              [
+                0.7,
+                -10.0
+              ],
+              [
+                1.4,
+                14.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.7,
+                0.88
+              ],
+              [
+                1.4,
+                1.0
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          }
+        ]
+      },
+      "anvil_flash": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "left_bay"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.4,
+        "portraitStripEnabled": true,
+        "portraitStripScaleMul": 0.82,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "anvil_ring_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.16
+              ],
+              [
+                1.4,
+                0.16
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.56
+              ],
+              [
+                1.4,
+                0.56
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.26
+              ],
+              [
+                0.8,
+                0.38
+              ],
+              [
+                1.05,
+                0.88
+              ],
+              [
+                1.4,
+                0.26
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.82,
+                0.3
+              ],
+              [
+                1.05,
+                0.84
+              ],
+              [
+                1.4,
+                0.18
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "anvil_ring_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                1.4,
+                0.84
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.56
+              ],
+              [
+                1.4,
+                0.56
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.26
+              ],
+              [
+                0.8,
+                0.38
+              ],
+              [
+                1.05,
+                0.88
+              ],
+              [
+                1.4,
+                0.26
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                -90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.82,
+                0.3
+              ],
+              [
+                1.05,
+                0.84
+              ],
+              [
+                1.4,
+                0.18
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "rising_anvil_left",
+            "sheet": "toy_rising_anvil",
+            "frames": [
+              "hatch_open_lava",
+              "anvil_emerging",
+              "anvil_up_idle",
+              "anvil_up_hit"
+            ],
+            "frameRateHz": 2.86,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.4,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                0.46,
+                0.56
+              ],
+              [
+                1.0,
+                0.52
+              ],
+              [
+                1.14,
+                0.6
+              ],
+              [
+                1.4,
+                0.88
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.46
+              ],
+              [
+                0.46,
+                0.64
+              ],
+              [
+                1.05,
+                0.72
+              ],
+              [
+                1.4,
+                0.46
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.05,
+                -6.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.78
+              ],
+              [
+                0.46,
+                0.96
+              ],
+              [
+                1.12,
+                1.0
+              ],
+              [
+                1.4,
+                0.78
+              ]
+            ],
+            "tint": null,
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "rising_anvil_right",
+            "sheet": "toy_rising_anvil",
+            "frames": [
+              "hatch_open_lava",
+              "anvil_emerging",
+              "anvil_up_idle",
+              "anvil_up_hit"
+            ],
+            "frameRateHz": 2.86,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.4,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                0.46,
+                0.56
+              ],
+              [
+                1.0,
+                0.52
+              ],
+              [
+                1.14,
+                0.6
+              ],
+              [
+                1.4,
+                0.88
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.46
+              ],
+              [
+                0.46,
+                0.64
+              ],
+              [
+                1.05,
+                0.72
+              ],
+              [
+                1.4,
+                0.46
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.05,
+                6.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.78
+              ],
+              [
+                0.46,
+                0.96
+              ],
+              [
+                1.12,
+                1.0
+              ],
+              [
+                1.4,
+                0.78
+              ]
+            ],
+            "tint": null,
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "anvil_spark_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.16
+              ],
+              [
+                1.05,
+                0.24
+              ],
+              [
+                1.4,
+                0.16
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.05,
+                0.26
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.08
+              ],
+              [
+                0.9,
+                0.1
+              ],
+              [
+                1.08,
+                0.62
+              ],
+              [
+                1.4,
+                0.08
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                120.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.92,
+                0.0
+              ],
+              [
+                1.06,
+                0.94
+              ],
+              [
+                1.34,
+                0.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "tint": "yellow",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "anvil_spark_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                1.05,
+                0.76
+              ],
+              [
+                1.4,
+                0.84
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.05,
+                0.26
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.08
+              ],
+              [
+                0.9,
+                0.1
+              ],
+              [
+                1.08,
+                0.62
+              ],
+              [
+                1.4,
+                0.08
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                -120.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.92,
+                0.0
+              ],
+              [
+                1.06,
+                0.94
+              ],
+              [
+                1.34,
+                0.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeOutQuad"
+          }
+        ]
+      },
+      "thermometer_surge": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "left_bay"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.32,
+        "portraitStripEnabled": true,
+        "portraitStripScaleMul": 0.8,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "thermo_bar_1",
+            "sheet": "inserts",
+            "frames": [
+              "bar_rect"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.32,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.8
+              ],
+              [
+                1.32,
+                0.8
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.3
+              ],
+              [
+                0.33,
+                0.38
+              ],
+              [
+                1.32,
+                0.3
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.32,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.45
+              ],
+              [
+                0.22,
+                0.95
+              ],
+              [
+                1.1,
+                0.85
+              ],
+              [
+                1.32,
+                0.45
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "thermo_bar_2",
+            "sheet": "inserts",
+            "frames": [
+              "bar_rect"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.32,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.6
+              ],
+              [
+                1.32,
+                0.6
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.3
+              ],
+              [
+                0.55,
+                0.38
+              ],
+              [
+                1.32,
+                0.3
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.32,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.24,
+                0.2
+              ],
+              [
+                0.46,
+                0.95
+              ],
+              [
+                1.14,
+                0.82
+              ],
+              [
+                1.32,
+                0.18
+              ]
+            ],
+            "tint": "amber",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "thermo_bar_3",
+            "sheet": "inserts",
+            "frames": [
+              "bar_rect"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.32,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.4
+              ],
+              [
+                1.32,
+                0.4
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.3
+              ],
+              [
+                0.78,
+                0.38
+              ],
+              [
+                1.32,
+                0.3
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.32,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.12
+              ],
+              [
+                0.48,
+                0.15
+              ],
+              [
+                0.72,
+                0.95
+              ],
+              [
+                1.18,
+                0.8
+              ],
+              [
+                1.32,
+                0.12
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "thermo_bar_4",
+            "sheet": "inserts",
+            "frames": [
+              "bar_rect"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.32,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.2
+              ],
+              [
+                1.32,
+                0.2
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.3
+              ],
+              [
+                1.0,
+                0.4
+              ],
+              [
+                1.32,
+                0.3
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.32,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.1
+              ],
+              [
+                0.74,
+                0.12
+              ],
+              [
+                0.96,
+                0.98
+              ],
+              [
+                1.22,
+                0.78
+              ],
+              [
+                1.32,
+                0.1
+              ]
+            ],
+            "tint": "pink",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "peppermint_gear_glow",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_3"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.32,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.32,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.48
+              ],
+              [
+                0.66,
+                0.72
+              ],
+              [
+                1.32,
+                0.48
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.32,
+                -90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.26
+              ],
+              [
+                0.66,
+                0.58
+              ],
+              [
+                1.32,
+                0.26
+              ]
+            ],
+            "tint": "teal",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "peppermint_gear_flank",
+            "sheet": "toy_peppermint_gear",
+            "frames": [
+              "gear_wheel"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.32,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.32,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.56
+              ],
+              [
+                0.66,
+                0.62
+              ],
+              [
+                1.32,
+                0.56
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.32,
+                180.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                1.32,
+                0.88
+              ]
+            ],
+            "tint": null,
+            "ease": "linear"
+          }
+        ]
+      },
+      "shatter_crack": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "left_bay"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.4,
+        "portraitStripEnabled": true,
+        "portraitStripScaleMul": 0.84,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "golem_core_pulse",
+            "sheet": "toy_sugar_golem_core",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.4,
+                0.5
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                0.55,
+                0.8
+              ],
+              [
+                1.05,
+                0.66
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.7,
+                8.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.28
+              ],
+              [
+                0.55,
+                0.62
+              ],
+              [
+                1.4,
+                0.28
+              ]
+            ],
+            "tint": "cyan",
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "golem_armor_split_left",
+            "sheet": "toy_sugar_golem_armor",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.23
+              ],
+              [
+                0.48,
+                0.11
+              ],
+              [
+                1.1,
+                0.14
+              ],
+              [
+                1.4,
+                0.23
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                0.48,
+                0.46
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.58
+              ],
+              [
+                0.48,
+                0.66
+              ],
+              [
+                1.4,
+                0.58
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -4.0
+              ],
+              [
+                0.48,
+                -22.0
+              ],
+              [
+                1.4,
+                -4.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.82
+              ],
+              [
+                0.48,
+                0.96
+              ],
+              [
+                1.4,
+                0.82
+              ]
+            ],
+            "tint": null,
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "golem_armor_split_right",
+            "sheet": "toy_sugar_golem_armor",
+            "frames": [
+              "default"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.77
+              ],
+              [
+                0.48,
+                0.89
+              ],
+              [
+                1.1,
+                0.86
+              ],
+              [
+                1.4,
+                0.77
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                0.48,
+                0.46
+              ],
+              [
+                1.4,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.58
+              ],
+              [
+                0.48,
+                0.66
+              ],
+              [
+                1.4,
+                0.58
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                4.0
+              ],
+              [
+                0.48,
+                22.0
+              ],
+              [
+                1.4,
+                4.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.82
+              ],
+              [
+                0.48,
+                0.96
+              ],
+              [
+                1.4,
+                0.82
+              ]
+            ],
+            "tint": null,
+            "ease": "easeOutCubic"
+          },
+          {
+            "id": "crystal_shard_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_3"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.34
+              ],
+              [
+                0.68,
+                0.1
+              ],
+              [
+                1.4,
+                0.34
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                0.68,
+                0.22
+              ],
+              [
+                1.4,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.44,
+                0.5
+              ],
+              [
+                0.86,
+                0.16
+              ],
+              [
+                1.4,
+                0.18
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                -160.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.22,
+                0.9
+              ],
+              [
+                0.8,
+                0.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "tint": "cyan",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "crystal_shard_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_3"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.66
+              ],
+              [
+                0.68,
+                0.9
+              ],
+              [
+                1.4,
+                0.66
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                0.68,
+                0.78
+              ],
+              [
+                1.4,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.44,
+                0.5
+              ],
+              [
+                0.86,
+                0.16
+              ],
+              [
+                1.4,
+                0.18
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.4,
+                160.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.22,
+                0.9
+              ],
+              [
+                0.8,
+                0.0
+              ],
+              [
+                1.4,
+                0.0
+              ]
+            ],
+            "tint": "white",
+            "ease": "easeOutQuad"
+          }
+        ]
+      },
+      "supernova_ring": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "left_bay"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.48
+        },
+        "loop": true,
+        "cycleSec": 1.5,
+        "portraitStripEnabled": true,
+        "portraitStripScaleMul": 0.85,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "supernova_center_halo",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 0,
+            "x": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.5,
+                0.5
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.5,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.78
+              ],
+              [
+                0.75,
+                1.08
+              ],
+              [
+                1.5,
+                0.78
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.16
+              ],
+              [
+                0.75,
+                0.34
+              ],
+              [
+                1.5,
+                0.16
+              ]
+            ],
+            "tint": "red",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "supernova_ring_cw",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.17
+              ],
+              [
+                1.5,
+                0.17
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.5,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.66
+              ],
+              [
+                0.75,
+                0.96
+              ],
+              [
+                1.5,
+                0.66
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                180.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.42
+              ],
+              [
+                0.75,
+                0.78
+              ],
+              [
+                1.5,
+                0.42
+              ]
+            ],
+            "tint": "orange",
+            "ease": "linear"
+          },
+          {
+            "id": "supernova_ring_ccw",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.83
+              ],
+              [
+                1.5,
+                0.83
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.5,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.94
+              ],
+              [
+                0.75,
+                0.64
+              ],
+              [
+                1.5,
+                0.94
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -180.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.76
+              ],
+              [
+                0.75,
+                0.4
+              ],
+              [
+                1.5,
+                0.76
+              ]
+            ],
+            "tint": "gold",
+            "ease": "linear"
+          },
+          {
+            "id": "blazing_sugar_cube",
+            "sheet": "captive_sugar_cube",
+            "frames": [
+              "hit_flare",
+              "idle"
+            ],
+            "frameRateHz": 2.67,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.5,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                0.75,
+                0.42
+              ],
+              [
+                1.5,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                0.75,
+                0.64
+              ],
+              [
+                1.5,
+                0.52
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -16.0
+              ],
+              [
+                0.75,
+                16.0
+              ],
+              [
+                1.5,
+                -16.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.92
+              ],
+              [
+                0.75,
+                1.0
+              ],
+              [
+                1.5,
+                0.92
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "gingerbread_guard_cheer",
+            "sheet": "char_gingerbread_guard",
+            "frames": [
+              "cheer",
+              "idle"
+            ],
+            "frameRateHz": 2.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.5,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.56
+              ],
+              [
+                0.75,
+                0.46
+              ],
+              [
+                1.5,
+                0.56
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.6
+              ],
+              [
+                0.75,
+                0.68
+              ],
+              [
+                1.5,
+                0.6
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                4.0
+              ],
+              [
+                0.75,
+                -6.0
+              ],
+              [
+                1.5,
+                4.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.9
+              ],
+              [
+                0.75,
+                1.0
+              ],
+              [
+                1.5,
+                0.9
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          }
+        ]
+      },
+      "steam_vent": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "none"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.42
+        },
+        "loop": true,
+        "cycleSec": 1.44,
+        "portraitStripEnabled": false,
+        "portraitStripScaleMul": 0.78,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "steam_billow_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_ripple"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.44,
+                0.2
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                1.44,
+                0.14
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.26
+              ],
+              [
+                0.72,
+                0.58
+              ],
+              [
+                1.44,
+                0.72
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.44,
+                45.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.3,
+                0.6
+              ],
+              [
+                1.1,
+                0.42
+              ],
+              [
+                1.44,
+                0.0
+              ]
+            ],
+            "tint": "teal",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "steam_billow_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_ripple"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.44,
+                0.8
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                1.44,
+                0.12
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.28
+              ],
+              [
+                0.72,
+                0.6
+              ],
+              [
+                1.44,
+                0.74
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.44,
+                -45.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.36,
+                0.58
+              ],
+              [
+                1.16,
+                0.4
+              ],
+              [
+                1.44,
+                0.0
+              ]
+            ],
+            "tint": "cyan",
+            "ease": "easeOutQuad"
+          },
+          {
+            "id": "spinner_peppermint_left",
+            "sheet": "spinner_peppermint",
+            "frames": [
+              "rot_0",
+              "rot_30",
+              "rot_60",
+              "rot_90",
+              "rot_120",
+              "rot_150"
+            ],
+            "frameRateHz": 8.33,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                1.44,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.44,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.48
+              ],
+              [
+                0.72,
+                0.54
+              ],
+              [
+                1.44,
+                0.48
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.44,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                1.44,
+                0.88
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "spinner_peppermint_right",
+            "sheet": "spinner_peppermint",
+            "frames": [
+              "rot_90",
+              "rot_120",
+              "rot_150",
+              "rot_0",
+              "rot_30",
+              "rot_60"
+            ],
+            "frameRateHz": 8.33,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                1.44,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.52
+              ],
+              [
+                1.44,
+                0.52
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.48
+              ],
+              [
+                0.72,
+                0.54
+              ],
+              [
+                1.44,
+                0.48
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.44,
+                0.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                1.44,
+                0.88
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          }
+        ]
+      },
+      "redline_strobe": {
+        "target": {
+          "widePanel": "window1",
+          "portraitStrip": "none"
+        },
+        "layering": "flanking_text",
+        "textBehavior": {
+          "mode": "stay_readable_above",
+          "textStartSec": 0.0,
+          "widePanelAlpha": 1.0,
+          "portraitStripAlpha": 1.0,
+          "darkenCenterScrimAlpha": 0.44
+        },
+        "loop": true,
+        "cycleSec": 1.0,
+        "portraitStripEnabled": false,
+        "portraitStripScaleMul": 0.78,
+        "reduceMotion": {
+          "mode": "calm_static_fade",
+          "sampleAtSec": 0.35,
+          "alphaScale": 0.5,
+          "fadeInSec": 0.22,
+          "fadeOutSec": 0.22
+        },
+        "sprites": [
+          {
+            "id": "redline_chevron_l1",
+            "sheet": "inserts",
+            "frames": [
+              "chevron"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.13
+              ],
+              [
+                1.0,
+                0.13
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.0,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.42
+              ],
+              [
+                0.5,
+                0.52
+              ],
+              [
+                1.0,
+                0.42
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                90.0
+              ],
+              [
+                1.0,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.24
+              ],
+              [
+                0.5,
+                0.88
+              ],
+              [
+                1.0,
+                0.24
+              ]
+            ],
+            "tint": "red",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "redline_chevron_l2",
+            "sheet": "inserts",
+            "frames": [
+              "chevron"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.21
+              ],
+              [
+                1.0,
+                0.21
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.0,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.46
+              ],
+              [
+                0.5,
+                0.38
+              ],
+              [
+                1.0,
+                0.46
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                90.0
+              ],
+              [
+                1.0,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.8
+              ],
+              [
+                0.5,
+                0.22
+              ],
+              [
+                1.0,
+                0.8
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "redline_chevron_r1",
+            "sheet": "inserts",
+            "frames": [
+              "chevron"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.87
+              ],
+              [
+                1.0,
+                0.87
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.0,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.42
+              ],
+              [
+                0.5,
+                0.52
+              ],
+              [
+                1.0,
+                0.42
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -90.0
+              ],
+              [
+                1.0,
+                -90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.24
+              ],
+              [
+                0.5,
+                0.88
+              ],
+              [
+                1.0,
+                0.24
+              ]
+            ],
+            "tint": "red",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "redline_chevron_r2",
+            "sheet": "inserts",
+            "frames": [
+              "chevron"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.79
+              ],
+              [
+                1.0,
+                0.79
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.0,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.46
+              ],
+              [
+                0.5,
+                0.38
+              ],
+              [
+                1.0,
+                0.46
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -90.0
+              ],
+              [
+                1.0,
+                -90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.8
+              ],
+              [
+                0.5,
+                0.22
+              ],
+              [
+                1.0,
+                0.8
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "redline_sizzle_left",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_2"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.16
+              ],
+              [
+                1.0,
+                0.16
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.34
+              ],
+              [
+                0.5,
+                0.66
+              ],
+              [
+                1.0,
+                0.34
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.26
+              ],
+              [
+                0.5,
+                0.44
+              ],
+              [
+                1.0,
+                0.26
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                0.5,
+                0.72
+              ],
+              [
+                1.0,
+                0.18
+              ]
+            ],
+            "tint": "red",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "redline_sizzle_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_2"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                1.0,
+                0.84
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.66
+              ],
+              [
+                0.5,
+                0.34
+              ],
+              [
+                1.0,
+                0.66
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.44
+              ],
+              [
+                0.5,
+                0.26
+              ],
+              [
+                1.0,
+                0.44
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                -90.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.72
+              ],
+              [
+                0.5,
+                0.18
+              ],
+              [
+                1.0,
+                0.72
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeInOutSine"
+          }
+        ]
+      }
+    },
     "ballVisuals": {
       "interpolate120Hz": true,
       "rollSpinFromVelocity": true,
@@ -5265,7 +9366,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 1.2,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 7.2,
@@ -5275,6 +9376,7 @@
             "tubePulseHz": 0.9,
             "jewelPattern": "chase",
             "marqueeHz": 1.6,
+            "boardAnim": "lava_ripple",
             "ballText": "PULL BOILER"
           }
         }
@@ -5416,6 +9518,7 @@
             "tubePulseHz": 1.7,
             "jewelPattern": "chase",
             "marqueeHz": 1.9,
+            "boardAnim": "lava_ripple",
             "ballText": "BALL {ball}"
           }
         }
@@ -5496,7 +9599,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 1.2,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 1.95,
@@ -5506,6 +9609,7 @@
             "tubePulseHz": 1.2,
             "jewelPattern": "chase",
             "marqueeHz": 1.7,
+            "boardAnim": "thermometer_surge",
             "ballText": "BALL {ball}  {bonus_x}X"
           }
         }
@@ -5751,7 +9855,8 @@
             "tubePulseColor": "red",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.0
+            "marqueeHz": 2.0,
+            "boardAnim": "redline_strobe"
           }
         }
       ]
@@ -5861,7 +9966,8 @@
             "tubePulseColor": "red",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.2
+            "marqueeHz": 2.2,
+            "boardAnim": "redline_strobe"
           }
         }
       ]
@@ -5956,6 +10062,7 @@
             "tubePulseHz": 0.8,
             "jewelPattern": "off",
             "marqueeHz": 0.0,
+            "boardAnim": "redline_strobe",
             "widePanelTakeoverHoldSec": 2.2
           }
         }
@@ -6057,7 +10164,8 @@
             "tubePulseColor": "red",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase",
-            "marqueeHz": 2.0
+            "marqueeHz": 2.0,
+            "boardAnim": "redline_strobe"
           }
         }
       ],
@@ -6178,6 +10286,7 @@
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.1,
+            "boardAnim": "steam_vent",
             "ballText": "BALL {ball}"
           }
         }
@@ -6308,6 +10417,7 @@
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "boardAnim": "spark_rain",
             "widePanelTakeoverHoldSec": 2.08,
             "boardFx": "fx_spark_1",
             "ballText": "BALL {ball}"
@@ -6450,7 +10560,8 @@
             "tubePulseColor": "turquoise",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "spark_rain"
           }
         }
       ]
@@ -6617,6 +10728,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "supernova_ring",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring"
           }
@@ -6750,6 +10862,7 @@
             "tubePulseHz": 2.1,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "boardAnim": "spark_rain",
             "widePanelTakeoverHoldSec": 2.15,
             "boardFx": "fx_spark_1"
           }
@@ -6836,7 +10949,8 @@
             "tubePulseColor": "turquoise",
             "tubePulseHz": 1.2,
             "jewelPattern": "steady_progress",
-            "marqueeHz": 1.4
+            "marqueeHz": 1.4,
+            "boardAnim": "steam_vent"
           }
         }
       ]
@@ -6913,7 +11027,8 @@
             "tubePulseColor": "red",
             "tubePulseHz": 0.9,
             "jewelPattern": "off",
-            "marqueeHz": 1.0
+            "marqueeHz": 1.0,
+            "boardAnim": "redline_strobe"
           }
         }
       ],
@@ -7034,9 +11149,10 @@
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
             "marqueeHz": 2.0,
+            "boardAnim": "steam_vent",
             "widePanelTakeoverHoldSec": 2.2,
             "boardFx": "fx_spark_1",
-            "ballText": "TOTAL {total}"
+            "ballText": "+{total}"
           }
         }
       ],
@@ -7139,6 +11255,7 @@
             "tubePulseHz": 0.8,
             "jewelPattern": "off",
             "marqueeHz": 0.8,
+            "boardAnim": "redline_strobe",
             "widePanelTakeoverHoldSec": 2.4,
             "ballText": "BEST {best}"
           }
@@ -7262,6 +11379,7 @@
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "boardAnim": "spark_rain",
             "ballText": "{batch}"
           }
         }
@@ -7386,6 +11504,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "spark_rain",
             "ballText": "+{points}"
           }
         }
@@ -8426,6 +12545,7 @@
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
             "marqueeHz": 2.0,
+            "boardAnim": "thermometer_surge",
             "ballText": "+{points}"
           }
         }
@@ -8621,7 +12741,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 1.1,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 1.65,
@@ -8630,7 +12750,8 @@
             "tubePulseColor": "pink",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "lava_ripple"
           }
         }
       ]
@@ -8870,7 +12991,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 1.1,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 1.6,
@@ -8879,7 +13000,8 @@
             "tubePulseColor": "orange",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "spark_rain"
           }
         }
       ]
@@ -9244,6 +13366,7 @@
             "tubePulseHz": 1.7,
             "jewelPattern": "chase",
             "marqueeHz": 1.9,
+            "boardAnim": "lava_ripple",
             "ballText": "+{points}"
           }
         }
@@ -9378,6 +13501,7 @@
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "boardAnim": "thermometer_surge",
             "ballText": "ANVIL UP!"
           }
         }
@@ -9517,7 +13641,8 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
-            "ballText": "{batch} +{points}"
+            "boardAnim": "lava_ripple",
+            "ballText": "+{points} HOT!"
           }
         }
       ]
@@ -9623,6 +13748,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "redline_strobe",
             "ballText": "{batch}"
           }
         }
@@ -9708,6 +13834,7 @@
             "tubePulseHz": 1.2,
             "jewelPattern": "steady_progress",
             "marqueeHz": 1.4,
+            "boardAnim": "redline_strobe",
             "ballText": "{batch}"
           }
         }
@@ -9901,6 +14028,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "thermometer_surge",
             "widePanelTakeoverHoldSec": 2.35,
             "boardFx": "fx_eruption_ring",
             "ballText": "{heat}H+{temper}A={total_x}X"
@@ -10092,6 +14220,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "thermometer_surge",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring",
             "ballText": "{blend}B {heat}H+{temper}A"
@@ -10206,6 +14335,7 @@
             "tubePulseHz": 1.9,
             "jewelPattern": "chase",
             "marqueeHz": 2.0,
+            "boardAnim": "shatter_crack",
             "ballText": "+{points}"
           }
         }
@@ -10571,6 +14701,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "shatter_crack",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_spark_2",
             "ballText": "W{wave} +{points}"
@@ -10735,6 +14866,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "shatter_crack",
             "widePanelTakeoverHoldSec": 2.05,
             "boardFx": "fx_spark_1"
           }
@@ -10991,6 +15123,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "shatter_crack",
             "widePanelTakeoverHoldSec": 2.35,
             "boardFx": "fx_spark_2",
             "ballText": "WAVE {wave} ({left} LEFT)"
@@ -11137,6 +15270,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "shatter_crack",
             "widePanelTakeoverHoldSec": 2.1,
             "boardFx": "fx_spark_2"
           }
@@ -11232,7 +15366,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 1.05,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 1.05,
@@ -11241,7 +15375,8 @@
             "tubePulseColor": "orange",
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
-            "marqueeHz": 1.9
+            "marqueeHz": 1.9,
+            "boardAnim": "thermometer_surge"
           }
         }
       ],
@@ -11391,7 +15526,8 @@
             "tubePulseColor": "orange",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.2
+            "marqueeHz": 2.2,
+            "boardAnim": "thermometer_surge"
           }
         }
       ],
@@ -11650,6 +15786,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "supernova_ring",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_ripple",
             "ballText": "{balls} BALLS"
@@ -11795,6 +15932,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "supernova_ring",
             "widePanelTakeoverHoldSec": 2.25,
             "boardFx": "fx_spark_3",
             "ballText": "{balls} BALLS"
@@ -11943,6 +16081,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "supernova_ring",
             "widePanelTakeoverHoldSec": 2.15,
             "boardFx": "fx_ripple",
             "ballText": "{balls}B {temper}X ANVIL"
@@ -12052,7 +16191,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 0.62,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 0.62,
@@ -12061,7 +16200,8 @@
             "tubePulseColor": "orange",
             "tubePulseHz": 2.1,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.2
+            "marqueeHz": 2.2,
+            "boardAnim": "steam_vent"
           }
         }
       ],
@@ -12290,6 +16430,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "anvil_flash",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_spark_2",
             "ballText": "POT {pot}"
@@ -12464,6 +16605,7 @@
             "tubePulseHz": 2.1,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "boardAnim": "anvil_flash",
             "ballText": "POT {pot}"
           }
         }
@@ -12653,6 +16795,7 @@
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "anvil_flash",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring",
             "ballText": "POT {pot}"
@@ -12778,6 +16921,7 @@
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
+            "boardAnim": "spark_rain",
             "widePanelTakeoverHoldSec": 1.85,
             "boardFx": "fx_spark_1",
             "ballText": "{balls} BALLS"
@@ -12878,7 +17022,7 @@
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
             "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 0.0,
+            "stripHoldSec": 1.15,
             "stripReplacesScoreSec": 0.0,
             "t": 0.0,
             "seconds": 1.15,
@@ -12887,7 +17031,8 @@
             "tubePulseColor": "turquoise",
             "tubePulseHz": 1.2,
             "jewelPattern": "steady_progress",
-            "marqueeHz": 1.4
+            "marqueeHz": 1.4,
+            "boardAnim": "steam_vent"
           }
         }
       ]
@@ -13011,7 +17156,8 @@
             "tubePulseColor": "lemon",
             "tubePulseHz": 2.1,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "spark_rain"
           }
         }
       ],
@@ -13166,6 +17312,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
+            "boardAnim": "spark_rain",
             "widePanelTakeoverHoldSec": 2.15,
             "boardFx": "fx_eruption_ring"
           }
@@ -13283,7 +17430,8 @@
             "tubePulseColor": "turquoise",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.0
+            "marqueeHz": 2.0,
+            "boardAnim": "spark_rain"
           }
         }
       ],
@@ -13404,7 +17552,8 @@
             "tubePulseColor": "pink",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "lava_ripple"
           }
         }
       ],
@@ -13512,7 +17661,8 @@
             "tubePulseColor": "lemon",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "spark_rain"
           }
         }
       ],
@@ -13635,7 +17785,8 @@
             "tubePulseColor": "lemon",
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
-            "marqueeHz": 2.0
+            "marqueeHz": 2.0,
+            "boardAnim": "steam_vent"
           }
         }
       ]
@@ -13764,7 +17915,8 @@
             "tubePulseColor": "lemon",
             "tubePulseHz": 2.1,
             "jewelPattern": "chase_fast",
-            "marqueeHz": 2.1
+            "marqueeHz": 2.1,
+            "boardAnim": "steam_vent"
           }
         }
       ],
@@ -13864,7 +18016,8 @@
             "tubePulseColor": "turquoise",
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
-            "marqueeHz": 1.9
+            "marqueeHz": 1.9,
+            "boardAnim": "steam_vent"
           }
         }
       ],
@@ -14135,6 +18288,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "crown_flare",
             "widePanelTakeoverHoldSec": 2.35,
             "boardFx": "fx_eruption_ring"
           }
@@ -14480,6 +18634,7 @@
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "crown_flare",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring",
             "ballText": "{balls} BALLS"
@@ -14643,6 +18798,7 @@
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "crown_flare",
             "widePanelTakeoverHoldSec": 2.05,
             "boardFx": "fx_spark_2"
           }
@@ -14861,6 +19017,7 @@
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "crown_flare",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring"
           }
@@ -15010,9 +19167,10 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "supernova_ring",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_spark_1",
-            "ballText": "MEGA RAMPS {seconds}S"
+            "ballText": "RAMPS {seconds}S"
           }
         }
       ],
@@ -15166,6 +19324,7 @@
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
+            "boardAnim": "spark_rain",
             "widePanelTakeoverHoldSec": 2.18,
             "boardFx": "fx_spark_1"
           }
@@ -15322,6 +19481,7 @@
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
             "marqueeHz": 2.0,
+            "boardAnim": "crown_flare",
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring"
           }
@@ -15456,8 +19616,9 @@
             "tubePulseHz": 1.2,
             "jewelPattern": "steady_progress",
             "marqueeHz": 1.2,
+            "boardAnim": "redline_strobe",
             "widePanelTakeoverHoldSec": 2.35,
-            "ballText": "HAUL {total}"
+            "ballText": "{total}"
           }
         }
       ],

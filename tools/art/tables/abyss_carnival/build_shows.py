@@ -236,6 +236,196 @@ def build_presentation() -> dict:
             "octopusShowdownMode": "steady_jackpot_cheer",
             "octopusJackpotCheerSec": 1.5,
         },
+        "boardAnimations": {
+            "angler_maw_chomp": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
+                "loop": True,
+                "cycleSec": 1.20,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.82,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.30, "alphaScale": 0.50, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "maw_vortex", "sheet": "toy_anglerfish_throat", "frames": ["vortex_tunnel"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 0,
+                     "x": [[0.0, 0.16], [1.2, 0.16]], "y": [[0.0, 0.52], [1.2, 0.52]], "scale": [[0.0, 0.92], [0.6, 1.08], [1.2, 0.92]], "rotateDeg": [[0.0, 0.0], [1.2, 360.0]], "alpha": [[0.0, 0.55], [0.6, 0.78], [1.2, 0.55]], "tint": "cyan", "ease": "linear"},
+                    {"id": "maw_jaw", "sheet": "toy_anglerfish_jaw", "frames": ["jaw_hinged"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 1,
+                     "x": [[0.0, 0.16], [1.2, 0.16]], "y": [[0.0, 0.64], [0.35, 0.74], [0.65, 0.60], [1.2, 0.64]], "scale": [[0.0, 0.74], [0.35, 0.80], [1.2, 0.74]], "rotateDeg": [[0.0, -8.0], [0.35, 22.0], [0.65, -14.0], [1.2, -8.0]], "alpha": [[0.0, 0.90], [1.2, 0.90]], "tint": None, "ease": "easeOutBack"},
+                    {"id": "maw_body", "sheet": "toy_anglerfish_body", "frames": ["upper_canopy"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.15], [1.2, 0.15]], "y": [[0.0, 0.42], [0.35, 0.36], [0.65, 0.44], [1.2, 0.42]], "scale": [[0.0, 0.88], [0.35, 0.94], [1.2, 0.88]], "rotateDeg": [[0.0, 4.0], [0.35, -10.0], [0.65, 6.0], [1.2, 4.0]], "alpha": [[0.0, 0.92], [1.2, 0.92]], "tint": None, "ease": "easeOutCubic"},
+                    {"id": "maw_ripple_r", "sheet": "flashers_and_fx", "frames": ["fx_ripple"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.86], [1.2, 0.86]], "y": [[0.0, 0.50], [1.2, 0.50]], "scale": [[0.0, 0.45], [0.6, 1.15], [1.2, 0.45]], "rotateDeg": [[0.0, 0.0], [1.2, -180.0]], "alpha": [[0.0, 0.72], [0.6, 0.38], [1.2, 0.72]], "tint": "magenta", "ease": "easeOutQuad"},
+                ],
+            },
+            "ferris_carousel_spin": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.44},
+                "loop": True,
+                "cycleSec": 1.60,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.84,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.40, "alphaScale": 0.50, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "wheel_l", "sheet": "toy_ferris_wheel", "frames": ["wheel_ring"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 1,
+                     "x": [[0.0, 0.14], [1.6, 0.14]], "y": [[0.0, 0.52], [1.6, 0.52]], "scale": [[0.0, 1.12], [1.6, 1.12]], "rotateDeg": [[0.0, 0.0], [1.6, 180.0]], "alpha": [[0.0, 0.88], [1.6, 0.88]], "tint": None, "ease": "linear"},
+                    {"id": "wheel_r", "sheet": "toy_ferris_wheel", "frames": ["wheel_ring"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 1,
+                     "x": [[0.0, 0.86], [1.6, 0.86]], "y": [[0.0, 0.52], [1.6, 0.52]], "scale": [[0.0, 1.12], [1.6, 1.12]], "rotateDeg": [[0.0, 0.0], [1.6, -180.0]], "alpha": [[0.0, 0.88], [1.6, 0.88]], "tint": None, "ease": "linear"},
+                    {"id": "star_l", "sheet": "inserts", "frames": ["starburst"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 2,
+                     "x": [[0.0, 0.26], [0.8, 0.30], [1.6, 0.26]], "y": [[0.0, 0.24], [0.8, 0.78], [1.6, 0.24]], "scale": [[0.0, 0.34], [0.8, 0.46], [1.6, 0.34]], "rotateDeg": [[0.0, 0.0], [1.6, 180.0]], "alpha": [[0.0, 0.80], [0.8, 0.35], [1.6, 0.80]], "tint": "gold", "ease": "easeInOutSine"},
+                    {"id": "star_r", "sheet": "inserts", "frames": ["starburst"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 2,
+                     "x": [[0.0, 0.74], [0.8, 0.70], [1.6, 0.74]], "y": [[0.0, 0.78], [0.8, 0.24], [1.6, 0.78]], "scale": [[0.0, 0.46], [0.8, 0.34], [1.6, 0.46]], "rotateDeg": [[0.0, 0.0], [1.6, -180.0]], "alpha": [[0.0, 0.35], [0.8, 0.80], [1.6, 0.35]], "tint": "magenta", "ease": "easeInOutSine"},
+                ],
+            },
+            "octopus_ringmaster_cheer": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
+                "loop": True,
+                "cycleSec": 1.10,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.82,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.25, "alphaScale": 0.50, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "octo_l", "sheet": "char_octopus", "frames": ["idle", "jackpot_cheer"], "frameRateHz": 3.6, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.14], [0.55, 0.16], [1.1, 0.14]], "y": [[0.0, 0.58], [0.55, 0.46], [1.1, 0.58]], "scale": [[0.0, 0.90], [0.55, 1.00], [1.1, 0.90]], "rotateDeg": [[0.0, -6.0], [0.55, 7.0], [1.1, -6.0]], "alpha": [[0.0, 0.92], [1.1, 0.92]], "tint": None, "ease": "easeOutBack"},
+                    {"id": "octo_r", "sheet": "char_octopus", "frames": ["jackpot_cheer", "idle"], "frameRateHz": 3.6, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.86], [0.55, 0.84], [1.1, 0.86]], "y": [[0.0, 0.46], [0.55, 0.58], [1.1, 0.46]], "scale": [[0.0, 1.00], [0.55, 0.90], [1.1, 1.00]], "rotateDeg": [[0.0, 7.0], [0.55, -6.0], [1.1, 7.0]], "alpha": [[0.0, 0.92], [1.1, 0.92]], "tint": None, "ease": "easeOutBack"},
+                    {"id": "spark_c", "sheet": "flashers_and_fx", "frames": ["fx_spark_1"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.24], [1.1, 0.76]], "y": [[0.0, 0.26], [0.55, 0.18], [1.1, 0.26]], "scale": [[0.0, 0.40], [0.55, 0.62], [1.1, 0.40]], "rotateDeg": [[0.0, 0.0], [1.1, 220.0]], "alpha": [[0.0, 0.15], [0.55, 0.68], [1.1, 0.15]], "tint": "gold", "ease": "easeInOutSine"},
+                ],
+            },
+            "kraken_spire_erupt": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
+                "loop": True,
+                "cycleSec": 1.25,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.82,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.50, "alphaScale": 0.52, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "ring_bg", "sheet": "flashers_and_fx", "frames": ["fx_jackpot_ring"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 0,
+                     "x": [[0.0, 0.50], [1.25, 0.50]], "y": [[0.0, 0.52], [1.25, 0.52]], "scale": [[0.0, 0.50], [0.85, 1.45], [1.25, 1.65]], "rotateDeg": [[0.0, 0.0], [1.25, 120.0]], "alpha": [[0.0, 0.62], [0.85, 0.28], [1.25, 0.0]], "tint": "cyan", "ease": "easeOutQuart"},
+                    {"id": "spire_l", "sheet": "toy_rising_kraken", "frames": ["hatch_open_glow", "spire_emerging", "spire_up_idle", "spire_up_hit"], "frameRateHz": 3.4, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.15], [1.25, 0.15]], "y": [[0.0, 0.90], [0.42, 0.50], [1.25, 0.50]], "scale": [[0.0, 0.72], [0.42, 0.98], [1.25, 0.96]], "rotateDeg": [[0.0, 0.0], [1.25, 0.0]], "alpha": [[0.0, 0.65], [0.30, 0.95], [1.25, 0.95]], "tint": None, "ease": "easeOutBack"},
+                    {"id": "spire_r", "sheet": "toy_rising_kraken", "frames": ["hatch_open_glow", "spire_emerging", "spire_up_idle", "spire_up_hit"], "frameRateHz": 3.4, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.85], [1.25, 0.85]], "y": [[0.0, 0.90], [0.42, 0.50], [1.25, 0.50]], "scale": [[0.0, 0.72], [0.42, 0.98], [1.25, 0.96]], "rotateDeg": [[0.0, 0.0], [1.25, 0.0]], "alpha": [[0.0, 0.65], [0.30, 0.95], [1.25, 0.95]], "tint": None, "ease": "easeOutBack"},
+                ],
+            },
+            "jelly_rave_bounce": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.44},
+                "loop": True,
+                "cycleSec": 1.00,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.80,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.25, "alphaScale": 0.48, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "jelly_cyan", "sheet": "bumper_jelly", "frames": ["cyan_idle", "cyan_hit"], "frameRateHz": 4.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.14], [1.0, 0.14]], "y": [[0.0, 0.56], [0.5, 0.42], [1.0, 0.56]], "scale": [[0.0, 0.74], [0.5, 0.88], [1.0, 0.74]], "rotateDeg": [[0.0, -8.0], [0.5, 8.0], [1.0, -8.0]], "alpha": [[0.0, 0.90], [1.0, 0.90]], "tint": None, "ease": "easeInOutSine"},
+                    {"id": "jelly_mag", "sheet": "bumper_jelly", "frames": ["magenta_hit", "magenta_idle"], "frameRateHz": 4.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.86], [1.0, 0.86]], "y": [[0.0, 0.42], [0.5, 0.56], [1.0, 0.42]], "scale": [[0.0, 0.88], [0.5, 0.74], [1.0, 0.88]], "rotateDeg": [[0.0, 8.0], [0.5, -8.0], [1.0, 8.0]], "alpha": [[0.0, 0.90], [1.0, 0.90]], "tint": None, "ease": "easeInOutSine"},
+                    {"id": "jelly_lime", "sheet": "bumper_jelly", "frames": ["lime_idle", "lime_hit"], "frameRateHz": 4.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.28], [1.0, 0.72]], "y": [[0.0, 0.76], [0.5, 0.24], [1.0, 0.76]], "scale": [[0.0, 0.42], [0.5, 0.54], [1.0, 0.42]], "rotateDeg": [[0.0, 0.0], [1.0, 45.0]], "alpha": [[0.0, 0.25], [0.5, 0.52], [1.0, 0.25]], "tint": None, "ease": "easeInOutSine"},
+                ],
+            },
+            "prism_surge_beam": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
+                "loop": True,
+                "cycleSec": 1.00,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.80,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.30, "alphaScale": 0.48, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "beam_top", "sheet": "flashers_and_fx", "frames": ["fx_comet_trail"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.08], [1.0, 0.96]], "y": [[0.0, 0.24], [1.0, 0.24]], "scale": [[0.0, 0.52], [0.5, 0.72], [1.0, 0.48]], "rotateDeg": [[0.0, 0.0], [1.0, 0.0]], "alpha": [[0.0, 0.15], [0.45, 0.78], [1.0, 0.0]], "tint": "lime", "ease": "easeOutCubic"},
+                    {"id": "beam_bot", "sheet": "flashers_and_fx", "frames": ["fx_comet_trail"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.92], [1.0, 0.04]], "y": [[0.0, 0.78], [1.0, 0.78]], "scale": [[0.0, 0.52], [0.5, 0.72], [1.0, 0.48]], "rotateDeg": [[0.0, 180.0], [1.0, 180.0]], "alpha": [[0.0, 0.15], [0.45, 0.78], [1.0, 0.0]], "tint": "cyan", "ease": "easeOutCubic"},
+                    {"id": "prism_l", "sheet": "captive_prism", "frames": ["idle", "hit_flare"], "frameRateHz": 5.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.14], [1.0, 0.14]], "y": [[0.0, 0.50], [1.0, 0.50]], "scale": [[0.0, 0.66], [0.5, 0.80], [1.0, 0.66]], "rotateDeg": [[0.0, 0.0], [1.0, 360.0]], "alpha": [[0.0, 0.92], [1.0, 0.92]], "tint": None, "ease": "linear"},
+                    {"id": "prism_r", "sheet": "captive_prism", "frames": ["hit_flare", "idle"], "frameRateHz": 5.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.86], [1.0, 0.86]], "y": [[0.0, 0.50], [1.0, 0.50]], "scale": [[0.0, 0.80], [0.5, 0.66], [1.0, 0.80]], "rotateDeg": [[0.0, 0.0], [1.0, -360.0]], "alpha": [[0.0, 0.92], [1.0, 0.92]], "tint": None, "ease": "linear"},
+                ],
+            },
+            "starfish_ticket_spin": {
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.42},
+                "loop": True,
+                "cycleSec": 1.20,
+                "portraitStripEnabled": False,
+                "portraitStripScaleMul": 0.80,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.20, "alphaScale": 0.50, "fadeInSec": 0.20, "fadeOutSec": 0.20},
+                "sprites": [
+                    {"id": "starfish_l", "sheet": "spinner_starfish", "frames": ["rot_0", "rot_30", "rot_60", "rot_90", "rot_120", "rot_150"], "frameRateHz": 10.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.14], [1.2, 0.14]], "y": [[0.0, 0.50], [1.2, 0.50]], "scale": [[0.0, 0.78], [0.6, 0.88], [1.2, 0.78]], "rotateDeg": [[0.0, 0.0], [1.2, 0.0]], "alpha": [[0.0, 0.92], [1.2, 0.92]], "tint": None, "ease": "linear"},
+                    {"id": "booth_r", "sheet": "toy_ticket_booth", "frames": ["canopy"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.86], [1.2, 0.86]], "y": [[0.0, 0.52], [0.6, 0.46], [1.2, 0.52]], "scale": [[0.0, 0.86], [0.6, 0.94], [1.2, 0.86]], "rotateDeg": [[0.0, -4.0], [0.6, 4.0], [1.2, -4.0]], "alpha": [[0.0, 0.90], [1.2, 0.90]], "tint": None, "ease": "easeInOutSine"},
+                    {"id": "tkt_glow", "sheet": "inserts", "frames": ["ticket_rect"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.24], [1.2, 0.76]], "y": [[0.0, 0.24], [1.2, 0.24]], "scale": [[0.0, 0.36], [0.6, 0.46], [1.2, 0.36]], "rotateDeg": [[0.0, -12.0], [1.2, 12.0]], "alpha": [[0.0, 0.20], [0.6, 0.65], [1.2, 0.20]], "tint": "gold", "ease": "easeInOutSine"},
+                ],
+            },
+            "abyssal_finale_parade": {
+                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "layering": "flanking_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.50},
+                "loop": True,
+                "cycleSec": 1.40,
+                "portraitStripEnabled": True,
+                "portraitStripScaleMul": 0.80,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.45, "alphaScale": 0.52, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "finale_ring", "sheet": "flashers_and_fx", "frames": ["fx_jackpot_ring"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 0,
+                     "x": [[0.0, 0.50], [1.4, 0.50]], "y": [[0.0, 0.50], [1.4, 0.50]], "scale": [[0.0, 0.60], [0.7, 1.50], [1.4, 0.60]], "rotateDeg": [[0.0, 0.0], [1.4, 180.0]], "alpha": [[0.0, 0.48], [0.7, 0.68], [1.4, 0.48]], "tint": "gold", "ease": "easeInOutSine"},
+                    {"id": "finale_wheel", "sheet": "toy_ferris_wheel", "frames": ["wheel_ring"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 1,
+                     "x": [[0.0, 0.50], [1.4, 0.50]], "y": [[0.0, 0.55], [1.4, 0.55]], "scale": [[0.0, 1.24], [1.4, 1.24]], "rotateDeg": [[0.0, 0.0], [1.4, 140.0]], "alpha": [[0.0, 0.34], [1.4, 0.34]], "tint": None, "ease": "linear"},
+                    {"id": "finale_octo", "sheet": "char_octopus", "frames": ["jackpot_cheer"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.14], [1.4, 0.14]], "y": [[0.0, 0.56], [0.7, 0.44], [1.4, 0.56]], "scale": [[0.0, 0.94], [0.7, 1.04], [1.4, 0.94]], "rotateDeg": [[0.0, -5.0], [0.7, 6.0], [1.4, -5.0]], "alpha": [[0.0, 0.94], [1.4, 0.94]], "tint": None, "ease": "easeInOutSine"},
+                    {"id": "finale_maw", "sheet": "toy_anglerfish_body", "frames": ["upper_canopy"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "alpha", "zOrder": 2,
+                     "x": [[0.0, 0.86], [1.4, 0.86]], "y": [[0.0, 0.48], [0.7, 0.42], [1.4, 0.48]], "scale": [[0.0, 0.90], [0.7, 0.98], [1.4, 0.90]], "rotateDeg": [[0.0, 6.0], [0.7, -8.0], [1.4, 6.0]], "alpha": [[0.0, 0.94], [1.4, 0.94]], "tint": None, "ease": "easeInOutSine"},
+                ],
+            },
+            "reef_wave_sweep": {
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
+                "layering": "behind_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.40},
+                "loop": True,
+                "cycleSec": 1.30,
+                "portraitStripEnabled": False,
+                "portraitStripScaleMul": 0.80,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.35, "alphaScale": 0.45, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "wave_l", "sheet": "flashers_and_fx", "frames": ["fx_ripple"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 0,
+                     "x": [[0.0, 0.18], [1.3, 0.30]], "y": [[0.0, 0.50], [1.3, 0.50]], "scale": [[0.0, 0.45], [1.3, 1.30]], "rotateDeg": [[0.0, 0.0], [1.3, 90.0]], "alpha": [[0.0, 0.65], [1.3, 0.0]], "tint": "aqua", "ease": "easeOutQuad"},
+                    {"id": "wave_r", "sheet": "flashers_and_fx", "frames": ["fx_ripple"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 0,
+                     "x": [[0.0, 0.82], [1.3, 0.70]], "y": [[0.0, 0.50], [1.3, 0.50]], "scale": [[0.0, 0.45], [1.3, 1.30]], "rotateDeg": [[0.0, 0.0], [1.3, -90.0]], "alpha": [[0.0, 0.65], [1.3, 0.0]], "tint": "cyan", "ease": "easeOutQuad"},
+                    {"id": "shell_l", "sheet": "inserts", "frames": ["shell"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.14], [1.3, 0.14]], "y": [[0.0, 0.60], [0.65, 0.40], [1.3, 0.60]], "scale": [[0.0, 0.48], [1.3, 0.48]], "rotateDeg": [[0.0, -10.0], [0.65, 10.0], [1.3, -10.0]], "alpha": [[0.0, 0.72], [1.3, 0.72]], "tint": "aqua", "ease": "easeInOutSine"},
+                    {"id": "shell_r", "sheet": "inserts", "frames": ["shell"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.86], [1.3, 0.86]], "y": [[0.0, 0.40], [0.65, 0.60], [1.3, 0.40]], "scale": [[0.0, 0.48], [1.3, 0.48]], "rotateDeg": [[0.0, 10.0], [0.65, -10.0], [1.3, 10.0]], "alpha": [[0.0, 0.72], [1.3, 0.72]], "tint": "cyan", "ease": "easeInOutSine"},
+                ],
+            },
+            "abyss_short_blackout": {
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
+                "layering": "behind_text",
+                "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.44},
+                "loop": True,
+                "cycleSec": 1.10,
+                "portraitStripEnabled": False,
+                "portraitStripScaleMul": 0.80,
+                "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.20, "alphaScale": 0.35, "fadeInSec": 0.22, "fadeOutSec": 0.22},
+                "sprites": [
+                    {"id": "short_l", "sheet": "flashers_and_fx", "frames": ["fx_spark_2"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.16], [1.1, 0.16]], "y": [[0.0, 0.46], [0.55, 0.56], [1.1, 0.46]], "scale": [[0.0, 0.78], [0.45, 0.42], [1.1, 0.78]], "rotateDeg": [[0.0, 0.0], [1.1, 90.0]], "alpha": [[0.0, 0.78], [0.45, 0.15], [1.1, 0.78]], "tint": "red", "ease": "easeOutQuad"},
+                    {"id": "short_r", "sheet": "flashers_and_fx", "frames": ["fx_spark_2"], "frameRateHz": 0.0, "sizeMode": "window_height", "blend": "additive", "zOrder": 1,
+                     "x": [[0.0, 0.84], [1.1, 0.84]], "y": [[0.0, 0.56], [0.55, 0.46], [1.1, 0.56]], "scale": [[0.0, 0.42], [0.55, 0.78], [1.1, 0.42]], "rotateDeg": [[0.0, 0.0], [1.1, -90.0]], "alpha": [[0.0, 0.15], [0.55, 0.78], [1.1, 0.15]], "tint": "amber", "ease": "easeOutQuad"},
+                ],
+            },
+        },
     }
 
 
@@ -629,7 +819,14 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "mystery_step_2": "MYSTERY!",
         "mystery_step_4": "MYSTERY!",
         "mode_ready_beacon": "-> BOOTH!",
-        "pod_lit_step": "POD LIT",
+        "pod_lit_step": "{left} LEFT",
+        "skill_shot_super_armed": "RAMP {seconds}S",
+        "attract": "LAUNCH!",
+        "ball_serve": "LAUNCH!",
+        "jaw_drop_hit": "J-A-W!",
+        "ramp_abyss_run": "ABYSS!",
+        "ramp_coaster_run": "COASTER!",
+        "kraken_tower_hit": "+{points}",
         "voltage_end": "SURGE END",
         "tilt_warning_1": "1ST WARN",
         "tilt_warning_2": "NO NUDGE!",
@@ -687,12 +884,31 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "game_over_curtain": "SCORE {total}",
         "tilt_blackout": "BONUS LOST",
     }
-    directional_two_phase_ids = {
-        "mystery_lit", "mode_ready_beacon", "bank_ride_complete",
-        "lock_1_captured", "lock_2_captured", "extra_ball_lit",
-        "bank_jaw_complete", "pod_lit_step", "mode_lit_jelly_rave",
-        "skill_shot_super_armed",
-    }
+    # v2.7 canonical rule: ALL P5-6 strip_banner shows stay strictly single_phase_only (1.1-1.4 s) — zero mid-banner text flips!
+    # Map every Abyss Carnival HUD show to one of its 10 bespoke 120 Hz bioluminescent boardAnimations!
+    def _pick_board_anim(sid: str) -> str | None:
+        if any(k in sid for k in ("wizard", "add_ball", "shoot_again")):
+            return "abyssal_finale_parade"
+        if any(k in sid for k in ("maw", "lock_1", "lock_2", "jaw")):
+            return "angler_maw_chomp"
+        if any(k in sid for k in ("ferris", "pod_lit", "diverter", "coaster")):
+            return "ferris_carousel_spin"
+        if any(k in sid for k in ("kraken", "tower")):
+            return "kraken_spire_erupt"
+        if any(k in sid for k in ("showdown", "combo_grand", "extra_ball", "mystery", "mode_ready", "bank_ride")):
+            return "octopus_ringmaster_cheer"
+        if any(k in sid for k in ("jelly_rave", "coral_rush", "reef_surge")):
+            return "jelly_rave_bounce"
+        if any(k in sid for k in ("voltage", "prism_surge", "combo_1", "combo_2", "combo_3")):
+            return "prism_surge_beam"
+        if any(k in sid for k in ("ticket_blitz", "skill_shot", "bank_tick")):
+            return "starfish_ticket_spin"
+        if any(k in sid for k in ("tilt", "drain", "game_over", "multiball_end", "mode_timeout")):
+            return "abyss_short_blackout"
+        if any(k in sid for k in ("abyss_dive", "ball_save", "kickback", "trench_sweep", "bonus_tally", "ramp_abyss", "post_reef", "table_start")):
+            return "reef_wave_sweep"
+        return None
+
     for sh in shows:
         prio = int(sh.get("priority", 4))
         sid = sh["id"]
@@ -709,21 +925,18 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
             trans = "wipe_left" if prio == 6 else "vertical_flip"
             rep_score = True
             wide_hold = min(1.6, max(1.15, float(sh["seconds"]) * 0.85))
-            if sid in directional_two_phase_ids:
-                strip_hold = min(1.8, max(1.5, float(sh["seconds"]) * 0.92))
-                phase_mode = "even_50_50_two_phase_split"
-            else:
-                strip_hold = min(1.4, max(1.1, float(sh["seconds"]) * 0.80))
-                phase_mode = "single_phase_only"
+            strip_hold = min(1.4, max(1.1, float(sh["seconds"]) * 0.80))
+            phase_mode = "single_phase_only"
             bfx = "fx_spark_1" if prio == 6 else None
         else:
             bmode = "message_bay"
             trans = "fade"
             rep_score = False
             wide_hold = min(1.2, float(sh["seconds"]))
-            strip_hold = min(1.1, float(sh["seconds"]))
+            strip_hold = 1.2 if sid in ("attract", "ball_serve") else min(1.1, float(sh["seconds"]))
             phase_mode = "single_phase_only"
             bfx = None
+        banim = _pick_board_anim(sid)
         for tr in sh.get("tracks") or []:
             if "message" in tr and isinstance(tr["message"], dict):
                 m = tr["message"]
@@ -766,6 +979,8 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
                     m["stripBadge"] = "GO!"
                 if bfx:
                     m["boardFx"] = bfx
+                if banim:
+                    m["boardAnim"] = banim
     return shows
 
 
