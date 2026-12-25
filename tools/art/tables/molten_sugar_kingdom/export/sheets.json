@@ -134,6 +134,7 @@
       ],
       "columns": 4,
       "anchor": "bottom_centre",
+      "compressionMode": "continuous_y_scale",
       "frameOrder": [
         "spring_rest",
         "spring_pull_1",
@@ -141,6 +142,7 @@
         "spring_pull_3"
       ],
       "timing": {
+        "mode": "continuous_y_scale",
         "pullThresholds": [
           0.0,
           0.33,
@@ -148,7 +150,7 @@
           0.9
         ]
       },
-      "trigger": "launch_pull_fraction discrete spring compression step"
+      "trigger": "launch_pull_fraction continuous spring compression (consistent forged-copper/steel coil diameter)"
     },
     "bumper_candy": {
       "file": "bumper_candy.png",
@@ -418,6 +420,27 @@
       },
       "trigger": "hole_cauldron_pour batch pour & royal blend"
     },
+    "toy_cauldron_over": {
+      "file": "toy_cauldron_over.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        116,
+        108
+      ],
+      "cellPixels": [
+        464,
+        432
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "pulseHz": 1.2
+      },
+      "trigger": "front copper cauldron rim & molten-drip lip occluding plunging balls (zLayer 82)"
+    },
     "toy_peppermint_gear": {
       "file": "toy_peppermint_gear.png",
       "layer": "under_ball",
@@ -540,6 +563,30 @@
       },
       "trigger": "always_visible_over_playfield_balls"
     },
+    "ramp_licorice_spiral_over": {
+      "file": "ramp_licorice_spiral_over.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        324,
+        336
+      ],
+      "cellPixels": [
+        1296,
+        1344
+      ],
+      "columns": 1,
+      "anchor": [
+        302,
+        142
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "front copper entry & exit bell collars + glossy upper rail highlights (zLayer 60)"
+    },
     "rail_caramel_cross": {
       "file": "rail_caramel_cross.png",
       "layer": "over_ball",
@@ -564,6 +611,30 @@
       },
       "trigger": "always_visible_over_playfield_balls"
     },
+    "rail_caramel_cross_over": {
+      "file": "rail_caramel_cross_over.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        42,
+        452
+      ],
+      "cellPixels": [
+        168,
+        1808
+      ],
+      "columns": 1,
+      "anchor": [
+        578,
+        276
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "upper gold/copper wireform catch collars leaving lower open tips unobstructed (zLayer 40)"
+    },
     "ramp_cauldron_jump": {
       "file": "ramp_cauldron_jump.png",
       "layer": "over_ball",
@@ -587,6 +658,30 @@
         "mode": "static_overhead_track"
       },
       "trigger": "always_visible_over_playfield_balls"
+    },
+    "ramp_cauldron_jump_over": {
+      "file": "ramp_cauldron_jump_over.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        336,
+        230
+      ],
+      "cellPixels": [
+        1344,
+        920
+      ],
+      "columns": 1,
+      "anchor": [
+        188,
+        230
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "front copper entry trumpet collar & sculpted turquoise-crystal side rails (zLayer 80)"
     },
     "inserts": {
       "file": "inserts.png",

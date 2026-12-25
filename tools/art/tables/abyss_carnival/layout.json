@@ -1846,7 +1846,170 @@
       "subwayTo": "hole_geyser_vuk",
       "ejectDelayMs": 850,
       "maxLockedBalls": 3,
-      "requiresDropBank": "jaw"
+      "requiresDropBank": "jaw",
+      "ballHandling": {
+        "totalHoldSec": 0.85,
+        "capture": {
+          "type": "hole_capture",
+          "speedMode": "fixedDuration",
+          "durationSec": 0.08,
+          "easing": "easeOutCubic",
+          "continueFromVelocity": false,
+          "zCurve": [
+            {
+              "t": 0.0,
+              "z": 0.0
+            },
+            {
+              "t": 0.55,
+              "z": -0.22
+            },
+            {
+              "t": 1.0,
+              "z": -0.4
+            }
+          ],
+          "zLayerCurve": [
+            {
+              "t": 0.0,
+              "zLayer": 20
+            },
+            {
+              "t": 0.35,
+              "zLayer": 15
+            }
+          ],
+          "scaleCurve": [
+            {
+              "t": 0.0,
+              "scale": 1.0
+            },
+            {
+              "t": 1.0,
+              "scale": 1.0
+            }
+          ],
+          "alphaCurve": [
+            {
+              "t": 0.0,
+              "alpha": 1.0
+            },
+            {
+              "t": 0.65,
+              "alpha": 0.65
+            },
+            {
+              "t": 1.0,
+              "alpha": 0.0
+            }
+          ],
+          "tintCurve": [
+            {
+              "t": 0.0,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            },
+            {
+              "t": 1.0,
+              "color": "#0A2A4A",
+              "mix": 0.65
+            }
+          ],
+          "clipCircle": {
+            "center": [
+              404.0,
+              376.0
+            ],
+            "radius": 18.0
+          },
+          "events": [],
+          "startFromBallPosition": true,
+          "targetPos": [
+            404.0,
+            376.0
+          ],
+          "entryVelocityBlend": "preserveEntryVelocity"
+        },
+        "undergroundHold": {
+          "type": "subway_underground",
+          "durationSec": 0.77,
+          "ballHidden": true,
+          "subwayPath": [
+            [
+              404.0,
+              376.0
+            ],
+            [
+              270.0,
+              392.0
+            ],
+            [
+              134.0,
+              396.0
+            ]
+          ],
+          "travelSound": "sfx_subway_rumble",
+          "destinationTelegraphStartFrac": 0.72,
+          "destinationFx": {
+            "kind": "subway_pulse",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_ripple",
+              "fx_jackpot_ring"
+            ],
+            "color": "#45F5FF",
+            "pos": [
+              134.0,
+              396.0
+            ],
+            "scaleStart": 0.5,
+            "scaleEnd": 1.05,
+            "alphaStart": 0.9,
+            "alphaEnd": 0.0,
+            "durationSec": 0.2,
+            "blend": "additive",
+            "zLayer": 90
+          },
+          "events": [
+            {
+              "t": 0.08,
+              "sound": "sfx_subway_rumble",
+              "gain": 0.74
+            },
+            {
+              "t": 0.72,
+              "fx": {
+                "kind": "subway_pulse",
+                "sheet": "flashers_and_fx",
+                "frames": [
+                  "fx_ripple",
+                  "fx_jackpot_ring"
+                ],
+                "color": "#45F5FF",
+                "pos": [
+                  134.0,
+                  396.0
+                ],
+                "scaleStart": 0.5,
+                "scaleEnd": 1.05,
+                "alphaStart": 0.9,
+                "alphaEnd": 0.0,
+                "durationSec": 0.2,
+                "blend": "additive",
+                "zLayer": 90
+              },
+              "lampPulse": {
+                "ids": [
+                  "lamp_geyser_ready"
+                ],
+                "color": "#45F5FF",
+                "peak": 0.92,
+                "durationSec": 0.2
+              }
+            }
+          ]
+        }
+      }
     },
     {
       "id": "hole_geyser_vuk",
@@ -1861,7 +2024,432 @@
         0.95
       ],
       "ejectSpeed": 340.0,
-      "feedsFlipper": "flip_upper_left"
+      "feedsFlipper": "flip_upper_left",
+      "ballHandling": {
+        "totalHoldSec": 0.35,
+        "capture": {
+          "type": "hole_capture",
+          "speedMode": "fixedDuration",
+          "durationSec": 0.06,
+          "easing": "easeOutCubic",
+          "continueFromVelocity": false,
+          "zCurve": [
+            {
+              "t": 0.0,
+              "z": 0.0
+            },
+            {
+              "t": 0.55,
+              "z": -0.2
+            },
+            {
+              "t": 1.0,
+              "z": -0.38
+            }
+          ],
+          "zLayerCurve": [
+            {
+              "t": 0.0,
+              "zLayer": 20
+            },
+            {
+              "t": 0.35,
+              "zLayer": 15
+            }
+          ],
+          "scaleCurve": [
+            {
+              "t": 0.0,
+              "scale": 1.0
+            },
+            {
+              "t": 1.0,
+              "scale": 1.0
+            }
+          ],
+          "alphaCurve": [
+            {
+              "t": 0.0,
+              "alpha": 1.0
+            },
+            {
+              "t": 0.65,
+              "alpha": 0.6
+            },
+            {
+              "t": 1.0,
+              "alpha": 0.0
+            }
+          ],
+          "tintCurve": [
+            {
+              "t": 0.0,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            },
+            {
+              "t": 1.0,
+              "color": "#0A2A4A",
+              "mix": 0.6
+            }
+          ],
+          "clipCircle": {
+            "center": [
+              134.0,
+              396.0
+            ],
+            "radius": 16.0
+          },
+          "events": [],
+          "startFromBallPosition": true,
+          "targetPos": [
+            134.0,
+            396.0
+          ],
+          "entryVelocityBlend": "preserveEntryVelocity"
+        },
+        "undergroundHold": {
+          "type": "subway_underground",
+          "durationSec": 0.11,
+          "ballHidden": true,
+          "destinationFx": {
+            "kind": "subway_pulse",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_ripple",
+              "fx_jackpot_ring"
+            ],
+            "color": "#45F5FF",
+            "pos": [
+              134.0,
+              396.0
+            ],
+            "scaleStart": 0.5,
+            "scaleEnd": 1.05,
+            "alphaStart": 0.9,
+            "alphaEnd": 0.0,
+            "durationSec": 0.18,
+            "blend": "additive",
+            "zLayer": 90
+          },
+          "events": [
+            {
+              "t": 0.0,
+              "fx": {
+                "kind": "subway_pulse",
+                "sheet": "flashers_and_fx",
+                "frames": [
+                  "fx_ripple",
+                  "fx_jackpot_ring"
+                ],
+                "color": "#45F5FF",
+                "pos": [
+                  134.0,
+                  396.0
+                ],
+                "scaleStart": 0.5,
+                "scaleEnd": 1.05,
+                "alphaStart": 0.9,
+                "alphaEnd": 0.0,
+                "durationSec": 0.18,
+                "blend": "additive",
+                "zLayer": 90
+              },
+              "lampPulse": {
+                "ids": [
+                  "lamp_geyser_ready"
+                ],
+                "color": "#45F5FF",
+                "peak": 0.92,
+                "durationSec": 0.16
+              }
+            }
+          ]
+        },
+        "eject": {
+          "type": "vuk_lift_eject",
+          "speedMode": "fixedDuration",
+          "durationSec": 0.18,
+          "easing": "easeOutQuad",
+          "continueFromVelocity": true,
+          "velocityDriftScale": 1.0,
+          "zCurve": [
+            {
+              "t": 0.0,
+              "z": -0.38
+            },
+            {
+              "t": 0.32,
+              "z": 0.44
+            },
+            {
+              "t": 0.72,
+              "z": 0.22
+            },
+            {
+              "t": 1.0,
+              "z": 0.0
+            }
+          ],
+          "zLayerCurve": [
+            {
+              "t": 0.0,
+              "zLayer": 15
+            },
+            {
+              "t": 0.2,
+              "zLayer": 35
+            },
+            {
+              "t": 0.82,
+              "zLayer": 20
+            }
+          ],
+          "scaleCurve": [
+            {
+              "t": 0.0,
+              "scale": 1.0
+            },
+            {
+              "t": 0.35,
+              "scale": 1.04
+            },
+            {
+              "t": 1.0,
+              "scale": 1.0
+            }
+          ],
+          "alphaCurve": [
+            {
+              "t": 0.0,
+              "alpha": 0.0
+            },
+            {
+              "t": 0.106,
+              "alpha": 1.0
+            },
+            {
+              "t": 1.0,
+              "alpha": 1.0
+            }
+          ],
+          "tintCurve": [
+            {
+              "t": 0.0,
+              "color": "#45F5FF",
+              "mix": 0.35
+            },
+            {
+              "t": 0.45,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            },
+            {
+              "t": 1.0,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            }
+          ],
+          "events": [
+            {
+              "t": 0.2,
+              "fx": {
+                "kind": "splash_burst",
+                "sheet": "flashers_and_fx",
+                "frames": [
+                  "fx_jackpot_ring",
+                  "fx_spark_1",
+                  "fx_spark_2"
+                ],
+                "color": "#45F5FF",
+                "pos": [
+                  134.0,
+                  396.0
+                ],
+                "scaleStart": 0.6,
+                "scaleEnd": 1.2,
+                "alphaStart": 0.92,
+                "alphaEnd": 0.0,
+                "durationSec": 0.2,
+                "blend": "additive",
+                "zLayer": 90
+              }
+            }
+          ]
+        },
+        "subwayArrival": {
+          "totalSec": 0.35,
+          "telegraph": {
+            "type": "subway_underground",
+            "durationSec": 0.15,
+            "ballHidden": true,
+            "destinationFx": {
+              "kind": "subway_pulse",
+              "sheet": "flashers_and_fx",
+              "frames": [
+                "fx_ripple",
+                "fx_jackpot_ring"
+              ],
+              "color": "#45F5FF",
+              "pos": [
+                134.0,
+                396.0
+              ],
+              "scaleStart": 0.5,
+              "scaleEnd": 1.05,
+              "alphaStart": 0.9,
+              "alphaEnd": 0.0,
+              "durationSec": 0.18,
+              "blend": "additive",
+              "zLayer": 90
+            },
+            "events": [
+              {
+                "t": 0.0,
+                "fx": {
+                  "kind": "subway_pulse",
+                  "sheet": "flashers_and_fx",
+                  "frames": [
+                    "fx_ripple",
+                    "fx_jackpot_ring"
+                  ],
+                  "color": "#45F5FF",
+                  "pos": [
+                    134.0,
+                    396.0
+                  ],
+                  "scaleStart": 0.5,
+                  "scaleEnd": 1.05,
+                  "alphaStart": 0.9,
+                  "alphaEnd": 0.0,
+                  "durationSec": 0.18,
+                  "blend": "additive",
+                  "zLayer": 90
+                },
+                "lampPulse": {
+                  "ids": [
+                    "lamp_geyser_ready"
+                  ],
+                  "color": "#45F5FF",
+                  "peak": 0.95,
+                  "durationSec": 0.18
+                }
+              }
+            ]
+          },
+          "eject": {
+            "type": "vuk_lift_eject",
+            "speedMode": "fixedDuration",
+            "durationSec": 0.2,
+            "easing": "easeOutQuad",
+            "continueFromVelocity": true,
+            "velocityDriftScale": 1.0,
+            "zCurve": [
+              {
+                "t": 0.0,
+                "z": -0.4
+              },
+              {
+                "t": 0.3,
+                "z": 0.48
+              },
+              {
+                "t": 0.72,
+                "z": 0.24
+              },
+              {
+                "t": 1.0,
+                "z": 0.0
+              }
+            ],
+            "zLayerCurve": [
+              {
+                "t": 0.0,
+                "zLayer": 15
+              },
+              {
+                "t": 0.18,
+                "zLayer": 35
+              },
+              {
+                "t": 0.84,
+                "zLayer": 20
+              }
+            ],
+            "scaleCurve": [
+              {
+                "t": 0.0,
+                "scale": 1.0
+              },
+              {
+                "t": 0.35,
+                "scale": 1.05
+              },
+              {
+                "t": 1.0,
+                "scale": 1.0
+              }
+            ],
+            "alphaCurve": [
+              {
+                "t": 0.0,
+                "alpha": 0.0
+              },
+              {
+                "t": 0.098,
+                "alpha": 1.0
+              },
+              {
+                "t": 1.0,
+                "alpha": 1.0
+              }
+            ],
+            "tintCurve": [
+              {
+                "t": 0.0,
+                "color": "#45F5FF",
+                "mix": 0.35
+              },
+              {
+                "t": 0.45,
+                "color": "#FFFFFF",
+                "mix": 0.0
+              },
+              {
+                "t": 1.0,
+                "color": "#FFFFFF",
+                "mix": 0.0
+              }
+            ],
+            "events": [
+              {
+                "t": 0.18,
+                "fx": {
+                  "kind": "splash_burst",
+                  "sheet": "flashers_and_fx",
+                  "frames": [
+                    "fx_jackpot_ring",
+                    "fx_spark_1",
+                    "fx_spark_2"
+                  ],
+                  "color": "#45F5FF",
+                  "pos": [
+                    134.0,
+                    396.0
+                  ],
+                  "scaleStart": 0.6,
+                  "scaleEnd": 1.2,
+                  "alphaStart": 0.92,
+                  "alphaEnd": 0.0,
+                  "durationSec": 0.2,
+                  "blend": "additive",
+                  "zLayer": 90
+                }
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "hole_ticket_booth",
@@ -1876,7 +2464,203 @@
         0.65
       ],
       "ejectSpeed": 480.0,
-      "feedsFlipper": "flip_right"
+      "feedsFlipper": "flip_right",
+      "ballHandling": {
+        "totalHoldSec": 0.9,
+        "capture": {
+          "type": "scoop_capture",
+          "speedMode": "fixedDuration",
+          "durationSec": 0.08,
+          "easing": "easeOutCubic",
+          "continueFromVelocity": false,
+          "zCurve": [
+            {
+              "t": 0.0,
+              "z": 0.0
+            },
+            {
+              "t": 0.55,
+              "z": -0.18
+            },
+            {
+              "t": 1.0,
+              "z": -0.34
+            }
+          ],
+          "zLayerCurve": [
+            {
+              "t": 0.0,
+              "zLayer": 20
+            },
+            {
+              "t": 0.35,
+              "zLayer": 15
+            }
+          ],
+          "scaleCurve": [
+            {
+              "t": 0.0,
+              "scale": 1.0
+            },
+            {
+              "t": 1.0,
+              "scale": 1.0
+            }
+          ],
+          "alphaCurve": [
+            {
+              "t": 0.0,
+              "alpha": 1.0
+            },
+            {
+              "t": 0.7,
+              "alpha": 0.55
+            },
+            {
+              "t": 1.0,
+              "alpha": 0.0
+            }
+          ],
+          "tintCurve": [
+            {
+              "t": 0.0,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            },
+            {
+              "t": 1.0,
+              "color": "#1A0832",
+              "mix": 0.6
+            }
+          ],
+          "clipCircle": {
+            "center": [
+              146.0,
+              558.0
+            ],
+            "radius": 19.0
+          },
+          "events": [],
+          "startFromBallPosition": true,
+          "targetPos": [
+            146.0,
+            558.0
+          ],
+          "entryVelocityBlend": "preserveEntryVelocity"
+        },
+        "undergroundHold": {
+          "type": "subway_underground",
+          "durationSec": 0.66,
+          "ballHidden": true,
+          "events": []
+        },
+        "eject": {
+          "type": "scoop_eject",
+          "speedMode": "fixedDuration",
+          "durationSec": 0.16,
+          "easing": "easeOutQuad",
+          "continueFromVelocity": true,
+          "velocityDriftScale": 1.0,
+          "zCurve": [
+            {
+              "t": 0.0,
+              "z": -0.26
+            },
+            {
+              "t": 0.2,
+              "z": 0.0
+            },
+            {
+              "t": 0.55,
+              "z": 0.14
+            },
+            {
+              "t": 1.0,
+              "z": 0.0
+            }
+          ],
+          "zLayerCurve": [
+            {
+              "t": 0.0,
+              "zLayer": 15
+            },
+            {
+              "t": 0.18,
+              "zLayer": 20
+            }
+          ],
+          "scaleCurve": [
+            {
+              "t": 0.0,
+              "scale": 0.62
+            },
+            {
+              "t": 0.22,
+              "scale": 1.0
+            },
+            {
+              "t": 1.0,
+              "scale": 1.0
+            }
+          ],
+          "alphaCurve": [
+            {
+              "t": 0.0,
+              "alpha": 0.0
+            },
+            {
+              "t": 0.1,
+              "alpha": 1.0
+            },
+            {
+              "t": 1.0,
+              "alpha": 1.0
+            }
+          ],
+          "tintCurve": [
+            {
+              "t": 0.0,
+              "color": "#FF44D8",
+              "mix": 0.25
+            },
+            {
+              "t": 0.5,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            },
+            {
+              "t": 1.0,
+              "color": "#FFFFFF",
+              "mix": 0.0
+            }
+          ],
+          "events": [
+            {
+              "t": 0.22,
+              "fx": {
+                "kind": "glint_ring",
+                "sheet": "flashers_and_fx",
+                "frames": [
+                  "fx_spark_1",
+                  "fx_spark_2"
+                ],
+                "color": "#FF44D8",
+                "pos": [
+                  146.0,
+                  558.0
+                ],
+                "scaleStart": 0.5,
+                "scaleEnd": 0.95,
+                "alphaStart": 0.88,
+                "alphaEnd": 0.0,
+                "durationSec": 0.18,
+                "blend": "additive",
+                "zLayer": 90
+              }
+            }
+          ]
+        }
+      }
     }
   ],
   "ramps": [
@@ -1930,7 +2714,179 @@
         ]
       ],
       "art": "export/ramp_abyss_drop.png",
-      "sheet": "ramp_abyss_drop"
+      "sheet": "ramp_abyss_drop",
+      "zLayer": 50,
+      "ballZLayer": 55,
+      "renderLayers": [
+        {
+          "id": "bed",
+          "sheet": "ramp_abyss_drop",
+          "zLayer": 50,
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "id": "hood_and_funnel_over",
+          "sheet": "ramp_abyss_drop_over",
+          "zLayer": 60,
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ],
+      "pathZ": [
+        0.04,
+        0.24,
+        0.48,
+        0.6,
+        0.68,
+        0.74,
+        0.76,
+        0.75,
+        0.72,
+        0.68
+      ],
+      "coveredSegments": [
+        {
+          "fromIndex": 0,
+          "toIndex": 9,
+          "coverType": "translucent_tube",
+          "ballTint": "#45F5FF",
+          "ballTintMix": 0.14,
+          "brightnessMul": 0.96
+        }
+      ],
+      "rollbackTransition": {
+        "keepBallZLayerUntilClear": true,
+        "clearDistancePastEntryUnits": 38.0,
+        "exitHeadingVector": [
+          0.28,
+          0.96
+        ],
+        "zDropStartUnits": 24.0,
+        "startZ": 0.14,
+        "endZ": 0.0,
+        "deckZLayer": 20,
+        "landingSound": null
+      },
+      "exitTransition": {
+        "type": "funnel_drop",
+        "speedMode": "preserveEntrySpeed",
+        "minSpeedUnitsPerSec": 340.0,
+        "maxSpeedUnitsPerSec": 900.0,
+        "durationSec": 0.055,
+        "easing": "linear",
+        "waypoints": [
+          [
+            40.0,
+            296.0
+          ],
+          [
+            39.6,
+            310.0
+          ],
+          [
+            39.2,
+            324.0
+          ],
+          [
+            38.8,
+            336.0
+          ]
+        ],
+        "continueFromVelocity": false,
+        "zCurve": [
+          {
+            "t": 0.0,
+            "z": 0.68
+          },
+          {
+            "t": 0.5,
+            "z": 0.6
+          },
+          {
+            "t": 1.0,
+            "z": 0.54
+          }
+        ],
+        "zLayerCurve": [
+          {
+            "t": 0.0,
+            "zLayer": 55
+          },
+          {
+            "t": 0.84,
+            "zLayer": 35
+          }
+        ],
+        "scaleCurve": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 0.5,
+            "scale": 0.97
+          },
+          {
+            "t": 1.0,
+            "scale": 1.0
+          }
+        ],
+        "alphaCurve": [
+          {
+            "t": 0.0,
+            "alpha": 1.0
+          },
+          {
+            "t": 1.0,
+            "alpha": 1.0
+          }
+        ],
+        "tintCurve": [
+          {
+            "t": 0.0,
+            "color": "#45F5FF",
+            "mix": 0.14
+          },
+          {
+            "t": 0.55,
+            "color": "#FFE088",
+            "mix": 0.06
+          },
+          {
+            "t": 1.0,
+            "color": "#FFFFFF",
+            "mix": 0.0
+          }
+        ],
+        "events": [
+          {
+            "t": 0.42,
+            "sound": "sfx_funnel_catch",
+            "gain": 0.72,
+            "fx": {
+              "kind": "glint_ring",
+              "sheet": "flashers_and_fx",
+              "frames": [
+                "fx_spark_1",
+                "fx_spark_2"
+              ],
+              "color": "#45F5FF",
+              "pos": [
+                39.5,
+                312.0
+              ],
+              "scaleStart": 0.55,
+              "scaleEnd": 0.95,
+              "alphaStart": 0.92,
+              "alphaEnd": 0.0,
+              "durationSec": 0.2,
+              "blend": "additive",
+              "zLayer": 90
+            }
+          }
+        ]
+      }
     },
     {
       "id": "rail_abyss_return",
@@ -1965,7 +2921,130 @@
         ]
       ],
       "art": "export/rail_abyss_return.png",
-      "sheet": "rail_abyss_return"
+      "sheet": "rail_abyss_return",
+      "zLayer": 30,
+      "ballZLayer": 35,
+      "renderLayers": [
+        {
+          "id": "rails_bed",
+          "sheet": "rail_abyss_return",
+          "zLayer": 30,
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "id": "retainers_over",
+          "sheet": "rail_abyss_return_over",
+          "zLayer": 40,
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ],
+      "pathZ": [
+        0.56,
+        0.5,
+        0.44,
+        0.34,
+        0.22,
+        0.12
+      ],
+      "coveredSegments": [],
+      "exitTransition": {
+        "type": "wire_drop_to_deck",
+        "speedMode": "fixedDuration",
+        "durationSec": 0.042,
+        "maxDropDistanceUnits": 34.0,
+        "easing": "gravityArc",
+        "continueFromVelocity": true,
+        "velocityDriftScale": 1.0,
+        "zCurve": [
+          {
+            "t": 0.0,
+            "z": 0.12
+          },
+          {
+            "t": 0.55,
+            "z": 0.06
+          },
+          {
+            "t": 1.0,
+            "z": 0.0
+          }
+        ],
+        "zLayerCurve": [
+          {
+            "t": 0.0,
+            "zLayer": 35
+          },
+          {
+            "t": 0.72,
+            "zLayer": 20
+          }
+        ],
+        "scaleCurve": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 1.0,
+            "scale": 1.0
+          }
+        ],
+        "alphaCurve": [
+          {
+            "t": 0.0,
+            "alpha": 1.0
+          },
+          {
+            "t": 1.0,
+            "alpha": 1.0
+          }
+        ],
+        "tintCurve": [
+          {
+            "t": 0.0,
+            "color": "#FFFFFF",
+            "mix": 0.0
+          },
+          {
+            "t": 1.0,
+            "color": "#FFFFFF",
+            "mix": 0.0
+          }
+        ],
+        "settleBounce": {
+          "durationSec": 0.055,
+          "scaleBounce": 1.025,
+          "reduceMotionScaleBounce": 1.0
+        },
+        "events": [
+          {
+            "t": 1.0,
+            "sound": "sfx_ball_land",
+            "gain": 0.74,
+            "fx": {
+              "kind": "landing_ripple",
+              "sheet": "flashers_and_fx",
+              "frames": [
+                "fx_ripple"
+              ],
+              "color": "#45F5FF",
+              "pos": [
+                82.0,
+                726.0
+              ],
+              "scaleStart": 0.45,
+              "scaleEnd": 0.92,
+              "alphaStart": 0.9,
+              "alphaEnd": 0.0,
+              "durationSec": 0.18,
+              "blend": "additive",
+              "zLayer": 90
+            }
+          }
+        ]
+      }
     },
     {
       "id": "rail_coaster_return",
@@ -2020,7 +3099,135 @@
         ]
       ],
       "art": "export/rail_coaster_return.png",
-      "sheet": "rail_coaster_return"
+      "sheet": "rail_coaster_return",
+      "zLayer": 30,
+      "ballZLayer": 35,
+      "renderLayers": [
+        {
+          "id": "rails_bed",
+          "sheet": "rail_coaster_return",
+          "zLayer": 30,
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "id": "retainers_over",
+          "sheet": "rail_coaster_return_over",
+          "zLayer": 40,
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ],
+      "pathZ": [
+        0.56,
+        0.54,
+        0.52,
+        0.5,
+        0.48,
+        0.44,
+        0.39,
+        0.33,
+        0.26,
+        0.19,
+        0.12
+      ],
+      "coveredSegments": [],
+      "exitTransition": {
+        "type": "wire_drop_to_deck",
+        "speedMode": "fixedDuration",
+        "durationSec": 0.042,
+        "maxDropDistanceUnits": 34.0,
+        "easing": "gravityArc",
+        "continueFromVelocity": true,
+        "velocityDriftScale": 1.0,
+        "zCurve": [
+          {
+            "t": 0.0,
+            "z": 0.12
+          },
+          {
+            "t": 0.55,
+            "z": 0.06
+          },
+          {
+            "t": 1.0,
+            "z": 0.0
+          }
+        ],
+        "zLayerCurve": [
+          {
+            "t": 0.0,
+            "zLayer": 35
+          },
+          {
+            "t": 0.72,
+            "zLayer": 20
+          }
+        ],
+        "scaleCurve": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 1.0,
+            "scale": 1.0
+          }
+        ],
+        "alphaCurve": [
+          {
+            "t": 0.0,
+            "alpha": 1.0
+          },
+          {
+            "t": 1.0,
+            "alpha": 1.0
+          }
+        ],
+        "tintCurve": [
+          {
+            "t": 0.0,
+            "color": "#FFFFFF",
+            "mix": 0.0
+          },
+          {
+            "t": 1.0,
+            "color": "#FFFFFF",
+            "mix": 0.0
+          }
+        ],
+        "settleBounce": {
+          "durationSec": 0.055,
+          "scaleBounce": 1.025,
+          "reduceMotionScaleBounce": 1.0
+        },
+        "events": [
+          {
+            "t": 1.0,
+            "sound": "sfx_ball_land",
+            "gain": 0.74,
+            "fx": {
+              "kind": "landing_ripple",
+              "sheet": "flashers_and_fx",
+              "frames": [
+                "fx_ripple"
+              ],
+              "color": "#45F5FF",
+              "pos": [
+                489.0,
+                726.0
+              ],
+              "scaleStart": 0.45,
+              "scaleEnd": 0.92,
+              "alphaStart": 0.9,
+              "alphaEnd": 0.0,
+              "durationSec": 0.18,
+              "blend": "additive",
+              "zLayer": 90
+            }
+          }
+        ]
+      }
     },
     {
       "id": "ramp_tidal_coaster",
@@ -2076,7 +3283,188 @@
         ]
       ],
       "art": "export/ramp_tidal_coaster.png",
-      "sheet": "ramp_tidal_coaster"
+      "sheet": "ramp_tidal_coaster",
+      "zLayer": 70,
+      "ballZLayer": 75,
+      "renderLayers": [
+        {
+          "id": "bed",
+          "sheet": "ramp_tidal_coaster",
+          "zLayer": 70,
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "id": "hood_and_mouth_over",
+          "sheet": "ramp_tidal_coaster_over",
+          "zLayer": 80,
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ],
+      "pathZ": [
+        0.04,
+        0.24,
+        0.44,
+        0.66,
+        0.84,
+        0.92,
+        0.96,
+        0.98,
+        0.98,
+        0.96,
+        0.94
+      ],
+      "coveredSegments": [
+        {
+          "fromIndex": 0,
+          "toIndex": 10,
+          "coverType": "translucent_tube",
+          "ballTint": "#FF66C4",
+          "ballTintMix": 0.14,
+          "brightnessMul": 0.96
+        }
+      ],
+      "rollbackTransition": {
+        "keepBallZLayerUntilClear": true,
+        "clearDistancePastEntryUnits": 49.0,
+        "exitHeadingVector": [
+          -0.8,
+          0.6
+        ],
+        "zDropStartUnits": 30.0,
+        "startZ": 0.12,
+        "endZ": 0.0,
+        "deckZLayer": 20,
+        "landingSound": null
+      },
+      "exitTransition": {
+        "type": "tube_exit_handoff",
+        "speedMode": "preserveEntrySpeed",
+        "minSpeedUnitsPerSec": 340.0,
+        "maxSpeedUnitsPerSec": 900.0,
+        "durationSec": 0.107,
+        "easing": "linear",
+        "waypoints": [
+          [
+            424.0,
+            136.0
+          ],
+          [
+            422.0,
+            145.0
+          ],
+          [
+            424.5,
+            155.0
+          ],
+          [
+            431.0,
+            165.0
+          ],
+          [
+            438.0,
+            174.0
+          ]
+        ],
+        "continueFromVelocity": false,
+        "zCurve": [
+          {
+            "t": 0.0,
+            "z": 0.94
+          },
+          {
+            "t": 0.45,
+            "z": 0.8
+          },
+          {
+            "t": 0.78,
+            "z": 0.62
+          },
+          {
+            "t": 1.0,
+            "z": 0.54
+          }
+        ],
+        "zLayerCurve": [
+          {
+            "t": 0.0,
+            "zLayer": 75
+          },
+          {
+            "t": 0.86,
+            "zLayer": 35
+          }
+        ],
+        "scaleCurve": [
+          {
+            "t": 0.0,
+            "scale": 1.0
+          },
+          {
+            "t": 0.45,
+            "scale": 0.96
+          },
+          {
+            "t": 1.0,
+            "scale": 1.0
+          }
+        ],
+        "alphaCurve": [
+          {
+            "t": 0.0,
+            "alpha": 1.0
+          },
+          {
+            "t": 1.0,
+            "alpha": 1.0
+          }
+        ],
+        "tintCurve": [
+          {
+            "t": 0.0,
+            "color": "#FF66C4",
+            "mix": 0.14
+          },
+          {
+            "t": 0.5,
+            "color": "#45F5FF",
+            "mix": 0.06
+          },
+          {
+            "t": 1.0,
+            "color": "#FFFFFF",
+            "mix": 0.0
+          }
+        ],
+        "events": [
+          {
+            "t": 0.7,
+            "sound": "sfx_funnel_catch",
+            "gain": 0.72,
+            "fx": {
+              "kind": "glint_ring",
+              "sheet": "flashers_and_fx",
+              "frames": [
+                "fx_spark_1",
+                "fx_spark_2"
+              ],
+              "color": "#FF66C4",
+              "pos": [
+                430.0,
+                164.0
+              ],
+              "scaleStart": 0.55,
+              "scaleEnd": 0.95,
+              "alphaStart": 0.92,
+              "alphaEnd": 0.0,
+              "durationSec": 0.2,
+              "blend": "additive",
+              "zLayer": 90
+            }
+          }
+        ]
+      }
     }
   ],
   "toys": [
@@ -2108,7 +3496,8 @@
               8.0
             ],
             "angle": 0.0
-          }
+          },
+          "zLayer": 10
         },
         "jaw": {
           "sheet": "toy_anglerfish_jaw",
@@ -2126,7 +3515,8 @@
             "angle": -22.0,
             "closed": -22.0,
             "open": -64.0
-          }
+          },
+          "zLayer": 25
         },
         "body": {
           "sheet": "toy_anglerfish_body",
@@ -2138,7 +3528,8 @@
               -16.0
             ],
             "angle": -28.0
-          }
+          },
+          "zLayer": 65
         }
       }
     },
@@ -2168,7 +3559,8 @@
               0.0
             ],
             "angle": 0.0
-          }
+          },
+          "zLayer": 10
         },
         "wheel": {
           "sheet": "toy_ferris_wheel",
@@ -2185,7 +3577,8 @@
               0.0
             ],
             "angle": 0.0
-          }
+          },
+          "zLayer": 72
         }
       }
     },
@@ -2211,7 +3604,8 @@
               0.0
             ],
             "angle": 0.0
-          }
+          },
+          "zLayer": 65
         }
       }
     },
@@ -2235,7 +3629,8 @@
           0.0
         ],
         "angle": 0.0
-      }
+      },
+      "zLayer": 10
     }
   ],
   "risingObstacles": [
@@ -2307,7 +3702,8 @@
               ],
               "angle": 0.0
             }
-          }
+          },
+          "zLayer": 10
         },
         "spire": {
           "sheet": "toy_rising_kraken",
@@ -2336,7 +3732,8 @@
               ],
               "angle": 0.0
             }
-          }
+          },
+          "zLayer": 20
         }
       }
     }
@@ -2361,6 +3758,79 @@
         0.0
       ],
       "angle": 0.0
+    },
+    "zLayer": 20,
+    "ballHandling": {
+      "supportMode": "tip_gravity_follow",
+      "ballRestCenter": [
+        609.0,
+        806.2
+      ],
+      "tipVisualTopOffsetUnits": 3.2,
+      "ballFollowsPlungerTip": true,
+      "maxFollowUnits": 64.0,
+      "contactGapUnits": 0.0,
+      "springCompressionMode": "continuous_y_scale",
+      "springAnchorBottomY": 932.0,
+      "springRestTopY": 846.0,
+      "springMinHeightUnits": 22.0,
+      "springTensionGlow": {
+        "enabled": true,
+        "color": "#45F5FF",
+        "startPullFrac": 0.3,
+        "maxAlpha": 0.44
+      },
+      "pullTicks": {
+        "thresholds": [
+          0.2,
+          0.4,
+          0.6,
+          0.8,
+          0.96
+        ],
+        "sound": "sfx_plunger_pull_tick",
+        "gain": 0.38,
+        "pitchStart": 0.92,
+        "pitchStep": 0.055
+      },
+      "shortTapPull": {
+        "visualOnly": true,
+        "pullFrac": 0.36,
+        "drawDurationSec": 0.075,
+        "easing": "easeOutQuad"
+      },
+      "releaseStrike": {
+        "durationMode": "matchLaunchSpeed",
+        "easing": "easeInSine",
+        "terminalSlopeFactor": 1.5707963,
+        "minDurationSec": 0.008,
+        "maxDurationSec": 0.068,
+        "fallbackDurationSec": 0.057,
+        "ballDetachesAtFrac": 1.0,
+        "impactSound": "sfx_plunger_strike",
+        "impactFx": {
+          "kind": "launch_glint",
+          "sheet": "flashers_and_fx",
+          "frames": [
+            "fx_spark_2",
+            "fx_spark_3"
+          ],
+          "color": "#45F5FF",
+          "scaleStart": 0.65,
+          "scaleEnd": 1.15,
+          "alphaStart": 0.92,
+          "alphaEnd": 0.0,
+          "durationSec": 0.16,
+          "blend": "additive",
+          "zLayer": 90
+        },
+        "rebound": {
+          "durationSec": 0.11,
+          "overshootUnits": 5.0,
+          "dampingCycles": 1.5,
+          "reduceMotionOvershootUnits": 0.0
+        }
+      }
     }
   },
   "lamps": [
@@ -3807,7 +5277,9 @@
       "condition": "Ball enters any elevated ramp (passes >= 20% along ramp_abyss_drop or ramp_tidal_coaster), fails to crest the top, and rolls back down off the entry onto the playfield (min 0.8 s cooldown per ramp).",
       "awardPoints": 40000,
       "multipliedByPlayfieldMultiplier": true,
-      "description": "Rewards partial ramp climbs with 40,000 base points (x Bio-Surge), a luminous aqua GI + ramp flasher sweep, and aquatic orbit whoosh so partial climbs always pay, flash, and sound alive."
+      "description": "Rewards partial ramp climbs with 40,000 base points (x Bio-Surge), a luminous aqua GI + ramp flasher sweep, and aquatic orbit whoosh so partial climbs always pay, flash, and sound alive.",
+      "minAlongFrac": 0.2,
+      "cooldownSec": 0.8
     },
     "savePostBounce": {
       "event": "hit:post_reef_save",
@@ -3825,7 +5297,11 @@
       "cancelsOnShowPriorityAtLeast": 3,
       "reduceMotionEnabled": true,
       "reduceMotionNote": "Under Reduce Motion, keeps the slow 0.45 Hz smooth cosine GI breath (0.40 -> 0.50 -> 0.40) and clockwise mode-ring ripple while omitting the flasher dome swell.",
-      "description": "Triggers a calm bioluminescent reef tide wave whenever active play has gone 1.8 s without any priority >= 3 show starting, repeating at most once every 2.4 s while play stays quiet and yielding immediately when any priority >= 3 hit or mode show starts. Eliminates 5-8 s calm stretches during single-ball play while staying well below 0.5 Hz (zero WCAG flash cost)."
+      "description": "Triggers a calm bioluminescent reef tide wave whenever active play has gone 1.8 s without any priority >= 3 show starting, repeating at most once every 2.4 s while play stays quiet and yielding immediately when any priority >= 3 hit or mode show starts. Eliminates 5-8 s calm stretches during single-ball play while staying well below 0.5 Hz (zero WCAG flash cost).",
+      "reduceMotion": {
+        "giPeak": 0.5,
+        "flashers": false
+      }
     },
     "scoring": {
       "jackpots": {
@@ -4765,17 +6241,80 @@
       }
     },
     "ballTrail": {
-      "normalMinSpeedUnitsPerSec": 500.0,
-      "normalColor": "cyan",
-      "normalSamples": 7,
-      "normalAlpha": 0.38,
-      "rampColor": "aqua",
-      "multiballColors": [
-        "cyan",
-        "magenta",
-        "gold"
+      "enabled": true,
+      "shape": "continuous_ribbon",
+      "sampleIntervalSec": 0.004,
+      "maxSampleSpacingUnits": 4.0,
+      "trailDurationSec": 0.14,
+      "maxPoints": 36,
+      "normalMinSpeedUnitsPerSec": 460.0,
+      "fullOpacitySpeedUnitsPerSec": 920.0,
+      "coreWidthUnits": 8.5,
+      "outerWidthUnits": 17.5,
+      "tipTaperExponent": 1.45,
+      "blend": "additive",
+      "zLayerOffsetFromBall": -1,
+      "deckColor": {
+        "core": "#FFF5CC",
+        "outer": "#FF3EC8",
+        "alpha": 0.78
+      },
+      "rampColors": {
+        "ramp_tidal_coaster": {
+          "core": "#E8FFFF",
+          "outer": "#38FFF2",
+          "alpha": 0.8
+        },
+        "ramp_abyss_drop": {
+          "core": "#FFE8FA",
+          "outer": "#FF44D8",
+          "alpha": 0.8
+        },
+        "rail_coaster_return": {
+          "core": "#FFF5CC",
+          "outer": "#FF3EC8",
+          "alpha": 0.76
+        },
+        "rail_abyss_return": {
+          "core": "#FFF5CC",
+          "outer": "#FF3EC8",
+          "alpha": 0.76
+        },
+        "default": {
+          "core": "#FFF5CC",
+          "outer": "#FFE14D",
+          "alpha": 0.76
+        }
+      },
+      "multiballDistinctColors": true,
+      "multiballPalette": [
+        {
+          "core": "#FFF5CC",
+          "outer": "#FF3EC8"
+        },
+        {
+          "core": "#FFFDE0",
+          "outer": "#FFE14D"
+        },
+        {
+          "core": "#E8FFFF",
+          "outer": "#38FFF2"
+        },
+        {
+          "core": "#F0FFE0",
+          "outer": "#9DFF4D"
+        },
+        {
+          "core": "#FFF0E0",
+          "outer": "#FF7A38"
+        }
       ],
-      "additive": true
+      "bandStageScaling": null,
+      "reduceMotionAlphaMul": 0.45,
+      "reduceMotion": {
+        "alphaMul": 0.45,
+        "durationMul": 0.65
+      }
     },
     "hudMotion": {
       "maxBannerLines": 2,
@@ -4793,17 +6332,24 @@
     "ballVisuals": {
       "interpolate120Hz": true,
       "rollSpinFromVelocity": true,
+      "darkContrastRimPx": 2.5,
       "shadowOffsetUnits": [
         3.5,
         5.5
       ],
       "shadowAlpha": 0.72,
-      "darkContrastRimPx": 2.5,
-      "elevatedScale": 1.08,
+      "shadowBlurUnits": 2.0,
+      "elevatedScale": 1.09,
       "elevatedShadowOffsetUnits": [
-        8.0,
-        12.0
-      ]
+        8.5,
+        13.0
+      ],
+      "elevatedShadowAlpha": 0.42,
+      "elevatedShadowBlurUnits": 5.5,
+      "elevatedHighlightLift": 0.14,
+      "belowDeckMinScale": 0.56,
+      "belowDeckShadowAlpha": 0.0,
+      "shadowZLayerOffset": -1
     },
     "toyMotion": {
       "anglerfishCanopyBobUnits": 2.0,
@@ -7574,6 +9120,31 @@
             "ease": "easeOutQuad"
           }
         ]
+      }
+    },
+    "concurrencyPolicy": {
+      "sameTrackIndependentStates": true,
+      "sameZLayerTieBreak": "higher_z_then_higher_y",
+      "occupiedHoleQueueMode": "capture_into_underground_fifo",
+      "queuedHoleEjectMinStaggerSec": 0.4,
+      "shooterLaneQueueHiddenUntilClearY": 754.0,
+      "interruptSafety": "preserve_z_and_transition_on_pause_and_save_resume"
+    },
+    "reduceMotionPolicy": {
+      "keepContinuousElevationAndShadows": true,
+      "keepNumericZLayerOcclusion": true,
+      "keepPlungerGravityFollowAndSpringScale": true,
+      "keepRollbackAndHoleSubwayChoreography": true,
+      "ballTrail": {
+        "alphaMul": 0.45,
+        "durationMul": 0.65
+      },
+      "plungerReboundOvershootUnits": 0.0,
+      "springTensionGlowAlphaMul": 0.4,
+      "wireSettleBounceScale": 1.0,
+      "transitionFx": {
+        "alphaMul": 0.5,
+        "durationMul": 0.75
       }
     }
   },
@@ -22723,5 +24294,187 @@
         }
       ]
     }
-  ]
+  ],
+  "drain": {
+    "triggerY": 935.0,
+    "transition": {
+      "type": "drain_trough",
+      "durationSec": 0.36,
+      "maxDurationSec": 0.65,
+      "easing": "linear",
+      "continueFromVelocity": true,
+      "startFromBallPosition": true,
+      "entryVelocityBlend": "preserveEntryVelocity",
+      "applyPlayfieldGravity": true,
+      "gravityUnitsPerSec2": 870.0,
+      "finishPastY": 974.0,
+      "velocityDriftScale": 1.0,
+      "zCurve": [
+        {
+          "t": 0.0,
+          "z": 0.0
+        },
+        {
+          "t": 0.45,
+          "z": -0.08
+        },
+        {
+          "t": 1.0,
+          "z": -0.22
+        }
+      ],
+      "zLayerCurve": [
+        {
+          "t": 0.0,
+          "zLayer": 20
+        },
+        {
+          "t": 0.3,
+          "zLayer": 15
+        }
+      ],
+      "scaleCurve": [
+        {
+          "t": 0.0,
+          "scale": 1.0
+        },
+        {
+          "t": 1.0,
+          "scale": 0.92
+        }
+      ],
+      "alphaCurve": [
+        {
+          "t": 0.0,
+          "alpha": 1.0
+        },
+        {
+          "t": 1.0,
+          "alpha": 1.0
+        }
+      ],
+      "clipCircle": null,
+      "events": [
+        {
+          "t": 0.0,
+          "sound": "sfx_drain",
+          "gain": 0.78
+        }
+      ]
+    }
+  },
+  "ballServe": {
+    "postDrainDelaySec": 0.18,
+    "serveTransition": {
+      "type": "ball_serve_roll",
+      "speedMode": "fixedDuration",
+      "durationSec": 0.24,
+      "easing": "easeOutQuad",
+      "waypoints": [
+        [
+          609.0,
+          822.0
+        ],
+        [
+          609.0,
+          811.0
+        ],
+        [
+          609.0,
+          806.2
+        ]
+      ],
+      "continueFromVelocity": false,
+      "zCurve": [
+        {
+          "t": 0.0,
+          "z": -0.36
+        },
+        {
+          "t": 0.55,
+          "z": 0.03
+        },
+        {
+          "t": 1.0,
+          "z": 0.0
+        }
+      ],
+      "zLayerCurve": [
+        {
+          "t": 0.0,
+          "zLayer": 15
+        },
+        {
+          "t": 0.35,
+          "zLayer": 20
+        }
+      ],
+      "scaleCurve": [
+        {
+          "t": 0.0,
+          "scale": 1.0
+        },
+        {
+          "t": 0.75,
+          "scale": 1.02
+        },
+        {
+          "t": 1.0,
+          "scale": 1.0
+        }
+      ],
+      "alphaCurve": [
+        {
+          "t": 0.0,
+          "alpha": 0.0
+        },
+        {
+          "t": 0.35,
+          "alpha": 1.0
+        },
+        {
+          "t": 1.0,
+          "alpha": 1.0
+        }
+      ],
+      "tintCurve": [
+        {
+          "t": 0.0,
+          "color": "#0A2844",
+          "mix": 0.45
+        },
+        {
+          "t": 0.5,
+          "color": "#FFFFFF",
+          "mix": 0.0
+        },
+        {
+          "t": 1.0,
+          "color": "#FFFFFF",
+          "mix": 0.0
+        }
+      ],
+      "events": [
+        {
+          "t": 0.08,
+          "sound": "sfx_ball_serve",
+          "gain": 0.72
+        }
+      ]
+    },
+    "autoLaunchSequence": {
+      "appliesTo": [
+        "ball_save",
+        "multiball_feed"
+      ],
+      "serveDurationSec": 0.14,
+      "serveSound": "sfx_ball_serve",
+      "autoPullDurationSec": 0.1,
+      "autoPullFrac": 0.78,
+      "autoPullEasing": "easeInOutSine",
+      "ballFollowsPlungerTip": true,
+      "usePlungerReleaseStrike": true,
+      "postLaunchReboundSec": 0.1
+    }
+  }
 }

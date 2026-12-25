@@ -1,18 +1,18 @@
-# Molten Sugar Kingdom — Soundtrack, Audio & SFX Design (v3.5)
+# Molten Sugar Kingdom — Soundtrack, Audio & SFX Design (v3.15)
 
 ## 1. Sonic Identity: Volcanic Royal Candy Foundry
 **Molten Sugar Kingdom** uses a **Volcanic Royal Candy Foundry** audio library, derived from the raw takes listed in `PROVENANCE.md` and acoustically separated from every other table in the collection:
 
-- **Physical Mechanicals:** Heavy forged-brass & cast-iron cabinet flippers with warm copper solenoid heft, glazed porcelain and rock-candy crystal pop bumpers, brittle amber spun-sugar glass armor shatters, thick bubbling molten-caramel cauldron pours and splashes, pressurized boiler-piston plunger & kickback blasts, crystalline peppermint-glass spinner clicks, and a signature **blacksmith hammered-copper Rising Lava Anvil** (hydraulic bellows rise, resonant forged-anvil strikes, and hot steam-quench descent).
+- **Physical Mechanicals:** Heavy forged-brass & cast-iron cabinet flippers with warm copper solenoid heft, glazed porcelain and rock-candy crystal pop bumpers, brittle amber spun-sugar glass armor shatters, thick bubbling molten-caramel cauldron pours and viscous plunge splashes, pressurized boiler-piston plunger ticks/strikes & kickback blasts, crystalline peppermint-glass spinner clicks, hammered-copper bell funnel catches, volcanic basalt wireform landings, cast-iron boiler-gate ball serves, subterranean volcanic forge-pipe subway rumbles, and a signature **blacksmith hammered-copper Rising Lava Anvil** (hydraulic bellows rise, resonant forged-anvil strikes, and hot steam-quench descent).
 - **Musical Accents & Fanfares:** Warm rosewood marimba, xylophone, celesta, concert harp, hammered dulcimer, tubular bells, and drumless royal palace brass fanfares resolving onto clean sustained button chords with natural reverberant decay — completely distinct from aquatic calliope or arena rock guitar.
 - **Continuous Rolling Physics:** Three distinct surface-specific seamless rolling loops — dark obsidian slate deck, glossy spun-sugar candy ramp chute, and singing twin-copper wireform rail.
 
 ---
 
 ## 2. Format, Engine Schema & Headroom Architecture
-All **132 active WAV files** inside `audio/` (`36.8 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** using smooth lookahead envelope peak limiting (**0 flat-topped peaks**), mono-compatible stereo imaging (**<= 2.2 dB** fold-down loss on phone speakers), and `4.5–6.0 ms` cosine layer-edge fades (zero internal layer-boundary clicks), with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
+All **148 active WAV files** inside `audio/` (`37.5 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** using smooth lookahead envelope peak limiting (**0 flat-topped peaks**), mono-compatible stereo imaging (**<= 2.2 dB** fold-down loss on phone speakers), and `4.5–6.0 ms` cosine layer-edge fades (zero internal layer-boundary clicks), with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
 
-`audio/audio.json` (`schemaVersion: "3.5"`) drives the stereo multi-take playback engine with:
+`audio/audio.json` (`schemaVersion: "3.15"`) drives the stereo multi-take playback engine with:
 - **Bus Balance (`mix`):** `sfxGain: 0.88`, `musicGain: 0.54`, `voiceGain: 0.90`, `crossfade: 0.45 s`, `duckMusicDbOnCallout: -6.5 dB` (`0.03 s` attack / `0.40 s` release), `pauseFadeSec: 0.06 s`, `maxVoices: 24`, priority order `callout > mechanical > stinger > loop > music`.
 - **Headroom & Loudness Hierarchy (True ITU-R BS.1770 K-Weighted Integrated LUFS):**
   - Every SFX and voice entry obeys `peak * gain <= 0.80` with **0 flat-topped peaks** and **<= 2.0 dB** inter-take loudness spread (`UNEVEN TAKES: 0`), preserving clean polyphonic headroom during chaotic multiball play.
@@ -42,20 +42,27 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 
 | Loop ID | Files (2 takes) | `while` Condition | Speed Gain / Pitch | Surface Texture |
 | :--- | :--- | :--- | :---: | :--- |
-| `loop_ball_rolling` | `loop_ball_rolling_01..02.wav` | `ball_rolling` | `0.05..0.28` / `0.88..1.22` | Smooth steel ball rolling on polished dark obsidian slate deck (`-21.1 LUFS`) |
-| `loop_ramp_licorice` | `loop_ramp_ride_01..02.wav` | `rail_rolling:ramp_licorice_spiral` | `0.12..0.36` / `0.90..1.25` | Silky hollow glide through glossy spun-sugar licorice ramp chute (`-20.3 LUFS`) |
-| `loop_ramp_cauldron` | `loop_ramp_ride_01..02.wav` | `rail_rolling:ramp_cauldron_jump` | `0.12..0.36` / `0.90..1.25` | Silky hollow glide up the cauldron jump ramp chute (`-20.3 LUFS`) |
-| `loop_ramp_fallback` | `loop_ramp_ride_01..02.wav` | `rail_rolling` | `0.12..0.36` / `0.90..1.25` | Default candy chute glide fallback for any unnamed elevated rail (`-20.3 LUFS`) |
-| `loop_wireform_roll` | `loop_wireform_roll_01..02.wav` | `rail_rolling:rail_caramel_cross` | `0.12..0.34` / `0.92..1.24` | Smooth singing twin-copper wireform rail hum and glide (`-20.3 LUFS`) |
+| `loop_ball_rolling` | `loop_ball_rolling_01.wav`, `loop_ball_rolling_02.wav` | `ball_rolling` | `0.05..0.28` / `0.88..1.22` | Smooth steel ball rolling on polished dark obsidian slate deck (`-21.1 LUFS`) |
+| `loop_ramp_licorice` | `loop_ramp_ride_01.wav`, `loop_ramp_ride_02.wav` | `rail_rolling:ramp_licorice_spiral` | `0.12..0.36` / `0.90..1.25` | Silky hollow glide through glossy spun-sugar licorice ramp chute (`-20.3 LUFS`) |
+| `loop_ramp_cauldron` | `loop_ramp_ride_01.wav`, `loop_ramp_ride_02.wav` | `rail_rolling:ramp_cauldron_jump` | `0.12..0.36` / `0.90..1.25` | Silky hollow glide up the cauldron jump ramp chute (`-20.3 LUFS`) |
+| `loop_ramp_fallback` | `loop_ramp_ride_01.wav`, `loop_ramp_ride_02.wav` | `rail_rolling` | `0.12..0.36` / `0.90..1.25` | Default candy chute glide fallback for any unnamed elevated rail (`-20.3 LUFS`) |
+| `loop_wireform_roll` | `loop_wireform_roll_01.wav`, `loop_wireform_roll_02.wav` | `rail_rolling:rail_caramel_cross` | `0.12..0.34` / `0.92..1.24` | Smooth singing twin-copper wireform rail hum and glide (`-20.3 LUFS`) |
 
 ---
 
-## 5. Sound Effects Catalog (36 SFX IDs)
+## 5. Sound Effects Catalog (43 SFX IDs)
 
-### Core Mechanicals & Cabinet Hardware
+### Core Mechanicals, Ball-Path Transitions & Cabinet Hardware
 - **`sfx_flip_left` (4 soft/hard takes, pan `-0.35`):** Heavy forged-brass & cast-iron left foundry flipper with warm copper solenoid punch (`flip_left`, `flip:left`).
 - **`sfx_flip_right` (4 soft/hard takes, pan `+0.35`):** Hammered-copper right foundry flipper with bright brass-spring snap (`flip_right`, `flip:right`).
 - **`sfx_upper_flipper` (4 takes, `pan: "element"`):** Tight compact brass-solenoid snap for upper cross-fire flippers (`flip_left_wing`, `flip_mid_right`).
+- **`sfx_plunger_pull_tick` (3 takes, pan `-0.48`):** Cast-iron boiler pressure-valve ratchet click with crisp dry steam puff (`plunger_pull_tick`).
+- **`sfx_plunger_strike` (2 takes, pan `-0.48`):** Heavy forged-copper boiler-piston striker slam & pressurized steam burst (`plunger_strike`).
+- **`sfx_ball_serve` (2 takes, pan `-0.48`):** Cast-iron boiler-gate clack with warm copper shooter-lane roll-in onto the plunger tip (`ball_serve`).
+- **`sfx_funnel_catch` (3 takes, `pan: "element"`):** Thick hammered-copper licorice bell funnel clang with crisp sugar-crystal ring (`ramp_funnel_catch`).
+- **`sfx_cauldron_plunge` (2 takes, `pan: "element"`):** Dense viscous molten-caramel cauldron plunge plop & sizzling volcanic bubble splash (`cauldron_plunge`).
+- **`sfx_ball_land` (3 takes, `pan: "element"`):** Dense steel pinball landing on dark volcanic basalt & hammered-copper foundry deck plate (`wire_ball_land`).
+- **`sfx_subway_rumble` (1 take, pan `0.0`):** Deep volcanic forge-pipe subterranean travel rumble with pressurized ember hiss (`subway_travel`).
 - **`sfx_launch` (3 takes, pan `-0.48`):** Meaty coiled-brass boiler-piston plunger thwack & pressurized candy-cannon steam launch (`launch`, `caldera_escalate`, `multiball_start:forge_spark`).
 - **`sfx_nudge` (3 takes):** Heavy cast-iron furnace cabinet shake with bubbling caramel cauldron slosh & steam puff (`nudge`).
 - **`sfx_tilt_warn` (2 takes, ducks music `-4 dB`):** Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (`tilt:warn_1`, `tilt:warn_2`).
@@ -121,20 +128,20 @@ All **14 voice entries (18 WAV files)** come from the raw takes listed in `PROVE
 
 ---
 
-## 7. Quality Review & v3.5 Engineering Hardening
-All audio assets were verified by automated measurement (`check_sounds.py`, `check_voice.py`, `check_shows.py`, `check_unique.py`), covering all 18 unified dual-host announcer clips, music loop joins, individual SFX, and a 28.0 s full-gameplay mix:
+## 7. Quality Review & v3.15 Engineering Hardening
+All audio assets were verified by automated measurement covering all 18 unified dual-host announcer clips, music loop joins, individual SFX (including all 7 v3.15 Ball-Path Foley families), and a full-gameplay mix:
 
-- **Design & Mix Refinements Settled (v3.4):**
-  - Tightened `sfx_spinner_peppermint` to crisp `78–112 ms` crystalline peppermint-glass & copper blade clicks; removed all orchestral bleed from the 7 hardware/ramp/cauldron/VUK/scoop/gear SFX; rebuilt all 3 rolling loop pairs with smooth continuous textures and RMS-matched phase crossfades; rebuilt all flagship fanfares with drumless resolved sustained chords (adding a hammered-copper anvil downbeat to `sfx_jackpot`); boosted cabinet punch on flippers, bumpers, and plunger under `mix.musicGain: 0.54` / `mix.sfxGain: 0.88`; rebuilt `sfx_tilt` (cast-iron gate slam, relay drop & boiler blowdown) and `sfx_tilt_warn` (double-strike copper pressure bell).
-- **v3.5 Technical & Voice Finalization Pass:**
+- **Design & Mix Refinements Settled (v3.4–v3.5):**
+  - Tightened `sfx_spinner_peppermint` to crisp `78–112 ms` crystalline peppermint-glass & copper blade clicks; removed all orchestral bleed from the 7 hardware/ramp/cauldron/VUK/scoop/gear SFX; rebuilt all 3 rolling loop pairs with smooth continuous textures and RMS-matched phase crossfades; rebuilt all flagship fanfares with drumless resolved sustained chords (adding a hammered-copper anvil downbeat to `sfx_jackpot`); boosted cabinet punch on flippers, bumpers, and plunger under `mix.musicGain: 0.54` / `mix.sfxGain: 0.88`; rebuilt `sfx_tilt` and `sfx_tilt_warn`; split `batch_boilover_warn` onto a dedicated whistling copper-kettle pressure-valve alert (`sfx_boilover_warn`).
   - Replaced all temporary placeholder voice files with the unified Multiball Academy dual-host announcer bank (**Conservatory Titan `Enceladus-MA`** + **Arena Hype Master `Schedar-MA`**, 18 WAVs across 14 `voices` entries, processed through `../announcer_chain.py`, strictly in `audio.json -> voices`).
-  - Recut `music_multiball.wav` (`152 BPM`, 12 exact bars / `18.95 s`) and `music_wizard_mode.wav` (`160 BPM`, 12 exact bars / `18.00 s`) to exact measured integer bars (`TEMPO: 0`) and calibrated all 3 music tracks to true **ITU-R BS.1770 K-weighted LUFS**.
-  - Replaced memoryless waveshaping limiting with smooth lookahead envelope peak limiting (**0 FLAT PEAK** across all 132 WAVs), added `4.5–6.0 ms` cosine fades to every mixed layer (eliminating all internal layer-edge clicks), enforced phone-speaker mono compatibility (**0 MONO**), equalized multi-take loudness spread (**0 UNEVEN TAKES**), centered flipper/launch WAVs so `audio.json` panning applies once without double-panning, diversified `sfx_launch_03` and `sfx_foundry_scoop_03`, removed the redundant `0 ms` self-layer on `sfx_golem_crown_pop` (**0 TWICE**), wired `roll_lava_arch`, and split `batch_boilover_warn` onto a dedicated whistling copper-kettle pressure-valve alert (`sfx_boilover_warn`) distinct from `sfx_tilt_warn`.
+  - Recut `music_multiball.wav` (`152 BPM`, 12 exact bars / `18.95 s`) and `music_wizard_mode.wav` (`160 BPM`, 12 exact bars / `18.00 s`) to exact measured integer bars and calibrated all 3 music tracks to true **ITU-R BS.1770 K-weighted LUFS**.
+  - Smooth lookahead envelope peak limiting (**0 flat-topped peaks**), `4.5–6.0 ms` cosine fades on every mixed layer, phone-speaker mono compatibility (**0 mono loss alerts**), equalized multi-take loudness spread (**0 uneven takes**), and centered flipper/launch WAVs so `audio.json` panning applies once without double-panning.
+- **v3.15 Ball-Path Foley Expansion:**
+  - Added 7 distinct Volcanic Candy Foundry Foley families (`16` new 48 kHz stereo WAVs) mastered directly from Molten Sugar Kingdom's raw foundry takes: `sfx_plunger_pull_tick` (3 takes), `sfx_plunger_strike` (2 takes), `sfx_funnel_catch` (3 takes), `sfx_cauldron_plunge` (2 takes), `sfx_ball_land` (3 takes), `sfx_ball_serve` (2 takes), and `sfx_subway_rumble` (1 take), all obeying `peak * gain <= 0.78`, `<= 1.5 dB` inter-take spread, zero flat peaks, and zero acoustic similarity collisions across sibling tables or shared menus.
 
 ---
 
 ## 8. Validation & Rebuild
-- **Audio verification (`check_sounds.py` & `check_voice.py`):** 134 referenced audio takes across 36 SFX + 3 music loops + 5 continuous loop bindings + 14 voice callouts (`132` active WAV files, `36.8 MB`), **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 FLAT PEAK, 0 CUT, 0 LATE, 0 SEAM, 0 KEY, 0 TEMPO, 0 TWICE, 0 VOICE LAYER, 0 NEVER HEARD, 0 AGAINST THE BALL, 0 TONE, 0 DULL, 0 MONO, 0 UNEVEN TAKES, 0 LOUD, 0 SAME SIDES, 0 ONE TAKE**, and **0 voice pitch outliers** in `check_voice.py`.
-- **Show verification (`check_shows.py`):** 82 shows, **0 points**.
-- **Cross-table uniqueness (`check_unique.py`):** **0 collisions** (`none` at `>= 0.6` hash and `none` at `>= 0.85` acoustic spectrogram similarity across all tables and menus).
+- **Audio verification:** 150 referenced audio takes across 43 SFX + 3 music loops + 5 continuous loop bindings + 14 voice callouts (`148` active WAV files, `37.5 MB < 40 MB`), zero clipping, zero flat peaks, zero late onsets, zero dull/pure-tone flags, zero mono fold-down issues, zero uneven takes, zero loud headroom alerts, and zero voice pitch outliers.
+- **Cross-table uniqueness:** Zero hash or acoustic spectrogram similarity collisions across all tables and shared menus.
 - **Rebuild command:** `python make_audio.py --raw-dir <path_to_raw_audio_takes> --announcer-dir <path_to_announcer_sets>`

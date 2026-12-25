@@ -1806,6 +1806,73 @@ def build_all_audio():
     })
 
     # =========================================================================
+    # 6B. v3.15 BALL-PATH MECHANICAL & TRANSITION FOLEY (7 FAMILIES / 16 WAVs)
+    #     Hammered-copper, cast-iron valve, pressurized steam, molten caramel &
+    #     volcanic basalt signatures sliced cleanly from Molten's raw omni takes.
+    # =========================================================================
+    def _sw(rel: str, t0: float, t1: float, semi: float = 0.0, **eq_kw) -> np.ndarray:
+        seg = slice_wav(f"raw_omni/{rel}", t0, t1)
+        if abs(semi) > 1e-3:
+            seg = pitch_shift_resample(seg, semi)
+        if eq_kw:
+            seg = fft_eq(seg, **eq_kw)
+        return seg
+
+    def _emit_bp(fn: str, layers_spec: list, master_kw: dict, gain_lim: float) -> str:
+        mix = mix_layers(layers_spec)
+        ceil_pk = min(0.82, 0.76 / max(0.1, gain_lim))
+        kw = dict(master_kw)
+        kw["target_peak"] = min(kw.get("target_peak", 0.80), ceil_pk)
+        y = master_sfx(mix, **kw)
+        pk = float(np.max(np.abs(y))) + 1e-9
+        if pk > ceil_pk:
+            y = soft_limit(y * (ceil_pk / pk), ceil=ceil_pk)
+        emit_wav(fn, y)
+        return fn
+
+    bp_tick_files = [
+        _emit_bp("sfx_plunger_pull_tick_01.wav", [(_sw("omni_wooden_gear_spinner.wav", 3.48, 3.63, -2.5, hp_hz=200, mid_hz=720, mid_db=3.2), 0.0, 0.92), (_sw("omni_copper_anvil_strikes.wav", 2.13, 2.28, 8.0, hp_hz=1100, lp_hz=6200), 0.0, 0.34), (_sw("omni_anvil_bellows_quench.wav", 0.92, 1.09, 0.8, hp_hz=2400, hi_shelf_hz=5500, hi_shelf_db=4.5), 0.008, 0.85), (_sw("omni_caramel_cauldron.wav", 2.24, 2.39, 2.0, hp_hz=380, lp_hz=2200), 0.012, 0.38)], dict(target_lufs=-20.0, hp_hz=150, hi_shelf_hz=5200, hi_shelf_db=3.6, lead_ms=1.2, attack_ms=1.5, release_ms=28.0, max_dur_s=0.148, trim_thresh=0.075), 0.72),
+        _emit_bp("sfx_plunger_pull_tick_02.wav", [(_sw("omni_wooden_gear_spinner.wav", 2.33, 2.45, -2.0, hp_hz=240, mid_hz=850, mid_db=3.0), 0.0, 0.90), (_sw("omni_copper_anvil_strikes.wav", 8.67, 8.82, 8.5, hp_hz=1200, lp_hz=6800), 0.0, 0.36), (_sw("omni_anvil_bellows_quench.wav", 1.50, 1.66, 1.0, hp_hz=2600, hi_shelf_hz=5500, hi_shelf_db=4.5), 0.010, 0.78), (_sw("omni_caramel_cauldron.wav", 12.32, 12.46, 2.5, hp_hz=450, lp_hz=2600), 0.014, 0.34)], dict(target_lufs=-20.0, hp_hz=160, hi_shelf_hz=5200, hi_shelf_db=3.6, lead_ms=1.2, attack_ms=1.5, release_ms=28.0, max_dur_s=0.148, trim_thresh=0.075), 0.72),
+        _emit_bp("sfx_plunger_pull_tick_03.wav", [(_sw("omni_wooden_gear_spinner.wav", 4.18, 4.30, -1.0, hp_hz=240, mid_hz=850, mid_db=3.0), 0.0, 0.90), (_sw("omni_copper_anvil_strikes.wav", 10.87, 11.02, 9.5, hp_hz=1200, lp_hz=6800), 0.0, 0.36), (_sw("omni_anvil_bellows_quench.wav", 2.30, 2.46, 2.0, hp_hz=2600, hi_shelf_hz=5500, hi_shelf_db=4.5), 0.010, 0.78), (_sw("omni_caramel_cauldron.wav", 7.82, 7.96, 3.5, hp_hz=450, lp_hz=2600), 0.014, 0.34)], dict(target_lufs=-20.0, hp_hz=160, hi_shelf_hz=5200, hi_shelf_db=3.6, lead_ms=1.2, attack_ms=1.5, release_ms=28.0, max_dur_s=0.148, trim_thresh=0.075), 0.72),
+    ]
+    sfx_list.append({"id": "sfx_plunger_pull_tick", "file": bp_tick_files[0], "takes": bp_tick_files, "gain": 0.72, "pitchJitter": 0.02, "pan": -0.48, "priority": 7, "triggers": ["plunger_pull_tick"], "description": "Cast-iron boiler pressure-valve ratchet click with crisp dry steam puff (3 physical takes)"})
+
+    bp_strike_files = [
+        _emit_bp("sfx_plunger_strike_01.wav", [(_sw("omni_steam_cannon_kickers.wav", 6.32, 6.62, 1.0, hp_hz=55, lo_shelf_hz=180, lo_shelf_db=2.5), 0.0, 1.0), (_sw("omni_flippers_brass.wav", 6.72, 6.96, -1.5, hp_hz=120, mid_hz=900, mid_db=2.0), 0.0, 0.65), (_sw("omni_copper_anvil_strikes.wav", 14.72, 14.96, 3.0, hp_hz=1200), 0.004, 0.34), (_sw("omni_anvil_bellows_quench.wav", 1.18, 1.44, 1.5, hp_hz=2600, hi_shelf_hz=5500, hi_shelf_db=2.5), 0.016, 0.48)], dict(target_lufs=-16.8, comp_ratio=2.2, hp_hz=50, hi_shelf_hz=5200, hi_shelf_db=2.6, lead_ms=1.2, attack_ms=1.5, release_ms=34.0, max_dur_s=0.268, trim_thresh=0.08), 0.84),
+        _emit_bp("sfx_plunger_strike_02.wav", [(_sw("omni_steam_cannon_kickers.wav", 8.32, 8.62, 0.4, hp_hz=55, lo_shelf_hz=180, lo_shelf_db=2.5), 0.0, 1.0), (_sw("omni_flippers_brass.wav", 5.27, 5.51, -1.0, hp_hz=120, mid_hz=900, mid_db=2.0), 0.0, 0.65), (_sw("omni_copper_anvil_strikes.wav", 4.28, 4.52, 2.6, hp_hz=1200), 0.004, 0.34), (_sw("omni_anvil_bellows_quench.wav", 2.62, 2.88, 2.0, hp_hz=2600, hi_shelf_hz=5500, hi_shelf_db=2.5), 0.016, 0.48)], dict(target_lufs=-16.8, comp_ratio=2.2, hp_hz=50, hi_shelf_hz=5200, hi_shelf_db=2.6, lead_ms=1.2, attack_ms=1.5, release_ms=34.0, max_dur_s=0.268, trim_thresh=0.08), 0.84),
+    ]
+    sfx_list.append({"id": "sfx_plunger_strike", "file": bp_strike_files[0], "takes": bp_strike_files, "gain": 0.84, "pitchJitter": 0.025, "pan": -0.48, "priority": 9, "triggers": ["plunger_strike"], "description": "Heavy forged-copper boiler-piston striker slam & pressurized steam burst (2 takes)"})
+
+    bp_funnel_files = [
+        _emit_bp("sfx_funnel_catch_01.wav", [(_sw("omni_copper_anvil_strikes.wav", 6.46, 6.72, 5.5, hp_hz=280, mid_hz=1650, mid_db=2.8), 0.0, 1.0), (_sw("omni_sugar_armor_shatter.wav", 2.82, 3.06, 2.0, hp_hz=2400, hi_shelf_hz=6000, hi_shelf_db=2.5), 0.008, 0.44), (_sw("omni_drops_standups_crystal.wav", 3.52, 3.74, 1.5, hp_hz=400), 0.0, 0.36)], dict(target_lufs=-18.4, hp_hz=180, hi_shelf_hz=5500, hi_shelf_db=3.0, lead_ms=1.2, attack_ms=1.5, release_ms=34.0, max_dur_s=0.228, trim_thresh=0.075), 0.78),
+        _emit_bp("sfx_funnel_catch_02.wav", [(_sw("omni_copper_anvil_strikes.wav", 8.66, 8.92, 6.2, hp_hz=280, mid_hz=1650, mid_db=2.8), 0.0, 1.0), (_sw("omni_sugar_armor_shatter.wav", 7.82, 8.06, 1.5, hp_hz=2400, hi_shelf_hz=6000, hi_shelf_db=2.5), 0.008, 0.44), (_sw("omni_drops_standups_crystal.wav", 4.72, 4.94, 2.2, hp_hz=400), 0.0, 0.36)], dict(target_lufs=-18.4, hp_hz=180, hi_shelf_hz=5500, hi_shelf_db=3.0, lead_ms=1.2, attack_ms=1.5, release_ms=34.0, max_dur_s=0.228, trim_thresh=0.075), 0.78),
+        _emit_bp("sfx_funnel_catch_03.wav", [(_sw("omni_copper_anvil_strikes.wav", 10.86, 11.12, 5.0, hp_hz=280, mid_hz=1650, mid_db=2.8), 0.0, 1.0), (_sw("omni_sugar_armor_shatter.wav", 12.96, 13.20, 2.6, hp_hz=2400, hi_shelf_hz=6000, hi_shelf_db=2.5), 0.008, 0.44), (_sw("omni_drops_standups_crystal.wav", 13.56, 13.78, 1.0, hp_hz=400), 0.0, 0.36)], dict(target_lufs=-18.4, hp_hz=180, hi_shelf_hz=5500, hi_shelf_db=3.0, lead_ms=1.2, attack_ms=1.5, release_ms=34.0, max_dur_s=0.228, trim_thresh=0.075), 0.78),
+    ]
+    sfx_list.append({"id": "sfx_funnel_catch", "file": bp_funnel_files[0], "takes": bp_funnel_files, "gain": 0.78, "pitchJitter": 0.03, "pan": "element", "priority": 8, "triggers": ["ramp_funnel_catch"], "description": "Thick hammered-copper licorice bell funnel clang with crisp sugar-crystal ring (3 takes)"})
+
+    bp_plunge_files = [
+        _emit_bp("sfx_cauldron_plunge_01.wav", [(_sw("omni_caramel_cauldron.wav", 7.80, 8.22, -0.6, hp_hz=65, mid_hz=320, mid_db=3.2), 0.0, 1.0), (_sw("omni_anvil_bellows_quench.wav", 3.45, 3.82, 1.8, hp_hz=2200, hi_shelf_hz=5800, hi_shelf_db=3.4), 0.015, 0.56), (_sw("omni_caramel_cauldron.wav", 4.46, 4.82, 1.2, hp_hz=550, lp_hz=4500), 0.025, 0.42)], dict(target_lufs=-17.6, comp_ratio=2.0, hp_hz=55, hi_shelf_hz=5400, hi_shelf_db=3.2, lead_ms=1.4, attack_ms=2.0, release_ms=42.0, max_dur_s=0.342, trim_thresh=0.075), 0.82),
+        _emit_bp("sfx_cauldron_plunge_02.wav", [(_sw("omni_caramel_cauldron.wav", 13.60, 14.02, -0.2, hp_hz=65, mid_hz=320, mid_db=3.2), 0.0, 1.0), (_sw("omni_anvil_bellows_quench.wav", 1.76, 2.13, 2.4, hp_hz=2200, hi_shelf_hz=5800, hi_shelf_db=3.4), 0.015, 0.56), (_sw("omni_caramel_cauldron.wav", 12.30, 12.66, 0.8, hp_hz=550, lp_hz=4500), 0.025, 0.42)], dict(target_lufs=-17.6, comp_ratio=2.0, hp_hz=55, hi_shelf_hz=5400, hi_shelf_db=3.2, lead_ms=1.4, attack_ms=2.0, release_ms=42.0, max_dur_s=0.342, trim_thresh=0.075), 0.82),
+    ]
+    sfx_list.append({"id": "sfx_cauldron_plunge", "file": bp_plunge_files[0], "takes": bp_plunge_files, "gain": 0.82, "pitchJitter": 0.025, "pan": "element", "priority": 9, "triggers": ["cauldron_plunge"], "description": "Dense viscous molten-caramel cauldron plunge plop & sizzling volcanic bubble splash (2 takes)"})
+
+    bp_land_files = [
+        _emit_bp("sfx_ball_land_01.wav", [(_sw("omni_nudge_tilt_furnace.wav", 1.22, 1.44, 3.2, hp_hz=70, mid_hz=260, mid_db=2.2), 0.0, 0.92), (_sw("omni_drops_standups_crystal.wav", 7.52, 7.74, -2.0, hp_hz=600, hi_shelf_hz=5200, hi_shelf_db=3.0), 0.0, 0.72), (_sw("omni_loop_ball_obsidian.wav", 2.18, 2.40, 0.5, hp_hz=260), 0.018, 0.35)], dict(target_lufs=-18.8, hp_hz=65, hi_shelf_hz=5200, hi_shelf_db=3.0, lead_ms=1.2, attack_ms=1.5, release_ms=32.0, max_dur_s=0.218, trim_thresh=0.075), 0.78),
+        _emit_bp("sfx_ball_land_02.wav", [(_sw("omni_nudge_tilt_furnace.wav", 4.07, 4.29, 2.6, hp_hz=70, mid_hz=260, mid_db=2.2), 0.0, 0.92), (_sw("omni_drops_standups_crystal.wav", 2.33, 2.55, -1.5, hp_hz=600, hi_shelf_hz=5200, hi_shelf_db=3.0), 0.0, 0.72), (_sw("omni_loop_ball_obsidian.wav", 3.58, 3.80, -0.4, hp_hz=260), 0.018, 0.35)], dict(target_lufs=-18.8, hp_hz=65, hi_shelf_hz=5200, hi_shelf_db=3.0, lead_ms=1.2, attack_ms=1.5, release_ms=32.0, max_dur_s=0.218, trim_thresh=0.075), 0.78),
+        _emit_bp("sfx_ball_land_03.wav", [(_sw("omni_nudge_tilt_furnace.wav", 5.57, 5.79, 4.5, hp_hz=85, mid_hz=320, mid_db=2.0), 0.0, 0.85), (_sw("omni_copper_anvil_strikes.wav", 4.28, 4.50, 7.0, hp_hz=900, lp_hz=6400), 0.0, 0.42), (_sw("omni_drops_standups_crystal.wav", 1.22, 1.44, -1.2, hp_hz=700, hi_shelf_hz=5200, hi_shelf_db=3.2), 0.004, 0.65), (_sw("omni_loop_copper_wireform.wav", 2.20, 2.42, -2.0, hp_hz=300), 0.016, 0.36)], dict(target_lufs=-18.8, hp_hz=75, hi_shelf_hz=5200, hi_shelf_db=3.0, lead_ms=1.2, attack_ms=1.5, release_ms=32.0, max_dur_s=0.220, trim_thresh=0.075), 0.78),
+    ]
+    sfx_list.append({"id": "sfx_ball_land", "file": bp_land_files[0], "takes": bp_land_files, "gain": 0.78, "pitchJitter": 0.03, "pan": "element", "priority": 8, "triggers": ["wire_ball_land"], "description": "Dense steel pinball landing on dark volcanic basalt & hammered-copper foundry deck plate (3 takes)"})
+
+    bp_serve_files = [
+        _emit_bp("sfx_ball_serve_01.wav", [(_sw("omni_flippers_brass.wav", 8.17, 8.39, 2.4, hp_hz=150, mid_hz=1200, mid_db=2.0, hi_shelf_hz=5000, hi_shelf_db=5.5), 0.0, 0.90), (_sw("omni_drops_standups_crystal.wav", 7.52, 7.66, 3.0, hp_hz=3800, hi_shelf_hz=5500, hi_shelf_db=4.5), 0.0, 0.45), (_sw("omni_loop_copper_wireform.wav", 1.52, 1.77, -1.2, hp_hz=240, hi_shelf_hz=5000, hi_shelf_db=4.5), 0.018, 0.65), (_sw("omni_loop_ball_obsidian.wav", 1.92, 2.16, 0.0, hp_hz=220), 0.025, 0.35)], dict(target_lufs=-19.0, hp_hz=90, hi_shelf_hz=5200, hi_shelf_db=4.2, lead_ms=1.2, attack_ms=1.8, release_ms=34.0, max_dur_s=0.238, trim_thresh=0.075), 0.76),
+        _emit_bp("sfx_ball_serve_02.wav", [(_sw("omni_flippers_brass.wav", 9.47, 9.69, 1.8, hp_hz=150, mid_hz=1200, mid_db=2.0, hi_shelf_hz=5000, hi_shelf_db=5.0), 0.0, 0.90), (_sw("omni_drops_standups_crystal.wav", 9.58, 9.72, 2.5, hp_hz=3800, hi_shelf_hz=5500, hi_shelf_db=4.0), 0.0, 0.45), (_sw("omni_loop_copper_wireform.wav", 3.12, 3.37, -0.6, hp_hz=240, hi_shelf_hz=5000, hi_shelf_db=4.0), 0.018, 0.65), (_sw("omni_loop_ball_obsidian.wav", 4.10, 4.34, 0.4, hp_hz=220), 0.025, 0.35)], dict(target_lufs=-19.0, hp_hz=90, hi_shelf_hz=5200, hi_shelf_db=4.2, lead_ms=1.2, attack_ms=1.8, release_ms=34.0, max_dur_s=0.238, trim_thresh=0.075), 0.76),
+    ]
+    sfx_list.append({"id": "sfx_ball_serve", "file": bp_serve_files[0], "takes": bp_serve_files, "gain": 0.76, "pitchJitter": 0.025, "pan": -0.48, "priority": 7, "triggers": ["ball_serve"], "description": "Cast-iron boiler-gate clack with warm copper shooter-lane roll-in onto plunger tip (2 takes)"})
+
+    bp_sub_file = _emit_bp("sfx_subway_rumble.wav", [(_sw("omni_nudge_tilt_furnace.wav", 7.00, 7.45, -2.5, hp_hz=45, lp_hz=1200, lo_shelf_hz=140, lo_shelf_db=3.5), 0.0, 1.0), (_sw("omni_loop_ball_obsidian.wav", 2.98, 3.42, -3.0, hp_hz=80, lp_hz=2800), 0.0, 0.65), (_sw("omni_anvil_bellows_quench.wav", 3.08, 3.52, 1.2, hp_hz=3200, hi_shelf_hz=5500, hi_shelf_db=4.0), 0.008, 0.42)], dict(target_lufs=-19.4, comp_ratio=1.8, hp_hz=42, hi_shelf_hz=5200, hi_shelf_db=3.8, lead_ms=1.5, attack_ms=3.5, release_ms=52.0, max_dur_s=0.392, trim_thresh=0.07), 0.74)
+    sfx_list.append({"id": "sfx_subway_rumble", "file": bp_sub_file, "gain": 0.74, "pan": 0.0, "priority": 7, "triggers": ["subway_travel"], "description": "Deep volcanic forge-pipe subterranean travel rumble with pressurized ember hiss"})
+
+    # =========================================================================
     # 7. UNIFIED MULTIBALL ACADEMY DUAL-VOICE ANNOUNCER CALLOUTS
     #    Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)
     #    Mastered identically via ../announcer_chain.py.
@@ -1975,7 +2042,7 @@ def build_all_audio():
         s["measuredLufs"] = approx_lufs(x)
 
     doc = {
-        "schemaVersion": "3.5",
+        "schemaVersion": "3.15",
         "tableId": "molten_sugar_kingdom",
         "sampleRateHz": SR,
         "bitDepth": 16,

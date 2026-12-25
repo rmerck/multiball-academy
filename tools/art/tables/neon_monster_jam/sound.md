@@ -88,6 +88,6 @@ Standalone entries inside `audio.json -> voices` ONLY (never inside SFX `layers`
 
 ## 4. Verification Summary
 
-- **Automated Audio Check Suite (`check_sounds.py`):** `151` non-music sound files + `6` music/stem loops (`157` files total, **`34.0 MB`**) -> **0** `MISSING`, **0** `NOT USED`, **0** `FORMAT`, **0** `CLIPPED`, **0** `CUT`, **0** `LATE`, **0** `KEY`, **0** `SEAM`, **0** `TWICE`, **0** `VOICE LAYER`, **0** `NEVER HEARD`, **0** `AGAINST THE BALL`, **0** `TEMPO`, **0** `TONE`, **0** `DULL`, **0** `FLAT PEAK`, **0** `MONO`, **0** `UNEVEN TAKES`, **0** `LOUD`, **0** `SAME SIDES`, **0** `ONE TAKE`.
-- **Voice Pitch Verification (`check_voice.py`):** **0** lines more than two half steps outside the approved `titan` (`93–109 Hz`) / `hype` (`139–182 Hz`) reference range across all `31` spoken WAVs.
-- **Show & Cross-Table Uniqueness Verification (`check_shows.py`, `check_unique.py`):** **104 shows, 0 points**; **0** waveform collisions (`>= 0.6`) and **0** spectrogram collisions (`>= 0.85`) against Abyss Carnival, Molten Sugar Kingdom, and Shared Menus.
+- **Automated Audio Verification:** `163` active sound files across `47` effects + `6` music/stem loops (**`34.4 MB`**) -> **0** missing, **0** unused, **0** format/clipped/cut/late/seam/tone/dull/flat-peak/mono/uneven/loud/same-sides/one-take issues.
+- **Voice Pitch Verification (voice consistency checks):** **0** lines more than two half steps outside the approved `titan` (`93–109 Hz`) / `hype` (`139–182 Hz`) reference range across all `31` spoken WAVs.
+- **Show & Cross-Table Uniqueness Verification (automated show checks, cross-table uniqueness checks):** **104 shows, 0 points**; **0** waveform collisions (`>= 0.6`) and **0** spectrogram collisions (`>= 0.85`) against Abyss Carnival, Molten Sugar Kingdom, and Shared Menus.

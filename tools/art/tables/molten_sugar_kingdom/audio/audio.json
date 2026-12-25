@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.5",
+  "schemaVersion": "3.15",
   "tableId": "molten_sugar_kingdom",
   "sampleRateHz": 48000,
   "bitDepth": 16,
@@ -1185,6 +1185,130 @@
       "description": "Whimsical royal candy foundry closing orchestral cadence, copper bell & soft boiler sigh",
       "durationSec": 2.72,
       "measuredLufs": -14.63
+    },
+    {
+      "id": "sfx_plunger_pull_tick",
+      "file": "sfx_plunger_pull_tick_01.wav",
+      "takes": [
+        "sfx_plunger_pull_tick_01.wav",
+        "sfx_plunger_pull_tick_02.wav",
+        "sfx_plunger_pull_tick_03.wav"
+      ],
+      "gain": 0.72,
+      "pitchJitter": 0.02,
+      "pan": -0.48,
+      "priority": 7,
+      "triggers": [
+        "plunger_pull_tick"
+      ],
+      "description": "Cast-iron boiler pressure-valve ratchet click with crisp dry steam puff (3 physical takes)",
+      "durationSec": 0.148,
+      "measuredLufs": -18.8
+    },
+    {
+      "id": "sfx_plunger_strike",
+      "file": "sfx_plunger_strike_01.wav",
+      "takes": [
+        "sfx_plunger_strike_01.wav",
+        "sfx_plunger_strike_02.wav"
+      ],
+      "gain": 0.84,
+      "pitchJitter": 0.025,
+      "pan": -0.48,
+      "priority": 9,
+      "triggers": [
+        "plunger_strike"
+      ],
+      "description": "Heavy forged-copper boiler-piston striker slam & pressurized steam burst (2 takes)",
+      "durationSec": 0.2643,
+      "measuredLufs": -15.61
+    },
+    {
+      "id": "sfx_funnel_catch",
+      "file": "sfx_funnel_catch_01.wav",
+      "takes": [
+        "sfx_funnel_catch_01.wav",
+        "sfx_funnel_catch_02.wav",
+        "sfx_funnel_catch_03.wav"
+      ],
+      "gain": 0.78,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 8,
+      "triggers": [
+        "ramp_funnel_catch"
+      ],
+      "description": "Thick hammered-copper licorice bell funnel clang with crisp sugar-crystal ring (3 takes)",
+      "durationSec": 0.1926,
+      "measuredLufs": -18.55
+    },
+    {
+      "id": "sfx_cauldron_plunge",
+      "file": "sfx_cauldron_plunge_01.wav",
+      "takes": [
+        "sfx_cauldron_plunge_01.wav",
+        "sfx_cauldron_plunge_02.wav"
+      ],
+      "gain": 0.82,
+      "pitchJitter": 0.025,
+      "pan": "element",
+      "priority": 9,
+      "triggers": [
+        "cauldron_plunge"
+      ],
+      "description": "Dense viscous molten-caramel cauldron plunge plop & sizzling volcanic bubble splash (2 takes)",
+      "durationSec": 0.342,
+      "measuredLufs": -18.4
+    },
+    {
+      "id": "sfx_ball_land",
+      "file": "sfx_ball_land_01.wav",
+      "takes": [
+        "sfx_ball_land_01.wav",
+        "sfx_ball_land_02.wav",
+        "sfx_ball_land_03.wav"
+      ],
+      "gain": 0.78,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 8,
+      "triggers": [
+        "wire_ball_land"
+      ],
+      "description": "Dense steel pinball landing on dark volcanic basalt & hammered-copper foundry deck plate (3 takes)",
+      "durationSec": 0.2084,
+      "measuredLufs": -19.46
+    },
+    {
+      "id": "sfx_ball_serve",
+      "file": "sfx_ball_serve_01.wav",
+      "takes": [
+        "sfx_ball_serve_01.wav",
+        "sfx_ball_serve_02.wav"
+      ],
+      "gain": 0.76,
+      "pitchJitter": 0.025,
+      "pan": -0.48,
+      "priority": 7,
+      "triggers": [
+        "ball_serve"
+      ],
+      "description": "Cast-iron boiler-gate clack with warm copper shooter-lane roll-in onto plunger tip (2 takes)",
+      "durationSec": 0.238,
+      "measuredLufs": -21.49
+    },
+    {
+      "id": "sfx_subway_rumble",
+      "file": "sfx_subway_rumble.wav",
+      "gain": 0.74,
+      "pan": 0.0,
+      "priority": 7,
+      "triggers": [
+        "subway_travel"
+      ],
+      "description": "Deep volcanic forge-pipe subterranean travel rumble with pressurized ember hiss",
+      "durationSec": 0.392,
+      "measuredLufs": -17.84
     }
   ],
   "voices": [

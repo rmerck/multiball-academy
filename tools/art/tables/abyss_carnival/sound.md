@@ -1,6 +1,6 @@
-# Abyss Carnival — Sound & Music Specification (v9)
+# Abyss Carnival — Sound & Music Specification (v9.4)
 
-All **134 active audio files** in [`audio/`](audio/) are delivered as **48 kHz 16-bit stereo WAV** files (`35.3 MB` total including all three music loops, comfortably under the 40 MB memory ceiling) and wired in [`audio/audio.json`](audio/audio.json) (schema v4.0).
+All **146 active audio files** in [`audio/`](audio/) are delivered as **48 kHz 16-bit stereo WAV** files (`35.8 MB` total including all three music loops, comfortably under the 40 MB memory ceiling) and wired in [`audio/audio.json`](audio/audio.json) (schema v4.0).
 
 ---
 
@@ -39,13 +39,13 @@ All three music loops are built with exact integer-bar durations matching each t
 
 ---
 
-## 4. Sound Effects (`sfx` — 41 Playfield & Rule Events, 107 WAVs)
+## 4. Sound Effects (`sfx` — 46 Playfield, Ball-Path & Rule Events, 119 WAVs)
 
 - **Victorian Brass Cabinet Mechanicals:**
   - `sfx_flip_left` (3 takes, pan `-0.35`), `sfx_flip_right` (3 takes, pan `+0.35`), `sfx_upper_flipper` (3 takes, pan `-0.45`): Crisp electromechanical solenoid snaps with warm deep-sea brass and crystal cabinet resonance.
   - `sfx_slingshot` (2 soft + 3 hard), `sfx_bumper_jelly` (3 soft aquatic glass pops + 4 hard solenoid dome kicks), `sfx_jaw_drop` (2 soft + 3 hard brass-rimmed drop clacks), `sfx_ride_standup` (2 soft + 4 hard brass/steel carnival target pings for `R-I-D-E`, booth, and `target_ferris_1/2`), `sfx_captive_prism` (2 soft + 3 hard steel-on-faceted-crystal slams), `sfx_spinner_starfish` (4 rapid crystalline blade ticks), `sfx_rollover_tick` (3 shimmering glass-droplet switch chimes), `sfx_nudge` (3 flooded submarine brass-hull thuds).
-- **Deep-Sea Launchers, Centerpiece Toys & Ramps:**
-  - `sfx_ball_serve` (2 takes: brass shooter-trough ready clunk + crystal ping on `ball`), `sfx_launch` (2 takes: brass spring plunger + hydro-jet launch), `sfx_geyser_vuk` (2 takes: VUK solenoid thump + pressurized hydro-geyser jet whoosh), `sfx_hole_out` (2 takes: bubbling brass saucer eject), `sfx_save_post_kickback` (2 takes: heavy kickback coil + crystal lock chime).
+- **Deep-Sea Launchers, Centerpiece Toys, Ball-Path Foley & Ramps:**
+  - `sfx_ball_serve` (2 takes: brass shooter-trough ready clunk + crystal ping on `ball`/`ball_serve`), `sfx_plunger_pull_tick` (3 takes: Victorian brass diving-bell ratchet pawl tick + damp chamber shimmer on `plunger_pull_tick`), `sfx_plunger_strike` (2 takes: crisp brass-rod release snap + pressurized hydro-pop transient on `plunger_strike`), `sfx_launch` (2 takes: brass spring plunger + hydro-jet launch), `sfx_funnel_catch` (3 takes: spun-brass trumpet/funnel collar catch clink + aquatic droplet overtone on `ramp_funnel_catch`), `sfx_ball_land` (3 takes: heavy steel ball drop onto wet lacquered reef-pier deck + hollow submarine keel thump on `wire_ball_land`), `sfx_subway_rumble` (1 take: muffled submarine hull water-duct transit rumble & deep bubble whoosh on `subway_travel`), `sfx_geyser_vuk` (2 takes: VUK solenoid thump + pressurized hydro-geyser jet whoosh), `sfx_hole_out` (2 takes: bubbling brass saucer eject), `sfx_save_post_kickback` (2 takes: heavy kickback coil + crystal lock chime).
   - `sfx_left_orbit` (3 takes), `sfx_ramp_abyss` (3 takes, entry-only on `ramp_abyss_drop`: acrylic whoosh + ascending celesta/marimba), `sfx_ramp_coaster` (3 takes, entry-only on `ramp_tidal_coaster`: rollercoaster rush + calliope flourish), `sfx_ticket_booth` (2 takes: antique brass ticket punch + service bell + fairground jingle), `sfx_ferris_diverter` (3 takes: pneumatic brass latch + carousel chime).
   - `sfx_maw_jaw_open` (heavy brass submarine vault latch unlatch + smooth hydraulic groan + warm low nautical brass swell), `sfx_ball_lock` (2 takes: iron-jaw chomp + lock clunk + brass fanfare).
   - `sfx_kraken_spire_rise` (submarine iris hatch unlatch + bubbling hydraulic rumble + heroic brass), `sfx_kraken_spire_hit` (2 soft + 4 resonant bronze submarine bell clangs), `sfx_kraken_spire_lower` (descending bronze bell + pneumatic depressurization hiss + heavy brass hatch seal).

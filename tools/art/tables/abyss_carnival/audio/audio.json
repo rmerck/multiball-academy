@@ -1228,6 +1228,95 @@
       "triggers": [
         "start"
       ]
+    },
+    {
+      "id": "sfx_plunger_pull_tick",
+      "file": "sfx_plunger_pull_tick_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.62,
+      "pitchJitter": 0.025,
+      "pan": 0.55,
+      "priority": 52,
+      "targetLufs": -14.2,
+      "triggers": [
+        "plunger_pull_tick"
+      ],
+      "takes": [
+        "sfx_plunger_pull_tick_01.wav",
+        "sfx_plunger_pull_tick_02.wav",
+        "sfx_plunger_pull_tick_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_plunger_strike",
+      "file": "sfx_plunger_strike_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.8,
+      "pitchJitter": 0.02,
+      "pan": 0.55,
+      "priority": 86,
+      "targetLufs": -11.0,
+      "triggers": [
+        "plunger_strike"
+      ],
+      "takes": [
+        "sfx_plunger_strike_01.wav",
+        "sfx_plunger_strike_02.wav"
+      ]
+    },
+    {
+      "id": "sfx_funnel_catch",
+      "file": "sfx_funnel_catch_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.76,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 64,
+      "targetLufs": -11.6,
+      "triggers": [
+        "ramp_funnel_catch"
+      ],
+      "takes": [
+        "sfx_funnel_catch_01.wav",
+        "sfx_funnel_catch_02.wav",
+        "sfx_funnel_catch_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_ball_land",
+      "file": "sfx_ball_land_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.76,
+      "pitchJitter": 0.03,
+      "pan": "element",
+      "priority": 66,
+      "targetLufs": -11.4,
+      "triggers": [
+        "wire_ball_land"
+      ],
+      "takes": [
+        "sfx_ball_land_01.wav",
+        "sfx_ball_land_02.wav",
+        "sfx_ball_land_03.wav"
+      ]
+    },
+    {
+      "id": "sfx_subway_rumble",
+      "file": "sfx_subway_rumble.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.74,
+      "pitchJitter": 0.02,
+      "pan": 0.0,
+      "priority": 62,
+      "targetLufs": -12.6,
+      "triggers": [
+        "subway_travel"
+      ]
     }
   ],
   "voices": [

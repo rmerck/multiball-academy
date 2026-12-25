@@ -1366,6 +1366,85 @@
         "release": 0.35
       },
       "description": "Crisp rock snare-tom fill into resolving stadium power-chord bonus tally resolution"
+    },
+    {
+      "id": "sfx_plunger_pull_tick",
+      "file": "sfx_plunger_pull_tick_01.wav",
+      "takes": [
+        "sfx_plunger_pull_tick_01.wav",
+        "sfx_plunger_pull_tick_02.wav",
+        "sfx_plunger_pull_tick_03.wav"
+      ],
+      "triggers": [
+        "plunger_pull_tick"
+      ],
+      "gain": 0.52,
+      "pan": 0.55,
+      "pitchJitter": 0.02,
+      "priority": 1,
+      "description": "Chrome guitar-tuner ratchet detent click and muted electric-coil voltage tick on plunger draw"
+    },
+    {
+      "id": "sfx_plunger_strike",
+      "file": "sfx_plunger_strike_01.wav",
+      "takes": [
+        "sfx_plunger_strike_01.wav",
+        "sfx_plunger_strike_02.wav"
+      ],
+      "triggers": [
+        "plunger_strike"
+      ],
+      "gain": 0.82,
+      "pan": 0.55,
+      "pitchJitter": 0.02,
+      "priority": 2,
+      "description": "Punchy chrome amp-cannon spring release snap with high-voltage electric-arc transient"
+    },
+    {
+      "id": "sfx_funnel_catch",
+      "file": "sfx_funnel_catch_01.wav",
+      "takes": [
+        "sfx_funnel_catch_01.wav",
+        "sfx_funnel_catch_02.wav",
+        "sfx_funnel_catch_03.wav"
+      ],
+      "triggers": [
+        "ramp_funnel_catch"
+      ],
+      "gain": 0.74,
+      "pan": "element",
+      "pitchJitter": 0.03,
+      "priority": 2,
+      "description": "Bright aluminum concert-truss tubular ping and crisp metallic rim click on ramp-to-wire catch"
+    },
+    {
+      "id": "sfx_ball_land",
+      "file": "sfx_ball_land_01.wav",
+      "takes": [
+        "sfx_ball_land_01.wav",
+        "sfx_ball_land_02.wav",
+        "sfx_ball_land_03.wav"
+      ],
+      "triggers": [
+        "wire_ball_land"
+      ],
+      "gain": 0.76,
+      "pan": "element",
+      "pitchJitter": 0.03,
+      "priority": 2,
+      "description": "Hollow hardwood concert-stage deck thud with subtle sympathetic electric-guitar string overtone"
+    },
+    {
+      "id": "sfx_subway_rumble",
+      "file": "sfx_subway_rumble.wav",
+      "triggers": [
+        "subway_travel"
+      ],
+      "gain": 0.74,
+      "pan": 0.0,
+      "pitchJitter": 0.015,
+      "priority": 1,
+      "description": "Sub-bass backstage amp-cabinet drone and roadcase steel-chute rumble during hidden subway travel"
     }
   ],
   "loops": [

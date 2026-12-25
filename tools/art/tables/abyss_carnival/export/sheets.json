@@ -131,6 +131,7 @@
         "spring_pull_3"
       ],
       "timing": {
+        "compressionMode": "continuous_y_scale",
         "pullThresholds": [
           0.0,
           0.33,
@@ -138,7 +139,7 @@
           0.9
         ]
       },
-      "trigger": "launch_pull_fraction discrete spring compression step"
+      "trigger": "launch_pull_fraction continuous spring compression"
     },
     "bumper_jelly": {
       "file": "bumper_jelly.png",
@@ -543,6 +544,7 @@
     "ramp_abyss_drop": {
       "file": "ramp_abyss_drop.png",
       "layer": "over_ball",
+      "zLayer": 50,
       "cellUnits": [
         224,
         261
@@ -564,9 +566,35 @@
       },
       "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
     },
+    "ramp_abyss_drop_over": {
+      "file": "ramp_abyss_drop_over.png",
+      "layer": "over_ball",
+      "zLayer": 60,
+      "cellUnits": [
+        224,
+        261
+      ],
+      "cellPixels": [
+        896,
+        1044
+      ],
+      "columns": 1,
+      "anchor": [
+        1,
+        114
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_canopy_and_funnel_over"
+      },
+      "trigger": "always_visible_over_ramp_abyss_drop_ball_plane"
+    },
     "rail_abyss_return": {
       "file": "rail_abyss_return.png",
       "layer": "over_ball",
+      "zLayer": 30,
       "cellUnits": [
         108,
         456
@@ -588,9 +616,35 @@
       },
       "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
     },
+    "rail_abyss_return_over": {
+      "file": "rail_abyss_return_over.png",
+      "layer": "over_ball",
+      "zLayer": 40,
+      "cellUnits": [
+        108,
+        456
+      ],
+      "cellPixels": [
+        432,
+        1824
+      ],
+      "columns": 1,
+      "anchor": [
+        8,
+        265
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_retainers_over"
+      },
+      "trigger": "always_visible_over_rail_abyss_return_upper_funnel"
+    },
     "rail_coaster_return": {
       "file": "rail_coaster_return.png",
       "layer": "over_ball",
+      "zLayer": 30,
       "cellUnits": [
         134,
         616
@@ -612,9 +666,35 @@
       },
       "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
     },
+    "rail_coaster_return_over": {
+      "file": "rail_coaster_return_over.png",
+      "layer": "over_ball",
+      "zLayer": 40,
+      "cellUnits": [
+        134,
+        616
+      ],
+      "cellPixels": [
+        536,
+        2464
+      ],
+      "columns": 1,
+      "anchor": [
+        391,
+        97
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_retainers_over"
+      },
+      "trigger": "always_visible_over_rail_coaster_return_upper_collars"
+    },
     "ramp_tidal_coaster": {
       "file": "ramp_tidal_coaster.png",
       "layer": "over_ball",
+      "zLayer": 70,
       "cellUnits": [
         210,
         420
@@ -635,6 +715,31 @@
         "mode": "static_overhead_track"
       },
       "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "ramp_tidal_coaster_over": {
+      "file": "ramp_tidal_coaster_over.png",
+      "layer": "over_ball",
+      "zLayer": 80,
+      "cellUnits": [
+        210,
+        420
+      ],
+      "cellPixels": [
+        840,
+        1680
+      ],
+      "columns": 1,
+      "anchor": [
+        396,
+        71
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_canopy_and_elbow_over"
+      },
+      "trigger": "always_visible_over_ramp_tidal_coaster_ball_plane"
     },
     "inserts": {
       "file": "inserts.png",
