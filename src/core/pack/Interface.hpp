@@ -45,6 +45,7 @@ struct SkinText {
   bool gold = false;
   Tone colour{};
   Tone glow{};
+  float least = 0.0F;  // Points the letters are never smaller than (backbox).
 };
 
 using Share = std::array<float, 4>;  // x, y, w, h as shares.
@@ -67,9 +68,9 @@ struct SkinMetrics {
                                   {0.245F, 0.638F, 0.510F, 0.089F}}};
   SkinText label{0.5F, 0.195F, 0.022F, 0.44F, false, {155, 246, 255}, {0, 240, 255}};
   SkinText score{0.5F, 0.254F, 0.056F, 0.48F, true, {255, 232, 128}, {255, 200, 50}};
-  SkinText ball{0.5F, 0.418F, 0.032F, 0.46F, false, {255, 120, 225}, {255, 25, 180}};
-  SkinText mode{0.5F, 0.566F, 0.026F, 0.48F, false, {180, 255, 65}, {180, 255, 25}};
-  SkinText mission{0.5F, 0.680F, 0.023F, 0.48F, false, {255, 215, 70}, {255, 185, 30}};
+  SkinText ball{0.5F, 0.418F, 0.032F, 0.46F, false, {255, 120, 225}, {255, 25, 180}, 12.0F};
+  SkinText mode{0.5F, 0.566F, 0.026F, 0.48F, false, {180, 255, 65}, {180, 255, 25}, 11.5F};
+  SkinText mission{0.5F, 0.680F, 0.023F, 0.48F, false, {255, 215, 70}, {255, 185, 30}, 10.5F};
   // The keyboard's list of keys, and the plate under it, if it has one.
   Share plate{0.185F, 0.805F, 0.630F, 0.150F};
   std::string plateAsset;

@@ -262,7 +262,7 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
   for (const char* surround : kSurrounds) {
     whole = whole && shipped(skin + surround + ".png");
   }
-  for (const char* name : {"hud_strip", "hud_deck", "hud_panel"}) {
+  for (const char* name : {"hud_strip", "hud_deck", "hud_deck_side", "hud_panel"}) {
     queue(out->art_[name], assets.loadSurface(skin + name + ".png"));
   }
   queue(out->art_["hud_jewels"], assets.loadSurface(shared + "hud_jewels.png"));
@@ -1020,7 +1020,9 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     return Style{&fontOf(t.colour), halo(t.glow)};
   };
 
-  picture("hud_deck", where.deck);
+  // The bottom tray, or beside a wide screen's table the pod behind the left
+  // thumb's buttons.
+  picture(where.mode == pack::ScreenMode::Landscape ? "hud_deck_side" : "hud_deck", where.deck);
   if (const screen::Rect& r = where.strip; r.w > 0.0F) {
     picture("hud_strip", r);
     const pack::DesignText& score = where.scoreText;

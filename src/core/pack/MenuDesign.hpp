@@ -44,6 +44,15 @@ struct MenuAction {
   int delta = 0;
 };
 
+// A lit rounded frame a guide's zone draws about a button.
+struct MenuFrame {
+  screen::Rect rect{};
+  std::array<std::uint8_t, 3> colour{255, 255, 255};
+  float opacity = 1.0F;
+  float width = 1.0F;   // Of its line.
+  float radius = 0.0F;  // Of its corners.
+};
+
 struct MenuElement {
   std::string id;
   std::string kind;
@@ -71,6 +80,7 @@ struct MenuElement {
   std::string saySaved;  // sayOne with a game saved.
   std::vector<std::string> two;    // A second line's other wordings.
   std::vector<screen::Rect> cut;   // Left out of a guide's zone.
+  std::vector<MenuFrame> frames;   // Drawn over a guide's zone.
   screen::Rect alone{};            // Its place with one table (empty: the same).
   std::vector<screen::Rect> aloneTexts;  // And its words' (empty: as it moves).
   std::array<float, 4> stem{};     // A pointer down: red, green, blue, to y.

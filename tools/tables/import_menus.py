@@ -94,6 +94,12 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("depthShadeRgb", "shade"), ("textTemplateSingle", "one"), ("zoneCutoutRectsPt", "cut")):
         if key in e:
             out[short] = e[key]
+    if e.get("buttonHighlightFramesPt"):
+        # Lit frames about the buttons that win a touch in a flipper's zone:
+        # x, y, w, h, red, green, blue, opacity, line width, corner radius.
+        out["frames"] = [rounded(f["rectPt"]) + [*f["colorRgb"], f["opacity"], f["widthPt"],
+                                                 f["cornerRadiusPt"]]
+                         for f in e["buttonHighlightFramesPt"]]
     if "enabledState" in e:
         # A button that looks and speaks otherwise while it can be pressed.
         on, off = e["enabledState"], e["disabledState"]

@@ -19,7 +19,7 @@ constexpr float kTouchLeast = 44.0F;
 // The square at each bottom corner of a tablet window that the system keeps.
 constexpr float kCorner = 32.0F;
 // A side panel needs this much width (ui.json landscapeMinWidthPt).
-constexpr float kLandscapeLeastWidth = 640.0F;
+constexpr float kLandscapeLeastWidth = 800.0F;
 constexpr float kPanelRadius = 0.028F;  // Of the backbox's width.
 constexpr float kStripRadius = 0.11F;   // Of the bar's height.
 
@@ -89,6 +89,7 @@ void readText(const Json& v, SkinText& into) noexcept {
   into.y = num(centre[1]);
   into.height = num(v["heightNorm"]);
   into.width = num(v["maxWidthNorm"]);
+  into.least = num(v["minHeightPt"]);
   into.gold = v["font"].string() == "score_gold";
   into.colour = toneOf(v["colorRgb"], into.colour);
   into.glow = toneOf(v["glowRgba"], into.glow);
@@ -310,11 +311,17 @@ void panelParts(DesignScreen& s, const Rect& r, bool keys, const SkinMetrics& sk
   s.message = share(r, skin.panelBays[2]);
   s.detail = share(r, skin.panelBays[3]);
   s.corner = r.w * kPanelRadius;
-  s.scoreLabel = line(r, skin.label);
-  s.scoreText = line(r, skin.score);
-  s.ballText = line(r, skin.ball);
-  s.modeText = line(r, skin.mode);
-  s.missionText = line(r, skin.mission);
+  // No smaller than can be read, and no taller than its window allows.
+  const auto words = [&r](const SkinText& t, const Rect& bay, float most) {
+    DesignText out = line(r, t);
+    out.height = std::min(std::max(out.height, t.least), bay.h * most);
+    return out;
+  };
+  s.scoreLabel = words(skin.label, s.score, 0.42F);
+  s.scoreText = words(skin.score, s.score, 0.68F);
+  s.ballText = words(skin.ball, s.status, 0.78F);
+  s.modeText = words(skin.mode, s.message, 0.78F);
+  s.missionText = words(skin.mission, s.detail, 0.78F);
   if (keys) {
     if (!skin.plateAsset.empty()) {
       s.plate = share(r, skin.plate);
@@ -409,6 +416,11 @@ void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const Ar
     nry = fy - touchH * 0.5F - nudgeTouch * 0.5F - (u.h >= 550.0F ? 16.0F : 10.0F);
     top = nry - nudgeTouch * 0.5F;
   }
+  // The side pod behind the left flipper and nudge (hud_deck_side).
+  const float pod = std::min(wing - 8.0F, fw + 24.0F);
+  const float podTop = std::max(u.y + 4.0F, nly - nudge * 0.5F - 12.0F);
+  out.deck = {std::max(u.x + 4.0F, std::min(out.table.x - 4.0F - pod, lx - pod * 0.5F)), podTop, pod,
+              std::max(80.0F, std::min(bottom - 4.0F, fy + fh * 0.5F + 14.0F) - podTop)};
   const float py = u.y + 6.0F;
   const float most = (top - 6.0F - 24.0F - py) / std::max(0.5F, skin.launch[1]);
   const float ph = std::max(120.0F, std::min({u.h * 0.76F, (room - 8.0F) / art.panel, most}));
@@ -555,9 +567,9 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
   float tw = u.w;
   float th = 0.0F;
   if (square) {
-    const bool big = u.w >= 960.0F;
+    const bool big = u.w >= 960.0F && u.h >= 800.0F;
     out.mode = ScreenMode::Flanked;
-    dock.h = big ? 94.0F : dock.w >= 580.0F ? 88.0F : 72.0F;
+    dock.h = big ? 94.0F : dock.w >= 580.0F && u.h >= 720.0F ? 88.0F : 72.0F;
     dock.y = bottom - dock.h;
     const float room = dock.y - 2.0F - top;
     th = room;

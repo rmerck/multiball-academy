@@ -176,6 +176,46 @@ std::optional<pack::MenuDevice> readDevice(const AssetLoader& assets, std::strin
       std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
 
+// The outline of a rounded rectangle, `line` wide, inside r.
+void drawFrame(SDL_Renderer* renderer, const SDL_FRect& r, float line, float radius,
+               const SDL_FColor& colour) {
+  constexpr int kSteps = 8;  // Of each corner.
+  constexpr int kPoints = 4 * (kSteps + 1);
+  radius = std::max(0.0F, std::min({radius, r.w * 0.5F, r.h * 0.5F}));
+  line = std::min(line, std::min(r.w, r.h) * 0.5F);
+  const float inner = std::max(0.0F, radius - line);
+  std::array<SDL_Vertex, std::size_t{2} * kPoints> at{};
+  std::array<int, std::size_t{6} * kPoints> order{};
+  // Where each corner's arcs are centred: the outer one and the inner one.
+  const auto centre = [&r](int corner, float inset, float round) {
+    const bool right = corner == 0 || corner == 1;
+    const bool low = corner == 1 || corner == 2;
+    return SDL_FPoint{right ? r.x + r.w - inset - round : r.x + inset + round,
+                      low ? r.y + r.h - inset - round : r.y + inset + round};
+  };
+  for (int corner = 0; corner < 4; ++corner) {
+    const SDL_FPoint out = centre(corner, 0.0F, radius);
+    const SDL_FPoint in = centre(corner, line, inner);
+    for (int i = 0; i <= kSteps; ++i) {
+      const float a = std::numbers::pi_v<float> * 0.5F *
+                      (static_cast<float>(corner - 1) +
+                       static_cast<float>(i) / static_cast<float>(kSteps));
+      const float cs = std::cos(a);
+      const float sn = std::sin(a);
+      const int n = corner * (kSteps + 1) + i;
+      const auto v = static_cast<std::size_t>(2 * n);
+      at[v] = {{out.x + radius * cs, out.y + radius * sn}, colour, {0.0F, 0.0F}};
+      at[v + 1] = {{in.x + inner * cs, in.y + inner * sn}, colour, {0.0F, 0.0F}};
+      const int next = 2 * ((n + 1) % kPoints);
+      const std::array<int, 6> two{2 * n, next, 2 * n + 1, 2 * n + 1, next, next + 1};
+      std::ranges::copy(two, order.begin() + std::ptrdiff_t{6} * n);
+    }
+  }
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(renderer, nullptr, at.data(), static_cast<int>(at.size()), order.data(),
+                     static_cast<int>(order.size()));
+}
+
 }  // namespace
 
 std::unique_ptr<Menus> Menus::create(const AssetLoader& assets, screen::Idiom idiom,
@@ -1673,6 +1713,17 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     // Framed pictures stretch; the others keep their shape.
     drawPicture(renderer, e.picture,
                 slices_.contains(e.picture) ? to : fitted(picture(e.picture), to), alpha);
+  }
+
+  if (!e.frames.empty()) {
+    const screen::Rect designed = fit_.map(e.rect);
+    for (const pack::MenuFrame& f : e.frames) {
+      const screen::Rect m = fit_.map(f.rect);
+      drawFrame(renderer, {m.x + to.x - designed.x, m.y + to.y - designed.y, m.w, m.h},
+                f.width * fit_.scale, f.radius * fit_.scale,
+                {static_cast<float>(f.colour[0]) / 255.0F, static_cast<float>(f.colour[1]) / 255.0F,
+                 static_cast<float>(f.colour[2]) / 255.0F, f.opacity * alpha});
+    }
   }
 
   for (std::size_t i = 0; i < e.texts.size(); ++i) {

@@ -24,7 +24,7 @@ SHARED = ["export/glyphs_metrics.json", "export/glyphs_score.png",
           "export/anim_transition_wing_right.png", "export/anim_pinball_spin.png",
           "export/menu_fx.png", "audio/sfx_play_start.wav",
           "audio/sfx_transition_curtain.wav", "audio/sfx_error_alert.wav"]
-SKIN = (["hud_strip", "hud_deck", "hud_panel"]
+SKIN = (["hud_strip", "hud_deck", "hud_deck_side", "hud_panel"]
         + [f"ctrl_{c}_{s}" for c in ("flip_left", "flip_right", "launch", "nudge_left",
                                      "nudge_right", "pause") for s in ("normal", "pressed")])
 SURROUNDS = ["surround_iphone", "surround_ipad", "surround_ipad_landscape", "surround_mac"]

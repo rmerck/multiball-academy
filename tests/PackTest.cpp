@@ -2542,7 +2542,7 @@ pack::ArtShape shapeOf(const std::string& table) {
 }
 
 // The computed layouts are the design's own solver's, on every surface of its
-// reference (menus 5.15) and for each table's skin.
+// reference (menus 5.16) and for each table's skin.
 void packCheckSolverReference() {
   const auto reference = Json::parse(fileText(PINBALL_SOLVER_REFERENCE));
   CHECK(reference.has_value());

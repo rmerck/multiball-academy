@@ -91,6 +91,19 @@ MenuElement element(const Json& j) {
   for (const Json& words : j["two"].items()) {
     out.two.emplace_back(words.string());
   }
+  for (const Json& f : j["frames"].items()) {
+    const auto& v = f.items();
+    if (v.size() != 10) {
+      continue;
+    }
+    MenuFrame frame;
+    frame.rect = {number(v[0]), number(v[1]), number(v[2]), number(v[3])};
+    frame.colour = {byte(v[4]), byte(v[5]), byte(v[6])};
+    frame.opacity = number(v[7]);
+    frame.width = number(v[8]);
+    frame.radius = number(v[9]);
+    out.frames.push_back(frame);
+  }
   for (const Json& r : j["cut"].items()) {
     out.cut.push_back(rect(r));
   }
