@@ -2074,7 +2074,7 @@ def build_moments() -> list[dict]:
 def build_how_to_play() -> list[dict]:
     """6 crisp ALL-CAPS pages (Page 1 splits touch vs Mac/hardware keyboard cleanly; ALWAYS 'NUDGE', pure body_ice ASCII 32..95)."""
     p1_touch = (
-        "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT).\n\n"
+        "FLIP BOTTOM SIDES: SOFT TAP OR SMACK HARD - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT; CANCELS BALL SAVE).\n\n"
         "SKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, "
         "OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!"
     )

@@ -1896,7 +1896,7 @@ def build_rules_block() -> dict:
 def build_how_to_play() -> list[dict]:
     """6 ALL-CAPS pages (1/6..6/6): Page 1 splits cleanly into touch (text/textTouch) and Mac/keyboard (textDesktop); Pages 2-6 are strictly device-neutral."""
     touch_p1 = (
-        "GENTLE TAP TO CATCH OR SMACK HARD TO RIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. "
+        "FLIP BOTTOM SIDES: SOFT TAP OR SMACK HARD - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. "
         "4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\n"
         "SKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE "
         "(750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP "
