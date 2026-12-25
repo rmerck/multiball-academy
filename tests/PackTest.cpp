@@ -5218,7 +5218,7 @@ void packCheckFlashesToCome() {
 // which the room's light has flashed three times it comes smaller instead, as a
 // second firm one does; in any other it comes whole.
 void packCheckPushInAFullSecond() {
-  constexpr std::string_view kShows = R"(
+  constexpr std::string_view kPushShows = R"(
 {"id": "level", "trigger": "level", "seconds": 0.1, "loop": true, "priority": 5,
  "tracks": [{"gi": [[0, 0.2], [0.02, 1], [0.05, 1], [0.07, 0.2]]}]},
 {"id": "hard", "trigger": "hard", "seconds": 1, "priority": 5,
@@ -5230,7 +5230,7 @@ void packCheckPushInAFullSecond() {
       "maxAmplitudeUnits": 6, "majorPreemptsMinorCooldown": true, "majorThresholdUnits": 3,
       "minorCooldownSec": 0.5, "majorMinIntervalSec": 0.5, "majorFullStrengthCooldownSec": 1,
       "secondMajorWithinOneSecAmplitudeScale": 0.48, "secondMajorWithinOneSecMaxUnits": 2.8}}}},)";
-  const pack::TableSpec spec = limiterSpec(kShows, kPolicy);
+  const pack::TableSpec spec = limiterSpec(kPushShows, kPolicy);
   const pack::Spot wood{{0.2F, 0.2F, 0.2F}, {0.5F, 0.5F, 0.5F}, 1.0F};
   for (const bool full : {true, false}) {
     pack::PackGame game(spec);
