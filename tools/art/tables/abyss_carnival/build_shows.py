@@ -180,6 +180,10 @@ def build_presentation() -> dict:
         "cameraShake": {
             "waveform": "single_recoil_kick",
             "maxAmplitudeUnits": 6.0,
+            "maxDisplacementPt": 4.9,
+            "screenScaleMode": "proportional_by_table_scale",
+            "screenScaleFormula": "screenScale = min(1.0, maxDisplacementPt / max(0.001, maxAmplitudeUnits * pointsPerTableUnit)); renderedDisplacementPt = effectiveAmplitudeUnits * pointsPerTableUnit * screenScale",
+            "logicalThresholdEvaluatedBeforeScreenScale": True,
             "defaultFreqHz": 2.0,
             "maxFreqHz": 2.2,
             "attackSec": 0.035,
@@ -242,6 +246,8 @@ def build_presentation() -> dict:
         "toyMotion": {
             "anglerfishCanopyBobUnits": 2.0,
             "anglerfishCanopyBobHz": 0.6,
+            "anglerfishCanopyBobMode": "symmetric_plus_minus_units",
+            "anglerfishCanopyBobStopsInReduceMotion": True,
             "anglerfishThroatSpinDegPerSec": 72.0,
             "anglerfishThroatVisibleWhenJawOpen": True,
             "anglerfishJawEase": "easeOutBack",
@@ -456,21 +462,46 @@ def build_rules() -> dict:
         "maxExtraBallsPerGame": 2,
         "bonusSkipInput": "either_flipper",
         "bonusSkipRule": "Pressing either single flipper (flip:left or flip:right, or both together) skips the end-of-ball bonus tally.",
-        "ballSaveStartSec": 12.0,
+        "ballSaveStartSec": 15.0,
         "ballSaveWarningSec": 3.0,
         "multiballSaveSec": {"maw": 15.0, "ferris": 12.0, "showdown": 15.0, "wizard": 20.0},
         "multiballStartAwardPoints": {"maw": 1000000, "ferris": 1000000, "showdown": 2000000, "wizard": 2500000},
         "multiballPacing": {
             "initialJawOpenForLock1": True,
-            "jawDropsRequiredByLock": {"lock1": 0, "lock2": 2, "lock3": 3},
+            "jawDropsRequiredByLock": {"lock1": 0, "lock2": 1, "lock3": 2},
             "jawAutoDropRemainingOnThreshold": True,
-            "ferrisPodsForMultiball": 3,
-            "ferrisPodForAddABall": 4,
+            "ferrisPodsForMultiball": 2,
+            "ferrisPodForAddABall": 3,
             "initialModeReadyAtBooth": True,
             "boothTargetsPerTicketStep": 2,
             "showdownQualification": {"modesPlayed": 2, "multiballsStarted": 1},
             "wizardQualification": {"modesPlayed": 4, "multiballsStarted": 1},
             "jellyRaveBumpersForSuper": 12,
+        },
+        "rampRollback": {
+            "event": "ramp_rollback",
+            "condition": "Ball enters any elevated ramp (passes >= 20% along ramp_abyss_drop or ramp_tidal_coaster), fails to crest the top, and rolls back down off the entry onto the playfield (min 0.8 s cooldown per ramp).",
+            "awardPoints": 40000,
+            "multipliedByPlayfieldMultiplier": True,
+            "description": "Rewards partial ramp climbs with 40,000 base points (x Bio-Surge), a luminous aqua GI + ramp flasher sweep, and aquatic orbit whoosh so partial climbs always pay, flash, and sound alive.",
+        },
+        "savePostBounce": {
+            "event": "hit:post_reef_save",
+            "awardPoints": 25000,
+            "multipliedByPlayfieldMultiplier": True,
+            "description": "Every bounce off the raised center post_reef_save awards 25,000 base points (x Bio-Surge), plays sfx_save_post_kickback, and triggers an aqua GI + dual-sling flasher bounce.",
+        },
+        "ambientPlayShow": {
+            "event": "ambient_wave",
+            "showId": "play_bioluminescent_wave",
+            "condition": "ballsInPlay >= 1 && !ballAtPlunger && !tiltLocked && !gameOver",
+            "idleTriggerAfterSec": 1.8,
+            "idleResetOnShowPriorityAtLeast": 3,
+            "minRepeatIntervalSec": 2.4,
+            "cancelsOnShowPriorityAtLeast": 3,
+            "reduceMotionEnabled": True,
+            "reduceMotionNote": "Under Reduce Motion, keeps the slow 0.45 Hz smooth cosine GI breath (0.40 -> 0.50 -> 0.40) and clockwise mode-ring ripple while omitting the flasher dome swell.",
+            "description": "Triggers a calm bioluminescent reef tide wave whenever active play has gone 1.8 s without any priority >= 3 show starting, repeating at most once every 2.4 s while play stays quiet and yielding immediately when any priority >= 3 hit or mode show starts. Eliminates 5-8 s calm stretches during single-ball play while staying well below 0.5 Hz (zero WCAG flash cost).",
         },
         "scoring": {
             "jackpots": {
@@ -503,6 +534,7 @@ def build_rules() -> dict:
             "baseSwitches": {
                 "leftOrbit": 50000, "abyssRamp": 200000, "tidalCoaster": 250000,
                 "bumper": 50000, "slingshot": 15000, "rollover": 15000, "tickComplete": 300000,
+                "savePostBounce": 25000, "rampRollback": 40000,
                 "standup": 35000, "rideComplete": 500000, "jawDrop": 60000, "jawComplete": 400000,
                 "captivePrism": 100000, "spinner": 15000, "ticketBooth": 100000, "mawLock": 500000,
             },
@@ -630,7 +662,7 @@ def build_rules() -> dict:
                 },
             },
         },
-        "jawResetRule": "Every new game starts with drop bank J-A-W DOWN and the Anglerfish Jaw wide OPEN (-64 deg) so Lock 1 is immediately open at hole_maw_lock. After Lock 1 is captured, J-A-W pops UP and dropping any 2 of the 3 targets auto-drops the 3rd to open Lock 2; after Lock 2 is captured, J-A-W pops UP and dropping all 3 opens Lock 3 / Maw Multiball. J-A-W stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP once single-ball play resumes (or on a new ball if no lock is open).",
+        "jawResetRule": "Every new game starts with drop bank J-A-W DOWN and the Anglerfish Jaw wide OPEN (-64 deg) so Lock 1 is immediately open at hole_maw_lock. After Lock 1 is captured, J-A-W pops UP and dropping any 1 of the 3 targets auto-drops the remaining targets to open Lock 2; after Lock 2 is captured, J-A-W pops UP and dropping any 2 of the 3 targets auto-drops the 3rd to open Lock 3 / Maw Multiball. J-A-W stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP once single-ball play resumes (or on a new ball if no lock is open).",
         "voltageTimersSec": {"2x": 20.0, "3x": 20.0, "5x": 20.0, "maxRefreshAddSec": 8.0},
         "lowerLaneRule": "Flippers lane-change the 5 lower-lane lamps. Lighting all 3 inlanes (roll_left_combo, roll_left_safe, roll_right_inlane) triggers moment 'lanes:reef_surge' (+250,000 pts + 2X next shot for 8.0 s) and resets the 3 inlane lamps. Lighting all 5 lower lanes triggers moment 'lanes:trench_sweep' (+500,000 pts + 1 Bonus X step) and resets all 5 lower-lane lamps.",
         "lowerLaneMoments": {
@@ -642,7 +674,7 @@ def build_rules() -> dict:
         "wizardTimerRule": "The 60.0 s countdown applies strictly to the Main Finale phase (earning 2 Grand Super Jackpots). Entering Victory Laps (wizard:victory) STOPS the 60.0 s timer; Victory Laps then run untimed until a single ball remains (ballsInPlay <= 1), at which point wizard:end fires.",
         "shotPipRules": {
             "upgraded2xPip1": "Pip 1 lights solid on 1+ hit in current mode/ball OR whenever that lane is upgraded to 2X: ramp_tidal_coaster during Soft Skill Shot 2X (10.0 s), all 6 shot lanes with pips (left_orbit, abyss_ramp, captive_prism, maw_lock, tidal_coaster, ferris_loop) during Reef Surge Double-Next-Shot (8.0 s), Playfield Bio-Surge >= 2X, or Ringmaster Showdown (2X all).",
-            "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective across the 6 pip lanes: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ferris_loop_pip_2 (2/3 Ferris pods -> Ferris Multiball, 3/4 pods -> Add-A-Ball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 / shot_left_orbit_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2).",
+            "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective across the 6 pip lanes: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ferris_loop_pip_2 (1/2 Ferris pods -> Ferris Multiball, 2/3 pods -> Add-A-Ball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 / shot_left_orbit_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2).",
         },
         "prismSurgeResetRule": "Each Captive Prism collection during Prism Surge resets the hurry-up countdown +2,500,000 higher than the previous starting value (6.0M -> 8.5M -> 11.0M, up to 3 collections).",
         "lampStates": {
@@ -680,7 +712,7 @@ def build_rules() -> dict:
             },
             "group:ferris_pods": {
                 "off": "Pod unlit.",
-                "solid": "Pod lit toward 3-pod Ferris Wheel Multiball (pod 4 triggers Add-A-Ball).",
+                "solid": "Pod lit toward 2-pod Ferris Wheel Multiball (pod 3 triggers Add-A-Ball; all 4 pods shine in Ferris Wheel Frenzy).",
                 "blink_fast": "2.0 Hz gold: Ferris Wheel Frenzy or Ferris Multiball active.",
             },
             "group:tick": {
@@ -775,11 +807,11 @@ def build_how_to_play() -> list[dict]:
         },
         {
             "title": "3/5  THE MAW & FERRIS WHEEL",
-            "text": "THE MAW STARTS OPEN FOR LOCK 1! DROP J-A-W TO OPEN LOCKS 2-3 FOR 3-BALL MAW MULTIBALL (+1M START); 3 ARROW JACKPOTS LIGHT 10M MAW SUPER.\n\nSHOOT THE FERRIS SPINNER, LOOP OR TARGETS TO LIGHT 3 PODS FOR FERRIS MULTIBALL (+1M START); POD 4 ADDS A BALL!",
+            "text": "THE MAW STARTS OPEN FOR LOCK 1! DROP J-A-W TO OPEN LOCKS 2-3 FOR 3-BALL MAW MULTIBALL (+1M START); 3 ARROW JACKPOTS LIGHT 10M MAW SUPER.\n\nSHOOT THE FERRIS SPINNER, LOOP OR TARGETS TO LIGHT 2 PODS FOR FERRIS MULTIBALL (+1M START); POD 3 ADDS A BALL!",
         },
         {
             "title": "4/5  RIDES & KRAKEN TOWER",
-            "text": "MODE 1 STARTS READY AT THE TICKET BOOTH! SPELL R-I-D-E OR HIT 2 BOOTH TARGETS TO QUALIFY MORE OF THE 6 STACKABLE MODES AND RELIGHT KICKBACK.\n\nSCORE MARKS, MULTIBALL OR R-I-D-E RAISE THE KRAKEN TOWER: EACH HIT ADDS +1X BIO-SURGE (10S); 6 HITS PAY A 10M SUPER BONUS.",
+            "text": "MODE 1 STARTS READY AT THE TICKET BOOTH! SPELL R-I-D-E OR HIT 2 BOOTH TARGETS TO QUALIFY MORE OF THE 6 STACKABLE MODES (R-I-D-E ALSO RELIGHTS KICKBACK).\n\nSCORE MARKS, MULTIBALL OR R-I-D-E RAISE THE KRAKEN TOWER: EACH HIT ADDS +1X BIO-SURGE (10S); 6 HITS PAY A 10M SUPER BONUS.",
         },
         {
             "title": "5/5  COMBOS & GRAND FINALE",
@@ -987,6 +1019,8 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "kraken_super_bonus": "TOWER KO",
         "post_reef_up": "SAVE UP!",
         "post_reef_down": "SAVE OFF",
+        "post_reef_bounce": "SAVED!",
+        "ramp_rollback_splash": "CLIMB!",
         "diverter_open": "FERRIS!",
         "mode_ending_warning": "{seconds}S!",
         "multiball_end": "1 BALL",
@@ -1181,7 +1215,7 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
       (~25-40% board transition) rather than going flat (1%) or firing gold win strobes.
     - Clean importance hierarchy: `wizard_finale_start` / `jackpot_*_super` > `multiball_start_*` /
       `wizard_victory_laps` > `extra_ball_award` > `jackpot_*` / `tower_rise` > `lock_*` > switches."""
-    loss_or_cooldown = {"attract", "ball_serve", "tilt_blackout", "game_over_curtain", "ball_drain", "voltage_end", "multiball_end"}
+    loss_or_cooldown = {"attract", "ball_serve", "play_bioluminescent_wave", "tilt_blackout", "game_over_curtain", "ball_drain", "voltage_end", "multiball_end"}
     for sh in shows:
         sid = sh["id"]
         prio = int(sh.get("priority", 4))
@@ -1263,12 +1297,12 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
                     if "fadeOut" in tr:
                         tr["fadeOut"] = min(float(tr["fadeOut"]), 0.17)
                 else:
-                    tr["bloomRadius"] = min(float(tr.get("bloomRadius", 70.0)), 74.0)
-                    tr["intensity"] = min(float(tr.get("intensity", 0.78)), 0.78)
+                    tr["bloomRadius"] = min(float(tr.get("bloomRadius", 74.0)), 80.0)
+                    tr["intensity"] = min(float(tr.get("intensity", 0.80)), 0.82)
                     if "hold" in tr:
-                        tr["hold"] = min(float(tr["hold"]), 0.11)
+                        tr["hold"] = min(float(tr["hold"]), 0.12)
                     if "fadeOut" in tr:
-                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.15)
+                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.16)
                 if tr.get("color") == "white":
                     tr["color"] = theme_col
 
@@ -1318,8 +1352,10 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
             gi_peak = 0.82
         elif prio == 5:
             gi_peak = 0.74
+        elif prio == 4:
+            gi_peak = 0.72
         else:
-            gi_peak = 0.62
+            gi_peak = 0.68
 
         if gi_tracks:
             g = gi_tracks[0]
@@ -1451,9 +1487,24 @@ def build_shows() -> list[dict]:
             "cancelOnEvents": ["launch", "tilt", "game_over"],
             "demoValues": {"ball": "2", "bonus_x": "3", "mult": "1"},
             "tracks": [
+                {"gi": [[0.0, 0.36], [0.80, 0.52], [1.60, 0.36]], "ease": "easeInOutSine", "tint": "cyan", "releaseToBaseline": True},
                 {"lamps": "group:plunger_chase", "order": "bottom_up", "t": 0.0, "step": 0.14, "hold": 0.22, "fadeOut": 0.12, "repeats": 2, "repeatInterval": 0.78, "color": "cyan"},
                 {"lamps": "group:skill_shot", "keys": [[0.0, 0.2, "gold"], [0.4, 1.0, "gold"], [0.8, 0.2, "gold"], [1.2, 1.0, "cyan"], [1.6, 0.2, "gold"]], "ease": "easeInOutSine"},
                 _hud("READY TO LAUNCH", "BONUS {bonus_x}X  SURGE {mult}X", 1.6, "gold", 1.2, "chase", 1.8, ball_text="BALL {ball}"),
+            ],
+        },
+        {
+            "id": "play_bioluminescent_wave",
+            "trigger": "ambient_wave",
+            "seconds": 2.2,
+            "loop": False,
+            "priority": 1,
+            "cancelOnEvents": ["tilt", "drain", "game_over"],
+            "tracks": [
+                {"gi": [[0.0, 0.40], [0.95, 0.56], [2.20, 0.40]], "ease": "easeInOutSine", "tint": "cyan", "releaseToBaseline": True},
+                {"lamps": "group:modes", "order": "clockwise", "t": 0.0, "step": 0.16, "hold": 0.36, "fadeOut": 0.34, "palette": ["cyan", "aqua", "gold"]},
+                {"flashers": ["flasher_reef_center", "flasher_top_left"], "order": "left_right", "t": 0.15, "step": 0.42, "hold": 0.16, "fadeOut": 0.26, "color": "aqua", "intensity": 0.66, "bloomRadius": 72},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [299, 584], "t": 0.20, "seconds": 1.20, "scale": [0.35, 1.9], "alpha": [0.58, 0.0], "color": "aqua", "additive": True},
             ],
         },
         {
@@ -1464,8 +1515,9 @@ def build_shows() -> list[dict]:
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_launch", "t": 0.0},
+                {"gi": [[0.0, 0.36], [0.14, 0.68], [0.84, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"lamps": "group:plunger_chase", "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.18, "fadeOut": 0.14, "color": "aqua"},
-                {"flashers": ["flasher_top_right", "flasher_top_left"], "order": "right_left", "t": 0.18, "step": 0.14, "hold": 0.10, "fadeOut": 0.14, "color": "cyan", "intensity": 0.85, "bloomRadius": 78},
+                {"flashers": ["flasher_top_right", "flasher_top_left"], "order": "right_left", "t": 0.18, "step": 0.14, "hold": 0.10, "fadeOut": 0.14, "color": "cyan", "intensity": 0.82, "bloomRadius": 78},
                 {"fx": "fx_comet_trail", "sheet": "flashers_and_fx", "at": [609, 440], "t": 0.05, "seconds": 0.45, "scale": [0.9, 1.3], "alpha": [0.92, 0.0], "rotate": [-90, -90], "color": "cyan", "additive": True},
                 {"shake": {"units": 3.0, "seconds": 0.14, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
@@ -1478,6 +1530,7 @@ def build_shows() -> list[dict]:
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_nudge", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.06, 0.56], [0.40, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [299, 680], "t": 0.0, "seconds": 0.36, "scale": [0.5, 1.6], "alpha": [0.55, 0.0], "color": "cyan", "additive": True},
                 {"shake": {"units": 4.2, "seconds": 0.16, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
@@ -1687,8 +1740,10 @@ def build_shows() -> list[dict]:
             "demoValues": {"seconds": "15"},
             "tracks": [
                 {"sound": "sfx_save_post_kickback", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.16, 0.72], [0.85, 0.58], [1.28, 0.44]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"sprite": "post_reef_save", "frame": "post_up", "t": 0.0, "seconds": 1.35},
                 {"lamps": ["lamp_shoot_again"], "keys": [[0.0, 1.0, "cyan"], [0.65, 1.0, "gold"], [1.30, 0.8, "cyan"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_sling_left", "flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.12, "fadeOut": 0.18, "color": "cyan", "intensity": 0.82, "bloomRadius": 80},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [299, 844], "t": 0.0, "seconds": 0.55, "scale": [0.35, 1.6], "alpha": [0.95, 0.0], "color": "cyan", "additive": True},
                 _hud("REEF POST UP!", "CENTER SAVE {seconds}S", 1.35, "cyan", 1.8, "chase", 2.0),
             ],
@@ -1701,9 +1756,28 @@ def build_shows() -> list[dict]:
             "priority": 5,
             "tracks": [
                 {"sound": "sfx_kraken_spire_lower", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.12, 0.56], [0.90, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
                 {"sprite": "post_reef_save", "frame": "post_down", "t": 0.0, "seconds": 0.95},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [299, 844], "t": 0.0, "seconds": 0.42, "scale": [1.1, 0.3], "alpha": [0.70, 0.0], "color": "uv", "additive": True},
+                {"flashers": ["flasher_sling_left", "flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.09, "fadeOut": 0.15, "color": "aqua", "intensity": 0.74, "bloomRadius": 74},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [299, 844], "t": 0.0, "seconds": 0.42, "scale": [1.1, 0.3], "alpha": [0.70, 0.0], "color": "aqua", "additive": True},
                 _hud("REEF POST DOWN", "WATCH THE CENTER", 0.95, "uv", 1.0, "chase", 1.4),
+            ],
+        },
+        {
+            "id": "post_reef_bounce",
+            "trigger": "hit:post_reef_save",
+            "seconds": 0.60,
+            "loop": False,
+            "priority": 4,
+            "tracks": [
+                {"sound": "sfx_save_post_kickback", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.06, 0.60], [0.56, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
+                {"lamps": ["lamp_shoot_again", "group:lower_lanes"], "order": "left_right", "t": 0.0, "step": 0.025, "hold": 0.18, "fadeOut": 0.16, "color": "aqua"},
+                {"flashers": ["flasher_sling_left", "flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.14, "color": "aqua", "intensity": 0.80, "bloomRadius": 74},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [299, 844], "t": 0.0, "seconds": 0.44, "scale": [0.35, 1.55], "alpha": [0.95, 0.0], "color": "aqua", "additive": True},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [299, 844], "t": 0.0, "seconds": 0.30, "scale": [0.4, 1.35], "alpha": [0.95, 0.0], "color": "cyan", "additive": True},
+                {"shake": {"units": 2.0, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
+                _hud("REEF POST SAVE!", "KEEP IT ALIVE!", 0.60, "aqua", 1.8, "chase", 2.0),
             ],
         },
         {
@@ -1760,8 +1834,9 @@ def build_shows() -> list[dict]:
             "priority": 5,
             "tracks": [
                 {"sound": "sfx_ticket_booth", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.14, 0.70], [0.85, 0.58], [1.34, 0.44]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
                 {"lamps": ["lamp_mystery_lit"], "keys": [[0.0, 1.0, "uv"], [0.45, 0.2, "gold"], [0.90, 1.0, "uv"], [1.35, 0.9, "uv"]], "ease": "easeInOutSine"},
-                {"flashers": ["flasher_ticket_booth"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "color": "uv", "intensity": 0.90, "bloomRadius": 88},
+                {"flashers": ["flasher_ticket_booth", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.20, "color": "gold", "intensity": 0.88, "bloomRadius": 88},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [164, 520], "t": 0.0, "seconds": 0.60, "scale": [0.35, 1.8], "alpha": [0.95, 0.0], "color": "uv", "additive": True},
                 _hud("MYSTERY READY!", "SHOOT TICKET BOOTH", 1.4, "uv", 1.8, "chase", 2.0),
             ],
@@ -1864,13 +1939,14 @@ def build_shows() -> list[dict]:
         {
             "id": "bumper_cyan_pop",
             "trigger": "hit:bumper_jelly_cyan",
-            "seconds": 0.42,
+            "seconds": 0.48,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_bumper_jelly", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.06, 0.58], [0.46, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"sprite": "bumper_jelly_cyan", "frame": "cyan_hit", "t": 0.0, "seconds": 0.14},
-                {"flashers": ["flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "cyan", "intensity": 0.74, "bloomRadius": 66},
+                {"flashers": ["flasher_reef_center", "flasher_top_left"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "cyan", "intensity": 0.78, "bloomRadius": 72},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [218, 192], "t": 0.0, "seconds": 0.28, "scale": [0.45, 1.35], "alpha": [0.95, 0.0], "color": "cyan", "additive": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [218, 192], "t": 0.02, "seconds": 0.36, "scale": [0.40, 1.45], "alpha": [0.85, 0.0], "color": "aqua", "additive": True},
                 {"shake": {"units": 2.0, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
@@ -1879,13 +1955,14 @@ def build_shows() -> list[dict]:
         {
             "id": "bumper_magenta_pop",
             "trigger": "hit:bumper_jelly_magenta",
-            "seconds": 0.42,
+            "seconds": 0.48,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_bumper_jelly", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.06, 0.68], [0.46, 0.40]], "ease": "easeOutQuad", "tint": "magenta", "releaseToBaseline": True},
                 {"sprite": "bumper_jelly_magenta", "frame": "magenta_hit", "t": 0.0, "seconds": 0.14},
-                {"flashers": ["flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "magenta", "intensity": 0.74, "bloomRadius": 66},
+                {"flashers": ["flasher_reef_center", "flasher_top_right"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "magenta", "intensity": 0.78, "bloomRadius": 72},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [326, 186], "t": 0.0, "seconds": 0.28, "scale": [0.45, 1.35], "alpha": [0.95, 0.0], "color": "magenta", "additive": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [326, 186], "t": 0.02, "seconds": 0.36, "scale": [0.40, 1.45], "alpha": [0.85, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 2.0, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
@@ -1894,13 +1971,14 @@ def build_shows() -> list[dict]:
         {
             "id": "bumper_lime_pop",
             "trigger": "hit:bumper_jelly_lime",
-            "seconds": 0.42,
+            "seconds": 0.48,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_bumper_jelly", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.06, 0.58], [0.46, 0.40]], "ease": "easeOutQuad", "tint": "lime", "releaseToBaseline": True},
                 {"sprite": "bumper_jelly_lime", "frame": "lime_hit", "t": 0.0, "seconds": 0.14},
-                {"flashers": ["flasher_abyss_ramp"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "lime", "intensity": 0.72, "bloomRadius": 64},
+                {"flashers": ["flasher_abyss_ramp", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "lime", "intensity": 0.78, "bloomRadius": 72},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [204, 272], "t": 0.0, "seconds": 0.28, "scale": [0.45, 1.35], "alpha": [0.95, 0.0], "color": "lime", "additive": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [204, 272], "t": 0.02, "seconds": 0.36, "scale": [0.40, 1.45], "alpha": [0.85, 0.0], "color": "lime", "additive": True},
                 {"shake": {"units": 2.0, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
@@ -1909,13 +1987,14 @@ def build_shows() -> list[dict]:
         {
             "id": "bumper_uv_pop",
             "trigger": "hit:bumper_jelly_uv",
-            "seconds": 0.42,
+            "seconds": 0.48,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_bumper_jelly", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.06, 0.66], [0.46, 0.40]], "ease": "easeOutQuad", "tint": "uv", "releaseToBaseline": True},
                 {"sprite": "bumper_jelly_uv", "frame": "uv_hit", "t": 0.0, "seconds": 0.14},
-                {"flashers": ["flasher_maw_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "uv", "intensity": 0.74, "bloomRadius": 64},
+                {"flashers": ["flasher_maw_crown", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "uv", "intensity": 0.78, "bloomRadius": 72},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [306, 268], "t": 0.0, "seconds": 0.28, "scale": [0.45, 1.35], "alpha": [0.95, 0.0], "color": "uv", "additive": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [306, 268], "t": 0.02, "seconds": 0.36, "scale": [0.40, 1.45], "alpha": [0.85, 0.0], "color": "uv", "additive": True},
                 {"shake": {"units": 2.0, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
@@ -1924,12 +2003,13 @@ def build_shows() -> list[dict]:
         {
             "id": "slingshot_left_kick",
             "trigger": "hit:sling_left",
-            "seconds": 0.36,
+            "seconds": 0.46,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_slingshot", "t": 0.0},
-                {"flashers": ["flasher_sling_left"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "cyan", "intensity": 0.72, "bloomRadius": 64},
+                {"gi": [[0.0, 0.40], [0.06, 0.60], [0.44, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
+                {"flashers": ["flasher_sling_left", "flasher_ticket_booth"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "cyan", "intensity": 0.78, "bloomRadius": 72},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [204, 734], "t": 0.0, "seconds": 0.24, "scale": [0.4, 1.25], "alpha": [0.95, 0.0], "color": "cyan", "additive": True},
                 {"shake": {"units": 2.4, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
@@ -1937,12 +2017,13 @@ def build_shows() -> list[dict]:
         {
             "id": "slingshot_right_kick",
             "trigger": "hit:sling_right",
-            "seconds": 0.36,
+            "seconds": 0.46,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_slingshot", "t": 0.0},
-                {"flashers": ["flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "magenta", "intensity": 0.72, "bloomRadius": 64},
+                {"gi": [[0.0, 0.40], [0.06, 0.60], [0.44, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"flashers": ["flasher_sling_right", "flasher_coaster_entry"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "magenta", "intensity": 0.78, "bloomRadius": 72},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [426, 734], "t": 0.0, "seconds": 0.24, "scale": [0.4, 1.25], "alpha": [0.95, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 2.4, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
@@ -1955,8 +2036,9 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_jaw_drop", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.08, 0.64], [0.78, 0.40]], "ease": "easeOutQuad", "tint": "lime", "releaseToBaseline": True},
                 {"lamps": "group:jaw_bank", "keys": [[0.0, 1.0, "lime"], [0.28, 1.0, "gold"], [0.80, 0.3, "lime"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_maw_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.12, "color": "lime", "intensity": 0.76, "bloomRadius": 68},
+                {"flashers": ["flasher_maw_crown", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.09, "fadeOut": 0.14, "color": "lime", "intensity": 0.80, "bloomRadius": 74},
                 # Single drop trembles the jaw without overriding bank:jaw's open pose!
                 {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -22], [0.16, -32], [0.42, -22]], "ease": "easeOutBack"},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [386, 406], "t": 0.0, "seconds": 0.38, "scale": [0.45, 1.45], "alpha": [0.98, 0.0], "color": "lime", "additive": True},
@@ -1986,43 +2068,46 @@ def build_shows() -> list[dict]:
         {
             "id": "standup_ride_hit",
             "triggers": ["hit:target_ride_r", "hit:target_ride_i", "hit:target_ride_d", "hit:target_ride_e"],
-            "seconds": 0.44,
+            "seconds": 0.52,
             "loop": False,
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_ride_standup", "t": 0.0},
-                {"lamps": "group:bank_ride", "keys": [[0.0, 1.0, "magenta"], [0.20, 0.6, "gold"], [0.42, 0.2]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_coaster_entry"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "magenta", "intensity": 0.72, "bloomRadius": 66},
-                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [526, 536], "t": 0.0, "seconds": 0.32, "scale": [0.4, 1.3], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
+                {"gi": [[0.0, 0.40], [0.07, 0.60], [0.50, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
+                {"lamps": "group:bank_ride", "keys": [[0.0, 1.0, "magenta"], [0.22, 0.6, "gold"], [0.48, 0.2]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_coaster_entry", "flasher_maw_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "cyan", "intensity": 0.80, "bloomRadius": 74},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [526, 536], "t": 0.0, "seconds": 0.34, "scale": [0.4, 1.35], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 1.8, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
         },
         {
             "id": "standup_booth_hit",
             "triggers": ["hit:target_booth_left", "hit:target_booth_right"],
-            "seconds": 0.44,
+            "seconds": 0.52,
             "loop": False,
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_ride_standup", "t": 0.0},
-                {"lamps": ["lamp_mystery_lit"], "keys": [[0.0, 1.0, "uv"], [0.22, 0.7, "gold"], [0.42, 0.3, "uv"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_ticket_booth"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "uv", "intensity": 0.74, "bloomRadius": 66},
-                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [160, 550], "t": 0.0, "seconds": 0.32, "scale": [0.4, 1.3], "alpha": [0.92, 0.0], "color": "uv", "additive": True},
+                {"gi": [[0.0, 0.40], [0.07, 0.60], [0.50, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"lamps": ["lamp_mystery_lit"], "keys": [[0.0, 1.0, "gold"], [0.24, 0.7, "uv"], [0.48, 0.3, "uv"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_ticket_booth", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "gold", "intensity": 0.80, "bloomRadius": 74},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [160, 550], "t": 0.0, "seconds": 0.34, "scale": [0.4, 1.35], "alpha": [0.92, 0.0], "color": "gold", "additive": True},
                 {"shake": {"units": 1.8, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
         },
         {
             "id": "standup_ferris_hit",
             "triggers": ["hit:target_ferris_1", "hit:target_ferris_2"],
-            "seconds": 0.46,
+            "seconds": 0.52,
             "loop": False,
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_ride_standup", "t": 0.0},
-                {"lamps": "group:ferris_pods", "keys": [[0.0, 1.0, "gold"], [0.24, 0.7, "magenta"], [0.44, 0.3, "gold"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_ferris_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.12, "color": "gold", "intensity": 0.76, "bloomRadius": 68},
-                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 9.0], [0.46, 5.5]], "ease": "easeOutCubic"},
-                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [380, 248], "t": 0.0, "seconds": 0.32, "scale": [0.4, 1.35], "alpha": [0.94, 0.0], "color": "gold", "additive": True},
+                {"gi": [[0.0, 0.40], [0.07, 0.62], [0.50, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"lamps": "group:ferris_pods", "keys": [[0.0, 1.0, "gold"], [0.24, 0.7, "magenta"], [0.48, 0.3, "gold"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_ferris_crown", "flasher_top_right"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "gold", "intensity": 0.80, "bloomRadius": 74},
+                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 9.0], [0.52, 5.5]], "ease": "easeOutCubic"},
+                {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [380, 248], "t": 0.0, "seconds": 0.34, "scale": [0.4, 1.35], "alpha": [0.94, 0.0], "color": "gold", "additive": True},
                 {"shake": {"units": 1.8, "seconds": 0.12, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
         },
@@ -2096,8 +2181,9 @@ def build_shows() -> list[dict]:
             "demoValues": {"mode": "CORAL RUSH"},
             "tracks": [
                 {"sound": "sfx_ticket_booth", "t": 0.0},
-                {"lamps": ["lamp_mystery_lit", "group:modes"], "order": "clockwise", "t": 0.0, "step": 0.06, "hold": 0.24, "fadeOut": 0.16, "color": "uv"},
-                {"flashers": ["flasher_ticket_booth"], "order": "simultaneous", "t": 0.04, "hold": 0.16, "fadeOut": 0.22, "color": "uv", "intensity": 0.90, "bloomRadius": 88},
+                {"gi": [[0.0, 0.40], [0.16, 0.72], [0.95, 0.62], [1.58, 0.44]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"lamps": ["lamp_mystery_lit", "group:modes"], "order": "clockwise", "t": 0.0, "step": 0.06, "hold": 0.24, "fadeOut": 0.16, "color": "gold"},
+                {"flashers": ["flasher_ticket_booth", "flasher_reef_center"], "order": "simultaneous", "t": 0.04, "hold": 0.14, "fadeOut": 0.20, "color": "gold", "intensity": 0.88, "bloomRadius": 88},
                 _hud("{mode} READY!", "SHOOT TICKET BOOTH", 1.65, "uv", 1.8, "chase", 2.0),
             ],
         },
@@ -2107,37 +2193,40 @@ def build_shows() -> list[dict]:
                 "enter:roll_tick_t", "enter:roll_tick_i", "enter:roll_tick_c", "enter:roll_tick_k",
                 "enter:roll_skill_soft", "enter:roll_skill_mid", "enter:roll_skill_blast",
             ],
-            "seconds": 0.36,
+            "seconds": 0.46,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_rollover_tick", "t": 0.0},
-                {"lamps": "group:tick", "order": "left_right", "t": 0.0, "step": 0.03, "hold": 0.10, "fadeOut": 0.10, "color": "cyan"},
-                {"flashers": ["flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.10, "color": "cyan", "intensity": 0.62, "bloomRadius": 60},
+                {"gi": [[0.0, 0.40], [0.06, 0.56], [0.44, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
+                {"lamps": "group:tick", "order": "left_right", "t": 0.0, "step": 0.03, "hold": 0.12, "fadeOut": 0.12, "color": "cyan"},
+                {"flashers": ["flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "cyan", "intensity": 0.72, "bloomRadius": 68},
             ],
         },
         {
             "id": "rollover_lower_left",
             "triggers": ["enter:roll_left_outlane", "enter:roll_left_combo", "enter:roll_left_safe"],
-            "seconds": 0.36,
+            "seconds": 0.46,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_rollover_tick", "t": 0.0},
-                {"lamps": "group:lower_lanes", "order": "left_right", "t": 0.0, "step": 0.025, "hold": 0.10, "fadeOut": 0.10, "color": "aqua"},
-                {"flashers": ["flasher_sling_left"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.10, "color": "aqua", "intensity": 0.62, "bloomRadius": 58},
+                {"gi": [[0.0, 0.40], [0.06, 0.56], [0.44, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
+                {"lamps": "group:lower_lanes", "order": "left_right", "t": 0.0, "step": 0.025, "hold": 0.12, "fadeOut": 0.12, "color": "aqua"},
+                {"flashers": ["flasher_sling_left"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "aqua", "intensity": 0.72, "bloomRadius": 68},
             ],
         },
         {
             "id": "rollover_lower_right",
             "triggers": ["enter:roll_right_inlane", "enter:roll_right_outlane"],
-            "seconds": 0.36,
+            "seconds": 0.46,
             "loop": False,
             "priority": 3,
             "tracks": [
                 {"sound": "sfx_rollover_tick", "t": 0.0},
-                {"lamps": "group:lower_lanes", "order": "right_left", "t": 0.0, "step": 0.025, "hold": 0.10, "fadeOut": 0.10, "color": "magenta"},
-                {"flashers": ["flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.10, "color": "magenta", "intensity": 0.62, "bloomRadius": 58},
+                {"gi": [[0.0, 0.40], [0.06, 0.56], [0.44, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"lamps": "group:lower_lanes", "order": "right_left", "t": 0.0, "step": 0.025, "hold": 0.12, "fadeOut": 0.12, "color": "gold"},
+                {"flashers": ["flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "gold", "intensity": 0.72, "bloomRadius": 68},
             ],
         },
         {
@@ -2148,8 +2237,9 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_left_orbit", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.12, 0.68], [0.42, 0.58], [0.80, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"lamps": ["lamp_shot_left_orbit_arrow", "lamp_shot_left_orbit_pip_1", "lamp_shot_left_orbit_pip_2"], "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.26, "fadeOut": 0.18, "color": "cyan"},
-                {"flashers": ["flasher_abyss_ramp", "flasher_top_left"], "order": "bottom_up", "t": 0.0, "step": 0.12, "hold": 0.12, "fadeOut": 0.18, "color": "cyan", "intensity": 0.86, "bloomRadius": 84},
+                {"flashers": ["flasher_abyss_ramp", "flasher_top_left"], "order": "bottom_up", "t": 0.0, "step": 0.12, "hold": 0.12, "fadeOut": 0.18, "color": "cyan", "intensity": 0.82, "bloomRadius": 80},
                 {"fx": "fx_comet_trail", "sheet": "flashers_and_fx", "at": [138, 314], "t": 0.0, "seconds": 0.45, "scale": [0.7, 1.3], "alpha": [0.92, 0.0], "rotate": [-90, -70], "color": "cyan", "additive": True},
             ],
         },
@@ -2161,8 +2251,9 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_ferris_diverter", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.10, 0.66], [0.68, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
                 {"lamps": "group:ferris_pods", "order": "bottom_up", "t": 0.0, "step": 0.05, "hold": 0.22, "fadeOut": 0.16, "color": "gold"},
-                {"flashers": ["flasher_ferris_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.12, "fadeOut": 0.18, "color": "gold", "intensity": 0.84, "bloomRadius": 82},
+                {"flashers": ["flasher_ferris_crown", "flasher_top_right"], "order": "simultaneous", "t": 0.0, "hold": 0.12, "fadeOut": 0.18, "color": "gold", "intensity": 0.82, "bloomRadius": 80},
                 {"toy": "toy_ferris_wheel", "rpm": [[0.0, 9.5], [0.72, 6.0]], "ease": "easeOutCubic"},
             ],
         },
@@ -2172,27 +2263,29 @@ def build_shows() -> list[dict]:
             "seconds": 1.30,
             "loop": False,
             "priority": 5,
-            "demoValues": {"count": "2", "left": "1"},
+            "demoValues": {"count": "1", "left": "1"},
             "tracks": [
                 {"sound": "sfx_ferris_diverter", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.14, 0.74], [0.80, 0.62], [1.24, 0.44]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
                 {"lamps": "group:ferris_pods", "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.30, "fadeOut": 0.18, "color": "gold"},
                 {"flashers": ["flasher_ferris_crown", "flasher_top_right"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.20, "color": "gold", "intensity": 0.90, "bloomRadius": 88},
                 {"toy": "toy_ferris_wheel", "rpm": [[0.0, 9.5], [1.30, 6.5]], "ease": "easeOutCubic"},
                 _hud("FERRIS POD {count}!", "{left} TO MULTIBALL", 1.30, "gold", 1.8, "chase_fast", 2.0),
             ],
         },
-        # Spinners SEPARATED: single-dome flasher fires ONCE on entry (`enter:`), never strobing on rapid revolutions (`spin:`)!
+        # Spinners SEPARATED: single-dome flasher & GI pulse fire ONCE on entry (`enter:`), never strobing on rapid revolutions (`spin:`)!
         {
             "id": "spinner_starfish_entry",
             "trigger": "enter:spinner_starfish",
-            "seconds": 0.38,
+            "seconds": 0.50,
             "loop": False,
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_spinner_starfish", "t": 0.0},
-                {"flashers": ["flasher_abyss_ramp"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "aqua", "intensity": 0.68, "bloomRadius": 64},
-                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [194, 386], "t": 0.0, "seconds": 0.30, "scale": [0.35, 1.25], "alpha": [0.90, 0.0], "rotate": [0, 60], "color": "aqua", "additive": True},
-                {"lamps": ["lamp_shot_abyss_ramp_arrow"], "keys": [[0.0, 1.0, "aqua"], [0.36, 0.2, "aqua"]], "ease": "easeOutQuad"},
+                {"gi": [[0.0, 0.40], [0.07, 0.58], [0.48, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
+                {"flashers": ["flasher_abyss_ramp"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "aqua", "intensity": 0.74, "bloomRadius": 70},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [194, 386], "t": 0.0, "seconds": 0.32, "scale": [0.35, 1.30], "alpha": [0.90, 0.0], "rotate": [0, 60], "color": "aqua", "additive": True},
+                {"lamps": ["lamp_shot_abyss_ramp_arrow"], "keys": [[0.0, 1.0, "aqua"], [0.46, 0.2, "aqua"]], "ease": "easeOutQuad"},
             ],
         },
         {
@@ -2210,14 +2303,15 @@ def build_shows() -> list[dict]:
         {
             "id": "spinner_ferris_entry",
             "trigger": "enter:spinner_ferris_orbit",
-            "seconds": 0.38,
+            "seconds": 0.50,
             "loop": False,
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_spinner_starfish", "t": 0.0},
-                {"flashers": ["flasher_ferris_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "gold", "intensity": 0.68, "bloomRadius": 64},
-                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [354, 294], "t": 0.0, "seconds": 0.30, "scale": [0.35, 1.25], "alpha": [0.90, 0.0], "rotate": [0, 60], "color": "gold", "additive": True},
-                {"lamps": ["lamp_shot_ferris_loop_arrow"], "keys": [[0.0, 1.0, "gold"], [0.36, 0.2, "gold"]], "ease": "easeOutQuad"},
+                {"gi": [[0.0, 0.40], [0.07, 0.58], [0.48, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"flashers": ["flasher_ferris_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "gold", "intensity": 0.74, "bloomRadius": 70},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [354, 294], "t": 0.0, "seconds": 0.32, "scale": [0.35, 1.30], "alpha": [0.90, 0.0], "rotate": [0, 60], "color": "gold", "additive": True},
+                {"lamps": ["lamp_shot_ferris_loop_arrow"], "keys": [[0.0, 1.0, "gold"], [0.46, 0.2, "gold"]], "ease": "easeOutQuad"},
             ],
         },
         {
@@ -2241,9 +2335,10 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_captive_prism", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.08, 0.64], [0.60, 0.40]], "ease": "easeOutQuad", "tint": "lime", "releaseToBaseline": True},
                 {"sprite": "captive_prism", "frame": "hit_flare", "t": 0.0, "seconds": 0.24},
                 {"lamps": ["lamp_shot_captive_prism_arrow", "lamp_hurry_up_left"], "keys": [[0.0, 1.0, "lime"], [0.60, 0.3, "lime"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.12, "color": "lime", "intensity": 0.76, "bloomRadius": 68},
+                {"flashers": ["flasher_reef_center", "flasher_abyss_ramp"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.13, "color": "lime", "intensity": 0.78, "bloomRadius": 74},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [262, 372], "t": 0.0, "seconds": 0.50, "scale": [0.35, 1.8], "alpha": [0.96, 0.0], "color": "lime", "additive": True},
                 {"shake": {"units": 2.6, "seconds": 0.14, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
@@ -2341,7 +2436,7 @@ def build_shows() -> list[dict]:
             "demoBalls": [{"path": [[188, 342], [164, 256], [142, 174], [98, 148], [60, 208], [44, 306], [42, 444], [56, 574], [79, 690]], "t": 0.0, "seconds": 1.25, "trailColor": "cyan", "elevated": True}],
             "tracks": [
                 {"sound": "sfx_combo_chime", "t": 0.0},
-                {"gi": [[0.0, 0.50], [0.22, 0.80], [1.10, 0.54]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
+                {"gi": [[0.0, 0.44], [0.22, 0.70], [1.10, 0.50]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"lamps": ["lamp_shot_abyss_ramp_arrow", "lamp_shot_abyss_ramp_pip_1", "lamp_shot_abyss_ramp_pip_2", "lamp_combo_1", "lamp_combo_2", "lamp_combo_3"],
                  "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.28, "fadeOut": 0.20, "color": "cyan"},
                 {"flashers": ["flasher_abyss_ramp", "flasher_top_left", "flasher_ticket_booth", "flasher_sling_left"],
@@ -2359,8 +2454,9 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 3,
             "tracks": [
+                {"gi": [[0.0, 0.40], [0.08, 0.56], [0.52, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
                 {"lamps": ["lamp_roll_left_combo"], "keys": [[0.0, 1.0, "cyan"], [0.50, 0.4, "cyan"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_sling_left"], "order": "simultaneous", "t": 0.08, "hold": 0.07, "fadeOut": 0.11, "color": "aqua", "intensity": 0.64, "bloomRadius": 62},
+                {"flashers": ["flasher_sling_left"], "order": "simultaneous", "t": 0.08, "hold": 0.08, "fadeOut": 0.12, "color": "aqua", "intensity": 0.72, "bloomRadius": 68},
                 {"ballTrail": {"t": 0.0, "seconds": 0.52, "color": "aqua", "width": 12, "length": 8, "additive": True}},
             ],
         },
@@ -2373,7 +2469,7 @@ def build_shows() -> list[dict]:
             "demoBalls": [{"path": [[476, 458], [538, 386], [564, 294], [556, 184], [500, 114], [442, 128], [452, 260], [448, 422], [452, 558], [468, 656]], "t": 0.0, "seconds": 1.32, "trailColor": "magenta", "elevated": True}],
             "tracks": [
                 {"sound": "sfx_combo_chime", "t": 0.0},
-                {"gi": [[0.0, 0.50], [0.24, 0.82], [1.15, 0.54]], "ease": "easeOutQuad", "tint": "magenta", "releaseToBaseline": True},
+                {"gi": [[0.0, 0.44], [0.24, 0.72], [1.15, 0.50]], "ease": "easeOutQuad", "tint": "magenta", "releaseToBaseline": True},
                 {"lamps": ["lamp_shot_tidal_coaster_arrow", "lamp_shot_tidal_coaster_pip_1", "lamp_shot_tidal_coaster_pip_2", "group:ferris_pods"],
                  "order": "bottom_up", "t": 0.0, "step": 0.06, "hold": 0.30, "fadeOut": 0.20, "color": "magenta"},
                 {"flashers": ["flasher_coaster_entry", "flasher_ferris_crown", "flasher_top_right", "flasher_sling_right"],
@@ -2392,9 +2488,27 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 3,
             "tracks": [
+                {"gi": [[0.0, 0.40], [0.08, 0.56], [0.52, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
                 {"lamps": ["lamp_roll_right_inlane"], "keys": [[0.0, 1.0, "magenta"], [0.50, 0.4, "magenta"]], "ease": "easeOutQuad"},
-                {"flashers": ["flasher_sling_right"], "order": "simultaneous", "t": 0.08, "hold": 0.07, "fadeOut": 0.11, "color": "magenta", "intensity": 0.64, "bloomRadius": 62},
+                {"flashers": ["flasher_sling_right"], "order": "simultaneous", "t": 0.08, "hold": 0.08, "fadeOut": 0.12, "color": "magenta", "intensity": 0.72, "bloomRadius": 68},
                 {"ballTrail": {"t": 0.0, "seconds": 0.52, "color": "magenta", "width": 12, "length": 8, "additive": True}},
+            ],
+        },
+        {
+            "id": "ramp_rollback_splash",
+            "trigger": "ramp_rollback",
+            "seconds": 0.68,
+            "loop": False,
+            "priority": 4,
+            "tracks": [
+                {"sound": "sfx_left_orbit", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.09, 0.66], [0.64, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
+                {"lamps": ["lamp_shot_tidal_coaster_arrow", "lamp_shot_abyss_ramp_arrow"], "keys": [[0.0, 1.0, "aqua"], [0.30, 0.8, "gold"], [0.64, 0.2, "aqua"]], "ease": "easeOutQuad"},
+                {"flashers": ["flasher_coaster_entry", "flasher_abyss_ramp"], "order": "right_left", "t": 0.0, "step": 0.10, "hold": 0.09, "fadeOut": 0.14, "color": "aqua", "intensity": 0.78, "bloomRadius": 72},
+                {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [476, 458], "t": 0.0, "seconds": 0.38, "scale": [0.45, 1.45], "alpha": [0.94, 0.0], "color": "aqua", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [188, 342], "t": 0.04, "seconds": 0.44, "scale": [0.35, 1.5], "alpha": [0.85, 0.0], "color": "cyan", "additive": True},
+                {"shake": {"units": 1.8, "seconds": 0.11, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
+                _hud("RAMP CLIMB!", "SHOOT HARDER!", 0.68, "aqua", 1.8, "chase", 2.0),
             ],
         },
         # 4 Individual Combo Moments (combo:1, combo:2, combo:3, combo:grand!)
@@ -2469,8 +2583,9 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_geyser_vuk", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.12, 0.68], [0.45, 0.58], [0.89, 0.40]], "ease": "easeOutQuad", "tint": "aqua", "releaseToBaseline": True},
                 {"lamps": ["lamp_geyser_ready", "lamp_upper_flip_lit"], "keys": [[0.0, 1.0, "aqua"], [0.45, 1.0, "gold"], [0.90, 0.4, "cyan"]], "ease": "easeOutCubic"},
-                {"flashers": ["flasher_abyss_ramp"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "aqua", "intensity": 0.78, "bloomRadius": 70},
+                {"flashers": ["flasher_abyss_ramp", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.10, "fadeOut": 0.14, "color": "aqua", "intensity": 0.80, "bloomRadius": 76},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [134, 396], "t": 0.0, "seconds": 0.58, "scale": [0.35, 1.85], "alpha": [0.95, 0.0], "color": "aqua", "additive": True},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [134, 396], "t": 0.04, "seconds": 0.44, "scale": [0.4, 1.5], "alpha": [0.95, 0.0], "color": "cyan", "additive": True},
                 {"shake": {"units": 2.4, "seconds": 0.14, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
@@ -2484,9 +2599,10 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_ticket_booth", "t": 0.0},
-                {"flashers": ["flasher_ticket_booth"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "uv", "intensity": 0.78, "bloomRadius": 70},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [146, 558], "t": 0.0, "seconds": 0.62, "scale": [0.4, 1.9], "alpha": [0.95, 0.0], "color": "uv", "additive": True},
-                {"lamps": ["lamp_mystery_lit"], "keys": [[0.0, 1.0, "uv"], [0.45, 1.0, "gold"], [0.90, 0.4, "uv"]], "ease": "easeOutCubic"},
+                {"gi": [[0.0, 0.40], [0.12, 0.68], [0.45, 0.58], [0.89, 0.40]], "ease": "easeOutQuad", "tint": "gold", "releaseToBaseline": True},
+                {"flashers": ["flasher_ticket_booth", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.10, "fadeOut": 0.14, "color": "gold", "intensity": 0.80, "bloomRadius": 76},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [146, 558], "t": 0.0, "seconds": 0.62, "scale": [0.4, 1.9], "alpha": [0.95, 0.0], "color": "gold", "additive": True},
+                {"lamps": ["lamp_mystery_lit"], "keys": [[0.0, 1.0, "gold"], [0.45, 1.0, "uv"], [0.90, 0.4, "uv"]], "ease": "easeOutCubic"},
                 {"shake": {"units": 2.4, "seconds": 0.14, "t": 0.0, "freqHz": 2.0, "waveform": "single_recoil_kick"}},
             ],
         },
@@ -2498,8 +2614,9 @@ def build_shows() -> list[dict]:
             "priority": 4,
             "tracks": [
                 {"sound": "sfx_hole_out", "t": 0.0},
+                {"gi": [[0.0, 0.40], [0.10, 0.66], [0.80, 0.40]], "ease": "easeOutQuad", "tint": "cyan", "releaseToBaseline": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [404, 376], "t": 0.0, "seconds": 0.60, "scale": [0.35, 1.85], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
-                {"flashers": ["flasher_maw_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.12, "fadeOut": 0.20, "color": "magenta", "intensity": 0.84, "bloomRadius": 84},
+                {"flashers": ["flasher_maw_crown", "flasher_reef_center"], "order": "simultaneous", "t": 0.0, "hold": 0.11, "fadeOut": 0.15, "color": "cyan", "intensity": 0.80, "bloomRadius": 78},
             ],
         },
 

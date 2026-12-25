@@ -609,7 +609,8 @@
       "pan": 0.0,
       "priority": 8,
       "triggers": [
-        "ramp_cauldron_jump"
+        "ramp_cauldron_jump",
+        "ramp_rollback"
       ],
       "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 audio takes)",
       "durationSec": 0.88,
@@ -744,7 +745,8 @@
         "enter:kickback_caramel_left",
         "post_magma_save",
         "post_up",
-        "bank:fud"
+        "bank:fud",
+        "hit:post_magma_save"
       ],
       "description": "Pressurized sticky caramel cannon kickback blast & iron magma save-post lock (3 takes)",
       "durationSec": 0.58,

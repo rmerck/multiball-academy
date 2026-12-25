@@ -752,7 +752,8 @@
       ],
       "triggers": [
         "ramp_crowd_surf",
-        "rail:ramp_crowd_surf"
+        "rail:ramp_crowd_surf",
+        "ramp_rollback"
       ],
       "gain": 0.86,
       "pan": 0.0,
@@ -892,7 +893,8 @@
         "post_encore_save",
         "enter:kickback_amp_left",
         "mode:kickback_lit",
-        "mode:post_up"
+        "mode:post_up",
+        "hit:post_encore_save"
       ],
       "gain": 0.86,
       "pan": -0.45,

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.12",
+  "schemaVersion": "2.13",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -66,6 +66,10 @@
         "waveform": "single_recoil_kick",
         "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) — strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
         "maxAmplitudeUnits": 6.0,
+        "maxDisplacementPt": 4.9,
+        "screenScaleMode": "proportional_by_table_scale",
+        "screenScaleFormula": "screenScale = min(1.0, maxDisplacementPt / max(0.001, maxAmplitudeUnits * pointsPerTableUnit)); renderedDisplacementPt = effectiveAmplitudeUnits * pointsPerTableUnit * screenScale",
+        "logicalThresholdEvaluatedBeforeScreenScale": true,
         "defaultFreqHz": 2.0,
         "maxFreqHz": 2.2,
         "attackSec": 0.035,
@@ -89,7 +93,7 @@
         "tactileHitsRestored": true,
         "disabledInReduceMotion": true,
         "reduceMotionScale": 0.0,
-        "note": "Two-tier single-pulse recoil thud up to 6.0 units: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u) so it stays palpable while remaining below the 3.0 u full-table flash threshold, keeping all five release screen sizes (including 2560x1440 full-screen Mac) strictly under the 20% target."
+        "note": "Two-tier single-pulse recoil thud up to 6.0 logical units with proportional point-space cap maxDisplacementPt = 4.9 pt: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full logical strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u). (4) Rendered displacement scales proportionally by screenScale = min(1.0, 4.9 / max(0.001, 6.0 * pointsPerTableUnit)) so iPhone runs at 100% (3.3-3.8 pt), Mac 1280x960 at ~86% (4.9 pt), iPad 11 at ~79% (4.9 pt), iPad 13 at ~68-69% (4.9 pt, below its 70% threshold), and 2560x1440 full-screen Mac at ~56-58% (4.9 pt) — keeping displacement right at the 4-5 pt single-edge crossover, preserving full punch hierarchy between minor and major hits, and keeping all five release screen sizes strictly under the 20% target. Logical thresholds (>= 3.0 u) always evaluate BEFORE screenScale."
       },
       "note": "Playfield FX are purely optical (sparks, shockwave rings, ripples, comet trails, ball trails) — zero floating text over the playfield."
     },
@@ -912,7 +916,7 @@
       "boardMode": "message_bay",
       "name": "shot_and_switch",
       "behavior": "Short local playfield FX + status-slot HUD readout; replaces <= 4 immediately, NEVER queued behind active >= 5 banners, and suppressed on HUD when superseded by a same-frame higher event.",
-      "events": ["rail:*", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*"]
+      "events": ["rail:*", "ramp_rollback", "enter:hole_*", "enter:loop_*", "enter:spinner_*", "hit:rising_*", "hit:post_*", "hit:target_*", "hit:drop_*", "hit:captive_*", "hit:toy_*", "toy_*", "char_*", "spin:*"]
     },
     {
       "tier": 3,
@@ -935,8 +939,8 @@
       "uiMessageTier": 0,
       "boardMode": "message_bay",
       "name": "ambient_state",
-      "behavior": "Loops only while in matching state; ball/ball_serve cancels immediately on launch, tilt, or game_over; attract cancels immediately on start.",
-      "events": ["attract", "start", "ball", "ball_serve"]
+      "behavior": "Loops only while in matching state; ball/ball_serve cancels immediately on launch, tilt, or game_over; attract cancels immediately on start; ambient_wave yields immediately when any priority >= 3 show starts.",
+      "events": ["attract", "start", "ball", "ball_serve", "ambient_wave"]
     }
   ],
   "sameFrameCoalescing": {

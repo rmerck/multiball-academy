@@ -570,7 +570,8 @@
         "post_reef_save",
         "kickback_left",
         "kickback:lit",
-        "post:up"
+        "post:up",
+        "hit:post_reef_save"
       ],
       "takes": [
         "sfx_save_post_kickback_01.wav",
@@ -588,7 +589,8 @@
       "priority": 74,
       "targetLufs": -10.8,
       "triggers": [
-        "loop_left_orbit"
+        "loop_left_orbit",
+        "ramp_rollback"
       ],
       "takes": [
         "sfx_left_orbit_01.wav",

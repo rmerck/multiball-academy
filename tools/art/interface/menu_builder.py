@@ -1733,7 +1733,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      dp_prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34], "depthShadeMix": 0.08,
                                             "dropShadow": True, "stageEdgeFadePt": 28.0,
                                             "touchRectPt": dp_prev_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": -1},
@@ -1744,7 +1744,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      dp_next_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "molten_sugar_kingdom", "tableTitle": "MOLTEN SUGAR KINGDOM",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34], "depthShadeMix": 0.08,
                                             "dropShadow": True, "stageEdgeFadePt": 28.0,
                                             "touchRectPt": dp_next_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": 1},
@@ -2065,7 +2065,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34], "depthShadeMix": 0.08,
                                             "dropShadow": True, "clipToViewport": True,
                                             "touchRectPt": prev_touch, "alsoAcceptTapBelowArrow": below_flag,
                                             "action": {"type": "carousel_step", "delta": -1},
@@ -2076,7 +2076,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      next_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "molten_sugar_kingdom", "tableTitle": "MOLTEN SUGAR KINGDOM",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34], "depthShadeMix": 0.08,
                                             "dropShadow": True, "clipToViewport": True,
                                             "touchRectPt": next_touch, "alsoAcceptTapBelowArrow": below_flag,
                                             "action": {"type": "carousel_step", "delta": 1},
@@ -3568,9 +3568,10 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
                 c_arr[..., :3] *= dim_f
                 if shade_rgb:
                     sr, sg, sb = shade_rgb
-                    c_arr[..., 0] = c_arr[..., 0] * 0.92 + sr * 0.08
-                    c_arr[..., 1] = c_arr[..., 1] * 0.92 + sg * 0.08
-                    c_arr[..., 2] = c_arr[..., 2] * 0.92 + sb * 0.08
+                    smix = float(el.get("depthShadeMix", 0.08))
+                    c_arr[..., 0] = c_arr[..., 0] * (1.0 - smix) + sr * smix
+                    c_arr[..., 1] = c_arr[..., 1] * (1.0 - smix) + sg * smix
+                    c_arr[..., 2] = c_arr[..., 2] * (1.0 - smix) + sb * smix
                 if alpha_f < 0.99:
                     c_arr[..., 3] *= alpha_f
                 card = Image.fromarray(np.clip(c_arr, 0, 255).astype(np.uint8), "RGBA")
@@ -3779,7 +3780,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.24"
+    ui_doc["schemaVersion"] = "5.25"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -4337,6 +4338,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "peekingOpacity": 1.0,
                 "peekingDimBrightness": 0.78,
                 "peekingDepthShadeHex": "#0A0E22",
+                "peekingDepthShadeMix": 0.08,
                 "peekingDropShadow": True,
                 "peekingRule": "Show ONLY ONE solid opaque depth-shaded peeking neighbor on its true side (card_next on the right when activeIndex == 0; card_prev on the left when activeIndex == 1). NEVER duplicate the same table on both sides.",
                 "arrowsVisible": True,
@@ -4355,6 +4357,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "peekingOpacity": 1.0,
                 "peekingDimBrightness": 0.78,
                 "peekingDepthShadeHex": "#0A0E22",
+                "peekingDepthShadeMix": 0.08,
                 "peekingDropShadow": True,
                 "arrowsVisible": True,
                 "boundaryArrowState": "normal",
@@ -4371,6 +4374,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "peekingOpacity": 1.0,
                 "peekingDimBrightness": 0.78,
                 "peekingDepthShadeHex": "#0A0E22",
+                "peekingDepthShadeMix": 0.08,
                 "peekingDropShadow": True,
                 "arrowsVisible": True,
                 "boundaryArrowState": "normal",
@@ -4432,6 +4436,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "activeBrightness": 1.00,
             "neighborDimBrightness": 0.78,
             "neighborDepthShadeHex": "#0A0E22",
+            "neighborDepthShadeMix": 0.08,
             "neighborDropShadow": True,
             "cardArtParallax": 0.18,
             "themeWashLiveInterpolate": True,
@@ -4954,7 +4959,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "from": ["title", "table_select"], "to": ["title", "table_select"],
             "gestureRef": "carouselGesture",
             "durationSec": 0.28, "easing": "springCrisp", "sound": "sfx_table_switch.wav",
-            "motion": {"slideSlots": 1, "scaleRange": [0.80, 1.00], "brightnessRange": [0.78, 1.00], "opacityRange": [1.00, 1.00], "depthShadeHex": "#0A0E22"},
+            "motion": {"slideSlots": 1, "scaleRange": [0.80, 1.00], "brightnessRange": [0.78, 1.00], "opacityRange": [1.00, 1.00], "depthShadeHex": "#0A0E22", "depthShadeMix": 0.08},
             "reduceMotion": {"durationSec": 0.18, "mode": "alpha_crossfade"},
         },
         {
@@ -5550,8 +5555,12 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         scr_s["elements"] = new_els
         save_stripped_png(render_menu_screen_from_ui_json(ui_s, "high_scores", dev_key, loaded_fonts, helpers), HERE / out_fname)
 
-    # Preserve multi-table 3-tab desktop How To Play proof, and render default 1-table (`N == 1`) How To Play & High Scores previews!
-    save_stripped_png(render_menu_screen_from_ui_json(ui_doc, "how_to_play", "desktop_mac_linux", loaded_fonts, helpers), HERE / "preview_how_to_play_3tables_desktop.png")
+    # Preserve multi-table 3-tab desktop How To Play proof (using multi-table key bar Line 2!), and render default 1-table (`N == 1`) How To Play & High Scores previews!
+    ui_htp3 = copy.deepcopy(ui_doc)
+    for e in ui_htp3["menuScreens"]["desktop_mac_linux"]["how_to_play"]["elements"]:
+        if e["id"] == "howto_desktop_keys_bar" and e.get("textLine2MultiTable"):
+            e["textSlots"][1]["sampleText"] = e["textLine2MultiTable"]
+    save_stripped_png(render_menu_screen_from_ui_json(ui_htp3, "how_to_play", "desktop_mac_linux", loaded_fonts, helpers), HERE / "preview_how_to_play_3tables_desktop.png")
     render_solo_how_to_play_preview("desktop_mac_linux", "preview_how_to_play_desktop.png")
     render_solo_how_to_play_preview("iphone_se", "preview_how_to_play_iphone_se.png")
     render_solo_high_scores_preview("iphone_se", "preview_high_scores_iphone_se.png")

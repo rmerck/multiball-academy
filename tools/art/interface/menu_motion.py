@@ -632,7 +632,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "cardDepthCurve": {
                 "heroScale": 1.00, "heroPunchScale": 1.02, "heroBrightness": 1.00, "heroOpacity": 1.00,
                 "flankScale": 0.80, "flankBrightness": 0.78, "flankOpacity": 1.00,
-                "flankDepthShadeHex": "#0A0E22", "flankDropShadow": True,
+                "flankDepthShadeHex": "#0A0E22", "flankDepthShadeMix": 0.08, "flankDropShadow": True,
                 "cardArtParallax": 0.18,
             },
             "themeHaloWash": {

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.24",
+  "schemaVersion": "5.25",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -39570,7 +39570,8 @@
           1.0,
           1.0
         ],
-        "depthShadeHex": "#0A0E22"
+        "depthShadeHex": "#0A0E22",
+        "depthShadeMix": 0.08
       },
       "reduceMotion": {
         "durationSec": 0.18,
@@ -40731,6 +40732,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -40802,6 +40804,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -41731,6 +41734,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -41802,6 +41806,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -42711,6 +42716,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -42782,6 +42788,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -43692,6 +43699,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -43763,6 +43771,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -53041,6 +53050,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -53112,6 +53122,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -54041,6 +54052,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -54112,6 +54124,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -55021,6 +55034,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -55092,6 +55106,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -56002,6 +56017,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -56073,6 +56089,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -65394,6 +65411,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -65465,6 +65483,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -66394,6 +66413,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -66465,6 +66485,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -67374,6 +67395,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -67445,6 +67467,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -68355,6 +68378,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -68426,6 +68450,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -77747,6 +77772,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -77818,6 +77844,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -78747,6 +78774,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -78818,6 +78846,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -79727,6 +79756,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -79798,6 +79828,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -80708,6 +80739,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -80779,6 +80811,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -90100,6 +90133,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -90171,6 +90205,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -91100,6 +91135,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -91171,6 +91207,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -92080,6 +92117,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -92151,6 +92189,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -93061,6 +93100,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -93132,6 +93172,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -102223,6 +102264,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -102294,6 +102336,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -103221,6 +103264,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -103292,6 +103336,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -104199,6 +104244,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -104270,6 +104316,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -105178,6 +105225,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -105249,6 +105297,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "stageEdgeFadePt": 28.0,
             "touchRectPt": [
@@ -114737,6 +114786,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -114808,6 +114858,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -115689,6 +115740,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -115760,6 +115812,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -116621,6 +116674,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -116692,6 +116746,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -117554,6 +117609,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -117625,6 +117681,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -127008,6 +127065,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -127079,6 +127137,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -127960,6 +128019,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -128031,6 +128091,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -128892,6 +128953,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -128963,6 +129025,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -129825,6 +129888,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -129896,6 +129960,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -139176,6 +139241,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -139247,6 +139313,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -140128,6 +140195,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -140199,6 +140267,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -141060,6 +141129,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -141131,6 +141201,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -141993,6 +142064,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -142064,6 +142136,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -151447,6 +151520,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -151518,6 +151592,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -152399,6 +152474,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -152470,6 +152546,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -153331,6 +153408,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -153402,6 +153480,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -154264,6 +154343,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -154335,6 +154415,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -163706,6 +163787,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -163777,6 +163859,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -164706,6 +164789,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -164777,6 +164861,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -165686,6 +165771,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -165757,6 +165843,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -166667,6 +166754,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -166738,6 +166826,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -175864,6 +175953,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -175935,6 +176025,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -176816,6 +176907,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -176887,6 +176979,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -177748,6 +177841,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -177819,6 +177913,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -178681,6 +178776,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -178752,6 +178848,7 @@
               14,
               34
             ],
+            "depthShadeMix": 0.08,
             "dropShadow": true,
             "clipToViewport": true,
             "touchRectPt": [
@@ -188962,6 +189059,7 @@
         "flankBrightness": 0.78,
         "flankOpacity": 1.0,
         "flankDepthShadeHex": "#0A0E22",
+        "flankDepthShadeMix": 0.08,
         "flankDropShadow": true,
         "cardArtParallax": 0.18
       },
@@ -191570,8 +191668,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.12",
-    "policyVersion": "2.12",
+    "schemaVersion": "2.13",
+    "policyVersion": "2.13",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -191598,7 +191696,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.12, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.13, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -192311,6 +192409,10 @@
       "waveform": "single_recoil_kick",
       "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) \u2014 strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
       "maxAmplitudeUnits": 6.0,
+      "maxDisplacementPt": 4.9,
+      "screenScaleMode": "proportional_by_table_scale",
+      "screenScaleFormula": "screenScale = min(1.0, maxDisplacementPt / max(0.001, maxAmplitudeUnits * pointsPerTableUnit)); renderedDisplacementPt = effectiveAmplitudeUnits * pointsPerTableUnit * screenScale",
+      "logicalThresholdEvaluatedBeforeScreenScale": true,
       "defaultFreqHz": 2.0,
       "maxFreqHz": 2.2,
       "attackSec": 0.035,
@@ -192334,7 +192436,7 @@
       "tactileHitsRestored": true,
       "disabledInReduceMotion": true,
       "reduceMotionScale": 0.0,
-      "note": "Two-tier single-pulse recoil thud up to 6.0 units: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u) so it stays palpable while remaining below the 3.0 u full-table flash threshold, keeping all five release screen sizes (including 2560x1440 full-screen Mac) strictly under the 20% target."
+      "note": "Two-tier single-pulse recoil thud up to 6.0 logical units with proportional point-space cap maxDisplacementPt = 4.9 pt: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full logical strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u). (4) Rendered displacement scales proportionally by screenScale = min(1.0, 4.9 / max(0.001, 6.0 * pointsPerTableUnit)) so iPhone runs at 100% (3.3-3.8 pt), Mac 1280x960 at ~86% (4.9 pt), iPad 11 at ~79% (4.9 pt), iPad 13 at ~68-69% (4.9 pt, below its 70% threshold), and 2560x1440 full-screen Mac at ~56-58% (4.9 pt) \u2014 keeping displacement right at the 4-5 pt single-edge crossover, preserving full punch hierarchy between minor and major hits, and keeping all five release screen sizes strictly under the 20% target. Logical thresholds (>= 3.0 u) always evaluate BEFORE screenScale."
     },
     "globalPhotosensitivityGuard": {
       "maxFullTableFlashHz": 2.4,
@@ -194905,6 +195007,7 @@
         "peekingOpacity": 1.0,
         "peekingDimBrightness": 0.78,
         "peekingDepthShadeHex": "#0A0E22",
+        "peekingDepthShadeMix": 0.08,
         "peekingDropShadow": true,
         "peekingRule": "Show ONLY ONE solid opaque depth-shaded peeking neighbor on its true side (card_next on the right when activeIndex == 0; card_prev on the left when activeIndex == 1). NEVER duplicate the same table on both sides.",
         "arrowsVisible": true,
@@ -194997,6 +195100,7 @@
         "peekingOpacity": 1.0,
         "peekingDimBrightness": 0.78,
         "peekingDepthShadeHex": "#0A0E22",
+        "peekingDepthShadeMix": 0.08,
         "peekingDropShadow": true,
         "arrowsVisible": true,
         "boundaryArrowState": "normal",
@@ -195087,6 +195191,7 @@
         "peekingOpacity": 1.0,
         "peekingDimBrightness": 0.78,
         "peekingDepthShadeHex": "#0A0E22",
+        "peekingDepthShadeMix": 0.08,
         "peekingDropShadow": true,
         "arrowsVisible": true,
         "boundaryArrowState": "normal",
@@ -200892,6 +200997,7 @@
       "activeBrightness": 1.0,
       "neighborDimBrightness": 0.78,
       "neighborDepthShadeHex": "#0A0E22",
+      "neighborDepthShadeMix": 0.08,
       "neighborDropShadow": true,
       "cardArtParallax": 0.18,
       "themeWashLiveInterpolate": true

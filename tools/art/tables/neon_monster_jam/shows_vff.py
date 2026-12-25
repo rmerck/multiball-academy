@@ -1304,6 +1304,10 @@ def build_presentation() -> dict:
         "cameraShake": {
             "waveform": "single_recoil_kick",
             "maxAmplitudeUnits": 6.0,
+            "maxDisplacementPt": 4.9,
+            "screenScaleMode": "proportional_by_table_scale",
+            "screenScaleFormula": "screenScale = min(1.0, maxDisplacementPt / max(0.001, maxAmplitudeUnits * pointsPerTableUnit)); renderedDisplacementPt = effectiveAmplitudeUnits * pointsPerTableUnit * screenScale",
+            "logicalThresholdEvaluatedBeforeScreenScale": True,
             "defaultFreqHz": 2.0,
             "maxFreqHz": 2.2,
             "attackSec": 0.035,
@@ -1430,13 +1434,17 @@ def build_presentation() -> dict:
                 "hypeDuelRpm": 78.0,
                 "attractRpm": 24.0,
                 "spinAccelEasing": "easeOutCubic",
+                "spinAccelDurationSec": 0.65,
                 "tonearmRestDeg": 0.0,
                 "tonearmActiveDeg": 22.0,
                 "tonearmEasing": "easeInOutSine",
+                "tonearmDurationSec": 0.45,
             },
             "toy_kaiju_singer": {
                 "headBobUnits": 2.0,
                 "headBobHz": 0.65,
+                "headBobMode": "symmetric_plus_minus_units",
+                "headBobStopsInReduceMotion": True,
                 "jawMode": "vertical_2_frame_discrete_zero_sideways_rotation",
                 "jawClosedDeg": 0.0,
                 "jawOpenDeg": 0.0,
@@ -1805,11 +1813,14 @@ def build_rules() -> dict:
                 "validSpinners": ["spinner_vinyl_record", "spinner_left_lightning"],
                 "spinsRequired": 5,
                 "halfTurnsRequired": 10,
-                "fullPlungeTriggerSensor": "roll_amp_skill_1",
+                "fullPlungeMinHoldSec": 0.90,
+                "fullPlungeTriggerSensor": "roll_amp_skill_2",
+                "fullPlungeTriggerSensors": ["roll_amp_skill_3", "roll_amp_skill_2", "roll_amp_skill_1", "hole_stage_vuk"],
                 "fullPlungeRampWindowSec": 5.0,
+                "fullPlungeRampWindowStartsAt": "vuk_eject_or_arch_exit",
                 "validRamps": ["ramp_guitar_fretboard", "ramp_crowd_surf"],
                 "points": 1750000,
-                "reward": "Rip 5+ spins on EITHER spinner within 6.0 s of launch OR clear full-power roll_amp_skill_1 and make ramp_guitar_fretboard or ramp_crowd_surf within 5.0 s -> Instant Bassist Recruit + 15.0 s 2X Amp Strobe (if Fuzz the Bassist is already recruited, immediately recruits the next unrecruited bandmate — Guitar, then Vocals — or awards +2,500,000 Overdrive Bonus if all 3 are already recruited!)",
+                "reward": "Rip 5+ spins on EITHER spinner within 6.0 s of launch OR make a full-power plunge (>= 0.90 s hold crossing the upper roof arch roll_amp_skill_3/2/1 or hole_stage_vuk) and shoot ramp_guitar_fretboard or ramp_crowd_surf within 5.0 s of VUK eject / arch exit -> Instant Bassist Recruit + 15.0 s 2X Amp Strobe (if Fuzz the Bassist is already recruited, immediately recruits the next unrecruited bandmate — Guitar, then Vocals — or awards +2,500,000 Overdrive Bonus if all 3 are already recruited!)",
             },
             "rooftopArchChord": {
                 "event": "skill_shot:arch_chord",
@@ -1836,6 +1847,19 @@ def build_rules() -> dict:
                 {"id": "shield_groove",    "name": "SHIELD + GROOVE",  "points": 750000,  "effect": "Raise post_encore_save 16 s + advance Groove Multiplier +1 tier"},
                 {"id": "crowd_surf_cash",  "name": "CROWD SURF 2.0M",  "points": 2000000, "effect": "+2,000,000 + +20% Crowd Hype"},
             ],
+        },
+        "savePostBounce": {
+            "event": "hit:post_encore_save",
+            "awardPoints": 25000,
+            "hypePct": 2,
+            "multipliedByPlayfieldMultiplier": True,
+        },
+        "rampRollback": {
+            "event": "ramp_rollback",
+            "condition": "Ball enters any elevated ramp (passes >= 20% along ramp_guitar_fretboard or ramp_crowd_surf), fails to crest the top, and rolls back down off the entry onto the playfield (min 0.8 s cooldown per ramp).",
+            "awardPoints": 45000,
+            "hypePct": 3,
+            "multipliedByPlayfieldMultiplier": True,
         },
         "kickback": {
             "id": "kickback_amp_left",
@@ -1921,6 +1945,10 @@ def build_rules() -> dict:
             "holeKaijuBase": 180000,
             "holeStageVukDirect": 120000,
             "holeSoundboardBase": 150000,
+            "savePostBounce": 25000,
+            "savePostHypePct": 2,
+            "rampRollbackBase": 45000,
+            "rampRollbackHypePct": 3,
             "comboShots": ["ramp_crowd_surf", "ramp_guitar_fretboard", "hole_kaiju_mouth", "spinner_left_lightning", "spinner_vinyl_record", "hole_stage_vuk"],
             "subwayExcludedFromCombo": "Automatic hole_kaiju_mouth -> hole_stage_vuk eject AND any spinner_vinyl_record pass within 2.5 s of that eject NEVER increment the Riff Combo chain (a single Kaiju Mouth shot cannot self-trigger a 2-way or 3-way combo!).",
             "comboSteps": [400000, 900000, 1800000, 3000000],
@@ -1981,6 +2009,7 @@ def build_moment_values() -> dict:
     return {
         "band": "number of active Monster Bandmates playing (1 to 4)",
         "hype": "live Crowd Hype Meter percentage (0 to 100)",
+        "hype_gain": "Crowd Hype percentage points gained by this shot (e.g. 15 for ROOFTOP CHORD!)",
         "perk": "name of the shuffled Backstage Rider perk awarded",
         "station": "lit Spotlight or Bandmate Solo station name (DRUMS, BASS RAMP, GUITAR RAMP, KAIJU+VINYL, PICK)",
         "station_short": "compact <= 9 char portrait-strip tag for the active Spotlight station (DRUMS, BASS, GUITR, KAIJU)",
@@ -1991,8 +2020,8 @@ def build_moments() -> list[dict]:
     """Every unique moment on Voltage Fang Festival (the 17 shared moments live in moments.json)."""
     return [
         {"event": "skill_shot:soundcheck",       "when": "2 to 4 spins on either spinner within 6 s of launch (Gold Soundcheck)",                           "values": ["points", "band"]},
-        {"event": "skill_shot:super",            "when": "5+ spins on either spinner within 6 s OR full-plunge roll_amp_skill_1 into either ramp within 5 s (Overdrive Blowout)", "values": ["points", "seconds"]},
-        {"event": "skill_shot:arch_chord",       "when": "plunge rolls through the lit upper roof arch rollover (roll_amp_skill_1..3)",                    "values": ["points", "hype"]},
+        {"event": "skill_shot:super",            "when": "5+ spins on either spinner within 6 s OR full-power plunge (>= 0.90 s across roof arch / VUK) into either ramp within 5 s of eject (Overdrive Blowout)", "values": ["points", "seconds"]},
+        {"event": "skill_shot:arch_chord",       "when": "plunge rolls through the lit upper roof arch rollover (roll_amp_skill_1..3)",                    "values": ["points", "hype_gain", "hype"]},
         {"event": "mode:band_progress",          "when": "shot advances Bass, Guitar, or Vocals recruit toward joining the band",        "values": ["station", "left"]},
         {"event": "mode_start:band_bass",        "when": "Fuzz the Bassist recruited — stem_bass unmutes on the beat",                   "values": ["points", "band"]},
         {"event": "mode_start:band_guitar",      "when": "Riff the Guitarist recruited — stem_guitar unmutes on the beat",               "values": ["points", "band"]},
@@ -2037,6 +2066,8 @@ def build_moments() -> list[dict]:
         {"event": "mode_start:encore_ball",      "when": "1-ball 15 s 2X Last-Chance Encore launches onto rooftop",                      "values": ["seconds"]},
         {"event": "bonus:standing_ovation",      "when": "lit bandmate shot smashed during Last-Chance Encore",                          "values": ["points", "station"]},
         {"event": "mode:encore_expired",         "when": "15 s Encore multiplier expires (ball stays live at 1X until drain)",           "values": []},
+        {"event": "hit:post_encore_save",        "when": "Ball bounces off the raised center post_encore_save (+25,000 base points + 2% Crowd Hype)", "values": []},
+        {"event": "ramp_rollback",               "when": "Ball climbs >= 20% up any elevated ramp and rolls back down without cresting (+45,000 base points + 3% Crowd Hype)", "values": []},
     ]
 
 
@@ -2143,7 +2174,7 @@ def _vis_len(s: str) -> int:
         ("{points}", "6,000,000"), ("{total}", "38,400,000"), ("{best}", "64,280,500"),
         ("{base}", "480,000"), ("{perk}", "AMP STROBE 2X"), ("{seconds}", "45"),
         ("{bonus_x}", "8"), ("{mult}", "8"), ("{ball}", "3"), ("{balls}", "4"),
-        ("{count}", "4"), ("{left}", "3"), ("{band}", "4"), ("{hype}", "100"),
+        ("{count}", "4"), ("{left}", "3"), ("{band}", "4"), ("{hype}", "100"), ("{hype_gain}", "15"),
         ("{station}", "GUITAR RAMP"), ("{canisters}", "3"), ("{extra_balls}", "1"),
     ):
         out = out.replace(k, v)
@@ -2626,14 +2657,14 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
 
     shows.append(_show(
         "skill_arch_chord", "skill_shot:arch_chord", 1.35, 6,
-        demo_values={"points": "550,000", "hype": "15"},
+        demo_values={"points": "550,000", "hype_gain": "15"},
         tracks=[
             {"gi": [[0.0, 0.40, "yellow"], [0.22, 0.74, "yellow"], [1.35, 0.40]], "easing": "easeOutCubic"},
             {"lamps": ["group:amp_skill", "group:eq_left"], "order": "left_to_right", "t": 0.0, "step": 0.06, "hold": 0.38, "fadeOut": 0.24, "color": "yellow"},
             {"flashers": ["flasher_vinyl_top", "flasher_kaiju_top"], "order": "simultaneous", "t": 0.08, "hold": 0.18, "fadeOut": 0.22, "color": "yellow", "intensity": 0.88, "bloomRadius": 98.0},
             {"sound": "sfx_skill_shot", "t": 0.0},
             _hud(
-                1.35, "ROOFTOP CHORD!", "+{points} {hype}% HYPE", "HYPE {hype}%", "+{hype}%!",
+                1.35, "ROOFTOP CHORD!", "+{points} +{hype_gain}%", "HYPE +{hype_gain}%", "+{hype_gain}%!",
                 "yellow", 1.8, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="ROOFTOP CHORD!", strip_subtitle="+{points}",
@@ -2641,7 +2672,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             ),
         ],
     ))
-    reg_msg("skill_shot:arch_chord", "ROOFTOP CHORD!", "+{points} {hype}% HYPE", 1.35, 6, "yellow")
+    reg_msg("skill_shot:arch_chord", "ROOFTOP CHORD!", "+{points} +{hype_gain}%", 1.35, 6, "yellow")
 
     # =========================================================================
     # C. SIGNATURE FEATURE: BUILD THE MONSTER BAND -> FULL BAND MULTIBALL!
@@ -3264,6 +3295,44 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sprite": "post_encore_save", "frame": "post_down", "t": 0.0, "seconds": 0.72},
             {"lamps": ["lamp_shoot_again"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.18, "color": "amber"},
             {"sound": "sfx_diverter_stage", "t": 0.0},
+        ],
+    ))
+
+    shows.append(_show(
+        "post_encore_bounce", "hit:post_encore_save", 0.62, 4,
+        tracks=[
+            {"gi": [[0.0, 0.40], [0.07, 0.62, "cyan"], [0.58, 0.40]], "easing": "easeOutQuad"},
+            {"lamps": ["lamp_shoot_again", "group:lower_lanes"], "order": "simultaneous", "t": 0.0, "hold": 0.22, "fadeOut": 0.18, "color": "cyan"},
+            {"flashers": ["flasher_sling_r", "flasher_solo_left"], "order": "simultaneous", "t": 0.0, "hold": 0.09, "fadeOut": 0.14, "color": "cyan", "intensity": 0.80, "bloomRadius": 80.0},
+            {"fx": "fx_ripple", "at": [248.5, 886.0], "t": 0.0, "seconds": 0.42, "color": "cyan", "scale": [0.4, 1.6]},
+            {"shake": {"t": 0.0, "seconds": 0.12, "amp": 2.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
+            {"sound": "sfx_kickback_amp", "t": 0.0},
+            _hud(
+                0.62, "STAGE SHIELD HIT!", "KEEP ROCKING!", "SHIELD!", "SAVED!",
+                "cyan", 1.8, "chase", 2.0,
+                board_mode="message_bay", transition="fade",
+                strip_title="SHIELD HIT!", strip_subtitle="KEEP ROCKING!",
+                replaces_score=False,
+            ),
+        ],
+    ))
+
+    shows.append(_show(
+        "ramp_rollback_riff", "ramp_rollback", 0.56, 4,
+        tracks=[
+            {"gi": [[0.0, 0.40], [0.06, 0.64, "yellow"], [0.52, 0.40]], "easing": "easeOutQuad"},
+            {"lamps": ["group:shot_arrows"], "order": "left_to_right", "t": 0.0, "step": 0.03, "hold": 0.18, "fadeOut": 0.14, "color": "yellow"},
+            {"flashers": ["flasher_roof_left", "flasher_vinyl_top"], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.12, "color": "yellow", "intensity": 0.80, "bloomRadius": 88.0},
+            {"fx": "fx_spark_1", "at": [260, 480], "t": 0.0, "seconds": 0.34, "color": "yellow", "scale": [0.50, 1.65]},
+            {"shake": {"t": 0.0, "seconds": 0.13, "amp": 2.2, "freq": 2.0, "waveform": "single_recoil_kick"}},
+            {"sound": "sfx_ramp_crowd_surf", "t": 0.0},
+            _hud(
+                0.56, "RAMP SLIDE!", "CRANK IT UP!", "SLIDE!", "SLIDE!",
+                "yellow", 1.8, "chase", 2.0,
+                board_mode="message_bay", transition="fade",
+                strip_title="RAMP SLIDE!", strip_subtitle="CRANK IT UP!",
+                replaces_score=False,
+            ),
         ],
     ))
 

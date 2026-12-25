@@ -3766,7 +3766,7 @@
     "maxExtraBallsPerGame": 2,
     "bonusSkipInput": "either_flipper",
     "bonusSkipRule": "Pressing either single flipper (flip:left or flip:right, or both together) skips the end-of-ball bonus tally.",
-    "ballSaveStartSec": 12.0,
+    "ballSaveStartSec": 15.0,
     "ballSaveWarningSec": 3.0,
     "multiballSaveSec": {
       "maw": 15.0,
@@ -3784,12 +3784,12 @@
       "initialJawOpenForLock1": true,
       "jawDropsRequiredByLock": {
         "lock1": 0,
-        "lock2": 2,
-        "lock3": 3
+        "lock2": 1,
+        "lock3": 2
       },
       "jawAutoDropRemainingOnThreshold": true,
-      "ferrisPodsForMultiball": 3,
-      "ferrisPodForAddABall": 4,
+      "ferrisPodsForMultiball": 2,
+      "ferrisPodForAddABall": 3,
       "initialModeReadyAtBooth": true,
       "boothTargetsPerTicketStep": 2,
       "showdownQualification": {
@@ -3801,6 +3801,31 @@
         "multiballsStarted": 1
       },
       "jellyRaveBumpersForSuper": 12
+    },
+    "rampRollback": {
+      "event": "ramp_rollback",
+      "condition": "Ball enters any elevated ramp (passes >= 20% along ramp_abyss_drop or ramp_tidal_coaster), fails to crest the top, and rolls back down off the entry onto the playfield (min 0.8 s cooldown per ramp).",
+      "awardPoints": 40000,
+      "multipliedByPlayfieldMultiplier": true,
+      "description": "Rewards partial ramp climbs with 40,000 base points (x Bio-Surge), a luminous aqua GI + ramp flasher sweep, and aquatic orbit whoosh so partial climbs always pay, flash, and sound alive."
+    },
+    "savePostBounce": {
+      "event": "hit:post_reef_save",
+      "awardPoints": 25000,
+      "multipliedByPlayfieldMultiplier": true,
+      "description": "Every bounce off the raised center post_reef_save awards 25,000 base points (x Bio-Surge), plays sfx_save_post_kickback, and triggers an aqua GI + dual-sling flasher bounce."
+    },
+    "ambientPlayShow": {
+      "event": "ambient_wave",
+      "showId": "play_bioluminescent_wave",
+      "condition": "ballsInPlay >= 1 && !ballAtPlunger && !tiltLocked && !gameOver",
+      "idleTriggerAfterSec": 1.8,
+      "idleResetOnShowPriorityAtLeast": 3,
+      "minRepeatIntervalSec": 2.4,
+      "cancelsOnShowPriorityAtLeast": 3,
+      "reduceMotionEnabled": true,
+      "reduceMotionNote": "Under Reduce Motion, keeps the slow 0.45 Hz smooth cosine GI breath (0.40 -> 0.50 -> 0.40) and clockwise mode-ring ripple while omitting the flasher dome swell.",
+      "description": "Triggers a calm bioluminescent reef tide wave whenever active play has gone 1.8 s without any priority >= 3 show starting, repeating at most once every 2.4 s while play stays quiet and yielding immediately when any priority >= 3 hit or mode show starts. Eliminates 5-8 s calm stretches during single-ball play while staying well below 0.5 Hz (zero WCAG flash cost)."
     },
     "scoring": {
       "jackpots": {
@@ -3851,6 +3876,8 @@
         "slingshot": 15000,
         "rollover": 15000,
         "tickComplete": 300000,
+        "savePostBounce": 25000,
+        "rampRollback": 40000,
         "standup": 35000,
         "rideComplete": 500000,
         "jawDrop": 60000,
@@ -4222,7 +4249,7 @@
         }
       }
     },
-    "jawResetRule": "Every new game starts with drop bank J-A-W DOWN and the Anglerfish Jaw wide OPEN (-64 deg) so Lock 1 is immediately open at hole_maw_lock. After Lock 1 is captured, J-A-W pops UP and dropping any 2 of the 3 targets auto-drops the 3rd to open Lock 2; after Lock 2 is captured, J-A-W pops UP and dropping all 3 opens Lock 3 / Maw Multiball. J-A-W stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP once single-ball play resumes (or on a new ball if no lock is open).",
+    "jawResetRule": "Every new game starts with drop bank J-A-W DOWN and the Anglerfish Jaw wide OPEN (-64 deg) so Lock 1 is immediately open at hole_maw_lock. After Lock 1 is captured, J-A-W pops UP and dropping any 1 of the 3 targets auto-drops the remaining targets to open Lock 2; after Lock 2 is captured, J-A-W pops UP and dropping any 2 of the 3 targets auto-drops the 3rd to open Lock 3 / Maw Multiball. J-A-W stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP once single-ball play resumes (or on a new ball if no lock is open).",
     "voltageTimersSec": {
       "2x": 20.0,
       "3x": 20.0,
@@ -4250,7 +4277,7 @@
     "wizardTimerRule": "The 60.0 s countdown applies strictly to the Main Finale phase (earning 2 Grand Super Jackpots). Entering Victory Laps (wizard:victory) STOPS the 60.0 s timer; Victory Laps then run untimed until a single ball remains (ballsInPlay <= 1), at which point wizard:end fires.",
     "shotPipRules": {
       "upgraded2xPip1": "Pip 1 lights solid on 1+ hit in current mode/ball OR whenever that lane is upgraded to 2X: ramp_tidal_coaster during Soft Skill Shot 2X (10.0 s), all 6 shot lanes with pips (left_orbit, abyss_ramp, captive_prism, maw_lock, tidal_coaster, ferris_loop) during Reef Surge Double-Next-Shot (8.0 s), Playfield Bio-Surge >= 2X, or Ringmaster Showdown (2X all).",
-      "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective across the 6 pip lanes: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ferris_loop_pip_2 (2/3 Ferris pods -> Ferris Multiball, 3/4 pods -> Add-A-Ball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 / shot_left_orbit_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2)."
+      "nextHitCompletesObjectivePip2": "Pip 2 blinks (1.2 Hz) on whichever lane's very next hit completes a live objective across the 6 pip lanes: shot_maw_lock_pip_2 (2 locks -> Maw Multiball, or Maw/Grand Super Jackpot lit); shot_ferris_loop_pip_2 (1/2 Ferris pods -> Ferris Multiball, 2/3 pods -> Add-A-Ball, or 1 shot left in Ferris Frenzy); shot_abyss_ramp_pip_2 / shot_tidal_coaster_pip_2 / shot_captive_prism_pip_2 / shot_left_orbit_pip_2 (1 shot left in Jellyfish Rave finale, Coral Rush, Prism Surge, Abyssal Dive, or Grand Midway leg 2)."
     },
     "prismSurgeResetRule": "Each Captive Prism collection during Prism Surge resets the hurry-up countdown +2,500,000 higher than the previous starting value (6.0M -> 8.5M -> 11.0M, up to 3 collections).",
     "lampStates": {
@@ -4288,7 +4315,7 @@
       },
       "group:ferris_pods": {
         "off": "Pod unlit.",
-        "solid": "Pod lit toward 3-pod Ferris Wheel Multiball (pod 4 triggers Add-A-Ball).",
+        "solid": "Pod lit toward 2-pod Ferris Wheel Multiball (pod 3 triggers Add-A-Ball; all 4 pods shine in Ferris Wheel Frenzy).",
         "blink_fast": "2.0 Hz gold: Ferris Wheel Frenzy or Ferris Multiball active."
       },
       "group:tick": {
@@ -4397,11 +4424,26 @@
     },
     {
       "event": "multiball_start:ferris",
-      "when": "3rd Ferris pod lit, Ferris Wheel Multiball starts (+1,000,000 start award, 2 balls; 4th pod triggers Add-A-Ball)",
+      "when": "2nd Ferris pod lit, Ferris Wheel Multiball starts (+1,000,000 start award, 2 balls; 3rd pod triggers Add-A-Ball)",
       "values": [
         "balls",
         "points"
       ]
+    },
+    {
+      "event": "ambient_wave",
+      "when": "Active play goes 1.8 s without a priority >= 3 show starting (calm bioluminescent reef tide wave; repeats at most every 2.4 s while quiet and yields immediately on priority >= 3)",
+      "values": []
+    },
+    {
+      "event": "hit:post_reef_save",
+      "when": "Ball bounces off the raised center post_reef_save (+25,000 base points x Bio-Surge)",
+      "values": []
+    },
+    {
+      "event": "ramp_rollback",
+      "when": "Ball climbs >= 20% up any elevated ramp and rolls back down without cresting (+40,000 base points x Bio-Surge)",
+      "values": []
     },
     {
       "event": "multiball:showdown_lit",
@@ -4447,11 +4489,11 @@
     },
     {
       "title": "3/5  THE MAW & FERRIS WHEEL",
-      "text": "THE MAW STARTS OPEN FOR LOCK 1! DROP J-A-W TO OPEN LOCKS 2-3 FOR 3-BALL MAW MULTIBALL (+1M START); 3 ARROW JACKPOTS LIGHT 10M MAW SUPER.\n\nSHOOT THE FERRIS SPINNER, LOOP OR TARGETS TO LIGHT 3 PODS FOR FERRIS MULTIBALL (+1M START); POD 4 ADDS A BALL!"
+      "text": "THE MAW STARTS OPEN FOR LOCK 1! DROP J-A-W TO OPEN LOCKS 2-3 FOR 3-BALL MAW MULTIBALL (+1M START); 3 ARROW JACKPOTS LIGHT 10M MAW SUPER.\n\nSHOOT THE FERRIS SPINNER, LOOP OR TARGETS TO LIGHT 2 PODS FOR FERRIS MULTIBALL (+1M START); POD 3 ADDS A BALL!"
     },
     {
       "title": "4/5  RIDES & KRAKEN TOWER",
-      "text": "MODE 1 STARTS READY AT THE TICKET BOOTH! SPELL R-I-D-E OR HIT 2 BOOTH TARGETS TO QUALIFY MORE OF THE 6 STACKABLE MODES AND RELIGHT KICKBACK.\n\nSCORE MARKS, MULTIBALL OR R-I-D-E RAISE THE KRAKEN TOWER: EACH HIT ADDS +1X BIO-SURGE (10S); 6 HITS PAY A 10M SUPER BONUS."
+      "text": "MODE 1 STARTS READY AT THE TICKET BOOTH! SPELL R-I-D-E OR HIT 2 BOOTH TARGETS TO QUALIFY MORE OF THE 6 STACKABLE MODES (R-I-D-E ALSO RELIGHTS KICKBACK).\n\nSCORE MARKS, MULTIBALL OR R-I-D-E RAISE THE KRAKEN TOWER: EACH HIT ADDS +1X BIO-SURGE (10S); 6 HITS PAY A 10M SUPER BONUS."
     },
     {
       "title": "5/5  COMBOS & GRAND FINALE",
@@ -4686,6 +4728,10 @@
     "cameraShake": {
       "waveform": "single_recoil_kick",
       "maxAmplitudeUnits": 6.0,
+      "maxDisplacementPt": 4.9,
+      "screenScaleMode": "proportional_by_table_scale",
+      "screenScaleFormula": "screenScale = min(1.0, maxDisplacementPt / max(0.001, maxAmplitudeUnits * pointsPerTableUnit)); renderedDisplacementPt = effectiveAmplitudeUnits * pointsPerTableUnit * screenScale",
+      "logicalThresholdEvaluatedBeforeScreenScale": true,
       "defaultFreqHz": 2.0,
       "maxFreqHz": 2.2,
       "attackSec": 0.035,
@@ -4762,6 +4808,8 @@
     "toyMotion": {
       "anglerfishCanopyBobUnits": 2.0,
       "anglerfishCanopyBobHz": 0.6,
+      "anglerfishCanopyBobMode": "symmetric_plus_minus_units",
+      "anglerfishCanopyBobStopsInReduceMotion": true,
       "anglerfishThroatSpinDegPerSec": 72.0,
       "anglerfishThroatVisibleWhenJawOpen": true,
       "anglerfishJawEase": "easeOutBack",
@@ -7855,6 +7903,25 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.36
+            ],
+            [
+              0.8,
+              0.52
+            ],
+            [
+              1.6,
+              0.36
+            ]
+          ],
+          "ease": "easeInOutSine",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:plunger_chase",
           "order": "bottom_up",
           "t": 0.0,
@@ -7921,6 +7988,86 @@
       ]
     },
     {
+      "id": "play_bioluminescent_wave",
+      "trigger": "ambient_wave",
+      "seconds": 2.2,
+      "loop": false,
+      "priority": 1,
+      "cancelOnEvents": [
+        "tilt",
+        "drain",
+        "game_over"
+      ],
+      "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.95,
+              0.56
+            ],
+            [
+              2.2,
+              0.4
+            ]
+          ],
+          "ease": "easeInOutSine",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
+          "lamps": "group:modes",
+          "order": "clockwise",
+          "t": 0.0,
+          "step": 0.16,
+          "hold": 0.36,
+          "fadeOut": 0.34,
+          "palette": [
+            "cyan",
+            "aqua",
+            "gold"
+          ]
+        },
+        {
+          "flashers": [
+            "flasher_reef_center",
+            "flasher_top_left"
+          ],
+          "order": "left_right",
+          "t": 0.15,
+          "step": 0.42,
+          "hold": 0.16,
+          "fadeOut": 0.26,
+          "color": "aqua",
+          "intensity": 0.66,
+          "bloomRadius": 72
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            299,
+            584
+          ],
+          "t": 0.2,
+          "seconds": 1.2,
+          "scale": [
+            0.35,
+            1.9
+          ],
+          "alpha": [
+            0.58,
+            0.0
+          ],
+          "color": "aqua",
+          "additive": true
+        }
+      ]
+    },
+    {
       "id": "launch_blast",
       "trigger": "launch",
       "seconds": 0.9,
@@ -7930,6 +8077,25 @@
         {
           "sound": "sfx_launch",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.36
+            ],
+            [
+              0.14,
+              0.68
+            ],
+            [
+              0.84,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
         },
         {
           "lamps": "group:plunger_chase",
@@ -7951,8 +8117,8 @@
           "hold": 0.1,
           "fadeOut": 0.14,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 74.0
+          "intensity": 0.82,
+          "bloomRadius": 78.0
         },
         {
           "fx": "fx_comet_trail",
@@ -7999,6 +8165,25 @@
         {
           "sound": "sfx_nudge",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.56
+            ],
+            [
+              0.4,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
         },
         {
           "fx": "fx_ripple",
@@ -9324,31 +9509,31 @@
       },
       "tracks": [
         {
+          "sound": "sfx_save_post_kickback",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
               0.4
             ],
             [
-              0.18,
-              0.74
+              0.16,
+              0.72
             ],
             [
-              0.61,
-              0.64
+              0.85,
+              0.58
             ],
             [
-              1.29,
+              1.28,
               0.44
             ]
           ],
           "ease": "easeOutQuad",
           "tint": "cyan",
           "releaseToBaseline": true
-        },
-        {
-          "sound": "sfx_save_post_kickback",
-          "t": 0.0
         },
         {
           "sprite": "post_reef_save",
@@ -9378,6 +9563,19 @@
             ]
           ],
           "ease": "easeOutQuad"
+        },
+        {
+          "flashers": [
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.0,
+          "hold": 0.12,
+          "fadeOut": 0.17,
+          "color": "cyan",
+          "intensity": 0.82,
+          "bloomRadius": 80.0
         },
         {
           "fx": "fx_ripple",
@@ -9435,10 +9633,42 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.12,
+              0.56
+            ],
+            [
+              0.9,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
           "sprite": "post_reef_save",
           "frame": "post_down",
           "t": 0.0,
           "seconds": 0.95
+        },
+        {
+          "flashers": [
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.0,
+          "hold": 0.09,
+          "fadeOut": 0.15,
+          "color": "aqua",
+          "intensity": 0.74,
+          "bloomRadius": 76.0
         },
         {
           "fx": "fx_ripple",
@@ -9457,7 +9687,7 @@
             0.7,
             0.0
           ],
-          "color": "uv",
+          "color": "aqua",
           "additive": true
         },
         {
@@ -9479,6 +9709,134 @@
             "stripTitle": "REEF POST DOWN",
             "stripSubtitle": "WATCH THE CENTER",
             "stripBadge": "SAVE OFF",
+            "boardAnim": "reef_wave_sweep"
+          }
+        }
+      ]
+    },
+    {
+      "id": "post_reef_bounce",
+      "trigger": "hit:post_reef_save",
+      "seconds": 0.6,
+      "loop": false,
+      "priority": 4,
+      "tracks": [
+        {
+          "sound": "sfx_save_post_kickback",
+          "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.6
+            ],
+            [
+              0.56,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
+          "lamps": [
+            "lamp_shoot_again",
+            "group:lower_lanes"
+          ],
+          "order": "left_right",
+          "t": 0.0,
+          "step": 0.025,
+          "hold": 0.18,
+          "fadeOut": 0.16,
+          "color": "aqua"
+        },
+        {
+          "flashers": [
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.0,
+          "hold": 0.08,
+          "fadeOut": 0.14,
+          "color": "aqua",
+          "intensity": 0.8,
+          "bloomRadius": 74.0
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            299,
+            844
+          ],
+          "t": 0.0,
+          "seconds": 0.44,
+          "scale": [
+            0.35,
+            1.55
+          ],
+          "alpha": [
+            0.95,
+            0.0
+          ],
+          "color": "aqua",
+          "additive": true
+        },
+        {
+          "fx": "fx_spark_1",
+          "sheet": "flashers_and_fx",
+          "at": [
+            299,
+            844
+          ],
+          "t": 0.0,
+          "seconds": 0.3,
+          "scale": [
+            0.4,
+            1.35
+          ],
+          "alpha": [
+            0.95,
+            0.0
+          ],
+          "color": "cyan",
+          "additive": true
+        },
+        {
+          "shake": {
+            "units": 2.0,
+            "seconds": 0.12,
+            "t": 0.0,
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
+          }
+        },
+        {
+          "message": {
+            "title": "REEF POST SAVE!",
+            "subtitle": "KEEP IT ALIVE!",
+            "t": 0.0,
+            "seconds": 0.6,
+            "tubePulseColor": "aqua",
+            "tubePulseHz": 1.8,
+            "jewelPattern": "chase",
+            "marqueeHz": 2.0,
+            "boardMode": "message_bay",
+            "transition": "fade",
+            "replacesScoreOnWidePanel": false,
+            "replacesScoreOnPortraitStrip": false,
+            "stripPhaseMode": "single_phase_only",
+            "stripHoldSec": 0.6,
+            "stripTitle": "REEF POST SAVE!",
+            "stripSubtitle": "KEEP IT ALIVE!",
+            "stripBadge": "SAVED!",
             "boardAnim": "reef_wave_sweep"
           }
         }
@@ -9858,18 +10216,22 @@
       "priority": 5,
       "tracks": [
         {
+          "sound": "sfx_ticket_booth",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
               0.4
             ],
             [
-              0.18,
-              0.74
+              0.14,
+              0.7
             ],
             [
-              0.63,
-              0.64
+              0.85,
+              0.58
             ],
             [
               1.34,
@@ -9877,12 +10239,8 @@
             ]
           ],
           "ease": "easeOutQuad",
-          "tint": "uv",
+          "tint": "gold",
           "releaseToBaseline": true
-        },
-        {
-          "sound": "sfx_ticket_booth",
-          "t": 0.0
         },
         {
           "lamps": [
@@ -9914,13 +10272,14 @@
         },
         {
           "flashers": [
-            "flasher_ticket_booth"
+            "flasher_ticket_booth",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
           "hold": 0.13,
           "fadeOut": 0.17,
-          "color": "uv",
+          "color": "gold",
           "intensity": 0.84,
           "bloomRadius": 88.0
         },
@@ -10468,13 +10827,32 @@
     {
       "id": "bumper_cyan_pop",
       "trigger": "hit:bumper_jelly_cyan",
-      "seconds": 0.42,
+      "seconds": 0.48,
       "loop": false,
       "priority": 3,
       "tracks": [
         {
           "sound": "sfx_bumper_jelly",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.58
+            ],
+            [
+              0.46,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
         },
         {
           "sprite": "bumper_jelly_cyan",
@@ -10484,15 +10862,16 @@
         },
         {
           "flashers": [
-            "flasher_reef_center"
+            "flasher_reef_center",
+            "flasher_top_left"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "cyan",
-          "intensity": 0.74,
-          "bloomRadius": 66.0
+          "intensity": 0.78,
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_1",
@@ -10548,13 +10927,32 @@
     {
       "id": "bumper_magenta_pop",
       "trigger": "hit:bumper_jelly_magenta",
-      "seconds": 0.42,
+      "seconds": 0.48,
       "loop": false,
       "priority": 3,
       "tracks": [
         {
           "sound": "sfx_bumper_jelly",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.68
+            ],
+            [
+              0.46,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "magenta",
+          "releaseToBaseline": true
         },
         {
           "sprite": "bumper_jelly_magenta",
@@ -10564,15 +10962,16 @@
         },
         {
           "flashers": [
-            "flasher_reef_center"
+            "flasher_reef_center",
+            "flasher_top_right"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "magenta",
-          "intensity": 0.74,
-          "bloomRadius": 66.0
+          "intensity": 0.78,
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_2",
@@ -10628,13 +11027,32 @@
     {
       "id": "bumper_lime_pop",
       "trigger": "hit:bumper_jelly_lime",
-      "seconds": 0.42,
+      "seconds": 0.48,
       "loop": false,
       "priority": 3,
       "tracks": [
         {
           "sound": "sfx_bumper_jelly",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.58
+            ],
+            [
+              0.46,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
         },
         {
           "sprite": "bumper_jelly_lime",
@@ -10644,15 +11062,16 @@
         },
         {
           "flashers": [
-            "flasher_abyss_ramp"
+            "flasher_abyss_ramp",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "lime",
-          "intensity": 0.72,
-          "bloomRadius": 64.0
+          "intensity": 0.78,
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_1",
@@ -10708,13 +11127,32 @@
     {
       "id": "bumper_uv_pop",
       "trigger": "hit:bumper_jelly_uv",
-      "seconds": 0.42,
+      "seconds": 0.48,
       "loop": false,
       "priority": 3,
       "tracks": [
         {
           "sound": "sfx_bumper_jelly",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.66
+            ],
+            [
+              0.46,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "uv",
+          "releaseToBaseline": true
         },
         {
           "sprite": "bumper_jelly_uv",
@@ -10724,15 +11162,16 @@
         },
         {
           "flashers": [
-            "flasher_maw_crown"
+            "flasher_maw_crown",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "uv",
-          "intensity": 0.74,
-          "bloomRadius": 64.0
+          "intensity": 0.78,
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_2",
@@ -10788,7 +11227,7 @@
     {
       "id": "slingshot_left_kick",
       "trigger": "hit:sling_left",
-      "seconds": 0.36,
+      "seconds": 0.46,
       "loop": false,
       "priority": 3,
       "tracks": [
@@ -10797,16 +11236,36 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.6
+            ],
+            [
+              0.44,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "flashers": [
-            "flasher_sling_left"
+            "flasher_sling_left",
+            "flasher_ticket_booth"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "cyan",
-          "intensity": 0.72,
-          "bloomRadius": 64.0
+          "intensity": 0.78,
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_2",
@@ -10842,7 +11301,7 @@
     {
       "id": "slingshot_right_kick",
       "trigger": "hit:sling_right",
-      "seconds": 0.36,
+      "seconds": 0.46,
       "loop": false,
       "priority": 3,
       "tracks": [
@@ -10851,16 +11310,36 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.6
+            ],
+            [
+              0.44,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "flashers": [
-            "flasher_sling_right"
+            "flasher_sling_right",
+            "flasher_coaster_entry"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "magenta",
-          "intensity": 0.72,
-          "bloomRadius": 64.0
+          "intensity": 0.78,
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_2",
@@ -10909,6 +11388,25 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.08,
+              0.64
+            ],
+            [
+              0.78,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:jaw_bank",
           "keys": [
             [
@@ -10931,15 +11429,16 @@
         },
         {
           "flashers": [
-            "flasher_maw_crown"
+            "flasher_maw_crown",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.12,
+          "hold": 0.09,
+          "fadeOut": 0.14,
           "color": "lime",
-          "intensity": 0.76,
-          "bloomRadius": 68.0
+          "intensity": 0.8,
+          "bloomRadius": 74.0
         },
         {
           "toy": "toy_anglerfish.jaw",
@@ -11168,13 +11667,32 @@
         "hit:target_ride_d",
         "hit:target_ride_e"
       ],
-      "seconds": 0.44,
+      "seconds": 0.52,
       "loop": false,
       "priority": 4,
       "tracks": [
         {
           "sound": "sfx_ride_standup",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.07,
+              0.6
+            ],
+            [
+              0.5,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
         },
         {
           "lamps": "group:bank_ride",
@@ -11185,12 +11703,12 @@
               "magenta"
             ],
             [
-              0.2,
+              0.22,
               0.6,
               "gold"
             ],
             [
-              0.42,
+              0.48,
               0.2
             ]
           ],
@@ -11198,15 +11716,16 @@
         },
         {
           "flashers": [
-            "flasher_coaster_entry"
+            "flasher_coaster_entry",
+            "flasher_maw_crown"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
-          "color": "magenta",
-          "intensity": 0.72,
-          "bloomRadius": 66.0
+          "hold": 0.08,
+          "fadeOut": 0.13,
+          "color": "cyan",
+          "intensity": 0.8,
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_3",
@@ -11216,10 +11735,10 @@
             536
           ],
           "t": 0.0,
-          "seconds": 0.32,
+          "seconds": 0.34,
           "scale": [
             0.4,
-            1.3
+            1.35
           ],
           "alpha": [
             0.92,
@@ -11245,13 +11764,32 @@
         "hit:target_booth_left",
         "hit:target_booth_right"
       ],
-      "seconds": 0.44,
+      "seconds": 0.52,
       "loop": false,
       "priority": 4,
       "tracks": [
         {
           "sound": "sfx_ride_standup",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.07,
+              0.6
+            ],
+            [
+              0.5,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
         },
         {
           "lamps": [
@@ -11261,15 +11799,15 @@
             [
               0.0,
               1.0,
-              "uv"
-            ],
-            [
-              0.22,
-              0.7,
               "gold"
             ],
             [
-              0.42,
+              0.24,
+              0.7,
+              "uv"
+            ],
+            [
+              0.48,
               0.3,
               "uv"
             ]
@@ -11278,15 +11816,16 @@
         },
         {
           "flashers": [
-            "flasher_ticket_booth"
+            "flasher_ticket_booth",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
-          "color": "uv",
-          "intensity": 0.74,
-          "bloomRadius": 66.0
+          "hold": 0.08,
+          "fadeOut": 0.13,
+          "color": "gold",
+          "intensity": 0.8,
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_3",
@@ -11296,16 +11835,16 @@
             550
           ],
           "t": 0.0,
-          "seconds": 0.32,
+          "seconds": 0.34,
           "scale": [
             0.4,
-            1.3
+            1.35
           ],
           "alpha": [
             0.92,
             0.0
           ],
-          "color": "uv",
+          "color": "gold",
           "additive": true
         },
         {
@@ -11325,13 +11864,32 @@
         "hit:target_ferris_1",
         "hit:target_ferris_2"
       ],
-      "seconds": 0.46,
+      "seconds": 0.52,
       "loop": false,
       "priority": 4,
       "tracks": [
         {
           "sound": "sfx_ride_standup",
           "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.07,
+              0.62
+            ],
+            [
+              0.5,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
         },
         {
           "lamps": "group:ferris_pods",
@@ -11347,7 +11905,7 @@
               "magenta"
             ],
             [
-              0.44,
+              0.48,
               0.3,
               "gold"
             ]
@@ -11356,15 +11914,16 @@
         },
         {
           "flashers": [
-            "flasher_ferris_crown"
+            "flasher_ferris_crown",
+            "flasher_top_right"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.12,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "gold",
-          "intensity": 0.76,
-          "bloomRadius": 68.0
+          "intensity": 0.8,
+          "bloomRadius": 74.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -11374,7 +11933,7 @@
               9.0
             ],
             [
-              0.46,
+              0.52,
               5.5
             ]
           ],
@@ -11388,7 +11947,7 @@
             248
           ],
           "t": 0.0,
-          "seconds": 0.32,
+          "seconds": 0.34,
           "scale": [
             0.4,
             1.35
@@ -11825,31 +12384,31 @@
       },
       "tracks": [
         {
+          "sound": "sfx_ticket_booth",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
               0.4
             ],
             [
-              0.18,
-              0.74
+              0.16,
+              0.72
             ],
             [
-              0.74,
-              0.64
+              0.95,
+              0.62
             ],
             [
-              1.59,
+              1.58,
               0.44
             ]
           ],
           "ease": "easeOutQuad",
-          "tint": "uv",
+          "tint": "gold",
           "releaseToBaseline": true
-        },
-        {
-          "sound": "sfx_ticket_booth",
-          "t": 0.0
         },
         {
           "lamps": [
@@ -11861,17 +12420,18 @@
           "step": 0.06,
           "hold": 0.24,
           "fadeOut": 0.16,
-          "color": "uv"
+          "color": "gold"
         },
         {
           "flashers": [
-            "flasher_ticket_booth"
+            "flasher_ticket_booth",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.04,
           "hold": 0.13,
           "fadeOut": 0.17,
-          "color": "uv",
+          "color": "gold",
           "intensity": 0.84,
           "bloomRadius": 88.0
         },
@@ -11910,7 +12470,7 @@
         "enter:roll_skill_mid",
         "enter:roll_skill_blast"
       ],
-      "seconds": 0.36,
+      "seconds": 0.46,
       "loop": false,
       "priority": 3,
       "tracks": [
@@ -11919,12 +12479,31 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.56
+            ],
+            [
+              0.44,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:tick",
           "order": "left_right",
           "t": 0.0,
           "step": 0.03,
-          "hold": 0.1,
-          "fadeOut": 0.1,
+          "hold": 0.12,
+          "fadeOut": 0.12,
           "color": "cyan"
         },
         {
@@ -11933,11 +12512,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.1,
+          "hold": 0.08,
+          "fadeOut": 0.12,
           "color": "cyan",
-          "intensity": 0.62,
-          "bloomRadius": 60.0
+          "intensity": 0.72,
+          "bloomRadius": 68.0
         }
       ]
     },
@@ -11948,7 +12527,7 @@
         "enter:roll_left_combo",
         "enter:roll_left_safe"
       ],
-      "seconds": 0.36,
+      "seconds": 0.46,
       "loop": false,
       "priority": 3,
       "tracks": [
@@ -11957,12 +12536,31 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.56
+            ],
+            [
+              0.44,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:lower_lanes",
           "order": "left_right",
           "t": 0.0,
           "step": 0.025,
-          "hold": 0.1,
-          "fadeOut": 0.1,
+          "hold": 0.12,
+          "fadeOut": 0.12,
           "color": "aqua"
         },
         {
@@ -11971,11 +12569,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.1,
+          "hold": 0.08,
+          "fadeOut": 0.12,
           "color": "aqua",
-          "intensity": 0.62,
-          "bloomRadius": 58.0
+          "intensity": 0.72,
+          "bloomRadius": 68.0
         }
       ]
     },
@@ -11985,7 +12583,7 @@
         "enter:roll_right_inlane",
         "enter:roll_right_outlane"
       ],
-      "seconds": 0.36,
+      "seconds": 0.46,
       "loop": false,
       "priority": 3,
       "tracks": [
@@ -11994,13 +12592,32 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.06,
+              0.56
+            ],
+            [
+              0.44,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:lower_lanes",
           "order": "right_left",
           "t": 0.0,
           "step": 0.025,
-          "hold": 0.1,
-          "fadeOut": 0.1,
-          "color": "magenta"
+          "hold": 0.12,
+          "fadeOut": 0.12,
+          "color": "gold"
         },
         {
           "flashers": [
@@ -12008,11 +12625,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.1,
-          "color": "magenta",
-          "intensity": 0.62,
-          "bloomRadius": 58.0
+          "hold": 0.08,
+          "fadeOut": 0.12,
+          "color": "gold",
+          "intensity": 0.72,
+          "bloomRadius": 68.0
         }
       ]
     },
@@ -12024,31 +12641,31 @@
       "priority": 4,
       "tracks": [
         {
+          "sound": "sfx_left_orbit",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
               0.4
             ],
             [
-              0.16,
-              0.62
+              0.12,
+              0.68
             ],
             [
-              0.37,
-              0.55
+              0.42,
+              0.58
             ],
             [
-              0.79,
+              0.8,
               0.4
             ]
           ],
           "ease": "easeOutQuad",
           "tint": "cyan",
           "releaseToBaseline": true
-        },
-        {
-          "sound": "sfx_left_orbit",
-          "t": 0.0
         },
         {
           "lamps": [
@@ -12071,11 +12688,11 @@
           "order": "bottom_up",
           "t": 0.0,
           "step": 0.12,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 74.0
+          "intensity": 0.82,
+          "bloomRadius": 80.0
         },
         {
           "fx": "fx_comet_trail",
@@ -12118,6 +12735,25 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.1,
+              0.66
+            ],
+            [
+              0.68,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:ferris_pods",
           "order": "bottom_up",
           "t": 0.0,
@@ -12128,15 +12764,16 @@
         },
         {
           "flashers": [
-            "flasher_ferris_crown"
+            "flasher_ferris_crown",
+            "flasher_top_right"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 74.0
+          "intensity": 0.82,
+          "bloomRadius": 80.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -12161,10 +12798,14 @@
       "loop": false,
       "priority": 5,
       "demoValues": {
-        "count": "2",
+        "count": "1",
         "left": "1"
       },
       "tracks": [
+        {
+          "sound": "sfx_ferris_diverter",
+          "t": 0.0
+        },
         {
           "gi": [
             [
@@ -12172,12 +12813,12 @@
               0.4
             ],
             [
-              0.18,
+              0.14,
               0.74
             ],
             [
-              0.59,
-              0.64
+              0.8,
+              0.62
             ],
             [
               1.24,
@@ -12187,10 +12828,6 @@
           "ease": "easeOutQuad",
           "tint": "gold",
           "releaseToBaseline": true
-        },
-        {
-          "sound": "sfx_ferris_diverter",
-          "t": 0.0
         },
         {
           "lamps": "group:ferris_pods",
@@ -12255,7 +12892,7 @@
     {
       "id": "spinner_starfish_entry",
       "trigger": "enter:spinner_starfish",
-      "seconds": 0.38,
+      "seconds": 0.5,
       "loop": false,
       "priority": 4,
       "tracks": [
@@ -12264,16 +12901,35 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.07,
+              0.58
+            ],
+            [
+              0.48,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
           "flashers": [
             "flasher_abyss_ramp"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.12,
           "color": "aqua",
-          "intensity": 0.68,
-          "bloomRadius": 64.0
+          "intensity": 0.74,
+          "bloomRadius": 70.0
         },
         {
           "fx": "fx_spark_3",
@@ -12283,10 +12939,10 @@
             386
           ],
           "t": 0.0,
-          "seconds": 0.3,
+          "seconds": 0.32,
           "scale": [
             0.35,
-            1.25
+            1.3
           ],
           "alpha": [
             0.9,
@@ -12310,7 +12966,7 @@
               "aqua"
             ],
             [
-              0.36,
+              0.46,
               0.2,
               "aqua"
             ]
@@ -12377,7 +13033,7 @@
     {
       "id": "spinner_ferris_entry",
       "trigger": "enter:spinner_ferris_orbit",
-      "seconds": 0.38,
+      "seconds": 0.5,
       "loop": false,
       "priority": 4,
       "tracks": [
@@ -12386,16 +13042,35 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.07,
+              0.58
+            ],
+            [
+              0.48,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "flashers": [
             "flasher_ferris_crown"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.12,
           "color": "gold",
-          "intensity": 0.68,
-          "bloomRadius": 64.0
+          "intensity": 0.74,
+          "bloomRadius": 70.0
         },
         {
           "fx": "fx_spark_3",
@@ -12405,10 +13080,10 @@
             294
           ],
           "t": 0.0,
-          "seconds": 0.3,
+          "seconds": 0.32,
           "scale": [
             0.35,
-            1.25
+            1.3
           ],
           "alpha": [
             0.9,
@@ -12432,7 +13107,7 @@
               "gold"
             ],
             [
-              0.36,
+              0.46,
               0.2,
               "gold"
             ]
@@ -12508,6 +13183,25 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.08,
+              0.64
+            ],
+            [
+              0.6,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
+        {
           "sprite": "captive_prism",
           "frame": "hit_flare",
           "t": 0.0,
@@ -12534,15 +13228,16 @@
         },
         {
           "flashers": [
-            "flasher_reef_center"
+            "flasher_reef_center",
+            "flasher_abyss_ramp"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.07,
-          "fadeOut": 0.12,
+          "hold": 0.08,
+          "fadeOut": 0.13,
           "color": "lime",
-          "intensity": 0.76,
-          "bloomRadius": 68.0
+          "intensity": 0.78,
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_ripple",
@@ -13208,15 +13903,15 @@
           "gi": [
             [
               0.0,
-              0.5
+              0.44
             ],
             [
               0.22,
-              0.62
+              0.7
             ],
             [
               1.1,
-              0.54
+              0.5
             ]
           ],
           "ease": "easeOutQuad",
@@ -13249,11 +13944,11 @@
           "order": "top_down",
           "t": 0.05,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 74.0
+          "intensity": 0.82,
+          "bloomRadius": 80.0
         },
         {
           "fx": "fx_comet_trail",
@@ -13341,6 +14036,25 @@
       "priority": 3,
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.08,
+              0.56
+            ],
+            [
+              0.52,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": [
             "lamp_roll_left_combo"
           ],
@@ -13364,11 +14078,11 @@
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.12,
           "color": "aqua",
-          "intensity": 0.64,
-          "bloomRadius": 62.0
+          "intensity": 0.72,
+          "bloomRadius": 68.0
         },
         {
           "ballTrail": {
@@ -13447,15 +14161,15 @@
           "gi": [
             [
               0.0,
-              0.5
+              0.44
             ],
             [
               0.24,
-              0.62
+              0.72
             ],
             [
               1.15,
-              0.54
+              0.5
             ]
           ],
           "ease": "easeOutQuad",
@@ -13486,11 +14200,11 @@
           "order": "bottom_up",
           "t": 0.05,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 74.0
+          "intensity": 0.82,
+          "bloomRadius": 80.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -13576,6 +14290,25 @@
       "priority": 3,
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.08,
+              0.56
+            ],
+            [
+              0.52,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": [
             "lamp_roll_right_inlane"
           ],
@@ -13599,11 +14332,11 @@
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.07,
-          "fadeOut": 0.11,
+          "hold": 0.08,
+          "fadeOut": 0.12,
           "color": "magenta",
-          "intensity": 0.64,
-          "bloomRadius": 62.0
+          "intensity": 0.72,
+          "bloomRadius": 68.0
         },
         {
           "ballTrail": {
@@ -13613,6 +14346,146 @@
             "width": 12,
             "length": 8,
             "additive": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ramp_rollback_splash",
+      "trigger": "ramp_rollback",
+      "seconds": 0.68,
+      "loop": false,
+      "priority": 4,
+      "tracks": [
+        {
+          "sound": "sfx_left_orbit",
+          "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.09,
+              0.66
+            ],
+            [
+              0.64,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
+          "lamps": [
+            "lamp_shot_tidal_coaster_arrow",
+            "lamp_shot_abyss_ramp_arrow"
+          ],
+          "keys": [
+            [
+              0.0,
+              1.0,
+              "aqua"
+            ],
+            [
+              0.3,
+              0.8,
+              "gold"
+            ],
+            [
+              0.64,
+              0.2,
+              "aqua"
+            ]
+          ],
+          "ease": "easeOutQuad"
+        },
+        {
+          "flashers": [
+            "flasher_coaster_entry",
+            "flasher_abyss_ramp"
+          ],
+          "order": "right_left",
+          "t": 0.0,
+          "step": 0.1,
+          "hold": 0.09,
+          "fadeOut": 0.14,
+          "color": "aqua",
+          "intensity": 0.78,
+          "bloomRadius": 72.0
+        },
+        {
+          "fx": "fx_spark_3",
+          "sheet": "flashers_and_fx",
+          "at": [
+            476,
+            458
+          ],
+          "t": 0.0,
+          "seconds": 0.38,
+          "scale": [
+            0.45,
+            1.45
+          ],
+          "alpha": [
+            0.94,
+            0.0
+          ],
+          "color": "aqua",
+          "additive": true
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            188,
+            342
+          ],
+          "t": 0.04,
+          "seconds": 0.44,
+          "scale": [
+            0.35,
+            1.5
+          ],
+          "alpha": [
+            0.85,
+            0.0
+          ],
+          "color": "cyan",
+          "additive": true
+        },
+        {
+          "shake": {
+            "units": 1.8,
+            "seconds": 0.11,
+            "t": 0.0,
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
+          }
+        },
+        {
+          "message": {
+            "title": "RAMP CLIMB!",
+            "subtitle": "SHOOT HARDER!",
+            "t": 0.0,
+            "seconds": 0.68,
+            "tubePulseColor": "aqua",
+            "tubePulseHz": 1.8,
+            "jewelPattern": "chase",
+            "marqueeHz": 2.0,
+            "boardMode": "message_bay",
+            "transition": "fade",
+            "replacesScoreOnWidePanel": false,
+            "replacesScoreOnPortraitStrip": false,
+            "stripPhaseMode": "single_phase_only",
+            "stripHoldSec": 0.68,
+            "stripTitle": "RAMP CLIMB!",
+            "stripSubtitle": "SHOOT HARDER!",
+            "stripBadge": "CLIMB!"
           }
         }
       ]
@@ -14050,18 +14923,22 @@
       "priority": 4,
       "tracks": [
         {
+          "sound": "sfx_geyser_vuk",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
               0.4
             ],
             [
-              0.16,
-              0.62
+              0.12,
+              0.68
             ],
             [
-              0.42,
-              0.55
+              0.45,
+              0.58
             ],
             [
               0.89,
@@ -14071,10 +14948,6 @@
           "ease": "easeOutQuad",
           "tint": "aqua",
           "releaseToBaseline": true
-        },
-        {
-          "sound": "sfx_geyser_vuk",
-          "t": 0.0
         },
         {
           "lamps": [
@@ -14102,15 +14975,16 @@
         },
         {
           "flashers": [
-            "flasher_abyss_ramp"
+            "flasher_abyss_ramp",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.08,
-          "fadeOut": 0.12,
+          "hold": 0.1,
+          "fadeOut": 0.14,
           "color": "aqua",
-          "intensity": 0.78,
-          "bloomRadius": 70.0
+          "intensity": 0.8,
+          "bloomRadius": 76.0
         },
         {
           "fx": "fx_ripple",
@@ -14174,18 +15048,22 @@
       "priority": 4,
       "tracks": [
         {
+          "sound": "sfx_ticket_booth",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
               0.4
             ],
             [
-              0.16,
-              0.62
+              0.12,
+              0.68
             ],
             [
-              0.42,
-              0.55
+              0.45,
+              0.58
             ],
             [
               0.89,
@@ -14193,24 +15071,21 @@
             ]
           ],
           "ease": "easeOutQuad",
-          "tint": "uv",
+          "tint": "gold",
           "releaseToBaseline": true
         },
         {
-          "sound": "sfx_ticket_booth",
-          "t": 0.0
-        },
-        {
           "flashers": [
-            "flasher_ticket_booth"
+            "flasher_ticket_booth",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.08,
-          "fadeOut": 0.12,
-          "color": "uv",
-          "intensity": 0.78,
-          "bloomRadius": 70.0
+          "hold": 0.1,
+          "fadeOut": 0.14,
+          "color": "gold",
+          "intensity": 0.8,
+          "bloomRadius": 76.0
         },
         {
           "fx": "fx_ripple",
@@ -14229,7 +15104,7 @@
             0.95,
             0.0
           ],
-          "color": "uv",
+          "color": "gold",
           "additive": true
         },
         {
@@ -14240,12 +15115,12 @@
             [
               0.0,
               1.0,
-              "uv"
+              "gold"
             ],
             [
               0.45,
               1.0,
-              "gold"
+              "uv"
             ],
             [
               0.9,
@@ -14281,6 +15156,25 @@
           "t": 0.0
         },
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.1,
+              0.66
+            ],
+            [
+              0.8,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "fx": "fx_ripple",
           "sheet": "flashers_and_fx",
           "at": [
@@ -14302,15 +15196,16 @@
         },
         {
           "flashers": [
-            "flasher_maw_crown"
+            "flasher_maw_crown",
+            "flasher_reef_center"
           ],
           "order": "simultaneous",
           "t": 0.0,
           "hold": 0.11,
           "fadeOut": 0.15,
-          "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 74.0
+          "color": "cyan",
+          "intensity": 0.8,
+          "bloomRadius": 78.0
         }
       ]
     },
@@ -17735,8 +18630,8 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "color": "gold",
           "intensity": 0.78,
           "bloomRadius": 68.0
