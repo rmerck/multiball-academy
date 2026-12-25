@@ -212,7 +212,10 @@ void batches() {
   CHECK(!t.said("batch_ready"));
   t.tell("hit:target_caldera_1");
   CHECK(t.said("batch_ready"));
-  // Royal Fudge takes both banks.
+  // Royal Fudge takes both banks, and one twice is not enough.
+  t.bake();
+  CHECK(!t.said("batch_ready"));
+  t.wait(2.0);
   t.bake();
   CHECK(!t.said("batch_ready"));
   t.bank();
@@ -533,39 +536,159 @@ void banksAndKicker() {
   CHECK(cube.on("lamp_kickback_ready"));
 }
 
-void skillShots() {
-  // The gauge locks at the launch; the highest sensor crossed decides.
-  Molten t;
-  t.tell("launch");  // At the very start: the low zone.
-  t.tell("enter:roll_gauge_low");
-  CHECK(t.tell("hit:bumper_lava_orange") == 45'000 + 750'000);
-  CHECK(t.saw("skill_shot:sweet_spot"));
-  Molten over;
-  over.tell("launch");
-  over.tell("enter:roll_gauge_low");
-  over.tell("enter:roll_gauge_mid");
-  CHECK(over.tell("hit:bumper_lava_orange") == 45'000);
-  CHECK(!over.saw("skill_shot:sweet_spot"));
+// Draws the plunger that long, the script watching, and lets go.
+void plunge(Molten& t, double seconds) {
+  const int steps = static_cast<int>(std::lround(seconds / pack::PackGame::kStepSeconds));
+  InputState drawn;
+  drawn.plunger = true;
+  for (int i = 0; i < steps; ++i) {
+    t.game.placeBall(0, kSafe, {});
+    t.game.step(drawn);
+    t.script->step(t.game);
+  }
+  t.tell("launch");
+}
 
-  // Snapped up the jump off the right flipper in time.
+// Chooses a gauge zone (0 low, 1 mid, 2 high) with the right flipper.
+void choose(Molten& t, int zone) {
+  t.game.placeBall(0, t.game.spec().ballStart, {});
+  for (int i = 0; i < 3 && !t.on(std::array{"lamp_roll_gauge_low", "lamp_roll_gauge_mid",
+                                            "lamp_roll_gauge_high"}
+                                     .at(static_cast<std::size_t>(zone)));
+       ++i) {
+    t.tell("flip:right");
+  }
+}
+
+void skillShots() {
+  // The hold decides: the band of the locked zone pays.
+  constexpr std::array<double, 3> kIn{0.45, 0.65, 0.9};
+  for (int zone = 0; zone < 3; ++zone) {
+    for (int held = 0; held < 3; ++held) {
+      Molten t;
+      choose(t, zone);
+      plunge(t, kIn.at(static_cast<std::size_t>(held)));
+      const bool paid = t.tell("hit:bumper_lava_orange") == 45'000 + 750'000;
+      CHECK(paid == (zone == held));
+      CHECK(t.saw("skill_shot:sweet_spot") == (zone == held));
+    }
+  }
+  // Too soft is no band at all.
+  Molten soft;
+  choose(soft, 0);
+  plunge(soft, 0.2);
+  CHECK(soft.tell("hit:bumper_lava_orange") == 45'000);
+  // Or the ball crosses the locked zone's own sensor first, however long held.
+  Molten crossed;
+  choose(crossed, 1);
+  plunge(crossed, 0.2);
+  CHECK(crossed.tell("enter:roll_gauge_low") == 40'000);
+  CHECK(crossed.tell("enter:roll_gauge_mid") == 40'000 + 750'000);
+  Molten hot;
+  choose(hot, 2);
+  plunge(hot, 0.2);
+  CHECK(hot.tell("enter:roll_hot_t") == 60'000 + 750'000);
+  // A lower switch ends that chance.
+  Molten down;
+  choose(down, 1);
+  plunge(down, 0.2);
+  down.tell("hit:bumper_lava_orange");
+  CHECK(down.tell("enter:roll_gauge_mid") == 40'000);
+  // The zone locks as the draw begins: neither the sweep nor a flipper moves it.
+  Molten sweep;  // Begins low; held past the low zone's 1.2 s turn.
+  plunge(sweep, 1.5);
+  CHECK(!sweep.on("lamp_roll_gauge_mid"));
+  CHECK(sweep.on("lamp_roll_gauge_low"));
+  Molten locked;
+  choose(locked, 1);
+  locked.game.placeBall(0, locked.game.spec().ballStart, {});
+  InputState drawing;
+  drawing.plunger = true;
+  locked.game.step(drawing);
+  locked.script->step(locked.game);
+  locked.tell("flip:right");
+  CHECK(locked.on("lamp_roll_gauge_mid"));
+  plunge(locked, 0.65);
+  CHECK(locked.tell("hit:bumper_lava_orange") == 45'000 + 750'000);
+
+  // The pips show the band being held.
+  Molten pips;
+  pips.game.placeBall(0, pips.game.spec().ballStart, {});
+  InputState drawn;
+  drawn.plunger = true;
+  const auto held = [&pips, &drawn](int steps) {
+    for (int i = 0; i < steps; ++i) {
+      pips.game.step(drawn);
+      pips.script->step(pips.game);
+    }
+    int lit = 0;
+    for (const char* pip : {"lamp_plunger_pip_1", "lamp_plunger_pip_2", "lamp_plunger_pip_3",
+                            "lamp_plunger_pip_4"}) {
+      lit += pips.on(pip) ? 1 : 0;
+    }
+    return lit;
+  };
+  CHECK(held(48) == 1);  // 0.4 s is low: pip 1 from 0.30 s, pip 2 from 0.43 s.
+  CHECK(held(12) == 2);  // 0.5 s.
+  CHECK(held(24) == 3);  // 0.7 s.
+  CHECK(held(36) == 4);  // 1.0 s.
+
+  // A full plunge, up the jump off the middle right flipper within 5 s.
   Molten snap;
-  snap.tell("launch");
-  snap.wait(2.0);
+  plunge(snap, 0.9);
+  CHECK(snap.on("lamp_mid_right_lit"));
+  snap.wait(4.5);
   snap.tell("touch:flip_mid_right");
-  CHECK(snap.tell("rail:ramp_cauldron_jump") == 300'000 + 1'750'000);
+  CHECK(snap.tell("rail:ramp_cauldron_jump") >= 300'000 + 1'750'000);
   CHECK(snap.said("skill_shot:forge_snap"));
   CHECK(snap.said("batch_ready"));
   CHECK(snap.on("lamp_kickback_ready"));
+  // Or up the spiral, whatever was touched.
+  Molten spiral;
+  plunge(spiral, 0.9);
+  spiral.tell("touch:flip_left");
+  spiral.tell("rail:ramp_licorice_spiral");
+  CHECK(spiral.said("skill_shot:forge_snap"));
+  spiral.tell("rail:ramp_licorice_spiral");
+  CHECK(!spiral.said("skill_shot:forge_snap"));  // Once.
   Molten late;
-  late.tell("launch");
-  late.wait(4.1);
-  late.tell("touch:flip_mid_right");
-  CHECK(late.tell("rail:ramp_cauldron_jump") == 300'000);
+  plunge(late, 0.9);
+  late.wait(5.1);
+  late.tell("rail:ramp_licorice_spiral");
+  CHECK(!late.said("skill_shot:forge_snap"));
+  Molten half;
+  plunge(half, 0.7);
+  CHECK(!half.on("lamp_mid_right_lit"));
+  half.tell("rail:ramp_licorice_spiral");
+  CHECK(!half.said("skill_shot:forge_snap"));
   Molten other;
-  other.tell("launch");
+  plunge(other, 0.9);
   other.tell("touch:flip_left");
   other.tell("touch:flip_mid_right");
-  CHECK(other.tell("rail:ramp_cauldron_jump") == 300'000);
+  other.tell("rail:ramp_cauldron_jump");
+  CHECK(!other.said("skill_shot:forge_snap"));
+
+  // The whole way through the game: the draw, the release and the sensors.
+  for (const int steps : {48, 108}) {
+    pack::PackGame game(shipped(true));
+    std::set<std::string> seen;
+    const auto run = [&game, &seen](const InputState& in, int n) {
+      for (int i = 0; i < n; ++i) {
+        game.step(in);
+        for (const pack::Moment& m : game.moments()) {
+          seen.insert(m.name);
+        }
+      }
+    };
+    run({}, 12);
+    InputState pull;
+    pull.plunger = true;
+    run(pull, steps);
+    run({}, 360);
+    // The sweep starts low: a low hold pays, and a full one crosses the low
+    // sensor too.
+    CHECK(seen.contains("skill_shot:sweet_spot"));
+  }
 }
 
 void extraBalls() {

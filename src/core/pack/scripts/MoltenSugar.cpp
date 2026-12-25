@@ -99,8 +99,24 @@ constexpr double kPostSeconds = 8.0;
 constexpr double kDivertSeconds = 8.0;
 constexpr double kBankSeconds = 1.2;
 constexpr double kAnvilAfterLaunch = 0.8;
-constexpr double kForgeSnapSeconds = 4.0;
-constexpr double kGaugeHz = 1.5;
+// The launch skill shots go by rules.skillShotSweetSpot and skillShotForgeSnap.
+constexpr double kGaugeZoneSeconds = 1.2;  // targetSelection: one zone's turn.
+constexpr double kHoldSlack = 1e-4;        // The draw is summed step by step.
+struct HoldBand {
+  const char* min;
+  const char* max;
+  const char* sensors;
+  double from;
+  double to;
+};
+constexpr std::array<HoldBand, 3> kBands{{
+    {"skillShotSweetSpot.holdBandsSec.low.minSec", "skillShotSweetSpot.holdBandsSec.low.maxSec",
+     "skillShotSweetSpot.spatialFallbackSensors.low", 0.30, 0.56},
+    {"skillShotSweetSpot.holdBandsSec.mid.minSec", "skillShotSweetSpot.holdBandsSec.mid.maxSec",
+     "skillShotSweetSpot.spatialFallbackSensors.mid", 0.56, 0.78},
+    {"skillShotSweetSpot.holdBandsSec.high.minSec", "skillShotSweetSpot.holdBandsSec.high.maxSec",
+     "skillShotSweetSpot.spatialFallbackSensors.high", 0.78, 1.00},
+}};
 constexpr double kShatterSave = 16.0;
 constexpr double kCalderaSave = 14.0;
 constexpr double kSparkSave = 18.0;
@@ -182,7 +198,16 @@ class MoltenSugar final : public TableScript {
   // Anything on the lower playfield: it settles the plunge and lets the anvil
   // up for a new ball.
   void lower(PackGame& game);
+  // The gauge zone a pull beginning now would lock.
+  [[nodiscard]] int target(const PackGame& game) const;
+  void choose(const PackGame& game, std::string_view side);
+  void launched(PackGame& game);
+  // The plunger's draw, which is gone by the time the launch is heard.
+  void plunger(const PackGame& game);
+  // A sensor past the lane: the launch band or the zone's own sensor pays.
+  void passed(PackGame& game, std::string_view id);
   void settleSkill(PackGame& game);
+  void paySkill(PackGame& game);
   void touched(PackGame& game, std::string_view flipper);
   void hit(PackGame& game, std::string_view id);
   void entered(PackGame& game, std::string_view id);
@@ -286,6 +311,7 @@ class MoltenSugar final : public TableScript {
   std::array<int, kCorridors> shots_{};
   // Banks, mechanisms and the kicker.
   std::array<bool, 4> baked_{};
+  std::array<bool, 2> fudge_{};  // B-A-K-E and F-U-D have given their half.
   std::array<bool, 2> calderaHit_{};
   bool fudCleared_ = false;
   double bakeResetAt_ = 0.0;
@@ -303,10 +329,14 @@ class MoltenSugar final : public TableScript {
   int extraEarned_ = 0;
   // The plunge.
   bool armed_ = false;      // A ball waits to be launched.
-  int gauge_ = -1;          // The locked zone, until it is settled.
-  int reached_ = -1;        // The highest gauge sensor crossed.
+  int choice_ = -1;         // The zone a flipper chose; else it sweeps.
+  int aim_ = -1;            // The zone locked while the plunger is drawn.
+  float held_ = 0.0F;       // Seconds it has been drawn.
+  int gauge_ = -1;          // The locked zone, until the launch is settled.
+  int band_ = -1;           // The band the launch was held for.
   double launchedAt_ = -100.0;
-  bool snapping_ = false;   // Still a Forge Snap: only flip_mid_right touched.
+  bool full_ = false;       // A full plunge: a Forge Snap may still come.
+  bool snapping_ = false;   // Only flip_mid_right touched since the launch.
   bool snapTouched_ = false;
   bool anvilDue_ = false;   // A new ball lets the anvil up once it is in play.
   bool fromJump_ = false;   // The next cauldron entry ends a Cauldron Jump.
@@ -375,9 +405,14 @@ void MoltenSugar::archive(Archive& a) {
   a(extraLit_);
   a(extraEarned_);
   a(armed_);
+  a(choice_);
+  a(aim_);
+  a(held_);
   a(gauge_);
-  a(reached_);
+  a(band_);
   a(launchedAt_);
+  a(full_);
+  a(fudge_);
   a(snapping_);
   a(snapTouched_);
   a(anvilDue_);
@@ -388,7 +423,8 @@ void MoltenSugar::archive(Archive& a) {
       calderaLevel_ < 1 || calderaLevel_ > 4 || wave_ < 1 || lane_ < 0 ||
       lane_ >= static_cast<int>(kShardLanes.size()) || frenzy_ < 1 || frenzy_ > 4 || hp_ < 0 ||
       hp_ > 100 || finale_ < Finale::None || finale_ > Finale::Cooldown || gauge_ < -1 ||
-      gauge_ > 2 || pot_ < 0 ||
+      gauge_ > 2 || choice_ < -1 || choice_ > 2 || aim_ < -1 || aim_ > 2 || band_ < -1 ||
+      band_ > 2 || pot_ < 0 ||
       std::ranges::any_of(progress_, [](int p) { return p < 0 || p > 100; })) {
     a.fail();
   }
@@ -403,15 +439,10 @@ void MoltenSugar::event(PackGame& game, std::string_view name) {
     touched(game, id);
   } else if (name == "ball") {
     newBall(game);
+  } else if (what == "flip") {
+    choose(game, id);
   } else if (name == "launch") {
-    if (armed_) {
-      armed_ = false;
-      launchedAt_ = game.seconds();
-      gauge_ = static_cast<int>(game.seconds() * kGaugeHz) % 3;
-      reached_ = -1;
-      snapping_ = true;
-      snapTouched_ = false;
-    }
+    launched(game);
   } else if (name == "tilt") {
     tilted(game);
   } else if (name == "drain") {
@@ -435,6 +466,7 @@ void MoltenSugar::event(PackGame& game, std::string_view name) {
 }
 
 void MoltenSugar::step(PackGame& game) {
+  plunger(game);
   if (!game.tilted()) {
     spinner(game);
     timers(game);
@@ -445,8 +477,9 @@ void MoltenSugar::step(PackGame& game) {
 
 void MoltenSugar::newBall(PackGame& game) {
   armed_ = true;
-  gauge_ = -1;
-  reached_ = -1;
+  choice_ = aim_ = gauge_ = band_ = -1;
+  held_ = 0.0F;
+  full_ = false;
   snapping_ = false;
   side_ = -1;
   fromJump_ = false;
@@ -483,12 +516,77 @@ void MoltenSugar::lower(PackGame& game) {
   }
 }
 
-void MoltenSugar::settleSkill(PackGame& game) {
-  const int wanted = gauge_;
-  gauge_ = -1;
-  if (reached_ != wanted) {
+int MoltenSugar::target(const PackGame& game) const {
+  return choice_ >= 0 ? choice_ : static_cast<int>(game.seconds() / kGaugeZoneSeconds) % 3;
+}
+
+void MoltenSugar::choose(const PackGame& game, std::string_view side) {
+  if (!armed_ || aim_ >= 0 || !game.ballAwaitingLaunch()) {
     return;
   }
+  // GAP: a flipper's choice stops the sweep for this ball, left going down the
+  // gauge and right going up it.
+  choice_ = (target(game) + (side == "left" ? 2 : 1)) % 3;
+}
+
+void MoltenSugar::plunger(const PackGame& game) {
+  if (!armed_) {
+    return;
+  }
+  const float pull = game.plungerPull();
+  if (pull <= 0.0F) {
+    aim_ = -1;  // Let go of by the system: nothing was fired.
+  } else if (aim_ < 0) {
+    aim_ = target(game);
+  }
+  held_ = pull;
+}
+
+void MoltenSugar::launched(PackGame& game) {
+  if (!armed_) {
+    return;
+  }
+  armed_ = false;
+  launchedAt_ = game.seconds();
+  gauge_ = aim_ >= 0 ? aim_ : target(game);
+  const double held = static_cast<double>(held_) + kHoldSlack;
+  band_ = -1;
+  for (std::size_t i = 0; i < kBands.size(); ++i) {
+    if (held >= game.rule(kBands[i].min).number(kBands[i].from)) {
+      band_ = static_cast<int>(i);
+    }
+  }
+  full_ = held >= game.rule("skillShotForgeSnap.minPlungeHoldSec").number(0.78);
+  snapping_ = true;
+  snapTouched_ = false;
+  aim_ = choice_ = -1;
+  held_ = 0.0F;
+}
+
+void MoltenSugar::passed(PackGame& game, std::string_view id) {
+  if (gauge_ < 0) {
+    return;
+  }
+  bool own = false;
+  for (const Json& sensor :
+       game.rule(kBands[static_cast<std::size_t>(gauge_)].sensors).items()) {
+    own |= sensor.string("") == id;
+  }
+  if (own || band_ == gauge_) {
+    paySkill(game);
+  }
+}
+
+// A lower switch or a flipper: the ball is down, and only the band can pay.
+void MoltenSugar::settleSkill(PackGame& game) {
+  if (band_ == gauge_) {
+    paySkill(game);
+  }
+  gauge_ = -1;
+}
+
+void MoltenSugar::paySkill(PackGame& game) {
+  gauge_ = -1;
   const int lowest = lowestIncomplete();
   if (lowest >= 0) {
     game.setWords("batch", kBatchNames[static_cast<std::size_t>(lowest)]);
@@ -532,13 +630,11 @@ void MoltenSugar::hit(PackGame& game, std::string_view id) {
 }
 
 void MoltenSugar::entered(PackGame& game, std::string_view id) {
+  if (placeOf(kGauge, id) >= 0 || placeOf(kHot, id) >= 0 || id == "roll_lava_arch") {
+    passed(game, id);
+  }
   if (const int g = placeOf(kGauge, id); g >= 0) {
     everyday(game, 40'000);
-    reached_ = std::max(reached_, g);
-    // Nothing is higher than the top of the gauge.
-    if (gauge_ == 2 && g == 2) {
-      settleSkill(game);
-    }
     game.flashLamp(kGaugeLamps[static_cast<std::size_t>(g)]);
   } else if (const int h = placeOf(kHot, id); h >= 0) {
     const auto at = static_cast<std::size_t>(h);
@@ -596,8 +692,11 @@ void MoltenSugar::rail(PackGame& game, std::string_view id) {
   }
   lower(game);
   ++ramps_;
-  const bool snap = !licorice && snapping_ && snapTouched_ &&
-                    game.seconds() - launchedAt_ <= kForgeSnapSeconds;
+  // A full plunge into the spiral by any road; into the jump only one touch off
+  // flip_mid_right.
+  const bool snap = full_ && (licorice || (snapping_ && snapTouched_)) &&
+                    game.seconds() - launchedAt_ <=
+                        game.rule("skillShotForgeSnap.windowSec").number(5.0);
   if (!licorice) {
     fromJump_ = true;
   }
@@ -612,7 +711,7 @@ void MoltenSugar::rail(PackGame& game, std::string_view id) {
     }
   }
   if (snap) {
-    snapping_ = false;
+    full_ = false;
     const int lowest = lowestIncomplete();
     game.setWords("batch", lowest >= 0 ? kBatchNames[static_cast<std::size_t>(lowest)]
                                        : "FOUNDRY POT");
@@ -706,7 +805,10 @@ void MoltenSugar::fudDrop(PackGame& game) {
   postUntil_ = game.seconds() + kPostSeconds;
   game.setValue("seconds", std::int64_t{8});
   award(game, "bank:fud", 600'000);
-  fill(game, Fudge, 50, 50, 600'000);
+  if (!fudge_[1]) {
+    fudge_[1] = true;
+    fill(game, Fudge, 50, 50, 600'000);
+  }
 }
 
 void MoltenSugar::bake(PackGame& game, std::size_t which) {
@@ -724,7 +826,10 @@ void MoltenSugar::bake(PackGame& game, std::size_t which) {
   bakeResetAt_ = game.seconds() + kBankSeconds;
   award(game, "bank:bake", 650'000);
   armKickback(game);
-  fill(game, Fudge, 50, 50, 650'000);
+  if (!fudge_[0]) {
+    fudge_[0] = true;
+    fill(game, Fudge, 50, 50, 650'000);
+  }
 }
 
 void MoltenSugar::cube(PackGame& game) {
@@ -910,6 +1015,9 @@ void MoltenSugar::pour(PackGame& game) {
     ready_[i] = false;
     progress_[i] = 0;
     poured_[i] = true;
+  }
+  if (poured_[Fudge]) {
+    fudge_ = {};
   }
   std::int64_t points = base * total();
   if (blend > 1) {
@@ -1199,6 +1307,7 @@ void MoltenSugar::tilted(PackGame& game) {
   temper_ = 1;
   chain_ = 0;
   gauge_ = -1;
+  full_ = false;
   snapping_ = false;
   postUntil_ = 0.0;
   divertUntil_ = 0.0;
@@ -1472,8 +1581,7 @@ void MoltenSugar::paint(PackGame& game) const {
     lamp(kCalderaLamps[i], calderaHit_[i] ? 1 : citrusWanted ? 2 : 0, kPulse, true);
   }
   for (std::size_t i = 0; i < 3; ++i) {
-    const int swept = static_cast<int>(now * kGaugeHz) % 3;
-    const int lit = armed_ && waiting ? swept : gauge_;
+    const int lit = armed_ && waiting ? (aim_ >= 0 ? aim_ : target(game)) : gauge_;
     steady(kGaugeLamps[i], lit == static_cast<int>(i));
   }
   steady("lamp_roll_left_escape", kickback_);
@@ -1491,11 +1599,28 @@ void MoltenSugar::paint(PackGame& game) const {
   }
   lamp("lamp_forge_pot_1", pot_ >= 10'000'000 ? 1 : pot_ >= 4'000'000 ? 2 : 0, kPulse, true);
   lamp("lamp_forge_pot_2", pot_ >= 10'000'000 ? 1 : pot_ >= 7'000'000 ? 2 : 0, kPulse, true);
+  // A chase while the ball waits; drawn, the band the hold has reached: two
+  // pips for low, three for mid, four for high.
+  int pips = 0;
+  if (armed_ && held_ > 0.0F) {
+    const double held = static_cast<double>(held_) + kHoldSlack;
+    const std::array<double, 4> marks{
+        game.rule(kBands[0].min).number(kBands[0].from),
+        (game.rule(kBands[0].min).number(kBands[0].from) +
+         game.rule(kBands[0].max).number(kBands[0].to)) /
+            2.0,
+        game.rule(kBands[1].min).number(kBands[1].from),
+        game.rule(kBands[2].min).number(kBands[2].from)};
+    pips = static_cast<int>(
+        std::ranges::count_if(marks, [held](double mark) { return held >= mark; }));
+  }
   for (int i = 0; i < 4; ++i) {
     steady(kPlungerLamps[static_cast<std::size_t>(i)],
-           waiting && static_cast<int>(now * 6.0) % 4 == i);
+           armed_ && held_ > 0.0F ? i < pips : waiting && static_cast<int>(now * 6.0) % 4 == i);
   }
-  blink("lamp_mid_right_lit", anyReady() || now - launchedAt_ < kForgeSnapSeconds);
+  blink("lamp_mid_right_lit",
+        anyReady() || (full_ && now - launchedAt_ <=
+                                    game.rule("skillShotForgeSnap.windowSec").number(5.0)));
   blink("lamp_super_jackpot", (shatter_ && doubled_) || (caldera_ && calderaLevel_ >= 4) ||
                                   (finale_ == Finale::Battle && hp_ <= 10));
 }
