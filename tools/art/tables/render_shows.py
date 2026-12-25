@@ -838,17 +838,26 @@ class ShowRenderer:
                     rpm, _ = eval_keyframes(tr["rpm"], t, 6.0, ease=t_ease)
                     toy_rpms[tr["toy"]] = rpm
 
-            # 7. CAMERA SHAKE
+            # 7. CAMERA SHAKE (WCAG-safe single_recoil_kick or low-freq compat)
             elif "shake" in tr:
                 sh = tr["shake"]
                 t0 = float(sh.get("t", 0.0))
-                dur = float(sh.get("seconds", 0.25))
+                dur = float(sh.get("seconds", 0.20))
                 if t0 <= t <= t0 + dur:
-                    u = (t - t0) / max(1e-6, dur)
-                    amp = float(sh.get("units", 6.0)) * math.exp(-3.2 * u)
-                    freq = float(sh.get("freqHz", 26.0))
-                    shake_dx += amp * math.sin(2.0 * math.pi * freq * (t - t0))
-                    shake_dy += amp * 0.72 * math.cos(2.0 * math.pi * freq * 1.17 * (t - t0))
+                    dt = t - t0
+                    u = dt / max(1e-6, dur)
+                    raw_amp = float(sh.get("units", sh.get("amp", 2.4)))
+                    wf = sh.get("waveform", "single_recoil_kick")
+                    if wf == "single_recoil_kick":
+                        atk = min(0.035, dur * 0.25)
+                        env = (dt / max(1e-6, atk)) if dt < atk else max(0.0, 1.0 - (dt - atk) / max(1e-6, dur - atk)) ** 2.2
+                        shake_dx += raw_amp * env
+                        shake_dy += raw_amp * 0.42 * env
+                    else:
+                        amp = raw_amp * math.exp(-6.5 * dt)
+                        freq = float(sh.get("freqHz", sh.get("freq", 2.0)))
+                        shake_dx += amp * math.sin(2.0 * math.pi * freq * dt)
+                        shake_dy += amp * 0.42 * math.sin(2.0 * math.pi * freq * dt)
 
             # 8. ON-TABLE FLOATING POPUPS & CALLOUT BANNERS
             elif "popup" in tr:
@@ -1642,16 +1651,21 @@ class ShowRenderer:
                 use_phase2 = is_two_phase and (rel_t >= strip_hold * 0.50) and bool(s_txt) and (s_txt.upper() != t_txt.upper()) and (s_txt.upper() != b_txt.upper())
                 left_txt = s_txt if use_phase2 else t_txt
                 left_tint = (255, 244, 166) if use_phase2 else (255, 253, 245)
-                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", left_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=left_tint, glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)
-                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.74 * min(1.06, sc_pop))), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, 190), stroke_px=2), rb_cx, rb_cy)
+                is_hero_takeover = (bmode_s == "full_board_takeover")
+                lb_frac = 0.86 if is_hero_takeover else 0.72
+                rb_frac = 0.80 if is_hero_takeover else 0.68
+                halo_a = 242 if is_hero_takeover else 155
+                pop_mul = min(1.20, sc_pop) if is_hero_takeover else 1.00
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", left_txt, max(16, int(lb_h * lb_frac * pop_mul)), int(lb_w * 0.94), tint_rgb=left_tint, glow_rgba=(*accent_rgb, halo_a), stroke_px=2), lb_cx, lb_cy)
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * rb_frac * pop_mul)), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 190, 40, halo_a), stroke_px=2), rb_cx, rb_cy)
             elif in_active and not replaces_strip:
-                # v2.7 message_bay on phones: keep live score_gold untouched in Left Bay,
+                # v2.11 message_bay on phones: keep live score_gold untouched in Left Bay,
                 # update ONLY narrow Right Bay with ONE SINGLE LINE >= 10 pt of stripBadge!
                 draw_led_window(strip, lb, (0, 245, 255), gt, pulse_hz=1.0, active_rim=False, radius=6)
                 draw_led_window(strip, rb, accent_rgb, gt, pulse_hz=1.8, active_rim=True, radius=6)
                 paste_strip(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(18, int(lb_h * 0.78)), int(lb_w * 0.92), glow_rgba=(255, 200, 50, 150), stroke_px=2), lb_cx, lb_cy)
                 b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(fmt_live(hd.get("stripTitle") or hd.get("title") or ""), hd, show["id"])
-                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.74)), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(*accent_rgb, 190), stroke_px=2), rb_cx, rb_cy)
+                paste_strip(render_text_sprite(self.fonts, "arcade_cyan", b_txt, max(15, int(rb_h * 0.68)), int(rb_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(*accent_rgb, 145), stroke_px=2), rb_cx, rb_cy)
             else:
                 draw_led_window(strip, lb, (0, 245, 255), gt, pulse_hz=1.0, active_rim=False, radius=6)
                 draw_led_window(strip, rb, (255, 40, 180), gt, pulse_hz=1.0, active_rim=False, radius=6)

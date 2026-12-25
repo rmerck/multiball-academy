@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.10",
+  "schemaVersion": "2.11",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -60,7 +60,28 @@
     "fx": {
       "arbitration": "parallel_additive",
       "maxSimultaneousParticles": 24,
-      "shakeArbitration": "max_amplitude_wins_damped",
+      "shakeArbitration": "single_recoil_kick_cooldown_damped",
+      "cameraShake": {
+        "waveform": "single_recoil_kick",
+        "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) — strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
+        "maxAmplitudeUnits": 6.0,
+        "defaultFreqHz": 2.0,
+        "maxFreqHz": 2.2,
+        "attackSec": 0.035,
+        "attackMaxFracOfDuration": 0.25,
+        "returnExponent": 2.2,
+        "yShare": 0.42,
+        "dampingDecay": 6.5,
+        "maxDurationSec": 0.22,
+        "minIntervalBetweenShakesSec": 0.50,
+        "maxShakesPerSec": 2.0,
+        "coalesceDuringCooldown": "smooth_clamp_higher_amplitude_wins_no_restart",
+        "suppressOnMinorRapidSwitchHits": false,
+        "tactileHitsRestored": true,
+        "disabledInReduceMotion": true,
+        "reduceMotionScale": 0.0,
+        "note": "Replaces legacy 18-34 Hz camera rattle with a weighty, directional single-pulse recoil thud up to 6.0 units (1.8-2.8 u on bumpers/slings/targets/scoops, 3.0-4.4 u on launch & nudge, 4.6-6.0 u on tilt warns, jackpots, multiballs, boss hits, rising toys & tilt). Throttled cleanly to at most 2 recoils/s (0.50 s refractory window, higher-amplitude events smoothly upgrade an active recoil without restarting oscillation), keeping WCAG 2.3.1 >3 Hz area strictly under the 12.5% half-W3C margin on iPhone (3.3-5.4%) and iPad (7.7-11.4%) and well inside 25% on Mac while preserving full physical punch across all tactile and major impacts."
+      },
       "note": "Playfield FX are purely optical (sparks, shockwave rings, ripples, comet trails, ball trails) — zero floating text over the playfield."
     },
     "popup": {
@@ -83,14 +104,14 @@
           "queueWhenBelowActive": false
         },
         "tiers5to6": {
-          "action": "replace_after_min_hold",
-          "minHoldSec": 0.35,
+          "action": "queue_after_active_finishes",
+          "minHoldSec": null,
           "queueWhenBelowActive": true,
           "coalesceSameFamilyInQueue": true
         },
         "tiers7to9": {
-          "action": "replace_after_min_hold",
-          "minHoldSec": 0.45,
+          "action": "queue_after_active_finishes",
+          "minHoldSec": null,
           "queueWhenBelowActive": true,
           "coalesceSameFamilyInQueue": true,
           "exceptProtectedActive": ["bonus"]
@@ -101,7 +122,23 @@
           "exceptProtectedActive": ["bonus_for_game_over_unless_tilt"]
         }
       },
-      "sameTierReplacementRule": "Unified across ALL tiers (no exception for Tier 8): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-6 replace an active equal-tier message after 0.35 s (holding at most one pending equal-tier message to swap at 0.35 s, never stacking). Tiers 7-9 replace an active equal-tier takeover after minHoldBeforeInterruptSec (0.45 s) — e.g. consecutive jackpots, boss hits, or back-to-back major events; if displayed for < 0.45 s, the fresh equal-tier event replaces any older equal-tier waiting item at the front of the queue and swaps cleanly at 0.45 s. Protected active 'bonus' is never interrupted by equal/lower events (or by 'game_over' unless tiltLocked). Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
+      "higherTierPreemptionRule": {
+        "description": "Strictly higher tiers (incoming.tier > active.tier) may preempt an active lower-tier message ONLY after the active message has stayed up long enough to read cleanly (eliminating sub-0.6 s cuts and preserving Phase 2 payout amounts on portrait phones). Equal tiers NEVER cut each other in Tiers 5-9.",
+        "preemptingTier1to4Sec": 0.0,
+        "preemptingTier5to6Sec": 0.70,
+        "preemptingTier7to8WidePanelSec": 0.75,
+        "preemptingTier7to8PortraitStripSec": 1.35,
+        "preemptingByTier10to11Sec": 0.0,
+        "protectedActiveNeverPreemptedExceptTilt": ["bonus"]
+      },
+      "tier5MultiballQuietRule": {
+        "enabled": true,
+        "suppressTier5HudDuringMultiball": true,
+        "condition": "ballsInPlay > 1 || wizardActive",
+        "playfieldChannelsStillFireImmediately": ["lamps", "flashers", "toys", "fx", "audio"],
+        "description": "During active Multiball or Wizard Finale (ballsInPlay > 1 or wizardActive), Tier 5 progression/combo/spotlight/hype/thermometer/armor/batch-progress shows still execute 100% of their playfield lamps, flashers, toys, VFX, and audio immediately, while suppressing their Tier 5 HUD banner so Tier 6-9 jackpots, solos, multiball announcements, and live score stay unobstructed and never fight over the score bar."
+      },
+      "sameTierReplacementRule": "Unified across ALL tiers (Option B+ readability-first): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-9 NEVER cut short an active equal-tier message; an equal-tier incoming message enters the queue (collapsing older same-family queued entries via sameFamilyQueueCollapse) and displays cleanly after the active message finishes, subject to maxQueueWaitSecByTier. Only a STRICTLY HIGHER tier may preempt an active Tier 5-8 message, and ONLY after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s over Tier 7-8 on wide cabinets; 1.35 s over Tier 7-8 on portrait phones so Phase 2 payout amounts are always seen). Protected active 'bonus' is never interrupted except by 'tilt'. Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
       "maxQueueWaitSecByTier": {
         "description": "Maximum time (seconds) a waiting HUD message may remain queued before starting display. Measured from enqueue timestamp to dequeue attempt; any queued item whose wait exceeds its limit is dropped silently so stale messages never display seconds after the moment passed. Protected lifecycle events ('drain', 'bonus', 'shoot_again') and Tiers 9-11 are exempt (null).",
         "tier1to4": 0.0,
@@ -148,7 +185,7 @@
         },
         "purgeQueuedOnArrival": [
           {
-            "whenIncomingMatches": ["multiball_start", "multiball_start:*", "mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale", "wizard:start", "encore:start", "encore:finale", "add_ball"],
+            "whenIncomingMatches": ["multiball_start:*", "mode_start:wizard", "mode_start:encore_finale", "add_ball"],
             "purgeQueuedMatching": ["multiballEnd", "mode_ending", "mode_timeout:*", "ball_save:ending", "batch_boilover_warn", "tower_ending", "tier<=5"],
             "reason": "Starting a multiball, wizard finale, or adding a ball immediately invalidates any queued 'ONE BALL LEFT!' / 'SET COMPLETE!' (multiballEnd) and obsolete warning/progression banners."
           },
@@ -288,7 +325,53 @@
         "maxLeftCapPt": 28.0,
         "maxRightCapPt": 26.0,
         "clipToInteriorGlass": true,
-        "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). Letters scale proportionally to 0.78 (Left Bay) and 0.74 (Right Bay) of innerHeight = max(1.0, bayHeightPt - 4.0 pt) with enforceMaxCapPt: false (maxLeftCapPt/maxRightCapPt are high safety ceilings for upright iPad 13, never clamping phones). This keeps crisp breathing room inside the glowing 1.8/1.2 pt frame on every phone and upright iPad while guaranteeing >= 10.0 pt capitals on iPhone SE and bold proportional lettering on Molten, Voltage, and iPads."
+        "tierEmphasis": {
+          "description": "Distinct visual hierarchy on portrait phone score bars so Tier 7-11 Jackpots, Multiballs, and Wizard takeovers immediately feel ~20% bigger, brighter, and punchier than Tier 5-6 small banners and Tier 1-4 badges.",
+          "message_bay": {
+            "tiers": [1, 2, 3, 4],
+            "rightBayHeightFillRatio": 0.68,
+            "outerFrameStrokePt": 1.2,
+            "outerFrameAlpha": 0.85,
+            "innerGlowStrokePt": 0.8,
+            "innerGlowAlpha": 0.22,
+            "haloAlpha": 0.55,
+            "enterScalePeak": 1.00,
+            "cornerGlints": false
+          },
+          "strip_banner": {
+            "tiers": [5, 6],
+            "leftBayHeightFillRatio": 0.72,
+            "rightBayHeightFillRatio": 0.68,
+            "outerFrameStrokePt": 1.4,
+            "outerFrameAlpha": 0.90,
+            "innerGlowStrokePt": 1.0,
+            "innerGlowAlpha": 0.28,
+            "haloAlpha": 0.60,
+            "enterScalePeak": 1.00,
+            "cornerGlints": false
+          },
+          "full_board_takeover": {
+            "tiers": [7, 8, 9, 10, 11],
+            "leftBayHeightFillRatio": 0.86,
+            "rightBayHeightFillRatio": 0.80,
+            "outerFrameStrokePt": 2.6,
+            "outerFrameAlpha": 1.00,
+            "innerGlowStrokePt": 1.8,
+            "innerGlowAlpha": 0.55,
+            "haloAlpha": 0.95,
+            "enterScalePeak": 1.20,
+            "cornerGlints": true,
+            "cornerGlintSpec": {
+              "sprite": "fx_glint_star",
+              "placement": "outer_rim_left_and_right_corners_outside_text_bounds",
+              "sizeFracOfBayHeight": 0.52,
+              "pulseHz": 2.0,
+              "reduceMotionEnabled": false
+            },
+            "reduceMotionEnterScalePeak": 1.00
+          }
+        },
+        "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). tierEmphasis gives Tier 7-11 hero takeovers ~20% larger capitals (0.86/0.80 vs 0.72/0.68), double-thick 2.6 pt pulsing neon rims, 1.20x zoom_slam punch, 0.95 outer halos, and outer corner glints so jackpots and multiballs stand apart at a glance on phones."
       },
       "ledTextStyling": {
         "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
@@ -322,6 +405,11 @@
           "frameVerticalInsetPt": 2.0,
           "leftBayLineHeightFracOfInnerH": 0.78,
           "rightBayLineHeightFracOfInnerH": 0.74,
+          "byBoardMode": {
+            "message_bay": { "rightBayLineHeightFracOfInnerH": 0.68 },
+            "strip_banner": { "leftBayLineHeightFracOfInnerH": 0.72, "rightBayLineHeightFracOfInnerH": 0.68 },
+            "full_board_takeover": { "leftBayLineHeightFracOfInnerH": 0.86, "rightBayLineHeightFracOfInnerH": 0.80 }
+          },
           "innerHeightFormula": "max(1.0, bayHeightPt - 2.0 * frameVerticalInsetPt)",
           "neverExceedInnerHeight": true
         },
@@ -438,12 +526,15 @@
         "maxSingleStripTakeoverSec": 1.8,
         "maxContinuousScoreHiddenSec": 3.6,
         "scoreRevealBreatherSec": 1.2,
-        "overflowBehavior": "defer_next_takeover_until_breather_complete",
-        "overflowDetail": "An already-started portrait strip takeover ALWAYS finishes its full scheduled hold (never truncated mid-word). Whenever starting the NEXT queued takeover would push continuous hidden-score duration past 3.6 s, the strip inserts the mandatory 1.2 s live-score + ball breather FIRST, then plays the queued takeover.",
+        "appliesToPreemptingMessages": true,
+        "breatherBypassTiersOnly": [10, 11],
+        "pauseQueuedTtlDuringBreather": true,
+        "overflowBehavior": "defer_next_or_preempting_takeover_until_breather_complete",
+        "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST (pausing queued TTL clocks during the breather) before playing the waiting message. Only Tier 10-11 (tilt, game_over) bypass the breather.",
         "tier5to6PhaseMode": "single_phase_only",
         "tier7to11PhaseMode": "even_50_50_two_phase_split",
         "tier7to11MinPhaseSec": 0.80,
-        "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay. Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s) are strictly SINGLE-PHASE (Left Bay = stripTitle, Right Bay = stripBadge for the entire duration — zero brief 0.2 s flashes!). Tiers 7-11 (full_board_takeover, 1.6-1.8 s) use an EVEN 50/50 2-PHASE SPLIT (first 50% = stripTitle >= 0.80 s, second 50% = distinct stripSubtitle >= 0.80 s, Right Bay = stripBadge). Across back-to-back takeovers, continuous hidden score never exceeds 3.6 s before a mandatory 1.2 s breather."
+        "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay. Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s, calm 0.72/0.68 sizing) are strictly SINGLE-PHASE (and Tier 5 HUD banners suppress during active multiball/wizard per tier5MultiballQuietRule). Tiers 7-11 (full_board_takeover, 1.6-1.8 s, bold 0.86/0.80 sizing + 2.6 pt double rim + corner glints) use an EVEN 50/50 2-PHASE SPLIT (first 50% = stripTitle >= 0.80 s, second 50% = distinct stripSubtitle >= 0.80 s, Right Bay = stripBadge). Continuous hidden score across both queued AND preempting Tiers 5-9 never exceeds 3.6 s before a mandatory 1.2 s live-score breather."
       },
       "transitions": {
         "wipe_left": { "enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic" },
@@ -741,8 +832,8 @@
       }
     },
     "howToPlayDeviceNeutralRule": {
-      "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE).",
-      "deviceSplit": "Touch devices (iPhone, iPhone Duo, iPad) show touch-control instructions only (never Mac keyboard shortcuts); desktop Mac/Linux shows keyboard instructions in the dedicated keycap bar ([Z][SLASH] FLIP | [X][DOT] NUDGE | [SPACE] LAUNCH | [ESC] PAUSE) and never touch-button references."
+      "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE). Use literal [/] and [.] keycap notation everywhere (never SLASH or DOT).",
+      "deviceSplit": "Touch devices without an external keyboard show touch-control instructions only; desktop Mac/Linux shows full 16 pt keyboard controls on Page 1 plus the 13.0 pt keycap bar ([Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE); iPads with a connected hardware keyboard dynamically follow ui.json howToPlayPolicy.ipadExternalKeyboardRule."
     }
   },
   "priorityMatchingRule": {
@@ -771,23 +862,23 @@
       "uiMessageTier": 5,
       "boardMode": "full_board_takeover",
       "name": "grand_ceremony",
-      "behavior": "Preempts <= 8 on gi/lamps/hud (after 0.45 s if active is Tier 7-8; immediately over <= 6); equal Tier 9 incoming replaces active Tier 9 after 0.45 s (sameTierReplacementRule). Lower Tier 7-8 items may queue behind active Tier 9 subject to maxQueueWaitSecByTier and queueInvalidationRules; toys run in parallel.",
-      "events": ["mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale", "wizard:end", "wizard:start", "encore:finale", "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super", "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super"]
+      "behavior": "Preempts <= 8 on gi/lamps/hud after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s wide / 1.35 s phone over Tier 7-8; 0.0 s over <= 4). Equal Tier 9 queues behind active Tier 9 until completion (never cuts equal tier). Lower Tier 7-8 items may queue behind active Tier 9 subject to maxQueueWaitSecByTier and queueInvalidationRules; toys run in parallel.",
+      "events": ["mode_start:wizard", "mode_start:encore_finale", "wizard:end", "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super", "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super"]
     },
     {
       "tier": 8,
       "uiMessageTier": 4,
       "boardMode": "full_board_takeover",
       "name": "major_event",
-      "behavior": "Preempts <= 7 on gi/lamps/hud (after 0.45 s if active is Tier 7; immediately over <= 6); equal Tier 8 incoming replaces active Tier 8 after 0.45 s (sameTierReplacementRule). Distinct lower Tier 7 items (such as rising obstacle rise on multiball start) queue behind active Tier 8 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules while physical toys run in parallel.",
-      "events": ["multiball_start", "multiball_start:*", "extra_ball", "combo:grand", "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation", "encore:chant", "encore:start", "band:full", "wizard:victory", "wizard:lit"]
+      "behavior": "Preempts <= 7 on gi/lamps/hud after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s wide / 1.35 s phone over Tier 7; 0.0 s over <= 4). Equal Tier 8 waits until active Tier 8 finishes (never cuts equal tier). Distinct lower Tier 7 items (such as rising obstacle rise on multiball start) queue behind active Tier 8 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules while physical toys run in parallel.",
+      "events": ["multiball_start:*", "extra_ball", "combo:grand", "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation", "encore:chant", "band:full", "wizard:victory", "wizard:lit"]
     },
     {
       "tier": 7,
       "uiMessageTier": 4,
       "boardMode": "full_board_takeover",
       "name": "feature_event",
-      "behavior": "Preempts <= 6 immediately on gi/lamps/hud; equal Tier 7 incoming replaces active Tier 7 after 0.45 s (sameTierReplacementRule), except protectedQueueEvents ('bonus', 'shoot_again') which never get interrupted by equal/lower events. Queues behind active Tier 8-9 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules.",
+      "behavior": "Preempts <= 6 on gi/lamps/hud after higherTierPreemptionRule readable minimum hold (0.70 s over Tier 5-6; 0.0 s over <= 4). Equal Tier 7 waits until active Tier 7 finishes (collapsing older queued same-family jackpots via sameFamilyQueueCollapse), and protectedQueueEvents ('bonus', 'shoot_again') are never interrupted except by tilt. Queues behind active Tier 8-9 subject to maxQueueWaitSecByTier (2.2 s) and queueInvalidationRules.",
       "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus", "bonus:*", "batch:royal_blend", "band:solo_complete"]
     },
     {
@@ -795,7 +886,7 @@
       "uiMessageTier": 3,
       "boardMode": "strip_banner",
       "name": "mode_and_lock",
-      "behavior": "Preempts <= 5 immediately on gi/lamps/hud; equal Tier 6 incoming replaces active Tier 6 after 0.35 s (never queues behind equal Tier 6). Behind active Tier 7-9, waits at most maxQueueWaitSecByTier (1.5 s; 1.2 s for ball_save and multiballEnd; drain exempt) and drops if invalidated by queueInvalidationRules. drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 (e.g. mystery:lit, mode_start:wizard) resolve via exact_event_beats_wildcard.",
+      "behavior": "Preempts <= 5 on gi/lamps/hud (0.70 s min hold over active Tier 5; 0.0 s over <= 4). Equal Tier 6 waits until active Tier 6 finishes (never cuts equal Tier 6). Behind active Tier 7-9, waits at most maxQueueWaitSecByTier (1.5 s; 1.2 s for ball_save and multiballEnd; drain exempt) and drops if invalidated by queueInvalidationRules. drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 resolve via exact_event_beats_wildcard.",
       "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain", "band:recruit", "band:recruit:*", "batch:ready", "batch:overboil"]
     },
     {
@@ -803,7 +894,7 @@
       "uiMessageTier": 2,
       "boardMode": "strip_banner",
       "name": "progression_step",
-      "behavior": "Preempts <= 4 immediately; equal Tier 5 incoming replaces active Tier 5 after 0.35 s (never queues behind equal Tier 5). Behind active Tier 6-9, waits at most maxQueueWaitSecByTier (1.0 s) and collapses same-family updates so only the latest step survives; expires cleanly if > 1.0 s old or behind live state.",
+      "behavior": "Preempts <= 4 immediately; equal Tier 5 waits until active Tier 5 finishes (collapsing older queued same-family steps — never cuts combos or spotlight shifts under 0.6 s). During active Multiball or Wizard Finale (ballsInPlay > 1 || wizardActive), Tier 5 HUD banners are suppressed per tier5MultiballQuietRule while playfield lamps/flashers/FX/SFX still fire immediately. Behind active Tier 6-9 in single-ball play, waits at most maxQueueWaitSecByTier (1.0 s) before expiring.",
       "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*", "post:up", "post:down", "diverter:*", "sunk:*"]
     },
     {
@@ -866,6 +957,9 @@
   },
   "globalPhotosensitivityGuard": {
     "maxFullTableFlashHz": 2.4,
+    "includesCameraShakeInFlashBudget": true,
+    "maxAffectedAreaFracW3C": 0.25,
+    "targetReleaseMarginAreaFrac": 0.12,
     "minIntervalBetweenBigFlashesSec": 0.38,
     "bigFlashThresholdDeltaGI": 0.35,
     "bigFlashMinSimultaneousFlashers": 3,

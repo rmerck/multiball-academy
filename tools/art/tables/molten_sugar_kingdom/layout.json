@@ -1362,7 +1362,7 @@
         146.0,
         152.0
       ],
-      "radius": 15.0,
+      "radius": 22.0,
       "art": "export/rollovers.png",
       "sheet": "rollovers",
       "layer": "under_ball",
@@ -1383,7 +1383,7 @@
         348.0,
         66.0
       ],
-      "radius": 15.0,
+      "radius": 30.0,
       "art": "export/rollovers.png",
       "sheet": "rollovers",
       "layer": "under_ball",
@@ -1404,7 +1404,7 @@
         684.0,
         218.0
       ],
-      "radius": 15.0,
+      "radius": 30.0,
       "art": "export/rollovers.png",
       "sheet": "rollovers",
       "layer": "under_ball",
@@ -3868,13 +3868,64 @@
       "raisesDam": false
     },
     "skillShotSweetSpot": {
-      "rule": "Lit gauge lamp locks at plunger release; award is evaluated by the HIGHEST gauge sensor reached before any lower playfield switch (low-only -> Low Zone, mid-peak -> Mid Zone, full-arch -> High Zone).",
+      "evaluationMode": "boiler_pressure_band_on_lane_exit",
+      "targetSelection": "Cycles slowly (1.2 s per zone) across LOW / MID / HIGH while waiting at the left boiler plunger (or selectable with flippers); target locks immediately when plunger pull begins so holding never shifts the target mid-pull.",
+      "plungerPipTelegraph": "While holding Launch, lamp_plunger_pip_1..4 fill bottom-up showing the live Boiler Pressure band (1-2 pips = LOW, 3 pips = MID, 4 pips = HIGH).",
+      "laneExitGate": [
+        "gate_plunger_left",
+        "roll_gauge_low"
+      ],
+      "holdBandsSec": {
+        "low": {
+          "minSec": 0.3,
+          "maxSec": 0.56,
+          "windowMs": 260,
+          "lamp": "lamp_roll_gauge_low",
+          "sensor": "roll_gauge_low"
+        },
+        "mid": {
+          "minSec": 0.56,
+          "maxSec": 0.78,
+          "windowMs": 220,
+          "lamp": "lamp_roll_gauge_mid",
+          "sensor": "roll_gauge_mid"
+        },
+        "high": {
+          "minSec": 0.78,
+          "maxSec": 1.0,
+          "windowMs": 220,
+          "lamp": "lamp_roll_gauge_high",
+          "sensor": "roll_gauge_high"
+        }
+      },
+      "spatialFallbackSensors": {
+        "low": [
+          "roll_gauge_low"
+        ],
+        "mid": [
+          "roll_gauge_mid"
+        ],
+        "high": [
+          "roll_gauge_high",
+          "roll_hot_h",
+          "roll_hot_o",
+          "roll_hot_t"
+        ]
+      },
+      "rule": "Lit gauge lamp locks when plunger pull begins; once the launched ball clears gate_plunger_left / roll_gauge_low (rejecting < 0.30 s roll-backs), Sweet-Spot evaluates by the Boiler Launch Hold Band (Low 0.30-0.56 s = 260 ms, Mid 0.56-0.78 s = 220 ms, High 0.78-1.00 s = 220 ms) \u2014 or awards if the ball physically crosses the locked zone's widened gauge sensor before any lower playfield switch.",
       "points": 750000,
       "batchBoostPct": 50,
       "targetBatch": "lowest_progress_incomplete_batch",
       "forgePotAdd": 500000
     },
     "skillShotForgeSnap": {
+      "windowSec": 5.0,
+      "minPlungeHoldSec": 0.78,
+      "eligibleRamps": [
+        "ramp_cauldron_jump",
+        "ramp_licorice_spiral"
+      ],
+      "rule": "Plunge in the High boiler band (>= 0.78 s) and snap up ramp_cauldron_jump (one-touch off flip_mid_right) or ramp_licorice_spiral within 5.0 s of launch.",
       "points": 1750000,
       "fillsLowestIncompleteBatchTo100Pct": true,
       "fallbackIfAllReadyForgePotAdd": 1000000,
@@ -4165,7 +4216,7 @@
       "group:bank_bake": "Each B-A-K-E diamond lights solid pink when struck; flashes together on completion before resetting.",
       "group:bank_caldera": "Each Caldera Crystal hex pulses smooth (1.2 Hz) turquoise while Citrus Candy Batch is unpoured; steady solid once hit this ball.",
       "group:hot": "Each H-O-T chevron lights solid lemon via direct rollover, every 10 peppermint spinner half-turns, or roll_lava_arch pass; clears after stepping Foundry Yield Bonus 2X..12X.",
-      "group:skill_gauge": "Sweeping single lit turquoise diamond while ball waits in left boiler plunger; locks lit zone at launch release and turns off once skill shot evaluates or lower switch hits.",
+      "group:skill_gauge": "Sweeping single lit turquoise diamond (1.2 s/zone, or flipper-selectable) while ball waits in left boiler plunger; locks lit zone when plunger pull begins and turns off once skill shot evaluates or lower switch hits.",
       "group:lower_lanes": "Brief flash on rollover; left escape chevron glows steady amber while Sticky Caramel Kicker is armed.",
       "group:kickback": "lamp_kickback_ready is steady lemon when Sticky Caramel Kicker is armed (starts off on Ball 1; lit by B-A-K-E, 3 cube hits, or Forge Snap).",
       "group:ball_save": "lamp_shoot_again is steady orange while 15 s Ball Save is active; blinks fast (2.0 Hz) during final 3 s warning; off when expired.",
@@ -4173,30 +4224,36 @@
       "group:multipliers": "lamp_mult_2x/4x/6x/9x/12x light cumulatively solid bottom-up matching current end-of-ball Foundry Yield Bonus Multiplier.",
       "group:sugar_chain": "lamp_chain_2x/3x/5x/8x light cumulatively matching active 5.0 s Sugar Chain steps (250K -> 500K -> 1M -> 2M -> 3M) and blink fast (2.0 Hz) during final 1.2 s.",
       "group:forge_pot": "2 amber pips beside captive_sugar_cube pulse smooth (1.2 Hz) as Foundry Pot crosses 4M and 7M; steady when Pot >= 10M.",
-      "group:plunger_chase": "Bottom-up orange pressure chase strictly while ball waits at left plunger (cancelled immediately on launch); off during active play.",
-      "group:upper_flip": "lamp_mid_right_lit blinks fast (2.0 Hz) bright lemon whenever a Ready Batch is waiting to Pour via ramp_cauldron_jump or for 4.0 s after launch (Forge Snap window).",
+      "group:plunger_chase": "Bottom-up orange pressure chase strictly while ball waits at left plunger; while holding Launch, fills bottom-up to telegraph Boiler Pressure band (1-2 pips LOW, 3 pips MID, 4 pips HIGH); off during active play.",
+      "group:upper_flip": "lamp_mid_right_lit blinks fast (2.0 Hz) bright lemon whenever a Ready Batch is waiting to Pour via ramp_cauldron_jump or for 5.0 s after launch (Forge Snap window).",
       "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Gold Jackpot, Volcano Jackpot (2M-8M base, up to 40M with Anvil Temper), or 75M Crown Supernova is lit."
     }
   },
   "howToPlay": [
     {
-      "title": "1/5  THE CANDY FOUNDRY",
-      "text": "LAUNCH FROM THE LEFT BOILER TO HIT THE LIT GAUGE ZONE FOR A SWEET-SPOT SKILL SHOT, OR SEND FULL POWER TO THE MID-RIGHT FLIPPER TO SNAP STRAIGHT UP THE CAULDRON RAMP!\n\nALTERNATE LEFT AND RIGHT FLIPPERS ON MAJOR SHOTS WITHIN 5S FOR SUGAR CHAIN BONUSES UP TO 3M. NUDGE WITH CARE: TWO WARNINGS BEFORE TILT CANCELS SAVE AND BONUS."
+      "title": "1/6  CONTROLS & SKILL SHOTS",
+      "text": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!",
+      "textTouch": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE. 4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT (2 WARNINGS BEFORE TILT).\n\nSKILL SHOTS: MATCH THE LIT LOW, MID OR HIGH BOILER GAUGE BAND ON PLUNGE (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!",
+      "textDesktop": "FLIP: Z, / OR LEFT/RIGHT SHIFT (4 FLIPPERS: LEFT+WING, RIGHT+MID-RIGHT). LAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: HOLD SPACE FOR THE LIT LOW, MID OR HIGH BOILER GAUGE BAND (750K + 50% BATCH), OR FULL POWER INTO EITHER RAMP IN 5S FOR FORGE SNAP (1.75M + READY BATCH)!"
     },
     {
-      "title": "2/5  ROYAL RECIPE FORGE",
+      "title": "2/6  THE CANDY FOUNDRY",
+      "text": "ALTERNATE LEFT AND RIGHT FLIPPERS ON DISTINCT MAJOR SHOTS WITHIN 5S FOR ESCALATING SUGAR CHAIN BONUSES UP TO 3M PER STEP!\n\nBASH THE CAPTIVE SUGAR CUBE TO FEED +350K INTO THE FOUNDRY POT AND SWING THE LEFT LAVA DIVERTER OPEN FOR 8S (EVERY 3RD HIT ARMS LEFT KICKER). TILT CANCELS ACTIVE BALL SAVE AND FORFEITS END-OF-BALL BONUS!"
+    },
+    {
+      "title": "3/6  ROYAL RECIPE FORGE",
       "text": "FILL FOUR CANDY BATCHES IN ANY ORDER: LICORICE RAMP (CARAMEL GLAZE), BUMPERS (MAGMA BRITTLE), PEPPERMINT SPINNER (CITRUS CANDY), AND B-A-K-E PLUS F-U-D (ROYAL FUDGE).\n\nSHOOT THE CAULDRON TO POUR AND CASH (2M TO 28M+ POT, UP TO 60M ON BLENDS), OR HIT THE OVERBOIL VENT FIRST TO STOKE HEAT UP TO 4X BEFORE THE 15S TIMER COOLS IT!"
     },
     {
-      "title": "3/5  HOLD-THE-ANVIL FORGE",
+      "title": "4/6  HOLD-THE-ANVIL FORGE",
       "text": "ANY READY BATCH OR 100% THERMOMETER OPENS THE TWIN IRON BLAST DOORS AND RAISES THE LAVA ANVIL WITH NO COUNTDOWN (RE-RAISES ON NEW BALLS IF ANY BATCH IS READY)!\n\nBASH THE ANVIL TO FORGE +1X ANVIL TEMPER (UP TO 5X) AND +500K POT. REACH 5X FOR A 5M SUPERNOVA PLUS 18S FORGE-SPARK BALL! POURING CASHES TEMPER AND POT AND QUENCHES IT."
     },
     {
-      "title": "4/5  SHATTER & CALDERA",
+      "title": "5/6  SHATTER & CALDERA",
       "text": "CRACK KING CARAMEL'S THREE ARMOR PLATES TO START 3-BALL SHATTER MULTIBALL! HIT TWO ROAMING GOLD LANES (2.2M) AND BASH HIS CORE (3.6M) TO DOUBLE THE NEXT GOLD JACKPOT!\n\nSWITCHES, BUMPERS, SPINS, AND CHAINS FILL THE MAGMA THERMOMETER TO 100% FOR 2-BALL CALDERA OVERFLOW, ESCALATING TO 5 BALLS WITH VOLCANO JACKPOTS UP TO 40M!"
     },
     {
-      "title": "5/5  GREAT SUGAR ERUPTION",
+      "title": "6/6  GREAT SUGAR ERUPTION",
       "text": "LIGHT H-O-T VIA TOP LANES, LAVA ARCH, OR 10 SPINNER HALF-TURNS PER LETTER (2X-12X BONUS). CLEAR F-U-D FOR AN 8S DAM. LIGHT EXTRA BALL AT VENT (3 BATCHES OR 2 SHATTERS).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL FOR THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS, 1X-4X SWITCHES)!"
     }
   ],
@@ -4218,7 +4275,7 @@
   "moments": [
     {
       "event": "skill_shot:sweet_spot",
-      "when": "Plunge peaks in the lit Thermometer Sweet-Spot gauge zone (highest sensor reached before lower playfield switch)",
+      "when": "Plunge clears the left boiler gate (roll_gauge_low) within the locked Thermometer Sweet-Spot Boiler Pressure band (Low 0.30-0.56 s, Mid 0.56-0.78 s, High 0.78-1.00 s) or crosses the locked gauge sensor before a lower playfield switch",
       "values": [
         "points",
         "batch"
@@ -4226,7 +4283,7 @@
     },
     {
       "event": "skill_shot:forge_snap",
-      "when": "Full-power plunge caught on flip_mid_right and snapped up ramp_cauldron_jump on first touch",
+      "when": "High-power boiler plunge snapped up ramp_cauldron_jump (from flip_mid_right) or ramp_licorice_spiral within 5.0 s of launch",
       "values": [
         "points",
         "batch"
@@ -4842,6 +4899,18 @@
       "continuousToySpinScale": 0.35,
       "hudTransitionMode": "fade_0_16s"
     },
+    "cameraShake": {
+      "waveform": "single_recoil_kick",
+      "maxAmplitudeUnits": 6.0,
+      "defaultFreqHz": 2.0,
+      "maxFreqHz": 2.2,
+      "attackSec": 0.035,
+      "dampingDecay": 6.5,
+      "minIntervalBetweenShakesSec": 0.5,
+      "maxShakesPerSec": 2.0,
+      "disabledInReduceMotion": true,
+      "reduceMotionScale": 0.0
+    },
     "giBaseline": {
       "attract": 0.38,
       "plungerIdle": 0.36,
@@ -5414,7 +5483,7 @@
           "darkenCenterScrimAlpha": 0.42
         },
         "loop": true,
-        "cycleSec": 1.2,
+        "cycleSec": 1.8,
         "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.78,
         "reduceMotion": {
@@ -5438,11 +5507,11 @@
             "x": [
               [
                 0.0,
-                0.11
+                0.13
               ],
               [
-                1.2,
-                0.11
+                1.8,
+                0.13
               ]
             ],
             "y": [
@@ -5451,22 +5520,22 @@
                 0.5
               ],
               [
-                1.2,
+                1.8,
                 0.5
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.85
+                0.62
               ],
               [
-                0.6,
-                1.12
+                0.9,
+                0.78
               ],
               [
-                1.2,
-                0.85
+                1.8,
+                0.62
               ]
             ],
             "rotateDeg": [
@@ -5475,22 +5544,22 @@
                 0.0
               ],
               [
-                1.2,
-                120.0
+                1.8,
+                45.0
               ]
             ],
             "alpha": [
               [
                 0.0,
-                0.65
+                0.34
               ],
               [
-                0.6,
-                0.84
+                0.9,
+                0.56
               ],
               [
-                1.2,
-                0.65
+                1.8,
+                0.34
               ]
             ],
             "tint": "orange",
@@ -5509,11 +5578,11 @@
             "x": [
               [
                 0.0,
-                0.89
+                0.87
               ],
               [
-                1.2,
-                0.89
+                1.8,
+                0.87
               ]
             ],
             "y": [
@@ -5522,22 +5591,22 @@
                 0.5
               ],
               [
-                1.2,
+                1.8,
                 0.5
               ]
             ],
             "scale": [
               [
                 0.0,
-                1.12
+                0.78
               ],
               [
-                0.6,
-                0.85
+                0.9,
+                0.62
               ],
               [
-                1.2,
-                1.12
+                1.8,
+                0.78
               ]
             ],
             "rotateDeg": [
@@ -5546,22 +5615,22 @@
                 0.0
               ],
               [
-                1.2,
-                -120.0
+                1.8,
+                -45.0
               ]
             ],
             "alpha": [
               [
                 0.0,
-                0.84
+                0.56
               ],
               [
-                0.6,
-                0.65
+                0.9,
+                0.34
               ],
               [
-                1.2,
-                0.84
+                1.8,
+                0.56
               ]
             ],
             "tint": "gold",
@@ -5574,60 +5643,60 @@
               "idle",
               "cheer"
             ],
-            "frameRateHz": 4.0,
+            "frameRateHz": 1.11,
             "sizeMode": "window_height",
             "blend": "alpha",
             "zOrder": 2,
             "x": [
               [
                 0.0,
-                0.12
+                0.13
               ],
               [
-                1.2,
-                0.12
+                1.8,
+                0.13
               ]
             ],
             "y": [
               [
                 0.0,
-                0.65
+                0.62
               ],
               [
-                0.6,
-                0.58
+                0.9,
+                0.57
               ],
               [
-                1.2,
-                0.65
+                1.8,
+                0.62
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.72
+                0.68
               ],
               [
-                0.6,
-                0.8
+                0.9,
+                0.76
               ],
               [
-                1.2,
-                0.72
+                1.8,
+                0.68
               ]
             ],
             "rotateDeg": [
               [
                 0.0,
-                -5.0
+                -4.0
               ],
               [
-                0.6,
-                5.0
+                0.9,
+                4.0
               ],
               [
-                1.2,
-                -5.0
+                1.8,
+                -4.0
               ]
             ],
             "alpha": [
@@ -5636,11 +5705,11 @@
                 0.86
               ],
               [
-                0.6,
+                0.9,
                 0.94
               ],
               [
-                1.2,
+                1.8,
                 0.86
               ]
             ],
@@ -5654,60 +5723,60 @@
               "idle",
               "hit_flare"
             ],
-            "frameRateHz": 5.0,
+            "frameRateHz": 1.11,
             "sizeMode": "window_height",
             "blend": "alpha",
             "zOrder": 2,
             "x": [
               [
                 0.0,
-                0.88
+                0.87
               ],
               [
-                1.2,
-                0.88
+                1.8,
+                0.87
               ]
             ],
             "y": [
               [
                 0.0,
-                0.6
+                0.59
               ],
               [
-                0.6,
-                0.54
+                0.9,
+                0.55
               ],
               [
-                1.2,
-                0.6
+                1.8,
+                0.59
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.66
+                0.64
               ],
               [
-                0.6,
-                0.76
+                0.9,
+                0.72
               ],
               [
-                1.2,
-                0.66
+                1.8,
+                0.64
               ]
             ],
             "rotateDeg": [
               [
                 0.0,
-                -16.0
+                -8.0
               ],
               [
-                0.6,
-                16.0
+                0.9,
+                8.0
               ],
               [
-                1.2,
-                -16.0
+                1.8,
+                -8.0
               ]
             ],
             "alpha": [
@@ -5716,11 +5785,11 @@
                 0.88
               ],
               [
-                0.6,
-                0.96
+                0.9,
+                0.95
               ],
               [
-                1.2,
+                1.8,
                 0.88
               ]
             ],
@@ -5731,239 +5800,82 @@
             "id": "spark_drop_l1",
             "sheet": "flashers_and_fx",
             "frames": [
-              "fx_spark_1",
-              "fx_spark_2"
+              "fx_spark_1"
             ],
-            "frameRateHz": 5.0,
+            "frameRateHz": 0.0,
             "sizeMode": "window_height",
             "blend": "additive",
             "zOrder": 3,
             "x": [
               [
                 0.0,
-                0.05
+                0.07
               ],
               [
-                0.96,
-                0.16
-              ],
-              [
-                1.0,
-                0.05
-              ],
-              [
-                1.2,
-                0.05
+                1.8,
+                0.09
               ]
             ],
             "y": [
               [
                 0.0,
-                0.08
+                0.14
               ],
               [
-                0.96,
-                0.94
-              ],
-              [
-                1.0,
-                0.08
-              ],
-              [
-                1.2,
-                0.08
+                1.8,
+                0.86
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.58
+                0.36
               ],
               [
-                0.46,
-                0.84
+                0.9,
+                0.46
               ],
               [
-                0.96,
-                0.58
-              ],
-              [
-                1.2,
-                0.58
+                1.8,
+                0.36
               ]
             ],
             "rotateDeg": [
               [
                 0.0,
-                -20.0
+                0.0
               ],
               [
-                0.96,
-                70.0
-              ],
-              [
-                1.2,
-                -20.0
+                1.8,
+                36.0
               ]
             ],
             "alpha": [
               [
                 0.0,
-                0.8
-              ],
-              [
-                0.14,
-                0.96
-              ],
-              [
-                0.8,
-                0.84
-              ],
-              [
-                0.96,
                 0.0
               ],
               [
-                1.06,
-                0.0
+                0.35,
+                0.74
               ],
               [
-                1.2,
-                0.8
+                1.45,
+                0.74
+              ],
+              [
+                1.8,
+                0.0
               ]
             ],
             "tint": "gold",
-            "ease": "linear"
+            "ease": "easeInOutSine"
           },
           {
             "id": "spark_drop_l2",
             "sheet": "flashers_and_fx",
             "frames": [
-              "fx_spark_2",
-              "fx_spark_3"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 4,
-            "x": [
-              [
-                0.0,
-                0.11
-              ],
-              [
-                0.18,
-                0.05
-              ],
-              [
-                0.22,
-                0.18
-              ],
-              [
-                0.36,
-                0.18
-              ],
-              [
-                1.2,
-                0.11
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.72
-              ],
-              [
-                0.18,
-                0.94
-              ],
-              [
-                0.22,
-                0.06
-              ],
-              [
-                0.36,
-                0.06
-              ],
-              [
-                1.2,
-                0.72
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.72
-              ],
-              [
-                0.18,
-                0.58
-              ],
-              [
-                0.36,
-                0.58
-              ],
-              [
-                0.78,
-                0.82
-              ],
-              [
-                1.2,
-                0.72
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                40.0
-              ],
-              [
-                0.18,
-                80.0
-              ],
-              [
-                0.36,
-                -15.0
-              ],
-              [
-                1.2,
-                40.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.84
-              ],
-              [
-                0.18,
-                0.0
-              ],
-              [
-                0.32,
-                0.0
-              ],
-              [
-                0.44,
-                0.92
-              ],
-              [
-                1.08,
-                0.88
-              ],
-              [
-                1.2,
-                0.84
-              ]
-            ],
-            "tint": "orange",
-            "ease": "linear"
-          },
-          {
-            "id": "spark_drop_l3",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_comet_trail"
+              "fx_spark_2"
             ],
             "frameRateHz": 0.0,
             "sizeMode": "window_height",
@@ -5972,341 +5884,109 @@
             "x": [
               [
                 0.0,
-                0.15
+                0.21
               ],
               [
-                0.56,
-                0.05
+                0.85,
+                0.23
               ],
               [
-                0.6,
+                0.95,
                 0.19
               ],
               [
-                0.74,
-                0.19
-              ],
-              [
-                1.2,
-                0.15
+                1.8,
+                0.21
               ]
             ],
             "y": [
               [
                 0.0,
-                0.44
+                0.52
               ],
               [
-                0.56,
-                0.94
+                0.85,
+                0.86
               ],
               [
-                0.6,
-                0.06
+                0.95,
+                0.16
               ],
               [
-                0.74,
-                0.06
-              ],
-              [
-                1.2,
-                0.44
+                1.8,
+                0.52
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.76
+                0.44
               ],
               [
-                0.56,
-                0.58
+                0.85,
+                0.36
               ],
               [
-                0.74,
-                0.6
+                0.95,
+                0.36
               ],
               [
-                1.2,
-                0.76
+                1.8,
+                0.44
               ]
             ],
             "rotateDeg": [
               [
                 0.0,
-                165.0
+                18.0
               ],
               [
-                1.2,
-                165.0
+                0.85,
+                36.0
+              ],
+              [
+                0.95,
+                0.0
+              ],
+              [
+                1.8,
+                18.0
               ]
             ],
             "alpha": [
               [
                 0.0,
-                0.88
+                0.7
               ],
               [
-                0.44,
-                0.8
+                0.65,
+                0.7
               ],
               [
-                0.56,
+                0.85,
                 0.0
               ],
               [
-                0.7,
+                0.95,
                 0.0
-              ],
-              [
-                0.82,
-                0.92
               ],
               [
                 1.2,
-                0.88
+                0.7
+              ],
+              [
+                1.8,
+                0.7
               ]
             ],
-            "tint": "amber",
-            "ease": "linear"
+            "tint": "orange",
+            "ease": "easeInOutSine"
           },
           {
             "id": "spark_drop_r1",
             "sheet": "flashers_and_fx",
             "frames": [
-              "fx_spark_2",
-              "fx_spark_1"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 3,
-            "x": [
-              [
-                0.0,
-                0.95
-              ],
-              [
-                0.96,
-                0.84
-              ],
-              [
-                1.0,
-                0.95
-              ],
-              [
-                1.2,
-                0.95
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.1
-              ],
-              [
-                0.96,
-                0.94
-              ],
-              [
-                1.0,
-                0.1
-              ],
-              [
-                1.2,
-                0.1
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.58
-              ],
-              [
-                0.48,
-                0.84
-              ],
-              [
-                0.96,
-                0.58
-              ],
-              [
-                1.2,
-                0.58
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                20.0
-              ],
-              [
-                0.96,
-                -70.0
-              ],
-              [
-                1.2,
-                20.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.8
-              ],
-              [
-                0.14,
-                0.96
-              ],
-              [
-                0.8,
-                0.84
-              ],
-              [
-                0.96,
-                0.0
-              ],
-              [
-                1.06,
-                0.0
-              ],
-              [
-                1.2,
-                0.8
-              ]
-            ],
-            "tint": "gold",
-            "ease": "linear"
-          },
-          {
-            "id": "spark_drop_r2",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_spark_1",
-              "fx_spark_3"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 4,
-            "x": [
-              [
-                0.0,
-                0.89
-              ],
-              [
-                0.22,
-                0.95
-              ],
-              [
-                0.26,
-                0.82
-              ],
-              [
-                0.4,
-                0.82
-              ],
-              [
-                1.2,
-                0.89
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.68
-              ],
-              [
-                0.22,
-                0.94
-              ],
-              [
-                0.26,
-                0.06
-              ],
-              [
-                0.4,
-                0.06
-              ],
-              [
-                1.2,
-                0.68
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.74
-              ],
-              [
-                0.22,
-                0.58
-              ],
-              [
-                0.4,
-                0.58
-              ],
-              [
-                0.82,
-                0.82
-              ],
-              [
-                1.2,
-                0.74
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                -35.0
-              ],
-              [
-                0.22,
-                -80.0
-              ],
-              [
-                0.4,
-                15.0
-              ],
-              [
-                1.2,
-                -35.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.84
-              ],
-              [
-                0.22,
-                0.0
-              ],
-              [
-                0.36,
-                0.0
-              ],
-              [
-                0.48,
-                0.92
-              ],
-              [
-                1.08,
-                0.88
-              ],
-              [
-                1.2,
-                0.84
-              ]
-            ],
-            "tint": "orange",
-            "ease": "linear"
-          },
-          {
-            "id": "spark_drop_r3",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_comet_trail"
+              "fx_spark_2"
             ],
             "frameRateHz": 0.0,
             "sizeMode": "window_height",
@@ -6315,103 +5995,178 @@
             "x": [
               [
                 0.0,
-                0.85
+                0.93
               ],
               [
-                0.58,
-                0.95
-              ],
-              [
-                0.62,
-                0.81
-              ],
-              [
-                0.76,
-                0.81
-              ],
-              [
-                1.2,
-                0.85
+                1.8,
+                0.91
               ]
             ],
             "y": [
               [
                 0.0,
-                0.42
+                0.16
               ],
               [
-                0.58,
-                0.94
-              ],
-              [
-                0.62,
-                0.06
-              ],
-              [
-                0.76,
-                0.06
-              ],
-              [
-                1.2,
-                0.42
+                1.8,
+                0.86
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.76
+                0.36
               ],
               [
-                0.58,
-                0.58
+                0.9,
+                0.46
               ],
               [
-                0.76,
-                0.6
-              ],
-              [
-                1.2,
-                0.76
+                1.8,
+                0.36
               ]
             ],
             "rotateDeg": [
               [
                 0.0,
-                -165.0
+                0.0
               ],
               [
-                1.2,
-                -165.0
+                1.8,
+                -36.0
               ]
             ],
             "alpha": [
               [
                 0.0,
-                0.88
-              ],
-              [
-                0.46,
-                0.8
-              ],
-              [
-                0.58,
                 0.0
               ],
               [
-                0.72,
+                0.35,
+                0.74
+              ],
+              [
+                1.45,
+                0.74
+              ],
+              [
+                1.8,
+                0.0
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "spark_drop_r2",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.79
+              ],
+              [
+                0.85,
+                0.77
+              ],
+              [
+                0.95,
+                0.81
+              ],
+              [
+                1.8,
+                0.79
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                0.85,
+                0.86
+              ],
+              [
+                0.95,
+                0.14
+              ],
+              [
+                1.8,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.44
+              ],
+              [
+                0.85,
+                0.36
+              ],
+              [
+                0.95,
+                0.36
+              ],
+              [
+                1.8,
+                0.44
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -18.0
+              ],
+              [
+                0.85,
+                -36.0
+              ],
+              [
+                0.95,
                 0.0
               ],
               [
-                0.84,
-                0.92
+                1.8,
+                -18.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.7
+              ],
+              [
+                0.65,
+                0.7
+              ],
+              [
+                0.85,
+                0.0
+              ],
+              [
+                0.95,
+                0.0
               ],
               [
                 1.2,
-                0.88
+                0.7
+              ],
+              [
+                1.8,
+                0.7
               ]
             ],
-            "tint": "amber",
-            "ease": "linear"
+            "tint": "orange",
+            "ease": "easeInOutSine"
           }
         ]
       },
@@ -10213,9 +9968,10 @@
         {
           "shake": {
             "units": 3.2,
-            "seconds": 0.18,
+            "seconds": 0.16,
             "t": 0.0,
-            "freqHz": 22
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -10233,10 +9989,11 @@
         },
         {
           "shake": {
-            "units": 3.4,
+            "units": 4.2,
             "seconds": 0.15,
             "t": 0.0,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -10244,7 +10001,7 @@
     {
       "id": "tilt_warn_1",
       "trigger": "tilt:warn_1",
-      "seconds": 1.34,
+      "seconds": 1.18,
       "loop": false,
       "priority": 6,
       "tracks": [
@@ -10259,15 +10016,15 @@
               0.4
             ],
             [
-              0.14,
-              0.16
+              0.12,
+              0.14
             ],
             [
-              0.82,
+              0.74,
               0.18
             ],
             [
-              1.34,
+              1.18,
               0.4
             ]
           ],
@@ -10283,17 +10040,17 @@
               "red"
             ],
             [
-              0.42,
+              0.38,
               0.0,
               "red"
             ],
             [
-              0.84,
+              0.76,
               0.8,
               "red"
             ],
             [
-              1.34,
+              1.18,
               0.0,
               "red"
             ]
@@ -10306,18 +10063,19 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.22,
-          "fadeOut": 0.34,
+          "hold": 0.2,
+          "fadeOut": 0.3,
           "color": "red",
-          "intensity": 0.82,
-          "bloomRadius": 94
+          "intensity": 0.8,
+          "bloomRadius": 92
         },
         {
           "shake": {
-            "units": 6.2,
-            "seconds": 0.29,
+            "units": 4.6,
+            "seconds": 0.16,
             "t": 0.0,
-            "freqHz": 18
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -10334,7 +10092,7 @@
             "stripHoldSec": 1.18,
             "stripReplacesScoreSec": 1.18,
             "t": 0.0,
-            "seconds": 1.34,
+            "seconds": 1.18,
             "transition": "zoom_slam",
             "tintFlash": "red",
             "tubePulseColor": "red",
@@ -10425,10 +10183,11 @@
         },
         {
           "shake": {
-            "units": 6.6,
-            "seconds": 0.26,
+            "units": 5.4,
+            "seconds": 0.2,
             "t": 0.0,
-            "freqHz": 22
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -10520,10 +10279,11 @@
         },
         {
           "shake": {
-            "units": 8.8,
-            "seconds": 0.36,
+            "units": 6.0,
+            "seconds": 0.22,
             "t": 0.0,
-            "freqHz": 20
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -10744,10 +10504,11 @@
         },
         {
           "shake": {
-            "units": 4.4,
-            "seconds": 0.24,
+            "units": 4.2,
+            "seconds": 0.16,
             "t": 0.0,
-            "freqHz": 19
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -10875,10 +10636,11 @@
         },
         {
           "shake": {
-            "units": 4.8,
-            "seconds": 0.24,
+            "units": 4.4,
+            "seconds": 0.18,
             "t": 0.04,
-            "freqHz": 21
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -11186,10 +10948,11 @@
         },
         {
           "shake": {
-            "units": 5.2,
-            "seconds": 0.26,
+            "units": 5.0,
+            "seconds": 0.2,
             "t": 0.06,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -11838,9 +11601,10 @@
         {
           "shake": {
             "units": 4.0,
-            "seconds": 0.2,
+            "seconds": 0.16,
             "t": 0.0,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -11962,10 +11726,11 @@
         },
         {
           "shake": {
-            "units": 5.2,
-            "seconds": 0.24,
+            "units": 4.6,
+            "seconds": 0.18,
             "t": 0.0,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -12104,10 +11869,11 @@
         },
         {
           "shake": {
-            "units": 2.1,
-            "seconds": 0.1,
+            "units": 2.0,
+            "seconds": 0.12,
             "t": 0.0,
-            "freqHz": 32
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12164,10 +11930,11 @@
         },
         {
           "shake": {
-            "units": 2.2,
-            "seconds": 0.1,
+            "units": 2.1,
+            "seconds": 0.12,
             "t": 0.0,
-            "freqHz": 32
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12224,10 +11991,11 @@
         },
         {
           "shake": {
-            "units": 2.2,
-            "seconds": 0.1,
+            "units": 2.1,
+            "seconds": 0.12,
             "t": 0.0,
-            "freqHz": 32
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12284,10 +12052,11 @@
         },
         {
           "shake": {
-            "units": 2.2,
-            "seconds": 0.1,
+            "units": 2.1,
+            "seconds": 0.12,
             "t": 0.0,
-            "freqHz": 32
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12364,10 +12133,11 @@
         },
         {
           "shake": {
-            "units": 2.8,
-            "seconds": 0.12,
+            "units": 2.5,
+            "seconds": 0.13,
             "t": 0.0,
-            "freqHz": 30
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12461,10 +12231,11 @@
         },
         {
           "shake": {
-            "units": 3.5,
-            "seconds": 0.16,
+            "units": 2.7,
+            "seconds": 0.15,
             "t": 0.0,
-            "freqHz": 28
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12539,10 +12310,11 @@
         },
         {
           "shake": {
-            "units": 2.4,
-            "seconds": 0.12,
+            "units": 2.2,
+            "seconds": 0.13,
             "t": 0.0,
-            "freqHz": 30
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12625,9 +12397,10 @@
         {
           "shake": {
             "units": 1.8,
-            "seconds": 0.08,
+            "seconds": 0.12,
             "t": 0.0,
-            "freqHz": 34
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -12917,10 +12690,11 @@
         },
         {
           "shake": {
-            "units": 3.4,
-            "seconds": 0.18,
+            "units": 2.6,
+            "seconds": 0.15,
             "t": 0.0,
-            "freqHz": 28
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -13586,10 +13360,11 @@
         },
         {
           "shake": {
-            "units": 4.8,
-            "seconds": 0.24,
+            "units": 2.8,
+            "seconds": 0.16,
             "t": 0.0,
-            "freqHz": 24
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -13671,10 +13446,11 @@
         },
         {
           "shake": {
-            "units": 3.0,
-            "seconds": 0.16,
+            "units": 2.4,
+            "seconds": 0.14,
             "t": 0.0,
-            "freqHz": 28
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         }
       ]
@@ -14099,10 +13875,11 @@
         },
         {
           "shake": {
-            "units": 5.4,
-            "seconds": 0.24,
+            "units": 4.6,
+            "seconds": 0.18,
             "t": 0.04,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -14486,10 +14263,11 @@
         },
         {
           "shake": {
-            "units": 6.0,
-            "seconds": 0.28,
+            "units": 5.0,
+            "seconds": 0.2,
             "t": 0.04,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -14678,10 +14456,11 @@
         },
         {
           "shake": {
-            "units": 7.2,
-            "seconds": 0.34,
+            "units": 5.6,
+            "seconds": 0.22,
             "t": 0.04,
-            "freqHz": 25
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -15159,10 +14938,11 @@
         },
         {
           "shake": {
-            "units": 8.0,
-            "seconds": 0.44,
+            "units": 5.6,
+            "seconds": 0.22,
             "t": 0.58,
-            "freqHz": 24
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -15324,10 +15104,11 @@
         },
         {
           "shake": {
-            "units": 6.2,
-            "seconds": 0.3,
+            "units": 4.8,
+            "seconds": 0.18,
             "t": 0.06,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -15581,10 +15362,11 @@
         },
         {
           "shake": {
-            "units": 7.4,
-            "seconds": 0.34,
+            "units": 5.4,
+            "seconds": 0.2,
             "t": 0.06,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -16244,10 +16026,11 @@
         },
         {
           "shake": {
-            "units": 7.6,
-            "seconds": 0.4,
+            "units": 5.6,
+            "seconds": 0.22,
             "t": 0.48,
-            "freqHz": 24
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -16390,10 +16173,11 @@
         },
         {
           "shake": {
-            "units": 6.4,
-            "seconds": 0.3,
+            "units": 5.2,
+            "seconds": 0.2,
             "t": 0.06,
-            "freqHz": 25
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -16539,10 +16323,11 @@
         },
         {
           "shake": {
-            "units": 6.6,
-            "seconds": 0.32,
+            "units": 5.2,
+            "seconds": 0.2,
             "t": 0.06,
-            "freqHz": 25
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -16659,10 +16444,11 @@
         },
         {
           "shake": {
-            "units": 6.4,
-            "seconds": 0.54,
+            "units": 4.8,
+            "seconds": 0.2,
             "t": 0.04,
-            "freqHz": 22
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -16888,10 +16674,11 @@
         },
         {
           "shake": {
-            "units": 7.0,
-            "seconds": 0.48,
+            "units": 5.4,
+            "seconds": 0.2,
             "t": 0.22,
-            "freqHz": 22
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -17063,10 +16850,11 @@
         },
         {
           "shake": {
-            "units": 5.2,
-            "seconds": 0.22,
+            "units": 4.8,
+            "seconds": 0.18,
             "t": 0.0,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -17253,10 +17041,11 @@
         },
         {
           "shake": {
-            "units": 8.4,
-            "seconds": 0.46,
+            "units": 5.8,
+            "seconds": 0.22,
             "t": 0.0,
-            "freqHz": 24
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -17615,10 +17404,11 @@
         },
         {
           "shake": {
-            "units": 3.4,
-            "seconds": 0.16,
+            "units": 2.6,
+            "seconds": 0.15,
             "t": 0.0,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -17770,10 +17560,11 @@
         },
         {
           "shake": {
-            "units": 6.0,
-            "seconds": 0.28,
+            "units": 5.0,
+            "seconds": 0.2,
             "t": 0.04,
-            "freqHz": 26
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -18375,9 +18166,10 @@
         {
           "shake": {
             "units": 4.6,
-            "seconds": 0.18,
+            "seconds": 0.16,
             "t": 0.0,
-            "freqHz": 30
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -19092,10 +18884,11 @@
         },
         {
           "shake": {
-            "units": 8.8,
-            "seconds": 0.52,
+            "units": 6.0,
+            "seconds": 0.22,
             "t": 0.65,
-            "freqHz": 24
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -19256,10 +19049,11 @@
         },
         {
           "shake": {
-            "units": 6.8,
-            "seconds": 0.3,
+            "units": 5.4,
+            "seconds": 0.2,
             "t": 0.05,
-            "freqHz": 25
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {
@@ -19475,10 +19269,11 @@
         },
         {
           "shake": {
-            "units": 9.0,
-            "seconds": 0.56,
+            "units": 6.0,
+            "seconds": 0.22,
             "t": 0.06,
-            "freqHz": 24
+            "freqHz": 2.0,
+            "waveform": "single_recoil_kick"
           }
         },
         {

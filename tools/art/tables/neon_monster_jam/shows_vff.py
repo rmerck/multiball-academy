@@ -16,7 +16,7 @@ Imported by `make_layout_guide.py` to populate:
     drain/save-resume endings, and 63-lamp `lampStates`)
   - `layout.json["momentValues"]`, `layout.json["moments"]`, `layout.json["quietOnPurpose"]`
   - `layout.json["messages"]` (100% unified with LED Status Board shows, ZERO hardcoded numbers)
-  - `layout.json["howToPlay"]` (5 ALL-CAPS pages, unified `"N/5  TITLE"` format)
+  - `layout.json["howToPlay"]` (6 ALL-CAPS pages, unified `"N/6  TITLE"` format with touch/desktop split on Page 1)
   - `layout.json["shows"]` (ZERO playfield popups, ZERO truncated stripBadges, ZERO >20 char lines)
 """
 
@@ -1287,10 +1287,16 @@ def build_presentation() -> dict:
             "encoreFinale": {"enabled": True, "lengthSamples": 18, "color": "gold", "alpha": 0.94},
         },
         "cameraShake": {
-            "maxAmplitudeUnits": 9.5,
-            "dampingDecay": 3.4,
-            "defaultFreqHz": 26.0,
+            "waveform": "single_recoil_kick",
+            "maxAmplitudeUnits": 6.0,
+            "defaultFreqHz": 2.0,
+            "maxFreqHz": 2.2,
+            "attackSec": 0.035,
+            "dampingDecay": 6.5,
+            "minIntervalBetweenShakesSec": 0.50,
+            "maxShakesPerSec": 2.0,
             "disabledInReduceMotion": True,
+            "reduceMotionScale": 0.0,
         },
         "playfieldPopups": {
             "enabled": False,
@@ -1458,9 +1464,9 @@ def build_rules() -> dict:
             "postTiltRestartRule": "On tilt, all music stems mute immediately (`music: stop`); on next ball serve / launch, active band stems (`music_main` + any carried-over recruited bandmates) restart cleanly from bar 1.",
         },
         "ballSaveSeconds": {
-            "ballStart": 13.0,
-            "fullBandMultiball": 14.0,
-            "hypeDuelMultiball": 10.0,
+            "ballStart": 11.0,
+            "fullBandMultiball": 12.0,
+            "hypeDuelMultiball": 9.0,
             "encoreFinale": 18.0,
             "pyroSingleBallDetonation": 10.0,
             "lastBallEncore": 8.0,
@@ -1495,12 +1501,12 @@ def build_rules() -> dict:
         },
         "multiballOverlapPolicy": {
             "simultaneousMultiballsAllowed": False,
-            "thirdBandmateDuringHypeDuel": "If the 3rd bandmate is recruited while Crowd Hype Duel is active, their music stem unmutes on the beat immediately (+1,000,000 + lamp_lock_1..3 steady red) and fullBandQueued is set true; the instant Crowd Hype Duel finishes (win or fade/loss), Full Band Multiball automatically erupts (launching up to 3 balls on music_main with all 4 stems live and 14.0 s ball save) so Full Band is NEVER lost!",
+            "thirdBandmateDuringHypeDuel": "If the 3rd bandmate is recruited while Crowd Hype Duel is active, their music stem unmutes on the beat immediately (+1,000,000 + lamp_lock_1..3 steady red) and fullBandQueued is set true; the instant Crowd Hype Duel finishes (win or fade/loss), Full Band Multiball automatically erupts (launching up to 3 balls on music_main with all 4 stems live and 12.0 s ball save) so Full Band is NEVER lost!",
             "thirdBandmateDuringFinale": "Band recruitment is PAUSED during Headliner Encore Finale (all 4 instruments are already playing the 172 BPM Finale anthem and the 4-ball 45 s jumping spotlights are the sole active objective), so a 3rd recruit can never be earned and lost when Finale resets currentBandRoster to Drums.",
             "fullBandQueuedOnTilt": "If the player tilts while fullBandQueued is true (queued behind Crowd Hype Duel or post-Finale multi-ball play), fullBandQueued clears to false and currentBandRoster resets cleanly to Drums alone (['drums']), forfeiting the queued Full Band just like tilting out of an active multiball (everRecruitedMembers stays preserved for Last-Ball Encore).",
-            "afterFinale45sMultiBall": "When Headliner Encore Finale's strict 45.0 s timer expires with multiple balls still live, normal play continues cleanly without forced drains, and NO new Multiball (Crowd Hype Duel or Full Band) or second Finale can start until liveBalls returns to 1 (Crowd Hype holds at 99%; if a 3rd bandmate joins during post-Finale multi-ball play it sets fullBandQueued = true and erupts automatically once down to 1 ball).",
-            "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball, Headliner Encore Finale, or post-Finale multi-ball play is running, Crowd Hype holds at 99% until play returns to 1 ball.",
-            "finaleDuringMultiball": "Headliner Encore Finale remains lit at Soundboard Scoop or Kaiju Mouth and starts once play returns to 1 ball.",
+            "afterFinale45sMultiBall": "When Headliner Encore Finale's strict 45.0 s timer expires with multiple balls still live, normal play continues cleanly without forced drains, and NO new Multiball (Crowd Hype Duel or Full Band) can start until liveBalls returns to 1 (Crowd Hype holds at 99%; if a 3rd bandmate joins during post-Finale multi-ball play it sets fullBandQueued = true and erupts automatically once down to 1 ball). A newly qualified Headliner Encore Finale can start immediately at Soundboard Scoop or Kaiju Mouth even with multiple balls live.",
+            "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball, Headliner Encore Finale, or post-Finale multi-ball play is running, Crowd Hype holds at 99% until play returns to 1 ball and the 20.0 s post-Duel cooldown is clear.",
+            "finaleDuringMultiball": "Headliner Encore Finale starts IMMEDIATELY upon entering Soundboard Scoop (hole_soundboard_scoop) or Kaiju Mouth (hole_kaiju_mouth) whenever finaleLit is true — even if Full Band Multiball, Crowd Hype Duel, or post-Finale multi-ball play is active or winding down — cleanly concluding the active multiball and topping active balls up to 4!",
         },
         "perBallResetsAndCarryover": {
             "resetsOnBallDrain": [
@@ -1509,7 +1515,7 @@ def build_rules() -> dict:
                 "ampStrobe2xTimer (clears)",
                 "riffComboChain (clears)",
                 "risingPyroRiser (retracts flush and passive pyroBankPoints resets to 0)",
-                "crowdHypePercent (drops to 25% floor if above 25% outside Duel; stays 0% right after a Duel win/loss)",
+                "crowdHypePercent (drops to 15% floor if above 15% outside Duel; stays 0% during 20.0 s post-Duel cooldown)",
             ],
             "carriesOverAcrossBalls": [
                 "everRecruitedMembers (persistent set across ENTIRE game — never reset by Full Band Multiball, checked for Last-Ball Encore!)",
@@ -1539,6 +1545,7 @@ def build_rules() -> dict:
                 "fullBandQueued",
                 "milestonesCompleted",
                 "hypeMeterPct",
+                "hypeCooldownRemainingSec",
                 "spotlightStation",
                 "spinnerHalfTurnsTowardSpotlight",
                 "ampStrobeRemainingSec",
@@ -1552,6 +1559,9 @@ def build_rules() -> dict:
                 "kickbackArmed",
                 "pyroRigUp",
                 "pyroBankPoints",
+                "pyroAddBallsThisMultiball",
+                "pyroRaiseCooldownRemainingSec",
+                "recruitsSinceLastPyroRise",
                 "encoreChantUsed",
                 "endOfBallBonusCounts",
             ],
@@ -1651,7 +1661,7 @@ def build_rules() -> dict:
                 "musicTrack": "music_main",
                 "activeStems": ["drums", "bass", "guitar", "lead"],
                 "balls": 3,
-                "ballSaveSec": 14.0,
+                "ballSaveSec": 12.0,
                 "timed": False,
                 "endsWhenBallsReach": 1,
                 "milestoneAwarded": "milestone_1_full_band",
@@ -1685,7 +1695,8 @@ def build_rules() -> dict:
             "meterRange": [0, 100],
             "idleGraceSec": 5.0,
             "idleDecayPerSec": 2.0,
-            "gains": {"spinnerFullRevolution": 4, "djSpeaker": 14, "captivePick": 16, "ramp": 10, "archSkillShot": 25, "soundboardBase": 10},
+            "postDuelCooldownSec": 20.0,
+            "gains": {"spinnerFullRevolution": 2, "djSpeaker": 8, "captivePick": 9, "ramp": 6, "archSkillShot": 15, "soundboardBase": 6, "backstageCrowdSurfPerk": 20},
             "spotlight3x": {
                 "startsWhen": "Active automatically from Ball 1 launch starting on Station 1 (Drums); resets to Drums on each new ball.",
                 "endsWhen": "Pauses during Headliner Encore Finale (which runs its own 8.0 s jumping spotlights) and during Last-Ball Encore (which runs flat 2X + Standing Ovations), and turns off on ball drain, tilt, or game over.",
@@ -1704,20 +1715,21 @@ def build_rules() -> dict:
                 ],
             },
             "duelMultiball": {
-                "trigger": "Crowd Hype reaches 100% during single-ball play (held at 99% if another multiball is active).",
+                "trigger": "Crowd Hype reaches 100% during single-ball play after the 20.0 s post-Duel cooldown is clear (held at 99% if another multiball is active).",
                 "event": "multiball_start:hype_duel",
                 "musicTrack": "music_multiball",
                 "balls": 2,
-                "ballSaveSec": 10.0,
+                "ballSaveSec": 9.0,
                 "durationSec": 24.0,
+                "postDuelCooldownSec": 20.0,
                 "startHypePercent": 50,
                 "drainPerSec": 6.0,
                 "fightBackGains": {"hole_kaiju_mouth": 14, "ramps": 10, "otherSwitchesAndBumpers": 2},
                 "winInstant100": {"event": "mode_complete:hype_duel", "condition": "Push Crowd Hype to 100% before 24.0 s ends", "points": 5000000, "title": "CROWD ROAR VICTORY!"},
                 "winHold24s": {"event": "mode_complete:hype_duel", "condition": "Hold Crowd Hype >= 50% when the 24.0 s timer expires", "points": 3000000, "title": "DUEL SURVIVAL WIN!"},
-                "postWinReset": "Winning IMMEDIATELY resets Crowd Hype Meter to 0% (and holds it at 0% until returning to 1 ball) so a second Hype Duel NEVER chains automatically; any remaining second ball continues in normal play.",
+                "postWinReset": "Winning IMMEDIATELY resets Crowd Hype Meter to 0% and starts a 20.0 s post-Duel cooldown (also held at 0% until returning to 1 ball) so a second Hype Duel NEVER chains back-to-back; any remaining second ball continues in normal play.",
                 "loseEvent": "mode:hype_duel_fade",
-                "loseCondition": "Crowd Hype hits 0% OR losing down to 1 ball before 24.0 s without hitting 100% ends the Duel as a loss (`mode:hype_duel_fade` + `multiballEnd`); keeps all points scored and resets Crowd Hype to 0%.",
+                "loseCondition": "Crowd Hype hits 0% OR losing down to 1 ball before 24.0 s without hitting 100% ends the Duel as a loss (`mode:hype_duel_fade` + `multiballEnd`); keeps all points scored, resets Crowd Hype to 0%, and starts the 20.0 s post-Duel cooldown.",
                 "milestoneAwardedOnWin": "milestone_2_sold_out_stadium",
             },
         },
@@ -1728,15 +1740,18 @@ def build_rules() -> dict:
             "holdSeconds": 0.0,
             "timed": False,
             "reboundImpulse": 710.0,
-            "trigger": "Rises automatically whenever you recruit a Band Member (Bass, Guitar, or Vocals) OR complete the A-M-P standup bank (NO countdown timer; engine waits until no ball overlaps opening).",
+            "pyroRaiseCooldownSec": 12.0,
+            "recruitsRequiredToReRaise": 2,
+            "maxPyroAddBallsPerMultiball": 1,
+            "trigger": "Rises automatically on your first Band Recruit (or after 2 recruits since last Pyro rise) OR completing the A-M-P standup bank, subject to a 12.0 s post-detonation cooldown (NO countdown timer; engine waits until no ball overlaps opening).",
             "stageShieldRole": "While UP, blocks the center-left drain lane AND charges passively (+300,000 per ANY other playfield shot — ramps, drums, spinners, standups, drops, captive pick, Soundboard Scoop, VUK).",
             "baseDetonationPoints": 1500000,
             "passiveChargePerShot": 300000,
             "maxPyroBank": 15000000,
             "chargeAlertThresholdShots": 5,
             "chargeAlertNote": "At 5 passive shots (3,000,000 total bank), all 3 gold stage pips pulse and tower_ending fires 'PYRO CHARGED UP!' as a smash reminder while passive charges continue climbing all the way to the 15,000,000 cap (45 shots).",
-            "singleHitDetonation": "A SINGLE direct hit on rising_pyro_riser IMMEDIATELY detonates the entire charged Pyro Bank (1,500,000 base + all charges) + awards instant Add-A-Ball if in multiball OR 10.0 s Stage Encore Ball Save in single-ball + earns Concert Milestone #3 (PYRO SHOWSTOPPER), then IMMEDIATELY drops flush!",
-            "lowerTrigger": "Immediately on 1 direct hit (detonation), on ball drain, or on tilt (resets charged Pyro Bank to 0).",
+            "singleHitDetonation": "A SINGLE direct hit on rising_pyro_riser IMMEDIATELY detonates the entire charged Pyro Bank (1,500,000 base + all charges) + awards instant Add-A-Ball if in multiball (strictly capped at 1 Add-A-Ball per multiball; further detonations in the same multiball award full jackpot + 10.0 s Stage Encore Ball Save instead!) OR 10.0 s Stage Encore Ball Save in single-ball + earns Concert Milestone #3 (PYRO SHOWSTOPPER), then IMMEDIATELY drops flush and begins a 12.0 s re-raise cooldown!",
+            "lowerTrigger": "Immediately on 1 direct hit (detonation -> starts 12.0 s cooldown), on ball drain, or on tilt (resets charged Pyro Bank to 0).",
             "climaxEvent": "bonus:tower_super",
             "milestoneAwarded": "milestone_3_pyro_showstopper",
             "chargeLamps": ["lamp_roll_stage_1", "lamp_roll_stage_2", "lamp_roll_stage_3"],
@@ -1744,28 +1759,54 @@ def build_rules() -> dict:
         "skillShot": {
             "name": "Volume Knob Soundcheck",
             "windowSec": 6.0,
-            "cancelsOnFirstFlipper": True,
+            "cancelsOnFirstFlipper": False,
+            "allowsFlipperSkillShot": True,
             "archCycleHz": 1.15,
-            "soundcheckGold": {"event": "skill_shot:soundcheck", "spinsRequired": [3, 5], "points": 950000, "reward": "Auto-lights A and M on A-M-P (leaving wide-open P for a 1-shot Fuzz the Bassist recruit!)"},
-            "overdriveBlowout": {"event": "skill_shot:super", "spinsRequired": 6, "points": 1750000, "reward": "Instant Bassist Recruit + 15.0 s 2X Amp Strobe (if Fuzz the Bassist is already recruited, immediately recruits the next unrecruited bandmate — Guitar, then Vocals — or awards +2,500,000 Overdrive Bonus if all 3 are already recruited!)"},
-            "rooftopArchChord": {"event": "skill_shot:arch_chord", "target": "lit roll_amp_skill_1..3", "points": 550000, "reward": "+25% Crowd Hype"},
+            "flipperSelectableArchBeforeLaunch": True,
+            "soundcheckGold": {
+                "event": "skill_shot:soundcheck",
+                "validSpinners": ["spinner_vinyl_record", "spinner_left_lightning"],
+                "spinsRequired": [2, 4],
+                "halfTurnsRequired": [4, 9],
+                "windowSec": 6.0,
+                "points": 950000,
+                "reward": "Rip 2-4 spins on EITHER spinner (spinner_left_lightning or spinner_vinyl_record) within 6.0 s of launch -> Auto-lights A and M on A-M-P (leaving wide-open P for a 1-shot Fuzz the Bassist recruit!)",
+            },
+            "overdriveBlowout": {
+                "event": "skill_shot:super",
+                "validSpinners": ["spinner_vinyl_record", "spinner_left_lightning"],
+                "spinsRequired": 5,
+                "halfTurnsRequired": 10,
+                "fullPlungeTriggerSensor": "roll_amp_skill_1",
+                "fullPlungeRampWindowSec": 5.0,
+                "validRamps": ["ramp_guitar_fretboard", "ramp_crowd_surf"],
+                "points": 1750000,
+                "reward": "Rip 5+ spins on EITHER spinner within 6.0 s of launch OR clear full-power roll_amp_skill_1 and make ramp_guitar_fretboard or ramp_crowd_surf within 5.0 s -> Instant Bassist Recruit + 15.0 s 2X Amp Strobe (if Fuzz the Bassist is already recruited, immediately recruits the next unrecruited bandmate — Guitar, then Vocals — or awards +2,500,000 Overdrive Bonus if all 3 are already recruited!)",
+            },
+            "rooftopArchChord": {
+                "event": "skill_shot:arch_chord",
+                "target": "lit roll_amp_skill_1..3 (widened r=16..18 along roof track; flipper-selectable before launch or timed on 1.15 Hz cycle; locks on launch)",
+                "keepsFlipperSoundcheckWindowOpen": True,
+                "points": 550000,
+                "reward": "+15% Crowd Hype",
+            },
         },
         "backstageRider": {
             "litBy": "Completing 3-Stage Solo Bank (target_solo_1..3) OR R-O-K drop bank.",
             "selectionMode": "5-perk non-repeating shuffle bag (each perk awarded once in random order before reshuffling — never a fixed ladder!).",
             "scoopName": "Soundboard Scoop (hole_soundboard_scoop)",
             "scoopPriorityOrder": [
-                "1_start_headliner_encore_finale_if_qualified_and_single_ball",
+                "1_start_headliner_encore_finale_immediately_if_qualified_even_during_multiball",
                 "2_collect_extra_ball_if_lit",
                 "3_award_next_shuffled_backstage_rider_perk_if_lit",
-                "4_base_soundboard_scoop_150000_and_10pct_hype",
+                "4_base_soundboard_scoop_150000_and_6pct_hype",
             ],
             "perksBag": [
                 {"id": "instant_bandmate", "name": "INSTANT BANDMATE", "points": 1000000, "effect": "Recruit next unrecruited bandmate immediately (or +2,000,000 if Full Band live)"},
                 {"id": "amp_strobe_2x",    "name": "AMP STROBE 2X",    "points": 750000,  "effect": "18 s 2X Amp Strobe scoring"},
                 {"id": "pyro_rig_charge",  "name": "PYRO BANK +1.5M",  "points": 600000,  "effect": "Raise One-Shot Pyro Rig immediately (or supercharge active Pyro Bank +1,500,000)"},
                 {"id": "shield_groove",    "name": "SHIELD + GROOVE",  "points": 750000,  "effect": "Raise post_encore_save 16 s + advance Groove Multiplier +1 tier"},
-                {"id": "crowd_surf_cash",  "name": "CROWD SURF 2.0M",  "points": 2000000, "effect": "+2,000,000 + +35% Crowd Hype"},
+                {"id": "crowd_surf_cash",  "name": "CROWD SURF 2.0M",  "points": 2000000, "effect": "+2,000,000 + +20% Crowd Hype"},
             ],
         },
         "kickback": {
@@ -1784,6 +1825,9 @@ def build_rules() -> dict:
         "grandFinale": {
             "name": "Headliner Encore Finale",
             "qualification": "Complete all 3 Concert Milestones (Full Band Live + Sold-Out Stadium + Pyro Showstopper) -> lights lamp_wizard_encore at Soundboard Scoop (hole_soundboard_scoop) or Kaiju Mouth (hole_kaiju_mouth).",
+            "startsDuringMultiball": True,
+            "preemptsActiveMultiball": True,
+            "topUpBallsTo": 4,
             "eventStart": "mode_start:encore_finale",
             "eventEnd": "mode_complete:encore_finale",
             "musicTrack": "music_wizard",
@@ -1800,7 +1844,7 @@ def build_rules() -> dict:
             "nonSpotlightSwitchFlatPoints": 150000,
             "bandRecruitmentPausedDuringFinale": True,
             "endsWhen": "Strict 45.0 s timer expires OR live balls drop to 1 (whichever comes first).",
-            "finaleEndBalls": "When the strict 45.0 s timer expires, Finale spotlight scoring ends cleanly and all remaining active balls continue in normal play (NO forced drain!). No new Multiball or second Finale starts until liveBalls returns to 1.",
+            "finaleEndBalls": "When the strict 45.0 s timer expires, Finale spotlight scoring ends cleanly and all remaining active balls continue in normal play (NO forced drain!). No new Multiball starts until liveBalls returns to 1 (a newly qualified Finale can start immediately at Soundboard Scoop or Kaiju Mouth).",
             "onEnd": "Fires mode_complete:encore_finale summary, resets all 3 Concert Milestones and currentBandRoster back to Drums alone so another Finale can be earned (everRecruitedMembers stays preserved for Last-Ball Encore).",
         },
         "lastBallEncoreChant": {
@@ -1918,9 +1962,9 @@ def build_moment_values() -> dict:
 def build_moments() -> list[dict]:
     """Every unique moment on Voltage Fang Festival (the 17 shared moments live in moments.json)."""
     return [
-        {"event": "skill_shot:soundcheck",       "when": "plunge hits 3 to 5 turns on vinyl spinner within 6 s",                         "values": ["points", "band"]},
-        {"event": "skill_shot:super",            "when": "plunge rips 6+ turns on vinyl spinner within 6 s (Overdrive Blowout)",         "values": ["points", "seconds"]},
-        {"event": "skill_shot:arch_chord",       "when": "plunge rolls through the lit upper roof arch rollover",                        "values": ["points", "hype"]},
+        {"event": "skill_shot:soundcheck",       "when": "2 to 4 spins on either spinner within 6 s of launch (Gold Soundcheck)",                           "values": ["points", "band"]},
+        {"event": "skill_shot:super",            "when": "5+ spins on either spinner within 6 s OR full-plunge roll_amp_skill_1 into either ramp within 5 s (Overdrive Blowout)", "values": ["points", "seconds"]},
+        {"event": "skill_shot:arch_chord",       "when": "plunge rolls through the lit upper roof arch rollover (roll_amp_skill_1..3)",                    "values": ["points", "hype"]},
         {"event": "mode:band_progress",          "when": "shot advances Bass, Guitar, or Vocals recruit toward joining the band",        "values": ["station", "left"]},
         {"event": "mode_start:band_bass",        "when": "Fuzz the Bassist recruited — stem_bass unmutes on the beat",                   "values": ["points", "band"]},
         {"event": "mode_start:band_guitar",      "when": "Riff the Guitarist recruited — stem_guitar unmutes on the beat",               "values": ["points", "band"]},
@@ -1969,36 +2013,58 @@ def build_moments() -> list[dict]:
 
 
 def build_how_to_play() -> list[dict]:
-    """5 crisp ALL-CAPS device-neutral pages (ZERO Mac keys/touch buttons, ALWAYS 'NUDGE', pure ASCII 32..95)."""
+    """6 crisp ALL-CAPS pages (Page 1 splits touch vs Mac/hardware keyboard cleanly; ALWAYS 'NUDGE', pure body_ice ASCII 32..95)."""
+    p1_touch = (
+        "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE (2 WARNINGS BEFORE TILT).\n\n"
+        "SKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, "
+        "OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!"
+    )
+    p1_desktop = (
+        "FLIP: Z, / OR LEFT/RIGHT SHIFT.\n"
+        "LAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\n"
+        "SKILL SHOTS: HIT LIT ROOF ARCH (+15% HYPE), RIP 2-4 SPINS ON EITHER SPINNER IN 6S FOR 950K + A & M LIT, "
+        "OR RIP 5+ SPINS / FULL PLUNGE + RAMP IN 5S FOR OVERDRIVE RECRUIT + 15S 2X STROBE!"
+    )
     pages = [
         {
-            "title": "1/5  BUILD THE MONSTER BAND",
+            "title": "1/6  CONTROLS & SKILL SHOTS",
+            "text": p1_touch,
+            "textTouch": p1_touch,
+            "textDesktop": p1_desktop,
+        },
+        {
+            "title": "2/6  BUILD THE MONSTER BAND",
             "text": "START WITH DRUMS ALONE. RECRUIT FUZZ THE BASSIST (A-M-P BANK, 4 A-M-P HITS, OR 2 CROWD RAMPS), RIFF THE GUITARIST (2 FRETBOARD RAMPS OR R-O-K DROPS), AND REX DECIBEL VOCALS (2 KAIJU MOUTHS).\n\nEACH RECRUIT ADDS THEIR LIVE INSTRUMENT ON THE BEAT! ALL 4 IGNITE 3-BALL FULL BAND MULTIBALL WITH 5M-10M SOLOS + 20M SUPER!",
         },
         {
-            "title": "2/5  PYRO SHIELD & GROOVE X",
-            "text": "RECRUITING A BANDMATE OR COMPLETING A-M-P RAISES THE UNTIMED ONE-SHOT PYRO DETONATOR. IT GUARDS THE CENTER-LEFT LANE AND CHARGES +300K PER PLAYFIELD SHOT.\n\nONE DIRECT HIT TRIGGERS PYRO DETONATION PLUS ADD-A-BALL OR 10S STAGE SAVE! EVERY 4 DRUM HITS (4/8/12/16) BOOSTS GROOVE TO 2X, 4X, 6X, 8X!",
+            "title": "3/6  PYRO SHIELD & GROOVE X",
+            "text": "COMPLETING A-M-P OR RECRUITING BANDMATES RAISES THE UNTIMED ONE-SHOT PYRO DETONATOR (12S COOLDOWN). IT GUARDS THE CENTER-LEFT LANE AND CHARGES +300K PER PLAYFIELD SHOT.\n\nONE HIT DETONATES IT FOR UP TO 1 ADD-A-BALL PER MULTIBALL OR 10S STAGE SAVE! EVERY 4 DRUMS (4/8/12/16) BOOSTS GROOVE 2X-8X!",
         },
         {
-            "title": "3/5  HYPE DUEL & COMBOS",
+            "title": "4/6  HYPE DUEL & COMBOS",
             "text": "SPINNERS, SPEAKERS, AND CAPTIVE PICK PUMP CROWD HYPE TO 100% FOR 2-BALL 24S CROWD HYPE DUEL STARTING AT 50%. HIT 100% FOR 5M VICTORY OR HOLD 50%+ FOR 3M!\n\nEVERY 8 FULL SPINNER TURNS ROTATES THE 3X STATION SPOTLIGHT (DRUMS, BASS, GUITAR, KAIJU+VINYL). LINK SHOTS IN 3.6S FOR RIFF COMBOS UP TO 3M!",
         },
         {
-            "title": "4/5  SKILL, SCOOP & KICKBACK",
-            "text": "PLUNGE FOR VOLUME KNOB SOUNDCHECK: RIP 3-5 VINYL SPINS IN 6S FOR 950K + A & M LIT, 6+ SPINS FOR INSTANT RECRUIT + 15S 2X STROBE, OR HIT THE LIT ROOF ARCH FOR +25% HYPE!\n\nCLEAR SOLO OR R-O-K BANKS FOR A 5-PERK SHUFFLED BACKSTAGE RIDER AT SOUNDBOARD SCOOP. SOLO BANK ALSO RE-ARMS LEFT OUTLANE KICKBACK.",
+            "title": "5/6  SCOOP, BANKS & KICKBACK",
+            "text": "CLEAR 3-STAGE SOLO BANK OR R-O-K DROPS TO LIGHT A 5-PERK SHUFFLED BACKSTAGE RIDER AT SOUNDBOARD SCOOP (INSTANT BANDMATE, 18S 2X STROBE, +1.5M PYRO, 16S SHIELD + GROOVE X, OR 2M + 20% HYPE).\n\nSOLO BANK ALSO RE-ARMS LEFT OUTLANE KICKBACK. R-O-K DROPS AND STAGE ROLLOVERS ADVANCE END-OF-BALL BONUS X UP TO 8X!",
         },
         {
-            "title": "5/5  FINALE, ENCORE & PLAY",
-            "text": "CLEAR A BAND SOLO, WIN HYPE DUEL, AND TRIGGER PYRO DETONATION TO LIGHT FINALE AT SOUNDBOARD SCOOP OR KAIJU MOUTH (4 BALLS, 45S, 6M-25M SPOTLIGHTS)! ANY 2 LIGHT EXTRA BALL AT SCOOP.\n\nFINAL BALL WITH 2+ RECRUITS EARNS A 15S 2X ENCORE WITH 8S SAVE. USE GENTLE NUDGE TO SAVE DRAINS - 2 WARNINGS BEFORE TILT!",
+            "title": "6/6  FINALE & ENCORE",
+            "text": "CLEAR A BAND SOLO, WIN HYPE DUEL, AND TRIGGER PYRO DETONATION TO LIGHT HEADLINER FINALE AT SOUNDBOARD SCOOP OR KAIJU MOUTH (4 BALLS, 45S, 6M-25M JUMPING SPOTLIGHTS)! ANY 2 LIGHT EXTRA BALL AT SCOOP.\n\nDRAINING YOUR FINAL BALL WITH 2+ RECRUITED BANDMATES TRIGGERS THE CROWD ENCORE CHANT FOR A 15S 2X LAST-CHANCE BALL WITH 8S SAVE AND 4.5M OVATIONS!",
         },
     ]
     for p in pages:
         assert p["title"] == p["title"].upper(), f"howToPlay title not ALL CAPS: {p['title']!r}"
-        assert p["text"] == p["text"].upper(), f"howToPlay text not ALL CAPS: {p['title']!r}"
-        assert all(c == "\n" or 32 <= ord(c) <= 95 for c in p["title"] + p["text"]), f"Non-ASCII glyph in howToPlay: {p['title']!r}"
-        assert "BUMP" not in p["text"], f"Forbidden 'BUMP' in howToPlay: {p['title']!r}"
         assert len(p["title"]) <= 28, f"howToPlay title > 28 chars: {p['title']!r} ({len(p['title'])})"
-        assert len(p["text"]) <= 380, f"howToPlay text > 380 chars: {p['title']!r} ({len(p['text'])})"
+        for fld in ("text", "textTouch", "textDesktop"):
+            if fld not in p:
+                continue
+            body = p[fld]
+            assert body == body.upper(), f"howToPlay {fld} not ALL CAPS: {p['title']!r}"
+            assert all(c == "\n" or 32 <= ord(c) <= 95 for c in p["title"] + body), f"Non-body_ice glyph in howToPlay {fld}: {p['title']!r}"
+            assert "BUMP" not in body, f"Forbidden 'BUMP' in howToPlay {fld}: {p['title']!r}"
+            assert "SLASH" not in body and "DOT" not in body, f"Forbidden SLASH/DOT spelling in howToPlay {fld}: {p['title']!r}"
+            assert len(body) <= 369, f"howToPlay {fld} > 369 chars: {p['title']!r} ({len(body)})"
     return pages
 
 
@@ -2230,6 +2296,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": "group:plunger_chase", "order": "bottom_up", "t": 0.0, "step": 0.05, "hold": 0.14, "fadeOut": 0.14, "color": "yellow"},
             {"flashers": ["flasher_vinyl_top"], "order": "simultaneous", "t": 0.08, "hold": 0.12, "fadeOut": 0.18, "color": "yellow", "intensity": 0.90, "bloomRadius": 94.0},
             {"fx": "fx_spark_2", "at": [473, 608], "t": 0.02, "seconds": 0.26, "color": "yellow", "scale": [0.7, 1.3]},
+            {"shake": {"t": 0.0, "seconds": 0.14, "amp": 3.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_launch", "t": 0.0},
         ],
     ))
@@ -2239,7 +2306,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
         "nudge", "nudge", 0.34, 3,
         tracks=[
             {"gi": [[0.0, 0.48], [0.06, 0.22], [0.34, 0.48]], "easing": "easeOutQuad"},
-            {"shake": {"t": 0.0, "seconds": 0.20, "amp": 3.4, "freq": 28.0}},
+            {"shake": {"t": 0.0, "seconds": 0.16, "amp": 4.2, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_nudge", "t": 0.0},
         ],
     ))
@@ -2250,7 +2317,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
         tracks=[
             {"gi": [[0.0, 0.40], [0.16, 0.14, "amber"], [0.75, 0.18, "amber"], [1.22, 0.40]], "easing": "easeOutCubic"},
             {"flashers": ["flasher_amp_left", "flasher_scoop_r"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.20, "color": "amber", "intensity": 0.72, "bloomRadius": 88.0},
-            {"shake": {"t": 0.0, "seconds": 0.26, "amp": 5.0, "freq": 24.0}},
+            {"shake": {"t": 0.0, "seconds": 0.18, "amp": 4.6, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_nudge", "t": 0.0},
             _hud(
                 1.22, "AMP OVERLOAD!", "CAREFUL!", "WARNING", "EASY!",
@@ -2269,7 +2336,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
         tracks=[
             {"gi": [[0.0, 0.40], [0.10, 0.08, "red"], [0.90, 0.12, "red"], [1.24, 0.40]], "easing": "easeOutCubic"},
             {"flashers": ["flasher_amp_left", "flasher_scoop_r"], "order": "simultaneous", "t": 0.0, "hold": 0.07, "fadeOut": 0.11, "color": "red", "intensity": 0.72, "bloomRadius": 52.0},
-            {"shake": {"t": 0.0, "seconds": 0.24, "amp": 6.8, "freq": 29.0}},
+            {"shake": {"t": 0.0, "seconds": 0.18, "amp": 5.4, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_nudge", "t": 0.0},
             _hud(
                 1.24, "FINAL WARNING!", "ONE MORE TILTS", "DANGER!", "DANGER!",
@@ -2289,7 +2356,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"gi": [[0.0, 0.85, "red"], [0.16, 0.04], [2.2, 0.08]], "easing": "easeOutQuad"},
             {"lamps": "all", "order": "simultaneous", "t": 0.0, "hold": 0.12, "fadeOut": 0.20, "color": "red"},
             {"flashers": ["flasher_eq_crown", "flasher_kaiju_top"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.18, "color": "red", "intensity": 0.95, "bloomRadius": 124.0},
-            {"shake": {"t": 0.0, "seconds": 0.40, "amp": 7.4, "freq": 22.0}},
+            {"shake": {"t": 0.0, "seconds": 0.22, "amp": 5.8, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"music": "stop", "t": 0.0},
             {"sound": "sfx_tilt", "t": 0.0},
             _hud(
@@ -2515,7 +2582,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_vinyl_top", "flasher_vuk_right", "flasher_kaiju_top", "flasher_roof_left", "flasher_amp_left"], "order": "simultaneous", "t": 0.14, "hold": 0.24, "fadeOut": 0.30, "repeats": 2, "repeatInterval": 0.72, "color": "aqua", "intensity": 0.96, "bloomRadius": 124.0},
             {"toy": "toy_vinyl_turntable", "rpm": [[0.0, 78.0], [2.03, 28.0]], "easing": "easeOutCubic"},
             {"fx": "fx_jackpot_ring", "at": [370, 326], "t": 0.08, "seconds": 0.62, "color": "aqua", "scale": [0.4, 2.0]},
-            {"shake": {"t": 0.10, "seconds": 0.38, "amp": 6.4, "freq": 28.0}},
+            {"shake": {"t": 0.10, "seconds": 0.18, "amp": 4.8, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"music": "music_layer_bass", "t": 0.0},
             {"sound": "sfx_skill_shot", "t": 0.0},
             _hud(
@@ -2531,7 +2598,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
 
     shows.append(_show(
         "skill_arch_chord", "skill_shot:arch_chord", 1.35, 6,
-        demo_values={"points": "550,000", "hype": "25"},
+        demo_values={"points": "550,000", "hype": "15"},
         tracks=[
             {"gi": [[0.0, 0.40, "yellow"], [0.22, 0.74, "yellow"], [1.35, 0.40]], "easing": "easeOutCubic"},
             {"lamps": ["group:amp_skill", "group:eq_left"], "order": "left_to_right", "t": 0.0, "step": 0.06, "hold": 0.38, "fadeOut": 0.24, "color": "yellow"},
@@ -2628,7 +2695,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_kaiju_top", "flasher_roof_left", "flasher_vinyl_top", "flasher_amp_left", "flasher_vuk_right", "flasher_scoop_r", "flasher_solo_left"], "order": "radial", "origin": [264, 224], "t": 0.08, "step": 0.04, "hold": 0.34, "fadeOut": 0.34, "palette": ["red", "orange", "gold", "crimson"], "intensity": 1.00, "bloomRadius": 152.0},
             {"fx": "fx_jackpot_ring", "at": [264, 224], "t": 0.10, "seconds": 0.72, "color": "red", "scale": [0.4, 2.3]},
             {"fx": "fx_jackpot_ring", "at": [264, 312], "t": 0.24, "seconds": 0.68, "color": "orange", "scale": [0.4, 2.1]},
-            {"shake": {"t": 0.14, "seconds": 0.36, "amp": 5.8, "freq": 24.0}},
+            {"shake": {"t": 0.14, "seconds": 0.18, "amp": 4.6, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"music": "music_layer_lead", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 0.14},
@@ -2662,7 +2729,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"toy": "toy_vinyl_turntable", "rpm": [[0.0, 36.0], [0.82, 78.0], [3.24, 48.0]], "easing": "easeOutCubic"},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.60, "seconds": 2.60},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.60, "seconds": 2.60},
-            {"shake": {"t": 0.82, "seconds": 0.56, "amp": 8.6, "freq": 28.0}},
+            {"shake": {"t": 0.82, "seconds": 0.20, "amp": 5.6, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"music": "music_main", "t": 0.0},
             {"music": "music_layer_bass", "t": 0.0},
             {"music": "music_layer_guitar", "t": 0.0},
@@ -2727,7 +2794,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
                 {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.62, "color": col, "scale": [0.4, 2.2]},
                 {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.7},
                 {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.7},
-                {"shake": {"t": 0.06, "seconds": 0.38, "amp": 6.4, "freq": 28.0}},
+                {"shake": {"t": 0.06, "seconds": 0.18, "amp": 5.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
                 {"sound": snd, "t": 0.0},
                 {"sound": "sfx_jackpot", "t": 0.14},
                 *extra_tracks,
@@ -2755,7 +2822,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [422, 226], "t": 0.52, "seconds": 0.74, "color": "magenta", "scale": [0.4, 2.2]},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 2.3},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 2.3},
-            {"shake": {"t": 0.08, "seconds": 0.56, "amp": 9.2, "freq": 30.0}},
+            {"shake": {"t": 0.08, "seconds": 0.22, "amp": 6.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_jackpot", "t": 0.0},
             _hud(
                 2.43, "BAND JAM SUPER!", "+{points}!", "SUPER!", "MEGA JP",
@@ -2862,7 +2929,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [422, 226], "t": 0.30, "seconds": 0.72, "color": "lime", "scale": [0.4, 2.2]},
             {"toy": "toy_vinyl_turntable", "rpm": [[0.0, 24.0], [0.40, 78.0], [2.84, 78.0]], "easing": "easeOutCubic"},
             {"toy": "diverter_stage_right", "angle": [[0.0, 116.0], [0.22, 146.0], [2.84, 146.0]], "easing": "easeOutBack"},
-            {"shake": {"t": 0.30, "seconds": 0.44, "amp": 7.6, "freq": 26.0}},
+            {"shake": {"t": 0.30, "seconds": 0.20, "amp": 5.4, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"music": "music_multiball", "t": 0.30},
             {"sound": "sfx_turntable_whirl", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.30},
@@ -2936,7 +3003,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
                 {"t": 0.36, "state": "pyro_up_idle"},
             ]},
             {"fx": "fx_jackpot_ring", "at": [182, 524], "t": 0.26, "seconds": 0.65, "color": "amber", "scale": [0.4, 2.0]},
-            {"shake": {"t": 0.18, "seconds": 0.42, "amp": 6.4, "freq": 26.0}},
+            {"shake": {"t": 0.18, "seconds": 0.18, "amp": 4.8, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_pyro_riser_rise", "t": 0.0},
             _hud(
                 2.03, "PYRO DETONATOR!", "CHARGE & HIT ONCE!", "+{points}", "1-HIT UP!",
@@ -2985,7 +3052,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_spark_3", "at": [182, 524], "t": 0.04, "seconds": 0.56, "color": "gold", "scale": [0.7, 2.0]},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 2.2},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 2.2},
-            {"shake": {"t": 0.08, "seconds": 0.62, "amp": 9.4, "freq": 30.0}},
+            {"shake": {"t": 0.08, "seconds": 0.22, "amp": 5.6, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_pyro_riser_hit", "t": 0.0},
             {"sound": "sfx_pyro_riser_lower", "t": 1.45},
             _hud(
@@ -3028,7 +3095,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_amp_left", "flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_vuk_right"], "order": "left_to_right", "t": 0.08, "step": 0.07, "hold": 0.30, "fadeOut": 0.32, "repeats": 2, "repeatInterval": 0.78, "color": "cyan", "intensity": 0.96, "bloomRadius": 122.0},
             {"fx": "fx_jackpot_ring", "at": [264, 224], "t": 0.08, "seconds": 0.68, "color": "cyan", "scale": [0.4, 2.0]},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.8},
-            {"shake": {"t": 0.08, "seconds": 0.36, "amp": 6.4, "freq": 28.0}},
+            {"shake": {"t": 0.08, "seconds": 0.18, "amp": 5.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
                 2.03, "VOLTAGE SHRED!", "{count}-WAY +{points}", "MAX COMBO", "{count}-WAY!",
@@ -3243,7 +3310,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.80, "seconds": 2.80},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.80, "seconds": 2.80},
             {"sprite": "post_encore_save", "frame": "post_up", "t": 0.92, "seconds": 2.70},
-            {"shake": {"t": 0.92, "seconds": 0.70, "amp": 9.5, "freq": 30.0}},
+            {"shake": {"t": 0.92, "seconds": 0.22, "amp": 6.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"music": "music_wizard", "t": 0.90},
             {"sound": "sfx_kaiju_jaw", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.92},
@@ -3266,7 +3333,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": ["group:eq_left", "group:eq_right", "group:stage_lights"], "order": "radial", "origin": [264, 224], "t": 0.0, "step": 0.018, "hold": 0.56, "fadeOut": 0.32, "palette": ["cyan", "blue", "yellow"]},
             {"flashers": ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_vuk_right"], "order": "simultaneous", "t": 0.08, "hold": 0.26, "fadeOut": 0.32, "color": "cyan", "intensity": 0.96, "bloomRadius": 124.0},
             {"fx": "fx_jackpot_ring", "at": [264, 224], "t": 0.06, "seconds": 0.64, "color": "cyan", "scale": [0.4, 2.0]},
-            {"shake": {"t": 0.06, "seconds": 0.34, "amp": 6.8, "freq": 28.0}},
+            {"shake": {"t": 0.06, "seconds": 0.18, "amp": 5.2, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_jackpot", "t": 0.0},
             _hud(
                 1.89, "{station} SPOT!", "+{points}!", "SPOTLIGHT", "TIER UP!",
@@ -3291,7 +3358,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [182, 524], "t": 0.45, "seconds": 0.70, "color": "gold", "scale": [0.4, 2.2]},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 2.3},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 2.3},
-            {"shake": {"t": 0.08, "seconds": 0.56, "amp": 9.2, "freq": 30.0}},
+            {"shake": {"t": 0.08, "seconds": 0.22, "amp": 6.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_jackpot", "t": 0.0},
             _hud(
                 2.43, "FESTIVAL LEGEND!", "+{points} MAX!", "MAX HIT!", "MAX HIT!",
@@ -3382,7 +3449,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [264, 224], "t": 0.06, "seconds": 0.68, "color": "magenta", "scale": [0.4, 2.0]},
             {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.9},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.9},
-            {"shake": {"t": 0.08, "seconds": 0.42, "amp": 7.6, "freq": 28.0}},
+            {"shake": {"t": 0.08, "seconds": 0.20, "amp": 5.4, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_bonus_tally", "t": 0.0},
             _hud(
                 2.03, "STANDING OVATION!", "+{points}!", "{station}", "ENCORE!",
@@ -3440,7 +3507,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
                 {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 0.40},
                 {"flashers": [fl], "order": "simultaneous", "t": 0.0, "hold": 0.08, "fadeOut": 0.16, "color": col, "intensity": 0.88, "bloomRadius": 90.0},
                 {"fx": "fx_spark_1", "at": [cx, cy], "t": 0.0, "seconds": 0.24, "color": col, "scale": [0.7, 1.35]},
-                {"shake": {"t": 0.0, "seconds": 0.12, "amp": 2.4, "freq": 30.0}},
+                {"shake": {"t": 0.0, "seconds": 0.12, "amp": 2.0, "freq": 2.0, "waveform": "single_recoil_kick"}},
                 {"sound": snd, "t": 0.0},
             ],
         ))
@@ -3497,9 +3564,9 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
 
     # 9 Rollovers (Tier 3)
     for rid, lid, col, x, y in [
-        ("roll_amp_skill_1",  "lamp_roll_amp_skill_1",  "yellow", 356, 74),
-        ("roll_amp_skill_2",  "lamp_roll_amp_skill_2",  "yellow", 416, 62),
-        ("roll_amp_skill_3",  "lamp_roll_amp_skill_3",  "yellow", 472, 82),
+        ("roll_amp_skill_1",  "lamp_roll_amp_skill_1",  "yellow", 326, 92),
+        ("roll_amp_skill_2",  "lamp_roll_amp_skill_2",  "yellow", 368, 76),
+        ("roll_amp_skill_3",  "lamp_roll_amp_skill_3",  "yellow", 424, 64),
         ("roll_stage_1",      "lamp_roll_stage_1",      "blue",   216, 424),
         ("roll_stage_2",      "lamp_roll_stage_2",      "blue",   286, 408),
         ("roll_stage_3",      "lamp_roll_stage_3",      "blue",   340, 514),
@@ -3552,7 +3619,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": ["lamp_captive_boost"], "order": "simultaneous", "t": 0.0, "hold": 0.22, "fadeOut": 0.18, "color": "cyan"},
             {"flashers": ["flasher_kaiju_top", "flasher_amp_left"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.22, "color": "cyan", "intensity": 0.90, "bloomRadius": 112.0},
             {"fx": "fx_spark_3", "at": [212, 354], "t": 0.0, "seconds": 0.30, "color": "cyan", "scale": [0.7, 1.45]},
-            {"shake": {"t": 0.0, "seconds": 0.16, "amp": 3.4, "freq": 28.0}},
+            {"shake": {"t": 0.0, "seconds": 0.14, "amp": 2.4, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_captive_pick", "t": 0.0},
         ],
     ))
@@ -3566,7 +3633,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": ["group:stage_lights"], "order": "radial", "origin": [182, 524], "t": 0.0, "step": 0.025, "hold": 0.26, "fadeOut": 0.20, "color": "amber"},
             {"flashers": ["flasher_solo_left", "flasher_amp_left"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.24, "color": "amber", "intensity": 0.94, "bloomRadius": 118.0},
             {"fx": "fx_spark_3", "at": [182, 524], "t": 0.0, "seconds": 0.34, "color": "amber", "scale": [0.7, 1.6]},
-            {"shake": {"t": 0.0, "seconds": 0.22, "amp": 5.2, "freq": 28.0}},
+            {"shake": {"t": 0.0, "seconds": 0.16, "amp": 2.8, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_pyro_riser_hit", "t": 0.0},
         ],
     ))
@@ -3589,7 +3656,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": ["lamp_kickback_ready", "lamp_roll_left_outlane", "group:bank_rok"], "order": "bottom_up", "t": 0.0, "step": 0.04, "hold": 0.24, "fadeOut": 0.20, "color": "yellow"},
             {"flashers": ["flasher_solo_left"], "order": "simultaneous", "t": 0.02, "hold": 0.16, "fadeOut": 0.22, "color": "yellow", "intensity": 0.86, "bloomRadius": 94.0},
             {"fx": "fx_spark_3", "at": [64, 840], "t": 0.0, "seconds": 0.34, "color": "yellow", "scale": [0.7, 1.4]},
-            {"shake": {"t": 0.0, "seconds": 0.22, "amp": 4.8, "freq": 28.0}},
+            {"shake": {"t": 0.0, "seconds": 0.18, "amp": 4.6, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_kickback_amp", "t": 0.0},
             _hud(
                 1.15, "AMP KICKBACK!", "FEEDBACK RESCUE!", "SAVED!", "RESCUED!",
@@ -3609,7 +3676,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": ["lamp_kaiju_open", "lamp_shot_kaiju_mouth_arrow", "group:kaiju_charge"], "order": "bottom_up", "t": 0.0, "step": 0.05, "hold": 0.32, "fadeOut": 0.24, "color": "red"},
             {"flashers": ["flasher_kaiju_top", "flasher_roof_left", "flasher_vinyl_top"], "order": "simultaneous", "t": 0.06, "hold": 0.20, "fadeOut": 0.26, "color": "red", "intensity": 0.98, "bloomRadius": 132.0},
             {"fx": "fx_jackpot_ring", "at": [264, 224], "t": 0.04, "seconds": 0.50, "color": "red", "scale": [0.4, 1.9]},
-            {"shake": {"t": 0.06, "seconds": 0.20, "amp": 4.2, "freq": 26.0}},
+            {"shake": {"t": 0.06, "seconds": 0.16, "amp": 2.6, "freq": 2.0, "waveform": "single_recoil_kick"}},
             {"sound": "sfx_kaiju_lock", "t": 0.0},
             {"sound": "sfx_hole_out", "t": 0.62},
         ],

@@ -218,10 +218,10 @@ def build_layout():
         {"id": "roll_left_escape", "type": "rollover", "group": "lower_lanes", "center": [104.0, 744.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_right_funnel", "type": "rollover", "group": "lower_lanes", "center": [598.0, 746.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_right_outlane", "type": "rollover", "group": "lower_lanes", "center": [652.0, 754.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        # Thermometer Sweet-Spot Plunge Gauge Gates (snapped directly onto the C1-smooth plunged ball arc!)
-        {"id": "roll_gauge_low", "type": "rollover", "group": "skill_gauge", "center": [146.0, 152.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_gauge_mid", "type": "rollover", "group": "skill_gauge", "center": [348.0, 66.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_gauge_high", "type": "rollover", "group": "skill_gauge", "center": [684.0, 218.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        # Thermometer Sweet-Spot Plunge Gauge Gates (widened sensor radii, exact sprite centers preserved!)
+        {"id": "roll_gauge_low", "type": "rollover", "group": "skill_gauge", "center": [146.0, 152.0], "radius": 22.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_gauge_mid", "type": "rollover", "group": "skill_gauge", "center": [348.0, 66.0], "radius": 30.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_gauge_high", "type": "rollover", "group": "skill_gauge", "center": [684.0, 218.0], "radius": 30.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     spinners = [

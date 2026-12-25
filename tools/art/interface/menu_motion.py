@@ -1168,7 +1168,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "authorityRule": (
                 "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, "
                 "tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + "
-                "show_overlap_policy.json v2.10) is the authoritative specification for cabinet arch bulbs, "
+                "show_overlap_policy.json v2.11) is the authoritative specification for cabinet arch bulbs, "
                 "neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp "
                 "is the SINGLE authoritative score count-up and digit-pop specification across all tables."
             ),
@@ -1184,10 +1184,10 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
             "twoLineCalloutBanner": {
                 "fallbackOnlyWhenOmittedByTableLayout": True,
-                "canonicalSource": "show_overlap_policy.json v2.10 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+                "canonicalSource": "show_overlap_policy.json v2.11 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
                 "description": (
                     "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. "
-                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.10."
+                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.11."
                 ),
                 "splitThresholdChars": 16,
                 "maxCharsPerLine": 20,
@@ -1529,6 +1529,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "ledTextStyling": _copy.deepcopy(ch_hud["ledTextStyling"]),
         "ledTextSizing": _copy.deepcopy(ch_hud["ledTextSizing"]),
         "cabinetWindow1TitleWrapRule": _copy.deepcopy(ch_hud["cabinetWindow1TitleWrapRule"]),
+        "cameraShakePolicy": _copy.deepcopy(ch["fx"]["cameraShake"]),
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
             "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -1538,6 +1539,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "protectedQueueEvents": _copy.deepcopy(ch_hud["protectedQueueEvents"]),
             "queueOverflowRule": ch_hud["queueOverflowRule"],
             "sameTierArbitrationByTier": _copy.deepcopy(ch_hud["sameTierArbitrationByTier"]),
+            "higherTierPreemptionRule": _copy.deepcopy(ch_hud["higherTierPreemptionRule"]),
+            "tier5MultiballQuietRule": _copy.deepcopy(ch_hud["tier5MultiballQuietRule"]),
             "sameTierReplacementRule": ch_hud["sameTierReplacementRule"],
             "maxQueueWaitSecByTier": _copy.deepcopy(ch_hud["maxQueueWaitSecByTier"]),
             "queueInvalidationRules": _copy.deepcopy(ch_hud["queueInvalidationRules"]),
@@ -1563,11 +1566,11 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 5, "showPriorityTiers": [11, 10, 9], "boardMode": "full_board_takeover",
                     "durationSec": 2.4, "interruptsUpToTier": 5,
-                    "note": "Matches show_overlap_policy.json v2.10 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+                    "note": "Matches show_overlap_policy.json v2.11 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9; waits behind equal Tier 9, preempts lower after readable min hold).",
                     "events": [
                         "game_over", "tilt",
-                        "mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale",
-                        "wizard:end", "wizard:start", "encore:finale",
+                        "mode_start:wizard", "mode_start:encore_finale",
+                        "wizard:end",
                         "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super",
                         "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super",
                     ],
@@ -1575,11 +1578,11 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
                     "durationSec": 2.0, "interruptsUpToTier": 4,
-                    "note": "Matches show_overlap_policy.json v2.10 major_event (8) and feature_event (7). Equal-tier incoming replaces active after 0.45 s; protected end-of-ball bonus (2.2 s) ALWAYS finishes before shoot_again or game_over.",
+                    "note": "Matches show_overlap_policy.json v2.11 major_event (8) and feature_event (7). Equal tier waits until active finishes; strictly higher preempts after readable min hold (0.75 s wide / 1.35 s phone); protected bonus ALWAYS finishes before shoot_again or game_over.",
                     "events": [
-                        "multiball_start", "multiball_start:*", "extra_ball", "combo:grand",
+                        "multiball_start:*", "extra_ball", "combo:grand",
                         "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation",
-                        "encore:chant", "encore:start", "band:full", "wizard:victory", "wizard:lit",
+                        "encore:chant", "band:full", "wizard:victory", "wizard:lit",
                         "jackpot", "jackpot:*", "mode_complete", "mode_complete:*",
                         "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again",
                         "bonus", "bonus:*", "batch:royal_blend", "band:solo_complete",
@@ -1588,7 +1591,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
                     "durationSec": 1.6, "interruptsUpToTier": 3,
-                    "note": "Matches show_overlap_policy.json v2.10 mode_and_lock (6). Equal Tier 6 replaces after 0.35 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
+                    "note": "Matches show_overlap_policy.json v2.11 mode_and_lock (6). Equal Tier 6 waits until active finishes; strictly higher preempts after 0.70 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
                     "events": [
                         "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
                         "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*",
@@ -1599,7 +1602,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
                     "durationSec": 1.3, "interruptsUpToTier": 2,
-                    "note": "Matches show_overlap_policy.json v2.10 progression_step (5); equal Tier 5 replaces after 0.35 s, max queue wait 1.0 s with same-family collapse.",
+                    "note": "Matches show_overlap_policy.json v2.11 progression_step (5); equal Tier 5 waits until active finishes (zero sub-0.6 s cuts), suppressed on HUD during active multiball/wizard per tier5MultiballQuietRule, max queue wait 1.0 s with same-family collapse.",
                     "events": [
                         "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
                         "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*",

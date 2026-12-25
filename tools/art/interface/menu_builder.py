@@ -46,9 +46,9 @@ HOW_TO_PAGES = [
         "LEFT HALF OF THE SCREEN: LEFT FLIPPER. RIGHT HALF: RIGHT FLIPPER.\n\n"
         "HOLD LAUNCH TO PULL THE PLUNGER; LET GO TO SHOOT. A LONGER PULL SHOOTS HARDER.\n\n"
         "SIDE NUDGE BUTTONS SHOVE LEFT OR RIGHT; CENTER NUDGE PUSHES UP. TWO QUICK NUDGES WARN; THREE TILT. FLIPPERS ALSO MOVE TOP LIT LANES.",
-        "[Z] AND [SLASH]: FLIPPERS. [SPACE]: HOLD TO PULL PLUNGER, LET GO TO SHOOT.\n\n"
-        "[X] AND [DOT]: NUDGE LEFT AND RIGHT. [UP]: NUDGE UP. TWO QUICK NUDGES WARN; THREE TILT.\n\n"
-        "[F2] NEW GAME. [ESC], [P] OR [F3]: PAUSE / RESUME. [F1] ABOUT. [M] SOUND. [N] MUSIC. [T] TABLES. [F4] FULL SCREEN.",
+        "[Z], [/] OR LEFT/RIGHT SHIFT: FLIPPERS. [SPACE]: HOLD TO PULL PLUNGER, LET GO TO SHOOT.\n\n"
+        "[X] AND [.]: NUDGE LEFT AND RIGHT. [UP]: NUDGE UP. TWO QUICK NUDGES WARN; THREE TILT.\n\n"
+        "[F2] PLAY. [ESC], [P] OR [F3]: PAUSE / RESUME. [F1] ABOUT. [M] SOUND. [N] MUSIC. [T] NEXT. [F4]/[F11] FULL SCREEN.",
     ),
     (
         "THE SHOTS",
@@ -2379,7 +2379,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     for cnt in (4, 5, 6):
         x0_cnt = ix + (iw - (p6_sz * cnt + p6_gap * (cnt - 1))) / 2.0
         pip_centers_by_count[str(cnt)] = [_r2(x0_cnt + k * (p6_sz + p6_gap) + p6_sz / 2.0) for k in range(cnt)]
-    for pi in range(5):
+    for pi in range(6):
         x_by_cnt_pt = {}
         x_by_cnt_px = {}
         for cnt in (4, 5, 6):
@@ -2388,8 +2388,9 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 xp_c = x0_cnt + pi * (p6_sz + p6_gap)
                 x_by_cnt_pt[str(cnt)] = _r2(xp_c)
                 x_by_cnt_px[str(cnt)] = int(round(xp_c * sc))
+        default_x = x_by_cnt_pt.get("5", x_by_cnt_pt["6"])
         htp_els.append(_mk_static_el(f"howto_pip_{pi}", "jewel_indicator", "export/hud_jewels.png",
-                                     p5_x0 + pi * (p6_sz + p6_gap), p6_y, p6_sz, p6_sz, sc,
+                                     default_x, p6_y, p6_sz, p6_sz, sc,
                                      extra={"frameIndex": 1 if pi == 0 else 0,
                                             "visibleWhen": f"pageCount > {pi}",
                                             "dynamicCountFromTablePages": True,
@@ -2397,11 +2398,12 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                             "xByPageCountPt": x_by_cnt_pt,
                                             "xByPageCountPx": x_by_cnt_px}))
 
-    # Bottom navigation row: [<] [BACK] [>] plus [SHOW TOUCH GUIDE] on touch OR 2-line [DESKTOP KEYS BAR] teaching ALL 12 Mac keys!
+    # Bottom navigation row: [<] [BACK] [>] plus [SHOW TOUCH GUIDE] on touch OR enlarged 12.5 pt [DESKTOP KEYS BAR] on Mac/Linux (plus conditional iPad external-keyboard bar on Pages 2..N)!
     nav_sz_h = 44.0 if is_compact else 48.0
     nav_y = iy + ih - nav_sz_h
-    guide_h = 44.0 if not kb else 72.0
+    guide_h = 44.0 if not kb else 88.0
     guide_y = nav_y - (guide_h + 6.0)
+    ipad_kb_bar_spec = None
     if not kb:
         gw = min(iw, 310.0)
         htp_els.append(_mk_button_el("btn_touch_guide", "btn_play", ix + (iw - gw) / 2.0, guide_y, gw, guide_h, sc,
@@ -2409,24 +2411,54 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      "normal", (255, 246, 180), font_size_pt=11.5 if is_compact else 13.5,
                                      voiceover="SHOW INTERACTIVE TOUCH CONTROLS GUIDE.",
                                      action={"type": "push_screen", "target": "touch_guide"}))
+        if is_ipad:
+            if is_wide:
+                ipad_kb_h = 62.0
+                ipad_kb_y = nav_y - (ipad_kb_h + 6.0)
+                ipad_kb_slots = [
+                    _mk_text([ix + iw * 0.085, ipad_kb_y + ipad_kb_h * 0.36, iw * 0.83, ipad_kb_h * 0.28], sc,
+                             "body_ice", 12.5,
+                             "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+                             "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+                             "center", (255, 236, 145)),
+                ]
+            else:
+                ipad_kb_h = 84.0 if uw >= 680.0 else 72.0
+                ipad_kb_y = nav_y - (ipad_kb_h + 6.0)
+                ik_fs = 12.5 if uw >= 680.0 else 10.5
+                ipad_kb_slots = [
+                    _mk_text([ix + iw * 0.085, ipad_kb_y + ipad_kb_h * 0.33, iw * 0.83, ipad_kb_h * 0.17], sc,
+                             "body_ice", ik_fs,
+                             "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+                             "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH", "center", (255, 236, 145)),
+                    _mk_text([ix + iw * 0.085, ipad_kb_y + ipad_kb_h * 0.51, iw * 0.83, ipad_kb_h * 0.17], sc,
+                             "body_ice", ik_fs,
+                             "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+                             "[X][.][UP] NUDGE  -  [ESC/P] PAUSE", "center", (175, 238, 255)),
+                ]
+            ipad_kb_bar_spec = _mk_static_el("howto_ipad_keyboard_bar", "marquee", "export/marquee_bar.png",
+                                             ix, ipad_kb_y, iw, ipad_kb_h, sc, ipad_kb_slots,
+                                             extra={"visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+                                                    "mutuallyExclusiveWith": "btn_touch_guide",
+                                                    "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."})
     else:
-        kb_line1 = "[Z][SLASH] FLIP  -  [X][DOT][UP] NUDGE  -  [SPACE] LAUNCH  -  [ESC] PAUSE"
-        kb_line2_single = "[F1] ABOUT  -  [F2] PLAY  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC"
-        kb_line2_multi = "[F1] ABOUT  -  [F2] PLAY  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC  -  [T] NEXT"
-        kb_line2_pause_single = "[F1] ABOUT  -  [ESC] BACK TO PAUSE  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC"
-        kb_line2_pause_multi = "[F1] ABOUT  -  [ESC] BACK TO PAUSE  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC  -  [T] NEXT"
+        kb_line1 = "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE"
+        kb_line2_single = "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC"
+        kb_line2_multi = "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T]/[] TAB"
+        kb_line2_pause_single = "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC"
+        kb_line2_pause_multi = "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [] TABS"
         htp_els.append(_mk_static_el("howto_desktop_keys_bar", "marquee", "export/marquee_bar.png", ix, guide_y, iw, guide_h, sc, [
-            _mk_text([ix + iw * 0.06, guide_y + guide_h * 0.34, iw * 0.88, guide_h * 0.16], sc,
-                     "body_ice", 9.8, kb_line1, kb_line1, "center", (255, 236, 145)),
-            _mk_text([ix + iw * 0.06, guide_y + guide_h * 0.51, iw * 0.88, guide_h * 0.16], sc,
-                     "body_ice", 9.8, kb_line2_single, kb_line2_pause_multi, "center", (175, 238, 255)),
+            _mk_text([ix + iw * 0.085, guide_y + guide_h * 0.335, iw * 0.83, guide_h * 0.165], sc,
+                     "body_ice", 12.5, kb_line1, kb_line1, "center", (255, 236, 145)),
+            _mk_text([ix + iw * 0.085, guide_y + guide_h * 0.505, iw * 0.83, guide_h * 0.165], sc,
+                     "body_ice", 12.5, kb_line2_single, kb_line2_multi, "center", (175, 238, 255)),
         ], extra={"alwaysVisibleOnDesktop": True,
                   "textLine2SingleTable": kb_line2_single,
                   "textLine2MultiTable": kb_line2_multi,
                   "textLine2FromPauseSingle": kb_line2_pause_single,
                   "textLine2FromPauseMulti": kb_line2_pause_multi,
                   "f2FromPauseRule": "disabled_noop_cannot_overwrite_live_game",
-                  "voiceOverLabel": "DESKTOP KEYBOARD CONTROLS: Z AND SLASH TO FLIP, X, DOT, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE, F1 ABOUT, F2 PLAY FROM MAIN MENU, F4 FULLSCREEN, M SOUND, N MUSIC."}))
+                  "voiceOverLabel": "DESKTOP KEYBOARD CONTROLS: Z, SLASH, OR LEFT AND RIGHT SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE, F1 ABOUT, F2 PLAY FROM MAIN MENU, F4 OR F11 FULLSCREEN, M SOUND, N MUSIC, T NEXT TABLE, LEFT AND RIGHT BRACKETS SWITCH TABLE TABS."}))
 
     htp_els.append(_mk_icon_el("btn_prev_page", "prev", ix, nav_y, nav_sz_h, sc,
                                ux0, uy0, ux1, uy1, W, H, is_ipad, 4, "normal", "PREVIOUS PAGE",
@@ -2489,13 +2521,15 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         "pageCountByTable": {
             "flight_academy": 6,
             "abyss_carnival": 5,
-            "molten_sugar_kingdom": 5,
-            "neon_monster_jam": 5,
+            "molten_sugar_kingdom": 6,
+            "neon_monster_jam": 6,
         },
         "pagePipCentersByCountPt": pip_centers_by_count,
         "pagePipsRule": "Show exactly N = len(activeTable.pages) pips dynamically from each table's howToPlay array (hide howto_pip_i for i >= N), placing each visible pip at its precomputed centered xByPageCountPt[str(N)] (0.00 pt off-center for 4, 5, or 6 pages across all 12 devices!).",
         "elements": htp_els,
     }
+    if ipad_kb_bar_spec is not None:
+        screens["how_to_play"]["ipadExternalKeyboardBar"] = ipad_kb_bar_spec
 
     # =========================================================================
     # 7. TOUCH GUIDE (`touch_guide`) — Computed dynamically from live gameplay controls!
@@ -3474,7 +3508,7 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
 
     for el in screen_spec["elements"]:
         kind = el["kind"]
-        if el.get("visibleWhen") == "scoreCount == 0":
+        if el.get("visibleWhen") in ("scoreCount == 0", "pageCount > 5", "hasExternalKeyboard && pageIndex >= 1"):
             continue
         if screen_key in ("high_scores", "about_scores") and el.get("visibleWhen") == "table.supportsRanks == true":
             # Active launch tables (Abyss Carnival, Molten Sugar Kingdom, Voltage Fang Festival) are rank-free: show Trophy on #1 only!
@@ -3741,7 +3775,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.22"
+    ui_doc["schemaVersion"] = "5.23"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -4539,15 +4573,21 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         "defaultTableFromTitleOrTableSelect": "currently_selected_carousel_table_else_first_bundled_table",
         "titleMaxChars": 28,
         "bodyMaxChars": 369,
-        "desktopTextFallbackRule": "On Mac/Linux, for EVERY bundled table, render page.textDesktop when present else page.text, and ALWAYS display the 2-line howto_desktop_keys_bar. On touch devices, render page.textTouch when present else page.text, and show btn_touch_guide on Page 1.",
+        "desktopTextFallbackRule": "On Mac/Linux, for EVERY bundled table, render page.textDesktop when present else page.text (Page 1 teaches full 16 pt gameplay keyboard controls on every table), and ALWAYS display the 12.5 pt 2-line howto_desktop_keys_bar. On touch devices without a hardware keyboard, render page.textTouch when present else page.text, and show btn_touch_guide on Page 1.",
+        "ipadExternalKeyboardRule": {
+            "enabled": True,
+            "detectSignal": "hasExternalKeyboard (e.g. iPadOS GCKeyboard.coalesced != nil)",
+            "whenConnected": "When an external hardware keyboard is connected on an iPad: (1) render page.textDesktop when present (so Page 1 teaches Z, /, LEFT/RIGHT SHIFT, SPACE, X, ., UP, ESC/P/F3 at full 15-17.5 pt right in the body), (2) keep btn_touch_guide visible on Page 1 so touch remains discoverable, and (3) on Pages 2..N (where btn_touch_guide is hidden) display howto_ipad_keyboard_bar from menuScreens.<device>.how_to_play.ipadExternalKeyboardBar (also indexed in keyboardBarByDevicePt; 12.5 pt on full iPad / 10.5 pt in Split View, omitting desktop-only F4/F11) in the bottom guide slot.",
+            "whenDisconnected": "Standard touch behavior: render page.textTouch / page.text, show btn_touch_guide on Page 1, hide howto_ipad_keyboard_bar.",
+        },
         "desktopKeysContextRule": {
-            "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T] NEXT when N == 1).",
-            "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK TO PAUSE.",
+            "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T]/[] TAB when N == 1).",
+            "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK (showing [] TABS when N >= 2).",
         },
         "paragraphSpacingRule": "Render explicit blank-line paragraph gaps (\\n\\n) at 0.65x line height; for single-paragraph pack table pages over 180 chars without explicit blank lines, insert a clean 0.50x visual break every 2 sentences so topics scan effortlessly on phones.",
         "howToPlayDeviceNeutralRule": {
-            "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE).",
-            "deviceSplit": "Touch devices (iPhone, iPhone Duo, iPad) show touch-control instructions only (never Mac keyboard shortcuts); desktop Mac/Linux shows keyboard instructions in the dedicated keycap bar ([Z][SLASH] FLIP  -  [X][DOT][UP] NUDGE  -  [SPACE] LAUNCH  -  [ESC] PAUSE) and never touch-button references.",
+            "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE). Use literal [/] and [.] keycap notation everywhere (never SLASH or DOT).",
+            "deviceSplit": "Touch devices without an external keyboard show touch-control instructions only; desktop Mac/Linux shows full 16 pt keyboard controls on Page 1 plus the 12.5 pt keycap bar ([Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE); iPads with a connected hardware keyboard dynamically follow ipadExternalKeyboardRule.",
         },
         "keyboardSwitching": {"switchTable": ["[", "]"], "turnPage": ["Left", "Right"], "focusTabBar": "Up/Down/Tab"},
     }
@@ -4575,7 +4615,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "move": ["Up", "Down", "Left", "Right", "Tab"],
             "activate": ["Enter", "Space"],
             "backOrClose": ["Escape", "Backspace"],
-            "shortcuts": {"about": "F1", "quickPlay": "F2", "fullScreen": "F4", "toggleSound": "M", "toggleMusic": "N", "tableSelect": "T"},
+            "shortcuts": {"about": "F1", "quickPlay": "F2", "fullScreen": "F4", "fullScreenAlt": "F11", "toggleSound": "M", "toggleMusic": "N", "tableSelect": "T", "howToTablePrev": "[", "howToTableNext": "]"},
         },
         "titleRootKeys": {
             "escape": "Dismiss inline error_banner if visible; otherwise no-op on root title (never quits the app).",
@@ -4600,7 +4640,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "pauseOrResume": ["Escape", "P", "F3"],
             "newGameImmediate": ["F2"],
             "about": ["F1"],
-            "fullScreen": ["F4"],
+            "fullScreen": ["F4", "F11"],
             "toggleSound": ["M"],
             "toggleMusic": ["N"],
         },
@@ -5313,10 +5353,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "howtoBodyLineHeightPt": bt["lineHeightPt"],
         }
 
+    ipad_kb_bars_by_device = {}
     for sname, w_pt, h_pt, sc, safe, is_ipad, kb in SCREEN_DEFS:
         menu_screens[sname] = solve_all_menu_screens_for_device(
             sname, w_pt, h_pt, sc, safe, is_ipad, kb, gameplay_layout=ui_doc["layouts"].get(sname)
         )
+        if "ipadExternalKeyboardBar" in menu_screens[sname]["how_to_play"]:
+            ipad_kb_bars_by_device[sname] = menu_screens[sname]["how_to_play"]["ipadExternalKeyboardBar"]
         solo_layout_by_device[sname] = _compute_solo_layout_for_device(sname, menu_screens[sname]["title"], ui_doc["layouts"][sname])
         solo_high_scores_by_device[sname] = _compute_solo_high_scores_for_device(sname, menu_screens[sname]["high_scores"], ui_doc["layouts"][sname])
         solo_how_to_play_by_device[sname] = _compute_solo_how_to_play_for_device(sname, menu_screens[sname]["how_to_play"], ui_doc["layouts"][sname])
@@ -5327,6 +5370,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "pipCenterXPt": mpi["pipCenterXPt"],
             "pipYPt": mpi["pipYPt"],
         }
+    ui_doc["howToPlayPolicy"]["ipadExternalKeyboardRule"]["keyboardBarByDevicePt"] = ipad_kb_bars_by_device
     n1_cfg["soloLayoutByDevicePt"] = solo_layout_by_device
     n1_tabs_cfg["soloHighScoresByDevicePt"] = solo_high_scores_by_device
     n1_tabs_cfg["soloHowToPlayByDevicePt"] = solo_how_to_play_by_device

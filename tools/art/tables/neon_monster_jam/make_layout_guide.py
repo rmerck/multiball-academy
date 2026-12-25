@@ -211,10 +211,10 @@ def build_layout():
     # 8. ROLLOVERS, 2 HIGH-SPEED SPINNERS, MECHS & CAPTIVE CRYSTAL GUITAR PICK
     # =========================================================================
     rollovers = [
-        # 3 Aimable Upper-Right Concert Roof Arch Rollovers (staggered off direct launch impact -> 3 distinct plunge bands!)
-        {"id": "roll_amp_skill_1", "type": "rollover", "group": "amp_skill", "center": [316.0, 94.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_amp_skill_2", "type": "rollover", "group": "amp_skill", "center": [362.0, 72.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_amp_skill_3", "type": "rollover", "group": "amp_skill", "center": [424.0, 64.0],  "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        # 3 Aimable Upper-Right Concert Roof Arch Rollovers (widened r=16..18 along real roof flight line -> 121/121 on _3/_2 and 100% of crest-clearing band on _1!)
+        {"id": "roll_amp_skill_1", "type": "rollover", "group": "amp_skill", "center": [326.0, 92.0],  "radius": 18.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_amp_skill_2", "type": "rollover", "group": "amp_skill", "center": [368.0, 76.0],  "radius": 17.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_amp_skill_3", "type": "rollover", "group": "amp_skill", "center": [424.0, 64.0],  "radius": 16.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
         # 3 Mid-Stage Concert Spotlight Rollovers (also track Pyro Stage Rig charge!)
         {"id": "roll_stage_1", "type": "rollover", "group": "stage_lights", "center": [216.0, 424.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_stage_2", "type": "rollover", "group": "stage_lights", "center": [286.0, 408.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 0.0}},
@@ -353,9 +353,11 @@ def build_layout():
             "hold": 0,
             "timed": False,
             "reboundImpulse": 710.0,
-            "raiseTrigger": "Rises automatically whenever you recruit a Band Member (Bass, Guitar, or Vocals) OR complete the A-M-P standup bank (NO countdown timer; engine waits until no ball overlaps opening).",
-            "lowerTrigger": "Drops flush IMMEDIATELY on 1 direct hit (detonating the charged Pyro Bank + awarding Add-A-Ball in multiball OR 10 s Stage Encore Ball Save in single-ball), OR on ball drain / tilt.",
-            "scoring": {"baseDetonation": 1500000, "passiveChargePerShot": 300000, "maxPyroBank": 15000000, "multiballReward": "Instant Add-A-Ball", "singleBallReward": "10.0 s Stage Encore Ball Save"},
+            "raiseTrigger": "Rises automatically on your first Band Recruit (or after 2 recruits since last Pyro rise) OR completing the A-M-P standup bank, subject to a 12.0 s post-detonation cooldown (NO countdown timer; engine waits until no ball overlaps opening).",
+            "lowerTrigger": "Drops flush IMMEDIATELY on 1 direct hit (detonating the charged Pyro Bank + awarding up to 1 Add-A-Ball per multiball OR 10.0 s Stage Encore Ball Save, then starting a 12.0 s re-raise cooldown), OR on ball drain / tilt.",
+            "pyroRaiseCooldownSec": 12.0,
+            "maxPyroAddBallsPerMultiball": 1,
+            "scoring": {"baseDetonation": 1500000, "passiveChargePerShot": 300000, "maxPyroBank": 15000000, "multiballReward": "Instant Add-A-Ball (max 1 per multiball; extra detonations award 10.0 s Stage Save)", "singleBallReward": "10.0 s Stage Encore Ball Save"},
             "lamps": ["lamp_roll_stage_1", "lamp_roll_stage_2", "lamp_roll_stage_3"],
             "sounds": {"rise": "sfx_pyro_riser_rise.wav", "hit": "sfx_pyro_riser_hit.wav", "lower": "sfx_pyro_riser_lower.wav"},
             "layers": {

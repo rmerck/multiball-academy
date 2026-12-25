@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.22",
+  "schemaVersion": "5.23",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -45080,8 +45080,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -45644,6 +45644,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              229.5,
+              263.82,
+              11.0,
+              11.0
+            ],
+            "drawRectPx": [
+              459,
+              528,
+              22,
+              22
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 229.5
+            },
+            "xByPageCountPx": {
+              "6": 459
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -45886,7 +45914,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -57354,8 +57382,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -57918,6 +57946,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              251.5,
+              343.2,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              754,
+              1030,
+              45,
+              45
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 251.5
+            },
+            "xByPageCountPx": {
+              "6": 754
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -58160,7 +58216,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -69671,8 +69727,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -70119,7 +70175,7 @@
               15.0
             ],
             "drawRectPx": [
-              505,
+              506,
               1051,
               45,
               45
@@ -70183,7 +70239,7 @@
               15.0
             ],
             "drawRectPx": [
-              655,
+              656,
               1051,
               45,
               45
@@ -70232,6 +70288,34 @@
             "xByPageCountPx": {
               "5": 730,
               "6": 693
+            }
+          },
+          {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              256.0,
+              350.33,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              768,
+              1051,
+              45,
+              45
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 256.0
+            },
+            "xByPageCountPx": {
+              "6": 768
             }
           },
           {
@@ -70477,7 +70561,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -81988,8 +82072,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -82404,7 +82488,7 @@
               15.0
             ],
             "drawRectPx": [
-              487,
+              488,
               1105,
               45,
               45
@@ -82468,7 +82552,7 @@
               15.0
             ],
             "drawRectPx": [
-              637,
+              638,
               1105,
               45,
               45
@@ -82549,6 +82633,34 @@
             "xByPageCountPx": {
               "5": 788,
               "6": 750
+            }
+          },
+          {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              275.0,
+              368.18,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              825,
+              1105,
+              45,
+              45
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 275.0
+            },
+            "xByPageCountPx": {
+              "6": 825
             }
           },
           {
@@ -82794,7 +82906,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -94305,8 +94417,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -94869,6 +94981,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              233.0,
+              243.17,
+              11.0,
+              11.0
+            ],
+            "drawRectPx": [
+              699,
+              729,
+              33,
+              33
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 233.0
+            },
+            "xByPageCountPx": {
+              "6": 699
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -95111,7 +95251,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -106571,8 +106711,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -107135,6 +107275,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              774.5,
+              261.81,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              2324,
+              785,
+              45,
+              45
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 774.5
+            },
+            "xByPageCountPx": {
+              "6": 2324
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -107377,7 +107545,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -118841,8 +119009,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -119405,6 +119573,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              472.0,
+              437.6,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              944,
+              875,
+              30,
+              30
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 472.0
+            },
+            "xByPageCountPx": {
+              "6": 944
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -119647,7 +119843,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -119663,7 +119859,83 @@
             "firstPageTouchOnlyButton": "btn_touch_guide",
             "voiceOverLabel": "{pageBodyText}"
           }
-        ]
+        ],
+        "ipadExternalKeyboardBar": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            161.4,
+            828.6,
+            511.2,
+            84.0
+          ],
+          "drawRectPx": [
+            323,
+            1657,
+            1022,
+            168
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                204.85,
+                856.32,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                410,
+                1713,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "longestText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "maxChars": 36
+            },
+            {
+              "rectPt": [
+                204.85,
+                871.44,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                410,
+                1743,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                175,
+                238,
+                255
+              ],
+              "sampleText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "longestText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "maxChars": 34
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        }
       },
       "touch_guide": {
         "screenId": "touch_guide",
@@ -131000,8 +131272,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -131564,6 +131836,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              652.0,
+              349.25,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              1304,
+              698,
+              30,
+              30
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 652.0
+            },
+            "xByPageCountPx": {
+              "6": 1304
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -131806,7 +132106,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -131822,7 +132122,56 @@
             "firstPageTouchOnlyButton": "btn_touch_guide",
             "voiceOverLabel": "{pageBodyText}"
           }
-        ]
+        ],
+        "ipadExternalKeyboardBar": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            255.3,
+            537.35,
+            683.4,
+            62.0
+          ],
+          "drawRectPx": [
+            511,
+            1075,
+            1367,
+            124
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                313.39,
+                559.67,
+                567.22,
+                17.36
+              ],
+              "rectPx": [
+                627,
+                1119,
+                1134,
+                35
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "longestText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "maxChars": 69
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        }
       },
       "touch_guide": {
         "screenId": "touch_guide",
@@ -143083,8 +143432,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -143647,6 +143996,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              567.0,
+              523.6,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              1134,
+              1047,
+              30,
+              30
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 567.0
+            },
+            "xByPageCountPx": {
+              "6": 1134
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -143889,7 +144266,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -143905,7 +144282,83 @@
             "firstPageTouchOnlyButton": "btn_touch_guide",
             "voiceOverLabel": "{pageBodyText}"
           }
-        ]
+        ],
+        "ipadExternalKeyboardBar": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            256.4,
+            914.6,
+            511.2,
+            84.0
+          ],
+          "drawRectPx": [
+            513,
+            1829,
+            1022,
+            168
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                299.85,
+                942.32,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                600,
+                1885,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "longestText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "maxChars": 36
+            },
+            {
+              "rectPt": [
+                299.85,
+                957.44,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                600,
+                1915,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                175,
+                238,
+                255
+              ],
+              "sampleText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "longestText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "maxChars": 34
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        }
       },
       "touch_guide": {
         "screenId": "touch_guide",
@@ -155242,8 +155695,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -155806,6 +156259,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              738.0,
+              425.2,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              1476,
+              850,
+              30,
+              30
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 738.0
+            },
+            "xByPageCountPx": {
+              "6": 1476
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -156048,7 +156529,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -156064,7 +156545,56 @@
             "firstPageTouchOnlyButton": "btn_touch_guide",
             "voiceOverLabel": "{pageBodyText}"
           }
-        ]
+        ],
+        "ipadExternalKeyboardBar": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            341.3,
+            656.4,
+            683.4,
+            62.0
+          ],
+          "drawRectPx": [
+            683,
+            1313,
+            1367,
+            124
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                399.39,
+                678.72,
+                567.22,
+                17.36
+              ],
+              "rectPx": [
+                799,
+                1357,
+                1134,
+                35
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "longestText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "maxChars": 69
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        }
       },
       "touch_guide": {
         "screenId": "touch_guide",
@@ -167445,8 +167975,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -168009,6 +168539,34 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              308.5,
+              356.08,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              617,
+              712,
+              30,
+              30
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 308.5
+            },
+            "xByPageCountPx": {
+              "6": 617
+            }
+          },
+          {
             "id": "btn_touch_guide",
             "kind": "button",
             "buttonFamily": "btn_play",
@@ -168251,7 +168809,7 @@
                   248,
                   255
                 ],
-                "sampleText": "HOLD BOTTOM SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "HOLD SIDES TO FLIP - HOLD LAUNCH TO PLUNGE - TAP NUDGE TO SHAKE.\n\nLEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -168267,7 +168825,83 @@
             "firstPageTouchOnlyButton": "btn_touch_guide",
             "voiceOverLabel": "{pageBodyText}"
           }
-        ]
+        ],
+        "ipadExternalKeyboardBar": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            82.51,
+            750.98,
+            341.97,
+            72.0
+          ],
+          "drawRectPx": [
+            165,
+            1502,
+            684,
+            144
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                111.58,
+                774.74,
+                283.84,
+                12.24
+              ],
+              "rectPx": [
+                223,
+                1549,
+                568,
+                24
+              ],
+              "font": "body_ice",
+              "fontSizePt": 10.5,
+              "lineHeightPt": 13.86,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "longestText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "maxChars": 36
+            },
+            {
+              "rectPt": [
+                111.58,
+                787.7,
+                283.84,
+                12.24
+              ],
+              "rectPx": [
+                223,
+                1575,
+                568,
+                24
+              ],
+              "font": "body_ice",
+              "fontSizePt": 10.5,
+              "lineHeightPt": 13.86,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                175,
+                238,
+                255
+              ],
+              "sampleText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "longestText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "maxChars": 34
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        }
       },
       "touch_guide": {
         "screenId": "touch_guide",
@@ -179462,8 +180096,8 @@
         "pageCountByTable": {
           "flight_academy": 6,
           "abyss_carnival": 5,
-          "molten_sugar_kingdom": 5,
-          "neon_monster_jam": 5
+          "molten_sugar_kingdom": 6,
+          "neon_monster_jam": 6
         },
         "pagePipCentersByCountPt": {
           "4": [
@@ -180026,38 +180660,66 @@
             }
           },
           {
+            "id": "howto_pip_5",
+            "kind": "jewel_indicator",
+            "asset": "export/hud_jewels.png",
+            "drawRectPt": [
+              695.0,
+              391.2,
+              15.0,
+              15.0
+            ],
+            "drawRectPx": [
+              695,
+              391,
+              15,
+              15
+            ],
+            "textSlots": [],
+            "frameIndex": 0,
+            "visibleWhen": "pageCount > 5",
+            "dynamicCountFromTablePages": true,
+            "recenterOnPageCountChange": true,
+            "xByPageCountPt": {
+              "6": 695.0
+            },
+            "xByPageCountPx": {
+              "6": 695
+            }
+          },
+          {
             "id": "howto_desktop_keys_bar",
             "kind": "marquee",
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               298.3,
-              612.4,
+              596.4,
               683.4,
-              72.0
+              88.0
             ],
             "drawRectPx": [
               298,
-              612,
+              596,
               683,
-              72
+              88
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  339.3,
-                  636.88,
-                  601.39,
-                  11.52
+                  356.39,
+                  625.88,
+                  567.22,
+                  14.52
                 ],
                 "rectPx": [
-                  339,
-                  637,
-                  601,
-                  12
+                  356,
+                  626,
+                  567,
+                  15
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 12.5,
+                "lineHeightPt": 16.5,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -180065,26 +180727,26 @@
                   236,
                   145
                 ],
-                "sampleText": "[Z][SLASH] FLIP  -  [X][DOT][UP] NUDGE  -  [SPACE] LAUNCH  -  [ESC] PAUSE",
-                "longestText": "[Z][SLASH] FLIP  -  [X][DOT][UP] NUDGE  -  [SPACE] LAUNCH  -  [ESC] PAUSE",
-                "maxChars": 73
+                "sampleText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE",
+                "longestText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE",
+                "maxChars": 72
               },
               {
                 "rectPt": [
-                  339.3,
-                  649.12,
-                  601.39,
-                  11.52
+                  356.39,
+                  640.84,
+                  567.22,
+                  14.52
                 ],
                 "rectPx": [
-                  339,
-                  649,
-                  601,
-                  12
+                  356,
+                  641,
+                  567,
+                  15
                 ],
                 "font": "body_ice",
-                "fontSizePt": 9.8,
-                "lineHeightPt": 12.94,
+                "fontSizePt": 12.5,
+                "lineHeightPt": 16.5,
                 "align": "center",
                 "wrap": false,
                 "colorRgb": [
@@ -180092,18 +180754,18 @@
                   238,
                   255
                 ],
-                "sampleText": "[F1] ABOUT  -  [F2] PLAY  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC",
-                "longestText": "[F1] ABOUT  -  [ESC] BACK TO PAUSE  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC  -  [T] NEXT",
-                "maxChars": 89
+                "sampleText": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC",
+                "longestText": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T]/[] TAB",
+                "maxChars": 75
               }
             ],
             "alwaysVisibleOnDesktop": true,
-            "textLine2SingleTable": "[F1] ABOUT  -  [F2] PLAY  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC",
-            "textLine2MultiTable": "[F1] ABOUT  -  [F2] PLAY  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC  -  [T] NEXT",
-            "textLine2FromPauseSingle": "[F1] ABOUT  -  [ESC] BACK TO PAUSE  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC",
-            "textLine2FromPauseMulti": "[F1] ABOUT  -  [ESC] BACK TO PAUSE  -  [F4] FULL  -  [M] SOUND  -  [N] MUSIC  -  [T] NEXT",
+            "textLine2SingleTable": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC",
+            "textLine2MultiTable": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T]/[] TAB",
+            "textLine2FromPauseSingle": "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC",
+            "textLine2FromPauseMulti": "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [] TABS",
             "f2FromPauseRule": "disabled_noop_cannot_overwrite_live_game",
-            "voiceOverLabel": "DESKTOP KEYBOARD CONTROLS: Z AND SLASH TO FLIP, X, DOT, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE, F1 ABOUT, F2 PLAY FROM MAIN MENU, F4 FULLSCREEN, M SOUND, N MUSIC."
+            "voiceOverLabel": "DESKTOP KEYBOARD CONTROLS: Z, SLASH, OR LEFT AND RIGHT SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE, F1 ABOUT, F2 PLAY FROM MAIN MENU, F4 OR F11 FULLSCREEN, M SOUND, N MUSIC, T NEXT TABLE, LEFT AND RIGHT BRACKETS SWITCH TABLE TABS."
           },
           {
             "id": "btn_prev_page",
@@ -180251,13 +180913,13 @@
               302.3,
               414.2,
               675.4,
-              190.2
+              174.2
             ],
             "drawRectPx": [
               302,
               414,
               675,
-              190
+              174
             ],
             "textSlots": [
               {
@@ -180265,13 +180927,13 @@
                   302.3,
                   414.2,
                   675.4,
-                  190.2
+                  174.2
                 ],
                 "rectPx": [
                   302,
                   414,
                   675,
-                  190
+                  174
                 ],
                 "font": "body_ice",
                 "fontSizePt": 16.0,
@@ -180283,7 +180945,7 @@
                   248,
                   255
                 ],
-                "sampleText": "LEFT FLIP ALSO FIRES THE UPPER-LEFT COMBO FLIPPER.\n\nPLUNGE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT TOP T-I-C-K LANE, OR FULL BLAST INTO A RAMP IN 5S.\n\nNUDGE SAVES CLOSE DRAINS - 2 WARNINGS BEFORE TILT.",
+                "sampleText": "FLIP: Z, / OR LEFT/RIGHT SHIFT (LEFT ALSO FIRES UPPER-LEFT FLIPPER).\n\nLAUNCH: HOLD & RELEASE SPACE. NUDGE: X, . OR UP (2 WARNINGS BEFORE TILT). PAUSE: ESC, P OR F3.\n\nSKILL SHOTS: SOFT PULL FOR 10S DOUBLE COASTER, FLIP-STEERED LIT T-I-C-K, OR FULL ORBIT INTO A RAMP IN 5S.",
                 "longestText": "KNOCK DOWN ALL THREE J-A-W DROP TARGETS TO OPEN THE ANGLERFISH MAW AND LIGHT BALL LOCK. LOCK THREE BALLS TO UNLEASH THE MAW MULTIBALL! SHOOT LIT RAMPS AND ORBITS FOR JACKPOTS, THEN BLAST THE MAW FOR THE SUPER JACKPOT. COMPLETE SIX CARNIVAL MODES AT THE TICKET BOOTH AND STRIKE THE RISING KRAKEN SPIRE SIX TIMES FOR A 5,000,000 SUPER BONUS AND EXTRA BALLS!",
                 "maxChars": 355
               }
@@ -186689,9 +187351,12 @@
         "about": "F1",
         "quickPlay": "F2",
         "fullScreen": "F4",
+        "fullScreenAlt": "F11",
         "toggleSound": "M",
         "toggleMusic": "N",
-        "tableSelect": "T"
+        "tableSelect": "T",
+        "howToTablePrev": "[",
+        "howToTableNext": "]"
       }
     },
     "titleRootKeys": {
@@ -186740,7 +187405,8 @@
         "F1"
       ],
       "fullScreen": [
-        "F4"
+        "F4",
+        "F11"
       ],
       "toggleSound": [
         "M"
@@ -189581,7 +190247,7 @@
     },
     "hud_animations": {
       "authority": "table_layout_json_primary",
-      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.10) is the authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp is the SINGLE authoritative score count-up and digit-pop specification across all tables.",
+      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.11) is the authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp is the SINGLE authoritative score count-up and digit-pop specification across all tables.",
       "fallbackScope": "tables_omitting_per_message_hud_fields",
       "scoreAwardPop": {
         "fallbackOnlyWhenOmittedByTableLayout": false,
@@ -189616,8 +190282,8 @@
       },
       "twoLineCalloutBanner": {
         "fallbackOnlyWhenOmittedByTableLayout": true,
-        "canonicalSource": "show_overlap_policy.json v2.10 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
-        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.10.",
+        "canonicalSource": "show_overlap_policy.json v2.11 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.11.",
         "splitThresholdChars": 16,
         "maxCharsPerLine": 20,
         "line1": {
@@ -190808,8 +191474,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.10",
-    "policyVersion": "2.10",
+    "schemaVersion": "2.11",
+    "policyVersion": "2.11",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -190836,7 +191502,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.10, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.11, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -191059,12 +191725,18 @@
       "maxSingleStripTakeoverSec": 1.8,
       "maxContinuousScoreHiddenSec": 3.6,
       "scoreRevealBreatherSec": 1.2,
-      "overflowBehavior": "defer_next_takeover_until_breather_complete",
-      "overflowDetail": "An already-started portrait strip takeover ALWAYS finishes its full scheduled hold (never truncated mid-word). Whenever starting the NEXT queued takeover would push continuous hidden-score duration past 3.6 s, the strip inserts the mandatory 1.2 s live-score + ball breather FIRST, then plays the queued takeover.",
+      "appliesToPreemptingMessages": true,
+      "breatherBypassTiersOnly": [
+        10,
+        11
+      ],
+      "pauseQueuedTtlDuringBreather": true,
+      "overflowBehavior": "defer_next_or_preempting_takeover_until_breather_complete",
+      "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST (pausing queued TTL clocks during the breather) before playing the waiting message. Only Tier 10-11 (tilt, game_over) bypass the breather.",
       "tier5to6PhaseMode": "single_phase_only",
       "tier7to11PhaseMode": "even_50_50_two_phase_split",
       "tier7to11MinPhaseSec": 0.8,
-      "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay. Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s) are strictly SINGLE-PHASE (Left Bay = stripTitle, Right Bay = stripBadge for the entire duration \u2014 zero brief 0.2 s flashes!). Tiers 7-11 (full_board_takeover, 1.6-1.8 s) use an EVEN 50/50 2-PHASE SPLIT (first 50% = stripTitle >= 0.80 s, second 50% = distinct stripSubtitle >= 0.80 s, Right Bay = stripBadge). Across back-to-back takeovers, continuous hidden score never exceeds 3.6 s before a mandatory 1.2 s breather."
+      "description": "Portrait phone strips NEVER stack two tiny lines inside a single bay. Both Left Bay and Right Bay render SINGLE-LINE full-height caps >= 10.0 pt at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s, calm 0.72/0.68 sizing) are strictly SINGLE-PHASE (and Tier 5 HUD banners suppress during active multiball/wizard per tier5MultiballQuietRule). Tiers 7-11 (full_board_takeover, 1.6-1.8 s, bold 0.86/0.80 sizing + 2.6 pt double rim + corner glints) use an EVEN 50/50 2-PHASE SPLIT (first 50% = stripTitle >= 0.80 s, second 50% = distinct stripSubtitle >= 0.80 s, Right Bay = stripBadge). Continuous hidden score across both queued AND preempting Tiers 5-9 never exceeds 3.6 s before a mandatory 1.2 s live-score breather."
     },
     "transitions": {
       "wipe_left": {
@@ -191388,7 +192060,67 @@
       "maxLeftCapPt": 28.0,
       "maxRightCapPt": 26.0,
       "clipToInteriorGlass": true,
-      "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). Letters scale proportionally to 0.78 (Left Bay) and 0.74 (Right Bay) of innerHeight = max(1.0, bayHeightPt - 4.0 pt) with enforceMaxCapPt: false (maxLeftCapPt/maxRightCapPt are high safety ceilings for upright iPad 13, never clamping phones). This keeps crisp breathing room inside the glowing 1.8/1.2 pt frame on every phone and upright iPad while guaranteeing >= 10.0 pt capitals on iPhone SE and bold proportional lettering on Molten, Voltage, and iPads."
+      "tierEmphasis": {
+        "description": "Distinct visual hierarchy on portrait phone score bars so Tier 7-11 Jackpots, Multiballs, and Wizard takeovers immediately feel ~20% bigger, brighter, and punchier than Tier 5-6 small banners and Tier 1-4 badges.",
+        "message_bay": {
+          "tiers": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "rightBayHeightFillRatio": 0.68,
+          "outerFrameStrokePt": 1.2,
+          "outerFrameAlpha": 0.85,
+          "innerGlowStrokePt": 0.8,
+          "innerGlowAlpha": 0.22,
+          "haloAlpha": 0.55,
+          "enterScalePeak": 1.0,
+          "cornerGlints": false
+        },
+        "strip_banner": {
+          "tiers": [
+            5,
+            6
+          ],
+          "leftBayHeightFillRatio": 0.72,
+          "rightBayHeightFillRatio": 0.68,
+          "outerFrameStrokePt": 1.4,
+          "outerFrameAlpha": 0.9,
+          "innerGlowStrokePt": 1.0,
+          "innerGlowAlpha": 0.28,
+          "haloAlpha": 0.6,
+          "enterScalePeak": 1.0,
+          "cornerGlints": false
+        },
+        "full_board_takeover": {
+          "tiers": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "leftBayHeightFillRatio": 0.86,
+          "rightBayHeightFillRatio": 0.8,
+          "outerFrameStrokePt": 2.6,
+          "outerFrameAlpha": 1.0,
+          "innerGlowStrokePt": 1.8,
+          "innerGlowAlpha": 0.55,
+          "haloAlpha": 0.95,
+          "enterScalePeak": 1.2,
+          "cornerGlints": true,
+          "cornerGlintSpec": {
+            "sprite": "fx_glint_star",
+            "placement": "outer_rim_left_and_right_corners_outside_text_bounds",
+            "sizeFracOfBayHeight": 0.52,
+            "pulseHz": 2.0,
+            "reduceMotionEnabled": false
+          },
+          "reduceMotionEnterScalePeak": 1.0
+        }
+      },
+      "description": "Exact portrait score-bar frame and proportional text-inset metrics shared by the game engine and render_shows.py (using ui.json hudStrip scoreBayPx/statusBayPx). tierEmphasis gives Tier 7-11 hero takeovers ~20% larger capitals (0.86/0.80 vs 0.72/0.68), double-thick 2.6 pt pulsing neon rims, 1.20x zoom_slam punch, 0.95 outer halos, and outer corner glints so jackpots and multiballs stand apart at a glance on phones."
     },
     "ledTextStyling": {
       "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
@@ -191430,6 +192162,19 @@
         "frameVerticalInsetPt": 2.0,
         "leftBayLineHeightFracOfInnerH": 0.78,
         "rightBayLineHeightFracOfInnerH": 0.74,
+        "byBoardMode": {
+          "message_bay": {
+            "rightBayLineHeightFracOfInnerH": 0.68
+          },
+          "strip_banner": {
+            "leftBayLineHeightFracOfInnerH": 0.72,
+            "rightBayLineHeightFracOfInnerH": 0.68
+          },
+          "full_board_takeover": {
+            "leftBayLineHeightFracOfInnerH": 0.86,
+            "rightBayLineHeightFracOfInnerH": 0.8
+          }
+        },
         "innerHeightFormula": "max(1.0, bayHeightPt - 2.0 * frameVerticalInsetPt)",
         "neverExceedInnerHeight": true
       },
@@ -191461,6 +192206,27 @@
       "splitAlgorithm": "Try every whitespace word boundary k in [1..len(words)-1]; pick the split minimizing max(len(line1), len(line2)), breaking ties by smallest abs(len(line1) - len(line2)) and preferring len(line1) <= len(line2). Examples: 'GAME OVER' (9 chars) -> 1 line; 'BONUS 6X' (8 chars) -> 1 line; 'ABYSSAL FINALE!' (15 chars) -> 'ABYSSAL' / 'FINALE!'; 'MAW SUPER JACKPOT!' (18 chars) -> 'MAW SUPER' / 'JACKPOT!'.",
       "maxLines": 2
     },
+    "cameraShakePolicy": {
+      "waveform": "single_recoil_kick",
+      "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) \u2014 strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
+      "maxAmplitudeUnits": 6.0,
+      "defaultFreqHz": 2.0,
+      "maxFreqHz": 2.2,
+      "attackSec": 0.035,
+      "attackMaxFracOfDuration": 0.25,
+      "returnExponent": 2.2,
+      "yShare": 0.42,
+      "dampingDecay": 6.5,
+      "maxDurationSec": 0.22,
+      "minIntervalBetweenShakesSec": 0.5,
+      "maxShakesPerSec": 2.0,
+      "coalesceDuringCooldown": "smooth_clamp_higher_amplitude_wins_no_restart",
+      "suppressOnMinorRapidSwitchHits": false,
+      "tactileHitsRestored": true,
+      "disabledInReduceMotion": true,
+      "reduceMotionScale": 0.0,
+      "note": "Replaces legacy 18-34 Hz camera rattle with a weighty, directional single-pulse recoil thud up to 6.0 units (1.8-2.8 u on bumpers/slings/targets/scoops, 3.0-4.4 u on launch & nudge, 4.6-6.0 u on tilt warns, jackpots, multiballs, boss hits, rising toys & tilt). Throttled cleanly to at most 2 recoils/s (0.50 s refractory window, higher-amplitude events smoothly upgrade an active recoil without restarting oscillation), keeping WCAG 2.3.1 >3 Hz area strictly under the 12.5% half-W3C margin on iPhone (3.3-5.4%) and iPad (7.7-11.4%) and well inside 25% on Mac while preserving full physical punch across all tactile and major impacts."
+    },
     "messageQueue": {
       "policyFile": "show_overlap_policy.json",
       "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -191479,14 +192245,14 @@
           "queueWhenBelowActive": false
         },
         "tiers5to6": {
-          "action": "replace_after_min_hold",
-          "minHoldSec": 0.35,
+          "action": "queue_after_active_finishes",
+          "minHoldSec": null,
           "queueWhenBelowActive": true,
           "coalesceSameFamilyInQueue": true
         },
         "tiers7to9": {
-          "action": "replace_after_min_hold",
-          "minHoldSec": 0.45,
+          "action": "queue_after_active_finishes",
+          "minHoldSec": null,
           "queueWhenBelowActive": true,
           "coalesceSameFamilyInQueue": true,
           "exceptProtectedActive": [
@@ -191501,7 +192267,31 @@
           ]
         }
       },
-      "sameTierReplacementRule": "Unified across ALL tiers (no exception for Tier 8): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-6 replace an active equal-tier message after 0.35 s (holding at most one pending equal-tier message to swap at 0.35 s, never stacking). Tiers 7-9 replace an active equal-tier takeover after minHoldBeforeInterruptSec (0.45 s) \u2014 e.g. consecutive jackpots, boss hits, or back-to-back major events; if displayed for < 0.45 s, the fresh equal-tier event replaces any older equal-tier waiting item at the front of the queue and swaps cleanly at 0.45 s. Protected active 'bonus' is never interrupted by equal/lower events (or by 'game_over' unless tiltLocked). Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
+      "higherTierPreemptionRule": {
+        "description": "Strictly higher tiers (incoming.tier > active.tier) may preempt an active lower-tier message ONLY after the active message has stayed up long enough to read cleanly (eliminating sub-0.6 s cuts and preserving Phase 2 payout amounts on portrait phones). Equal tiers NEVER cut each other in Tiers 5-9.",
+        "preemptingTier1to4Sec": 0.0,
+        "preemptingTier5to6Sec": 0.7,
+        "preemptingTier7to8WidePanelSec": 0.75,
+        "preemptingTier7to8PortraitStripSec": 1.35,
+        "preemptingByTier10to11Sec": 0.0,
+        "protectedActiveNeverPreemptedExceptTilt": [
+          "bonus"
+        ]
+      },
+      "tier5MultiballQuietRule": {
+        "enabled": true,
+        "suppressTier5HudDuringMultiball": true,
+        "condition": "ballsInPlay > 1 || wizardActive",
+        "playfieldChannelsStillFireImmediately": [
+          "lamps",
+          "flashers",
+          "toys",
+          "fx",
+          "audio"
+        ],
+        "description": "During active Multiball or Wizard Finale (ballsInPlay > 1 or wizardActive), Tier 5 progression/combo/spotlight/hype/thermometer/armor/batch-progress shows still execute 100% of their playfield lamps, flashers, toys, VFX, and audio immediately, while suppressing their Tier 5 HUD banner so Tier 6-9 jackpots, solos, multiball announcements, and live score stay unobstructed and never fight over the score bar."
+      },
+      "sameTierReplacementRule": "Unified across ALL tiers (Option B+ readability-first): Tiers 1-4 replace immediately (0.0 s) and NEVER queue behind higher tiers. Tiers 5-9 NEVER cut short an active equal-tier message; an equal-tier incoming message enters the queue (collapsing older same-family queued entries via sameFamilyQueueCollapse) and displays cleanly after the active message finishes, subject to maxQueueWaitSecByTier. Only a STRICTLY HIGHER tier may preempt an active Tier 5-8 message, and ONLY after higherTierPreemptionRule readable minimum holds (0.70 s over Tier 5-6; 0.75 s over Tier 7-8 on wide cabinets; 1.35 s over Tier 7-8 on portrait phones so Phase 2 payout amounts are always seen). Protected active 'bonus' is never interrupted except by 'tilt'. Tiers 10-11 ('tilt', 'game_over') preempt immediately at 0.0 s and purge the HUD queue.",
       "maxQueueWaitSecByTier": {
         "description": "Maximum time (seconds) a waiting HUD message may remain queued before starting display. Measured from enqueue timestamp to dequeue attempt; any queued item whose wait exceeds its limit is dropped silently so stale messages never display seconds after the moment passed. Protected lifecycle events ('drain', 'bonus', 'shoot_again') and Tiers 9-11 are exempt (null).",
         "tier1to4": 0.0,
@@ -191552,14 +192342,9 @@
         "purgeQueuedOnArrival": [
           {
             "whenIncomingMatches": [
-              "multiball_start",
               "multiball_start:*",
               "mode_start:wizard",
-              "mode_start:meltdown",
               "mode_start:encore_finale",
-              "wizard:start",
-              "encore:start",
-              "encore:finale",
               "add_ball"
             ],
             "purgeQueuedMatching": [
@@ -191750,16 +192535,13 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.4,
           "interruptsUpToTier": 5,
-          "note": "Matches show_overlap_policy.json v2.10 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9).",
+          "note": "Matches show_overlap_policy.json v2.11 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9; waits behind equal Tier 9, preempts lower after readable min hold).",
           "events": [
             "game_over",
             "tilt",
             "mode_start:wizard",
-            "mode_start:meltdown",
             "mode_start:encore_finale",
             "wizard:end",
-            "wizard:start",
-            "encore:finale",
             "jackpot:wizard_super",
             "jackpot:super",
             "jackpot:kaiju_super",
@@ -191777,9 +192559,8 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.0,
           "interruptsUpToTier": 4,
-          "note": "Matches show_overlap_policy.json v2.10 major_event (8) and feature_event (7). Equal-tier incoming replaces active after 0.45 s; protected end-of-ball bonus (2.2 s) ALWAYS finishes before shoot_again or game_over.",
+          "note": "Matches show_overlap_policy.json v2.11 major_event (8) and feature_event (7). Equal tier waits until active finishes; strictly higher preempts after readable min hold (0.75 s wide / 1.35 s phone); protected bonus ALWAYS finishes before shoot_again or game_over.",
           "events": [
-            "multiball_start",
             "multiball_start:*",
             "extra_ball",
             "combo:grand",
@@ -191788,7 +192569,6 @@
             "bonus:golden_temper",
             "bonus:standing_ovation",
             "encore:chant",
-            "encore:start",
             "band:full",
             "wizard:victory",
             "wizard:lit",
@@ -191816,7 +192596,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.6,
           "interruptsUpToTier": 3,
-          "note": "Matches show_overlap_policy.json v2.10 mode_and_lock (6). Equal Tier 6 replaces after 0.35 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
+          "note": "Matches show_overlap_policy.json v2.11 mode_and_lock (6). Equal Tier 6 waits until active finishes; strictly higher preempts after 0.70 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
           "events": [
             "mode_start",
             "mode_start:*",
@@ -191845,7 +192625,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.3,
           "interruptsUpToTier": 2,
-          "note": "Matches show_overlap_policy.json v2.10 progression_step (5); equal Tier 5 replaces after 0.35 s, max queue wait 1.0 s with same-family collapse.",
+          "note": "Matches show_overlap_policy.json v2.11 progression_step (5); equal Tier 5 waits until active finishes (zero sub-0.6 s cuts), suppressed on HUD during active multiball/wizard per tier5MultiballQuietRule, max queue wait 1.0 s with same-family collapse.",
           "events": [
             "mode_step:*",
             "mode_lit:*",
@@ -192768,15 +193548,349 @@
     "defaultTableFromTitleOrTableSelect": "currently_selected_carousel_table_else_first_bundled_table",
     "titleMaxChars": 28,
     "bodyMaxChars": 369,
-    "desktopTextFallbackRule": "On Mac/Linux, for EVERY bundled table, render page.textDesktop when present else page.text, and ALWAYS display the 2-line howto_desktop_keys_bar. On touch devices, render page.textTouch when present else page.text, and show btn_touch_guide on Page 1.",
+    "desktopTextFallbackRule": "On Mac/Linux, for EVERY bundled table, render page.textDesktop when present else page.text (Page 1 teaches full 16 pt gameplay keyboard controls on every table), and ALWAYS display the 12.5 pt 2-line howto_desktop_keys_bar. On touch devices without a hardware keyboard, render page.textTouch when present else page.text, and show btn_touch_guide on Page 1.",
+    "ipadExternalKeyboardRule": {
+      "enabled": true,
+      "detectSignal": "hasExternalKeyboard (e.g. iPadOS GCKeyboard.coalesced != nil)",
+      "whenConnected": "When an external hardware keyboard is connected on an iPad: (1) render page.textDesktop when present (so Page 1 teaches Z, /, LEFT/RIGHT SHIFT, SPACE, X, ., UP, ESC/P/F3 at full 15-17.5 pt right in the body), (2) keep btn_touch_guide visible on Page 1 so touch remains discoverable, and (3) on Pages 2..N (where btn_touch_guide is hidden) display howto_ipad_keyboard_bar from menuScreens.<device>.how_to_play.ipadExternalKeyboardBar (also indexed in keyboardBarByDevicePt; 12.5 pt on full iPad / 10.5 pt in Split View, omitting desktop-only F4/F11) in the bottom guide slot.",
+      "whenDisconnected": "Standard touch behavior: render page.textTouch / page.text, show btn_touch_guide on Page 1, hide howto_ipad_keyboard_bar.",
+      "keyboardBarByDevicePt": {
+        "ipad_11_portrait": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            161.4,
+            828.6,
+            511.2,
+            84.0
+          ],
+          "drawRectPx": [
+            323,
+            1657,
+            1022,
+            168
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                204.85,
+                856.32,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                410,
+                1713,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "longestText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "maxChars": 36
+            },
+            {
+              "rectPt": [
+                204.85,
+                871.44,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                410,
+                1743,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                175,
+                238,
+                255
+              ],
+              "sampleText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "longestText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "maxChars": 34
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        },
+        "ipad_11_landscape": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            255.3,
+            537.35,
+            683.4,
+            62.0
+          ],
+          "drawRectPx": [
+            511,
+            1075,
+            1367,
+            124
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                313.39,
+                559.67,
+                567.22,
+                17.36
+              ],
+              "rectPx": [
+                627,
+                1119,
+                1134,
+                35
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "longestText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "maxChars": 69
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        },
+        "ipad_13_portrait": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            256.4,
+            914.6,
+            511.2,
+            84.0
+          ],
+          "drawRectPx": [
+            513,
+            1829,
+            1022,
+            168
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                299.85,
+                942.32,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                600,
+                1885,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "longestText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "maxChars": 36
+            },
+            {
+              "rectPt": [
+                299.85,
+                957.44,
+                424.3,
+                14.28
+              ],
+              "rectPx": [
+                600,
+                1915,
+                849,
+                29
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                175,
+                238,
+                255
+              ],
+              "sampleText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "longestText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "maxChars": 34
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        },
+        "ipad_13_landscape": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            341.3,
+            656.4,
+            683.4,
+            62.0
+          ],
+          "drawRectPx": [
+            683,
+            1313,
+            1367,
+            124
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                399.39,
+                678.72,
+                567.22,
+                17.36
+              ],
+              "rectPx": [
+                799,
+                1357,
+                1134,
+                35
+              ],
+              "font": "body_ice",
+              "fontSizePt": 12.5,
+              "lineHeightPt": 16.5,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "longestText": "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P] PAUSE",
+              "maxChars": 69
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        },
+        "ipad_split_view": {
+          "id": "howto_ipad_keyboard_bar",
+          "kind": "marquee",
+          "asset": "export/marquee_bar.png",
+          "drawRectPt": [
+            82.51,
+            750.98,
+            341.97,
+            72.0
+          ],
+          "drawRectPx": [
+            165,
+            1502,
+            684,
+            144
+          ],
+          "textSlots": [
+            {
+              "rectPt": [
+                111.58,
+                774.74,
+                283.84,
+                12.24
+              ],
+              "rectPx": [
+                223,
+                1549,
+                568,
+                24
+              ],
+              "font": "body_ice",
+              "fontSizePt": 10.5,
+              "lineHeightPt": 13.86,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                255,
+                236,
+                145
+              ],
+              "sampleText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "longestText": "[Z][/] SHIFT FLIP  -  [SPACE] LAUNCH",
+              "maxChars": 36
+            },
+            {
+              "rectPt": [
+                111.58,
+                787.7,
+                283.84,
+                12.24
+              ],
+              "rectPx": [
+                223,
+                1575,
+                568,
+                24
+              ],
+              "font": "body_ice",
+              "fontSizePt": 10.5,
+              "lineHeightPt": 13.86,
+              "align": "center",
+              "wrap": false,
+              "colorRgb": [
+                175,
+                238,
+                255
+              ],
+              "sampleText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "longestText": "[X][.][UP] NUDGE  -  [ESC/P] PAUSE",
+              "maxChars": 34
+            }
+          ],
+          "visibleWhen": "hasExternalKeyboard && pageIndex >= 1",
+          "mutuallyExclusiveWith": "btn_touch_guide",
+          "voiceOverLabel": "EXTERNAL KEYBOARD CONTROLS: Z, SLASH, OR SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE."
+        }
+      }
+    },
     "desktopKeysContextRule": {
-      "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T] NEXT when N == 1).",
-      "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK TO PAUSE."
+      "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T]/[] TAB when N == 1).",
+      "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK (showing [] TABS when N >= 2)."
     },
     "paragraphSpacingRule": "Render explicit blank-line paragraph gaps (\\n\\n) at 0.65x line height; for single-paragraph pack table pages over 180 chars without explicit blank lines, insert a clean 0.50x visual break every 2 sentences so topics scan effortlessly on phones.",
     "howToPlayDeviceNeutralRule": {
-      "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE).",
-      "deviceSplit": "Touch devices (iPhone, iPhone Duo, iPad) show touch-control instructions only (never Mac keyboard shortcuts); desktop Mac/Linux shows keyboard instructions in the dedicated keycap bar ([Z][SLASH] FLIP  -  [X][DOT][UP] NUDGE  -  [SPACE] LAUNCH  -  [ESC] PAUSE) and never touch-button references."
+      "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE). Use literal [/] and [.] keycap notation everywhere (never SLASH or DOT).",
+      "deviceSplit": "Touch devices without an external keyboard show touch-control instructions only; desktop Mac/Linux shows full 16 pt keyboard controls on Page 1 plus the 12.5 pt keycap bar ([Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE); iPads with a connected hardware keyboard dynamically follow ipadExternalKeyboardRule."
     },
     "keyboardSwitching": {
       "switchTable": [
@@ -192798,7 +193912,7 @@
           "page": 1,
           "title": "1/6: CONTROLS",
           "textTouch": "LEFT HALF OF THE SCREEN: LEFT FLIPPER. RIGHT HALF: RIGHT FLIPPER.\n\nHOLD LAUNCH TO PULL THE PLUNGER; LET GO TO SHOOT. A LONGER PULL SHOOTS HARDER.\n\nSIDE NUDGE BUTTONS SHOVE LEFT OR RIGHT; CENTER NUDGE PUSHES UP. TWO QUICK NUDGES WARN; THREE TILT. FLIPPERS ALSO MOVE TOP LIT LANES.",
-          "textDesktop": "[Z] AND [SLASH]: FLIPPERS. [SPACE]: HOLD TO PULL PLUNGER, LET GO TO SHOOT.\n\n[X] AND [DOT]: NUDGE LEFT AND RIGHT. [UP]: NUDGE UP. TWO QUICK NUDGES WARN; THREE TILT.\n\n[F2] NEW GAME. [ESC], [P] OR [F3]: PAUSE / RESUME. [F1] ABOUT. [M] SOUND. [N] MUSIC. [T] TABLES. [F4] FULL SCREEN."
+          "textDesktop": "[Z], [/] OR LEFT/RIGHT SHIFT: FLIPPERS. [SPACE]: HOLD TO PULL PLUNGER, LET GO TO SHOOT.\n\n[X] AND [.]: NUDGE LEFT AND RIGHT. [UP]: NUDGE UP. TWO QUICK NUDGES WARN; THREE TILT.\n\n[F2] PLAY. [ESC], [P] OR [F3]: PAUSE / RESUME. [F1] ABOUT. [M] SOUND. [N] MUSIC. [T] NEXT. [F4]/[F11] FULL SCREEN."
         },
         {
           "page": 2,
@@ -199569,13 +200683,13 @@
               302.3,
               376.2,
               675.4,
-              228.2
+              212.2
             ],
             "howtoBodyRectPx": [
               302,
               376,
               675,
-              228
+              212
             ],
             "howtoBodyFontSizePt": 16.0,
             "howtoBodyLineHeightPt": 19.84

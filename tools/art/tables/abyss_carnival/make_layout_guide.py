@@ -10,6 +10,7 @@ Abyss Carnival v3 (`640 x 960`, native `2:3` widebody proportion, ball diameter 
 
 import json
 import math
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -210,7 +211,7 @@ def build_layout():
         # Skill-shot rollovers positioned 100% OPEN & VISIBLE clear of all ramps!
         {"id": "roll_skill_soft", "type": "rollover", "group": "skill_shot", "center": [424.0, 66.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "roll_skill_mid", "type": "rollover", "group": "skill_shot", "center": [376.0, 48.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "roll_skill_blast", "type": "rollover", "group": "skill_shot", "center": [154.0, 82.0], "radius": 11.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "roll_skill_blast", "type": "rollover", "group": "skill_shot", "center": [154.0, 90.0], "radius": 16.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         # Dedicated Left Orbit & Ferris Loop orbit sensors (100% open & directly shootable from flippers!)
         {"id": "loop_left_orbit", "type": "rollover", "group": "left_orbit", "center": [138.0, 314.0], "radius": 14.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "loop_ferris", "type": "rollover", "group": "ferris_loop", "center": [358.0, 250.0], "radius": 15.0, "art": "export/rollovers.png", "sheet": "rollovers", "layer": "under_ball", "placement": {"scale": 0.92, "offset": [0.0, 0.0], "angle": 0.0}},
@@ -224,7 +225,7 @@ def build_layout():
 
     # Save post placed cleanly ABOVE flipper rest line at y=844 so ball bounces right onto flippers & NEVER wedges!
     gates_and_mechs = [
-        {"id": "gate_plunger_exit", "type": "one_way_gate", "pivot": [590.0, 174.0], "tip": [624.0, 192.0], "allowDirection": "up", "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 26.0}},
+        {"id": "gate_plunger_exit", "type": "one_way_gate", "pivot": [506.8, 118.4], "tip": [539.8, 86.0], "allowDirection": "up", "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 1.08, "offset": [16.5, -16.2], "angle": -44.5}},
         {"id": "diverter_ferris", "type": "diverter", "pivot": [582.0, 232.0], "length": 36.0, "restAngleDeg": 90.0, "activeAngleDeg": 124.0, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": 90.0, "closed": 90.0, "open": 124.0}},
         {"id": "post_reef_save", "type": "retractable_post", "center": [299.0, 844.0], "radius": 7.5, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "kickback_left", "type": "kickback", "center": [35.0, 800.0], "direction": [0.0, -1.0], "speed": 1350.0, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}},
@@ -291,7 +292,7 @@ def build_layout():
         },
         {
             "id": "toy_ferris_wheel", "type": "rotating_toy", "center": [484.0, 206.0], "radius": 68.0, "size": [140.0, 140.0],
-            "spinRpmIdle": 6.0, "spinRpmMultiball": 26.0,
+            "spinRpmIdle": 5.0, "spinRpmMultiball": 9.0,
             "layers": {
                 "base": {"sheet": "toy_ferris_base", "layer": "under_ball", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
                 "wheel": {"sheet": "toy_ferris_wheel", "layer": "over_ball", "pivot": [484.0, 206.0], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
@@ -367,7 +368,8 @@ def build_layout():
         if r["group"] == "tick":
             add_lamp(f"lamp_{r['id']}", r["center"][0], 68.0, "chevron", "cyan", "tick", size=18.0)
         elif r["group"] == "skill_shot":
-            add_lamp(f"lamp_{r['id']}", r["center"][0], r["center"][1] + 20.0, "diamond", "gold", "skill_shot", size=15.0)
+            ly = 102.0 if r["id"] == "roll_skill_blast" else r["center"][1] + 20.0
+            add_lamp(f"lamp_{r['id']}", r["center"][0], ly, "diamond", "gold", "skill_shot", size=15.0)
 
     # 4 R-I-D-E Ticket Rects (4 lamps — lamp_target_ride_r nudged clear of ramp/rail!)
     for idx_r, st in enumerate(standup_targets[:4]):
@@ -434,7 +436,7 @@ def build_layout():
             "reboundImpulse": 620.0,
             "raiseTrigger": "score >= 1,500,000 (repeats every +3,000,000 pts), OR start of any Multiball, OR completing R-I-D-E bank; game waits until no ball overlaps opening.",
             "lowerTrigger": "After 35 s timer expires (paused during Multiball) OR after 6 direct bash hits (which explodes a 5,000,000 Kraken Bell Super Bonus and submerges).",
-            "scoring": {"perHitPoints": 500000, "voltageBonus": "+1X active multiplier for 10 s", "sixHitSuperBonus": 5000000},
+            "scoring": {"perHitPoints": 1000000, "voltageBonus": "+1X active multiplier for 10 s", "sixHitSuperBonus": 10000000},
             "lamps": ["lamp_wizard_carnival", "lamp_mode_jelly_rave", "lamp_mode_coral_rush", "lamp_mode_ferris_frenzy", "lamp_mode_prism_surge", "lamp_mode_ticket_blitz", "lamp_mode_abyss_dive"],
             "sounds": {"rise": "sfx_kraken_spire_rise.wav", "hit": "sfx_kraken_spire_hit.wav", "lower": "sfx_kraken_spire_lower.wav"},
             "layers": {
@@ -485,11 +487,11 @@ def build_layout():
         "moments": [
             {"event": "lanes:reef_surge", "when": "All 3 lower inlanes completed (roll_left_combo, roll_left_safe, roll_right_inlane)", "values": ["points"]},
             {"event": "lanes:trench_sweep", "when": "All 5 lower lanes completed (both outlanes + all 3 inlanes)", "values": ["points", "bonus_x"]},
-            {"event": "multiball_start:maw", "when": "Third lock captured, The Maw Multiball starts (+500,000 start award, 3 balls)", "values": ["balls", "points"]},
-            {"event": "multiball_start:ferris", "when": "4th Ferris pod lit, Ferris Wheel Multiball starts (+500,000 start award, 2 balls)", "values": ["balls", "points"]},
-            {"event": "multiball:showdown_lit", "when": "3 Attraction Modes + 1 Multiball completed; Ringmaster Showdown qualified at hole_ticket_booth", "values": []},
-            {"event": "multiball_start:showdown", "when": "Octopus Ringmaster Showdown starts at hole_ticket_booth (+1,000,000 start award, 3 balls)", "values": ["balls", "points"]},
-            {"event": "mode_start:wizard", "when": "Grand Abyssal Carnival Finale starts (+1,000,000 start award, 3 balls, 60 s)", "values": ["balls", "seconds", "points"]},
+            {"event": "multiball_start:maw", "when": "Third lock captured, The Maw Multiball starts (+1,000,000 start award, 3 balls)", "values": ["balls", "points"]},
+            {"event": "multiball_start:ferris", "when": "3rd Ferris pod lit, Ferris Wheel Multiball starts (+1,000,000 start award, 2 balls; 4th pod triggers Add-A-Ball)", "values": ["balls", "points"]},
+            {"event": "multiball:showdown_lit", "when": "2 Attraction Modes + 1 Multiball completed; Ringmaster Showdown qualified at hole_ticket_booth", "values": []},
+            {"event": "multiball_start:showdown", "when": "Octopus Ringmaster Showdown starts at hole_ticket_booth (+2,000,000 start award, 3 balls)", "values": ["balls", "points"]},
+            {"event": "mode_start:wizard", "when": "Grand Abyssal Carnival Finale starts after 4 Attraction Modes + 1 Multiball (+2,500,000 start award, 3 balls, 60 s)", "values": ["balls", "seconds", "points"]},
         ],
         "momentValues": {
             "mode_short": "Readable active mode label (<= 5 chars) for portrait strip Right Bay: JELLY, CORAL, WHEEL, PRISM, BLITZ, DIVE.",
@@ -568,7 +570,8 @@ def draw_guides(layout: dict):
 def main():
     layout = build_layout()
     (HERE / "layout.json").write_text(json.dumps(layout, indent=2) + "\n", encoding="utf-8")
-    draw_guides(layout)
+    if "--layout-only" not in sys.argv:
+        draw_guides(layout)
 
 
 if __name__ == "__main__":
