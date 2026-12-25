@@ -25,6 +25,8 @@ class TableScript {
   virtual void step(PackGame& game) = 0;
   // Everything the script remembers, for a saved game.
   virtual void archive(Archive& a) = 0;
+  // A saved game is about to be told again: set what moments' words ask for.
+  virtual void resumed(PackGame& /*game*/) {}
 };
 
 // The script of that name, or nothing.

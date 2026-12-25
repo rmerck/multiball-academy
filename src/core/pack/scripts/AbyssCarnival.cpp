@@ -85,6 +85,7 @@ class AbyssCarnival final : public TableScript {
   void event(PackGame& game, std::string_view name) override;
   void step(PackGame& game) override;
   void archive(Archive& a) override;
+  void resumed(PackGame& game) override { common(game); }
 
  private:
   [[nodiscard]] bool running(const PackGame& game, Mode m) const {
@@ -379,6 +380,7 @@ void AbyssCarnival::archive(Archive& a) {
   a(wizardPlayed_);
   a(wizardFrom_);
   a(bonusLost_);
+  a(towerWarned_);
   a(music_);
   a(spireMark_);
   a(spireHits_);

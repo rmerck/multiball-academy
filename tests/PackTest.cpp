@@ -2482,6 +2482,38 @@ void packCheckShowSoundsWhereHit() {
   CHECK(spinner.center.x > spec.width * 0.5F && spun.second > spun.first);
 }
 
+// What a saved game brings back: nothing said twice, and the serve's show.
+void packCheckAbyssAfterLoading() {
+  pack::PackGame game(EndOfBall::shipped());
+  const auto told = [](const pack::PackGame& g, std::string_view name) {
+    return std::ranges::any_of(g.moments(),
+                               [name](const pack::Moment& m) { return m.name == name; });
+  };
+  run(game, 0.1);
+  game.addScore(1'500'000);  // Raises the tower.
+  bool warned = false;
+  for (int i = 0; i < static_cast<int>(40.0 / pack::PackGame::kStepSeconds) && !warned; ++i) {
+    game.step({});
+    warned = told(game, "tower_ending");
+  }
+  CHECK(warned);
+  CHECK(game.ballAwaitingLaunch());
+
+  pack::PackGame loaded(EndOfBall::shipped());
+  CHECK(loaded.load(game.save()));
+  pack::PackShows shows;
+  shows.observe(loaded);  // As the shell does on loading.
+  CHECK(shows.playing("ball_serve"));
+  CHECK(shows.board().item != nullptr &&
+        std::string_view(shows.board().item->subtitle.data()) == "BONUS 1X  SURGE 1X");
+  bool again = false;
+  for (int i = 0; i < 240; ++i) {
+    loaded.step({});
+    again = again || told(loaded, "tower_ending");
+  }
+  CHECK(!again);
+}
+
 }  // namespace
 
 void testPack() {
@@ -2544,6 +2576,7 @@ void testPack() {
   packCheckAbyssEndOfBall();
   packCheckReducedToySpin();
   packCheckShowSoundsWhereHit();
+  packCheckAbyssAfterLoading();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

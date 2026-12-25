@@ -246,9 +246,18 @@ bool PackGame::load(std::span<const std::uint8_t> bytes) {
     return false;
   }
   momentCount_ = 0;
+  values_.count = 0;
   stage_ = Stage::Play;
   sounds_.clear();
   cuesAt_.clear();
+  // A ball the player has yet to launch is announced again, for the shows
+  // that wait with it.
+  if (!over_ && !multiball_ && !tilted_ && queued_ == 0 && ballAwaitingLaunch()) {
+    if (script_) {
+      script_->resumed(*this);
+    }
+    raiseMoment("ball");
+  }
   return true;
 }
 
