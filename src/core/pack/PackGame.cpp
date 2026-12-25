@@ -376,6 +376,17 @@ void PackGame::newGame() {
   }
   steps_ = 0;
   previous_ = {};
+  bursts_.clear();
+  pulses_.clear();
+  pending_speed_ = 0.0F;
+  for (Slot& ball : slots_) {
+    ball.over = Over::None;
+    ball.subway = false;
+    ball.back = -1;
+  }
+  for (Part& part : parts_) {
+    part.lastOut = 0;
+  }
   tracks_.clear();
   for (const SoundFile& sound : spec_.sounds) {
     for (const Stem& stem : sound.stems) {
@@ -409,7 +420,7 @@ void PackGame::newGame() {
   fire("ball");
 }
 
-void PackGame::serve(std::size_t slot) { placeBall(slot, spec_.ballStart, {}, 0); }
+void PackGame::serve(std::size_t slot) { serveInto(slot, false, false); }
 
 void PackGame::placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level) {
   if (slot >= slots_.size()) {
@@ -424,6 +435,10 @@ void PackGame::placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int lev
   ball.hole = -1;
   ball.held = 0;
   ball.rail = -1;
+  ball.over = Over::None;
+  ball.ramped = false;
+  ball.subway = false;
+  ball.back = -1;
   ball.rested = position;
   ball.still = 0;
   ball.level = level == 1 ? 1 : 0;
@@ -455,7 +470,10 @@ bool PackGame::ballAwaitingLaunch() const noexcept {
   }
   const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
   return std::ranges::any_of(slots_, [&](const Slot& ball) {
-    if (!ball.active || ball.hole >= 0 || ball.rail >= 0 || ball.level != 0) {
+    if (ball.active && ball.over == Over::Serve) {
+      return true;
+    }
+    if (!ball.active || blocked(ball) || ball.hole >= 0 || ball.rail >= 0 || ball.level != 0) {
       return false;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
@@ -681,7 +699,7 @@ void PackGame::cue(std::string_view kind, std::string_view element, float speed,
 Rolling PackGame::rolling() const noexcept {
   Rolling rolling;
   for (const Slot& ball : slots_) {
-    if (!ball.active || ball.hole >= 0) {
+    if (!ball.active || blocked(ball) || ball.hole >= 0) {
       continue;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
@@ -779,7 +797,7 @@ void PackGame::raiseMoment(std::string_view name, std::uint64_t points) {
   moment.values = values_;
 }
 
-std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
+std::optional<Ball> PackGame::ballAt(std::size_t slot) const {
   if (slot >= slots_.size() || !slots_[slot].active) {
     return std::nullopt;
   }
@@ -790,52 +808,6 @@ std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
            ball.level, static_cast<int>(slot)};
   view(ball, out);
   return out;
-}
-
-// How the ball in a place is to be drawn.
-void PackGame::view(const Slot& ball, Ball& out) const noexcept {
-  out.shown = out.position;
-  out.zLayer = ball.level > 0 ? kLayerRailBall : kLayerBall;
-  if (ball.rail >= 0) {
-    const Element& e = spec_.elements[static_cast<std::size_t>(ball.rail)];
-    const bool wire = !ball.diverted && !e.join.empty() && ball.along >= e.joinAt;
-    if (const int own = wire ? e.joinBallZLayer : e.ballZLayer; own >= 0) {
-      out.zLayer = own;
-    }
-    // Its shadow falls on the bed it rides.
-    if (const int bed = wire ? e.joinZLayer : e.zLayer; bed >= 0) {
-      out.shadowLayer = bed + 1;
-    }
-    if (!ball.diverted) {
-      const std::size_t last = e.points.size() - 1;
-      std::size_t i = 0;
-      float part = ball.along;
-      float length = 0.0F;
-      while (true) {
-        length = std::hypot(e.points[i + 1].x - e.points[i].x, e.points[i + 1].y - e.points[i].y);
-        if (part <= length || i + 1 == last) {
-          break;
-        }
-        part -= length;
-        ++i;
-      }
-      const float u = length > 0.0F ? std::clamp(part / length, 0.0F, 1.0F) : 0.0F;
-      if (!e.pathZ.empty()) {
-        out.z = std::lerp(e.pathZ[i], e.pathZ[i + 1], u);
-      }
-      const float at = static_cast<float>(i) + u;
-      for (const Covered& c : e.covered) {
-        if (at >= static_cast<float>(c.from) && at <= static_cast<float>(c.to)) {
-          out.tint = c.tint;
-          out.tintMix = c.mix;
-          out.light = c.brightness;
-        }
-      }
-    }
-  }
-  if (spec_.visuals.present) {
-    out.scale = sizeAt(spec_.visuals, out.z);
-  }
 }
 
 void PackGame::step(const InputState& input) {
@@ -865,7 +837,9 @@ void PackGame::step(const InputState& input) {
   }
   drainedBall_ = 0;
   lastBall_ = false;
-  if (saveSteps_ > 0 && !ballAwaitingLaunch()) {
+  if (saveSteps_ > 0 && !ballAwaitingLaunch() &&
+      std::ranges::none_of(slots_,
+                           [](const Slot& b) { return b.active && b.over == Over::Auto; })) {
     if (--saveSteps_ == steps(3.0) && !tilted_) {
       setValue("seconds", std::int64_t{3});
       raiseMoment("ball_save:ending");
@@ -884,6 +858,7 @@ void PackGame::step(const InputState& input) {
     b2World_Step(world_, slice, kSubSteps);
     readContacts();
   }
+  driveOvers();
   driveRails();
   driveRisers();
   driveBalls();
@@ -894,16 +869,19 @@ void PackGame::step(const InputState& input) {
   // the player.
   if (serveWait_ > 0) {
     --serveWait_;
-  } else if (queued_ > 0 && !ballAwaitingLaunch()) {
+  } else if (queued_ > 0 && !ballAwaitingLaunch() &&
+             (!spec_.serve.autoLaunch ||
+              (laneClear() && std::ranges::none_of(slots_, [](const Slot& b) {
+                 return b.active && blocked(b) && b.over != Over::Drain;
+               })))) {
     for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
       if (!slots_[slot].active) {
-        serve(slot);
-        b2Body_SetLinearVelocity(slots_[slot].body,
-                                 {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
-                                  metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
+        serveInto(slot, false, true);
         --queued_;
         serveWait_ = kServeSpacing;
-        cue("launch");
+        if (slots_[slot].over != Over::Auto) {
+          fireAuto(slot);
+        }
         break;
       }
     }
@@ -1003,12 +981,35 @@ void PackGame::serveLastBall() {
   if (over_ || ballCount() > 0) {
     return;
   }
-  serve(0);
-  b2Body_SetLinearVelocity(slots_[0].body,
+  serveInto(0, false, true);
+  saveSteps_ = 0;
+  if (slots_[0].over != Over::Auto) {
+    fireAuto(0);
+  }
+}
+
+// The game's own launch, of a ball it served by itself.
+void PackGame::fireAuto(std::size_t slot) {
+  b2Body_SetLinearVelocity(slots_[slot].body,
                            {metres(spec_.launchDirection.x * spec_.plungerMaxSpeed * 0.9F),
                             metres(spec_.launchDirection.y * spec_.plungerMaxSpeed * 0.9F)});
-  saveSteps_ = 0;
   cue("launch");
+}
+
+void PackGame::launch(float speed) {
+  for (Slot& ball : slots_) {
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+    const float dx = p.x - metres(spec_.ballStart.x);
+    const float dy = p.y - metres(spec_.ballStart.y);
+    const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
+    if (ball.active && !blocked(ball) && ball.hole < 0 && ball.level == 0 &&
+        dx * dx + dy * dy < near * near) {
+      b2Body_SetLinearVelocity(ball.body,
+                               {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
+      cue("launch", speed * unitsPerMetre_, spec_.ballStart.x);
+      fire("launch");
+    }
+  }
 }
 
 void PackGame::finishGame() {
@@ -1228,7 +1229,7 @@ void PackGame::setDiverted(std::string_view railId, bool diverted) {
 
 void PackGame::kickBalls(Vec2 at, float radius, Vec2 velocity) {
   for (Slot& ball : slots_) {
-    if (!ball.active || ball.hole >= 0 || ball.rail >= 0) {
+    if (!ball.active || blocked(ball) || ball.hole >= 0 || ball.rail >= 0) {
       continue;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
@@ -1506,6 +1507,23 @@ void PackGame::driveRails() {
     if (runsOn && was < e.joinAt && ball.along >= e.joinAt && !tilted_) {
       fire("rail:" + e.id);
     }
+    if (runsOn && e.joinOver.present && e.joinTo > e.joinAt && ball.along > was &&
+        ball.along >= e.joinAt && was < e.joinTo) {
+      const float span = e.joinTo - e.joinAt;
+      const PathPoint now = along(path, ball.along);
+      pathEvents(e.joinOver.events, was < e.joinAt ? -1.0F : (was - e.joinAt) / span,
+                 std::min(1.0F, (ball.along - e.joinAt) / span), now.at);
+    }
+    if (!ball.diverted && !e.into.empty() && e.endOver.present && ball.over != Over::Into) {
+      // The hand-over is of the last stretch, into the hole.
+      const Vec2 a = path[path.size() - 2];
+      const Vec2 b = path.back();
+      const float last = lengthOf(path) - std::sqrt((b.x - a.x) * (b.x - a.x) +
+                                                    (b.y - a.y) * (b.y - a.y));
+      if (was < last && ball.along >= last) {
+        overInto(ball, index);
+      }
+    }
     const PathPoint here = along(path, ball.along);
     const bool back = ball.along <= 0.0F && ball.speed < 0.0F;
     if (!back && !here.past) {
@@ -1525,14 +1543,27 @@ void PackGame::driveRails() {
       if (!tilted_) {
         fire("rail:" + e.id);
       }
+      // Too short a last stretch to have begun on the way: it begins now.
+      if (e.endOver.present && ball.over != Over::Into) {
+        ball.speed = arrived;
+        overInto(ball, index);
+      }
       holdBall(slot, hole, arrived);
+      // Off a rail it was going the rail's way, whatever its body says.
+      ball.flight = {here.heading.x * arrived, here.heading.y * arrived};
       continue;
     }
     // Off one end or the other, rolling on the way it was going.
     const PathPoint end = back ? along(path, 0.0F) : here;
     const float speed = ball.speed;
+    const bool diverted = ball.diverted;
     placeBall(slot, end.at, {end.heading.x * speed, end.heading.y * speed}, 0);
     ball.inside[index] = true;
+    if (!back && !diverted) {
+      overDeck(ball, index, std::abs(speed));
+    } else if (back && e.rollback.present) {
+      ball.back = static_cast<int>(index);
+    }
     if (!back && !tilted_) {
       fire("rail:" + (runsOn ? e.join : e.id));
     } else if (back) {
@@ -1610,7 +1641,7 @@ void PackGame::searchForStuckBalls(const InputState& input) {
   const bool held = input.leftFlipper || input.rightFlipper;
   for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
     Slot& ball = slots_[slot];
-    if (!ball.active || ball.hole >= 0 || ball.rail >= 0) {
+    if (!ball.active || blocked(ball) || ball.hole >= 0 || ball.rail >= 0) {
       continue;
     }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
@@ -1715,17 +1746,12 @@ void PackGame::driveParts(const InputState& input) {
       if (saveSteps_ > 0) {
         saveSteps_ = std::max(saveSteps_, steps(static_cast<double>(spec_.ballSaveSeconds)));
       }
-      for (Slot& ball : slots_) {
-        const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
-        const float dx = p.x - metres(spec_.ballStart.x);
-        const float dy = p.y - metres(spec_.ballStart.y);
-        const float near = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
-        if (ball.active && ball.hole < 0 && ball.level == 0 && dx * dx + dy * dy < near * near) {
-          b2Body_SetLinearVelocity(
-              ball.body, {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
-          cue("launch", speed * unitsPerMetre_, spec_.ballStart.x);
-          fire("launch");
-        }
+      // Let go while the ball is still rolling in: it is launched when there.
+      if (std::ranges::any_of(slots_,
+                              [](const Slot& b) { return b.active && b.over == Over::Serve; })) {
+        pending_speed_ = speed;
+      } else {
+        launch(speed);
       }
     }
     pull_ = 0.0F;
@@ -1739,7 +1765,7 @@ void PackGame::driveParts(const InputState& input) {
     const float side = input.nudgeLeft ? 1.3F : input.nudgeRight ? -1.3F : 0.0F;
     const float up = input.nudgeUp ? -1.7F : 0.0F;
     for (Slot& ball : slots_) {
-      if (ball.active && ball.hole < 0 && ball.rail < 0) {
+      if (ball.active && !blocked(ball) && ball.hole < 0 && ball.rail < 0) {
         const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
         b2Body_SetLinearVelocity(ball.body, {v.x + side, v.y + up});
       }
@@ -1900,20 +1926,27 @@ void PackGame::readContacts() {
 void PackGame::driveBalls() {
   for (std::size_t slot = 0; slot < slots_.size(); ++slot) {
     Slot& ball = slots_[slot];
-    if (!ball.active || ball.rail >= 0) {
+    if (!ball.active || blocked(ball) || ball.rail >= 0) {
       continue;
     }
     if (ball.hole >= 0) {
       const Element& hole = spec_.elements[static_cast<std::size_t>(ball.hole)];
       if (ball.held > 0) {
         --ball.held;
+        holdEvents(ball, holdPlan(ball).total - std::min(ball.held, holdPlan(ball).total));
         continue;
       }
+      const auto from = static_cast<std::size_t>(ball.hole);
+      if (mustWait(from)) {
+        continue;
+      }
+      const bool arrival = holdPlan(ball).arrival;
       const int level = hole.toLevel.value_or(hole.level);
       const std::vector<bool> inside = ball.inside;
       placeBall(slot, hole.exit, hole.exitVelocity, level);
       // Still over the hole it came from: not taken again until it leaves.
       ball.inside = inside;
+      released(ball, from, arrival);
       cue("holeOut");
       continue;
     }
@@ -1945,6 +1978,8 @@ void PackGame::driveBalls() {
           continue;
         }
         ball.inside[i] = true;
+        ball.over = Over::None;
+        ball.back = -1;
         ball.rail = static_cast<int>(i);
         ball.diverted = diverted;
         ball.along = ball.reached = 0.0F;
@@ -2000,7 +2035,23 @@ void PackGame::driveBalls() {
       }
     }
     if (lost) {
-      drain(slot);
+      const bool saved = saveSteps_ > 0 && !tilted_;
+      // A ball over the drain is seen rolling into it; one gone from the
+      // table altogether is not.
+      if (spec_.drainOver.present && std::isfinite(at.x) && std::isfinite(at.y) &&
+          at.y < spec_.height * 2.0F) {
+        ball.from = at;
+        const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
+        ball.flight = {v.x * unitsPerMetre_, v.y * unitsPerMetre_};
+        ball.saved = saved;
+        ball.back = -1;
+        b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
+        b2Body_Disable(ball.body);
+        startOver(ball, Over::Drain, -1,
+                  std::max(1U, steps(static_cast<double>(spec_.drainOver.seconds))));
+      } else {
+        drain(slot, saved);
+      }
     }
   }
 }
@@ -2012,8 +2063,19 @@ void PackGame::holdBall(std::size_t slot, std::size_t hole, float arrived) {
   if (!tilted_) {
     fire("enter:" + e.id);
   }
+  // Where and how it was caught, for the way in.
+  const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+  const b2Vec2 v = b2Body_GetLinearVelocity(ball.body);
+  ball.from = {p.x * unitsPerMetre_, p.y * unitsPerMetre_};
+  ball.flight = {v.x * unitsPerMetre_, v.y * unitsPerMetre_};
+  ball.ramped = ball.over == Over::Into;
+  if (ball.over != Over::Into || !e.handling.dedupeWithRamp) {
+    ball.over = Over::None;
+  }
+  ball.back = -1;
   ball.hole = static_cast<int>(hole);
   ball.held = steps(static_cast<double>(e.holdSeconds));
+  holdEvents(ball, 0);
   b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
   b2Body_SetTransform(ball.body, b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
                       b2Rot{1.0F, 0.0F});
@@ -2021,11 +2083,15 @@ void PackGame::holdBall(std::size_t slot, std::size_t hole, float arrived) {
   cue("holeIn", e.id, arrived);
 }
 
-void PackGame::drain(std::size_t slot) {
+void PackGame::drain(std::size_t slot, bool saved) {
   b2Body_Disable(slots_[slot].body);
   slots_[slot].active = false;
-  if (saveSteps_ > 0 && !tilted_) {
+  slots_[slot].over = Over::None;
+  if (saved) {
     ++queued_;
+    if (spec_.serve.present) {
+      serveWait_ = std::max(serveWait_, steps(static_cast<double>(spec_.serve.delaySeconds)));
+    }
     message_ = "BALL SAVED";
     messageSteps_ = kMessageSteps;
     cue("ballSaved");
@@ -2054,7 +2120,7 @@ void PackGame::drain(std::size_t slot) {
   } else {
     ++ball_;
   }
-  serve(slot);
+  serveInto(slot, true, false);
   saveSteps_ = steps(static_cast<double>(spec_.ballSaveSeconds));
   fire("ball");
 }

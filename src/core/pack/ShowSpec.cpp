@@ -58,6 +58,12 @@ float eased(Ease ease, float u) noexcept {
       return u < 0.5F ? 4.0F * u * u * u : 1.0F - 4.0F * left * left * left;
     case Ease::OutQuart:
       return 1.0F - left * left * left * left;
+    case Ease::InQuart:
+      return u * u * u * u;
+    case Ease::InSine:
+      return 1.0F - std::cos(1.57079633F * u);
+    case Ease::OutSine:
+      return std::sin(1.57079633F * u);
     case Ease::Elastic:
       return u <= 0.0F || u >= 1.0F
                  ? u

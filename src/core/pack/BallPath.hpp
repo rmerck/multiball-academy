@@ -1,7 +1,8 @@
 #pragma once
 
-#include <array>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "core/Vec2.hpp"
@@ -49,6 +50,126 @@ struct Covered {
   float mix = 0.0F;
   float brightness = 1.0F;
 };
+
+struct CurveKey {
+  float t = 0.0F;
+  float v = 0.0F;
+};
+
+struct TintKey {
+  float t = 0.0F;
+  Tone colour{};
+  float mix = 0.0F;
+};
+
+// A burst from one of the table's sheets.
+struct PathFx {
+  int sheet = -1;
+  std::vector<int> frames;
+  Tone colour{};
+  std::optional<Vec2> at;  // Else where the ball is.
+  float scaleStart = 1.0F;
+  float scaleEnd = 1.0F;
+  float alphaStart = 1.0F;
+  float alphaEnd = 0.0F;
+  float seconds = 0.2F;
+  bool additive = false;
+  int zLayer = 90;
+};
+
+struct LampPulse {
+  std::vector<int> lamps;
+  Tone colour{};
+  float peak = 1.0F;
+  float seconds = 0.2F;
+};
+
+struct PathEvent {
+  float t = 0.0F;  // Of the way through.
+  std::string sound;
+  float gain = 1.0F;
+  std::optional<PathFx> fx;
+  std::optional<LampPulse> lamps;
+};
+
+// One timed hand-over (the design's TransitionSpec). What it does not say
+// stays as it was.
+struct Handover {
+  bool present = false;
+  float seconds = 0.0F;
+  bool preserveSpeed = false;  // The ball's own speed sets the time.
+  float minSpeed = 0.0F;
+  float maxSpeed = 100000.0F;
+  float maxDrop = 0.0F;  // Furthest a ball goes on under its own speed; 0: any.
+  Ease ease = Ease::Linear;
+  bool continues = false;  // The ball keeps its own speed and direction,
+  float drift = 1.0F;      // this much of it.
+  bool blend = false;      // It comes to rest at `target` from the speed it had.
+  std::optional<Vec2> start;  // A way out begins here, not in the hole's middle.
+  std::vector<Vec2> way;
+  std::optional<Vec2> target;  // Where a capture with no way ends.
+  std::vector<CurveKey> z;
+  std::vector<CurveKey> zLayer;  // Stepped.
+  std::vector<CurveKey> scale;
+  std::vector<CurveKey> alpha;
+  std::vector<TintKey> tint;
+  Vec2 clipCenter{};
+  float clipRadius = 0.0F;  // 0: none.
+  float clipUntil = 1.0F;
+  float settleSeconds = 0.0F;  // A bounce after it.
+  float settleScale = 1.0F;
+  std::vector<PathEvent> events;
+};
+
+// A ball that rolls back out of a ramp's mouth.
+struct Rollback {
+  bool present = false;
+  float clear = 0.0F;      // Keeps the ramp's zLayer this far past the mouth.
+  float dropStart = 0.0F;  // Its height begins to fall here.
+  float startZ = 0.0F;
+  float endZ = 0.0F;
+  int deckZLayer = 20;
+  std::string landingSound;
+};
+
+struct HoleHandling {
+  bool present = false;
+  Handover capture;
+  Handover eject;
+  bool hidden = true;  // Out of sight while it is held.
+  std::vector<PathEvent> undergroundEvents;
+  std::string travelSound;
+  float underSeconds = 0.0F;  // What the events' times are of; 0: the hold.
+  std::optional<PathFx> underFx;  // A sign at the far end,
+  float underFxAt = 0.0F;         // this far through.
+  // For a ball that comes by the subway from another hole.
+  bool arrival = false;
+  Handover arrivalEject;
+  std::vector<PathEvent> arrivalEvents;
+  float arrivalSeconds = 0.0F;  // The wait before the lift.
+  std::optional<PathFx> destinationFx;
+  bool dedupeWithRamp = false;  // The ramp's hand-over was the capture.
+};
+
+struct BallServe {
+  bool present = false;
+  float delaySeconds = 0.0F;  // After a drain.
+  Handover roll;
+  bool autoLaunch = false;  // A ball the game launches by itself:
+  float autoServeSeconds = 0.0F;
+  float autoPullSeconds = 0.0F;
+  float autoPullFrac = 0.0F;
+  std::string autoSound;
+};
+
+// A curve's value at t, between its keys; `otherwise` with no curve.
+[[nodiscard]] float curveAt(const std::vector<CurveKey>& keys, float t, float otherwise) noexcept;
+// The value of the last key passed, for numbers that step.
+[[nodiscard]] float stepAt(const std::vector<CurveKey>& keys, float t, float otherwise) noexcept;
+[[nodiscard]] float wayLength(const std::vector<Vec2>& way) noexcept;
+[[nodiscard]] Vec2 wayPoint(const std::vector<Vec2>& way, float distance) noexcept;
+// How long it takes a ball of this speed over a way of this length.
+[[nodiscard]] float secondsFor(const Handover& h, float speed, float length) noexcept;
 
 class Json;
 struct Element;

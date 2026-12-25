@@ -216,6 +216,59 @@ void PackGame::archive(Archive& a) {
   if (script_) {
     script_->archive(a);
   }
+  // Hand-overs under way, on a table that has any. A game saved before the
+  // table had them ends here, and begins with none.
+  if (!spec_.pathState) {
+    return;
+  }
+  if (a.reading() && a.finished()) {
+    for (Slot& ball : slots_) {
+      ball.over = Over::None;  // Not one the new game had begun.
+      ball.subway = false;
+      ball.back = -1;
+    }
+    for (Part& part : parts_) {
+      part.lastOut = 0;
+    }
+    pending_speed_ = 0.0F;
+    return;
+  }
+  const int elements = static_cast<int>(spec_.elements.size());
+  for (Slot& ball : slots_) {
+    a(ball.over);
+    a(ball.element);
+    a(ball.age);
+    a(ball.total);
+    a(ball.delay);
+    a(ball.from.x);
+    a(ball.from.y);
+    a(ball.flight.x);
+    a(ball.flight.y);
+    a(ball.ramped);
+    a(ball.subway);
+    a(ball.saved);
+    a(ball.back);
+    if (!a.ok()) {
+      return;
+    }
+    const auto kind = [&](int element, Element::Kind wanted) {
+      return element >= 0 && element < elements &&
+             spec_.elements[static_cast<std::size_t>(element)].kind == wanted;
+    };
+    const bool rail = ball.over == Over::Deck || ball.over == Over::Into;
+    const bool hole = ball.over == Over::Eject || ball.over == Over::Arrival;
+    if (ball.over > Over::Auto || (rail && !kind(ball.element, Element::Kind::Rail)) ||
+        (hole && !kind(ball.element, Element::Kind::Hole)) ||
+        (ball.back != -1 && !kind(ball.back, Element::Kind::Rail)) || ball.total > 36000U ||
+        ball.delay > ball.total) {
+      a.fail();
+      return;
+    }
+  }
+  for (Part& part : parts_) {
+    a(part.lastOut);
+  }
+  a(pending_speed_);
 }
 
 std::vector<std::uint8_t> PackGame::save() {
@@ -267,6 +320,8 @@ bool PackGame::load(std::span<const std::uint8_t> bytes) {
   stage_ = Stage::Play;
   sounds_.clear();
   cuesAt_.clear();
+  bursts_.clear();
+  pulses_.clear();
   // A ball the player has yet to launch is announced again, for the shows
   // that wait with it.
   if (!over_ && !multiball_ && !tilted_ && queued_ == 0 && ballAwaitingLaunch()) {

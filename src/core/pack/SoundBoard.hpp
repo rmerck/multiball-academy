@@ -65,7 +65,8 @@ class SoundBoard {
   [[nodiscard]] float chance() noexcept;  // 0 to just under 1.
   // A sound that several names share is heard once in a step.
   [[nodiscard]] bool heard(const SoundFile& sound) const noexcept;
-  void effect(const SoundFile& sound, float speed, float x, float rate = 1.0F);
+  void effect(const SoundFile& sound, float speed, float x, float rate = 1.0F,
+              float gain = 1.0F);
   // A cue of this step's that a light show sounds in its stead: the cue's own
   // entry (null: none), how hard it was and where.
   struct Replaced {

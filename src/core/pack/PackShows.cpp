@@ -1346,6 +1346,10 @@ void PackTrail::observe(const PackGame& game, const Track* show) {
       count = 0;
       continue;
     }
+    if (ball->alpha <= 0.0F) {
+      count = 0;  // Out of sight: no trail to it.
+      continue;
+    }
     std::size_t& head = heads_[slot];
     auto& history = history_[slot];
     float moved = 0.0F;

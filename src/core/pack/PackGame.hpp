@@ -39,6 +39,20 @@ struct Ball {
   Tone tint{};         // and the colour it takes this far.
   float tintMix = 0.0F;
   int shadowLayer = 18;  // Where its shadow falls.
+  float bounce = 1.0F;   // Of its size, as it settles after a drop.
+  Vec2 clipAt{};         // Only what lies in this circle shows;
+  float clipRadius = 0.0F;  // 0: all of it.
+};
+
+// A burst or a pulse of lamps a hand-over set off. The picture only: not saved.
+struct Burst {
+  const PathFx* fx = nullptr;
+  Vec2 at{};
+  std::uint64_t born = 0;  // The step it began.
+};
+struct Pulse {
+  const LampPulse* pulse = nullptr;
+  std::uint64_t born = 0;
 };
 
 // Where a part is now: how far it has moved and turned (radians) from where
@@ -203,8 +217,12 @@ class PackGame {
     float speed = -1.0F;
     float x = -1.0F;
     float rate = 1.0F;  // Of its own speed, and with it pitch.
+    float gain = 1.0F;  // Of the sound's own.
   };
   [[nodiscard]] std::span<const CueAt> cuesAt() const noexcept { return cuesAt_; }
+  // What the hand-overs have set off and is still showing.
+  [[nodiscard]] std::span<const Burst> bursts() const noexcept { return bursts_; }
+  [[nodiscard]] std::span<const Pulse> pulses() const noexcept { return pulses_; }
   // What the rolling ball sounds follow.
   [[nodiscard]] Rolling rolling() const noexcept;
 
@@ -238,7 +256,7 @@ class PackGame {
   // The state the table's light answers to.
   [[nodiscard]] LightState lightState() const noexcept;
   // The ball in a place, if there is one: for drawing without allocating.
-  [[nodiscard]] std::optional<Ball> ballAt(std::size_t slot) const noexcept;
+  [[nodiscard]] std::optional<Ball> ballAt(std::size_t slot) const;
   // How far down it is from its place by bobbing, table units, and its size for
   // its own while it swells.
   [[nodiscard]] float spriteBob(std::size_t sprite) const noexcept;
@@ -346,6 +364,9 @@ class PackGame {
   void placeBall(std::size_t slot, Vec2 position, Vec2 velocity, int level = 0);
 
  private:
+  // A hand-over under way that the ride and the hold do not tell by
+  // themselves (PackPath.cpp).
+  enum class Over : std::uint8_t { None, Deck, Into, Eject, Arrival, Drain, Serve, Auto };
   struct Slot {
     b2BodyId body{};
     b2ShapeId shape{};
@@ -364,6 +385,17 @@ class PackGame {
     float along = 0.0F;        // how far along it is,
     float speed = 0.0F;        // and how fast, in table units (negative: back).
     float reached = 0.0F;      // The furthest along it has been on this ride.
+    Over over = Over::None;
+    int element = -1;          // The one `over` is of.
+    std::uint32_t age = 0;     // Steps since it began,
+    std::uint32_t total = 0;   // of so many,
+    std::uint32_t delay = 0;   // the first of them waiting in the trough.
+    Vec2 from{};               // Where a drain or a capture began,
+    Vec2 flight{};             // and the ball's speed then, units a second.
+    bool ramped = false;       // It came into this hole by a ramp's hand-over.
+    bool subway = false;       // Let out of a hole, on its way to another.
+    bool saved = false;        // A draining ball the ball save has.
+    int back = -1;             // The rail it is rolling back out of.
   };
   enum class Lift : std::uint8_t { Down, Waiting, Rising, Up, Lowering };
   struct Part {
@@ -375,6 +407,7 @@ class PackGame {
     float angle = 0.0F;          // Flipper.
     std::uint32_t cooldown = 0;  // Bumper, kicker, target.
     std::uint64_t struck = 0;    // One more than the step it was last hit.
+    std::uint64_t lastOut = 0;   // Hole: the step it last let a ball out.
     bool diverted = false;       // Rail.
     float spin = 0.0F;           // Spinner: radians turned,
     float spinSpeed = 0.0F;      // and radians a second.
@@ -414,7 +447,9 @@ class PackGame {
   void build();
   void archive(Archive& a);
   void serve(std::size_t slot);
-  void drain(std::size_t slot);
+  void drain(std::size_t slot, bool saved);
+  void launch(float speed);
+  void fireAuto(std::size_t slot);
   // The last ball's end: its count first, if it has one, then "game_over".
   void endGame();
   void countOut(const InputState& input);
@@ -435,7 +470,36 @@ class PackGame {
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
-  void view(const Slot& ball, Ball& out) const noexcept;
+  // PackPath.cpp.
+  struct HoldPlan {
+    std::uint32_t total = 0;
+    std::uint32_t capture = 0;
+    std::uint32_t eject = 0;  // Made while the ball is held.
+    bool after = false;       // Else it lies over the ball once out.
+    bool arrival = false;     // It came by the subway.
+  };
+  [[nodiscard]] static bool blocked(const Slot& ball) noexcept;
+  [[nodiscard]] static float pastMouth(const Element& rail, Vec2 at) noexcept;
+  [[nodiscard]] const Handover* overOf(const Slot& ball) const noexcept;
+  [[nodiscard]] HoldPlan holdPlan(const Slot& ball) const noexcept;
+  [[nodiscard]] bool mustWait(std::size_t hole) const noexcept;
+  [[nodiscard]] bool laneClear() const noexcept;
+  void pathCue(std::string_view name, float gain, float x);
+  void burst(const PathFx& fx, Vec2 at);
+  void pathEvents(const std::vector<PathEvent>& events, float from, float to, Vec2 at);
+  void startOver(Slot& ball, Over over, int element, std::uint32_t total);
+  void overDeck(Slot& ball, std::size_t rail, float speed);
+  void overInto(Slot& ball, std::size_t rail);
+  void holdEvents(Slot& ball, std::uint32_t done);
+  void released(Slot& ball, std::size_t hole, bool arrival);
+  void serveInto(std::size_t slot, bool drained, bool automatic);
+  void arrived(std::size_t slot);
+  void driveOvers();
+  void rollingBack(Slot& ball);
+  void view(const Slot& ball, Ball& out) const;
+  void viewOnRail(const Slot& ball, Ball& out) const noexcept;
+  void viewInHole(const Slot& ball, Ball& out) const;
+  void viewOver(const Slot& ball, Ball& out) const;
   void rolledBack(std::size_t rail, float part);
   void holdBall(std::size_t slot, std::size_t hole, float arrived);
   void driveRisers();
@@ -474,6 +538,9 @@ class PackGame {
   std::map<std::string, std::int64_t> counts_;
   std::vector<std::string> sounds_;
   std::vector<CueAt> cuesAt_;
+  std::vector<Burst> bursts_;
+  std::vector<Pulse> pulses_;
+  float pending_speed_ = 0.0F;  // A launch waiting for the ball to arrive.
   std::vector<std::string> pending_;  // Events waiting to be run.
   std::string music_;
   std::vector<TrackSet> tracks_;

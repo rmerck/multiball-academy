@@ -137,7 +137,7 @@ bool SoundBoard::heard(const SoundFile& sound) const noexcept {
   });
 }
 
-void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate) {
+void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate, float gain) {
   if (heard(sound)) {
     return;
   }
@@ -147,7 +147,7 @@ void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate
   if (speed >= 0.0F && sound.gainByStrength.set) {
     how.gain = sound.gainByStrength.at(speed / spec_->plungerMaxSpeed);
   }
-  how.gain *= spec_->mix.sfxGain;
+  how.gain *= spec_->mix.sfxGain * gain;
   how.pan = pan(sound, x);
   how.rate = rate * (1.0F + sound.pitchJitter * (chance() * 2.0F - 1.0F));
   how.priority = sound.priority;
@@ -272,7 +272,7 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
     if (sound == nullptr) {
       continue;
     }
-    effect(*sound, at.speed, at.x, at.rate);
+    effect(*sound, at.speed, at.x, at.rate, at.gain);
     if (tied >= 0 && tied < 64) {
       made |= std::uint64_t{1} << static_cast<unsigned>(tied);
     }

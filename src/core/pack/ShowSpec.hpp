@@ -51,7 +51,10 @@ enum class Ease : std::uint8_t {
   InOutCubic,
   OutQuart,
   Elastic,
-  OutBack,  // Passes its end and comes back.
+  OutBack,  // Passes its end and comes back.,
+  InQuart,
+  InSine,
+  OutSine,
 };
 
 // 0 to 1 between two keys, to how far the value has gone.

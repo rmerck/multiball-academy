@@ -166,9 +166,209 @@ void heightCheck() {
       changed({{R"({"type": "drain")", withRail(R"("pathZ": [0.0, 1.0])")}}), error));
 }
 
+constexpr std::string_view kWays = R"("ballPath": {
+  "drain": {"durationSec": 0.2, "easing": "easeInQuad", "waypoints": [[280,1350],[280,1385]],
+    "zCurve": [{"t": 0, "z": 0}, {"t": 1, "z": -0.42}],
+    "zLayerCurve": [{"t": 0, "zLayer": 20}, {"t": 0.3, "zLayer": 15}],
+    "alphaCurve": [{"t": 0.5, "alpha": 1}, {"t": 1, "alpha": 0}]},
+  "ballServe": {"postDrainDelaySec": 0.18, "ball_serve_roll": {"durationSec": 0.24,
+    "waypoints": [[590,1340],[570,1300]]}}},
+"elements": [)";
+
+constexpr std::string_view kHole = R"("exit": [450,260], "exitVelocity": [0,300],
+  "ballHandling": {"capture": {"durationSec": 0.2, "speedMode": "preserveEntrySpeed",
+      "minSpeedUnitsPerSec": 100, "maxSpeedUnitsPerSec": 2000},
+    "undergroundHold": {"ballHidden": true}, "eject": {"durationSec": 0.1,
+      "waypoints": [[450,205],[450,260]]}}})";
+
+std::string handed() {
+  return changed({{R"("elements": [)", kWays},
+                  {R"("exit": [450,260], "exitVelocity": [0,300]})", kHole}});
+}
+
+void run(pack::PackGame& game, int count, bool plunger = false) {
+  InputState input;
+  input.plunger = plunger;
+  for (int i = 0; i < count; ++i) {
+    game.step(input);
+  }
+}
+
+// A ball is served along its way, and a launch let go meanwhile is kept and
+// is as fast.
+void serveCheck() {
+  pack::PackGame plain(load(changed({})));
+  pack::PackGame ways(load(handed()));
+  CHECK(ways.ballAwaitingLaunch());
+  CHECK(ways.ballAt(0)->shown.x > 585.0F);
+  run(ways, 15);
+  CHECK(ways.ballAt(0)->shown.x > 570.0F && ways.ballAt(0)->shown.x < 585.0F);
+  run(ways, 30);
+  CHECK(near(ways.ballAt(0)->shown.x, 570.0F));
+  // Let go of the plunger before the ball is in.
+  pack::PackGame early(load(handed()));
+  run(early, 6, true);
+  run(early, 1);
+  CHECK(near(early.ballAt(0)->position.y, 1300.0F));
+  run(early, 40);
+  CHECK(early.ballAt(0)->position.y < 1200.0F);
+  run(plain, 6, true);
+  run(plain, 1);
+  CHECK(plain.ballAt(0)->position.y < 1300.0F);
+}
+
+// A catch takes the ball's own speed; the way out is no sooner and no other.
+void holeCheck() {
+  pack::PackGame plain(load(changed({})));
+  pack::PackGame ways(load(handed()));
+  run(ways, 60);
+  run(plain, 60);
+  plain.placeBall(0, {450, 260}, {0, -900});
+  ways.placeBall(0, {450, 260}, {0, -900});
+  int caught = -1;
+  float before = 260.0F;
+  int outPlain = -1;
+  int outWays = -1;
+  bool hid = false;
+  for (int i = 0; i < 120; ++i) {
+    plain.step({});
+    ways.step({});
+    const auto ball = ways.ballAt(0);
+    if (caught < 0 && ball->position.y == 200.0F) {
+      caught = i;
+      // Still where it was caught, and going on from there.
+      CHECK(ball->shown.y > 215.0F);
+      before = ball->shown.y;
+    } else if (caught >= 0 && i == caught + 1) {
+      CHECK(before - ball->shown.y > 3.0F);  // Far from a dead stop.
+    }
+    hid = hid || ball->alpha == 0.0F;
+    if (caught >= 0 && outWays < 0 && ball->position.y > 250.0F) {
+      outWays = i;
+      CHECK(near(ball->position.y, plain.ballAt(0)->position.y));
+      CHECK(near(ball->position.x, plain.ballAt(0)->position.x));
+    }
+    if (caught >= 0 && outPlain < 0 && plain.ballAt(0)->position.y > 250.0F) {
+      outPlain = i;
+    }
+  }
+  CHECK(caught >= 0 && hid);
+  CHECK(outWays > 0 && outWays == outPlain);
+}
+
+// A drain is seen, and the ball is not lost until it has been.
+void drainCheck() {
+  pack::PackGame ways(load(handed()));
+  run(ways, 60);
+  ways.placeBall(0, {280, 1345}, {0, 600});
+  bool under = false;
+  int steps = 0;
+  while (ways.ballAt(0) && ways.ballAt(0)->position.y > 1300.0F && steps < 200) {
+    ways.step({});
+    ++steps;
+    under = under || (ways.ballAt(0) && ways.ballAt(0)->z < -0.2F && ways.ballAt(0)->zLayer == 15);
+  }
+  CHECK(under);
+  CHECK(steps > 20);
+}
+
+// A catch and a drain that rest at a named point, and one that keeps on: from
+// where the ball is, at the speed it comes with, never stopping short.
+void entryCheck() {
+  pack::PackGame ways(load(changed(
+      {{R"("elements": [)", R"("ballPath": {"drain": {"durationSec": 0.2,
+          "entryVelocityBlend": "preserveEntryVelocity", "targetPoint": [280,1395]}},
+          "elements": [)"},
+       {R"("exit": [450,260], "exitVelocity": [0,300]})",
+        R"("exit": [450,260], "exitVelocity": [0,300], "ballHandling": {
+          "capture": {"durationSec": 0.08, "entryVelocityBlend": "preserveEntryVelocity",
+            "targetPoint": [450,190]},
+          "eject": {"durationSec": 0.16, "continueFromVelocity": true,
+            "ejectStartPoint": [430,200]}}})"}})));
+  run(ways, 60);
+  ways.placeBall(0, {450, 260}, {0, -950});
+  Vec2 last{};
+  std::vector<float> went;
+  for (int i = 0; i < 40; ++i) {
+    ways.step({});
+    const auto ball = ways.ballAt(0);
+    if (ball->position.y == 200.0F && went.size() < 9) {
+      went.push_back(ball->shown.y);
+    }
+    last = ball->shown;
+  }
+  CHECK(went.size() == 9 && went[0] - went[1] > 4.0F);
+  CHECK(near(went[8], went[7]) || went[8] < went[7]);
+  CHECK(went[8] > 189.0F && went[8] < 196.0F);
+  (void)last;
+  // Out again from the point named, giving over to its own flight.
+  bool began = false;
+  for (int i = 0; i < 90; ++i) {
+    ways.step({});
+    const auto ball = ways.ballAt(0);
+    began = began || (ball->position.y > 201.0F && ball->shown.x < 440.0F);
+  }
+  CHECK(began);
+
+  pack::PackGame down(load(changed({{R"("elements": [)",
+      R"("ballPath": {"drain": {"durationSec": 0.2, "continueFromVelocity": true,
+        "velocityDriftScale": 0.85}}, "elements": [)"}})));
+  run(down, 60);
+  down.placeBall(0, {280, 1345}, {0, 600});
+  float before = 0.0F;
+  float fall = 0.0F;
+  for (int i = 0; i < 20; ++i) {
+    down.step({});
+    if (const auto ball = down.ballAt(0); ball && near(ball->position.y, before)) {
+      fall = std::max(fall, ball->shown.y - ball->position.y);
+    }
+    if (const auto ball = down.ballAt(0)) {
+      before = ball->position.y;
+    }
+  }
+  CHECK(fall > 50.0F);
+}
+
+// The same play gives the same game, and a game saved in the middle of a
+// hand-over goes on as it would have.
+void saveCheck() {
+  for (const int at : {5, 68, 75, 90}) {
+    pack::PackGame first(load(handed()));
+    first.newGame();
+    const auto play = [](pack::PackGame& game, int from, int to) {
+      for (int i = from; i < to; ++i) {
+        if (i == 60) {
+          game.placeBall(0, {450, 260}, {0, -900});
+        }
+        game.step({});
+      }
+    };
+    play(first, 0, at);
+    const std::vector<std::uint8_t> saved = first.save();
+    pack::PackGame second(load(handed()));
+    CHECK(second.load(saved));
+    CHECK(near(second.ballAt(0)->shown.y, first.ballAt(0)->shown.y));
+    CHECK(second.ballAt(0)->alpha == first.ballAt(0)->alpha);
+    play(first, at, 200);
+    play(second, at, 200);
+    CHECK(first.save() == second.save());
+  }
+  // A game saved before the table said any of this.
+  pack::PackGame old(load(changed({})));
+  run(old, 30);
+  pack::PackGame now(load(handed()));
+  CHECK(now.load(old.save()));
+  CHECK(near(now.ballAt(0)->shown.x, 570.0F) && now.ballAt(0)->alpha == 1.0F);
+}
+
 }  // namespace
 
 void testBallPath() {
+  serveCheck();
+  holeCheck();
+  drainCheck();
+  entryCheck();
+  saveCheck();
   orderCheck();
   heightCheck();
 }

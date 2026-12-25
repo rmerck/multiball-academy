@@ -109,6 +109,13 @@ struct Element {
   // Rail. The height at each of `points`, 1 the highest, or none.
   std::vector<float> pathZ;
   std::vector<Covered> covered;
+  // Rail. The hand-over where it runs on (over the way from joinAt to joinTo),
+  // the one at its far end, and how a ball comes back out of its mouth.
+  Handover joinOver;
+  float joinTo = 0.0F;
+  Handover endOver;
+  Rollback rollback;
+  HoleHandling handling;  // Hole.
 };
 
 // One picture of a sprite made of several, drawn at its own zLayer: a ramp's
@@ -328,6 +335,10 @@ struct TableSpec {
   // The table numbers its pictures or its balls, and is drawn in that order.
   bool layered = false;
   BallVisuals visuals;
+  Handover drainOver;
+  BallServe serve;
+  // A hand-over under way is part of a saved game.
+  bool pathState = false;
 
   std::vector<Element> elements;
   std::vector<Sprite> sprites;
