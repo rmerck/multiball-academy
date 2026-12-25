@@ -1,5 +1,6 @@
 // Voltage Fang Festival's rules (design 4.3), on a table of the test's own, and
 // a game on the table as built in assets_off/: it is not offered yet.
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <fstream>
@@ -14,6 +15,7 @@
 #include "Suites.hpp"
 #include "core/pack/Archive.hpp"
 #include "core/pack/PackGame.hpp"
+#include "core/pack/PackShows.hpp"
 #include "core/pack/TableScript.hpp"
 
 namespace pack = pinball::pack;
@@ -682,10 +684,99 @@ void builtTable() {
   CHECK(game.score() > 0);
 }
 
+// The table as built words every state, from its design's templates.
+void statusWording() {
+  const std::string folder =
+      std::string(PINBALL_TABLES_DIR) + "/../../assets_off/tables/neon_monster_jam/";
+  std::ifstream file(folder + "table.json");
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  std::string error;
+  auto spec = pack::loadTable(json, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return;
+  }
+  CHECK(spec->presentation.status.size() == 8);
+  for (const char* state :
+       {"wizardActive", "encoreActive", "multiballActive", "hypeDuelActive", "ampStrobeActive",
+        "bandProgressActive", "risingPyroActive", "idleTableTelemetry"}) {
+    CHECK(std::ranges::any_of(spec->presentation.status, [state](const auto& lines) {
+      return lines.state == state && !lines.top.empty() && !lines.bottom.empty() &&
+             !lines.strip.empty();
+    }));
+  }
+  pack::PackGame game(std::move(*spec));
+  pack::PackShows shows;
+  game.step({});
+  pack::PackShows::StatusWords said;
+  CHECK(shows.status(game, said));
+  CHECK(said.top == "BAND 1/4  GROOVE 1X");
+  CHECK(said.bottom == "BUILD THE BAND!");
+  CHECK(said.strip == "B1 1X");
+}
+
+// The design's priority, the first that holds, and the values its words ask.
+void statusStates() {
+  const auto state = [](const Voltage& t, pack::LiveValues& values) {
+    values = {};
+    return t.script->status(t.game, values);
+  };
+  pack::LiveValues v;
+  Voltage t;
+  CHECK(state(t, v) == "idleTableTelemetry");
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(state(t, v) == "bandProgressActive");
+  CHECK(v.find("mode_goal")->text == "A-M-P -> BASS");
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(state(t, v) == "bandProgressActive");
+  CHECK(v.find("band")->number == 2);
+  CHECK(v.find("mode_goal")->text == "GUITAR RAMP");
+  t.guitar();
+  t.vocals();
+  t.wait(2.1);
+  CHECK(state(t, v) == "multiballActive");
+  CHECK(v.find("station")->text == "DRUMS");
+  t.drumSolo();
+  CHECK(state(t, v) == "multiballActive");
+  CHECK(v.find("station")->text == "BASS RAMP");
+  CHECK(v.find("station_short")->text == "BASS");
+  CHECK(v.find("mode_goal") == nullptr);
+  t.tell("rail:ramp_crowd_surf");
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(state(t, v) == "multiballActive");
+  CHECK(v.find("station")->text == "KAIJU");
+  // With the super lit, the spotlight's station.
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(state(t, v) == "multiballActive");
+  CHECK(v.find("station")->text == "DRUMS");
+
+  Voltage duel;
+  duel.duel();
+  CHECK(state(duel, v) == "hypeDuelActive");
+  CHECK(v.find("seconds")->number > 0 && v.find("seconds")->number <= 24);
+  CHECK(v.find("hype")->number > 0);
+
+  Voltage pyro;
+  pyro.spell();
+  CHECK(state(pyro, v) == "bandProgressActive");
+  Voltage wizard;
+  wizard.pyro();
+  wizard.winDuel();
+  wizard.band();
+  CHECK(state(wizard, v) == "risingPyroActive" || state(wizard, v) == "idleTableTelemetry");
+  wizard.tell("enter:hole_soundboard_scoop");
+  wizard.tell("enter:hole_soundboard_scoop");
+  CHECK(state(wizard, v) == "wizardActive");
+  CHECK(v.find("station")->text == "GUITAR RAMP");
+  CHECK(v.find("seconds")->number == 45);
+}
+
 }  // namespace
 
 void testVoltage() {
   builtTable();
+  statusWording();
+  statusStates();
   recruits();
   relay();
   multipliers();

@@ -24,6 +24,9 @@ constexpr std::array<const char*, kMates> kStems{"bass", "guitar", "lead"};
 constexpr std::array<const char*, kMates> kRecruitMoments{
     "mode_start:band_bass", "mode_start:band_guitar", "mode_start:band_vocals"};
 constexpr std::array<const char*, kMates> kMateNames{"BASS", "GUITAR", "VOCALS"};
+// The bandmate goals, as the design's sharedPlaceholderBindings words them.
+constexpr std::array<const char*, kMates> kMateGoals{"A-M-P -> BASS", "GUITAR RAMP",
+                                                     "KAIJU MOUTH"};
 constexpr const char* kSong = "main";
 constexpr float kStemFade = 0.22F;  // rules.musicLayers.beatQuantizedFadeMs
 // Two beats at 148 a minute: audio.json fadeOutBeats.
@@ -159,6 +162,7 @@ class VoltageFang final : public TableScript {
   void step(PackGame& game) override;
   void archive(Archive& a) override;
   void resumed(PackGame& game) override { common(game); }
+  [[nodiscard]] std::string_view status(const PackGame& game, LiveValues& values) const override;
 
  private:
   // The encore's ball has 2X on everything for its first seconds, and the
@@ -1530,6 +1534,67 @@ void VoltageFang::paint(PackGame& game) const {
   for (std::size_t i = 0; i < pipsUp.size(); ++i) {
     lamp(pipsUp[i], waiting && static_cast<int>(i) == chase);
   }
+}
+
+// The design's baselineStatusPriority, the first that holds.
+std::string_view VoltageFang::status(const PackGame& game, LiveValues& values) const {
+  const auto put = [&values](std::string_view key, std::int64_t number) {
+    values.set({key, number, {}});
+  };
+  const auto say = [&values](std::string_view key, std::string_view words) {
+    values.set({key, 0, words});
+  };
+  const double now = game.seconds();
+  const auto left = [&put, now](double until) {
+    put("seconds", static_cast<std::int64_t>(std::ceil(std::max(0.0, until - now))));
+  };
+  const auto next = std::ranges::find(recruited_, false);
+  const bool wanting = next != recruited_.end();
+  put("ball", game.ball());
+  put("balls", game.ballsInPlay());
+  put("band", band());
+  put("mult", kGroove[static_cast<std::size_t>(groove_)]);
+  put("hype", static_cast<std::int64_t>(hype_));
+  if (wanting) {
+    say("mode_goal", kMateGoals[static_cast<std::size_t>(next - recruited_.begin())]);
+  }
+  if (finale_) {
+    left(finaleUntil_);
+    say("station", kSpotNames[static_cast<std::size_t>(spot_)]);
+    return "wizardActive";
+  }
+  if (encore_) {
+    left(encoreUntil_);
+    return "encoreActive";
+  }
+  if (fullBand_) {
+    // The solo relay's next station. With the super lit every one of the
+    // band's pays it, so the spotlight's is named.
+    const auto at = static_cast<std::size_t>(solo_ < 4 ? solo_ : spotlight_);
+    static constexpr std::array<const char*, kStations> kNext{"DRUMS", "BASS RAMP", "GUITAR RAMP",
+                                                              "KAIJU"};
+    say("station", kNext[at]);
+    say("station_short", kStationShort[at]);
+    return "multiballActive";
+  }
+  if (duel_) {
+    left(duelUntil_);
+    return "hypeDuelActive";
+  }
+  if (strobe_ > 0.0) {
+    put("seconds", static_cast<std::int64_t>(std::ceil(strobe_)));
+    return "ampStrobeActive";
+  }
+  const bool begun = band() > 1 || ampHits_ > 0 || kaijuHits_ > 0 ||
+                     std::ranges::any_of(rampCounts_, [](int n) { return n > 0; });
+  if (wanting && begun && !encoreBall_) {
+    return "bandProgressActive";
+  }
+  if (pyroLive_) {
+    put("points", pyroBank_);
+    return "risingPyroActive";
+  }
+  return "idleTableTelemetry";
 }
 
 }  // namespace

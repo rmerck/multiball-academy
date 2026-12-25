@@ -1093,6 +1093,10 @@ struct ShowReader {
     p.jewelFastHz = field(hud, "jewelChaseFastHz", p.jewelFastHz, 0.0, 30.0);
     trail(v["ballTrail"]);
     const Json& readout = v["baselineStatusDisplay"];
+    if (readout.isNull()) {
+      statusTemplates(v["hudChoreography"]["baselineStatusDisplay"], p.status);
+      return;
+    }
     if (!readout["enabled"].boolean()) {
       return;
     }
@@ -1123,6 +1127,19 @@ struct ShowReader {
       into.push_back({std::string(state), r.text(lines.items()[0], "status line", false),
                       r.text(lines.items()[1], "status line", false),
                       r.text(readout["portraitStripRightBay"][state], "status strip", false)});
+    }
+  }
+
+  // The same lines as a design's hudChoreography spells them: a template per
+  // state for each of the two screens.
+  void statusTemplates(const Json& readout, std::vector<StatusLines>& into) {
+    for (const auto& [state, lines] : readout["widePanelTemplates"].members()) {
+      if (into.size() >= 32) {
+        break;
+      }
+      into.push_back({std::string(state), r.text(lines["line1"], "status line", false),
+                      r.text(lines["line2"], "status line", false),
+                      r.text(readout["portraitStripTemplates"][state], "status strip", false)});
     }
   }
 
