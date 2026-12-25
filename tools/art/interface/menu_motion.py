@@ -1049,7 +1049,9 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "appendExtraBallsWhenGt0": " +{extra_balls}",
             "activeModeFormat": "{mode} {seconds}S",
             "locksFormat": "LOCK {locks}/3",
-            "idleLowerBayFormat": "BEST {best}",
+            "idleLowerBaySource": "baselineStatusDisplay",
+            "showBestDuringActivePlay": False,
+            "idleLowerBayRule": "Each table's baselineStatusDisplay always owns the wide panel lower bay during active play (live mode, progress, and table telemetry). BEST is NOT shown in the lower bay during play (shown on Main Carousel, High Scores, Game Over, and optionally in the brief 1.5 s ball-serve banner).",
             "jewelsSource": "first 6 mode or sortie lamps; lit when brightness > 0.5",
         },
         "idleHints": {
