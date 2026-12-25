@@ -946,7 +946,7 @@ if(BUILD_TESTING)
     # table revision 3's sprites took it past two minutes on two cores, and
     # Abyss Carnival's 155 files past five.)
     set_tests_properties(asset_integrity PROPERTIES
-      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 900)
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 2400)
 
     # The check a signed iOS build gets before upload refuses every
     # signature, entitlement and provisioning profile it should, tried

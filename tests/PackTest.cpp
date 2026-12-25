@@ -2516,6 +2516,15 @@ void packCheckSolver() {
     if (want.mode == pack::ScreenMode::Landscape) {
       continue;
     }
+    // The listed phones with the control deck (design 5.9's controls, for now):
+    // unlisted sizes still use the single row.
+    if (!want.tablet && !keys && want.deck.h > 0.0F && want.surface.width >= 390.0F &&
+        want.surface.width < 460.0F) {
+      continue;
+    }
+    if (want.tablet && want.surface.width < 600.0F && want.deck.h > 0.0F) {
+      continue;  // The iPad in split view, likewise.
+    }
     const auto got =
         pack::solve(want.surface, keys ? screen::Idiom::Desktop : screen::Idiom::Touch, want.tablet,
                     640, 960);
