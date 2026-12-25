@@ -490,7 +490,7 @@ def write_wav(path: Path, stereo: np.ndarray) -> tuple[float, float]:
 
 
 def calibrate_music_loops() -> list[dict]:
-    """Recut & calibrate the 3 lyria-4 music loops to exact measured integer bars & true BS.1770 LUFS."""
+    """Recut & calibrate the 3 music loops to exact measured integer bars & true BS.1770 LUFS."""
     # (id, fname, bpm, bars, start_s, xf_s, key, target_lufs, triggers, desc)
     specs = [
         ("music_main", "music_main_loop.wav", 132, 16, 0.0, 0.0, "A Phrygian Dominant", -14.0, ["table_start", "normal_play"], "Main volcanic candy foundry groove"),
@@ -530,7 +530,6 @@ def calibrate_music_loops() -> list[dict]:
             "targetLufs": target_lufs,
             "measuredLufs": meas,
             "triggers": triggers,
-            "model": "lyria-4",
             "description": desc,
         })
     return out_list
@@ -1487,8 +1486,47 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 10,
         "duckMusic": {"db": -4.0, "attack": 0.02, "release": 0.28},
-        "triggers": ["tilt:warn_1", "tilt:warn_2", "batch_boilover_warn"],
+        "triggers": ["tilt:warn_1", "tilt:warn_2"],
         "description": "Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (2 takes)",
+    })
+
+    # Dedicated Overboil Kettle Pressure-Valve Warning ("POUR NOW!" — distinct from tilt warning)
+    bw_specs = [
+        ("sfx_boilover_warn_01.wav", 1.165, 1.945),
+        ("sfx_boilover_warn_02.wav", 3.520, 4.415),
+    ]
+    bw_files = []
+    for fname, ba, bb in bw_specs:
+        kettle = slice_wav("raw_omni/boilover_warn_kettle.wav", ba, bb)
+        mix = master_sfx(
+            kettle,
+            target_peak=0.82,
+            target_lufs=-17.8,
+            comp_ratio=2.2,
+            hp_hz=120.0,
+            hi_shelf_hz=4500.0,
+            hi_shelf_db=2.2,
+            mid_hz=2600.0,
+            mid_db=2.0,
+            lead_ms=3.0,
+            attack_ms=4.0,
+            release_ms=52.0,
+            trim_thresh=0.18,
+            max_dur_s=0.90,
+        )
+        emit_wav(fname, mix)
+        bw_files.append(fname)
+    sfx_list.append({
+        "id": "sfx_boilover_warn",
+        "file": bw_files[0],
+        "takes": bw_files,
+        "gain": 0.86,
+        "pitchJitter": 0.02,
+        "pan": 0.0,
+        "priority": 10,
+        "duckMusic": {"db": -3.5, "attack": 0.02, "release": 0.30},
+        "triggers": ["batch_boilover_warn", "batch:boilover_warn"],
+        "description": "Urgent boiling copper-kettle pressure-valve steam whistle, bubbling caramel & rattling brass lid alert (2 takes)",
     })
 
     # Tilt Blackout — heavy iron gate slam + power relay drop + steam blowdown
@@ -1770,8 +1808,7 @@ def build_all_audio():
     # =========================================================================
     # 7. UNIFIED MULTIBALL ACADEMY DUAL-VOICE ANNOUNCER CALLOUTS
     #    Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)
-    #    AI-made with Google models (gemini-3.8-flash-tts), not recorded with
-    #    a microphone; mastered identically via ../announcer_chain.py!
+    #    Mastered identically via ../announcer_chain.py.
     # =========================================================================
     announcer_cache: dict[str, tuple[np.ndarray, int]] = {}
 
@@ -1877,7 +1914,6 @@ def build_all_audio():
             "file": take_files[0],
             "line": line,
             "voice": " + ".join(personas),
-            "model": "gemini-3.8-flash-tts",
             "gain": 0.88,
             "pan": 0.0,
             "priority": prio,
@@ -1970,8 +2006,8 @@ def build_all_audio():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Build Molten Sugar Kingdom 48 kHz 16-bit stereo WAVs and audio.json.")
-    ap.add_argument("--raw-dir", default=str(TAKES_DIR), help="Directory containing raw AI-generated source audio subdirectories.")
-    ap.add_argument("--announcer-dir", default="", help="Directory containing raw AI-generated unified announcer batch WAVs.")
+    ap.add_argument("--raw-dir", default=str(TAKES_DIR), help="Directory containing raw audio take subdirectories.")
+    ap.add_argument("--announcer-dir", default="", help="Directory containing raw announcer batch WAVs.")
     args = ap.parse_args()
     TAKES_DIR = Path(args.raw_dir)
     ANNOUNCER_DIR = Path(args.announcer_dir) if args.announcer_dir else (TAKES_DIR.parent / "announcer_sets")

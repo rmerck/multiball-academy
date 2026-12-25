@@ -10,7 +10,7 @@
 ---
 
 ## 2. Format, Engine Schema & Headroom Architecture
-All **130 active WAV files** inside `audio/` (`36.5 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** using smooth lookahead envelope peak limiting (**0 flat-topped peaks**), mono-compatible stereo imaging (**<= 2.2 dB** fold-down loss on phone speakers), and `4.5–6.0 ms` cosine layer-edge fades (zero internal layer-boundary clicks), with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
+All **132 active WAV files** inside `audio/` (`36.8 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** using smooth lookahead envelope peak limiting (**0 flat-topped peaks**), mono-compatible stereo imaging (**<= 2.2 dB** fold-down loss on phone speakers), and `4.5–6.0 ms` cosine layer-edge fades (zero internal layer-boundary clicks), with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
 
 `audio/audio.json` (`schemaVersion: "3.5"`) drives the stereo multi-take playback engine with:
 - **Bus Balance (`mix`):** `sfxGain: 0.88`, `musicGain: 0.54`, `voiceGain: 0.90`, `crossfade: 0.45 s`, `duckMusicDbOnCallout: -6.5 dB` (`0.03 s` attack / `0.40 s` release), `pauseFadeSec: 0.06 s`, `maxVoices: 24`, priority order `callout > mechanical > stinger > loop > music`.
@@ -50,7 +50,7 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 
 ---
 
-## 5. Sound Effects Catalog (35 SFX IDs)
+## 5. Sound Effects Catalog (36 SFX IDs)
 
 ### Core Mechanicals & Cabinet Hardware
 - **`sfx_flip_left` (4 soft/hard takes, pan `-0.35`):** Heavy forged-brass & cast-iron left foundry flipper with warm copper solenoid punch (`flip_left`, `flip:left`).
@@ -58,7 +58,8 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 - **`sfx_upper_flipper` (4 takes, `pan: "element"`):** Tight compact brass-solenoid snap for upper cross-fire flippers (`flip_left_wing`, `flip_mid_right`).
 - **`sfx_launch` (3 takes, pan `-0.48`):** Meaty coiled-brass boiler-piston plunger thwack & pressurized candy-cannon steam launch (`launch`, `caldera_escalate`, `multiball_start:forge_spark`).
 - **`sfx_nudge` (3 takes):** Heavy cast-iron furnace cabinet shake with bubbling caramel cauldron slosh & steam puff (`nudge`).
-- **`sfx_tilt_warn` (2 takes, ducks music `-4 dB`):** Urgent double-strike overheating copper boiler pressure-bell warning & steam hiss (`tilt:warn_1`, `tilt:warn_2`, `batch_boilover_warn`).
+- **`sfx_tilt_warn` (2 takes, ducks music `-4 dB`):** Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (`tilt:warn_1`, `tilt:warn_2`).
+- **`sfx_boilover_warn` (2 takes, ducks music `-3.5 dB`):** Dedicated urgent boiling copper-kettle pressure-valve steam whistle, rapid bubbling caramel & rattling brass lid alert signaling `"POUR NOW!"` (`batch_boilover_warn`, `batch:boilover_warn`).
 - **`sfx_tilt` (1 blackout take, ducks music `-12 dB`):** Heavy cast-iron furnace gate shutoff, power-relay drop & dying boiler steam blowdown (`tilt`).
 
 ### Playfield Targets, Bumpers, Spinner & Toys
@@ -128,12 +129,12 @@ All audio assets were verified by automated measurement (`check_sounds.py`, `che
 - **v3.5 Technical & Voice Finalization Pass:**
   - Replaced all temporary placeholder voice files with the unified Multiball Academy dual-host announcer bank (**Conservatory Titan `Enceladus-MA`** + **Arena Hype Master `Schedar-MA`**, 18 WAVs across 14 `voices` entries, processed through `../announcer_chain.py`, strictly in `audio.json -> voices`).
   - Recut `music_multiball.wav` (`152 BPM`, 12 exact bars / `18.95 s`) and `music_wizard_mode.wav` (`160 BPM`, 12 exact bars / `18.00 s`) to exact measured integer bars (`TEMPO: 0`) and calibrated all 3 music tracks to true **ITU-R BS.1770 K-weighted LUFS**.
-  - Replaced memoryless waveshaping limiting with smooth lookahead envelope peak limiting (**0 FLAT PEAK** across all 130 WAVs), added `4.5–6.0 ms` cosine fades to every mixed layer (eliminating all internal layer-edge clicks), enforced phone-speaker mono compatibility (**0 MONO**), equalized multi-take loudness spread (**0 UNEVEN TAKES**), centered flipper/launch WAVs so `audio.json` panning applies once without double-panning, diversified `sfx_launch_03` and `sfx_foundry_scoop_03`, removed the redundant `0 ms` self-layer on `sfx_golem_crown_pop` (**0 TWICE**), and wired `roll_lava_arch`.
+  - Replaced memoryless waveshaping limiting with smooth lookahead envelope peak limiting (**0 FLAT PEAK** across all 132 WAVs), added `4.5–6.0 ms` cosine fades to every mixed layer (eliminating all internal layer-edge clicks), enforced phone-speaker mono compatibility (**0 MONO**), equalized multi-take loudness spread (**0 UNEVEN TAKES**), centered flipper/launch WAVs so `audio.json` panning applies once without double-panning, diversified `sfx_launch_03` and `sfx_foundry_scoop_03`, removed the redundant `0 ms` self-layer on `sfx_golem_crown_pop` (**0 TWICE**), wired `roll_lava_arch`, and split `batch_boilover_warn` onto a dedicated whistling copper-kettle pressure-valve alert (`sfx_boilover_warn`) distinct from `sfx_tilt_warn`.
 
 ---
 
 ## 8. Validation & Rebuild
-- **Audio verification (`check_sounds.py` & `check_voice.py`):** 132 referenced audio takes across 35 SFX + 3 music loops + 5 continuous loop bindings + 14 voice callouts (`130` active WAV files, `36.5 MB`), **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 FLAT PEAK, 0 CUT, 0 LATE, 0 SEAM, 0 KEY, 0 TEMPO, 0 TWICE, 0 VOICE LAYER, 0 NEVER HEARD, 0 AGAINST THE BALL, 0 TONE, 0 DULL, 0 MONO, 0 UNEVEN TAKES, 0 LOUD, 0 SAME SIDES, 0 ONE TAKE**, and **0 voice pitch outliers** in `check_voice.py`.
+- **Audio verification (`check_sounds.py` & `check_voice.py`):** 134 referenced audio takes across 36 SFX + 3 music loops + 5 continuous loop bindings + 14 voice callouts (`132` active WAV files, `36.8 MB`), **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 FLAT PEAK, 0 CUT, 0 LATE, 0 SEAM, 0 KEY, 0 TEMPO, 0 TWICE, 0 VOICE LAYER, 0 NEVER HEARD, 0 AGAINST THE BALL, 0 TONE, 0 DULL, 0 MONO, 0 UNEVEN TAKES, 0 LOUD, 0 SAME SIDES, 0 ONE TAKE**, and **0 voice pitch outliers** in `check_voice.py`.
 - **Show verification (`check_shows.py`):** 82 shows, **0 points**.
 - **Cross-table uniqueness (`check_unique.py`):** **0 collisions** (`none` at `>= 0.6` hash and `none` at `>= 0.85` acoustic spectrogram similarity across all tables and menus).
-- **Rebuild command:** `python make_audio.py --raw-dir <path_to_raw_ai_audio_takes> --announcer-dir <path_to_announcer_sets>`
+- **Rebuild command:** `python make_audio.py --raw-dir <path_to_raw_audio_takes> --announcer-dir <path_to_announcer_sets>`
