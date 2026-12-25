@@ -1239,7 +1239,7 @@ def build_all_audio():
         "pan": "element",
         "priority": 9,
         "duckMusic": {"db": -3.5, "attack": 0.03, "release": 0.28},
-        "triggers": ["hole_overboil_vent", "char_gingerbread_guard", "batch_overboil", "batch_boilover_warn"],
+        "triggers": ["hole_overboil_vent", "char_gingerbread_guard", "batch_overboil"],
         "description": "Iron saucer catch, pressurized boiler steam vent hiss, bubbling kettle & copper warning bell (3 takes)",
     })
 
@@ -1353,7 +1353,7 @@ def build_all_audio():
     # =========================================================================
     # 4. RISING LAVA ANVIL — 100% PURE FOUNDRY BELLOWS RISE, COPPER STRIKES & QUENCH
     # =========================================================================
-    # Anvil Rise — heavy stone caldera hatch grinding + rising leather bellows + steam burst + iron lock
+    # Anvil Rise — heavy twin-leaf cast-iron blast door grinding + rising leather bellows + steam burst + iron lock
     ar_specs = [
         ("sfx_lava_anvil_rise_01.wav", 0.04, 1.38, 10.04, 10.48, 0.0),
         ("sfx_lava_anvil_rise_02.wav", 4.92, 6.26, 10.04, 10.48, -1.2),
@@ -1376,7 +1376,7 @@ def build_all_audio():
         "priority": 10,
         "duckMusic": {"db": -4.0, "attack": 0.04, "release": 0.35},
         "triggers": ["rising_lava_anvil:rise", "tower_rise", "up:rising_lava_anvil", "golem_wave_regen", "multiball_start:caldera"],
-        "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 audio takes)",
+        "description": "Twin-leaf cast-iron blast door grinding open with rising bellows roar, steam burst & heavy iron lock (2 audio takes)",
     })
 
     # Anvil Strikes (punched cleanly to -18.5 / -16.8 LUFS)
@@ -1432,7 +1432,7 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 9,
         "triggers": ["rising_lava_anvil:lower", "sunk:rising_lava_anvil", "post_down"],
-        "description": "Hot forged anvil steam-quench plunge hiss & hydraulic copper hatch lock descent (2 takes)",
+        "description": "Hot forged anvil steam-quench plunge hiss & twin cast-iron blast door lock descent (2 takes)",
     })
 
     # =========================================================================
@@ -1487,7 +1487,7 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 10,
         "duckMusic": {"db": -4.0, "attack": 0.02, "release": 0.28},
-        "triggers": ["tilt:warn_1", "tilt:warn_2"],
+        "triggers": ["tilt:warn_1", "tilt:warn_2", "batch_boilover_warn"],
         "description": "Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (2 takes)",
     })
 

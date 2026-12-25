@@ -752,22 +752,38 @@ def build_all_sheets(masters: Path):
     fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
     target_bat_w, target_bat_h = int(round(114.5 * PPU)), int(round(30.0 * PPU))
 
-    def recolor_royal_violet_blade(im_rgba: Image.Image) -> Image.Image:
-        """Shift ONLY the cool turquoise candy enamel on Row 2 to vivid royal-violet/indigo while keeping the golden crown & dark cast-iron frame intact, plus reinforce a crisp dark obsidian-iron outer silhouette rim for maximal contrast over orange lava."""
+    def recolor_royal_violet_blade(im_rgba: Image.Image, is_flash: bool = False) -> Image.Image:
+        """Shift the turquoise/mint candy enamel on Row 2 (BOTH unlit and lit flash frames from tip all the way to the pivot!) to vivid royal-violet/indigo while keeping the golden crown, golden fire sparks & dark cast-iron frame intact, plus reinforce a crisp dark obsidian-iron outer silhouette rim for maximal contrast over orange lava."""
         arr = np.asarray(im_rgba.convert("RGBA")).astype(np.float32)
+        hh, ww = arr.shape[:2]
         r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
-        # Turquoise enamel pixels have cool cyan-teal dominance (g & b clearly > r) while golden crown has r > b!
-        cool_mask = (a > 40) & (b > r + 10.0) & (g > r + 6.0)
-        cool_w = np.clip(((np.minimum(g, b) - r) - 6.0) / 36.0, 0.0, 1.0) * (a > 40).astype(np.float32)
         lum = 0.299 * r + 0.587 * g + 0.114 * b
-        # Vivid royal violet-indigo enamel (#5C3AFF shadows -> #A488FF specular highlights -> #EDE4FF sheen)
+        # Crown sits on the right (x > 0.78 * ww); blade inlay spans x <= 0.80 * ww (feathered smoothly)
+        xs = np.arange(ww, dtype=np.float32)[None, :] / max(1.0, float(ww))
+        blade_x_w = np.clip((0.835 - xs) / 0.055, 0.0, 1.0)
+        # Cool turquoise enamel pixels (g & b clearly > r)
+        cool_w = np.clip(((np.minimum(g, b) - r) - 6.0) / 36.0, 0.0, 1.0)
+        if is_flash:
+            # On the lit flash frame, bright golden flash mixes with turquoise into pale mint-green (g >= r, g >= b) near the pivot!
+            # Protect ONLY pure warm-orange/gold sparks (r clearly > g and r >> b); shift ALL turquoise + mint-green enamel smoothly to glowing royal-violet/lavender!
+            pure_gold = np.clip(((r - g) - 10.0) / 22.0, 0.0, 1.0) * np.clip(((r - b) - 44.0) / 40.0, 0.0, 1.0)
+            mint_w = np.clip(((g - r) + 20.0) / 32.0, 0.0, 1.0) * np.clip((lum - 70.0) / 42.0, 0.0, 1.0) * (1.0 - pure_gold)
+            enamel_w = np.maximum(cool_w, mint_w) * blade_x_w * (a > 40).astype(np.float32)
+        else:
+            enamel_w = cool_w * (a > 40).astype(np.float32)
+        # Vivid royal violet-indigo enamel (#5C3AFF shadows -> #A488FF specular highlights -> #F2E8FF hot flash sheen)
         hi = np.clip((lum - 165.0) / 90.0, 0.0, 1.0)
-        vr = np.clip(lum * 0.64 + hi * 110.0, 0.0, 255.0)
-        vg = np.clip(lum * 0.34 + hi * 125.0, 0.0, 255.0)
-        vb = np.clip(lum * 1.18 + 38.0 + hi * 65.0, 0.0, 255.0)
-        out_r = r * (1.0 - cool_w) + vr * cool_w
-        out_g = g * (1.0 - cool_w) + vg * cool_w
-        out_b = b * (1.0 - cool_w) + vb * cool_w
+        vr = np.clip(lum * (0.72 if is_flash else 0.64) + hi * (108.0 if is_flash else 110.0), 0.0, 255.0)
+        vg = np.clip(lum * (0.36 if is_flash else 0.34) + hi * (118.0 if is_flash else 125.0), 0.0, 255.0)
+        vb = np.clip(lum * 1.18 + 42.0 + hi * 65.0, 0.0, 255.0)
+        out_r = r * (1.0 - enamel_w) + vr * enamel_w
+        out_g = g * (1.0 - enamel_w) + vg * enamel_w
+        out_b = b * (1.0 - enamel_w) + vb * enamel_w
+        if is_flash:
+            # Eliminate any residual green-dominant cast anywhere across the blade so tip-to-pivot stays 100% violet + warm gold sparks!
+            stray_green = (blade_x_w > 0.25) & (a > 40) & (out_g > np.minimum(out_r, out_b) + 4.0) & (out_g >= out_r - 6.0)
+            out_g = np.where(stray_green, np.minimum(out_g, out_r * 0.72 + out_b * 0.18), out_g)
+            out_b = np.where(stray_green, np.maximum(out_b, out_r * 0.96 + 18.0), out_b)
         # Reinforce crisp deep obsidian-iron outer rim (2.5 px inside opaque silhouette) so edge pops >8:1 against bright orange lava!
         solid_u8 = np.where(a > 180, 255, 0).astype(np.uint8)
         eroded = np.asarray(Image.fromarray(solid_u8, "L").filter(ImageFilter.MinFilter(7)))
@@ -793,8 +809,8 @@ def build_all_sheets(masters: Path):
         raw_rest = trim_alpha(fl_grid[src_r][0].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
         raw_flash = trim_alpha(fl_grid[src_r][1].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
         if make_violet:
-            raw_rest = recolor_royal_violet_blade(raw_rest)
-            raw_flash = recolor_royal_violet_blade(raw_flash)
+            raw_rest = recolor_royal_violet_blade(raw_rest, is_flash=False)
+            raw_flash = recolor_royal_violet_blade(raw_flash, is_flash=True)
         src_rest = raw_rest.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip_x else raw_rest
         src_flash = raw_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip_x else raw_flash
         el_rest = elongate_flipper(src_rest, pivot_left=pivot_left, target_w=target_bat_w, target_h=target_bat_h)

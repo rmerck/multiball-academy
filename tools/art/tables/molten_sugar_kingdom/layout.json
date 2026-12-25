@@ -3985,6 +3985,7 @@
       "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! \u2014 if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
       "clearsAllThreeQualificationFlagsOnEnd": true
     },
+    "savedGameStatePolicy": "A mid-game saved session preserves ALL active in-ball and cross-ball state cleanly (including H-O-T letters, Foundry Yield Bonus Multiplier, Overboil Heat & remaining timer, Anvil Temper, raised Anvil state, kickback/dam/diverter timers, Batches, Foundry Pot, Golem Wave, and Wizard qualification). End-of-ball resets fire ONLY on final ball drain (ballsInPlay == 0).",
     "savedGameStateFields": [
       "score",
       "ballNumber",
@@ -4002,7 +4003,15 @@
       "magmaThermometerPct",
       "captiveCubeKickbackCounter",
       "wizardLit",
-      "hotLettersLit[3]"
+      "hotLettersLit[3]",
+      "foundryYieldBonusMultiplier",
+      "overboilHeat",
+      "overboilTimerRemainingSec",
+      "anvilTemper",
+      "risingAnvilUp",
+      "kickbackArmed",
+      "caramelDamRemainingSec",
+      "diverterOpenRemainingSec"
     ],
     "endOfBallState": {
       "drainDefinition": "Applies ONLY on final ball drain (ballsInPlay == 0). Losing one ball during multiball while >= 1 ball remains in play never triggers drain resets or lowers the anvil.",
@@ -4033,6 +4042,11 @@
     },
     "pouredBatchesRepeatable": true,
     "maxExtraBalls": 2,
+    "extraBallLitThresholds": [
+      "3_total_batches_poured",
+      "2_shatter_multiballs_started"
+    ],
+    "extraBallReservePoints": 4500000,
     "maxSimultaneousBalls": 5,
     "resets": {
       "golem_armor_bank": "3 radial solid armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) reset intact when Shatter Multiball ends (balls drop to 1), on each Armor Regeneration Wave (every 3 Core Jackpots), and on new game; armor cracks carry across single-ball drains.",
@@ -4054,7 +4068,7 @@
       "group:bank_fud": "Each F-U-D diamond lights solid pink as its drop target falls; flashes together on bank completion before resetting.",
       "group:bank_bake": "Each B-A-K-E diamond lights solid pink when struck; flashes together on completion before resetting.",
       "group:bank_caldera": "Each Caldera Crystal hex pulses smooth (1.2 Hz) turquoise while Citrus Candy Batch is unpoured; steady solid once hit this ball.",
-      "group:hot": "Each H-O-T chevron lights solid lemon via direct rollover, 10 peppermint spinner spins, or roll_lava_arch pass; clears after stepping Foundry Yield Bonus 2X..12X.",
+      "group:hot": "Each H-O-T chevron lights solid lemon via direct rollover, every 10 peppermint spinner half-turns, or roll_lava_arch pass; clears after stepping Foundry Yield Bonus 2X..12X.",
       "group:skill_gauge": "Sweeping single lit turquoise diamond while ball waits in left boiler plunger; locks lit zone at launch release and turns off once skill shot evaluates or lower switch hits.",
       "group:lower_lanes": "Brief flash on rollover; left escape chevron glows steady amber while Sticky Caramel Kicker is armed.",
       "group:kickback": "lamp_kickback_ready is steady lemon when Sticky Caramel Kicker is armed (starts off on Ball 1; lit by B-A-K-E, 3 cube hits, or Forge Snap).",
@@ -4065,7 +4079,7 @@
       "group:forge_pot": "2 amber pips beside captive_sugar_cube pulse smooth (1.2 Hz) as Foundry Pot crosses 4M and 7M; steady when Pot >= 10M.",
       "group:plunger_chase": "Bottom-up orange pressure chase strictly while ball waits at left plunger (cancelled immediately on launch); off during active play.",
       "group:upper_flip": "lamp_mid_right_lit blinks fast (2.0 Hz) bright lemon whenever a Ready Batch is waiting to Pour via ramp_cauldron_jump or for 4.0 s after launch (Forge Snap window).",
-      "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Gold Jackpot, 8M Volcano Jackpot, or 75M Crown Supernova is lit."
+      "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Gold Jackpot, Volcano Jackpot (2M-8M base, up to 40M with Anvil Temper), or 75M Crown Supernova is lit."
     }
   },
   "howToPlay": [
@@ -4087,7 +4101,7 @@
     },
     {
       "title": "5/5  GREAT SUGAR ERUPTION",
-      "text": "LIGHT H-O-T VIA TOP LANES, LAVA ARCH, OR 10 SPINNER SPINS PER LETTER FOR 2X-12X BONUS. CLEAR F-U-D FOR AN 8S CENTER DAM. LIGHT EXTRA BALL AT VENT (3 BATCHES OR 2 SHATTERS).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL FOR THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS, 1X-4X SWITCHES)!"
+      "text": "LIGHT H-O-T VIA TOP LANES, LAVA ARCH, OR 10 SPINNER HALF-TURNS PER LETTER (2X-12X BONUS). CLEAR F-U-D FOR AN 8S DAM. LIGHT EXTRA BALL AT VENT (3 BATCHES OR 2 SHATTERS).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL FOR THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS, 1X-4X SWITCHES)!"
     }
   ],
   "momentValues": {
@@ -4101,7 +4115,7 @@
     "hp": "Remaining Volcano Core HP percentage during The Great Sugar Eruption (0 to 100)",
     "thermo": "Current Magma Thermometer charge percentage (0 to 100)",
     "blend": "Number of simultaneous Ready Batches poured together in a Royal Blend (2 to 4)",
-    "frenzy_x": "Active Candy Cataclysm 45 s post-boss ramp frenzy multiplier (1 to 4)"
+    "frenzy_x": "Active Candy Cataclysm 45 s post-boss switch frenzy multiplier (1 to 4; ramps pay a flat 40,000,000 and step this switch multiplier)"
   },
   "moments": [
     {
@@ -4369,7 +4383,7 @@
     },
     {
       "event": "bank:hot",
-      "when": "All 3 H-O-T letters lit (via direct H-O-T lanes, every 10 spins of spinner_peppermint_gorge, or roll_lava_arch); steps Foundry Yield Bonus 2X..12X",
+      "when": "All 3 H-O-T letters lit (via direct H-O-T lanes, every 10 half-turns of spinner_peppermint_gorge, or roll_lava_arch); steps Foundry Yield Bonus 2X..12X",
       "values": [
         "points",
         "bonus_x"
@@ -4442,10 +4456,11 @@
     },
     {
       "event": "mode_complete:eruption_victory",
-      "when": "Volcano Boss defeated and 45.0 s Candy Cataclysm timed frenzy begins (every switch 250K, ramps pay 40M & step switch mult 2X->3X->4X)",
+      "when": "Volcano Boss defeated and 45.0 s Candy Cataclysm timed frenzy begins (every switch pays 250K * frenzy_x, ramps pay flat 40M & step switch mult 1X->2X->3X->4X)",
       "values": [
         "points",
-        "seconds"
+        "seconds",
+        "frenzy_x"
       ]
     },
     {
@@ -4773,7 +4788,7 @@
         ],
         "calderaActive": [
           "CALDERA {balls}B {left} TO+1",
-          "VOLCANO JP 2M-8M!"
+          "VOLCANO JP UP TO 40M"
         ],
         "overboilActive": [
           "OVERBOIL {heat}X {seconds}S",
@@ -9417,7 +9432,7 @@
       "priority": 5,
       "tracks": [
         {
-          "sound": "sfx_foundry_scoop",
+          "sound": "sfx_tilt_warn",
           "t": 0.0
         },
         {
@@ -12524,7 +12539,7 @@
             "title": "GOLDEN TEMPER!",
             "subtitle": "+{points} {temper}X ANVIL",
             "stripTitle": "GOLDEN TEMPER!",
-            "stripSubtitle": "+{points} POUR!",
+            "stripSubtitle": "{temper}X MAX +{points}",
             "stripBadge": "{temper}X ANV",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
@@ -14410,7 +14425,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "magenta"
+          "tint": "red"
         },
         {
           "lamps": [
@@ -14437,17 +14452,16 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "magenta",
             "red",
-            "cyan"
+            "magenta"
           ]
         },
         {
           "flashers": [
             "flasher_golem_crown",
-            "flasher_mill_crown",
-            "flasher_foundry_r",
-            "flasher_kicker_r"
+            "flasher_caldera_top",
+            "flasher_cauldron_l",
+            "flasher_anvil_core"
           ],
           "order": "alternating",
           "t": 0.04,
@@ -14456,8 +14470,8 @@
           "repeats": 3,
           "repeatInterval": 0.56,
           "palette": [
-            "magenta",
-            "cyan"
+            "red",
+            "magenta"
           ],
           "intensity": 0.98,
           "bloomRadius": 140
@@ -14479,7 +14493,7 @@
             0.92,
             0.0
           ],
-          "color": "magenta",
+          "color": "red",
           "additive": true
         },
         {
@@ -14499,7 +14513,7 @@
             0.92,
             0.0
           ],
-          "color": "cyan",
+          "color": "magenta",
           "additive": true
         },
         {
@@ -14526,8 +14540,8 @@
             "t": 0.0,
             "seconds": 2.05,
             "transition": "zoom_slam",
-            "tintFlash": "magenta",
-            "tubePulseColor": "magenta",
+            "tintFlash": "red",
+            "tubePulseColor": "red",
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -14793,7 +14807,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "magenta"
+          "tint": "cyan"
         },
         {
           "lamps": [
@@ -14816,33 +14830,26 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "magenta",
             "cyan",
-            "pink"
+            "lime",
+            "white"
           ]
         },
         {
-          "flashers": [
-            "flasher_caldera_top",
-            "flasher_mill_crown",
-            "flasher_foundry_r",
-            "flasher_wing_left",
-            "flasher_kicker_r",
-            "flasher_golem_crown"
-          ],
+          "flashers": "all",
           "order": "bottom_up",
           "t": 0.06,
-          "step": 0.08,
+          "step": 0.075,
           "hold": 0.2,
           "fadeOut": 0.26,
           "repeats": 2,
           "repeatInterval": 0.94,
           "palette": [
-            "magenta",
-            "cyan"
+            "cyan",
+            "lime"
           ],
-          "intensity": 0.92,
-          "bloomRadius": 124
+          "intensity": 0.94,
+          "bloomRadius": 128
         },
         {
           "fx": "fx_eruption_ring",
@@ -14855,13 +14862,13 @@
           "seconds": 0.92,
           "scale": [
             0.35,
-            2.8
+            2.9
           ],
           "alpha": [
-            0.8,
+            0.84,
             0.0
           ],
-          "color": "magenta",
+          "color": "cyan",
           "additive": true
         },
         {
@@ -14878,16 +14885,16 @@
             2.7
           ],
           "alpha": [
-            0.78,
+            0.8,
             0.0
           ],
-          "color": "cyan",
+          "color": "lime",
           "additive": true
         },
         {
           "message": {
             "title": "CANDY CATACLYSM!",
-            "subtitle": "ALL SW +{points}",
+            "subtitle": "SW +{points} X{frenzy_x}",
             "stripTitle": "CANDY CATACLYSM!",
             "stripSubtitle": "MEGA RAMP + SW X!",
             "stripBadge": "{seconds}S GO",
@@ -14900,8 +14907,8 @@
             "t": 0.0,
             "seconds": 2.45,
             "transition": "iris_burst",
-            "tintFlash": "magenta",
-            "tubePulseColor": "magenta",
+            "tintFlash": "cyan",
+            "tubePulseColor": "cyan",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -14913,7 +14920,8 @@
       ],
       "demoValues": {
         "points": "250,000",
-        "seconds": "45"
+        "seconds": "45",
+        "frenzy_x": "1"
       }
     },
     {
@@ -14952,7 +14960,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "pink"
+          "tint": "gold"
         },
         {
           "lamps": [
@@ -14969,36 +14977,32 @@
             "group:forge_pot",
             "group:overboil_mult"
           ],
-          "order": "bottom_up",
+          "order": "right_left",
           "t": 0.0,
           "step": 0.016,
           "hold": 0.36,
           "fadeOut": 0.26,
           "palette": [
+            "gold",
             "pink",
-            "cyan",
             "white"
           ]
         },
         {
           "flashers": [
-            "flasher_cauldron_l",
-            "flasher_golem_crown",
+            "flasher_mill_crown",
+            "flasher_foundry_r",
             "flasher_kicker_r",
-            "flasher_wing_left"
+            "flasher_golem_crown"
           ],
-          "order": "radial_out",
-          "origin": [
-            384,
-            440
-          ],
+          "order": "top_down",
           "t": 0.04,
           "step": 0.08,
           "hold": 0.24,
           "fadeOut": 0.28,
           "palette": [
-            "pink",
-            "cyan"
+            "gold",
+            "pink"
           ],
           "intensity": 0.96,
           "bloomRadius": 136
@@ -15007,8 +15011,8 @@
           "fx": "fx_eruption_ring",
           "sheet": "flashers_and_fx",
           "at": [
-            384,
-            440
+            480,
+            380
           ],
           "t": 0.06,
           "seconds": 1.0,
@@ -15020,15 +15024,15 @@
             0.88,
             0.0
           ],
-          "color": "pink",
+          "color": "gold",
           "additive": true
         },
         {
           "fx": "fx_spark_2",
           "sheet": "flashers_and_fx",
           "at": [
-            384,
-            440
+            480,
+            380
           ],
           "t": 0.16,
           "seconds": 0.78,
@@ -15040,7 +15044,7 @@
             0.88,
             0.0
           ],
-          "color": "cyan",
+          "color": "pink",
           "additive": true
         },
         {
@@ -15059,8 +15063,8 @@
             "t": 0.0,
             "seconds": 2.18,
             "transition": "zoom_slam",
-            "tintFlash": "pink",
-            "tubePulseColor": "pink",
+            "tintFlash": "gold",
+            "tubePulseColor": "gold",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -15253,11 +15257,11 @@
             ],
             [
               0.32,
-              0.16
+              0.18
             ],
             [
               1.42,
-              0.18
+              0.22
             ],
             [
               2.35,
@@ -15265,7 +15269,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "red"
+          "tint": "blue"
         },
         {
           "lamps": [
@@ -15285,21 +15289,25 @@
           "order": "top_down",
           "t": 0.0,
           "step": 0.016,
-          "hold": 0.22,
+          "hold": 0.24,
           "fadeOut": 0.36,
-          "color": "red"
+          "palette": [
+            "blue",
+            "purple"
+          ]
         },
         {
           "flashers": [
-            "flasher_golem_crown"
+            "flasher_golem_crown",
+            "flasher_anvil_core"
           ],
           "order": "simultaneous",
           "t": 0.06,
           "hold": 0.18,
           "fadeOut": 0.44,
-          "color": "red",
-          "intensity": 0.62,
-          "bloomRadius": 96
+          "color": "blue",
+          "intensity": 0.66,
+          "bloomRadius": 98
         },
         {
           "toy": "toy_peppermint_gear",
@@ -15345,8 +15353,8 @@
             "t": 0.0,
             "seconds": 2.35,
             "transition": "fade",
-            "tintFlash": "red",
-            "tubePulseColor": "red",
+            "tintFlash": "blue",
+            "tubePulseColor": "blue",
             "tubePulseHz": 1.2,
             "jewelPattern": "steady_progress",
             "marqueeHz": 1.2,

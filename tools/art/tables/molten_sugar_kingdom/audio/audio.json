@@ -680,8 +680,7 @@
       "triggers": [
         "hole_overboil_vent",
         "char_gingerbread_guard",
-        "batch_overboil",
-        "batch_boilover_warn"
+        "batch_overboil"
       ],
       "description": "Iron saucer catch, pressurized boiler steam vent hiss, bubbling kettle & copper warning bell (3 takes)",
       "durationSec": 0.88,
@@ -794,7 +793,7 @@
         "golem_wave_regen",
         "multiball_start:caldera"
       ],
-      "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 audio takes)",
+      "description": "Twin-leaf cast-iron blast door grinding open with rising bellows roar, steam burst & heavy iron lock (2 audio takes)",
       "durationSec": 1.22,
       "measuredLufs": -15.3
     },
@@ -859,7 +858,7 @@
         "sunk:rising_lava_anvil",
         "post_down"
       ],
-      "description": "Hot forged anvil steam-quench plunge hiss & hydraulic copper hatch lock descent (2 takes)",
+      "description": "Hot forged anvil steam-quench plunge hiss & twin cast-iron blast door lock descent (2 takes)",
       "durationSec": 1.02,
       "measuredLufs": -18.4
     },
@@ -899,7 +898,8 @@
       },
       "triggers": [
         "tilt:warn_1",
-        "tilt:warn_2"
+        "tilt:warn_2",
+        "batch_boilover_warn"
       ],
       "description": "Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (2 takes)",
       "durationSec": 0.52,

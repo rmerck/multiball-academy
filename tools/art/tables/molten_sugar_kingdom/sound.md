@@ -58,7 +58,7 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 - **`sfx_upper_flipper` (4 takes, `pan: "element"`):** Tight compact brass-solenoid snap for upper cross-fire flippers (`flip_left_wing`, `flip_mid_right`).
 - **`sfx_launch` (3 takes, pan `-0.48`):** Meaty coiled-brass boiler-piston plunger thwack & pressurized candy-cannon steam launch (`launch`, `caldera_escalate`, `multiball_start:forge_spark`).
 - **`sfx_nudge` (3 takes):** Heavy cast-iron furnace cabinet shake with bubbling caramel cauldron slosh & steam puff (`nudge`).
-- **`sfx_tilt_warn` (2 takes, ducks music `-4 dB`):** Urgent double-strike overheating copper boiler pressure-bell warning & steam hiss (`tilt:warn_1`, `tilt:warn_2`).
+- **`sfx_tilt_warn` (2 takes, ducks music `-4 dB`):** Urgent double-strike overheating copper boiler pressure-bell warning & steam hiss (`tilt:warn_1`, `tilt:warn_2`, `batch_boilover_warn`).
 - **`sfx_tilt` (1 blackout take, ducks music `-12 dB`):** Heavy cast-iron furnace gate shutoff, power-relay drop & dying boiler steam blowdown (`tilt`).
 
 ### Playfield Targets, Bumpers, Spinner & Toys
@@ -76,7 +76,7 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 - **`sfx_ramp_cauldron_jump` (3 audio takes):** Cross-table ramp launch whoosh splashing into the hot bubbling caramel cauldron (`ramp_cauldron_jump`).
 - **`sfx_cauldron_lock` (3 audio takes, ducks music `-3.5 dB`):** Thick bubbling molten caramel pour, steam sizzle & single resonant copper kettle gong (`hole_cauldron_pour`, `toy_cauldron`).
 - **`sfx_chocolate_vuk` (3 audio takes):** Pressurized brass steam-piston VUK launch & chocolate-vault pop (`hole_chocolate_vuk`, `char_forge_imps`).
-- **`sfx_foundry_scoop` (3 audio takes, ducks music `-3.5 dB`):** Iron saucer catch, boiler steam vent hiss, bubbling kettle & copper warning bell (`hole_overboil_vent`, `char_gingerbread_guard`, `batch_overboil`, `batch_boilover_warn`).
+- **`sfx_foundry_scoop` (3 audio takes, ducks music `-3.5 dB`):** Iron saucer catch, boiler steam vent hiss, bubbling kettle & copper chime (`hole_overboil_vent`, `char_gingerbread_guard`, `batch_overboil`).
 - **`sfx_hole_out` (3 takes):** Forged-brass solenoid saucer eject pop with caramel glug & copper ring (`holeOut`).
 - **`sfx_lava_diverter` (3 takes):** Forged-iron volcanic foundry diverter gate clang & pressurized steam vent (`diverter_lava_gate`, `gate_plunger_left`, `diverter_open`, `caldera_primed`).
 - **`sfx_kickback_magma` (3 takes):** Pressurized caramel cannon kickback blast & iron magma save-post lock (`kickback_caramel_left`, `enter:kickback_caramel_left`, `post_magma_save`, `post_up`, `bank:fud`).

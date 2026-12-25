@@ -230,7 +230,7 @@ def build_presentation() -> dict:
                 "cataclysmActive": ["CATACLYSM {seconds}S", "RAMPS 40M ({frenzy_x}X)!"],
                 "multiballActive": ["MULTIBALL {balls}B", "POT {pot}"],
                 "shatterActive": ["SHATTER W{wave} {balls}B", "GOLD JP 2.2M / 4.4M"],
-                "calderaActive": ["CALDERA {balls}B {left} TO+1", "VOLCANO JP 2M-8M!"],
+                "calderaActive": ["CALDERA {balls}B {left} TO+1", "VOLCANO JP UP TO 40M"],
                 "overboilActive": ["OVERBOIL {heat}X {seconds}S", "POUR AT CAULDRON!"],
                 "batchActive": ["BATCH READY!", "POUR OR ANVIL {temper}X"],
                 "risingAnvilActive": ["ANVIL LIVE {temper}X", "FORGE POT {pot}"],
@@ -347,7 +347,7 @@ def build_moment_values() -> dict:
         "hp": "Remaining Volcano Core HP percentage during The Great Sugar Eruption (0 to 100)",
         "thermo": "Current Magma Thermometer charge percentage (0 to 100)",
         "blend": "Number of simultaneous Ready Batches poured together in a Royal Blend (2 to 4)",
-        "frenzy_x": "Active Candy Cataclysm 45 s post-boss ramp frenzy multiplier (1 to 4)",
+        "frenzy_x": "Active Candy Cataclysm 45 s post-boss switch frenzy multiplier (1 to 4; ramps pay a flat 40,000,000 and step this switch multiplier)",
     }
 
 
@@ -386,7 +386,7 @@ def build_moments() -> list[dict]:
         {"event": "forge_pot_feed", "when": "Captive Sugar Cube bashed to feed +350K to Foundry Pot and open diverter_lava_gate (108 deg flush) for 8 s", "values": ["points", "pot"]},
         {"event": "bank:bake", "when": "All 4 B-A-K-E Chocolate Vault targets completed (arms Sticky Caramel Kicker + 50% Royal Fudge)", "values": ["points"]},
         {"event": "bank:fud", "when": "All 3 F-U-D drops cleared (raises 8 s Caramel Center Dam + 50% Royal Fudge + boosts lower kicker)", "values": ["points", "seconds"]},
-        {"event": "bank:hot", "when": "All 3 H-O-T letters lit (via direct H-O-T lanes, every 10 spins of spinner_peppermint_gorge, or roll_lava_arch); steps Foundry Yield Bonus 2X..12X", "values": ["points", "bonus_x"]},
+        {"event": "bank:hot", "when": "All 3 H-O-T letters lit (via direct H-O-T lanes, every 10 half-turns of spinner_peppermint_gorge, or roll_lava_arch); steps Foundry Yield Bonus 2X..12X", "values": ["points", "bonus_x"]},
         {"event": "kickback_lit", "when": "Sticky Caramel Kicker armed in the lower-left escape chute", "values": []},
         {"event": "enter:kickback_caramel_left", "when": "Sticky Caramel Kicker fires to save a left-escape ball", "values": ["points"]},
         {"event": "post_up", "when": "8.0 s Caramel Center Dam rises between the staggered flippers (triggered strictly by F-U-D bank)", "values": ["seconds"]},
@@ -397,7 +397,7 @@ def build_moments() -> list[dict]:
         {"event": "mode_start:wizard", "when": "The Great Sugar Eruption 5-Ball Volcano Boss Finale begins (pauses pours/Overboil/Thermometer/Shatter; Golem hits damage Boss directly)", "values": ["balls", "hp", "seconds"]},
         {"event": "jackpot:eruption", "when": "Lit Boss shot or Golem Core deals -10% Volcano Core HP for 15,000,000 during Great Sugar Eruption", "values": ["points", "hp"]},
         {"event": "jackpot:crown_supernova", "when": "Volcano Core drops to 0% HP; detonates 75,000,000 Royal Crown Supernova and triggers 45 s Candy Cataclysm", "values": ["points"]},
-        {"event": "mode_complete:eruption_victory", "when": "Volcano Boss defeated and 45.0 s Candy Cataclysm timed frenzy begins (every switch 250K, ramps pay 40M & step switch mult 2X->3X->4X)", "values": ["points", "seconds"]},
+        {"event": "mode_complete:eruption_victory", "when": "Volcano Boss defeated and 45.0 s Candy Cataclysm timed frenzy begins (every switch pays 250K * frenzy_x, ramps pay flat 40M & step switch mult 1X->2X->3X->4X)", "values": ["points", "seconds", "frenzy_x"]},
         {"event": "jackpot:victory_lap", "when": "Ramp/major jackpot during 45.0 s Candy Cataclysm pays 40,000,000 and steps switch frenzy multiplier (2X -> 3X -> 4X)", "values": ["points", "frenzy_x"]},
         {"event": "wizard_end", "when": "The Great Sugar Eruption VICTORY ends after Candy Cataclysm (displays KING SHATTERED! and clears Wizard qualification flags)", "values": ["total"]},
         {"event": "wizard:failed", "when": "Balls drain to 1 during The Great Sugar Eruption while Volcano Boss HP > 0% (displays ERUPTION ENDED / BOSS SURVIVED!)", "values": ["hp", "total"]},
@@ -620,12 +620,16 @@ def build_rules_block() -> dict:
             "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! — if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
             "clearsAllThreeQualificationFlagsOnEnd": True,
         },
+        "savedGameStatePolicy": "A mid-game saved session preserves ALL active in-ball and cross-ball state cleanly (including H-O-T letters, Foundry Yield Bonus Multiplier, Overboil Heat & remaining timer, Anvil Temper, raised Anvil state, kickback/dam/diverter timers, Batches, Foundry Pot, Golem Wave, and Wizard qualification). End-of-ball resets fire ONLY on final ball drain (ballsInPlay == 0).",
         "savedGameStateFields": [
             "score", "ballNumber", "extraBallsEarned", "extraBallsQueued",
             "batchProgressPct[4]", "batchReadyFlags[4]", "batchPouredCycleFlags[4]", "batchesPouredForWizard",
             "golemArmorIntact[3]", "shatterWave", "shatterCompletedForWizard",
             "anvilTemperForgedForWizard", "forgePot", "magmaThermometerPct",
             "captiveCubeKickbackCounter", "wizardLit", "hotLettersLit[3]",
+            "foundryYieldBonusMultiplier", "overboilHeat", "overboilTimerRemainingSec",
+            "anvilTemper", "risingAnvilUp", "kickbackArmed",
+            "caramelDamRemainingSec", "diverterOpenRemainingSec",
         ],
         "endOfBallState": {
             "drainDefinition": "Applies ONLY on final ball drain (ballsInPlay == 0). Losing one ball during multiball while >= 1 ball remains in play never triggers drain resets or lowers the anvil.",
@@ -656,6 +660,8 @@ def build_rules_block() -> dict:
         },
         "pouredBatchesRepeatable": True,
         "maxExtraBalls": 2,
+        "extraBallLitThresholds": ["3_total_batches_poured", "2_shatter_multiballs_started"],
+        "extraBallReservePoints": 4500000,
         "maxSimultaneousBalls": 5,
         "resets": {
             "golem_armor_bank": "3 radial solid armor standups (target_golem_left_fist, target_golem_chest_core, target_golem_right_fist) reset intact when Shatter Multiball ends (balls drop to 1), on each Armor Regeneration Wave (every 3 Core Jackpots), and on new game; armor cracks carry across single-ball drains.",
@@ -677,7 +683,7 @@ def build_rules_block() -> dict:
             "group:bank_fud": "Each F-U-D diamond lights solid pink as its drop target falls; flashes together on bank completion before resetting.",
             "group:bank_bake": "Each B-A-K-E diamond lights solid pink when struck; flashes together on completion before resetting.",
             "group:bank_caldera": "Each Caldera Crystal hex pulses smooth (1.2 Hz) turquoise while Citrus Candy Batch is unpoured; steady solid once hit this ball.",
-            "group:hot": "Each H-O-T chevron lights solid lemon via direct rollover, 10 peppermint spinner spins, or roll_lava_arch pass; clears after stepping Foundry Yield Bonus 2X..12X.",
+            "group:hot": "Each H-O-T chevron lights solid lemon via direct rollover, every 10 peppermint spinner half-turns, or roll_lava_arch pass; clears after stepping Foundry Yield Bonus 2X..12X.",
             "group:skill_gauge": "Sweeping single lit turquoise diamond while ball waits in left boiler plunger; locks lit zone at launch release and turns off once skill shot evaluates or lower switch hits.",
             "group:lower_lanes": "Brief flash on rollover; left escape chevron glows steady amber while Sticky Caramel Kicker is armed.",
             "group:kickback": "lamp_kickback_ready is steady lemon when Sticky Caramel Kicker is armed (starts off on Ball 1; lit by B-A-K-E, 3 cube hits, or Forge Snap).",
@@ -688,7 +694,7 @@ def build_rules_block() -> dict:
             "group:forge_pot": "2 amber pips beside captive_sugar_cube pulse smooth (1.2 Hz) as Foundry Pot crosses 4M and 7M; steady when Pot >= 10M.",
             "group:plunger_chase": "Bottom-up orange pressure chase strictly while ball waits at left plunger (cancelled immediately on launch); off during active play.",
             "group:upper_flip": "lamp_mid_right_lit blinks fast (2.0 Hz) bright lemon whenever a Ready Batch is waiting to Pour via ramp_cauldron_jump or for 4.0 s after launch (Forge Snap window).",
-            "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Gold Jackpot, 8M Volcano Jackpot, or 75M Crown Supernova is lit.",
+            "group:jackpots": "lamp_super_jackpot blinks fast (2.0 Hz) gold whenever King Caramel's crown-doubled 4.4M Gold Jackpot, Volcano Jackpot (2M-8M base, up to 40M with Anvil Temper), or 75M Crown Supernova is lit.",
         },
     }
 
@@ -714,7 +720,7 @@ def build_how_to_play() -> list[dict]:
         },
         {
             "title": "5/5  GREAT SUGAR ERUPTION",
-            "text": "LIGHT H-O-T VIA TOP LANES, LAVA ARCH, OR 10 SPINNER SPINS PER LETTER FOR 2X-12X BONUS. CLEAR F-U-D FOR AN 8S CENTER DAM. LIGHT EXTRA BALL AT VENT (3 BATCHES OR 2 SHATTERS).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL FOR THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS, 1X-4X SWITCHES)!",
+            "text": "LIGHT H-O-T VIA TOP LANES, LAVA ARCH, OR 10 SPINNER HALF-TURNS PER LETTER (2X-12X BONUS). CLEAR F-U-D FOR AN 8S DAM. LIGHT EXTRA BALL AT VENT (3 BATCHES OR 2 SHATTERS).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL FOR THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS, 1X-4X SWITCHES)!",
         },
     ]
     for p in pages:
@@ -1539,8 +1545,8 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 5,
             "tracks": [
-                # Urgent RED dim + crisp pressurized boiler steam-vent warning hiss!
-                {"sound": "sfx_foundry_scoop", "t": 0.0},
+                # Urgent RED dim + distinct overheating boiler pressure-bell warning (never confused with positive scoop/vent sound!)
+                {"sound": "sfx_tilt_warn", "t": 0.0},
                 {"gi": [[0.0, 0.46], [0.24, 0.20], [0.80, 0.20], [1.15, 0.46]], "ease": "easeInOutSine", "tint": "red"},
                 {"lamps": ["group:overboil_mult"], "keys": [[0.0, 1.0, "red"], [0.28, 0.15, "red"], [0.56, 1.0, "red"], [0.84, 0.15, "red"], [1.15, 1.0, "red"]], "ease": "easeInOutSine"},
                 {"flashers": ["flasher_mill_crown"], "order": "simultaneous", "t": 0.0, "hold": 0.16, "fadeOut": 0.22, "repeats": 2, "repeatInterval": 0.56, "color": "red", "intensity": 0.78, "bloomRadius": 94},
@@ -1918,7 +1924,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.0, "seconds": 1.04, "scale": [0.4, 3.6], "alpha": [0.95, 0.0], "rotate": [0, 140], "color": "gold", "additive": True},
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.16, "seconds": 0.94, "scale": [0.5, 3.2], "alpha": [0.90, 0.0], "color": "white", "additive": True},
                 {"shake": {"units": 8.4, "seconds": 0.46, "t": 0.0, "freqHz": 24}},
-                hud_msg("GOLDEN TEMPER!", "+{points} {temper}X ANVIL", 2.85, strip_text="GOLDEN TEMPER!", strip_sub="+{points} POUR!", strip_badge="{temper}X ANV", strip_sec=1.75, color="gold", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="POT {pot}"),
+                hud_msg("GOLDEN TEMPER!", "+{points} {temper}X ANVIL", 2.85, strip_text="GOLDEN TEMPER!", strip_sub="{temper}X MAX +{points}", strip_badge="{temper}X ANV", strip_sec=1.75, color="gold", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", ball_text="POT {pot}"),
             ],
         },
         {
@@ -2182,15 +2188,15 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "cooldownSec": 0.42,
             "tracks": [
-                # Hot Magenta-Ruby + Cracked Cyan Lightning (shattering King Caramel's armor!)
+                # Blazing Crimson-Red + Hot Magenta Upper-Left/Center Boss Blast (distinct from Cyan+Lime Cataclysm & Gold+Pink Ramp!)
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.14, 0.22], [0.32, 0.98], [1.18, 0.72], [2.05, 0.58]], "ease": "easeOutCubic", "tint": "magenta"},
-                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [444, 284], "t": 0.0, "step": 0.013, "hold": 0.34, "fadeOut": 0.22, "palette": ["magenta", "red", "cyan"]},
-                {"flashers": ["flasher_golem_crown", "flasher_mill_crown", "flasher_foundry_r", "flasher_kicker_r"], "order": "alternating", "t": 0.04, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "palette": ["magenta", "cyan"], "intensity": 0.98, "bloomRadius": 140},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.05, "seconds": 0.94, "scale": [0.4, 3.2], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
-                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.14, "seconds": 0.70, "scale": [0.5, 2.6], "alpha": [0.92, 0.0], "color": "cyan", "additive": True},
+                {"gi": [[0.0, 0.58], [0.14, 0.22], [0.32, 0.98], [1.18, 0.72], [2.05, 0.58]], "ease": "easeOutCubic", "tint": "red"},
+                {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [444, 284], "t": 0.0, "step": 0.013, "hold": 0.34, "fadeOut": 0.22, "palette": ["red", "magenta"]},
+                {"flashers": ["flasher_golem_crown", "flasher_caldera_top", "flasher_cauldron_l", "flasher_anvil_core"], "order": "alternating", "t": 0.04, "hold": 0.22, "fadeOut": 0.24, "repeats": 3, "repeatInterval": 0.56, "palette": ["red", "magenta"], "intensity": 0.98, "bloomRadius": 140},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.05, "seconds": 0.94, "scale": [0.4, 3.2], "alpha": [0.92, 0.0], "color": "red", "additive": True},
+                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.14, "seconds": 0.70, "scale": [0.5, 2.6], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 6.8, "seconds": 0.30, "t": 0.05, "freqHz": 25}},
-                hud_msg("VOLCANO CORE {hp}%!", "+{points}", 2.05, strip_text="VOLCANO {hp}%!", strip_sub="+{points}!", strip_badge="HP {hp}%", strip_sec=1.64, color="magenta", hz=2.4, jewel="chase_fast", marquee=2.4, transition="anvil_slam", effect="shatter_crack"),
+                hud_msg("VOLCANO CORE {hp}%!", "+{points}", 2.05, strip_text="VOLCANO {hp}%!", strip_sub="+{points}!", strip_badge="HP {hp}%", strip_sec=1.64, color="red", hz=2.4, jewel="chase_fast", marquee=2.4, transition="anvil_slam", effect="shatter_crack"),
             ],
         },
         {
@@ -2222,14 +2228,14 @@ def build_shows() -> list[dict]:
             "loop": False,
             "priority": 8,
             "tracks": [
-                # Dual Magenta-Cyan Rainbow Candy Strobe (truthful copy: flat 40M ramps + switch frenzy scaling!)
+                # Electric Cyan + Lime Full-Board Neon Festival (unmistakably distinct from Crimson Boss Hit & Gold+Pink Ramp!)
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.16, 0.20], [0.38, 0.94], [1.38, 0.66], [2.45, 0.58]], "ease": "easeOutCubic", "tint": "magenta"},
-                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.34, "fadeOut": 0.22, "palette": ["magenta", "cyan", "pink"]},
-                {"flashers": ["flasher_caldera_top", "flasher_mill_crown", "flasher_foundry_r", "flasher_wing_left", "flasher_kicker_r", "flasher_golem_crown"], "order": "bottom_up", "t": 0.06, "step": 0.08, "hold": 0.20, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.94, "palette": ["magenta", "cyan"], "intensity": 0.92, "bloomRadius": 124},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.08, "seconds": 0.92, "scale": [0.35, 2.8], "alpha": [0.80, 0.0], "color": "magenta", "additive": True},
-                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.32, "seconds": 0.88, "scale": [0.40, 2.7], "alpha": [0.78, 0.0], "color": "cyan", "additive": True},
-                hud_msg("CANDY CATACLYSM!", "ALL SW +{points}", 2.45, strip_text="CANDY CATACLYSM!", strip_sub="MEGA RAMP + SW X!", strip_badge="{seconds}S GO", strip_sec=1.70, color="magenta", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="spark_rain", ball_text="MEGA RAMPS {seconds}S"),
+                {"gi": [[0.0, 0.58], [0.16, 0.20], [0.38, 0.94], [1.38, 0.66], [2.45, 0.58]], "ease": "easeOutCubic", "tint": "cyan"},
+                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.34, "fadeOut": 0.22, "palette": ["cyan", "lime", "white"]},
+                {"flashers": "all", "order": "bottom_up", "t": 0.06, "step": 0.075, "hold": 0.20, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.94, "palette": ["cyan", "lime"], "intensity": 0.94, "bloomRadius": 128},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.08, "seconds": 0.92, "scale": [0.35, 2.9], "alpha": [0.84, 0.0], "color": "cyan", "additive": True},
+                {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [384, 520], "t": 0.32, "seconds": 0.88, "scale": [0.40, 2.7], "alpha": [0.80, 0.0], "color": "lime", "additive": True},
+                hud_msg("CANDY CATACLYSM!", "SW +{points} X{frenzy_x}", 2.45, strip_text="CANDY CATACLYSM!", strip_sub="MEGA RAMP + SW X!", strip_badge="{seconds}S GO", strip_sec=1.70, color="cyan", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="spark_rain", ball_text="MEGA RAMPS {seconds}S"),
             ],
         },
         {
@@ -2240,14 +2246,14 @@ def build_shows() -> list[dict]:
             "priority": 7,
             "cooldownSec": 0.42,
             "tracks": [
-                # Hot Pink-Cyan Diagonal Candy Whip (flat +{points} 40M ramp + {frenzy_x}X switch scaling!)
+                # Blazing Sun-Gold + Hot Pink Right-Side Ramp Surge (unmistakably distinct from Cyan+Lime Festival & Crimson Boss Hit!)
                 {"sound": "sfx_jackpot", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.16, 0.22], [0.38, 0.96], [1.24, 0.68], [2.18, 0.58]], "ease": "easeOutCubic", "tint": "pink"},
-                {"lamps": DECO_NO_ARROWS, "order": "bottom_up", "t": 0.0, "step": 0.016, "hold": 0.36, "fadeOut": 0.26, "palette": ["pink", "cyan", "white"]},
-                {"flashers": ["flasher_cauldron_l", "flasher_golem_crown", "flasher_kicker_r", "flasher_wing_left"], "order": "radial_out", "origin": [384, 440], "t": 0.04, "step": 0.08, "hold": 0.24, "fadeOut": 0.28, "palette": ["pink", "cyan"], "intensity": 0.96, "bloomRadius": 136},
-                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 440], "t": 0.06, "seconds": 1.00, "scale": [0.35, 3.0], "alpha": [0.88, 0.0], "color": "pink", "additive": True},
-                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [384, 440], "t": 0.16, "seconds": 0.78, "scale": [0.45, 2.6], "alpha": [0.88, 0.0], "color": "cyan", "additive": True},
-                hud_msg("CATACLYSM RAMP!", "+{points} ({frenzy_x}X SW)", 2.18, strip_text="CATACLYSM RAMP!", strip_sub="+{points} {frenzy_x}X SW!", strip_badge="{frenzy_x}X SW!", strip_sec=1.64, color="pink", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="spark_rain"),
+                {"gi": [[0.0, 0.58], [0.16, 0.22], [0.38, 0.96], [1.24, 0.68], [2.18, 0.58]], "ease": "easeOutCubic", "tint": "gold"},
+                {"lamps": DECO_NO_ARROWS, "order": "right_left", "t": 0.0, "step": 0.016, "hold": 0.36, "fadeOut": 0.26, "palette": ["gold", "pink", "white"]},
+                {"flashers": ["flasher_mill_crown", "flasher_foundry_r", "flasher_kicker_r", "flasher_golem_crown"], "order": "top_down", "t": 0.04, "step": 0.08, "hold": 0.24, "fadeOut": 0.28, "palette": ["gold", "pink"], "intensity": 0.96, "bloomRadius": 136},
+                {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [480, 380], "t": 0.06, "seconds": 1.00, "scale": [0.35, 3.0], "alpha": [0.88, 0.0], "color": "gold", "additive": True},
+                {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [480, 380], "t": 0.16, "seconds": 0.78, "scale": [0.45, 2.6], "alpha": [0.88, 0.0], "color": "pink", "additive": True},
+                hud_msg("CATACLYSM RAMP!", "+{points} ({frenzy_x}X SW)", 2.18, strip_text="CATACLYSM RAMP!", strip_sub="+{points} {frenzy_x}X SW!", strip_badge="{frenzy_x}X SW!", strip_sec=1.64, color="gold", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="spark_rain"),
             ],
         },
         {
@@ -2278,15 +2284,15 @@ def build_shows() -> list[dict]:
             "priority": 9,
             "releaseToBaseline": True,
             "tracks": [
-                # Distinct somber red defeat dim (NEVER looks like a win!)
+                # Cool cobalt-indigo steam cooldown (unmistakably distinct from deep-crimson Game Over!)
                 {"music": "music_main", "t": 0.0},
                 {"sound": "sfx_drain", "t": 0.0},
-                {"gi": [[0.0, 0.58], [0.32, 0.16], [1.42, 0.18], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "red"},
-                {"lamps": DECO_NO_ARROWS, "order": "top_down", "t": 0.0, "step": 0.016, "hold": 0.22, "fadeOut": 0.36, "color": "red"},
-                {"flashers": ["flasher_golem_crown"], "order": "simultaneous", "t": 0.06, "hold": 0.18, "fadeOut": 0.44, "color": "red", "intensity": 0.62, "bloomRadius": 96},
+                {"gi": [[0.0, 0.58], [0.32, 0.18], [1.42, 0.22], [2.35, 0.40]], "ease": "easeOutCubic", "tint": "blue"},
+                {"lamps": DECO_NO_ARROWS, "order": "top_down", "t": 0.0, "step": 0.016, "hold": 0.24, "fadeOut": 0.36, "palette": ["blue", "purple"]},
+                {"flashers": ["flasher_golem_crown", "flasher_anvil_core"], "order": "simultaneous", "t": 0.06, "hold": 0.18, "fadeOut": 0.44, "color": "blue", "intensity": 0.66, "bloomRadius": 98},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 40.0], [2.35, 9.0]], "ease": "easeOutCubic"},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.75, 0.0]], "ease": "easeOutCubic"},
-                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="ENDED", strip_sec=1.70, color="red", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", ball_text="HAUL {total}"),
+                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="ENDED", strip_sec=1.70, color="blue", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", ball_text="HAUL {total}"),
             ],
         },
     ]
@@ -2329,7 +2335,7 @@ def build_shows() -> list[dict]:
         "magma_post_up": {"seconds": "8"},
         "jackpot_eruption_boss_hit": {"hp": "60", "points": "15,000,000"},
         "jackpot_crown_supernova": {"points": "75,000,000"},
-        "eruption_victory_laps": {"points": "250,000", "seconds": "45"},
+        "eruption_victory_laps": {"points": "250,000", "seconds": "45", "frenzy_x": "1"},
         "jackpot_victory_lap": {"frenzy_x": "4", "points": "40,000,000"},
         "wizard_eruption_end": {"total": "185,000,000"},
         "wizard_eruption_failed": {"hp": "30", "total": "105,000,000"},
