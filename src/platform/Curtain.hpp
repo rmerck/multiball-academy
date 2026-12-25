@@ -24,13 +24,17 @@ class Curtain {
   [[nodiscard]] Uploads& uploads() noexcept { return uploads_; }
 
   // In the window's points. `press` is the middle of the button pressed.
+  // `primary` and `secondary` are the table's colours.
   void draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, float width, float height,
-            SDL_FPoint press, std::string_view title) const;
+            std::string_view title, std::array<std::uint8_t, 3> primary,
+            std::array<std::uint8_t, 3> secondary) const;
 
   // Empty if the file was not usable.
   pack::Clip pressSound;
   pack::Clip curtainSound;
   pack::Clip errorSound;
+  pack::Clip wingsClose;
+  pack::Clip wingsOpen;
 
  private:
   struct Glyph {
@@ -49,14 +53,16 @@ class Curtain {
   static void write(SDL_Renderer* renderer, const Font& font, std::string_view words, float x,
                     float y, float height, float width, float alpha);
   // A cell of the effects sheet, added as light.
-  void fx(SDL_Renderer* renderer, int column, int row, float x, float y, float scale,
-          float alpha) const;
+  // `side` in points; with a tint, the light's brightness takes it.
+  void fx(SDL_Renderer* renderer, int column, int row, float x, float y, float side, float alpha,
+          const std::array<std::uint8_t, 3>* tint = nullptr) const;
 
   Uploads uploads_;
   TexturePtr left_;
   TexturePtr right_;
   TexturePtr ball_;
   TexturePtr fx_;
+  TexturePtr lum_;  // fx_'s brightness alone.
   Font display_;  // arcade_cyan, tinted as the label is.
   Font body_;     // body_ice, likewise.
 };

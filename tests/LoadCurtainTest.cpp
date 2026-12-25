@@ -70,6 +70,27 @@ void testFastLoad() {
   CHECK(!r.failed);
 }
 
+// card_punch_bloom runs from 0.08 to 0.48 s, and not with reduced motion.
+void testPunch() {
+  LoadCurtain c;
+  c.start(false);
+  float at = 0.0F;
+  double t = 0.0;
+  const auto to = [&](double when) {
+    for (; t + 1e-9 < when; t += kStep) {
+      (void)c.step(kStep, Load::Pending);
+    }
+    return c.view().punch;
+  };
+  CHECK(to(0.07) == 0.0F);
+  at = to(0.28);
+  CHECK(at > 0.45F && at < 0.55F);
+  CHECK(to(0.49) == 1.0F);
+  c.start(true);
+  t = 0.0;
+  CHECK(to(0.20) == 0.0F);
+}
+
 void testSlowLoad() {
   // Ready before the words are due: none.
   const Run quick = run(0.82, Load::Ready);
@@ -123,6 +144,7 @@ void testWings() {
 
 void testLoadCurtain() {
   testFastLoad();
+  testPunch();
   testSlowLoad();
   testFailure();
   testReduceMotion();

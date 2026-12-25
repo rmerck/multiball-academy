@@ -1,6 +1,9 @@
 #include "platform/Menus.hpp"
 
 #include "core/pack/Balance.hpp"
+#include "platform/MenuEase.hpp"
+#include "platform/MenuFit.hpp"
+#include "platform/Tinted.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,8 +36,33 @@ constexpr double kPush = 0.26;
 constexpr double kPop = 0.24;
 constexpr double kDialogOpen = 0.20;
 constexpr double kPauseOpen = 0.20;
-constexpr double kEndgame = 0.32;
+constexpr double kEndgame = 0.30;  // playfield_to_endgame
+constexpr float kEndgameOver = 1.15F;
+constexpr float kEndgameRise = 24.0F;
+constexpr double kPageTurn = 0.16;
+constexpr float kPageSlide = 24.0F;
+constexpr double kHandover = 0.22;  // initials_to_game_over
+constexpr double kGuideDismiss = 0.22;
+constexpr double kGuideDismissCalm = 0.14;
 constexpr double kPressSeconds = 0.14;
+// motion.control_feedback: button_press.ringFx, disabled_tap, focus_hover.
+constexpr double kRingSeconds = 0.22;
+constexpr double kShakeSeconds = 0.14;
+constexpr double kGlide = 0.14;
+// motion.screen_transitions: dialog_close, tab_switch, pause_exit.
+constexpr double kDialogClose = 0.14;
+constexpr double kDialogCloseCalm = 0.10;
+constexpr double kTabSwitch = 0.18;
+constexpr double kTabSwitchCalm = 0.10;
+constexpr double kPauseClose = 0.16;
+constexpr double kPauseCloseCalm = 0.10;
+constexpr float kDialogShrink = 0.06F;
+constexpr float kPauseShrink = 0.05F;
+constexpr float kTabSlide = 18.0F;
+constexpr float kHeroPunch = 0.15F;  // table_launch.card_punch_bloom
+constexpr float kBulbsReach = 0.25F;  // Of the way to the next card's place.
+// motion.control_feedback.danger_armed_pulse.glowColorRgb
+constexpr std::array<std::uint8_t, 3> kDanger{255, 140, 32};
 constexpr double kGameOverGuard = 1.12;
 constexpr double kGameOverGuardCalm = 0.30;
 // moments.initialsInputGuardSec, and motion.celebrations.new_high_score.
@@ -47,8 +75,8 @@ constexpr double kOkFrom = 0.62;
 constexpr float kDrumRise = 26.0F;
 constexpr double kCountFrom = 0.22;
 constexpr double kCountUntil = 1.65;
-constexpr double kPunchSeconds = 0.24;
-constexpr float kPunch = 0.18F;
+constexpr double kPunchSeconds = 0.26;
+constexpr float kPunch = 0.16F;
 constexpr double kTickFrom = 0.30;
 constexpr double kTickUntil = 1.58;
 constexpr double kTickEvery = 0.085;
@@ -102,13 +130,9 @@ constexpr float kParallax = 0.18F;
 // iosLaunchScreen's pictures).
 constexpr float kLaunchCrest = 0.42F;
 
-float easeOutCubic(float t) { return 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t); }
-
-float easeOutBack(float t) {
-  constexpr float c = 1.70158F;
-  const float u = t - 1.0F;
-  return 1.0F + (c + 1.0F) * u * u * u + c * u * u;
-}
+float easeOutCubic(float t) { return ease::outCubic(t); }
+float easeInCubic(float t) { return ease::inCubic(t); }
+float easeOutBack(float t) { return ease::outBack(t); }
 
 std::string grouped(std::uint64_t value) {
   std::string digits = std::to_string(value);
@@ -127,17 +151,6 @@ bool inside(const screen::Rect& r, float x, float y) {
 
 SDL_FRect shrunk(const SDL_FRect& r, float by) {
   return {r.x + r.w * (1.0F - by) * 0.5F, r.y + r.h * (1.0F - by) * 0.5F, r.w * by, r.h * by};
-}
-
-// The largest rectangle of the picture's own shape in the middle of `in`.
-SDL_FRect fitted(SDL_Texture* art, const SDL_FRect& in) {
-  float w = 0.0F;
-  float h = 0.0F;
-  if (art == nullptr || !SDL_GetTextureSize(art, &w, &h) || w <= 0.0F || h <= 0.0F) {
-    return in;
-  }
-  const float s = std::min(in.w / w, in.h / h);
-  return {in.x + (in.w - w * s) * 0.5F, in.y + (in.h - h * s) * 0.5F, w * s, h * s};
 }
 
 // Fills `to` with the picture, cutting off what does not fit.
@@ -274,6 +287,18 @@ std::unique_ptr<Menus> Menus::create(const AssetLoader& assets, screen::Idiom id
     for (std::size_t i = 0; i < 3 && i < t["wash"].items().size(); ++i) {
       info.wash[i] = static_cast<std::uint8_t>(t["wash"].items()[i].number());
     }
+    for (std::size_t n = 0; n < 2 && n < t["bulbs"].items().size(); ++n) {
+      const pack::Json& colour = t["bulbs"].items()[n];
+      for (std::size_t i = 0; i < 3 && i < colour.items().size(); ++i) {
+        info.bulbs[n][i] = static_cast<std::uint8_t>(colour.items()[i].number());
+      }
+    }
+    for (std::size_t n = 0; n < info.theme.size() && n < t["theme"].items().size(); ++n) {
+      const pack::Json& colour = t["theme"].items()[n];
+      for (std::size_t i = 0; i < 3 && i < colour.items().size(); ++i) {
+        info.theme[n][i] = static_cast<std::uint8_t>(colour.items()[i].number());
+      }
+    }
     out->catalog_.push_back(std::move(info));
   }
   for (const auto& [id, pages] : shared["howTo"].members()) {
@@ -317,7 +342,9 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
                                   "anim_focus_corners.png", "anim_celebration_burst.png",
                                   "anim_bulb_glow.png",     "anim_pinball_spin.png",
                                   "menu_fx.png",            "volume_lamps.png",
-                                  "anim_logo_sheen.png"};
+                                  "anim_logo_sheen.png",    "toggle_track_off.png",
+                                  "toggle_track_on.png",    "toggle_knob_off.png",
+                                  "toggle_knob_on.png"};
   // Of every reference screen: a fold or a turn changes which is in use.
   for (const std::string_view screen : pack::kMenuReferences) {
     if (const auto device = readDevice(assets, screen)) {
@@ -378,6 +405,26 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
     uploads_.add(pictures_["halo_" + t.id], std::move(glow));
   }
 
+  // The bulbs in each table's two colours, and the armed button's amber.
+  SurfacePtr bulbs = assets.loadSurface(std::string(kShared) + "anim_bulb_glow.png");
+  if (bulbs && bulbs->format != SDL_PIXELFORMAT_RGBA32) {
+    bulbs.reset(SDL_ConvertSurface(bulbs.get(), SDL_PIXELFORMAT_RGBA32));
+  }
+  for (const Info& t : catalog_) {
+    if (!bulbs || cancelled.load(std::memory_order_relaxed)) {
+      break;
+    }
+    const SDL_Rect all{0, 0, bulbs->w, bulbs->h};
+    uploads_.add(pictures_["bulb_a_" + t.id], tinted(bulbs.get(), all, t.bulbs[0]));
+    uploads_.add(pictures_["bulb_b_" + t.id], tinted(bulbs.get(), all, t.bulbs[1]));
+  }
+  if (fx && !cancelled.load(std::memory_order_relaxed)) {
+    // The light's brightness alone, for a tint to colour (fx()).
+    uploads_.add(pictures_["fx_lum"], tinted(fx.get(), {0, 0, fx->w, fx->h}, {255, 255, 255}));
+    const SDL_Rect bloom{2 * (fx->w / 3), fx->h / 2, fx->w / 3, fx->h / 2};
+    uploads_.add(pictures_["glow_danger"], tinted(fx.get(), bloom, kDanger));
+  }
+
   bool ok = false;
   const pack::Json metrics =
       parseAsset(assets, std::string(kInterface) + "glyphs_metrics.json", ok);
@@ -395,7 +442,7 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
       if (key.size() == 1) {
         const auto value = [&g](const char* k) { return static_cast<float>(g[k].number()); };
         font.glyphs[key.front()] = {{value("x"), value("y"), value("w"), value("h")},
-                                    value("yOffset"), value("advance"), {}};
+                                    value("yOffset"), value("advance"), {}, {}};
       }
     }
     SurfacePtr s = assets.loadSurface(std::string(kInterface) + std::string(f["file"].string()));
@@ -404,7 +451,13 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
     }
     // The small type has no glow.
     if (s && std::string_view(name) != "body_ice") {
-      uploads_.add(font.glow, bakeGlow(*s, font));
+      uploads_.add(font.glow, bakeSoft(*s, font, font.lineHeight / 10.0F, &Font::Glyph::glow,
+                                       kGlowAlpha));
+    }
+    // menu_builder's letter shadow: blurred by an eighteenth of the line.
+    if (s) {
+      uploads_.add(font.shadow,
+                   bakeSoft(*s, font, font.lineHeight / 18.0F, &Font::Glyph::shadow, 1.0F));
     }
     SurfacePtr added = s ? splitTint(*s) : nullptr;
     const auto levels = [this](std::array<TexturePtr, 3>& into, SurfacePtr whole) {
@@ -436,9 +489,10 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
   }
 }
 
-SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
+SurfacePtr Menus::bakeSoft(const SDL_Surface& atlas, Font& font, float blur,
+                           SDL_FRect Font::Glyph::*place, float strength) {
   // Blurred at a quarter of the size: three passes of a box make the curve.
-  const float sigma = font.lineHeight / 10.0F / kGlowStep;
+  const float sigma = blur / kGlowStep;
   const int radius = std::max(1, static_cast<int>(std::lround(
                                      (std::sqrt(4.0F * sigma * sigma + 1.0F) - 1.0F) * 0.5F)));
   const int pad = 3 * radius;
@@ -454,7 +508,7 @@ SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
       y += row;
       row = 0;
     }
-    g.glow = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w),
+    g.*place = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w),
               static_cast<float>(h)};
     x += w;
     row = std::max(row, h);
@@ -467,8 +521,8 @@ SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
   std::vector<float> cell;
   std::vector<float> pass;
   for (const auto& [c, g] : font.glyphs) {
-    const int w = static_cast<int>(g.glow.w);
-    const int h = static_cast<int>(g.glow.h);
+    const int w = static_cast<int>((g.*place).w);
+    const int h = static_cast<int>((g.*place).h);
     cell.assign(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), 0.0F);
     pass = cell;
     const int left = static_cast<int>(g.from.x);
@@ -508,12 +562,12 @@ SurfacePtr Menus::bakeGlow(const SDL_Surface& atlas, Font& font) {
     }
     for (int gy = 0; gy < h; ++gy) {
       auto* to = static_cast<Uint8*>(out->pixels) +
-                 static_cast<std::ptrdiff_t>(static_cast<int>(g.glow.y) + gy) * out->pitch +
-                 static_cast<std::ptrdiff_t>(g.glow.x) * 4;
+                 static_cast<std::ptrdiff_t>(static_cast<int>((g.*place).y) + gy) * out->pitch +
+                 static_cast<std::ptrdiff_t>((g.*place).x) * 4;
       for (int gx = 0; gx < w; ++gx, to += 4) {
         to[0] = to[1] = to[2] = 255;
         to[3] = static_cast<Uint8>(std::clamp(
-            cell[static_cast<std::size_t>(gy * w + gx)] * kGlowAlpha, 0.0F, 255.0F));
+            cell[static_cast<std::size_t>(gy * w + gx)] * strength, 0.0F, 255.0F));
       }
     }
   }
@@ -1060,7 +1114,7 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
     }
     if (id == "initials_header" && slot == 1) {
       // The score counts up to itself.
-      const double u = std::clamp((time_ - shownAt_ - kCountFrom) / (kCountUntil - kCountFrom),
+      const double u = std::clamp((time_ - view.shownAt - kCountFrom) / (kCountUntil - kCountFrom),
                                   0.0, 1.0);
       const double left = (1.0 - u) * (1.0 - u) * (1.0 - u) * (1.0 - u);
       return grouped(reduceMotion_ || u >= 1.0
@@ -1074,7 +1128,12 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
       return title(model_.active);
     }
     if (slot == 2) {
-      return grouped(model_.score);
+      // It counts up from nothing.
+      const float u = ease::share(time_ - view.shownAt, 0.12, 0.60);
+      return grouped(reduceMotion_ || u >= 1.0F
+                         ? model_.score
+                         : static_cast<std::uint64_t>(static_cast<double>(model_.score) *
+                                                      static_cast<double>(ease::outQuart(u))));
     }
     if (slot == 3) {
       return model_.newBest ? "NEW BEST SCORE!" : "BEST " + grouped(model_.best);
@@ -1122,7 +1181,7 @@ std::string Menus::stateOf(const View& view, const pack::MenuElement& e, int ind
   if (e.kind == "initials_slot") {
     // The letter being chosen blinks.
     const bool active = static_cast<std::size_t>(ordinal(e.id)) == entry_.cursor();
-    const bool lit = reduceMotion_ || std::fmod(time_ - shownAt_, kSlotPulse) < kSlotOn;
+    const bool lit = reduceMotion_ || std::fmod(time_ - view.shownAt, kSlotPulse) < kSlotOn;
     return active && lit ? "selected" : "normal";
   }
   // The dialog's CONFIRM is drawn armed.
@@ -1250,18 +1309,29 @@ void Menus::write(SDL_Renderer* renderer, std::string_view text, const pack::Men
       SDL_SetTextureColorMod(from, slot.colour[0], slot.colour[1], slot.colour[2]);
       SDL_SetTextureAlphaModFloat(from, alpha);
     };
-    SDL_SetTextureColorMod(atlas, 3, 5, 18);
-    SDL_SetTextureAlphaModFloat(atlas, 0.86F * alpha);
-    run(atlas, std::max(1.0F, slot.size * scale / 18.0F));
+    // A baked cell about each letter, `dx` and `down` from it.
+    const auto soft = [&](SDL_Texture* from, SDL_FRect Font::Glyph::*place, float aside,
+                          float down) {
+      each([&](const Font::Glyph& g, float at) {
+        const SDL_FRect& cell = g.*place;
+        const float out = (cell.w * kGlowStep - g.from.w) * 0.5F;
+        const float pad = std::floor(out / kGlowStep) * kGlowStep;
+        const SDL_FRect into{at + aside - pad * s, top + down + (g.drop - pad) * s,
+                             cell.w * kGlowStep * s, cell.h * kGlowStep * s};
+        renderPicture(renderer, from, &cell, &into);
+      });
+    };
+    if (font.shadow) {
+      // Two of the design's pixels aside, and as many or more down.
+      const float two = 2.0F * fit_.scale / designPixels();
+      SDL_SetTextureColorMod(font.shadow.get(), 3, 5, 18);
+      SDL_SetTextureAlphaModFloat(font.shadow.get(), alpha);
+      soft(font.shadow.get(), &Font::Glyph::shadow, two,
+           std::max(two, s * font.lineHeight / 18.0F));
+    }
     if (font.glow) {
       coloured(font.glow.get());
-      each([&](const Font::Glyph& g, float at) {
-        const float out = (g.glow.w * kGlowStep - g.from.w) * 0.5F;
-        const float pad = std::floor(out / kGlowStep) * kGlowStep;
-        const SDL_FRect into{at - pad * s, top + (g.drop - pad) * s, g.glow.w * kGlowStep * s,
-                             g.glow.h * kGlowStep * s};
-        renderPicture(renderer, font.glow.get(), &g.glow, &into);
-      });
+      soft(font.glow.get(), &Font::Glyph::glow, 0.0F, 0.0F);
     }
     coloured(atlas);
     run(atlas, 0.0F);
@@ -1424,8 +1494,12 @@ float Menus::carouselOffset() const noexcept {
 }
 
 float Menus::carouselSpacing() const noexcept {
-  const pack::MenuElement* const hero = element("card_hero");
-  const pack::MenuElement* const next = element("card_next");
+  return carouselSpacing(stack_.empty() ? nullptr : page(top().name));
+}
+
+float Menus::carouselSpacing(const pack::MenuPage* on) const noexcept {
+  const pack::MenuElement* const hero = element(on, "card_hero");
+  const pack::MenuElement* const next = element(on, "card_next");
   if (hero == nullptr || next == nullptr) {
     return std::max(1.0F, surface_.width);
   }
@@ -1433,10 +1507,10 @@ float Menus::carouselSpacing() const noexcept {
                             fit_.scale);
 }
 
-void Menus::drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, float alpha,
-                     float side, float pan) const {
-  const pack::MenuElement* const hero = element("card_hero");
-  const pack::MenuElement* const next = element("card_next");
+void Menus::drawCard(SDL_Renderer* renderer, const pack::MenuPage& on, int which,
+                     const SDL_FRect& to, float alpha, float side, float pan) const {
+  const pack::MenuElement* const hero = element(&on, "card_hero");
+  const pack::MenuElement* const next = element(&on, "card_next");
   if (hero == nullptr || next == nullptr) {
     return;
   }
@@ -1488,16 +1562,21 @@ void Menus::drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, flo
   }
 }
 
-void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float size,
-                      bool isTop) const {
-  const pack::MenuElement* const hero = element("card_hero");
-  const pack::MenuElement* const previous = element("card_prev");
-  const pack::MenuElement* const next = element("card_next");
+void Menus::drawCards(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha, float rise,
+                      float size, bool isTop) const {
+  const pack::MenuElement* const hero = element(&on, "card_hero");
+  const pack::MenuElement* const previous = element(&on, "card_prev");
+  const pack::MenuElement* const next = element(&on, "card_next");
   if (hero == nullptr || previous == nullptr || next == nullptr) {
     return;
   }
   const float offset = isTop ? carouselOffset() : 0.0F;
-  const float shift = offset / carouselSpacing();
+  const float spacing = carouselSpacing(&on);
+  const float shift = offset / spacing;
+  // motion.table_launch card_punch_bloom: the middle card comes forward and
+  // everything else, its neighbours too, goes.
+  const float punched = isTop ? easeOutBack(punch_) : 0.0F;
+  const float others = std::clamp(1.0F - punched, 0.0F, 1.0F);
   if (isTop && reduceMotion_ && time_ - turnedAt_ < kCrossfade) {
     alpha *= static_cast<float>((time_ - turnedAt_) / kCrossfade);
   }
@@ -1530,22 +1609,40 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
     const auto between = [side](float a, float b) { return a + (b - a) * side; };
     const screen::Rect m = fit_.map({between(hero->rect.x, edge.x), between(hero->rect.y, edge.y),
                                      between(hero->rect.w, edge.w), between(hero->rect.h, edge.h)});
+    const float grown = r == 0 ? size * (1.0F + kHeroPunch * punched) : size;
+    const float seen = r == 0 ? alpha : alpha * others;
     const SDL_FRect to =
-        shrunk({m.x + past * carouselSpacing(), m.y + rise * fit_.scale, m.w, m.h}, size);
-    drawCard(renderer, which, to, alpha, side, offset);
+        shrunk({m.x + past * spacing, m.y + rise * fit_.scale, m.w, m.h}, grown);
+    if (r == 0 && isTop && punch_ > 0.0F) {
+      // card_punch_bloom: the table's light swells behind its card.
+      const float through = std::clamp(punched, 0.0F, 1.0F);
+      const float wide = std::max(to.w, to.h);
+      const float cx = to.x + to.w * 0.5F;
+      const float cy = to.y + to.h * 0.5F;
+      const float big = wide * std::lerp(1.8F, 2.35F, punched);
+      const Info* const i = info(tableId(which));
+      const auto colours = theme(tableId(which));
+      if (i != nullptr) {
+        fx(renderer, Fx::Bloom, cx, cy, big, big, alpha * std::lerp(0.35F, 0.8F, through),
+           &i->wash);
+      }
+      fx(renderer, Fx::Bloom, cx, cy, wide * 1.15F, wide * 1.15F,
+         alpha * std::lerp(0.16F, 0.34F, through), &colours[1]);
+    }
+    drawCard(renderer, on, which, to, seen, side, offset);
     if (const MenuTable* const t = table(tableId(which));
         std::abs(r) == 1 && offset == 0.0F && t != nullptr && t->saved) {
-      const SDL_FRect pill = savedPill(u < 0.0F ? *previous : *next, *hero, to);
+      const SDL_FRect pill = savedPill(on, u < 0.0F ? *previous : *next, *hero, to);
       SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-      SDL_SetRenderDrawColorFloat(renderer, 0.02F, 0.06F, 0.08F, 0.88F * alpha);
+      SDL_SetRenderDrawColorFloat(renderer, 0.02F, 0.06F, 0.08F, 0.88F * seen);
       SDL_RenderFillRect(renderer, &pill);
-      SDL_SetRenderDrawColorFloat(renderer, 96.0F / 255.0F, 1.0F, 168.0F / 255.0F, alpha);
+      SDL_SetRenderDrawColorFloat(renderer, 96.0F / 255.0F, 1.0F, 168.0F / 255.0F, seen);
       SDL_RenderRect(renderer, &pill);
       pack::MenuText slot;
       slot.font = "body_ice";
       slot.size = pill.h * 0.62F / fit_.scale;
       slot.colour = {96, 255, 168};
-      write(renderer, "SAVED", slot, pill, fit_.scale, alpha);
+      write(renderer, "SAVED", slot, pill, fit_.scale, seen);
     }
     // Art that does not carry its title has it written on the card.
     if (const Info* const i = info(tableId(which)); tableId(which) == kClassic &&
@@ -1555,42 +1652,58 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
             {to.x + (t.x - hero->rect.x) / hero->rect.w * to.w,
              to.y + (t.y - hero->rect.y) / hero->rect.h * to.h, t.w / hero->rect.w * to.w,
              t.h / hero->rect.h * to.h},
-            to.w / hero->rect.w, alpha * (1.0F + (next->dim - 1.0F) * side));
+            to.w / hero->rect.w, seen * (1.0F + (next->dim - 1.0F) * side));
     }
-    if (r != 0 || offset != 0.0F) {
-      continue;
-    }
-    // The marquee's bulbs, chasing round the frame at 2 steps a second.
-    static constexpr std::array<std::array<float, 2>, 13> kBulbs{
-        {{0.24F, 0.14F}, {0.33F, 0.10F}, {0.42F, 0.08F}, {0.50F, 0.07F}, {0.58F, 0.08F},
-         {0.67F, 0.10F}, {0.76F, 0.14F}, {0.10F, 0.36F}, {0.10F, 0.56F}, {0.10F, 0.76F},
-         {0.90F, 0.36F}, {0.90F, 0.56F}, {0.90F, 0.76F}}};
-    constexpr std::array<int, 4> kOrder{0, 1, 2, 1};
-    const float bulb = to.w * 0.07F;
-    for (std::size_t b = 0; b < kBulbs.size(); ++b) {
-      const auto step = static_cast<std::size_t>(time_ * 2.0) + b;
-      drawCell(renderer, "anim_bulb_glow.png", reduceMotion_ ? 1 : kOrder[step % 4], 3, 0, 1,
-               {to.x + kBulbs[b][0] * to.w - bulb * 0.5F, to.y + kBulbs[b][1] * to.h - bulb * 0.5F,
-                bulb, bulb},
-               alpha * (reduceMotion_ ? 0.65F : 0.8F), true);
+    // Lit while the card is less than a quarter of the way to the next place.
+    if (std::abs(u) < kBulbsReach) {
+      drawBulbs(renderer, tableId(which), to, seen);
     }
   }
   SDL_SetRenderClipRect(renderer, nullptr);
 }
 
-SDL_FRect Menus::savedPill(const pack::MenuElement& card, const pack::MenuElement& hero,
-                           const SDL_FRect& to) const {
+// motion.title_ambient marquee_perimeter_bulbs, as the design's renderer draws
+// them (menu_motion.py draw_card_bulbs): each a sine of its own, twice a
+// second, in the table's two colours by turns.
+void Menus::drawBulbs(SDL_Renderer* renderer, const std::string& id, const SDL_FRect& card,
+                      float alpha) const {
+  static constexpr std::array<std::array<float, 2>, 13> kBulbs{
+      {{0.24F, 0.14F}, {0.33F, 0.10F}, {0.42F, 0.08F}, {0.50F, 0.07F}, {0.58F, 0.08F},
+       {0.67F, 0.10F}, {0.76F, 0.14F}, {0.10F, 0.36F}, {0.10F, 0.56F}, {0.10F, 0.76F},
+       {0.90F, 0.36F}, {0.90F, 0.56F}, {0.90F, 0.76F}}};
+  for (std::size_t b = 0; b < kBulbs.size(); ++b) {
+    const auto around = [&](float side) {
+      return SDL_FRect{card.x + kBulbs[b][0] * card.w - side * 0.5F,
+                       card.y + kBulbs[b][1] * card.h - side * 0.5F, side, side};
+    };
+    if (reduceMotion_) {
+      // Steady and warm.
+      drawCell(renderer, "anim_bulb_glow.png", 1, 3, 0, 1, around(card.w * 0.07F), alpha * 0.65F,
+               true);
+      continue;
+    }
+    const double phase = std::fmod(time_ * 2.0 - static_cast<double>(b) * 0.077 + 2.0, 1.0);
+    const float wave = 0.5F + 0.5F * std::sin(static_cast<float>(phase) * kTau);
+    const float bright = 0.35F + 0.65F * wave;
+    const SDL_FRect to = around(card.w * std::lerp(0.066F, 0.094F, bright));
+    const std::string sheet = (b % 2 == 0 ? "bulb_a_" : "bulb_b_") + id;
+    // The sheet's middle and bright frames, one turning into the other.
+    drawCell(renderer, sheet, 1, 3, 0, 1, to, alpha * bright * 0.85F * (1.0F - wave), true);
+    drawCell(renderer, sheet, 2, 3, 0, 1, to, alpha * bright * 0.85F * wave, true);
+  }
+}
+
+SDL_FRect Menus::savedPill(const pack::MenuPage& on, const pack::MenuElement& card,
+                           const pack::MenuElement& hero, const SDL_FRect& to) const {
   const screen::Rect at = fit_.map(card.rect);
   screen::Rect pill{};
   if (fit_.scale == 1.0F && fit_.x == 0.0F && fit_.y == 0.0F && card.pill.w > 0.0F) {
     pill = card.pill;  // A listed screen's own.
   } else {
     float nav = surface_.height - surface_.safeBottom;
-    if (const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name)) {
-      for (const pack::MenuElement& e : p->elements) {
-        if (e.action.type == "carousel_step" && e.kind != "table_card_preview") {
-          nav = std::min(nav, fit_.map(e.rect).y);
-        }
+    for (const pack::MenuElement& e : on.elements) {
+      if (e.action.type == "carousel_step" && e.kind != "table_card_preview") {
+        nav = std::min(nav, fit_.map(e.rect).y);
       }
     }
     pill = pack::savedPill(at, fit_.map(hero.rect),
@@ -1605,8 +1718,8 @@ SDL_FRect Menus::savedPill(const pack::MenuElement& card, const pack::MenuElemen
   return {to.x + (pill.x - at.x) * sx, to.y + (pill.y - at.y) * sy, pill.w * sx, pill.h * sy};
 }
 
-void Menus::drawHalo(SDL_Renderer* renderer, float alpha) const {
-  const pack::MenuElement* const hero = element("card_hero");
+void Menus::drawHalo(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha) const {
+  const pack::MenuElement* const hero = element(&on, "card_hero");
   if (hero == nullptr) {
     return;
   }
@@ -1617,7 +1730,7 @@ void Menus::drawHalo(SDL_Renderer* renderer, float alpha) const {
   const float pulse =
       reduceMotion_ ? 1.0F
                     : (0.49F + 0.07F * std::sin(static_cast<float>(time_) * kTau * 0.45F)) / 0.48F;
-  const float shift = std::clamp(carouselOffset() / carouselSpacing(), -1.0F, 1.0F);
+  const float shift = std::clamp(carouselOffset() / carouselSpacing(&on), -1.0F, 1.0F);
   const auto one = [&](int which, float strength) {
     SDL_Texture* const art = picture("halo_" + tableId(which));
     if (art != nullptr && strength > 0.0F) {
@@ -1672,6 +1785,13 @@ void Menus::drawDots(SDL_Renderer* renderer, const View& view, float alpha) cons
         fit_.map({p->dots.centre - row * 0.5F + static_cast<float>(i) * (p->dots.size + p->dots.gap),
                   p->dots.y, p->dots.size, p->dots.size});
     drawCell(renderer, "hud_jewels.png", i == at ? 4 : 0, 6, 0, 1, {m.x, m.y, m.w, m.h}, alpha);
+    if (const float u = ease::share(time_, flourishAt_, 0.28);
+        i == at && !reduceMotion_ && u < 1.0F) {
+      const float side = m.w * 2.8F * ease::peak(u, 0.25F, 0.9F, 0.0F);
+      const auto colours = theme(selected());
+      fx(renderer, Fx::Glint, m.x + m.w * 0.5F, m.y + m.h * 0.5F, side, side,
+         alpha * ease::peak(u, 0.0F, 0.95F, 0.0F), &colours[2]);
+    }
     if (const MenuTable* const t = table(tableId(i)); t != nullptr && t->saved) {
       ring(renderer, {m.x, m.y, m.w, m.h}, 2.0F * fit_.scale, alpha);
     }
@@ -1691,13 +1811,7 @@ void Menus::drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) 
              {x - kCorner * 0.5F, y - kCorner * 0.5F, kCorner, kCorner}, pulse * alpha);
   }
   if (idiom_ == screen::Idiom::Desktop) {
-    // The spinning ball that marks the keyboard's place.
-    const float bob =
-        reduceMotion_ ? 0.0F : 2.2F * std::sin(static_cast<float>(time_) * kTau * 1.2F);
-    const float side = 20.0F * fit_.scale;
-    drawCell(renderer, "anim_pinball_spin.png",
-             reduceMotion_ ? 0 : static_cast<int>(time_ * 8.0) % 4, 4, 0, 1,
-             {to.x - 26.0F * fit_.scale, to.y + (to.h - side) * 0.5F + bob, side, side}, alpha);
+    drawMarker(renderer, to, alpha);
   }
 }
 
@@ -1706,6 +1820,11 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
   const bool card = e.kind == "table_card_preview";
   // The three cards are drawn as one, at the middle one's turn.
   if (card ? e.id != "card_hero" : !visible(view, e)) {
+    return;
+  }
+  const bool paged = e.id == "howto_body" || e.id == "page_subtitle" || e.id == "licence_body" ||
+                     e.id == "licence_page_num";
+  if (how.pagedOnly && !paged) {
     return;
   }
   float alpha = how.alpha;
@@ -1724,7 +1843,11 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       veil(renderer, 5, 8, 24, e.veil * alpha * 255.0F);
     }
     if (mainPage(view.name)) {
-      drawHalo(renderer, building ? alpha * part(0.08, 0.45) : alpha);
+      if (const pack::MenuPage* const p = page(view.name)) {
+        drawHalo(renderer, *p, building ? alpha * part(0.08, 0.45) : alpha);
+        drawMotes(renderer, alpha * (building ? part(0.45, kIntroWhole) : 1.0F) *
+                                std::clamp(1.0F - easeOutBack(punch_), 0.0F, 1.0F));
+      }
     }
     return;
   }
@@ -1732,12 +1855,30 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     veil(renderer, e.rgba[0], e.rgba[1], e.rgba[2], static_cast<float>(e.rgba[3]) * alpha);
     return;
   }
+  // table_launch.card_punch_bloom: all but the backdrop and the card goes.
+  if (!card && isTop && punch_ > 0.0F && mainPage(view.name)) {
+    alpha *= std::clamp(1.0F - easeOutBack(punch_), 0.0F, 1.0F);
+  }
+  // disabled_tap: -4, 4, -2 and home again, in points.
+  float shake = 0.0F;
+  if (isTop && !reduceMotion_ && shaken_ == index && time_ - shakenAt_ < kShakeSeconds) {
+    static constexpr std::array<float, 5> kShake{0.0F, -4.0F, 4.0F, -2.0F, 0.0F};
+    const float along = static_cast<float>((time_ - shakenAt_) / kShakeSeconds) * 4.0F;
+    const auto leg = static_cast<std::size_t>(std::clamp(along, 0.0F, 3.0F));
+    shake = std::lerp(kShake[leg], kShake[leg + 1],
+                      easeOutCubic(along - static_cast<float>(leg)));
+  }
+  if (paged) {
+    alpha *= how.pageAlpha;
+  }
+  const float aside = how.dx + (paged ? how.pageDx : 0.0F) + shake;
   const float cx = surface_.width * 0.5F;
   const float cy = surface_.height * 0.5F;
   const auto moved = [&](const screen::Rect& r) {
     const screen::Rect m = fit_.map(place(view, e, r));
-    return SDL_FRect{cx + (m.x - cx) * how.grow + how.dx * fit_.scale, cy + (m.y - cy) * how.grow,
-                     m.w * how.grow, m.h * how.grow};
+    return SDL_FRect{cx + (m.x - cx) * how.grow + aside * fit_.scale,
+                     cy + (m.y - cy) * how.grow + how.dy * fit_.scale, m.w * how.grow,
+                     m.h * how.grow};
   };
   SDL_FRect to = moved(e.rect);
   float scale = fit_.scale * how.grow;
@@ -1777,8 +1918,19 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       scale *= size;
     }
   }
+  if (isTop) {
+    const Arrival in = arrival(view, e);
+    alpha *= in.alpha;
+    if (in.rise != 0.0F || in.size != 1.0F) {
+      rise = in.rise;
+      size = in.size;
+      to.y += rise * scale;
+      to = shrunk(to, size);
+      scale *= size;
+    }
+  }
   // motion.new_high_score: the letter drums, then OK, spring up in turn.
-  const double onScreen = time_ - shownAt_;
+  const double onScreen = time_ - view.shownAt;
   if (view.name == "initials" && !reduceMotion_) {
     const bool drum = e.kind == "initials_slot" || e.id.starts_with("btn_letter_");
     if (drum || e.id == "btn_ok") {
@@ -1790,7 +1942,9 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     }
   }
   if (card) {
-    drawCards(renderer, alpha, rise, size, isTop);
+    if (const pack::MenuPage* const p = page(view.name)) {
+      drawCards(renderer, *p, alpha, rise, size, isTop);
+    }
     return;
   }
   if (e.id == "table_pip_0") {
@@ -1803,7 +1957,15 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     to = shrunk(to, 1.0F - (reduceMotion_ ? 0.015F : 0.045F) * std::sin(u * std::numbers::pi_v<float>));
   }
 
-  if (!e.states.empty()) {
+  if (e.id == "title_logo") {
+    drawLogoHalo(renderer, to, alpha);
+  }
+  drawCheer(renderer, view, e, to, alpha, true);
+  if (e.kind == "toggle_switch") {
+    const int which = e.id == "toggle_sound" ? 0 : e.id == "toggle_music" ? 1 : 2;
+    const std::array<bool, 3> on{model_.sound, model_.music, model_.haptics};
+    drawToggle(renderer, which, on[static_cast<std::size_t>(which)], enabled(view, e), to, alpha);
+  } else if (!e.states.empty()) {
     auto it = e.states.find(stateOf(view, e, index));
     if (it == e.states.end()) {
       it = e.states.find(std::string_view("normal"));
@@ -1813,17 +1975,24 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       const float wave = reduceMotion_
                              ? 0.65F
                              : 0.575F + 0.275F * std::sin(static_cast<float>(time_) * kTau * 1.5F);
-      drawCell(renderer, "menu_fx.png", 2, 3, 1, 2,
-               {to.x - to.w * 0.1F, to.y - to.h * 0.6F, to.w * 1.2F, to.h * 2.2F}, alpha * wave,
+      drawCell(renderer, "glow_danger", 0, 1, 0, 1,
+               {to.x - to.w * 0.12F, to.y - to.h * 0.3F, to.w * 1.24F, to.h * 1.6F}, alpha * wave,
                true);
     }
     if (it != e.states.end()) {
-      drawPicture(renderer, it->second,
-                  e.kind == "toggle_switch" ? fitted(picture(it->second), to) : to, alpha);
+      drawPicture(renderer, it->second, to, alpha);
     }
   } else if (e.kind == "jewel_indicator") {
     const bool lit = ordinal(e.id) == view.page;
     drawCell(renderer, e.picture, lit ? 4 : 0, 6, 0, 1, to, alpha);
+    // page_turn.activePipGlint.
+    if (const float u = ease::share(time_, changed_, 0.2);
+        lit && isTop && change_ == Change::Page && !reduceMotion_ && u < 1.0F) {
+      static constexpr Rgb kPip{160, 248, 255};
+      const float side = to.w * 2.6F * ease::peak(u, 0.25F, 0.95F, 0.0F);
+      fx(renderer, Fx::Glint, to.x + to.w * 0.5F, to.y + to.h * 0.5F, side, side,
+         alpha * ease::peak(u, 0.0F, 0.88F, 0.0F), &kPip);
+    }
   } else if (e.kind == "rank_medal") {
     int frame = e.frame;
     if (view.name == "high_scores") {
@@ -1837,14 +2006,17 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     drawCell(renderer, e.picture, frame, 8, 0, 1, to, alpha);
   } else if (e.kind == "animation_layer") {
     if (SDL_Texture* const art = picture(e.picture)) {
-      const double turn = reduceMotion_ ? 0.0 : time_ * static_cast<double>(e.spin);
+      // The trophy's star turns 14 degrees a second.
+      const double turn = reduceMotion_ ? 0.0
+                          : time_ * (e.id == "celebration_burst" ? 14.0
+                                                                 : static_cast<double>(e.spin));
       if (view.name == "initials") {
         // The starburst opens behind the trophy.
         if (reduceMotion_) {
           alpha *= 0.65F;
         } else {
           const float u = std::clamp(static_cast<float>((onScreen - 0.12) / 0.44), 0.0F, 1.0F);
-          alpha *= 0.95F * u;
+          alpha *= 0.92F * u;
           to = shrunk(to, 0.2F + 0.8F * easeOutBack(u));
         }
       }
@@ -1927,6 +2099,21 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
                 to.y + e.inner[1] * to.h, wide * 0.78F, e.inner[3] * to.h},
                alpha);
     }
+    drawVolumeLights(renderer,
+                     {to.x + e.inner[0] * to.w, to.y + e.inner[1] * to.h, wide, e.inner[3] * to.h},
+                     wide, alpha);
+    const double since = time_ - volumeAt_;
+    if (!reduceMotion_ && since < 0.16 && model_.volume > 0 && model_.volume > volumeFrom_) {
+      // The lamp just lit swells and settles.
+      const float pop =
+          1.0F + 0.22F * std::sin(static_cast<float>(since / 0.16) * std::numbers::pi_v<float>);
+      const int lamp = model_.volume - 1;
+      drawCell(renderer, "volume_lamps.png", lamp >= 7 ? 2 : 1, 3, 0, 1,
+               shrunk({to.x + e.inner[0] * to.w + (static_cast<float>(lamp) + 0.11F) * wide,
+                       to.y + e.inner[1] * to.h, wide * 0.78F, e.inner[3] * to.h},
+                      pop),
+               alpha);
+    }
   } else if (!e.picture.empty()) {
     // Framed pictures stretch; the others keep their shape.
     drawPicture(renderer, e.picture,
@@ -1965,9 +2152,15 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       // the others' for the rest.
       const bool active = static_cast<std::size_t>(ordinal(e.id)) == entry_.cursor();
       if (const pack::MenuElement* const like =
-              element(active ? "initials_slot_0" : "initials_slot_1");
+              element(page(view.name), active ? "initials_slot_0" : "initials_slot_1");
           like != nullptr && !like->texts.empty()) {
         words_.colour = like->texts.front().colour;
+      }
+    } else if (e.id == "gameover_header" && i == 2 && !reduceMotion_ && model_.newBest) {
+      const float u = ease::share(onScreen, 0.72, 0.22);
+      if (u > 0.0F && u < 1.0F) {
+        grow = 1.0F + 0.12F * std::sin(u * std::numbers::pi_v<float>);
+        at = shrunk(at, grow);
       }
     } else if (e.id == "initials_header" && i == 1 && !reduceMotion_) {
       // The count lands with a punch.
@@ -1982,33 +2175,26 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     }
     write(renderer, words(view, e, i), words_, at, scale * grow, alpha);
   }
-  if (pressedNow && !reduceMotion_) {
-    const float u = static_cast<float>((time_ - pressedAt_) / 0.22);
-    const float side = std::max(to.w, to.h) * (0.4F + 0.9F * u);
-    drawCell(renderer, "menu_fx.png", 1, 3, 1, 2,
-             {to.x + (to.w - side) * 0.5F, to.y + (to.h - side) * 0.5F, side, side},
-             0.8F * (1.0F - u) * alpha, true);
+  if (e.id == "title_logo") {
+    drawLogoLights(renderer, to, alpha);
   }
-  if (e.id == "title_logo" && !reduceMotion_) {
-    // The sheen: across the logo as it lands, then once in each 6 seconds.
-    const double since = introTime();
-    const bool landing = since >= 0.30 && since < 1.05;
-    const double loop = std::fmod(std::max(0.0, since - 0.45), 6.0);
-    if (landing || (loop >= 4.6 && loop < 5.45)) {
-      const float u = static_cast<float>(landing ? (since - 0.30) / 0.75 : (loop - 4.6) / 0.85);
-      const float eased = 0.5F - 0.5F * std::cos(u * std::numbers::pi_v<float>);
-      const float x = to.x + to.w * (-0.35F + 1.7F * eased);
-      const SDL_Rect clip{static_cast<int>(to.x), static_cast<int>(to.y), static_cast<int>(to.w),
-                          static_cast<int>(to.h)};
-      SDL_SetRenderClipRect(renderer, &clip);
-      drawCell(renderer, "anim_logo_sheen.png", 0, 1, 0, 1,
-               {x - to.w * 0.25F, to.y, to.w * 0.5F, to.h},
-               0.88F * std::sin(u * std::numbers::pi_v<float>) * alpha, true);
-      SDL_SetRenderClipRect(renderer, nullptr);
-    }
+  drawCheer(renderer, view, e, to, alpha, false);
+  if (e.id == "table_meta_bar" && isTop) {
+    drawFlourish(renderer, to, alpha);
+  }
+  if (e.kind == "tab" && isTop &&
+      (e.action.type == "switch_about_tab" ? e.action.target == view.name
+                                           : e.action.table == tableId(view.table))) {
+    drawTabGlow(renderer, to, alpha);
   }
   if (isTop && keyboard_ && focus_ == index) {
-    drawFocus(renderer, to, alpha);
+    SDL_FRect mark = to;
+    if (!reduceMotion_ && time_ - focusAt_ < kGlide) {
+      const float u = easeOutCubic(static_cast<float>((time_ - focusAt_) / kGlide));
+      mark = {std::lerp(focusFrom_.x, to.x, u), std::lerp(focusFrom_.y, to.y, u),
+              std::lerp(focusFrom_.w, to.w, u), std::lerp(focusFrom_.h, to.h, u)};
+    }
+    drawFocus(renderer, mark, alpha);
   }
 }
 
@@ -2022,9 +2208,21 @@ void Menus::drawView(SDL_Renderer* renderer, const View& view, const Xform& how,
   const auto draw = [&](bool tabs, const Xform& as) {
     for (std::size_t i = 0; i < p->elements.size(); ++i) {
       const pack::MenuElement& e = p->elements[i];
-      if ((strip && e.kind == "tab" && !e.action.table.empty()) == tabs) {
-        drawElement(renderer, view, e, static_cast<int>(i), as, isTop);
+      if ((strip && e.kind == "tab" && !e.action.table.empty()) != tabs) {
+        continue;
       }
+      // What every one of ABOUT's tabs has stays put as they change.
+      const bool frame = e.kind == "backdrop" || e.kind == "dim_veil" || e.kind == "cabinet" ||
+                         e.kind == "tab" || e.id == "btn_close";
+      if (frame && as.contentOnly) {
+        continue;
+      }
+      Xform mine = as;
+      if (!frame) {
+        mine.dx += as.contentDx;
+        mine.alpha *= as.contentAlpha;
+      }
+      drawElement(renderer, view, e, static_cast<int>(i), mine, isTop);
     }
   };
   draw(false, how);
@@ -2058,6 +2256,44 @@ void Menus::drawView(SDL_Renderer* renderer, const View& view, const Xform& how,
   }
 }
 
+double Menus::changeSeconds() const noexcept {
+  switch (change_) {
+    case Change::Push:
+      return reduceMotion_ ? 0.15 : kPush;
+    case Change::Pop:
+    case Change::Fade:
+      return reduceMotion_ ? 0.15 : kPop;
+    case Change::Dialog:
+      return reduceMotion_ ? 0.12 : kDialogOpen;
+    case Change::DialogClose:
+      if (!leaving_.empty() && leaving_.back().name == "touch_guide") {
+        return reduceMotion_ ? kGuideDismissCalm : kGuideDismiss;
+      }
+      return reduceMotion_ ? kDialogCloseCalm : kDialogClose;
+    case Change::Pause:
+      return reduceMotion_ ? 0.12 : kPauseOpen;
+    case Change::Endgame:
+      return reduceMotion_ ? 0.18 : kEndgame;
+    case Change::Tab:
+      return reduceMotion_ ? kTabSwitchCalm : kTabSwitch;
+    case Change::Page:
+      return reduceMotion_ ? kTabSwitchCalm : kPageTurn;
+    case Change::Handover:
+      return reduceMotion_ ? 0.14 : kHandover;
+    case Change::Leave:
+      if (!stack_.empty() && stack_.back().name == "touch_guide") {
+        return reduceMotion_ ? kGuideDismissCalm : kGuideDismiss;
+      }
+      if (!stack_.empty() && pausing(stack_.front().name)) {
+        return reduceMotion_ ? kPauseCloseCalm : kPauseClose;
+      }
+      return reduceMotion_ ? kDialogCloseCalm : kDialogClose;
+    case Change::None:
+      break;
+  }
+  return 0.0;
+}
+
 void Menus::render(SDL_Renderer* renderer) const {
   if (stack_.empty()) {
     return;
@@ -2066,59 +2302,152 @@ void Menus::render(SDL_Renderer* renderer) const {
   const auto base = [](const std::vector<View>& s) {
     return s.size() > 1 && s.back().name == kDialog ? s.size() - 2 : s.size() - 1;
   };
-  double seconds = 0.0;
-  switch (change_) {
-    case Change::Push:
-      seconds = reduceMotion_ ? 0.15 : kPush;
-      break;
-    case Change::Pop:
-    case Change::Fade:
-      seconds = reduceMotion_ ? 0.15 : kPop;
-      break;
-    case Change::Dialog:
-      seconds = reduceMotion_ ? 0.12 : kDialogOpen;
-      break;
-    case Change::Pause:
-      seconds = reduceMotion_ ? 0.12 : kPauseOpen;
-      break;
-    case Change::Endgame:
-      seconds = reduceMotion_ ? 0.18 : kEndgame;
-      break;
-    case Change::None:
-      break;
-  }
+  const double seconds = changeSeconds();
   const float t = seconds > 0.0
                       ? std::clamp(static_cast<float>((time_ - changed_) / seconds), 0.0F, 1.0F)
                       : 1.0F;
-  Xform in;
-  if (t < 1.0F) {
-    const float eased = easeOutCubic(t);
-    in.alpha = eased;
+  // A screen on its way out: it fades and draws back a little.
+  const auto closing = [this, t](float shrink) {
     Xform out;
-    out.alpha = 1.0F - eased;
+    out.alpha = 1.0F - (reduceMotion_ ? t : easeInCubic(t));
     if (!reduceMotion_) {
-      if (change_ == Change::Push || change_ == Change::Pop) {
-        const float way = change_ == Change::Push ? 1.0F : -1.0F;
-        in.dx = 36.0F * way * (1.0F - eased);
-        out.dx = -36.0F * way * eased;
-      } else if (change_ == Change::Dialog) {
-        in.grow = 0.92F + 0.08F * easeOutBack(t);
-      } else if (change_ == Change::Pause) {
-        in.grow = 0.95F + 0.05F * easeOutBack(t);
+      out.grow = 1.0F - shrink * easeInCubic(t);
+    }
+    return out;
+  };
+  // The touch guide asked for from the main page has a table behind it.
+  if (top().name == "touch_guide" && noLiveTable()) {
+    drawSnapshot(renderer, 1.0F);
+  }
+  const auto whole = [&](const std::vector<View>& s, const Xform& how, bool live) {
+    for (std::size_t i = base(s); i < s.size(); ++i) {
+      drawView(renderer, s[i], how, live && i + 1 == s.size());
+    }
+  };
+  // touch_guide_dismiss: it fades and comes a little nearer.
+  const auto lifting = [this, t] {
+    Xform out;
+    out.alpha = 1.0F - (reduceMotion_ ? t : easeOutCubic(t));
+    out.grow = reduceMotion_ ? 1.0F : 1.0F + 0.03F * easeOutCubic(t);
+    return out;
+  };
+  if (change_ == Change::Leave) {
+    const bool paused = pausing(stack_.front().name);
+    whole(stack_,
+          top().name == "touch_guide" ? lifting()
+                                      : closing(paused ? kPauseShrink : kDialogShrink),
+          true);
+  } else if (change_ == Change::DialogClose && t < 1.0F && !leaving_.empty()) {
+    // The page behind stays as it is.
+    whole(stack_, Xform{}, true);
+    if (leaving_.back().name == "touch_guide" && noLiveTable()) {
+      drawSnapshot(renderer, lifting().alpha);  // The table goes with it.
+    }
+    drawView(renderer, leaving_.back(),
+             leaving_.back().name == "touch_guide" ? lifting() : closing(kDialogShrink), false);
+  } else if (change_ == Change::Page && t < 1.0F && !leaving_.empty()) {
+    const float eased = easeOutCubic(t);
+    const float way = reduceMotion_ ? 0.0F : static_cast<float>(pageWay_) * kPageSlide;
+    Xform in;
+    in.pageAlpha = eased;
+    in.pageDx = way * (1.0F - eased);
+    Xform out;
+    out.pageAlpha = 1.0F - eased;
+    out.pageDx = -way * eased;
+    out.pagedOnly = true;
+    whole(stack_, in, true);
+    drawView(renderer, leaving_.back(), out, false);
+  } else if (change_ == Change::Handover && t < 1.0F && !leaving_.empty()) {
+    const auto since = time_ - changed_;
+    const float gone = reduceMotion_ ? easeOutCubic(t) : easeOutCubic(ease::share(since, 0.0, 0.16));
+    const float come = reduceMotion_ ? gone : easeOutCubic(ease::share(since, 0.04, 0.18));
+    Xform in;
+    in.contentAlpha = come;
+    in.contentDx = reduceMotion_ ? 0.0F : kPageSlide * (1.0F - come);
+    Xform out;
+    out.contentAlpha = 1.0F - gone;
+    out.contentDx = reduceMotion_ ? 0.0F : -kPageSlide * gone;
+    out.contentOnly = true;
+    whole(stack_, in, true);
+    drawView(renderer, leaving_.back(), out, false);
+  } else if (change_ == Change::Tab && t < 1.0F && !leaving_.empty()) {
+    const float eased = easeOutCubic(t);
+    Xform in;
+    in.contentAlpha = eased;
+    if (reduceMotion_) {
+      // The old content goes as the new one comes.
+      Xform out;
+      out.contentAlpha = 1.0F - eased;
+      out.contentOnly = true;
+      whole(stack_, in, true);
+      drawView(renderer, leaving_.back(), out, false);
+    } else {
+      in.contentDx = kTabSlide * (1.0F - eased);
+      whole(stack_, in, true);
+    }
+  } else {
+    Xform in;
+    if (t < 1.0F) {
+      const float eased = easeOutCubic(t);
+      in.alpha = eased;
+      Xform out;
+      out.alpha = 1.0F - eased;
+      if (!reduceMotion_) {
+        if (change_ == Change::Push || change_ == Change::Pop) {
+          const float way = change_ == Change::Push ? 1.0F : -1.0F;
+          in.dx = 36.0F * way * (1.0F - eased);
+          out.dx = -36.0F * way * eased;
+        } else if (change_ == Change::Dialog) {
+          in.grow = 0.92F + 0.08F * easeOutBack(t);
+        } else if (change_ == Change::Pause) {
+          in.grow = 0.95F + 0.05F * easeOutBack(t);
+        } else if (change_ == Change::Endgame) {
+          const float over = ease::outBack(t, kEndgameOver);
+          in.grow = 0.94F + 0.06F * over;
+          in.dy = kEndgameRise * (1.0F - over);
+          in.alpha = std::clamp(over, 0.0F, 1.0F);
+        }
+      }
+      if (!leaving_.empty() && change_ != Change::Dialog) {
+        for (std::size_t i = base(leaving_); i < leaving_.size(); ++i) {
+          drawView(renderer, leaving_[i], out, false);
+        }
       }
     }
-    if (!leaving_.empty() && change_ != Change::Dialog) {
-      for (std::size_t i = base(leaving_); i < leaving_.size(); ++i) {
-        drawView(renderer, leaving_[i], out, false);
-      }
+    for (std::size_t i = base(stack_); i < stack_.size(); ++i) {
+      const bool top = i + 1 == stack_.size();
+      const bool held = change_ == Change::Dialog && !top;
+      drawView(renderer, stack_[i], held ? Xform{} : in, top);
     }
   }
-  for (std::size_t i = base(stack_); i < stack_.size(); ++i) {
-    const bool top = i + 1 == stack_.size();
-    const bool held = change_ == Change::Dialog && !top;
-    drawView(renderer, stack_[i], held ? Xform{} : in, top);
-  }
+  drawDialogFlare(renderer);
+  drawConfetti(renderer);
+  drawRing(renderer);
   drawToast(renderer);
+}
+
+// button_press.ringFx: it outlasts the press's squash, and the screen if the
+// press opened another.
+void Menus::drawRing(SDL_Renderer* renderer) const {
+  // table_launch.button_actuate: the table's colour, about the button pressed.
+  if (actuate_ >= 0.0F && actuate_ < 1.0F) {
+    const float out = ease::outExpo(actuate_);
+    const float side = pressedFrame_.h * 2.2F * std::lerp(0.45F, 1.85F, out);
+    const auto colours = theme(selected());
+    fx(renderer, Fx::Ring, pressedFrame_.x + pressedFrame_.w * 0.5F,
+       pressedFrame_.y + pressedFrame_.h * 0.5F, side, side, 0.95F * (1.0F - out),
+       colours.data());
+  }
+  const double since = time_ - ringAt_;
+  if (reduceMotion_ || since >= kRingSeconds) {
+    return;
+  }
+  // easeOutExpo, to the very end. 1.65 of the button's height at scale 1.
+  const float u = ease::outExpo(static_cast<float>(since / kRingSeconds));
+  const float side = pressedFrame_.h * 1.65F * (0.4F + 0.9F * u);
+  static constexpr Rgb kRing{110, 245, 255};
+  fx(renderer, Fx::Ring, pressedFrame_.x + pressedFrame_.w * 0.5F,
+     pressedFrame_.y + pressedFrame_.h * 0.5F, side, side, 0.8F * (1.0F - u), &kRing);
 }
 
 void Menus::drawToast(SDL_Renderer* renderer) const {
@@ -2154,12 +2483,16 @@ void Menus::drawToast(SDL_Renderer* renderer) const {
 void Menus::begin(Change change) {
   change_ = change;
   changed_ = time_;
-  shownAt_ = time_;
   cheered_ = 0;
   tickAt_ = kTickFrom;
+  if (!stack_.empty()) {
+    stack_.back().shownAt = time_;
+  }
   pressed_ = -1;
   hover_ = -1;
   squashed_ = -1;
+  shaken_ = -1;
+  focusAt_ = -10.0;
   armed_.clear();
   focusFirst();
   playMusic();
@@ -2203,9 +2536,13 @@ void Menus::buildGuide(const std::string& table) {
   const pack::ArtShape art{
       static_cast<float>(flipper->height) / static_cast<float>(flipper->width),
       static_cast<float>(panel->width) / static_cast<float>(panel->height)};
-  pack::MenuPage built = pack::touchGuide(
-      pack::arrange(*design, surface_, idiom_, SDL_IsTablet(), art),
-      found->second);
+  const pack::DesignScreen where =
+      pack::arrange(*design, surface_, idiom_, SDL_IsTablet(), art);
+  snapshot_.clear();
+  if (noLiveTable()) {
+    loadSnapshot(table, where);
+  }
+  pack::MenuPage built = pack::touchGuide(where, found->second);
   // Made in the window's points; menus are kept in the reference screen's, and
   // so it comes out on the window exactly as made.
   const float k = 1.0F / fit_.scale;
@@ -2239,11 +2576,17 @@ void Menus::show(std::string_view name) {
   problemAt_ = time_;
   leaving_ = stack_;
   stack_.assign(1, View{mainPage(name) ? mainName() : std::string(name), 0, 0});
+  if (name == "touch_guide") {
+    snapshot_.clear();  // There is a table being played behind it.
+  }
   if (name == "initials") {
     entry_ = InitialsEntry(model_.initials);
   }
+  overCues_ = 0;
   begin(name == kSavedNotice                             ? Change::Dialog
         : pausing(name)                                  ? Change::Pause
+        : name == "game_over_pack" && !leaving_.empty() && leaving_.back().name == "initials"
+            ? Change::Handover
         : name == "game_over_pack" || name == "initials" ? Change::Endgame
                                                          : Change::Fade);
   if (name == "table_select") {
@@ -2285,6 +2628,8 @@ bool Menus::introducing() const noexcept {
 void Menus::hide() {
   stack_.clear();
   toastAt_ = -10.0;
+  ringAt_ = -10.0;
+  change_ = Change::None;
   leaving_.clear();
   armed_.clear();
   pressed_ = -1;
@@ -2292,7 +2637,44 @@ void Menus::hide() {
   playMusic();
 }
 
+void Menus::leave() {
+  if (stack_.empty()) {
+    return;
+  }
+  change_ = Change::Leave;
+  changed_ = time_;
+  pressed_ = -1;
+  hover_ = -1;
+  armed_.clear();
+}
+
 void Menus::playBall() { speak("vo_play_ball"); }
+
+void Menus::setFocus(int index) {
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p != nullptr && focus_ >= 0 && focus_ < static_cast<int>(p->elements.size()) &&
+      index != focus_) {
+    const pack::MenuElement& from = p->elements[static_cast<std::size_t>(focus_)];
+    focusFrom_ = fit_.map(place(top(), from, from.rect));
+    focusAt_ = time_;
+  }
+  focus_ = index;
+}
+
+void Menus::bump(int index) {
+  shaken_ = index;
+  shakenAt_ = time_;
+}
+
+void Menus::bump(std::string_view action, int delta) {
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  for (std::size_t i = 0; p != nullptr && i < p->elements.size(); ++i) {
+    const pack::MenuElement& e = p->elements[i];
+    if (e.action.type == action && e.action.delta == delta && e.kind != "table_card_preview") {
+      bump(static_cast<int>(i));
+    }
+  }
+}
 
 void Menus::push(View view, Change change) {
   leaving_ = stack_;
@@ -2306,7 +2688,10 @@ void Menus::pop(Change change) {
   }
   leaving_ = stack_;
   stack_.pop_back();
+  // A screen come back to has had its entrance, and its guard.
+  const double shown = stack_.back().shownAt;
   begin(change);
+  stack_.back().shownAt = shown;
 }
 
 void Menus::replace(View view, Change change) {
@@ -2396,13 +2781,13 @@ MenuResult Menus::typed(const SDL_KeyboardEvent& event) {
     return {};
   }
   keyboard_ = true;
-  focus_ = indexOf("btn_ok");
+  setFocus(indexOf("btn_ok"));
   sound("initials_step");
   return {};
 }
 
 void Menus::celebrate() {
-  const double since = time_ - shownAt_;
+  const double since = shownFor();
   if (cheered_ == 0) {
     cheered_ = 1;
     sound("new_high_score");
@@ -2429,7 +2814,7 @@ void Menus::moveFocus(int by) {
   const auto at = std::ranges::find(all, focus_);
   const int n = static_cast<int>(all.size());
   const int now = at == all.end() ? 0 : static_cast<int>(at - all.begin());
-  focus_ = all[static_cast<std::size_t>((now + by + n) % n)];
+  setFocus(all[static_cast<std::size_t>((now + by + n) % n)]);
   armed_.clear();
   sound("focus_move");
 }
@@ -2438,6 +2823,7 @@ bool Menus::step(int delta) {
   const int next = carousel_ + delta;
   if (tableCount() < 2 || (tableCount() == 2 && (next < 0 || next > 1))) {
     sound("disabled_bump");
+    bump("carousel_step", delta);
     return false;
   }
   // From wherever the cards are, the spring takes them to their new places.
@@ -2445,7 +2831,8 @@ bool Menus::step(int delta) {
   settledAt_ = time_;
   swiping_ = false;
   carousel_ = (carousel_ + delta + tableCount()) % tableCount();
-  turnedAt_ = time_;
+  turnedAt_ = flourishAt_ = time_;
+  flourishWay_ = delta;
   armed_.clear();
   model_.problem.clear();
   arrange();
@@ -2455,7 +2842,10 @@ bool Menus::step(int delta) {
 }
 
 const pack::MenuElement* Menus::element(std::string_view id) const {
-  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  return element(stack_.empty() ? nullptr : page(top().name), id);
+}
+
+const pack::MenuElement* Menus::element(const pack::MenuPage* p, std::string_view id) {
   if (p == nullptr) {
     return nullptr;
   }
@@ -2487,9 +2877,14 @@ void Menus::turn(int delta) {
   const int next = view.page + delta;
   if (next < 0 || next >= pageCount(view)) {
     sound("disabled_bump");
+    bump(view.name == "how_to_play" ? "howto_page_step" : "licence_page_step", delta);
     return;
   }
+  leaving_ = stack_;
   view.page = next;
+  change_ = Change::Page;
+  changed_ = time_;
+  pageWay_ = delta;
   sound("page_turn");
 }
 
@@ -2498,18 +2893,23 @@ void Menus::tab(int index) {
   if (n == 0) {
     return;
   }
-  stack_.back().table = ((index % n) + n) % n;
-  stack_.back().page = 0;
+  if (const int which = ((index % n) + n) % n; which != stack_.back().table) {
+    leaving_ = stack_;
+    stack_.back().table = which;
+    stack_.back().page = 0;
+    change_ = Change::Tab;
+    changed_ = tabAt_ = time_;
+  }
   sound("page_turn");
 }
 
 // Taps still coming from play do not dismiss the end of a game.
 bool Menus::guarded() const noexcept {
   if (naming()) {
-    return time_ - shownAt_ < (reduceMotion_ ? kInitialsGuardCalm : kInitialsGuard);
+    return shownFor() < (reduceMotion_ ? kInitialsGuardCalm : kInitialsGuard);
   }
   return !stack_.empty() && top().name == "game_over_pack" &&
-         time_ - shownAt_ < (reduceMotion_ ? kGameOverGuardCalm : kGameOverGuard);
+         shownFor() < (reduceMotion_ ? kGameOverGuardCalm : kGameOverGuard);
 }
 
 MenuResult Menus::back() {
@@ -2519,7 +2919,8 @@ MenuResult Menus::back() {
   const std::string name = top().name;
   if (stack_.size() > 1) {
     sound("back_close");
-    pop(name == kDialog ? Change::Dialog : Change::Pop);
+    // touch_guide_dismiss fades it as a dialog closes.
+    pop(name == kDialog || name == "touch_guide" ? Change::DialogClose : Change::Pop);
     return {};
   }
   if (pausing(name)) {
@@ -2554,8 +2955,18 @@ int Menus::current() const {
   return carousel_;
 }
 
+// A press that starts a table has the curtain's ring, not the button's.
 MenuResult Menus::press(int index) {
-  if (stack_.empty() || index < 0) {
+  MenuResult out = pressed(index);
+  if (out.command == MenuCommand::PlayTable || out.command == MenuCommand::NewTable ||
+      out.command == MenuCommand::PlayAgain) {
+    ringAt_ = -10.0;
+  }
+  return out;
+}
+
+MenuResult Menus::pressed(int index) {
+  if (stack_.empty() || index < 0 || leaving()) {
     return {};
   }
   const View view = top();
@@ -2572,12 +2983,14 @@ MenuResult Menus::press(int index) {
   }
   if (!enabled(view, e)) {
     sound("disabled_bump");
+    bump(index);
     return {};
   }
   const pack::MenuAction& a = e.action;
   pressedFrame_ = fit_.map(place(view, e, e.rect));
   squashed_ = index;
   pressedAt_ = time_;
+  ringAt_ = time_;
   if (a.type == "confirm_two_step") {
     if (armed_ != e.id) {
       armed_ = e.id;
@@ -2594,7 +3007,7 @@ MenuResult Menus::press(int index) {
     if (e.id == "btn_new_game") {
       return {MenuCommand::NewGame, {}};
     }
-    return {e.id == "btn_tables" ? MenuCommand::Tables : MenuCommand::MainMenu, {}};
+    return {MenuCommand::MainMenu, {}};
   }
   armed_.clear();
   if (a.type == "initials_slot" || a.type == "initials_letter") {
@@ -2641,7 +3054,8 @@ MenuResult Menus::press(int index) {
   } else if (a.type == "switch_about_tab") {
     if (a.target != view.name) {
       sound("page_turn");
-      replace({a.target, view.table, 0}, Change::Fade);
+      replace({a.target, view.table, 0}, Change::Tab);
+      tabAt_ = time_;
     }
   } else if (a.type == "select_scores_table" || a.type == "select_howto_table") {
     for (int i = 0; i < tableCount(); ++i) {
@@ -2666,7 +3080,7 @@ MenuResult Menus::press(int index) {
   } else if (a.type == "dismiss_dialog") {
     const bool confirmed = a.result == "confirm";
     sound(confirmed ? "button_confirm" : "back_close");
-    pop(Change::Dialog);
+    pop(Change::DialogClose);
     if (confirmed) {
       return {MenuCommand::NewTable, selected()};
     }
@@ -2722,6 +3136,9 @@ int Menus::elementAt(float x, float y) const {
 }
 
 void Menus::pointerDown(float x, float y) {
+  if (leaving()) {
+    return;
+  }
   keyboard_ = false;
   (void)dismissError();
   if (introducing()) {
@@ -2793,7 +3210,7 @@ MenuResult Menus::pointerUp(float x, float y, bool cancelled) {
     }
     return endSwipe(x);
   }
-  if (cancelled || stack_.empty()) {
+  if (cancelled || stack_.empty() || leaving()) {
     return {};
   }
   const int now = elementAt(x, y);
@@ -2826,7 +3243,7 @@ MenuResult Menus::pointerUp(float x, float y, bool cancelled) {
 }
 
 MenuResult Menus::key(const SDL_KeyboardEvent& event) {
-  if (!event.down || stack_.empty()) {
+  if (!event.down || stack_.empty() || leaving()) {
     return {};
   }
   const SDL_Keycode k = event.key;
@@ -3028,10 +3445,13 @@ bool Menus::animating() const noexcept {
   if (stack_.empty()) {
     return false;
   }
-  if (swiping_ || (naming() && time_ - shownAt_ < kCountUntil + kPunchSeconds) ||
+  if (leaving() || swiping_ || (naming() && shownFor() < kCountUntil + kPunchSeconds) ||
       time_ - settledAt_ < kSettle || time_ - changed_ < 0.4 ||
       time_ - turnedAt_ < kCrossfade || time_ - pressedAt_ < 0.25 ||
-      time_ - toastAt_ < kToastIn + kToastHold + kToastOut) {
+      time_ - toastAt_ < kToastIn + kToastHold + kToastOut || time_ - tabAt_ < 0.3 ||
+      time_ - flourishAt_ < 0.4 || time_ - volumeAt_ < 0.25 || time_ - toggledAt_[0] < 0.25 ||
+      time_ - toggledAt_[1] < 0.25 || time_ - toggledAt_[2] < 0.25 ||
+      (!stack_.empty() && top().name == "game_over_pack" && shownFor() < 1.4)) {
     return true;
   }
   const std::string& name = stack_.back().name;
@@ -3153,9 +3573,41 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
   placeSolo();
   arrange();
   mixer_.setVolumes(model_.sound ? 1.0F : 0.0F, model_.music ? 1.0F : 0.0F);
+  if (leaving() && time_ - changed_ >= changeSeconds()) {
+    hide();
+  }
   playMusic();
   if (naming()) {
     celebrate();
+  }
+  // Switches and lamps move from where they were last seen.
+  const std::array<bool, 3> on{model_.sound, model_.music, model_.haptics};
+  for (std::size_t i = 0; i < on.size(); ++i) {
+    if (volumeSeen_ >= 0 && on[i] != toggleSeen_[i]) {
+      toggledAt_[i] = time_;
+    }
+  }
+  toggleSeen_ = on;
+  if (model_.volume != volumeSeen_) {
+    if (volumeSeen_ >= 0) {
+      volumeFrom_ = volumeSeen_;
+      volumeAt_ = time_;
+    } else {
+      volumeFrom_ = model_.volume;
+    }
+    volumeSeen_ = model_.volume;
+  }
+  if (!stack_.empty() && top().name == "game_over_pack") {
+    if (overCues_ == 0 && shownFor() >= 0.64) {
+      overCues_ = 1;
+      if (model_.newBest) {
+        sound("initials_lock", 1.0F, 0.72F);
+      }
+    }
+    if (overCues_ == 1 && shownFor() >= 0.72) {
+      overCues_ = 2;
+      sound("page_turn", 1.0F, 0.45F);
+    }
   }
   // The sounds of the launch, at their moments.
   if (heard_ && !stack_.empty() && mainPage(top().name) && introTime() < 1.0) {

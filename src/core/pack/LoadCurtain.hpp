@@ -15,6 +15,7 @@ class LoadCurtain {
   static constexpr unsigned kPressSound = 1U;    // sfx_play_start
   static constexpr unsigned kCurtainSound = 2U;  // sfx_transition_curtain
   static constexpr unsigned kReveal = 4U;        // Put the table (or the menu again) underneath.
+  static constexpr unsigned kOpenSound = 8U;     // sfx_transition_wings_open (wipe only).
 
   // The picture of the latest step.
   struct View {
@@ -29,7 +30,9 @@ class LoadCurtain {
     float ring = -1.0F;     // The press's ring: how far through, -1 none.
     float glint = -1.0F;    // The seam's impact, likewise.
     float sparks = -1.0F;
+    float bloom = -1.0F;
     float scale = 1.0F;     // Of the table as the wings open.
+    float punch = 0.0F;     // card_punch_bloom, how far through (not eased).
     bool covered = false;   // Nothing underneath shows.
   };
 
@@ -46,6 +49,10 @@ class LoadCurtain {
   static constexpr double kFadeHold = 0.25;
 
   void start(bool reduceMotion) noexcept;
+  // The wings alone, between two screens (table_to_menu, pause_new_game): they
+  // close, hold and open, with kReveal as they begin to open. Its sounds are
+  // kCurtainSound as they close and kOpenSound as they open.
+  void wipe(bool reduceMotion, double close, double hold, double open) noexcept;
   // Moves on by dt seconds, told how the load stands.
   unsigned step(double dt, Load load) noexcept;
   void stop() noexcept { phase_ = Phase::Idle; view_ = {}; }
@@ -64,6 +71,9 @@ class LoadCurtain {
   bool failed_ = false;
   bool pressed_ = false;  // The sounds already asked for.
   bool closing_ = false;
+  double wipeClose_ = 0.0;  // Set: a wipe, with these times.
+  double wipeHold_ = 0.0;
+  double wipeOpen_ = 0.0;
   double time_ = 0.0;     // Since the press.
   double since_ = 0.0;    // When the phase began.
   double closedAt_ = 0.0;

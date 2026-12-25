@@ -26,6 +26,10 @@
 // the dialogs. It draws what the design lays out, keeps which screen is up
 // and what has the focus, plays the menus' music, effects and announcer, and
 // hands back what the player asked for. It does nothing to the game itself.
+namespace pinball::pack {
+struct DesignScreen;
+}
+
 namespace pinball {
 
 struct MenuTable {
@@ -116,6 +120,24 @@ class Menus {
   void showTitle(bool launch);
   // Nothing of the menus is on screen: their music fades out.
   void hide();
+  // As hide(), after the screen's own way out (motion pause_exit and
+  // dialog_close). Meanwhile it takes no input and leaving() says so; the
+  // owner holds the ball until then.
+  void leave();
+  [[nodiscard]] bool leaving() const noexcept { return change_ == Change::Leave && shown(); }
+  // How far the curtain's card_punch_bloom is, 0 to 1; 0 with none.
+  void punch(float through) noexcept { punch_ = through; }
+  // Its button_actuate ring, how far through; negative with none.
+  void actuate(float through) noexcept { actuate_ = through; }
+  // A screen's colours: primary, secondary, accent.
+  using Rgb = std::array<std::uint8_t, 3>;
+  [[nodiscard]] std::array<Rgb, 3> theme(std::string_view table) const;
+  // The page just shown stands there at once: something else reveals it.
+  void settle() noexcept {
+    leaving_.clear();
+    change_ = Change::None;
+    changed_ = -10.0;
+  }
   // The curtain goes over the menu: "Play Ball!".
   void playBall();
   [[nodiscard]] bool shown() const noexcept { return !stack_.empty(); }
@@ -160,11 +182,13 @@ class Menus {
     // A soft light round each letter, at a quarter of the atlas's size; null
     // for the small type, which has none.
     TexturePtr glow;
+    TexturePtr shadow;  // Each letter's soft shadow, at the same size.
     struct Glyph {
       SDL_FRect from{};
       float drop = 0.0F;
       float advance = 0.0F;
       SDL_FRect glow{};
+      SDL_FRect shadow{};
     };
     std::map<char, Glyph> glyphs;
     float lineHeight = 1.0F;
@@ -191,24 +215,71 @@ class Menus {
     std::string art;
     std::vector<std::string> ranks;
     std::array<std::uint8_t, 3> wash{26, 120, 255};  // The theme's light.
+    // The two colours of the bulbs round its card, taken by turns.
+    std::array<std::array<std::uint8_t, 3>, 2> bulbs{{{255, 210, 110}, {70, 225, 255}}};
+    std::array<Rgb, 3> theme{{{0, 240, 255}, {255, 58, 216}, {110, 255, 232}}};
   };
   struct View {
     std::string name;
     int table = 0;  // Of the scores and the how-to tabs.
     int page = 0;   // Of how-to and the licences.
+    double shownAt = 0.0;  // When it came up: it keeps this while it leaves.
   };
   // Where and how strongly one screen is drawn during a change.
   struct Xform {
     float alpha = 1.0F;
     float dx = 0.0F;
     float grow = 1.0F;
+    // A tab's content apart from the cabinet and the tabs about it.
+    float contentDx = 0.0F;
+    float contentAlpha = 1.0F;
+    bool contentOnly = false;
+    float dy = 0.0F;  // Still to come up, in the design's points.
+    // The words that turn with a page, apart from the rest of it.
+    float pageDx = 0.0F;
+    float pageAlpha = 1.0F;
+    bool pagedOnly = false;
   };
-  enum class Change : std::uint8_t { None, Push, Pop, Dialog, Pause, Endgame, Fade };
+  // How a part of GAME OVER arrives.
+  struct Arrival {
+    float alpha = 1.0F;
+    float rise = 0.0F;
+    float size = 1.0F;
+  };
+  // The cells of menu_fx.png.
+  enum class Fx : std::uint8_t { Comet, Spark, Confetti, Glint, Ring, Bloom };
+  // A picture of the table behind the touch guide.
+  struct Still {
+    SurfacePtr surface;
+    TexturePtr texture;
+    screen::Rect at;
+    float angle = 0.0F;
+    bool whole = false;  // Fills the window.
+  };
+  enum class Change : std::uint8_t {
+    None,
+    Push,
+    Pop,
+    Dialog,
+    DialogClose,
+    Pause,
+    Endgame,
+    Fade,
+    Tab,    // Between a page's tabs: only the content moves.
+    Page,   // A page turned: only its words move.
+    Handover,  // Initials to GAME OVER: the console stays.
+    Leave,  // The last screen going, back to the table.
+  };
+  // How long the change under way takes.
+  [[nodiscard]] double changeSeconds() const noexcept;
 
   Menus() = default;
 
   [[nodiscard]] const pack::MenuPage* page(std::string_view name) const;
   [[nodiscard]] const View& top() const noexcept { return stack_.back(); }
+  [[nodiscard]] double shownFor() const noexcept {
+    return stack_.empty() ? 0.0 : time_ - top().shownAt;
+  }
   [[nodiscard]] const Info* info(std::string_view id) const;
   [[nodiscard]] const MenuTable* table(std::string_view id) const;
   [[nodiscard]] int tableCount() const noexcept { return static_cast<int>(model_.tables.size()); }
@@ -235,19 +306,53 @@ class Menus {
                    int index, const Xform& how, bool isTop) const;
   [[nodiscard]] SDL_Texture* picture(std::string_view name) const;
   // The carousel's cards, where the finger or the spring has them.
-  void drawCards(SDL_Renderer* renderer, float alpha, float rise, float size, bool isTop) const;
+  void drawCards(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha, float rise,
+                 float size, bool isTop) const;
   // `side`: 0 in the middle, 1 at the side (smaller, darker, tinted).
-  void drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, float alpha, float side,
-                float pan) const;
-  void drawHalo(SDL_Renderer* renderer, float alpha) const;
+  void drawCard(SDL_Renderer* renderer, const pack::MenuPage& on, int which, const SDL_FRect& to,
+                float alpha, float side, float pan) const;
+  void drawHalo(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha) const;
   void drawToast(SDL_Renderer* renderer) const;
   // The glow atlas of a font whose glyphs are read, from its picture.
-  [[nodiscard]] static SurfacePtr bakeGlow(const SDL_Surface& atlas, Font& font);
+  // Every letter's shape blurred (sigma in atlas texels), its place kept in
+  // `cell` of the glyph.
+  [[nodiscard]] static SurfacePtr bakeSoft(const SDL_Surface& atlas, Font& font, float sigma,
+                                           SDL_FRect Font::Glyph::*cell, float strength);
   void drawDots(SDL_Renderer* renderer, const View& view, float alpha) const;
+  void drawBulbs(SDL_Renderer* renderer, const std::string& table, const SDL_FRect& card,
+                 float alpha) const;
+  void drawRing(SDL_Renderer* renderer) const;  // Of the last button pressed.
+  // MenuFx.cpp.
+  void fx(SDL_Renderer* renderer, Fx sprite, float cx, float cy, float w, float h, float alpha,
+          const Rgb* tint = nullptr, double angle = 0.0, bool flip = false) const;
+  void drawMotes(SDL_Renderer* renderer, float alpha) const;
+  void drawLogoHalo(SDL_Renderer* renderer, const SDL_FRect& logo, float alpha) const;
+  void drawLogoLights(SDL_Renderer* renderer, const SDL_FRect& logo, float alpha) const;
+  void drawFlourish(SDL_Renderer* renderer, const SDL_FRect& bar, float alpha) const;
+  void drawToggle(SDL_Renderer* renderer, int which, bool on, bool usable, const SDL_FRect& rect,
+                  float alpha) const;
+  void drawVolumeLights(SDL_Renderer* renderer, const SDL_FRect& first, float wide,
+                        float alpha) const;
+  void drawMarker(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
+  void drawTabGlow(SDL_Renderer* renderer, const SDL_FRect& tab, float alpha) const;
+  void drawDialogFlare(SDL_Renderer* renderer) const;
+  void drawConfetti(SDL_Renderer* renderer) const;
+  void drawCheer(SDL_Renderer* renderer, const View& view, const pack::MenuElement& e,
+                 const SDL_FRect& to, float alpha, bool behind) const;
+  [[nodiscard]] Arrival arrival(const View& view, const pack::MenuElement& e) const;
+  void loadSnapshot(const std::string& table, const pack::DesignScreen& where);
+  void drawSnapshot(SDL_Renderer* renderer, float alpha) const;
+  // Nothing is being played behind the screens: they are over the main page.
+  [[nodiscard]] bool noLiveTable() const noexcept;
+  // motion.control_feedback.disabled_tap: the element a press could not work.
+  void bump(int index);
+  void bump(std::string_view action, int delta);
+  void setFocus(int index);  // The marker glides there.
   void cardArt(const SurfacePtr& frame);  // The shadow and tint of a card.
   // How far the cards are from their places, in the window's points.
   [[nodiscard]] float carouselOffset() const noexcept;
-  [[nodiscard]] float carouselSpacing() const noexcept;
+  [[nodiscard]] float carouselSpacing() const noexcept;  // Of the top screen.
+  [[nodiscard]] float carouselSpacing(const pack::MenuPage* on) const noexcept;
   // The page's name follows the table in the middle of it.
   [[nodiscard]] std::string mainName() const;
   void arrange();
@@ -256,8 +361,8 @@ class Menus {
   // reference screen's page.
   void buildGuide(const std::string& table);
   // Where a side card's SAVED pill stands, as drawn at `to`.
-  [[nodiscard]] SDL_FRect savedPill(const pack::MenuElement& card, const pack::MenuElement& hero,
-                                    const SDL_FRect& to) const;
+  [[nodiscard]] SDL_FRect savedPill(const pack::MenuPage& on, const pack::MenuElement& card,
+                                    const pack::MenuElement& hero, const SDL_FRect& to) const;
   [[nodiscard]] float tabScroll(const View& view) const;
   void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
   void drawPicture(SDL_Renderer* renderer, const std::string& name, const SDL_FRect& to,
@@ -279,6 +384,7 @@ class Menus {
 
   [[nodiscard]] int current() const;
   [[nodiscard]] MenuResult press(int index);
+  [[nodiscard]] MenuResult pressed(int index);
   [[nodiscard]] bool guarded() const noexcept;
   [[nodiscard]] bool naming() const noexcept;  // The initials screen is up.
   [[nodiscard]] MenuResult typed(const SDL_KeyboardEvent& key);
@@ -300,7 +406,11 @@ class Menus {
   void moveFocus(int step);
   bool step(int delta);      // The carousel; false if it cannot go that way.
   // The list's cards follow a finger (carouselGesture).
+  // Of the top screen, and of any page: a screen under a dialog or one that
+  // is leaving is drawn from its own.
   [[nodiscard]] const pack::MenuElement* element(std::string_view id) const;
+  [[nodiscard]] static const pack::MenuElement* element(const pack::MenuPage* page,
+                                                        std::string_view id);
   [[nodiscard]] MenuResult endSwipe(float x);
   void turn(int delta);      // A page.
   void tab(int index);       // A table's tab.
@@ -311,6 +421,12 @@ class Menus {
 
   screen::Idiom idiom_ = screen::Idiom::Desktop;
   pack::MenuReference reference_{};
+  // The reference screen's pixels to a point, as the design is drawn.
+  [[nodiscard]] float designPixels() const noexcept {
+    return reference_.name.starts_with("desktop") ? 1.0F
+           : reference_.name.starts_with("ipad")  ? 2.0F
+                                                  : 3.0F;
+  }
   pack::MenuDevice device_;
   // The touch guide as built, in the reference screen's points, and its table.
   std::optional<pack::MenuPage> guide_;
@@ -359,9 +475,27 @@ class Menus {
   double time_ = 0.0;
   double problemAt_ = 0.0;  // When the load error came up.
   double toastAt_ = -10.0;  // RESET HIGH SCORES was done.
-  double shownAt_ = 0.0;   // When the top screen came up.
   double pressedAt_ = -10.0;
   int squashed_ = -1;
+  double ringAt_ = -10.0;  // The ring round pressedFrame_, over any screen.
+  double shakenAt_ = -10.0;
+  int shaken_ = -1;
+  screen::Rect focusFrom_{};  // Where the focus's marker glides from.
+  double focusAt_ = -10.0;
+  float punch_ = 0.0F;
+  float actuate_ = -1.0F;
+  double tabAt_ = -10.0;       // A tab was chosen.
+  int pageWay_ = 0;            // Which way the page turned.
+  double flourishAt_ = -10.0;  // The carousel stepped, and which way.
+  int flourishWay_ = 0;
+  // The settings as last seen, and when each switch was thrown.
+  std::array<bool, 3> toggleSeen_{};
+  std::array<double, 3> toggledAt_{-10.0, -10.0, -10.0};
+  int volumeSeen_ = -1;
+  int volumeFrom_ = 0;
+  double volumeAt_ = -10.0;
+  mutable std::vector<Still> snapshot_;  // Textures are made as they are drawn.
+  int overCues_ = 0;  // GAME OVER's later sounds made.
   bool reduceMotion_ = false;
   InitialsEntry entry_;
   int cheered_ = 0;         // How many of the new score's cues have been made.

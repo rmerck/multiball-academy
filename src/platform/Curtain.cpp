@@ -8,6 +8,7 @@
 #include "core/pack/Json.hpp"
 #include "platform/PackSkin.hpp"
 #include "platform/Reduced.hpp"
+#include "platform/Tinted.hpp"
 
 namespace pinball {
 
@@ -47,7 +48,16 @@ void Curtain::decode(const AssetLoader& assets, const std::atomic<bool>& cancell
   picture(left_, "anim_transition_wing_left.png");
   picture(right_, "anim_transition_wing_right.png");
   picture(ball_, "anim_pinball_spin.png");
-  picture(fx_, "menu_fx.png");
+  if (!cancelled.load(std::memory_order_relaxed)) {
+    SurfacePtr sheet = assets.loadSurface(shared + "menu_fx.png");
+    if (sheet && sheet->format != SDL_PIXELFORMAT_RGBA32) {
+      sheet.reset(SDL_ConvertSurface(sheet.get(), SDL_PIXELFORMAT_RGBA32));
+    }
+    if (sheet) {
+      uploads_.add(lum_, tinted(sheet.get(), {0, 0, sheet->w, sheet->h}, {255, 255, 255}));
+    }
+    uploads_.add(fx_, std::move(sheet));
+  }
   const std::vector<std::uint8_t> bytes = assets.loadBytes(shared + "glyphs_metrics.json");
   const auto metrics = pack::Json::parse(std::string_view(
       reinterpret_cast<const char*>(bytes.data()), bytes.size()));
@@ -84,6 +94,8 @@ void Curtain::decode(const AssetLoader& assets, const std::atomic<bool>& cancell
   sound(pressSound, "sfx_play_start.wav");
   sound(curtainSound, "sfx_transition_curtain.wav");
   sound(errorSound, "sfx_error_alert.wav");
+  sound(wingsClose, "sfx_transition_wings_close.wav");
+  sound(wingsOpen, "sfx_transition_wings_open.wav");
 }
 
 void Curtain::write(SDL_Renderer* renderer, const Font& font, std::string_view words, float x,
@@ -139,22 +151,31 @@ void Curtain::write(SDL_Renderer* renderer, const Font& font, std::string_view w
   SDL_SetTextureAlphaModFloat(atlas, 1.0F);
 }
 
-void Curtain::fx(SDL_Renderer* renderer, int column, int row, float x, float y, float scale,
-                 float alpha) const {
-  if (!fx_ || scale <= 0.0F || alpha <= 0.0F) {
+void Curtain::fx(SDL_Renderer* renderer, int column, int row, float x, float y, float side,
+                 float alpha, const std::array<std::uint8_t, 3>* tint) const {
+  if (!fx_ || !lum_ || side <= 0.0F || alpha <= 0.0F) {
     return;
   }
   const SDL_FRect from{kFxCell * static_cast<float>(column), kFxCell * static_cast<float>(row),
                        kFxCell, kFxCell};
-  const float side = kFxPoints * scale;
   const SDL_FRect to{x - side * 0.5F, y - side * 0.5F, side, side};
-  SDL_SetTextureBlendMode(fx_.get(), SDL_BLENDMODE_ADD);
-  SDL_SetTextureAlphaModFloat(fx_.get(), std::min(1.0F, alpha));
-  renderPicture(renderer, fx_.get(), &from, &to);
+  const auto add = [&](SDL_Texture* art, std::array<std::uint8_t, 3> colour) {
+    SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+    SDL_SetTextureColorMod(art, colour[0], colour[1], colour[2]);
+    SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
+    renderPicture(renderer, art, &from, &to);
+  };
+  if (tint == nullptr) {
+    add(fx_.get(), {255, 255, 255});
+  } else {
+    add(lum_.get(), *tint);
+    add(fx_.get(), {64, 64, 64});
+  }
 }
 
 void Curtain::draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, float width,
-                   float height, SDL_FPoint press, std::string_view title) const {
+                   float height, std::string_view title, std::array<std::uint8_t, 3> primary,
+                   std::array<std::uint8_t, 3> secondary) const {
   const float middle = width * 0.5F;
   const float centre = height * 0.5F;
   if (now.veil > 0.0F) {
@@ -163,10 +184,6 @@ void Curtain::draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, f
     SDL_SetRenderDrawColor(renderer, 5, 8, 24, static_cast<Uint8>(now.veil * 255.0F + 0.5F));
     SDL_RenderFillRect(renderer, &all);
   }
-  if (now.ring >= 0.0F) {
-    const float u = now.ring >= 1.0F ? 1.0F : 1.0F - std::pow(2.0F, -10.0F * now.ring);
-    fx(renderer, 1, 1, press.x, press.y, std::lerp(0.45F, 1.85F, u), 0.95F * (1.0F - u));
-  }
   if (now.wings && left_ && right_) {
     // A hair over half each, so that no line shows where they meet.
     const SDL_FRect left{now.leftX * width, 0.0F, width * 0.5F + 0.5F, height};
@@ -174,17 +191,25 @@ void Curtain::draw(SDL_Renderer* renderer, const pack::LoadCurtain::View& now, f
     renderPicture(renderer, left_.get(), &kLeftWing, &left);
     renderPicture(renderer, right_.get(), &kRightWing, &right);
   }
+  // The wings meet (seamFx): sized by the window's shorter side.
+  const float least = std::min(width, height);
+  if (now.bloom >= 0.0F) {
+    const float u = now.bloom;
+    fx(renderer, 2, 1, middle, centre, 0.95F * least * std::lerp(0.75F, 1.1F, u),
+       0.48F * (1.0F - std::abs(2.0F * u - 1.0F)), &primary);
+  }
   if (now.glint >= 0.0F) {
+    static constexpr std::array<std::uint8_t, 3> kGlintTint{255, 248, 210};
     const float u = now.glint;
     const float scale = u < 0.5F ? std::lerp(0.4F, 1.55F, 2.0F * u)
                                  : std::lerp(1.55F, 0.0F, 2.0F * u - 1.0F);
-    fx(renderer, 0, 1, middle, centre, scale, 0.85F * (1.0F - u));
+    fx(renderer, 0, 1, middle, centre, 0.44F * least * scale, 0.85F * (1.0F - u), &kGlintTint);
   }
   if (now.sparks >= 0.0F) {
-    fx(renderer, 1, 0, middle, centre, std::lerp(0.4F, 1.25F, now.sparks),
-       0.72F * (1.0F - now.sparks));
+    fx(renderer, 1, 0, middle, centre, 0.36F * least * std::lerp(0.4F, 1.25F, now.sparks),
+       0.72F * (1.0F - now.sparks), &secondary);
   }
-  fx(renderer, 2, 1, middle, centre, 1.0F, now.aura);
+  fx(renderer, 2, 1, middle, centre, kFxPoints, now.aura);
   if (now.ball > 0.0F && ball_) {
     constexpr SDL_FRect kFirst{0.0F, 0.0F, 192.0F, 192.0F};
     const SDL_FRect to{middle - kBall * 0.5F, centre - kBall * 0.5F, kBall, kBall};
