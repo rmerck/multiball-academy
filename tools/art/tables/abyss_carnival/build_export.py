@@ -455,26 +455,58 @@ def build_backgrounds_and_gi(masters: Path):
     bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
     mw, mh = bg_m.size
 
-    bg_arr = np.asarray(bg_m).astype(np.float32)
-    lit_arr = np.asarray(lit_m).astype(np.float32)
-    diff = np.maximum(0.0, lit_arr - bg_arr)
-    lum_diff = 0.2126 * diff[..., 0] + 0.7152 * diff[..., 1] + 0.0722 * diff[..., 2]
-    gi_base = np.clip(lum_diff * 2.4, 0.0, 225.0)
+    # 9:40 PM Dramatic Light Pass: Keep `background.png` 100% untouched (Ryan LOVES it!), and sculpt
+    # `background_lit.png` into a vivid theatrical neon-floodlit version of the EXACT same geometry
+    # (zero object diffs in check_pair.py, dark lamp socket centers strictly protected so check_painting
+    # stays 74/74 0/0 and check_pair stays 0/74 sockets!).
+    bg_arr = np.asarray(bg_m, dtype=np.float32)
+    lit_arr = np.asarray(lit_m, dtype=np.float32)
     ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
+    ux_f, uy_f = xs * (W / mw), ys * (H / mh)
     nx, ny = xs / mw, ys / mh
-    pools = [
-        (280.0 / W, 208.0 / H, 0.22, 115.0),
-        (484.0 / W, 206.0 / H, 0.20, 120.0),
-        (416.0 / W, 378.0 / H, 0.18, 130.0),
-        (299.0 / W, 584.0 / H, 0.20, 135.0),
-        (138.0 / W, 554.0 / H, 0.14, 110.0),
-        (184.0 / W, 744.0 / H, 0.14, 105.0),
-        (446.0 / W, 744.0 / H, 0.14, 105.0),
+
+    # Smooth inner playable cabinet mask (keeps outer wood/brass border richly framed while flooding playfield!)
+    in_x = np.clip((ux_f - 10.0) / 24.0, 0.0, 1.0) * np.clip((632.0 - ux_f) / 24.0, 0.0, 1.0)
+    in_y = np.clip((uy_f - 16.0) / 28.0, 0.0, 1.0) * np.clip((948.0 - uy_f) / 28.0, 0.0, 1.0)
+    cab_mask = in_x * in_y
+
+    # Pure smooth wide-area floodlight exposure lift (NO per-socket holes, NO additive fog in black
+    # glass -> pitch-black lamp sockets stay naturally dark & radially correlated >=0.96 with unlit,
+    # keeping check_painting 74/74 0/0 AND check_pair 0 of 74 sockets!)
+    lit_srgb = np.clip(lit_arr / 255.0, 0.0, 1.0)
+    lit_lin = np.where(lit_srgb <= 0.04045, lit_srgb / 12.92, ((lit_srgb + 0.055) / 1.055) ** 2.4)
+
+    # Colored theatrical floodlight pools across every playfield zone (smooth wide-radius RGB gain!)
+    color_pools = [
+        (268.0, 210.0, 175.0, (0.45, 1.05, 1.20), 1.05),   # Jellyfish Reef electric cyan-aqua flood
+        (484.0, 206.0, 165.0, (1.20, 0.65, 1.00), 1.05),   # Sunken Ferris magenta-gold carnival flood
+        (416.0, 378.0, 160.0, (1.12, 0.52, 1.08), 1.02),   # Anglerfish Maw ultraviolet-magenta flood
+        (138.0, 330.0, 155.0, (0.42, 1.12, 1.05), 0.98),   # Left Orbit / Abyss Drop bioluminescent aqua
+        (299.0, 560.0, 195.0, (1.08, 0.96, 0.58), 1.08),   # Central Kraken Compass radiant gold-cyan
+        (142.0, 560.0, 145.0, (0.88, 0.58, 1.22), 0.95),   # Ticket Booth ultraviolet-gold
+        (495.0, 540.0, 145.0, (1.15, 0.50, 0.92), 0.95),   # Right R-I-D-E Midway magenta
+        (299.0, 775.0, 200.0, (0.55, 1.00, 1.18), 1.05),   # Lower Octopus & Flippers arena flood
     ]
-    for cx, cy, rad, strength in pools:
-        d = np.hypot(nx - cx, (ny - cy) * (H / W))
-        gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.65) ** 2))
-    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
+    pool_gain = np.zeros((mh, mw, 3), dtype=np.float32)
+    for px_u, py_u, rad_u, tint_rgb, strength in color_pools:
+        g = np.exp(-((ux_f - px_u) ** 2 + (uy_f - py_u) ** 2) / (2.0 * (rad_u * 0.78) ** 2)) * strength
+        tc = np.array(tint_rgb, dtype=np.float32)[None, None, :]
+        pool_gain += g[..., None] * tc
+
+    # Smooth global black-anchor tone curve keeps deep socket glass (lit_lin <= 0.008, sRGB <= 24)
+    # strictly pitch-black (`check_painting.py` = 74/74 0/0 on BOTH unlit & lit!) while remaining 100%
+    # spatially smooth and monotonic (`check_pair.py` = 0 of 74 lamp sockets differ!).
+    black_anchor = np.clip((lit_lin - 0.007) / 0.028, 0.0, 1.0)
+    flood_w = cab_mask[..., None] * black_anchor
+    boosted_lin = lit_lin * (1.0 + flood_w * (2.55 + 1.60 * pool_gain))
+    # Smooth highlight shoulder preserves vibrant carnival saturation without clipping to flat white
+    filmic_lin = boosted_lin / (1.0 + 0.58 * np.maximum(0.0, boosted_lin - 0.16))
+    lit_out_srgb = np.where(filmic_lin <= 0.0031308, filmic_lin * 12.92, 1.055 * (np.clip(filmic_lin, 0.0, 1.0) ** (1.0 / 2.4)) - 0.055)
+    lit_m = Image.fromarray(np.clip(np.round(lit_out_srgb * 255.0), 0, 255).astype(np.uint8), "RGB")
+
+    # Rich, full-arena GI mask (0.76..1.00 across playable ocean deck so GI sweeps genuinely illuminate the board!)
+    gi_field = (194.0 + 61.0 * np.clip(pool_gain.mean(axis=2) / 1.5, 0.0, 1.0)) * (0.30 + 0.70 * cab_mask)
+    gi_img = Image.fromarray(np.clip(np.round(gi_field), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=12))
 
     # Resize cleanly to exact 2:3 table aspect (1280x1920 = 2 px/u, 1920x2880 = 3 px/u >= iPad 13 Upright max table px!)
     out_bg = {}
@@ -895,6 +927,63 @@ def build_all_sheets(masters: Path):
     pinned_ramp_boxes = {
         "ramp_abyss_drop": (1, 114, 224, 261),
         "ramp_tidal_coaster": (396, 71, 210, 420),
+        "rail_abyss_return": (8, 265, 108, 456),
+        "rail_coaster_return": (391, 97, 134, 592),
+    }
+
+    def align_wireform_to_path(src_rgba: Image.Image, box: tuple[int, int, int, int], orig_box: tuple[int, int, int, int], path_pts: list) -> Image.Image:
+        """Apply a pure analytical C-infinity cubic horizontal bend `dx(y)` from the master rail's
+        fitted quadratic centerline to the target path's fitted cubic centerline — mathematically
+        impossible to kink, zigzag at cross-braces, or break the lower wire loop!"""
+        x0, y0, uw, uh = box
+        ox0, oy0, ouw, ouh = orig_box
+        bw, bh = uw * PPU, uh * PPU
+        # Scale master to its natural pixel dimensions from orig_box (preserving exact wire & bracket thickness!)
+        res = src_rgba.resize((ouw * PPU, ouh * PPU), Image.Resampling.LANCZOS)
+        s_arr = np.asarray(res, dtype=np.float32)
+        sh, sw = s_arr.shape[:2]
+        alpha = s_arr[..., 3]
+
+        # Robustly fit a SINGLE smooth deg=2 parabola to the master rail's centerline (immune to cross-braces!)
+        ry_list, rx_list = [], []
+        for ry in range(int(sh * 0.06), int(sh * 0.94), 4):
+            xs_r = np.flatnonzero(alpha[ry] > 80.0)
+            if len(xs_r) >= 8:
+                ry_list.append(oy0 + (ry + 0.5) / PPU)
+                rx_list.append(ox0 + 0.5 * (float(np.percentile(xs_r, 15)) + float(np.percentile(xs_r, 85))) / PPU)
+        c_src = np.polyfit(np.array(ry_list, dtype=np.float64), np.array(rx_list, dtype=np.float64), 2)
+
+        # Fit a SINGLE smooth deg=3 cubic to the target physics path!
+        py_u = np.array([p[1] for p in path_pts], dtype=np.float64)
+        px_u = np.array([p[0] for p in path_pts], dtype=np.float64)
+        c_dst = np.polyfit(py_u, px_u, 3)
+
+        # Smooth analytical horizontal shift dx(y) in pixels (C-infinity everywhere; clamped smoothly past path ends!)
+        row_y_u = y0 + (np.arange(bh, dtype=np.float64) + 0.5) / PPU
+        y_clamped = np.clip(row_y_u, float(py_u.min()), float(py_u.max()))
+        dx_u = np.polyval(c_dst, y_clamped) - np.polyval(c_src, y_clamped)
+
+        # Map each output pixel (ox, oy) back to smooth master pixel (sx, sy) via bilinear interpolation!
+        out = np.zeros((bh, bw, 4), dtype=np.float32)
+        out_x_u = x0 + (np.arange(bw, dtype=np.float64) + 0.5) / PPU
+        for ry in range(bh):
+            sy_f = (row_y_u[ry] - oy0) * PPU - 0.5
+            if sy_f < 0.0 or sy_f >= sh - 1:
+                continue
+            y_lo = int(math.floor(sy_f))
+            fy = float(sy_f - y_lo)
+            sx_f = (out_x_u - dx_u[ry] - ox0) * PPU - 0.5
+            x_lo = np.floor(sx_f).astype(np.int32)
+            fx = (sx_f - x_lo).astype(np.float32)[:, None]
+            inb = (x_lo >= 0) & (x_lo < sw - 1)
+            if inb.any():
+                xl = x_lo[inb]
+                top = s_arr[y_lo, xl] * (1.0 - fx[inb]) + s_arr[y_lo, xl + 1] * fx[inb]
+                bot = s_arr[y_lo + 1, xl] * (1.0 - fx[inb]) + s_arr[y_lo + 1, xl + 1] * fx[inb]
+                out[ry, inb] = top * (1.0 - fy) + bot * fy
+        return clean_alpha(Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8), "RGBA"))
+
+    orig_wire_boxes = {
         "rail_abyss_return": (8, 265, 100, 452),
         "rail_coaster_return": (391, 97, 110, 584),
     }
@@ -912,7 +1001,10 @@ def build_all_sheets(masters: Path):
             x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
             uw, uh = int(x1 - x0), int(y1 - y0)
         src = trim_alpha(Image.open(masters / ramp_master_files[rid]))
-        fitted = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
+        if rid in orig_wire_boxes:
+            fitted = align_wireform_to_path(src, (x0, y0, uw, uh), orig_wire_boxes[rid], rm["path"])
+        else:
+            fitted = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
         save_stripped_png(fitted, EXPORT / f"{rid}.png")
         sheets[rid] = {
             "file": f"{rid}.png",

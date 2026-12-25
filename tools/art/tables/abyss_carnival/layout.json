@@ -1761,7 +1761,7 @@
       "type": "retractable_post",
       "center": [
         299.0,
-        844.0
+        874.0
       ],
       "radius": 7.5,
       "art": "export/gates_and_diverters.png",
@@ -1943,24 +1943,87 @@
           296.0
         ],
         [
-          39.0,
+          36.5,
           414.0
         ],
         [
-          42.0,
-          502.0
+          41.5,
+          496.0
         ],
         [
-          54.0,
-          585.0
+          53.0,
+          566.0
+        ],
+        [
+          67.0,
+          624.0
         ],
         [
           77.0,
-          686.0
+          668.0
+        ],
+        [
+          79.0,
+          700.0
         ]
       ],
       "art": "export/rail_abyss_return.png",
       "sheet": "rail_abyss_return"
+    },
+    {
+      "id": "rail_coaster_return",
+      "type": "wireform_return",
+      "layer": "over_ball",
+      "width": 28.0,
+      "feedsLane": "roll_right_inlane",
+      "path": [
+        [
+          424.0,
+          136.0
+        ],
+        [
+          438.0,
+          174.0
+        ],
+        [
+          452.0,
+          224.0
+        ],
+        [
+          465.0,
+          284.0
+        ],
+        [
+          474.0,
+          352.0
+        ],
+        [
+          477.0,
+          424.0
+        ],
+        [
+          478.0,
+          488.0
+        ],
+        [
+          480.0,
+          544.0
+        ],
+        [
+          482.5,
+          594.0
+        ],
+        [
+          484.0,
+          630.0
+        ],
+        [
+          484.5,
+          660.0
+        ]
+      ],
+      "art": "export/rail_coaster_return.png",
+      "sheet": "rail_coaster_return"
     },
     {
       "id": "ramp_tidal_coaster",
@@ -2017,61 +2080,6 @@
       ],
       "art": "export/ramp_tidal_coaster.png",
       "sheet": "ramp_tidal_coaster"
-    },
-    {
-      "id": "rail_coaster_return",
-      "type": "wireform_return",
-      "layer": "over_ball",
-      "width": 28.0,
-      "feedsLane": "roll_right_inlane",
-      "path": [
-        [
-          424.0,
-          136.0
-        ],
-        [
-          434.0,
-          168.0
-        ],
-        [
-          449.0,
-          206.0
-        ],
-        [
-          463.0,
-          258.0
-        ],
-        [
-          475.0,
-          316.0
-        ],
-        [
-          482.5,
-          382.0
-        ],
-        [
-          485.0,
-          446.0
-        ],
-        [
-          483.0,
-          506.0
-        ],
-        [
-          477.0,
-          566.0
-        ],
-        [
-          469.5,
-          612.0
-        ],
-        [
-          469.0,
-          646.0
-        ]
-      ],
-      "art": "export/rail_coaster_return.png",
-      "sheet": "rail_coaster_return"
     }
   ],
   "toys": [
@@ -3972,7 +3980,7 @@
   "howToPlay": [
     {
       "title": "1/5  CONTROLS & SKILL SHOTS",
-      "text": "PULL AND RELEASE THE PLUNGER FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT T-I-C-K LANE FOR BONUS X, OR FULL BLAST INTO A RAMP IN 5S. LEFT FLIPPER ALSO FIRES THE UPPER-LEFT FLIPPER FED BY THE GEYSER VUK. USE BUMP BUTTONS OR X/. TO NUDGE (2 WARNINGS BEFORE TILT) AND PAUSE ANYTIME TOP-RIGHT."
+      "text": "FLIP WITH TOUCH BUTTONS OR Z / SLASH (LEFT ALSO FIRES UPPER-LEFT FLIPPER). LAUNCH WITH LAUNCH BUTTON OR SPACE FOR 3 SKILL SHOTS: SOFT ROLL FOR 10S DOUBLE COASTER, LIT T-I-C-K LANE, OR BLAST INTO A RAMP IN 5S. NUDGE WITH BUMP BUTTONS OR X / PERIOD (2 WARNINGS BEFORE TILT). PAUSE ANYTIME VIA PAUSE BUTTON OR ESC / F3."
     },
     {
       "title": "2/5  LANES & BIO-SURGE",
@@ -3988,7 +3996,7 @@
     },
     {
       "title": "5/5  COMBOS & GRAND FINALE",
-      "text": "CHAIN ABYSS DROP RAMP -> TIDAL COASTER RAMP -> TICKET BOOTH FOR THE GRAND MIDWAY COMBO. PLAY 3 MODES + 1 MULTIBALL FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL). PLAY ALL 6 MODES AND BOTH MULTIBALLS TO LIGHT THE 60S GRAND ABYSSAL FINALE AT THE TICKET BOOTH PLUS UNTIMED VICTORY LAPS."
+      "text": "CHAIN ABYSS DROP RAMP -> TIDAL COASTER RAMP -> TICKET BOOTH FOR THE GRAND MIDWAY COMBO. PLAY 3 MODES + 1 MULTIBALL FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL). PLAY ALL 6 MODES AND BOTH MULTIBALLS TO LIGHT THE 60S GRAND ABYSSAL CARNIVAL FINALE AT THE TICKET BOOTH PLUS UNTIMED VICTORY LAPS."
     }
   ],
   "presentation": {
@@ -4045,20 +4053,60 @@
       "ballTrailAlphaScale": 0.45
     },
     "giBaseline": {
-      "attract": 0.45,
-      "ballAtPlunger": 0.44,
-      "idlePlay": 0.5,
-      "modeActive": 0.66,
-      "multiballActive": 0.82,
-      "wizardActive": 0.94,
+      "attract": 0.38,
+      "ballAtPlunger": 0.36,
+      "idlePlay": 0.4,
+      "modeActive": 0.46,
+      "multiballActive": 0.52,
+      "wizardActive": 0.58,
       "tilt": 0.08,
-      "gameOver": 0.24,
+      "gameOver": 0.22,
       "releaseSec": 0.3,
       "ease": "easeOutQuad",
       "compositeFormula": {
-        "range_0_to_0_5": "u = gi / 0.50; base = lerp(background * 0.28, background, u) + 0.35 * u * gi_mask * background_lit",
-        "range_0_5_to_1_0": "t = (gi - 0.50) / 0.50; base = lerp(background, background_lit, 0.35 + 0.65 * t) + 0.25 * t * gi_mask * background_lit",
-        "raveTint": "Optional show tint adds up to 0.18 * tintAlpha * gi_mask * tintColor in screen/additive blend."
+        "blendRule": "blend = clamp(gi * giMask, 0.0, 1.0); baseRGB = lerp(backgroundRGB, backgroundLitRGB, blend); if (gi < 0.35) baseRGB *= (0.42 + 0.58 * (gi / 0.35));",
+        "raveTint": "Optional show color tint adds (0.24 * max(0.30, gi)) * giMask * tintColor in additive blend during peak moments (clamped 0..255)."
+      }
+    },
+    "baselineStatusDisplay": {
+      "enabled": true,
+      "widePanelLines": {
+        "modeActive": [
+          "{mode} {seconds}S",
+          "{mode_goal}"
+        ],
+        "prismSurgeHurryUp": [
+          "PRISM SURGE {seconds}S",
+          "VALUE {hurry_value}"
+        ],
+        "multiballActive": [
+          "{multiball_name} {balls}B",
+          "{mode_goal}"
+        ],
+        "wizardActive": [
+          "GRAND FINALE {seconds}S",
+          "{mode_goal}"
+        ]
+      },
+      "portraitStripRightBay": {
+        "modeActive": "{mode_short} {seconds}S",
+        "prismSurgeHurryUp": "{hurry_value_short}",
+        "multiballActive": "{balls}B ARROWS",
+        "wizardActive": "FINALE {seconds}S"
+      },
+      "modeGoals": {
+        "jelly_rave": "BASH BUMPERS!",
+        "jelly_rave_finale": "SHOOT ABYSS RAMP!",
+        "coral_rush": "SWAP RAMPS!",
+        "ferris_frenzy": "LIGHT FERRIS PODS!",
+        "prism_surge": "BASH PRISM NOW!",
+        "ticket_blitz": "SPIN + TARGETS!",
+        "abyss_dive": "SHOOT CYAN ARROWS!",
+        "maw_multiball": "SHOOT ARROWS -> MAW",
+        "ferris_multiball": "SHOOT FERRIS + RAMPS",
+        "showdown_multiball": "ALL SHOTS 2X!",
+        "wizard_finale": "ARROWS -> MAW SUPER",
+        "wizard_victory": "ALL SHOTS JACKPOT!"
       }
     },
     "lampRendering": {
@@ -4098,9 +4146,9 @@
     },
     "hudMotion": {
       "maxBannerLines": 2,
-      "widePanelMessageLine1YNorm": 0.562,
-      "widePanelMessageLine2YNorm": 0.678,
-      "widePanelDividerOrnamentYNorm": 0.63,
+      "widePanelMessageLine1YNorm": 0.566,
+      "widePanelMessageLine2YNorm": 0.68,
+      "widePanelDividerOrnamentYNorm": 0.62,
       "phonePortraitContainer": "hud_strip_center_bay",
       "phonePortraitFlipMinTier": 2,
       "phonePortraitFlipSec": 0.18,
@@ -4350,7 +4398,7 @@
           "t": 0.0
         },
         {
-          "sound": "sfx_mode_complete",
+          "sound": "sfx_combo_chime",
           "t": 0.0
         },
         {
@@ -4361,7 +4409,7 @@
             ],
             [
               0.45,
-              0.9
+              0.84
             ],
             [
               1.25,
@@ -4396,8 +4444,8 @@
           "step": 0.07,
           "hold": 0.12,
           "fadeOut": 0.16,
-          "intensity": 0.85,
-          "bloomRadius": 84
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -4445,6 +4493,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "ABYSS CARNIVAL",
             "stripSubtitle": "READY BALL {ball}",
+            "stripBadge": "BALL {ball}",
             "boardFx": "fx_spark_1"
           }
         }
@@ -4564,7 +4613,7 @@
           "fadeOut": 0.14,
           "color": "cyan",
           "intensity": 0.85,
-          "bloomRadius": 78
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_comet_trail",
@@ -4681,8 +4730,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "amber",
-          "intensity": 0.85,
-          "bloomRadius": 84
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "shake": {
@@ -4710,6 +4759,7 @@
             "stripHoldSec": 1.12,
             "stripTitle": "DANGER!",
             "stripSubtitle": "TILT WARNING",
+            "stripBadge": "CAREFUL!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -4767,8 +4817,8 @@
           "repeats": 2,
           "repeatInterval": 0.52,
           "color": "red",
-          "intensity": 0.96,
-          "bloomRadius": 92
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "shake": {
@@ -4796,6 +4846,7 @@
             "stripHoldSec": 1.2,
             "stripTitle": "LAST WARNING!",
             "stripSubtitle": "ONE MORE = TILT",
+            "stripBadge": "LAST WARN",
             "boardFx": "fx_spark_1"
           }
         }
@@ -4901,7 +4952,7 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.8,
+            "widePanelTakeoverHoldSec": 2.2,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
@@ -4936,7 +4987,7 @@
             ],
             [
               0.18,
-              0.9
+              0.84
             ],
             [
               1.6,
@@ -4983,8 +5034,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "magenta",
-          "intensity": 0.92,
-          "bloomRadius": 90
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_spark_1",
@@ -5024,7 +5075,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "SOFT SKILL SHOT!",
             "stripSubtitle": "+{points} ({seconds}S)",
-            "stripBadge": "+{points}",
+            "stripBadge": "2X COSTR",
             "boardFx": "fx_spark_1"
           }
         }
@@ -5053,7 +5104,7 @@
             ],
             [
               0.16,
-              0.95
+              0.84
             ],
             [
               1.75,
@@ -5091,8 +5142,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.95,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -5157,6 +5208,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.18,
+              0.8
+            ],
+            [
+              0.78,
+              0.72
+            ],
+            [
+              1.44,
+              0.42
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_left_orbit",
           "t": 0.0
         },
@@ -5202,8 +5276,8 @@
           "hold": 0.14,
           "fadeOut": 0.18,
           "color": "gold",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -5240,7 +5314,7 @@
       },
       "tracks": [
         {
-          "sound": "sfx_jackpot",
+          "sound": "sfx_skill_shot",
           "t": 0.0
         },
         {
@@ -5251,11 +5325,11 @@
             ],
             [
               0.16,
-              1.0
+              0.92
             ],
             [
               1.1,
-              0.68
+              0.92
             ],
             [
               2.1,
@@ -5290,7 +5364,7 @@
           "repeatInterval": 0.9,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 98
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -5343,7 +5417,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.89,
+            "widePanelTakeoverHoldSec": 2.3,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.66,
@@ -5352,6 +5426,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -5365,6 +5456,14 @@
         "seconds": "3"
       },
       "tracks": [
+        {
+          "sound": "sfx_rollover_tick",
+          "t": 0.0
+        },
+        {
+          "sound": "sfx_rollover_tick",
+          "t": 0.42
+        },
         {
           "lamps": [
             "lamp_shoot_again"
@@ -5416,7 +5515,7 @@
             "stripHoldSec": 1.12,
             "stripTitle": "BALL SAVE ENDING",
             "stripSubtitle": "{seconds}S REMAINING",
-            "stripBadge": "{seconds}S!"
+            "stripBadge": "HURRY!"
           }
         }
       ]
@@ -5443,7 +5542,7 @@
             ],
             [
               0.2,
-              0.92
+              0.84
             ],
             [
               1.55,
@@ -5502,8 +5601,8 @@
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "cyan",
-          "intensity": 0.95,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -5544,6 +5643,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "BALL SAVED!",
             "stripSubtitle": "SHOOT AGAIN",
+            "stripBadge": "GO!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -5571,7 +5671,7 @@
             ],
             [
               0.24,
-              0.96
+              0.92
             ],
             [
               1.8,
@@ -5608,8 +5708,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "gold",
-          "intensity": 0.92,
-          "bloomRadius": 92
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "sprite": "char_octopus_ringmaster",
@@ -5631,14 +5731,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.8,
+            "widePanelTakeoverHoldSec": 2.2,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "SHOOT AGAIN!",
-            "stripSubtitle": "EXTRA BALL {ball}",
+            "stripSubtitle": "LAUNCH FREE BALL",
+            "stripBadge": "FREE BALL",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -5649,6 +5767,29 @@
       "loop": false,
       "priority": 5,
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.62,
+              0.62
+            ],
+            [
+              1.29,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_save_post_kickback",
           "t": 0.0
@@ -5691,8 +5832,8 @@
           "hold": 0.14,
           "fadeOut": 0.22,
           "color": "lime",
-          "intensity": 0.88,
-          "bloomRadius": 84
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -5731,7 +5872,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.1,
             "stripTitle": "KICKBACK LIT!",
-            "stripSubtitle": "LEFT OUTLANE ARMED"
+            "stripSubtitle": "LEFT OUTLANE ARMED",
+            "stripBadge": "LEFT SAVE"
           }
         }
       ]
@@ -5743,6 +5885,29 @@
       "loop": false,
       "priority": 6,
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.18,
+              0.8
+            ],
+            [
+              0.65,
+              0.72
+            ],
+            [
+              1.19,
+              0.42
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_save_post_kickback",
           "t": 0.0
@@ -5764,8 +5929,8 @@
           "hold": 0.14,
           "fadeOut": 0.2,
           "color": "lime",
-          "intensity": 0.95,
-          "bloomRadius": 90
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_comet_trail",
@@ -5817,6 +5982,7 @@
             "stripHoldSec": 1.1,
             "stripTitle": "KICKBACK SAVE!",
             "stripSubtitle": "BALL LAUNCHED BACK",
+            "stripBadge": "GO!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -5832,6 +5998,29 @@
         "seconds": "15"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.62,
+              0.62
+            ],
+            [
+              1.29,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_save_post_kickback",
           "t": 0.0
@@ -5903,8 +6092,21 @@
             "stripHoldSec": 1.1,
             "stripTitle": "REEF POST UP!",
             "stripSubtitle": "CENTER SAVE {seconds}S",
-            "stripBadge": "{seconds}S!"
+            "stripBadge": "SAVE UP!"
           }
+        },
+        {
+          "flashers": [
+            "flasher_reef_center",
+            "flasher_maw_crown"
+          ],
+          "order": "simultaneous",
+          "t": 0.04,
+          "hold": 0.14,
+          "fadeOut": 0.18,
+          "color": "cyan",
+          "intensity": 0.88,
+          "bloomRadius": 108.0
         }
       ]
     },
@@ -5962,7 +6164,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.1,
             "stripTitle": "REEF POST DOWN",
-            "stripSubtitle": "WATCH THE CENTER"
+            "stripSubtitle": "WATCH THE CENTER",
+            "stripBadge": "SAVE OFF"
           }
         }
       ]
@@ -5974,6 +6177,29 @@
       "loop": false,
       "priority": 5,
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_ferris_diverter",
           "t": 0.0
@@ -6014,8 +6240,8 @@
           "hold": 0.14,
           "fadeOut": 0.22,
           "color": "gold",
-          "intensity": 0.88,
-          "bloomRadius": 86
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -6034,7 +6260,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.1,
             "stripTitle": "FERRIS DIVERTER!",
-            "stripSubtitle": "FERRIS OPEN!"
+            "stripSubtitle": "FERRIS OPEN!",
+            "stripBadge": "GO!"
           }
         }
       ]
@@ -6047,7 +6274,30 @@
       "priority": 5,
       "tracks": [
         {
-          "sound": "sfx_mode_complete",
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.85,
+              0.62
+            ],
+            [
+              1.79,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
+          "sound": "sfx_voltage_up",
           "t": 0.0
         },
         {
@@ -6096,8 +6346,8 @@
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.94,
-          "bloomRadius": 92
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_3",
@@ -6136,8 +6386,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.4,
             "stripTitle": "EXTRA BALL LIT!",
-            "stripSubtitle": "SHOOT TICKET BOOTH",
-            "stripBadge": "+1 BALL!"
+            "stripSubtitle": "SHOOT BOOTH NOW!",
+            "stripBadge": "BOOTH!"
           }
         }
       ]
@@ -6168,7 +6418,7 @@
             ],
             [
               1.2,
-              0.72
+              1.0
             ],
             [
               2.3,
@@ -6204,7 +6454,7 @@
           "repeatInterval": 0.58,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 98
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -6257,15 +6507,25 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 2.13,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "EXTRA BALL!",
-            "stripSubtitle": "EARNED: {extra_balls}",
+            "stripSubtitle": "SHOOT AGAIN LIT!",
             "stripBadge": "+1 BALL!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -6276,6 +6536,29 @@
       "loop": false,
       "priority": 5,
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.64,
+              0.62
+            ],
+            [
+              1.34,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "uv",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_ticket_booth",
           "t": 0.0
@@ -6317,8 +6600,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "uv",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_ripple",
@@ -6357,7 +6640,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.12,
             "stripTitle": "MYSTERY READY!",
-            "stripSubtitle": "SHOOT TICKET BOOTH"
+            "stripSubtitle": "SHOOT TICKET BOOTH",
+            "stripBadge": "GO!"
           }
         }
       ]
@@ -6384,7 +6668,7 @@
             ],
             [
               0.2,
-              0.88
+              0.84
             ],
             [
               1.7,
@@ -6431,8 +6715,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "lime",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -6480,7 +6764,7 @@
             ],
             [
               0.2,
-              0.88
+              0.84
             ],
             [
               1.7,
@@ -6520,8 +6804,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "cyan",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -6541,6 +6825,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "BONUS {bonus_x}X + POST UP",
+            "stripBadge": "GO!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -6569,7 +6854,7 @@
             ],
             [
               0.2,
-              0.92
+              0.84
             ],
             [
               1.8,
@@ -6603,8 +6888,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "magenta",
-          "intensity": 0.94,
-          "bloomRadius": 92
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -6649,7 +6934,7 @@
             ],
             [
               0.2,
-              0.94
+              0.84
             ],
             [
               1.8,
@@ -6707,8 +6992,8 @@
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -6728,6 +7013,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "EXTRA BALL LIT!",
+            "stripBadge": "GO!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -6744,7 +7030,7 @@
       },
       "tracks": [
         {
-          "sound": "sfx_jackpot",
+          "sound": "sfx_mystery",
           "t": 0.0
         },
         {
@@ -6755,7 +7041,7 @@
             ],
             [
               0.2,
-              0.96
+              0.84
             ],
             [
               1.8,
@@ -6779,8 +7065,8 @@
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -6879,7 +7165,7 @@
           "fadeOut": 0.16,
           "color": "cyan",
           "intensity": 0.74,
-          "bloomRadius": 76
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_1",
@@ -6958,7 +7244,7 @@
           "fadeOut": 0.16,
           "color": "magenta",
           "intensity": 0.74,
-          "bloomRadius": 76
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_2",
@@ -7037,7 +7323,7 @@
           "fadeOut": 0.16,
           "color": "lime",
           "intensity": 0.72,
-          "bloomRadius": 74
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_1",
@@ -7116,7 +7402,7 @@
           "fadeOut": 0.16,
           "color": "uv",
           "intensity": 0.74,
-          "bloomRadius": 76
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_2",
@@ -7192,7 +7478,7 @@
           "hold": 0.07,
           "fadeOut": 0.14,
           "intensity": 0.72,
-          "bloomRadius": 72
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_2",
@@ -7267,7 +7553,7 @@
           "fadeOut": 0.18,
           "color": "lime",
           "intensity": 0.85,
-          "bloomRadius": 84
+          "bloomRadius": 102.0
         },
         {
           "toy": "toy_anglerfish.jaw",
@@ -7348,6 +7634,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.76,
+              0.62
+            ],
+            [
+              1.59,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "magenta",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_maw_jaw_open",
           "t": 0.0
         },
@@ -7407,7 +7716,7 @@
           "repeatInterval": 0.52,
           "color": "magenta",
           "intensity": 0.96,
-          "bloomRadius": 94
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_ripple",
@@ -7506,7 +7815,7 @@
           "fadeOut": 0.14,
           "color": "magenta",
           "intensity": 0.7,
-          "bloomRadius": 70
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_3",
@@ -7585,7 +7894,7 @@
           "fadeOut": 0.14,
           "color": "uv",
           "intensity": 0.74,
-          "bloomRadius": 74
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_spark_3",
@@ -7628,7 +7937,7 @@
       "priority": 4,
       "tracks": [
         {
-          "sound": "sfx_ferris_diverter",
+          "sound": "sfx_ride_standup",
           "t": 0.0
         },
         {
@@ -7662,7 +7971,7 @@
           "fadeOut": 0.16,
           "color": "gold",
           "intensity": 0.78,
-          "bloomRadius": 78
+          "bloomRadius": 102.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -7720,6 +8029,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.74,
+              0.62
+            ],
+            [
+              1.54,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_mode_complete",
           "t": 0.0
         },
@@ -7750,8 +8082,8 @@
           "hold": 0.14,
           "fadeOut": 0.2,
           "color": "cyan",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -7771,7 +8103,7 @@
             "stripHoldSec": 1.28,
             "stripTitle": "T-I-C-K DONE!",
             "stripSubtitle": "BONUS {bonus_x}X  +{points}",
-            "stripBadge": "+{points}"
+            "stripBadge": "BONUS {bonus_x}X"
           }
         }
       ]
@@ -7831,9 +8163,9 @@
           "t": 0.0,
           "hold": 0.14,
           "fadeOut": 0.24,
-          "intensity": 0.86,
+          "intensity": 0.95,
           "color": "aqua",
-          "bloomRadius": 84
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -7873,7 +8205,7 @@
             "stripHoldSec": 1.1,
             "stripTitle": "REEF SURGE!",
             "stripSubtitle": "DOUBLE NEXT!",
-            "stripBadge": "+{points}"
+            "stripBadge": "2X NEXT!"
           }
         }
       ]
@@ -7901,11 +8233,11 @@
             ],
             [
               0.18,
-              0.88
+              0.84
             ],
             [
               1.15,
-              0.7
+              0.76
             ],
             [
               1.65,
@@ -7946,9 +8278,9 @@
           "t": 0.0,
           "hold": 0.16,
           "fadeOut": 0.28,
-          "intensity": 0.94,
+          "intensity": 0.98,
           "color": "gold",
-          "bloomRadius": 90
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -7988,7 +8320,7 @@
             "stripHoldSec": 1.32,
             "stripTitle": "TRENCH SWEEP!",
             "stripSubtitle": "BONUS {bonus_x}X!",
-            "stripBadge": "+{points}",
+            "stripBadge": "+1 BONUS",
             "boardFx": "fx_spark_1"
           }
         }
@@ -8004,6 +8336,29 @@
         "points": "250,000"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.76,
+              0.62
+            ],
+            [
+              1.59,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "magenta",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_mode_complete",
           "t": 0.0
@@ -8035,8 +8390,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "magenta",
-          "intensity": 0.92,
-          "bloomRadius": 90
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -8056,7 +8411,7 @@
             "stripHoldSec": 1.32,
             "stripTitle": "R-I-D-E DONE!",
             "stripSubtitle": "SHOOT BOOTH!",
-            "stripBadge": "+{points}"
+            "stripBadge": "MODE LIT!"
           }
         }
       ]
@@ -8071,6 +8426,29 @@
         "mode": "CORAL RUSH"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.67,
+              0.62
+            ],
+            [
+              1.39,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "uv",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_ticket_booth",
           "t": 0.0
@@ -8096,8 +8474,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "uv",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -8116,7 +8494,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "ATTRACTION READY",
-            "stripSubtitle": "{mode}"
+            "stripSubtitle": "{mode}",
+            "stripBadge": "GO!"
           }
         }
       ]
@@ -8164,6 +8543,29 @@
       "priority": 4,
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.64
+            ],
+            [
+              0.41,
+              0.56
+            ],
+            [
+              0.79,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_left_orbit",
           "t": 0.0
         },
@@ -8192,7 +8594,7 @@
           "fadeOut": 0.18,
           "color": "cyan",
           "intensity": 0.86,
-          "bloomRadius": 84
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_comet_trail",
@@ -8253,7 +8655,7 @@
           "fadeOut": 0.18,
           "color": "gold",
           "intensity": 0.84,
-          "bloomRadius": 82
+          "bloomRadius": 102.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -8283,6 +8685,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.6,
+              0.62
+            ],
+            [
+              1.24,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_ferris_diverter",
           "t": 0.0
         },
@@ -8305,8 +8730,8 @@
           "hold": 0.14,
           "fadeOut": 0.2,
           "color": "gold",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -8339,7 +8764,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.1,
             "stripTitle": "FERRIS POD {count}!",
-            "stripSubtitle": "{left} TO MULTIBALL"
+            "stripSubtitle": "{left} TO MULTIBALL",
+            "stripBadge": "GO!"
           }
         }
       ]
@@ -8506,7 +8932,7 @@
           "fadeOut": 0.18,
           "color": "lime",
           "intensity": 0.84,
-          "bloomRadius": 84
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_ripple",
@@ -8549,6 +8975,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.41,
+              0.62
+            ],
+            [
+              0.84,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_captive_prism",
           "t": 0.0
         },
@@ -8586,8 +9035,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "lime",
-          "intensity": 0.84,
-          "bloomRadius": 84
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_ripple",
@@ -8652,6 +9101,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.71,
+              0.62
+            ],
+            [
+              1.49,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_voltage_up",
           "t": 0.0
         },
@@ -8680,8 +9152,8 @@
           "hold": 0.14,
           "fadeOut": 0.22,
           "color": "lime",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -8738,6 +9210,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.76,
+              0.62
+            ],
+            [
+              1.59,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_voltage_up",
           "t": 0.0
         },
@@ -8769,8 +9264,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "lime",
-          "intensity": 0.94,
-          "bloomRadius": 92
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8838,7 +9333,7 @@
             ],
             [
               0.16,
-              0.96
+              0.84
             ],
             [
               1.55,
@@ -8886,7 +9381,7 @@
           "repeatInterval": 0.54,
           "color": "lime",
           "intensity": 1.0,
-          "bloomRadius": 96
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8952,6 +9447,29 @@
       "priority": 5,
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.51,
+              0.62
+            ],
+            [
+              1.04,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "lamps": "group:voltage",
           "keys": [
             [
@@ -8989,8 +9507,22 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.1,
             "stripTitle": "BIO-SURGE COOLED",
-            "stripSubtitle": "BASH PRISM!"
+            "stripSubtitle": "BASH PRISM!",
+            "stripBadge": "GO!"
           }
+        },
+        {
+          "flashers": [
+            "flasher_reef_center",
+            "flasher_maw_crown"
+          ],
+          "order": "simultaneous",
+          "t": 0.04,
+          "hold": 0.14,
+          "fadeOut": 0.18,
+          "color": "cyan",
+          "intensity": 0.88,
+          "bloomRadius": 108.0
         }
       ]
     },
@@ -9050,7 +9582,7 @@
       ],
       "tracks": [
         {
-          "sound": "sfx_ramp_abyss",
+          "sound": "sfx_combo_chime",
           "t": 0.0
         },
         {
@@ -9102,7 +9634,7 @@
           "fadeOut": 0.18,
           "color": "cyan",
           "intensity": 0.92,
-          "bloomRadius": 88
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_comet_trail",
@@ -9275,7 +9807,7 @@
       ],
       "tracks": [
         {
-          "sound": "sfx_ramp_coaster",
+          "sound": "sfx_combo_chime",
           "t": 0.0
         },
         {
@@ -9325,7 +9857,7 @@
           "fadeOut": 0.18,
           "color": "magenta",
           "intensity": 0.92,
-          "bloomRadius": 90
+          "bloomRadius": 102.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -9449,6 +9981,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.62,
+              0.62
+            ],
+            [
+              1.29,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_combo_chime",
           "t": 0.0
         },
@@ -9474,8 +10029,8 @@
           "hold": 0.12,
           "fadeOut": 0.18,
           "color": "cyan",
-          "intensity": 0.85,
-          "bloomRadius": 84
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -9511,6 +10066,29 @@
       },
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.67,
+              0.62
+            ],
+            [
+              1.39,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "magenta",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_combo_chime",
           "t": 0.0
         },
@@ -9540,8 +10118,8 @@
           "hold": 0.14,
           "fadeOut": 0.2,
           "color": "magenta",
-          "intensity": 0.9,
-          "bloomRadius": 88
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -9626,8 +10204,8 @@
           "hold": 0.16,
           "fadeOut": 0.22,
           "color": "gold",
-          "intensity": 0.94,
-          "bloomRadius": 92
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_3",
@@ -9698,7 +10276,7 @@
             ],
             [
               1.1,
-              0.72
+              1.0
             ],
             [
               2.1,
@@ -9736,7 +10314,7 @@
           "repeatInterval": 0.56,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 98
+          "bloomRadius": 146.0
         },
         {
           "sprite": "char_octopus_ringmaster",
@@ -9789,7 +10367,7 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.89,
+            "widePanelTakeoverHoldSec": 2.3,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.66,
@@ -9798,6 +10376,16 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -9808,6 +10396,29 @@
       "loop": false,
       "priority": 4,
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.64
+            ],
+            [
+              0.46,
+              0.56
+            ],
+            [
+              0.89,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_geyser_vuk",
           "t": 0.0
@@ -9846,7 +10457,7 @@
           "fadeOut": 0.2,
           "color": "aqua",
           "intensity": 0.88,
-          "bloomRadius": 84
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_ripple",
@@ -9909,6 +10520,29 @@
       "priority": 4,
       "tracks": [
         {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.64
+            ],
+            [
+              0.46,
+              0.56
+            ],
+            [
+              0.89,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "uv",
+          "releaseToBaseline": true
+        },
+        {
           "sound": "sfx_ticket_booth",
           "t": 0.0
         },
@@ -9922,7 +10556,7 @@
           "fadeOut": 0.22,
           "color": "uv",
           "intensity": 0.88,
-          "bloomRadius": 84
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_ripple",
@@ -10021,7 +10655,7 @@
           "fadeOut": 0.2,
           "color": "magenta",
           "intensity": 0.84,
-          "bloomRadius": 84
+          "bloomRadius": 102.0
         }
       ]
     },
@@ -10051,7 +10685,7 @@
             ],
             [
               0.5,
-              0.94
+              0.84
             ],
             [
               1.65,
@@ -10133,7 +10767,7 @@
           "repeatInterval": 0.52,
           "color": "magenta",
           "intensity": 1.0,
-          "bloomRadius": 96
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -10185,6 +10819,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "BALL {locks} LOCKED!",
             "stripSubtitle": "FEED THE MAW AGAIN",
+            "stripBadge": "LOCK 1/3",
             "boardFx": "fx_spark_1"
           }
         }
@@ -10216,7 +10851,7 @@
             ],
             [
               0.5,
-              0.98
+              0.84
             ],
             [
               1.7,
@@ -10302,7 +10937,7 @@
           "repeatInterval": 0.54,
           "color": "magenta",
           "intensity": 1.0,
-          "bloomRadius": 100
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -10354,6 +10989,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "BALL {locks} LOCKED!",
             "stripSubtitle": "ONE MORE = MAW MB!",
+            "stripBadge": "LOCK 2/3",
             "boardFx": "fx_spark_1"
           }
         }
@@ -10496,11 +11132,11 @@
             ],
             [
               2.4,
-              0.76
+              1.0
             ],
             [
               3.3,
-              0.82
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -10576,7 +11212,7 @@
             "gold"
           ],
           "intensity": 1.0,
-          "bloomRadius": 102
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -10665,10 +11301,20 @@
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "MAW MULTIBALL!",
-            "stripSubtitle": "ARROWS LIT!",
+            "stripSubtitle": "SHOOT ARROWS!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "magenta",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -10711,15 +11357,15 @@
             ],
             [
               1.45,
-              0.72
+              1.0
             ],
             [
               2.1,
-              0.96
+              1.0
             ],
             [
               3.1,
-              0.82
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -10778,7 +11424,7 @@
           "repeatInterval": 1.15,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 98
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -10847,10 +11493,20 @@
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "FERRIS MB!",
-            "stripSubtitle": "COASTER LIT!",
+            "stripSubtitle": "SHOOT COASTER!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -10893,7 +11549,7 @@
             ],
             [
               1.5,
-              0.74
+              1.0
             ],
             [
               2.2,
@@ -10901,7 +11557,7 @@
             ],
             [
               3.3,
-              0.84
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -10953,7 +11609,7 @@
             "gold"
           ],
           "intensity": 1.0,
-          "bloomRadius": 104
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11016,10 +11672,20 @@
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "RINGMASTER!",
-            "stripSubtitle": "DOUBLE NEXT!",
+            "stripSubtitle": "ALL SHOTS 2X!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "uv",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -11034,22 +11700,22 @@
       },
       "tracks": [
         {
-          "sound": "sfx_extra_ball",
+          "sound": "sfx_voltage_up",
           "t": 0.0
         },
         {
           "gi": [
             [
               0.0,
-              0.8
+              0.92
             ],
             [
               0.16,
-              1.0
+              0.92
             ],
             [
               1.65,
-              0.82
+              0.92
             ]
           ],
           "ease": "easeOutCubic",
@@ -11081,7 +11747,7 @@
           "repeatInterval": 0.56,
           "color": "gold",
           "intensity": 0.98,
-          "bloomRadius": 96
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -11097,15 +11763,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.6,
+            "widePanelTakeoverHoldSec": 1.9,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "ADD-A-BALL!",
-            "stripSubtitle": "{balls} BALLS ACTIVE",
-            "stripBadge": "{balls} BALLS!",
+            "stripSubtitle": "EXTRA BALL LIVE!",
+            "stripBadge": "+1 BALL!",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -11129,11 +11812,11 @@
           "gi": [
             [
               0.0,
-              0.82
+              0.92
             ],
             [
               0.12,
-              1.0
+              0.92
             ],
             [
               0.42,
@@ -11141,11 +11824,11 @@
             ],
             [
               0.76,
-              1.0
+              0.92
             ],
             [
               1.8,
-              0.82
+              0.92
             ]
           ],
           "ease": "easeOutCubic",
@@ -11179,7 +11862,7 @@
           "repeatInterval": 0.54,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 102
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11232,15 +11915,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.72,
+            "widePanelTakeoverHoldSec": 2.1,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "MAW JACKPOT!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "KEEP SHOOTING!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -11254,6 +11954,29 @@
         "points": "5,000,000"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.22,
+              0.92
+            ],
+            [
+              0.94,
+              0.84
+            ],
+            [
+              1.62,
+              0.46
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_maw_jaw_open",
           "t": 0.0
@@ -11319,7 +12042,7 @@
           "repeatInterval": 0.56,
           "color": "gold",
           "intensity": 0.98,
-          "bloomRadius": 96
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -11334,15 +12057,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.6,
+            "widePanelTakeoverHoldSec": 1.7,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "SUPER JP LIT!",
-            "stripSubtitle": "SHOOT MAW!",
-            "stripBadge": "+{points}",
+            "stripSubtitle": "SHOOT THE MAW!",
+            "stripBadge": "SHOOT MAW",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -11364,7 +12104,7 @@
           "gi": [
             [
               0.0,
-              0.82
+              1.0
             ],
             [
               0.12,
@@ -11376,7 +12116,7 @@
             ],
             [
               1.1,
-              0.72
+              1.0
             ],
             [
               1.65,
@@ -11384,7 +12124,7 @@
             ],
             [
               2.45,
-              0.82
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -11420,7 +12160,7 @@
           "repeatInterval": 0.56,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 108
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11473,15 +12213,25 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 2.13,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "MAW SUPER JP!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "ARROWS RE-LIT!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -11503,15 +12253,15 @@
           "gi": [
             [
               0.0,
-              0.82
+              0.92
             ],
             [
               0.14,
-              1.0
+              0.92
             ],
             [
               1.75,
-              0.82
+              0.92
             ]
           ],
           "ease": "easeOutCubic",
@@ -11565,7 +12315,7 @@
           "repeatInterval": 0.56,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 100
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11618,15 +12368,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.64,
+            "widePanelTakeoverHoldSec": 2.0,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "SKY-WHEEL JP!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "SHOOT FERRIS!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -11648,15 +12415,15 @@
           "gi": [
             [
               0.0,
-              0.84
+              0.92
             ],
             [
               0.14,
-              1.0
+              0.92
             ],
             [
               1.8,
-              0.84
+              0.92
             ]
           ],
           "ease": "easeOutCubic",
@@ -11696,7 +12463,7 @@
           "repeatInterval": 0.56,
           "color": "uv",
           "intensity": 1.0,
-          "bloomRadius": 100
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11743,15 +12510,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.72,
+            "widePanelTakeoverHoldSec": 2.1,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "SHOWTIME JP!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "DOUBLE POINTS!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "uv",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -11818,7 +12602,7 @@
           "repeatInterval": 0.58,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 98
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11853,14 +12637,25 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.8,
+            "widePanelTakeoverHoldSec": 2.2,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "FINALE LIT!",
-            "stripSubtitle": "SHOOT TICKET BOOTH",
+            "stripSubtitle": "SHOOT BOOTH NOW!",
+            "stripBadge": "BOOTH!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -11880,7 +12675,7 @@
       },
       "tracks": [
         {
-          "sound": "sfx_extra_ball",
+          "sound": "sfx_mode_start",
           "t": 0.0
         },
         {
@@ -11911,7 +12706,7 @@
             ],
             [
               1.6,
-              0.76
+              1.0
             ],
             [
               2.25,
@@ -11919,7 +12714,7 @@
             ],
             [
               3.4,
-              0.94
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -11997,7 +12792,7 @@
             "magenta"
           ],
           "intensity": 1.0,
-          "bloomRadius": 108
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12066,10 +12861,20 @@
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "ABYSSAL FINALE!",
-            "stripSubtitle": "+{points} ({seconds}S)",
+            "stripSubtitle": "ARROWS -> MAW!",
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -12091,15 +12896,15 @@
           "gi": [
             [
               0.0,
-              0.94
+              0.92
             ],
             [
               0.14,
-              1.0
+              0.92
             ],
             [
               1.8,
-              0.94
+              0.92
             ]
           ],
           "ease": "easeOutCubic",
@@ -12132,7 +12937,7 @@
           "repeatInterval": 0.54,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 104
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12179,15 +12984,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.64,
+            "widePanelTakeoverHoldSec": 2.0,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "FINALE JACKPOT!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "SHOOT MAW SUPER!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -12201,6 +13023,29 @@
         "points": "10,000,000"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.22,
+              0.92
+            ],
+            [
+              0.99,
+              0.84
+            ],
+            [
+              1.72,
+              0.46
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_maw_jaw_open",
           "t": 0.0
@@ -12268,7 +13113,7 @@
           "repeatInterval": 0.56,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 100
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -12283,15 +13128,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.6,
+            "widePanelTakeoverHoldSec": 1.8,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "GRAND SUPER LIT!",
-            "stripSubtitle": "SHOOT MAW!",
-            "stripBadge": "+{points}",
+            "stripSubtitle": "SHOOT THE MAW!",
+            "stripBadge": "SHOOT MAW",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -12313,7 +13175,7 @@
           "gi": [
             [
               0.0,
-              0.94
+              1.0
             ],
             [
               0.12,
@@ -12325,7 +13187,7 @@
             ],
             [
               1.2,
-              0.76
+              1.0
             ],
             [
               1.75,
@@ -12333,7 +13195,7 @@
             ],
             [
               2.65,
-              0.94
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -12372,7 +13234,7 @@
             "cyan"
           ],
           "intensity": 1.0,
-          "bloomRadius": 112
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12425,15 +13287,25 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 2.3,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "GRAND SUPER!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "FINALE CHAMPION!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -12455,7 +13327,7 @@
           "gi": [
             [
               0.0,
-              0.94
+              1.0
             ],
             [
               0.2,
@@ -12463,7 +13335,7 @@
             ],
             [
               2.2,
-              0.94
+              1.0
             ]
           ],
           "ease": "easeOutCubic",
@@ -12499,7 +13371,7 @@
           "repeatInterval": 0.58,
           "color": "cyan",
           "intensity": 1.0,
-          "bloomRadius": 102
+          "bloomRadius": 146.0
         },
         {
           "message": {
@@ -12514,15 +13386,25 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
             "stripTitle": "VICTORY LAPS!",
-            "stripSubtitle": "SHOOT RAMPS!",
-            "stripBadge": "+{points}",
+            "stripSubtitle": "ALL SHOTS JACKPOT!",
+            "stripBadge": "ALL JP!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "cyan",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -12536,6 +13418,29 @@
         "points": "5,000,000"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.22,
+              0.92
+            ],
+            [
+              1.04,
+              0.84
+            ],
+            [
+              1.82,
+              0.46
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_jackpot",
           "t": 0.0
@@ -12555,7 +13460,7 @@
           "repeatInterval": 0.54,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 100
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12598,15 +13503,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.6,
+            "widePanelTakeoverHoldSec": 1.9,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "VICTORY LAP!",
-            "stripSubtitle": "+{points}",
+            "stripSubtitle": "KEEP GOING!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -12625,14 +13547,14 @@
           "t": 0.4
         },
         {
-          "sound": "sfx_mode_complete",
+          "sound": "sfx_mode_timeout",
           "t": 0.0
         },
         {
           "gi": [
             [
               0.0,
-              0.94
+              1.0
             ],
             [
               0.4,
@@ -12678,14 +13600,25 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 2.13,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "FINALE COMPLETE!",
             "stripSubtitle": "TOTAL +{total}",
+            "stripBadge": "COMPLETE!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -12752,11 +13685,11 @@
             ],
             [
               0.9,
-              0.98
+              0.92
             ],
             [
               1.8,
-              0.68
+              0.92
             ],
             [
               2.65,
@@ -12828,7 +13761,7 @@
           "repeatInterval": 0.9,
           "color": "cyan",
           "intensity": 1.0,
-          "bloomRadius": 96
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -12921,15 +13854,32 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 2.3,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.8,
             "stripTitle": "KRAKEN TOWER UP!",
-            "stripSubtitle": "{left} HITS FOR SUPER",
-            "stripBadge": "{left} HITS!",
+            "stripSubtitle": "BASH TOWER 6X!",
+            "stripBadge": "BASH 6X!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "aqua",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -12943,6 +13893,14 @@
         "seconds": "6"
       },
       "tracks": [
+        {
+          "sound": "sfx_rollover_tick",
+          "t": 0.0
+        },
+        {
+          "sound": "sfx_rollover_tick",
+          "t": 0.44
+        },
         {
           "lamps": "ring",
           "order": "clockwise",
@@ -12969,8 +13927,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "amber",
-          "intensity": 0.85,
-          "bloomRadius": 84
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -12990,7 +13948,7 @@
             "stripHoldSec": 1.12,
             "stripTitle": "TOWER SUBMERGING",
             "stripSubtitle": "{seconds}S LEFT TO BASH",
-            "stripBadge": "{seconds}S!"
+            "stripBadge": "HURRY!"
           }
         }
       ]
@@ -13084,7 +14042,7 @@
           "fadeOut": 0.22,
           "color": "gold",
           "intensity": 0.95,
-          "bloomRadius": 92
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -13260,7 +14218,7 @@
           "repeatInterval": 0.95,
           "color": "gold",
           "intensity": 1.0,
-          "bloomRadius": 106
+          "bloomRadius": 146.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -13353,7 +14311,7 @@
             "boardMode": "full_board_takeover",
             "transition": "zoom_slam",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -13362,6 +14320,16 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.45,
+          "hold": 0.4,
+          "fadeOut": 0.32,
+          "color": "gold",
+          "intensity": 1.0,
+          "bloomRadius": 148.0
         }
       ]
     },
@@ -13441,7 +14409,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "TOWER SUBMERGED",
-            "stripSubtitle": "HATCH SEALED"
+            "stripSubtitle": "HATCH SEALED",
+            "stripBadge": "SEALED!"
           }
         }
       ]
@@ -13458,6 +14427,29 @@
         "seconds": "12"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.76,
+              0.62
+            ],
+            [
+              1.59,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -13508,8 +14500,8 @@
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "cyan",
-          "intensity": 0.94,
-          "bloomRadius": 90
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "message": {
@@ -13528,8 +14520,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.32,
             "stripTitle": "RAVE FINALE LIT!",
-            "stripSubtitle": "ABYSS RAMP!",
-            "stripBadge": "+{points}"
+            "stripSubtitle": "SHOOT ABYSS RAMP!",
+            "stripBadge": "ABYSS RMP"
           }
         }
       ]
@@ -13545,6 +14537,14 @@
         "seconds": "5"
       },
       "tracks": [
+        {
+          "sound": "sfx_rollover_tick",
+          "t": 0.0
+        },
+        {
+          "sound": "sfx_rollover_tick",
+          "t": 0.44
+        },
         {
           "lamps": "group:modes",
           "keys": [
@@ -13611,6 +14611,10 @@
           "t": 0.0
         },
         {
+          "sound": "sfx_mode_timeout",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
@@ -13666,8 +14670,24 @@
             "stripHoldSec": 1.2,
             "stripTitle": "SINGLE BALL PLAY",
             "stripSubtitle": "SINGLE BALL",
+            "stripBadge": "1 BALL",
             "boardFx": "fx_spark_1"
           }
+        },
+        {
+          "flashers": [
+            "flasher_reef_center",
+            "flasher_abyss_ramp",
+            "flasher_maw_crown",
+            "flasher_coaster_entry"
+          ],
+          "order": "simultaneous",
+          "t": 0.05,
+          "hold": 0.18,
+          "fadeOut": 0.22,
+          "color": "cyan",
+          "intensity": 0.9,
+          "bloomRadius": 116.0
         }
       ]
     },
@@ -13735,6 +14755,7 @@
             "stripHoldSec": 1.1,
             "stripTitle": "BALL {ball} DRAINED",
             "stripSubtitle": "TALLYING BONUS",
+            "stripBadge": "BONUS!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -13753,7 +14774,30 @@
       },
       "tracks": [
         {
-          "sound": "sfx_mode_complete",
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.22,
+              0.92
+            ],
+            [
+              1.21,
+              0.84
+            ],
+            [
+              2.12,
+              0.46
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
+        {
+          "sound": "sfx_combo_chime",
           "t": 0.0
         },
         {
@@ -13779,8 +14823,8 @@
           "hold": 0.14,
           "fadeOut": 0.18,
           "color": "gold",
-          "intensity": 0.88,
-          "bloomRadius": 84
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "message": {
@@ -13795,7 +14839,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.8,
+            "widePanelTakeoverHoldSec": 2.2,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
@@ -13804,6 +14848,23 @@
             "stripBadge": "BONUS {bonus_x}X",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -13935,7 +14996,7 @@
             ],
             [
               1.9,
-              0.62
+              0.76
             ]
           ],
           "ease": "easeInOutSine",
@@ -14005,8 +15066,8 @@
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "cyan",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -14060,7 +15121,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "JELLY RAVE",
             "stripSubtitle": "BASH BUMPERS {seconds}S",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "BUMPERS!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -14080,6 +15141,29 @@
         "seconds": "24"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "cyan",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -14118,8 +15202,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "cyan",
-          "intensity": 0.86,
-          "bloomRadius": 82
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -14187,15 +15271,15 @@
             ],
             [
               0.18,
-              1.0
+              0.92
             ],
             [
               0.9,
-              0.72
+              0.92
             ],
             [
               1.4,
-              0.96
+              0.92
             ],
             [
               2.1,
@@ -14233,8 +15317,8 @@
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -14307,7 +15391,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -14316,6 +15400,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -14392,7 +15493,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "JELLY RAVE",
-            "stripSubtitle": "TIME EXPIRED"
+            "stripSubtitle": "TIME EXPIRED",
+            "stripBadge": "TIME UP"
           }
         }
       ]
@@ -14428,7 +15530,7 @@
             ],
             [
               1.9,
-              0.62
+              0.76
             ]
           ],
           "ease": "easeInOutSine",
@@ -14497,8 +15599,8 @@
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "magenta",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -14552,7 +15654,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "CORAL RUSH",
             "stripSubtitle": "SWAP RAMPS {seconds}S",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "RAMPS!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -14572,6 +15674,29 @@
         "seconds": "24"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "magenta",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -14610,8 +15735,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "magenta",
-          "intensity": 0.86,
-          "bloomRadius": 82
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -14679,15 +15804,15 @@
             ],
             [
               0.18,
-              1.0
+              0.92
             ],
             [
               0.9,
-              0.72
+              0.92
             ],
             [
               1.4,
-              0.96
+              0.92
             ],
             [
               2.1,
@@ -14725,8 +15850,8 @@
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -14799,7 +15924,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -14808,6 +15933,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -14884,7 +16026,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "CORAL RUSH",
-            "stripSubtitle": "TIME EXPIRED"
+            "stripSubtitle": "TIME EXPIRED",
+            "stripBadge": "TIME UP"
           }
         }
       ]
@@ -14920,7 +16063,7 @@
             ],
             [
               1.9,
-              0.62
+              0.76
             ]
           ],
           "ease": "easeInOutSine",
@@ -14989,8 +16132,8 @@
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "gold",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -15044,7 +16187,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "FERRIS FRENZY",
             "stripSubtitle": "LIGHT PODS {seconds}S",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "FERRIS!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -15064,6 +16207,29 @@
         "seconds": "24"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "gold",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -15102,8 +16268,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "gold",
-          "intensity": 0.86,
-          "bloomRadius": 82
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -15171,15 +16337,15 @@
             ],
             [
               0.18,
-              1.0
+              0.92
             ],
             [
               0.9,
-              0.72
+              0.92
             ],
             [
               1.4,
-              0.96
+              0.92
             ],
             [
               2.1,
@@ -15217,8 +16383,8 @@
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -15291,7 +16457,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -15300,6 +16466,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -15376,7 +16559,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "FERRIS FRENZY",
-            "stripSubtitle": "TIME EXPIRED"
+            "stripSubtitle": "TIME EXPIRED",
+            "stripBadge": "TIME UP"
           }
         }
       ]
@@ -15412,7 +16596,7 @@
             ],
             [
               1.9,
-              0.62
+              0.76
             ]
           ],
           "ease": "easeInOutSine",
@@ -15481,8 +16665,8 @@
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "lime",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -15536,7 +16720,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "BASH PRISM {seconds}S",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "PRISM!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -15556,6 +16740,29 @@
         "seconds": "24"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "lime",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -15594,8 +16801,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "lime",
-          "intensity": 0.86,
-          "bloomRadius": 82
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -15663,15 +16870,15 @@
             ],
             [
               0.18,
-              1.0
+              0.92
             ],
             [
               0.9,
-              0.72
+              0.92
             ],
             [
               1.4,
-              0.96
+              0.92
             ],
             [
               2.1,
@@ -15709,8 +16916,8 @@
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -15783,7 +16990,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -15792,6 +16999,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -15868,7 +17092,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "PRISM SURGE",
-            "stripSubtitle": "TIME EXPIRED"
+            "stripSubtitle": "TIME EXPIRED",
+            "stripBadge": "TIME UP"
           }
         }
       ]
@@ -15904,7 +17129,7 @@
             ],
             [
               1.9,
-              0.62
+              0.76
             ]
           ],
           "ease": "easeInOutSine",
@@ -15973,8 +17198,8 @@
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "uv",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -16028,7 +17253,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "TICKET BLITZ",
             "stripSubtitle": "SPIN+TARGET {seconds}S",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "SPIN+TGT",
             "boardFx": "fx_spark_1"
           }
         }
@@ -16048,6 +17273,29 @@
         "seconds": "24"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "uv",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -16086,8 +17334,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "uv",
-          "intensity": 0.86,
-          "bloomRadius": 82
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -16155,15 +17403,15 @@
             ],
             [
               0.18,
-              1.0
+              0.92
             ],
             [
               0.9,
-              0.72
+              0.92
             ],
             [
               1.4,
-              0.96
+              0.92
             ],
             [
               2.1,
@@ -16201,8 +17449,8 @@
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -16275,7 +17523,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -16284,6 +17532,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -16360,7 +17625,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "TICKET BLITZ",
-            "stripSubtitle": "TIME EXPIRED"
+            "stripSubtitle": "TIME EXPIRED",
+            "stripBadge": "TIME UP"
           }
         }
       ]
@@ -16396,7 +17662,7 @@
             ],
             [
               1.9,
-              0.62
+              0.76
             ]
           ],
           "ease": "easeInOutSine",
@@ -16466,8 +17732,8 @@
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "aqua",
-          "intensity": 0.92,
-          "bloomRadius": 88
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_ripple",
@@ -16521,7 +17787,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "ABYSSAL DIVE",
             "stripSubtitle": "CYAN ARROWS {seconds}S",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "ARROWS!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -16541,6 +17807,29 @@
         "seconds": "24"
       },
       "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.16,
+              0.7
+            ],
+            [
+              0.58,
+              0.62
+            ],
+            [
+              1.19,
+              0.4
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
         {
           "sound": "sfx_combo_chime",
           "t": 0.0
@@ -16579,8 +17868,8 @@
           "hold": 0.12,
           "fadeOut": 0.2,
           "color": "aqua",
-          "intensity": 0.86,
-          "bloomRadius": 82
+          "intensity": 0.95,
+          "bloomRadius": 118.0
         },
         {
           "fx": "fx_spark_1",
@@ -16648,15 +17937,15 @@
             ],
             [
               0.18,
-              1.0
+              0.92
             ],
             [
               0.9,
-              0.72
+              0.92
             ],
             [
               1.4,
-              0.96
+              0.92
             ],
             [
               2.1,
@@ -16694,8 +17983,8 @@
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 94
+          "intensity": 0.98,
+          "bloomRadius": 132.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -16768,7 +18057,7 @@
             "boardMode": "full_board_takeover",
             "transition": "iris_burst",
             "replacesScoreOnWidePanel": true,
-            "widePanelTakeoverHoldSec": 1.97,
+            "widePanelTakeoverHoldSec": 2.4,
             "replacesScoreOnPortraitStrip": true,
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.73,
@@ -16777,6 +18066,23 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_spark_3"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_maw_crown",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "simultaneous",
+          "t": 0.18,
+          "hold": 0.26,
+          "fadeOut": 0.26,
+          "color": "gold",
+          "intensity": 0.96,
+          "bloomRadius": 132.0
         }
       ]
     },
@@ -16853,7 +18159,8 @@
             "stripPhaseMode": "single_phase_only",
             "stripHoldSec": 1.16,
             "stripTitle": "ABYSSAL DIVE",
-            "stripSubtitle": "TIME EXPIRED"
+            "stripSubtitle": "TIME EXPIRED",
+            "stripBadge": "TIME UP"
           }
         }
       ]

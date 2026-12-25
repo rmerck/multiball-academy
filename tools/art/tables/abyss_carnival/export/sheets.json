@@ -568,17 +568,41 @@
       "file": "rail_abyss_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        100,
-        452
+        108,
+        456
       ],
       "cellPixels": [
-        400,
-        1808
+        432,
+        1824
       ],
       "columns": 1,
       "anchor": [
         8,
         265
+      ],
+      "frameOrder": [
+        "default"
+      ],
+      "timing": {
+        "mode": "static_overhead_track"
+      },
+      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
+    },
+    "rail_coaster_return": {
+      "file": "rail_coaster_return.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        134,
+        592
+      ],
+      "cellPixels": [
+        536,
+        2368
+      ],
+      "columns": 1,
+      "anchor": [
+        391,
+        97
       ],
       "frameOrder": [
         "default"
@@ -603,30 +627,6 @@
       "anchor": [
         396,
         71
-      ],
-      "frameOrder": [
-        "default"
-      ],
-      "timing": {
-        "mode": "static_overhead_track"
-      },
-      "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
-    },
-    "rail_coaster_return": {
-      "file": "rail_coaster_return.png",
-      "layer": "over_ball",
-      "cellUnits": [
-        110,
-        584
-      ],
-      "cellPixels": [
-        440,
-        2336
-      ],
-      "columns": 1,
-      "anchor": [
-        391,
-        97
       ],
       "frameOrder": [
         "default"

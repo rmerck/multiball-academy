@@ -226,7 +226,7 @@ def build_layout():
     gates_and_mechs = [
         {"id": "gate_plunger_exit", "type": "one_way_gate", "pivot": [590.0, 174.0], "tip": [624.0, 192.0], "allowDirection": "up", "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 26.0}},
         {"id": "diverter_ferris", "type": "diverter", "pivot": [582.0, 232.0], "length": 36.0, "restAngleDeg": 90.0, "activeAngleDeg": 124.0, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": 90.0, "closed": 90.0, "open": 124.0}},
-        {"id": "post_reef_save", "type": "retractable_post", "center": [299.0, 844.0], "radius": 7.5, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "post_reef_save", "type": "retractable_post", "center": [299.0, 874.0], "radius": 7.5, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
         {"id": "kickback_left", "type": "kickback", "center": [35.0, 800.0], "direction": [0.0, -1.0], "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
@@ -245,6 +245,9 @@ def build_layout():
 
     # =========================================================================
     # 9. OVERHEAD RAMPS & WIREFORMS (`over_ball` — snapped directly onto drawn tube/rail middles!)
+    # Draw `rail_coaster_return` BEFORE `ramp_tidal_coaster` so the elevated pink track always passes
+    # cleanly OVER the lower return wireform, and route the wireform clear of the ramp mouth into
+    # dead-center `roll_right_inlane` (x=483.5, 29.5u clear of `sling_right`).
     # =========================================================================
     ramps = [
         {
@@ -256,20 +259,20 @@ def build_layout():
         {
             "id": "rail_abyss_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
             "feedsLane": "roll_left_combo",
-            "path": [[40.0, 296.0], [39.0, 414.0], [42.0, 502.0], [54.0, 585.0], [77.0, 686.0]],
+            "path": [[40.0, 296.0], [36.5, 414.0], [41.5, 496.0], [53.0, 566.0], [67.0, 624.0], [77.0, 668.0], [79.0, 700.0]],
             "art": "export/rail_abyss_return.png", "sheet": "rail_abyss_return",
+        },
+        {
+            "id": "rail_coaster_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
+            "feedsLane": "roll_right_inlane",
+            "path": [[424.0, 136.0], [438.0, 174.0], [452.0, 224.0], [465.0, 284.0], [474.0, 352.0], [477.0, 424.0], [478.0, 488.0], [480.0, 544.0], [482.5, 594.0], [484.0, 630.0], [484.5, 660.0]],
+            "art": "export/rail_coaster_return.png", "sheet": "rail_coaster_return",
         },
         {
             "id": "ramp_tidal_coaster", "type": "elevated_ramp", "layer": "over_ball", "width": 40.0,
             "entryFlipper": "flip_left", "exitTo": "rail_coaster_return",
             "path": [[484.0, 452.0], [524.2, 422.4], [550.0, 386.0], [564.0, 326.0], [567.0, 229.0], [553.5, 170.6], [524.6, 127.7], [496.0, 108.5], [479.0, 105.5], [456.0, 112.0], [424.0, 136.0]],
             "art": "export/ramp_tidal_coaster.png", "sheet": "ramp_tidal_coaster",
-        },
-        {
-            "id": "rail_coaster_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
-            "feedsLane": "roll_right_inlane",
-            "path": [[424.0, 136.0], [434.0, 168.0], [449.0, 206.0], [463.0, 258.0], [475.0, 316.0], [482.5, 382.0], [485.0, 446.0], [483.0, 506.0], [477.0, 566.0], [469.5, 612.0], [469.0, 646.0]],
-            "art": "export/rail_coaster_return.png", "sheet": "rail_coaster_return",
         },
     ]
 

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.4",
+  "schemaVersion": "2.5",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -21,19 +21,18 @@
       "releaseEasing": "easeOutQuad",
       "baselineFormula": "Shows apply an override envelope over liveGameState.baseGI; when a show ends, GI smoothly returns to liveGameState.baseGI (never a hardcoded value).",
       "defaultBaseLevels": {
-        "attract": 0.45,
-        "ball_at_plunger": 0.44,
-        "normal_play": 0.50,
-        "mode_active": 0.66,
-        "multiball_active": 0.82,
-        "wizard_active": 0.94,
+        "attract": 0.38,
+        "ball_at_plunger": 0.36,
+        "normal_play": 0.40,
+        "mode_active": 0.46,
+        "multiball_active": 0.52,
+        "wizard_active": 0.58,
         "tilt_locked": 0.08,
-        "game_over": 0.24
+        "game_over": 0.22
       },
       "compositeFormula": {
-        "range_0_to_0_5": "u = gi / 0.50; baseRGB = lerp(backgroundRGB * 0.28, backgroundRGB, u); litOverlay = 0.35 * u * giMask * backgroundLitRGB",
-        "range_0_5_to_1_0": "t = (gi - 0.50) / 0.50; baseRGB = lerp(backgroundRGB, backgroundLitRGB, 0.35 + 0.65 * t); bloomAdd = 0.25 * t * giMask * backgroundLitRGB",
-        "raveTint": "Optional show color tint adds up to 0.18 * tintAlpha * giMask * tintColor in screen/additive blend during peak moments."
+        "blendRule": "blend = clamp(gi * giMask, 0.0, 1.0); baseRGB = lerp(backgroundRGB, backgroundLitRGB, blend); if (gi < 0.35) baseRGB *= (0.42 + 0.58 * (gi / 0.35));",
+        "raveTint": "Optional show color tint uses physical surface-reflectance weighting so deep black/basalt rock never washes milky gray-green: pfLum = dot(baseRGB/255, [0.299, 0.587, 0.114]); surfW = clamp((pfLum - 0.028) / 0.24, 0.03, 1.0); baseRGB += (0.26 * max(0.30, gi)) * giMask * surfW * tintColor (clamped 0..255)."
       }
     },
     "lamps": {
@@ -89,6 +88,25 @@
       "canonicalSharedCopy": {
         "tilt": { "title": "TILT!", "subtitle": "BONUS LOST", "durationSec": 2.2 },
         "ball_save": { "title": "BALL SAVED!", "subtitle": "SHOOT AGAIN", "durationSec": 1.8 }
+      },
+      "baselineStatusDisplay": {
+        "enabled": true,
+        "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
+        "widePanelLines": {
+          "modeActive": ["{mode} {seconds}S", "{mode_goal}"],
+          "hurryUpActive": ["{mode} {seconds}S", "VALUE {hurry_value}"],
+          "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
+          "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"]
+        },
+        "portraitStripRightBay": {
+          "modeActive": "{mode_short} {seconds}S",
+          "hurryUpActive": "{hurry_value_short}",
+          "multiballActive": "{balls}B {multiball_short}",
+          "wizardActive": "FINALE {seconds}S"
+        }
+      },
+      "phoneStripActionHintRule": {
+        "description": "On portrait phones, every Tier 7-11 takeover uses an even 50/50 2-phase split where Phase 2 (>= 0.80 s) displays the actionable shot or goal instruction (stripSubtitle, distinct from stripTitle), and every Tier 5-6 single-phase banner puts the concise target or award in stripBadge (<= 9 chars) so phone players are never left guessing what to shoot."
       },
       "noMessageShowRule": "Shows without a 'message'/'hud' track (such as flipper snaps, bumper pops, slingshots, and launches) leave the LED Status Board message bay untouched (continuing to show the current active mode/status or idle readout) and NEVER render internal show IDs.",
       "maxCharsPerLine": {
@@ -220,7 +238,7 @@
         "stripTakeoverMinTier": 5,
         "tier3to4Behavior": "Updates the dedicated status/ticker bay in single-line >= 10.0 pt text for 1.0-1.2 s without covering the live score.",
         "tier5to6Behavior": "Vertical flip (0.18 s easeOutCubic) replaces both bays with single-line >= 10.0 pt stripTitle + stripBadge for 1.1-1.4 s, then flips back to rolling score (respecting maxContinuousScoreHiddenSec = 3.6 s).",
-        "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.4-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
+        "tier7to10Behavior": "Full-strip LED takeover (zoom_slam or wipe_left) displays single-line >= 10.0 pt 2-phase stripTitle -> stripSubtitle in Left Bay and stripBadge in Right Bay for 1.6-1.8 s, then wipes back to rolling score (enforcing 1.2 s breather after 3.6 s continuous hidden score).",
         "restoreTarget": "Live comma-grouped score and status telemetry."
       }
     },
@@ -262,7 +280,7 @@
       "boardMode": "full_board_takeover",
       "name": "grand_ceremony",
       "behavior": "Preempts <= 8 on gi/lamps/hud; lower >= 7 HUD items queue cleanly behind; toys run in parallel.",
-      "events": ["mode_start:wizard", "wizard:end", "jackpot:wizard_super", "jackpot:super", "wizard:start"]
+      "events": ["mode_start:wizard", "mode_start:meltdown", "mode_start:encore_finale", "wizard:end", "wizard:start", "encore:finale", "jackpot:wizard_super", "jackpot:super", "jackpot:kaiju_super", "jackpot:festival_immortal", "jackpot:crown_supernova", "jackpot:band_super"]
     },
     {
       "tier": 8,
@@ -270,7 +288,7 @@
       "boardMode": "full_board_takeover",
       "name": "major_event",
       "behavior": "Preempts <= 7 on gi/lamps/hud; equal or tier 7 HUD items (such as rising obstacle rise on multiball start) queue sequentially on the LED board while physical toys run in parallel.",
-      "events": ["multiball_start", "multiball_start:*", "extra_ball", "combo:grand", "bonus:tower_super", "wizard:victory", "wizard:lit"]
+      "events": ["multiball_start", "multiball_start:*", "extra_ball", "combo:grand", "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation", "encore:chant", "encore:start", "band:full", "wizard:victory", "wizard:lit"]
     },
     {
       "tier": 7,
@@ -278,7 +296,7 @@
       "boardMode": "full_board_takeover",
       "name": "feature_event",
       "behavior": "Preempts <= 6 on gi/lamps/hud; queues behind >= 8 LED takeovers.",
-      "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus"]
+      "events": ["jackpot", "jackpot:*", "mode_complete", "mode_complete:*", "skill_shot:super", "tower_rise", "up:*", "super_lit:*", "add_ball", "shoot_again", "bonus", "bonus:*", "batch:royal_blend", "band:solo_complete"]
     },
     {
       "tier": 6,
@@ -286,7 +304,7 @@
       "boardMode": "strip_banner",
       "name": "mode_and_lock",
       "behavior": "Preempts <= 5 on gi/lamps/hud; drain is suppressed whenever ballsInPlay > 1 or while tiltLocked is active. Exact events in Tier 5/9 (e.g. mystery:lit, mode_start:wizard) resolve via exact_event_beats_wildcard.",
-      "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain"]
+      "events": ["mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*", "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*", "voltage:5", "lanes:trench_sweep", "multiballEnd", "drain", "band:recruit", "band:recruit:*", "batch:ready", "batch:overboil"]
     },
     {
       "tier": 5,
@@ -294,7 +312,7 @@
       "boardMode": "strip_banner",
       "name": "progression_step",
       "behavior": "Updates LED board if idle or <= 5; never interrupts >= 6 LED banners or major GI shows.",
-      "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*", "post:up", "post:down", "diverter:*", "sunk:*"]
+      "events": ["mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*", "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*", "tower_ending", "ball_save:ending", "voltage:*", "bank:*", "lanes:*", "combo:*", "pod:lit", "extra_ball:lit", "mystery:lit", "kickback:*", "post:up", "post:down", "diverter:*", "sunk:*"]
     },
     {
       "tier": 4,
