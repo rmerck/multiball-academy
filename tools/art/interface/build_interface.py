@@ -512,15 +512,15 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 232, 128], "glowRgba": [255, 200, 50, 125], "sampleText": "48,925,400",
             },
             "ballStatus": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.418], "heightNorm": 0.032, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.418], "heightNorm": 0.032, "minHeightPt": 12.0, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [255, 120, 225], "glowRgba": [255, 25, 180, 110], "sampleText": "BALL 2  3X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.566], "heightNorm": 0.026, "maxWidthNorm": 0.48,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.566], "heightNorm": 0.026, "minHeightPt": 11.5, "maxWidthNorm": 0.48,
                 "align": "center", "colorRgb": [180, 255, 65], "glowRgba": [180, 255, 25, 115], "sampleText": "MAW MULTIBALL!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.680], "heightNorm": 0.023, "maxWidthNorm": 0.48,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.680], "heightNorm": 0.023, "minHeightPt": 10.5, "maxWidthNorm": 0.48,
                 "align": "center", "colorRgb": [255, 215, 70], "glowRgba": [255, 185, 30, 100], "sampleText": "3X COMBO +250K",
             },
         },
@@ -577,15 +577,15 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 232, 128], "glowRgba": [255, 165, 30, 125], "sampleText": "84,520,000",
             },
             "ballStatus": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.425], "heightNorm": 0.028, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.425], "heightNorm": 0.028, "minHeightPt": 12.0, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [0, 240, 216], "glowRgba": [0, 240, 216, 110], "sampleText": "BALL 2  4X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.025, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.025, "minHeightPt": 11.5, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [255, 253, 245], "glowRgba": [255, 70, 175, 140], "sampleText": "GOLEM SHATTER!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.021, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.021, "minHeightPt": 10.5, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [255, 244, 166], "glowRgba": [255, 165, 30, 120], "sampleText": "OVERBOIL 4X HOT!",
             },
         },
@@ -647,15 +647,15 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 232, 128], "glowRgba": [255, 220, 40, 120], "sampleText": "64,280,500",
             },
             "ballStatus": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.412], "heightNorm": 0.025, "maxWidthNorm": 0.44,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.412], "heightNorm": 0.025, "minHeightPt": 12.0, "maxWidthNorm": 0.44,
                 "align": "center", "colorRgb": [255, 226, 236], "glowRgba": [255, 45, 95, 115], "sampleText": "BALL 2  6X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.022, "maxWidthNorm": 0.42,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.022, "minHeightPt": 11.5, "maxWidthNorm": 0.42,
                 "align": "center", "colorRgb": [255, 236, 75], "glowRgba": [255, 220, 20, 110], "sampleText": "FULL BAND LIVE!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.019, "maxWidthNorm": 0.42,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.019, "minHeightPt": 10.5, "maxWidthNorm": 0.42,
                 "align": "center", "colorRgb": [205, 155, 255], "glowRgba": [150, 50, 255, 105], "sampleText": "4-WAY SHRED +1.8M",
             },
         },
@@ -674,10 +674,14 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
 }
 
 
-def _resolve_text_slot(base_x_pt: float, base_y_pt: float, box_w_pt: float, box_h_pt: float, scale: int, spec: dict, text_override: str | None = None) -> dict:
+def _resolve_text_slot(base_x_pt: float, base_y_pt: float, box_w_pt: float, box_h_pt: float, scale: int, spec: dict, text_override: str | None = None, max_h_pt: float | None = None) -> dict:
     cx_pt = base_x_pt + box_w_pt * spec["centerNorm"][0]
     cy_pt = base_y_pt + box_h_pt * spec["centerNorm"][1]
     fh_pt = box_h_pt * spec["heightNorm"]
+    if "minHeightPt" in spec:
+        fh_pt = max(fh_pt, float(spec["minHeightPt"]))
+    if max_h_pt is not None:
+        fh_pt = min(fh_pt, max_h_pt)
     mw_pt = box_w_pt * spec["maxWidthNorm"]
     rx_pt = cx_pt - mw_pt / 2.0
     ry_pt = cy_pt - fh_pt / 2.0
@@ -995,9 +999,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         }
 
     # -------------------------------------------------------------------------
-    # MODE 1 & 2: LANDSCAPE & DESKTOP (98% usable height; touch landscape requires uw >= 640 pt!)
+    # MODE 1 & 2: LANDSCAPE & DESKTOP (98% usable height; touch landscape requires uw >= 800 pt
+    # so compact 640x600..780x700 iPad windows use the generous, readable top score bar instead!)
     # -------------------------------------------------------------------------
-    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 640.0):
+    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 800.0):
         if keyboard_only:
             pf_h_pt = uh_pt * 0.98
             pf_w_pt = pf_h_pt * pf_ar
@@ -1099,8 +1104,15 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             jw_diam_px = 0
             jw_states = []
 
+        bay_h_map = {
+            "scoreLabel": sb_pt[3] * 0.42,
+            "scoreValue": sb_pt[3] * 0.68,
+            "ballStatus": bb_pt[3] * 0.78,
+            "modeLine":   mb_pt[3] * 0.78,
+            "missionLine": ob_pt[3] * 0.78,
+        }
         panel_texts = {
-            tk: _resolve_text_slot(panel_x_pt, panel_y_pt, panel_w_pt, panel_h_pt, scale, tspec)
+            tk: _resolve_text_slot(panel_x_pt, panel_y_pt, panel_w_pt, panel_h_pt, scale, tspec, max_h_pt=bay_h_map.get(tk))
             for tk, tspec in skin_spec["panelTextsNorm"].items()
         }
 
@@ -1191,6 +1203,23 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             }
             return layout
 
+        # Sleek vertical matte dark side control pod strictly behind left-wing flip_left + nudge_left
+        # so left controls pop off busy pipes/tunnels cleanly with ZERO playfield or screen-edge overlap!
+        sd_w_pt = min(left_wing_pt - 8.0, fl_w_pt + 24.0)
+        sd_x_pt = max(ux0_pt + 4.0, min(pf_x_pt - 4.0 - sd_w_pt, fl_cx_pt - sd_w_pt / 2.0))
+        sd_y0_pt = max(uy0_pt + 4.0, nl_cy_pt - nd_pt / 2.0 - 12.0)
+        sd_y1_pt = min(uy1_pt - 4.0, fl_cy_pt + fl_h_pt / 2.0 + 14.0)
+        sd_h_pt = max(80.0, sd_y1_pt - sd_y0_pt)
+        sd_x_px, sd_y_px = int(round(sd_x_pt * scale)), int(round(sd_y0_pt * scale))
+        sd_w_px, sd_h_px = int(round(sd_w_pt * scale)), int(round(sd_h_pt * scale))
+        layout["hudDeck"] = {
+            "asset": f"export/{skin_slug}/hud_deck_side.png",
+            "rectPx": [sd_x_px, sd_y_px, sd_w_px, sd_h_px],
+            "rectPt": [round(sd_x_px / scale, 2), round(sd_y_px / scale, 2), round(sd_w_px / scale, 2), round(sd_h_px / scale, 2)],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [64, 64, 64, 64],
+            "sourceWidthPx": 900,
+        }
         layout["controls"] = {
             "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, fl_touch_w, fl_touch_h, angle_deg=12.0),
             "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   nd_tw,      nd_tw),
@@ -1266,10 +1295,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     # (`0.62 <= uw/uh < 1.05`, or compact square iPad window with `uw < 640 pt`)
     # -------------------------------------------------------------------------
     if is_ipad_portrait:
-        is_13 = (uw_pt >= 960.0)
+        is_13 = (uw_pt >= 960.0 and uh_pt >= 800.0)
         dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
         dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
-        dock_h_pt = 94.0 if is_13 else (88.0 if dock_w_pt >= 580.0 else 72.0)
+        dock_h_pt = 94.0 if is_13 else (88.0 if (dock_w_pt >= 580.0 and uh_pt >= 720.0) else 72.0)
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - 2.0) - (strip_y_pt + strip_h_pt + gap_pt)
         pf_h_pt = pf_avail_h_pt
@@ -1483,6 +1512,15 @@ def render_gameplay_from_spec(spec: dict, assets: dict, fonts: dict, table_lit: 
         panel_im = compose_hud_panel(assets, fonts, kh, include_touch_dock=not kb, mode_str=mode_str, score_str=score_str, ball_str=ball_str, combo_str=combo_str, panel_spec=spec["hudPanel"])
         canvas.alpha_composite(panel_im, (kx, ky))
         if not kb:
+            if "hudDeck" in spec:
+                dx, dy, dw, dh = spec["hudDeck"]["rectPx"]
+                side_im = assets.get("hud_deck_side")
+                if side_im is None and spec["hudDeck"].get("asset"):
+                    sp_p = HERE / spec["hudDeck"]["asset"]
+                    if sp_p.exists():
+                        side_im = Image.open(sp_p).convert("RGBA")
+                if side_im is not None:
+                    canvas.alpha_composite(side_im.resize((dw, dh), Image.Resampling.LANCZOS), (dx, dy))
             for cname in ["flip_left", "nudge_left", "flip_right", "nudge_right"]:
                 cs = spec["controls"][cname]
                 im = assets[f"ctrl_{cname}_normal"].resize(tuple(cs["artSizePx"]), Image.Resampling.LANCZOS)
@@ -1774,15 +1812,16 @@ def _solve_and_validate_table_layouts(skin_slug: str) -> dict:
             dox = min(dx0 + dw0, pf_x0 + pf_w0) - max(dx0, pf_x0)
             doy = min(dy0 + dh0, pf_y0 + pf_h0) - max(dy0, pf_y0)
             assert not (dox > 0.5 and doy > 0.5), f"{skin_slug}.{sname} hudDeck overlaps playfield ({dox:.1f}x{doy:.1f}pt)"
-            # Strictly assert EVERY upright dock button's visible artwork lies inside screen, inside hudDeck, AND strictly below playfield!
-            for cn in ("flip_left", "flip_right", "nudge_left", "nudge_right", "launch"):
-                cs = ls["controls"][cn]
-                acy = cs["artCenterPx"][1] / sc
-                aah = cs["artSizePt"][1]
-                ay0, ay1 = acy - aah / 2.0, acy + aah / 2.0
-                assert ay0 >= pf_y0 + pf_h0 - 0.15, f"{skin_slug}.{sname}.{cn} art top {ay0:.2f} overlaps playfield bottom {pf_y0+pf_h0:.2f}"
-                assert ay1 <= h_pt - safe["bottom"] + 0.15, f"{skin_slug}.{sname}.{cn} art bottom {ay1:.2f} exceeds usable bottom {h_pt - safe['bottom']:.2f}"
-                assert ay0 >= dy0 - 0.15 and ay1 <= dy0 + dh0 + 0.15, f"{skin_slug}.{sname}.{cn} art [{ay0:.2f},{ay1:.2f}] exceeds hudDeck [{dy0:.2f},{dy0+dh0:.2f}]"
+            if ls["mode"] != "landscape_side_panel":
+                # Strictly assert EVERY upright dock button's visible artwork lies inside screen, inside hudDeck, AND strictly below playfield!
+                for cn in ("flip_left", "flip_right", "nudge_left", "nudge_right", "launch"):
+                    cs = ls["controls"][cn]
+                    acy = cs["artCenterPx"][1] / sc
+                    aah = cs["artSizePt"][1]
+                    ay0, ay1 = acy - aah / 2.0, acy + aah / 2.0
+                    assert ay0 >= pf_y0 + pf_h0 - 0.15, f"{skin_slug}.{sname}.{cn} art top {ay0:.2f} overlaps playfield bottom {pf_y0+pf_h0:.2f}"
+                    assert ay1 <= h_pt - safe["bottom"] + 0.15, f"{skin_slug}.{sname}.{cn} art bottom {ay1:.2f} exceeds usable bottom {h_pt - safe['bottom']:.2f}"
+                    assert ay0 >= dy0 - 0.15 and ay1 <= dy0 + dh0 + 0.15, f"{skin_slug}.{sname}.{cn} art [{ay0:.2f},{ay1:.2f}] exceeds hudDeck [{dy0:.2f},{dy0+dh0:.2f}]"
         layouts[sname] = ls
 
     # Also validate 16 unlisted common phones/iPads (incl. 375x812, 430x932, home-button iPads) & key resizable iPad windows >= 500x600!
@@ -1801,11 +1840,15 @@ def _solve_and_validate_table_layouts(skin_slug: str) -> dict:
         ("ipad_820x1180",      820, 1180, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
         ("ipad_win_500x600",   500,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
         ("ipad_win_640x600",   640,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
-        ("ipad_win_784x600",   784,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_720x700",   720,  700, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_800x600",   800,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_900x600",   900,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
     ]
     for uname, uw_u, uh_u, usc, usafe, uipad, ukb in unlisted_extra:
         uls = compute_maximized_layout(uname, uw_u, uh_u, usc, usafe, dummy_assets, pf_ar=pf_ar, is_ipad=uipad, keyboard_only=ukb, skin_slug=skin_slug)
         pf_x0, pf_y0, pf_w0, pf_h0 = uls["playfieldRectPt"]
+        if uls["mode"] == "landscape_side_panel":
+            assert uls["hudPanel"]["texts"]["missionLine"]["fontSizePt"] >= 10.4, f"{skin_slug}.{uname} missionLine too small"
         uboxes = []
         for cn, cs in uls["controls"].items():
             acx, acy = cs["artCenterPx"][0] / usc, cs["artCenterPx"][1] / usc
@@ -1826,8 +1869,8 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
     layouts = _solve_and_validate_table_layouts("abyss_carnival")
     mode_selection = [
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + native-aspect side backbox + exported Mac key legend plate & text specs, keyboard controls).",
-        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 640 pt: use `landscape_side_panel` (table = 98% usable height, adaptive left thumb wing + native-aspect right backbox with clean matte lower control bay strictly above right flipper/nudge & non-overlapping launch/pause, ZERO playfield overlap).",
-        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 64-72 pt top bar on full iPads / 48-60 pt on compact square windows, maximized playfield with 2 pt breathing gap above 88-94 pt [72 pt compact] single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
+        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt: use `landscape_side_panel` (table = 98% usable height, vertical matte side pod `hud_deck_side.png` behind left-wing controls + native-aspect right backbox with clean matte lower bay strictly above right flipper/nudge, >= 10.5 pt readout floor, ZERO playfield overlap).",
+        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 56-72 pt top bar on full iPads & compact 640-799 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
         "4. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
         "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap).",
     ]
@@ -1888,6 +1931,24 @@ def export_flat_control_decks(masters_ui: Path):
         hd_pad.alpha_composite(hd, (2, 2))
         save_stripped_png(hd_pad, out_dir / "hud_deck.png", verify_corners=True)
 
+    # Export vertical matte side control pods (`hud_deck_side.png`) for landscape left-wing controls
+    side_deck_map = {
+        "abyss_carnival": masters_ui / "hud_deck_side_abyss.png",
+        "molten_sugar_kingdom": masters_ui / "hud_deck_side_molten.png",
+        "neon_monster_jam": masters_ui / "hud_deck_side_neon.png",
+    }
+    for slug, src in side_deck_map.items():
+        if not src.exists():
+            continue
+        out_dir = EXPORT / slug
+        if not out_dir.exists():
+            continue
+        sd = trim_alpha(Image.open(src), thresh=16, pad=2)
+        sd = sd.resize((900, int(round(900 * sd.height / sd.width))), Image.Resampling.LANCZOS)
+        sd_pad = Image.new("RGBA", (sd.width + 4, sd.height + 4), (0, 0, 0, 0))
+        sd_pad.alpha_composite(sd, (2, 2))
+        save_stripped_png(sd_pad, out_dir / "hud_deck_side.png", verify_corners=True)
+
     # Export clean-glass & matte-control-bay tall cabinets for Molten Sugar Kingdom & Voltage Fang Festival
     panel_map = {
         "molten_sugar_kingdom": masters_ui / "hud_panel_molten_v2.png",
@@ -1922,19 +1983,49 @@ def export_flat_control_decks(masters_ui: Path):
         pl_pad.alpha_composite(pl, (2, 2))
         save_stripped_png(pl_pad, out_dir / "hud_key_plate.png", verify_corners=True)
 
-    # Normalize nudge pairs (and center flipper pairs!) on Molten & Voltage so left & right match 1:1 on screen!
+    # Normalize Abyss Carnival square circular/chevron controls (exact 1:1 square & dead-centered 0.0%!)
+    abyss_out = EXPORT / "abyss_carnival"
+    if abyss_out.exists():
+        for cname, csz, tsz in (
+            ("launch", 512, 492),
+            ("nudge_left", 384, 364),
+            ("nudge_right", 384, 364),
+            ("pause", 320, 304),
+        ):
+            sn = masters_ui / f"ctrl_{cname}_clean_normal.png"
+            sp = masters_ui / f"ctrl_{cname}_clean_pressed.png"
+            if sn.exists() and sp.exists():
+                cn_im, cp_im, _ = _normalize_control_pair_centered(sn, sp, csz, csz, tsz, tsz, thresh=64)
+                save_stripped_png(cn_im, abyss_out / f"ctrl_{cname}_normal.png", verify_corners=True)
+                save_stripped_png(cp_im, abyss_out / f"ctrl_{cname}_pressed.png", verify_corners=True)
+
+    # Normalize Molten Sugar Kingdom & Voltage Fang Festival controls (dead-centered, pixel-locked, twin-matched!)
     for slug, flip_canvas in (("molten_sugar_kingdom", (720, 464)), ("neon_monster_jam", (720, 412))):
         src_dir = masters_ui / slug
         out_dir = EXPORT / slug
         if not (src_dir.exists() and out_dir.exists()):
             continue
-        # Nudge pair: exact 384x384 square canvas, identical 364x364 centered opaque fill (<1% L/R delta!)
+        # Center launch (512x512) & pause (320x320) cleanly on both skins (fixes neon pause -2.7%/-2.5%!)
+        for cname, csz, tsz in (("launch", 512, 492), ("pause", 320, 304)):
+            sn, sp = src_dir / f"ctrl_{cname}_normal.png", src_dir / f"ctrl_{cname}_pressed.png"
+            if sn.exists() and sp.exists():
+                cn_im, cp_im, _ = _normalize_control_pair_centered(sn, sp, csz, csz, tsz, tsz, thresh=64)
+                save_stripped_png(cn_im, out_dir / f"ctrl_{cname}_normal.png", verify_corners=True)
+                save_stripped_png(cp_im, out_dir / f"ctrl_{cname}_pressed.png", verify_corners=True)
+
+        # Nudge pair: exact 384x384 square canvas, identical 364x364 centered opaque fill
         nl_n, nl_p, (nl_w, nl_h) = _normalize_control_pair_centered(
             src_dir / "ctrl_nudge_left_normal.png", src_dir / "ctrl_nudge_left_pressed.png", 384, 384, 364, 364, thresh=64
         )
-        nr_n, nr_p, (nr_w, nr_h) = _normalize_control_pair_centered(
-            src_dir / "ctrl_nudge_right_normal.png", src_dir / "ctrl_nudge_right_pressed.png", 384, 384, 364, 364, thresh=64
-        )
+        if slug == "molten_sugar_kingdom":
+            # Mirror Molten's 4-cog clockwork copper frame so left & right nudges form a true matched pair!
+            nr_n = nl_n.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            nr_p = nl_p.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            nr_w, nr_h = nl_w, nl_h
+        else:
+            nr_n, nr_p, (nr_w, nr_h) = _normalize_control_pair_centered(
+                src_dir / "ctrl_nudge_right_normal.png", src_dir / "ctrl_nudge_right_pressed.png", 384, 384, 364, 364, thresh=64
+            )
         assert abs(nl_w - nr_w) / max(nl_w, nr_w) <= 0.02 and abs(nl_h - nr_h) / max(nl_h, nr_h) <= 0.02, (
             f"{slug} nudge mismatch: L={nl_w}x{nl_h} vs R={nr_w}x{nr_h}"
         )
@@ -1943,31 +2034,22 @@ def export_flat_control_decks(masters_ui: Path):
         save_stripped_png(nr_n, out_dir / "ctrl_nudge_right_normal.png", verify_corners=True)
         save_stripped_png(nr_p, out_dir / "ctrl_nudge_right_pressed.png", verify_corners=True)
 
-        # Flipper pair: cleanly centered inside identical matched canvas with 100% matched L/R width & height!
+        # Flipper pair: pixel-locked identical silhouette & color-faithful pressed state!
         fw, fh = flip_canvas
         for side in ("flip_left", "flip_right"):
-            fn_p, fp_p = src_dir / f"ctrl_{side}_normal.png", src_dir / f"ctrl_{side}_pressed.png"
-            if fn_p.exists() and fp_p.exists():
-                if slug == "molten_sugar_kingdom":
-                    # Match orange left flipper's outer rim height cleanly to pink right flipper (exact 696x442 L/R twin!)
-                    im_n = clean_alpha(Image.open(fn_p), thresh=10)
-                    im_p = clean_alpha(Image.open(fp_p), thresh=10)
-                    if im_p.size != im_n.size:
-                        im_p = im_p.resize(im_n.size, Image.Resampling.LANCZOS)
-                    mask = (np.asarray(im_n)[..., 3] > 64) | (np.asarray(im_p)[..., 3] > 64)
-                    ys, xs = np.nonzero(mask)
-                    x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
-                    nw, nh = 696, 442
-                    ox, oy = (fw - nw) // 2, (fh - nh) // 2
-                    for im, out_p in ((im_n, out_dir / f"ctrl_{side}_normal.png"), (im_p, out_dir / f"ctrl_{side}_pressed.png")):
-                        sub = im.crop((x0, y0, x1, y1)).resize((nw, nh), Image.Resampling.LANCZOS)
-                        c = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
-                        c.alpha_composite(sub, (ox, oy))
-                        save_stripped_png(clean_alpha(c, thresh=10), out_p, verify_corners=True)
+            if slug == "molten_sugar_kingdom":
+                if side == "flip_left":
+                    fn_p = masters_ui / "molten_ctrl_flip_left_normal_v2.png"
+                    fp_p = masters_ui / "molten_ctrl_flip_left_pressed_v2.png"
                 else:
-                    fl_n, fl_p, _ = _normalize_control_pair_centered(fn_p, fp_p, fw, fh, fw - 16, fh - 16, thresh=64)
-                    save_stripped_png(fl_n, out_dir / f"ctrl_{side}_normal.png", verify_corners=True)
-                    save_stripped_png(fl_p, out_dir / f"ctrl_{side}_pressed.png", verify_corners=True)
+                    fn_p = src_dir / "ctrl_flip_right_normal.png"
+                    fp_p = masters_ui / "molten_ctrl_flip_right_pressed_v2.png"
+            else:
+                fn_p, fp_p = src_dir / f"ctrl_{side}_normal.png", src_dir / f"ctrl_{side}_pressed.png"
+            if fn_p.exists() and fp_p.exists():
+                fl_n, fl_p, _ = _normalize_control_pair_centered(fn_p, fp_p, fw, fh, fw - 24, fh - 20, thresh=64)
+                save_stripped_png(fl_n, out_dir / f"ctrl_{side}_normal.png", verify_corners=True)
+                save_stripped_png(fl_p, out_dir / f"ctrl_{side}_pressed.png", verify_corners=True)
 
 
 def refresh_interface_gameplay_previews(layouts: dict, fonts: dict):

@@ -122,6 +122,19 @@ Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K
 | `hud_panel_molten_v2.png` | `molten_sugar_kingdom/hud_panel.png` | `gemini-nano-banana-3` | 2026-12-25 | `1530x2720` | RGBA | `9a981ed506c0082067bbc305033e502c0c33776be42697cce15726734f0a3cd2` | **Used** — Molten Sugar Kingdom tall cabinet with unified full-height obsidian glass in the 3rd window and a clean recessed matte charcoal-iron bottom control bay (zero fake switches/dials/levers). |
 | `hud_panel_neon_v2.png` | `neon_monster_jam/hud_panel.png` | `gemini-nano-banana-3` | 2026-12-25 | `1530x2720` | RGBA | `4ae8b9b297f8b768329c93dc69c9a261053d190adfc2c68e9199693df6a04500` | **Used** — Voltage Fang Festival tall cabinet with a clean recessed matte black road-case bottom control bay (zero fake amp knobs/switches/jacks). |
 
+### Vertical Side Control Pods & Matched Molten Flippers (`interface/`, v5.16)
+
+Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K native 8-bit transparent RGBA):
+
+| Master (`interface/`) | Exported Target (`tools/art/interface/export/`) | Model | Date | Size | Mode | SHA-256 | Status / Notes |
+|---|---|---|---|---|---|---|---|
+| `hud_deck_side_abyss.png` | `abyss_carnival/hud_deck_side.png` | `gemini-nano-banana-3` | 2026-12-25 | `1752x2336` | RGBA | `396a0ce64a1b5048646aaefb2ab751bfbcb32b6453e988646235b13b350b1e6b` | **Used** — Vertical 3:4 matte dark slate-charcoal side control pod with slim antique-brass perimeter rails for landscape left-wing controls (zero wells). |
+| `hud_deck_side_molten.png` | `molten_sugar_kingdom/hud_deck_side.png` | `gemini-nano-banana-3` | 2026-12-25 | `1752x2336` | RGBA | `fd7d145b76ce3f5a7c7b555baa31f978f62193834507b1b561d9b6c8ef213630` | **Used** — Vertical 3:4 matte volcanic charcoal-iron side control pod with slim hammered antique-copper perimeter rails for landscape left-wing controls (zero wells). |
+| `hud_deck_side_neon.png` | `neon_monster_jam/hud_deck_side.png` | `gemini-nano-banana-3` | 2026-12-25 | `1752x2336` | RGBA | `a4a230101afab6e0d2901257112b78ab9028a53b2d957e867d360ed882500313` | **Used** — Vertical 3:4 matte black anodized road-case side control pod with slim riveted titanium rails & corner caution ticks for landscape left-wing controls (zero wells). |
+| `molten_ctrl_flip_left_normal_v2.png` | `molten_sugar_kingdom/ctrl_flip_left_normal.png` | `gemini-nano-banana-3` | 2026-12-25 | `2496x1664` | RGBA | `219377210d1e4ec2ab624698de8750d2ed35e3b0f4efb1e6945e49054e9b3372` | **Used** — Ornate scrollwork hammered-copper lava-orange Left Flipper mirror-matched to `ctrl_flip_right_normal.png`. |
+| `molten_ctrl_flip_left_pressed_v2.png` | `molten_sugar_kingdom/ctrl_flip_left_pressed.png` | `gemini-nano-banana-3` | 2026-12-25 | `2496x1664` | RGBA | `eab23f70a476df41a8beed6d7a07d1d8db82586e338085852b9941d7b2c74231` | **Used** — Pixel-locked (`1.0000` outline IoU) glowing lava-orange pressed state of Molten Left Flipper (zero vertical shift). |
+| `molten_ctrl_flip_right_pressed_v2.png` | `molten_sugar_kingdom/ctrl_flip_right_pressed.png` | `gemini-nano-banana-3` | 2026-12-25 | `2496x1664` | RGBA | `6d466fb6e2c8213378bcbc6649014152fbc246a7bcfd42a1780dd4b626f0acac` | **Used** — Pixel-locked (`1.0000` outline IoU) blazing hot berry-pink pressed state of Molten Right Flipper (preserves berry-pink identity). |
+
 ### Flight Academy Sculpted Gameplay HUD & `BUMP` Control (`interface/menus/flight_academy/`)
 
 | Master (`interface/menus/flight_academy/`) | Model | Size | Mode | SHA-256 (prefix) | Status / Notes |

@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "5.15",
+  "schemaVersion": "5.16",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
     "description": "Applies to ALL 12 reference devices AND arbitrary intermediate iPad Stage Manager / Split View / Slide Over window sizes.",
     "modeSelection": [
       "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + native-aspect side backbox + exported Mac key legend plate & text specs, keyboard controls).",
-      "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 640 pt: use `landscape_side_panel` (table = 98% usable height, adaptive left thumb wing + native-aspect right backbox with clean matte lower control bay strictly above right flipper/nudge & non-overlapping launch/pause, ZERO playfield overlap).",
-      "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 64-72 pt top bar on full iPads / 48-60 pt on compact square windows, maximized playfield with 2 pt breathing gap above 88-94 pt [72 pt compact] single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
+      "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt: use `landscape_side_panel` (table = 98% usable height, vertical matte side pod `hud_deck_side.png` behind left-wing controls + native-aspect right backbox with clean matte lower bay strictly above right flipper/nudge, >= 10.5 pt readout floor, ZERO playfield overlap).",
+      "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 56-72 pt top bar on full iPads & compact 640-799 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
       "4. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
       "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap)."
     ],
@@ -72,20 +72,33 @@
       ]
     },
     "hudDeckPlacementRule": {
-      "assetKey": "tableSkins.<tableId>.hudDeck",
+      "assetKey": "tableSkins.<tableId>.hudDeck (upright modes) / tableSkins.<tableId>.hudSideDeck (landscape_side_panel, also written directly as layout.hudDeck.asset)",
       "appliesToModes": [
         "portrait_docked",
         "portrait_compact_docked",
-        "ipad_portrait_docked"
+        "ipad_portrait_docked",
+        "landscape_side_panel"
       ],
-      "drawOrder": "Directly behind the 5 single-row gameplay buttons (flip_left, nudge_left, launch, nudge_right, flip_right), strictly enclosing all 5 buttons' visible artwork, strictly inside [playfieldBottom + 2 pt, usableBottom], and ZERO overlap with playfieldRectPt.",
-      "fitMode": "stretch_safe_flat_tray",
+      "drawOrder": "Directly behind gameplay buttons (5 single-row bottom controls on upright modes; left-wing flip_left + nudge_left stack on landscape_side_panel), strictly enclosing button artwork and ZERO overlap with playfieldRectPt.",
+      "fitMode": "stretch_safe_flat_tray (upright) / nine_slice (landscape_side_panel)",
       "nineSliceInsetsPx": [
         64,
         36,
         64,
         36
       ],
+      "landscape_side_panel": {
+        "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 800 pt (e.g. opened Duo Inner, iPad landscape, wide resizable iPad windows)",
+        "assetKey": "tableSkins.<tableId>.hudSideDeck",
+        "nineSliceInsetsPx": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "widthRule": "min(leftWingWidth - 8 pt, flipWidth + 24 pt) centered on left flipper/nudge column inside [usableLeft + 4 pt, playfieldLeft - 4 pt]",
+        "verticalRule": "Spans [max(usableTop + 4 pt, nudgeTop - 12 pt), min(usableBottom - 4 pt, flipBottom + 14 pt)] strictly behind left-wing flip_left + nudge_left"
+      },
       "portrait_docked": {
         "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight >= 720 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
         "widthRule": "usableWidth on phones (edge-to-edge); min(usableWidth - 16 pt, buttonSpanWidth + 60 pt) centered on iPad Split View",
@@ -111,10 +124,10 @@
       "summary": "Guarantees 0.0 pt screen-edge clipping (even on 375x812, 430x932, and safeBottom == 0 home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield/touch overlap across every table skin, unlisted phone, and resizable iPad window >= 500x600.",
       "flipperHeightCapFormula": "fl_w = min(fl_w_pref, fl_tw - 2.0, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
       "fitSingleRowRule": "If 2*fl_tw + 2*nd_tw + ln_tw + 4*gap > dockWidth, trim gap down to 1.5 pt, then launch down to 48 pt, then nudge down to 44 pt, then flipper touch width evenly to (dockWidth - 2*nd_tw - ln_tw - 4*gap)/2 so the 5-button row NEVER overflows left or right screen edges.",
-      "landscapeMinWidthPt": 640.0,
-      "landscapeSidePanelRule": "Use landscape_side_panel only when usableWidth / usableHeight >= 1.05 AND usableWidth >= 640 pt (smaller square windows use ipad_portrait_docked). Cap hudPanel height strictly above right-side flipper/nudge controls, fit launch/pause diameters inside the lower matte bay (<= panelH*0.112 / 0.100), and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt so launch and pause never overlap in short wide windows.",
+      "landscapeMinWidthPt": 800.0,
+      "landscapeSidePanelRule": "Use landscape_side_panel only when usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt (smaller 640-799 pt windows use ipad_portrait_docked with its generous 56-64 pt top score bar so no readout shrinks below 10.5 pt). On landscape_side_panel draw the vertical matte control pod (`tableSkins.<tableId>.hudSideDeck` via `hudDeck`) behind left-wing flip_left + nudge_left, cap hudPanel height strictly above right-side flipper/nudge controls, enforce >= 11.5 pt modeLine & >= 10.5 pt missionLine floors, fit launch/pause diameters inside the lower matte bay (<= panelH*0.112 / 0.100), and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
       "ipad_portrait_docked": {
-        "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (or compact iPad window with usableWidth < 640 pt)",
+        "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (or compact iPad window with usableWidth < 800 pt)",
         "scoreBarSizePt": {
           "usableWidthGe960": {
             "widthPt": 760.0,
@@ -130,8 +143,8 @@
           }
         },
         "dockHeightPt": {
-          "usableWidthGe960": 94.0,
-          "dockWidthGe580": 88.0,
+          "usableWidthGe960AndHeightGe800": 94.0,
+          "dockWidthGe580AndHeightGe720": 88.0,
           "else": 72.0
         },
         "playfieldGapBelowPt": 2.0,
@@ -579,6 +592,7 @@
             0.418
           ],
           "heightNorm": 0.032,
+          "minHeightPt": 12.0,
           "maxWidthNorm": 0.46,
           "align": "center",
           "colorRgb": [
@@ -601,6 +615,7 @@
             0.566
           ],
           "heightNorm": 0.026,
+          "minHeightPt": 11.5,
           "maxWidthNorm": 0.48,
           "align": "center",
           "colorRgb": [
@@ -623,6 +638,7 @@
             0.68
           ],
           "heightNorm": 0.023,
+          "minHeightPt": 10.5,
           "maxWidthNorm": 0.48,
           "align": "center",
           "colorRgb": [
@@ -968,6 +984,7 @@
           "pressed": "export/ctrl_bump_pressed.png"
         }
       },
+      "hudSideDeck": "export/molten_sugar_kingdom/hud_deck_side.png",
       "hudKeyPlate": "export/molten_sugar_kingdom/hud_key_plate.png",
       "stripBaysNorm": {
         "score": [
@@ -1113,6 +1130,7 @@
             0.425
           ],
           "heightNorm": 0.028,
+          "minHeightPt": 12.0,
           "maxWidthNorm": 0.46,
           "align": "center",
           "colorRgb": [
@@ -1135,6 +1153,7 @@
             0.625
           ],
           "heightNorm": 0.025,
+          "minHeightPt": 11.5,
           "maxWidthNorm": 0.46,
           "align": "center",
           "colorRgb": [
@@ -1157,6 +1176,7 @@
             0.735
           ],
           "heightNorm": 0.021,
+          "minHeightPt": 10.5,
           "maxWidthNorm": 0.46,
           "align": "center",
           "colorRgb": [
@@ -3224,6 +3244,29 @@
                 51.84
               ]
             }
+          },
+          "hudDeck": {
+            "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
+            "rectPx": [
+              12,
+              1431,
+              444,
+              564
+            ],
+            "rectPt": [
+              4.0,
+              477.0,
+              148.0,
+              188.0
+            ],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "sourceWidthPx": 900
           }
         },
         "ipad_11_portrait": {
@@ -3981,6 +4024,29 @@
                 61.04
               ]
             }
+          },
+          "hudDeck": {
+            "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
+            "rectPx": [
+              14,
+              1227,
+              332,
+              393
+            ],
+            "rectPt": [
+              7.0,
+              613.5,
+              166.0,
+              196.5
+            ],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "sourceWidthPx": 900
           }
         },
         "ipad_13_portrait": {
@@ -4738,6 +4804,29 @@
                 63.0
               ]
             }
+          },
+          "hudDeck": {
+            "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
+            "rectPx": [
+              14,
+              1607,
+              332,
+              393
+            ],
+            "rectPt": [
+              7.0,
+              803.5,
+              166.0,
+              196.5
+            ],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "sourceWidthPx": 900
           }
         },
         "ipad_split_view": {
@@ -5604,6 +5693,7 @@
           "pressed": "export/ctrl_bump_pressed.png"
         }
       },
+      "hudSideDeck": "export/neon_monster_jam/hud_deck_side.png",
       "hudKeyPlate": "export/neon_monster_jam/hud_key_plate.png",
       "stripBaysNorm": {
         "score": [
@@ -5749,6 +5839,7 @@
             0.412
           ],
           "heightNorm": 0.025,
+          "minHeightPt": 12.0,
           "maxWidthNorm": 0.44,
           "align": "center",
           "colorRgb": [
@@ -5771,6 +5862,7 @@
             0.608
           ],
           "heightNorm": 0.022,
+          "minHeightPt": 11.5,
           "maxWidthNorm": 0.42,
           "align": "center",
           "colorRgb": [
@@ -5793,6 +5885,7 @@
             0.678
           ],
           "heightNorm": 0.019,
+          "minHeightPt": 10.5,
           "maxWidthNorm": 0.42,
           "align": "center",
           "colorRgb": [
@@ -7683,18 +7776,18 @@
                 ],
                 "rectPx": [
                   2142,
-                  929,
+                  928,
                   277,
                   34
                 ],
                 "rectPt": [
                   713.96,
-                  309.54,
+                  309.38,
                   92.43,
-                  11.19
+                  11.5
                 ],
                 "fontSizePx": 34,
-                "fontSizePt": 11.19,
+                "fontSizePt": 11.5,
                 "maxWidthPx": 277,
                 "maxWidthPt": 92.43,
                 "align": "center",
@@ -7724,18 +7817,18 @@
                 ],
                 "rectPx": [
                   2142,
-                  1038,
+                  1036,
                   277,
-                  29
+                  32
                 ],
                 "rectPt": [
                   713.96,
-                  345.89,
+                  345.47,
                   92.43,
-                  9.66
+                  10.5
                 ],
-                "fontSizePx": 29,
-                "fontSizePt": 9.66,
+                "fontSizePx": 32,
+                "fontSizePt": 10.5,
                 "maxWidthPx": 277,
                 "maxWidthPt": 92.43,
                 "align": "center",
@@ -7892,6 +7985,29 @@
                 48.32
               ]
             }
+          },
+          "hudDeck": {
+            "asset": "export/neon_monster_jam/hud_deck_side.png",
+            "rectPx": [
+              27,
+              1461,
+              486,
+              534
+            ],
+            "rectPt": [
+              9.0,
+              487.0,
+              162.0,
+              178.0
+            ],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "sourceWidthPx": 900
           }
         },
         "ipad_11_portrait": {
@@ -8681,6 +8797,29 @@
                 56.87
               ]
             }
+          },
+          "hudDeck": {
+            "asset": "export/neon_monster_jam/hud_deck_side.png",
+            "rectPx": [
+              14,
+              1248,
+              332,
+              372
+            ],
+            "rectPt": [
+              7.0,
+              624.0,
+              166.0,
+              186.0
+            ],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "sourceWidthPx": 900
           }
         },
         "ipad_13_portrait": {
@@ -9470,6 +9609,29 @@
                 63.0
               ]
             }
+          },
+          "hudDeck": {
+            "asset": "export/neon_monster_jam/hud_deck_side.png",
+            "rectPx": [
+              14,
+              1628,
+              332,
+              372
+            ],
+            "rectPt": [
+              7.0,
+              814.0,
+              166.0,
+              186.0
+            ],
+            "fitMode": "nine_slice",
+            "nineSliceInsetsPx": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "sourceWidthPx": 900
           }
         },
         "ipad_split_view": {
@@ -12383,6 +12545,29 @@
             51.84
           ]
         }
+      },
+      "hudDeck": {
+        "asset": "export/abyss_carnival/hud_deck_side.png",
+        "rectPx": [
+          19,
+          1468,
+          486,
+          527
+        ],
+        "rectPt": [
+          6.33,
+          489.33,
+          162.0,
+          175.67
+        ],
+        "fitMode": "nine_slice",
+        "nineSliceInsetsPx": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "sourceWidthPx": 900
       }
     },
     "ipad_11_portrait": {
@@ -13172,6 +13357,29 @@
             61.04
           ]
         }
+      },
+      "hudDeck": {
+        "asset": "export/abyss_carnival/hud_deck_side.png",
+        "rectPx": [
+          14,
+          1253,
+          332,
+          367
+        ],
+        "rectPt": [
+          7.0,
+          626.5,
+          166.0,
+          183.5
+        ],
+        "fitMode": "nine_slice",
+        "nineSliceInsetsPx": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "sourceWidthPx": 900
       }
     },
     "ipad_13_portrait": {
@@ -13961,6 +14169,29 @@
             63.0
           ]
         }
+      },
+      "hudDeck": {
+        "asset": "export/abyss_carnival/hud_deck_side.png",
+        "rectPx": [
+          14,
+          1633,
+          332,
+          367
+        ],
+        "rectPt": [
+          7.0,
+          816.5,
+          166.0,
+          183.5
+        ],
+        "fitMode": "nine_slice",
+        "nineSliceInsetsPx": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "sourceWidthPx": 900
       }
     },
     "ipad_split_view": {
@@ -22082,13 +22313,13 @@
             "drawRectPt": [
               0.0,
               570.46,
-              138.43,
+              110.0,
               96.54
             ],
             "drawRectPx": [
               0,
               1141,
-              277,
+              220,
               193
             ],
             "textSlots": [],
@@ -22098,114 +22329,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                110.0,
-                609.0,
-                28.43,
-                52.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                220,
-                1218,
-                57,
-                104
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                222,
-                1220,
-                96,
-                100
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  108.5,
-                  609.0,
-                  1.5,
-                  52.0
-                ],
-                "p0Pt": [
-                  109.25,
-                  609.0
-                ],
-                "p1Pt": [
-                  109.25,
-                  661.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  110.0,
-                  607.5,
-                  28.43,
-                  1.5
-                ],
-                "p0Pt": [
-                  110.0,
-                  608.25
-                ],
-                "p1Pt": [
-                  138.43,
-                  608.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  110.0,
-                  661.0,
-                  28.43,
-                  1.5
-                ],
-                "p0Pt": [
-                  110.0,
-                  661.75
-                ],
-                "p1Pt": [
-                  138.43,
-                  661.75
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -22223,7 +22358,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  112.0,
+                  611.0,
+                  46.0,
+                  48.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -22232,15 +22387,15 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              236.57,
+              265.0,
               570.46,
-              138.43,
+              110.0,
               96.54
             ],
             "drawRectPx": [
-              473,
+              530,
               1141,
-              277,
+              220,
               193
             ],
             "textSlots": [],
@@ -22250,114 +22405,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                236.57,
-                609.0,
-                28.43,
-                52.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                473,
-                1218,
-                57,
-                104
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                432,
-                1220,
-                96,
-                100
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  265.0,
-                  609.0,
-                  1.5,
-                  52.0
-                ],
-                "p0Pt": [
-                  265.75,
-                  609.0
-                ],
-                "p1Pt": [
-                  265.75,
-                  661.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  236.57,
-                  607.5,
-                  28.43,
-                  1.5
-                ],
-                "p0Pt": [
-                  236.57,
-                  608.25
-                ],
-                "p1Pt": [
-                  265.0,
-                  608.25
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  236.57,
-                  661.0,
-                  28.43,
-                  1.5
-                ],
-                "p0Pt": [
-                  236.57,
-                  661.75
-                ],
-                "p1Pt": [
-                  265.0,
-                  661.75
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -22375,7 +22434,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  217.0,
+                  611.0,
+                  46.0,
+                  48.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -22583,13 +22662,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               135.0,
               635.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_nudge_r",
@@ -22637,13 +22715,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               240.0,
               635.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_left_flip",
@@ -34375,13 +34452,13 @@
             "drawRectPt": [
               0.0,
               697.46,
-              140.09,
+              114.08,
               120.54
             ],
             "drawRectPx": [
               0,
               2092,
-              420,
+              342,
               362
             ],
             "textSlots": [],
@@ -34391,114 +34468,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                114.08,
-                735.75,
-                26.01,
-                52.5
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                342,
-                2207,
-                78,
-                158
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                345,
-                2210,
-                152,
-                152
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  112.58,
-                  735.75,
-                  1.5,
-                  52.5
-                ],
-                "p0Pt": [
-                  113.33,
-                  735.75
-                ],
-                "p1Pt": [
-                  113.33,
-                  788.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  114.08,
-                  734.25,
-                  26.01,
-                  1.5
-                ],
-                "p0Pt": [
-                  114.08,
-                  735.0
-                ],
-                "p1Pt": [
-                  140.09,
-                  735.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  114.08,
-                  788.25,
-                  26.01,
-                  1.5
-                ],
-                "p0Pt": [
-                  114.08,
-                  789.0
-                ],
-                "p1Pt": [
-                  140.09,
-                  789.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -34516,7 +34497,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  116.08,
+                  737.75,
+                  48.5,
+                  48.5
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -34525,15 +34526,15 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              253.24,
+              278.92,
               697.46,
-              139.76,
+              114.08,
               120.54
             ],
             "drawRectPx": [
-              760,
+              837,
               2092,
-              419,
+              342,
               362
             ],
             "textSlots": [],
@@ -34543,114 +34544,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                253.24,
-                735.75,
-                25.68,
-                52.5
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                760,
-                2207,
-                77,
-                158
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                682,
-                2210,
-                152,
-                152
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  278.92,
-                  735.75,
-                  1.5,
-                  52.5
-                ],
-                "p0Pt": [
-                  279.67,
-                  735.75
-                ],
-                "p1Pt": [
-                  279.67,
-                  788.25
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  253.24,
-                  734.25,
-                  25.68,
-                  1.5
-                ],
-                "p0Pt": [
-                  253.24,
-                  735.0
-                ],
-                "p1Pt": [
-                  278.92,
-                  735.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  253.24,
-                  788.25,
-                  25.68,
-                  1.5
-                ],
-                "p0Pt": [
-                  253.24,
-                  789.0
-                ],
-                "p1Pt": [
-                  278.92,
-                  789.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -34668,7 +34573,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  228.42,
+                  737.75,
+                  48.5,
+                  48.5
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -34876,13 +34801,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               140.33,
               762.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_nudge_r",
@@ -34930,13 +34854,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               252.67,
               762.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_left_flip",
@@ -46663,13 +46586,13 @@
             "drawRectPt": [
               0.0,
               716.68,
-              141.86,
+              116.0,
               123.32
             ],
             "drawRectPx": [
               0,
               2150,
-              426,
+              348,
               370
             ],
             "textSlots": [],
@@ -46679,114 +46602,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                116.0,
-                755.0,
-                25.86,
-                54.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                348,
-                2265,
-                78,
-                162
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                351,
-                2268,
-                156,
-                156
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  114.5,
-                  755.0,
-                  1.5,
-                  54.0
-                ],
-                "p0Pt": [
-                  115.25,
-                  755.0
-                ],
-                "p1Pt": [
-                  115.25,
-                  809.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  116.0,
-                  753.5,
-                  25.86,
-                  1.5
-                ],
-                "p0Pt": [
-                  116.0,
-                  754.25
-                ],
-                "p1Pt": [
-                  141.86,
-                  754.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  116.0,
-                  809.0,
-                  25.86,
-                  1.5
-                ],
-                "p0Pt": [
-                  116.0,
-                  809.75
-                ],
-                "p1Pt": [
-                  141.86,
-                  809.75
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -46804,7 +46631,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  118.0,
+                  757.0,
+                  50.0,
+                  50.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -46813,15 +46660,15 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              260.14,
+              286.0,
               716.68,
-              141.86,
+              116.0,
               123.32
             ],
             "drawRectPx": [
-              780,
+              858,
               2150,
-              426,
+              348,
               370
             ],
             "textSlots": [],
@@ -46831,114 +46678,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                260.14,
-                755.0,
-                25.86,
-                54.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                780,
-                2265,
-                78,
-                162
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                699,
-                2268,
-                156,
-                156
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  286.0,
-                  755.0,
-                  1.5,
-                  54.0
-                ],
-                "p0Pt": [
-                  286.75,
-                  755.0
-                ],
-                "p1Pt": [
-                  286.75,
-                  809.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  260.14,
-                  753.5,
-                  25.86,
-                  1.5
-                ],
-                "p0Pt": [
-                  260.14,
-                  754.25
-                ],
-                "p1Pt": [
-                  286.0,
-                  754.25
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  260.14,
-                  809.0,
-                  25.86,
-                  1.5
-                ],
-                "p0Pt": [
-                  260.14,
-                  809.75
-                ],
-                "p1Pt": [
-                  286.0,
-                  809.75
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -46956,7 +46707,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  234.0,
+                  757.0,
+                  50.0,
+                  50.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -47164,13 +46935,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               143.0,
               782.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_nudge_r",
@@ -47218,13 +46988,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               259.0,
               782.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_left_flip",
@@ -58951,13 +58720,13 @@
             "drawRectPt": [
               0.0,
               784.0,
-              152.49,
+              127.0,
               138.0
             ],
             "drawRectPx": [
               0,
               2352,
-              457,
+              381,
               414
             ],
             "textSlots": [],
@@ -58967,114 +58736,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                127.0,
-                825.0,
-                25.49,
-                58.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                381,
-                2475,
-                76,
-                174
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                384,
-                2478,
-                168,
-                168
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  125.5,
-                  825.0,
-                  1.5,
-                  58.0
-                ],
-                "p0Pt": [
-                  126.25,
-                  825.0
-                ],
-                "p1Pt": [
-                  126.25,
-                  883.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  127.0,
-                  823.5,
-                  25.49,
-                  1.5
-                ],
-                "p0Pt": [
-                  127.0,
-                  824.25
-                ],
-                "p1Pt": [
-                  152.49,
-                  824.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  127.0,
-                  883.0,
-                  25.49,
-                  1.5
-                ],
-                "p0Pt": [
-                  127.0,
-                  883.75
-                ],
-                "p1Pt": [
-                  152.49,
-                  883.75
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -59092,7 +58765,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  129.0,
+                  827.0,
+                  54.0,
+                  54.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -59101,15 +58794,15 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              287.51,
+              313.0,
               784.0,
-              152.49,
+              127.0,
               138.0
             ],
             "drawRectPx": [
-              863,
+              939,
               2352,
-              457,
+              381,
               414
             ],
             "textSlots": [],
@@ -59119,114 +58812,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                287.51,
-                825.0,
-                25.49,
-                58.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                863,
-                2475,
-                76,
-                174
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                768,
-                2478,
-                168,
-                168
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  313.0,
-                  825.0,
-                  1.5,
-                  58.0
-                ],
-                "p0Pt": [
-                  313.75,
-                  825.0
-                ],
-                "p1Pt": [
-                  313.75,
-                  883.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  287.51,
-                  823.5,
-                  25.49,
-                  1.5
-                ],
-                "p0Pt": [
-                  287.51,
-                  824.25
-                ],
-                "p1Pt": [
-                  313.0,
-                  824.25
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  287.51,
-                  883.0,
-                  25.49,
-                  1.5
-                ],
-                "p0Pt": [
-                  287.51,
-                  883.75
-                ],
-                "p1Pt": [
-                  313.0,
-                  883.75
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -59244,7 +58841,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  257.0,
+                  827.0,
+                  54.0,
+                  54.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -59452,13 +59069,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               156.0,
               854.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_nudge_r",
@@ -59506,13 +59122,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               284.0,
               854.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_left_flip",
@@ -71239,13 +70854,13 @@
             "drawRectPt": [
               0.0,
               545.9,
-              142.3,
+              113.67,
               98.1
             ],
             "drawRectPx": [
               0,
               1638,
-              427,
+              341,
               294
             ],
             "textSlots": [],
@@ -71255,114 +70870,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                113.67,
-                586.0,
-                28.63,
-                52.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                341,
-                1758,
-                86,
-                156
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                344,
-                1761,
-                144,
-                150
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  112.17,
-                  586.0,
-                  1.5,
-                  52.0
-                ],
-                "p0Pt": [
-                  112.92,
-                  586.0
-                ],
-                "p1Pt": [
-                  112.92,
-                  638.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  113.67,
-                  584.5,
-                  28.63,
-                  1.5
-                ],
-                "p0Pt": [
-                  113.67,
-                  585.25
-                ],
-                "p1Pt": [
-                  142.3,
-                  585.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  113.67,
-                  638.0,
-                  28.63,
-                  1.5
-                ],
-                "p0Pt": [
-                  113.67,
-                  638.75
-                ],
-                "p1Pt": [
-                  142.3,
-                  638.75
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -71380,7 +70899,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  115.67,
+                  588.0,
+                  46.0,
+                  48.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -71389,15 +70928,15 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              239.7,
+              268.33,
               545.9,
-              142.3,
+              113.67,
               98.1
             ],
             "drawRectPx": [
-              719,
+              805,
               1638,
-              427,
+              341,
               294
             ],
             "textSlots": [],
@@ -71407,114 +70946,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                239.7,
-                586.0,
-                28.63,
-                52.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                719,
-                1758,
-                86,
-                156
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                658,
-                1761,
-                144,
-                150
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  268.33,
-                  586.0,
-                  1.5,
-                  52.0
-                ],
-                "p0Pt": [
-                  269.08,
-                  586.0
-                ],
-                "p1Pt": [
-                  269.08,
-                  638.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  239.7,
-                  584.5,
-                  28.63,
-                  1.5
-                ],
-                "p0Pt": [
-                  239.7,
-                  585.25
-                ],
-                "p1Pt": [
-                  268.33,
-                  585.25
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  239.7,
-                  638.0,
-                  28.63,
-                  1.5
-                ],
-                "p0Pt": [
-                  239.7,
-                  638.75
-                ],
-                "p1Pt": [
-                  268.33,
-                  638.75
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -71532,7 +70975,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  220.33,
+                  588.0,
+                  46.0,
+                  48.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -71740,13 +71203,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               138.67,
               612.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_nudge_r",
@@ -71794,13 +71256,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               243.33,
               612.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_left_flip",
@@ -83563,15 +83024,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               0.0,
-              541.96,
+              566.5,
               186.72,
-              127.04
+              102.5
             ],
             "drawRectPx": [
               0,
-              1626,
+              1700,
               560,
-              381
+              308
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -83580,114 +83041,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                53.5,
-                541.96,
-                67.67,
-                23.54
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                160,
-                1626,
-                203,
-                71
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                164,
-                1496,
-                197,
-                197
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  52.0,
-                  541.96,
-                  1.5,
-                  23.54
-                ],
-                "p0Pt": [
-                  52.75,
-                  541.96
-                ],
-                "p1Pt": [
-                  52.75,
-                  565.5
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  121.17,
-                  541.96,
-                  1.5,
-                  23.54
-                ],
-                "p0Pt": [
-                  121.92,
-                  541.96
-                ],
-                "p1Pt": [
-                  121.92,
-                  565.5
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  53.5,
-                  565.5,
-                  67.67,
-                  1.5
-                ],
-                "p0Pt": [
-                  53.5,
-                  566.25
-                ],
-                "p1Pt": [
-                  121.17,
-                  566.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -83705,7 +83070,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  55.5,
+                  499.83,
+                  63.67,
+                  63.67
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -83732,7 +83117,7 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -83744,7 +83129,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  622.83,
+                  585.83,
+                  63.67,
+                  63.67
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  622.83,
+                  585.83,
+                  63.67,
+                  63.67
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "guide_header",
@@ -83798,13 +83222,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               194.72,
-              567.48,
+              579.75,
               206.0,
               76.0
             ],
             "drawRectPx": [
               584,
-              1702,
+              1739,
               618,
               228
             ],
@@ -83812,13 +83236,13 @@
               {
                 "rectPt": [
                   221.5,
-                  595.22,
+                  607.49,
                   152.44,
                   14.82
                 ],
                 "rectPx": [
                   664,
-                  1786,
+                  1822,
                   457,
                   44
                 ],
@@ -83839,13 +83263,13 @@
               {
                 "rectPt": [
                   221.5,
-                  611.18,
+                  623.45,
                   152.44,
                   14.82
                 ],
                 "rectPx": [
                   664,
-                  1834,
+                  1870,
                   457,
                   44
                 ],
@@ -83996,13 +83420,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               87.34,
               531.66
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_pause",
@@ -95705,7 +95128,7 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -95717,7 +95140,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  277.0,
+                  1085.0,
+                  56.0,
+                  90.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  277.0,
+                  1085.0,
+                  56.0,
+                  90.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "zone_right",
@@ -95742,7 +95204,7 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -95754,7 +95216,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  501.0,
+                  1085.0,
+                  56.0,
+                  90.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  501.0,
+                  1085.0,
+                  56.0,
+                  90.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "callout_pause",
@@ -107624,15 +107125,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               0.0,
-              680.25,
+              705.24,
               191.63,
-              133.75
+              108.76
             ],
             "drawRectPx": [
               0,
-              1361,
+              1410,
               383,
-              267
+              218
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -107641,114 +107142,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                55.26,
-                680.25,
-                69.48,
-                23.99
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                111,
-                1361,
-                139,
-                48
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                113,
-                1272,
-                135,
-                135
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  53.76,
-                  680.25,
-                  1.5,
-                  23.99
-                ],
-                "p0Pt": [
-                  54.51,
-                  680.25
-                ],
-                "p1Pt": [
-                  54.51,
-                  704.24
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  124.74,
-                  680.25,
-                  1.5,
-                  23.99
-                ],
-                "p0Pt": [
-                  125.49,
-                  680.25
-                ],
-                "p1Pt": [
-                  125.49,
-                  704.24
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  55.26,
-                  704.24,
-                  69.48,
-                  1.5
-                ],
-                "p0Pt": [
-                  55.26,
-                  704.99
-                ],
-                "p1Pt": [
-                  124.74,
-                  704.99
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -107766,7 +107171,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  57.26,
+                  636.76,
+                  65.48,
+                  65.48
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -107793,7 +107218,7 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -107805,7 +107230,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  707.26,
+                  724.76,
+                  65.48,
+                  65.48
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  707.26,
+                  724.76,
+                  65.48,
+                  65.48
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "guide_header",
@@ -107859,13 +107323,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               199.63,
-              705.13,
+              714.0,
               216.0,
               84.0
             ],
             "drawRectPx": [
               399,
-              1410,
+              1428,
               432,
               168
             ],
@@ -107873,13 +107337,13 @@
               {
                 "rectPt": [
                   227.71,
-                  735.79,
+                  744.66,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
                   455,
-                  1472,
+                  1489,
                   320,
                   33
                 ],
@@ -107900,13 +107364,13 @@
               {
                 "rectPt": [
                   227.71,
-                  753.43,
+                  762.3,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
                   455,
-                  1507,
+                  1525,
                   320,
                   33
                 ],
@@ -108057,13 +107521,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               90.0,
               669.5
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_pause",
@@ -119665,7 +119128,7 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -119677,7 +119140,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  356.0,
+                  1251.0,
+                  58.0,
+                  96.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  356.0,
+                  1251.0,
+                  58.0,
+                  96.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "zone_right",
@@ -119702,7 +119204,7 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -119714,7 +119216,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  610.0,
+                  1251.0,
+                  58.0,
+                  96.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  610.0,
+                  1251.0,
+                  58.0,
+                  96.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "callout_pause",
@@ -131584,15 +131125,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               0.0,
-              870.25,
+              895.24,
               191.63,
-              133.75
+              108.76
             ],
             "drawRectPx": [
               0,
-              1741,
+              1790,
               383,
-              267
+              218
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -131601,114 +131142,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                55.26,
-                870.25,
-                69.48,
-                23.99
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                111,
-                1741,
-                139,
-                48
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                113,
-                1652,
-                135,
-                135
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  53.76,
-                  870.25,
-                  1.5,
-                  23.99
-                ],
-                "p0Pt": [
-                  54.51,
-                  870.25
-                ],
-                "p1Pt": [
-                  54.51,
-                  894.24
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  124.74,
-                  870.25,
-                  1.5,
-                  23.99
-                ],
-                "p0Pt": [
-                  125.49,
-                  870.25
-                ],
-                "p1Pt": [
-                  125.49,
-                  894.24
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  55.26,
-                  894.24,
-                  69.48,
-                  1.5
-                ],
-                "p0Pt": [
-                  55.26,
-                  894.99
-                ],
-                "p1Pt": [
-                  124.74,
-                  894.99
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -131726,7 +131171,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  57.26,
+                  826.76,
+                  65.48,
+                  65.48
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -131753,7 +131218,7 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
@@ -131765,7 +131230,46 @@
             "zoneCutoutRectsPx": [],
             "zoneCutoutFullButtonRectsPx": [],
             "cutoutEdgeLinesPt": [],
-            "cutoutButtonFramesPt": []
+            "cutoutButtonFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  831.26,
+                  914.76,
+                  65.48,
+                  65.48
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  831.26,
+                  914.76,
+                  65.48,
+                  65.48
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
+              }
+            ]
           },
           {
             "id": "guide_header",
@@ -131819,13 +131323,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               199.63,
-              895.13,
+              904.0,
               216.0,
               84.0
             ],
             "drawRectPx": [
               399,
-              1790,
+              1808,
               432,
               168
             ],
@@ -131833,13 +131337,13 @@
               {
                 "rectPt": [
                   227.71,
-                  925.79,
+                  934.66,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
                   455,
-                  1852,
+                  1869,
                   320,
                   33
                 ],
@@ -131860,13 +131364,13 @@
               {
                 "rectPt": [
                   227.71,
-                  943.43,
+                  952.3,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
                   455,
-                  1887,
+                  1905,
                   320,
                   33
                 ],
@@ -132017,13 +131521,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               90.0,
               859.5
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_pause",
@@ -143681,13 +143184,13 @@
             "drawRectPt": [
               0.0,
               856.0,
-              186.16,
+              160.5,
               148.0
             ],
             "drawRectPx": [
               0,
               1712,
-              372,
+              321,
               296
             ],
             "textSlots": [],
@@ -143697,114 +143200,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                160.5,
-                897.0,
-                25.66,
-                58.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                321,
-                1794,
-                51,
-                116
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                323,
-                1796,
-                112,
-                112
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  159.0,
-                  897.0,
-                  1.5,
-                  58.0
-                ],
-                "p0Pt": [
-                  159.75,
-                  897.0
-                ],
-                "p1Pt": [
-                  159.75,
-                  955.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  160.5,
-                  895.5,
-                  25.66,
-                  1.5
-                ],
-                "p0Pt": [
-                  160.5,
-                  896.25
-                ],
-                "p1Pt": [
-                  186.16,
-                  896.25
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  160.5,
-                  955.0,
-                  25.66,
-                  1.5
-                ],
-                "p0Pt": [
-                  160.5,
-                  955.75
-                ],
-                "p1Pt": [
-                  186.16,
-                  955.75
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -143822,7 +143229,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  162.5,
+                  899.0,
+                  54.0,
+                  54.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -143831,15 +143258,15 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              320.84,
+              346.5,
               856.0,
-              186.16,
+              160.5,
               148.0
             ],
             "drawRectPx": [
-              642,
+              693,
               1712,
-              372,
+              321,
               296
             ],
             "textSlots": [],
@@ -143849,114 +143276,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                320.84,
-                897.0,
-                25.66,
-                58.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                642,
-                1794,
-                51,
-                116
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                579,
-                1796,
-                112,
-                112
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  346.5,
-                  897.0,
-                  1.5,
-                  58.0
-                ],
-                "p0Pt": [
-                  347.25,
-                  897.0
-                ],
-                "p1Pt": [
-                  347.25,
-                  955.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  320.84,
-                  895.5,
-                  25.66,
-                  1.5
-                ],
-                "p0Pt": [
-                  320.84,
-                  896.25
-                ],
-                "p1Pt": [
-                  346.5,
-                  896.25
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  320.84,
-                  955.0,
-                  25.66,
-                  1.5
-                ],
-                "p0Pt": [
-                  320.84,
-                  955.75
-                ],
-                "p1Pt": [
-                  346.5,
-                  955.75
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -143974,7 +143305,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  290.5,
+                  899.0,
+                  54.0,
+                  54.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -144182,13 +143533,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               189.5,
               926.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_nudge_r",
@@ -144236,13 +143586,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               317.5,
               926.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_left_flip",
@@ -155721,15 +155070,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               12.0,
-              856.0,
+              880.0,
               140.0,
-              92.0
+              68.0
             ],
             "drawRectPx": [
               12,
-              856,
+              880,
               140,
-              92
+              68
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -155738,114 +155087,18 @@
               1894
             ],
             "screenHalf": "left",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_left"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                25.0,
-                856.0,
-                54.0,
-                23.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                25,
-                856,
-                54,
-                23
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                26,
-                826,
-                52,
-                52
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  23.5,
-                  856.0,
-                  1.5,
-                  23.0
-                ],
-                "p0Pt": [
-                  24.25,
-                  856.0
-                ],
-                "p1Pt": [
-                  24.25,
-                  879.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  79.0,
-                  856.0,
-                  1.5,
-                  23.0
-                ],
-                "p0Pt": [
-                  79.75,
-                  856.0
-                ],
-                "p1Pt": [
-                  79.75,
-                  879.0
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  25.0,
-                  879.0,
-                  54.0,
-                  1.5
-                ],
-                "p0Pt": [
-                  25.0,
-                  879.75
-                ],
-                "p1Pt": [
-                  79.0,
-                  879.75
-                ],
-                "colorRgb": [
-                  110,
-                  245,
-                  255
-                ],
-                "colorHex": "#6EF5FF",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_left",
@@ -155863,7 +155116,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_left",
+                "rectPt": [
+                  27.0,
+                  827.0,
+                  50.0,
+                  50.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -155873,15 +155146,15 @@
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
               1128.0,
-              856.0,
+              880.0,
               140.0,
-              92.0
+              68.0
             ],
             "drawRectPx": [
               1128,
-              856,
+              880,
               140,
-              92
+              68
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -155890,114 +155163,18 @@
               1894
             ],
             "screenHalf": "right",
-            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_to_screen_edge_and_bottom_safe_area_excluding_button_cutouts",
+            "zoneRule": "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches",
             "nineSliceInsetsPx": [
               196,
               240,
               196,
               240
             ],
-            "zoneCutoutButtonIds": [
-              "nudge_right"
-            ],
-            "zoneCutoutRectsPt": [
-              [
-                1201.0,
-                856.0,
-                54.0,
-                23.0
-              ]
-            ],
-            "zoneCutoutRectsPx": [
-              [
-                1201,
-                856,
-                54,
-                23
-              ]
-            ],
-            "zoneCutoutFullButtonRectsPx": [
-              [
-                1202,
-                826,
-                52,
-                52
-              ]
-            ],
-            "cutoutEdgeLinesPt": [
-              {
-                "rectPt": [
-                  1199.5,
-                  856.0,
-                  1.5,
-                  23.0
-                ],
-                "p0Pt": [
-                  1200.25,
-                  856.0
-                ],
-                "p1Pt": [
-                  1200.25,
-                  879.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  1255.0,
-                  856.0,
-                  1.5,
-                  23.0
-                ],
-                "p0Pt": [
-                  1255.75,
-                  856.0
-                ],
-                "p1Pt": [
-                  1255.75,
-                  879.0
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              },
-              {
-                "rectPt": [
-                  1201.0,
-                  879.0,
-                  54.0,
-                  1.5
-                ],
-                "p0Pt": [
-                  1201.0,
-                  879.75
-                ],
-                "p1Pt": [
-                  1255.0,
-                  879.75
-                ],
-                "colorRgb": [
-                  255,
-                  135,
-                  235
-                ],
-                "colorHex": "#FF87EB",
-                "opacity": 0.92,
-                "widthPt": 1.5
-              }
-            ],
+            "zoneCutoutButtonIds": [],
+            "zoneCutoutRectsPt": [],
+            "zoneCutoutRectsPx": [],
+            "zoneCutoutFullButtonRectsPx": [],
+            "cutoutEdgeLinesPt": [],
             "cutoutButtonFramesPt": [
               {
                 "controlId": "nudge_right",
@@ -156015,7 +155192,27 @@
                 "colorHex": "#FFE078",
                 "opacity": 0.92,
                 "widthPt": 2.0,
-                "cornerRadiusPt": 6.0
+                "cornerRadiusPt": 7.0
+              }
+            ],
+            "buttonHighlightFramesPt": [
+              {
+                "controlId": "nudge_right",
+                "rectPt": [
+                  1203.0,
+                  827.0,
+                  50.0,
+                  50.0
+                ],
+                "colorRgb": [
+                  255,
+                  224,
+                  120
+                ],
+                "colorHex": "#FFE078",
+                "opacity": 0.92,
+                "widthPt": 2.0,
+                "cornerRadiusPt": 7.0
               }
             ]
           },
@@ -156150,13 +155347,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               1046.0,
-              766.0,
+              790.0,
               216.0,
               84.0
             ],
             "drawRectPx": [
               1046,
-              766,
+              790,
               216,
               84
             ],
@@ -156164,13 +155361,13 @@
               {
                 "rectPt": [
                   1074.08,
-                  796.66,
+                  820.66,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
                   1074,
-                  797,
+                  821,
                   160,
                   16
                 ],
@@ -156191,13 +155388,13 @@
               {
                 "rectPt": [
                   1074.08,
-                  814.3,
+                  838.3,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
                   1074,
-                  814,
+                  838,
                   160,
                   16
                 ],
@@ -156269,13 +155466,12 @@
               }
             ],
             "targetControlId": "nudge_left",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               52.0,
               852.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "callout_pause",
@@ -156429,13 +155625,12 @@
               }
             ],
             "targetControlId": "nudge_right",
-            "dedicatedButtonOutsideFlip": false,
+            "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               1228.0,
               852.0
-            ],
-            "excludedFromFlipZoneVisual": true
+            ]
           },
           {
             "id": "dismiss_prompt",
