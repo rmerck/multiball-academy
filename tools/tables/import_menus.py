@@ -90,7 +90,7 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("dimAlpha", "veil"), ("voiceOverLabel", "say"), ("stateLabels", "labels"),
                        ("xByPageCountPt", "xs"), ("rotationDegPerSec", "spin"),
                        ("innerNorm", "inner"), ("hasBakedBackglassTitle", "baked"),
-                       ("depthShadeRgb", "shade"), ("textTemplateSingle", "one")):
+                       ("depthShadeRgb", "shade"), ("textTemplateSingle", "one"), ("zoneCutoutRectsPt", "cut")):
         if key in e:
             out[short] = e[key]
     if "voiceOverLabelSingle" in e:
@@ -104,6 +104,15 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                                         *t["colorRgb"], t.get("textTemplate") or (i == 0 and e.get("textTemplate"))
                  or t["sampleText"], t["lineHeightPt"]]
                 for i, t in enumerate(e["textSlots"])]
+    if e.get("textTemplate") == "{desktopKeysBarByTableCount}":
+        # The footer's keys, for several tables and for one.
+        out["t"][0][-2] = e["desktopKeysBarMultiTable"]
+        out["one"] = e["desktopKeysBarSingleTable"]
+    if "textLine2FromPauseSingle" in e:
+        # The second line of How to Play's keys: several tables, then from the
+        # pause with one table and with several.
+        out["two"] = [e["textLine2MultiTable"], e["textLine2FromPauseSingle"],
+                      e["textLine2FromPauseMulti"]]
     return out
 
 
@@ -140,6 +149,13 @@ def main() -> int:
                      *bar["scrollViewportRectPt"], bar["edgeFadeWidthPt"], bar["minTabWidthPt"],
                      bar["tabGapPt"]])
                 compact[name]["say"] = [bar["stepperPrevVoiceOver"], bar["stepperNextVoiceOver"]]
+        # Where the main page's card and ribbons stand with one table.
+        solo = ui["modularTableScaling"]["carousel"]["N_equals_1"]["soloLayoutByDevicePt"][device]
+        for name in [n for n in compact if n.startswith(("title", "table_select"))]:
+            compact[name]["solo"] = [
+                rounded(solo[key]) if key in solo else []
+                for key in ("cardHeroRectPt", "tableMetaBarRectPt", "tableBestScoreRectPt",
+                            "savedGameBadgeRectPt")]
         text = json.dumps(compact, separators=(",", ":"))
         assert len(text) < 1 << 20, device
         (out / f"{device}.json").write_text(text)

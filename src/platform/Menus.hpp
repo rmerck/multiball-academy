@@ -249,7 +249,7 @@ class Menus {
                                                      float width);
   // The licence text as the pages of the current screen's bay.
   [[nodiscard]] const std::vector<std::string>& licencePages() const;
-  [[nodiscard]] screen::Rect soloHero(const screen::Rect& r) const;
+  void placeSolo();
   [[nodiscard]] bool listed(const View& view, const pack::MenuElement& e) const;
   bool dismissError();
   static void ring(SDL_Renderer* renderer, const SDL_FRect& jewel, float stroke, float alpha);

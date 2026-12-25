@@ -279,6 +279,7 @@ class AbyssCarnival final : public TableScript {
   int ferrisStarts_ = 0;
 
   bool showdown_ = false;
+  bool showdownLit_ = false;  // Qualified: the booth starts it.
   bool showdownPlayed_ = false;
   double postUpUntil_ = 0.0;
 
@@ -363,6 +364,7 @@ void AbyssCarnival::archive(Archive& a) {
   a(addedBall_);
   a(ferrisStarts_);
   a(showdown_);
+  a(showdownLit_);
   a(showdownPlayed_);
   a(postUpUntil_);
   a(wizardLit_);
@@ -958,8 +960,7 @@ void AbyssCarnival::booth(PackGame& game) {
     startWizard(game);
     return;
   }
-  if (!showdownPlayed_ && modeCount_ >= 3 && mawStarts_ + ferrisStarts_ >= 1 &&
-      !game.multiball()) {
+  if (showdownLit_ && !showdownPlayed_ && !game.multiball()) {
     startShowdown(game);
     return;
   }
@@ -1290,6 +1291,11 @@ void AbyssCarnival::step(PackGame& game) {
   if (wizard_ && wizardSupers_ < 2 && now >= wizardEnds_) {
     endWizard(game);
   }
+  // Kept once earned: lighting the Finale starts the multiballs' count again.
+  if (!showdownLit_ && modeCount_ >= 3 && mawStarts_ + ferrisStarts_ >= 1 && !game.multiball()) {
+    showdownLit_ = true;
+    tell(game, "multiball:showdown_lit");
+  }
   if (std::ranges::all_of(played_, [](bool b) { return b; }) && mawStarts_ > 0 &&
       ferrisStarts_ > 0 && !wizard_) {
     wizardLit_ = true;
@@ -1405,12 +1411,15 @@ void AbyssCarnival::paint(PackGame& game) {
   // The style is for the lamp while it blinks; a solid one keeps its own.
   // In a multiball only the jackpots blaze: the other dots glow, steady.
   const bool multi = game.multiball() || wizard_;
-  const auto lamp = [&game, multi](std::string_view id, bool on, bool blink = false,
+  const auto lamp = [this, &game, multi](std::string_view id, bool on, bool blink = false,
                                    const LampStyle& blinking = {}, bool jackpotShot = false) {
     const bool arrow = id.ends_with("_arrow");
     const bool dim =
         multi && !id.starts_with("lamp_roll_skill_") && !(arrow && jackpotShot) &&
-        std::ranges::any_of(kAmbient, [id](std::string_view p) { return id.starts_with(p); });
+        (std::ranges::any_of(kAmbient, [id](std::string_view p) { return id.starts_with(p); }) ||
+         // A multiball's own locks or pods stay bright.
+         (id.starts_with("lamp_lock_") && !mawBall_) ||
+         (id.starts_with("lamp_ferris_pod_") && !ferrisBall_));
     game.setLamp(id, on ? (blink && !dim ? 2 : 1) : 0);
     LampStyle look = on && blink && !dim ? blinking : LampStyle{};
     look.level = dim ? kUnfocused : 1.0F;
@@ -1487,7 +1496,8 @@ void AbyssCarnival::paint(PackGame& game) {
   for (int i = 1; i <= 3; ++i) {
     // The next lock blinks while the mouth is open for it.
     const bool next = jawOpen_ && !game.multiball() && !wizard_ && i == locks_ + 1;
-    lamp(numbered("lamp_lock_", i), locks_ >= i || next, next, style(game, kSlowHz, "magenta"));
+    lamp(numbered("lamp_lock_", i), mawBall_ || locks_ >= i || next, next,
+         style(game, kSlowHz, "magenta"));
   }
   for (std::size_t i = 0; i < kJaw.size(); ++i) {
     static constexpr std::array<const char*, 3> kJawLamps{
@@ -1520,9 +1530,10 @@ void AbyssCarnival::paint(PackGame& game) {
        style(game, kFastHz, "gold"));
   lamp("lamp_upper_flip_lit", abyssLit || now < upperFlipUntil_);
   lamp("lamp_hurry_up_left", running(game, Surge), true, style(game, kFastHz, "lime"));
-  // The booth's lamp, in the order the booth gives things: the Finale or an
-  // extra ball, then a prize, then a mode.
-  const bool big = wizardLit_ || extraBallLit_ || (grand_ == 2 && now < comboEnds_);
+  // The booth's lamp, in the order the booth gives things: the Finale, the
+  // Showdown (ready or running) or an extra ball, then a prize, then a mode.
+  const bool showdown = showdown_ || (showdownLit_ && !showdownPlayed_);
+  const bool big = wizardLit_ || showdown || extraBallLit_ || (grand_ == 2 && now < comboEnds_);
   lamp("lamp_mystery_lit", big || mysteryReady_ || modeReady_, true,
        big             ? style(game, kFastHz, "gold")
        : mysteryReady_ ? style(game, multi ? kFastHz : kPulseHz, "magenta", true)

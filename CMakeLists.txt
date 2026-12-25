@@ -497,7 +497,9 @@ if(PINBALL_MACOS)
   # with the executable inside under the same name: the Dock, the menu bar
   # and Activity Monitor all take their label from one or the other. The
   # CMake target is still called pinball.
-  set(PINBALL_ICON ${CMAKE_SOURCE_DIR}/packaging/macos/AppIcon.icns)
+  # Both compiled from packaging/AppIcon.icon (tools/make_icns.sh).
+  set(PINBALL_ICON ${CMAKE_SOURCE_DIR}/packaging/macos/AppIcon.icns
+      ${CMAKE_SOURCE_DIR}/packaging/macos/Assets.car)
   add_executable(pinball MACOSX_BUNDLE src/main.cpp ${PINBALL_ICON})
   set_source_files_properties(${PINBALL_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
   # LSMinimumSystemVersion: the deployment target, or with none set the

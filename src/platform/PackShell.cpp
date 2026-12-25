@@ -1399,6 +1399,31 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const SDL_FRect from{cellW * static_cast<float>(lamp.frame % lamp.columns),
                          cellH * static_cast<float>(lamp.frame / lamp.columns), cellW, cellH};
     const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
+    const bool arrow = own && lamp.id.starts_with("lamp_shot_") && lamp.id.ends_with("_arrow");
+    const float cx = to.x + to.w * 0.5F;
+    const float cy = to.y + to.h * 0.5F;
+    const pack::Tone tone{look.red, look.green, look.blue};
+    const auto arrowHalo = [&] {
+      const float radius = pres.arrowHaloRadius > 0.0F ? pres.arrowHaloRadius : pres.haloRadius;
+      if (look.level > 0.0F && radius > 0.0F) {
+        glow(cx, cy, to.w * 0.5F * radius, tone,
+             (pres.arrowHaloRadius > 0.0F ? pres.arrowHaloAlpha : pres.haloAlpha) * look.level,
+             false);
+      }
+    };
+    // A lit shot arrow stands in a dark rim: its own shape, wider all round,
+    // over its halo, which would otherwise wash the rim out.
+    const bool collared = arrow && pres.arrowCollarPx > 0.0F && look.level > 0.0F;
+    if (collared) {
+      arrowHalo();
+      const float rim = pres.arrowCollarPx * scale;
+      const SDL_FRect wider{to.x - rim, to.y - rim, to.w + 2.0F * rim, to.h + 2.0F * rim};
+      SDL_SetTextureColorMod(art, pres.arrowCollar.red, pres.arrowCollar.green,
+                             pres.arrowCollar.blue);
+      SDL_SetTextureAlphaModFloat(art, pres.arrowCollarAlpha * look.level);
+      SDL_RenderTextureRotated(renderer_, art, &from, &wider, static_cast<double>(lamp.angle),
+                               nullptr, SDL_FLIP_NONE);
+    }
     const float shade = offShade + (1.0F - offShade) * look.level;
     const auto shaded = [shade](std::uint8_t c) {
       return static_cast<std::uint8_t>(static_cast<float>(c) * shade + 0.5F);
@@ -1420,20 +1445,15 @@ void PackShell::drawTable(const SDL_FRect& where) {
     if (look.level <= 0.0F) {
       continue;
     }
-    const float cx = to.x + to.w * 0.5F;
-    const float cy = to.y + to.h * 0.5F;
-    const pack::Tone tone{look.red, look.green, look.blue};
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
       glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
-    } else if (own) {
-      const bool arrow = pres.arrowHaloRadius > 0.0F && lamp.id.starts_with("lamp_shot_") &&
-                         lamp.id.ends_with("_arrow");
-      const float radius = arrow ? pres.arrowHaloRadius : pres.haloRadius;
-      if (radius > 0.0F) {
-        glow(cx, cy, to.w * 0.5F * radius, tone,
-             (arrow ? pres.arrowHaloAlpha : pres.haloAlpha) * look.level, false);
+    } else if (arrow) {
+      if (!collared) {
+        arrowHalo();
       }
+    } else if (own && pres.haloRadius > 0.0F) {
+      glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
     }
   }
   };

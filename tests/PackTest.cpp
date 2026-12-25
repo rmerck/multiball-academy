@@ -16,6 +16,7 @@
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/Archive.hpp"
 #include "core/pack/Interface.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
@@ -1244,6 +1245,151 @@ std::int64_t told(Scripted& t, std::string_view event, std::string_view moment) 
     }
   }
   return -1;
+}
+
+// Three modes and a multiball qualify the Showdown, which the booth starts.
+void packCheckAbyssShowdownLit() {
+  for (const bool multiballFirst : {false, true}) {
+    Scripted t;
+    int lit = 0;
+    const auto run = [&t, &lit](double seconds) {
+      for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+        t.game.placeBall(0, {500, 300}, {});
+        for (std::size_t slot = 1; slot < pack::kMaxBalls; ++slot) {
+          if (t.game.ballAt(slot)) {
+            t.game.placeBall(slot, {300, 940}, {});
+          }
+        }
+        t.game.step({});
+        t.script->step(t.game);
+        lit += static_cast<int>(std::ranges::count_if(t.game.moments(), [](const pack::Moment& m) {
+          return m.name == "multiball:showdown_lit";
+        }));
+      }
+    };
+    const auto lamp = static_cast<std::size_t>(t.game.spec().findLamp("lamp_mystery_lit"));
+    const auto gold = [&t, lamp] {
+      const pack::LampStyle s = t.game.lampStyle(lamp);
+      return t.game.lampState(lamp) == 2 && s.hz == 2.0 && s.coloured && s.colour.red == 255 &&
+             s.colour.green == 212 && s.colour.blue == 50;
+    };
+    const auto multiball = [&t, &run] {
+      for (int i = 0; i < 3; ++i) {
+        t.tell("enter:hole_maw_lock");
+      }
+      CHECK(t.game.multiball());
+      run(30.0);
+      CHECK(!t.game.multiball());
+      t.tell("multiballEnd");
+      run(0.1);
+    };
+    if (multiballFirst) {
+      multiball();
+      startModes(t, 2);
+      run(0.1);
+      CHECK(lit == 0);
+      startModes(t, 1);
+      // Told between the game's own steps: still among its moments.
+      lit += static_cast<int>(std::ranges::count_if(t.game.moments(), [](const pack::Moment& m) {
+        return m.name == "multiball:showdown_lit";
+      }));
+    } else {
+      startModes(t, 3);
+      run(0.1);
+      CHECK(lit == 0);
+      multiball();
+    }
+    run(60.0);  // The modes run out; nothing starts by itself.
+    CHECK(lit == 1);
+    CHECK(!t.game.multiball());
+    CHECK(gold());
+
+    // A game saved now still has it lit, and does not say so again.
+    pack::Archive written;
+    t.script->archive(written);
+    t.script = pack::makeScript("abyss_carnival");
+    pack::Archive read(written.bytes());
+    t.script->archive(read);
+    CHECK(read.finished());
+    run(1.0);
+    CHECK(lit == 1);
+    CHECK(gold());
+
+    t.tell("enter:hole_ticket_booth");
+    CHECK(t.game.multiball());
+    run(1.0);
+    CHECK(gold());  // All through it.
+    CHECK(t.game.lampStyle(lamp).level == 1.0F);
+    run(30.0);
+    t.tell("multiballEnd");
+    run(5.0);
+    CHECK(!gold());
+    CHECK(lit == 1);
+  }
+}
+
+// A multiball keeps its own lock and pod lamps bright and dims the other's.
+void packCheckAbyssLockAndPodFocus() {
+  const auto level = [](Scripted& t, std::string_view id) {
+    return t.game.lampStyle(static_cast<std::size_t>(t.game.spec().findLamp(id))).level;
+  };
+  Scripted maw;
+  for (int i = 0; i < 3; ++i) {
+    maw.tell("enter:hole_maw_lock");
+  }
+  CHECK(maw.game.multiball());
+  CHECK(maw.on("lamp_lock_1") && level(maw, "lamp_lock_1") == 1.0F);
+  CHECK(level(maw, "lamp_ferris_pod_1") == 0.15F);
+
+  Scripted ferris;
+  for (int i = 0; i < 4; ++i) {
+    ferris.tell("enter:loop_ferris");
+  }
+  CHECK(ferris.game.multiball());
+  CHECK(level(ferris, "lamp_lock_1") == 0.15F);
+  CHECK(level(ferris, "lamp_ferris_pod_1") == 1.0F);
+
+  Scripted show;
+  startModes(show, 3);
+  for (int i = 0; i < 3; ++i) {
+    show.tell("enter:hole_maw_lock");
+  }
+  endMultiball(show);
+  show.tell("enter:hole_ticket_booth");
+  CHECK(show.game.multiball());
+  CHECK(level(show, "lamp_lock_1") == 0.15F);
+  CHECK(level(show, "lamp_ferris_pod_1") == 0.15F);
+}
+
+// The dark collar round a lit shot arrow (presentation.lampRendering).
+void packCheckAbyssArrowCollar() {
+  const pack::TableSpec spec = EndOfBall::shipped();
+  const pack::Presentation& p = spec.presentation;
+  CHECK(p.arrowCollarPx == 2.5F);
+  CHECK(p.arrowCollar.red == 3 && p.arrowCollar.green == 7 && p.arrowCollar.blue == 20);
+  CHECK(p.arrowCollarAlpha == 0.78F);
+}
+
+// The chime greets a new table, once; the attract show on Game Over is silent.
+void packCheckAbyssChimeAndAttract() {
+  pack::PackGame game(EndOfBall::shipped());
+  pack::PackShows shows;
+  game.step({});
+  shows.observe(game);
+  const auto chimes = [&game, &shows] {
+    return std::ranges::count_if(shows.sounds(), [&game](int sound) {
+      return game.spec().sounds[static_cast<std::size_t>(sound)].file.starts_with(
+          "sfx_attract_chime");
+    });
+  };
+  CHECK(chimes() == 1);
+  for (const pack::Show& show : game.spec().shows) {
+    if (std::ranges::find(show.triggers, "attract") != show.triggers.end()) {
+      CHECK(std::ranges::none_of(show.tracks, [](const pack::Track& t) {
+        return t.kind == pack::Track::Kind::Sound;
+      }));
+    }
+  }
 }
 
 // Every moment whose text shows {points} is told an amount.
@@ -3258,6 +3404,10 @@ void testPack() {
   packCheckAbyssWithoutLamps();
   packCheckAbyssRuleAnswers();
   packCheckAbyssLampFocus();
+  packCheckAbyssShowdownLit();
+  packCheckAbyssLockAndPodFocus();
+  packCheckAbyssArrowCollar();
+  packCheckAbyssChimeAndAttract();
   packCheckAbyssLampStyles();
   packCheckStyledLampLooks();
   packCheckAbyssDesignerAnswers();

@@ -55,9 +55,7 @@ constexpr double kIntroCalm = 0.20;
 // carouselGesture: the axis lock, the ends of a list of two, and the spring.
 constexpr float kAxisRatio = 1.25F;
 constexpr int kTrophyFrame = 7;  // rank_medals.png
-// ui.json: one table's ribbons drop (points), its halo is stronger; how long a
-// load error stays.
-constexpr float kSoloRibbonDrop = 24.0F;
+// ui.json: one table's halo is stronger; how long a load error stays.
 constexpr float kSoloHalo = 0.1F;
 constexpr double kErrorSeconds = 4.5;
 constexpr float kRubber = 0.32F;
@@ -351,7 +349,9 @@ void Menus::ready() {
     introCues_ = 0;
   }
   if (std::exchange(selectDue_, false)) {
-    speak("vo_select_table");
+    if (tableCount() > 1) {
+      speak("vo_select_table");
+    }
   }
   playMusic();
 }
@@ -577,18 +577,6 @@ screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
     out.x = left + static_cast<float>(at) * (wide + p->tabs.gap) + (r.x - e.rect.x) * k;
     out.w = r.w * k;
   }
-  if (tableCount() == 1 && p != nullptr && mainPage(view.name)) {
-    if (e.id == "card_hero") {
-      out = soloHero(e.rect);
-    } else if (e.id == "table_meta_bar" || e.id == "table_best_score") {
-      out.y += kSoloRibbonDrop;
-    } else if (e.id == "saved_game_badge") {
-      if (const auto hero = std::ranges::find(p->elements, "card_hero", &pack::MenuElement::id);
-          hero != p->elements.end()) {
-        out.y -= (soloHero(hero->rect).h - hero->rect.h) * 0.5F;
-      }
-    }
-  }
   if (tableCount() == 1 && p != nullptr &&
       (view.name == "high_scores" || view.name == "how_to_play")) {
     reclaimTabs(*p, e, r, out);
@@ -636,12 +624,34 @@ void Menus::reclaimTabs(const pack::MenuPage& p, const pack::MenuElement& e, con
   }
 }
 
-// ui.json modularTableScaling.carousel.N_equals_1.
-screen::Rect Menus::soloHero(const screen::Rect& r) const {
-  const float wide = device_.width;
-  const float scale = std::min(device_.width > device_.height ? 1.14F : 1.16F, 0.9F * wide / r.w);
-  return {r.x - r.w * (scale - 1.0F) * 0.5F, r.y - r.h * (scale - 1.0F) * 0.5F, r.w * scale,
-          r.h * scale};
+// ui.json soloLayoutByDevicePt: with one table the card and what hangs under
+// it stand elsewhere, their words with them. Done once; harmless again.
+void Menus::placeSolo() {
+  if (tableCount() != 1) {
+    return;
+  }
+  constexpr std::array<std::string_view, 4> kMoved{"card_hero", "table_meta_bar",
+                                                   "table_best_score", "saved_game_badge"};
+  for (auto& [name, p] : device_.pages) {
+    for (pack::MenuElement& e : p.elements) {
+      const auto which = std::ranges::find(kMoved, e.id);
+      if (which == kMoved.end()) {
+        continue;
+      }
+      const screen::Rect to = p.solo[static_cast<std::size_t>(which - kMoved.begin())];
+      const screen::Rect from = e.rect;
+      if (to.w <= 0.0F || from.w <= 0.0F || from.h <= 0.0F ||
+          (to.x == from.x && to.y == from.y && to.w == from.w && to.h == from.h)) {
+        continue;
+      }
+      for (pack::MenuText& t : e.texts) {
+        t.rect = {to.x + (t.rect.x - from.x) * to.w / from.w,
+                  to.y + (t.rect.y - from.y) * to.h / from.h, t.rect.w * to.w / from.w,
+                  t.rect.h * to.h / from.h};
+      }
+      e.rect = e.touch = to;
+    }
+  }
 }
 
 void Menus::fitTabs() {
@@ -746,6 +756,15 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
   };
   if (tableCount() == 1 && slot == 0 && !e.one.empty()) {
     own = e.one;
+  }
+  // How to Play from the pause says Escape goes back, and F2 does nothing.
+  if (slot == 1 && e.two.size() == 3) {
+    const bool paused = !stack_.empty() && pausing(stack_.front().name);
+    if (paused) {
+      own = e.two[tableCount() > 1 ? 2 : 1];
+    } else if (tableCount() > 1) {
+      own = e.two[0];
+    }
   }
   put("{appVersion}", kGameVersion);
   put("{tableCountSuffix}",
@@ -1248,7 +1267,6 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
   std::ranges::stable_sort(places, std::greater{},
                            [shift](int r) { return std::abs(static_cast<float>(r) + shift); });
   const int n = tableCount();
-  const screen::Rect middle = n == 1 ? soloHero(hero->rect) : hero->rect;
   for (const int r : places) {
     const int which = carousel_ + r;
     // One table has no neighbours; two have one each, on its own side.
@@ -1264,8 +1282,8 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
     const float side = std::min(1.0F, std::abs(u));
     const float past = std::max(0.0F, std::abs(u) - 1.0F) * (u < 0.0F ? -1.0F : 1.0F);
     const auto between = [side](float a, float b) { return a + (b - a) * side; };
-    const screen::Rect m = fit_.map({between(middle.x, edge.x), between(middle.y, edge.y),
-                                     between(middle.w, edge.w), between(middle.h, edge.h)});
+    const screen::Rect m = fit_.map({between(hero->rect.x, edge.x), between(hero->rect.y, edge.y),
+                                     between(hero->rect.w, edge.w), between(hero->rect.h, edge.h)});
     const SDL_FRect to =
         shrunk({m.x + past * carouselSpacing(), m.y + rise * fit_.scale, m.w, m.h}, size);
     drawCard(renderer, which, to, alpha, side, offset);
@@ -1540,6 +1558,44 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
       SDL_SetTextureAlphaModFloat(art, 1.0F);
     }
+  } else if (!e.cut.empty()) {
+    // A flipper zone's glow, left out where a button of its own wins the
+    // touch (ui.json zoneCutoutRectsPt).
+    std::vector<SDL_FRect> pieces{to};
+    const screen::Rect designed = fit_.map(e.rect);
+    for (const screen::Rect& r : e.cut) {
+      const screen::Rect m = fit_.map(r);
+      const SDL_FRect hole{m.x + to.x - designed.x, m.y + to.y - designed.y, m.w, m.h};
+      std::vector<SDL_FRect> rest;
+      for (const SDL_FRect& a : pieces) {
+        const float left = std::max(a.x, hole.x);
+        const float right = std::min(a.x + a.w, hole.x + hole.w);
+        const float top = std::max(a.y, hole.y);
+        const float bottom = std::min(a.y + a.h, hole.y + hole.h);
+        if (left >= right || top >= bottom) {
+          rest.push_back(a);
+          continue;
+        }
+        for (const SDL_FRect& piece : {SDL_FRect{a.x, a.y, a.w, top - a.y},
+                                      SDL_FRect{a.x, bottom, a.w, a.y + a.h - bottom},
+                                      SDL_FRect{a.x, top, left - a.x, bottom - top},
+                                      SDL_FRect{right, top, a.x + a.w - right, bottom - top}}) {
+          if (piece.w > 0.0F && piece.h > 0.0F) {
+            rest.push_back(piece);
+          }
+        }
+      }
+      pieces = std::move(rest);
+    }
+    for (const SDL_FRect& a : pieces) {
+      const SDL_Rect clip{static_cast<int>(std::lround(a.x)), static_cast<int>(std::lround(a.y)),
+                          static_cast<int>(std::lround(a.x + a.w) - std::lround(a.x)),
+                          static_cast<int>(std::lround(a.y + a.h) - std::lround(a.y))};
+      SDL_SetRenderClipRect(renderer, &clip);
+      drawPicture(renderer, e.picture,
+                  slices_.contains(e.picture) ? to : fitted(picture(e.picture), to), alpha);
+    }
+    SDL_SetRenderClipRect(renderer, nullptr);
   } else if (e.kind == "volume_meter") {
     drawPicture(renderer, e.picture, to, alpha);
     const float wide = e.inner[2] * to.w / 10.0F;
@@ -1735,7 +1791,9 @@ void Menus::show(std::string_view name) {
                                    : Change::Fade);
   if (name == "table_select") {
     selectDue_ = !heard_;
-    speak("vo_select_table");
+    if (tableCount() > 1) {
+      speak("vo_select_table");
+    }
   } else if (pausing(name)) {
     sound("pause_open");
   } else if (name == "game_over_pack") {
@@ -1978,7 +2036,7 @@ MenuResult Menus::press(int index) {
       return {};
     }
     armed_.clear();
-    if (a.command == "reset_all_high_scores") {
+    if (a.command == "reset_enabled_table_high_scores") {
       sound("reset_confirmed");
       return {MenuCommand::ResetScores, {}};
     }
@@ -2488,12 +2546,14 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
         hover_ = -1;
         leaving_.clear();
         fitTabs();
+        placeSolo();
         focusFirst();
       }
     }
     fit_ = pack::menuFit(surface_, reference_);
   }
   fitTabs();
+  placeSolo();
   arrange();
   mixer_.setVolumes(model_.sound ? 1.0F : 0.0F, model_.music ? 1.0F : 0.0F);
   playMusic();
