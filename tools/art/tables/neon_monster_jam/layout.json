@@ -7935,22 +7935,23 @@
           "gi": [
             [
               0.0,
-              0.44,
+              0.24,
               "gold"
             ],
             [
-              0.1,
-              0.86,
+              0.14,
+              0.94,
               "gold"
             ],
             [
-              0.22,
-              0.76,
+              0.78,
+              0.9,
               "gold"
             ],
             [
-              0.38,
-              0.54
+              1.36,
+              0.85,
+              "gold"
             ],
             [
               1.89,
@@ -7975,13 +7976,15 @@
           ],
           "t": 0.0,
           "step": 0.014,
-          "hold": 0.34,
-          "fadeOut": 0.24,
+          "hold": 0.62,
+          "fadeOut": 0.34,
+          "repeats": 2,
+          "repeatInterval": 0.8,
           "palette": [
             "gold",
             "orange",
-            "gold",
-            "yellow"
+            "yellow",
+            "gold"
           ]
         },
         {
@@ -7989,20 +7992,23 @@
             "flasher_vuk_right",
             "flasher_scoop_r",
             "flasher_vinyl_top",
+            "flasher_kaiju_top",
             "flasher_sling_r"
           ],
           "order": "simultaneous",
           "t": 0.06,
-          "hold": 0.16,
-          "fadeOut": 0.2,
+          "hold": 0.3,
+          "fadeOut": 0.32,
+          "repeats": 2,
+          "repeatInterval": 0.72,
           "palette": [
             "gold",
             "orange",
-            "gold",
-            "yellow"
+            "yellow",
+            "gold"
           ],
           "intensity": 1.0,
-          "bloomRadius": 130.0
+          "bloomRadius": 148.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8011,7 +8017,7 @@
             450
           ],
           "t": 0.06,
-          "seconds": 0.48,
+          "seconds": 0.62,
           "color": "gold",
           "scale": [
             0.4,
@@ -8022,18 +8028,18 @@
           "sprite": "char_blue_guitarist",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "sprite": "char_yellow_drummer",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "shake": {
             "t": 0.06,
-            "seconds": 0.34,
+            "seconds": 0.38,
             "amp": 6.4,
             "freq": 28.0
           }
@@ -8050,19 +8056,19 @@
           "sprite": "bumper_drum_snare",
           "frame": "red_hit",
           "t": 0.0,
-          "seconds": 0.55
+          "seconds": 0.65
         },
         {
           "sprite": "bumper_drum_tom_l",
           "frame": "blue_hit",
-          "t": 0.15,
-          "seconds": 0.55
+          "t": 0.25,
+          "seconds": 0.65
         },
         {
           "sprite": "bumper_drum_cymbal",
           "frame": "yellow_hit",
-          "t": 0.3,
-          "seconds": 0.55
+          "t": 0.5,
+          "seconds": 0.65
         },
         {
           "lamps": [
@@ -8073,8 +8079,10 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.45,
-          "fadeOut": 0.24,
+          "hold": 0.72,
+          "fadeOut": 0.34,
+          "repeats": 2,
+          "repeatInterval": 0.78,
           "color": "gold"
         },
         {
@@ -8119,22 +8127,23 @@
           "gi": [
             [
               0.0,
-              0.44,
+              0.24,
               "magenta"
             ],
             [
-              0.1,
+              0.14,
+              0.96,
+              "magenta"
+            ],
+            [
+              0.78,
+              0.92,
+              "magenta"
+            ],
+            [
+              1.36,
               0.86,
               "magenta"
-            ],
-            [
-              0.22,
-              0.76,
-              "magenta"
-            ],
-            [
-              0.38,
-              0.54
             ],
             [
               1.89,
@@ -8159,8 +8168,10 @@
           ],
           "t": 0.0,
           "step": 0.014,
-          "hold": 0.34,
-          "fadeOut": 0.24,
+          "hold": 0.62,
+          "fadeOut": 0.34,
+          "repeats": 2,
+          "repeatInterval": 0.8,
           "palette": [
             "magenta",
             "pink",
@@ -8180,8 +8191,10 @@
           ],
           "order": "simultaneous",
           "t": 0.06,
-          "hold": 0.16,
-          "fadeOut": 0.2,
+          "hold": 0.3,
+          "fadeOut": 0.32,
+          "repeats": 2,
+          "repeatInterval": 0.72,
           "palette": [
             "magenta",
             "pink",
@@ -8189,7 +8202,7 @@
             "gold"
           ],
           "intensity": 1.0,
-          "bloomRadius": 160.0
+          "bloomRadius": 158.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8198,7 +8211,7 @@
             366
           ],
           "t": 0.06,
-          "seconds": 0.48,
+          "seconds": 0.62,
           "color": "magenta",
           "scale": [
             0.4,
@@ -8209,18 +8222,18 @@
           "sprite": "char_blue_guitarist",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "sprite": "char_yellow_drummer",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "shake": {
             "t": 0.06,
-            "seconds": 0.34,
+            "seconds": 0.38,
             "amp": 6.4,
             "freq": 28.0
           }
@@ -8240,11 +8253,25 @@
             283
           ],
           "t": 0.12,
-          "seconds": 0.46,
+          "seconds": 0.58,
           "color": "pink",
           "scale": [
             0.4,
             2.2
+          ]
+        },
+        {
+          "fx": "fx_jackpot_ring",
+          "at": [
+            184,
+            366
+          ],
+          "t": 0.82,
+          "seconds": 0.56,
+          "color": "magenta",
+          "scale": [
+            0.4,
+            2.1
           ]
         },
         {
@@ -8289,22 +8316,23 @@
           "gi": [
             [
               0.0,
-              0.44,
+              0.24,
               "cyan"
             ],
             [
-              0.1,
-              0.86,
+              0.14,
+              0.98,
               "cyan"
             ],
             [
-              0.22,
-              0.76,
+              0.78,
+              0.94,
               "cyan"
             ],
             [
-              0.38,
-              0.54
+              1.36,
+              0.88,
+              "cyan"
             ],
             [
               1.89,
@@ -8329,8 +8357,10 @@
           ],
           "t": 0.0,
           "step": 0.014,
-          "hold": 0.34,
-          "fadeOut": 0.24,
+          "hold": 0.62,
+          "fadeOut": 0.34,
+          "repeats": 2,
+          "repeatInterval": 0.8,
           "palette": [
             "cyan",
             "blue",
@@ -8345,12 +8375,15 @@
             "flasher_roof_left",
             "flasher_vuk_right",
             "flasher_amp_left",
-            "flasher_scoop_r"
+            "flasher_scoop_r",
+            "flasher_sling_r"
           ],
           "order": "simultaneous",
           "t": 0.06,
-          "hold": 0.16,
-          "fadeOut": 0.2,
+          "hold": 0.3,
+          "fadeOut": 0.32,
+          "repeats": 2,
+          "repeatInterval": 0.72,
           "palette": [
             "cyan",
             "blue",
@@ -8358,7 +8391,7 @@
             "cyan"
           ],
           "intensity": 1.0,
-          "bloomRadius": 150.0
+          "bloomRadius": 154.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8367,7 +8400,7 @@
             360
           ],
           "t": 0.06,
-          "seconds": 0.48,
+          "seconds": 0.62,
           "color": "cyan",
           "scale": [
             0.4,
@@ -8378,18 +8411,18 @@
           "sprite": "char_blue_guitarist",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "sprite": "char_yellow_drummer",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "shake": {
             "t": 0.06,
-            "seconds": 0.34,
+            "seconds": 0.38,
             "amp": 6.4,
             "freq": 28.0
           }
@@ -8401,6 +8434,20 @@
         {
           "sound": "sfx_jackpot",
           "t": 0.14
+        },
+        {
+          "fx": "fx_jackpot_ring",
+          "at": [
+            322,
+            360
+          ],
+          "t": 0.82,
+          "seconds": 0.56,
+          "color": "cyan",
+          "scale": [
+            0.4,
+            2.2
+          ]
         },
         {
           "hud": {
@@ -8444,22 +8491,23 @@
           "gi": [
             [
               0.0,
-              0.44,
+              0.24,
               "red"
             ],
             [
-              0.1,
-              0.86,
+              0.14,
+              1.0,
               "red"
             ],
             [
-              0.22,
-              0.76,
+              0.78,
+              0.96,
               "red"
             ],
             [
-              0.38,
-              0.54
+              1.36,
+              0.9,
+              "red"
             ],
             [
               1.89,
@@ -8484,8 +8532,10 @@
           ],
           "t": 0.0,
           "step": 0.014,
-          "hold": 0.34,
-          "fadeOut": 0.24,
+          "hold": 0.62,
+          "fadeOut": 0.34,
+          "repeats": 2,
+          "repeatInterval": 0.8,
           "palette": [
             "red",
             "gold",
@@ -8505,8 +8555,10 @@
           ],
           "order": "simultaneous",
           "t": 0.06,
-          "hold": 0.16,
-          "fadeOut": 0.2,
+          "hold": 0.3,
+          "fadeOut": 0.32,
+          "repeats": 2,
+          "repeatInterval": 0.72,
           "palette": [
             "red",
             "gold",
@@ -8523,7 +8575,7 @@
             224
           ],
           "t": 0.06,
-          "seconds": 0.48,
+          "seconds": 0.62,
           "color": "red",
           "scale": [
             0.4,
@@ -8534,18 +8586,18 @@
           "sprite": "char_blue_guitarist",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "sprite": "char_yellow_drummer",
           "frame": "encore_cheer",
           "t": 0.0,
-          "seconds": 1.6
+          "seconds": 1.7
         },
         {
           "shake": {
             "t": 0.06,
-            "seconds": 0.34,
+            "seconds": 0.38,
             "amp": 6.4,
             "freq": 28.0
           }
@@ -8565,8 +8617,22 @@
             312
           ],
           "t": 0.1,
-          "seconds": 0.48,
+          "seconds": 0.62,
           "color": "gold",
+          "scale": [
+            0.4,
+            2.3
+          ]
+        },
+        {
+          "fx": "fx_jackpot_ring",
+          "at": [
+            264,
+            224
+          ],
+          "t": 0.82,
+          "seconds": 0.6,
+          "color": "red",
           "scale": [
             0.4,
             2.3

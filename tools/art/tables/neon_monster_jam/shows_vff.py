@@ -1525,47 +1525,54 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     ))
     reg_msg("multiball_start:full_band", "FULL BAND LIVE!", "{balls} BALLS SOLO RELAY", 3.24, 8, "yellow")
 
-    # 4 Sequential Band Solo Relay Jackpots (5M / 6.5M / 8M / 10M — true sfx_jackpot! Crisp 0.36s burst, flasher_solo_left omitted so (80,560) stays 100% ball-clear!)
+    # 4 Sequential Band Solo Relay Jackpots (5M / 6.5M / 8M / 10M — true sfx_jackpot! Sustained 1.65-1.75 s concert blaze across upper/right/center stage, flasher_solo_left omitted so (80,560) stays ball-clear!)
     for sid, ev, title, sub, st_t, st_s, badge, col, fx_at, snd, banim, dval, zone_fls, fl_pal, gi_pk, bloom_r, extra_tracks in [
         (
             "jackpot_solo_drums", "jackpot:solo_drums", "DRUM SOLO!", "+{points} GO BASS", "DRUM SOLO!", "+{points} BASS", "SOLO 1/4", "gold", [416, 450], "sfx_drum_cymbal", "band_drums_thunder", "5,000,000",
-            ["flasher_vuk_right", "flasher_scoop_r", "flasher_vinyl_top", "flasher_sling_r"],
-            ["gold", "orange", "gold", "yellow"], 0.90, 130.0,
+            ["flasher_vuk_right", "flasher_scoop_r", "flasher_vinyl_top", "flasher_kaiju_top", "flasher_sling_r"],
+            ["gold", "orange", "yellow", "gold"], 0.94, 148.0,
             [
-                {"sprite": "bumper_drum_snare",  "frame": "red_hit",    "t": 0.0, "seconds": 0.55},
-                {"sprite": "bumper_drum_tom_l",  "frame": "blue_hit",   "t": 0.15, "seconds": 0.55},
-                {"sprite": "bumper_drum_cymbal", "frame": "yellow_hit", "t": 0.30, "seconds": 0.55},
-                {"lamps": ["lamp_vinyl_boost", "lamp_roll_stage_3", "lamp_target_speaker_hi", "lamp_target_speaker_sub"], "order": "simultaneous", "t": 0.0, "hold": 0.45, "fadeOut": 0.24, "color": "gold"},
+                {"sprite": "bumper_drum_snare",  "frame": "red_hit",    "t": 0.0, "seconds": 0.65},
+                {"sprite": "bumper_drum_tom_l",  "frame": "blue_hit",   "t": 0.25, "seconds": 0.65},
+                {"sprite": "bumper_drum_cymbal", "frame": "yellow_hit", "t": 0.50, "seconds": 0.65},
+                {"lamps": ["lamp_vinyl_boost", "lamp_roll_stage_3", "lamp_target_speaker_hi", "lamp_target_speaker_sub"], "order": "simultaneous", "t": 0.0, "hold": 0.72, "fadeOut": 0.34, "repeats": 2, "repeatInterval": 0.78, "color": "gold"},
             ],
         ),
         (
             "jackpot_solo_bass", "jackpot:solo_bass", "BASS SOLO!", "+{points} GO GUITAR", "BASS SOLO!", "+{points} GUITAR", "SOLO 2/4", "magenta", [184, 366], "sfx_ramp_crowd_surf", "band_bass_groove", "6,500,000",
             ["flasher_amp_left", "flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_vuk_right", "flasher_scoop_r", "flasher_sling_r"],
-            ["magenta", "pink", "yellow", "gold"], 1.00, 160.0,
-            [{"fx": "fx_jackpot_ring", "at": [115, 283], "t": 0.12, "seconds": 0.46, "color": "pink", "scale": [0.4, 2.2]}],
+            ["magenta", "pink", "yellow", "gold"], 0.96, 158.0,
+            [
+                {"fx": "fx_jackpot_ring", "at": [115, 283], "t": 0.12, "seconds": 0.58, "color": "pink", "scale": [0.4, 2.2]},
+                {"fx": "fx_jackpot_ring", "at": [184, 366], "t": 0.82, "seconds": 0.56, "color": "magenta", "scale": [0.4, 2.1]},
+            ],
         ),
         (
             "jackpot_solo_guitar", "jackpot:solo_guitar", "GUITAR SOLO!", "+{points} GO VOCAL", "GUITAR SOLO!", "+{points} VOCAL", "SOLO 3/4", "cyan", [322, 360], "sfx_ramp_guitar", "band_guitar_shred", "8,000,000",
-            ["flasher_vinyl_top", "flasher_kaiju_top", "flasher_roof_left", "flasher_vuk_right", "flasher_amp_left", "flasher_scoop_r"],
-            ["cyan", "blue", "gold", "cyan"], 1.00, 150.0, [],
+            ["flasher_vinyl_top", "flasher_kaiju_top", "flasher_roof_left", "flasher_vuk_right", "flasher_amp_left", "flasher_scoop_r", "flasher_sling_r"],
+            ["cyan", "blue", "gold", "cyan"], 0.98, 154.0,
+            [{"fx": "fx_jackpot_ring", "at": [322, 360], "t": 0.82, "seconds": 0.56, "color": "cyan", "scale": [0.4, 2.2]}],
         ),
         (
             "jackpot_solo_vocals", "jackpot:solo_vocals", "VOCAL SOLO!", "+{points} SUPER ON", "VOCAL SOLO!", "+{points} SUPER!", "SOLO 4/4", "red", [264, 224], "sfx_kaiju_lock", "band_vocals_kaiju", "10,000,000",
             ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_amp_left", "flasher_vuk_right", "flasher_scoop_r", "flasher_sling_r"],
             ["red", "gold", "orange", "yellow"], 1.00, 166.0,
-            [{"fx": "fx_jackpot_ring", "at": [264, 312], "t": 0.10, "seconds": 0.48, "color": "gold", "scale": [0.4, 2.3]}],
+            [
+                {"fx": "fx_jackpot_ring", "at": [264, 312], "t": 0.10, "seconds": 0.62, "color": "gold", "scale": [0.4, 2.3]},
+                {"fx": "fx_jackpot_ring", "at": [264, 224], "t": 0.82, "seconds": 0.60, "color": "red", "scale": [0.4, 2.3]},
+            ],
         ),
     ]:
         shows.append(_show(
             sid, ev, 1.89, 7, demo_values={"points": dval},
             tracks=[
-                {"gi": [[0.0, 0.44, col], [0.10, round(min(gi_pk, 0.86), 2), col], [0.22, 0.76, col], [0.38, 0.54], [1.89, 0.52]], "easing": "easeOutQuart"},
-                {"lamps": STAGE_PERIMETER_LAMPS, "order": "radial", "origin": fx_at, "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.24, "palette": fl_pal},
-                {"flashers": zone_fls, "order": "simultaneous", "t": 0.06, "hold": 0.16, "fadeOut": 0.20, "palette": fl_pal, "intensity": 1.00, "bloomRadius": bloom_r},
-                {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.48, "color": col, "scale": [0.4, 2.2]},
-                {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.6},
-                {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.6},
-                {"shake": {"t": 0.06, "seconds": 0.34, "amp": 6.4, "freq": 28.0}},
+                {"gi": [[0.0, 0.24, col], [0.14, gi_pk, col], [0.78, round(gi_pk * 0.96, 2), col], [1.36, round(gi_pk * 0.90, 2), col], [1.89, 0.52]], "easing": "easeOutQuart"},
+                {"lamps": STAGE_PERIMETER_LAMPS, "order": "radial", "origin": fx_at, "t": 0.0, "step": 0.014, "hold": 0.62, "fadeOut": 0.34, "repeats": 2, "repeatInterval": 0.80, "palette": fl_pal},
+                {"flashers": zone_fls, "order": "simultaneous", "t": 0.06, "hold": 0.30, "fadeOut": 0.32, "repeats": 2, "repeatInterval": 0.72, "palette": fl_pal, "intensity": 1.00, "bloomRadius": bloom_r},
+                {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.62, "color": col, "scale": [0.4, 2.2]},
+                {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.7},
+                {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.7},
+                {"shake": {"t": 0.06, "seconds": 0.38, "amp": 6.4, "freq": 28.0}},
                 {"sound": snd, "t": 0.0},
                 {"sound": "sfx_jackpot", "t": 0.14},
                 *extra_tracks,
