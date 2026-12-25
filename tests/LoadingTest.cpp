@@ -188,10 +188,10 @@ void testSavedGame(const Screen& on) {
   CHECK(s->playing());
   key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
   frame(*s);
-  press(*s, "TABLES.");  // Asks first.
+  press(*s, "MAIN MENU.");  // Asks first.
   CHECK(!s->loading() && s->open());
   frame(*s);
-  press(*s, "LEAVE TABLE?");
+  press(*s, "CONFIRM EXIT");
   frame(*s);
   CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
   press(*s, "CONTINUE SAVED GAME");

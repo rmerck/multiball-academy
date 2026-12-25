@@ -249,6 +249,10 @@ class Menus {
                                                      float width);
   // The licence text as the pages of the current screen's bay.
   [[nodiscard]] const std::vector<std::string>& licencePages() const;
+  [[nodiscard]] screen::Rect soloHero(const screen::Rect& r) const;
+  [[nodiscard]] bool listed(const View& view, const pack::MenuElement& e) const;
+  bool dismissError();
+  static void ring(SDL_Renderer* renderer, const SDL_FRect& jewel, float stroke, float alpha);
   [[nodiscard]] int pageCount(const View& view) const;
 
   [[nodiscard]] int current() const;
@@ -322,6 +326,7 @@ class Menus {
   bool keyboard_ = false;  // The keyboard has been used: show the focus.
   std::string armed_;      // A button that waits for a second press.
   double time_ = 0.0;
+  double problemAt_ = 0.0;  // When the load error came up.
   double shownAt_ = 0.0;   // When the top screen came up.
   double pressedAt_ = -10.0;
   int squashed_ = -1;

@@ -32,11 +32,9 @@ constexpr SDL_Color kViolet = sdl(art::kViolet);
 constexpr SDL_Color kTeal = sdl(art::kTeal);
 constexpr SDL_Color kGreyed{70, 56, 104, 255};
 
-constexpr std::string_view kCredit =
-    "INTERNET SPACEJUNK. RYAN MERCK.";
-// The same in lines, for the narrow dialog.
-constexpr std::string_view kCreditLines =
-    "INTERNET SPACEJUNK.\nRYAN MERCK.";
+constexpr std::string_view kPublisher = "INTERNET SPACEJUNK";
+constexpr std::string_view kCreator = "RYAN MERCK";
+constexpr std::string_view kCredit = "INTERNET SPACEJUNK\nRYAN MERCK";
 // What the game does with the player's data.
 constexpr std::string_view kPrivacy =
     "THIS GAME COLLECTS NOTHING AND SENDS NOTHING. IT HAS NO ACCOUNTS, NO ADS AND NO "
@@ -302,7 +300,8 @@ void drawDesktop(SDL_Renderer* r, const HighScores& scores, const screen::Layout
   }
 
   drawDialogRule(r, art, middle, box.y + box.h - 124.0F, 300.0F);
-  drawText(r, kCredit, middle, box.y + box.h - 100.0F, 2.0F, kDim, TextAlign::Center);
+  drawText(r, kPublisher, middle, box.y + box.h - 114.0F, 2.0F, kDim, TextAlign::Center);
+  drawText(r, kCreator, middle, box.y + box.h - 97.0F, 2.0F, kDim, TextAlign::Center);
   std::array<char, 64> pages{};
   drawText(r,
            formatText(pages.data(), pages.size(), "LEFT AND RIGHT ARROWS: PAGE %u OF %u",
@@ -325,15 +324,9 @@ void drawTurnButton(SDL_Renderer* r, const ButtonArt& art, const screen::Rect& f
   }
 }
 
-// The credit as the touch dialog sets it: on one line if it fits the width,
-// else on two; and where.
-std::string_view creditFor(const Body& body, float width) noexcept {
-  return textWidth(kCredit, body.size) <= width ? kCredit : kCreditLines;
-}
-// The narrow dialog's three lines start one higher, to clear CLOSE.
+// Where the touch dialog's credit goes: its second line clears CLOSE.
 float creditTop(const screen::AboutLayout& about, const Body& body) noexcept {
-  const bool narrow = textWidth(kCredit, body.size) > about.body.w;
-  return about.privacyLink.y + 24.0F - (narrow ? body.step : 0.0F);
+  return about.privacyLink.y + 24.0F - body.step;
 }
 
 // The dialog with the controls a touch screen needs.
@@ -357,7 +350,7 @@ void drawTouch(SDL_Renderer* r, const HighScores& scores, const screen::Layout& 
     case AboutPage::Scores: {
       const float y = drawHeading(r, art, text, middle, body.y + 8.0F, body.w, 6.0F);
       drawScoreTable(r, text, scores, middle, y, body.w < 700.0F);
-      drawParagraph(r, text, creditFor(text, body.w), middle, creditTop(about, text), body.w, kDim);
+      drawParagraph(r, text, kCredit, middle, creditTop(about, text), body.w, kDim);
       break;
     }
     case AboutPage::About: {
@@ -451,7 +444,7 @@ std::vector<AboutReadout> aboutReadout(const HighScores& scores, const screen::L
         out.push_back({Kind::Text, std::move(list), block(rows, height)});
       }
       out.push_back({Kind::Text, std::string(kCredit),
-                     block(creditTop(about, text), lines(creditFor(text, body.w)) * text.step)});
+                     block(creditTop(about, text), lines(kCredit) * text.step)});
       break;
     }
     case AboutPage::About: {

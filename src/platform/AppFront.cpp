@@ -311,7 +311,12 @@ void App::handleFrontKey(const SDL_KeyboardEvent& key) {
       aboutPage_ = AboutState{};
       return;
     case SDLK_F2:
-      startGame();
+      // A saved game is continued, never written over by a key.
+      if (hasSavedGame()) {
+        continueSavedGame();
+      } else {
+        startGame();
+      }
       return;
     case SDLK_F4:
       toggleFullscreen();

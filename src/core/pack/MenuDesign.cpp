@@ -74,6 +74,8 @@ MenuElement element(const Json& j) {
   }
   out.veil = number(j["veil"]);
   out.say = j["say"].string();
+  out.one = j["one"].string();
+  out.sayOne = j["say1"].string();
   for (const auto& [state, words] : j["labels"].members()) {
     out.labels.emplace(state, words.string());
   }

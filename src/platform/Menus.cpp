@@ -55,6 +55,11 @@ constexpr double kIntroCalm = 0.20;
 // carouselGesture: the axis lock, the ends of a list of two, and the spring.
 constexpr float kAxisRatio = 1.25F;
 constexpr int kTrophyFrame = 7;  // rank_medals.png
+// ui.json: one table's ribbons drop (points), its halo is stronger; how long a
+// load error stays.
+constexpr float kSoloRibbonDrop = 24.0F;
+constexpr float kSoloHalo = 0.1F;
+constexpr double kErrorSeconds = 4.5;
 constexpr float kRubber = 0.32F;
 constexpr float kOverscroll = 56.0F;
 constexpr float kSpringStiffness = 340.0F;
@@ -533,6 +538,11 @@ bool Menus::pressable(const View& view, const pack::MenuElement& e) const {
   return e.pressable() && !covered && visible(view, e);
 }
 
+// What VoiceOver finds: the buttons, and the main page's middle card.
+bool Menus::listed(const View& view, const pack::MenuElement& e) const {
+  return pressable(view, e) || (mainPage(view.name) && e.id == "card_hero");
+}
+
 // The strip of tabs keeps the active one in its middle.
 float Menus::tabScroll(const View& view) const {
   const pack::MenuPage* const p = page(view.name);
@@ -566,6 +576,18 @@ screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
     const float k = wide / e.rect.w;
     out.x = left + static_cast<float>(at) * (wide + p->tabs.gap) + (r.x - e.rect.x) * k;
     out.w = r.w * k;
+  }
+  if (tableCount() == 1 && p != nullptr && mainPage(view.name)) {
+    if (e.id == "card_hero") {
+      out = soloHero(e.rect);
+    } else if (e.id == "table_meta_bar" || e.id == "table_best_score") {
+      out.y += kSoloRibbonDrop;
+    } else if (e.id == "saved_game_badge") {
+      if (const auto hero = std::ranges::find(p->elements, "card_hero", &pack::MenuElement::id);
+          hero != p->elements.end()) {
+        out.y -= (soloHero(hero->rect).h - hero->rect.h) * 0.5F;
+      }
+    }
   }
   if (tableCount() == 1 && p != nullptr &&
       (view.name == "high_scores" || view.name == "how_to_play")) {
@@ -612,6 +634,14 @@ void Menus::reclaimTabs(const pack::MenuPage& p, const pack::MenuElement& e, con
       out.y += each * 0.5F;
     }
   }
+}
+
+// ui.json modularTableScaling.carousel.N_equals_1.
+screen::Rect Menus::soloHero(const screen::Rect& r) const {
+  const float wide = device_.width;
+  const float scale = std::min(device_.width > device_.height ? 1.14F : 1.16F, 0.9F * wide / r.w);
+  return {r.x - r.w * (scale - 1.0F) * 0.5F, r.y - r.h * (scale - 1.0F) * 0.5F, r.w * scale,
+          r.h * scale};
 }
 
 void Menus::fitTabs() {
@@ -714,7 +744,12 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
       own.replace(at, key.size(), value);
     }
   };
+  if (tableCount() == 1 && slot == 0 && !e.one.empty()) {
+    own = e.one;
+  }
   put("{appVersion}", kGameVersion);
+  put("{tableCountSuffix}",
+      tableCount() == 1 ? std::string() : "  -  " + std::to_string(tableCount()) + " TABLES");
   put("{tableCount}", std::to_string(tableCount()));
   const auto title = [this](std::string_view which) -> std::string {
     const Info* const i = info(which);
@@ -727,9 +762,6 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
   if (const auto armed = e.labels.find(std::string_view("confirm"));
       armed != e.labels.end() && armed_ == id) {
     return armed->second;
-  }
-  if (id == "footer_text" && tableCount() == 1 && own.ends_with("TABLES")) {
-    own.pop_back();
   }
   if (mainPage(view.name)) {
     const std::string& chosen = selected();
@@ -827,11 +859,6 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
   }
   if (view.name == "about_info" && id == "about_info_block" && slot == 1) {
     return std::string("VERSION ") + kGameVersion + "   -   BUILD " + std::string(kBuildNumber);
-  }
-  // The publisher, the creator and the address to write to; the design's own
-  // words for this are being rewritten.
-  if (view.name == "about_info" && id == "about_info_block" && slot == 2) {
-    return std::string("INTERNET SPACEJUNK\nRYAN MERCK\n") + kContactAddress;
   }
   if (view.name == "about_licences") {
     const std::vector<std::string>& pages = licencePages();
@@ -1221,6 +1248,7 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
   std::ranges::stable_sort(places, std::greater{},
                            [shift](int r) { return std::abs(static_cast<float>(r) + shift); });
   const int n = tableCount();
+  const screen::Rect middle = n == 1 ? soloHero(hero->rect) : hero->rect;
   for (const int r : places) {
     const int which = carousel_ + r;
     // One table has no neighbours; two have one each, on its own side.
@@ -1236,11 +1264,25 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
     const float side = std::min(1.0F, std::abs(u));
     const float past = std::max(0.0F, std::abs(u) - 1.0F) * (u < 0.0F ? -1.0F : 1.0F);
     const auto between = [side](float a, float b) { return a + (b - a) * side; };
-    const screen::Rect m = fit_.map({between(hero->rect.x, edge.x), between(hero->rect.y, edge.y),
-                                     between(hero->rect.w, edge.w), between(hero->rect.h, edge.h)});
+    const screen::Rect m = fit_.map({between(middle.x, edge.x), between(middle.y, edge.y),
+                                     between(middle.w, edge.w), between(middle.h, edge.h)});
     const SDL_FRect to =
         shrunk({m.x + past * carouselSpacing(), m.y + rise * fit_.scale, m.w, m.h}, size);
     drawCard(renderer, which, to, alpha, side, offset);
+    if (const MenuTable* const t = table(tableId(which));
+        std::abs(r) == 1 && offset == 0.0F && t != nullptr && t->saved) {
+      const SDL_FRect pill{to.x + 0.24F * to.w, to.y + 0.08F * to.h, 0.52F * to.w, 0.14F * to.h};
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColorFloat(renderer, 0.02F, 0.06F, 0.08F, 0.88F * alpha);
+      SDL_RenderFillRect(renderer, &pill);
+      SDL_SetRenderDrawColorFloat(renderer, 96.0F / 255.0F, 1.0F, 168.0F / 255.0F, alpha);
+      SDL_RenderRect(renderer, &pill);
+      pack::MenuText slot;
+      slot.font = "body_ice";
+      slot.size = pill.h * 0.62F / fit_.scale;
+      slot.colour = {96, 255, 168};
+      write(renderer, "SAVED", slot, pill, fit_.scale, alpha);
+    }
     // Art that does not carry its title has it written on the card.
     if (const Info* const i = info(tableId(which)); tableId(which) == kClassic &&
                                                     i != nullptr && !hero->texts.empty()) {
@@ -1292,7 +1334,27 @@ void Menus::drawHalo(SDL_Renderer* renderer, float alpha) const {
     }
   };
   one(carousel_, 1.0F - std::abs(shift));
+  if (tableCount() == 1) {
+    one(carousel_, kSoloHalo);  // Added light: the one table has the hall.
+  }
   one(carousel_ + (shift < 0.0F ? 1 : -1), std::abs(shift));
+}
+
+// The saved game's emerald ring (#60FFA8) round a jewel.
+void Menus::ring(SDL_Renderer* renderer, const SDL_FRect& jewel, float stroke, float alpha) {
+  constexpr int kSides = 24;
+  std::array<SDL_FPoint, kSides + 1> points{};
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColorFloat(renderer, 96.0F / 255.0F, 1.0F, 168.0F / 255.0F, alpha);
+  for (float wider = 0.0F; wider < stroke; wider += 0.5F) {
+    const float radius = jewel.w * 0.5F + 1.0F + wider;
+    for (int i = 0; i <= kSides; ++i) {
+      const float a = kTau * static_cast<float>(i) / kSides;
+      points[static_cast<std::size_t>(i)] = {jewel.x + jewel.w * 0.5F + radius * std::cos(a),
+                                             jewel.y + jewel.h * 0.5F + radius * std::sin(a)};
+    }
+    SDL_RenderLines(renderer, points.data(), static_cast<int>(points.size()));
+  }
 }
 
 void Menus::drawDots(SDL_Renderer* renderer, const View& view, float alpha) const {
@@ -1318,6 +1380,9 @@ void Menus::drawDots(SDL_Renderer* renderer, const View& view, float alpha) cons
         fit_.map({p->dots.centre - row * 0.5F + static_cast<float>(i) * (p->dots.size + p->dots.gap),
                   p->dots.y, p->dots.size, p->dots.size});
     drawCell(renderer, "hud_jewels.png", i == at ? 4 : 0, 6, 0, 1, {m.x, m.y, m.w, m.h}, alpha);
+    if (const MenuTable* const t = table(tableId(i)); t != nullptr && t->saved) {
+      ring(renderer, {m.x, m.y, m.w, m.h}, 2.0F * fit_.scale, alpha);
+    }
   }
 }
 
@@ -1651,7 +1716,18 @@ void Menus::begin(Change change) {
   playMusic();
 }
 
+// True if there was a banner to take down.
+bool Menus::dismissError() {
+  if (model_.problem.empty()) {
+    return false;
+  }
+  model_.problem.clear();
+  arrange();
+  return true;
+}
+
 void Menus::show(std::string_view name) {
+  problemAt_ = time_;
   leaving_ = stack_;
   stack_.assign(1, View{mainPage(name) ? mainName() : std::string(name), 0, 0});
   begin(pausing(name)              ? Change::Pause
@@ -2016,6 +2092,7 @@ int Menus::elementAt(float x, float y) const {
 
 void Menus::pointerDown(float x, float y) {
   keyboard_ = false;
+  (void)dismissError();
   if (introducing()) {
     skipIntro();
     pressed_ = -1;
@@ -2137,6 +2214,31 @@ MenuResult Menus::key(const SDL_KeyboardEvent& event) {
     return !event.repeat && (k == SDLK_ESCAPE || confirm || k == SDLK_SPACE) ? back()
                                                                              : MenuResult{};
   }
+  // Escape only takes the error's banner down; any other key does that and
+  // then what it does.
+  if (dismissError() && k == SDLK_ESCAPE) {
+    return {};
+  }
+  if (mainPage(name) && !event.repeat) {
+    if (event.scancode == SDL_SCANCODE_T && tableCount() > 1) {
+      // Round again from the last of two.
+      const int way = tableCount() == 2 && carousel_ == 1 ? -1 : 1;
+      return {step(way) ? MenuCommand::Tick : MenuCommand::None, {}};
+    }
+    if (k == SDLK_F2) {
+      // CONTINUE where there is a saved game, PLAY where there is none.
+      sound("button_confirm");
+      return {MenuCommand::PlayTable, selected()};
+    }
+    if (k == SDLK_F1) {
+      if (const pack::MenuPage* const p = page(name)) {
+        const auto about = std::ranges::find(p->elements, "btn_about", &pack::MenuElement::id);
+        if (about != p->elements.end()) {
+          return press(static_cast<int>(about - p->elements.begin()));
+        }
+      }
+    }
+  }
   if (event.scancode == SDL_SCANCODE_M && !event.repeat) {
     return {MenuCommand::Sound, {}};
   }
@@ -2201,7 +2303,7 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
       armed != e.labels.end() && armed_ == e.id) {
     return armed->second;
   }
-  std::string label = e.say;
+  std::string label = tableCount() == 1 && !e.sayOne.empty() ? e.sayOne : e.say;
   const auto fill = [&label](std::string_view key, const std::string& value) {
     if (const auto at = label.find(key); at != std::string::npos) {
       label.replace(at, key.size(), value);
@@ -2235,9 +2337,10 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
                                : std::string("NO SAVED GAME"));
   fill("{activeIndex1Based}", std::to_string(current() + 1));
   fill("{tableCount}", std::to_string(tableCount()));
-  // Nothing to swipe to with one table.
-  if (tableCount() == 1) {
-    fill(" SWIPE LEFT OR RIGHT TO CHANGE TABLE.", "");
+  if (e.id == "card_prev" || e.id == "card_next") {
+    const std::string& beside = tableId(carousel_ + (e.id == "card_prev" ? -1 : 1));
+    fill("{prevTableTitle}", named(beside));
+    fill("{nextTableTitle}", named(beside));
   }
   fill("{ON_OR_OFF}", on ? "ON" : "OFF");
   fill("{volume}", std::to_string(model_.volume));
@@ -2251,7 +2354,7 @@ std::vector<Menus::Control> Menus::controls() const {
     return out;
   }
   for (const pack::MenuElement& e : p->elements) {
-    if (!pressable(top(), e)) {
+    if (!listed(top(), e)) {
       continue;
     }
     out.push_back({spoken(top(), e), fit_.map(place(top(), e, e.touch))});
@@ -2266,7 +2369,7 @@ MenuResult Menus::activate(int index) {
   }
   int at = 0;
   for (std::size_t i = 0; i < p->elements.size(); ++i) {
-    if (pressable(top(), p->elements[i]) && at++ == index) {
+    if (listed(top(), p->elements[i]) && at++ == index) {
       return press(static_cast<int>(i));
     }
   }
@@ -2318,11 +2421,14 @@ void Menus::speak(const std::string& name) {
     return;
   }
   const Sfx& s = it->second;
-  // One voice: the mixer drops a lower line; an equal or higher one, which
-  // the count makes the greater, takes over.
-  spoken_ = (spoken_ + 1) % 1000;
+  // One voice: the mixer gives it only to a greater number. A table's name
+  // counts up, so the newest takes over from the one before; any other line
+  // sits above every name of its priority, so that an equal one is dropped.
+  const bool browsing = name.starts_with("vo_table_");
+  spoken_ = (spoken_ + 1) % 900000;
   (void)mixer_.play(s.takes.front(), {.gain = s.gain,
-                                      .priority = s.priority * 1000 + spoken_,
+                                      .priority = s.priority * 1000000 +
+                                                  (browsing ? spoken_ : 999999),
                                       .callout = true,
                                       .duck = s.duck});
 }
@@ -2364,6 +2470,9 @@ void Menus::playMusic() {
 
 void Menus::update(double seconds, bool reduceMotion, const screen::Surface& surface) {
   time_ += std::clamp(seconds, 0.0, 0.1);
+  if (time_ - problemAt_ >= kErrorSeconds) {
+    (void)dismissError();
+  }
   reduceMotion_ = reduceMotion;
   if (surface.width != surface_.width || surface.height != surface_.height) {
     surface_ = surface;

@@ -143,6 +143,10 @@ void PackShell::openPicker() {
 
 void PackShell::openMain(bool launch) {
   openMenus();
+  // Back from a table, the carousel is on it.
+  if (!playingEntry_.id.empty()) {
+    menus_->select(playingEntry_.id);
+  }
   menus_->showTitle(launch);
 }
 

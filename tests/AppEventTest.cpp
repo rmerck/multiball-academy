@@ -223,9 +223,14 @@ void testDesktopKeys() {
   key(*app, SDLK_N, SDL_SCANCODE_N);
   CHECK(app->status().musicOn);
   // A control pressed during the pause does not reach the game after it.
-  key(*app, SDLK_F2, SDL_SCANCODE_F2);
   key(*app, SDLK_F3, SDL_SCANCODE_F3);
   CHECK(!app->status().paused);
+  // F2 over a game in progress only asks; F3 takes the question back.
+  CHECK(frames(*app, 3));
+  key(*app, SDLK_F2, SDL_SCANCODE_F2);
+  CHECK(app->status().paused && app->status().confirmNewGame);
+  key(*app, SDLK_F3, SDL_SCANCODE_F3);
+  CHECK(!app->status().paused && !app->status().confirmNewGame);
   CHECK(frames(*app, 3));
   status = app->status();
   CHECK(status.steps > stepsAtPause);
@@ -628,6 +633,10 @@ void testSavedGame() {
       return;
     }
     CHECK(frames(*app, 2));
+    CHECK(exists(file));
+    // F2 over it only asks; a second press starts another.
+    key(*app, SDLK_F2, SDL_SCANCODE_F2);
+    CHECK(app->status().paused && app->status().confirmNewGame);
     CHECK(exists(file));
     key(*app, SDLK_F2, SDL_SCANCODE_F2);
     CHECK(frames(*app, 3));
@@ -1805,7 +1814,7 @@ void testAboutAccessibility() {
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, "HIGH SCORES", Role::Header) != nullptr);
   CHECK(findItem(items, "NO GAMES FINISHED YET", Role::Text) != nullptr);
-  CHECK(findItem(items, "INTERNET SPACEJUNK. RYAN MERCK", Role::Text) != nullptr);
+  CHECK(findItem(items, "INTERNET SPACEJUNK\nRYAN MERCK", Role::Text) != nullptr);
   CHECK(findItem(items, "PRIVACY POLICY", Role::Button) == nullptr);
   CHECK(findItem(items, "LICENCE PAGE", Role::Button) == nullptr);
 

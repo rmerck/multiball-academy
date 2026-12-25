@@ -61,6 +61,9 @@ struct MenuElement {
   std::array<std::uint8_t, 4> rgba{5, 8, 24, 185};
   float veil = 0.0F;  // How dark a backdrop is made.
   std::string say;
+  // The words and what is said where the build has one table, if they differ.
+  std::string one;
+  std::string sayOne;
   std::map<std::string, std::string, std::less<>> labels;  // By state.
   std::map<std::string, float, std::less<>> xByCount;
   float spin = 0.0F;  // Degrees a second.

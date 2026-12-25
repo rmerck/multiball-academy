@@ -565,6 +565,9 @@ void App::handleEvent(const SDL_Event& event) {
       }
       return;
     }
+    if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F4) {
+      toggleFullscreen();
+    }
     packs_->handleEvent(event);
     followTables();
     if (!packs_->open()) {

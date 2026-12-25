@@ -90,9 +90,12 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("dimAlpha", "veil"), ("voiceOverLabel", "say"), ("stateLabels", "labels"),
                        ("xByPageCountPt", "xs"), ("rotationDegPerSec", "spin"),
                        ("innerNorm", "inner"), ("hasBakedBackglassTitle", "baked"),
-                       ("depthShadeRgb", "shade")):
+                       ("depthShadeRgb", "shade"), ("textTemplateSingle", "one")):
         if key in e:
             out[short] = e[key]
+    if "voiceOverLabelSingle" in e:
+        # What VoiceOver says where there is one table and nothing to switch to.
+        out["say1"] = f'{e["voiceOverLabelSingle"]} {e.get("voiceOverHintSingle", "")}'.strip()
     if "action" in e:
         a = e["action"]
         out["x"] = {k: a[k] for k in ("type", "target", "tableId", "delta", "key", "command",
