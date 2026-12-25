@@ -303,6 +303,7 @@ class PackShell {
   std::size_t place_ = HighScores::kCapacity;
   bool naming_ = false;
   bool flipped_ = false;  // The player has found the flippers.
+  double idleSince_ = -1.0;  // Table seconds since the ball lay at the plunger.
 };
 
 }  // namespace pinball

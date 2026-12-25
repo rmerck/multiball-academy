@@ -45,6 +45,9 @@ class PackSkin {
     std::string status;   // Ball, multiplier.
     std::string wideStatus;  // The same for the backbox; empty: status.
     std::string message;  // What the table is saying, if anything.
+    // How to play, two lines for the cabinet's third window while the ball
+    // waits at the plunger; empty: none.
+    std::array<std::string_view, 2> hint{};
     std::string subtitle;  // A light show's second line.
     // The table's status readout between callouts, or null: two lines for the
     // panel's third window and a short one for the strip's narrow bay.

@@ -1071,7 +1071,7 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const Style gold{&gold_, {255, 200, 50, 255}};
   const screen::Rect& r = where.panel;
   const float x = r.x + r.w * 0.5F;
-  const Style said{&fontOf(where.modeText.colour), halo(where.modeText.glow)};
+  const Style plain{&fontOf(where.modeText.colour), halo(where.modeText.glow)};
   // The two lines of the third window stand on the policy's lines, as tall and
   // as wide as the design's mode and mission lines.
   const float high = where.modeText.height;
@@ -1149,14 +1149,18 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
             {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
             look.scale);
       });
-  // The third window's bays are every message's.
-  up.covers = up.item != nullptr;
-  from.covers = from.item != nullptr;
+  // The third window's bays are every message's; but the idle hint takes
+  // them from a passing one (the serve's "READY TO LAUNCH" loops until then).
+  const bool hinting = !now.hint[0].empty() && (item == nullptr || item->priority <= 1);
+  up.covers = up.item != nullptr && !hinting;
+  from.covers = from.item != nullptr && !hinting;
 
   const auto [first, second] = halves(now.message);
   const auto upperUnder = [&](float alpha, float squash) {
-        // With nothing to say, the table's status.
-        if (now.message.empty()) {
+        // With nothing to say, the hint if it is due, else the table's status.
+        if (now.message.empty() && !now.hint[0].empty()) {
+          line(now.hint[0], rules.line1Y, high, wide, plain, alpha, squash);
+        } else if (now.message.empty()) {
           if (const float share = statusShare(now); share > 0.0F) {
             backdrop(renderer, upper, rules.status.glass, rules.status.wideAlpha, alpha * share,
                      where.corner);
@@ -1168,10 +1172,10 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
             }
           }
         } else if (second.empty()) {
-          line(first, rules.line1Y, high, wide, said, alpha, squash);
+          line(first, rules.line1Y, high, wide, plain, alpha, squash);
         } else {
-          line(first, rules.line1Y - 0.73F * high / r.h, high, wide, said, alpha, squash);
-          line(second, rules.line1Y + 0.73F * high / r.h, high, wide, said, alpha, squash);
+          line(first, rules.line1Y - 0.73F * high / r.h, high, wide, plain, alpha, squash);
+          line(second, rules.line1Y + 0.73F * high / r.h, high, wide, plain, alpha, squash);
         }
   };
   const auto upperOver = [&](const Told& who, const Look& look) {
@@ -1189,6 +1193,11 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         const float share = statusShare(now);
         // The table's status readout owns this window in play; the best score
         // is not shown here (design 5.11b, showBestDuringActivePlay).
+        if (now.message.empty() && !now.hint[1].empty()) {
+          line(now.hint[1], rules.line2Y, where.missionText.height, where.missionText.width, plain,
+               alpha, squash);
+          return;
+        }
         if (share <= 0.0F) {
           return;
         }

@@ -21,6 +21,9 @@ namespace pinball {
 
 namespace {
 
+// showAfterIdleAtPlungerSec.
+constexpr double kHintAfter = 2.0;
+
 constexpr std::string_view kRoot = "tables/";
 constexpr std::string_view kSpecFile = "/table.json";
 // Of a 120 Hz frame's 8.3 ms, what making textures may take.
@@ -421,6 +424,7 @@ void PackShell::unload() noexcept {
   flashCore_.reset();
   fxTints_.clear();
   boardArt_ = {};
+  idleSince_ = -1.0;
   transition_ = nullptr;  // It points into the table.
   shows_.reset();
   covered_.clear();
@@ -768,10 +772,18 @@ PackSkin::Readout PackShell::readout() const {
   now.waiting = game_->ballAwaitingLaunch();
   now.pull = game_->plungerPull();
   now.keys = idiom_ == screen::Idiom::Desktop;
-  if (now.message.empty() && !flipped_) {
-    now.message = now.keys ? "Z AND / FLIP" : "TAP LEFT OR RIGHT";
-  } else if (now.message.empty() && now.waiting && now.keys) {
-    now.message = "HOLD SPACE";
+  if (!shows_.boarded()) {
+    if (now.message.empty() && !flipped_) {
+      now.message = now.keys ? "Z AND / FLIP" : "TAP LEFT OR RIGHT";
+    } else if (now.message.empty() && now.waiting && now.keys) {
+      now.message = "HOLD SPACE";
+    }
+  } else if (idleSince_ >= 0.0 && game_->seconds() - idleSince_ >= kHintAfter) {
+    // The design's idle hints (ui.json hudBehavior.idleHints): the cabinet's
+    // third window only, never a phone's bar.
+    now.hint = now.keys ? std::array<std::string_view, 2>{"Z / FLIP  X . NUDGE",
+                                                          "HOLD SPACE TO LAUNCH"}
+                        : std::array<std::string_view, 2>{"HOLD SIDES TO FLIP", "HOLD TO LAUNCH"};
   }
   // At rest the panel's jewels count the table's lit mode lamps.
   const pack::TableSpec& spec = game_->spec();
@@ -1212,6 +1224,11 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     latched_ = {};
     shows_.setBest(std::max(scores_.best(), game_->score()));
     shows_.observe(*game_);
+    if (!game_->ballAwaitingLaunch() || game_->plungerPull() > 0.0F) {
+      idleSince_ = -1.0;
+    } else if (idleSince_ < 0.0) {
+      idleSince_ = game_->seconds();
+    }
     // What a callout spoke over does not come back when it has gone.
     if (game_->message().empty()) {
       covered_.clear();
