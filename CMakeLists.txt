@@ -380,6 +380,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/TableScript.cpp
   src/core/pack/Interface.cpp
   src/core/pack/MenuDesign.cpp
+  src/core/pack/TouchGuide.cpp
   src/core/pack/LoadCurtain.cpp
   src/core/pack/PackSave.cpp
   src/core/pack/SoundBoard.cpp
@@ -790,7 +791,8 @@ if(BUILD_TESTING)
     PINBALL_UI_JSON="${CMAKE_SOURCE_DIR}/assets/tables/interface/ui.json"
     PINBALL_TABLES_DIR="${CMAKE_SOURCE_DIR}/assets/tables"
     PINBALL_TABLES_OFF_DIR="${CMAKE_SOURCE_DIR}/assets_off/tables"
-    PINBALL_SOLVER_REFERENCE="${CMAKE_SOURCE_DIR}/tests/data/solver_reference.json")
+    PINBALL_SOLVER_REFERENCE="${CMAKE_SOURCE_DIR}/tests/data/solver_reference.json"
+    PINBALL_GUIDE_REFERENCE="${CMAKE_SOURCE_DIR}/tests/data/touch_guide_reference.json")
   target_link_libraries(core_tests PRIVATE pinball_core)
   # (No test is registered for iOS: see below, where an iOS build stops.)
   if(NOT PINBALL_IOS)
@@ -955,9 +957,8 @@ if(BUILD_TESTING)
     add_test(NAME asset_integrity
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/test_asset_integrity.py
               $<TARGET_FILE:pinball> ${PINBALL_TEST_DIR}/asset_integrity_scratch)
-    # (One start of the game per asset, 2 to 3 s each under the sanitizers:
-    # table revision 3's sprites took it past two minutes on two cores, and
-    # Abyss Carnival's 155 files past five.)
+    # (A start of the game for each asset, each reading all of them, several
+    # at once: 1 to 2 s each here, more under the sanitizers.)
     set_tests_properties(asset_integrity PROPERTIES
       ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 2400)
 

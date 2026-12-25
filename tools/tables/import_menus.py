@@ -94,6 +94,8 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("depthShadeRgb", "shade"), ("textTemplateSingle", "one"), ("zoneCutoutRectsPt", "cut")):
         if key in e:
             out[short] = e[key]
+    if "savedCornerPill" in e:
+        out["pill"] = rounded(e["savedCornerPill"]["rectPt"])
     if e.get("buttonHighlightFramesPt"):
         # Lit frames about the buttons that win a touch in a flipper's zone:
         # x, y, w, h, red, green, blue, opacity, line width, corner radius.

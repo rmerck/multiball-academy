@@ -19,6 +19,7 @@
 #include "core/pack/Archive.hpp"
 #include "core/pack/Interface.hpp"
 #include "core/pack/MenuDesign.hpp"
+#include "core/pack/TouchGuide.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
 #include "core/pack/PackGame.hpp"
@@ -2542,7 +2543,7 @@ pack::ArtShape shapeOf(const std::string& table) {
 }
 
 // The computed layouts are the design's own solver's, on every surface of its
-// reference (menus 5.16) and for each table's skin.
+// reference (menus 5.18) and for each table's skin.
 void packCheckSolverReference() {
   const auto reference = Json::parse(fileText(PINBALL_SOLVER_REFERENCE));
   CHECK(reference.has_value());
@@ -2619,6 +2620,7 @@ void packCheckSolverReference() {
       const std::string_view mode = want["mode"].string();
       const pack::ScreenMode expected =
           mode == "landscape_side_panel"   ? pack::ScreenMode::Landscape
+          : mode == "compact_landscape_strip" ? pack::ScreenMode::Strip
           : mode == "ipad_portrait_docked" ? pack::ScreenMode::Flanked
           : mode == "portrait_docked"      ? pack::ScreenMode::Docked
                                            : pack::ScreenMode::Overlay;
@@ -2627,6 +2629,7 @@ void packCheckSolverReference() {
       rectIs("strip", got.strip, want["hudStrip"]["rectPt"]);
       rectIs("panel", got.panel, want["hudPanel"]["rectPt"]);
       rectIs("deck", got.deck, want["hudDeck"]["rectPt"]);
+      rectIs("right pod", got.deckRight, want["hudDeckRight"]["rectPt"]);
       const Json& bays = want[got.panel.w > 0.0F ? "hudPanel" : "hudStrip"];
       rectIs("score bay", got.score, bays["scoreBayPt"]);
       rectIs("status bay", got.status, bays["statusBayPt"]);
@@ -2689,6 +2692,7 @@ void packCheckSolver() {
       continue;
     }
     CHECK(design->screens.size() == 12);
+    CHECK(std::abs(design->aspect - table.width / table.height) < 0.001F);
     const pack::ArtShape art = shapeOf(table.id);
     for (const pack::DesignScreen& want : design->screens) {
       const bool keys = want.mode == pack::ScreenMode::Desktop;
@@ -2709,6 +2713,7 @@ void packCheckSolver() {
       CHECK(near(got.table, want.table));
       CHECK(near(got.strip, want.strip));
       CHECK(near(got.deck, want.deck));
+      CHECK(near(got.deckRight, want.deckRight));
       CHECK(near(got.panel, want.panel));
       CHECK(near(got.score, want.score));
       CHECK(near(got.status, want.status));
@@ -2732,62 +2737,143 @@ void packCheckSolver() {
   }
 }
 
-// On phones the design does not list, the touch guide's NUDGE and LAUNCH
-// plates still stand over their own buttons.
-void packCheckGuideOnUnlistedPhones() {
-  std::ifstream file(PINBALL_UI_JSON, std::ios::binary);
-  const std::string json{std::istreambuf_iterator<char>(file), {}};
-  const auto design = pack::parseInterface(json);
-  CHECK(design.has_value());
-  if (!design) {
+// A touch guide against the design's own for the same controls (element for
+// element: places, words and lit frames).
+void sameGuide(const std::string& where, const pack::MenuPage& got, const Json& want) {
+  int wrong = 0;
+  const auto close = [&](const std::string& what, float a, float b) {
+    if (std::abs(a - b) > 1.2F) {
+      ++wrong;
+      std::printf("guide %s %s: %.2f, design %.2f\n", where.c_str(), what.c_str(),
+                  static_cast<double>(a), static_cast<double>(b));
+    }
+  };
+  const auto at = [](const Json& v, std::size_t i) {
+    return static_cast<float>(v.items().at(i).number());
+  };
+  const auto rectIs = [&](const std::string& what, const screen::Rect& a, const Json& b) {
+    close(what + " x", a.x, at(b, 0));
+    close(what + " y", a.y, at(b, 1));
+    close(what + " w", a.w, at(b, 2));
+    close(what + " h", a.h, at(b, 3));
+  };
+  CHECK(got.elements.size() == want.items().size());
+  for (std::size_t i = 0; i < std::min(got.elements.size(), want.items().size()); ++i) {
+    const pack::MenuElement& e = got.elements[i];
+    const Json& w = want.items()[i];
+    CHECK(e.id == w["id"].string());
+    rectIs(e.id, e.rect, w["r"]);
+    CHECK(e.texts.size() == w["t"].items().size());
+    for (std::size_t t = 0; t < std::min(e.texts.size(), w["t"].items().size()); ++t) {
+      const Json& text = w["t"].items()[t];
+      rectIs(e.id + " words", e.texts[t].rect, text);
+      close(e.id + " size", e.texts[t].size, at(text, 4));
+      CHECK(e.texts[t].words == text.items().at(5).string());
+    }
+    CHECK(e.frames.size() == w["f"].items().size());
+    for (std::size_t f = 0; f < std::min(e.frames.size(), w["f"].items().size()); ++f) {
+      rectIs(e.id + " frame", e.frames[f].rect, w["f"].items()[f]);
+    }
+    CHECK((e.stem[3] > 0.0F) == w["stem"].boolean());
+  }
+  CHECK(wrong == 0);
+}
+
+// The guide is made from the controls as play has them: on the listed screens
+// it is the design's listed guide (tableSkins.<table>.touchGuide), and on the
+// others what the design's rule makes of the same screens.
+void packCheckTouchGuide() {
+  const std::string ui = fileText(PINBALL_UI_JSON);
+  const auto root = Json::parse(ui);
+  const auto reference = Json::parse(fileText(PINBALL_GUIDE_REFERENCE));
+  const auto surfaces = Json::parse(fileText(PINBALL_SOLVER_REFERENCE));
+  std::string menu = PINBALL_UI_JSON;
+  menu = menu.substr(0, menu.rfind("/interface/")) + "/menu/iphone_15.json";
+  const auto device = pack::parseMenuDevice(fileText(menu));
+  CHECK(root && reference && surfaces && device);
+  if (!root || !reference || !surfaces || !device) {
     return;
   }
-  const std::array<std::array<float, 2>, 6> sizes{{{390, 844}, {414, 896}, {420, 912},
-                                                   {428, 926}, {430, 932}, {375, 812}}};
-  for (const auto& size : sizes) {
-    screen::Surface surface{};
-    for (const pack::DesignScreen& d : design->screens) {
-      if (std::abs(d.surface.width - 393.0F) < 1.0F) {
-        surface = d.surface;  // A listed phone's safe areas.
-      }
-    }
-    surface.width = size[0];
-    surface.height = size[1];
-    const auto got = pack::arrange(*design, surface, screen::Idiom::Touch, 640, 960, false);
-    const auto on = pack::menuReference(surface, screen::Idiom::Touch);
-    const auto fit = pack::menuFit(surface, on);
-    std::string path = PINBALL_UI_JSON;
-    path = path.substr(0, path.rfind("/interface/")) + "/menu/" + std::string(on.name) + ".json";
-    std::ifstream device(path, std::ios::binary);
-    const std::string text{std::istreambuf_iterator<char>(device), {}};
-    const auto pages = pack::parseMenuDevice(text);
-    CHECK(pages.has_value());
-    if (!pages) {
+  const pack::MenuPage& look = device->pages.at("touch_guide");
+  const auto surfaceOf = [](const Json& v) {
+    const auto inset = [&v](const char* side) {
+      return static_cast<float>(v["safeInsetsPt"][side].number());
+    };
+    return screen::Surface{static_cast<float>(v["canvasPt"].items().at(0).number()),
+                           static_cast<float>(v["canvasPt"].items().at(1).number()),
+                           inset("top"), inset("bottom"), inset("left"), inset("right")};
+  };
+  int guides = 0;
+  for (const SolvedTable& table : kSolvedTables) {
+    const auto design = pack::parseInterface(ui, table.id);
+    if (!design) {
+      CHECK(false);
       continue;
     }
-    const auto computed = pages->pages.find(std::string_view("touch_guide_computed"));
-    const auto& guide = computed != pages->pages.end()
-                            ? computed->second
-                            : pages->pages.at("touch_guide");
-    const std::array<std::pair<const char*, pack::ControlId>, 3> plates{
-        {{"callout_nudge_l", pack::ControlId::NudgeLeft},
-         {"callout_nudge_r", pack::ControlId::NudgeRight},
-         {"callout_launch", pack::ControlId::Launch}}};
-    for (const auto& [id, control] : plates) {
-      const auto& art = got.controls[static_cast<std::size_t>(control)].art;
-      bool found = false;
-      for (const auto& e : guide.elements) {
-        if (e.id != id) {
-          continue;
-        }
-        found = true;
-        const float x = fit.x + (e.rect.x + e.rect.w * 0.5F) * fit.scale;
-        const float off = std::abs(x - (art.x + art.w * 0.5F));
-        std::printf("guide %.0fx%.0f %s off %.1f\n", static_cast<double>(size[0]),
-                    static_cast<double>(size[1]), id, static_cast<double>(off));
-        CHECK(off <= 12.0F);
-      }
-      CHECK(found);
+    const pack::ArtShape art = shapeOf(table.id);
+    const Json& own = (*root)["tableSkins"][table.id]["layouts"];
+    const Json& layouts = own.isObject() ? own : (*root)["layouts"];
+    for (const auto& [name, want] : (*reference)[table.id]["listed"].members()) {
+      const Json& layout = layouts[name];
+      const auto where = pack::arrange(*design, surfaceOf(layout), screen::Idiom::Touch,
+                                       std::string_view(name).starts_with("ipad"), art);
+      sameGuide(std::string(table.id) + " " + std::string(name), pack::touchGuide(where, look),
+                want);
+      ++guides;
+    }
+    // Without the table loaded, its controls still stand where play has them.
+    const screen::Surface unlisted{393, 852, 0, 0, 0, 0};
+    const auto played = pack::arrange(*design, unlisted, screen::Idiom::Touch, table.width,
+                                      table.height, false, art);
+    const auto guided = pack::arrange(*design, unlisted, screen::Idiom::Touch, false, art);
+    for (std::size_t i = 0; i < pack::kControls; ++i) {
+      CHECK(std::abs(played.controls[i].touch.x - guided.controls[i].touch.x) < 0.1F);
+      CHECK(std::abs(played.controls[i].touch.y - guided.controls[i].touch.y) < 0.1F);
+    }
+    for (const auto& [name, want] : (*reference)[table.id]["computed"].members()) {
+      const screen::Surface surface = surfaceOf((*surfaces)[table.id][name]);
+      const auto where = pack::solve(surface, screen::Idiom::Touch, surface.width > 440.0F,
+                                     table.width, table.height, art, design->skin);
+      sameGuide(std::string(table.id) + " " + std::string(name), pack::touchGuide(where, look),
+                want);
+      ++guides;
+    }
+  }
+  CHECK(guides == 33 + 81);
+}
+
+// A side card's SAVED pill: listed on the listed screens, and by the design's
+// clamp rule in the clear strip of the card otherwise.
+void packCheckSavedPill() {
+  std::string folder = PINBALL_UI_JSON;
+  folder = folder.substr(0, folder.rfind("/interface/")) + "/menu/";
+  for (const std::string_view reference : pack::kMenuReferences) {
+    const auto device =
+        pack::parseMenuDevice(fileText(folder + std::string(reference) + ".json"));
+    CHECK(device.has_value());
+    if (!device) {
+      continue;
+    }
+    const auto& elements = device->pages.at("title").elements;
+    const auto named = [&elements](std::string_view id) -> const pack::MenuElement& {
+      const auto it = std::ranges::find(elements, id, &pack::MenuElement::id);
+      CHECK(it != elements.end());
+      return it != elements.end() ? *it : elements.front();
+    };
+    const screen::Rect usable{0.0F, 0.0F, device->width, device->height};
+    for (const char* side : {"card_prev", "card_next"}) {
+      const screen::Rect card = named(side).rect;
+      const screen::Rect hero = named("card_hero").rect;
+      const screen::Rect listed = named(side).pill;
+      CHECK(listed.w >= 54.0F && listed.h >= 20.0F);
+      const float nav = card.y + card.h;
+      const screen::Rect pill = pack::savedPill(card, hero, usable, nav);
+      CHECK(pill.w > 0.0F);
+      CHECK(pill.x >= std::max(card.x, 0.0F) + 3.9F);
+      CHECK(pill.x + pill.w <= std::min(card.x + card.w, device->width) - 3.9F);
+      CHECK(pill.x + pill.w <= hero.x + 0.1F || pill.x >= hero.x + hero.w - 0.1F);
+      CHECK(pill.y + pill.h <= nav - 7.9F);
+      CHECK(pill.h >= 20.0F && pill.h <= 26.0F && pill.w <= 92.0F);
     }
   }
 }
@@ -3806,7 +3892,8 @@ void testPack() {
   packCheckInterface();
   packCheckSolver();
   packCheckSolverReference();
-  packCheckGuideOnUnlistedPhones();
+  packCheckTouchGuide();
+  packCheckSavedPill();
   packCheckRisers();
   packCheckRiserExits();
   packCheckSpireScore();

@@ -9,7 +9,6 @@ that surround the table. Only what the game draws is copied, and the
 surrounds, mostly hidden behind the table, at a smaller size (macOS sips).
 A table not offered yet (its folder is under assets_off/) stays there.
 """
-import ast
 import json
 import shutil
 import struct
@@ -46,38 +45,14 @@ def strip_metadata(path: Path) -> None:
     path.write_bytes(b"".join(out))
 
 
-def number(node: ast.expr):
-    """A value written out in the design's own build script: numbers, words,
-    lists, dictionaries and divisions of numbers, nothing that runs."""
-    if isinstance(node, ast.Dict):
-        return {number(k): number(v) for k, v in zip(node.keys, node.values)}
-    if isinstance(node, (ast.List, ast.Tuple)):
-        return [number(v) for v in node.elts]
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
-        return number(node.left) / number(node.right)
-    return ast.literal_eval(node)
-
-
-def play_specs(interface: Path) -> dict:
-    """TABLE_PLAY_SPECS of build_interface.py."""
-    for node in ast.parse((interface / "build_interface.py").read_text()).body:
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "TABLE_PLAY_SPECS":
-            return number(node.value)
-    raise SystemExit("build_interface.py has no TABLE_PLAY_SPECS")
-
-
-def layouts(ui: dict, interface: Path, tables: list[str]) -> dict:
+def layouts(ui: dict, tables: list[str]) -> dict:
     """What the game reads of ui.json: the shared screens, and each table's own
-    screens and measures. Where launch, pause and the jewels stand in the
-    backbox of a screen the design does not list is only in its build script."""
-    specs = play_specs(interface)
+    screens and measures."""
     skins = {}
     for table in tables:
         skin = ui["tableSkins"][table]
-        kept = {k: v for k, v in skin.items() if k.endswith("Norm") or k == "layouts"}
-        for key in ("panelTouchControlsNorm", "panelJewelsNorm"):
-            kept[key] = specs[table][key]
-        skins[table] = kept
+        skins[table] = {k: v for k, v in skin.items()
+                        if k.endswith("Norm") or k in ("layouts", "playfieldAspectRatio")}
     return {"schemaVersion": ui["schemaVersion"], "layouts": ui["layouts"], "tableSkins": skins}
 
 
@@ -101,7 +76,7 @@ def main() -> int:
     # Of ui.json the game reads the screen layouts (and no more than a
     # megabyte of anything).
     ui = json.loads((interface / "ui.json").read_text())
-    text = json.dumps(layouts(ui, interface, [Path(t).name for t in sys.argv[2:]]),
+    text = json.dumps(layouts(ui, [Path(t).name for t in sys.argv[2:]]),
                       separators=(",", ":"))
     assert len(text) < 1 << 20, len(text)
     (out / "ui.json").write_text(text)

@@ -241,6 +241,12 @@ class Menus {
   [[nodiscard]] std::string mainName() const;
   void arrange();
   void fitTabs();  // A tab for every table, and the strip's arrows from five.
+  // The touch guide for this table's controls on this screen, in place of the
+  // reference screen's page.
+  void buildGuide(const std::string& table);
+  // Where a side card's SAVED pill stands, as drawn at `to`.
+  [[nodiscard]] SDL_FRect savedPill(const pack::MenuElement& card, const pack::MenuElement& hero,
+                                    const SDL_FRect& to) const;
   [[nodiscard]] float tabScroll(const View& view) const;
   void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
   void drawPicture(SDL_Renderer* renderer, const std::string& name, const SDL_FRect& to,
@@ -295,6 +301,9 @@ class Menus {
   screen::Idiom idiom_ = screen::Idiom::Desktop;
   pack::MenuReference reference_{};
   pack::MenuDevice device_;
+  // The touch guide as built, in the reference screen's points, and its table.
+  std::optional<pack::MenuPage> guide_;
+  std::string guideTable_;
   pack::MenuFit fit_{};
   screen::Surface surface_{};
   const AssetLoader* assets_ = nullptr;

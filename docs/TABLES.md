@@ -147,7 +147,7 @@ Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"cou
 
 Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
-A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's table is built but not offered yet (below): its rules are tested on a table of the test's own, and a whole game is played on the built one (tests/VoltageTest.cpp). It saves only the fields its design lists, and works out the rest from the balls in play when a game is loaded.
+A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's rules are tested on a table of the test's own, and a whole game is played on the built one (tests/VoltageTest.cpp). It saves only the fields its design lists, and works out the rest from the balls in play when a game is loaded.
 
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
 
@@ -155,14 +155,14 @@ A script that needs to know which flipper made a shot says so (`hearsTouches`), 
 
 The converter keeps diverters that bar the way at rest (`REST_BLOCKS`) standing at their rest angle until the script opens them, and adds a design's `presentation.overlap.tableOverrides` for the tables in `OVERLAP_OVERRIDES`.
 
-A table that is built but not offered yet lives in `assets_off/` (the same layout as `assets/`), so none of its files are copied into the game: Molten Sugar Kingdom (`molten_sugar_kingdom`) and Voltage Fang Festival (`neon_monster_jam`). To switch one on:
+Abyss Carnival, Molten Sugar Kingdom (`molten_sugar_kingdom`) and Voltage Fang Festival (`neon_monster_jam`) are offered. A table that is built but not offered yet lives in `assets_off/` (the same layout as `assets/`), so none of its files are copied into the game. To switch one on:
 
 1. `git mv assets_off/tables/<id> assets/tables/ && git mv assets_off/tables/interface/<id> assets/tables/interface/`
 2. In `tools/art/SHA256SUMS`, replace `assets_off/` with `assets/` on its lines.
-3. In its test (`tests/MoltenTest.cpp` or `tests/VoltageTest.cpp`), drop `/../../assets_off/tables`.
+3. Point its test, if it names `assets_off/`, at `assets/`.
 4. Run `import_menus.py` naming every table of the build (below) and update the menu pictures' sums, or the table has no card, how-to pages or tab art.
 
-`import_table.py` rebuilds a table where it lies. `import_interface.py` writes only `assets/tables/interface/`, after clearing it, so a switched-off table's skin is imported elsewhere and moved.
+`import_table.py` rebuilds a table where it lies. `import_interface.py` writes `assets/tables/interface/`, after clearing it, and the skin of a table under `assets_off/` back there.
 
 ## High scores and initials
 
@@ -308,5 +308,7 @@ The table list, pause console, how to play, high scores, settings, about, end of
     python3 -I tools/tables/import_menus.py <interface-folder> <tables-art-folder> <table-id>...
 
 Name every table of the build: a table not named has no card, how-to pages or tab art in the menus. After a run, update `tools/art/SHA256SUMS` for the pictures that changed. `Menus` (`src/platform/Menus.cpp`) draws them; `PackShell` acts on what the player asks for.
+
+The interface the tables are played through (`assets/tables/interface/`, `import_interface.py`) has the design's screens; `src/core/pack/Interface.cpp` arranges any other as the design's solver does: a backbox beside the table from 920 by 640 usable points, the score bar and a pod at each side from 600 points wide, else the upright layouts. The touch guide is made from the controls as play has them, for the table chosen (`src/core/pack/TouchGuide.cpp`, the design's `touchGuidePolicy.controlAnchoredLayoutRule`), and is never scaled from another screen's. `tests/data/solver_reference.json` and `touch_guide_reference.json` are the design's own answers, which `core_tests` holds both to.
 
 Flight Academy, the table written in code, is left out of the game. `-DPINBALL_FLIGHT_ACADEMY=ON` offers it again (`AppOptions::flightAcademy`; the tests of it turn it on themselves). Off, its saved game and score files are neither read nor written. The menus follow the number of tables in the build.

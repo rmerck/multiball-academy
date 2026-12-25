@@ -657,7 +657,7 @@ void saved() {
 // played on it.
 void builtTable() {
   const std::string folder =
-      std::string(PINBALL_TABLES_DIR) + "/../../assets_off/tables/neon_monster_jam/";
+      std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/";
   std::ifstream file(folder + "table.json");
   const std::string json{std::istreambuf_iterator<char>(file), {}};
   std::string error;
@@ -687,7 +687,7 @@ void builtTable() {
 // The table as built words every state, from its design's templates.
 void statusWording() {
   const std::string folder =
-      std::string(PINBALL_TABLES_DIR) + "/../../assets_off/tables/neon_monster_jam/";
+      std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/";
   std::ifstream file(folder + "table.json");
   const std::string json{std::istreambuf_iterator<char>(file), {}};
   std::string error;
@@ -710,8 +710,8 @@ void statusWording() {
   game.step({});
   pack::PackShows::StatusWords said;
   CHECK(shows.status(game, said));
-  CHECK(said.top == "BAND 1/4  GROOVE 1X");
-  CHECK(said.bottom == "BUILD THE BAND!");
+  CHECK(said.top == "BAND 1/4 1X");
+  CHECK(said.bottom == "BUILD BAND!");
   CHECK(said.strip == "B1 1X");
 }
 

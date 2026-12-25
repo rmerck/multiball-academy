@@ -82,6 +82,7 @@ struct MenuElement {
   std::vector<screen::Rect> cut;   // Left out of a guide's zone.
   std::vector<MenuFrame> frames;   // Drawn over a guide's zone.
   screen::Rect alone{};            // Its place with one table (empty: the same).
+  screen::Rect pill{};             // Where a side card's SAVED pill stands.
   std::vector<screen::Rect> aloneTexts;  // And its words' (empty: as it moves).
   std::array<float, 4> stem{};     // A pointer down: red, green, blue, to y.
   std::map<std::string, std::string, std::less<>> labels;  // By state.

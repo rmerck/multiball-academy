@@ -82,6 +82,7 @@ MenuElement element(const Json& j) {
   out.sayOne = j["say1"].string();
   out.saySaved = j["saysaved"].string();
   out.alone = rect(j["w"]);
+  out.pill = rect(j["pill"]);
   for (const Json& r : j["wt"].items()) {
     out.aloneTexts.push_back(rect(r));
   }

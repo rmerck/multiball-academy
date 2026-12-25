@@ -15,7 +15,9 @@
 // carries to screens of other sizes. Everything is in points.
 namespace pinball::pack {
 
-enum class ScreenMode : unsigned char { Desktop, Landscape, Flanked, Docked, Overlay };
+// Strip is a wide window too small for the backbox: the score bar across the
+// top and a side pod at each side of the table.
+enum class ScreenMode : unsigned char { Desktop, Landscape, Strip, Flanked, Docked, Overlay };
 
 enum class ControlId : unsigned char { FlipLeft, FlipRight, Launch, NudgeLeft, NudgeRight, Pause };
 inline constexpr std::size_t kControls = 6;
@@ -103,7 +105,8 @@ struct DesignScreen {
   screen::Surface surface{};
   screen::Rect table{};
   screen::Rect strip{};  // The score bar of upright screens.
-  screen::Rect deck{};   // The console behind the thumb buttons.
+  screen::Rect deck{};   // The console behind the thumb buttons; the left pod.
+  screen::Rect deckRight{};  // The right pod of a sideways screen.
   screen::Rect panel{};  // The score backbox of wide screens.
   screen::Rect score{};
   screen::Rect status{};
@@ -142,6 +145,7 @@ struct PanelBays {
 struct InterfaceDesign {
   std::vector<DesignScreen> screens;
   SkinMetrics skin;
+  float aspect = 2.0F / 3.0F;  // The playfield's width for its height.
 };
 
 // The design for this table: its own screens where ui.json gives it some
@@ -169,5 +173,10 @@ struct ArtShape {
 [[nodiscard]] DesignScreen arrange(const InterfaceDesign& design, const screen::Surface& surface,
                                    screen::Idiom idiom, float tableWidth, float tableHeight,
                                    bool tablet = false, const ArtShape& art = {}) noexcept;
+
+// The same for the design's own playfield shape (its playfieldAspectRatio),
+// where the table itself is not loaded.
+[[nodiscard]] DesignScreen arrange(const InterfaceDesign& design, const screen::Surface& surface,
+                                   screen::Idiom idiom, bool tablet, const ArtShape& art) noexcept;
 
 }  // namespace pinball::pack

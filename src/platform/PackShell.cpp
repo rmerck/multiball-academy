@@ -557,6 +557,7 @@ void PackShell::arrive() {
     // Before the first game on a touch screen: the controls, over the table,
     // which waits.
     screen_ = Screen::Paused;
+    menus_->model().active = playingEntry_.id;  // Whose controls it shows.
     menus_->show("touch_guide");
   } else {
     menus_->hide();

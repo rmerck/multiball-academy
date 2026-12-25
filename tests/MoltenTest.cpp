@@ -25,7 +25,7 @@ using namespace pinball;
 
 pack::TableSpec shipped(bool scripted = false) {
   std::ifstream file(std::string(PINBALL_TABLES_DIR) +
-                     "/../../assets_off/tables/molten_sugar_kingdom/table.json");
+                     "/molten_sugar_kingdom/table.json");
   const std::string json{std::istreambuf_iterator<char>(file), {}};
   std::string error;
   auto spec = pack::loadTable(json, error);
@@ -1050,7 +1050,7 @@ void statusReadout() {
   game.step({});
   pack::PackShows::StatusWords said;
   CHECK(shows.status(game, said));
-  CHECK(said.top == "FORGE 4 BATCHES");
+  CHECK(said.top == "POUR 4 BATCHES");
   CHECK(said.bottom == "POT 3,000,000");
   CHECK(said.strip == "B1 1X");
   Molten t;

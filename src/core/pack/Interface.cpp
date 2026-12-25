@@ -18,8 +18,11 @@ constexpr std::array<std::string_view, kControls> kControlNames{
 constexpr float kTouchLeast = 44.0F;
 // The square at each bottom corner of a tablet window that the system keeps.
 constexpr float kCorner = 32.0F;
-// A side panel needs this much width (ui.json landscapeMinWidthPt).
-constexpr float kLandscapeLeastWidth = 800.0F;
+// A side panel needs this much room (ui.json landscapeMinWidthPt and
+// landscapeMinHeightPt); a wide screen with less has the score bar and pods.
+constexpr float kLandscapeLeastWidth = 920.0F;
+constexpr float kLandscapeLeastHeight = 640.0F;
+constexpr float kStripLeastWidth = 600.0F;
 constexpr float kPanelRadius = 0.028F;  // Of the backbox's width.
 constexpr float kStripRadius = 0.11F;   // Of the bar's height.
 
@@ -39,6 +42,9 @@ std::optional<ScreenMode> modeOf(std::string_view name) noexcept {
   }
   if (name == "landscape_side_panel") {
     return ScreenMode::Landscape;
+  }
+  if (name == "compact_landscape_strip") {
+    return ScreenMode::Strip;
   }
   if (name == "ipad_portrait_docked") {
     return ScreenMode::Flanked;
@@ -183,6 +189,7 @@ DesignScreen screenOf(const Json& v, ScreenMode mode) {
   s.table = rect(v["playfieldRectPt"]);
   s.strip = rect(v["hudStrip"]["rectPx"], density);
   s.deck = rect(v["hudDeck"]["rectPx"], density);
+  s.deckRight = rect(v["hudDeckRight"]["rectPx"], density);
   s.panel = rect(v["hudPanel"]["rectPx"], density);
   const Json& bays = v[s.panel.w > 0.0F ? "hudPanel" : "hudStrip"];
   s.score = rect(bays["scoreBayPt"]);
@@ -377,7 +384,7 @@ void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const Ar
   out.mode = ScreenMode::Landscape;
   const float flipperPref = std::min(142.0F, std::max(106.0F, u.w * 0.145F));
   const float leastLeft = std::max(flipperPref + 16.0F, 128.0F);
-  const float leastRight = std::max(flipperPref + 24.0F, 168.0F);
+  const float leastRight = std::max(flipperPref + 24.0F, 190.0F);
   const float widest = std::min(u.w * 0.56F, std::max(200.0F, u.w - leastLeft - leastRight - 8.0F));
   if (tw > widest) {
     tw = widest;
@@ -401,29 +408,26 @@ void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const Ar
   const float clear = tablet ? std::max(36.0F, s.safeBottom + 8.0F) : 12.0F;
   const float fy = std::min(bottom - touchH * 0.5F - 6.0F, s.height - clear - touchH * 0.5F);
   const float lx = u.x + wing * 0.5F;
-  const float nly = fy - touchH * 0.5F - nudgeTouch * 0.5F - (u.h >= 550.0F ? 16.0F : 12.0F);
-  float rx = right - std::max(touchW * 0.5F + 4.0F, fw * 0.5F + 10.0F);
-  if (rx - touchW * 0.5F < beside) {
-    rx = beside + touchW * 0.5F;
-  }
-  float nrx = beside + nudgeTouch * 0.5F + 4.0F;
-  float nry = fy;
-  float top = 0.0F;  // Of the right side's controls.
-  if (nrx + nudgeTouch * 0.5F + 8.0F <= rx - touchW * 0.5F) {
-    top = std::min(fy - touchH * 0.5F, nry - nudgeTouch * 0.5F);
-  } else {
-    nrx = rx;
-    nry = fy - touchH * 0.5F - nudgeTouch * 0.5F - (u.h >= 550.0F ? 16.0F : 10.0F);
-    top = nry - nudgeTouch * 0.5F;
-  }
-  // The side pod behind the left flipper and nudge (hud_deck_side).
-  const float pod = std::min(wing - 8.0F, fw + 24.0F);
+  const float stack = std::max(54.5F + nudgeTouch * 0.5F,
+                               touchH * 0.5F + nudgeTouch * 0.5F + (u.h >= 700.0F ? 14.0F : 10.0F));
+  const float nly = fy - stack;
+  // The pods (hud_deck_side), and the right one's controls mirroring the left's.
+  const float pod = std::min({wing - 8.0F, room - 8.0F, fw + 24.0F});
+  const float leftPod = std::max(u.x + 4.0F, std::min(out.table.x - 4.0F - pod, lx - pod * 0.5F));
+  float rightPod = std::min(right - 4.0F - pod, std::max(beside, right - (leftPod - u.x) - pod));
+  float rx = std::min(rightPod + pod * 0.5F, right - 4.0F - touchW * 0.5F);
+  rx = std::max(rx, beside + touchW * 0.5F);
+  rightPod = std::max(beside, std::min(right - 4.0F - pod, rx - pod * 0.5F));
   const float podTop = std::max(u.y + 4.0F, nly - nudge * 0.5F - 12.0F);
-  out.deck = {std::max(u.x + 4.0F, std::min(out.table.x - 4.0F - pod, lx - pod * 0.5F)), podTop, pod,
-              std::max(80.0F, std::min(bottom - 4.0F, fy + fh * 0.5F + 14.0F) - podTop)};
+  const float podHigh =
+      std::max(80.0F, std::min(bottom - 4.0F, fy + fh * 0.5F + 14.0F) - podTop);
+  out.deck = {leftPod, podTop, pod, podHigh};
+  out.deckRight = {rightPod, podTop, pod, podHigh};
+  // Of the right side's controls.
+  const float top = std::min(podTop, nly - nudgeTouch * 0.5F);
   const float py = u.y + 6.0F;
-  const float most = (top - 6.0F - 24.0F - py) / std::max(0.5F, skin.launch[1]);
-  const float ph = std::max(120.0F, std::min({u.h * 0.76F, (room - 8.0F) / art.panel, most}));
+  const float ph =
+      std::max(120.0F, std::min({u.h * 0.76F, (room - 4.0F) / art.panel, top - 8.0F - py}));
   const float pw = ph * art.panel;
   const Rect panel{beside + std::max(0.0F, (room - pw) * 0.5F), py, pw, ph};
   panelParts(out, panel, false, skin);
@@ -452,7 +456,7 @@ void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const Ar
   put(ControlId::FlipLeft, lx, fy, fw, fh, touchW, touchH, 12.0F);
   put(ControlId::NudgeLeft, lx, nly, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
   put(ControlId::FlipRight, rx, fy, fw, fh, touchW, touchH, -12.0F);
-  put(ControlId::NudgeRight, nrx, nry, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
+  put(ControlId::NudgeRight, rx, nly, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
   put(ControlId::Launch, lnx, lny, launch, launch, launchTouch, launchTouch, 0.0F);
   put(ControlId::Pause, pax, pay, pause, pause, pauseTouch, pauseTouch, 0.0F);
 }
@@ -523,6 +527,31 @@ float placeRow(DesignScreen& out, bool tablet, const Rect& dock, Row row, float 
   return other - flipper + row.flipper;
 }
 
+// The score bar at `strip`: its windows and words at their shares of it.
+void stripParts(DesignScreen& out, const Rect& strip, const SkinMetrics& skin) noexcept {
+  out.strip = strip;
+  out.score = share(strip, skin.stripScore);
+  out.status = share(strip, skin.stripStatus);
+  out.corner = strip.h * kStripRadius;
+  out.scoreText = line(strip, skin.stripScoreText);
+  out.ballText = line(strip, skin.stripBallText);
+}
+
+// Pause, in the bar.
+void stripPause(DesignScreen& out, bool tablet, const SkinMetrics& skin) noexcept {
+  const Rect strip = out.strip;
+  const float pause = strip.h * skin.stripPauseSize;
+  const float px = strip.x + strip.w * skin.stripPause[0];
+  const float py = strip.y + strip.h * skin.stripPause[1];
+  const float touch = std::ceil((pause + 2.0F) * 2.0F) / 2.0F;
+  const float wideTouch = std::max(46.0F, touch);
+  const float highTouch = std::max(44.0F, touch);
+  const float ty = std::max(strip.y + highTouch * 0.5F,
+                            std::min(strip.y + strip.h - highTouch * 0.5F, py));
+  set(out, ControlId::Pause,
+      control(out.surface, tablet, px, py, pause, pause, px, ty, wideTouch, highTouch, 0.0F));
+}
+
 // Upright screens: the score bar across the top, then the table, then one row
 // of the five controls (ui.json uprightDockGeometryRule, hudDeckPlacementRule).
 void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& art,
@@ -554,12 +583,7 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
     gap = 4.0F;
   }
   const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
-  out.strip = strip;
-  out.score = share(strip, skin.stripScore);
-  out.status = share(strip, skin.stripStatus);
-  out.corner = sh * kStripRadius;
-  out.scoreText = line(strip, skin.stripScoreText);
-  out.ballText = line(strip, skin.stripBallText);
+  stripParts(out, strip, skin);
 
   const float top = strip.y + sh + gap;
   const float side = tablet ? 34.0F : 0.0F;  // Clear of a tablet's corners.
@@ -655,16 +679,83 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
     out.deck = {u.x, deckY, u.w, deckH};
   }
 
-  const float pause = sh * skin.stripPauseSize;
-  const float px = strip.x + sw * skin.stripPause[0];
-  const float py = strip.y + sh * skin.stripPause[1];
-  const float touch = std::ceil((pause + 2.0F) * 2.0F) / 2.0F;
-  const float wideTouch = std::max(46.0F, touch);
-  const float highTouch = std::max(44.0F, touch);
-  const float ty = std::max(strip.y + highTouch * 0.5F,
-                            std::min(strip.y + sh - highTouch * 0.5F, py));
-  set(out, ControlId::Pause,
-      control(s, tablet, px, py, pause, pause, px, ty, wideTouch, highTouch, 0.0F));
+  stripPause(out, tablet, skin);
+}
+
+// A wide screen too small for the backbox (compact_landscape_strip): the score
+// bar across the top, the table the rest of the height, and a pod at each side:
+// flip and nudge on the left; launch, nudge and flip on the right.
+void solveStrip(DesignScreen& out, bool tablet, float aspect, const ArtShape& art,
+                const SkinMetrics& skin) noexcept {
+  const Surface& s = out.surface;
+  const Rect u = usable(s);
+  const float right = u.x + u.w;
+  const float bottom = u.y + u.h;
+  out.mode = ScreenMode::Strip;
+  const float sw = std::min(u.w - 16.0F, 680.0F);
+  const float sh = std::max(46.0F, std::min(56.0F, sw / 12.2F));
+  const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
+  stripParts(out, strip, skin);
+  const float under = strip.y + sh;
+
+  const float flipperPref = std::min(116.0F, std::max(92.0F, u.w * 0.145F));
+  const float leastWing = std::max(flipperPref + 16.0F, 114.0F);
+  const float high = std::max(200.0F, u.h - sh - 2.0F - 2.0F);
+  float th = high;
+  float tw = th * aspect;
+  const float widest = std::max(200.0F, u.w - 2.0F * leastWing - 12.0F);
+  if (tw > widest) {
+    tw = widest;
+    th = tw / aspect;
+  }
+  out.table = {u.x + (u.w - tw) * 0.5F, under + 2.0F + (high - th) * 0.5F, tw, th};
+  const float wing = (u.w - tw) * 0.5F;
+
+  const float fw = std::min(flipperPref, wing - 16.0F);
+  const float fh = fw * art.flipper;
+  const float touchW = std::max(92.0F, fw + 2.0F);
+  const float touchH = std::max(56.0F, fh + 2.0F);
+  const float nudge = std::min({52.0F, std::max(44.0F, fw * 0.44F), wing - 16.0F});
+  const float nudgeTouch = std::max(44.0F, nudge + 1.0F);
+  const float launch = std::min({60.0F, std::max(48.0F, fw * 0.52F), wing - 16.0F});
+  const float launchTouch = std::max(48.0F, launch + 1.0F);
+
+  // The pods stand near the screen's edges, where the thumbs are.
+  const float pod = std::min(wing - 8.0F, fw + 24.0F);
+  const float inset = std::min(wing * 0.5F, pod * 0.5F + 12.0F);
+  float lx = std::max(u.x + std::max(touchW * 0.5F + 4.0F, pod * 0.5F + 4.0F), u.x + inset);
+  if (lx + pod * 0.5F > out.table.x - 4.0F) {
+    lx = u.x + wing * 0.5F;
+  }
+  const float rx = right - (lx - u.x);
+  const float clear = tablet ? std::max(34.0F, s.safeBottom + 6.0F) : 12.0F;
+  const float fy = std::min(bottom - touchH * 0.5F - 4.0F, s.height - clear - touchH * 0.5F);
+  const float ny = fy - std::max(54.5F + nudgeTouch * 0.5F,
+                                 touchH * 0.5F + nudgeTouch * 0.5F + 10.0F);
+  float lny = ny - nudgeTouch * 0.5F - launchTouch * 0.5F - 14.0F;
+  if (lny - launchTouch * 0.5F < under + 10.0F) {
+    lny = std::max(under + 6.0F + launchTouch * 0.5F,
+                   ny - nudgeTouch * 0.5F - launchTouch * 0.5F - 4.0F);
+  }
+  const float end = std::min(bottom - 4.0F, fy + fh * 0.5F + 12.0F);
+  const float leftTop = std::max(under + 4.0F, ny - nudge * 0.5F - 10.0F);
+  const float rightTop = std::max(under + 4.0F, lny - launch * 0.5F - 10.0F);
+  out.deck = {std::max(u.x + 4.0F, std::min(out.table.x - 4.0F - pod, lx - pod * 0.5F)), leftTop,
+              pod, std::max(80.0F, end - leftTop)};
+  out.deckRight = {std::max(out.table.x + tw + 4.0F,
+                            std::min(right - 4.0F - pod, rx - pod * 0.5F)),
+                   rightTop, pod, std::max(120.0F, end - rightTop)};
+
+  const auto put = [&](ControlId id, float cx, float cy, float w, float h, float minW, float minH,
+                       float angle) {
+    set(out, id, place(s, tablet, cx, cy, w, h, minW, minH, angle));
+  };
+  put(ControlId::FlipLeft, lx, fy, fw, fh, touchW, touchH, 12.0F);
+  put(ControlId::NudgeLeft, lx, ny, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
+  put(ControlId::FlipRight, rx, fy, fw, fh, touchW, touchH, -12.0F);
+  put(ControlId::NudgeRight, rx, ny, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
+  put(ControlId::Launch, rx, lny, launch, launch, launchTouch, launchTouch, 0.0F);
+  stripPause(out, tablet, skin);
 }
 
 }  // namespace
@@ -704,6 +795,8 @@ std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string
   InterfaceDesign design;
   const Json& skin = (*root)["tableSkins"][table.empty() ? std::string_view("abyss_carnival") : table];
   design.skin = skinOf(skin);
+  design.aspect = static_cast<float>(
+      skin["playfieldAspectRatio"].number(static_cast<double>(design.aspect)));
   const Json& own = skin["layouts"];
   for (const auto& [name, value] : (own.isObject() && !table.empty() ? own : (*root)["layouts"])
                                        .members()) {
@@ -729,8 +822,11 @@ DesignScreen solve(const Surface& surface, screen::Idiom idiom, bool tablet, flo
   const float aspect = std::max(1.0F, tableWidth) / std::max(1.0F, tableHeight);
   const Rect u = usable(surface);
   const bool keys = idiom == screen::Idiom::Desktop;
-  if (keys || (u.w / u.h >= 1.05F && u.w >= kLandscapeLeastWidth)) {
+  if (keys || (u.w / u.h >= 1.05F && u.w >= kLandscapeLeastWidth &&
+               u.h >= kLandscapeLeastHeight)) {
     solveWide(out, keys, tablet, aspect, art, skin);
+  } else if (u.w >= kStripLeastWidth && u.w / u.h >= 0.90F) {
+    solveStrip(out, tablet, aspect, art, skin);
   } else {
     solveUpright(out, tablet, aspect, art, skin);
   }
@@ -763,6 +859,13 @@ DesignScreen arrange(const InterfaceDesign& design, const Surface& given, screen
     }
   }
   return solve(surface, idiom, tablet, tableWidth, tableHeight, art, design.skin);
+}
+
+DesignScreen arrange(const InterfaceDesign& design, const Surface& surface, screen::Idiom idiom,
+                     bool tablet, const ArtShape& art) noexcept {
+  // The shape as a size: the solver takes nothing under 1 for a side.
+  constexpr float kHigh = 1000.0F;
+  return arrange(design, surface, idiom, design.aspect * kHigh, kHigh, tablet, art);
 }
 
 }  // namespace pinball::pack

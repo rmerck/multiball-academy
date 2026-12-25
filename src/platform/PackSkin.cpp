@@ -170,7 +170,7 @@ const char* surroundFor(const pack::DesignScreen& where) noexcept {
   if (where.mode == pack::ScreenMode::Desktop) {
     return kSurrounds[3];
   }
-  if (where.mode == pack::ScreenMode::Landscape) {
+  if (where.mode == pack::ScreenMode::Landscape || where.mode == pack::ScreenMode::Strip) {
     return kSurrounds[2];
   }
   if (where.mode == pack::ScreenMode::Flanked || where.tablet) {
@@ -1021,9 +1021,14 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     return Style{&fontOf(t.colour), halo(t.glow)};
   };
 
-  // The bottom tray, or beside a wide screen's table the pod behind the left
-  // thumb's buttons.
-  picture(where.mode == pack::ScreenMode::Landscape ? "hud_deck_side" : "hud_deck", where.deck);
+  // A sideways screen has a pod behind each thumb's buttons; an upright one,
+  // one tray.
+  const bool pods =
+      where.mode == pack::ScreenMode::Landscape || where.mode == pack::ScreenMode::Strip;
+  picture(pods ? "hud_deck_side" : "hud_deck", where.deck);
+  if (pods) {
+    picture("hud_deck_side", where.deckRight);
+  }
   if (const screen::Rect& r = where.strip; r.w > 0.0F) {
     picture("hud_strip", r);
     const pack::DesignText& score = where.scoreText;

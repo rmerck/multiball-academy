@@ -5,8 +5,11 @@
 #include <numbers>
 #include <utility>
 
+#include "core/PngHeader.hpp"
 #include "core/Version.hpp"
+#include "core/pack/Interface.hpp"
 #include "core/pack/Json.hpp"
+#include "core/pack/TouchGuide.hpp"
 #include "core/pack/Wav.hpp"
 #include "platform/About.hpp"
 #include "platform/PackSkin.hpp"
@@ -17,7 +20,7 @@ namespace pinball {
 namespace {
 
 constexpr std::string_view kShared = "tables/menu/";
-constexpr std::string_view kFonts = "tables/interface/";
+constexpr std::string_view kInterface = "tables/interface/";
 constexpr std::string_view kClassic = "flight_academy";
 constexpr std::string_view kDialog = "dialog_confirm";
 constexpr float kTau = 2.0F * std::numbers::pi_v<float>;
@@ -349,7 +352,7 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
 
   bool ok = false;
   const pack::Json metrics =
-      parseAsset(assets, std::string(kFonts) + "glyphs_metrics.json", ok);
+      parseAsset(assets, std::string(kInterface) + "glyphs_metrics.json", ok);
   for (const char* name : {"arcade_cyan", "body_ice", "score_gold"}) {
     if (!ok || cancelled.load(std::memory_order_relaxed)) {
       break;
@@ -368,7 +371,7 @@ void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled
                                     value("yOffset"), value("advance")};
       }
     }
-    SurfacePtr s = assets.loadSurface(std::string(kFonts) + std::string(f["file"].string()));
+    SurfacePtr s = assets.loadSurface(std::string(kInterface) + std::string(f["file"].string()));
     if (s && s->format != SDL_PIXELFORMAT_RGBA32) {
       s.reset(SDL_ConvertSurface(s.get(), SDL_PIXELFORMAT_RGBA32));
     }
@@ -425,6 +428,9 @@ void Menus::loading(bool on) noexcept {
 }
 
 const pack::MenuPage* Menus::page(std::string_view name) const {
+  if (name == "touch_guide" && guide_) {
+    return &*guide_;
+  }
   const auto it = device_.pages.find(name);
   return it == device_.pages.end() ? nullptr : &it->second;
 }
@@ -1346,7 +1352,7 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
     drawCard(renderer, which, to, alpha, side, offset);
     if (const MenuTable* const t = table(tableId(which));
         std::abs(r) == 1 && offset == 0.0F && t != nullptr && t->saved) {
-      const SDL_FRect pill{to.x + 0.24F * to.w, to.y + 0.08F * to.h, 0.52F * to.w, 0.14F * to.h};
+      const SDL_FRect pill = savedPill(u < 0.0F ? *previous : *next, *hero, to);
       SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
       SDL_SetRenderDrawColorFloat(renderer, 0.02F, 0.06F, 0.08F, 0.88F * alpha);
       SDL_RenderFillRect(renderer, &pill);
@@ -1386,6 +1392,33 @@ void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float siz
                alpha * (reduceMotion_ ? 0.65F : 0.8F), true);
     }
   }
+}
+
+SDL_FRect Menus::savedPill(const pack::MenuElement& card, const pack::MenuElement& hero,
+                           const SDL_FRect& to) const {
+  const screen::Rect at = fit_.map(card.rect);
+  screen::Rect pill{};
+  if (fit_.scale == 1.0F && fit_.x == 0.0F && fit_.y == 0.0F && card.pill.w > 0.0F) {
+    pill = card.pill;  // A listed screen's own.
+  } else {
+    float nav = surface_.height - surface_.safeBottom;
+    if (const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name)) {
+      for (const pack::MenuElement& e : p->elements) {
+        if (e.action.type == "carousel_step" && e.kind != "table_card_preview") {
+          nav = std::min(nav, fit_.map(e.rect).y);
+        }
+      }
+    }
+    pill = pack::savedPill(at, fit_.map(hero.rect),
+                           {surface_.safeLeft, surface_.safeTop,
+                            surface_.width - surface_.safeLeft - surface_.safeRight,
+                            surface_.height - surface_.safeTop - surface_.safeBottom},
+                           nav);
+  }
+  // With the card, as it is drawn.
+  const float sx = to.w / std::max(1.0F, at.w);
+  const float sy = to.h / std::max(1.0F, at.h);
+  return {to.x + (pill.x - at.x) * sx, to.y + (pill.y - at.y) * sy, pill.w * sx, pill.h * sy};
 }
 
 void Menus::drawHalo(SDL_Renderer* renderer, float alpha) const {
@@ -1927,7 +1960,67 @@ bool Menus::dismissError() {
   return true;
 }
 
+// The design's arrangement of the table's controls on this screen, as play has
+// it, and the guide's plates about them. A table the interface does not have
+// (the classic one) keeps the designed page.
+void Menus::buildGuide(const std::string& table) {
+  guide_.reset();
+  guideTable_ = table;
+  const auto found = device_.pages.find(std::string_view("touch_guide"));
+  if (idiom_ == screen::Idiom::Desktop || found == device_.pages.end()) {
+    return;
+  }
+  const std::string skin = std::string(kInterface) + table + "/";
+  const auto size = [this](const std::string& name) {
+    const std::vector<std::uint8_t> bytes = assets_->loadBytes(name);
+    return parsePngHeader(bytes.data(), bytes.size());
+  };
+  const auto flipper = size(skin + "ctrl_flip_left_normal.png");
+  const auto panel = size(skin + "hud_panel.png");
+  if (!flipper || !panel) {
+    return;
+  }
+  const std::vector<std::uint8_t> bytes = assets_->loadBytes(std::string(kInterface) + "ui.json");
+  const auto design = pack::parseInterface(std::string(bytes.begin(), bytes.end()), table);
+  if (!design) {
+    return;
+  }
+  const pack::ArtShape art{
+      static_cast<float>(flipper->height) / static_cast<float>(flipper->width),
+      static_cast<float>(panel->width) / static_cast<float>(panel->height)};
+  pack::MenuPage built = pack::touchGuide(
+      pack::arrange(*design, surface_, idiom_, SDL_IsTablet(), art),
+      found->second);
+  // Made in the window's points; menus are kept in the reference screen's, and
+  // so it comes out on the window exactly as made.
+  const float k = 1.0F / fit_.scale;
+  const auto back = [this, k](screen::Rect& r) {
+    r = {(r.x - fit_.x) * k, (r.y - fit_.y) * k, r.w * k, r.h * k};
+  };
+  for (pack::MenuElement& e : built.elements) {
+    back(e.rect);
+    back(e.touch);
+    for (pack::MenuText& t : e.texts) {
+      back(t.rect);
+      t.size *= k;
+      t.lineHeight *= k;
+    }
+    for (pack::MenuFrame& f : e.frames) {
+      back(f.rect);
+      f.width *= k;
+      f.radius *= k;
+    }
+    if (e.stem[3] > 0.0F) {
+      e.stem[3] = (e.stem[3] - fit_.y) * k;
+    }
+  }
+  guide_ = std::move(built);
+}
+
 void Menus::show(std::string_view name) {
+  if (name == "touch_guide") {
+    buildGuide(model_.active);
+  }
   problemAt_ = time_;
   leaving_ = stack_;
   stack_.assign(1, View{mainPage(name) ? mainName() : std::string(name), 0, 0});
@@ -2312,7 +2405,14 @@ MenuResult Menus::press(int index) {
   if (a.type == "push_screen") {
     if (page(a.target) != nullptr) {
       sound("button_confirm");
-      push({a.target, current(), 0}, Change::Push);
+      // The guide is of the controls of the table whose page asks for it.
+      if (a.target == "touch_guide") {
+        const int which = view.name == "how_to_play" ? view.table : current();
+        buildGuide(tableId(which));
+        push({a.target, which, 0}, Change::Push);
+      } else {
+        push({a.target, current(), 0}, Change::Push);
+      }
     }
   } else if (a.type == "pop_to_caller" || a.type == "pop_to_caller_or_fallback") {
     return back();
@@ -2799,7 +2899,9 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
     (void)dismissError();
   }
   reduceMotion_ = reduceMotion;
-  if (surface.width != surface_.width || surface.height != surface_.height) {
+  if (surface.width != surface_.width || surface.height != surface_.height ||
+      surface.safeTop != surface_.safeTop || surface.safeBottom != surface_.safeBottom ||
+      surface.safeLeft != surface_.safeLeft || surface.safeRight != surface_.safeRight) {
     surface_ = surface;
     // A fold or a turn may suit another reference screen better. Its pictures
     // are the same files.
@@ -2818,6 +2920,9 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
       }
     }
     fit_ = pack::menuFit(surface_, reference_);
+    if (guide_) {
+      buildGuide(guideTable_);
+    }
   }
   fitTabs();
   placeSolo();
