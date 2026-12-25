@@ -90,14 +90,14 @@ def main() -> int:
     assert [(s["pivot"], s["x"], s["y"]) for s in b.sprites] == [
         ([146, 154], 138, 152), ([146, 154], 145, 145), ([106, 194], 101, 189)]
     assert not any("angle" in s for s in b.sprites)
-    line = {"title": "A", "replacesScore": True}
-    for table in ("abyss_carnival", "neon_monster_jam"):
+    line = {"title": "A", "tintFlash": True}
+    for table in ("abyss_carnival", "molten_sugar_kingdom"):
         try:
             kept = import_table.message_line(table, "s", line)
         except SystemExit:
             assert table == "abyss_carnival"
         else:
-            assert table == "neon_monster_jam" and kept == {"title": "A"}
+            assert table == "molten_sugar_kingdom" and kept == {"title": "A"}
     # A blade that bars the way at rest is there until the rules open it; the
     # others' blades stay away until wanted.
     blade = {"id": "diverter_lava_gate", "pivot": [100, 244], "length": 34.0,

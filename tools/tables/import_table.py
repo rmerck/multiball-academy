@@ -69,12 +69,10 @@ MESSAGE_KEYS = {
     "boardMode", "transition", "replacesScoreOnPortraitStrip",
     "replacesScoreOnWidePanel", "widePanelTakeoverHoldSec", "stripBadge",
     "stripHoldSec", "stripPhaseMode", "stripTitle", "stripSubtitle",
-    "tubePulseColor", "tubePulseHz", "boardFx"}
+    "tubePulseColor", "tubePulseHz", "boardFx", "boardAnim"}
 # Keys the game does not read that a design is known to use, waiting on its
-# designer: left out, and said so on every import. Without them none of
-# Voltage's lines takes the score's place.
+# designer: left out, and said so on every import.
 REFUSED_MESSAGE_KEYS = {
-    "neon_monster_jam": {"replacesScore", "replacesScoreSec", "boardAnim"},
     # stripHoldSec says the first; tubePulseColor is what the second is for.
     "molten_sugar_kingdom": {"stripReplacesScoreSec", "tintFlash"}}
 # Sprites the rules know by a shorter name than their sheet's.
@@ -257,7 +255,11 @@ class Builder:
         groups.update(d.get("lampGroups", {}))
         out["lampGroups"] = groups
 
-        # Sheets that effects draw from, whether or not a part shows them.
+        # Sheets that effects and the board's scenes draw from, whether or not
+        # a part shows them.
+        for anim in (out.get("presentation", {}).get("boardAnimations") or {}).values():
+            for sprite in anim.get("sprites", []):
+                self.image(sprite["sheet"])
         for show in out["shows"]:
             for track in show.get("tracks", []):
                 name = track.get("sheet", "flashers_and_fx") if "fx" in track else None
