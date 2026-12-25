@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.6",
+  "schemaVersion": "3.7",
   "tableId": "molten_sugar_kingdom",
   "title": "Molten Sugar Kingdom",
   "subtitle": "Volcanic Candy Foundry",
@@ -12,7 +12,7 @@
   },
   "renderOrder": [
     "background (opaque static stepped copper-boiler volcanic deck ONLY \u2014 solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
-    "under_ball (lamp inserts, rollovers, animated forge imps & gingerbread guard, golem magma core, spinning peppermint mill gear, rising anvil flush hatch)",
+    "under_ball (lamp inserts, rollovers, animated forge imps & gingerbread guard, golem magma core, spinning peppermint mill gear, rising anvil twin-leaf cast-iron blast doors)",
     "ball_plane (playfield balls, 4 staggered asymmetric flippers, inset left boiler-piston plunger rod+spring, 5 open rock-candy bumpers incl. lower-right giant kicker, King Caramel 3 radial bash-armor standups & angled F-U-D drops, B-A-K-E & caldera standups, peppermint spinner, gate/diverter/post/kickback, captive sugar cube, rising lava anvil when UP)",
     "over_ball (licorice spiral ramp, caramel cross wireform, molten cauldron jump ramp, break-apart King Caramel armor & hinged crown, bubbling copper cauldron)",
     "elevated_balls (balls riding visibly ON TOP of overhead ramps and wireforms)",
@@ -3531,8 +3531,167 @@
       "multiballAndWizardEndWhenBallsDrainToZero": true,
       "nextBallRestartsMainMusic": true
     },
+    "points": {
+      "bumper_lava_orange": {
+        "base": 45000,
+        "overboilOrMultiball": 90000
+      },
+      "bumper_berry_pink": {
+        "base": 45000,
+        "overboilOrMultiball": 90000
+      },
+      "bumper_mint_turq": {
+        "base": 45000,
+        "overboilOrMultiball": 90000
+      },
+      "bumper_lemon_rogue": {
+        "base": 45000,
+        "overboilOrMultiball": 90000
+      },
+      "bumper_lower_kicker": {
+        "base": 55000,
+        "afterFudBankCleared": 110000
+      },
+      "spinner_peppermint_gorge": {
+        "perHalfTurn": 35000,
+        "overboilOrMultiball": 70000
+      },
+      "ramp_licorice_spiral": {
+        "base": 250000
+      },
+      "ramp_cauldron_jump": {
+        "base": 300000
+      },
+      "rail_caramel_cross": {
+        "base": 75000
+      },
+      "roll_hot_h": {
+        "unlit": 60000,
+        "lit": 25000
+      },
+      "roll_hot_o": {
+        "unlit": 60000,
+        "lit": 25000
+      },
+      "roll_hot_t": {
+        "unlit": 60000,
+        "lit": 25000
+      },
+      "roll_gauge_low": {
+        "inPlay": 40000,
+        "skillShotSweetSpot": 750000
+      },
+      "roll_gauge_mid": {
+        "inPlay": 40000,
+        "skillShotSweetSpot": 750000
+      },
+      "roll_gauge_high": {
+        "inPlay": 40000,
+        "skillShotSweetSpot": 750000
+      },
+      "roll_lava_arch": {
+        "base": 120000
+      },
+      "roll_left_wing_feed": {
+        "base": 50000
+      },
+      "roll_left_escape": {
+        "base": 75000
+      },
+      "roll_right_funnel": {
+        "base": 65000
+      },
+      "roll_right_outlane": {
+        "base": 100000
+      },
+      "hole_cauldron_pour": {
+        "noBatchReady": 200000
+      },
+      "hole_chocolate_vuk": {
+        "base": 125000
+      },
+      "hole_overboil_vent": {
+        "noBatchReady": 150000,
+        "stokeOrAtMax4X": 250000
+      },
+      "target_golem_left_fist": {
+        "base": 120000,
+        "shatterCore": 3600000,
+        "wizardBoss": 15000000
+      },
+      "target_golem_chest_core": {
+        "base": 120000,
+        "shatterCore": 3600000,
+        "wizardBoss": 15000000
+      },
+      "target_golem_right_fist": {
+        "base": 120000,
+        "shatterCore": 3600000,
+        "wizardBoss": 15000000
+      },
+      "target_bake_b": {
+        "unlit": 75000,
+        "lit": 30000
+      },
+      "target_bake_a": {
+        "unlit": 75000,
+        "lit": 30000
+      },
+      "target_bake_k": {
+        "unlit": 75000,
+        "lit": 30000
+      },
+      "target_bake_e": {
+        "unlit": 75000,
+        "lit": 30000
+      },
+      "target_caldera_1": {
+        "base": 95000
+      },
+      "target_caldera_2": {
+        "base": 95000
+      },
+      "drop_fud_f": {
+        "base": 90000
+      },
+      "drop_fud_u": {
+        "base": 90000
+      },
+      "drop_fud_d": {
+        "base": 90000
+      },
+      "captive_sugar_cube": {
+        "instant": 150000,
+        "forgePotAdd": 350000
+      },
+      "kickback_caramel_left": {
+        "onFireSave": 250000
+      },
+      "rising_lava_anvil": {
+        "instant": 500000,
+        "forgePotAdd": 500000,
+        "wizardBoss": 15000000
+      },
+      "bankCompletions": {
+        "bank:hot": 500000,
+        "bank:bake": 650000,
+        "bank:fud": 600000
+      }
+    },
+    "endOfBallBonus": {
+      "startingBase": 100000,
+      "perRampMadeThisBall": 75000,
+      "perBatchPouredThisBall": 250000,
+      "perTargetOrDropThisBall": 30000,
+      "perBumperHitThisBall": 15000,
+      "perSpinnerHalfTurnThisBall": 10000,
+      "perAnvilStrikeThisBall": 100000,
+      "baseCapBeforeMultiplier": 2500000,
+      "multipliedBy": "foundryYieldBonusMultiplier (1X default; stepped by H-O-T completions to 2X / 4X / 6X / 9X / 12X; max 30,000,000)",
+      "forfeitedOnTilt": true
+    },
     "multiplierSystems": {
-      "count": 2,
+      "corePlayfieldCount": 2,
       "overboilHeat": {
         "steps": [
           1,
@@ -3549,7 +3708,7 @@
           "batch_poured",
           "batch_royal_blend",
           "batch_boilover",
-          "drain",
+          "final_ball_drain",
           "tilt"
         ]
       },
@@ -3570,11 +3729,23 @@
         "resetsOn": [
           "batch_poured",
           "batch_royal_blend",
-          "drain",
+          "final_ball_drain",
           "tilt"
         ]
       },
-      "formulaNote": "Only TWO scoring multipliers exist in play (zero duplicate Heat naming). Batch Pour uses additive combination `base * (overboilHeat + anvilTemper - 1)` (range 1X..8X), plus +50% per extra batch in a Royal Blend, hard-capped at 60,000,000 + Foundry Pot."
+      "candyCataclysmVictoryFrenzySwitchScaling": {
+        "steps": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "appliesTo": [
+          "everyday_switches_during_45s_candy_cataclysm"
+        ],
+        "rampsPayFlat": 40000000
+      },
+      "formulaNote": "Two Core Playfield Multipliers (Overboil Heat 1X..4X + Anvil Temper 1X..5X) during normal play, plus Candy Cataclysm Victory Frenzy switch scaling (1X..4X) during Finale. Single-batch pour uses `base * (overboilHeat + anvilTemper - 1)` (1X..8X = 2M to 28M) + Foundry Pot; multi-batch Royal Blend uses `min(60000000, sumOfReadyBatchBases * total_x * (1.0 + 0.50 * (blendCount - 1))) + Foundry Pot`."
     },
     "batchPourRebalance": {
       "cycleBasePoints": [
@@ -3583,14 +3754,33 @@
         3000000,
         3500000
       ],
-      "typicalEscalatedPayouts": [
-        8000000,
-        14000000,
-        22000000,
-        35000000
+      "singleBatchPayoutRange": [
+        2000000,
+        28000000
       ],
+      "singleBatchPayoutRangeByCycleBatch": [
+        [
+          2000000,
+          16000000
+        ],
+        [
+          2500000,
+          20000000
+        ],
+        [
+          3000000,
+          24000000
+        ],
+        [
+          3500000,
+          28000000
+        ]
+      ],
+      "royalBlendBaseFormula": "sumOfReadyBatchBases (sum of sequential cycle bases of all Ready batches poured together, e.g., Batch 1 2.0M + Batch 2 2.5M = 4.5M)",
+      "royalBlendSynergyMultiplier": "1.0 + 0.50 * (blendCount - 1) (1.5X for 2-batch, 2.0X for 3-batch, 2.5X for 4-batch)",
+      "royalBlendCountsAsWizardBatches": "blendCount (pouring a 2-batch Royal Blend counts as 2 Royal Batches and immediately satisfies the 2-batch Wizard qualification requirement)",
       "hardCapExclPot": 60000000,
-      "postPourStateReset": "Immediately upon pouring: Overboil Heat resets to 1X, its 15 s timer cancels, the poured batch is marked poured and emptied (ready to refill next cycle once all 4 are poured), Foundry Pot is cashed out & reset to 3,000,000, Anvil Temper resets to 1X, and rising_lava_anvil quenches and closes flush."
+      "postPourStateReset": "Immediately upon pouring: Overboil Heat resets to 1X, its 15 s timer cancels, every poured batch is marked poured and emptied (ready to refill next cycle once all 4 are poured), Foundry Pot is cashed out & reset to 3,000,000, Anvil Temper resets to 1X, and rising_lava_anvil quenches and closes flush."
     },
     "sugarChain": {
       "windowSec": 5.0,
@@ -3711,21 +3901,27 @@
         "4": 8000000
       },
       "multipliedByAnvilTemper": true,
+      "maxVolcanoJackpotWith5XTemper": 40000000,
       "endsWhenBallsInPlayDropsTo": 1
     },
     "holdTheAnvilTemperForge": {
       "untimedPermanentStation": true,
       "raiseTriggers": [
         "any_batch_reaches_100_pct_ready",
+        "new_ball_entry_when_any_batch_already_ready_or_thermometer_100_pct",
         "magma_thermometer_reaches_100_pct",
         "wizard_eruption_start"
       ],
+      "newBallAutoRaiseRule": "On a new ball serve after final-ball drain lowered the anvil, if ANY Candy Batch is ALREADY Ready (including all 4 Ready) or Magma Thermometer is 100%, rising_lava_anvil automatically opens the twin-leaf cast-iron blast doors and rises on the first playfield switch (or 0.8 s after launch once opening [323.5, 196.5] is clear).",
       "lowerTriggers": [
         "batch_poured_quench",
         "batch_royal_blend_quench",
-        "ball_drain",
+        "wizard_eruption_end_or_failed",
+        "final_ball_drain_balls_in_play_zero",
         "tilt"
       ],
+      "drainSemantics": "Only FINAL ball drain (ballsInPlay == 0, end of ball) lowers the anvil and resets ball-scoped timers; losing one ball during multiball while >= 1 ball remains in play does NOT lower the anvil.",
+      "postFinaleLowerTiming": "Lowers immediately when Great Sugar Eruption ends (wizard_end or wizard:failed), cooling flush as normal play resumes.",
       "perHitPoints": 500000,
       "forgePotAddPerHit": 500000,
       "anvilTemperSteps": [
@@ -3746,10 +3942,11 @@
       "ball1StartPot": 3000000,
       "nextBallCarryoverFormula": "max(3000000, round(0.50 * previousBallPot))",
       "postPourPotReset": 3000000,
-      "wizardModeOverride": "Locked UP for entire Volcano Boss battle; every Anvil bash deals -10% Boss HP for 15,000,000 and never lowers until Finale ends."
+      "wizardModeOverride": "Locked UP for entire Volcano Boss battle; every Anvil bash deals -10% Boss HP for 15,000,000 and lowers immediately when Finale ends (wizard_end or wizard:failed)."
     },
     "wizardGreatSugarEruption": {
-      "qualification": "2 Royal Batches poured + 1 King Caramel Shatter Multiball + 1 Anvil Temper Forge strike.",
+      "qualification": "2 Royal Batches poured (a 2-batch Royal Blend counts as 2!) + 1 King Caramel Shatter Multiball + 1 Anvil Temper Forge strike.",
+      "royalBlendCountsAsBatches": "blendCount (2-batch Royal Blend = 2 batches toward qualification)",
       "canStartDuringMultiball": false,
       "priorityOverCalderaAt100Pct": true,
       "entryShots": [
@@ -3783,9 +3980,9 @@
         3,
         4
       ],
-      "post45SecBehavior": "When the 45.0 s Candy Cataclysm timer expires, all remaining balls continue playing normally with Finale scoring disabled until single-ball play.",
-      "victoryEndEvent": "wizard_end (KING SHATTERED! \u2014 ONLY if Boss HP reached 0%)",
-      "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! \u2014 if balls drain to 1 while Boss HP > 0%)",
+      "post45SecBehavior": "When the 45.0 s Candy Cataclysm timer expires, all remaining balls continue playing normally with Finale scoring disabled until single-ball play, then fire wizard_end and lower rising_lava_anvil immediately.",
+      "victoryEndEvent": "wizard_end (KING SHATTERED! \u2014 ONLY if Boss HP reached 0%; lowers rising_lava_anvil immediately)",
+      "defeatEndEvent": "wizard:failed (ERUPTION ENDED / BOSS SURVIVED! \u2014 if balls drain to 1 while Boss HP > 0%; lowers rising_lava_anvil immediately)",
       "clearsAllThreeQualificationFlagsOnEnd": true
     },
     "savedGameStateFields": [
@@ -3808,6 +4005,7 @@
       "hotLettersLit[3]"
     ],
     "endOfBallState": {
+      "drainDefinition": "Applies ONLY on final ball drain (ballsInPlay == 0). Losing one ball during multiball while >= 1 ball remains in play never triggers drain resets or lowers the anvil.",
       "carriesOver": [
         "candy_batch_progress_and_ready_flags",
         "candy_batch_poured_cycle_and_wizard_flags",
@@ -3877,25 +4075,26 @@
     },
     {
       "title": "2/5  ROYAL RECIPE FORGE",
-      "text": "FILL FOUR CANDY BATCHES IN ANY ORDER: LICORICE RAMP (CARAMEL GLAZE), BUMPERS (MAGMA BRITTLE), PEPPERMINT SPINNER (CITRUS CANDY), AND B-A-K-E PLUS F-U-D (ROYAL FUDGE).\n\nSHOOT THE CAULDRON TO POUR AND CASH (8M TO 35M), OR HIT THE OVERBOIL VENT FIRST TO STOKE OVERBOIL HEAT UP TO 4X BEFORE THE 15S BOIL-OVER TIMER COOLS IT!"
+      "text": "FILL FOUR CANDY BATCHES IN ANY ORDER: LICORICE RAMP (CARAMEL GLAZE), BUMPERS (MAGMA BRITTLE), PEPPERMINT SPINNER (CITRUS CANDY), AND B-A-K-E PLUS F-U-D (ROYAL FUDGE).\n\nSHOOT THE CAULDRON TO POUR AND CASH (2M TO 28M+ POT, UP TO 60M ON BLENDS), OR HIT THE OVERBOIL VENT FIRST TO STOKE HEAT UP TO 4X BEFORE THE 15S TIMER COOLS IT!"
     },
     {
       "title": "3/5  HOLD-THE-ANVIL FORGE",
-      "text": "ANY READY BATCH OR 100% THERMOMETER OPENS THE TWIN IRON BLAST DOORS AND RAISES THE LAVA ANVIL WITH NO COUNTDOWN!\n\nBASH THE ANVIL TO FORGE +1X ANVIL TEMPER (UP TO 5X) AND +500K POT. REACH 5X FOR A 5M SUPERNOVA PLUS 18S FORGE-SPARK BALL! POURING A BATCH CASHES TEMPER AND POT AND QUENCHES THE ANVIL. CLEAR F-U-D FOR AN 8S CENTER DAM."
+      "text": "ANY READY BATCH OR 100% THERMOMETER OPENS THE TWIN IRON BLAST DOORS AND RAISES THE LAVA ANVIL WITH NO COUNTDOWN (RE-RAISES ON NEW BALLS IF ANY BATCH IS READY)!\n\nBASH THE ANVIL TO FORGE +1X ANVIL TEMPER (UP TO 5X) AND +500K POT. REACH 5X FOR A 5M SUPERNOVA PLUS 18S FORGE-SPARK BALL! POURING CASHES TEMPER AND POT AND QUENCHES IT."
     },
     {
       "title": "4/5  SHATTER & CALDERA",
-      "text": "CRACK KING CARAMEL'S THREE ARMOR PLATES TO START 3-BALL SHATTER MULTIBALL! HIT TWO ROAMING GOLD LANES (2.2M) AND BASH HIS CORE TO DOUBLE THE NEXT GOLD JACKPOT!\n\nSWITCHES, BUMPERS, SPINS, AND CHAINS FILL THE MAGMA THERMOMETER TO 100% FOR 2-BALL CALDERA OVERFLOW, ESCALATING TO 5 BALLS WITH 2M-8M VOLCANO JACKPOTS X ANVIL TEMPER!"
+      "text": "CRACK KING CARAMEL'S THREE ARMOR PLATES TO START 3-BALL SHATTER MULTIBALL! HIT TWO ROAMING GOLD LANES (2.2M) AND BASH HIS CORE (3.6M) TO DOUBLE THE NEXT GOLD JACKPOT!\n\nSWITCHES, BUMPERS, SPINS, AND CHAINS FILL THE MAGMA THERMOMETER TO 100% FOR 2-BALL CALDERA OVERFLOW, ESCALATING TO 5 BALLS WITH VOLCANO JACKPOTS UP TO 40M!"
     },
     {
       "title": "5/5  GREAT SUGAR ERUPTION",
-      "text": "COMPLETE H-O-T VIA TOP LANES, 10 SPINNER SPINS, OR THE LAVA ARCH FOR 2X-12X BONUS YIELD. LIGHT EXTRA BALL AT THE OVERBOIL VENT VIA 3 BATCHES OR 2 SHATTERS (MAX 2).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL TO UNLOCK THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS)!"
+      "text": "LIGHT H-O-T VIA TOP LANES, LAVA ARCH, OR 10 SPINNER SPINS PER LETTER FOR 2X-12X BONUS. CLEAR F-U-D FOR AN 8S CENTER DAM. LIGHT EXTRA BALL AT VENT (3 BATCHES OR 2 SHATTERS).\n\nPOUR 2 BATCHES, SHATTER KING CARAMEL, AND TEMPER THE ANVIL FOR THE 5-BALL ERUPTION BOSS (15M HITS, 75M KO) AND 45S CANDY CATACLYSM (40M RAMPS, 1X-4X SWITCHES)!"
     }
   ],
   "momentValues": {
     "batch": "Short Candy Batch label (CARAMEL GLAZE, MAGMA BRITTLE, CITRUS CANDY, or ROYAL FUDGE; max 13 chars)",
     "heat": "Current press-your-luck Overboil Heat multiplier (1, 2, 3, or 4; resets to 1 on Pour or Boil-Over)",
     "temper": "Current Hold-the-Anvil Forge Temper multiplier (1 to 5; consumed back to 1 when pouring a Batch)",
+    "total_x": "Combined Batch Pour multiplier (Overboil Heat + Anvil Temper - 1, range 1 to 8)",
     "pot": "Accumulated Foundry Pot point value with commas",
     "wave": "Current King Caramel Shatter Armor Wave number (1, 2, 3...; resets to 1 on new game)",
     "chain": "Current Sugar Chain alternating-flipper step count (2, 3, 4, or 5)",
@@ -3971,15 +4170,18 @@
         "batch",
         "heat",
         "temper",
+        "total_x",
         "points"
       ]
     },
     {
       "event": "batch_royal_blend",
-      "when": "Two or more Ready Batches poured simultaneously at hole_cauldron_pour (+50% per extra batch, capped at 60M + Pot)",
+      "when": "Two or more Ready Batches poured simultaneously at hole_cauldron_pour (sumOfReadyBatchBases * total_x * blendSynergy, capped at 60M + Pot)",
       "values": [
         "blend",
         "heat",
+        "temper",
+        "total_x",
         "points"
       ]
     },
@@ -5890,11 +6092,11 @@
             ],
             [
               0.16,
-              0.88
+              0.86
             ],
             [
               1.18,
-              0.62
+              0.58
             ],
             [
               2.08,
@@ -5902,7 +6104,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "turquoise"
+          "tint": "blue"
         },
         {
           "lamps": [
@@ -5925,24 +6127,22 @@
           "hold": 0.4,
           "fadeOut": 0.28,
           "palette": [
-            "turquoise",
-            "lemon"
+            "blue",
+            "cyan"
           ]
         },
         {
           "flashers": [
             "flasher_wing_left",
             "flasher_kicker_r",
-            "flasher_cauldron_l",
-            "flasher_mill_crown",
-            "flasher_anvil_core"
+            "flasher_vault_imp"
           ],
           "order": "left_right",
           "t": 0.04,
-          "step": 0.1,
+          "step": 0.12,
           "hold": 0.22,
           "fadeOut": 0.32,
-          "color": "turquoise",
+          "color": "blue",
           "intensity": 0.94,
           "bloomRadius": 124
         },
@@ -5963,7 +6163,7 @@
             0.88,
             0.0
           ],
-          "color": "turquoise",
+          "color": "blue",
           "additive": true
         },
         {
@@ -5990,8 +6190,8 @@
             "t": 0.0,
             "seconds": 2.08,
             "transition": "iris_burst",
-            "tintFlash": "turquoise",
-            "tubePulseColor": "turquoise",
+            "tintFlash": "blue",
+            "tubePulseColor": "blue",
             "tubePulseHz": 2.0,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
@@ -6185,18 +6385,32 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "turquoise"
+          "tint": "lime"
         },
         {
-          "lamps": "all",
+          "lamps": [
+            "group:batches",
+            "group:thermometer",
+            "group:multipliers",
+            "group:anvil_temper",
+            "group:bank_bake",
+            "group:bank_fud",
+            "group:hot",
+            "group:golem_armor",
+            "group:sugar_chain",
+            "group:lower_lanes",
+            "group:forge_pot",
+            "group:overboil_mult"
+          ],
           "order": "bottom_up",
           "t": 0.0,
           "step": 0.017,
           "hold": 0.36,
           "fadeOut": 0.24,
           "palette": [
-            "turquoise",
-            "lemon"
+            "lime",
+            "gold",
+            "white"
           ]
         },
         {
@@ -6208,7 +6422,10 @@
           "fadeOut": 0.28,
           "repeats": 2,
           "repeatInterval": 1.18,
-          "color": "turquoise",
+          "palette": [
+            "lime",
+            "gold"
+          ],
           "intensity": 0.92,
           "bloomRadius": 124
         },
@@ -6229,7 +6446,7 @@
             0.8,
             0.0
           ],
-          "color": "turquoise",
+          "color": "lime",
           "additive": true
         },
         {
@@ -6249,7 +6466,7 @@
             0.76,
             0.0
           ],
-          "color": "lemon",
+          "color": "gold",
           "additive": true
         },
         {
@@ -6282,8 +6499,8 @@
             "t": 0.0,
             "seconds": 3.12,
             "transition": "iris_burst",
-            "tintFlash": "turquoise",
-            "tubePulseColor": "turquoise",
+            "tintFlash": "lime",
+            "tubePulseColor": "lime",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
@@ -6327,7 +6544,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "lime"
         },
         {
           "lamps": [
@@ -6354,26 +6571,28 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "orange"
+            "lime",
+            "cyan",
+            "gold"
           ]
         },
         {
           "flashers": [
             "flasher_mill_crown",
             "flasher_caldera_top",
-            "flasher_foundry_r",
-            "flasher_golem_crown",
-            "flasher_anvil_core"
+            "flasher_foundry_r"
           ],
           "order": "right_left",
           "t": 0.0,
-          "step": 0.07,
-          "hold": 0.2,
+          "step": 0.08,
+          "hold": 0.22,
           "fadeOut": 0.26,
           "repeats": 2,
           "repeatInterval": 0.88,
-          "color": "lemon",
+          "palette": [
+            "lime",
+            "cyan"
+          ],
           "intensity": 0.96,
           "bloomRadius": 128
         },
@@ -6394,7 +6613,7 @@
             0.88,
             0.0
           ],
-          "color": "lemon",
+          "color": "lime",
           "additive": true
         },
         {
@@ -6413,8 +6632,8 @@
             "t": 0.0,
             "seconds": 2.15,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "lime",
+            "tubePulseColor": "lime",
             "tubePulseHz": 2.1,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
@@ -6628,7 +6847,7 @@
             ]
           ],
           "ease": "easeInOutSine",
-          "tint": "lemon"
+          "tint": "gold"
         },
         {
           "lamps": "all",
@@ -6638,12 +6857,16 @@
           "hold": 0.4,
           "fadeOut": 0.32,
           "palette": [
-            "lemon",
+            "gold",
             "orange"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_wing_left",
+            "flasher_kicker_r",
+            "flasher_anvil_core"
+          ],
           "order": "radial_out",
           "origin": [
             384,
@@ -6653,7 +6876,7 @@
           "step": 0.06,
           "hold": 0.22,
           "fadeOut": 0.36,
-          "color": "lemon",
+          "color": "gold",
           "intensity": 0.96,
           "bloomRadius": 128
         },
@@ -6674,7 +6897,7 @@
             0.9,
             0.0
           ],
-          "color": "lemon",
+          "color": "gold",
           "additive": true
         },
         {
@@ -6693,8 +6916,8 @@
             "t": 0.0,
             "seconds": 2.2,
             "transition": "wipe_left",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "gold",
+            "tubePulseColor": "gold",
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
             "marqueeHz": 2.0,
@@ -6908,10 +7131,10 @@
         {
           "message": {
             "title": "SWEET-SPOT SKILL!",
-            "subtitle": "+{points} +50% POT",
+            "subtitle": "+{points} +50% BAT",
             "stripTitle": "SWEET-SPOT HIT!",
             "stripSubtitle": "{batch} +50%",
-            "stripBadge": "+50%!",
+            "stripBadge": "BAT+50%",
             "boardMode": "strip_banner",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
@@ -9194,6 +9417,10 @@
       "priority": 5,
       "tracks": [
         {
+          "sound": "sfx_foundry_scoop",
+          "t": 0.0
+        },
+        {
           "gi": [
             [
               0.0,
@@ -9388,6 +9615,7 @@
         "batch": "CARAMEL GLAZE",
         "heat": "4",
         "temper": "4",
+        "total_x": "7",
         "points": "14,000,000"
       },
       "tracks": [
@@ -9407,15 +9635,15 @@
             ],
             [
               0.32,
-              0.98
+              0.96
             ],
             [
               0.96,
-              0.62
+              0.58
             ],
             [
               1.46,
-              0.98
+              0.96
             ],
             [
               2.35,
@@ -9423,7 +9651,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "orange"
         },
         {
           "lamps": [
@@ -9452,20 +9680,26 @@
           "repeats": 2,
           "repeatInterval": 1.02,
           "palette": [
-            "lemon",
             "orange",
-            "pink"
+            "gold"
           ]
         },
         {
-          "flashers": "all",
-          "order": "alternating",
+          "flashers": [
+            "flasher_cauldron_l",
+            "flasher_gorge_bump",
+            "flasher_vault_imp",
+            "flasher_anvil_core",
+            "flasher_wing_left"
+          ],
+          "order": "top_down",
           "t": 0.04,
-          "hold": 0.22,
+          "step": 0.07,
+          "hold": 0.24,
           "fadeOut": 0.26,
           "repeats": 3,
-          "repeatInterval": 0.6,
-          "color": "lemon",
+          "repeatInterval": 0.62,
+          "color": "orange",
           "intensity": 1.0,
           "bloomRadius": 140
         },
@@ -9490,15 +9724,15 @@
             0,
             120
           ],
-          "color": "lemon",
+          "color": "orange",
           "additive": true
         },
         {
           "fx": "fx_spark_1",
           "sheet": "flashers_and_fx",
           "at": [
-            360,
-            440
+            260,
+            420
           ],
           "t": 0.36,
           "seconds": 0.85,
@@ -9510,7 +9744,7 @@
             0.9,
             0.0
           ],
-          "color": "orange",
+          "color": "gold",
           "additive": true
         },
         {
@@ -9539,7 +9773,7 @@
             "subtitle": "+{points}",
             "stripTitle": "BATCH POURED!",
             "stripSubtitle": "+{points}!",
-            "stripBadge": "{temper}X ANV",
+            "stripBadge": "{total_x}X PAY",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -9549,14 +9783,14 @@
             "t": 0.0,
             "seconds": 2.35,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "orange",
+            "tubePulseColor": "orange",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
             "widePanelTakeoverHoldSec": 2.35,
             "boardFx": "fx_eruption_ring",
-            "ballText": "{heat}X HEAT {temper}X ANVIL"
+            "ballText": "{heat}H+{temper}A={total_x}X"
           }
         }
       ]
@@ -9568,11 +9802,13 @@
       "loop": false,
       "priority": 8,
       "demoScoreStart": 44000000,
-      "demoScoreEnd": 79000000,
+      "demoScoreEnd": 91250000,
       "demoValues": {
         "blend": "2",
         "heat": "4",
-        "points": "35,000,000"
+        "temper": "4",
+        "total_x": "7",
+        "points": "47,250,000"
       },
       "tracks": [
         {
@@ -9607,7 +9843,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "pink"
         },
         {
           "lamps": [
@@ -9636,10 +9872,9 @@
           "repeats": 2,
           "repeatInterval": 1.15,
           "palette": [
-            "lemon",
             "pink",
-            "turquoise",
-            "orange"
+            "gold",
+            "magenta"
           ]
         },
         {
@@ -9652,9 +9887,9 @@
           "repeats": 3,
           "repeatInterval": 0.68,
           "palette": [
-            "lemon",
             "pink",
-            "orange"
+            "gold",
+            "magenta"
           ],
           "intensity": 1.0,
           "bloomRadius": 148
@@ -9680,7 +9915,7 @@
             0,
             140
           ],
-          "color": "lemon",
+          "color": "pink",
           "additive": true
         },
         {
@@ -9700,7 +9935,7 @@
             0.9,
             0.0
           ],
-          "color": "pink",
+          "color": "gold",
           "additive": true
         },
         {
@@ -9725,11 +9960,11 @@
         },
         {
           "message": {
-            "title": "ROYAL BLEND {heat}X!",
+            "title": "ROYAL BLEND {total_x}X!",
             "subtitle": "+{points}",
             "stripTitle": "ROYAL BLEND!",
             "stripSubtitle": "+{points}!",
-            "stripBadge": "{blend} BLND",
+            "stripBadge": "{blend}B {total_x}X",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -9739,14 +9974,14 @@
             "t": 0.0,
             "seconds": 2.65,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "pink",
+            "tubePulseColor": "pink",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_eruption_ring",
-            "ballText": "{blend} BATCHES"
+            "ballText": "{blend}B {heat}H+{temper}A"
           }
         }
       ]
@@ -10074,7 +10309,20 @@
           "bloomRadius": 144
         },
         {
-          "lamps": "all",
+          "lamps": [
+            "group:batches",
+            "group:thermometer",
+            "group:multipliers",
+            "group:anvil_temper",
+            "group:bank_bake",
+            "group:bank_fud",
+            "group:hot",
+            "group:golem_armor",
+            "group:sugar_chain",
+            "group:lower_lanes",
+            "group:forge_pot",
+            "group:overboil_mult"
+          ],
           "order": "radial_out",
           "origin": [
             444,
@@ -10086,9 +10334,8 @@
           "fadeOut": 0.2,
           "palette": [
             "turquoise",
-            "orange",
-            "lemon",
-            "pink"
+            "cyan",
+            "white"
           ]
         },
         {
@@ -10102,8 +10349,8 @@
           "repeatInterval": 0.8,
           "palette": [
             "turquoise",
-            "orange",
-            "lemon"
+            "cyan",
+            "white"
           ],
           "intensity": 1.0,
           "bloomRadius": 150
@@ -10149,7 +10396,7 @@
             0.92,
             0.0
           ],
-          "color": "orange",
+          "color": "cyan",
           "additive": true
         },
         {
@@ -10169,7 +10416,7 @@
             0.9,
             0.0
           ],
-          "color": "lemon",
+          "color": "white",
           "additive": true
         },
         {
@@ -10254,7 +10501,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "cyan"
         },
         {
           "lamps": [
@@ -10277,19 +10524,28 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "orange"
+            "cyan",
+            "white",
+            "turquoise"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_gorge_bump",
+            "flasher_golem_crown",
+            "flasher_foundry_r",
+            "flasher_wing_left"
+          ],
           "order": "alternating",
           "t": 0.06,
           "hold": 0.22,
           "fadeOut": 0.24,
           "repeats": 3,
           "repeatInterval": 0.56,
-          "color": "lemon",
+          "palette": [
+            "cyan",
+            "white"
+          ],
           "intensity": 0.98,
           "bloomRadius": 138
         },
@@ -10314,7 +10570,27 @@
             0,
             100
           ],
-          "color": "lemon",
+          "color": "cyan",
+          "additive": true
+        },
+        {
+          "fx": "fx_spark_2",
+          "sheet": "flashers_and_fx",
+          "at": [
+            360,
+            400
+          ],
+          "t": 0.12,
+          "seconds": 0.72,
+          "scale": [
+            0.5,
+            2.5
+          ],
+          "alpha": [
+            0.92,
+            0.0
+          ],
+          "color": "white",
           "additive": true
         },
         {
@@ -10341,8 +10617,8 @@
             "t": 0.0,
             "seconds": 2.05,
             "transition": "zoom_slam",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "cyan",
+            "tubePulseColor": "cyan",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
@@ -10462,19 +10738,26 @@
           "repeatInterval": 1.02,
           "palette": [
             "turquoise",
-            "lemon",
             "pink"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_golem_crown",
+            "flasher_caldera_top",
+            "flasher_anvil_core",
+            "flasher_mill_crown"
+          ],
           "order": "alternating",
           "t": 0.06,
           "hold": 0.24,
           "fadeOut": 0.24,
           "repeats": 3,
           "repeatInterval": 0.58,
-          "color": "turquoise",
+          "palette": [
+            "turquoise",
+            "pink"
+          ],
           "intensity": 0.98,
           "bloomRadius": 140
         },
@@ -10519,7 +10802,7 @@
             0.92,
             0.0
           ],
-          "color": "lemon",
+          "color": "pink",
           "additive": true
         },
         {
@@ -10577,10 +10860,10 @@
         {
           "message": {
             "title": "CORE MEGA-CRACK!",
-            "subtitle": "NEXT GOLD DOUBLED!",
+            "subtitle": "+{points} DOUBLE!",
             "stripTitle": "CORE MEGA-CRACK!",
-            "stripSubtitle": "GOLD JP DOUBLED!",
-            "stripBadge": "2X JP!",
+            "stripSubtitle": "+{points} DBL JP",
+            "stripBadge": "DBL JP!",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -10597,7 +10880,7 @@
             "marqueeHz": 2.4,
             "widePanelTakeoverHoldSec": 2.35,
             "boardFx": "fx_spark_2",
-            "ballText": "W{wave} +{points} ({left})"
+            "ballText": "WAVE {wave} ({left} LEFT)"
           }
         }
       ]
@@ -10633,7 +10916,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "orange"
+          "tint": "red"
         },
         {
           "lamps": [
@@ -10660,24 +10943,29 @@
           "hold": 0.36,
           "fadeOut": 0.24,
           "palette": [
-            "orange",
-            "lemon"
+            "red",
+            "orange"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_golem_crown",
+            "flasher_caldera_top",
+            "flasher_mill_crown",
+            "flasher_foundry_r"
+          ],
           "order": "radial_out",
           "origin": [
             444,
             284
           ],
           "t": 0.04,
-          "step": 0.06,
+          "step": 0.07,
           "hold": 0.22,
           "fadeOut": 0.28,
           "repeats": 2,
           "repeatInterval": 0.82,
-          "color": "orange",
+          "color": "red",
           "intensity": 0.96,
           "bloomRadius": 132
         },
@@ -10698,7 +10986,7 @@
             0.92,
             0.0
           ],
-          "color": "orange",
+          "color": "red",
           "additive": true
         },
         {
@@ -10731,8 +11019,8 @@
             "t": 0.0,
             "seconds": 2.1,
             "transition": "zoom_slam",
-            "tintFlash": "orange",
-            "tubePulseColor": "orange",
+            "tintFlash": "red",
+            "tubePulseColor": "red",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
@@ -11108,19 +11396,32 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "orange"
+          "tint": "red"
         },
         {
-          "lamps": "all",
+          "lamps": [
+            "group:batches",
+            "group:thermometer",
+            "group:multipliers",
+            "group:anvil_temper",
+            "group:bank_bake",
+            "group:bank_fud",
+            "group:hot",
+            "group:golem_armor",
+            "group:sugar_chain",
+            "group:lower_lanes",
+            "group:forge_pot",
+            "group:overboil_mult"
+          ],
           "order": "bottom_up",
           "t": 0.46,
           "step": 0.011,
           "hold": 0.3,
           "fadeOut": 0.2,
           "palette": [
+            "red",
             "orange",
-            "pink",
-            "lemon"
+            "gold"
           ]
         },
         {
@@ -11133,9 +11434,8 @@
           "repeats": 3,
           "repeatInterval": 0.72,
           "palette": [
-            "orange",
-            "lemon",
-            "pink"
+            "red",
+            "orange"
           ],
           "intensity": 1.0,
           "bloomRadius": 148
@@ -11175,7 +11475,7 @@
             0.94,
             0.0
           ],
-          "color": "orange",
+          "color": "red",
           "additive": true
         },
         {
@@ -11195,14 +11495,14 @@
             0.9,
             0.0
           ],
-          "color": "pink",
+          "color": "orange",
           "additive": true
         },
         {
           "ballTrail": {
             "t": 0.45,
             "seconds": 2.4,
-            "color": "orange",
+            "color": "red",
             "width": 16,
             "length": 14,
             "additive": true
@@ -11232,8 +11532,8 @@
             "t": 0.0,
             "seconds": 2.95,
             "transition": "zoom_slam",
-            "tintFlash": "orange",
-            "tubePulseColor": "orange",
+            "tintFlash": "red",
+            "tubePulseColor": "red",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -11283,7 +11583,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "pink"
+          "tint": "magenta"
         },
         {
           "lamps": [
@@ -11306,21 +11606,30 @@
           "hold": 0.36,
           "fadeOut": 0.22,
           "palette": [
-            "pink",
-            "lemon",
-            "orange"
+            "magenta",
+            "blue",
+            "pink"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_wing_left",
+            "flasher_vault_imp",
+            "flasher_cauldron_l",
+            "flasher_foundry_r",
+            "flasher_kicker_r"
+          ],
           "order": "bottom_up",
           "t": 0.06,
-          "step": 0.05,
+          "step": 0.06,
           "hold": 0.22,
           "fadeOut": 0.26,
           "repeats": 2,
           "repeatInterval": 0.86,
-          "color": "pink",
+          "palette": [
+            "magenta",
+            "blue"
+          ],
           "intensity": 0.98,
           "bloomRadius": 142
         },
@@ -11341,7 +11650,7 @@
             0.92,
             0.0
           ],
-          "color": "pink",
+          "color": "magenta",
           "additive": true
         },
         {
@@ -11368,8 +11677,8 @@
             "t": 0.0,
             "seconds": 2.25,
             "transition": "zoom_slam",
-            "tintFlash": "pink",
-            "tubePulseColor": "pink",
+            "tintFlash": "magenta",
+            "tubePulseColor": "magenta",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -11419,7 +11728,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "orange"
+          "tint": "blue"
         },
         {
           "lamps": [
@@ -11446,19 +11755,29 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "orange",
-            "lemon"
+            "blue",
+            "cyan",
+            "orange"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_cauldron_l",
+            "flasher_gorge_bump",
+            "flasher_vault_imp",
+            "flasher_kicker_r",
+            "flasher_mill_crown"
+          ],
           "order": "alternating",
           "t": 0.05,
           "hold": 0.22,
           "fadeOut": 0.24,
           "repeats": 3,
           "repeatInterval": 0.56,
-          "color": "orange",
+          "palette": [
+            "blue",
+            "cyan"
+          ],
           "intensity": 0.98,
           "bloomRadius": 138
         },
@@ -11479,7 +11798,7 @@
             0.92,
             0.0
           ],
-          "color": "orange",
+          "color": "blue",
           "additive": true
         },
         {
@@ -11506,8 +11825,8 @@
             "t": 0.0,
             "seconds": 2.15,
             "transition": "zoom_slam",
-            "tintFlash": "orange",
-            "tubePulseColor": "orange",
+            "tintFlash": "blue",
+            "tubePulseColor": "blue",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -11518,9 +11837,9 @@
         }
       ],
       "demoValues": {
-        "points": "8,000,000",
+        "points": "16,000,000",
         "balls": "3",
-        "temper": "2"
+        "temper": "4"
       }
     },
     {
@@ -11729,7 +12048,7 @@
           "repeatInterval": 0.52,
           "palette": [
             "orange",
-            "lemon"
+            "gold"
           ]
         },
         {
@@ -11758,25 +12077,30 @@
           "fadeOut": 0.22,
           "palette": [
             "orange",
-            "lemon"
+            "red"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_anvil_core",
+            "flasher_cauldron_l",
+            "flasher_caldera_top",
+            "flasher_gorge_bump"
+          ],
           "order": "radial_out",
           "origin": [
             323.5,
             196.5
           ],
           "t": 0.34,
-          "step": 0.055,
+          "step": 0.07,
           "hold": 0.22,
           "fadeOut": 0.28,
           "repeats": 2,
           "repeatInterval": 0.85,
           "color": "orange",
           "intensity": 0.98,
-          "bloomRadius": 140
+          "bloomRadius": 136
         },
         {
           "fx": "fx_eruption_ring",
@@ -12091,10 +12415,23 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "gold"
         },
         {
-          "lamps": "all",
+          "lamps": [
+            "group:batches",
+            "group:thermometer",
+            "group:multipliers",
+            "group:anvil_temper",
+            "group:bank_bake",
+            "group:bank_fud",
+            "group:hot",
+            "group:golem_armor",
+            "group:sugar_chain",
+            "group:lower_lanes",
+            "group:forge_pot",
+            "group:overboil_mult"
+          ],
           "order": "radial_out",
           "origin": [
             323.5,
@@ -12105,9 +12442,9 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "orange",
-            "turquoise"
+            "gold",
+            "white",
+            "orange"
           ]
         },
         {
@@ -12123,7 +12460,10 @@
           "fadeOut": 0.28,
           "repeats": 3,
           "repeatInterval": 0.74,
-          "color": "lemon",
+          "palette": [
+            "gold",
+            "white"
+          ],
           "intensity": 1.0,
           "bloomRadius": 150
         },
@@ -12148,7 +12488,7 @@
             0,
             140
           ],
-          "color": "lemon",
+          "color": "gold",
           "additive": true
         },
         {
@@ -12168,7 +12508,7 @@
             0.9,
             0.0
           ],
-          "color": "orange",
+          "color": "white",
           "additive": true
         },
         {
@@ -12195,8 +12535,8 @@
             "t": 0.0,
             "seconds": 2.85,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "gold",
+            "tubePulseColor": "gold",
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -12226,11 +12566,11 @@
             ],
             [
               0.16,
-              0.92
+              0.9
             ],
             [
               1.02,
-              0.64
+              0.6
             ],
             [
               1.85,
@@ -12238,7 +12578,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "blue"
         },
         {
           "lamps": [
@@ -12261,18 +12601,26 @@
           "hold": 0.32,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "orange"
+            "blue",
+            "white",
+            "cyan"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_anvil_core",
+            "flasher_caldera_top",
+            "flasher_wing_left"
+          ],
           "order": "left_right",
           "t": 0.04,
-          "step": 0.07,
+          "step": 0.09,
           "hold": 0.2,
           "fadeOut": 0.26,
-          "color": "lemon",
+          "palette": [
+            "blue",
+            "white"
+          ],
           "intensity": 0.96,
           "bloomRadius": 130
         },
@@ -12293,7 +12641,7 @@
             0.9,
             0.0
           ],
-          "color": "lemon",
+          "color": "white",
           "additive": true
         },
         {
@@ -12312,8 +12660,8 @@
             "t": 0.0,
             "seconds": 1.85,
             "transition": "zoom_slam",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "blue",
+            "tubePulseColor": "blue",
             "tubePulseHz": 2.2,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.2,
@@ -12594,7 +12942,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "lime"
         },
         {
           "lamps": [
@@ -12617,21 +12965,30 @@
           "hold": 0.36,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "pink",
-            "turquoise"
+            "lime",
+            "cyan",
+            "white"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_wing_left",
+            "flasher_vault_imp",
+            "flasher_anvil_core",
+            "flasher_foundry_r",
+            "flasher_mill_crown"
+          ],
           "order": "left_right",
           "t": 0.04,
-          "step": 0.055,
+          "step": 0.07,
           "hold": 0.22,
           "fadeOut": 0.26,
           "repeats": 2,
           "repeatInterval": 0.8,
-          "color": "lemon",
+          "palette": [
+            "lime",
+            "cyan"
+          ],
           "intensity": 0.98,
           "bloomRadius": 140
         },
@@ -12664,7 +13021,7 @@
             0.92,
             0.0
           ],
-          "color": "lemon",
+          "color": "lime",
           "additive": true
         },
         {
@@ -12691,8 +13048,8 @@
             "t": 0.0,
             "seconds": 2.15,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "lime",
+            "tubePulseColor": "lime",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.3,
@@ -13554,7 +13911,7 @@
             ]
           ],
           "ease": "easeInOutSine",
-          "tint": "lemon"
+          "tint": "purple"
         },
         {
           "lamps": [
@@ -13577,30 +13934,39 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "orange",
-            "pink"
+            "purple",
+            "magenta",
+            "cyan"
           ]
         },
         {
-          "flashers": "all",
-          "order": "bottom_up",
+          "flashers": [
+            "flasher_caldera_top",
+            "flasher_golem_crown",
+            "flasher_mill_crown",
+            "flasher_cauldron_l",
+            "flasher_anvil_core"
+          ],
+          "order": "clockwise",
           "t": 0.06,
           "step": 0.08,
-          "hold": 0.2,
+          "hold": 0.22,
           "fadeOut": 0.24,
           "repeats": 2,
           "repeatInterval": 0.96,
-          "color": "lemon",
+          "palette": [
+            "purple",
+            "cyan"
+          ],
           "intensity": 0.96,
-          "bloomRadius": 130
+          "bloomRadius": 134
         },
         {
           "fx": "fx_eruption_ring",
           "sheet": "flashers_and_fx",
           "at": [
-            360,
-            400
+            444,
+            284
           ],
           "t": 0.08,
           "seconds": 1.05,
@@ -13612,7 +13978,27 @@
             0.92,
             0.0
           ],
-          "color": "lemon",
+          "color": "purple",
+          "additive": true
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            444,
+            284
+          ],
+          "t": 0.26,
+          "seconds": 0.96,
+          "scale": [
+            0.4,
+            2.8
+          ],
+          "alpha": [
+            0.88,
+            0.0
+          ],
+          "color": "cyan",
           "additive": true
         },
         {
@@ -13631,8 +14017,8 @@
             "t": 0.0,
             "seconds": 2.35,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "purple",
+            "tubePulseColor": "purple",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -13784,20 +14170,33 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "orange"
+          "tint": "purple"
         },
         {
-          "lamps": "all",
+          "lamps": [
+            "group:batches",
+            "group:thermometer",
+            "group:multipliers",
+            "group:anvil_temper",
+            "group:bank_bake",
+            "group:bank_fud",
+            "group:hot",
+            "group:golem_armor",
+            "group:sugar_chain",
+            "group:lower_lanes",
+            "group:forge_pot",
+            "group:overboil_mult"
+          ],
           "order": "bottom_up",
           "t": 0.55,
           "step": 0.013,
           "hold": 0.36,
           "fadeOut": 0.22,
           "palette": [
-            "orange",
-            "lemon",
-            "pink",
-            "turquoise"
+            "purple",
+            "magenta",
+            "red",
+            "gold"
           ]
         },
         {
@@ -13809,7 +14208,11 @@
           "fadeOut": 0.28,
           "repeats": 3,
           "repeatInterval": 0.96,
-          "color": "orange",
+          "palette": [
+            "purple",
+            "red",
+            "gold"
+          ],
           "intensity": 1.0,
           "bloomRadius": 154
         },
@@ -13882,7 +14285,7 @@
             0,
             180
           ],
-          "color": "orange",
+          "color": "purple",
           "additive": true
         },
         {
@@ -13902,7 +14305,7 @@
             0.92,
             0.0
           ],
-          "color": "turquoise",
+          "color": "red",
           "additive": true
         },
         {
@@ -13922,14 +14325,14 @@
             0.9,
             0.0
           ],
-          "color": "lemon",
+          "color": "gold",
           "additive": true
         },
         {
           "ballTrail": {
             "t": 0.65,
             "seconds": 3.3,
-            "color": "lemon",
+            "color": "purple",
             "width": 18,
             "length": 15,
             "additive": true
@@ -13959,8 +14362,8 @@
             "t": 0.0,
             "seconds": 4.2,
             "transition": "iris_burst",
-            "tintFlash": "orange",
-            "tubePulseColor": "orange",
+            "tintFlash": "purple",
+            "tubePulseColor": "purple",
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -14007,7 +14410,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "magenta"
         },
         {
           "lamps": [
@@ -14026,27 +14429,36 @@
           ],
           "order": "radial_out",
           "origin": [
-            360,
-            420
+            444,
+            284
           ],
           "t": 0.0,
           "step": 0.013,
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "orange"
+            "magenta",
+            "red",
+            "cyan"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_golem_crown",
+            "flasher_mill_crown",
+            "flasher_foundry_r",
+            "flasher_kicker_r"
+          ],
           "order": "alternating",
           "t": 0.04,
           "hold": 0.22,
           "fadeOut": 0.24,
           "repeats": 3,
           "repeatInterval": 0.56,
-          "color": "orange",
+          "palette": [
+            "magenta",
+            "cyan"
+          ],
           "intensity": 0.98,
           "bloomRadius": 140
         },
@@ -14054,8 +14466,8 @@
           "fx": "fx_eruption_ring",
           "sheet": "flashers_and_fx",
           "at": [
-            360,
-            380
+            444,
+            284
           ],
           "t": 0.05,
           "seconds": 0.94,
@@ -14067,7 +14479,27 @@
             0.92,
             0.0
           ],
-          "color": "orange",
+          "color": "magenta",
+          "additive": true
+        },
+        {
+          "fx": "fx_spark_2",
+          "sheet": "flashers_and_fx",
+          "at": [
+            444,
+            284
+          ],
+          "t": 0.14,
+          "seconds": 0.7,
+          "scale": [
+            0.5,
+            2.6
+          ],
+          "alpha": [
+            0.92,
+            0.0
+          ],
+          "color": "cyan",
           "additive": true
         },
         {
@@ -14094,13 +14526,13 @@
             "t": 0.0,
             "seconds": 2.05,
             "transition": "zoom_slam",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "magenta",
+            "tubePulseColor": "magenta",
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
             "widePanelTakeoverHoldSec": 2.05,
-            "boardFx": "fx_ripple"
+            "boardFx": "fx_spark_2"
           }
         }
       ],
@@ -14160,10 +14592,23 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "white"
         },
         {
-          "lamps": "all",
+          "lamps": [
+            "group:batches",
+            "group:thermometer",
+            "group:multipliers",
+            "group:anvil_temper",
+            "group:bank_bake",
+            "group:bank_fud",
+            "group:hot",
+            "group:golem_armor",
+            "group:sugar_chain",
+            "group:lower_lanes",
+            "group:forge_pot",
+            "group:overboil_mult"
+          ],
           "order": "radial_out",
           "origin": [
             384,
@@ -14176,10 +14621,10 @@
           "repeats": 2,
           "repeatInterval": 1.35,
           "palette": [
-            "lemon",
-            "orange",
-            "pink",
-            "turquoise"
+            "white",
+            "purple",
+            "gold",
+            "cyan"
           ]
         },
         {
@@ -14192,9 +14637,9 @@
           "repeats": 3,
           "repeatInterval": 0.92,
           "palette": [
-            "lemon",
-            "orange",
-            "turquoise"
+            "white",
+            "purple",
+            "gold"
           ],
           "intensity": 0.96,
           "bloomRadius": 134
@@ -14220,7 +14665,7 @@
             0,
             200
           ],
-          "color": "lemon",
+          "color": "white",
           "additive": true
         },
         {
@@ -14240,7 +14685,7 @@
             0.88,
             0.0
           ],
-          "color": "turquoise",
+          "color": "purple",
           "additive": true
         },
         {
@@ -14260,7 +14705,7 @@
             0.9,
             0.0
           ],
-          "color": "orange",
+          "color": "gold",
           "additive": true
         },
         {
@@ -14299,8 +14744,8 @@
             "t": 0.0,
             "seconds": 3.45,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "white",
+            "tubePulseColor": "white",
             "tubePulseHz": 2.4,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -14348,7 +14793,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "magenta"
         },
         {
           "lamps": [
@@ -14371,8 +14816,8 @@
           "hold": 0.34,
           "fadeOut": 0.22,
           "palette": [
-            "lemon",
-            "turquoise",
+            "magenta",
+            "cyan",
             "pink"
           ]
         },
@@ -14392,7 +14837,10 @@
           "fadeOut": 0.26,
           "repeats": 2,
           "repeatInterval": 0.94,
-          "color": "lemon",
+          "palette": [
+            "magenta",
+            "cyan"
+          ],
           "intensity": 0.92,
           "bloomRadius": 124
         },
@@ -14413,15 +14861,35 @@
             0.8,
             0.0
           ],
-          "color": "lemon",
+          "color": "magenta",
+          "additive": true
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            384,
+            520
+          ],
+          "t": 0.32,
+          "seconds": 0.88,
+          "scale": [
+            0.4,
+            2.7
+          ],
+          "alpha": [
+            0.78,
+            0.0
+          ],
+          "color": "cyan",
           "additive": true
         },
         {
           "message": {
             "title": "CANDY CATACLYSM!",
-            "subtitle": "ALL HITS +{points}",
+            "subtitle": "ALL SW +{points}",
             "stripTitle": "CANDY CATACLYSM!",
-            "stripSubtitle": "RAMPS 40M + MULT!",
+            "stripSubtitle": "MEGA RAMP + SW X!",
             "stripBadge": "{seconds}S GO",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
@@ -14432,14 +14900,14 @@
             "t": 0.0,
             "seconds": 2.45,
             "transition": "iris_burst",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "magenta",
+            "tubePulseColor": "magenta",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
             "widePanelTakeoverHoldSec": 2.4,
             "boardFx": "fx_spark_1",
-            "ballText": "{seconds}S FRENZY"
+            "ballText": "MEGA RAMPS {seconds}S"
           }
         }
       ],
@@ -14484,7 +14952,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "pink"
         },
         {
           "lamps": [
@@ -14507,12 +14975,18 @@
           "hold": 0.36,
           "fadeOut": 0.26,
           "palette": [
-            "lemon",
-            "turquoise"
+            "pink",
+            "cyan",
+            "white"
           ]
         },
         {
-          "flashers": "all",
+          "flashers": [
+            "flasher_cauldron_l",
+            "flasher_golem_crown",
+            "flasher_kicker_r",
+            "flasher_wing_left"
+          ],
           "order": "radial_out",
           "origin": [
             384,
@@ -14522,7 +14996,10 @@
           "step": 0.08,
           "hold": 0.24,
           "fadeOut": 0.28,
-          "color": "lemon",
+          "palette": [
+            "pink",
+            "cyan"
+          ],
           "intensity": 0.96,
           "bloomRadius": 136
         },
@@ -14543,16 +15020,36 @@
             0.88,
             0.0
           ],
-          "color": "lemon",
+          "color": "pink",
+          "additive": true
+        },
+        {
+          "fx": "fx_spark_2",
+          "sheet": "flashers_and_fx",
+          "at": [
+            384,
+            440
+          ],
+          "t": 0.16,
+          "seconds": 0.78,
+          "scale": [
+            0.45,
+            2.6
+          ],
+          "alpha": [
+            0.88,
+            0.0
+          ],
+          "color": "cyan",
           "additive": true
         },
         {
           "message": {
-            "title": "CATACLYSM {frenzy_x}X!",
-            "subtitle": "+{points}",
-            "stripTitle": "CATACLYSM {frenzy_x}X!",
-            "stripSubtitle": "+{points}!",
-            "stripBadge": "{frenzy_x}X RMP",
+            "title": "CATACLYSM RAMP!",
+            "subtitle": "+{points} ({frenzy_x}X SW)",
+            "stripTitle": "CATACLYSM RAMP!",
+            "stripSubtitle": "+{points} {frenzy_x}X SW!",
+            "stripBadge": "{frenzy_x}X SW!",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -14562,8 +15059,8 @@
             "t": 0.0,
             "seconds": 2.18,
             "transition": "zoom_slam",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "pink",
+            "tubePulseColor": "pink",
             "tubePulseHz": 2.3,
             "jewelPattern": "chase_fast",
             "marqueeHz": 2.4,
@@ -14613,7 +15110,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "lemon"
+          "tint": "purple"
         },
         {
           "lamps": [
@@ -14636,8 +15133,8 @@
           "hold": 0.36,
           "fadeOut": 0.3,
           "palette": [
-            "lemon",
-            "orange"
+            "purple",
+            "gold"
           ]
         },
         {
@@ -14647,7 +15144,10 @@
           "step": 0.07,
           "hold": 0.22,
           "fadeOut": 0.34,
-          "color": "lemon",
+          "palette": [
+            "purple",
+            "gold"
+          ],
           "intensity": 0.96,
           "bloomRadius": 138
         },
@@ -14668,7 +15168,7 @@
             0.9,
             0.0
           ],
-          "color": "lemon",
+          "color": "purple",
           "additive": true
         },
         {
@@ -14715,8 +15215,8 @@
             "t": 0.0,
             "seconds": 2.65,
             "transition": "wipe_left",
-            "tintFlash": "lemon",
-            "tubePulseColor": "lemon",
+            "tintFlash": "purple",
+            "tubePulseColor": "purple",
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
             "marqueeHz": 2.0,

@@ -742,23 +742,59 @@ def build_all_sheets(masters: Path):
     }
 
     # 2. FOUR ASYMMETRIC CAST-IRON & GOLDEN-CROWN CANDY FLIPPERS (`flippers_molten_v2.png` — de-rotated strictly horizontal, 9-slice elongated to EXACT 114.5x30u collision proportions & 100% locked solid body on flash!)
-    # High-contrast row swap: assign Row 2's cool ICY TURQUOISE-MINT blade to `main_left` (sitting over the bright orange lava stream -> > 6:1 contrast!)
-    # and Row 0's blazing AMBER-ORANGE blade to `upper_right` (`flip_mid_right`, sitting over dark volcanic basalt -> > 7:1 contrast!)
+    # High-contrast per-zone enamel palette so EVERY flipper pops unmistakably over its exact background:
+    # - main_left (`flip_left`, over orange lava): cool icy turquoise-mint!
+    # - main_right (`flip_right`, over orange lava/basalt): hot berry-magenta!
+    # - upper_right (`flip_mid_right`, right beside orange lava): vivid royal-violet / electric-indigo with crisp obsidian-iron outer rim!
+    # - caldera_right (`flip_left_wing`, over dark volcanic rock): bright lemon-gold!
     fl_grid = slice_grid_bands(Image.open(masters / "flippers_molten_v2.png"), 4, 2, force_uniform_rows=True, force_uniform_cols=True)
     fl_u = (132, 42)
     fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
     target_bat_w, target_bat_h = int(round(114.5 * PPU)), int(round(30.0 * PPU))
-    # Map output slot (0=main_left, 1=main_right, 2=upper_right, 3=caldera_right) -> (src_row, derot_deg, flip_x, pivot_left)
+
+    def recolor_royal_violet_blade(im_rgba: Image.Image) -> Image.Image:
+        """Shift ONLY the cool turquoise candy enamel on Row 2 to vivid royal-violet/indigo while keeping the golden crown & dark cast-iron frame intact, plus reinforce a crisp dark obsidian-iron outer silhouette rim for maximal contrast over orange lava."""
+        arr = np.asarray(im_rgba.convert("RGBA")).astype(np.float32)
+        r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+        # Turquoise enamel pixels have cool cyan-teal dominance (g & b clearly > r) while golden crown has r > b!
+        cool_mask = (a > 40) & (b > r + 10.0) & (g > r + 6.0)
+        cool_w = np.clip(((np.minimum(g, b) - r) - 6.0) / 36.0, 0.0, 1.0) * (a > 40).astype(np.float32)
+        lum = 0.299 * r + 0.587 * g + 0.114 * b
+        # Vivid royal violet-indigo enamel (#5C3AFF shadows -> #A488FF specular highlights -> #EDE4FF sheen)
+        hi = np.clip((lum - 165.0) / 90.0, 0.0, 1.0)
+        vr = np.clip(lum * 0.64 + hi * 110.0, 0.0, 255.0)
+        vg = np.clip(lum * 0.34 + hi * 125.0, 0.0, 255.0)
+        vb = np.clip(lum * 1.18 + 38.0 + hi * 65.0, 0.0, 255.0)
+        out_r = r * (1.0 - cool_w) + vr * cool_w
+        out_g = g * (1.0 - cool_w) + vg * cool_w
+        out_b = b * (1.0 - cool_w) + vb * cool_w
+        # Reinforce crisp deep obsidian-iron outer rim (2.5 px inside opaque silhouette) so edge pops >8:1 against bright orange lava!
+        solid_u8 = np.where(a > 180, 255, 0).astype(np.uint8)
+        eroded = np.asarray(Image.fromarray(solid_u8, "L").filter(ImageFilter.MinFilter(7)))
+        rim = (solid_u8 > 128) & (eroded < 128)
+        # Keep the golden crown region untouched by rim darkening (only reinforce along the blade perimeter!)
+        warm_gold = (r > b + 35.0) & (g > b + 15.0) & (lum > 110.0)
+        rim_blade = rim & (~warm_gold)
+        out_r = np.where(rim_blade, out_r * 0.32 + 12.0, out_r)
+        out_g = np.where(rim_blade, out_g * 0.28 + 10.0, out_g)
+        out_b = np.where(rim_blade, out_b * 0.42 + 24.0, out_b)
+        out = np.stack([np.clip(out_r, 0, 255), np.clip(out_g, 0, 255), np.clip(out_b, 0, 255), a], axis=-1).astype(np.uint8)
+        return Image.fromarray(out, "RGBA")
+
+    # Map output slot (0=main_left, 1=main_right, 2=upper_right, 3=caldera_right) -> (src_row, derot_deg, flip_x, pivot_left, royal_violet)
     slot_specs = [
-        (2, -14.5, True,  True),   # main_left: cool icy turquoise-mint over orange lava!
-        (1, -14.5, False, False),  # main_right: hot berry-magenta!
-        (0,  14.5, True,  False),  # upper_right: blazing amber-orange over dark basalt!
-        (3, -14.5, True,  True),   # caldera_right (flip_left_wing): bright lemon-gold!
+        (2, -14.5, True,  True,  False),  # main_left: cool icy turquoise-mint over orange lava!
+        (1, -14.5, False, False, False),  # main_right: hot berry-magenta!
+        (2, -14.5, False, False, True),   # upper_right: vivid royal-violet/indigo with dark obsidian rim over orange lava!
+        (3, -14.5, True,  True,  False),  # caldera_right (flip_left_wing): bright lemon-gold!
     ]
     fl_cells = []
-    for src_r, derot, flip_x, pivot_left in slot_specs:
+    for src_r, derot, flip_x, pivot_left, make_violet in slot_specs:
         raw_rest = trim_alpha(fl_grid[src_r][0].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
         raw_flash = trim_alpha(fl_grid[src_r][1].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
+        if make_violet:
+            raw_rest = recolor_royal_violet_blade(raw_rest)
+            raw_flash = recolor_royal_violet_blade(raw_flash)
         src_rest = raw_rest.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip_x else raw_rest
         src_flash = raw_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip_x else raw_flash
         el_rest = elongate_flipper(src_rest, pivot_left=pivot_left, target_w=target_bat_w, target_h=target_bat_h)

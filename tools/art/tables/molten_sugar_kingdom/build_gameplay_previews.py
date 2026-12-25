@@ -446,14 +446,10 @@ def render_screen(spec, assets, fonts, table_im, surround_im):
         kx, ky, kw, kh = spec["hudPanel"]["rectPx"]
         panel = assets["hud_panel"].resize((kw, kh), Image.Resampling.LANCZOS).copy()
         paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "SCORE", max(10, int(kh*0.019)), int(kw*0.44), tint_rgb=(255, 224, 60)), kw*0.50, kh*0.218)
-        paste_centered(panel, render_glyphs(fonts, "score_gold", "64,280,500", max(16, int(kh*0.049)), int(kw*0.48), glow_rgba=(255, 165, 30, 125)), kw*0.50, kh*0.268)
-        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "BALL 2  5X", max(12, int(kh*0.030)), int(kw*0.48), tint_rgb=(0, 240, 216)), kw*0.50, kh*0.418)
-        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "GOLEM SIEGE!", max(11, int(kh*0.025)), int(kw*0.46), tint_rgb=(255, 70, 175)), kw*0.50, kh*0.564)
-        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "ANVIL UP!", max(10, int(kh*0.020)), int(kw*0.44), tint_rgb=(255, 224, 60)), kw*0.50, kh*0.602)
-        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "WING COMBO 3X", max(10, int(kh*0.021)), int(kw*0.46), tint_rgb=(255, 165, 45)), kw*0.50, kh*0.676)
-        jw_d = max(8, int(round(kw * 0.058)))
-        for xf, st in zip([0.325, 0.395, 0.465, 0.535, 0.605, 0.675], [4, 2, 1, 4, 0, 0]):
-            paste_centered(panel, assets["hud_jewels"][st].resize((jw_d, jw_d), Image.Resampling.LANCZOS), kw * xf, kh * 0.736)
+        paste_centered(panel, render_glyphs(fonts, "score_gold", "84,520,000", max(16, int(kh*0.049)), int(kw*0.48), glow_rgba=(255, 165, 30, 125)), kw*0.50, kh*0.268)
+        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "BALL 2  4X", max(12, int(kh*0.030)), int(kw*0.48), tint_rgb=(0, 240, 216)), kw*0.50, kh*0.418)
+        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "GOLEM SHATTER!", max(11, int(kh*0.025)), int(kw*0.46), tint_rgb=(255, 253, 245), glow_rgba=(255, 70, 175, 140)), kw*0.50, kh*0.578)
+        paste_centered(panel, render_glyphs(fonts, "arcade_cyan", "OVERBOIL 4X HOT!", max(10, int(kh*0.021)), int(kw*0.46), tint_rgb=(255, 244, 166), glow_rgba=(255, 165, 30, 120)), kw*0.50, kh*0.687)
         if spec["mode"] != "desktop_keyboard":
             ln_d, pa_d = int(kw * 0.275), int(kw * 0.215)
             paste_centered(panel, assets["ctrl_launch_normal"].resize((ln_d, ln_d), Image.Resampling.LANCZOS), kw*0.375, kh*0.878)
@@ -498,8 +494,15 @@ def main():
         save_stripped_png(im, PREVIEWS_DIR / f"preview_gameplay_{name}.png")
     ui_doc = {
         "schemaVersion": "4.0",
+        "showOverlapPolicyVersion": "2.6",
         "tableId": "molten_sugar_kingdom",
         "tableAspect": "3:4",
+        "widePanelPlacement": {
+            "line1YNorm": 0.578,
+            "line2YNorm": 0.687,
+            "hasStatusBulbs": False,
+            "statusBulbsYNorm": None,
+        },
         "tableSkin": {
             "hudStrip": "export/molten_sugar_kingdom/hud_strip.png",
             "hudDeck": "export/molten_sugar_kingdom/hud_deck.png",

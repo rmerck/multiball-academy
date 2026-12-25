@@ -80,9 +80,9 @@ Each rolling surface provides **2 distinct phase-matched seamless loop takes** m
 - **`sfx_hole_out` (3 takes):** Forged-brass solenoid saucer eject pop with caramel glug & copper ring (`holeOut`).
 - **`sfx_lava_diverter` (3 takes):** Forged-iron volcanic foundry diverter gate clang & pressurized steam vent (`diverter_lava_gate`, `gate_plunger_left`, `diverter_open`, `caldera_primed`).
 - **`sfx_kickback_magma` (3 takes):** Pressurized caramel cannon kickback blast & iron magma save-post lock (`kickback_caramel_left`, `enter:kickback_caramel_left`, `post_magma_save`, `post_up`, `bank:fud`).
-- **`sfx_lava_anvil_rise` (2 audio takes, ducks music `-4 dB`):** Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (`rising_lava_anvil:rise`, `tower_rise`, `up:rising_lava_anvil`, `golem_wave_regen`, `multiball_start:caldera`).
+- **`sfx_lava_anvil_rise` (2 audio takes, ducks music `-4 dB`):** Twin-leaf cast-iron blast door grinding open with rising bellows roar, steam burst & heavy iron lock (`rising_lava_anvil:rise`, `tower_rise`, `up:rising_lava_anvil`, `golem_wave_regen`, `multiball_start:caldera`).
 - **`sfx_lava_anvil_hit` (4 soft/hard takes, ducks music `-3 dB`):** Blacksmith hammered-copper anvil ringing strikes with molten sparks & sizzle (`rising_lava_anvil:hit`, `hit:rising_lava_anvil`).
-- **`sfx_lava_anvil_lower` (2 audio takes):** Hot forged anvil steam-quench plunge hiss & hydraulic copper hatch lock descent (`rising_lava_anvil:lower`, `sunk:rising_lava_anvil`, `post_down`).
+- **`sfx_lava_anvil_lower` (2 audio takes):** Hot forged anvil steam-quench plunge hiss & twin cast-iron blast door lock descent (`rising_lava_anvil:lower`, `sunk:rising_lava_anvil`, `post_down`).
 
 ### Naturally Resolved Stingers & Royal Fanfares
 - **`sfx_golem_crown_pop` (2 takes + `35 ms` shatter layer, ducks music `-5 dB`):** Forged gold crown pop-ping, spun-sugar glass shatter & resolved drumless royal brass burst (`toy_sugar_golem.crown`, `multiball_start:shatter`, `jackpot:core`, `wizard_lit`, `wizard:lit`, `mode_start:wizard`, `wizard:start`, `jackpot:crown_supernova`).

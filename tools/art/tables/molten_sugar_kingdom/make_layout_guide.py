@@ -471,14 +471,14 @@ def build_layout():
         fl.update({"type": "flasher_dome", "art": "export/flashers_and_fx.png", "sheet": "flashers_and_fx", "layer": "fx_over_all", "placement": {"scale": 0.44, "offset": [0.0, 0.0], "angle": 0.0}})
 
     return {
-        "schemaVersion": "3.6",
+        "schemaVersion": "3.7",
         "tableId": "molten_sugar_kingdom",
         "title": "Molten Sugar Kingdom",
         "subtitle": "Volcanic Candy Foundry",
         "units": {"width": W, "height": H, "aspect": "3:4", "ballDiameter": BALL_D, "minPathWidth": 34.0},
         "renderOrder": [
             "background (opaque static stepped copper-boiler volcanic deck ONLY — solid walls 1:1, unlit sockets ONLY, ZERO moving/overhead parts)",
-            "under_ball (lamp inserts, rollovers, animated forge imps & gingerbread guard, golem magma core, spinning peppermint mill gear, rising anvil flush hatch)",
+            "under_ball (lamp inserts, rollovers, animated forge imps & gingerbread guard, golem magma core, spinning peppermint mill gear, rising anvil twin-leaf cast-iron blast doors)",
             "ball_plane (playfield balls, 4 staggered asymmetric flippers, inset left boiler-piston plunger rod+spring, 5 open rock-candy bumpers incl. lower-right giant kicker, King Caramel 3 radial bash-armor standups & angled F-U-D drops, B-A-K-E & caldera standups, peppermint spinner, gate/diverter/post/kickback, captive sugar cube, rising lava anvil when UP)",
             "over_ball (licorice spiral ramp, caramel cross wireform, molten cauldron jump ramp, break-apart King Caramel armor & hinged crown, bubbling copper cauldron)",
             "elevated_balls (balls riding visibly ON TOP of overhead ramps and wireforms)",
