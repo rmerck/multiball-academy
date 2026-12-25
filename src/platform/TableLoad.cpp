@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -11,6 +12,7 @@
 #include <vector>
 
 #include "core/pack/SoundBoard.hpp"
+#include "platform/DeckLight.hpp"
 
 namespace pinball {
 
@@ -47,6 +49,36 @@ SurfacePtr glowOf(bool star) {
     }
   }
   return out;
+}
+
+// The two pictures of the table and the tint's maps: see DeckLight.hpp. A
+// picture that is missing or does not fit is counted as a failure.
+void decodeDeck(const AssetLoader& assets, const std::string& folder, const pack::TableSpec& spec,
+                TableParts& out) {
+  const auto rgba = [&](const std::string& file) {
+    SurfacePtr s = assets.loadSurface(folder + file);
+    if (s && s->format != SDL_PIXELFORMAT_RGBA32) {
+      s.reset(SDL_ConvertSurface(s.get(), SDL_PIXELFORMAT_RGBA32));
+    }
+    return s;
+  };
+  SurfacePtr background = rgba(spec.background);
+  SurfacePtr lit = rgba(spec.backgroundLit);
+  const SurfacePtr mask = assets.loadSurface(folder + spec.giMask);
+  std::array<SurfacePtr, deck::kTintMaps> maps;
+  if (background && lit && mask && !deck::bake(*background, *lit, *mask, maps)) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Table %s: its light mask cannot be used",
+                 spec.id.c_str());
+    lit.reset();
+  }
+  if (!mask) {
+    lit.reset();
+  }
+  out.uploads.add(out.textures[spec.background], std::move(background));
+  out.uploads.add(out.textures[spec.backgroundLit], std::move(lit));
+  for (std::size_t i = 0; i < maps.size(); ++i) {
+    out.uploads.addIndexed(out.textures[deck::kTintNames[i]], std::move(maps[i]));
+  }
 }
 
 }  // namespace
@@ -93,13 +125,22 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
   out.uploads.add(out.softGlow, glowOf(false));
   out.uploads.add(out.starGlow, glowOf(true));
   const std::string folder = std::string(kRoot) + id + "/";
+  const bool masked = deck::masked(spec);
   for (const std::string& file : pack::tableFiles(spec)) {
     if (cancelled.load(std::memory_order_relaxed)) {
       return;
     }
+    // The mask is used up in loading, with the two pictures it lies between.
+    if (file == spec.giMask ||
+        (masked && (file == spec.background || file == spec.backgroundLit))) {
+      continue;
+    }
     if (file.ends_with(".png")) {
       out.uploads.add(out.textures[file], assets.loadSurface(folder + file));
     }
+  }
+  if (masked && !cancelled.load(std::memory_order_relaxed)) {
+    decodeDeck(assets, folder, spec, out);
   }
   out.ok = !out.uploads.failed();
 }
