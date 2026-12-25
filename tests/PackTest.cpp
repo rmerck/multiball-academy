@@ -5223,6 +5223,31 @@ void packCheckRoomSpots() {
       CHECK(asSaid == (std::string_view(moment) == "hue" || !seen));
     }
   }
+  // Seen in an eighth of every field it goes as the show says on a phone, and
+  // three times a second at most on a large screen, where the other lights and
+  // the pushes add more to it.
+  std::vector<pack::Spot> eighth(kSpots, night);
+  for (std::size_t i = 0; i < kSpots; i += FlashPlaces::kSpots) {
+    eighth[i] = wood;
+  }
+  for (const float points : {0.6F, 1.4F}) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    pack::PackLights lights;
+    lights.setSpots(eighth);
+    lights.setScale(points);
+    Flashes light{.by = 0.1F};
+    for (int i = 0; i < 960; ++i) {
+      game.step({});
+      if (i == 1) {
+        game.raiseMoment("level");
+      }
+      shows.observe(game);
+      lights.observe(game, &shows);
+      light.see(i, pack::shineOf(wood, lights.room()).light);
+    }
+    CHECK(inASecond({&light}) == (points < 1.0F ? 10 : 3));
+  }
   // The red of a saturated one counts by itself, white's does not.
   CHECK(pack::shineOf({{}, {1.0F, 0.0F, 0.0F}, 1.0F}, {.level = 1.0F}).red > 0.99F);
   CHECK(pack::shineOf({{}, {1.0F, 1.0F, 1.0F}, 1.0F}, {.level = 1.0F}).red == 0.0F);

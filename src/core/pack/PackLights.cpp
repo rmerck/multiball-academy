@@ -48,8 +48,12 @@ constexpr float kLightSwing = 0.1F;
 constexpr float kRedSwing = 20.0F / 320.0F;
 // How much of a field may flash a fourth time within a second: WCAG passes a
 // quarter of it. What the other lights and the pushes add to that is not
-// counted here, so the room's light leaves them the larger part.
-constexpr float kFourths = 0.1F;
+// counted here, so the room's light leaves them the larger part. On a small
+// table they add less, a push moves it by fewer points, and the light may take
+// more: a fifth on an iPhone, a tenth from the 13-inch iPad up.
+float fourthsAllowed(float scale) noexcept {
+  return std::clamp(0.1F + 0.2F * (1.2F - scale), 0.1F, 0.2F);
+}
 // WCAG's field, in points of the screen.
 constexpr float kFieldWide = 341.0F;
 constexpr float kFieldHigh = 256.0F;
@@ -89,7 +93,7 @@ bool PackLights::shine(const TableSpec& spec, const RoomLight& to, bool ask) {
         up[i] = spotSwings_[i].light.begins(shines_[i].light, kLightSwing) ||
                 spotSwings_[i].red.begins(shines_[i].red, kRedSwing);
       }
-      most = kFourths;
+      most = fourthsAllowed(scale_);
     }
     if (up.any()) {
       const float wide = kFieldWide / scale_ * static_cast<float>(FlashPlaces::kColumns);
