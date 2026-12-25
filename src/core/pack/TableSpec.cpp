@@ -69,6 +69,10 @@ SoundMix readMix(Reader& r, const Json& v) {
   mix.musicGain = number("musicGain", 1.0F, 0.0, 4.0);
   mix.voiceGain = number("voiceGain", 1.0F, 0.0, 4.0);
   mix.loopGain = number("loopGain", 1.0F, 0.0, 4.0);
+  const float master = number("masterGain", 1.0F, 0.0, 4.0);
+  for (float* gain : {&mix.sfxGain, &mix.musicGain, &mix.voiceGain, &mix.loopGain}) {
+    *gain *= master;
+  }
   mix.crossfadeSeconds =
       number(v["musicCrossfadeSec"].isNull() ? "crossfade" : "musicCrossfadeSec",
              ClipMixer::kCrossfadeSeconds, 0.001, 30.0);

@@ -393,15 +393,21 @@ class Builder:
                     continue
                 sheet = self.sheets[layer["sheet"]]
                 p = layer["placement"]
-                hinge = layer.get("pivotNorm")
+                # A layer with a pivot of its own stands there; a jaw on the
+                # toy's; the rest on the toy's middle.
+                hinge = layer.get("pivotNorm") or ("pivot" in layer and sheet.get("pivotNorm"))
+                if "pivot" in layer:
+                    at = layer["pivot"]
+                else:
+                    at = toy["jawPivot"] if hinge else toy["center"]
                 # "toy_anglerfish_jaw" is the sprite "jaw", as the rules name it.
                 ident = SPRITE_NAMES.get(layer["sheet"], layer["sheet"])
                 more = {"under_ball": {"order": -1}, "over_ball": {"layer": 1}}.get(level, {})
                 self.sprite(ident, layer["sheet"],
-                            moved(toy["jawPivot"] if hinge else toy["center"], p),
+                            moved(at, p),
                             frame=0 if len(sheet["frameOrder"]) > 1 else None,
                             scale=p["scale"], angle=p.get("closed", p["angle"]),
-                            anchor=hinge, **more)
+                            anchor=hinge or None, **more)
 
     def under(self):
         self.toys("under_ball")

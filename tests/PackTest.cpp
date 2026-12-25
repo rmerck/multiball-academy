@@ -1895,6 +1895,18 @@ void packCheckMixerJoins() {
   CHECK(biggestStep(out) < 0.002F);
 }
 
+// "masterGain" is over everything the table plays.
+void packCheckMasterGain() {
+  const pack::SoundMix mix =
+      load(changed(R"("sounds": [)", R"("mix": {"masterGain": 0.5, "sfxGain": 0.8,
+                                            "voiceGain": 1.5}, "sounds": [)"))
+          .mix;
+  CHECK(mix.sfxGain == 0.4F);
+  CHECK(mix.voiceGain == 0.75F);
+  CHECK(mix.musicGain == 0.5F);
+  CHECK(mix.loopGain == 0.5F);
+}
+
 void packCheckSoundBoard() {
   const pack::TableSpec spec = load(changed(
       R"("sounds": [{"name": "bumper", "file": "bumper.wav"},)",
@@ -2997,6 +3009,7 @@ void testPack() {
   packCheckAudio();
   packCheckMixerJoins();
   packCheckMixerBusy();
+  packCheckMasterGain();
   packCheckSoundBoard();
   packCheckSoundMoments();
   packCheckCueStrength();

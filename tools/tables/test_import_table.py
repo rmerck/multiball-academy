@@ -73,6 +73,21 @@ def main() -> int:
         [[0, 100], [0, 50], [30, 80]], [[0, 100], [0, 50], [10, 20]]]
     assert [e.get("into") for e in b.elements] == [None, "cup"]
     assert [e["crest"] for e in b.elements] == [50.0, 50.0]
+    # A layer with a pivot of its own stands there, offset and all, by the
+    # point of its picture that the layer or else the sheet names; it turns
+    # about it from its closed angle. A layer without one stays on the toy.
+    place = {"scale": 1.0, "offset": [6, -6], "angle": 0, "closed": 0, "open": 22}
+    b = builder({"arm": {**sheet("a"), "pivotNorm": [0.8, 0.2]},
+                 "disc": sheet("a"), "own": {**sheet("a"), "pivotNorm": [0.8, 0.2]}})
+    common = {"layer": "over_ball", "placement": place}
+    b.layout.update(toys=[{"id": "t", "center": [100, 200], "layers": {
+        "arm": {"sheet": "arm", "pivot": [140, 160], **common},
+        "own": {"sheet": "own", "pivot": [140, 160], "pivotNorm": [0.1, 0.9], **common},
+        "disc": {"sheet": "disc", **common}}}])
+    b.toys("over_ball")
+    assert [(s["pivot"], s["x"], s["y"]) for s in b.sprites] == [
+        ([146, 154], 138, 152), ([146, 154], 145, 145), ([106, 194], 101, 189)]
+    assert not any("angle" in s for s in b.sprites)
     line = {"title": "A", "replacesScore": True}
     for table in ("abyss_carnival", "neon_monster_jam"):
         try:
