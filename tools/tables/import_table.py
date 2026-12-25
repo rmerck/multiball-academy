@@ -38,9 +38,10 @@ LIT_GLOW = 0.28
 RAMP_SHOT = 620.0
 # Speed the plunger gives at full draw.
 PLUNGER_SPEED = 1750.0
-# And at a tap: just enough, with a little to spare, for the ball to leave the
-# lane. Measured in the game for each table (tests/PackTest.cpp checks it).
-PLUNGER_TAP = {"abyss_carnival": 1225.0, "molten_sugar_kingdom": 910.0,
+# And at a tap, measured in the game for each table. Abyss Carnival's pops up
+# the lane and rolls back, as a real machine's does; the others' only just
+# leave it.
+PLUNGER_TAP = {"abyss_carnival": 600.0, "molten_sugar_kingdom": 910.0,
                "neon_monster_jam": 630.0}
 # Sides of the polygon that stands for a round opening.
 OPENING_SIDES = 16

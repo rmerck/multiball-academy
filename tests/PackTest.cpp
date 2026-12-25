@@ -223,8 +223,9 @@ void packCheckTiltAtThePlunger() {
   CHECK(!game.tilted());
 }
 
-// Every shipped table's plunger: the hold sets the launch, a tap is the softest
-// that still leaves the lane, and a full draw is the table's top speed.
+// Every shipped table's plunger: the hold sets the launch, a full draw is the
+// table's top speed, and no hold leaves the ball anywhere but in play or back
+// on the plunger.
 pack::TableSpec shippedTable(const std::filesystem::path& file) {
   std::ifstream in(file);
   return load({std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
@@ -236,6 +237,21 @@ void plunge(pack::PackGame& game, int held) {
     game.step({.plunger = true});
   }
   game.step({});
+}
+
+bool raised(const pack::PackGame& game, std::string_view name) {
+  return std::ranges::any_of(game.moments(), [&](const pack::Moment& m) { return m.name == name; });
+}
+
+// Whether the launched ball came back to the plunger before it touched a thing.
+bool rollsBack(pack::PackGame& game) {
+  for (int i = 0; i < 3600 && game.score() == 0; ++i) {
+    game.step({});
+    if (i > 30 && game.ballAwaitingLaunch()) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void packCheckShippedPlungers() {
@@ -269,51 +285,114 @@ void packCheckShippedPlungers() {
       const Vec2 b = later[(i + 1) % holds.size()];
       CHECK(std::hypot(a.x - b.x, a.y - b.y) > spec.ballRadius);
     }
-    // No length of hold leaves the ball to roll back.
     for (int held = 1; held <= 120; ++held) {
       pack::PackGame game{pack::TableSpec(spec)};
       run(game, 1.5);
       plunge(game, held);
-      bool back = false;
-      for (int i = 0; i < 960 && game.score() == 0 && !back; ++i) {
-        game.step({});
-        back = i > 30 && game.ballAwaitingLaunch();
-      }
+      const bool back = rollsBack(game);
+      // In play, or waiting again with nothing used up: never caught between.
+      CHECK(back || game.score() > 0);
       if (back) {
-        std::fprintf(stderr, "%s: a hold of %d steps rolls back\n",
-                     entry.path().filename().string().c_str(), held);
+        CHECK(game.ball() == 1 && game.ballCount() == 1);
+        CHECK(held < 120);
+        plunge(game, 120);
+        CHECK(!rollsBack(game));
+        CHECK(game.score() > 0);
       }
-      CHECK(!back);
     }
   }
   CHECK(tables > 0);
 }
 
-// A launch too weak for the lane (a nudge can make one) rolls back to the
-// plunger: nothing is used up or scored, and it can be launched again.
+// Abyss Carnival's soft launches pop up the lane and roll back, as on a real
+// machine: nothing is used up or scored, and the ball can be launched again,
+// any number of times, with its skill shots still to be had.
 void packCheckWeakLaunchReturns() {
-  pack::TableSpec spec =
+  const pack::TableSpec spec =
       shippedTable(std::filesystem::path(PINBALL_TABLES_DIR) / "abyss_carnival/table.json");
-  spec.plungerMinSpeed = 0.3F * spec.plungerMaxSpeed;
   const double save = static_cast<double>(spec.ballSaveSeconds);
-  pack::PackGame game(std::move(spec));
+  const int skillLamp = spec.findLamp("lamp_roll_skill_soft");
+  CHECK(skillLamp >= 0);
+  const auto lit = static_cast<std::size_t>(std::max(skillLamp, 0));
+  pack::PackGame game{pack::TableSpec(spec)};
   run(game, 1.5);
-  for (int i = 0; i < 4; ++i) {
-    plunge(game, 1);
-    CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
-    run(game, 0.5);
-    CHECK(!game.ballAwaitingLaunch());
-    run(game, 9.5);
+  const auto waitsUntouched = [&] {
     CHECK(game.ballAwaitingLaunch());
     CHECK(game.score() == 0);
     CHECK(game.ball() == 1);
     CHECK(game.ballCount() == 1);
+    CHECK(game.ballsInPlay() == 1);
+    CHECK(game.ballSaveLit());
+    CHECK(game.lampState(lit) != 0);
+  };
+  for (const int held : {1, 2, 6, 12, 20, 30, 45, 1, 1, 1}) {
+    plunge(game, held);
+    CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
+    run(game, 0.3);
+    CHECK(!game.ballAwaitingLaunch());
+    CHECK(rollsBack(game));
+    // Left alone for half a minute, nothing takes it over.
+    run(game, 2.0);
+    const Vec2 at = game.balls()[0].position;
+    const double left = game.ballSaveSecondsLeft();
+    run(game, 30.0);
+    waitsUntouched();
+    CHECK(std::abs(game.balls()[0].position.x - at.x) < 2.0F);
+    CHECK(std::abs(game.balls()[0].position.y - at.y) < 2.0F);
+    CHECK(game.ballSaveSecondsLeft() == left);
   }
+  // Tapping while it is still in the lane does no harm.
+  for (int i = 0; i < 80; ++i) {
+    plunge(game, 1);
+    run(game, 0.15);
+    CHECK(game.score() == 0);
+  }
+  run(game, 30.0);
+  waitsUntouched();
+  // And the soft skill shot is still paid on a later launch.
+  bool paid = false;
+  for (int held = 45; held <= 120 && !paid; ++held) {
+    pack::PackGame again{pack::TableSpec(spec)};
+    run(again, 1.5);
+    plunge(again, 1);
+    CHECK(rollsBack(again));
+    run(again, 2.0);
+    plunge(again, held);
+    CHECK(again.ballSaveSecondsLeft() >= save - 0.02);
+    for (int i = 0; i < 480 && !paid; ++i) {
+      again.step({});
+      paid = raised(again, "skill_shot:soft");
+    }
+  }
+  CHECK(paid);
+}
+
+// The balls the game launches by itself are not the player's soft ones: a
+// saved ball always leaves the lane.
+void packCheckSavedBallLeaves() {
+  pack::PackGame game(
+      shippedTable(std::filesystem::path(PINBALL_TABLES_DIR) / "abyss_carnival/table.json"));
+  run(game, 1.5);
   plunge(game, 120);
-  CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
-  run(game, 8.0);
-  CHECK(!game.ballAwaitingLaunch());
-  CHECK(game.score() > 0);
+  run(game, 1.0);
+  const auto& spec = game.spec();
+  const auto drain = std::ranges::find_if(spec.elements, [](const pack::Element& e) {
+    return e.kind == pack::Element::Kind::Drain;
+  });
+  CHECK(drain != spec.elements.end());
+  game.placeBall(0, drain->center, {});
+  bool saved = false;
+  for (int i = 0; i < 6; ++i) {
+    game.step({});
+    saved = saved || raised(game, "ball_save");
+  }
+  CHECK(saved);
+  for (int i = 0; i < 600; ++i) {
+    game.step({});
+    CHECK(i < 240 || !game.ballAwaitingLaunch());
+  }
+  CHECK(game.ball() == 1);
+  CHECK(game.ballsInPlay() == 1);
 }
 
 void packCheckSameGameTwice() {
@@ -3886,6 +3965,7 @@ void testPack() {
   packCheckTiltAtThePlunger();
   packCheckShippedPlungers();
   packCheckWeakLaunchReturns();
+  packCheckSavedBallLeaves();
   packCheckSameGameTwice();
   packCheckRails();
   packCheckRailIntoHole();
