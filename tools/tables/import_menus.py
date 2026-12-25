@@ -96,8 +96,9 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
         out["x"] = {k: a[k] for k in ("type", "target", "tableId", "delta", "key", "command",
                                        "result", "url", "fallbackTarget") if k in a}
     out["t"] = [rounded(t["rectPt"]) + [t["font"], t["fontSizePt"], t["align"], int(t["wrap"]),
-                                        *t["colorRgb"], t["sampleText"], t["lineHeightPt"]]
-                for t in e["textSlots"]]
+                                        *t["colorRgb"], t.get("textTemplate") or (i == 0 and e.get("textTemplate"))
+                 or t["sampleText"], t["lineHeightPt"]]
+                for i, t in enumerate(e["textSlots"])]
     return out
 
 
@@ -122,6 +123,8 @@ def main() -> int:
             elements = [element(e, pictures, cards) for e in screen["elements"]]
             compact[name] = {"music": screen.get("music", "none"),
                              "elements": [e for e in elements if e]}
+            if "carouselStageRectPt" in screen:
+                compact[name]["stage"] = rounded(screen["carouselStageRectPt"])
         text = json.dumps(compact, separators=(",", ":"))
         assert len(text) < 1 << 20, device
         (out / f"{device}.json").write_text(text)

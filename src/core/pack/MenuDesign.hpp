@@ -74,6 +74,7 @@ struct MenuElement {
 
 struct MenuPage {
   std::string music;
+  screen::Rect stage{};  // Where the cards are swiped; empty: the hero card.
   std::vector<MenuElement> elements;
 };
 

@@ -527,7 +527,15 @@ screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
 
 std::string Menus::words(const View& view, const pack::MenuElement& e, std::size_t slot) const {
   const std::string& id = e.id;
-  const std::string& own = e.texts[slot].words;
+  std::string own = e.texts[slot].words;
+  // The design's templates: what it counts, filled in.
+  const auto put = [&own](std::string_view key, const std::string& value) {
+    if (const auto at = own.find(key); at != std::string::npos) {
+      own.replace(at, key.size(), value);
+    }
+  };
+  put("{appVersion}", kGameVersion);
+  put("{tableCount}", std::to_string(tableCount()));
   const auto title = [this](std::string_view which) -> std::string {
     const Info* const i = info(which);
     if (i != nullptr) {
@@ -1659,15 +1667,22 @@ void Menus::pointerDown(float x, float y) {
   swipeable_ = false;
   const pack::MenuElement* const hero = element("card_hero");
   if (hero != nullptr && !stack_.empty() && listing(top().name) && tableCount() > 1) {
-    const screen::Rect band = fit_.map(hero->rect);
+    const pack::MenuPage* const p = page(top().name);
+    const screen::Rect band =
+        fit_.map(p != nullptr && p->stage.h > 0.0F ? p->stage : hero->rect);
     swipeable_ = y >= band.y && y < band.y + band.h;
     downX_ = lastX_ = x;
+    downY_ = y;
     lastAt_ = time_;
     drag_ = 0.0F;
   }
 }
 
 void Menus::pointerMove(float x, float y) {
+  if (swipeable_ && !swiping_ && std::abs(y - downY_) > kSwipeSlop * fit_.scale &&
+      std::abs(y - downY_) > std::abs(x - downX_)) {
+    swipeable_ = false;  // Up or down first: not the list's to take.
+  }
   if (swipeable_) {
     drag_ = x - downX_;
     if (!swiping_ && std::abs(drag_) > kSwipeSlop * fit_.scale) {

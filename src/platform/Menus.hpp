@@ -290,6 +290,7 @@ class Menus {
   bool swipeable_ = false;  // The finger went down on the cards' band.
   bool swiping_ = false;    // And has moved far enough to drag them.
   float downX_ = 0.0F;
+  float downY_ = 0.0F;
   float drag_ = 0.0F;
   float lastX_ = 0.0F;  // Where the finger was a moment ago, for its speed.
   double lastAt_ = 0.0;

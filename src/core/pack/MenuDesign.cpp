@@ -120,6 +120,7 @@ std::optional<MenuDevice> parseMenuDevice(std::string_view json) {
   for (const auto& [name, page] : parsed->members()) {
     MenuPage& into = out.pages[name];
     into.music = page["music"].string();
+    into.stage = rect(page["stage"]);
     for (const Json& e : page["elements"].items()) {
       into.elements.push_back(element(e));
     }
