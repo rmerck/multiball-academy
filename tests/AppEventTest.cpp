@@ -66,8 +66,15 @@ std::uint64_t gClockMs = 1'000'000;
 // As if ms had passed, for those guards and repeats.
 void advanceClock(std::uint64_t ms) { gClockMs += ms; }
 
+// Stands in for the system's browser: nothing opens, the address is kept.
+std::vector<std::string> gOpened;
+
 AppOptions playerOptions(pinball::screen::Idiom idiom) {
   AppOptions options;
+  options.openLink = [](const char* url) {
+    gOpened.emplace_back(url);
+    return true;
+  };
   options.idiom = idiom;
   options.clockMs = [] { return gClockMs; };
   options.keepScores = false;
@@ -1075,10 +1082,15 @@ void testTouchPlayAndMenus() {
   CHECK(app->status().about.licencePage == 0);
   tap(*app, centreOf(about.tabs[1]));
   CHECK(app->status().about.page == pinball::AboutPage::About);
-  // The privacy button with no address published opens nothing, and the
-  // screen stays.
+  // The privacy button hands the published address to the opener, once, and
+  // the screen stays.
+  gOpened.clear();
   tap(*app, centreOf(about.privacyLink));
   CHECK(app->status().aboutOpen);
+  CHECK(gOpened.size() == 1);
+  for (const std::string& url : gOpened) {
+    CHECK(url.starts_with("https://"));
+  }
   tap(*app, centreOf(about.tabs[0]));
   CHECK(app->status().about.page == pinball::AboutPage::Scores);
   tap(*app, centreOf(about.close));

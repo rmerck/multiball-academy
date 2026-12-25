@@ -232,7 +232,7 @@ void App::touchAbout(OverlayTarget acted) {
       // has no player to have tapped it.
       const std::string_view url = kPrivacyUrl;
       if (privacyButtonShown(layout_, aboutPage_) && url.starts_with("https://") &&
-          !options_.frameLimit && !SDL_OpenURL(kPrivacyUrl)) {
+          !options_.frameLimit && options_.openLink && !options_.openLink(kPrivacyUrl)) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Could not open the privacy policy: %s",
                     SDL_GetError());
       }
