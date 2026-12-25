@@ -791,7 +791,7 @@ void fillRounded(SDL_Renderer* renderer, const screen::Rect& r, float radius) no
 // A lit window: dark glass with faint scanlines, and a rim in the callout's
 // colour. Nothing bright is put behind the letters.
 void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules& rules,
-           pack::Tone rim, float alpha, float glow, float radius) noexcept {
+           pack::Tone rim, float alpha, float glow, float radius, bool slim) noexcept {
   const auto level = [alpha](float a) {
     return static_cast<Uint8>(std::clamp(a * alpha, 0.0F, 255.0F));
   };
@@ -818,8 +818,9 @@ void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules
     drawRing(renderer, {r.x + in, r.y + in, r.w - 2.0F * in, r.h - 2.0F * in}, line, radius - in,
              colour);
   };
-  ring(1.0F, 3.0F, 1.0F);
-  ring(4.0F, 2.0F, 0.35F);
+  // A phone's low bar has a finer one, to leave its letters room.
+  ring(slim ? 0.7F : 1.0F, slim ? 2.0F : 3.0F, 1.0F);
+  ring(slim ? 2.7F : 4.0F, slim ? 1.3F : 2.0F, 0.35F);
 }
 
 // One message as a window says it: the one up, or the one it takes over from.
@@ -831,6 +832,7 @@ struct Said {
   float shown = 0.0F;  // its scene's,
   float left = 1.0F;   // and seconds still to go.
   bool covers = false;  // It takes this window.
+  bool slim = false;    // On a phone's bar.
 };
 
 // A message coming over another: the glass never clears between them, so the
@@ -849,7 +851,7 @@ void handOver(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen
   const auto lit = [&](const screen::Rect& clip, const Said<Words>& who) {
     clipTo(renderer, clip);
     const float rim = 0.65F + 0.35F * pulse(*who.item, who.age, now.reduceMotion);
-    glass(renderer, r, *now.rules, who.item->tube, 1.0F, rim, radius);
+    glass(renderer, r, *now.rules, who.item->tube, 1.0F, rim, radius, who.slim);
   };
   if (!now.reduceMotion && now.board.transition == pack::BoardTransition::WipeLeft) {
     // A curtain across the old, frozen.
@@ -913,7 +915,7 @@ void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::
     clipTo(renderer, look.clip);
     // Every message's frame pulses, between 0.65 and 1.
     const float rim = 0.65F + 0.35F * pulse(item, now.board.age, now.reduceMotion);
-    glass(renderer, r, *now.rules, item.tube, look.alpha, rim, radius);
+    glass(renderer, r, *now.rules, item.tube, look.alpha, rim, radius, said.slim);
     over(said, look);
   }
   SDL_SetRenderClipRect(renderer, nullptr);
@@ -981,11 +983,11 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   Told from;
   if (item != nullptr) {
     said = {item, &callout(0, *item, true, *now.rules, now.board.age), now.board.age,
-            now.board.shown, now.board.left, false};
+            now.board.shown, now.board.left, false, true};
   }
   if (const pack::BoardItem* old = now.board.from; old != nullptr) {
     from = {old, &callout(1, *old, true, *now.rules, now.board.fromAge), now.board.fromAge,
-            now.board.fromShown, 0.0F, false};
+            now.board.fromShown, 0.0F, false, true};
   }
   const auto oneLine = [&](const Line& line, const screen::Rect& in, float height,
                            const Style& style, float alpha, float squash, float since) {
