@@ -244,31 +244,31 @@ def build_layout():
     ]
 
     # =========================================================================
-    # 9. OVERHEAD RAMPS & WIREFORMS (`over_ball` — Tidal Coaster mouth [474, 460] 100% CLEAR from flip_upper_left!)
+    # 9. OVERHEAD RAMPS & WIREFORMS (`over_ball` — snapped directly onto drawn tube/rail middles!)
     # =========================================================================
     ramps = [
         {
             "id": "ramp_abyss_drop", "type": "elevated_ramp", "layer": "over_ball", "width": 40.0,
             "entryFlipper": "flip_right", "exitTo": "rail_abyss_return",
-            "path": [[188.0, 342.0], [164.0, 256.0], [142.0, 174.0], [98.0, 148.0], [60.0, 208.0], [44.0, 306.0]],
+            "path": [[186.0, 336.0], [166.5, 269.6], [148.5, 186.0], [135.5, 163.5], [119.1, 152.9], [83.8, 154.0], [69.6, 166.3], [52.0, 210.0], [43.0, 249.6], [40.0, 296.0]],
             "art": "export/ramp_abyss_drop.png", "sheet": "ramp_abyss_drop",
         },
         {
             "id": "rail_abyss_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
             "feedsLane": "roll_left_combo",
-            "path": [[44.0, 306.0], [42.0, 444.0], [56.0, 574.0], [79.0, 690.0]],
+            "path": [[40.0, 296.0], [39.0, 414.0], [42.0, 502.0], [54.0, 585.0], [77.0, 686.0]],
             "art": "export/rail_abyss_return.png", "sheet": "rail_abyss_return",
         },
         {
             "id": "ramp_tidal_coaster", "type": "elevated_ramp", "layer": "over_ball", "width": 40.0,
             "entryFlipper": "flip_left", "exitTo": "rail_coaster_return",
-            "path": [[476.0, 458.0], [538.0, 386.0], [564.0, 294.0], [556.0, 184.0], [500.0, 114.0], [442.0, 128.0]],
+            "path": [[484.0, 452.0], [524.2, 422.4], [550.0, 386.0], [564.0, 326.0], [567.0, 229.0], [553.5, 170.6], [524.6, 127.7], [496.0, 108.5], [479.0, 105.5], [456.0, 112.0], [424.0, 136.0]],
             "art": "export/ramp_tidal_coaster.png", "sheet": "ramp_tidal_coaster",
         },
         {
             "id": "rail_coaster_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
             "feedsLane": "roll_right_inlane",
-            "path": [[442.0, 128.0], [452.0, 260.0], [448.0, 422.0], [452.0, 558.0], [468.0, 656.0]],
+            "path": [[424.0, 136.0], [434.0, 168.0], [449.0, 206.0], [463.0, 258.0], [475.0, 316.0], [482.5, 382.0], [485.0, 446.0], [483.0, 506.0], [477.0, 566.0], [469.5, 612.0], [469.0, 646.0]],
             "art": "export/rail_coaster_return.png", "sheet": "rail_coaster_return",
         },
     ]

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.3",
+  "schemaVersion": "2.4",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -149,15 +149,20 @@
           "stripHoldSec": [1.1, 1.4]
         },
         "full_board_takeover": {
-          "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s (while Window 3 still displays live rolling score!) and BOTH bays of the portrait phone strip transform in single-line >=10 pt EVEN 50/50 2-phase mode (0.80-0.90 s per phase) for 1.6-1.8 s, then wipe cleanly back to normal score layout.",
+          "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for up to 2.4 s (while Window 3 still displays live rolling score!) and BOTH bays of the portrait phone strip transform in single-line >=10 pt EVEN 50/50 2-phase mode (0.80-0.90 s per phase) for 1.6-1.8 s, then wipe cleanly back to normal score layout.",
           "replacesScoreOnWidePanel": true,
           "widePanelTakeoverAllWindows": true,
           "widePanelTakeoverHoldSec": [1.6, 2.4],
+          "postTakeoverBehavior": {
+            "policy": "return_directly_to_baseline_never_repeat_small",
+            "shortTakeoverExtendRule": "Whenever a Tier 7-11 show's total duration is <= 2.4 s, widePanelTakeoverHoldSec equals the full show duration so the takeover never drops early into a brief sub-second tail.",
+            "longShowTailRule": "When a Tier 7-11 show's total duration exceeds the 2.4 s takeover cap (e.g. 2.6-3.5 s multiball or wizard start), at t = 2.4 s Window 1 smoothly restores the live score and Window 3 returns directly to calm steady baseline live status (active mode/multiball/ball-save readout or clean idle glass) — NEVER re-drawing the ended takeover's title and subtitle in small letters in Window 3."
+          },
           "widePanelTakeoverMapping": {
             "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
             "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '+500,000 ARROWS!', '+3,000,000!', '6 HITS FOR SUPER', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
-            "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold (yNorm 0.562, above divider) so the player watches points count up live during the celebration.",
-            "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400', yNorm 0.678, below divider) in crisp #D6FCFF."
+            "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold at each table's canonical widePanelPlacementByTable.<tableId>.line1YNorm so the player watches points count up live during the celebration.",
+            "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400') at each table's canonical widePanelPlacementByTable.<tableId>.line2YNorm in crisp #D6FCFF."
           },
           "replacesScoreOnPortraitStrip": true,
           "stripPhaseMode": "even_50_50_two_phase_split",
@@ -170,12 +175,44 @@
       },
       "widePanelPlacement": {
         "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
-        "line1YNorm": 0.562,
-        "line2YNorm": 0.678,
+        "line1YNorm": 0.566,
+        "line2YNorm": 0.680,
+        "hasStatusBulbs": true,
+        "statusBulbsYNorm": 0.736,
         "line1Font": "arcade_cyan",
         "line2Font": "arcade_cyan",
         "line2TintDefault": "#FFE85A",
-        "note": "Both Line 1 and Line 2 use the full ASCII 32-95 arcade_cyan glyph atlas (tinted gold/theme accent as needed) so letters and digits always render cleanly; score_gold is strictly for pure numeric score readouts."
+        "note": "Default fallback (matches Abyss Carnival & Flight Academy). Game engine and preview renderer MUST read per-table coordinates from widePanelPlacementByTable[<tableId>] below so every table's painted frame, neon tubes, dividers, and indicator bulbs align 1:1 with zero overlap."
+      },
+      "widePanelPlacementByTable": {
+        "abyss_carnival": {
+          "line1YNorm": 0.566,
+          "line2YNorm": 0.680,
+          "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+          "hasStatusBulbs": true,
+          "statusBulbsYNorm": 0.736
+        },
+        "molten_sugar_kingdom": {
+          "line1YNorm": 0.578,
+          "line2YNorm": 0.687,
+          "ornamentalDividerKeepoutYNorm": null,
+          "hasStatusBulbs": false,
+          "statusBulbsYNorm": null
+        },
+        "neon_monster_jam": {
+          "line1YNorm": 0.597,
+          "line2YNorm": 0.670,
+          "ornamentalDividerKeepoutYNorm": null,
+          "hasStatusBulbs": true,
+          "statusBulbsYNorm": 0.720
+        },
+        "flight_academy": {
+          "line1YNorm": 0.566,
+          "line2YNorm": 0.680,
+          "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
+          "hasStatusBulbs": true,
+          "statusBulbsYNorm": 0.736
+        }
       },
       "phoneAndPortraitStripPlacement": {
         "container": "hud_strip_center_bay",

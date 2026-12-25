@@ -1024,19 +1024,21 @@ class ShowRenderer:
         def paste_hud(fg, fx, fy):
             hud_rgba.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
 
-        # Exact per-skin inner glass window bounds (measured from exported hud_panel.png!)
+        # Exact per-skin inner glass window bounds synced 1:1 with show_overlap_policy.json v2.4 widePanelPlacementByTable!
         if self.table_id == "neon_monster_jam":
             w1_box = (int(kw * 0.232), int(kh * 0.144), int(kw * 0.768), int(kh * 0.274))
             w2_box = (int(kw * 0.194), int(kh * 0.384), int(kw * 0.806), int(kh * 0.452))
-            w3_box = (int(kw * 0.246), int(kh * 0.546), int(kw * 0.754), int(kh * 0.778))
-            w3_hi_y, w3_lo_y = 0.608, 0.712
+            w3_box = (int(kw * 0.246), int(kh * 0.556), int(kw * 0.754), int(kh * 0.706))
+            w3_hi_y, w3_lo_y = 0.597, 0.670
             has_divider = False
+            bulbs_y = 0.720
         elif self.table_id == "molten_sugar_kingdom":
             w1_box = (int(kw * 0.236), int(kh * 0.204), int(kw * 0.764), int(kh * 0.314))
             w2_box = (int(kw * 0.236), int(kh * 0.396), int(kw * 0.764), int(kh * 0.458))
             w3_box = (int(kw * 0.236), int(kh * 0.536), int(kw * 0.764), int(kh * 0.758))
-            w3_hi_y, w3_lo_y = 0.602, 0.700
+            w3_hi_y, w3_lo_y = 0.578, 0.687
             has_divider = False
+            bulbs_y = None
         else:  # abyss_carnival (ornate horizontal brass divider at y=0.620!)
             w1_box = (int(kw * 0.232), int(kh * 0.164), int(kw * 0.768), int(kh * 0.302))
             w2_box = (int(kw * 0.232), int(kh * 0.378), int(kw * 0.768), int(kh * 0.456))
@@ -1045,14 +1047,17 @@ class ShowRenderer:
             w3_box = (int(kw * 0.236), int(kh * 0.528), int(kw * 0.764), int(kh * 0.722))
             w3_hi_y, w3_lo_y = 0.566, 0.680
             has_divider = True
+            bulbs_y = 0.736
 
         hd_t0 = float(hd.get("t", 0.0))
         hd_dur = max(0.2, float(hd.get("seconds", show["seconds"])))
         trans = hd.get("transition", "fade")
         bmode = hd.get("boardMode", "message_bay")
-        # Showstoppers take over ALL THREE windows for widePanelTakeoverHoldSec, then return cleanly to normal score layout!
-        takeover_hold = float(hd.get("widePanelTakeoverHoldSec", min(2.4, hd_dur)))
+        # v2.4 postTakeoverBehavior: shows <= 2.4 s hold full takeover to end; shows > 2.4 s hold 2.4 s then return
+        # directly to calm baseline live telemetry (NEVER re-drawing ended takeover text small in Window 3!).
+        takeover_hold = min(2.4, hd_dur) if bmode == "full_board_takeover" else 0.0
         is_takeover = (bmode == "full_board_takeover") and bool(hd) and (hd_t0 <= t <= hd_t0 + takeover_hold)
+        takeover_ended = (bmode == "full_board_takeover") and bool(hd) and (t > hd_t0 + takeover_hold)
         accent_rgb = rgb_of(hd.get("tubePulseColor", "gold" if is_takeover else "cyan"))
         pulse_hz = float(hd.get("tubePulseHz", 2.0))
         enter_frac = min(1.0, (t - hd_t0) / 0.22) if t >= hd_t0 else 0.0
@@ -1142,20 +1147,22 @@ class ShowRenderer:
             paste_hud(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(14, int(kh * 0.029)), int(w2_w * 0.90), tint_rgb=(214, 252, 255), glow_rgba=(0, 225, 255, 150), stroke_px=2), kw * 0.50, w2_cy)
 
             w3_w = (w3_box[2] - w3_box[0]) - 18
-            th1 = max(16, int(kh * 0.032 * led_sc))
-            th2 = max(14, int(kh * 0.028 * led_sc))
-            # Crisp #FFFDF5 Line 1 + #FFF4A6 Line 2 over deep obsidian #030610 -> >= 14:1 contrast!
-            if title_line:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
-            if sub_line:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y)
+            th1 = max(16, int(kh * 0.030 * led_sc))
+            th2 = max(14, int(kh * 0.026 * led_sc))
+            # v2.4 postTakeoverBehavior: NEVER repeat ended takeover text small in Window 3!
+            if not takeover_ended:
+                if title_line:
+                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
+                if sub_line:
+                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y)
 
-        # Chasing animated jewel strip!
-        pat = hd.get("jewelPattern", "chase")
-        phase = int(t * (9.0 if "fast" in pat else 4.5))
-        for j_idx, xf in enumerate([0.325, 0.395, 0.465, 0.535, 0.605, 0.675]):
-            j_state = ((j_idx + phase) % 5) + 1 if "chase" in pat else (0 if pat == "off" else ((phase % 5) + 1 if (j_idx + phase) % 2 == 0 else 0))
-            paste_hud(self.jewels[j_state], kw * xf, kh * 0.736)
+        # Chasing animated jewel strip ONLY on panels that have painted indicator bulbs (canonical widePanelPlacementByTable)!
+        if bulbs_y is not None:
+            pat = hd.get("jewelPattern", "chase")
+            phase = int(t * (9.0 if "fast" in pat else 4.5))
+            for j_idx, xf in enumerate([0.325, 0.395, 0.465, 0.535, 0.605, 0.675]):
+                j_state = ((j_idx + phase) % 5) + 1 if "chase" in pat else (0 if pat == "off" else ((phase % 5) + 1 if (j_idx + phase) % 2 == 0 else 0))
+                paste_hud(self.jewels[j_state], kw * xf, kh * bulbs_y)
 
         # Crisp desktop keyboard legend plate at bottom of HUD panel
         if self.table_id in ("molten_sugar_kingdom", "neon_monster_jam"):
@@ -1359,8 +1366,9 @@ class ShowRenderer:
                 t_txt = fmt_live(hd.get("stripTitle") or hd.get("title") or "")
                 s_txt = fmt_live(hd.get("stripSubtitle") or hd.get("subtitle") or "")
                 b_txt = fmt_live(hd.get("stripBadge")) if hd.get("stripBadge") else short_strip_badge(s_txt, hd, show["id"])
-                # 2-phase single-line swap (>= 10.0 pt caps at all times; NEVER stacks tiny 4 pt second lines!)
-                use_phase2 = (rel_t >= 0.90) and bool(s_txt) and (s_txt.upper() != t_txt.upper()) and (s_txt.upper() != b_txt.upper())
+                # Tiers 5-6 (strip_banner) stay single-phase; Tiers 7-11 (full_board_takeover) use even 50/50 split (>=0.80 s each!)
+                is_two_phase = (hd.get("boardMode") == "full_board_takeover") and (strip_hold >= 1.5)
+                use_phase2 = is_two_phase and (rel_t >= strip_hold * 0.50) and bool(s_txt) and (s_txt.upper() != t_txt.upper()) and (s_txt.upper() != b_txt.upper())
                 left_txt = s_txt if use_phase2 else t_txt
                 left_tint = (255, 244, 166) if use_phase2 else (255, 253, 245)
                 paste_strip(render_text_sprite(self.fonts, "arcade_cyan", left_txt, max(16, int(lb_h * 0.78 * min(1.06, sc_pop))), int(lb_w * 0.94), tint_rgb=left_tint, glow_rgba=(*accent_rgb, 220), stroke_px=2), lb_cx, lb_cy)

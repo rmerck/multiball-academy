@@ -544,17 +544,17 @@
       "file": "ramp_abyss_drop.png",
       "layer": "over_ball",
       "cellUnits": [
-        222,
-        272
+        224,
+        261
       ],
       "cellPixels": [
-        888,
-        1088
+        896,
+        1044
       ],
       "columns": 1,
       "anchor": [
-        5,
-        109
+        1,
+        114
       ],
       "frameOrder": [
         "default"
@@ -568,17 +568,17 @@
       "file": "rail_abyss_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        99,
-        446
+        100,
+        452
       ],
       "cellPixels": [
-        396,
-        1784
+        400,
+        1808
       ],
       "columns": 1,
       "anchor": [
-        11,
-        275
+        8,
+        265
       ],
       "frameOrder": [
         "default"
@@ -592,17 +592,17 @@
       "file": "ramp_tidal_coaster.png",
       "layer": "over_ball",
       "cellUnits": [
-        200,
-        422
+        210,
+        420
       ],
       "cellPixels": [
-        800,
-        1688
+        840,
+        1680
       ],
       "columns": 1,
       "anchor": [
-        403,
-        75
+        396,
+        71
       ],
       "frameOrder": [
         "default"
@@ -616,16 +616,16 @@
       "file": "rail_coaster_return.png",
       "layer": "over_ball",
       "cellUnits": [
-        88,
-        590
+        110,
+        584
       ],
       "cellPixels": [
-        352,
-        2360
+        440,
+        2336
       ],
       "columns": 1,
       "anchor": [
-        411,
+        391,
         97
       ],
       "frameOrder": [

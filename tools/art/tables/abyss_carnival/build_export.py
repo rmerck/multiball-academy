@@ -280,7 +280,6 @@ def clean_stray_floor_dots(im: Image.Image) -> Image.Image:
         (469.0, 697.0,  8.5,  18.0,  -6.0),
         (469.0, 757.0,  8.5,  18.0,  -6.0),
         (421.0, 785.0,  8.5, -18.0,  12.0),
-        ( 89.0, 537.0, 10.5, -14.0,  12.0),   # stray painted socket without a lamp at (89, 537)
     ]
     base = arr.copy()
     for ux, uy, ur, sdx, sdy in patches:
@@ -295,23 +294,49 @@ def clean_stray_floor_dots(im: Image.Image) -> Image.Image:
         src_patch = base[sy0, sx0].astype(np.float32)
         dst_patch = arr[y0:y1, x0:x1].astype(np.float32)
         arr[y0:y1, x0:x1] = np.clip(dst_patch * (1.0 - blend) + src_patch * blend, 0, 255).astype(np.uint8)
+
+    # Surgical removal of stray unpainted-lamp socket at (89, 537) WITHOUT touching the diagonal
+    # brass bar above it AND without cloning any tent/ribbon/tentacle! Synthesize smooth matching
+    # deep teal ocean gradient from the clean surrounding water pixels right inside the panel + subtle grain.
+    cx, cy, r = 89.2 * sx, 537.5 * sy, 9.2 * sx
+    x0, y0 = max(0, int(cx - r * 1.5)), max(0, int(cy - r * 1.5))
+    x1, y1 = min(mw, int(cx + r * 1.5) + 1), min(mh, int(cy + r * 1.5) + 1)
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    ux_g, uy_g = xx / sx, yy / sy
+    # Keep diagonal brass bar completely untouched!
+    y_bar = 526.2 + (ux_g - 75.0) * 0.36
+    below_bar = np.clip((uy_g - (y_bar + 1.8)) / 2.0, 0.0, 1.0)
+    dd = np.hypot(xx - cx, yy - cy)
+    blend = (np.clip((r * 1.18 - dd) / max(1.0, r * 0.36), 0.0, 1.0) * below_bar)[..., None]
+    # Measure clean dark ocean water gradient inside panel (top teal near y=534, deeper blue near y=547)
+    w_top = base[int(round(535 * sy)):int(round(540 * sy)), int(round(94 * sx)):int(round(98 * sx))].mean(axis=(0, 1)).astype(np.float32)
+    w_bot = base[int(round(545 * sy)):int(round(551 * sy)), int(round(78 * sx)):int(round(85 * sx))].mean(axis=(0, 1)).astype(np.float32)
+    t_v = np.clip((uy_g - 531.0) / 17.0, 0.0, 1.0)[..., None]
+    rng_w = np.random.default_rng(89537)
+    grain = rng_w.normal(0.0, 2.2, size=(y1 - y0, x1 - x0, 3)).astype(np.float32)
+    water_fill = np.clip(w_top[None, None, :] * (1.0 - t_v) + w_bot[None, None, :] * t_v + grain, 0.0, 255.0)
+    dst_p = arr[y0:y1, x0:x1].astype(np.float32)
+    arr[y0:y1, x0:x1] = np.clip(dst_p * (1.0 - blend) + water_fill * blend, 0, 255).astype(np.uint8)
     return Image.fromarray(arr, "RGB")
 
 
 def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
-    """Ensure every layout.json lamp sits dead-center on a crisp recessed dark navy + beveled antique-brass socket
-    on BOTH background.png AND background_lit.png (74/74 exact on both!)."""
+    """Ensure every layout.json lamp sits dead-center on an IDENTICAL dark recessed socket on BOTH
+    background.png AND background_lit.png (ZERO mismatched vector rings vs glass beads in check_pair.py!)."""
     bg_out = clean_stray_floor_dots(bg_im).convert("RGBA")
     lit_out = clean_stray_floor_dots(lit_im).convert("RGBA")
     mw, mh = bg_out.size
     sx, sy = mw / W, mh / H
-    bg_g = np.asarray(bg_out.convert("L"), dtype=np.float32)
-    lit_g = np.asarray(lit_out.convert("L"), dtype=np.float32)
+    bg_arr = np.asarray(bg_out.convert("RGB"), dtype=np.float32).copy()
+    lit_arr = np.asarray(lit_out.convert("RGB"), dtype=np.float32).copy()
+    bg_g = 0.299 * bg_arr[..., 0] + 0.587 * bg_arr[..., 1] + 0.114 * bg_arr[..., 2]
+    lit_g = 0.299 * lit_arr[..., 0] + 0.587 * lit_arr[..., 1] + 0.114 * lit_arr[..., 2]
+
     for lp in LAYOUT["lamps"]:
         cx, cy = lp["center"][0] * sx, lp["center"][1] * sy
         ru = max(5.2, min(11.0, lp["size"] * 0.44))
         r = ru * sx
-        sz_chk = int(math.ceil(r * 2.8))
+        sz_chk = int(math.ceil(r * 2.9))
         x0, y0 = max(0, int(cx - sz_chk // 2)), max(0, int(cy - sz_chk // 2))
         x1, y1 = min(mw, x0 + sz_chk), min(mh, y0 + sz_chk)
         yy, xx = np.mgrid[y0:y1, x0:x1]
@@ -327,7 +352,18 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
 
         need_bg = needs_socket(bg_g)
         need_lit = needs_socket(lit_g)
-        if need_bg or need_lit:
+        if need_bg and not need_lit:
+            # Copy exact painted socket from lit -> bg so BOTH share identical bead & bezel geometry!
+            m = np.clip((r * 1.38 - dd) / max(1.0, r * 0.25), 0.0, 1.0)[..., None]
+            bg_arr[y0:y1, x0:x1] = bg_arr[y0:y1, x0:x1] * (1.0 - m) + lit_arr[y0:y1, x0:x1] * m
+        elif need_lit and not need_bg:
+            # Copy exact painted socket from bg -> lit so BOTH share identical glass bead & bezel (ZERO check_pair SOCKET!)
+            m = np.clip((r * 1.38 - dd) / max(1.0, r * 0.25), 0.0, 1.0)[..., None]
+            lit_arr[y0:y1, x0:x1] = lit_arr[y0:y1, x0:x1] * (1.0 - m) + bg_arr[y0:y1, x0:x1] * m
+        elif need_bg and need_lit:
+            # Neither image has a socket here -> stamp identical crisp socket onto BOTH!
+            bg_tmp = Image.fromarray(np.clip(bg_arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+            lit_tmp = Image.fromarray(np.clip(lit_arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
             sz = int(math.ceil(r * 3.2))
             ov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
             dr = ImageDraw.Draw(ov, "RGBA")
@@ -338,11 +374,11 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
             dr.ellipse([c - r * 0.86, c - r * 0.86, c + r * 0.86, c + r * 0.86], fill=(6, 12, 28, 252), outline=(34, 48, 76, 230), width=max(1, int(r * 0.08)))
             ov = ov.filter(ImageFilter.GaussianBlur(radius=0.7))
             px, py = int(round(cx - c)), int(round(cy - c))
-            if need_bg:
-                bg_out.alpha_composite(ov, (px, py))
-            if need_lit:
-                lit_out.alpha_composite(ov, (px, py))
-    return bg_out.convert("RGB"), lit_out.convert("RGB")
+            bg_tmp.alpha_composite(ov, (px, py))
+            lit_tmp.alpha_composite(ov, (px, py))
+            bg_arr = np.asarray(bg_tmp.convert("RGB"), dtype=np.float32).copy()
+            lit_arr = np.asarray(lit_tmp.convert("RGB"), dtype=np.float32).copy()
+    return Image.fromarray(np.clip(bg_arr, 0, 255).astype(np.uint8), "RGB"), Image.fromarray(np.clip(lit_arr, 0, 255).astype(np.uint8), "RGB")
 
 
 def harmonize_unlit_lit_parity(bg_m: Image.Image, lit_m: Image.Image):
@@ -389,6 +425,9 @@ def harmonize_unlit_lit_parity(bg_m: Image.Image, lit_m: Image.Image):
     patch_box(ba, la, 148.0, 128.0, 212.0, 192.0, feather=8.0, min_ratio=0.60, max_ratio=1.15)
     # 4b. Harmonize lit-only white swirl at (78..138, 476..538) -> match unlit's clean water lifted to lit GI
     patch_box(la, ba, 78.0, 476.0, 138.0, 538.0, feather=8.0, min_ratio=0.95, max_ratio=1.55)
+    # 4c. Harmonize lit-only stepped stream block (48..70, 344..456) & tiny lit-only coral (158..174, 422..438)
+    patch_box(la, ba, 48.0, 344.0, 70.0, 456.0, feather=6.0, min_ratio=0.95, max_ratio=1.55)
+    patch_box(la, ba, 158.0, 422.0, 174.0, 438.0, feather=5.0, min_ratio=0.95, max_ratio=1.55)
 
     return Image.fromarray(ba.astype(np.uint8), "RGB"), Image.fromarray(la.astype(np.uint8), "RGB")
 
@@ -852,16 +891,26 @@ def build_all_sheets(masters: Path):
         "rail_abyss_return": "rail_abyss_return.png",
         "rail_coaster_return": "rail_coaster_return.png",
     }
+    # Pin exact visual overhead sprite boxes so fine physics path tweaks never shift drawn ramps/rails!
+    pinned_ramp_boxes = {
+        "ramp_abyss_drop": (1, 114, 224, 261),
+        "ramp_tidal_coaster": (396, 71, 210, 420),
+        "rail_abyss_return": (8, 265, 100, 452),
+        "rail_coaster_return": (391, 97, 110, 584),
+    }
     for rm in LAYOUT["ramps"]:
         rid = rm["id"]
-        pts = rm["path"]
-        rw = rm["width"]
-        pad = rw * 0.72 + 10.0
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
-        x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
-        uw, uh = int(x1 - x0), int(y1 - y0)
+        if rid in pinned_ramp_boxes:
+            x0, y0, uw, uh = pinned_ramp_boxes[rid]
+        else:
+            pts = rm["path"]
+            rw = rm["width"]
+            pad = rw * 0.72 + 10.0
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
+            x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
+            uw, uh = int(x1 - x0), int(y1 - y0)
         src = trim_alpha(Image.open(masters / ramp_master_files[rid]))
         fitted = clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS))
         save_stripped_png(fitted, EXPORT / f"{rid}.png")
@@ -1003,41 +1052,14 @@ def stamp_marquee_glyphs(im: Image.Image, lines: list[tuple[str, int, tuple[int,
     return out.convert("RGB")
 
 
-def remove_backglass_coaster_ball(im: Image.Image) -> Image.Image:
-    """Seamlessly remove the 1 remaining chrome ball at (252, 146) on the upper-left pink coaster crest
-    by angularly cloning the clean curved twin-rail coaster track immediately to its left."""
-    arr = np.asarray(im.convert("RGB"), dtype=np.float32).copy()
-    base = arr.copy()
-    h, w = arr.shape[:2]
-    # Track arc center estimated from clean crest points (160,126), (200,130), (296,174) -> center ~(162, 342)
-    acx, acy = 162.0, 342.0
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    # Elliptical ball mask covering x 226..276, y 120..172
-    dx = (xx - 251.5) / 26.5
-    dy = (yy - 146.5) / 26.5
-    d = np.hypot(dx, dy)
-    blend = np.clip((1.12 - d) / 0.28, 0.0, 1.0)[..., None]
-    # Rotate each pixel inside the ball patch counter-clockwise by -17.5 deg around arc center (162, 342)
-    # so the curved pink track + twin silver rails continue smoothly right through where the ball sat!
-    ang = math.radians(-17.5)
-    ca, sa = math.cos(ang), math.sin(ang)
-    rx = xx - acx
-    ry = yy - acy
-    sx = np.clip(np.round(acx + rx * ca - ry * sa).astype(np.int32), 0, w - 1)
-    sy = np.clip(np.round(acy + rx * sa + ry * ca).astype(np.int32), 0, h - 1)
-    cloned = base[sy, sx]
-    out = np.clip(arr * (1.0 - blend) + cloned * blend, 0, 255).astype(np.uint8)
-    return Image.fromarray(out, "RGB")
-
-
 def build_surrounds(masters: Path):
-    """Export pearl-free v2 surrounds, backglass, and title at native device resolutions."""
+    """Export pearl-free v2 surrounds, spotless ball-free v3b backglass, and title at native device resolutions."""
     sur_specs = [
         ("surround_iphone_v2.jpg", "surround_iphone.png", (1320, 2868)),
         ("surround_ipad_v2.jpg", "surround_ipad.png", (2064, 2752)),
         ("surround_ipad_land_v2.jpg", "surround_ipad_landscape.png", (2752, 2064)),
         ("surround_mac_v2.jpg", "surround_mac.png", (2880, 1800)),
-        ("backglass_master_v3.jpg", "backglass.png", (1600, 1200)),
+        ("backglass_master_v3b.jpg", "backglass.png", (1600, 1200)),
         ("title_master_v2.jpg", "title.png", (1600, 900)),
     ]
     for src_name, dst_name, sz in sur_specs:
@@ -1045,7 +1067,6 @@ def build_surrounds(masters: Path):
         if src.exists():
             im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
             if dst_name == "backglass.png":
-                im = remove_backglass_coaster_ball(im)
                 im = stamp_marquee_glyphs(im, [("ABYSS CARNIVAL", 72, (120, 250, 255), (0, 235, 255, 210))], cx=800, cy=178, max_w=540)
             elif dst_name == "title.png":
                 im = stamp_marquee_glyphs(

@@ -503,7 +503,7 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 
 All legacy Python DSP/sine-wave SFX were retired and replaced on **2026-12-24** with AI-made audio (no microphone recordings) generated via Google's Generative Language API (`lyria-4`, `gemini-omni-1.2-flash`, `gemini-3.8-flash-tts`, Paid Gemini API Additional Terms of Service `https://ai.google.dev/terms`), sliced and mastered by `make_audio.py --raw-dir <dir>` (the raw generated takes are archived outside git). Zero third-party samples or borrowed sounds.
 
-| Studio Master Take Tag | Model | Date | Prompt / Material Summary | Exported `audio/` WAVs Using This Master |
+| AI Master Take Tag | Model | Date | Prompt / Material Summary | Exported `audio/` WAVs Using This Master |
 |---|---|---|---|---|
 | `abyss_music_main`, `abyss_music_multiball`, `abyss_music_wizard` | `lyria-4` | 2026-12-24 | 64-beat seamless Victorian deep-sea funfair themes (136 / 152 / 162 BPM), calibrated to `-14.0 / -13.0 / -12.5 LUFS` | `music_main_loop.wav`, `music_multiball.wav`, `music_wizard_mode.wav` |
 | `abyss_omni_flippers_slings_v2` | `gemini-omni-1.2-flash` | 2026-12-24 | Close-up studio pinball electromechanical flipper solenoid clacks, upper mini-flipper snaps, and rubber slingshot coil thumps | `sfx_flip_left_01..03`, `sfx_flip_right_01..03`, `sfx_upper_flipper_01..03`, `sfx_slingshot_s01..s02`, `sfx_slingshot_h01..h03` |
@@ -535,11 +535,12 @@ Generated via Paid Gemini API (`gemini-nano-banana-3`, `thinkingLevel: HIGH`, Pa
 |---|---|---|---|---|---|---|---|
 | `abyss_deck_unlit_v5e` | `deck_unlit_v5e.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 17:15 | **used** | `4a24d05820c86c038ef07da27c543abd7d304041b9cdb5a657d79fb7ae3f61ca` |
 | `abyss_deck_lit_v5e` | `deck_lit_v5e.jpg` | `gemini-nano-banana-3` | 4K (2:3) | 3328x4992 | 2026-12-24 17:15 | **used** | `2516a499e1440fba6bb4a3f8c4342a0d2a62f87bb054f88b05518b20e6a17695` |
-| `abyss_backglass_v3` | `backglass_master_v3.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 17:15 | **used** | `e4d915815edc9cd5e9220fa3efa64db0c737fed9f293748720f5423b772c5974` |
+| `abyss_backglass_v3` | `backglass_master_v3.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 17:15 | **superseded/ref** | `e4d915815edc9cd5e9220fa3efa64db0c737fed9f293748720f5423b772c5974` |
+| `abyss_backglass_v3b` | `backglass_master_v3b.jpg` | `gemini-nano-banana-3` | 4K (4:3) | 4672x3504 | 2026-12-24 18:41 | **used** | `35f662aae7492d4d04fc4ac74ac685a2c8944f269721bcddacf893cd3288131e` |
 
 ### v8 / v8.2 Second-Pair-of-Ears Audio Critic Settlement Retakes (`audio/`, 2026-12-24)
 
-| Studio Master Take Tag | Model | Date | SHA-256 (48 kHz WAV) | Prompt / Material Summary | Exported `audio/` WAVs |
+| AI Master Take Tag | Model | Date | SHA-256 (48 kHz WAV) | Prompt / Material Summary | Exported `audio/` WAVs |
 |---|---|---|---|---|---|
 | `abyss_music_multiball_v2` | `lyria-4` | 2026-12-24 | `138794a9da0ebd9172450d5f304ed94a3dc71a15f752b3757847d402fdb01f3d` | 150 BPM E Minor 64-beat Victorian deep-sea big-band brass, steam calliope, circus timpani, marimba, upright bass (`-13.0 LUFS`, `jump=0.0000`) | `music_multiball.wav` |
 | `abyss_omni_smooth_roll_v3` | `gemini-omni-1.2-flash` | 2026-12-24 | `120755a13f77a44f27dc8a4a6fd13d20e0bfb9fa6788f0d966599fa39b070486` | Silky glassy-smooth continuous pinball rolling on polished clearcoat wood & clear acrylic tube | `loop_playfield_glide.wav`, `loop_abyss_chute.wav`, `loop_coaster_chute.wav`, `loop_wireform_return.wav` |

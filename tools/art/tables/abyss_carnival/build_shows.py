@@ -337,7 +337,7 @@ def _mode_shows() -> list[dict]:
         ("coral_rush",    "CORAL RUSH",      "SWAP RAMPS {seconds}S",    "magenta", "cyan",    ["flasher_abyss_ramp", "flasher_coaster_entry"],                  "lamp_mode_coral_rush",    [320, 320]),
         ("ferris_frenzy", "FERRIS FRENZY",   "LIGHT PODS {seconds}S",    "gold",    "magenta", ["flasher_ferris_crown", "flasher_top_right"],                    "lamp_mode_ferris_frenzy", [484, 206]),
         ("prism_surge",   "PRISM SURGE",     "BASH PRISM {seconds}S",    "lime",    "cyan",    ["flasher_reef_center", "flasher_abyss_ramp"],                    "lamp_mode_prism_surge",   [262, 372]),
-        ("ticket_blitz",  "TICKET BLITZ",    "HIT TARGETS {seconds}S",   "uv",      "gold",    ["flasher_ticket_booth", "flasher_coaster_entry"],                "lamp_mode_ticket_blitz",  [194, 386]),
+        ("ticket_blitz",  "TICKET BLITZ",    "SPIN+TARGET {seconds}S",   "uv",      "gold",    ["flasher_ticket_booth", "flasher_coaster_entry"],                "lamp_mode_ticket_blitz",  [194, 386]),
         ("abyss_dive",    "ABYSSAL DIVE",    "CYAN ARROWS {seconds}S",   "aqua",    "cyan",    ["flasher_top_left", "flasher_maw_crown", "flasher_ferris_crown"],"lamp_mode_abyss_dive",    [299, 440]),
     ]
     out = []
@@ -462,7 +462,8 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "OVERDRIVE {seconds}S": "MAX {seconds}S!",
         "+{points} ARROWS!": "ARROWS LIT!",
         "+{points} COASTER!": "COASTER LIT!",
-        "+{points} DOUBLE!": "DOUBLE ALL!",
+        "+{points} DBL NEXT": "DOUBLE NEXT!",
+        "+{points} DOUBLE!": "DOUBLE NEXT!",
         "MAW PAYS {points}": "SHOOT MAW!",
         "RAMPS {points}": "SHOOT RAMPS!",
         "ABYSS {points}": "ABYSS RAMP!",
@@ -474,8 +475,9 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
             bmode = "full_board_takeover"
             trans = "zoom_slam" if prio >= 8 else "iris_burst"
             rep_score = True
-            wide_hold = min(2.4, max(1.6, float(sh["seconds"]) * 0.82))
-            strip_hold = min(1.8, max(1.4, float(sh["seconds"]) * 0.72))
+            wide_hold = min(2.4, float(sh["seconds"]))
+            strip_hold = min(1.8, max(1.6, float(sh["seconds"]) * 0.72))
+            phase_mode = "even_50_50_two_phase_split"
             bfx = "fx_jackpot_ring" if any(k in sid for k in ("jackpot", "multiball", "wizard", "super", "grand", "tower_rise", "extra_ball")) else "fx_spark_3"
         elif prio >= 5:
             bmode = "strip_banner"
@@ -483,6 +485,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
             rep_score = True
             wide_hold = min(1.6, max(1.15, float(sh["seconds"]) * 0.85))
             strip_hold = min(1.4, max(1.1, float(sh["seconds"]) * 0.80))
+            phase_mode = "single_phase_only"
             bfx = "fx_spark_1" if prio == 6 else None
         else:
             bmode = "message_bay"
@@ -490,6 +493,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
             rep_score = False
             wide_hold = min(1.2, float(sh["seconds"]))
             strip_hold = min(1.1, float(sh["seconds"]))
+            phase_mode = "single_phase_only"
             bfx = None
         for tr in sh.get("tracks") or []:
             if "message" in tr and isinstance(tr["message"], dict):
@@ -500,6 +504,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
                 if bmode == "full_board_takeover":
                     m["widePanelTakeoverHoldSec"] = round(wide_hold, 2)
                 m["replacesScoreOnPortraitStrip"] = rep_score
+                m["stripPhaseMode"] = phase_mode
                 m["stripHoldSec"] = round(strip_hold, 2)
                 t_raw = str(m.get("title") or "")
                 s_raw = str(m.get("subtitle") or "")
@@ -1173,7 +1178,7 @@ def build_shows() -> list[dict]:
                 {"lamps": "group:lower_lanes", "order": "left_right", "t": 0.0, "step": 0.04, "hold": 0.42, "fadeOut": 0.28, "color": "aqua"},
                 {"flashers": ["flasher_sling_left", "flasher_sling_right"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.24, "intensity": 0.86, "color": "aqua", "bloomRadius": 84},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [299.0, 748.0], "t": 0.04, "seconds": 0.44, "scale": [0.5, 1.3], "alpha": [0.95, 0.0], "color": "aqua", "additive": True},
-                _hud("REEF SURGE!", "+{points} DOUBLE!", 1.35, "aqua", 2.0, "chase_fast", 2.0),
+                _hud("REEF SURGE!", "+{points} DBL NEXT", 1.35, "aqua", 2.0, "chase_fast", 2.0),
             ],
         },
         {
@@ -2129,7 +2134,7 @@ def build_shows() -> list[dict]:
             "trigger": "game_over",
             "seconds": 3.0,
             "loop": False,
-            "priority": 10,
+            "priority": 11,
             "exclusive": True,
             "demoScoreStart": 48925400,
             "demoScoreEnd": 48925400,
