@@ -352,7 +352,9 @@ int App::run() {
     haltedFrames_ = standing ? haltedFrames_ + 1 : 0;
     SDL_Event event;
     if (sleepsWhileHalted(standing, options_.frameLimit.has_value(),
-                          audio_ != nullptr && mixer_.busy(), haltedFrames_,
+                          audio_ != nullptr &&
+                              (mixer_.busy() || (tablesOpen() && packs_->sounding())),
+                          haltedFrames_,
                           needsFrames()) &&
         SDL_WaitEventTimeout(&event, kHaltedWaitMs)) {
       handleEvent(event);

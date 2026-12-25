@@ -69,6 +69,8 @@ class PackShell {
   // Adds the table's own sounds to what is already in out (interleaved
   // stereo) and limits the sum.
   void addAudio(std::span<float> out) noexcept;
+  // The table's mixer has more to give the device.
+  [[nodiscard]] bool sounding() const noexcept { return sound_.mixer().busy(); }
   [[nodiscard]] bool hasMusic() const noexcept;
   [[nodiscard]] bool playing() const noexcept { return screen_ == Screen::Playing; }
   // A table has been chosen and is being read.

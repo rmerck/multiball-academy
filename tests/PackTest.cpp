@@ -2608,11 +2608,33 @@ void packCheckStripPhasesAndPlacement() {
   CHECK(pack::jewelAt(where, neon, 0).y == 727.0F);
 }
 
+// Whether the frame loop must go on feeding the device: the fade into a pause
+// has to be rendered, and after it nothing of a paused table sounds.
+void packCheckMixerBusy() {
+  const pack::Clip tone = level(0.5F, 48000);
+  pack::ClipMixer mixer;
+  CHECK(!mixer.busy());
+  mixer.play(tone, 1.0F);
+  CHECK(mixer.busy());
+  (void)render(mixer, 100);
+  mixer.setPaused(true);
+  CHECK(mixer.busy());
+  (void)render(mixer, 4800);  // Twice the fade.
+  CHECK(!mixer.busy());
+  mixer.setPaused(false);
+  CHECK(mixer.busy());
+  (void)render(mixer, 96000);
+  CHECK(!mixer.busy());
+  mixer.setMusic(&tone, 1.0F);
+  CHECK(mixer.busy());
+}
+
 }  // namespace
 
 void testPack() {
   packCheckAudio();
   packCheckMixerJoins();
+  packCheckMixerBusy();
   packCheckSoundBoard();
   packCheckSoundMoments();
   packCheckCueStrength();

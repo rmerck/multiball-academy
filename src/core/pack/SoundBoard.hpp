@@ -43,6 +43,7 @@ class SoundBoard {
   void music(int sound);
   void roll(const Rolling& rolling);
   [[nodiscard]] ClipMixer& mixer() noexcept { return mixer_; }
+  [[nodiscard]] const ClipMixer& mixer() const noexcept { return mixer_; }
 
  private:
   enum class Kind : std::uint8_t { Effect, Loop, Line };
