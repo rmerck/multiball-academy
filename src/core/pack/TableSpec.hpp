@@ -99,6 +99,21 @@ struct Element {
   std::vector<Vec2> opening;
   float riseSeconds = 0.6F;
   Vec2 rise{};  // Where its picture travels from down to up.
+  // Rail. The zLayer of its bed and of a ball riding it, and the same for the
+  // part it runs on into; below 0: not said (docs/TABLES.md, "Draw order").
+  int zLayer = -1;
+  int ballZLayer = -1;
+  int joinZLayer = -1;
+  int joinBallZLayer = -1;
+};
+
+// One picture of a sprite made of several, drawn at its own zLayer: a ramp's
+// bed and its hood, a tower and the dome that hangs over.
+struct SpriteLayer {
+  std::string image;  // Laid out as the sprite's own picture is.
+  int zLayer = 0;
+  float opacity = 1.0F;
+  bool additive = false;
 };
 
 struct Sprite {
@@ -130,6 +145,8 @@ struct Sprite {
   int lamp = -1;      // While this lamp is lit,
   int litFrame = -1;  // show this frame.
   int order = 0;      // Index among the lamps and sprites of a layer.
+  int zLayer = -1;    // Where it is drawn among all; below 0: not said.
+  std::vector<SpriteLayer> layers;  // In place of `image`, if any.
 };
 
 struct Lamp {
@@ -303,6 +320,9 @@ struct TableSpec {
   // The name of rules written in code (core/pack/TableScript.hpp), used with
   // or instead of `rules`.
   std::string script;
+
+  // The table numbers its pictures or its balls, and is drawn in that order.
+  bool layered = false;
 
   std::vector<Element> elements;
   std::vector<Sprite> sprites;

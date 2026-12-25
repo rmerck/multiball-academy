@@ -28,6 +28,10 @@ struct Ball {
   float angle = 0.0F;
   int level = 0;
   int slot = 0;  // The same ball from one step to the next.
+  // Where it is drawn. `position` is where the game has it; during a hand-over
+  // the picture may show it elsewhere.
+  Vec2 shown{};
+  int zLayer = 20;  // Among the table's pictures.
 };
 
 // Where a part is now: how far it has moved and turned (radians) from where
@@ -424,6 +428,7 @@ class PackGame {
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
+  void view(const Slot& ball, Ball& out) const noexcept;
   void rolledBack(std::size_t rail, float part);
   void holdBall(std::size_t slot, std::size_t hole, float arrived);
   void driveRisers();

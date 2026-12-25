@@ -279,6 +279,11 @@ Element readElement(Reader& r, const Json& v) {
       e.crest = r.optional(v["crest"], "rail.crest", 0.0, 0.0, kMaxCoordinate);
       e.climb = r.optional(v["climb"], "rail.climb", 0.0, 0.0, 20000.0);
       e.maxSpeed = r.optional(v["maxSpeed"], "rail.maxSpeed", 800.0, 50.0, 10000.0);
+      e.zLayer = r.integer(v["zLayer"], "rail.zLayer", -1, -1, 100);
+      e.ballZLayer = r.integer(v["ballZLayer"], "rail.ballZLayer", -1, -1, 100);
+      e.joinZLayer = r.integer(v["joinZLayer"], "rail.joinZLayer", e.zLayer, -1, 100);
+      e.joinBallZLayer =
+          r.integer(v["joinBallZLayer"], "rail.joinBallZLayer", e.ballZLayer, -1, 100);
       break;
     }
     case Element::Kind::Spinner:
@@ -565,6 +570,21 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
     s.pivot = v["pivot"].isNull() ? Vec2{s.x + s.w * 0.5F, s.y + s.h * 0.5F}
                                   : r.point(v["pivot"], "sprite.pivot");
     s.layer = r.integer(v["layer"], "sprite.layer", 0, 0, 1);
+    s.zLayer = r.integer(v["zLayer"], "sprite.zLayer", -1, -1, 100);
+    for (const Json& part : v["layers"].items()) {
+      SpriteLayer l;
+      l.image = r.text(part["image"], "sprite.layers.image");
+      l.zLayer = r.integer(part["zLayer"], "sprite.layers.zLayer", -1, 0, 100);
+      if (part["zLayer"].isNull()) {
+        r.fail("sprite layer without a zLayer: " + s.id);
+      }
+      l.opacity = r.optional(part["opacity"], "sprite.layers.opacity", 1.0, 0.0, 1.0);
+      l.additive = part["blend"].string() == "additive";
+      s.layers.push_back(std::move(l));
+    }
+    if (s.layers.size() > 8) {
+      r.fail("sprite with too many layers: " + s.id);
+    }
     s.order = r.integer(v["order"], "sprite.order", 0, -1000000, 1000000);
     s.angle = r.optional(v["angle"], "sprite.angle", 0.0, -360.0, 360.0);
     const int last = s.columns * s.rows - 1;
@@ -709,6 +729,9 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   if (!error.empty()) {
     return std::nullopt;
   }
+  t.layered = std::ranges::any_of(t.sprites,
+                                  [](const Sprite& s) { return s.zLayer >= 0 || !s.layers.empty(); }) ||
+              std::ranges::any_of(t.elements, [](const Element& e) { return e.ballZLayer >= 0; });
   return t;
 }
 
@@ -725,6 +748,9 @@ std::vector<std::string> tableFiles(const TableSpec& spec) {
   }
   for (const Sprite& s : spec.sprites) {
     files.push_back(s.image);
+    for (const SpriteLayer& l : s.layers) {
+      files.push_back(l.image);
+    }
   }
   for (const Lamp& l : spec.lamps) {
     files.push_back(l.image);

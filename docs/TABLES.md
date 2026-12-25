@@ -85,6 +85,25 @@ A lamp is a picture (`id`, `image`, `x`, `y`, `w`, `h`, `layer`) drawn while the
 
 Lamps are drawn within the light show's limits: a blinking lamp blinks twice a second, and a lamp named `flasher_...` flashes no more often than a hit does on the classic table. With reduce motion nothing switches: blinking lamps breathe, chases and toggling lamps hold steady, and flashes rise and fall softly. A script may lay a colour and level over a lamp (`runLamp`) or flash it (`flashLamp`).
 
+## The ball's path
+
+Everything here is optional. A table that gives none of it plays and draws as
+it did. It comes from the design's ball path plan, and the importer copies it.
+
+### Draw order
+
+A table that numbers anything is drawn lowest number first, 0 to 100. A sprite
+takes `"zLayer"`, or `"layers"`: up to eight pictures drawn in its place, each
+`{"image", "zLayer", "opacity", "blend": "additive"}`, laid out and moved as
+the sprite's own. A rail takes `"zLayer"` (its bed), `"ballZLayer"` (a ball on
+it) and, for the part it runs on into, `"joinZLayer"` and `"joinBallZLayer"`.
+
+What gives no number keeps its place in the usual order, in these bands: under
+the lamps 10, lamps 10, sprites and balls on the table 20, the overlay 25,
+sprites over the balls 65, a ball on a rail 75, flashers and bursts 90. Each
+ball has its own number. Balls sharing one are drawn the higher in front, then
+the nearer the player.
+
 ## Sounds
 
 `sounds` is a list of `{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's frames. Files play in stereo at 48 kHz (other rates are resampled); a mono file plays in the middle. The output is limited to just under full scale. Keys the game does not know are ignored.

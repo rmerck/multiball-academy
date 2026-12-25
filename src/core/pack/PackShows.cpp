@@ -1350,13 +1350,13 @@ void PackTrail::observe(const PackGame& game, const Track* show) {
     auto& history = history_[slot];
     float moved = 0.0F;
     if (count > 0) {
-      moved = std::hypot(ball->position.x - history[head].x, ball->position.y - history[head].y);
+      moved = std::hypot(ball->shown.x - history[head].x, ball->shown.y - history[head].y);
       if (moved > jump) {
         count = 0;
       }
     }
     head = (head + 1) % kHistory;
-    history[head] = ball->position;
+    history[head] = ball->shown;
     count = std::min(count + 1, kHistory);
 
     Tone colour = stage != nullptr ? stage->colour : trail.colour;
@@ -1395,6 +1395,7 @@ void PackTrail::observe(const PackGame& game, const Track* show) {
                          colour,
                          additive,
                          ball->level};
+      dots_[count_ - 1].zLayer = ball->zLayer;
     }
   }
 }

@@ -20,6 +20,7 @@ void testLightShow();
 void testLaunch();
 void testLoadCurtain();
 void testCourses();
+void testBallPath();
 void testMolten();
 void testMultiball();
 void testNudge();

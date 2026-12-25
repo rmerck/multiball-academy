@@ -1,6 +1,7 @@
 #include "platform/PackShell.hpp"
 
 #include "core/pack/BoardScene.hpp"
+#include "core/pack/DrawOrder.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1619,17 +1620,15 @@ void PackShell::drawTable(const SDL_FRect& where) {
     balls[i] = game_->ballAt(i);
     const auto& was = previousBalls_[i];
     if (!between || !balls[i] || !was ||
-        std::hypot(balls[i]->position.x - was->position.x,
-                   balls[i]->position.y - was->position.y) > jump) {
+        std::hypot(balls[i]->shown.x - was->shown.x, balls[i]->shown.y - was->shown.y) > jump) {
       continue;
     }
-    balls[i]->position.x = std::lerp(was->position.x, balls[i]->position.x, alpha);
-    balls[i]->position.y = std::lerp(was->position.y, balls[i]->position.y, alpha);
+    balls[i]->shown.x = std::lerp(was->shown.x, balls[i]->shown.x, alpha);
+    balls[i]->shown.y = std::lerp(was->shown.y, balls[i]->shown.y, alpha);
   }
   // Flashers are drawn after both levels, over ramps and toys.
   constexpr int kOverAll = 2;
-  const auto lamps = [&](int level) {
-  for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+  const auto drawLamp = [&](std::size_t i) {
     const pack::Lamp& lamp = spec.lamps[i];
     const pack::LampLook look = lights_.look(i);
     const bool flasher = lamp.id.starts_with("flasher_");
@@ -1639,14 +1638,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const float offShade = own ? pres.unlitBrightness : lamp.offShade;
     const float onAlpha = own ? pres.litAlpha : 1.0F;
     const float extra = own ? std::max(0.0F, pres.litBrightness - 1.0F) : lamp.glow;
-    if ((flasher ? level != kOverAll : lamp.layer != level) || (look.level <= 0.0F && offAlpha <= 0.0F)) {
-      continue;
+    if (look.level <= 0.0F && offAlpha <= 0.0F) {
+      return;
     }
     SDL_Texture* const art = texture(lamp.image);
     float w = 0.0F;
     float h = 0.0F;
     if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
-      continue;
+      return;
     }
     const float cellW = w / static_cast<float>(lamp.columns);
     const float cellH = h / static_cast<float>(lamp.rows);
@@ -1703,7 +1702,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
     SDL_SetTextureColorMod(art, 255, 255, 255);
     SDL_SetTextureAlphaModFloat(art, 1.0F);
     if (look.level <= 0.0F) {
-      continue;
+      return;
     }
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
@@ -1723,16 +1722,18 @@ void PackShell::drawTable(const SDL_FRect& where) {
     } else if (own && pres.haloRadius > 0.0F) {
       glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
     }
-  }
   };
-  const auto layer = [&](int level) {
-    // Sprites with a negative order lie under the lamps.
-    const auto sprites = [&](bool beneath) {
-      for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
+  const auto lamps = [&](int level) {
+    for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
+      const pack::Lamp& lamp = spec.lamps[i];
+      if (lamp.id.starts_with("flasher_") ? level == kOverAll : lamp.layer == level) {
+        drawLamp(i);
+      }
+    }
+  };
+  // A sprite, or one of the pictures it is made of.
+  const auto drawSprite = [&](std::size_t i, int part) {
         const pack::Sprite& sprite = spec.sprites[i];
-        if (sprite.layer != level || (sprite.order < 0) != beneath) {
-          continue;
-        }
         pack::SpriteState state = game_->sprite(i);
         if (between) {
           const pack::Pose& was = previousSprites_[i].pose;
@@ -1754,11 +1755,19 @@ void PackShell::drawTable(const SDL_FRect& where) {
         if (!reduceMotion_) {
           state.pose.offset.y += game_->spriteBob(i);
         }
-        SDL_Texture* const art = texture(sprite.image);
+        const pack::SpriteLayer* const own =
+            part < 0 ? nullptr : &sprite.layers[static_cast<std::size_t>(part)];
+        SDL_Texture* const art = texture(own == nullptr ? sprite.image : own->image);
         float w = 0.0F;
         float h = 0.0F;
         if (!state.visible || art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
-          continue;
+          return;
+        }
+        if (own != nullptr) {
+          SDL_SetTextureAlphaModFloat(art, own->opacity);
+          if (own->additive) {
+            SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+          }
         }
         const float cellW = w / static_cast<float>(sprite.columns);
         const float cellH = h / static_cast<float>(sprite.rows);
@@ -1771,6 +1780,27 @@ void PackShell::drawTable(const SDL_FRect& where) {
         posed(art, &from, sprite.pivot.x + (sprite.x - sprite.pivot.x) * size,
               sprite.pivot.y + (sprite.y - sprite.pivot.y) * size, sprite.w * size,
               sprite.h * size, state.pose);
+        if (own != nullptr) {
+          SDL_SetTextureAlphaModFloat(art, 1.0F);
+          SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+        }
+  };
+  const auto drawDot = [&](const pack::PackTrail::Dot& dot) {
+    glow(area.x + dot.at.x * scale, area.y + dot.at.y * scale, dot.radius * scale, dot.colour,
+         dot.alpha, false, dot.additive);
+  };
+  const auto drawBall = [&](const pack::Ball& ball) {
+    const float r = spec.ballImageSize * 0.5F;
+    const SDL_FRect to = place(ball.shown.x - r, ball.shown.y - r, 2 * r, 2 * r);
+    renderPicture(renderer_, texture(spec.ballImage), nullptr, &to);
+  };
+  const auto layer = [&](int level) {
+    // Sprites with a negative order lie under the lamps.
+    const auto sprites = [&](bool beneath) {
+      for (std::size_t i = 0; i < spec.sprites.size(); ++i) {
+        if (spec.sprites[i].layer == level && (spec.sprites[i].order < 0) == beneath) {
+          drawSprite(i, -1);
+        }
       }
     };
     sprites(true);
@@ -1781,15 +1811,56 @@ void PackShell::drawTable(const SDL_FRect& where) {
     }
     for (const pack::PackTrail::Dot& dot : trail_.dots()) {
       if (dot.level == level) {
-        glow(area.x + dot.at.x * scale, area.y + dot.at.y * scale, dot.radius * scale, dot.colour,
-             dot.alpha, false, dot.additive);
+        drawDot(dot);
       }
     }
     for (const auto& ball : balls) {
       if (ball && ball->level == level) {
-        const float r = spec.ballImageSize * 0.5F;
-        const SDL_FRect to = place(ball->position.x - r, ball->position.y - r, 2 * r, 2 * r);
-        renderPicture(renderer_, texture(spec.ballImage), nullptr, &to);
+        drawBall(*ball);
+      }
+    }
+  };
+  // The table's own order, for one that numbers it.
+  const auto numbered = [&] {
+    using Kind = pack::DrawItem::Kind;
+    std::vector<pack::DrawItem> items;
+    pack::pictureItems(spec, items);
+    items.push_back({Kind::FxUnder, pack::kLayerFxUnder});
+    const auto dots = trail_.dots();
+    for (std::size_t i = 0; i < dots.size(); ++i) {
+      items.push_back({Kind::Trail, dots[i].zLayer - 1, static_cast<int>(i), -1,
+                       static_cast<int>(i)});
+    }
+    for (std::size_t i = 0; i < balls.size(); ++i) {
+      if (balls[i]) {
+        items.push_back({Kind::Ball, balls[i]->zLayer, static_cast<int>(i), -1, 0, 0.0F,
+                         balls[i]->shown.y});
+      }
+    }
+    pack::sortDrawItems(items);
+    for (const pack::DrawItem& item : items) {
+      const auto index = static_cast<std::size_t>(item.index);
+      switch (item.kind) {
+        case Kind::Sprite:
+          drawSprite(index, item.part);
+          break;
+        case Kind::Lamp:
+          drawLamp(index);
+          break;
+        case Kind::Overlay:
+          renderPicture(renderer_, texture(spec.overlay), nullptr, &area);
+          break;
+        case Kind::FxUnder:
+          drawFx(where, true);
+          break;
+        case Kind::Trail:
+          drawDot(dots[index]);
+          break;
+        case Kind::Ball:
+          drawBall(*balls[index]);
+          break;
+        case Kind::Shadow:
+          break;
       }
     }
   };
@@ -1853,12 +1924,16 @@ void PackShell::drawTable(const SDL_FRect& where) {
       SDL_RenderFillRect(renderer_, &area);
     }
   }
-  layer(0);
-  if (!spec.overlay.empty()) {
-    renderPicture(renderer_, texture(spec.overlay), nullptr, &area);
+  if (spec.layered) {
+    numbered();
+  } else {
+    layer(0);
+    if (!spec.overlay.empty()) {
+      renderPicture(renderer_, texture(spec.overlay), nullptr, &area);
+    }
+    layer(1);
+    lamps(kOverAll);
   }
-  layer(1);
-  lamps(kOverAll);
   drawFx(where, false);
   drawPopups(where);
   SDL_SetRenderClipRect(renderer_, nullptr);

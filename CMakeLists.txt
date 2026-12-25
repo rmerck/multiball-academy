@@ -370,6 +370,7 @@ set(PINBALL_CORE_SOURCES
   src/core/Polygon.cpp
   src/core/OverlayLayout.cpp
   src/core/pack/ClipMixer.cpp
+  src/core/pack/DrawOrder.cpp
   src/core/pack/Json.cpp
   src/core/pack/BoardScene.cpp
   src/core/pack/LedBoard.cpp
@@ -752,6 +753,7 @@ if(BUILD_TESTING)
     tests/AcceptanceTest.cpp
     tests/ArgsTest.cpp
     tests/AssetNameTest.cpp
+    tests/BallPathTest.cpp
     tests/BumperTest.cpp
     tests/ElementTest.cpp
     tests/FixedTimestepTest.cpp

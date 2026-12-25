@@ -297,6 +297,7 @@ class PackTrail {
     Tone colour{};
     bool additive = true;
     int level = 0;
+    int zLayer = 20;  // Its ball's.
   };
 
   void setReduceMotion(bool on) noexcept { reduceMotion_ = on; }

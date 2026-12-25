@@ -27,6 +27,7 @@ void runSuites() {
   testMultiball();
   testNudge();
   testPack();
+  testBallPath();
   testLoadCurtain();
   testPhysics();
   testPlunger();

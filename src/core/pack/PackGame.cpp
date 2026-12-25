@@ -1,3 +1,4 @@
+#include "core/pack/DrawOrder.hpp"
 #include "core/pack/PackGame.hpp"
 
 #include <box2d/box2d.h>
@@ -441,12 +442,8 @@ std::size_t PackGame::ballCount() const noexcept {
 std::vector<Ball> PackGame::balls() const {
   std::vector<Ball> out;
   for (std::size_t i = 0; i < slots_.size(); ++i) {
-    const Slot& ball = slots_[i];
-    if (ball.active) {
-      const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
-      out.push_back({{p.x * unitsPerMetre_, p.y * unitsPerMetre_},
-                     b2Rot_GetAngle(b2Body_GetRotation(ball.body)),
-                     ball.level, static_cast<int>(i)});
+    if (const std::optional<Ball> ball = ballAt(i)) {
+      out.push_back(*ball);
     }
   }
   return out;
@@ -788,9 +785,24 @@ std::optional<Ball> PackGame::ballAt(std::size_t slot) const noexcept {
   }
   const Slot& ball = slots_[slot];
   const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
-  return Ball{{p.x * unitsPerMetre_, p.y * unitsPerMetre_},
-              b2Rot_GetAngle(b2Body_GetRotation(ball.body)),
-              ball.level, static_cast<int>(slot)};
+  Ball out{{p.x * unitsPerMetre_, p.y * unitsPerMetre_},
+           b2Rot_GetAngle(b2Body_GetRotation(ball.body)),
+           ball.level, static_cast<int>(slot)};
+  view(ball, out);
+  return out;
+}
+
+// How the ball in a place is to be drawn.
+void PackGame::view(const Slot& ball, Ball& out) const noexcept {
+  out.shown = out.position;
+  out.zLayer = ball.level > 0 ? kLayerRailBall : kLayerBall;
+  if (ball.rail >= 0) {
+    const Element& e = spec_.elements[static_cast<std::size_t>(ball.rail)];
+    const bool wire = !ball.diverted && !e.join.empty() && ball.along >= e.joinAt;
+    if (const int own = wire ? e.joinBallZLayer : e.ballZLayer; own >= 0) {
+      out.zLayer = own;
+    }
+  }
 }
 
 void PackGame::step(const InputState& input) {
