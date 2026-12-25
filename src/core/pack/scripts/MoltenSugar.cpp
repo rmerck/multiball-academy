@@ -574,6 +574,7 @@ void MoltenSugar::entered(PackGame& game, std::string_view id) {
     vent(game);
   } else if (id == "hole_chocolate_vuk") {
     everyday(game, 125'000);
+    heatUp(game, 8);  // magmaThermometer.incrementsPct.rampOrHole
   } else if (id == kSpinner) {
     lower(game);
     chain(game, Shot::Spinner);
