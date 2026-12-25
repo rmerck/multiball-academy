@@ -286,6 +286,8 @@ struct TableSpec {
   Vec2 ballStart{};
   float plungerTravel = 40.0F;
   float plungerMaxSpeed = 1250.0F;  // Table units a second at full draw.
+  // At the lightest tap, the speed growing with the draw from there.
+  float plungerMinSpeed = 937.5F;
   Vec2 launchDirection{0.0F, -1.0F};
 
   std::string background;  // Image files, relative to the table's folder.

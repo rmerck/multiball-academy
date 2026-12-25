@@ -38,6 +38,10 @@ LIT_GLOW = 0.28
 RAMP_SHOT = 620.0
 # Speed the plunger gives at full draw.
 PLUNGER_SPEED = 1750.0
+# And at a tap: just enough, with a little to spare, for the ball to leave the
+# lane. Measured in the game for each table (tests/PackTest.cpp checks it).
+PLUNGER_TAP = {"abyss_carnival": 1225.0, "molten_sugar_kingdom": 910.0,
+               "neon_monster_jam": 630.0}
 # Sides of the polygon that stands for a round opening.
 OPENING_SIDES = 16
 # Tables with rules written in code, by the script's name. The loader refuses a
@@ -209,7 +213,9 @@ class Builder:
             "width": d["units"]["width"], "height": d["units"]["height"],
             "ballDiameter": d["units"]["ballDiameter"], "balls": 3, "ballSaveSeconds": 12,
             "plunger": {"ball": [plunger["laneCenterX"], plunger["restTopY"] - ball_radius],
-                        "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED},
+                        "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED,
+                        **({"minSpeed": PLUNGER_TAP[d["tableId"]]}
+                           if d["tableId"] in PLUNGER_TAP else {})},
             "art": {"background": "background.png", "backgroundLit": "background_lit.png",
                     **mask, "ball": ball["file"],
                     "ballSize": ball["cellUnits"][0]},

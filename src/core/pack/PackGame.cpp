@@ -1528,7 +1528,12 @@ void PackGame::driveParts(const InputState& input) {
     pull_ = std::min(1.0F, pull_ + dt);
   } else {
     if (previous_.plunger && pull_ > 0.0F && ballAwaitingLaunch()) {
-      const float speed = metres(spec_.plungerMaxSpeed * (0.75F + 0.25F * pull_));
+      const float speed = metres(spec_.plungerMinSpeed +
+                                 (spec_.plungerMaxSpeed - spec_.plungerMinSpeed) * pull_);
+      // A launch that rolls back has used none of the ball save.
+      if (saveSteps_ > 0) {
+        saveSteps_ = std::max(saveSteps_, steps(static_cast<double>(spec_.ballSaveSeconds)));
+      }
       for (Slot& ball : slots_) {
         const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
         const float dx = p.x - metres(spec_.ballStart.x);
