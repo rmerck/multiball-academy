@@ -406,11 +406,20 @@ def export_shared_and_skin_assets(masters_ui: Path, skin_slug: str = "abyss_carn
     save_stripped_png(jw_sheet, EXPORT / "hud_jewels.png", verify_corners=True)
     assets["hud_jewels"] = jw_list
 
-    # Skin-specific HUD (Abyss uses NEW ultra-slim top bar `hud_strip_slim.png` + calm pearl-free `hud_panel_calm.png`!)
+    # Skin-specific HUD (Abyss uses ultra-slim top bar `hud_strip_slim.png`, calm pearl-free `hud_panel_calm.png`,
+    # and the well-free flat dark single-row control tray `hud_deck_flat_<slug>.png`!)
     skin_src = masters_ui if skin_slug == "abyss_carnival" else (masters_ui / skin_slug)
     strip_file = "hud_strip_slim.png" if skin_slug == "abyss_carnival" else "hud_strip.png"
     panel_file = "hud_panel_calm.png" if skin_slug == "abyss_carnival" else "hud_panel.png"
-    deck_file = "hud_deck_clean.png" if skin_slug == "abyss_carnival" else "hud_deck.png"
+    flat_deck_map = {
+        "abyss_carnival": masters_ui / "hud_deck_flat_abyss.png",
+        "molten_sugar_kingdom": masters_ui / "hud_deck_flat_molten.png",
+        "neon_monster_jam": masters_ui / "hud_deck_flat_neon.png",
+        "flight_academy": masters_ui / "hud_deck_flat_flight.png",
+    }
+    deck_path = flat_deck_map.get(skin_slug)
+    if not (deck_path and deck_path.exists()):
+        deck_path = skin_src / ("hud_deck_clean.png" if skin_slug == "abyss_carnival" else "hud_deck.png")
 
     hs = trim_alpha(Image.open(skin_src / strip_file))
     # Resize cleanly to crisp ~7.8:1 (1920 x 244) so digits stay bold & slim bar stays low-profile!
@@ -418,10 +427,12 @@ def export_shared_and_skin_assets(masters_ui: Path, skin_slug: str = "abyss_carn
     save_stripped_png(hs, skin_export / "hud_strip.png", verify_corners=True)
     assets["hud_strip"] = hs
 
-    hd = trim_alpha(Image.open(skin_src / deck_file))
+    hd = trim_alpha(Image.open(deck_path), thresh=16, pad=2)
     hd = hd.resize((1600, int(round(1600 * hd.height / hd.width))), Image.Resampling.LANCZOS)
-    save_stripped_png(hd, skin_export / "hud_deck.png", verify_corners=True)
-    assets["hud_deck"] = hd
+    hd_pad = Image.new("RGBA", (hd.width + 4, hd.height + 4), (0, 0, 0, 0))
+    hd_pad.alpha_composite(hd, (2, 2))
+    save_stripped_png(hd_pad, skin_export / "hud_deck.png", verify_corners=True)
+    assets["hud_deck"] = hd_pad
 
     hp = trim_alpha(Image.open(skin_src / panel_file))
     hp = hp.resize((1040, int(round(1040 * hp.height / hp.width))), Image.Resampling.LANCZOS)
@@ -640,6 +651,20 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "launch":      mk_ctrl(ln_cx,    cy,       ln_d,    ln_d,    0.0, 0.0, touch_override=(ln_cx, cy, ln_tw, ln_th)),
         }
 
+    def mk_hud_deck(dx_pt: float, dy_pt: float, dw_pt: float, dh_pt: float):
+        """Well-free flat matte dark arcade control console tray drawn directly behind all 5 single-row buttons."""
+        x_px = int(round(dx_pt * scale))
+        y_px = int(round(dy_pt * scale))
+        w_px = int(round(dw_pt * scale))
+        h_px = int(round(dh_pt * scale))
+        return {
+            "rectPx": [x_px, y_px, w_px, h_px],
+            "rectPt": [round(x_px / scale, 2), round(y_px / scale, 2), round(w_px / scale, 2), round(h_px / scale, 2)],
+            "fitMode": "stretch_safe_flat_tray",
+            "nineSliceInsetsPx": [64, 36, 64, 36],
+            "sourceWidthPx": 1600,
+        }
+
     # -------------------------------------------------------------------------
     # MODE 1 & 2: LANDSCAPE & DESKTOP (98% usable height!)
     # -------------------------------------------------------------------------
@@ -805,6 +830,12 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             ln_tw=82.0 if is_13 else 78.0,
             gap_x=58.0 if is_13 else 46.0,
         )
+        ctrl_x0 = ctrls["flip_left"]["artCenterPx"][0] / scale - ctrls["flip_left"]["artSizePt"][0] / 2.0
+        ctrl_x1 = ctrls["flip_right"]["artCenterPx"][0] / scale + ctrls["flip_right"]["artSizePt"][0] / 2.0
+        deck_w_pt = min(uw_pt - 32.0, (ctrl_x1 - ctrl_x0) + 60.0)
+        deck_x_pt = ux0_pt + (uw_pt - deck_w_pt) / 2.0
+        deck_y_pt = pf_y_pt + pf_h_pt
+        deck_h_pt = min(float(h_pt) - deck_y_pt - 2.0, dock_h_pt + min(18.0, float(safe["bottom"])))
         return {
             "mode": "ipad_portrait_docked",
             "singleRowControls": True,
@@ -812,15 +843,16 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
             "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
             "hudStrip": mk_strip_meta(),
+            "hudDeck": mk_hud_deck(deck_x_pt, deck_y_pt, deck_w_pt, deck_h_pt),
             "controls": ctrls,
         }
 
     # -------------------------------------------------------------------------
     # MODE 4 & 5: NARROW PORTRAIT (`uw/uh < 0.62`: All iPhones + Duo Outer + iPad Split View!)
     # - Tall-spare portrait (`iphone_15`, `iphone_16_pro`, `iphone_16_pro_max`, `ipad_split_view`):
-    #   100%-width playfield + 5-well `hud_deck.png` with all 5 sculpted buttons dead-center in their wells!
-    # - Tight portrait (`iphone_se`, `iphone_duo_outer`): sleek 54pt single-row floating control bar
-    #   strictly below maximized 365pt / 363pt playfield (95-97% screen width, ZERO playfield coverage!).
+    #   100%-width playfield + well-free flat dark single-row control tray with >= 58-67 pt thumb clearance!
+    # - Tight portrait (`iphone_se`, `iphone_duo_outer`): sleek 54pt single-row control bar backed by a
+    #   flush well-free dark control tray strictly below maximized playfield (ZERO playfield coverage!).
     # -------------------------------------------------------------------------
     pf_w_pt = uw_pt
     pf_h_pt = pf_w_pt / pf_ar
@@ -830,10 +862,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     if spare_h_pt >= 104.0:
         # Tall-spare portrait (`iphone_15`, `iphone_16_pro`, `iphone_16_pro_max`, `ipad_split_view`):
-        # Clean, uncluttered single-row floating control dock centered vertically in the generous spare
-        # band below the 100%-width playfield — gives 58-67 pt thumb clearance from flipper center to
-        # nudge edge (0.0 pt flipper blade overlap!) while holding 100% of every dedicated button's
-        # visible artwork inside its own touchRectPt!
+        # Clean, uncluttered single-row control console centered vertically in the generous spare band
+        # below the 100%-width playfield — backed by the well-free dark matte `hud_deck.png` tray so all
+        # 5 buttons pop cleanly off the scenery with 58-67 pt thumb clearance (0.0 pt blade overlap) and
+        # 100% of every dedicated button's visible artwork inside its own touchRectPt!
         dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
         dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
         if dock_w_pt >= 430.0:
@@ -862,6 +894,18 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             fl_tw=fl_tw_d, nd_tw=nd_tw_d, ln_tw=ln_tw_d, gap_x=gap_d,
             nd_th_override=nd_tw_d, ln_th_override=ln_tw_d,
         )
+        ctrl_x0 = ctrls["flip_left"]["artCenterPx"][0] / scale - ctrls["flip_left"]["artSizePt"][0] / 2.0
+        ctrl_x1 = ctrls["flip_right"]["artCenterPx"][0] / scale + ctrls["flip_right"]["artSizePt"][0] / 2.0
+        if is_ipad:
+            deck_w_pt = min(uw_pt - 16.0, (ctrl_x1 - ctrl_x0) + 60.0)
+            deck_x_pt = ux0_pt + (uw_pt - deck_w_pt) / 2.0
+        else:
+            deck_x_pt = ux0_pt
+            deck_w_pt = uw_pt
+        pf_bot_pt = pf_y_pt + pf_h_pt
+        deck_h_pt = min(spare_h_pt - 6.0, max(dock_h_pt + 32.0, ln_d_d + 44.0))
+        ctrl_cy_pt = dock_y_pt + dock_h_pt / 2.0
+        deck_y_pt = max(pf_bot_pt + 2.0, min(uy1_pt - deck_h_pt, ctrl_cy_pt - deck_h_pt / 2.0))
         return {
             "mode": "portrait_docked",
             "singleRowControls": True,
@@ -869,10 +913,11 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
             "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
             "hudStrip": mk_strip_meta(),
+            "hudDeck": mk_hud_deck(deck_x_pt, deck_y_pt, deck_w_pt, deck_h_pt),
             "controls": ctrls,
         }
     else:
-        # Tight portrait (iPhone SE, Duo Outer): sleek 54pt single-row floating control bar strictly BELOW maximized playfield!
+        # Tight portrait (iPhone SE, Duo Outer): sleek 54pt single-row control bar backed by flush well-free dark tray!
         dock_x_pt = ux0_pt
         dock_w_pt = uw_pt
         dock_h_pt = 54.0
@@ -896,6 +941,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             ln_tw=56.0,
             gap_x=2.5,
         )
+        deck_y_pt = pf_y_pt + pf_h_pt
+        deck_h_pt = min(float(h_pt) - deck_y_pt, dock_h_pt + min(22.0, float(safe["bottom"])))
         return {
             "mode": "portrait_compact_docked",
             "singleRowControls": True,
@@ -903,6 +950,7 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
             "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
             "hudStrip": mk_strip_meta(),
+            "hudDeck": mk_hud_deck(dock_x_pt, deck_y_pt, dock_w_pt, deck_h_pt),
             "controls": ctrls,
         }
 
@@ -1203,14 +1251,44 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
                     f"{sname}.{cname} vertical art [{acy - aah/2:.1f}..{acy + aah/2:.1f}] outside touch [{ty:.1f}..{ty+th:.1f}]"
                 )
         layouts[sname] = ls
+        if "hudDeck" in ls:
+            dx0, dy0, dw0, dh0 = ls["hudDeck"]["rectPt"]
+            assert dx0 >= -0.5 and dy0 >= -0.5 and dx0 + dw0 <= w_pt + 0.5 and dy0 + dh0 <= h_pt + 0.5, (
+                f"{sname} hudDeck {ls['hudDeck']['rectPt']} outside canvas {w_pt}x{h_pt}"
+            )
+            dox = min(dx0 + dw0, pf_x0 + pf_w0) - max(dx0, pf_x0)
+            doy = min(dy0 + dh0, pf_y0 + pf_h0) - max(dy0, pf_y0)
+            assert not (dox > 0.5 and doy > 0.5), f"{sname} hudDeck overlaps playfield ({dox:.1f}x{doy:.1f}pt)"
     mode_selection = [
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + side backbox, keyboard controls).",
         "2. Else if usableWidth / usableHeight >= 1.05: use `landscape_side_panel` (table = 98% usable height, left thumb wing + right backbox/controls, ZERO playfield overlap).",
-        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46-64 pt, table ~87-89% usable height strictly above clean single-row bottom dock clear of 32pt corners, ZERO playfield overlap).",
-        "4. Else if spareHeight below 100%-width table >= 104 pt: use `portrait_docked` (slim top bar + 100%-width table + clean single-row floating control dock centered below table with >= 58 pt flipper-to-nudge thumb clearance, ZERO playfield/control overlap).",
-        "5. Else: use `portrait_compact_docked` (slim top bar + huge ~81% height table strictly above sleek 66pt single-row bottom dock, ZERO ball/plunger/flipper coverage on any table).",
+        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46 pt, maximized playfield strictly above single-row bottom control bar backed by well-free flat dark `hud_deck.png` flush below playfield into the bottom safe margin, clear of 32pt corners, ZERO playfield overlap).",
+        "4. Else if spareHeight below 100%-width table >= 104 pt: use `portrait_docked` (slim top bar + 100%-width playfield + single-row control bar backed by well-free flat dark `hud_deck.png` centered below playfield with >= 58 pt flipper-to-nudge thumb clearance, ZERO playfield/control overlap).",
+        "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield strictly above sleek 54pt single-row control bar backed by flush well-free flat dark `hud_deck.png`, ZERO playfield overlap).",
     ]
     return layouts, mode_selection
+
+
+def export_flat_control_decks(masters_ui: Path):
+    """Export well-free flat matte-dark single-row `hud_deck.png` control trays for every table skin
+    without touching any other file in sibling skin folders."""
+    deck_map = {
+        "abyss_carnival": masters_ui / "hud_deck_flat_abyss.png",
+        "molten_sugar_kingdom": masters_ui / "hud_deck_flat_molten.png",
+        "neon_monster_jam": masters_ui / "hud_deck_flat_neon.png",
+        "flight_academy": masters_ui / "hud_deck_flat_flight.png",
+    }
+    for slug, src in deck_map.items():
+        if not src.exists():
+            continue
+        out_dir = EXPORT / slug
+        if not out_dir.exists():
+            continue
+        hd = trim_alpha(Image.open(src), thresh=16, pad=2)
+        hd = hd.resize((1600, int(round(1600 * hd.height / hd.width))), Image.Resampling.LANCZOS)
+        hd_pad = Image.new("RGBA", (hd.width + 4, hd.height + 4), (0, 0, 0, 0))
+        hd_pad.alpha_composite(hd, (2, 2))
+        save_stripped_png(hd_pad, out_dir / "hud_deck.png", verify_corners=True)
 
 
 def refresh_interface_gameplay_previews(layouts: dict, fonts: dict):
@@ -1284,6 +1362,7 @@ def main():
             "paste_centered": paste_centered,
             "solve_validated_gameplay_layouts": solve_validated_gameplay_layouts,
         }
+        export_flat_control_decks(masters_ui)
         new_layouts_pre, _ = solve_validated_gameplay_layouts()
         refresh_interface_gameplay_previews(new_layouts_pre, fonts)
         build_menus_package(root, fonts, helpers)

@@ -618,7 +618,9 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
         save_stripped_png(fa_strip, fa_out / "hud_strip.png", verify_corners=True)
         exported["fa_hud_strip"] = fa_strip
 
-        fa_deck = _pad_corners_transparent(_resize_by_width(trim_alpha(Image.open(fa_src / "hud_deck.png")), 1600), pad=2)
+        fa_flat_src = masters_root / "interface" / "hud_deck_flat_flight.png"
+        fa_deck_raw = Image.open(fa_flat_src if fa_flat_src.exists() else (fa_src / "hud_deck.png"))
+        fa_deck = _pad_corners_transparent(_resize_by_width(trim_alpha(fa_deck_raw, thresh=16, pad=2), 1600), pad=2)
         save_stripped_png(fa_deck, fa_out / "hud_deck.png", verify_corners=True)
         exported["fa_hud_deck"] = fa_deck
 
@@ -3454,16 +3456,41 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.11"
+    ui_doc["schemaVersion"] = "5.12"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
-        "Static iOS Launch Screens + Maximized-Playfield LED Status Board HUD (120 Hz)"
+        "Static iOS Launch Screens + Maximized-Playfield LED Status Board HUD with Well-Free Matte Control Trays (120 Hz)"
     )
     if "solve_validated_gameplay_layouts" in helpers:
         new_layouts, mode_sel = helpers["solve_validated_gameplay_layouts"]()
         ui_doc["layouts"] = new_layouts
         if "responsiveRules" in ui_doc:
             ui_doc["responsiveRules"]["modeSelection"] = mode_sel
+            ui_doc["responsiveRules"]["hudDeckPlacementRule"] = {
+                "assetKey": "tableSkins.<tableId>.hudDeck",
+                "appliesToModes": ["portrait_docked", "portrait_compact_docked", "ipad_portrait_docked"],
+                "drawOrder": "Directly behind the 5 single-row gameplay buttons (flip_left, nudge_left, launch, nudge_right, flip_right) and strictly outside playfieldRectPt (y >= playfieldBottom).",
+                "fitMode": "stretch_safe_flat_tray",
+                "nineSliceInsetsPx": [64, 36, 64, 36],
+                "portrait_docked": {
+                    "appliesWhen": "usableWidth / usableHeight < 0.62 and spareHeight >= 104 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
+                    "widthRule": "usableWidth on phones (edge-to-edge); min(usableWidth - 16 pt, buttonSpanWidth + 60 pt) centered on iPad Split View",
+                    "heightRule": "min(spareHeight - 6 pt, max(dockHeight + 32 pt, launchDiameter + 44 pt))",
+                    "verticalRule": "Centered vertically on the single-row control centerline, clamped to [playfieldBottom + 2 pt, usableBottom - deckHeight]",
+                },
+                "portrait_compact_docked": {
+                    "appliesWhen": "usableWidth / usableHeight < 0.62 and spareHeight < 104 pt (e.g. 375x667 iPhone SE, 466x678 closed Duo Outer)",
+                    "widthRule": "usableWidth aligned flush with usableLeft",
+                    "heightRule": "min(canvasHeight - playfieldBottom, dockHeight + min(22 pt, safeBottom))",
+                    "verticalRule": "Starts flush at playfieldBottom (extending cleanly into non-interactive bottom safe margin when present so every button sits on the calm dark tray while all touch areas stay inside usable area)",
+                },
+                "ipad_portrait_docked": {
+                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (e.g. 834x1194, 1024x1366, intermediate upright iPad windows)",
+                    "widthRule": "min(usableWidth - 32 pt, buttonSpanWidth + 60 pt) centered horizontally",
+                    "heightRule": "min(canvasHeight - playfieldBottom - 2 pt, dockHeight + min(18 pt, safeBottom))",
+                    "verticalRule": "Starts flush at playfieldBottom (extending cleanly into bottom safe margin while every touch area stays inside usable area and clear of 32x32 pt iPadOS bottom corners)",
+                },
+            }
             ui_doc["responsiveRules"]["hudStripBaysNorm"] = {
                 "score": [0.072, 0.24, 0.515, 0.60],
                 "status": [0.614, 0.24, 0.236, 0.60],

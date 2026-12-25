@@ -1,15 +1,15 @@
 {
-  "schemaVersion": "5.11",
-  "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Maximized-Playfield LED Status Board HUD (120 Hz)",
+  "schemaVersion": "5.12",
+  "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Maximized-Playfield LED Status Board HUD with Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
     "description": "Applies to ALL 12 reference devices AND arbitrary intermediate iPad Stage Manager / Split View / Slide Over window sizes.",
     "modeSelection": [
       "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + side backbox, keyboard controls).",
       "2. Else if usableWidth / usableHeight >= 1.05: use `landscape_side_panel` (table = 98% usable height, left thumb wing + right backbox/controls, ZERO playfield overlap).",
-      "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46-64 pt, table ~87-89% usable height strictly above clean single-row bottom dock clear of 32pt corners, ZERO playfield overlap).",
-      "4. Else if spareHeight below 100%-width table >= 104 pt: use `portrait_docked` (slim top bar + 100%-width table + clean single-row floating control dock centered below table with >= 58 pt flipper-to-nudge thumb clearance, ZERO playfield/control overlap).",
-      "5. Else: use `portrait_compact_docked` (slim top bar + huge ~81% height table strictly above sleek 66pt single-row bottom dock, ZERO ball/plunger/flipper coverage on any table)."
+      "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46 pt, maximized playfield strictly above single-row bottom control bar backed by well-free flat dark `hud_deck.png` flush below playfield into the bottom safe margin, clear of 32pt corners, ZERO playfield overlap).",
+      "4. Else if spareHeight below 100%-width table >= 104 pt: use `portrait_docked` (slim top bar + 100%-width playfield + single-row control bar backed by well-free flat dark `hud_deck.png` centered below playfield with >= 58 pt flipper-to-nudge thumb clearance, ZERO playfield/control overlap).",
+      "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield strictly above sleek 54pt single-row control bar backed by flush well-free flat dark `hud_deck.png`, ZERO playfield overlap)."
     ],
     "tableScaling": "Scale each table evenly by its own layout.json units.width / units.height inside playfieldRectPt.",
     "minTouchTargetPt": 44.0,
@@ -68,6 +68,40 @@
         0.51,
         0.089
       ]
+    },
+    "hudDeckPlacementRule": {
+      "assetKey": "tableSkins.<tableId>.hudDeck",
+      "appliesToModes": [
+        "portrait_docked",
+        "portrait_compact_docked",
+        "ipad_portrait_docked"
+      ],
+      "drawOrder": "Directly behind the 5 single-row gameplay buttons (flip_left, nudge_left, launch, nudge_right, flip_right) and strictly outside playfieldRectPt (y >= playfieldBottom).",
+      "fitMode": "stretch_safe_flat_tray",
+      "nineSliceInsetsPx": [
+        64,
+        36,
+        64,
+        36
+      ],
+      "portrait_docked": {
+        "appliesWhen": "usableWidth / usableHeight < 0.62 and spareHeight >= 104 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
+        "widthRule": "usableWidth on phones (edge-to-edge); min(usableWidth - 16 pt, buttonSpanWidth + 60 pt) centered on iPad Split View",
+        "heightRule": "min(spareHeight - 6 pt, max(dockHeight + 32 pt, launchDiameter + 44 pt))",
+        "verticalRule": "Centered vertically on the single-row control centerline, clamped to [playfieldBottom + 2 pt, usableBottom - deckHeight]"
+      },
+      "portrait_compact_docked": {
+        "appliesWhen": "usableWidth / usableHeight < 0.62 and spareHeight < 104 pt (e.g. 375x667 iPhone SE, 466x678 closed Duo Outer)",
+        "widthRule": "usableWidth aligned flush with usableLeft",
+        "heightRule": "min(canvasHeight - playfieldBottom, dockHeight + min(22 pt, safeBottom))",
+        "verticalRule": "Starts flush at playfieldBottom (extending cleanly into non-interactive bottom safe margin when present so every button sits on the calm dark tray while all touch areas stay inside usable area)"
+      },
+      "ipad_portrait_docked": {
+        "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (e.g. 834x1194, 1024x1366, intermediate upright iPad windows)",
+        "widthRule": "min(usableWidth - 32 pt, buttonSpanWidth + 60 pt) centered horizontally",
+        "heightRule": "min(canvasHeight - playfieldBottom - 2 pt, dockHeight + min(18 pt, safeBottom))",
+        "verticalRule": "Starts flush at playfieldBottom (extending cleanly into bottom safe margin while every touch area stays inside usable area and clear of 32x32 pt iPadOS bottom corners)"
+      }
     }
   },
   "sharedLayers": {
@@ -738,6 +772,28 @@
           16.56
         ]
       },
+      "hudDeck": {
+        "rectPx": [
+          0,
+          1226,
+          750,
+          108
+        ],
+        "rectPt": [
+          0.0,
+          613.0,
+          375.0,
+          54.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
+      },
       "controls": {
         "pause": {
           "artCenterPx": [
@@ -928,6 +984,28 @@
           93.53,
           19.25
         ]
+      },
+      "hudDeck": {
+        "rectPx": [
+          0,
+          2130,
+          1179,
+          312
+        ],
+        "rectPt": [
+          0.0,
+          710.0,
+          393.0,
+          104.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
       },
       "controls": {
         "pause": {
@@ -1120,6 +1198,28 @@
           19.69
         ]
       },
+      "hudDeck": {
+        "rectPx": [
+          0,
+          2187,
+          1206,
+          318
+        ],
+        "rectPt": [
+          0.0,
+          729.0,
+          402.0,
+          106.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
+      },
       "controls": {
         "pause": {
           "artCenterPx": [
@@ -1311,6 +1411,28 @@
           21.55
         ]
       },
+      "hudDeck": {
+        "rectPx": [
+          0,
+          2391,
+          1320,
+          342
+        ],
+        "rectPt": [
+          0.0,
+          797.0,
+          440.0,
+          114.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
+      },
       "controls": {
         "pause": {
           "artCenterPx": [
@@ -1501,6 +1623,28 @@
           90.92,
           16.56
         ]
+      },
+      "hudDeck": {
+        "rectPx": [
+          0,
+          1770,
+          1146,
+          228
+        ],
+        "rectPt": [
+          0.0,
+          590.0,
+          382.0,
+          76.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
       },
       "controls": {
         "pause": {
@@ -1933,6 +2077,28 @@
           16.56
         ]
       },
+      "hudDeck": {
+        "rectPx": [
+          88,
+          2200,
+          1492,
+          184
+        ],
+        "rectPt": [
+          44.0,
+          1100.0,
+          746.0,
+          92.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
+      },
       "controls": {
         "pause": {
           "artCenterPx": [
@@ -2364,6 +2530,28 @@
           16.56
         ]
       },
+      "hudDeck": {
+        "rectPx": [
+          202,
+          2536,
+          1644,
+          192
+        ],
+        "rectPt": [
+          101.0,
+          1268.0,
+          822.0,
+          96.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
+      },
       "controls": {
         "pause": {
           "artCenterPx": [
@@ -2794,6 +2982,28 @@
           120.67,
           21.6
         ]
+      },
+      "hudDeck": {
+        "rectPx": [
+          16,
+          1736,
+          982,
+          232
+        ],
+        "rectPt": [
+          8.0,
+          868.0,
+          491.0,
+          116.0
+        ],
+        "fitMode": "stretch_safe_flat_tray",
+        "nineSliceInsetsPx": [
+          64,
+          36,
+          64,
+          36
+        ],
+        "sourceWidthPx": 1600
       },
       "controls": {
         "pause": {

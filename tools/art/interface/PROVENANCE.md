@@ -1,6 +1,6 @@
-# Multiball Academy — Shared Menus & Interface Provenance (v5.8)
+# Multiball Academy — Shared Menus & Interface Provenance (v5.12)
 
-All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, and menu audio were made for this game — generated on **2026-12-24** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents), `gemini-omni-1.2-flash` (tactile menu effects), and `gemini-3.8-flash-tts` (unified dual-voice announcer callouts via `../tables/announcer_chain.py`), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
+All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, flat matte control trays, and menu audio were made for this game — generated on **2026-12-24** and **2026-12-25** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations/trays, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents), `gemini-omni-1.2-flash` (tactile menu effects), and `gemini-3.8-flash-tts` (unified dual-voice announcer callouts via `../tables/announcer_chain.py`), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
 > **External Masters Policy:** To keep this public git repository lean, all 2K/4K image masters and raw audio masters are archived externally outside git and supplied to `build_interface.py` via `--masters-dir <dir>` or `PINBALL_ART_MASTERS`.
 
@@ -91,6 +91,17 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 | `launch_screen_crest.png` | Composited from `title_logo.png` + `anim_pinball_spin.png` (frame 0) + `menu_fx.png` (`fx_bloom_orb`) | 2026-12-25 | `1800x720` | RGBA | `ee37ef8091ce893e368c52fb9f4438edc0b5d6daf48f3dc3bca562797dc8e840` | **Used** — Standalone transparent launch crest & chrome pinball emblem over `#070B1E`. |
 | `launch_screen_portrait.png` | Composited from `title_backdrop_portrait.png` + `title_logo.png` + `anim_pinball_spin.png` (frame 0) + `menu_fx.png` | 2026-12-25 | `1290x2796` | RGB | `68172a7d1b012f50fe2f3e53a8627f55add8f68ab17265dc2a60f6abd60b7ca3` | **Used** — iPhone static full-bleed Conservatory launch screen (`iphoneAsset`, `#070B1E` edge framing). |
 | `launch_screen_landscape.png` | Composited from `title_backdrop.png` + `title_logo.png` (`0.48x` width) + `anim_pinball_spin.png` (frame 0) + `menu_fx.png` | 2026-12-25 | `2732x2048` | RGB | `97ff6cc584721502a6823aa757c56bd06671feb831255f5f27762654707f9456` | **Used** — iPad static full-bleed Conservatory launch screen (`ipadAsset`, centered `[0.5, 0.5]`, star-safe on upright 11-inch iPad). |
+
+### Well-Free Matte Single-Row Upright Control Trays (`interface/`, v5.12)
+
+Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K native 8-bit transparent RGBA, `21:9` aspect, referenced from each skin's existing control hardware material palette with all 5 recessed button wells removed completely into one calm flat matte brushed charcoal faceplate framed strictly by a slim outer themed perimeter rail):
+
+| Master (`interface/`) | Exported Target (`tools/art/interface/export/`) | Model | Date | Size | Mode | SHA-256 | Status / Notes |
+|---|---|---|---|---|---|---|---|
+| `hud_deck_flat_abyss.png` | `abyss_carnival/hud_deck.png` | `gemini-nano-banana-3` | 2026-12-25 | `3061x1312` | RGBA | `79ba561b045f23490afe514f2ec811062f531a969cc1ce965400b45671aefdb3` | **Used** — Sleek matte dark slate-charcoal single-row control tray with slim antique-brass & smoked-steel corner brackets (zero wells). |
+| `hud_deck_flat_molten.png` | `molten_sugar_kingdom/hud_deck.png` | `gemini-nano-banana-3` | 2026-12-25 | `3061x1312` | RGBA | `3aebaa12a8be697c9f909da8631471cde37258bbda3f0a31cddf97cd376d7bed` | **Used** — Sleek matte volcanic charcoal-iron single-row control tray with slim hammered antique-copper perimeter molding (zero wells, zero magma cracks). |
+| `hud_deck_flat_neon.png` | `neon_monster_jam/hud_deck.png` | `gemini-nano-banana-3` | 2026-12-25 | `3061x1312` | RGBA | `73ff8ff8d1b9f8895917ad9d4aa66197816e0882eda4a29588e0c5d3a412f344` | **Used** — Sleek matte black anodized road-case single-row control tray with slim riveted brushed-titanium rails & subtle far-edge caution ticks (zero wells). |
+| `hud_deck_flat_flight.png` | `flight_academy/hud_deck.png` | `gemini-nano-banana-3` | 2026-12-25 | `3061x1312` | RGBA | `776f6f7c1d123f545e89421a3c142b912ead0298247244478dbf523880b8d79b` | **Used** — Sleek stealth-charcoal anodized single-row control tray with slim chamfered gunmetal-titanium perimeter rails (zero wells). |
 
 ### Flight Academy Sculpted Gameplay HUD & `BUMP` Control (`interface/menus/flight_academy/`)
 
