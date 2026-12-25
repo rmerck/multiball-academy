@@ -61,6 +61,21 @@ NOT_YET = {"sfx_left_orbit", "sfx_mode_start", "sfx_mode_timeout", "sfx_mystery"
            "sfx_tilt_warn", "sfx_voltage_up"}
 
 
+# What audio.json records of how a sound was made. It stays with the design (its
+# PROVENANCE.md) and does not go into the game's table.
+def provenance(key):
+    return key in ("source", "model", "description", "prompt", "note") \
+        or key.startswith("provenance") or key.endswith("Note")
+
+
+def without_provenance(value):
+    if isinstance(value, dict):
+        return {k: without_provenance(v) for k, v in value.items() if not provenance(k)}
+    if isinstance(value, list):
+        return [without_provenance(v) for v in value]
+    return value
+
+
 # How much of a lane guide's end is bent onto the flipper's base.
 BEND = 60.0
 
@@ -154,6 +169,12 @@ class Builder:
         sounds = self.sounds(audio)
         self.files.add(("export/background.png", "background.png"))
         self.files.add(("export/background_lit.png", "background_lit.png"))
+        # Where the lit picture's light falls, for a design that says: the
+        # game makes the light from the two by the design's rule.
+        mask = {}
+        if (self.design / "export/gi.png").is_file():
+            self.files.add(("export/gi.png", "gi.png"))
+            mask = {"giMask": "gi.png"}
         ball = self.sheets["ball"]
         self.files.add(("export/" + ball["file"], ball["file"]))
         return {
@@ -163,7 +184,7 @@ class Builder:
             "plunger": {"ball": [plunger["laneCenterX"], plunger["restTopY"] - ball_radius],
                         "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED},
             "art": {"background": "background.png", "backgroundLit": "background_lit.png",
-                    "ball": ball["file"],
+                    **mask, "ball": ball["file"],
                     "ballSize": ball["cellUnits"][0]},
             **TABLES.get(d["tableId"], {}),
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
@@ -268,6 +289,7 @@ class Builder:
         return out
 
     def sounds(self, audio):
+        audio = without_provenance(audio)
         out = []
 
         def named(entry):
@@ -278,8 +300,8 @@ class Builder:
             for name in named(entry):
                 self.files.add(("audio/" + name, name))
 
-        # Every key of an entry goes over as written; the game reads the ones
-        # it knows (TABLES.md, "Sounds") and leaves the rest.
+        # Every other key of an entry goes over as written; the game reads the
+        # ones it knows (TABLES.md, "Sounds") and leaves the rest.
         for kind, extra in (("sfx", {}), ("voices", {"callout": True})):
             for fx in audio.get(kind, []):
                 own = {n for p in [fx] + fx.get("strength", []) for n in named(p)}

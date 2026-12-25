@@ -18,6 +18,15 @@ void Uploads::add(TexturePtr& into, SurfacePtr pixels) {
   waiting_.push_back({&into, std::move(pixels)});
 }
 
+void Uploads::addIndexed(TexturePtr& into, SurfacePtr pixels) {
+  if (pixels && (pixels->format != SDL_PIXELFORMAT_INDEX8 ||
+                 SDL_GetSurfacePalette(pixels.get()) == nullptr)) {
+    pixels.reset();
+  }
+  failed_ = failed_ || !pixels;
+  waiting_.push_back({&into, std::move(pixels)});
+}
+
 bool Uploads::upload(SDL_Renderer* renderer, Uint64 budgetNs) {
   const Uint64 started = SDL_GetTicksNS();
   // One that cannot be made is left empty; the rest are made all the same.
@@ -39,6 +48,11 @@ bool Uploads::upload(SDL_Renderer* renderer, Uint64 budgetNs) {
       row_ = 0;
       if (!part_) {
         drop("SDL_CreateTexture");
+        continue;
+      }
+      if (s.format == SDL_PIXELFORMAT_INDEX8 &&
+          !SDL_SetTexturePalette(part_.get(), SDL_GetSurfacePalette(next.pixels.get()))) {
+        drop("SDL_SetTexturePalette");
         continue;
       }
       SDL_SetTextureScaleMode(part_.get(), SDL_SCALEMODE_LINEAR);

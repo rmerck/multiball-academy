@@ -286,6 +286,8 @@ struct TableSpec {
   // The background with its lights on, blended over it as far as
   // PackGame::deckLight says; may be empty.
   std::string backgroundLit;
+  // Where that light falls, as grey; may be empty. See platform/DeckLight.hpp.
+  std::string giMask;
   std::string ballImage;
   float ballImageSize = 0.0F;  // Drawn this wide: the picture may have a margin.
   // The name of rules written in code (core/pack/TableScript.hpp), used with

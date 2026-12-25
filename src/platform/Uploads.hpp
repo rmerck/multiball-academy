@@ -18,6 +18,9 @@ class Uploads {
   // `into` receives the texture once all of it is there, and must stay where
   // it is until then. A null picture counts as a failure.
   void add(TexturePtr& into, SurfacePtr pixels);
+  // The same for an INDEX8 picture that is to stay one byte a pixel, with its
+  // palette. (add() makes every picture RGBA32.)
+  void addIndexed(TexturePtr& into, SurfacePtr pixels);
   // Creates textures until about budgetNs have passed (at least one piece; 0:
   // all of them). False once any has failed; the others are still made.
   bool upload(SDL_Renderer* renderer, Uint64 budgetNs);

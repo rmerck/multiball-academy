@@ -470,6 +470,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.background = r.text(art["background"], "art.background");
   t.overlay = r.text(art["overlay"], "art.overlay", false);
   t.backgroundLit = r.text(art["backgroundLit"], "art.backgroundLit", false);
+  t.giMask = r.text(art["giMask"], "art.giMask", false);
   t.ballImage = r.text(art["ball"], "art.ball");
   t.ballImageSize = r.optional(art["ballSize"], "art.ballSize", static_cast<double>(t.ballRadius) * 2.0, 1.0, 2000.0);
   t.script = r.text(doc["script"], "script", false);
@@ -658,6 +659,9 @@ std::vector<std::string> tableFiles(const TableSpec& spec) {
   }
   if (!spec.backgroundLit.empty()) {
     files.push_back(spec.backgroundLit);
+  }
+  if (!spec.giMask.empty()) {
+    files.push_back(spec.giMask);
   }
   for (const Sprite& s : spec.sprites) {
     files.push_back(s.image);
