@@ -913,6 +913,9 @@ void PackShell::act(const MenuResult& result) {
     case MenuCommand::VolumeUp:
     case MenuCommand::Haptics:
     case MenuCommand::TestHaptics:
+      // The App's to do. The menu stays open.
+      request_ = result.command;
+      break;
     case MenuCommand::GuideSeen:
       guideSeen_ = true;
       request_ = result.command;

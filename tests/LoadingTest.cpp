@@ -398,6 +398,123 @@ void testQuitDuringTheLastCount(const Screen& on) {
 
 // A table game played to its end counts for the store review, and the main
 // page afterwards is where it may be asked for.
+// Every switch and button of the settings and of the pause menu leaves the
+// right screen up: a switch stays where it is, a page is left the way it was
+// come to, and only RESUME goes back to play.
+void testEverySettingAndPauseButton(const Screen& on, pinball::screen::Idiom idiom,
+                                    const std::string& table) {
+  const fs::path data = fs::current_path() / "data";
+  fs::remove_all(data);
+  fs::create_directories(data);
+  const auto s = PackShell::create(on.window, on.renderer, idiom, data.string() + "/", true, true);
+  CHECK(s != nullptr);
+  if (!s) {
+    return;
+  }
+  const auto step = [&] {
+    for (int i = 0; i < 60; ++i) {
+      frame(*s);
+    }
+  };
+  const auto back = [&] {
+    key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+    step();
+  };
+  const auto switches = [&] {  // Each one, then the settings again.
+    int pressed = 0;
+    const std::size_t count = s->controls().size();
+    for (std::size_t i = 0; i < count && i < s->controls().size(); ++i) {
+      const std::string label = s->controls()[i].label;
+      if (label.starts_with("BACK") || label.starts_with("RESET") ||
+          label.starts_with("PRIVACY")) {
+        continue;
+      }
+      s->activate(static_cast<int>(i));
+      step();
+      ++pressed;
+      CHECK(!s->playing());
+      CHECK(control(*s, "RESET HIGH SCORES") >= 0);
+    }
+    CHECK(pressed >= 4);
+  };
+
+  // From the main page.
+  s->openPicker();
+  step();
+  press(*s, "SETTINGS");
+  step();
+  switches();
+  press(*s, "RESET HIGH SCORES");
+  step();
+  CHECK(!s->playing() && !s->controls().empty());
+  press(*s, control(*s, "PRESS AGAIN TO RESET") >= 0 ? "PRESS AGAIN TO RESET"
+                                                      : "TAP AGAIN TO RESET");
+  step();
+  CHECK(!s->playing() && control(*s, "BACK") >= 0);
+  press(*s, "BACK");
+  step();
+  CHECK(!s->playing() && control(*s, "SETTINGS") >= 0);
+
+  // From the pause.
+  s->openPicker();
+  step();
+  for (int i = 0; i < 4 && s->selected() != table; ++i) {
+    turnToAbyss(*s);  // One table on.
+    step();
+  }
+  CHECK(s->selected() == table);
+  press(*s, "PLAY ");
+  (void)settle(*s);
+  if (!s->playing()) {
+    back();  // The first game by touch opens with the touch guide.
+  }
+  CHECK(s->playing());
+  back();
+  const auto paused = [&] { return !s->playing() && control(*s, "RESUME GAME") >= 0; };
+  CHECK(paused());
+  for (const char* label : {"SOUND EFFECTS", "MUSIC"}) {
+    for (int twice = 0; twice < 2; ++twice) {
+      press(*s, label);
+      step();
+      CHECK(paused());
+    }
+  }
+  for (const char* label : {"HOW TO PLAY", "SCORES AND ABOUT"}) {
+    press(*s, label);
+    step();
+    CHECK(!s->playing() && !s->controls().empty() && !paused());
+    back();
+    CHECK(paused());
+  }
+  press(*s, "SETTINGS");
+  step();
+  switches();
+  press(*s, "BACK");
+  step();
+  CHECK(paused());
+  press(*s, "RESUME GAME");
+  step();
+  CHECK(s->playing());
+
+  // NEW GAME and MAIN MENU ask first, and do it at the second press.
+  back();
+  press(*s, "NEW GAME");
+  step();
+  CHECK(paused());
+  press(*s, control(*s, "PRESS AGAIN TO CONFIRM") >= 0 ? "PRESS AGAIN TO CONFIRM"
+                                                        : "TAP AGAIN TO CONFIRM");
+  step();
+  CHECK(s->playing());
+  back();
+  press(*s, "MAIN MENU");
+  step();
+  CHECK(paused());
+  press(*s, "CONFIRM EXIT");
+  step();
+  CHECK(!s->playing() && control(*s, "SETTINGS") >= 0);
+  fs::remove_all(data);
+}
+
 void testFinishedTableGame(const Screen& on) {
   const fs::path data = fs::current_path() / "data";
   fs::remove_all(data);
@@ -482,6 +599,14 @@ void testInitials(const Screen& on) {
   key(*s, SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
   key(*s, SDLK_DOWN, SDL_SCANCODE_DOWN);  // The second: N to M.
   CHECK(control(*s, "INITIAL 2: M") >= 0 && control(*s, "INITIAL 3: B") >= 0);
+  // Every arrow leaves the initials up.
+  for (int letter = 1; letter <= 3; ++letter) {
+    for (const char* way : {" UP", " DOWN"}) {
+      press(*s, "LETTER " + std::to_string(letter) + way);
+      frame(*s);
+      CHECK(!s->playing() && control(*s, "INITIAL 1") >= 0);
+    }
+  }
   press(*s, "LETTER 1 DOWN");  // M to L.
   press(*s, "LETTER 3 UP");    // B to C.
   CHECK(control(*s, "INITIAL 1: L") >= 0);
@@ -646,6 +771,10 @@ int main() {
     testQuitDuringTheLastCount(on);
   testFinishedTableGame(on);
   testInitials(on);
+    for (const char* table : {"abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"}) {
+      testEverySettingAndPauseButton(on, pinball::screen::Idiom::Desktop, table);
+      testEverySettingAndPauseButton(on, pinball::screen::Idiom::Touch, table);
+    }
     testCurtainGoesOnPastDamage(on);
     testNarrowBay();
     testLoadError(on);
