@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -21,8 +22,19 @@ namespace pinball::pack {
 [[nodiscard]] std::string stemProblem(const TableSpec& spec,
                                       const std::map<std::string, Clip>& clips);
 
+// The press behind a flipper's sound.
+struct FlipPress {
+  float strength = 0.88F;
+  bool pending = false;  // Not yet measured: its sound waits for it.
+};
+
 class SoundBoard {
  public:
+  // The two sides' presses, before step() and before playWaiting().
+  void setPresses(FlipPress left, FlipPress right) noexcept { presses_ = {left, right}; }
+  // Plays the flipper sounds whose presses are no longer pending.
+  void playWaiting();
+  void dropWaiting() noexcept { waiting_.clear(); }
   // The clips are by file name; both must outlive the board or be let go by
   // unload(), which has to come between one table and the next.
   void load(const TableSpec& spec, const std::map<std::string, Clip>& clips) noexcept;
@@ -66,7 +78,13 @@ class SoundBoard {
   // A sound that several names share is heard once in a step.
   [[nodiscard]] bool heard(const SoundFile& sound) const noexcept;
   void effect(const SoundFile& sound, float speed, float x, float rate = 1.0F,
-              float gain = 1.0F);
+              float gain = 1.0F, float press = 0.88F);
+  // A flipper sound waiting for its press to be measured.
+  struct Waiting {
+    const SoundFile* sound;
+    bool right;
+    float x;
+  };
   // A cue of this step's that a light show sounds in its stead: the cue's own
   // entry (null: none), how hard it was and where.
   struct Replaced {
@@ -85,6 +103,8 @@ class SoundBoard {
   std::map<std::string, std::uint64_t> spoken_;  // When each line was last said.
   std::vector<const std::string*> played_;       // This step's, by file.
   std::vector<Replaced> replaced_;
+  std::array<FlipPress, 2> presses_{};
+  std::vector<Waiting> waiting_;
   std::uint32_t seed_ = 0x2545F491U;
   ClipMixer mixer_;
 };

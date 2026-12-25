@@ -65,6 +65,7 @@ void SoundBoard::forget() noexcept {
   last_.clear();
   spoken_.clear();
   played_.clear();
+  waiting_.clear();
 }
 
 bool SoundBoard::hasEffects() const noexcept {
@@ -137,14 +138,15 @@ bool SoundBoard::heard(const SoundFile& sound) const noexcept {
   });
 }
 
-void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate, float gain) {
+void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate, float gain,
+                        float press) {
   if (heard(sound)) {
     return;
   }
   played_.push_back(&sound.file);
   Play how;
   how.gain = sound.gain;
-  if (speed >= 0.0F && sound.gainByStrength.set) {
+  if (!sound.byPress && speed >= 0.0F && sound.gainByStrength.set) {
     how.gain = sound.gainByStrength.at(speed / spec_->plungerMaxSpeed);
   }
   how.gain *= spec_->mix.sfxGain * gain;
@@ -157,7 +159,28 @@ void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate
   // The last band the speed reaches; with no speed, the hardest.
   const std::vector<std::string>* takes = &sound.takes;
   float band = 1.0F;
-  if (!sound.bands.empty()) {
+  if (sound.byPress && !sound.bands.empty()) {
+    // The band of the press, never another's takes; loudness and pitch climb
+    // through it.
+    std::size_t i = 0;
+    while (i + 1 < sound.bands.size() && press >= sound.bands[i + 1].atLeast) {
+      ++i;
+    }
+    const SoundBand& b = sound.bands[i];
+    // A band ends a hundredth short of the next one's start.
+    const float to = i + 1 < sound.bands.size() ? sound.bands[i + 1].atLeast - 0.01F : 1.0F;
+    const float part = to > b.atLeast
+                           ? std::clamp((press - b.atLeast) / (to - b.atLeast), 0.0F, 1.0F)
+                           : 1.0F;
+    takes = &b.takes;
+    band = b.gain;
+    if (b.gainRange.set) {
+      how.gain = b.gainRange.at(part) * spec_->mix.sfxGain * gain;
+    }
+    if (b.pitchRange.set) {
+      how.rate *= b.pitchRange.at(part);
+    }
+  } else if (!sound.bands.empty()) {
     const SoundBand* chosen = &sound.bands.back();
     if (speed >= 0.0F) {
       chosen = &sound.bands.front();
@@ -272,7 +295,19 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
     if (sound == nullptr) {
       continue;
     }
-    effect(*sound, at.speed, at.x, at.rate, at.gain);
+    float press = presses_[0].strength;
+    if (sound->byPress) {
+      const int element = spec_->findElement(game.soundElement(k));
+      const bool right =
+          element >= 0 && spec_->elements[static_cast<std::size_t>(element)].rightSide;
+      press = presses_[right].strength;
+      if (presses_[right].pending) {
+        waiting_.push_back({sound, right, at.x});
+        played_.push_back(&sound->file);  // No moment sounds it meanwhile.
+        continue;
+      }
+    }
+    effect(*sound, at.speed, at.x, at.rate, at.gain, press);
     if (tied >= 0 && tied < 64) {
       made |= std::uint64_t{1} << static_cast<unsigned>(tied);
     }
@@ -291,6 +326,20 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
   if (spoken != nullptr) {
     line(*spoken);
   }
+}
+
+void SoundBoard::playWaiting() {
+  if (spec_ == nullptr) {
+    return;
+  }
+  played_.clear();
+  std::erase_if(waiting_, [this](const Waiting& w) {
+    if (presses_[w.right].pending) {
+      return false;
+    }
+    effect(*w.sound, -1.0F, w.x, 1.0F, 1.0F, presses_[w.right].strength);
+    return true;
+  });
 }
 
 void SoundBoard::showSound(int sound, float x) {

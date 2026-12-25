@@ -246,6 +246,10 @@ struct SoundBand {
   float atLeast = 0.0F;
   float gain = 1.0F;
   std::vector<std::string> takes;
+  // Of a sound banded by press strength: from the band's start to its end.
+  // Unset: the sound's own gain, at its own rate.
+  SpeedCurve gainRange{};
+  SpeedCurve pitchRange{};
 };
 
 // A second sound that goes with an effect.
@@ -298,6 +302,9 @@ struct SoundFile {
   SpeedCurve gainByStrength{};
   SpeedCurve gainBySpeed{};  // Loops.
   SpeedCurve pitchBySpeed{};
+  // "strengthInput": "pressStrength01": the bands' "from" is how hard the
+  // flipper was pressed, 0 to 1, and not the ball's speed.
+  bool byPress = false;
   float pitchJitter = 0.0F;
   float pan = 0.0F;
   bool panByElement = false;

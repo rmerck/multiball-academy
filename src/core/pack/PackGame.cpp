@@ -847,6 +847,7 @@ std::optional<Ball> PackGame::ballAt(std::size_t slot) const {
 
 void PackGame::step(const InputState& input) {
   sounds_.clear();
+  flipperHit_ = -1.0F;
   cuesAt_.clear();
   cueElement_.clear();
   cueMoment_.clear();
@@ -2036,6 +2037,9 @@ void PackGame::readContacts() {
       const Element& e = spec_.elements[index];
       Part& part = parts_[index];
       if (e.kind == Element::Kind::Flipper) {
+        // The step is solved: this is the speed it leaves with.
+        flipperHit_ = std::max(flipperHit_,
+                               lengthOf(b2Body_GetLinearVelocity(slot->body)) * unitsPerMetre_);
         if (script_ && script_->hearsTouches() && !tilted_) {
           fire("touch:" + e.id);
         }

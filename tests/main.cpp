@@ -33,6 +33,7 @@ void runSuites() {
   testPlunger();
   testPolygon();
   testPngHeader();
+  testPress();
   testRuleFuzz();
   testRules();
   testSaveGame();

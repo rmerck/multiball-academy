@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -109,6 +110,9 @@ struct AppOptions {
   // Given, every haptic the game plays goes here instead of to the device.
   // For tests, which check that each event of the table reaches it.
   std::function<void(Haptic)> hapticHook;
+  // As hapticHook, for the vibrations shaped by how hard a flipper was
+  // pressed, and the others like them.
+  std::function<void(const HapticPulse&)> pulseHook;
   // For tests: the clock, in milliseconds, that the game's own guards and
   // repeats go by: the initials prompt's guard, a held arrow's repeat, the
   // cursor's blink, the haptics' rate and the TEST HAPTICS run. A test
@@ -379,6 +383,8 @@ class App {
   void playHaptics(SoundSet sounds);
   // The TEST HAPTICS button's run, one kind at a time as each falls due.
   void stepHapticTest();
+  // A table's flippers, the ball on them and its rising obstacles, felt.
+  void playPulses(const PackShell::Cues& cues);
   // One haptic to the device, or to the test's hook.
   void playHaptic(Haptic kind);
   // At the title, after a game, now and then: the system's review prompt.
@@ -639,6 +645,8 @@ class App {
   // Whether the device has haptics.
   bool hapticsAvailable_ = false;
   HapticGate hapticGate_;
+  // When each pulse may next play: the two flippers, the ball, the riser.
+  std::array<std::uint64_t, 4> nextPulseMs_{};
   // The TEST HAPTICS run, on nowMs() like the rate limit.
   HapticTest hapticTest_;
   unsigned hapticsPlayed_ = 0;

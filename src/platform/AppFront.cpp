@@ -443,6 +443,36 @@ void App::playHaptics(SoundSet sounds) {
   }
 }
 
+void App::playPulses(const PackShell::Cues& cues) {
+  if (!hapticsAvailable_ || !settings_.haptics || options_.frameLimit) {
+    return;
+  }
+  const std::uint64_t now = nowMs();
+  const auto play = [this, now](std::uint64_t& next, std::uint64_t least, const HapticPulse& pulse) {
+    if (now < next) {
+      return;
+    }
+    next = now + least;
+    if (options_.pulseHook) {
+      options_.pulseHook(pulse);
+    } else {
+      ios::hapticPulse(pulse);
+    }
+    ++hapticsPlayed_;
+  };
+  for (std::size_t side = 0; side < cues.flipped.size(); ++side) {
+    if (cues.flipped[side] >= 0.0F) {
+      play(nextPulseMs_[side], kFlipPulseMs, flipPulse(cues.flipped[side]));
+    }
+  }
+  if (cues.ballHit >= 0.0F) {
+    play(nextPulseMs_[2], kBallHitMs, ballHitPulse(cues.ballHit));
+  }
+  if (cues.riserHit) {
+    play(nextPulseMs_[3], kRiserMs, kRiserPulse);
+  }
+}
+
 void App::stepHapticTest() {
   if (!hapticsAvailable_ || !settings_.haptics) {
     // Switched off part way: the rest of the run is dropped.

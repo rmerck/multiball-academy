@@ -10,7 +10,7 @@
      any window size), UIApplicationSceneManifest (SDL supplies the scene in
      code), UIBackgroundModes, UIFileSharingEnabled,
      LSSupportsOpeningDocumentsInPlace, the game controller keys and every
-     usage description: the game asks for no permission.
+     usage description but motion's: the game asks for no permission.
      tools/ios/check_bundle.sh holds the built application to this. -->
 <plist version="1.0">
 <dict>
@@ -74,6 +74,12 @@
 	<!-- A mouse or trackpad arrives as itself, not as touches. -->
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- A tap on the screen jolts the device a little; how much says how hard
+	     the flipper is struck (src/core/Press.hpp). Device motion asks the
+	     player for no permission; Apple's Core Motion pages require this text
+	     all the same. -->
+	<key>NSMotionUsageDescription</key>
+	<string>Motion is used to feel how hard you tap, so the flippers strike softer or harder. It is not stored or sent anywhere.</string>
 	<!-- The only cryptography is SHA-256, to check the game's own files. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

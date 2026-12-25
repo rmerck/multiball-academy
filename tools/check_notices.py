@@ -8,16 +8,15 @@ Usage: check_notices.py <Notices.hpp> game:<LICENSE> <THIRD_PARTY_NOTICES.md>
 The notices are paragraphs, one per line feed pair, in sections that each
 begin with a heading paragraph, in this order and each once:
 
-  game      MULTIBALL ACADEMY: <copyright>. Licensed under the <title>.
+  game      MULTIBALL ACADEMY: <copyright>.
   box2d     BOX2D: MIT LICENSE
   sdl       SDL (SIMPLE DIRECTMEDIA LAYER): ZLIB LICENSE
   yuv2rgb   YUV2RGB (PART OF SDL): BSD 3-CLAUSE LICENSE
 
-The game's section is built from LICENSE, whose terms are not shown in
-full: its heading carries each "Required Notice:" copyright (less the
-address in brackets) and the licence's title (its first "# " heading), and
-the only other paragraph is the address of the terms (the first
-<https://...> line). Nothing else may be in it.
+The game's section is its copyright alone, built from LICENSE: the heading
+carries each "Required Notice:" copyright (less the address in brackets)
+above the licence's title (its first "# " heading). The licence itself is not
+named on the screen, and nothing else may be in the section.
 
 Each library section, less its heading, must say exactly what the matching
 "```text" block of THIRD_PARTY_NOTICES.md says, white space aside: the
@@ -66,12 +65,11 @@ def notice_paragraphs(header):
 
 
 def game_notice(path):
-    """The game's heading and address, as LICENSE gives them."""
+    """The game's heading, as LICENSE gives it."""
     text = open(path, encoding="utf-8").read()
     title = re.search(r"^# (.+?)\s*$", text, re.M)
-    address = re.search(r"^<(https://[^>\s]+)>\s*$", text, re.M)
-    if not title or not address:
-        problem("no licence title or address in %s" % path)
+    if not title:
+        problem("no licence title in %s" % path)
         return None
     copyrights = []
     for line in text[:title.start()].splitlines():
@@ -83,8 +81,7 @@ def game_notice(path):
     if not copyrights:
         problem("no Required Notice line above the licence in %s" % path)
         return None
-    heading = GAME_PREFIX + " ".join(copyrights) + " Licensed under the %s." % title.group(1)
-    return [squeeze(heading), address.group(1)]
+    return [squeeze(GAME_PREFIX + " ".join(copyrights))]
 
 
 def sections_of(paragraphs):

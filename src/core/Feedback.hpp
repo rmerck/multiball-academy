@@ -74,6 +74,18 @@ struct HapticPulse {
   [[nodiscard]] constexpr bool continuous() const noexcept { return durationSeconds > 0.0F; }
 };
 
+// The vibration of a flipper pressed this hard (0 to 1): three tiers, each
+// climbing through its range.
+[[nodiscard]] HapticPulse flipPulse(float strength) noexcept;
+// Of a ball meeting a flipper, by the speed it leaves with (table units a
+// second).
+[[nodiscard]] HapticPulse ballHitPulse(float speed) noexcept;
+// Of a ball striking a rising obstacle.
+inline constexpr HapticPulse kRiserPulse{0.0F, 0.88F, 0.72F, 0.036F};
+inline constexpr std::uint64_t kFlipPulseMs = 20;  // A side's least interval.
+inline constexpr std::uint64_t kBallHitMs = 25;
+inline constexpr std::uint64_t kRiserMs = 60;
+
 // What each kind feels like. Strong enough to be felt through a phone held
 // in two hands over the sound of the game: a flipper is a firm tick, a hit
 // a sharper knock, a drain a heavy buzz of a quarter second, a jackpot a

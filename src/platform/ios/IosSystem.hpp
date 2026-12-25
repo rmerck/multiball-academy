@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "core/Feedback.hpp"
+#include "core/Press.hpp"
 #include "core/ScreenLayout.hpp"
 
 struct SDL_Window;
@@ -69,6 +70,14 @@ bool hapticsAvailable() noexcept;
 // Haptics. Does nothing where there are none. Main thread (another hands
 // it there). The caller limits the rate (HapticGate).
 void haptic(Haptic kind) noexcept;
+// One vibration of the game's own shaping (core/Feedback.hpp), as haptic().
+void hapticPulse(const HapticPulse& pulse) noexcept;
+// Starts (on) or stops the device's motion sensor. True while it is running:
+// false where the device has none. Main thread.
+bool setMotion(bool on) noexcept;
+// Moves the readings that have come since the last call, oldest first, into
+// out, and returns how many. Their times are SDL_GetTicksNS's.
+std::size_t takeMotion(std::span<press::MotionSample> out) noexcept;
 // Asks the system to show its store review prompt, which it may or may not
 // do (it limits how often). The game never draws one of its own.
 void requestReview() noexcept;
@@ -86,6 +95,9 @@ inline unsigned audioRouteChanges() noexcept { return 0; }
 inline void attachWindow(SDL_Window* /*window*/) noexcept {}
 inline bool hapticsAvailable() noexcept { return false; }
 inline void haptic(Haptic /*kind*/) noexcept {}
+inline void hapticPulse(const HapticPulse& /*pulse*/) noexcept {}
+inline bool setMotion(bool /*on*/) noexcept { return false; }
+inline std::size_t takeMotion(std::span<press::MotionSample> /*out*/) noexcept { return 0; }
 inline void requestReview() noexcept {}
 [[nodiscard]] inline bool setAccessibilityElements(
     std::span<const AccessibleElement> /*elements*/, std::uint32_t /*eventType*/,
