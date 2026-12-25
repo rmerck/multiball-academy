@@ -47,6 +47,8 @@ struct MenuModel {
   bool music = true;
   bool haptics = true;
   bool hapticsAvailable = false;
+  // An iPad with a keyboard attached: How to Play teaches its keys too.
+  bool hardwareKeyboard = false;
   int volume = 8;
   // The game on the table behind a pause or a game over.
   // The table PLAY on the main page starts, and the saved game CONTINUE
@@ -169,6 +171,8 @@ class Menus {
     screen::Rect frame;
   };
   [[nodiscard]] std::vector<Control> controls() const;
+  // The words of the page on top, as they are written now. For tests.
+  [[nodiscard]] std::vector<std::string> written() const;
   [[nodiscard]] MenuResult activate(int index);
 
   void addAudio(std::span<float> out) noexcept { mixer_.render(out); }

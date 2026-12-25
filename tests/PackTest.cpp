@@ -330,7 +330,7 @@ void packCheckWeakLaunchReturns() {
     CHECK(game.ballSaveLit());
     CHECK(game.lampState(lit) != 0);
   };
-  for (const int held : {1, 2, 4, 6, 1, 1, 1}) {
+  for (const int held : {1, 2, 4, 5, 1, 1, 1}) {
     plunge(game, held);
     CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
     run(game, 0.3);
@@ -654,9 +654,9 @@ void packCheckReducedToySpin() {
     };
     t.wait(0.1);
     const float from = drawn();
-    t.wait(5.0);  // At 6 rpm, half a turn.
+    t.wait(5.0);  // At 5 rpm, 150 degrees.
     const float turned = std::fmod(drawn() - from + 720.0F, 360.0F);
-    CHECK(std::abs(turned - (reduce ? 63.0F : 180.0F)) < 1.0F);
+    CHECK(std::abs(turned - (reduce ? 52.5F : 150.0F)) < 1.0F);
   }
 }
 
@@ -4531,6 +4531,80 @@ void packCheckLedDrainAndBreather() {
   }
 }
 
+// A toy that several shows turn at once goes as fast as the one that matters
+// most says, never their sum (the design's per_toy_parallel_priority), and
+// nothing jumps when they end.
+void packCheckShowToyTurns() {
+  constexpr std::string_view kTurns = R"(
+{"id": "slow", "trigger": "slow", "seconds": 1, "priority": 2,
+ "tracks": [{"toy": "toy", "rpm": [[0, 20], [1, 20]]}]},
+{"id": "fast", "trigger": "fast", "seconds": 1, "priority": 6,
+ "tracks": [{"toy": "toy", "rpm": [[0, 40], [1, 40]]}]})";
+  pack::TableSpec spec = showSpec(kTurns, R"("aliases": {"toy": ["wheel"]},)");
+  CHECK(spec.shows.size() == 2);
+  if (spec.shows.size() != 2) {
+    return;
+  }
+  const auto sprite = static_cast<std::size_t>(spec.findSprite("wheel"));
+  pack::PackGame game(std::move(spec));
+  pack::PackShows shows;
+  // Degrees in one step, once the moments named have set their shows going.
+  const auto turned = [&](std::initializer_list<const char*> at) {
+    for (const char* moment : at) {
+      stepShows(game, shows, moment);
+    }
+    const float was = shows.spriteSpin(sprite);
+    stepShows(game, shows);
+    return std::remainder(shows.spriteSpin(sprite) - was, 360.0F);
+  };
+  const float degrees = 6.0F * static_cast<float>(pack::PackGame::kStepSeconds);
+  CHECK(std::fabs(turned({"slow"}) - 20.0F * degrees) < 0.001F);
+  // Both running: the one that matters more, whichever began last.
+  CHECK(std::fabs(turned({"fast"}) - 40.0F * degrees) < 0.001F);
+  CHECK(std::fabs(turned({"slow"}) - 40.0F * degrees) < 0.001F);
+  for (int i = 0; i < 300; ++i) {
+    stepShows(game, shows);
+  }
+  const float rest = shows.spriteSpin(sprite);
+  stepShows(game, shows);
+  CHECK(shows.spriteSpin(sprite) == rest);
+}
+
+// What a table says of its design's rules is there for its script, by name.
+void packCheckDesignRules() {
+  const pack::TableSpec spec = showSpec("", R"("designRules": {"skill": {"tiers": [{"points": 5,
+    "lit": true, "word": "SOFT"}, {"points": 9}]}, "group:a": 2},)");
+  const pack::PackGame game(spec);
+  CHECK(game.rule("skill.tiers.0.points").number() == 5.0);
+  CHECK(game.rule("skill.tiers.1.points").number() == 9.0);
+  CHECK(game.rule("skill.tiers.0.lit").boolean());
+  CHECK(game.rule("skill.tiers.0.word").string() == "SOFT");
+  CHECK(game.rule("skill.tiers").items().size() == 2);
+  CHECK(game.rule("group:a").number() == 2.0);
+  for (const char* gone : {"skill.tiers.2.points", "skill.tiers.x", "skill.tiers.0.gone",
+                           "gone.gone", "group:a.gone"}) {
+    CHECK(game.rule(gone).isNull());
+    CHECK(game.rule(gone).number(7.0) == 7.0);
+  }
+  // As shipped, and a phone bar's weights with them.
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+  std::string error;
+  auto shipped = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+  CHECK(shipped.has_value());
+  if (!shipped) {
+    return;
+  }
+  const auto& weights = shipped->presentation.policy.board.letters.stripWeights;
+  CHECK(weights[0].smallFill == 0.68F && weights[0].peak == 1.0F);
+  CHECK(weights[1].wideFill == 0.72F && weights[1].halo == 0.6F);
+  CHECK(weights[2].wideFill == 0.86F && weights[2].smallFill == 0.80F);
+  CHECK(weights[2].frame == 2.6F && weights[2].peak == 1.2F);
+  const pack::PackGame abyss(std::move(*shipped));
+  CHECK(abyss.rule("multiballPacing.ferrisPodsForMultiball").number() == 3.0);
+  CHECK(abyss.rule("multiballLampFocus.nonTargetDotScale").number() == 0.65);
+  CHECK(abyss.rule("skillShot.tiers.soft.points").number() == 500000.0);
+}
+
 // The table's push: one at a time, half a second apart at the least, a
 // stronger one raising the one under way.
 void packCheckShowKick() {
@@ -4955,6 +5029,8 @@ void testPack() {
   packCheckLedBallEndKept();
   packCheckLedDrainAndBreather();
   packCheckShowKick();
+  packCheckDesignRules();
+  packCheckShowToyTurns();
   packCheckLedBallEnd();
   packCheckFlashLimits();
   packCheckArrowHalo();

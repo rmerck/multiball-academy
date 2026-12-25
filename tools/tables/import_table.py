@@ -239,6 +239,9 @@ class Builder:
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
             **({"mix": audio["mix"]} if "mix" in audio else {}),
             "sounds": sounds, "rules": [],
+            # What the design says of the rules, as written: the table's script
+            # asks it (PackGame::rule).
+            **({"designRules": d["rules"]} if "rules" in d else {}),
             **self.shows(),
         }
 
@@ -370,6 +373,15 @@ class Builder:
                         self.aliases[toy["id"] + "." + name] = [ident]
             if every:
                 self.aliases[toy["id"]] = every
+            # A show's rpm turns what goes round of the toy: its layers on a
+            # pivot that neither open nor close.
+            turning = [SPRITE_NAMES.get(layer["sheet"], layer["sheet"])
+                       for layer in (toy.get("layers") or {}).values()
+                       if "pivot" in layer and not {"open", "closed"} & set(layer["placement"])]
+            for show in out["shows"]:
+                for track in show.get("tracks", []):
+                    if track.get("toy") == toy["id"] and "rpm" in track and len(turning) == 1:
+                        track["toy"] = turning[0]
         for riser in d.get("risingObstacles", []):
             self.aliases[riser["id"]] = [f"{riser['id']}_{name}" for name in riser["layers"]]
         out["aliases"] = {k: v for k, v in self.aliases.items() if k not in ids}

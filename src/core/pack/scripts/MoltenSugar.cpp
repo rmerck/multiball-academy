@@ -1317,6 +1317,7 @@ void MoltenSugar::mechanisms(PackGame& game) {
     tell(game, post ? "post_up" : "post_down");
   }
   game.setDown(kPost, !post);
+  game.spinSprite("toy_peppermint_gear", game.multiball() ? 36.0F : 9.0F);
   const bool open = !game.tilted() && (now < divertUntil_ || primed());
   if (open != diverterOpen_) {
     diverterOpen_ = open;

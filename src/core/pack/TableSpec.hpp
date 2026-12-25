@@ -10,6 +10,7 @@
 
 #include "core/Vec2.hpp"
 #include "core/pack/ClipMixer.hpp"
+#include "core/pack/Json.hpp"
 #include "core/pack/ShowSpec.hpp"
 
 // A table read from a file: its own size, ball, geometry, art, lamps,
@@ -307,6 +308,9 @@ struct TableSpec {
   std::vector<Sprite> sprites;
   std::vector<Lamp> lamps;
   std::vector<Rule> rules;
+  // The design's "rules", as its layout has them, for the script to ask
+  // (PackGame::rule). The engine reads nothing of it.
+  Json designRules;
   std::vector<SoundFile> sounds;
   SoundMix mix{};
 

@@ -484,7 +484,7 @@ void AbyssCarnival::archive(Archive& a) {
 void AbyssCarnival::start(PackGame& game) {
   game.playMusic("main");
   music_ = "main";
-  game.spinSprite("ferris_wheel", 6.0F);
+  game.spinSprite("ferris_wheel", 5.0F);
 }
 
 // Raising one already up starts its time again and keeps its count of hits.
@@ -1368,7 +1368,7 @@ void AbyssCarnival::step(PackGame& game) {
   game.showFrame("kickback_left", now < kickFired_ ? 5 : -1);
   game.showFrame("octopus", showdown_ || wizard_ || now < octopusUntil_ ? 1 : -1);
   const bool fast = ferrisBall_ || running(game, Frenzy);
-  game.spinSprite("ferris_wheel", fast ? 26.0F : 6.0F);
+  game.spinSprite("ferris_wheel", fast ? 9.0F : 5.0F);
   if (fast && game.isDown("diverter_ferris")) {
     tell(game, "diverter:open");
     game.playSound("diverter_ferris");

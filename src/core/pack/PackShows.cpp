@@ -567,6 +567,7 @@ void PackShows::observe(const PackGame& game) {
     }
     s.angle.reset();
     s.share = 1.0F;
+    s.more = 0.0F;
   }
   fxCount_ = popupCount_ = soundCount_ = 0;
   largeCount_ = 0;
@@ -602,6 +603,9 @@ void PackShows::observe(const PackGame& game) {
   // by taking back the rest of each step's turn.
   for (std::size_t i = 0; i < sprites_.size(); ++i) {
     SpriteOverride& s = sprites_[i];
+    // Turned on from where it is, so that nothing jumps when the show ends.
+    s.spin = std::fmod(
+        s.spin + s.more * 6.0F * static_cast<float>(PackGame::kStepSeconds), 360.0F);
     const float turned = game.spriteTurned(i);
     if (reduceMotion_) {
       const float by = std::remainder(turned - s.turned, 360.0F);
@@ -807,11 +811,9 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
             out.angle = valueAt(t.angle, now, t.ease);
           }
           if (!t.rpm.empty() && !reduceMotion_) {
-            // In place of the sprite's own spin, so that nothing jumps when
-            // the show ends.
-            const float more = valueAt(t.rpm, now, t.ease) - game.spriteRpm(s.sprite);
-            out.spin = std::fmod(
-                out.spin + more * 6.0F * static_cast<float>(PackGame::kStepSeconds), 360.0F);
+            // In place of the sprite's own spin, and of what a show that
+            // matters less asks for: they do not add up.
+            out.more = valueAt(t.rpm, now, t.ease) - game.spriteRpm(s.sprite);
           }
         }
         break;

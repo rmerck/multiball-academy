@@ -149,6 +149,8 @@ Modes, countdowns, combo windows and the like are beyond the list above. A table
 
 A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's rules are tested on a table of the test's own, and a whole game is played on the built one (tests/VoltageTest.cpp). It saves only the fields its design lists, and works out the rest from the balls in play when a game is loaded.
 
+The converter also copies the design's `layout.json["rules"]` into `table.json` as `designRules`, as written. The engine reads nothing of it; a script asks by name, the names joined with dots and a list's entries by number: `game.rule("multiballPacing.ferrisPodsForMultiball").number(3)`. `PackGame::rule` gives a null value where the table says nothing, so `number(fallback)`, `boolean()` and `string()` give their fallback and `items()` and `members()` are empty.
+
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
 
 A script that needs to know which flipper made a shot says so (`hearsTouches`), and then hears `touch:<flipper id>` as a ball meets one. No other table gets the event.

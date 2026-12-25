@@ -207,6 +207,8 @@ void PackShell::stepMenus(double seconds, bool reduceMotion) {
   }
   menus_->punch(screen_ == Screen::Loading ? motion_.view().punch : 0.0F);
   menus_->actuate(motion_.active() ? motion_.view().ring : -1.0F);
+  // Asked each time: a keyboard comes and goes.
+  menus_->model().hardwareKeyboard = SDL_IsTablet() && SDL_HasKeyboard();
   menus_->update(seconds, reduceMotion, surface());
   menus_->loading(screen_ == Screen::Loading && motion_.view().label > 0.0F);
 }

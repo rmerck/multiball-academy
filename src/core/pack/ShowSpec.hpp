@@ -171,6 +171,20 @@ struct LetterRules {
   float stripWideFill = 0.78F;
   float stripSmallFill = 0.74F;
   float stripLeastCap = 10.0F;
+  // How heavy a message stands on a phone's bar, by its board mode
+  // (phoneStripMessageFrameSpec.tierEmphasis): a small one, a banner and a
+  // takeover. Where the design says nothing, the bar's own measures above.
+  struct Weight {
+    float wideFill = 0.78F;  // The letters' share of a bay's inner height.
+    float smallFill = 0.74F;
+    float frame = 1.8F;  // Points.
+    float frameAlpha = 1.0F;
+    float glow = 1.2F;
+    float glowAlpha = 0.35F;
+    float halo = -1.0F;  // Round the letters; below 0: as any line's.
+    float peak = -1.0F;  // A zoom slam's size at first; below 0: the show's.
+  };
+  std::array<Weight, 3> stripWeights{};
   // The cabinet's windows at rest (cabinetWindowsAtRest): dark glass with
   // faint scanlines.
   bool rest = true;

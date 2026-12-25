@@ -3,6 +3,7 @@
 #include <box2d/box2d.h>
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <stdexcept>
 #include <utility>
@@ -127,6 +128,27 @@ PackGame::PackGame(TableSpec spec) : spec_(std::move(spec)) {
   looks_.assign(spec_.sprites.size(), {});
   build();
   newGame();
+}
+
+const Json& PackGame::rule(std::string_view path) const noexcept {
+  const Json* at = &spec_.designRules;
+  while (!path.empty()) {
+    const std::size_t dot = path.find('.');
+    const std::string_view name = path.substr(0, dot);
+    path.remove_prefix(dot == std::string_view::npos ? path.size() : dot + 1);
+    if (!at->isArray()) {
+      at = &(*at)[name];
+      continue;
+    }
+    std::size_t index = 0;
+    const auto [end, failed] = std::from_chars(name.data(), name.data() + name.size(), index);
+    if (failed != std::errc() || end != name.data() + name.size() || index >= at->items().size()) {
+      static const Json kNone;
+      return kNone;
+    }
+    at = &at->items()[index];
+  }
+  return *at;
 }
 
 PackGame::~PackGame() {

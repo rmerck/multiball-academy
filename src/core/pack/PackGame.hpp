@@ -202,6 +202,14 @@ class PackGame {
     return static_cast<double>(steps_) * kStepSeconds;
   }
 
+  // What the design's rules say, by the names of its layout.json "rules" joined
+  // with dots, a list's entries by number:
+  //   rule("multiballPacing.ferrisPodsForMultiball").number(3)
+  //   rule("modeStepPoints.abyss_dive").number()
+  // A null value where the table says nothing, so that number(), boolean() and
+  // string() give their fallback and items() and members() are empty.
+  [[nodiscard]] const Json& rule(std::string_view path) const noexcept;
+
   // What rules written in code may do. Names that are not on the table do
   // nothing.
   void addScore(std::uint64_t points) { award(points); }

@@ -41,6 +41,8 @@
 #include "platform/About.hpp"
 #include "platform/App.hpp"
 #include "platform/AudioOutput.hpp"
+#include "platform/Assets.hpp"
+#include "platform/Menus.hpp"
 #include "platform/SaveStore.hpp"
 #include "platform/ios/IosSystem.hpp"
 
@@ -1001,6 +1003,55 @@ void testSystemSwipeAndAbandonedLaunch() {
   CHECK(frames(*app, 120));
   CHECK(!app->status().input.plunger);
   CHECK(app->status().touch.centreRole == Centre::Launch);
+}
+
+// How to Play on an iPad with a keyboard attached (ui.json
+// howToPlayPolicy.ipadExternalKeyboardRule): the pages written for the keys,
+// the touch guide's button still on page 1, and the keys below the others. An
+// iPhone keeps its touch pages.
+void testHowToWithAKeyboard() {
+  const pinball::AssetLoader assets = pinball::AssetLoader::fromExecutableLocation();
+  const auto pages = [&assets](float width, float height, bool keyboard) {
+    std::vector<std::vector<std::string>> out;
+    const auto menus = pinball::Menus::create(assets, pinball::screen::Idiom::Touch,
+                                              {width, height, 0, 0, 0, 0});
+    CHECK(menus != nullptr);
+    if (!menus) {
+      return out;
+    }
+    menus->model().tables = {{.id = "abyss_carnival"}};
+    menus->model().hardwareKeyboard = keyboard;
+    menus->show("how_to_play");
+    for (int page = 0; page < 5; ++page) {
+      out.push_back(menus->written());
+      const std::vector<pinball::Menus::Control> controls = menus->controls();
+      for (std::size_t i = 0; i < controls.size(); ++i) {
+        if (controls[i].label.starts_with("NEXT")) {
+          (void)menus->activate(static_cast<int>(i));
+          break;
+        }
+      }
+    }
+    return out;
+  };
+  const auto says = [](const std::vector<std::string>& page, std::string_view words) {
+    return std::ranges::any_of(page, [words](const std::string& line) {
+      return line.find(words) != std::string::npos;
+    });
+  };
+  const auto touch = pages(834.0F, 1194.0F, false);
+  const auto keys = pages(834.0F, 1194.0F, true);
+  const auto phone = pages(393.0F, 852.0F, true);
+  CHECK(touch.size() == 5 && keys.size() == 5 && phone.size() == 5);
+  if (touch.size() != 5 || keys.size() != 5 || phone.size() != 5) {
+    return;
+  }
+  CHECK(says(touch[0], "HOLD SIDES TO FLIP") && !says(touch[0], "[Z]"));
+  CHECK(says(keys[0], "FLIP: Z, /") && !says(keys[0], "HOLD SIDES TO FLIP"));
+  CHECK(says(phone[0], "HOLD SIDES TO FLIP") && !says(phone[0], "FLIP: Z, /"));
+  CHECK(!says(touch[1], "SHIFT FLIP") && !says(keys[0], "SHIFT FLIP"));
+  CHECK(says(keys[1], "[Z][/] SHIFT FLIP") && says(keys[4], "[Z][/] SHIFT FLIP"));
+  CHECK(!says(phone[1], "SHIFT FLIP"));
 }
 
 void testTouchPlayAndMenus() {
@@ -2664,6 +2715,7 @@ void runAll() {
   testSystemCornerTouches();
   testSystemSwipeAndAbandonedLaunch();
   testTouchPlayAndMenus();
+  testHowToWithAKeyboard();
   testTouchInitials();
   testWindowChanges();
   testTimedRun();

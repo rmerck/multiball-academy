@@ -186,6 +186,8 @@ class PackShows {
     float held = 0.0F;  // The last angle a show held it at,
     int released = -1;  // and the steps since it let go.
     float spin = 0.0F;
+    float more = 0.0F;    // What the show that matters most turns it by, in
+                          // rpm over its own.
     float turned = 0.0F;  // The game's own spin when last seen.
   };
 

@@ -552,7 +552,11 @@ void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y,
     const float tallInFilm = em * film_;
     if (style.halo) {
       blurred(soft.mask[tallInFilm < face::kSmallLine ? 1 : 0].get(), style.glow,
-              (style.takeover ? letters_.takeoverHalo : letters_.halo) * alpha, 0.0F, 0.0F);
+              (style.haloAlpha >= 0.0F ? style.haloAlpha
+               : style.takeover        ? letters_.takeoverHalo
+                                       : letters_.halo) *
+                  alpha,
+              0.0F, 0.0F);
     }
     const float edge =
         std::clamp(em * letters_.edgeShare, letters_.edgeLeast,
@@ -988,7 +992,8 @@ void fillRounded(SDL_Renderer* renderer, const screen::Rect& r, float radius) no
 // A lit window: dark glass with faint scanlines, and a rim in the callout's
 // colour. Nothing bright is put behind the letters.
 void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules& rules,
-           pack::Tone rim, float alpha, float glow, float radius, bool slim) noexcept {
+           pack::Tone rim, float alpha, float glow, float radius,
+           const pack::LetterRules::Weight* slim) noexcept {
   const auto level = [alpha](float a) {
     return static_cast<Uint8>(std::clamp(a * alpha, 0.0F, 255.0F));
   };
@@ -1016,10 +1021,10 @@ void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules
              colour);
   };
   // A phone's low bar has a finer one, to leave its letters room.
-  if (slim) {
-    const pack::LetterRules& t = rules.letters;
-    ring(t.stripFrameInset, t.stripFrame, 1.0F);
-    ring(t.stripFrameInset + t.stripFrame, t.stripGlow, t.stripGlowAlpha);
+  if (slim != nullptr) {
+    const float in = rules.letters.stripFrameInset;
+    ring(in, slim->frame, slim->frameAlpha);
+    ring(in + slim->frame, slim->glow, slim->glowAlpha);
     return;
   }
   ring(1.0F, 3.0F, 1.0F);
@@ -1057,8 +1062,19 @@ struct Said {
   float shown = 0.0F;  // its scene's,
   float left = 1.0F;   // and seconds still to go.
   bool covers = false;  // It takes this window.
-  bool slim = false;    // On a phone's bar.
+  // On a phone's bar, how heavy it stands there; null: not on one.
+  const pack::LetterRules::Weight* slim = nullptr;
 };
+
+// The board as this message's words come in: a phone's bar has its own slam.
+template <class Words>
+pack::LedBoard::View entering(const pack::LedBoard::View& board, const Said<Words>& said) noexcept {
+  pack::LedBoard::View out = board;
+  if (said.slim != nullptr && said.slim->peak >= 0.0F) {
+    out.scalePeak = said.slim->peak;
+  }
+  return out;
+}
 
 // A message coming over another: the glass never clears between them, so the
 // score never shows (messageHandoffRule).
@@ -1070,7 +1086,7 @@ void handOver(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen
   constexpr float kStill = 0.14F;  // and both ways with reduce motion.
   const float p = std::clamp(presence(now.board), 0.0F, 1.0F);
   const float age = now.board.age;
-  Look in = lookOf(now.board, r, true);
+  Look in = lookOf(entering(now.board, said), r, true);
   Look out;
   out.clip = in.underClip = r;
   const auto lit = [&](const screen::Rect& clip, const Said<Words>& who) {
@@ -1131,7 +1147,7 @@ void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::
     return;
   }
   const pack::BoardItem& item = *said.item;
-  const Look look = lookOf(now.board, r, true);
+  const Look look = lookOf(entering(now.board, said), r, true);
   if (look.underAlpha > 0.0F && look.underClip.w >= 1.0F) {
     clipTo(renderer, look.underClip);
     under(look.underAlpha, look.underSquash);
@@ -1220,15 +1236,20 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   // The message up, and the one it is coming over, as each window takes them.
   Told said;
   Told from;
+  const pack::LetterRules& letters = now.rules->letters;
+  const auto weight = [&letters](const pack::BoardItem& i) {
+    return &letters.stripWeights[i.mode == pack::BoardMode::Takeover      ? 2U
+                                 : i.mode == pack::BoardMode::StripBanner ? 1U
+                                                                          : 0U];
+  };
   if (item != nullptr) {
     said = {item, &callout(0, *item, true, *now.rules, now.board.age), now.board.age,
-            now.board.shown, now.board.left, false, true};
+            now.board.shown, now.board.left, false, weight(*item)};
   }
   if (const pack::BoardItem* old = now.board.from; old != nullptr) {
     from = {old, &callout(1, *old, true, *now.rules, now.board.fromAge), now.board.fromAge,
-            now.board.fromShown, 0.0F, false, true};
+            now.board.fromShown, 0.0F, false, weight(*old)};
   }
-  const pack::LetterRules& letters = now.rules->letters;
   // The room for words in a bay: inside its frame above and below, and at the
   // sides.
   const auto tall = [&](const screen::Rect& bay) {
@@ -1276,10 +1297,10 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         // The second text of a two-phase takeover has its own colour, and its
         // own time for scrolling.
         const bool second = who.words->second;
-        oneLine(who.words->title.whole, wideText, wideTall * letters.stripWideFill * look.scale,
+        oneLine(who.words->title.whole, wideText, wideTall * who.slim->wideFill * look.scale,
                 wideTall,
                 {&fontOf(second ? now.rules->subtitle : now.rules->title),
-                 second ? face::kSubColour : halo(who.item->tube), true, true},
+                 second ? face::kSubColour : halo(who.item->tube), true, true, who.slim->halo},
                 look.alpha, look.squash, who.age - (second ? who.item->stripHold * 0.5F : 0.0F));
       });
 
@@ -1330,10 +1351,10 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Told& who, const Look& look) {
         if (who.item->replacesScore) {
-          oneLine(who.words->sub.whole, smallText, smallTall * letters.stripSmallFill * look.scale,
+          oneLine(who.words->sub.whole, smallText, smallTall * who.slim->smallFill * look.scale,
                   smallTall, {&fontOf(now.rules->subtitle), face::kSubColour, true,
-                              who.item->mode == pack::BoardMode::Takeover}, look.alpha,
-                  look.squash, who.age);
+                              who.item->mode == pack::BoardMode::Takeover, who.slim->halo},
+                  look.alpha, look.squash, who.age);
           return;
         }
         // The ticker: its title, the score untouched.
@@ -1341,8 +1362,9 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
                                                             : who.words->sub.whole;
         const bool badge =
             who.item->mode == pack::BoardMode::MessageBay && who.item->stripBadge[0] != '\0';
-        oneLine(line, smallText, smallTall * letters.stripSmallFill * look.scale, smallTall,
-                {&fontOf(badge ? now.rules->badge : now.rules->ticker), halo(who.item->tube)},
+        oneLine(line, smallText, smallTall * who.slim->smallFill * look.scale, smallTall,
+                {&fontOf(badge ? now.rules->badge : now.rules->ticker), halo(who.item->tube), true,
+                 false, who.slim->halo},
                 look.alpha,
                 look.squash, who.age);
       });

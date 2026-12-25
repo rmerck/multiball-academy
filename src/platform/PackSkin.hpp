@@ -150,6 +150,7 @@ class PackSkin {
     SDL_Color glow;
     bool halo = true;       // A board line's halo, and whether it is a
     bool takeover = false;  // takeover's, which is more solid.
+    float haloAlpha = -1.0F;  // Its own strength; below 0: as above.
   };
 
   // A control's picture, halved and halved again so that it stays smooth

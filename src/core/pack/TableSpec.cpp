@@ -514,6 +514,11 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   t.ballImage = r.text(art["ball"], "art.ball");
   t.ballImageSize = r.optional(art["ballSize"], "art.ballSize", static_cast<double>(t.ballRadius) * 2.0, 1.0, 2000.0);
   t.script = r.text(doc["script"], "script", false);
+  if (const Json& design = doc["designRules"]; !design.isNull() && !design.isObject()) {
+    r.fail("designRules: not an object");
+  } else {
+    t.designRules = design;
+  }
 
   if (doc["elements"].items().size() > kMaxElements ||
       doc["sprites"].items().size() > kMaxElements || doc["lamps"].items().size() > kMaxElements ||

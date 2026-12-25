@@ -744,6 +744,11 @@ bool Menus::visible(const View& view, const pack::MenuElement& e) const {
     return tableCount() >= 5;
   }
   if (view.name == "how_to_play") {
+    if (id == "howto_ipad_keyboard_bar") {
+      // Page 1 has the touch guide's button where the others have the keys
+      // (ipadExternalKeyboardRule).
+      return model_.hardwareKeyboard && view.page >= 1;
+    }
     if (id == "btn_touch_guide") {
       return idiom_ == screen::Idiom::Touch && view.page == 0;
     }
@@ -1072,7 +1077,13 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
         return p[0];
       }
       if (id == "howto_body") {
-        return p[idiom_ == screen::Idiom::Desktop ? 2 : 1];
+        // With a keyboard, on the desktop or attached to an iPad, the page
+        // written for it. Only an iPad's page has the bar.
+        const pack::MenuPage* const on = page(view.name);
+        const bool attached = model_.hardwareKeyboard && on != nullptr &&
+                              std::ranges::find(on->elements, "howto_ipad_keyboard_bar",
+                                                &pack::MenuElement::id) != on->elements.end();
+        return p[idiom_ == screen::Idiom::Desktop || attached ? 2 : 1];
       }
     }
   }
@@ -3594,6 +3605,23 @@ std::vector<Menus::Control> Menus::controls() const {
       continue;
     }
     out.push_back({spoken(top(), e), fit_.map(place(top(), e, e.touch))});
+  }
+  return out;
+}
+
+std::vector<std::string> Menus::written() const {
+  std::vector<std::string> out;
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return out;
+  }
+  for (const pack::MenuElement& e : p->elements) {
+    if (!visible(top(), e)) {
+      continue;
+    }
+    for (std::size_t slot = 0; slot < e.texts.size(); ++slot) {
+      out.push_back(words(top(), e, slot));
+    }
   }
   return out;
 }

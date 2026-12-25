@@ -1280,6 +1280,22 @@ struct ShowReader {
     take(strip, "leftBayHeightFillRatio", t.stripWideFill, 1.0);
     take(strip, "rightBayHeightFillRatio", t.stripSmallFill, 1.0);
     take(strip, "minCapPt", t.stripLeastCap, 40.0);
+    constexpr std::array<const char*, 3> kModes{"message_bay", "strip_banner",
+                                                "full_board_takeover"};
+    for (std::size_t i = 0; i < kModes.size(); ++i) {
+      LetterRules::Weight& w = t.stripWeights[i];
+      w = {t.stripWideFill, t.stripSmallFill, t.stripFrame, 1.0F,
+           t.stripGlow,     t.stripGlowAlpha};
+      const Json& own = strip["tierEmphasis"][kModes[i]];
+      take(own, "leftBayHeightFillRatio", w.wideFill, 1.0);
+      take(own, "rightBayHeightFillRatio", w.smallFill, 1.0);
+      take(own, "outerFrameStrokePt", w.frame, 10.0);
+      take(own, "outerFrameAlpha", w.frameAlpha, 1.0);
+      take(own, "innerGlowStrokePt", w.glow, 10.0);
+      take(own, "innerGlowAlpha", w.glowAlpha, 1.0);
+      take(own, "haloAlpha", w.halo, 1.0);
+      take(own, "enterScalePeak", w.peak, 4.0);
+    }
     const Json& rest = v["cabinetWindowsAtRest"];
     t.rest = rest["enabled"].isNull() || rest["enabled"].boolean();
     hexColour(rest["fillHex"], t.restFill, t.restAlpha);

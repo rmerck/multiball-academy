@@ -222,6 +222,10 @@ def main() -> int:
         for name in SCREENS:
             screen = screens[name]
             elements = [element(e, pictures, cards) for e in screen["elements"]]
+            if bar := screen.get("ipadExternalKeyboardBar"):
+                # How to Play's keys on an iPad with a keyboard
+                # (howToPlayPolicy.ipadExternalKeyboardRule).
+                elements.append(element(bar, pictures, cards))
             if name == "dialog_error":
                 saved_game_words(screen, elements)
             compact[name] = {"music": screen.get("music", "none"),
@@ -257,7 +261,7 @@ def main() -> int:
                         "ranks": t.get("ranks", [])})
 
     howto = {}
-    for t in cards:
+    for t in sorted(cards):  # The same file on every import.
         if t == "flight_academy":
             pages = ui["howToPlayData"][t]["pages"]
         else:
