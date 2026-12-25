@@ -260,6 +260,22 @@ class Builder:
             if layers:
                 show["tracks"] = [t for t in show.get("tracks", [])
                                   if t.get("music") not in layers]
+        # A display line written as "hud" is a "message". Its one
+        # "replacesScore" is the strip's, and the wide panel's too where the
+        # line takes the whole board.
+        for show in out["shows"]:
+            for track in show.get("tracks", []):
+                if "hud" not in track:
+                    continue
+                line = track.pop("hud")
+                replaces = line.pop("replacesScore", False)
+                hold = line.pop("replacesScoreSec", None)
+                wide = replaces and line.get("boardMode") == "full_board_takeover"
+                line["replacesScoreOnPortraitStrip"] = replaces
+                line["replacesScoreOnWidePanel"] = wide
+                if wide and hold is not None:
+                    line["widePanelTakeoverHoldSec"] = hold
+                track["message"] = line
         # A shake written {amp, freq} is the game's {units, freqHz}.
         for show in out["shows"]:
             for track in show.get("tracks", []):
@@ -316,7 +332,9 @@ class Builder:
                 out += [{**how, **extra, "name": TRIGGERS.get(t, t)} for t in fx["triggers"]]
         for loop in audio.get("loops", []):
             wanted({"file": loop["loop"]})
-            out.append({**loop, "name": loop["while"], "file": loop["loop"], "loop": True})
+            # The game plays one take of a loop: the others are not shipped.
+            out.append({**{k: v for k, v in loop.items() if k != "takes"},
+                        "name": loop["while"], "file": loop["loop"], "loop": True})
         music = {m["id"]: m for m in audio["music"]}
         for name, ident in MUSIC.items():
             m = music[ident]

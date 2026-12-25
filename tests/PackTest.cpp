@@ -256,8 +256,13 @@ void packCheckShippedTables() {
     std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + id + "/table.json");
     const std::string json{std::istreambuf_iterator<char>(file), {}};
     std::string error;
-    CHECK(pack::loadTable(json, error).has_value());
+    const auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
     CHECK(error.empty());
+    // Every file it names is there.
+    for (const std::string& name : spec ? pack::tableFiles(*spec) : std::vector<std::string>{}) {
+      CHECK(std::ifstream(std::string(PINBALL_TABLES_DIR) + "/" + id + "/" + name).good());
+    }
   }
 }
 
