@@ -960,6 +960,37 @@ void testSystemCornerTouches() {
   }
 }
 
+// A swipe up to leave the app begins in the band under the safe area: it
+// works nothing. And a plunger whose finger the system takes, or the
+// application leaves, is not fired: the ball still waits.
+void testSystemSwipeAndAbandonedLaunch() {
+  const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Touch));
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  CHECK(frames(*app, 3));
+  const pinball::screen::Layout layout = app->status().layout;
+  using Centre = pinball::TouchControls::View::Centre;
+  // The hidden window has no safe area, so the band is only there when the
+  // system reports one.
+  if (layout.safe.y + layout.safe.h < layout.canvasHeight - 2.0F) {
+    const Point low{layout.canvasWidth * 0.25F, layout.canvasHeight - 1.0F};
+    finger(*app, SDL_EVENT_FINGER_DOWN, 1, low);
+    finger(*app, SDL_EVENT_FINGER_MOTION, 1, {low.x, layout.canvasHeight * 0.5F});
+    CHECK(frames(*app, 2));
+    CHECK(!app->status().input.leftFlipper && !app->status().touch.left);
+    finger(*app, SDL_EVENT_FINGER_CANCELED, 1, low);
+  }
+  CHECK(app->status().touch.centreRole == Centre::Launch);
+  finger(*app, SDL_EVENT_FINGER_DOWN, 2, centreOf(layout.centreButton));
+  CHECK(frames(*app, 60));
+  finger(*app, SDL_EVENT_FINGER_CANCELED, 2, centreOf(layout.centreButton));
+  CHECK(frames(*app, 120));
+  CHECK(!app->status().input.plunger);
+  CHECK(app->status().touch.centreRole == Centre::Launch);
+}
+
 void testTouchPlayAndMenus() {
   const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Touch));
   CHECK(app != nullptr);
@@ -2501,6 +2532,7 @@ void runAll() {
   testLifecycle();
   testBackgroundKeepsAScoreAtThePrompt();
   testSystemCornerTouches();
+  testSystemSwipeAndAbandonedLaunch();
   testTouchPlayAndMenus();
   testTouchInitials();
   testWindowChanges();

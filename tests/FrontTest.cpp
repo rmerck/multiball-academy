@@ -554,7 +554,10 @@ void checkFront(const Layout& l, const char* name) {
       // Right beside the button: under it, with no gap to speak of.
       CHECK(g.pauseLabel.y - (l.pauseButton.y + l.pauseButton.h) <= 16.0F);
     }
-    CHECK(inside(g.leftLabel, l.flipperLeftZone) && inside(g.rightLabel, l.flipperRightZone));
+    // Each flipper's label is on its own side of the table. (The zones
+    // themselves are low, round the thumbs.)
+    CHECK(g.leftLabel.x + g.leftLabel.w * 0.5F < l.playfield.x + l.playfield.w * 0.5F);
+    CHECK(g.rightLabel.x + g.rightLabel.w * 0.5F > l.playfield.x + l.playfield.w * 0.5F);
     CHECK(textFits(howto::kGuideLeft, g.leftLabel, size));
     CHECK(textFits(howto::kGuideRight, g.rightLabel, size));
     CHECK(textFits(howto::kGuideCentre, g.centreLabel, size));

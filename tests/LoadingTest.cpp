@@ -142,6 +142,39 @@ void testGoingAway(const Screen& on) {
   CHECK(s->playing());
 }
 
+// Fingers on a designed table: the flippers are round their buttons, not the
+// table, and a touch the system takes away lets go.
+void testTouchAreas(const Screen& on) {
+  const auto s = PackShell::create(on.window, on.renderer, pinball::screen::Idiom::Touch, {}, false);
+  CHECK(s != nullptr);
+  if (!s) {
+    return;
+  }
+  choose(*s);
+  (void)settle(*s);
+  CHECK(s->playing());
+  const auto send = [&s](SDL_EventType type, SDL_FingerID id, float x, float y) {
+    SDL_Event event{};
+    event.tfinger.type = type;
+    event.tfinger.fingerID = id;
+    event.tfinger.x = x;
+    event.tfinger.y = y;
+    s->handleEvent(event);
+  };
+  send(SDL_EVENT_FINGER_DOWN, 1, 0.5F, 0.4F);  // On the table.
+  send(SDL_EVENT_FINGER_DOWN, 2, 0.05F, 0.4F);
+  CHECK(!s->input().leftFlipper && !s->input().rightFlipper);
+  send(SDL_EVENT_FINGER_DOWN, 3, 0.03F, 0.97F);
+  send(SDL_EVENT_FINGER_DOWN, 4, 0.97F, 0.97F);
+  CHECK(s->input().leftFlipper && s->input().rightFlipper);
+  for (SDL_FingerID id = 1; id <= 4; ++id) {
+    send(SDL_EVENT_FINGER_CANCELED, id, 0.5F, 0.5F);
+  }
+  frame(*s);  // The step takes what was pressed.
+  frame(*s);
+  CHECK(!s->input().leftFlipper && !s->input().rightFlipper);
+}
+
 void testSavedGame(const Screen& on) {
   const fs::path data = fs::current_path() / "data";
   fs::remove_all(data);
@@ -217,6 +250,7 @@ int main() {
     testReduceMotion(on);
     testPausedOnTheWay(on);
     testGoingAway(on);
+    testTouchAreas(on);
     testSavedGame(on);
     testLoadError(on);
     testOneBadPicture(on);

@@ -121,17 +121,21 @@ void checkTouchLayout(const Layout& l) {
     CHECK(button.w >= kMinHitUnits && button.h >= kMinHitUnits);
   }
 
-  // The flipper zones lie in the window, side by side, and reach both edges.
+  // The flipper zones lie in the window, one at each side, and reach both
+  // edges. They stop at the foot of the safe area: the band below is where
+  // the swipe that leaves the app begins.
   CHECK(!isEmpty(l.flipperLeftZone) && !isEmpty(l.flipperRightZone));
   CHECK(!overlap(l.flipperLeftZone, l.flipperRightZone));
   CHECK(l.flipperLeftZone.x == 0.0F);
-  CHECK(near(l.flipperLeftZone.x + l.flipperLeftZone.w, l.flipperRightZone.x));
   CHECK(near(l.flipperRightZone.x + l.flipperRightZone.w, l.canvasWidth));
-  CHECK(near(l.flipperLeftZone.y + l.flipperLeftZone.h, l.canvasHeight));
+  CHECK(near(l.flipperLeftZone.y + l.flipperLeftZone.h, l.safe.y + l.safe.h));
   CHECK(l.flipperLeftZone.y == l.flipperRightZone.y);
-  // Both flippers' halves of the table are in their zones.
-  CHECK(contains(l.flipperLeftZone, l.playfield.x + 100.0F, l.playfield.y + 900.0F));
-  CHECK(contains(l.flipperRightZone, l.playfield.x + 660.0F, l.playfield.y + 900.0F));
+  // The table itself is not a flipper.
+  CHECK(!contains(l.flipperLeftZone, l.playfield.x + 100.0F, l.playfield.y + 600.0F));
+  CHECK(!contains(l.flipperRightZone, l.playfield.x + 660.0F, l.playfield.y + 600.0F));
+  // Every zone is comfortably more than a finger.
+  CHECK(l.flipperLeftZone.w >= pinball::screen::kMinHitUnits &&
+        l.flipperLeftZone.h >= pinball::screen::kMinHitUnits);
 
   if (l.composition == Composition::Stack) {
     // Strip, table and deck in one column, top to bottom, touching.
@@ -153,9 +157,10 @@ void checkTouchLayout(const Layout& l) {
         CHECK(!overlap(placed, button));
       }
     }
-    // The zones start under the strip, and the row is symmetric about the
-    // line between them.
-    CHECK(l.flipperLeftZone.y == l.playfield.y);
+    // The zones are the deck and a little above it, and the row is
+    // symmetric about the line between them.
+    CHECK(near(l.flipperLeftZone.y, l.deck.y - pinball::screen::kStackFlipperReach));
+    CHECK(near(l.flipperLeftZone.x + l.flipperLeftZone.w, l.flipperRightZone.x));
     CHECK(inside(l.nudgeLeftButton, l.flipperLeftZone));
     CHECK(inside(l.nudgeRightButton, l.flipperRightZone));
     CHECK(near(l.flipperRightZone.x - (l.nudgeLeftButton.x + l.nudgeLeftButton.w),
@@ -169,7 +174,12 @@ void checkTouchLayout(const Layout& l) {
     for (const Rect& button : buttons) {
       CHECK(inside(button, l.hud));
     }
-    CHECK(l.flipperLeftZone.y == 0.0F);
+    // The zones are the room around the thumbs' marks, clear of the
+    // buttons, and mirror each other.
+    CHECK(near(l.flipperLeftZone.w, l.flipperRightZone.w));
+    for (const Rect& button : buttons) {
+      CHECK(!overlap(button, l.flipperLeftZone) && !overlap(button, l.flipperRightZone));
+    }
   }
 }
 
@@ -381,7 +391,7 @@ void testStackGeometry() {
     CHECK(l.playfield.x == 0.0F);
     CHECK(l.hud.y >= l.safe.y && l.hud.y < l.safe.y + 1.0F);
     // The deck reaches the bottom of the safe area and stops short of the
-    // home-indicator band, which is still flipper zone.
+    // home-indicator band, which is nobody's.
     CHECK(near(l.deck.y + l.deck.h, l.safe.y + l.safe.h));
     CHECK(l.deck.y + l.deck.h < l.canvasHeight - 60.0F);
     CHECK(near(l.flipperLeftZone.w, 384.0F) && near(l.flipperRightZone.w, 384.0F));
@@ -415,8 +425,8 @@ void testStackGeometry() {
     const float above = l.hud.y;
     const float below = l.canvasHeight - (l.deck.y + l.deck.h);
     CHECK(above > 300.0F && near(above, below, 1.5F));
-    CHECK(l.flipperLeftZone.y == l.playfield.y);
-    CHECK(near(l.flipperLeftZone.y + l.flipperLeftZone.h, l.canvasHeight));
+    CHECK(near(l.flipperLeftZone.y, l.deck.y - pinball::screen::kStackFlipperReach));
+    CHECK(near(l.flipperLeftZone.y + l.flipperLeftZone.h, l.safe.y + l.safe.h));
     checkTouchLayout(l);
   }
   {  // Insets on one side only: the column is centred on the screen when
@@ -464,9 +474,9 @@ void testChoice() {
                                l.playfield.y + panel::kPauseHit.y, 96.0F, 96.0F}));
     CHECK(same(l.centreButton, {l.playfield.x + 896.0F, l.playfield.y + 860.0F, 132.0F, 96.0F}));
     CHECK(same(l.dialog, {l.playfield.x + 190.0F, l.playfield.y + 90.0F, 900.0F, 780.0F}));
-    // Split down the middle of the composition; the corner right of the
-    // button row is the right thumb's.
-    CHECK(near(l.flipperRightZone.x, l.playfield.x + 640.0F));
+    // The corner right of the button row is the right thumb's, and the
+    // zone starts where the button beside it ends.
+    CHECK(near(l.flipperRightZone.x, l.playfield.x + 1132.0F));
     CHECK(contains(l.flipperRightZone, l.playfield.x + 1200.0F, l.playfield.y + 900.0F));
     CHECK(!contains(l.nudgeRightButton, l.playfield.x + 1200.0F, l.playfield.y + 900.0F));
   }

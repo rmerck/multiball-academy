@@ -97,10 +97,14 @@ Layout classicTouch(Layout layout) noexcept {
   layout.nudgeLeftButton = moved(panel::kNudgeLeftHit, x, y);
   layout.centreButton = moved(panel::kCentreHit, x, y);
   layout.nudgeRightButton = moved(panel::kNudgeRightHit, x, y);
-  // Split down the middle of the composition, the full height of the canvas.
-  const float split = x + kClassicWidth * 0.5F;
-  layout.flipperLeftZone = {0.0F, 0.0F, split, layout.canvasHeight};
-  layout.flipperRightZone = {split, 0.0F, layout.canvasWidth - split, layout.canvasHeight};
+  // Around the right thumb's mark, from the nudge button beside it to the
+  // window's edge, and the same on the left: not the table above, and not
+  // the strip under the safe area, where the system's own swipes begin.
+  const float wide = layout.canvasWidth - (x + panel::kNudgeRightHit.x + panel::kNudgeRightHit.w);
+  const float top = y + panel::kFlipperCorner.y - kClassicFlipperReach;
+  const float height = safe.y + safe.h - top;
+  layout.flipperLeftZone = {0.0F, top, wide, height};
+  layout.flipperRightZone = {layout.canvasWidth - wide, top, wide, height};
   return layout;
 }
 
@@ -126,12 +130,13 @@ Layout stack(Layout layout) noexcept {
   layout.nudgeLeftButton = moved(deck::kNudgeLeftButton, x, deckTop);
   layout.centreButton = moved(deck::kCentreButton, x, deckTop);
   layout.nudgeRightButton = moved(deck::kNudgeRightButton, x, deckTop);
-  // From the bottom of the strip to the bottom edge of the screen, gutters
-  // and the home-indicator band included.
+  // The deck and a little above it, gutters included, down to the foot of
+  // the safe area: the home-indicator band below is the system's.
   const float split = x + kStackWidth * 0.5F;
-  const float top = y + kStripHeight;
-  layout.flipperLeftZone = {0.0F, top, split, layout.canvasHeight - top};
-  layout.flipperRightZone = {split, top, layout.canvasWidth - split, layout.canvasHeight - top};
+  const float top = deckTop - kStackFlipperReach;
+  const float height = safeBottom - top;
+  layout.flipperLeftZone = {0.0F, top, split, height};
+  layout.flipperRightZone = {split, top, layout.canvasWidth - split, height};
   return layout;
 }
 

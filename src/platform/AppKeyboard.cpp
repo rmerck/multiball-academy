@@ -121,6 +121,12 @@ void App::latchKey(SDL_Scancode scancode) {
 }
 
 void App::readInput() {
+  // Before the next step, and even while halted: a plunger whose finger the
+  // system took is eased home, not fired.
+  if (touch_.takeLaunchAbandoned()) {
+    game_.abandonPlunger();
+    latched_.plunger = false;
+  }
   if (halted()) {
     input_ = InputState{};
     return;

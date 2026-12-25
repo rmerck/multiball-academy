@@ -137,6 +137,11 @@ class PackGame {
 
   void newGame();
   void step(const InputState& input);
+  // The system took the finger off the plunger: it goes home and fires nothing.
+  void abandonPlunger() noexcept {
+    pull_ = 0.0F;
+    previous_.plunger = false;
+  }
 
   [[nodiscard]] std::uint64_t score() const noexcept { return score_; }
   [[nodiscard]] int ball() const noexcept { return ball_; }  // 1 based.

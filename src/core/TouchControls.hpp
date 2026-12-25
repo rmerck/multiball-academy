@@ -74,6 +74,9 @@ class TouchControls {
   // changes. The fingers that were down are forgotten, so they do nothing
   // more until they lift and come down again, and no pause is requested.
   void cancelAll() noexcept;
+  // True once after the finger drawing the plunger was taken away rather
+  // than lifted (Cancel or cancelAll): the plunger must not fire.
+  [[nodiscard]] bool takeLaunchAbandoned() noexcept;
   // Levels now.
   [[nodiscard]] InputState held() const noexcept;
   // Down since the last call. The same contract as the keyboard's latch: a
@@ -110,6 +113,7 @@ class TouchControls {
   std::array<Slot, kMaxTouches> slots_{};
   InputState pressed_{};
   bool pauseRequested_ = false;
+  bool launchAbandoned_ = false;
 };
 
 // One thing a finger can land on in an overlay (the pause menu, the About

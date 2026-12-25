@@ -101,6 +101,28 @@ void packCheckLoading() {
   }
 }
 
+void packCheckFlipperArea() {
+  // Around the drawn button, out to the edge, and never into the band under
+  // the safe area.
+  const pinball::screen::Surface s{393.0F, 852.0F, 59.0F, 34.0F, 0.0F, 0.0F};
+  const pinball::screen::Rect button{20.0F, 730.0F, 120.0F, 70.0F};
+  const auto left = pack::flipperArea(button, s, true);
+  CHECK(left.x == 0.0F && left.y == 706.0F && left.w == 164.0F && left.y + left.h == 818.0F);
+  const auto right = pack::flipperArea({253.0F, 730.0F, 120.0F, 70.0F}, s, false);
+  CHECK(right.x == 229.0F && right.x + right.w == 393.0F && right.y + right.h == 818.0F);
+  CHECK(pack::flipperArea({}, s, true).w == 0.0F);
+}
+
+void packCheckAbandonedLaunch() {
+  pack::PackGame game(fixture());
+  run(game, 1.0);
+  run(game, 1.2, {.plunger = true});
+  game.abandonPlunger();
+  CHECK(game.plungerPull() == 0.0F);
+  run(game, 0.5);
+  CHECK(game.ballAwaitingLaunch());
+}
+
 void packCheckServeAndLaunch() {
   pack::PackGame game(fixture());
   run(game, 1.0);
@@ -2732,6 +2754,8 @@ void testPack() {
   packCheckJson();
   packCheckLoading();
   packCheckServeAndLaunch();
+  packCheckFlipperArea();
+  packCheckAbandonedLaunch();
   packCheckElements();
   packCheckDrops();
   packCheckFlippersAndDrains();

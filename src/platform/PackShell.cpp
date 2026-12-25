@@ -402,6 +402,11 @@ void PackShell::pause() noexcept {
 }
 
 void PackShell::releaseControls() noexcept {
+  // Letting go of everything is not the player letting go of the plunger.
+  if (game_) {
+    game_->abandonPlunger();
+    latched_.plunger = false;
+  }
   touches_.clear();
   keys_ = {};
   latched_ = {};
@@ -451,6 +456,11 @@ pack::PackLayout PackShell::layout() const noexcept {
     out.launch = d.control(pack::ControlId::Launch).touch;
     out.nudge = d.control(pack::ControlId::NudgeLeft).touch;
     out.nudgeRight = d.control(pack::ControlId::NudgeRight).touch;
+    const screen::Surface s = surface();
+    out.flipperLeft =
+        pack::flipperArea(d.control(pack::ControlId::FlipLeft).touch, s, /*left=*/true);
+    out.flipperRight =
+        pack::flipperArea(d.control(pack::ControlId::FlipRight).touch, s, /*left=*/false);
   }
   return out;
 }
@@ -706,8 +716,9 @@ void PackShell::press(SDL_FingerID finger, float x, float y) {
       } else if (inside(where.nudgeRight, x, y)) {
         touch.hold = Hold::NudgeRight;
         latched_.nudgeRight = true;
-      } else if (!inside(where.hud, x, y)) {
-        const bool left = x < surface().width * 0.5F;
+      } else if (!inside(where.hud, x, y) &&
+                 (inside(where.flipperLeft, x, y) || inside(where.flipperRight, x, y))) {
+        const bool left = inside(where.flipperLeft, x, y);
         touch.hold = left ? Hold::Left : Hold::Right;
         (left ? latched_.leftFlipper : latched_.rightFlipper) = true;
         flipped_ = true;
@@ -731,6 +742,11 @@ void PackShell::release(SDL_FingerID finger, float x, float y, bool cancelled) {
   const Touch touch = *it;
   touches_.erase(it);
   if (cancelled) {
+    if (touch.hold == Hold::Launch && !keys_.plunger && game_ &&
+        std::ranges::find(touches_, Hold::Launch, &Touch::hold) == touches_.end()) {
+      game_->abandonPlunger();
+      latched_.plunger = false;
+    }
     return;
   }
   // A menu button acts when the finger lifts from the one it went down on.
