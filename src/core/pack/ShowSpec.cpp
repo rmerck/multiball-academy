@@ -1030,6 +1030,17 @@ struct ShowReader {
     p.toyEase = ease(toys["releaseEasing"], Ease::OutCubic);
     p.particles = static_cast<int>(
         field(channels["fx"], "maxSimultaneousParticles", 0.0F, 0.0, 1000.0));
+    const Json& kick = channels["fx"]["cameraShake"];
+    p.kick.present = kick["waveform"].string() == "single_recoil_kick";
+    p.kick.most = field(kick, "maxAmplitudeUnits", p.kick.most, 0.0, 200.0);
+    p.kick.longest = field(kick, "maxDurationSec", p.kick.longest, 0.01, 2.0);
+    p.kick.out = field(kick, "attackSec", p.kick.out, 0.001, 1.0);
+    p.kick.outShare = field(kick, "attackMaxFracOfDuration", p.kick.outShare, 0.01, 1.0);
+    p.kick.back = field(kick, "returnExponent", p.kick.back, 0.1, 10.0);
+    p.kick.across = field(kick, "yShare", p.kick.across, -10.0, 10.0);
+    p.kick.between = field(kick, "minIntervalBetweenShakesSec", p.kick.between, 0.0, 10.0);
+    p.kick.raises = kick["coalesceDuringCooldown"].string().find("higher_amplitude_wins") !=
+                    std::string::npos;
     const Json& popup = channels["popup"];
     if (popup.isObject()) {
       p.banners = field(popup, "maxBannerSlots", 0.0F, 0.0, 8.0) >= 1.0F;
@@ -1064,6 +1075,100 @@ struct ShowReader {
     }
   }
 
+  // What may wait for the board, how long, and what makes it untrue.
+  void waiting(const Json& v, BoardRules& b) {
+    const Json& equal = v["sameTierArbitrationByTier"];
+    for (std::size_t tier = 0; tier < b.equalHold.size(); ++tier) {
+      const Json& group = equal[tier <= 4 ? "tiers1to4" : tier <= 6 ? "tiers5to6" : "tiers7to9"];
+      if (!group.isObject()) {
+        b.equalHold[tier] = tier <= 5 ? b.minHold : -1.0F;
+      } else if (group["action"].string() == "queue_after_active_finishes") {
+        b.equalHold[tier] = -1.0F;
+      } else {
+        b.equalHold[tier] = field(group, "minHoldSec", b.minHold, 0.0, 10.0);
+      }
+    }
+    b.passing = equal["tiers5to6"]["queueWhenBelowActive"].boolean() ? 4 : 5;
+    b.dropsOldest =
+        v["queueOverflowRule"].string() == "drop_lowest_tier_then_oldest_preserving_protected";
+    const Json& greater = v["higherTierPreemptionRule"];
+    constexpr std::array<const char*, 4> kOver{
+        "preemptingTier1to4Sec", "preemptingTier5to6Sec", "preemptingTier7to8WidePanelSec",
+        "preemptingTier7to8PortraitStripSec"};
+    for (std::size_t i = 0; i < kOver.size(); ++i) {
+      b.greaterHold[i] = field(greater, kOver[i], b.minHold, 0.0, 10.0);
+    }
+    const Json& quiet = v["tier5MultiballQuietRule"];
+    b.quietMultiball =
+        quiet["enabled"].boolean() && quiet["suppressTier5HudDuringMultiball"].boolean();
+    const Json& phone = v["phoneStripScoreVisibilityRule"];
+    b.mostHidden = field(phone, "maxContinuousScoreHiddenSec", b.mostHidden, 0.5, 60.0);
+    b.breath = field(phone, "scoreRevealBreatherSec", b.breath, 0.0, 10.0);
+    b.breathPauses = phone["pauseQueuedTtlDuringBreather"].boolean();
+    const Json& most = v["maxQueueWaitSecByTier"];
+    const auto limit = [&](const Json& of) {
+      return of.isNull() ? -1.0F : static_cast<float>(r.number(of, "wait", 0.0, 60.0));
+    };
+    if (most.isObject()) {
+      for (std::size_t tier = 0; tier < b.mostWait.size(); ++tier) {
+        b.mostWait[tier] = limit(tier <= 4   ? most["tier1to4"]
+                                 : tier >= 9 ? most["tier9to11"]
+                                             : most["tier" + std::to_string(tier)]);
+      }
+      for (const auto& [name, value] : most["eventOverrides"].members()) {
+        b.waits.emplace_back(name, limit(value));
+      }
+    }
+    // A name may stand for all up to a tier.
+    const auto names = [](const Json& from, std::vector<std::string>& into, int& tier) {
+      for (const Json& entry : from.items()) {
+        const std::string_view name = entry.string();
+        std::size_t at = std::string_view::npos;
+        for (const std::string_view lead : {"tier<=", "all_non_protected_tiers_1_to_"}) {
+          at = name.starts_with(lead) ? lead.size() : at;
+        }
+        if (at != std::string_view::npos) {
+          int up = 0;
+          (void)std::from_chars(name.data() + at, name.data() + name.size(), up);
+          tier = std::max(tier, up);
+        } else {
+          into.emplace_back(name);
+        }
+      }
+    };
+    const Json& stale = v["queueInvalidationRules"];
+    int none = 0;
+    names(stale["sameFamilyQueueCollapse"]["families"], b.families, none);
+    for (const Json& entry : stale["purgeQueuedOnArrival"].items()) {
+      BoardRules::Purge& purge = b.purges.emplace_back();
+      names(entry["whenIncomingMatches"], purge.arrivals, none);
+      names(entry["purgeQueuedMatching"], purge.gone, purge.tier);
+    }
+    constexpr std::array<std::pair<std::string_view, BoardRules::Truth>, 9> kTruths{
+        {{"ballsInPlay == 1", BoardRules::kOneBall},
+         {"ballsInPlay >= 1", BoardRules::kInPlay},
+         {"!multiballActive", BoardRules::kNoMultiball},
+         {"!wizardActive", BoardRules::kNoWizard},
+         {"!tiltLocked", BoardRules::kNoTilt},
+         {"!gameOver", BoardRules::kNotOver},
+         {"ballSaveActive", BoardRules::kSaving},
+         {"!risingObstacleUp", BoardRules::kRiserDown},
+         {"risingObstacleUp", BoardRules::kRiserUp}}};
+    for (const Json& entry : stale["dequeueTruthGuards"].items()) {
+      BoardRules::Guard& guard = b.guards.emplace_back();
+      names(entry["events"], guard.names, guard.tier);
+      std::string_view left = entry["requireLiveCondition"].string();
+      while (!left.empty()) {
+        const std::size_t end = left.find(" && ");
+        const std::string_view one = left.substr(0, end);
+        left = end == std::string_view::npos ? std::string_view() : left.substr(end + 4);
+        for (const auto& [words, bit] : kTruths) {
+          guard.needs |= one == words ? bit : 0U;
+        }
+      }
+    }
+  }
+
   void hud(const Json& v, BoardRules& b) {
     if (!v.isObject()) {
       return;
@@ -1071,6 +1176,7 @@ struct ShowReader {
     b.queue = static_cast<int>(field(v, "maxQueueDepth", 3.0F, 0.0, 7.0));
     b.dedup = v["dedupConsecutiveIdentical"].isNull() || v["dedupConsecutiveIdentical"].boolean();
     b.minHold = field(v, "minHoldBeforeInterruptSec", b.minHold, 0.0, 10.0);
+    waiting(v, b);
     b.bonusFirst =
         v["bonusBeforeShootAgainRule"].isNull() || v["bonusBeforeShootAgainRule"].boolean();
     if (v["bonusBeforeGameOverRule"].isNull() || v["bonusBeforeGameOverRule"].boolean()) {

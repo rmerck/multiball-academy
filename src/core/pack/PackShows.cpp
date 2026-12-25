@@ -141,6 +141,7 @@ void PackShows::reset() noexcept {
   trail_ = nullptr;
   gi_ = -1.0F;
   shake_ = {};
+  pushUnits_ = 0.0F;
   step_ = 0;
   active_ = {};
   waiting_.fill({});
@@ -594,6 +595,9 @@ void PackShows::observe(const PackGame& game) {
     play(game, running_[order[k]], order[k]);
   }
   const Policy& policy = spec.presentation.policy;
+  if (policy.kick.present && !reduceMotion_) {
+    shake_ = pushed(policy.kick, game.stepCount());
+  }
   // Reduce motion: what a toy goes round of itself is drawn that much slower,
   // by taking back the rest of each step's turn.
   for (std::size_t i = 0; i < sprites_.size(); ++i) {
@@ -624,7 +628,17 @@ void PackShows::observe(const PackGame& game) {
     s.angle = s.held;
   }
   banner(game);
-  board_.step(step, policy.board, reduceMotion_);
+  BoardState now;
+  now.balls = game.ballsInPlay();
+  now.multiball = game.multiball();
+  now.wizard = game.wizard();
+  now.tilted = game.tilted();
+  now.over = game.gameOver();
+  now.saving = game.ballSaveLit();
+  now.riserUp = std::ranges::any_of(spec.elements, [&](const Element& e) {
+    return e.kind == Element::Kind::Riser && game.isRaised(e.id);
+  });
+  board_.step(step, policy.board, reduceMotion_, now);
 }
 
 void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step,
@@ -872,7 +886,16 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
         break;
       }
       case Track::Kind::Shake: {
-        if (!within || reduceMotion_) {
+        if (reduceMotion_) {
+          break;
+        }
+        if (const Policy::Kick& kick = spec.presentation.policy.kick; kick.present) {
+          if (begins) {
+            push(kick, t, game.stepCount());
+          }
+          break;
+        }
+        if (!within) {
           break;
         }
         const Presentation& p = spec.presentation;
@@ -991,6 +1014,50 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
       (shake.x != 0.0F || shake.y != 0.0F)) {
     shake_ = shake;
   }
+}
+
+namespace {
+float secondsBetween(std::uint64_t from, std::uint64_t to) noexcept {
+  return static_cast<float>(static_cast<double>(to - from) * PackGame::kStepSeconds);
+}
+float timeOut(const Policy::Kick& kick, float seconds) noexcept {
+  return std::min(kick.out, seconds * kick.outShare);
+}
+}  // namespace
+
+// One push at a time: the next begins no sooner than the design allows. Of two
+// at once the stronger is felt, and a stronger one while another runs makes
+// that one so, with no new start.
+void PackShows::push(const Policy::Kick& kick, const Track& t, std::uint64_t step) noexcept {
+  const float units = std::min(t.units, kick.most);
+  if (pushUnits_ <= 0.0F || step - pushAt_ >= stepsOf(kick.between) ||
+      (step == pushAt_ && units > pushUnits_)) {
+    pushAt_ = raisedAt_ = step;
+    pushUnits_ = raisedFrom_ = units;
+    pushSeconds_ = std::min(t.seconds, kick.longest);
+  } else if (kick.raises && units > pushUnits_ && secondsBetween(pushAt_, step) < pushSeconds_) {
+    raisedFrom_ = pushStrength(kick, step);
+    raisedAt_ = step;
+    pushUnits_ = units;
+  }
+}
+
+float PackShows::pushStrength(const Policy::Kick& kick, std::uint64_t step) const noexcept {
+  const float raised = std::min(1.0F, secondsBetween(raisedAt_, step) / timeOut(kick, pushSeconds_));
+  return raisedFrom_ + (pushUnits_ - raisedFrom_) * raised;
+}
+
+Vec2 PackShows::pushed(const Policy::Kick& kick, std::uint64_t step) const noexcept {
+  const float since = secondsBetween(pushAt_, step);
+  if (pushUnits_ <= 0.0F || since >= pushSeconds_) {
+    return {};
+  }
+  const float out = timeOut(kick, pushSeconds_);
+  const float reach =
+      pushStrength(kick, step) *
+      (since < out ? since / out
+                   : std::pow(1.0F - (since - out) / (pushSeconds_ - out), kick.back));
+  return {reach, reach * kick.across};
 }
 
 void PackShows::post(const PackGame& game, const Running& running, const Message& written) {

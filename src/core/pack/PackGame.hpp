@@ -214,6 +214,7 @@ class PackGame {
   void setDeckLight(float level) noexcept { deckLight_ = level; }
   [[nodiscard]] float deckLight() const noexcept { return deckLight_; }
   void setStage(Stage stage) noexcept { stage_ = stage; }
+  [[nodiscard]] bool wizard() const noexcept { return stage_ == Stage::Wizard; }
   // The state the table's light answers to.
   [[nodiscard]] LightState lightState() const noexcept;
   // The ball in a place, if there is one: for drawing without allocating.

@@ -44,6 +44,18 @@ struct BoardItem {
   std::uint16_t show = 0;
   std::uint32_t serial = 0;  // One per callout.
   bool carried = false;      // Earned before the ball's end, and said after it.
+  std::uint64_t asked = 0;   // The step it was raised.
+};
+
+// What the table is up to, for whether a message is still true.
+struct BoardState {
+  int balls = 1;  // With those still to be served.
+  bool multiball = false;
+  bool wizard = false;
+  bool tilted = false;
+  bool over = false;
+  bool saving = false;
+  bool riserUp = false;
 };
 
 // What a phone's strip says of a callout that takes the score's place, `age`
@@ -85,7 +97,8 @@ class LedBoard {
   void setStrip(bool strip) noexcept { strip_ = strip; }
   // Raised in the step under way; taken or turned away by step().
   void post(const BoardItem& item) noexcept;
-  void step(std::uint64_t step, const BoardRules& rules, bool reduceMotion) noexcept;
+  void step(std::uint64_t step, const BoardRules& rules, bool reduceMotion,
+            const BoardState& now = {}) noexcept;
   // Removes what `gone` says of; what is up only if it began no earlier than
   // `since`.
   template <class Gone>
@@ -114,10 +127,13 @@ class LedBoard {
     }
     count = kept;
   }
-  void admit(const BoardItem& item, const BoardRules& rules, std::uint64_t step) noexcept;
+  void admit(BoardItem item, const BoardRules& rules, std::uint64_t step) noexcept;
   void remove(std::size_t at) noexcept;
   void begin(const BoardItem& item, std::uint64_t step) noexcept;
-  [[nodiscard]] float hold() const noexcept;
+  [[nodiscard]] float holdOf(const BoardItem& item) const noexcept;
+  [[nodiscard]] float hold() const noexcept { return holdOf(current_); }
+  [[nodiscard]] bool overlong(const BoardItem& next, const BoardRules& rules,
+                              std::uint64_t step) const noexcept;
 
   Items incoming_{};
   Items waiting_{};  // In the order they came.
@@ -130,12 +146,14 @@ class LedBoard {
   float fromShown_ = 0.0F;
   std::uint64_t shownSince_ = 0;
   // A phone's score is not hidden for longer than the design allows: since
-  // when it has been, and, once it is back, since when it has been showing.
-  // Only a whole breather of showing starts the count again.
+  // when it has been, and since when it is seen again. Seen for less than the
+  // breather, it counts as hidden all along.
   std::uint64_t hiddenSince_ = 0;
-  std::uint64_t shownFrom_ = 0;
+  std::uint64_t seenSince_ = 0;
   bool hidden_ = false;
-  bool showing_ = false;
+  bool ran_ = false;
+  bool counting_ = false;    // No ball left: game over is on its way.
+  std::uint64_t last_ = 0;  // The step before this one.
   bool up_ = false;
   std::uint64_t began_ = 0;
   bool strip_ = false;

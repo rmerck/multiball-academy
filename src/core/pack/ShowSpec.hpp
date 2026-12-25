@@ -197,6 +197,62 @@ struct BoardRules {
   int queue = 3;
   bool dedup = true;
   float minHold = 0.45F;
+  // The same before one of its own tier takes its place, by tier
+  // (sameTierArbitrationByTier). Below zero: never, it waits.
+  std::array<float, 12> equalHold{0.45F, 0.45F, 0.45F, 0.45F, 0.45F, 0.45F,
+                                  -1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
+  // Tiers up to this never wait behind a greater one; 4 where the design lets
+  // tiers 5 and 6 wait (queueWhenBelowActive).
+  int passing = 5;
+  // Of the lowest tier in a full queue the oldest goes (queueOverflowRule);
+  // not so, the newest.
+  bool dropsOldest = false;
+  // And before one of a greater tier does: tiers up to 4, 5 and 6, and from 7
+  // on a wide panel and on a phone's strip (higherTierPreemptionRule).
+  std::array<float, 4> greaterHold{0.45F, 0.45F, 0.45F, 0.45F};
+  // With more than one ball in play, or in a finale, tier 5 leaves the board
+  // alone (tier5MultiballQuietRule).
+  bool quietMultiball = false;
+  // A phone's score is hidden for no longer than this in one piece, and then
+  // seen for this long before it is hidden again
+  // (phoneStripScoreVisibilityRule).
+  float mostHidden = 3.6F;
+  float breath = 1.2F;
+  bool breathPauses = false;  // What waits for that does not grow old.
+  // The longest a message may wait for its turn, by tier, and for some by the
+  // moment that raised it (maxQueueWaitSecByTier). Below zero: no limit.
+  std::array<float, 12> mostWait{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F,
+                                 -1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
+  std::vector<std::pair<std::string, float>> waits;
+  // Of these moments only the newest waits (sameFamilyQueueCollapse).
+  std::vector<std::string> families;
+  // What a moment makes untrue of what waits (purgeQueuedOnArrival): moments
+  // by name, and all up to a tier.
+  struct Purge {
+    std::vector<std::string> arrivals;
+    std::vector<std::string> gone;
+    int tier = 0;
+  };
+  std::vector<Purge> purges;
+  // What the table must be up to for a message still to be said
+  // (dequeueTruthGuards): bits of Truth.
+  enum Truth : std::uint16_t {
+    kOneBall = 1U,
+    kInPlay = 2U,
+    kNoMultiball = 4U,
+    kNoWizard = 8U,
+    kNoTilt = 16U,
+    kNotOver = 32U,
+    kSaving = 64U,
+    kRiserUp = 128U,
+    kRiserDown = 256U,
+  };
+  struct Guard {
+    std::vector<std::string> names;
+    int tier = 0;
+    std::uint16_t needs = 0;
+  };
+  std::vector<Guard> guards;
   bool bonusFirst = true;
   // How long the end of ball bonus is left to run before game over; 0: none.
   float bonusSeconds = 0.0F;
@@ -334,6 +390,19 @@ struct Policy {
   bool popupFade = false;
   // Nothing is written over the playfield.
   bool popupsOff = false;
+  // The table shakes as one push out and back (cameraShake's
+  // "single_recoil_kick"); not so, it rattles.
+  struct Kick {
+    bool present = false;
+    float most = 3.2F;      // Table units,
+    float longest = 0.22F;  // and seconds.
+    float out = 0.035F;     // Out in this long,
+    float outShare = 0.25F;  // at most this much of it all;
+    float back = 2.2F;      // then back, as what is left of the time to this.
+    float across = 0.42F;   // Its up and down for its side to side.
+    float between = 0.5F;   // From the start of one to the next, at least.
+    bool raises = false;    // A stronger one meanwhile makes the running one so.
+  } kick;
   BoardRules board;
   // Status lines for states a table's own readout does not word.
   std::vector<StatusLines> status;

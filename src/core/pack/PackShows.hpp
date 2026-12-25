@@ -198,6 +198,9 @@ class PackShows {
   void fill(const PackGame& game, const Running& running, std::string_view text,
             std::string& into) const;
   void play(const PackGame& game, Running& running, std::size_t index);
+  void push(const Policy::Kick& kick, const Track& t, std::uint64_t step) noexcept;
+  [[nodiscard]] float pushStrength(const Policy::Kick& kick, std::uint64_t step) const noexcept;
+  [[nodiscard]] Vec2 pushed(const Policy::Kick& kick, std::uint64_t step) const noexcept;
   [[nodiscard]] static bool silences(const Policy& policy, std::string_view winner,
                                      std::string_view other) noexcept;
   void coalesce(const PackGame& game);
@@ -251,6 +254,13 @@ class PackShows {
   float gi_ = -1.0F;
   Vec2 shake_{};
   float shakeReach_ = 0.0F;
+  // The push the table was last given, and how strong it was until a stronger
+  // one raised it.
+  std::uint64_t pushAt_ = 0;
+  std::uint64_t raisedAt_ = 0;
+  float pushUnits_ = 0.0F;  // 0: none yet.
+  float raisedFrom_ = 0.0F;
+  float pushSeconds_ = 0.0F;
   std::uint64_t step_ = 0;
   std::uint64_t nextLargeFx_ = 0;
   std::uint64_t largeFxAt_ = 0;  // One more than the step of the last.

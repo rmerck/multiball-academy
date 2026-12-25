@@ -4358,6 +4358,218 @@ void packCheckBoardScenes() {
   }
 }
 
+// A callout for the board alone.
+pack::BoardItem callout(int priority, const char* title, const char* name = "",
+                        float seconds = 1.5F) {
+  pack::BoardItem i;
+  i.priority = priority;
+  i.seconds = i.stripHold = seconds;
+  i.replacesScore = true;
+  (void)std::snprintf(i.title.data(), i.title.size(), "%s", title);
+  (void)std::snprintf(i.name.data(), i.name.size(), "%s", name[0] != '\0' ? name : title);
+  return i;
+}
+
+std::string titleUp(const pack::LedBoard& board) {
+  const pack::BoardItem* item = board.view().item;
+  return item != nullptr ? std::string(item->title.data()) : std::string();
+}
+
+// What a table without the newer showPolicy fields gets, and what one with
+// them gets.
+void packCheckLedRuleFields() {
+  constexpr std::string_view kShow = R"({"id": "a", "trigger": "a", "seconds": 1, "tracks": []})";
+  const pack::TableSpec bare = showSpec(kShow, R"("showPolicy": {"channels": {
+    "hud": {"minHoldBeforeInterruptSec": 0.6}, "fx": {}}},)");
+  const pack::BoardRules& old = bare.presentation.policy.board;
+  for (std::size_t tier = 0; tier < old.equalHold.size(); ++tier) {
+    CHECK(old.equalHold[tier] == (tier <= 5 ? 0.6F : -1.0F));
+    CHECK(old.mostWait[tier] < 0.0F);
+  }
+  for (const float over : old.greaterHold) {
+    CHECK(over == 0.6F);
+  }
+  CHECK(old.passing == 5 && !old.dropsOldest && !old.quietMultiball && !old.breathPauses);
+  CHECK(old.families.empty() && old.purges.empty() && old.guards.empty() && old.waits.empty());
+  CHECK(old.mostHidden == 3.6F && old.breath == 1.2F);
+  CHECK(!bare.presentation.policy.kick.present);
+
+  const pack::TableSpec full = showSpec(kShow, R"("showPolicy": {"channels": {"hud": {
+    "queueOverflowRule": "drop_lowest_tier_then_oldest_preserving_protected",
+    "sameTierArbitrationByTier": {"tiers1to4": {"minHoldSec": 0},
+      "tiers5to6": {"minHoldSec": 0.35, "queueWhenBelowActive": true},
+      "tiers7to9": {"action": "queue_after_active_finishes"}},
+    "higherTierPreemptionRule": {"preemptingTier1to4Sec": 0.1, "preemptingTier5to6Sec": 0.3,
+      "preemptingTier7to8WidePanelSec": 0.5, "preemptingTier7to8PortraitStripSec": 0.8},
+    "tier5MultiballQuietRule": {"enabled": true, "suppressTier5HudDuringMultiball": true},
+    "maxQueueWaitSecByTier": {"tier1to4": 0, "tier5": 1, "tier9to11": null,
+      "eventOverrides": {"ball_save": 1.2, "drain": null}},
+    "queueInvalidationRules": {
+      "sameFamilyQueueCollapse": {"families": ["jackpot:*"]},
+      "purgeQueuedOnArrival": [{"whenIncomingMatches": ["drain"],
+        "purgeQueuedMatching": ["all_non_protected_tiers_1_to_8"]}],
+      "dequeueTruthGuards": [{"events": ["tier<=8_except_drain_bonus_shoot_again", "tier<="],
+        "requireLiveCondition": "!tiltLocked && !gameOver"}]}},
+    "fx": {"cameraShake": {"waveform": "single_recoil_kick", "maxAmplitudeUnits": 5,
+      "coalesceDuringCooldown": "higher_amplitude_wins"}}}},)");
+  const pack::BoardRules& now = full.presentation.policy.board;
+  CHECK(now.equalHold[4] == 0.0F && now.equalHold[6] == 0.35F && now.equalHold[7] < 0.0F);
+  CHECK(now.greaterHold[0] == 0.1F && now.greaterHold[3] == 0.8F);
+  CHECK(now.passing == 4 && now.dropsOldest && now.quietMultiball);
+  CHECK(now.mostWait[5] == 1.0F && now.mostWait[6] < 0.0F && now.mostWait[9] < 0.0F);
+  CHECK(now.waits.size() == 2 && now.families.size() == 1);
+  CHECK(now.purges.size() == 1 && now.purges[0].tier == 8);
+  CHECK(now.guards.size() == 1 && now.guards[0].tier == 8);
+  CHECK(now.guards[0].needs == (pack::BoardRules::kNoTilt | pack::BoardRules::kNotOver));
+  const auto& kick = full.presentation.policy.kick;
+  CHECK(kick.present && kick.most == 5.0F && kick.raises && kick.between == 0.5F);
+}
+
+// How long what is up stands before a greater one takes its place.
+void packCheckLedPreemption() {
+  pack::BoardRules rules;
+  rules.greaterHold = {0.1F, 0.3F, 0.5F, 0.8F};
+  const auto taken = [&rules](int tier, bool strip) {
+    pack::LedBoard board;
+    board.setStrip(strip);
+    board.post(callout(tier, "under", "under", 3.0F));
+    for (std::uint64_t step = 0; step < 240; ++step) {
+      if (step == 1) {
+        board.post(callout(tier + 1, "over", "over", 1.0F));
+      }
+      board.step(step, rules, false);
+      if (titleUp(board) == "over") {
+        return step;
+      }
+    }
+    return std::uint64_t{0};
+  };
+  CHECK(taken(3, false) == 12);
+  CHECK(taken(6, false) == 36);
+  CHECK(taken(8, false) == 60);
+  CHECK(taken(8, true) == 96);
+}
+
+void packCheckLedQuietMultiball() {
+  pack::BoardRules rules;
+  rules.quietMultiball = true;
+  for (const bool wizard : {false, true}) {
+    pack::BoardState now;
+    now.balls = wizard ? 1 : 2;
+    now.wizard = wizard;
+    const auto heard = [&](int tier, const char* name) {
+      pack::LedBoard board;
+      board.post(callout(tier, name));
+      board.step(0, rules, false, now);
+      return titleUp(board) == name;
+    };
+    CHECK(!heard(5, "readout"));
+    CHECK(heard(4, "readout"));
+    CHECK(heard(6, "readout"));
+    CHECK(heard(5, "drain"));
+  }
+}
+
+// Whatever else the rules say, the ball's end is told.
+void packCheckLedBallEndKept() {
+  pack::BoardRules rules;
+  rules.queue = 1;
+  rules.quietMultiball = true;
+  rules.mostWait.fill(0.0F);
+  rules.waits = {{"drain", 0.0F}, {"bonus", 0.0F}};
+  rules.families = {"exact_trigger_match"};
+  rules.purges = {{{"tilt:warn_1"}, {"drain", "bonus", "shoot_again"}, 8}};
+  rules.guards = {{{"drain", "bonus", "shoot_again"}, 8, pack::BoardRules::kNoTilt}};
+  pack::BoardState now;
+  now.balls = 2;
+  now.tilted = true;
+  pack::LedBoard board;
+  board.post(callout(9, "big", "big", 2.0F));
+  board.step(0, rules, false, now);
+  board.post(callout(5, "drain"));
+  board.post(callout(7, "bonus"));
+  board.post(callout(7, "shoot_again"));
+  board.post(callout(7, "tilt:warn_1"));
+  board.post(callout(7, "other"));
+  std::set<std::string> seen;
+  for (std::uint64_t step = 1; step < 1200; ++step) {
+    board.step(step, rules, false, now);
+    seen.insert(titleUp(board));
+  }
+  CHECK(seen.contains("drain") && seen.contains("bonus") && seen.contains("shoot_again"));
+}
+
+// The drain's line on a phone: it waits for the score to be seen, without
+// bringing back afterwards what stayed up meanwhile; on the last ball it does
+// not wait, for game over would cut the bonus off.
+void packCheckLedDrainAndBreather() {
+  const pack::BoardRules rules;
+  for (const int balls : {1, 0}) {
+    pack::LedBoard board;
+    board.setStrip(true);
+    pack::BoardState now;
+    std::vector<std::string> order;
+    std::uint64_t drained = 0;
+    for (std::uint64_t step = 0; step < 1500; ++step) {
+      if (step == 0) {
+        board.post(callout(9, "big", "big", 3.0F));
+      }
+      if (step == 300) {
+        now.balls = balls;
+        board.post(callout(6, "drain"));
+      }
+      board.step(step, rules, false, now);
+      const std::string up = titleUp(board);
+      if (!up.empty() && (order.empty() || order.back() != up)) {
+        order.push_back(up);
+        drained = up == "drain" ? step : drained;
+      }
+    }
+    // The carried award follows only where the drain cut it short.
+    CHECK(order.size() >= 2 && order[0] == "big" && order[1] == "drain");
+    CHECK(balls == 1 ? order.size() == 2 && drained > 360 : drained == 300);
+  }
+}
+
+// The table's push: one at a time, half a second apart at the least, a
+// stronger one raising the one under way.
+void packCheckShowKick() {
+  constexpr std::string_view kShakes = R"(
+{"id": "soft", "trigger": "soft", "seconds": 1, "priority": 5,
+ "tracks": [{"shake": {"units": 2, "seconds": 0.2}}]},
+{"id": "hard", "trigger": "hard", "seconds": 1, "priority": 5,
+ "tracks": [{"shake": {"units": 9, "seconds": 0.2}}]})";
+  const pack::TableSpec spec = showSpec(kShakes, R"("showPolicy": {"channels": {"fx": {
+    "cameraShake": {"waveform": "single_recoil_kick", "maxAmplitudeUnits": 6,
+      "coalesceDuringCooldown": "higher_amplitude_wins"}}}},)");
+  // The furthest of each push, and the step it began.
+  const auto pushes = [&spec](std::map<int, const char*> at) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    std::vector<std::pair<int, float>> found;
+    bool out = false;
+    for (int i = 0; i < 240; ++i) {
+      stepShows(game, shows, at.contains(i) ? at[i] : nullptr);
+      const float x = shows.shake().x;
+      CHECK(x >= 0.0F && x <= 6.001F);
+      if (x > 0.0F) {
+        if (!out) {
+          found.emplace_back(i, 0.0F);
+        }
+        found.back().second = std::max(found.back().second, x);
+      }
+      out = x > 0.0F;
+    }
+    return found;
+  };
+  const auto apart = pushes({{1, "soft"}, {31, "soft"}, {59, "soft"}, {62, "soft"}});
+  CHECK(apart.size() == 2 && apart[1].first - apart[0].first >= 60);
+  const auto raised = pushes({{1, "soft"}, {4, "hard"}});
+  CHECK(raised.size() == 1 && raised[0].second > 2.5F);
+  const auto weaker = pushes({{1, "hard"}, {4, "soft"}});
+  CHECK(weaker.size() == 1 && weaker[0].second > 5.0F);
+}
+
 // Balanced lines: no more of them than filling each would make, and none
 // ending on a small word or holding one word at the end.
 void packCheckBalancedLines() {
@@ -4737,6 +4949,12 @@ void testPack() {
   packCheckShowValuesAndCues();
   packCheckShowPolicy();
   packCheckLedBoard();
+  packCheckLedRuleFields();
+  packCheckLedPreemption();
+  packCheckLedQuietMultiball();
+  packCheckLedBallEndKept();
+  packCheckLedDrainAndBreather();
+  packCheckShowKick();
   packCheckLedBallEnd();
   packCheckFlashLimits();
   packCheckArrowHalo();
