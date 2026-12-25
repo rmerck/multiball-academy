@@ -28,11 +28,11 @@
     {
       "id": "music_main",
       "file": "music_main_loop.wav",
-      "bpm": 136,
+      "bpm": 135,
       "key": "D Dorian",
       "loop": true,
       "loopStartSample": 0,
-      "durationSec": 28.2353,
+      "durationSec": 21.3333,
       "targetLufs": -14.0,
       "measuredLufs": -14.0,
       "trigger": "base_gameplay",
@@ -54,11 +54,11 @@
     {
       "id": "music_wizard",
       "file": "music_wizard_mode.wav",
-      "bpm": 162,
+      "bpm": 163,
       "key": "F# Minor -> A Major",
       "loop": true,
       "loopStartSample": 0,
-      "durationSec": 23.7037,
+      "durationSec": 23.5583,
       "targetLufs": -12.5,
       "measuredLufs": -12.5,
       "trigger": "grand_abyssal_carnival_finale",
@@ -148,11 +148,11 @@
       "file": "sfx_flip_left_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.72,
+      "gain": 0.76,
       "pitchJitter": 0.025,
       "pan": -0.35,
       "priority": 90,
-      "targetLufs": -9.5,
+      "targetLufs": -12.0,
       "triggers": [
         "flip_left"
       ],
@@ -168,11 +168,11 @@
       "file": "sfx_flip_right_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.72,
+      "gain": 0.76,
       "pitchJitter": 0.025,
       "pan": 0.35,
       "priority": 90,
-      "targetLufs": -9.5,
+      "targetLufs": -12.0,
       "triggers": [
         "flip_right"
       ],
@@ -188,15 +188,15 @@
       "file": "sfx_upper_flipper_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.68,
+      "gain": 0.72,
       "pitchJitter": 0.03,
       "pan": -0.45,
       "priority": 88,
-      "targetLufs": -9.8,
+      "targetLufs": -12.2,
       "triggers": [
         "flip_upper_left"
       ],
-      "source": "gemini-omni-1.2-flash",
+      "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
         "sfx_upper_flipper_01.wav",
         "sfx_upper_flipper_02.wav",
@@ -208,11 +208,11 @@
       "file": "sfx_slingshot_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.035,
       "pan": "element",
       "priority": 82,
-      "targetLufs": -8.2,
+      "targetLufs": -10.8,
       "triggers": [
         "sling_left",
         "sling_right"
@@ -244,7 +244,7 @@
       ],
       "gainByStrength": [
         0.62,
-        0.84
+        0.86
       ]
     },
     {
@@ -252,11 +252,11 @@
       "file": "sfx_bumper_jelly_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.8,
+      "gain": 0.82,
       "pitchJitter": 0.04,
       "pan": "element",
       "priority": 84,
-      "targetLufs": -8.0,
+      "targetLufs": -10.4,
       "triggers": [
         "bumper_jelly_cyan",
         "bumper_jelly_magenta",
@@ -294,7 +294,7 @@
       ],
       "gainByStrength": [
         0.6,
-        0.86
+        0.88
       ]
     },
     {
@@ -302,11 +302,11 @@
       "file": "sfx_jaw_drop_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.8,
+      "gain": 0.82,
       "pitchJitter": 0.03,
       "pan": "element",
       "priority": 80,
-      "targetLufs": -8.0,
+      "targetLufs": -10.6,
       "triggers": [
         "drop_jaw_j",
         "drop_jaw_a",
@@ -339,7 +339,7 @@
       ],
       "gainByStrength": [
         0.64,
-        0.86
+        0.88
       ]
     },
     {
@@ -347,11 +347,11 @@
       "file": "sfx_ride_standup_h04.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.04,
       "pan": "element",
       "priority": 76,
-      "targetLufs": -8.2,
+      "targetLufs": -10.8,
       "triggers": [
         "target_ride_r",
         "target_ride_i",
@@ -391,7 +391,7 @@
       ],
       "gainByStrength": [
         0.58,
-        0.84
+        0.86
       ]
     },
     {
@@ -399,11 +399,11 @@
       "file": "sfx_spinner_starfish_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.52,
+      "gain": 0.58,
       "pitchJitter": 0.045,
       "pan": "element",
       "priority": 42,
-      "targetLufs": -12.0,
+      "targetLufs": -14.2,
       "triggers": [
         "spinner_starfish",
         "spinner_ferris_orbit"
@@ -421,11 +421,11 @@
       "file": "sfx_rollover_tick_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.52,
+      "gain": 0.58,
       "pitchJitter": 0.04,
       "pan": "element",
       "priority": 40,
-      "targetLufs": -11.5,
+      "targetLufs": -13.8,
       "triggers": [
         "roll_tick_t",
         "roll_tick_i",
@@ -453,11 +453,11 @@
       "file": "sfx_captive_prism_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.82,
+      "gain": 0.84,
       "pitchJitter": 0.03,
       "pan": "element",
       "priority": 78,
-      "targetLufs": -7.4,
+      "targetLufs": -10.2,
       "triggers": [
         "captive_prism",
         "voltage:hit"
@@ -489,7 +489,7 @@
       ],
       "gainByStrength": [
         0.64,
-        0.88
+        0.9
       ]
     },
     {
@@ -497,11 +497,11 @@
       "file": "sfx_nudge_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.76,
+      "gain": 0.8,
       "pitchJitter": 0.04,
       "pan": 0.0,
       "priority": 85,
-      "targetLufs": -9.0,
+      "targetLufs": -11.5,
       "triggers": [
         "nudge"
       ],
@@ -517,11 +517,11 @@
       "file": "sfx_launch_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.82,
+      "gain": 0.84,
       "pitchJitter": 0.02,
       "pan": 0.55,
       "priority": 86,
-      "targetLufs": -7.2,
+      "targetLufs": -10.5,
       "triggers": [
         "launch"
       ],
@@ -540,7 +540,7 @@
       "pitchJitter": 0.03,
       "pan": -0.3,
       "priority": 84,
-      "targetLufs": -6.8,
+      "targetLufs": -10.2,
       "triggers": [
         "hole_geyser_vuk"
       ],
@@ -555,11 +555,11 @@
       "file": "sfx_hole_out_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.03,
       "pan": "element",
       "priority": 75,
-      "targetLufs": -7.8,
+      "targetLufs": -10.8,
       "triggers": [
         "holeOut"
       ],
@@ -574,11 +574,11 @@
       "file": "sfx_save_post_kickback_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.84,
+      "gain": 0.86,
       "pitchJitter": 0.025,
       "pan": "element",
       "priority": 84,
-      "targetLufs": -7.2,
+      "targetLufs": -10.4,
       "triggers": [
         "post_reef_save",
         "kickback_left",
@@ -596,11 +596,11 @@
       "file": "sfx_left_orbit_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.025,
       "pan": -0.35,
       "priority": 74,
-      "targetLufs": -7.8,
+      "targetLufs": -10.8,
       "triggers": [
         "loop_left_orbit"
       ],
@@ -616,11 +616,11 @@
       "file": "sfx_ramp_abyss_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.82,
+      "gain": 0.84,
       "pitchJitter": 0.02,
       "pan": -0.25,
       "priority": 78,
-      "targetLufs": -7.4,
+      "targetLufs": -10.4,
       "triggers": [
         "ramp_abyss_drop"
       ],
@@ -641,11 +641,11 @@
       "file": "sfx_ramp_coaster_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.82,
+      "gain": 0.84,
       "pitchJitter": 0.02,
       "pan": 0.25,
       "priority": 78,
-      "targetLufs": -7.4,
+      "targetLufs": -10.4,
       "triggers": [
         "ramp_tidal_coaster"
       ],
@@ -666,15 +666,16 @@
       "file": "sfx_ticket_booth_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.82,
+      "gain": 0.84,
       "pitchJitter": 0.02,
       "pan": -0.4,
       "priority": 80,
-      "targetLufs": -7.4,
+      "targetLufs": -10.4,
       "triggers": [
         "hole_ticket_booth",
         "toy_ticket_booth",
-        "mystery:lit"
+        "mystery:lit",
+        "mode_ready"
       ],
       "source": "gemini-omni-1.2-flash + lyria-4",
       "takes": [
@@ -692,11 +693,11 @@
       "file": "sfx_ferris_diverter_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.025,
       "pan": 0.4,
       "priority": 76,
-      "targetLufs": -7.8,
+      "targetLufs": -10.8,
       "triggers": [
         "diverter_ferris",
         "toy_ferris_wheel",
@@ -716,11 +717,11 @@
       "file": "sfx_maw_jaw_open_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.86,
+      "gain": 0.88,
       "pitchJitter": 0.015,
       "pan": 0.15,
       "priority": 86,
-      "targetLufs": -7.0,
+      "targetLufs": -10.0,
       "triggers": [
         "toy_anglerfish",
         "bank:jaw",
@@ -739,11 +740,11 @@
       "file": "sfx_ball_lock_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.88,
+      "gain": 0.9,
       "pitchJitter": 0.015,
       "pan": 0.15,
       "priority": 92,
-      "targetLufs": -6.5,
+      "targetLufs": -9.8,
       "triggers": [
         "hole_maw_lock",
         "lock:1",
@@ -765,13 +766,14 @@
       "file": "sfx_kraken_spire_rise_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.88,
+      "gain": 0.9,
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 94,
-      "targetLufs": -6.5,
+      "targetLufs": -9.8,
       "triggers": [
-        "rising_kraken_spire:rise"
+        "rising_kraken_spire:rise",
+        "tower_rise"
       ],
       "source": "gemini-omni-1.2-flash + lyria-4",
       "duckMusic": {
@@ -785,11 +787,11 @@
       "file": "sfx_kraken_spire_hit_h01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.88,
+      "gain": 0.9,
       "pitchJitter": 0.03,
       "pan": 0.0,
       "priority": 88,
-      "targetLufs": -6.6,
+      "targetLufs": -9.8,
       "triggers": [
         "rising_kraken_spire:hit"
       ],
@@ -835,13 +837,14 @@
       "file": "sfx_kraken_spire_lower_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.8,
+      "gain": 0.82,
       "pitchJitter": 0.02,
       "pan": 0.0,
       "priority": 78,
-      "targetLufs": -7.6,
+      "targetLufs": -10.8,
       "triggers": [
         "rising_kraken_spire:lower",
+        "sunk:rising_kraken_spire",
         "post:down"
       ],
       "source": "gemini-omni-1.2-flash"
@@ -851,13 +854,16 @@
       "file": "sfx_combo_chime_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.025,
       "pan": 0.0,
       "priority": 76,
-      "targetLufs": -7.6,
+      "targetLufs": -10.8,
       "triggers": [
         "combo",
+        "combo:1",
+        "combo:2",
+        "combo:3",
         "mode_lit:jelly_rave",
         "mode_step:jelly_rave",
         "mode_step:coral_rush",
@@ -883,11 +889,11 @@
       "file": "sfx_voltage_up_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.84,
+      "gain": 0.86,
       "pitchJitter": 0.02,
       "pan": 0.0,
       "priority": 84,
-      "targetLufs": -7.0,
+      "targetLufs": -10.2,
       "triggers": [
         "voltage:2",
         "voltage:3",
@@ -910,13 +916,18 @@
       "file": "sfx_skill_shot_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.86,
+      "gain": 0.88,
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 90,
-      "targetLufs": -6.8,
+      "targetLufs": -10.0,
       "triggers": [
-        "skill_shot"
+        "skill_shot",
+        "skill_shot:soft",
+        "skill_shot:mid",
+        "skill_shot:blast",
+        "skill_shot:lane",
+        "skill_shot:super"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
       "takes": [
@@ -934,13 +945,19 @@
       "file": "sfx_mode_start_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.86,
+      "gain": 0.88,
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 91,
-      "targetLufs": -6.8,
+      "targetLufs": -10.0,
       "triggers": [
-        "mode_start"
+        "mode_start",
+        "mode_start:jelly_rave",
+        "mode_start:coral_rush",
+        "mode_start:ferris_frenzy",
+        "mode_start:prism_surge",
+        "mode_start:ticket_blitz",
+        "mode_start:abyss_dive"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
       "takes": [
@@ -962,12 +979,21 @@
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 92,
-      "targetLufs": -6.5,
+      "targetLufs": -9.8,
       "triggers": [
         "mode_complete",
         "multiplier_advance",
         "wizard:lit",
-        "lanes:trench_sweep"
+        "lanes:trench_sweep",
+        "extra_ball:lit",
+        "bank:tick",
+        "bank:ride",
+        "mode_complete:jelly_rave",
+        "mode_complete:coral_rush",
+        "mode_complete:ferris_frenzy",
+        "mode_complete:prism_surge",
+        "mode_complete:ticket_blitz",
+        "mode_complete:abyss_dive"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
       "takes": [
@@ -985,11 +1011,11 @@
       "file": "sfx_mode_timeout_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.78,
+      "gain": 0.8,
       "pitchJitter": 0.015,
       "pan": 0.0,
       "priority": 74,
-      "targetLufs": -7.8,
+      "targetLufs": -10.8,
       "triggers": [
         "mode_timeout",
         "voltage:end",
@@ -1013,11 +1039,11 @@
       "file": "sfx_mystery_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.85,
+      "gain": 0.86,
       "pitchJitter": 0.015,
       "pan": 0.0,
       "priority": 88,
-      "targetLufs": -6.8,
+      "targetLufs": -10.0,
       "triggers": [
         "mystery",
         "mystery:1",
@@ -1042,13 +1068,14 @@
       "file": "sfx_ball_saved_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.86,
+      "gain": 0.88,
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 92,
-      "targetLufs": -6.8,
+      "targetLufs": -10.0,
       "triggers": [
         "ballSaved",
+        "ball_save",
         "shoot_again"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
@@ -1067,9 +1094,11 @@
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 96,
-      "targetLufs": -6.2,
+      "targetLufs": -9.5,
       "triggers": [
         "extraBall",
+        "extra_ball",
+        "add_ball",
         "wizard:victory"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
@@ -1088,13 +1117,22 @@
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 98,
-      "targetLufs": -6.0,
+      "targetLufs": -9.4,
       "triggers": [
         "jackpot",
+        "jackpot:maw",
+        "jackpot:ferris",
+        "jackpot:showdown",
+        "jackpot:wizard",
+        "jackpot:victory",
         "super_jackpot",
+        "jackpot:super",
+        "jackpot:wizard_super",
         "grand_midway_combo",
+        "combo:grand",
         "char_octopus_ringmaster",
-        "rising_kraken_spire:super_bonus"
+        "rising_kraken_spire:super_bonus",
+        "bonus:tower_super"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
       "takes": [
@@ -1113,11 +1151,11 @@
       "file": "sfx_tilt_warn_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.84,
+      "gain": 0.86,
       "pitchJitter": 0.02,
       "pan": 0.0,
       "priority": 90,
-      "targetLufs": -7.1,
+      "targetLufs": -10.2,
       "triggers": [
         "tilt:warn_1",
         "tilt:warn_2"
@@ -1138,11 +1176,11 @@
       "file": "sfx_tilt_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.88,
+      "gain": 0.9,
       "pitchJitter": 0.01,
       "pan": 0.0,
       "priority": 99,
-      "targetLufs": -6.6,
+      "targetLufs": -9.8,
       "triggers": [
         "tilt"
       ],
@@ -1158,13 +1196,14 @@
       "file": "sfx_drain_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.8,
+      "gain": 0.82,
       "pitchJitter": 0.02,
       "pan": 0.0,
       "priority": 82,
-      "targetLufs": -7.6,
+      "targetLufs": -10.6,
       "triggers": [
-        "ball_drain"
+        "ball_drain",
+        "drain"
       ],
       "source": "lyria-4 + gemini-omni-1.2-flash",
       "duckMusic": {
@@ -1178,11 +1217,11 @@
       "file": "sfx_game_over_01.wav",
       "sampleRateHz": 48000,
       "channels": 2,
-      "gain": 0.86,
+      "gain": 0.88,
       "pitchJitter": 0.0,
       "pan": 0.0,
       "priority": 98,
-      "targetLufs": -7.0,
+      "targetLufs": -10.2,
       "triggers": [
         "game_over"
       ],
@@ -1192,17 +1231,52 @@
         "attack": 0.05,
         "release": 1.0
       }
+    },
+    {
+      "id": "sfx_ball_serve",
+      "file": "sfx_ball_serve_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.72,
+      "pitchJitter": 0.02,
+      "pan": 0.5,
+      "priority": 72,
+      "targetLufs": -12.5,
+      "triggers": [
+        "ball",
+        "ball_serve"
+      ],
+      "source": "gemini-omni-1.2-flash",
+      "takes": [
+        "sfx_ball_serve_01.wav",
+        "sfx_ball_serve_02.wav"
+      ]
+    },
+    {
+      "id": "sfx_attract_chime",
+      "file": "sfx_attract_chime_01.wav",
+      "sampleRateHz": 48000,
+      "channels": 2,
+      "gain": 0.52,
+      "pitchJitter": 0.01,
+      "pan": 0.0,
+      "priority": 30,
+      "targetLufs": -15.2,
+      "triggers": [
+        "attract"
+      ],
+      "source": "lyria-4 + gemini-omni-1.2-flash"
     }
   ],
   "voices": [
     {
       "id": "vo_table_start",
       "file": "vo_table_start.wav",
-      "line": "Step right up! Welcome to Abyss Carnival!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Abyss Carnival!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 3.429,
+      "durationSec": 2.272,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 88,
@@ -1215,16 +1289,16 @@
       "triggers": [
         "start"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_skill_shot",
       "file": "vo_skill_shot.wav",
       "line": "Skill Shot!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.706,
+      "durationSec": 1.217,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 92,
@@ -1236,18 +1310,22 @@
       "cooldownSec": 1.2,
       "triggers": [
         "skill_shot",
+        "skill_shot:soft",
+        "skill_shot:mid",
+        "skill_shot:blast",
+        "skill_shot:lane",
         "skill_shot:super"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_ball_locked",
       "file": "vo_ball_locked.wav",
       "line": "Ball Locked!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.102,
+      "durationSec": 1.672,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 94,
@@ -1261,16 +1339,16 @@
         "lock:1",
         "lock:2"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_maw_multiball",
-      "file": "vo_maw_multiball.wav",
-      "line": "The Maw Multiball!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "file": "vo_maw_multiball_titan.wav",
+      "line": "Maw Multiball! / Multiball!",
+      "voice": "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.597,
+      "durationSec": 2.546,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 98,
@@ -1284,16 +1362,20 @@
         "multiball_start:maw",
         "multiball_start"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)",
+      "takes": [
+        "vo_maw_multiball_titan.wav",
+        "vo_maw_multiball_hype.wav"
+      ]
     },
     {
       "id": "vo_ferris_multiball",
       "file": "vo_ferris_multiball.wav",
-      "line": "Ferris Wheel Multiball!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Ferris Multiball!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.717,
+      "durationSec": 1.816,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 98,
@@ -1306,16 +1388,16 @@
       "triggers": [
         "multiball_start:ferris"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_showdown",
       "file": "vo_showdown.wav",
-      "line": "Showtime! Ringmaster Showdown!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Ringmaster Showdown!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 2.549,
+      "durationSec": 2.004,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 98,
@@ -1328,16 +1410,16 @@
       "triggers": [
         "multiball_start:showdown"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_wizard_finale",
       "file": "vo_wizard_finale.wav",
-      "line": "It's the Grand Abyssal Finale!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Grand Abyssal Finale!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 2.314,
+      "durationSec": 2.638,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 100,
@@ -1350,16 +1432,16 @@
       "triggers": [
         "mode_start:wizard"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_jackpot",
-      "file": "vo_jackpot.wav",
+      "file": "vo_jackpot_titan.wav",
       "line": "Jackpot!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.641,
+      "durationSec": 1.068,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 96,
@@ -1374,18 +1456,23 @@
         "jackpot:maw",
         "jackpot:ferris",
         "jackpot:showdown",
-        "jackpot:wizard"
+        "jackpot:wizard",
+        "jackpot:victory"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)",
+      "takes": [
+        "vo_jackpot_titan.wav",
+        "vo_jackpot_hype.wav"
+      ]
     },
     {
       "id": "vo_super_jackpot",
-      "file": "vo_super_jackpot.wav",
+      "file": "vo_super_jackpot_titan.wav",
       "line": "Super Jackpot!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.077,
+      "durationSec": 1.707,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 99,
@@ -1400,16 +1487,20 @@
         "jackpot:super",
         "jackpot:wizard_super"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)",
+      "takes": [
+        "vo_super_jackpot_titan.wav",
+        "vo_super_jackpot_hype.wav"
+      ]
     },
     {
       "id": "vo_grand_combo",
-      "file": "vo_grand_combo.wav",
+      "file": "vo_grand_combo_titan.wav",
       "line": "Grand Midway Combo!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.552,
+      "durationSec": 3.374,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 97,
@@ -1423,16 +1514,20 @@
         "combo:grand",
         "grand_midway_combo"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)",
+      "takes": [
+        "vo_grand_combo_titan.wav",
+        "vo_grand_combo_hype.wav"
+      ]
     },
     {
       "id": "vo_kraken_rise",
       "file": "vo_kraken_rise.wav",
-      "line": "The Kraken awakens!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Kraken Tower Rises!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.765,
+      "durationSec": 2.561,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 96,
@@ -1444,18 +1539,19 @@
       "cooldownSec": 1.2,
       "triggers": [
         "tower_rise",
-        "up:rising_kraken_spire"
+        "up:rising_kraken_spire",
+        "rising_kraken_spire:rise"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_extra_ball",
-      "file": "vo_extra_ball.wav",
+      "file": "vo_extra_ball_titan.wav",
       "line": "Extra Ball!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.813,
+      "durationSec": 1.575,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 99,
@@ -1469,16 +1565,20 @@
         "extraBall",
         "extra_ball"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)",
+      "takes": [
+        "vo_extra_ball_titan.wav",
+        "vo_extra_ball_hype.wav"
+      ]
     },
     {
       "id": "vo_ball_saved",
       "file": "vo_ball_saved.wav",
       "line": "Ball Saved!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "voice": "Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 0.77,
+      "durationSec": 1.578,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 94,
@@ -1490,18 +1590,19 @@
       "cooldownSec": 1.2,
       "triggers": [
         "ballSaved",
-        "ball_save"
+        "ball_save",
+        "shoot_again"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_tilt",
       "file": "vo_tilt.wav",
-      "line": "Tilt! Hands off the glass!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Tilt!",
+      "voice": "Arena Hype Master (Schedar-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 1.879,
+      "durationSec": 0.931,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 99,
@@ -1514,16 +1615,16 @@
       "triggers": [
         "tilt"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     },
     {
       "id": "vo_game_over",
       "file": "vo_game_over.wav",
-      "line": "Curtain call! Come dive again!",
-      "voice": "Charon (Octopus Ringmaster)",
+      "line": "Game Over!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "sampleRateHz": 48000,
       "channels": 2,
-      "durationSec": 2.117,
+      "durationSec": 1.258,
       "gain": 0.9,
       "pan": 0.0,
       "priority": 99,
@@ -1536,7 +1637,7 @@
       "triggers": [
         "game_over"
       ],
-      "source": "gemini-3.8-flash-tts"
+      "source": "gemini-3.8-flash-tts (announcer_chain.py)"
     }
   ]
 }

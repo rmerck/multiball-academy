@@ -739,8 +739,12 @@ class ShowRenderer:
             pf *= dark_k
         if st["gi_tint"] is not None:
             tr, tg, tb = st["gi_tint"]
-            wash = np.array([tr, tg, tb], dtype=np.float32) * (0.14 * max(0.25, gi))
-            pf += wash * self.gi_mask
+            # Physical surface-weighted GI tint: deep obsidian/basalt absorbs colored light
+            # (zero milky haze on dark rock), while brass, chrome, coral, lava, and candy glow!
+            pf_lum = (0.299 * pf[..., 0:1] + 0.587 * pf[..., 1:2] + 0.114 * pf[..., 2:3]) / 255.0
+            surf_w = np.clip((pf_lum - 0.028) / 0.24, 0.03, 1.0)
+            wash = np.array([tr, tg, tb], dtype=np.float32) * (0.26 * max(0.30, gi))
+            pf += wash * self.gi_mask * surf_w
 
         # 2. UNDER_BALL: toy bases, characters, rollovers, lamps + ADDITIVE LAMP BLOOMS, rising hatch
         for toy in self.layout.get("toys") or []:
@@ -778,9 +782,9 @@ class ShowRenderer:
             cx, cy = lp["center"][0] * self.S, lp["center"][1] * self.S
             alpha_blend_rgba(pf, im, cx, cy, alpha_mul=(0.38 + 0.62 * br) if is_lit else 1.0)
             if br > 0.08:
-                rad_px = max(14, int(round(lp["size"] * 1.15 * self.S)))
-                glow = self.get_glow(rad_px, col, core_hot=0.35, rays=False)
-                add_rgb_patch(pf, glow, cx, cy, gain=0.68 * br)
+                rad_px = max(16, int(round(lp["size"] * 1.32 * self.S)))
+                glow = self.get_glow(rad_px, col, core_hot=0.42, rays=False)
+                add_rgb_patch(pf, glow, cx, cy, gain=0.86 * br)
 
         # Rising obstacle hatch (`under_ball`)
         for ro in self.layout.get("risingObstacles") or []:
@@ -962,8 +966,8 @@ class ShowRenderer:
             if inten > 0.08:
                 im = self.get_scaled("flashers_and_fx", "flasher_lit", scale=flp["scale"] * (1.05 + 0.25 * inten))
                 alpha_blend_rgba(pf, im, cx, cy)
-                flare = self.get_glow(int(brad * self.S), col, core_hot=0.72, rays=True)
-                add_rgb_patch(pf, flare, cx, cy, gain=0.92 * inten)
+                flare = self.get_glow(int(brad * self.S), col, core_hot=0.78, rays=True)
+                add_rgb_patch(pf, flare, cx, cy, gain=1.08 * inten)
             else:
                 im = self.get_scaled("flashers_and_fx", "flasher_off", scale=flp["scale"] * 0.85)
                 alpha_blend_rgba(pf, im, cx, cy)

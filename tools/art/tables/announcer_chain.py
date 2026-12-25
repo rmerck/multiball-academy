@@ -29,9 +29,10 @@ Two Complementary Personas (sharing one Grand Conservatory acoustic space):
        parallel punch compression, and syllable-ducked 0.38 s Grand Conservatory
        stereo brass-hall early halo (-17.0 dB).
 
-Output Format: 48 kHz, 16-bit true stereo PCM WAV, -16.2 LUFS integrated
-loudness (active speech), <= -1.6 dBFS true peak (<= 0.83 linear), leading
-attack <= 12 ms, full natural decay tail down to silence.
+Output Format: 48 kHz, 16-bit true stereo PCM WAV, -13.2 LUFS integrated
+loudness (active speech), <= -1.6 dBFS true peak (<= 0.83 linear, smooth
+lookahead peak limiter with zero flat-topped peaks), leading attack <= 12 ms,
+full natural decay tail down to silence.
 """
 from __future__ import annotations
 
@@ -63,9 +64,12 @@ VOICE_PROFILES: Dict[str, dict] = {
             (340.0, -3.2, 1.15),  # carve out wool/boxiness
             (1500.0, 2.6, 1.05),  # authoritative velvet projection
             (3250.0, 5.0, 0.95),  # razor articulation over dense brass & guitars
-            (7200.0, -1.6, 1.40), # gentle sibilance polish
-            (10500.0, 1.6, 0.70), # silky condenser air
+            (7200.0, -1.6, 1.40), # gentle sibilance polish (exact Ryan-approved EQ!)
+            (10500.0, 1.6, 0.70), # silky condenser air (exact Ryan-approved EQ!)
         ],
+        "target_f0_range_hz": (87.0, 114.0),
+        "target_f0_center_hz": 101.0,
+        "f0_hi_hz": 190.0,
         "comp_parallel": 0.44,
         "comp_thresh_db": -19.0,
         "comp_ratio": 3.6,
@@ -93,9 +97,12 @@ VOICE_PROFILES: Dict[str, dict] = {
             (360.0, -2.8, 1.15),  # clean chest separation
             (2100.0, 1.6, 1.10),  # commanding projection without harshness
             (4300.0, 1.8, 1.15),  # crisp arcade consonant snap
-            (7600.0, -1.4, 1.40), # smooth de-ess control
-            (10200.0, 1.2, 0.70), # classic broadcast ribbon air
+            (7600.0, -1.4, 1.40), # smooth de-ess control (exact Ryan-approved EQ!)
+            (10200.0, 1.2, 0.70), # classic broadcast ribbon air (exact Ryan-approved EQ!)
         ],
+        "target_f0_range_hz": (136.0, 185.0),
+        "target_f0_center_hz": 152.0,
+        "f0_hi_hz": 280.0,
         "comp_parallel": 0.46,
         "comp_thresh_db": -19.5,
         "comp_ratio": 3.8,
@@ -428,6 +435,101 @@ def trim_speech_edges(x: np.ndarray, sr: int, lead_ms: float = 12.0, tail_pad_ms
     return y
 
 
+def _estimate_voiced_f0_hz(x: np.ndarray, sr: int, lo_hz: float = 60.0, hi_hz: float = 230.0) -> float | None:
+    """Deterministic Praat-style autocorrelation median F0 tracker on the 120-1700 Hz speech band."""
+    x = np.asarray(x, dtype=np.float64)
+    if len(x) < int(0.08 * sr):
+        return None
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1.0 / sr)
+    X *= np.clip((f - 120.0) / 40.0, 0.0, 1.0) * np.clip((1700.0 - f) / 400.0, 0.0, 1.0)
+    y = np.fft.irfft(X, len(x))
+    k = max(1, int(sr // 8000))
+    y = y[::k]
+    sr2 = sr / float(k)
+    W = int(0.05 * sr2)
+    H = max(1, int(0.01 * sr2))
+    if len(y) <= W:
+        return None
+    win = np.hanning(W)
+    nfft = 1 << int(math.ceil(math.log2(2 * W)))
+    rw = np.fft.irfft(np.abs(np.fft.rfft(win, nfft)) ** 2, nfft)[:W]
+    rw /= max(1e-12, float(rw[0]))
+    top = float(np.max(np.abs(y))) + 1e-12
+    a, b = int(sr2 / hi_hz), min(int(sr2 / lo_hz), W - 2)
+    if a >= b:
+        return None
+    cands = []
+    for i in range(0, len(y) - W, H):
+        s = y[i:i + W]
+        s = s - float(np.mean(s))
+        r = np.fft.irfft(np.abs(np.fft.rfft(s * win, nfft)) ** 2, nfft)[:W]
+        q = r / (float(r[0]) + 1e-12) / np.maximum(rw, 0.05)
+        loc = float(np.max(np.abs(s))) / top
+        c = [(0.0, 0.45 + max(0.0, 2.0 - loc / (0.03 / 1.45)))]
+        pks = [t for t in range(a, b) if q[t] > 0.25 and q[t] >= q[t - 1] and q[t] >= q[t + 1]]
+        for t in sorted(pks, key=lambda idx: -q[idx])[:8]:
+            y0, y1, y2 = float(q[t - 1]), float(q[t]), float(q[t + 1])
+            d = 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2 + 1e-12)
+            c.append((sr2 / (t + d), y1 - 0.01 * math.log2(lo_hz * t / sr2)))
+        cands.append(c)
+    if not cands:
+        return None
+    best = [[(v, -1) for _, v in cands[0]]]
+    for prev, cur in zip(cands[:-1], cands[1:]):
+        row = []
+        for f1, v in cur:
+            scores = [
+                best[-1][n][0] - (
+                    0.0 if (not f0 and not f1)
+                    else 0.14 if ((not f0) != (not f1))
+                    else 0.35 * abs(math.log2(f0 / f1))
+                )
+                for n, (f0, _) in enumerate(prev)
+            ]
+            idx = int(np.argmax(scores))
+            row.append((scores[idx] + v, idx))
+        best.append(row)
+    idx = int(np.argmax([v for v, _ in best[-1]]))
+    track = []
+    for cur, row in zip(reversed(cands), reversed(best)):
+        track.append(cur[idx][0])
+        idx = row[idx][1]
+    voiced = np.array([v for v in track if v > 0.0], dtype=np.float64)
+    if len(voiced) < 8:
+        return None
+    return float(np.median(voiced))
+
+
+def _lookahead_peak_limit(stereo: np.ndarray, sr: int, ceil: float = 0.83) -> np.ndarray:
+    """Smooth lookahead gain-envelope limiter (zero waveshaper flat peaks, transparent headroom)."""
+    mag = np.max(np.abs(stereo), axis=1)
+    if float(np.max(mag)) <= ceil:
+        return stereo
+    # Centered maximum window (5 ms lookahead) + smooth attack/release envelope
+    look = max(1, int(round(0.005 * sr)))
+    pad = np.pad(mag, (look, look), mode="edge")
+    # Fast sliding max via strided view
+    from numpy.lib.stride_tricks import sliding_window_view
+    peak_env = np.max(sliding_window_view(pad, 2 * look + 1), axis=1)
+    req_gain = np.minimum(1.0, (ceil * 0.985) / np.maximum(peak_env, 1e-9))
+    # Smooth gain curve with asymmetric attack (1.5 ms) & release (38 ms)
+    a_att = math.exp(-1.0 / max(1.0, 0.0015 * sr))
+    a_rel = math.exp(-1.0 / max(1.0, 0.038 * sr))
+    g = np.empty_like(req_gain)
+    cur = float(req_gain[0])
+    for i in range(len(req_gain)):
+        tg = float(req_gain[i])
+        cur = a_att * cur + (1.0 - a_att) * tg if tg < cur else a_rel * cur + (1.0 - a_rel) * tg
+        g[i] = cur
+    out = stereo * g[:, None]
+    # Pure uniform scalar safety trim if a single sub-millisecond transient still nudges > ceil
+    pk2 = float(np.max(np.abs(out)))
+    if pk2 > ceil:
+        out *= (ceil / pk2)
+    return out
+
+
 def process_announcer_clip(
     raw_mono: np.ndarray,
     in_sr: int,
@@ -442,14 +544,26 @@ def process_announcer_clip(
         raise ValueError(f"Unknown persona {persona!r}; expected one of {list(VOICE_PROFILES)}")
     p = VOICE_PROFILES[persona]
 
-    # 1. Resample to 48 kHz AND apply exact vocal-tract/pitch deepening in ONE single band-limited pass!
-    pitch_factor = 2.0 ** (p["semitones"] / 12.0)
+    # 1. Measure raw voiced median F0; clips already landing inside the Ryan-approved persona band
+    #    use the exact default signature shift (-1.30 / -1.05 st) unchanged. Out-of-band takes get
+    #    at most a gentle +/-2.0 st nudge so pace and vocal-tract size always stay 100% natural!
+    shift_st = float(p["semitones"])
+    raw_f0 = _estimate_voiced_f0_hz(raw_mono, in_sr, lo_hz=60.0, hi_hz=float(p["f0_hi_hz"]))
+    if raw_f0 is not None:
+        pred_f0 = raw_f0 * (2.0 ** (shift_st / 12.0))
+        lo_t, hi_t = p["target_f0_range_hz"]
+        if pred_f0 < lo_t or pred_f0 > hi_t:
+            desired_st = 12.0 * math.log2(float(p["target_f0_center_hz"]) / raw_f0)
+            shift_st = float(np.clip(desired_st, shift_st - 2.0, shift_st + 2.2))
+
+    # Single-pass band-limited FFT resampling for 48 kHz + vocal-tract/pitch calibration!
+    pitch_factor = 2.0 ** (shift_st / 12.0)
     total_ratio = (SR / float(in_sr)) / pitch_factor
     x = resample_bandlimited(raw_mono.astype(np.float64), total_ratio)
     x = x - float(np.mean(x))
     x = trim_speech_edges(x, SR, lead_ms=10.0, tail_pad_ms=52.0)
 
-    # 2. Voiced sub-octave chest foundation (IMAX subwoofer weight, tuned per voice fundamental band!)
+    # 2. Voiced sub-octave chest foundation (deep cinema subwoofer weight, tuned per fundamental band!)
     sub = _synthesize_voiced_suboctave(x, SR, *p["fund_band_hz"], *p["sub_band_hz"])
     sub_gain = 10.0 ** (p["sub_mix_db"] / 20.0)
     x = x + sub * sub_gain
@@ -503,21 +617,11 @@ def process_announcer_clip(
             stereo[-fo2:, 0] *= c2
             stereo[-fo2:, 1] *= c2
 
-    # 7. Exact active-speech LUFS normalization + transparent soft-knee true-peak ceiling (<= 0.83)
+    # 7. Exact active-speech LUFS normalization + smooth lookahead true-peak limiter (<= 0.83, 0 flat peaks!)
     cur_lufs = measure_active_lufs(stereo, SR)
     gain_db = np.clip(p["target_lufs"] - cur_lufs, -18.0, 18.0)
     stereo *= 10.0 ** (gain_db / 20.0)
-
-    ceil = p["ceiling_linear"]
-    pk_now = float(np.max(np.abs(stereo)))
-    if pk_now > ceil:
-        # Soft-knee transparent ceiling limiter (starts gently at 0.82 * ceil)
-        knee = ceil * 0.82
-        abs_s = np.abs(stereo)
-        over = np.maximum(0.0, abs_s - knee)
-        head = ceil - knee
-        limited = knee + head * np.tanh(over / max(1e-6, head))
-        stereo = np.sign(stereo) * np.where(abs_s > knee, limited, abs_s)
+    stereo = _lookahead_peak_limit(stereo, SR, ceil=float(p["ceiling_linear"]))
 
     # Final 4 ms anti-click lead fade-in
     fi = min(int(round(0.004 * SR)), len(stereo) // 4)

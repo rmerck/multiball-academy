@@ -82,7 +82,7 @@ def build_presentation() -> dict:
             "ease": "easeOutQuad",
             "compositeFormula": {
                 "blendRule": "blend = clamp(gi * giMask, 0.0, 1.0); baseRGB = lerp(backgroundRGB, backgroundLitRGB, blend); if (gi < 0.35) baseRGB *= (0.42 + 0.58 * (gi / 0.35));",
-                "raveTint": "Optional show color tint adds (0.24 * max(0.30, gi)) * giMask * tintColor in additive blend during peak moments (clamped 0..255).",
+                "raveTint": "Optional show color tint uses physical surface-reflectance weighting so deep black/basalt rock never washes milky gray-green: pfLum = dot(baseRGB/255, [0.299, 0.587, 0.114]); surfW = clamp((pfLum - 0.028) / 0.24, 0.03, 1.0); baseRGB += (0.26 * max(0.30, gi)) * giMask * surfW * tintColor (clamped 0..255).",
             },
         },
         "baselineStatusDisplay": {
