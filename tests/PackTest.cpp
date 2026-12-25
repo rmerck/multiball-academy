@@ -5214,6 +5214,50 @@ void packCheckFlashesToCome() {
   }
 }
 
+// A firm push moves the whole table, a flash like any other. In a second in
+// which the room's light has flashed three times it comes smaller instead, as a
+// second firm one does; in any other it comes whole.
+void packCheckPushInAFullSecond() {
+  constexpr std::string_view kShows = R"(
+{"id": "level", "trigger": "level", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"gi": [[0, 0.2], [0.02, 1], [0.05, 1], [0.07, 0.2]]}]},
+{"id": "hard", "trigger": "hard", "seconds": 1, "priority": 5,
+ "tracks": [{"shake": {"units": 9, "seconds": 0.2}}]})";
+  constexpr std::string_view kPolicy = R"("showPolicy": {
+    "globalPhotosensitivityGuard": {"includesCameraShakeInFlashBudget": true,
+                                    "cameraShakeFlashThresholdUnits": 3},
+    "channels": {"fx": {"cameraShake": {"waveform": "single_recoil_kick",
+      "maxAmplitudeUnits": 6, "majorPreemptsMinorCooldown": true, "majorThresholdUnits": 3,
+      "minorCooldownSec": 0.5, "majorMinIntervalSec": 0.5, "majorFullStrengthCooldownSec": 1,
+      "secondMajorWithinOneSecAmplitudeScale": 0.48, "secondMajorWithinOneSecMaxUnits": 2.8}}}},)";
+  const pack::TableSpec spec = limiterSpec(kShows, kPolicy);
+  const pack::Spot wood{{0.2F, 0.2F, 0.2F}, {0.5F, 0.5F, 0.5F}, 1.0F};
+  for (const bool full : {true, false}) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    pack::PackLights lights;
+    lights.setSpots(std::vector<pack::Spot>(
+        pack::FlashPlaces::kCells * pack::FlashPlaces::kSpots, wood));
+    float furthest = 0.0F;
+    int flashes = 0;
+    for (int i = 0; i < 180; ++i) {
+      game.step({});
+      if (i == 1 && full) {
+        game.raiseMoment("level");
+      }
+      if (i == 90) {
+        game.raiseMoment("hard");
+      }
+      shows.observe(game);
+      flashes += shows.pushFlashes() ? 1 : 0;
+      lights.observe(game, &shows);
+      furthest = std::max(furthest, shows.shake().x);
+    }
+    CHECK(flashes == 1);
+    CHECK(full ? furthest > 2.0F && furthest <= 2.801F : furthest > 5.0F);
+  }
+}
+
 // The room's light flashes where its change is seen: on a picture it hardly
 // changes it goes as the show says, on one it does three times a second at
 // most, and a colour alone is a change.
@@ -5649,6 +5693,7 @@ void testPack() {
   packCheckFlashLimits();
   packCheckFlashesToCome();
   packCheckRoomSpots();
+  packCheckPushInAFullSecond();
   packCheckToysAndTrails();
   packCheckRollBacks();
   packCheckQuietShow();

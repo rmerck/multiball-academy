@@ -15,6 +15,10 @@ struct InputState {
   bool nudgeRight = false;
   bool nudgeUp = false;
   bool newGame = false;
+  // How hard each flipper press is, 0 (the softest) to 1. Keys and buttons
+  // press at 0.88.
+  float leftStrength = 0.88F;
+  float rightStrength = 0.88F;
 };
 
 }  // namespace pinball

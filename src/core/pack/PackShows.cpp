@@ -1172,6 +1172,16 @@ void PackShows::push(const Policy::Kick& kick, const Track& t, std::uint64_t ste
   pushSeconds_ = std::min(t.seconds, kick.longest);
 }
 
+void PackShows::softenPush() noexcept {
+  if (spec_ == nullptr || !pushFlashes_) {
+    return;
+  }
+  const Policy::Kick& kick = spec_->presentation.policy.kick;
+  pushUnits_ = std::min(pushUnits_ * kick.againShare, kick.againMost);
+  pushFlashes_ = false;
+  wholeAt_ = 0;
+}
+
 Vec2 PackShows::pushed(const Policy::Kick& kick, std::uint64_t step) const noexcept {
   const float since = secondsBetween(pushAt_, step);
   if (pushUnits_ <= 0.0F || since >= pushSeconds_) {

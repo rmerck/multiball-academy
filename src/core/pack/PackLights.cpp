@@ -43,8 +43,10 @@ constexpr float kStill = 1.0e-4F;
 // lamp's own brightness, which is not linear light, half that.
 constexpr float kDeckSwing = 0.1F - kStill;
 constexpr float kLampSwing = 0.05F;
-// Of a spot of the table, as WCAG has them.
-constexpr float kLightSwing = 0.1F;
+// Of a spot of the table, of its red as WCAG has it. Of its light a little less
+// than WCAG's tenth: a spot held back stays just below this, and the lamps and
+// the smaller pushes add to it.
+constexpr float kLightSwing = 0.08F;
 constexpr float kRedSwing = 20.0F / 320.0F;
 // How much of a field may flash a fourth time within a second: WCAG passes a
 // quarter of it. What the other lights and the pushes add to that is not
@@ -54,6 +56,9 @@ constexpr float kRedSwing = 20.0F / 320.0F;
 float fourthsAllowed(float scale) noexcept {
   return std::clamp(0.1F + 0.2F * (1.2F - scale), 0.1F, 0.2F);
 }
+// A push moves every edge of the picture at once. It comes whole as long as no
+// more than this much of a field has had its three flashes.
+constexpr float kFullForPush = 0.4F;
 // WCAG's field, in points of the screen.
 constexpr float kFieldWide = 341.0F;
 constexpr float kFieldHigh = 256.0F;
@@ -72,6 +77,13 @@ void PackLights::setSpots(std::vector<Spot> spots) {
   spots_ = std::move(spots);
   shines_.assign(spots_.size(), {});
   spotSwings_.assign(spots_.size(), {});
+}
+
+float PackLights::fourths(const TableSpec& spec, const FlashPlaces::Spots& up) const noexcept {
+  const float wide = kFieldWide / scale_ * static_cast<float>(FlashPlaces::kColumns);
+  const float high = kFieldHigh / scale_ * static_cast<float>(FlashPlaces::kRows);
+  return places_.fourths(up, step_, static_cast<int>(wide / spec.width),
+                         static_cast<int>(high / spec.height));
 }
 
 bool PackLights::shine(const TableSpec& spec, const RoomLight& to, bool ask) {
@@ -96,10 +108,7 @@ bool PackLights::shine(const TableSpec& spec, const RoomLight& to, bool ask) {
       most = fourthsAllowed(scale_);
     }
     if (up.any()) {
-      const float wide = kFieldWide / scale_ * static_cast<float>(FlashPlaces::kColumns);
-      const float high = kFieldHigh / scale_ * static_cast<float>(FlashPlaces::kRows);
-      if (places_.fourths(up, step_, static_cast<int>(wide / spec.width),
-                          static_cast<int>(high / spec.height)) > most) {
+      if (fourths(spec, up) > most) {
         return false;
       }
       places_.noteRoom(up, step_);
@@ -140,9 +149,13 @@ void PackLights::observe(const PackGame& game, PackShows* shows) {
   }
   step_ = step;
   // First, so that what brightens with a push already finds it counted. The
-  // push itself never waits.
+  // push itself never waits. In a second that is full already it is no flash.
   if (shows != nullptr && shows->pushFlashes() && !reduceMotion_) {
-    places_.notePush(step);
+    if (!spots_.empty() && fourths(spec, FlashPlaces::Spots().set()) > kFullForPush) {
+      shows->softenPush();
+    } else {
+      places_.notePush(step);
+    }
   }
   // Up in a fifth of a second, down in half of one, and held up long enough
   // that rises in quick succession cannot make the whole deck pulse. A show's

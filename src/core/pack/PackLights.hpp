@@ -84,6 +84,9 @@ class PackLights {
   // it only darkens).
   bool shine(const TableSpec& spec, const RoomLight& to, bool ask);
   void limit(const PackGame& game, const FlashPlaces::Coming& coming);
+  // How much of the worst field would flash a fourth time within a second if
+  // these spots did now.
+  [[nodiscard]] float fourths(const TableSpec& spec, const FlashPlaces::Spots& up) const noexcept;
   [[nodiscard]] FlashPlaces::Coming coming(const PackShows& shows) const noexcept;
 
   std::vector<Lamp> lamps_;

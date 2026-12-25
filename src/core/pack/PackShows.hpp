@@ -94,6 +94,9 @@ class PackShows {
   // Whether a push began at this step, or was raised, that is firm enough to be
   // seen as a flash (and the table counts those).
   [[nodiscard]] bool pushFlashes() const noexcept { return pushFlashes_; }
+  // That push comes lighter instead, as a second firm one soon after another
+  // does, and is no flash: where the table has had those of this second.
+  void softenPush() noexcept;
   // As the shows under way go on: the table's light `ahead` steps from now
   // (below 0 when the show that has it will be over), and how many steps it is
   // to the first such push more than `after` steps from now (0: none).
