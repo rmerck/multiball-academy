@@ -1046,9 +1046,9 @@ void testHowToWithAKeyboard() {
   if (touch.size() != 5 || keys.size() != 5 || phone.size() != 5) {
     return;
   }
-  CHECK(says(touch[0], "HOLD SIDES TO FLIP") && !says(touch[0], "[Z]"));
-  CHECK(says(keys[0], "FLIP: Z, /") && !says(keys[0], "HOLD SIDES TO FLIP"));
-  CHECK(says(phone[0], "HOLD SIDES TO FLIP") && !says(phone[0], "FLIP: Z, /"));
+  CHECK(says(touch[0], "FLIP BOTTOM SIDES") && !says(touch[0], "[Z]"));
+  CHECK(says(keys[0], "FLIP: Z, /") && !says(keys[0], "FLIP BOTTOM SIDES"));
+  CHECK(says(phone[0], "FLIP BOTTOM SIDES") && !says(phone[0], "FLIP: Z, /"));
   CHECK(!says(touch[1], "SHIFT FLIP") && !says(keys[0], "SHIFT FLIP"));
   CHECK(says(keys[1], "[Z][/] SHIFT FLIP") && says(keys[4], "[Z][/] SHIFT FLIP"));
   CHECK(!says(phone[1], "SHIFT FLIP"));

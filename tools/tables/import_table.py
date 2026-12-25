@@ -67,7 +67,7 @@ TABLES = {"abyss_carnival": {"script": "abyss_carnival"},
           # rules.ballSaveSeconds.ballStart.
           "neon_monster_jam": {"script": "voltage_fang_festival", "ballSaveSeconds": 11},
           # rules.ballSaveSeconds and tiltWarningDecaySec.
-          "molten_sugar_kingdom": {"script": "molten_sugar_kingdom", "ballSaveSeconds": 15,
+          "molten_sugar_kingdom": {"script": "molten_sugar_kingdom", "ballSaveSeconds": 11,
                                    "tiltDecaySeconds": 5.5}}
 # presentation.ballTrails, in the order the table's script counts its stages
 # (PackGame::setTrailStage).
@@ -945,11 +945,15 @@ class Builder:
             order = self.sheets[fx]["frameOrder"]
             if own.endswith("_off") and own in order and own[:-4] + "_lit" in order:
                 dark, bright = own, own[:-4] + "_lit"
+            # A dome that stands on the deck, and its light, lie beneath a ball.
+            place = f.get("layer", "fx_over_all")
+            body, light = ({} if f.get(part, place) == "under_ball" else above
+                           for part in ("bodyLayer", "lightLayer"))
             # Beneath the lamps (order below 0), or the dark dome covers its flash.
             self.sprite(f["id"], fx, at, order=-1, frame=self.frame(fx, dark),
-                        scale=p["scale"] * off, angle=p["angle"], **above)
-            self.lamp(f["id"], fx, bright, at, cell * p["scale"] * lit,
-                      layer=1, tint=self.colors.get(f["color"], [255, 255, 255]))
+                        scale=p["scale"] * off, angle=p["angle"], **body)
+            self.lamp(f["id"], fx, bright, at, cell * p["scale"] * lit, **light,
+                      tint=self.colors.get(f["color"], [255, 255, 255]))
         # Bursts the rules set off: a spark on a struck bumper, a ring at the lock.
         fx = "flashers_and_fx"
         for b in self.layout["bumpers"]:

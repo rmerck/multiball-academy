@@ -19,9 +19,11 @@ void pictureItems(const TableSpec& spec, std::vector<DrawItem>& out) {
         }
         int own = s.zLayer;
         if (own < 0) {
-          // Flashers' domes and the bursts over the table come last.
+          // Flashers' domes and the bursts over the table come last, but not a
+          // dome that stands on the deck: a ball in its way goes over it.
           const std::string_view id = s.id;
-          own = id.starts_with("flasher_") || id.starts_with("spark_") || id == "jackpot_ring"
+          own = level == 1 && (id.starts_with("flasher_") || id.starts_with("spark_") ||
+                               id == "jackpot_ring")
                     ? kLayerFxOver
                 : level == 1 ? kLayerToyOver
                 : beneath    ? kLayerUnderBall
@@ -41,14 +43,13 @@ void pictureItems(const TableSpec& spec, std::vector<DrawItem>& out) {
     sprites(true);
     for (std::size_t i = 0; i < spec.lamps.size(); ++i) {
       const Lamp& lamp = spec.lamps[i];
-      const bool flasher = lamp.id.starts_with("flasher_");
-      if (flasher ? level != 1 : lamp.layer != level) {
+      if (lamp.layer != level) {
         continue;
       }
       out.push_back({Kind::Lamp,
-                     flasher      ? kLayerFxOver
-                     : level == 1 ? kLayerToyOver
-                                  : kLayerUnderBall,
+                     level == 0                        ? kLayerUnderBall
+                     : lamp.id.starts_with("flasher_") ? kLayerFxOver
+                                                       : kLayerToyOver,
                      static_cast<int>(i), -1, ++order});
     }
     sprites(false);

@@ -200,12 +200,13 @@ void smallAwards() {
   CHECK(t.tell("back:ramp_cauldron_jump") == 50'000);
   CHECK(t.said("ramp_rollback"));
   CHECK(t.tell("hit:post_magma_save") == 25'000);
-  // Four and three of the hundred; the first step is at 25.
+  // Four and one of the hundred; the first step is at 25.
   CHECK(!t.saw("thermometer_step"));
   t.times("back:ramp_cauldron_jump", 4);
-  CHECK(!t.saw("thermometer_step"));  // 23.
+  t.times("hit:post_magma_save", 3);
+  CHECK(!t.saw("thermometer_step"));  // 24.
   t.tell("hit:post_magma_save");
-  CHECK(t.value("thermometer_step", "thermo") == 25);  // 26: past the first step.
+  CHECK(t.value("thermometer_step", "thermo") == 25);
 }
 
 void batches() {
@@ -364,8 +365,8 @@ void shatter() {
   CHECK(t.value("jackpot:shard", "points") == 4'400'000);
   t.tell("hit:bumper_lava_orange");  // The lanes have gone round to the bumpers.
   CHECK(t.value("jackpot:shard", "points") == 2'200'000);
-  t.tell("hit:target_golem_left_fist");
-  CHECK(t.tell("hit:target_golem_left_fist") == 3'600'000 + 2'500'000);
+  t.times("hit:target_golem_left_fist", 2);
+  CHECK(t.tell("hit:target_golem_left_fist") == 3'600'000 + 2'500'000);  // The fourth.
   CHECK(t.value("golem_wave_regen", "wave") == 2);
   // The new wave is cracked again before the core opens; it pays the same.
   CHECK(t.tell("hit:target_golem_left_fist") == 120'000);
@@ -387,13 +388,13 @@ void shatter() {
 
 void thermometerAndCaldera() {
   Molten t;
-  // Bumpers 4% each: 25, 50 and 75 pay as they are passed.
-  t.times("hit:bumper_lemon_rogue", 6);
+  // Bumpers 2% each: 25, 50 and 75 pay as they are passed.
+  t.times("hit:bumper_lemon_rogue", 12);
   CHECK(!t.saw("thermometer_step"));
   CHECK(t.tell("hit:bumper_lemon_rogue") == 45'000);
   CHECK(t.value("thermometer_step", "points") == 150'000);
   CHECK(t.value("thermometer_step", "thermo") == 25);
-  t.times("hit:bumper_lemon_rogue", 18);  // 100%.
+  t.times("hit:bumper_lemon_rogue", 37);  // 100%.
   CHECK(t.saw("caldera_primed"));
   CHECK(t.saw("diverter_open"));
   CHECK(t.raised());
@@ -419,16 +420,16 @@ void thermometerAndCaldera() {
   t.tell("rail:ramp_cauldron_jump");
   CHECK(!t.said("jackpot:volcano"));
 
-  // With Shatter running, four balls at most.
+  // With Shatter running, three balls at most.
   Molten both;
-  both.times("hit:bumper_lemon_rogue", 20);
-  both.golem();  // Its last 15% prime it; three balls for Shatter.
-  both.times("hit:bumper_lemon_rogue", 5);
+  both.times("hit:bumper_lemon_rogue", 40);
+  both.golem();  // Three plates, 6%, and three balls for Shatter.
+  both.times("hit:bumper_lemon_rogue", 7);
   both.tell("rail:ramp_licorice_spiral");
   CHECK(both.said("multiball_start:caldera"));
-  CHECK(both.game.ballsInPlay() == 4);
+  CHECK(both.game.ballsInPlay() == 3);
   both.times("rail:ramp_cauldron_jump", 12);
-  CHECK(both.game.ballsInPlay() == 4);
+  CHECK(both.game.ballsInPlay() == 3);
 }
 
 void sugarChain() {
@@ -720,22 +721,24 @@ void extraBalls() {
   t.tell("enter:hole_overboil_vent");
   CHECK(t.game.extraBalls() == 1);
   CHECK(!t.on("lamp_extra_ball"));
-  // Two Shatters light the second; after two, the reserve.
-  t.golem();
-  t.tell("multiballEnd");
-  t.drainBalls();
-  t.golem();
-  t.tell("multiballEnd");
-  t.drainBalls();
-  CHECK(t.on("lamp_extra_ball"));
-  t.golem();
-  t.tell("multiballEnd");
-  t.drainBalls();
-  t.golem();
+  // One a game: two Shatters then pay the reserve.
+  const auto twoShatters = [](Molten& game) {
+    for (int i = 0; i < 2; ++i) {
+      game.golem();
+      game.tell("multiballEnd");
+      game.drainBalls();
+    }
+  };
+  CHECK(!t.saw("extra_ball:reserve_points"));
+  twoShatters(t);
   CHECK(t.saw("extra_ball:reserve_points"));
-  // A lit one not collected goes with the ball.
-  t.tell("drain");
   CHECK(!t.on("lamp_extra_ball"));
+  // A lit one not collected goes with the ball.
+  Molten lost;
+  twoShatters(lost);
+  CHECK(lost.on("lamp_extra_ball"));
+  lost.tell("drain");
+  CHECK(!lost.on("lamp_extra_ball"));
 }
 
 void tiltAndDrain() {
@@ -889,7 +892,7 @@ void cataclysmSwitches() {
 // Every hit on the four lit shots pays the Volcano Jackpot and counts to six.
 void volcanoShots() {
   Molten t;
-  t.times("hit:bumper_lemon_rogue", 25);
+  t.times("hit:bumper_lemon_rogue", 50);
   t.tell("enter:roll_lava_arch");
   CHECK(t.said("multiball_start:caldera"));
   // The jump is last: the cauldron entry that ends it is the same shot.
@@ -927,10 +930,10 @@ void oneExtraBallLit() {
   t.tell("enter:hole_overboil_vent");
   CHECK(t.game.extraBalls() == 1);
   CHECK(!t.on("lamp_extra_ball"));
-  // One earned and none lit: the next threshold lights the second.
+  // One earned is the most: the next threshold lights none.
   shatter();
   shatter();
-  CHECK(t.on("lamp_extra_ball"));
+  CHECK(!t.on("lamp_extra_ball"));
 }
 
 // What {count} and {left} say, and how often the spinner says them.
@@ -1242,7 +1245,7 @@ void statusStyle() {
 void builtTable() {
   const pack::TableSpec spec = shipped(true);
   CHECK(spec.script == "molten_sugar_kingdom");
-  CHECK(spec.ballSaveSeconds == 15.0F);
+  CHECK(spec.ballSaveSeconds == 11.0F);
   CHECK(spec.tiltDecaySeconds == 5.5F);
   CHECK(spec.presentation.status.size() == 9);
   for (const char* state :

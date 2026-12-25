@@ -121,13 +121,22 @@ constexpr std::array<HoldBand, 3> kBands{{
     {"skillShotSweetSpot.holdBandsSec.high.minSec", "skillShotSweetSpot.holdBandsSec.high.maxSec",
      "skillShotSweetSpot.spatialFallbackSensors.high", 0.78, 1.00},
 }};
-constexpr double kShatterSave = 16.0;
-constexpr double kCalderaSave = 14.0;
-constexpr double kSparkSave = 18.0;
+constexpr double kShatterSave = 8.0;
+constexpr double kCalderaSave = 8.0;
+constexpr double kSparkSave = 8.0;
 constexpr double kWizardSave = 22.0;
 constexpr double kFrenzySeconds = 45.0;
 constexpr int kMostBalls = 5;
-constexpr int kExtraBallsMost = 2;
+constexpr int kMostInOverlap = 3;  // While Shatter and Caldera run together.
+constexpr int kExtraBallsMost = 1;
+constexpr int kCoreHitsAWave = 4;
+// magmaThermometer.incrementsPct: what each thing adds to the thermometer.
+constexpr int kHeatBumper = 2;
+constexpr int kHeatHalfTurn = 1;
+constexpr int kHeatTarget = 2;  // Standups, drops and the captive cube.
+constexpr int kHeatShot = 4;    // Ramps and holes.
+constexpr int kHeatChain = 5;
+constexpr int kHeatVentAlone = 4;  // overboilNoBatchReadyAward.
 constexpr std::int64_t kReserve = 4'500'000;
 
 // Where the finale stands.
@@ -627,7 +636,7 @@ void MoltenSugar::hit(PackGame& game, std::string_view id) {
     everyday(game, 95'000);
     ++targets_;
     fill(game, Citrus, 25, 25, 95'000);
-    heatUp(game, 5);
+    heatUp(game, kHeatTarget);
   } else if (id == "captive_sugar_cube") {
     lower(game);
     cube(game);
@@ -698,7 +707,7 @@ void MoltenSugar::entered(PackGame& game, std::string_view id) {
     vent(game);
   } else if (id == "hole_chocolate_vuk") {
     everyday(game, 125'000);
-    heatUp(game, 8);  // magmaThermometer.incrementsPct.rampOrHole
+    heatUp(game, kHeatShot);
   } else if (id == kSpinner) {
     lower(game);
     chain(game, Shot::Spinner);
@@ -757,7 +766,7 @@ void MoltenSugar::rail(PackGame& game, std::string_view id) {
   }
   chain(game, licorice ? Shot::Licorice : Shot::Jump);
   if (!erupted) {
-    heatUp(game, 8);
+    heatUp(game, kHeatShot);
   }
 }
 
@@ -768,7 +777,7 @@ void MoltenSugar::bumper(PackGame& game, std::size_t which) {
   everyday(game, points);
   ++bumpers_;
   fill(game, Magma, 13, 13, points);
-  heatUp(game, 4);
+  heatUp(game, kHeatBumper);
   if (which < 3) {
     corridor(game, Gorge);
     shard(game, Gorge);
@@ -785,9 +794,9 @@ void MoltenSugar::golem(PackGame& game, std::size_t which) {
   } else if (golemOpen()) {
     doubled_ = true;
     ++coreHits_;
-    game.setValue("left", std::int64_t{3 - coreHits_ % 3});
+    game.setValue("left", std::int64_t{kCoreHitsAWave - coreHits_ % kCoreHitsAWave});
     award(game, "jackpot:core", 3'600'000);
-    if (coreHits_ % 3 == 0) {
+    if (coreHits_ % kCoreHitsAWave == 0) {
       // GAP: after a new wave the core is shut until the plates are cracked
       // again, as "regenerates Armor Wave N+1" reads.
       ++wave_;
@@ -810,13 +819,13 @@ void MoltenSugar::golem(PackGame& game, std::size_t which) {
   }
   ++targets_;
   chain(game, Shot::Golem);
-  heatUp(game, 5);
+  heatUp(game, kHeatTarget);
 }
 
 void MoltenSugar::fudDrop(PackGame& game) {
   everyday(game, 90'000);
   ++targets_;
-  heatUp(game, 5);
+  heatUp(game, kHeatTarget);
   if (fudResetAt_ > 0.0 ||
       !std::ranges::all_of(kFud, [&game](const char* drop) { return game.isDown(drop); })) {
     return;
@@ -836,7 +845,7 @@ void MoltenSugar::bake(PackGame& game, std::size_t which) {
   const bool lit = baked_[which] || bakeResetAt_ > 0.0;
   everyday(game, lit ? 30'000 : 75'000);
   ++targets_;
-  heatUp(game, 5);
+  heatUp(game, kHeatTarget);
   if (lit) {
     return;
   }
@@ -865,7 +874,7 @@ void MoltenSugar::cube(PackGame& game) {
     armKickback(game);
   }
   chain(game, Shot::Captive);
-  heatUp(game, 5);
+  heatUp(game, kHeatTarget);
 }
 
 void MoltenSugar::anvil(PackGame& game) {
@@ -891,7 +900,7 @@ void MoltenSugar::anvil(PackGame& game) {
   }
   award(game, "bonus:golden_temper", 5'000'000);
   // One ball more, up to the most there may be.
-  game.setValue("seconds", std::int64_t{18});
+  game.setValue("seconds", static_cast<std::int64_t>(kSparkSave));
   game.startMultiball(std::min(kMostBalls, game.ballsInPlay() + 1), "forge_spark");
   game.saveBall(kSparkSave);
 }
@@ -912,7 +921,7 @@ void MoltenSugar::cauldron(PackGame& game) {
   corridor(game, CauldronArch);
   volcano(game);
   chain(game, Shot::Cauldron);
-  heatUp(game, 8);
+  heatUp(game, kHeatShot);
 }
 
 void MoltenSugar::vent(PackGame& game) {
@@ -921,14 +930,14 @@ void MoltenSugar::vent(PackGame& game) {
     ++extraEarned_;
     game.awardExtraBall();
   }
-  int warm = 8;
+  int warm = kHeatShot;
   if (startWizard(game) || finale_ != Finale::None) {
     everyday(game, 150'000);
   } else if (anyReady()) {
     stoke(game);
   } else {
     everyday(game, 150'000);
-    warm = 10;
+    warm = kHeatVentAlone;
   }
   corridor(game, Vent);
   shard(game, Vent);
@@ -952,7 +961,7 @@ void MoltenSugar::halfTurn(PackGame& game) {
   everyday(game, points);
   ++spins_;
   fill(game, Citrus, 5, 5, points, true);
-  heatUp(game, 2);
+  heatUp(game, kHeatHalfTurn);
   // Ten half turns a letter (rules.hotBonusMultiplier; How to Play says ten
   // spins).
   if (++spinCount_ >= 10) {
@@ -1129,7 +1138,7 @@ void MoltenSugar::chain(PackGame& game, Shot shot) {
   game.setValue("chain", std::int64_t{chain_});
   award(game, kChainMoments[static_cast<std::size_t>(std::min(chain_ - 2, 3))],
         kChain[static_cast<std::size_t>(std::min(chain_ - 2, 4))]);
-  heatUp(game, 10);
+  heatUp(game, kHeatChain);
 }
 
 void MoltenSugar::corridor(PackGame& /*game*/, Corridor which) { ++shots_[which]; }
@@ -1163,7 +1172,7 @@ void MoltenSugar::volcano(PackGame& game) {
     return;
   }
   calderaLevel_ = std::min(calderaLevel_ + 1, 4);
-  const int most = shatter_ ? 4 : kMostBalls;
+  const int most = shatter_ ? kMostInOverlap : kMostBalls;
   if (game.ballsInPlay() < most) {
     game.startMultiball(game.ballsInPlay() + 1);
   }
@@ -1232,9 +1241,9 @@ bool MoltenSugar::startCaldera(PackGame& game) {
   pay(game, 800'000);
   game.setValue("points", 800'000);
   common(game);
-  // With another multiball running it adds one ball, four at most.
+  // With another multiball running it adds one ball, three at most.
   const int now = game.ballsInPlay();
-  game.startMultiball(game.multiball() ? std::min(4, now + 1) : 2, "caldera", 800'000);
+  game.startMultiball(game.multiball() ? std::min(kMostInOverlap, now + 1) : 2, "caldera", 800'000);
   game.saveBall(kCalderaSave);
   return true;
 }
