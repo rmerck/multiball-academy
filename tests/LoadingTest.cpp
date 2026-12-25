@@ -11,6 +11,7 @@
 
 #include "Check.hpp"
 #include "platform/PackShell.hpp"
+#include "platform/Uploads.hpp"
 
 namespace {
 
@@ -185,6 +186,24 @@ void testLoadError(const Screen& on) {
 
 }  // namespace
 
+// One unreadable picture leaves the rest to be made: the curtain keeps all
+// but the damaged one.
+void testOneBadPicture(const Screen& on) {
+  pinball::Uploads uploads;
+  pinball::TexturePtr first;
+  pinball::TexturePtr bad;
+  pinball::TexturePtr last;
+  const auto picture = [] {
+    return pinball::SurfacePtr(SDL_CreateSurface(8, 8, SDL_PIXELFORMAT_RGBA32));
+  };
+  uploads.add(first, picture());
+  uploads.add(bad, pinball::SurfacePtr());
+  uploads.add(last, picture());
+  CHECK(!uploads.upload(on.renderer, 0));
+  CHECK(uploads.done() && uploads.failed());
+  CHECK(first != nullptr && bad == nullptr && last != nullptr);
+}
+
 int main() {
   SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
   if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -200,6 +219,7 @@ int main() {
     testGoingAway(on);
     testSavedGame(on);
     testLoadError(on);
+    testOneBadPicture(on);
   }
   SDL_Quit();
   if (pinball_test::failures() > 0) {

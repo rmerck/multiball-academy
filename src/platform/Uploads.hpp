@@ -19,7 +19,7 @@ class Uploads {
   // it is until then. A null picture counts as a failure.
   void add(TexturePtr& into, SurfacePtr pixels);
   // Creates textures until about budgetNs have passed (at least one piece; 0:
-  // all of them). False once any has failed.
+  // all of them). False once any has failed; the others are still made.
   bool upload(SDL_Renderer* renderer, Uint64 budgetNs);
   [[nodiscard]] bool done() const noexcept { return next_ == waiting_.size(); }
   [[nodiscard]] bool failed() const noexcept { return failed_; }

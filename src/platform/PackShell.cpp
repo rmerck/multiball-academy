@@ -225,7 +225,8 @@ void PackShell::stepLoading(double seconds) {
   const Uint64 started = SDL_GetTicksNS();
   if (curtainJob_ && curtainJob_->done()) {
     Uploads& art = curtain_->uploads();
-    if (!art.upload(renderer_, kUploadNs) || art.done()) {
+    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
+    if (art.done()) {
       curtainJob_.reset();
     }
   }

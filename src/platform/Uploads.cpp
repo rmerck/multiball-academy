@@ -20,16 +20,26 @@ void Uploads::add(TexturePtr& into, SurfacePtr pixels) {
 
 bool Uploads::upload(SDL_Renderer* renderer, Uint64 budgetNs) {
   const Uint64 started = SDL_GetTicksNS();
-  while (!failed_ && !done()) {
+  // One that cannot be made is left empty; the rest are made all the same.
+  const auto drop = [this](const char* what) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s: %s", what, SDL_GetError());
+    failed_ = true;
+    part_.reset();
+    waiting_[next_++].pixels.reset();
+  };
+  while (!done()) {
     Waiting& next = waiting_[next_];
+    if (!next.pixels) {
+      ++next_;  // add() has counted it as failed.
+      continue;
+    }
     const SDL_Surface& s = *next.pixels;
     if (!part_) {
       part_.reset(SDL_CreateTexture(renderer, s.format, SDL_TEXTUREACCESS_STATIC, s.w, s.h));
       row_ = 0;
       if (!part_) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_CreateTexture: %s", SDL_GetError());
-        failed_ = true;
-        break;
+        drop("SDL_CreateTexture");
+        continue;
       }
       SDL_SetTextureScaleMode(part_.get(), SDL_SCALEMODE_LINEAR);
       SDL_SetTextureBlendMode(part_.get(), SDL_BLENDMODE_BLEND);
@@ -38,9 +48,8 @@ bool Uploads::upload(SDL_Renderer* renderer, Uint64 budgetNs) {
     const auto* from = static_cast<const Uint8*>(s.pixels) +
                        static_cast<std::ptrdiff_t>(row_) * s.pitch;
     if (!SDL_UpdateTexture(part_.get(), &strip, from, s.pitch)) {
-      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_UpdateTexture: %s", SDL_GetError());
-      failed_ = true;
-      break;
+      drop("SDL_UpdateTexture");
+      continue;
     }
     row_ += strip.h;
     if (row_ >= s.h) {
