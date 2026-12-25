@@ -22,6 +22,7 @@ Builds the Maximized-Playfield Sculpted-Artwork Interface export package for Mul
 import argparse
 import io
 import json
+import math
 import os
 import struct
 from pathlib import Path
@@ -546,15 +547,18 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     panel_ar = assets["hud_panel"].width / assets["hud_panel"].height                        # ~0.513
 
     def mk_ctrl(cx_pt, cy_pt, art_w_pt, art_h_pt, min_tw_pt, min_th_pt, angle_deg=0.0, touch_override=None):
+        # Snap visual center to exact pixel grid so artCenterPx / scale matches touchRectPt with 0.00 pt drift!
+        cx_s = round(cx_pt * scale) / scale
+        cy_s = round(cy_pt * scale) / scale
         if touch_override is not None:
             tcx, tcy, tw_req, th_req = touch_override
             trect = clamp_touch_rect(tcx, tcy, max(44.0, tw_req), max(44.0, th_req),
                                      ux0_pt, uy0_pt, ux1_pt, uy1_pt, float(w_pt), float(h_pt), is_ipad)
         else:
-            trect = clamp_touch_rect(cx_pt, cy_pt, max(min_tw_pt, art_w_pt), max(min_th_pt, art_h_pt),
+            trect = clamp_touch_rect(cx_s, cy_s, max(min_tw_pt, art_w_pt), max(min_th_pt, art_h_pt),
                                      ux0_pt, uy0_pt, ux1_pt, uy1_pt, float(w_pt), float(h_pt), is_ipad)
         return {
-            "artCenterPx": [int(round(cx_pt * scale)), int(round(cy_pt * scale))],
+            "artCenterPx": [int(round(cx_s * scale)), int(round(cy_s * scale))],
             "artSizePx": [int(round(art_w_pt * scale)), int(round(art_h_pt * scale))],
             "artSizePt": [round(art_w_pt, 2), round(art_h_pt, 2)],
             "angleDeg": angle_deg,
@@ -564,39 +568,40 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     def mk_deck_controls(dock_x_pt: float, dock_y_pt: float, dock_w_pt: float, dock_h_pt: float):
         """Place all 5 portrait dock controls DEAD-CENTER inside `hud_deck.png`'s 5 painted wells
         (cyan/magenta tilted flipper wells at 0.190/0.810, y=0.545; round nudge wells at
-        0.271/0.729, y=0.295; giant center launch/bump well at 0.500, y=0.515) with ZERO overlap!"""
+        0.271/0.729, y=0.295; giant center launch/bump well at 0.500, y=0.515) with ZERO overlap
+        and 100% of every dedicated button's visible artwork strictly inside its own touchRectPt!"""
         fl_art_w = dock_w_pt * 0.285
         fl_art_h = fl_art_w * flip_ar
         nd_art_d = min(dock_w_pt * 0.118, dock_h_pt * 0.45)
         ln_art_d = min(dock_w_pt * 0.195, dock_h_pt * 0.69)
         flip_ang = 28.0 if (dock_w_pt / max(1.0, dock_h_pt) > 4.9) else 32.0
 
-        fl_cx = dock_x_pt + dock_w_pt * 0.190
-        fr_cx = dock_x_pt + dock_w_pt * 0.810
-        fl_cy = dock_y_pt + dock_h_pt * 0.545
-        nl_cx = dock_x_pt + dock_w_pt * 0.271
-        nr_cx = dock_x_pt + dock_w_pt * 0.729
-        nl_cy = dock_y_pt + dock_h_pt * 0.295
-        ln_cx = dock_x_pt + dock_w_pt * 0.500
-        ln_cy = dock_y_pt + dock_h_pt * 0.515
+        fl_cx = round((dock_x_pt + dock_w_pt * 0.190) * scale) / scale
+        fr_cx = round((dock_x_pt + dock_w_pt * 0.810) * scale) / scale
+        fl_cy = round((dock_y_pt + dock_h_pt * 0.545) * scale) / scale
+        nl_cx = round((dock_x_pt + dock_w_pt * 0.271) * scale) / scale
+        nr_cx = round((dock_x_pt + dock_w_pt * 0.729) * scale) / scale
+        nl_cy = round((dock_y_pt + dock_h_pt * 0.295) * scale) / scale
+        ln_cx = round((dock_x_pt + dock_w_pt * 0.500) * scale) / scale
+        ln_cy = round((dock_y_pt + dock_h_pt * 0.515) * scale) / scale
 
-        # Non-overlapping touch zones aligned directly over the 5 sculpted wells (>= 44x44 pt, ZERO overlap!):
-        nd_tw = max(44.0, nd_art_d)
-        nd_th = 44.0
-        top_pad = 0.0 if dock_h_pt < 90.0 else (0.5 if dock_h_pt < 96.0 else 1.5)
-        mid_gap = 0.5 if dock_h_pt < 90.0 else (1.0 if dock_h_pt < 96.0 else 2.0)
-        bot_pad = 0.0 if dock_h_pt < 90.0 else (0.5 if dock_h_pt < 96.0 else 2.0)
-        nd_tcy = dock_y_pt + top_pad + nd_th / 2.0
+        # Wrap 100% of the visible nudge arrow inside its own touchRectPt (centered on nl_cy!) so a tap
+        # on the lower edge of the arrow NEVER falls through to the flipper beneath it!
+        nd_tw = max(44.0, math.ceil((nd_art_d + 1.0) * 2.0) / 2.0)
+        nd_th = max(44.0, math.ceil((nd_art_d + 1.0) * 2.0) / 2.0)
+        nd_tcy = max(dock_y_pt + nd_th / 2.0, nl_cy)
+        mid_gap = 1.5
+        bot_pad = 0.5 if dock_h_pt < 118.0 else 1.5
 
-        fl_ty0 = dock_y_pt + top_pad + nd_th + mid_gap
+        fl_ty0 = nd_tcy + nd_th / 2.0 + mid_gap
         fl_th = max(44.0, (dock_y_pt + dock_h_pt - bot_pad) - fl_ty0)
         fl_tw = max(100.0, dock_w_pt * 0.315)
         fl_tcy = fl_ty0 + fl_th / 2.0
         fl_tcx = dock_x_pt + 4.0 + fl_tw / 2.0
         fr_tcx = dock_x_pt + dock_w_pt - 4.0 - fl_tw / 2.0
-        ln_td = max(54.0, ln_art_d)
+        ln_td = max(54.0, math.ceil((ln_art_d + 1.0) * 2.0) / 2.0)
 
-        pa_tcy = strip_y_pt + strip_h_pt / 2.0
+        pa_tcy = min(strip_y_pt + strip_h_pt - 22.0, pa_cy_pt)
         return {
             "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt,  pa_d_pt,  0.0,  0.0,  touch_override=(pa_cx_pt, pa_tcy, 46.0, 44.0)),
             "flip_left":   mk_ctrl(fl_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=flip_ang,  touch_override=(fl_tcx, fl_tcy, fl_tw, fl_th)),
@@ -615,14 +620,14 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         fl_h = fl_w * flip_ar
         row_w = fl_tw + gap_x + nd_tw + gap_x + ln_tw + gap_x + nd_tw + gap_x + fl_tw
         x0 = dock_x_pt + (dock_w_pt - row_w) / 2.0
-        fl_cx = x0 + fl_tw / 2.0
-        nl_cx = x0 + fl_tw + gap_x + nd_tw / 2.0
-        ln_cx = dock_x_pt + dock_w_pt / 2.0
-        nr_cx = dock_x_pt + dock_w_pt - (x0 - dock_x_pt) - fl_tw - gap_x - nd_tw / 2.0
-        fr_cx = dock_x_pt + dock_w_pt - (x0 - dock_x_pt) - fl_tw / 2.0
-        cy = dock_y_pt + dock_h_pt / 2.0
+        fl_cx = round((x0 + fl_tw / 2.0) * scale) / scale
+        nl_cx = round((x0 + fl_tw + gap_x + nd_tw / 2.0) * scale) / scale
+        ln_cx = round((dock_x_pt + dock_w_pt / 2.0) * scale) / scale
+        nr_cx = round((dock_x_pt + dock_w_pt - (x0 - dock_x_pt) - fl_tw - gap_x - nd_tw / 2.0) * scale) / scale
+        fr_cx = round((dock_x_pt + dock_w_pt - (x0 - dock_x_pt) - fl_tw / 2.0) * scale) / scale
+        cy = round((dock_y_pt + dock_h_pt / 2.0) * scale) / scale
         th = max(44.0, dock_h_pt)
-        pa_tcy = strip_y_pt + strip_h_pt / 2.0
+        pa_tcy = min(strip_y_pt + strip_h_pt - 22.0, pa_cy_pt)
         return {
             "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 0.0, 0.0, touch_override=(pa_cx_pt, pa_tcy, 46.0, 44.0)),
             "flip_left":   mk_ctrl(fl_cx,    cy,       fl_w,    fl_h,    0.0, 0.0, angle_deg=14.0,  touch_override=(fl_cx, cy, fl_tw, th)),
@@ -724,11 +729,11 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
         layout["controls"] = {
             "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, 100.0, 68.0, angle_deg=12.0),
-            "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   54.0,  54.0),
+            "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   nd_pt + 1.0,  nd_pt + 1.0),
             "flip_right":  mk_ctrl(fr_cx_pt, fr_cy_pt, fl_w_pt, fl_h_pt, 100.0, 68.0, angle_deg=-12.0),
-            "nudge_right": mk_ctrl(nr_cx_pt, nr_cy_pt, nd_pt,   nd_pt,   54.0,  54.0),
-            "launch":      mk_ctrl(ln_cx_pt, ln_cy_pt, ln_d_pt, ln_d_pt, 56.0,  56.0),
-            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 48.0,  48.0),
+            "nudge_right": mk_ctrl(nr_cx_pt, nr_cy_pt, nd_pt,   nd_pt,   nd_pt + 1.0,  nd_pt + 1.0),
+            "launch":      mk_ctrl(ln_cx_pt, ln_cy_pt, ln_d_pt, ln_d_pt, ln_d_pt + 1.0, ln_d_pt + 1.0),
+            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, pa_d_pt + 1.0, pa_d_pt + 1.0),
         }
         return layout
 
@@ -791,7 +796,7 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt,
             fl_w=164.0 if is_13 else 154.0,
             nd_d=54.0 if is_13 else 52.0,
-            ln_d=80.0 if is_13 else 76.0,
+            ln_d=78.0 if is_13 else 74.0,
             fl_tw=172.0 if is_13 else 162.0,
             nd_tw=56.0 if is_13 else 54.0,
             ln_tw=82.0 if is_13 else 78.0,
@@ -1156,6 +1161,15 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
             pox = min(tx + tw, pf_x0 + pf_w0) - max(tx, pf_x0)
             poy = min(ty + th, pf_y0 + pf_h0) - max(ty, pf_y0)
             assert not (pox > 0.5 and poy > 0.5), f"Control {cname} overlaps playfield on {sname} ({pox:.1f}x{poy:.1f}pt)"
+            if cname in ("nudge_left", "nudge_right", "launch", "pause"):
+                acx, acy = cs["artCenterPx"][0] / sc, cs["artCenterPx"][1] / sc
+                aaw, aah = cs["artSizePt"]
+                assert tx <= acx - aaw / 2.0 + 0.15 and tx + tw >= acx + aaw / 2.0 - 0.15, (
+                    f"{sname}.{cname} horizontal art [{acx - aaw/2:.1f}..{acx + aaw/2:.1f}] outside touch [{tx:.1f}..{tx+tw:.1f}]"
+                )
+                assert ty <= acy - aah / 2.0 + 0.15 and ty + th >= acy + aah / 2.0 - 0.15, (
+                    f"{sname}.{cname} vertical art [{acy - aah/2:.1f}..{acy + aah/2:.1f}] outside touch [{ty:.1f}..{ty+th:.1f}]"
+                )
         layouts[sname] = ls
     mode_selection = [
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + side backbox, keyboard controls).",
