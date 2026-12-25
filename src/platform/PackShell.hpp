@@ -88,6 +88,8 @@ class PackShell {
   // The application is closing: an unfinished game is saved for next time,
   // or, where it cannot be, its score is kept.
   void suspend();
+  // What fingers and keys hold now.
+  [[nodiscard]] InputState input() const noexcept;
 
  private:
   enum class Screen : std::uint8_t { Closed, Picker, Loading, Playing, Paused, Over };
@@ -132,7 +134,6 @@ class PackShell {
   void release(SDL_FingerID finger, float x, float y, bool cancelled);
   void key(const SDL_KeyboardEvent& key);
   void releaseControls() noexcept;
-  [[nodiscard]] InputState input() const noexcept;
   void drawTable(const SDL_FRect& area);
   // Remembers where everything is before a frame's last step, so that the
   // picture can be drawn part-way between that step and the one before it.

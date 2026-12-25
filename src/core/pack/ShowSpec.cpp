@@ -1059,6 +1059,13 @@ struct ShowReader {
         p.haloRadius = field(halo, "radiusMultiplier", 1.0F, 0.0, 8.0);
         p.haloAlpha = field(halo, "alpha", 0.5F, 0.0, 1.0);
       }
+      const Json& arrow = lamp["shotArrowLitHalo"];
+      p.arrowHaloRadius = field(arrow, "radiusMultiplier", 0.0F, 0.0, 8.0);
+      p.arrowHaloAlpha = field(arrow, "alpha", 0.5F, 0.0, 1.0);
+      p.arrowCollarPx = field(arrow, "darkCollarPx", 0.0F, 0.0, 32.0);
+      p.arrowCollarAlpha = field(arrow, "darkCollarOpacity", 0.0F, 0.0, 1.0);
+      std::uint8_t unused = 255;
+      hexColour(arrow["darkCollarColor"], p.arrowCollar, unused);
     }
     const Json& bloom = v["flasherRendering"]["litAdditiveBloom"];
     p.bloomRadius = field(bloom, "radiusUnits", 0.0F, 0.0, 1000.0);

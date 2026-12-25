@@ -47,6 +47,28 @@ def main() -> int:
             assert table == "abyss_carnival"
         else:
             assert table == "neon_monster_jam" and kept == {"title": "A"}
+    # How a sound was made is not copied into the table, at any depth.
+    b = builder({})
+    b.layout = {"tableId": "a"}
+    made = {"source": "s", "model": "m", "description": "d", "provenanceNote": "p"}
+    out = b.sounds({
+        "sfx": [{"id": "a", "file": "a.wav", "triggers": ["x"], "gain": 0.5, **made,
+                 "layers": [{"file": "b.wav", **made}],
+                 "strength": [{"file": "c.wav", **made}]}],
+        "voices": [{"id": "v", "file": "v.wav", "triggers": ["y"], **made}],
+        "loops": [{"id": "l", "loop": "l.wav", "while": "ball_rolling", **made}],
+        "music": [{"id": ident, "file": ident + ".wav", "bpm": 120, **made,
+                   "stems": [{"file": ident + "_s.wav", **made}]}
+                  for ident in import_table.MUSIC.values()]})
+
+    def keys(value):
+        if isinstance(value, dict):
+            return set(value).union(*map(keys, value.values()))
+        return set().union(*map(keys, value)) if isinstance(value, list) else set()
+
+    assert not keys(out) & set(made)
+    assert {"file", "gain", "layers", "strength", "stems", "bpm"} <= keys(out)
+    assert ("audio/b.wav", "b.wav") in b.files
     print("import_table: ok")
     return 0
 

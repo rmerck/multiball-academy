@@ -121,6 +121,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
   }
 
   try {
+    options.openLink = [](const char* url) { return SDL_OpenURL(url); };
     gApp = pinball::App::create(options);
   } catch (const std::exception& e) {
     // No exception may leave a callback: SDL is C.

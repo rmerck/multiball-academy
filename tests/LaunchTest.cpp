@@ -4,6 +4,7 @@
 #include "Suites.hpp"
 #include "bots/Acceptance.hpp"
 #include "bots/TableHarness.hpp"
+#include "core/Game.hpp"
 #include "core/TableLayout.hpp"
 
 // The launch, as part of every build: a reduced sweep of the plunger's
@@ -25,6 +26,28 @@ int count(const TouchCounts& counts, Touch touch) {
 }  // namespace
 
 void testLaunch() {
+  {  // A plunger whose finger the system took goes home and fires nothing;
+     // let go by the player, the same draw shoots the ball.
+    for (const bool abandoned : {true, false}) {
+      pinball::Game game;
+      for (int i = 0; i < 120; ++i) {
+        game.step({});
+      }
+      for (int i = 0; i < 180; ++i) {
+        game.step({.plunger = true});
+      }
+      if (abandoned) {
+        game.abandonPlunger();
+      }
+      float highest = 1e9F;
+      for (int i = 0; i < 360; ++i) {
+        game.step({});
+        highest = std::min(highest, game.ball().position.y);
+      }
+      CHECK(abandoned == (highest > table::kPlungerRestTopY - 150.0F));
+    }
+  }
+
   {  // B1: no launch drains. Whatever the plunger does, the first thing the
      // ball meets is a flipper, an inlane or a roll call lane; a ball that
      // meets a slingshot, a bumper or an outlane first could be lost with

@@ -66,8 +66,15 @@ std::uint64_t gClockMs = 1'000'000;
 // As if ms had passed, for those guards and repeats.
 void advanceClock(std::uint64_t ms) { gClockMs += ms; }
 
+// Stands in for the system's browser: nothing opens, the address is kept.
+std::vector<std::string> gOpened;
+
 AppOptions playerOptions(pinball::screen::Idiom idiom) {
   AppOptions options;
+  options.openLink = [](const char* url) {
+    gOpened.emplace_back(url);
+    return true;
+  };
   options.idiom = idiom;
   options.clockMs = [] { return gClockMs; };
   options.keepScores = false;
@@ -953,6 +960,37 @@ void testSystemCornerTouches() {
   }
 }
 
+// A swipe up to leave the app begins in the band under the safe area: it
+// works nothing. And a plunger whose finger the system takes, or the
+// application leaves, is not fired: the ball still waits.
+void testSystemSwipeAndAbandonedLaunch() {
+  const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Touch));
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  CHECK(frames(*app, 3));
+  const pinball::screen::Layout layout = app->status().layout;
+  using Centre = pinball::TouchControls::View::Centre;
+  // The hidden window has no safe area, so the band is only there when the
+  // system reports one.
+  if (layout.safe.y + layout.safe.h < layout.canvasHeight - 2.0F) {
+    const Point low{layout.canvasWidth * 0.25F, layout.canvasHeight - 1.0F};
+    finger(*app, SDL_EVENT_FINGER_DOWN, 1, low);
+    finger(*app, SDL_EVENT_FINGER_MOTION, 1, {low.x, layout.canvasHeight * 0.5F});
+    CHECK(frames(*app, 2));
+    CHECK(!app->status().input.leftFlipper && !app->status().touch.left);
+    finger(*app, SDL_EVENT_FINGER_CANCELED, 1, low);
+  }
+  CHECK(app->status().touch.centreRole == Centre::Launch);
+  finger(*app, SDL_EVENT_FINGER_DOWN, 2, centreOf(layout.centreButton));
+  CHECK(frames(*app, 60));
+  finger(*app, SDL_EVENT_FINGER_CANCELED, 2, centreOf(layout.centreButton));
+  CHECK(frames(*app, 120));
+  CHECK(!app->status().input.plunger);
+  CHECK(app->status().touch.centreRole == Centre::Launch);
+}
+
 void testTouchPlayAndMenus() {
   const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Touch));
   CHECK(app != nullptr);
@@ -1075,10 +1113,15 @@ void testTouchPlayAndMenus() {
   CHECK(app->status().about.licencePage == 0);
   tap(*app, centreOf(about.tabs[1]));
   CHECK(app->status().about.page == pinball::AboutPage::About);
-  // The privacy button with no address published opens nothing, and the
-  // screen stays.
+  // The privacy button hands the published address to the opener, once, and
+  // the screen stays.
+  gOpened.clear();
   tap(*app, centreOf(about.privacyLink));
   CHECK(app->status().aboutOpen);
+  CHECK(gOpened.size() == 1);
+  for (const std::string& url : gOpened) {
+    CHECK(url.starts_with("https://"));
+  }
   tap(*app, centreOf(about.tabs[0]));
   CHECK(app->status().about.page == pinball::AboutPage::Scores);
   tap(*app, centreOf(about.close));
@@ -2468,6 +2511,34 @@ void testLoopRate() {
   setAudioDriver("dummy");
 }
 
+// Pausing a file table: its sound still has its fade to render, so the loop
+// must not nap until that is over.
+void testPausedTableFinishesItsSound() {
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.startOnTables = true;
+  const std::unique_ptr<App> app = App::create(options);
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  const auto run = [&app](int count) {
+    for (int i = 0; i < count; ++i) {
+      CHECK(app->frame() == FrameResult::Continue);
+      SDL_Delay(5);  // The loading thread's turn.
+    }
+  };
+  run(3);
+  key(*app, SDLK_DOWN, SDL_SCANCODE_DOWN);
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  run(800);  // Read behind the curtain, then on the table with its music.
+  CHECK(app->status().soundAudible);
+  CHECK(app->status().steps == 0);  // The classic table's: never begun.
+  key(*app, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(app->status().soundAudible);
+  run(100);
+  CHECK(!app->status().soundAudible);
+}
+
 void runFront() {
   testLoopRate();
   testTitleReduceMotion();
@@ -2489,6 +2560,7 @@ void runAll() {
   testLifecycle();
   testBackgroundKeepsAScoreAtThePrompt();
   testSystemCornerTouches();
+  testSystemSwipeAndAbandonedLaunch();
   testTouchPlayAndMenus();
   testTouchInitials();
   testWindowChanges();
@@ -2496,6 +2568,7 @@ void runAll() {
   testBackgroundAudioOpen();
   testAudioOpenedWhileLeavingStaysStopped();
   testNoAudioRetriesOnReturn();
+  testPausedTableFinishesItsSound();
 }
 
 }  // namespace

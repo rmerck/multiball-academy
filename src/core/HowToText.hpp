@@ -19,7 +19,7 @@ struct Page {
 
 inline constexpr std::array<Page, kHowToPageCount> kPages{{
     {"CONTROLS",
-     "LEFT HALF OF THE SCREEN: LEFT FLIPPER. RIGHT HALF: RIGHT FLIPPER.\n"
+     "BOTTOM LEFT OF THE SCREEN: LEFT FLIPPER. BOTTOM RIGHT: RIGHT.\n"
      "HOLD LAUNCH TO PULL THE PLUNGER; LET GO TO SHOOT. A LONGER PULL SHOOTS HARDER.\n"
      "THE SIDE KEYS NUDGE THE TABLE, AND BUMP NUDGES IT UP. TWO QUICK NUDGES WARN; "
      "THREE TILT.\n"
@@ -68,8 +68,8 @@ inline constexpr std::array<Page, kHowToPageCount> kPages{{
 
 // The touch guide's labels, one beside each control (screen::GuideLayout).
 inline constexpr std::string_view kGuideTitle = "TOUCH CONTROLS";
-inline constexpr std::string_view kGuideLeft = "LEFT FLIPPER: HOLD ANYWHERE ON THE LEFT HALF";
-inline constexpr std::string_view kGuideRight = "RIGHT FLIPPER: HOLD ANYWHERE ON THE RIGHT HALF";
+inline constexpr std::string_view kGuideLeft = "LEFT FLIPPER: HOLD NEAR THE BOTTOM LEFT";
+inline constexpr std::string_view kGuideRight = "RIGHT FLIPPER: HOLD NEAR THE BOTTOM RIGHT";
 inline constexpr std::string_view kGuideCentre = "LAUNCH: HOLD TO PULL, LET GO TO SHOOT";
 inline constexpr std::string_view kGuideNudge = "NUDGE";
 inline constexpr std::string_view kGuidePause = "PAUSE AND MENU";
