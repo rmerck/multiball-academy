@@ -10,6 +10,7 @@
 #include <string_view>
 #include <utility>
 
+#include "platform/DeckLight.hpp"
 #include "platform/EmbeddedManifest.hpp"
 #include "platform/Text.hpp"
 
@@ -978,11 +979,14 @@ void PackShell::stepShows() {
     showMusic_ = true;
   }
   // The wash comes and goes as the table's light does: never at once.
-  const float wash = game_->spec().presentation.tintWash;
+  // With a light mask the strength is the design's, worked out as it is drawn,
+  // and this is only how far the colour has come in, 0 to 1.
+  const bool masked = deck::masked(game_->spec());
+  const float wash = masked ? 1.0F : game_->spec().presentation.tintWash;
   float wanted = 0.0F;
   if (const auto tint = shows_.tint()) {
     tint_ = *tint;
-    wanted = wash * std::max(0.25F, lights_.deck());
+    wanted = masked ? 1.0F : wash * std::max(0.25F, lights_.deck());
   }
   tintAlpha_ += std::clamp(wanted - tintAlpha_, -wash / 60.0F, wash / 24.0F);
 }
@@ -1243,8 +1247,21 @@ void PackShell::drawTable(const SDL_FRect& where) {
   const SDL_Rect clip{static_cast<int>(where.x), static_cast<int>(where.y),
                       static_cast<int>(std::ceil(where.w)), static_cast<int>(std::ceil(where.h))};
   SDL_SetRenderClipRect(renderer_, &clip);
-  const bool composite = pres.policy.composite && !spec.backgroundLit.empty();
-  if (composite) {
+  const bool masked = deck::masked(spec);
+  const bool composite = !masked && pres.policy.composite && !spec.backgroundLit.empty();
+  if (masked) {
+    // The design's rule, its own light and its own tint: see DeckLight.hpp.
+    deck::drawBase(renderer_, texture(spec.background), texture(spec.backgroundLit), area,
+                   lights_.deck());
+    if (tintAlpha_ > 0.0F) {
+      std::array<SDL_Texture*, deck::kTintMaps> maps{};
+      for (std::size_t i = 0; i < maps.size(); ++i) {
+        maps[i] = texture(deck::kTintNames[i]);
+      }
+      deck::drawTint(renderer_, maps, area, lights_.deck(),
+                     {tint_.red, tint_.green, tint_.blue, 255}, tintAlpha_);
+    }
+  } else if (composite) {
     // Under half: the table dimmed, with a little of its lit picture. Over:
     // from there to the lit picture, then adding it as light.
     const float deck = lights_.deck();
@@ -1268,12 +1285,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
   } else {
     SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
   }
-  if (!composite && !spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
+  if (!masked && !composite && !spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
     SDL_Texture* const lit = texture(spec.backgroundLit);
     SDL_SetTextureAlphaModFloat(lit, lights_.deck());
     SDL_RenderTexture(renderer_, lit, nullptr, &area);
   }
-  if (tintAlpha_ > 0.0F) {
+  if (!masked && tintAlpha_ > 0.0F) {
     SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
     SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
                            static_cast<Uint8>(tintAlpha_ * 255.0F));

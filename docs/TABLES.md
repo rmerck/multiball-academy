@@ -15,7 +15,7 @@ Coordinates are the table's own units, x right and y down. Angles are degrees, p
 | `width`, `height`, `ballDiameter` | Any shape and size |
 | `balls`, `ballSaveSeconds` | Balls in a game (3), ball save after each serve (0) |
 | `plunger` | `ball` [x, y], `travel`, `maxSpeed` (units a second), `direction` [x, y] |
-| `art` | `background`, `ball`, and optional `overlay` (drawn over balls of level 0) and `backgroundLit` (the background with its lights on, blended over it as far as a script's `setDeckLight` says, always eased) |
+| `art` | `background`, `ball`, and optional `overlay` (drawn over balls of level 0) and `backgroundLit` (the background with its lights on, blended over it as far as a script's `setDeckLight` says, always eased). With `giMask` (a grey picture of where that light falls, the three of one size) and a `showPolicy` that has a `compositeFormula`, the light and a show's tint follow the design's rule instead: `src/platform/DeckLight.hpp` |
 | `script` | Optional: the name of rules written in code (below) |
 | `elements`, `sprites`, `lamps`, `rules`, `sounds` | Below |
 
