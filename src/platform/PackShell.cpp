@@ -1178,8 +1178,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
       glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
-    } else if (own && pres.haloRadius > 0.0F) {
-      glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
+    } else if (own) {
+      const bool arrow = pres.arrowHaloRadius > 0.0F && lamp.id.starts_with("lamp_shot_") &&
+                         lamp.id.ends_with("_arrow");
+      const float radius = arrow ? pres.arrowHaloRadius : pres.haloRadius;
+      if (radius > 0.0F) {
+        glow(cx, cy, to.w * 0.5F * radius, tone,
+             (arrow ? pres.arrowHaloAlpha : pres.haloAlpha) * look.level, false);
+      }
     }
   }
   };

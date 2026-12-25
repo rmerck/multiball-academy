@@ -1254,9 +1254,9 @@ void packCheckAbyssToldAmounts() {
 
   Scripted dive;
   startModes(dive, 7);
-  CHECK(told(dive, "rail:ramp_abyss_drop", "mode_step:abyss_dive") == 100'000);
-  CHECK(told(dive, "enter:hole_maw_lock", "mode_step:abyss_dive") == 250'000);
-  CHECK(told(dive, "rail:ramp_tidal_coaster", "mode_step:abyss_dive") == 125'000);
+  CHECK(told(dive, "rail:ramp_abyss_drop", "mode_step:abyss_dive") == 350'000);
+  CHECK(told(dive, "enter:hole_maw_lock", "mode_step:abyss_dive") == 350'000);
+  CHECK(told(dive, "rail:ramp_tidal_coaster", "mode_step:abyss_dive") == 350'000);
 
   Scripted show;
   startModes(show, 3);
@@ -1264,8 +1264,11 @@ void packCheckAbyssToldAmounts() {
     show.tell("enter:hole_maw_lock");
   }
   endMultiball(show);
-  // The Showdown doubles everything it pays, its own start among them.
-  CHECK(told(show, "enter:hole_ticket_booth", "multiball_start:showdown") == 2'000'000);
+  // The Showdown's start is paid flat; it doubles what follows.
+  const std::uint64_t before = show.game.score();
+  CHECK(told(show, "enter:hole_ticket_booth", "multiball_start:showdown") == 1'000'000);
+  CHECK(show.game.score() - before == 50'000 + 1'000'000);
+  CHECK(show.tell("rail:ramp_tidal_coaster") >= 2U * (125'000 + 3'000'000));
 
   Scripted wizard;
   startModes(wizard, 7);
@@ -1372,7 +1375,8 @@ void packCheckAbyssLowerLanes() {
   }
   plain.tell("enter:loop_ferris");
   plain.wait(6.0);
-  CHECK(plain.tell("rail:ramp_abyss_drop") == 100'000);
+  // A loop that pays nothing leaves the Surge for a shot that does.
+  CHECK(plain.tell("rail:ramp_abyss_drop") == 200'000);
 
   // A lit lane moves with the flippers.
   t.tell("enter:roll_left_outlane");
@@ -1417,9 +1421,10 @@ void packCheckAbyssVoltageTimeAndJaw() {
   jaw.tell("enter:hole_maw_lock");
   CHECK(jaw.game.multiball());
   const auto drop = static_cast<std::size_t>(jaw.game.spec().findLamp("lamp_drop_jaw_j"));
-  CHECK(jaw.game.lampState(drop) == 2);
+  // Down through the multiball: a dot the lamp focus holds steady and dim.
+  CHECK(jaw.game.lampState(drop) == 1 && jaw.game.lampStyle(drop).level == 0.15F);
   jaw.tell("enter:hole_maw_lock");
-  CHECK(jaw.game.lampState(drop) == 2);
+  CHECK(jaw.game.lampState(drop) == 1);
 }
 
 // A half turn of a spinner is 5,000.
@@ -1666,6 +1671,180 @@ void packCheckStyledLampLooks() {
   CHECK(near(rises({2.0, false, true, {200, 1, 1}}, false), 20));
   CHECK(near(rises({9.0, false, false, {}}, false), 20));  // Held to the limit.
   CHECK(rises({2.0, false, false, {}}, true) <= 9);        // Breathes.
+}
+
+// The design's answers: what Abyssal Dive and Reef Surge pay, the booth's
+// gold, the short names, and nothing said of nothing left.
+void packCheckAbyssRuleAnswers() {
+  // Each of the four Dive arrows pays 350,000 besides the shot itself.
+  Scripted dive;
+  startModes(dive, 7);
+  dive.wait(36.0);  // The others run out.
+  for (const auto& [event, shot] :
+       {std::pair<const char*, std::uint64_t>{"rail:ramp_abyss_drop", 100'000},
+        {"enter:hole_maw_lock", 250'000},
+        {"rail:ramp_tidal_coaster", 125'000}}) {
+    dive.wait(0.1);
+    const std::uint64_t paid = dive.tell(event);
+    CHECK(paid >= shot + 350'000);
+  }
+  CHECK(dive.tell("enter:loop_ferris") >= 350'000 + 5'000'000);
+
+  // A Ferris loop that pays nothing leaves Reef Surge for the next shot.
+  Scripted reef;
+  reef.tell("enter:roll_left_combo");
+  reef.tell("enter:roll_left_safe");
+  reef.tell("enter:roll_right_inlane");
+  CHECK(reef.tell("enter:loop_ferris") == 0);
+  CHECK(reef.tell("rail:ramp_abyss_drop") == 200'000 + 200'000);  // Doubled, and a combo.
+
+  // The booth's arrow is gold while it would finish the Grand Midway Combo.
+  Scripted grand;
+  const auto booth = [&grand] {
+    return grand.game.lampStyle(
+        static_cast<std::size_t>(grand.game.spec().findLamp("lamp_mystery_lit")));
+  };
+  grand.tell("rail:ramp_abyss_drop");
+  CHECK(!grand.on("lamp_mystery_lit"));
+  grand.tell("rail:ramp_tidal_coaster");
+  CHECK(grand.on("lamp_mystery_lit"));
+  CHECK(booth().colour.red == 255 && booth().colour.green == 212 && booth().hz == 2.0);
+  grand.wait(6.0);
+  CHECK(!grand.on("lamp_mystery_lit"));
+
+  // The shows' names.
+  Scripted names;
+  startModes(names, 1);
+  CHECK(names.game.message() == "JELLY RAVE");
+  startModes(names, 1);
+  CHECK(names.game.message() == "CORAL RUSH");
+
+  // The sixth slam of the tower is the super bonus's to announce.
+  Scripted tower;
+  tower.game.addScore(1'500'000);
+  tower.wait(1.0);
+  for (int i = 1; i <= 6; ++i) {
+    tower.tell("hit:rising_kraken_spire");
+    CHECK(tower.game.eventMuted() == (i == 6));
+    tower.game.step({});
+    tower.wait(0.1);
+  }
+  // And the fourth pod the multiball's.
+  Scripted pods;
+  for (int i = 0; i < 3; ++i) {
+    CHECK(told(pods, "enter:loop_ferris", "pod:lit") >= 0);
+  }
+  CHECK(told(pods, "enter:loop_ferris", "pod:lit") == -1);
+}
+
+// In a multiball the lamps that are no jackpot's glow steadily at 15%.
+void packCheckAbyssLampFocus() {
+  for (const bool soft : {false, true}) {
+    Scripted t;
+    for (int i = 0; i < 3; ++i) {
+      t.tell("enter:hole_maw_lock");
+    }
+    CHECK(t.game.multiball());
+    t.tell("hit:target_ride_r");
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    const auto lamp = [&t](std::string_view id) {
+      return static_cast<std::size_t>(t.game.spec().findLamp(id));
+    };
+    float least = 1.0F;
+    float most = 0.0F;
+    for (int i = 0; i < 360; ++i) {
+      t.wait(pack::PackGame::kStepSeconds * 1.5);
+      lights.observe(t.game);
+      if (i >= 120) {
+        const float level = lights.look(lamp("lamp_drop_jaw_j")).level;
+        least = std::min(least, level);
+        most = std::max(most, level);
+      }
+    }
+    CHECK(std::abs(least - 0.15F) < 0.001F && std::abs(most - 0.15F) < 0.001F);
+    CHECK(std::abs(lights.look(lamp("lamp_target_ride_r")).level - 0.15F) < 0.001F);
+    CHECK(!t.game.lampRun(lamp("lamp_mode_jelly_rave")).on);  // No chase.
+    // The jackpot arrow keeps its blink.
+    CHECK(t.game.lampState(lamp("lamp_shot_maw_lock_arrow")) == 2);
+    CHECK(t.game.lampStyle(lamp("lamp_shot_maw_lock_arrow")).level == 1.0F);
+  }
+  // An arrow lit only for a combo is no jackpot's.
+  Scripted ferris;
+  for (int i = 0; i < 4; ++i) {
+    ferris.tell("enter:loop_ferris");
+  }
+  CHECK(ferris.game.multiball());
+  const auto style = [&ferris](std::string_view id) {
+    return ferris.game.lampStyle(static_cast<std::size_t>(ferris.game.spec().findLamp(id)));
+  };
+  CHECK(ferris.on("lamp_shot_abyss_ramp_arrow"));
+  CHECK(style("lamp_shot_abyss_ramp_arrow").level == 0.15F);
+}
+
+// Either flipper dismisses a ball's bonus count; the post speaks only of time
+// it has, and not on a tilted ball.
+void packCheckAbyssBonusSkipAndPost() {
+  for (const bool left : {true, false}) {
+    EndOfBall t;
+    t.lose();
+    t.wait(0.3);
+    pinball::InputState press;
+    (left ? press.leftFlipper : press.rightFlipper) = true;
+    t.said.clear();
+    t.step(press);
+    for (int i = 0; i < 600; ++i) {
+      t.step();
+      const pack::BoardItem* item = t.shows.board().item;
+      CHECK(item == nullptr || (std::string_view(item->name.data()) != "bonus" &&
+                                std::string_view(item->name.data()) != "drain"));
+    }
+    CHECK(std::ranges::none_of(t.said, [](const std::string& s) { return s.starts_with("BONUS"); }));
+  }
+  for (const bool tilted : {false, true}) {
+    EndOfBall t;
+    const auto& elements = t.game.spec().elements;
+    const auto drain = std::ranges::find(elements, pack::Element::Kind::Drain,
+                                         &pack::Element::kind);
+    bool none = false;
+    bool posted = false;
+    const auto step = [&](const pinball::InputState& input) {
+      t.step(input);
+      if (const pack::BoardItem* item = t.shows.board().item) {
+        const std::string_view said = item->subtitle.data();
+        none = none || said == "CENTER SAVE 0S";
+        posted = posted || said.starts_with("CENTER SAVE");
+      }
+    };
+    for (int i = 0; i < 3000; ++i) {  // Past the ball save.
+      t.game.placeBall(0, {610, 900}, {});
+      step({});
+    }
+    posted = false;
+    if (tilted) {
+      for (int i = 0; i < 6; ++i) {
+        pinball::InputState nudge;
+        nudge.nudgeUp = i % 2 == 0;
+        t.game.placeBall(0, {610, 900}, {});
+        step(nudge);
+      }
+      CHECK(t.game.tilted());
+      for (int i = 0; i < 960; ++i) {  // The tilt's own line runs out.
+        t.game.placeBall(0, {610, 900}, {});
+        step({});
+      }
+    }
+    for (int i = 0; i < 200 && !t.drained(); ++i) {
+      t.game.placeBall(0, drain->center, {0, 100});
+      step({});
+    }
+    for (int i = 0; i < 1200; ++i) {
+      step({});
+    }
+    CHECK(!none);
+    // After a tilt nothing else is on the board, so the next ball's post shows.
+    CHECK(!tilted || posted);
+  }
 }
 
 void packCheckAbyssWithoutLamps() {
@@ -3001,6 +3180,14 @@ void packCheckTiltForfeitsBonus() {
   }
 }
 
+void packCheckArrowHalo() {
+  const pack::TableSpec spec = showSpec("", R"("presentation": {"lampRendering": {
+    "litAdditiveHalo": {"enabled": true, "radiusMultiplier": 1.85, "alpha": 0.65},
+    "shotArrowLitHalo": {"radiusMultiplier": 2.35, "alpha": 0.88}}},)");
+  CHECK(spec.presentation.haloRadius == 1.85F);
+  CHECK(spec.presentation.arrowHaloRadius == 2.35F && spec.presentation.arrowHaloAlpha == 0.88F);
+}
+
 void testPack() {
   packCheckAudio();
   packCheckMixerJoins();
@@ -3045,6 +3232,8 @@ void testPack() {
   packCheckAbyssTiltWarning();
   packCheckReducedMotionLamps();
   packCheckAbyssWithoutLamps();
+  packCheckAbyssRuleAnswers();
+  packCheckAbyssLampFocus();
   packCheckAbyssLampStyles();
   packCheckStyledLampLooks();
   packCheckAbyssDesignerAnswers();
@@ -3060,9 +3249,11 @@ void testPack() {
   packCheckLedBoard();
   packCheckLedBallEnd();
   packCheckFlashLimits();
+  packCheckArrowHalo();
   packCheckTiltForfeitsBonus();
   packCheckShippedTables();
   packCheckAbyssEndOfBall();
+  packCheckAbyssBonusSkipAndPost();
   packCheckReducedToySpin();
   packCheckShowSoundsWhereHit();
   packCheckAbyssAfterLoading();

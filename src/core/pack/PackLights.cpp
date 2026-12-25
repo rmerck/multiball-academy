@@ -155,6 +155,7 @@ void PackLights::observe(const PackGame& game, const PackShows* shows) {
         target = 1.0F;
       }
     }
+    target *= style.level;
     lamp.level = soft && !fresh ? lamp.level + std::clamp(target - lamp.level, -kFall, kRise)
                                 : target;
     look.level = lamp.level;

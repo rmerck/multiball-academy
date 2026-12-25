@@ -62,6 +62,7 @@ struct LampStyle {
   bool smooth = false;  // A pulse that swells and fades, not on and off.
   bool coloured = false;
   Rgb colour{};  // Instead of the lamp's own, if coloured.
+  float level = 1.0F;  // Of its full light.
 };
 
 struct SpriteState {
@@ -147,6 +148,7 @@ class PackGame {
   [[nodiscard]] bool countingOut() const noexcept { return overSteps_ > 0; }
   [[nodiscard]] bool tilted() const noexcept { return tilted_; }
   [[nodiscard]] bool ballSaveLit() const noexcept { return saveSteps_ > 0; }
+  [[nodiscard]] double ballSaveSecondsLeft() const noexcept { return saveSteps_ * kStepSeconds; }
   [[nodiscard]] const std::string& message() const noexcept { return message_; }
   [[nodiscard]] bool ballAwaitingLaunch() const noexcept;
   [[nodiscard]] float plungerPull() const noexcept { return pull_; }  // 0 to 1.
@@ -220,6 +222,7 @@ class PackGame {
   // The event a script is hearing makes no moment: what it stands for did
   // not happen.
   void muteEvent() noexcept { muted_ = true; }
+  [[nodiscard]] bool eventMuted() const noexcept { return muted_; }
   // What the cue at this place in sounds() was made by: the element, and for a
   // script's own sound the moment (an index into moments()) raised just
   // before it, or -1.

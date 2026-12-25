@@ -66,6 +66,8 @@ class LedBoard {
   };
 
   void reset() noexcept;
+  // Whether a callout of that moment is up or waiting.
+  [[nodiscard]] bool holds(std::string_view name) const noexcept;
   // Which time a callout holds for.
   void setStrip(bool strip) noexcept { strip_ = strip; }
   // Raised in the step under way; taken or turned away by step().

@@ -38,6 +38,13 @@ StripWords stripWords(const BoardItem& item, float age) noexcept {
   return {text(second ? item.stripSubtitle : title), text(item.stripBadge)};
 }
 
+bool LedBoard::holds(std::string_view name) const noexcept {
+  const auto is = [name](const BoardItem& item) { return text(item.name) == name; };
+  return (up_ && is(current_)) ||
+         std::any_of(waiting_.begin(),
+                     waiting_.begin() + static_cast<std::ptrdiff_t>(waitingCount_), is);
+}
+
 void LedBoard::reset() noexcept {
   incomingCount_ = waitingCount_ = 0;
   up_ = false;

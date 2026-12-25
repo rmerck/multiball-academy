@@ -446,6 +446,22 @@ void PackShows::observe(const PackGame& game) {
                     std::ranges::find(s.until, name.substr(0, name.find(':'))) != s.until.end();
            });
   });
+  // Either flipper dismisses a ball's bonus count, with the line that
+  // announces it (rules.bonusSkipRule). After the last ball the game does.
+  const bool flipped = std::ranges::any_of(game.moments(), [](const Moment& m) {
+    const std::string_view name = m.name;
+    return name == "flip:left" || name == "flip:right";
+  });
+  if (flipped && board_.holds("bonus")) {
+    board_.drop([](const BoardItem& item) {
+      const std::string_view name = item.name.data();
+      return name == "bonus" || name == "drain";
+    });
+    for (Running& r : running_) {
+      const std::string_view name = r.name.data();
+      r.used = r.used && name != "bonus" && name != "drain";
+    }
+  }
   voiced_ = 0;
   coalesce(game);
   for (std::size_t i = 0; i < game.moments().size(); ++i) {
