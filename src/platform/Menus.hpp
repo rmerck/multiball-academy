@@ -68,6 +68,7 @@ enum class MenuCommand : std::uint8_t {
   PlayAgain,
   Sound,
   Music,
+  PrivacyPolicy,  // Open it in the browser.
   Tick,  // A swipe turned the list: a light tap in the hand.
   VolumeDown,
   VolumeUp,

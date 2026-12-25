@@ -2480,7 +2480,44 @@ void testLoopRate() {
   setAudioDriver("dummy");
 }
 
+// As the game is built: the designed main page, Flight Academy started from
+// it, and the designed pause over that table.
+void testDesignedFront() {
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.startOnTables = true;
+  const std::unique_ptr<App> app = App::create(options);
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  // The menus' pictures are read on a thread of their own.
+  const auto settle = [&app] {
+    for (int i = 0; i < 300; ++i) {
+      if (!frames(*app, 1)) {
+        return;
+      }
+      SDL_Delay(10);
+    }
+  };
+  settle();
+  CHECK(app->status().steps == 0);
+  // Return on the main page is PLAY: Flight Academy begins.
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  CHECK(frames(*app, 30));
+  CHECK(!app->status().frontOpen && app->status().steps > 0);
+  key(*app, SDLK_F3, SDL_SCANCODE_F3);
+  CHECK(app->status().paused);
+  CHECK(frames(*app, 30));
+  // Escape on the designed pause goes back to the game. (The classic one
+  // would have asked about the main menu and stayed.)
+  key(*app, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(frames(*app, 3));
+  CHECK(!app->status().paused);
+}
+
 void runFront() {
+  testDesignedFront();
   testLoopRate();
   testTitleReduceMotion();
   testTitleKeys();

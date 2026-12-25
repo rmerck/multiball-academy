@@ -823,6 +823,7 @@ void PackShell::act(const MenuResult& result) {
     case MenuCommand::VolumeUp:
     case MenuCommand::Haptics:
     case MenuCommand::TestHaptics:
+    case MenuCommand::PrivacyPolicy:
     case MenuCommand::Tick:
       request_ = result.command;
       break;

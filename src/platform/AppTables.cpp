@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/FrontLayout.hpp"
+#include "core/Version.hpp"
 #include "platform/App.hpp"
 #include "platform/Text.hpp"
 
@@ -90,6 +91,15 @@ void App::followTables() {
       settings_.haptics = !settings_.haptics;
       saveSettings();
       break;
+    case MenuCommand::PrivacyPolicy: {
+      const std::string_view url = kPrivacyUrl;
+      if (url.starts_with("https://") && !options_.frameLimit && options_.openLink &&
+          !options_.openLink(kPrivacyUrl)) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Could not open the privacy policy: %s",
+                    SDL_GetError());
+      }
+      break;
+    }
     case MenuCommand::Tick:
       if (settings_.haptics) {
         playHaptic(Haptic::Flipper);

@@ -1625,9 +1625,8 @@ MenuResult Menus::press(int index) {
     return {a.target == "table_select" ? MenuCommand::Tables : MenuCommand::MainMenu, {}};
   } else if (a.type == "open_url") {
     sound("button_confirm");
-    if (!SDL_OpenURL(kPrivacyUrl)) {
-      SDL_Log("The privacy policy could not be opened: %s", SDL_GetError());
-    }
+    // The App has the only way out of the game (AppOptions::openLink).
+    return {MenuCommand::PrivacyPolicy, {}};
   }
   return {};
 }
