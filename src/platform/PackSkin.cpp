@@ -898,8 +898,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       renderer, now, lower, below,
       [&](float alpha, float squash) {
         const float share = statusShare(now);
-        line("BEST", rules.line2Y - 0.035F, 0.020F, 0.44F, cyan, alpha * (1.0F - share), squash);
-        line(grouped(now.best), rules.line2Y, 0.023F, 0.48F, gold, alpha * (1.0F - share), squash);
+        // The table's status readout owns this window in play; the best score
+        // is not shown here (design 5.11b, showBestDuringActivePlay).
         if (share <= 0.0F) {
           return;
         }
@@ -988,11 +988,6 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
       } else {
         line(upper, 0.545F, 0.026F, 0.48F, lime);
         line(lower, 0.583F, 0.026F, 0.48F, lime);
-      }
-      // The second line takes the best score's place while it is there.
-      if (now.subtitle.empty()) {
-        line("BEST", 0.645F, 0.020F, 0.44F, cyan);
-        line(grouped(now.best), 0.680F, 0.023F, 0.48F, gold);
       }
     }
     float tw = 0.0F;
