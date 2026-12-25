@@ -190,6 +190,7 @@ void PackGame::startOver(Slot& ball, Over over, int element, std::uint32_t total
   ball.over = over;
   ball.element = element;
   ball.age = 0;
+  ball.delay = 0;
   ball.total = total;
   if (over == Over::Auto) {
     pathCue(spec_.serve.autoSound, 1.0F, spec_.ballStart.x);

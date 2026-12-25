@@ -421,6 +421,24 @@ void saveCheck() {
     play(second, at, 200);
     CHECK(first.save() == second.save());
   }
+  // Every hand-over on the way of a game loads again: here one that begins
+  // after a serve that had waited for a drain.
+  const std::string after = changed({{R"("elements": [)", kWays},
+      {R"("exit": [450,260], "exitVelocity": [0,300]})",
+       R"("exit": [450,260], "exitVelocity": [0,300], "ballHandling": {
+         "eject": {"durationSec": 0.16, "continueFromVelocity": true}}})"}});
+  pack::PackGame served(load(after));
+  run(served, 1500);  // Past the ball save.
+  served.placeBall(0, {280, 1345}, {0, 600});
+  run(served, 120);
+  served.placeBall(0, {450, 260}, {0, -900});
+  int loaded = 0;
+  for (int i = 0; i < 90; ++i) {
+    served.step({});
+    pack::PackGame other(load(after));
+    loaded += other.load(served.save()) ? 1 : 0;
+  }
+  CHECK(loaded == 90);
   // A game saved before the table said any of this.
   pack::PackGame old(load(changed({})));
   run(old, 30);

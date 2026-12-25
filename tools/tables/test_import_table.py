@@ -41,6 +41,25 @@ def main() -> int:
     assert [e["type"] for e in b.elements] == ["oneway", "wall", "post", "sensor"]
     assert [s["frame"] for s in b.sprites] == [1, 0, 3, 4]
     assert b.sprites[1]["angle"] == 90 and b.sprites[2]["downFrame"] == 2
+    # The ball's path: a ramp and the wire it runs on into become one rail, and
+    # what is said of each goes with its own part of it.
+    b = builder({})
+    over = {"waypoints": [[0, 90]], "handoffTargetStartIndex": 1}
+    rail = b.rail_path(
+        {"path": [[0, 0], [0, 100]], "pathZ": [0, 1], "zLayer": 50, "ballZLayer": 55,
+         "exitTransition": over},
+        {"path": [[0, 100], [0, 150], [0, 180]], "pathZ": [1, 0.5, 0], "zLayer": 30,
+         "ballZLayer": 35, "exitTransition": {"durationSec": 0.1},
+         "coveredSegments": [{"fromIndex": 0, "toIndex": 1}]})
+    assert rail == {"zLayer": 50, "ballZLayer": 55, "joinZLayer": 30, "joinBallZLayer": 35,
+                    "pathZ": [0, 1, 0.5, 0], "joinTransition": over, "joinTo": 150.0,
+                    "endTransition": {"durationSec": 0.1},
+                    "coveredSegments": [{"fromIndex": 1, "toIndex": 2}]}
+    assert b.rail_path({"path": [[0, 0], [0, 1]]}, None) == {}
+    found, heard = set(), set()
+    import_table.named_in({"events": [{"sound": "a", "fx": {"sheet": "s", "frames": ["f"]}}],
+                           "travelSound": "b"}, found, heard)
+    assert found == {"s"} and heard == {"a", "b"}
     # How a sound was made is not copied into the table, at any depth.
     b = builder({})
     b.layout = {"tableId": "a"}

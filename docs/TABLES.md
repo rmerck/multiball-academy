@@ -115,6 +115,37 @@ units, like the other `Px` values). A ball's shadow falls at zLayer 18, or one
 above the bed of the rail it rides. `rollSpinFromVelocity` and
 `shadowZLayerOffset` are not read.
 
+### Hand-overs
+
+A hand-over is one timed stretch of the ball's way, written as the design's
+`TransitionSpec`: `durationSec`, `speedMode` `"preserveEntrySpeed"` with
+`minSpeedUnitsPerSec` and `maxSpeedUnitsPerSec` (the time is the way's length
+at the ball's speed, 0.03 to 0.18 s), `maxDropDistanceUnits`, `easing`,
+`waypoints`, `targetPoint`, `continueFromVelocity`, `velocityDriftScale`,
+`entryVelocityBlend`, `ejectStartPoint`, the curves (`zCurve`, `zLayerCurve`,
+`scaleCurve`, `alphaCurve`, `tintCurve`), `clipCircle`, `settleBounce` and
+`events` (`sound`, `gain`, `fx`, `lampPulse`).
+
+It changes how the ball is seen and heard. Where a ball comes out of anything
+and how fast is as without it: a hand-over may only make it later.
+
+- A rail takes `"joinTransition"` (where it runs on, shown from `joinAt` to
+  `"joinTo"`, units along the rail), `"endTransition"` (at its far end, to the
+  table or into a hole) and `"rollbackTransition"`.
+- A hole takes `"ballHandling"`: `capture`, `undergroundHold`, `eject`,
+  `subwayArrival` and `dedupeWithIncomingRampExit`. Its phases lie within the
+  hold. A way out with `continueFromVelocity`, or one that does not end at the
+  exit, is shown over the ball once it is out.
+- `"ballPath"` at the top holds what belongs to no part: `"drain"` (a
+  hand-over; the drain element still decides when a ball is lost), `"ballServe"`
+  (`postDrainDelaySec`, the roll in from the trough, `autoLaunchSequence`) and
+  `"plunger"`, the design's `plunger.ballHandling`: the ball rides the rod, the
+  spring is stretched between its ends, and a strike is made before the ball
+  leaves, at the speed the pull had already set.
+
+A saved game keeps a hand-over that is under way. Bursts and lamp pulses are
+not kept.
+
 ## Sounds
 
 `sounds` is a list of `{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's frames. Files play in stereo at 48 kHz (other rates are resampled); a mono file plays in the middle. The output is limited to just under full scale. Keys the game does not know are ignored.

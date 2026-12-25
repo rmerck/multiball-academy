@@ -139,6 +139,21 @@ def check_drain(walls, middle, radius, y, center, size):
                          f"from {left} to {right}")
 
 
+def named_in(value, fx_sheets, sounds):
+    """The sheets and sounds a piece of the ball's path names, at any depth."""
+    if isinstance(value, dict):
+        if "frames" in value and isinstance(value.get("sheet"), str):
+            fx_sheets.add(value["sheet"])
+        for key, v in value.items():
+            if (key == "sound" or key.endswith("Sound")) and isinstance(v, str):
+                sounds.add(v)
+            else:
+                named_in(v, fx_sheets, sounds)
+    elif isinstance(value, list):
+        for v in value:
+            named_in(v, fx_sheets, sounds)
+
+
 class Builder:
     def __init__(self, design: Path):
         self.design = design
@@ -188,6 +203,20 @@ class Builder:
         out.update(more)
         self.sprites.append(out)
 
+    def layering(self, spec):
+        """A design entry's place in the draw order, and the pictures it is
+        made of, as keys of its sprite. Nothing where the design says nothing."""
+        out = {}
+        if "zLayer" in spec:
+            out["zLayer"] = spec["zLayer"]
+        if spec.get("renderLayers"):
+            out["layers"] = [
+                {"image": self.image(part["sheet"]), "zLayer": part["zLayer"],
+                 **({"opacity": part["opacity"]} if part.get("opacity", 1.0) != 1.0 else {}),
+                 **({"blend": "additive"} if part.get("blend") == "additive" else {})}
+                for part in spec["renderLayers"]]
+        return out
+
     def element(self, **fields):
         self.elements.append(fields)
 
@@ -227,6 +256,10 @@ class Builder:
             mask = {"giMask": "gi.png"}
         ball = self.sheets["ball"]
         self.files.add(("export/" + ball["file"], ball["file"]))
+        way = self.ball_path()
+        for sheet in sorted(self.path_names()[0]):
+            if sheet in self.sheets:
+                self.image(sheet)
         return {
             "format": 1, "id": d["tableId"], "title": d["title"],
             "width": d["units"]["width"], "height": d["units"]["height"],
@@ -243,6 +276,7 @@ class Builder:
             "elements": self.elements, "sprites": self.sprites, "lamps": self.lamps,
             **({"mix": audio["mix"]} if "mix" in audio else {}),
             "sounds": sounds, "rules": [],
+            **({"ballPath": way} if way else {}),
             # What the design says of the rules, as written: the table's script
             # asks it (PackGame::rule).
             **({"designRules": d["rules"]} if "rules" in d else {}),
@@ -258,6 +292,11 @@ class Builder:
             shows = json.loads((self.design / "shows.json").read_text())
             shows = shows["shows"] if isinstance(shows, dict) else shows
         out = {key: d[key] for key in ("presentation", "transitions") if key in d}
+        # The ribbon trail is not drawn yet, and the game cannot read its block.
+        if out.get("presentation", {}).get("ballTrail", {}).get("shape") == "continuous_ribbon":
+            out["presentation"] = {k: v for k, v in out["presentation"].items()
+                                   if k != "ballTrail"}
+            print("the continuous ribbon trail is not drawn yet: the table has no trail")
         # The trails of a table whose band grows, in the order its script counts.
         trails = out.get("presentation", {}).get("ballTrails")
         if trails and "ballTrail" in out["presentation"]:
@@ -428,6 +467,14 @@ class Builder:
                 how = {k: v for k, v in fx.items() if k != "triggers"}
                 # Named for what sets them off: an element's id, a cue, a moment.
                 out += [{**how, **extra, "name": TRIGGERS.get(t, t)} for t in fx["triggers"]]
+        # One the ball's path names is also called by its own id.
+        named_by_path = self.path_names()[1]
+        for fx in audio.get("sfx", []):
+            ident = fx.get("id")
+            if ident in named_by_path and all(e["name"] != ident for e in out):
+                for part in [fx] + fx.get("strength", []) + fx.get("layers", []):
+                    wanted(part)
+                out.append({**{k: v for k, v in fx.items() if k != "triggers"}, "name": ident})
         for loop in audio.get("loops", []):
             wanted({"file": loop["loop"]})
             # The game plays one take of a loop: the others are not shipped.
@@ -465,6 +512,7 @@ class Builder:
                 # "toy_anglerfish_jaw" is the sprite "jaw", as the rules name it.
                 ident = SPRITE_NAMES.get(layer["sheet"], layer["sheet"])
                 more = {"under_ball": {"order": -1}, "over_ball": {"layer": 1}}.get(level, {})
+                more = {**more, **self.layering(layer)}
                 self.sprite(ident, layer["sheet"],
                             moved(at, p),
                             frame=0 if len(sheet["frameOrder"]) > 1 else None,
@@ -564,9 +612,10 @@ class Builder:
         x, y = moved([lane, top], p)
         # The spring sits this far under the resting rod, as the preview draws it.
         self.sprite("plunger_spring", plunger["springSheet"], [x, y + 58.0], scale=p["scale"],
-                    anchor=[0.5, 0.0], follow="plunger", frames=len(spring["frameOrder"]))
+                    anchor=[0.5, 0.0], follow="plunger", frames=len(spring["frameOrder"]),
+                    **self.layering(plunger))
         self.sprite("plunger_rod", plunger["rodSheet"], [x, y], scale=p["scale"],
-                    anchor=[0.5, 0.0], follow="plunger")
+                    anchor=[0.5, 0.0], follow="plunger", **self.layering(plunger))
 
         for sling in d["slingshots"]:
             side = "left" if sling["id"].endswith("left") else "right"
@@ -611,6 +660,8 @@ class Builder:
                                        round(vy * h["ejectSpeed"], 1)]
                 if h["type"] == "vuk_eject":
                     out["hold"] = 0.35
+            if "ballHandling" in h:
+                out["ballHandling"] = h["ballHandling"]
             self.element(**out)
 
         for riser in d.get("risingObstacles", []):
@@ -693,6 +744,17 @@ class Builder:
             if hit:
                 more["hitFrame"] = self.frame(sheet, hit[0])
                 more["hitSeconds"] = self.sheets[sheet]["timing"]["hitHoldMs"] / 1000.0
+            more.update(self.layering(layer))
+            over = r.get("overhangLayer")
+            if over and layer["layer"] != "under_ball":
+                # Drawn over the head, frame for frame with it.
+                same = self.sheets[over["sheet"]]
+                if (same["cellUnits"] != self.sheets[sheet]["cellUnits"]
+                        or len(same["frameOrder"]) < len(self.sheets[sheet]["frameOrder"])):
+                    raise SystemExit(f"{r['id']}: {over['sheet']} does not match {sheet}")
+                more["layers"] = [
+                    {"image": self.image(sheet), "zLayer": layer.get("zLayer", 20)},
+                    {"image": self.image(over["sheet"]), "zLayer": over["zLayer"]}]
             self.sprite(f"{r['id']}_{name}", sheet, moved(opening["center"], up), frame=first,
                         frames=len(run), scale=up["scale"], angle=up["angle"],
                         follow=r["id"], **more)
@@ -752,6 +814,7 @@ class Builder:
             # The climb ends at the highest point of the ramp.
             top = min(range(len(r["path"])), key=lambda i: r["path"][i][1])
             crest = sum(math.dist(path[i], path[i + 1]) for i in range(top))
+            more.update(self.rail_path(r, by_id.get(r["exitTo"])))
             self.element(type="rail", id=r["id"], radius=r["width"] / 2.0, points=path,
                          crest=round(crest, 1), climb=round(RAMP_SHOT ** 2 / (2.0 * crest), 1),
                          minSpeed=140, maxSpeed=900, **more)
@@ -760,7 +823,80 @@ class Builder:
             w, h = sheet["cellUnits"]
             self.sprites.append({"id": r["id"], "image": self.image(r["sheet"]),
                                  "x": sheet["anchor"][0], "y": sheet["anchor"][1],
-                                 "w": w, "h": h, "layer": 1, "fps": 0})
+                                 "w": w, "h": h, "layer": 1, "fps": 0,
+                                 **self.layering(r)})
+
+    def rail_path(self, ramp, wire):
+        """What the design says of the ball's way along a ramp, the wire it
+        runs on into and where either lets it go."""
+        out = {}
+        for key in ("zLayer", "ballZLayer"):
+            if key in ramp:
+                out[key] = ramp[key]
+        rises = ramp.get("pathZ")
+        covered = [dict(c) for c in ramp.get("coveredSegments", [])]
+        over = ramp.get("exitTransition")
+        if "rollbackTransition" in ramp:
+            out["rollbackTransition"] = ramp["rollbackTransition"]
+        if wire:
+            for key in ("zLayer", "ballZLayer"):
+                if key in wire:
+                    out["join" + key[0].upper() + key[1:]] = wire[key]
+            if rises and wire.get("pathZ"):
+                rises = rises + wire["pathZ"][1:]
+            else:
+                rises = None
+            # The wire's points come after the ramp's, whose last is its first.
+            base = len(ramp["path"]) - 1
+            covered += [{**c, "fromIndex": c["fromIndex"] + base, "toIndex": c["toIndex"] + base}
+                        for c in wire.get("coveredSegments", [])]
+            if over:
+                out["joinTransition"] = over
+                start = over.get("handoffTargetStartIndex")
+                if start is not None:
+                    path = ramp["path"] + wire["path"][1:start + 1]
+                    out["joinTo"] = round(
+                        sum(math.dist(a, b) for a, b in zip(path, path[1:])), 1)
+            if "exitTransition" in wire:
+                out["endTransition"] = wire["exitTransition"]
+        else:
+            if rises:
+                rises = rises + rises[-1:]  # And on into the hole.
+            if over:
+                out["endTransition"] = over
+        if rises:
+            out["pathZ"] = rises
+        if covered:
+            out["coveredSegments"] = covered
+        return out
+
+    def ball_path(self):
+        """The hand-overs that belong to no part: the plunger, the drain and
+        the serve."""
+        d = self.layout
+        out = {}
+        if "ballHandling" in d.get("plunger", {}):
+            out["plunger"] = d["plunger"]["ballHandling"]
+        drain = d.get("drain", {})
+        if "transition" in drain:
+            out["drain"] = drain["transition"]
+        if "ballServe" in d:
+            out["ballServe"] = d["ballServe"]
+        return out
+
+    def path_names(self):
+        """The effect sheets and the sounds the ball's path names."""
+        d = self.layout
+        sheets, sounds = set(), set()
+        named_in([self.ball_path(),
+                  [[r.get("exitTransition"), r.get("rollbackTransition")]
+                   for r in d.get("ramps", [])],
+                  [h.get("ballHandling") for h in d.get("holes", [])]], sheets, sounds)
+        for r in d.get("ramps", []):
+            landing = (r.get("rollbackTransition") or {}).get("landingSound")
+            if landing:
+                sounds.add(landing)
+        return sheets, sounds
 
     def over(self):
         self.toys("over_ball")
