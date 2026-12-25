@@ -4869,12 +4869,12 @@
       "description": "Between timed LED callouts, Window 3 and Portrait Strip Right Bay follow baselineStatusPriority (wizardActive > multiballActive > overboilActive > batchActive > risingAnvilActive > idleTableTelemetry) so concurrent features resolve deterministically and windows never sit blank.",
       "widePanelLines": {
         "wizardActive": [
-          "ERUPTION BOSS {hp}%",
-          "HIT LIT SHOTS 15M!"
+          "BOSS HP {hp}%",
+          "HIT LIT 15M!"
         ],
         "cataclysmActive": [
           "CATACLYSM {seconds}S",
-          "RAMPS 40M, REST {frenzy_x}X"
+          "40M / REST {frenzy_x}X"
         ],
         "multiballActive": [
           "MULTIBALL {balls}B",
@@ -4882,26 +4882,26 @@
         ],
         "shatterActive": [
           "SHATTER W{wave} {balls}B",
-          "GOLD JP 2.2M / 4.4M"
+          "GOLD 2.2/4.4M"
         ],
         "calderaActive": [
-          "CALDERA {balls}B {left} TO+1",
-          "VOLCANO JP UP TO 40M"
+          "CALDERA {balls}B {left}L",
+          "JP UP TO 40M!"
         ],
         "overboilActive": [
-          "OVERBOIL {heat}X {seconds}S",
-          "POUR AT CAULDRON!"
+          "OVERBOIL {heat}X",
+          "POUR NOW! {seconds}S"
         ],
         "batchActive": [
-          "BATCH READY!",
-          "POUR OR ANVIL {temper}X"
+          "BATCH READY {temper}X",
+          "POUR OR ANVIL!"
         ],
         "risingAnvilActive": [
           "ANVIL LIVE {temper}X",
-          "FORGE POT {pot}"
+          "POT {pot}"
         ],
         "idleTableTelemetry": [
-          "FORGE 4 BATCHES",
+          "POUR 4 BATCHES",
           "POT {pot}"
         ]
       },

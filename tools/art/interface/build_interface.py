@@ -265,7 +265,20 @@ def build_glyph_sheets(masters_ui: Path):
         "glyphs": ar_meta,
     }
     loaded_fonts["arcade_cyan"] = (ar_line_h, int(round(ar_line_h * 0.36)), ar_imgs)
-    (EXPORT / "glyphs_metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    # Preserve existing body_ice font entry if glyphs_metrics.json was already enriched by menu_builder
+    gm_path = EXPORT / "glyphs_metrics.json"
+    if gm_path.exists():
+        try:
+            prev_m = json.loads(gm_path.read_text(encoding="utf-8"))
+            if "body_ice" in prev_m.get("fonts", {}):
+                metrics["fonts"]["body_ice"] = prev_m["fonts"]["body_ice"]
+                if "body_ice" in prev_m.get("asciiCoverage", {}):
+                    metrics["asciiCoverage"]["body_ice"] = prev_m["asciiCoverage"]["body_ice"]
+                if "description" in prev_m:
+                    metrics["description"] = prev_m["description"]
+        except Exception:
+            pass
+    gm_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     return loaded_fonts
 
 
@@ -516,11 +529,11 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 120, 225], "glowRgba": [255, 25, 180, 110], "sampleText": "BALL 2  3X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.566], "heightNorm": 0.026, "minHeightPt": 11.5, "maxWidthNorm": 0.48,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.566], "heightNorm": 0.026, "minHeightPt": 11.5, "maxWidthNorm": 0.52,
                 "align": "center", "colorRgb": [180, 255, 65], "glowRgba": [180, 255, 25, 115], "sampleText": "MAW MULTIBALL!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.680], "heightNorm": 0.023, "minHeightPt": 10.5, "maxWidthNorm": 0.48,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.680], "heightNorm": 0.023, "minHeightPt": 10.5, "maxWidthNorm": 0.52,
                 "align": "center", "colorRgb": [255, 215, 70], "glowRgba": [255, 185, 30, 100], "sampleText": "3X COMBO +250K",
             },
         },
@@ -551,7 +564,7 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 232, 128], "glowRgba": [255, 165, 30, 125], "sampleText": "64,280,500",
             },
             "ballStatus": {
-                "font": "arcade_cyan", "centerNorm": [0.724, 0.500], "heightNorm": 0.24, "maxWidthNorm": 0.180,
+                "font": "arcade_cyan", "centerNorm": [0.724, 0.500], "heightNorm": 0.24, "maxWidthNorm": 0.194,
                 "align": "center", "colorRgb": [0, 240, 216], "glowRgba": [0, 240, 216, 110], "sampleText": "BALL 2 5X",
             },
         },
@@ -581,11 +594,11 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [0, 240, 216], "glowRgba": [0, 240, 216, 110], "sampleText": "BALL 2  4X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.025, "minHeightPt": 11.5, "maxWidthNorm": 0.48,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.030, "minHeightPt": 13.5, "maxWidthNorm": 0.52,
                 "align": "center", "colorRgb": [255, 253, 245], "glowRgba": [255, 70, 175, 140], "sampleText": "GOLEM SHATTER!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.021, "minHeightPt": 10.5, "maxWidthNorm": 0.48,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.028, "minHeightPt": 13.0, "maxWidthNorm": 0.52,
                 "align": "center", "colorRgb": [255, 244, 166], "glowRgba": [255, 165, 30, 120], "sampleText": "OVERBOIL 4X HOT!",
             },
         },
@@ -651,11 +664,11 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 226, 236], "glowRgba": [255, 45, 95, 115], "sampleText": "BALL 2  6X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.022, "minHeightPt": 11.5, "maxWidthNorm": 0.45,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.028, "minHeightPt": 13.0, "maxWidthNorm": 0.476,
                 "align": "center", "colorRgb": [255, 236, 75], "glowRgba": [255, 220, 20, 110], "sampleText": "FULL BAND LIVE!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.019, "minHeightPt": 10.5, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.026, "minHeightPt": 12.5, "maxWidthNorm": 0.484,
                 "align": "center", "colorRgb": [205, 155, 255], "glowRgba": [150, 50, 255, 105], "sampleText": "4-WAY SHRED +1.8M",
             },
         },
@@ -1027,9 +1040,9 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     # -------------------------------------------------------------------------
     # MODE 1 & 2: FULL LANDSCAPE & DESKTOP (`desktop_keyboard` or `landscape_side_panel`:
     # 98% usable height + bilateral mirrored vertical matte control pods on BOTH wings + tall score cabinet
-    # strictly above the right pod; requires uw >= 900 pt AND uh >= 620 pt so tall cabinet text stays >= 10.5 pt!)
+    # strictly above the right pod; requires uw >= 920 pt AND uh >= 640 pt so tall cabinet capitals stay >= 7.8 pt!)
     # -------------------------------------------------------------------------
-    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 900.0 and uh_pt >= 620.0):
+    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 920.0 and uh_pt >= 640.0):
         if keyboard_only:
             pf_h_pt = uh_pt * 0.98
             pf_w_pt = pf_h_pt * pf_ar
@@ -2016,8 +2029,8 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
     layouts = _solve_and_validate_table_layouts("abyss_carnival")
     mode_selection = [
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + native-aspect side backbox + exported Mac key legend plate & text specs, keyboard controls).",
-        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 900 pt AND usableHeight >= 620 pt: use `landscape_side_panel` (table = 98% usable height, bilateral mirrored vertical matte side control pods `hudDeck` & `hudDeckRight` using `hud_deck_side.png` stretched cleanly behind left/right flipper+nudge stacks with identical ~85-93 pt thumb reach, native-aspect right score cabinet strictly above `hudDeckRight` with >= 10.5 pt readout floor, ZERO playfield overlap).",
-        "3. Else if usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90: use `compact_landscape_strip` (compact/short landscape & square iPad windows such as 640x600, 720x700, 780x700, 800x600: readable 46-56 pt top LED score bar + full-height playfield with ZERO bottom dock stealing height + symmetric left `hudDeck` [flip_left + nudge_left] and right `hudDeckRight` [launch + nudge_right + flip_right] vertical matte pods).",
+        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 920 pt AND usableHeight >= 640 pt: use `landscape_side_panel` (table = 98% usable height, bilateral mirrored vertical matte side control pods `hudDeck` & `hudDeckRight` using `hud_deck_side.png` stretched cleanly behind left/right flipper+nudge stacks with identical ~85-93 pt thumb reach, native-aspect right score cabinet strictly above `hudDeckRight` with >= 7.8 pt real-text capitals across every table, ZERO playfield overlap).",
+        "3. Else if usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90: use `compact_landscape_strip` (compact/short landscape & square iPad windows such as 640x600, 720x700, 780x700, 800x600, 900x664: readable 46-56 pt top LED score bar + full-height playfield with ZERO bottom dock stealing height + symmetric left `hudDeck` [flip_left + nudge_left] and right `hudDeckRight` [launch + nudge_right + flip_right] vertical matte pods).",
         "4. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 48-72 pt top bar on upright iPads & narrow 500-599 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
         "5. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
         "6. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap).",

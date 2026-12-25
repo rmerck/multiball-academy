@@ -890,6 +890,404 @@ def _mk_icon_el(eid: str, icon_name: str, x: float, y: float, sz: float, sc: int
     return out
 
 
+def build_touch_guide_for_layout(W: float, H: float, sc: int, safe: dict[str, Any], is_ipad: bool,
+                                 gameplay_layout: dict[str, Any] | None) -> dict[str, Any]:
+    """Deterministic control-anchored Touch Guide builder matching ANY screen (listed, unlisted, or
+    resizable iPad window) and ANY table's real gameplay control positions with 0.0 pt drift!"""
+    ux0, uy0 = float(safe["left"]), float(safe["top"])
+    ux1, uy1 = float(W - safe["right"]), float(H - safe["bottom"])
+    uw, uh = ux1 - ux0, uy1 - uy0
+    g_ctrls = (gameplay_layout or {}).get("controls") or {}
+    gp_mode = (gameplay_layout or {}).get("mode", "")
+    is_sideways_pods = (
+        gp_mode in ("landscape_side_panel", "compact_landscape_strip")
+        or (not gp_mode and (uw / max(1.0, uh)) >= 1.05)
+    )
+    is_compact_strip_pods = (gp_mode == "compact_landscape_strip")
+    is_ipad_tall = is_ipad and (not is_sideways_pods) and (uw >= 680.0)
+    edge_x_pad = 24.0 if is_ipad_tall else 14.0
+
+    def _ctrl_rect(cname: str, fallback: list[float]) -> list[float]:
+        if cname in g_ctrls and "touchRectPt" in g_ctrls[cname]:
+            return g_ctrls[cname]["touchRectPt"]
+        return fallback
+
+    def _c_center(r: list[float]) -> list[float]:
+        return [_r2(r[0] + r[2] / 2.0), _r2(r[1] + r[3] / 2.0)]
+
+    split_l = min(ux0 + uw / 2.0, W / 2.0)
+    split_r = max(ux0 + uw / 2.0, W / 2.0)
+
+    def _flipper_zone_rect(cname: str, is_left: bool, fallback_r: list[float]) -> list[float]:
+        cinfo = g_ctrls.get(cname) or {}
+        if "artCenterPx" in cinfo and "artSizePt" in cinfo:
+            fcx, fcy = cinfo["artCenterPx"][0] / sc, cinfo["artCenterPx"][1] / sc
+            faw, fah = cinfo["artSizePt"]
+            ang = math.radians(abs(float(cinfo.get("angleDeg", 0.0))))
+            bw = faw * math.cos(ang) + fah * math.sin(ang)
+            bh = faw * math.sin(ang) + fah * math.cos(ang)
+            zy = max(uy0 + 160.0, fcy - bh / 2.0 - 24.0)
+            if is_left:
+                x0 = ux0
+                x1 = min(split_l - 2.0, fcx + bw / 2.0 + 24.0)
+            else:
+                x0 = max(split_r + 2.0, fcx - bw / 2.0 - 24.0)
+                x1 = ux1
+        else:
+            zy = max(uy0 + 160.0, fallback_r[1] - 24.0)
+            if is_left:
+                x0, x1 = ux0, min(split_l - 2.0, fallback_r[0] + fallback_r[2] + 24.0)
+            else:
+                x0, x1 = max(split_r + 2.0, fallback_r[0] - 24.0), ux1
+        return [x0, zy, max(80.0, x1 - x0), max(56.0, uy1 - zy)]
+
+    pa_r = _ctrl_rect("pause",       [ux1 - 56, uy0 + 6, 48, 48])
+    nl_r = _ctrl_rect("nudge_left",  [ux0 + 16, uy1 - 120, 48, 48])
+    nr_r = _ctrl_rect("nudge_right", [ux1 - 64, uy1 - 120, 48, 48])
+    ln_r = _ctrl_rect("launch",      [ux0 + uw * 0.5 - 30, uy1 - 70, 60, 60])
+    fl_r = _ctrl_rect("flip_left",   [ux0 + 8, uy1 - 68, 108, 60])
+    fr_r = _ctrl_rect("flip_right",  [ux1 - 116, uy1 - 68, 108, 60])
+
+    zl_r = _flipper_zone_rect("flip_left", True, fl_r)
+    zr_r = _flipper_zone_rect("flip_right", False, fr_r)
+    if is_sideways_pods:
+        if nl_r[1] + nl_r[3] + 4.0 > zl_r[1]:
+            new_zy = nl_r[1] + nl_r[3] + 4.0
+            zl_r = [zl_r[0], new_zy, zl_r[2], max(56.0, uy1 - new_zy)]
+        if nr_r[0] + nr_r[2] <= fr_r[0] + 4.0:
+            if nr_r[0] + nr_r[2] + 4.0 > zr_r[0]:
+                new_zx = nr_r[0] + nr_r[2] + 4.0
+                zr_r = [new_zx, zr_r[1], max(80.0, ux1 - new_zx), zr_r[3]]
+        else:
+            if nr_r[1] + nr_r[3] + 4.0 > zr_r[1]:
+                new_zy = nr_r[1] + nr_r[3] + 4.0
+                zr_r = [zr_r[0], new_zy, zr_r[2], max(56.0, uy1 - new_zy)]
+    else:
+        max_zl_x1 = nl_r[0] - 3.0
+        if zl_r[0] + zl_r[2] > max_zl_x1:
+            zl_r = [zl_r[0], zl_r[1], max(80.0, max_zl_x1 - zl_r[0]), zl_r[3]]
+        min_zr_x0 = nr_r[0] + nr_r[2] + 3.0
+        if zr_r[0] < min_zr_x0:
+            zr_r = [min_zr_x0, zr_r[1], max(80.0, ux1 - min_zr_x0), zr_r[3]]
+
+    zl_x, zl_y, zl_w, zl_h = zl_r
+    zr_x, zr_y, zr_w, zr_h = zr_r
+    zone_rule_note = "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches"
+
+    def _rects_intersect(a: list[float], b: list[float]) -> bool:
+        return (min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 1.0 and
+                min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > 1.0)
+
+    def _nudge_highlight_frame(cid: str, crect: list[float]) -> dict[str, Any]:
+        return {
+            "controlId": cid,
+            "rectPt": [_r2(crect[0] - 1.0), _r2(crect[1] - 1.0), _r2(crect[2] + 2.0), _r2(crect[3] + 2.0)],
+            "colorRgb": [255, 224, 120],
+            "colorHex": "#FFE078",
+            "opacity": 0.92,
+            "widthPt": 2.0,
+            "cornerRadiusPt": 7.0,
+        }
+
+    zl_btn_frames = [_nudge_highlight_frame("nudge_left", nl_r)]
+    zr_btn_frames = [_nudge_highlight_frame("nudge_right", nr_r)]
+    nl_outside_flip = not _rects_intersect(zl_r, nl_r)
+    nr_outside_flip = not _rects_intersect(zr_r, nr_r)
+    ln_outside_flip = (not _rects_intersect(zl_r, ln_r)) and (not _rects_intersect(zr_r, ln_r))
+
+    def _btn_priority_meta(cid: str, crect: list[float], is_outside: bool, extra_meta: dict[str, Any] | None = None) -> dict[str, Any]:
+        meta: dict[str, Any] = {
+            "targetControlId": cid,
+            "dedicatedButtonOutsideFlip": is_outside,
+            "dedicatedButtonTakesPriorityOverFlipZone": True,
+            "connectorAnchorPt": _c_center(crect),
+        }
+        if not is_outside:
+            meta["excludedFromFlipZoneVisual"] = True
+        if extra_meta:
+            meta.update(extra_meta)
+        return meta
+
+    def _plaque_1line(px: float, py: float, pw: float, ph: float, font: str, fs: float,
+                      txt: str, col: tuple[int, int, int], x_inset: float = 0.13) -> list[dict[str, Any]]:
+        return [_mk_text([px + pw * x_inset, py + ph * 0.37, pw * (1.0 - 2.0 * x_inset), ph * 0.40],
+                         sc, font, fs, txt, txt, "center", col)]
+
+    def _plaque_2lines(px: float, py: float, pw: float, ph: float, font: str, fs: float,
+                       line1: str, line2: str, col: tuple[int, int, int], x_inset: float = 0.13) -> list[dict[str, Any]]:
+        tw_p = pw * (1.0 - 2.0 * x_inset)
+        tx_p = px + pw * x_inset
+        return [
+            _mk_text([tx_p, py + ph * 0.365, tw_p, ph * 0.195], sc, font, fs, line1, line1, "center", col),
+            _mk_text([tx_p, py + ph * 0.575, tw_p, ph * 0.195], sc, font, fs, line2, line2, "center", col),
+        ]
+
+    if is_sideways_pods:
+        gh_w = min(uw * 0.42, 340.0)
+        gh_x = ux0 + (uw - gh_w) / 2.0
+        if is_compact_strip_pods:
+            pc_w, pc_h = min(uw * 0.34, 196.0), 46.0
+            pc_x = max(ux0 + 8.0, min(ux1 - pc_w - 8.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0))
+            pc_y = pa_r[1] + pa_r[3] + 6.0
+            gh_y = pc_y + pc_h + 6.0
+        else:
+            gh_y = uy0 + 8.0
+        dm_w = min(uw * 0.40, 320.0)
+        dm_x = ux0 + (uw - dm_w) / 2.0
+        dm_y = gh_y + 54.0
+
+        tg_els = [
+            _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 150]}),
+            _mk_static_el("zone_left", "guide_zone", "export/guide_zone_left.png", zl_x, zl_y, zl_w, zl_h, sc,
+                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "left",
+                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
+                                 "zoneCutoutButtonIds": [], "zoneCutoutRectsPt": [],
+                                 "zoneCutoutRectsPx": [], "zoneCutoutFullButtonRectsPx": [],
+                                 "cutoutEdgeLinesPt": [], "cutoutButtonFramesPt": zl_btn_frames,
+                                 "buttonHighlightFramesPt": zl_btn_frames}),
+            _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png", zr_x, zr_y, zr_w, zr_h, sc,
+                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "right",
+                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
+                                 "zoneCutoutButtonIds": [], "zoneCutoutRectsPt": [],
+                                 "zoneCutoutRectsPx": [], "zoneCutoutFullButtonRectsPx": [],
+                                 "cutoutEdgeLinesPt": [], "cutoutButtonFramesPt": zr_btn_frames,
+                                 "buttonHighlightFramesPt": zr_btn_frames}),
+            _mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 50, sc,
+                          _plaque_1line(gh_x, gh_y, gh_w, 50.0, "arcade_cyan", 14.0, "TOUCH CONTROLS", (255, 240, 155), 0.15)),
+        ]
+
+        max_fc_w = max(144.0, ((zr_x - (zl_x + zl_w)) - 24.0) / 2.0)
+        fc_w = min(max_fc_w, 216.0 if W >= 1100 else 206.0)
+        fc_h = 84.0 if W >= 1100 else 76.0
+        fc_fs = 12.2 if fc_w >= 210.0 else (11.4 if fc_w >= 180.0 else 10.6)
+        fl_px = zl_x + zl_w + 8.0
+        fl_py = min(uy1 - fc_h - (16.0 if is_ipad else 6.0), zl_y + (zl_h - fc_h) / 2.0)
+        fr_px = zr_x - fc_w - 8.0
+        fr_py = fl_py
+
+        tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
+                                    fl_px, fl_py, fc_w, fc_h, sc,
+                                    _plaque_2lines(fl_px, fl_py, fc_w, fc_h, "body_ice", fc_fs,
+                                                   "LEFT FLIPPER:", "HOLD BOTTOM LEFT", (150, 248, 255)),
+                                    extra={"targetControlId": "zone_left", "alsoActivatesControl": "flip_left",
+                                           "connectorAnchorPt": _c_center(fl_r)}))
+        tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
+                                    fr_px, fr_py, fc_w, fc_h, sc,
+                                    _plaque_2lines(fr_px, fr_py, fc_w, fc_h, "body_ice", fc_fs,
+                                                   "RIGHT FLIPPER:", "HOLD BOTTOM RIGHT", (255, 175, 240)),
+                                    extra={"targetControlId": "zone_right", "alsoActivatesControl": "flip_right",
+                                           "connectorAnchorPt": _c_center(fr_r)}))
+
+        nc_w, nc_h = 136.0, 48.0
+        nl_x = max(ux0 + 6.0, nl_r[0] + nl_r[2] / 2.0 - nc_w / 2.0)
+        nl_y = nl_r[1] - nc_h - 8.0
+        tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png", nl_x, nl_y, nc_w, nc_h, sc,
+                                    _plaque_1line(nl_x, nl_y, nc_w, nc_h, "body_ice", 12.5, "NUDGE", (225, 245, 255), 0.14),
+                                    extra=_btn_priority_meta("nudge_left", nl_r, nl_outside_flip)))
+
+        if not is_compact_strip_pods:
+            pc_w, pc_h = 196.0, 48.0
+            pc_x = min(ux1 - pc_w - 6.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0)
+            pc_y = pa_r[1] - pc_h - 8.0
+        tg_els.append(_mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc,
+                                    _plaque_1line(pc_x, pc_y, pc_w, pc_h, "body_ice", 12.0, "PAUSE & MENU", (255, 210, 245), 0.14),
+                                    extra=_btn_priority_meta("pause", pa_r, True)))
+
+        nr_x = max(split_r + 12.0, nr_r[0] - nc_w - 8.0)
+        nr_y = min(fr_py - nc_h - 6.0, nr_r[1] + (nr_r[3] - nc_h) / 2.0)
+
+        lc_w, lc_h = min(182.0, max(142.0, ln_r[0] - split_r - 20.0)), 50.0
+        lc_x = max(split_r + 12.0, ln_r[0] - lc_w - 8.0)
+        lc_y = ln_r[1] + (ln_r[3] - lc_h) / 2.0
+        if is_compact_strip_pods:
+            lc_y = min(nr_y - lc_h - 6.0, lc_y)
+        elif nr_y < lc_y + lc_h + 6.0 and nr_x < lc_x + lc_w + 6.0:
+            nr_y = max(lc_y + lc_h + 6.0, min(fr_py - nc_h - 6.0, nr_r[1] + (nr_r[3] - nc_h) / 2.0))
+
+        tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png", lc_x, lc_y, lc_w, lc_h, sc,
+                                    _plaque_1line(lc_x, lc_y, lc_w, lc_h, "body_ice", 12.0, "HOLD LAUNCH", (255, 238, 150), 0.13),
+                                    extra=_btn_priority_meta("launch", ln_r, ln_outside_flip)))
+        tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nr_y, nc_w, nc_h, sc,
+                                    _plaque_1line(nr_x, nr_y, nc_w, nc_h, "body_ice", 12.5, "NUDGE", (225, 245, 255), 0.14),
+                                    extra=_btn_priority_meta("nudge_right", nr_r, nr_outside_flip)))
+    else:
+        pc_w, pc_h = min(uw * 0.60, 240.0), 48.0
+        pc_x = max(ux0 + 8.0, min(ux1 - pc_w - 8.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0))
+        pc_y = pa_r[1] + pa_r[3] + 6.0
+
+        gh_w = min(uw - edge_x_pad * 2, 340.0)
+        gh_x = ux0 + (uw - gh_w) / 2.0
+        gh_y = pc_y + pc_h + 6.0
+        dm_w = min(uw - edge_x_pad * 2, 320.0)
+        dm_x = ux0 + (uw - dm_w) / 2.0
+        dm_y = gh_y + 54.0
+
+        tg_els = [
+            _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 150]}),
+            _mk_static_el("zone_left", "guide_zone", "export/guide_zone_left.png", zl_x, zl_y, zl_w, zl_h, sc,
+                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "left",
+                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
+                                 "zoneCutoutButtonIds": [], "zoneCutoutRectsPt": [],
+                                 "zoneCutoutRectsPx": [], "zoneCutoutFullButtonRectsPx": [],
+                                 "cutoutEdgeLinesPt": [], "cutoutButtonFramesPt": zl_btn_frames,
+                                 "buttonHighlightFramesPt": zl_btn_frames}),
+            _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png", zr_x, zr_y, zr_w, zr_h, sc,
+                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "right",
+                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
+                                 "zoneCutoutButtonIds": [], "zoneCutoutRectsPt": [],
+                                 "zoneCutoutRectsPx": [], "zoneCutoutFullButtonRectsPx": [],
+                                 "cutoutEdgeLinesPt": [], "cutoutButtonFramesPt": zr_btn_frames,
+                                 "buttonHighlightFramesPt": zr_btn_frames}),
+            _mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc,
+                          _plaque_1line(pc_x, pc_y, pc_w, pc_h, "body_ice", 12.0 if not is_ipad_tall else 13.0, "PAUSE & MENU", (255, 210, 245), 0.14),
+                          extra=_btn_priority_meta("pause", pa_r, True)),
+            _mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 50, sc,
+                          _plaque_1line(gh_x, gh_y, gh_w, 50.0, "arcade_cyan", 14.0, "TOUCH CONTROLS", (255, 240, 155), 0.15)),
+        ]
+
+        nl_btn_cx = (g_ctrls["nudge_left"]["artCenterPx"][0] / sc) if "nudge_left" in g_ctrls else (nl_r[0] + nl_r[2] / 2.0)
+        nr_btn_cx = (g_ctrls["nudge_right"]["artCenterPx"][0] / sc) if "nudge_right" in g_ctrls else (nr_r[0] + nr_r[2] / 2.0)
+        ln_btn_cx = (g_ctrls["launch"]["artCenterPx"][0] / sc) if "launch" in g_ctrls else (ln_r[0] + ln_r[2] / 2.0)
+        ln_art_top = (
+            (g_ctrls["launch"]["artCenterPx"][1] / sc - g_ctrls["launch"]["artSizePt"][1] / 2.0)
+            if "launch" in g_ctrls and "artCenterPx" in g_ctrls["launch"]
+            else ln_r[1]
+        )
+        dock_top_y = min(nl_r[1], nr_r[1], ln_r[1], fl_r[1], fr_r[1])
+        btn_art_top_y = min(nl_r[1], nr_r[1], ln_art_top)
+        launch_is_2line = False
+        draw_launch_stem = False
+
+        if is_ipad and uw >= 680.0:
+            sep_nl = max(60.0, ln_btn_cx - nl_btn_cx)
+            if uw >= 960.0:
+                nc_w, nc_h, nc_fs = min(104.0, sep_nl - 6.0), 52.0, 13.0
+                lc_w, lc_h, lc_fs, lc_txt = min(136.0, 2.0 * (sep_nl - nc_w / 2.0 - 6.0)), 58.0, 12.8, "HOLD LAUNCH"
+                fc_h, flip_fs = 96.0, 14.2
+                launch_is_2line = True
+            else:
+                nc_w, nc_h, nc_fs = min(92.0, sep_nl - 4.0), 48.0, 12.0
+                lc_w, lc_h, lc_fs, lc_txt = min(118.0, max(84.0, 2.0 * (sep_nl - nc_w / 2.0 - 4.0))), 56.0, 11.8, "HOLD LAUNCH"
+                fc_h, flip_fs = 86.0, 12.0
+                launch_is_2line = True
+            nl_x = nl_btn_cx - nc_w / 2.0
+            nr_x = nr_btn_cx - nc_w / 2.0
+            lc_x = ln_btn_cx - lc_w / 2.0
+            fc_w = min(266.0 if uw >= 960.0 else 216.0, max(168.0, nl_x - ux0 - 14.0))
+            fl_px = max(ux0 + 6.0, nl_x - fc_w - 6.0)
+            fr_px = min(ux1 - fc_w - 6.0, nr_x + nc_w + 6.0)
+            fc_y = min(zl_y, dock_top_y) - fc_h - 6.0
+            nc_y = dock_top_y - nc_h - 6.0
+            lc_y = dock_top_y - lc_h - 6.0
+        elif gp_mode == "portrait_compact_docked" or (gameplay_layout or {}).get("singleRowControls"):
+            is_tall_sr = (gp_mode == "portrait_docked")
+            nc_w = 94.0 if (is_tall_sr and uw >= 430.0) else (90.0 if is_tall_sr else 88.0)
+            nc_h = 34.0 if is_tall_sr else 33.0
+            nc_fs = 11.8 if (is_tall_sr and uw >= 430.0) else (11.4 if is_tall_sr else 11.2)
+            nl_x = nl_btn_cx - nc_w / 2.0
+            nr_x = nr_btn_cx - nc_w / 2.0
+            nc_y = btn_art_top_y - nc_h - 2.0
+
+            lc_w = 188.0 if (is_tall_sr and uw >= 430.0) else (174.0 if is_tall_sr else 166.0)
+            lc_h = 34.0 if is_tall_sr else 33.0
+            lc_fs = 11.8 if (is_tall_sr and uw >= 430.0) else (11.4 if is_tall_sr else 11.2)
+            lc_txt = "HOLD TO LAUNCH" if lc_w >= 184.0 else "HOLD LAUNCH"
+            lc_x = ln_btn_cx - lc_w / 2.0
+            lc_y = nc_y - lc_h - 2.0
+            draw_launch_stem = True
+
+            fc_w = min((uw - 14.0) / 2.0, 224.0 if is_ipad else 208.0)
+            fc_h = 88.0 if is_ipad else (84.0 if (is_tall_sr and uw >= 400.0) else (80.0 if is_tall_sr else 74.0))
+            flip_fs = 12.2 if is_ipad else (11.4 if fc_w >= 190.0 else 10.6)
+            fl_px = ux0 + 4.0
+            fr_px = ux1 - fc_w - 4.0
+            fc_y = lc_y - fc_h - 2.0
+        else:
+            sep_n_l = ln_btn_cx - nl_btn_cx
+            nc_w = min(96.0, max(82.0, round(sep_n_l * 0.91, 1)))
+            nc_h = 44.0
+            nc_fs = 12.2 if nc_w >= 88.0 else 11.6
+            nl_x = nl_btn_cx - nc_w / 2.0
+            nr_x = nr_btn_cx - nc_w / 2.0
+            nc_y = dock_top_y - nc_h - 3.0
+
+            center_gap = (nr_x - (nl_x + nc_w)) - 6.0
+            lc_w = min(106.0, max(88.0, round(center_gap, 1)))
+            lc_h = 56.0
+            lc_fs = 12.0 if lc_w >= 98.0 else 11.2
+            lc_txt = "HOLD LAUNCH"
+            launch_is_2line = True
+            lc_x = ln_btn_cx - lc_w / 2.0
+            lc_y = dock_top_y - lc_h - 3.0
+
+            fc_w = min((uw - 14.0) / 2.0, 224.0 if is_ipad else 208.0)
+            fc_h = 90.0 if is_ipad else (82.0 if uw < 395.0 else 86.0)
+            flip_fs = 12.2 if is_ipad else (10.6 if fc_w < 190.0 else 11.4)
+            fl_px = ux0 + 4.0
+            fr_px = ux1 - fc_w - 4.0
+            fc_y = min(nc_y, lc_y) - fc_h - 4.0
+
+        lc_slots = (
+            _plaque_2lines(lc_x, lc_y, lc_w, lc_h, "body_ice", lc_fs, "HOLD", "LAUNCH", (255, 238, 150), 0.12)
+            if launch_is_2line
+            else _plaque_1line(lc_x, lc_y, lc_w, lc_h, "body_ice", lc_fs, lc_txt, (255, 238, 150), 0.12)
+        )
+        tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png", lc_x, lc_y, lc_w, lc_h, sc,
+                                    lc_slots, extra=_btn_priority_meta("launch", ln_r, ln_outside_flip,
+                                                                       {"drawConnectorStem": draw_launch_stem,
+                                                                        "connectorColorRgb": [255, 226, 120]})))
+        tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png", nl_x, nc_y, nc_w, nc_h, sc,
+                                    _plaque_1line(nl_x, nc_y, nc_w, nc_h, "body_ice", nc_fs, "NUDGE", (225, 245, 255), 0.13),
+                                    extra=_btn_priority_meta("nudge_left", nl_r, nl_outside_flip)))
+        tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nc_y, nc_w, nc_h, sc,
+                                    _plaque_1line(nr_x, nc_y, nc_w, nc_h, "body_ice", nc_fs, "NUDGE", (225, 245, 255), 0.13),
+                                    extra=_btn_priority_meta("nudge_right", nr_r, nr_outside_flip)))
+        tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
+                                    fl_px, fc_y, fc_w, fc_h, sc,
+                                    _plaque_2lines(fl_px, fc_y, fc_w, fc_h, "body_ice", flip_fs,
+                                                   "LEFT FLIPPER:", "HOLD BOTTOM LEFT", (150, 248, 255)),
+                                    extra={"targetControlId": "zone_left", "alsoActivatesControl": "flip_left",
+                                           "connectorAnchorPt": _c_center(fl_r)}))
+        tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
+                                    fr_px, fc_y, fc_w, fc_h, sc,
+                                    _plaque_2lines(fr_px, fc_y, fc_w, fc_h, "body_ice", flip_fs,
+                                                   "RIGHT FLIPPER:", "HOLD BOTTOM RIGHT", (255, 175, 240)),
+                                    extra={"targetControlId": "zone_right", "alsoActivatesControl": "flip_right",
+                                           "connectorAnchorPt": _c_center(fr_r)}))
+
+    pause_loc_vo = "PAUSE BUTTON ON THE LOWER RIGHT PANEL PAUSES" if (is_sideways_pods and not is_compact_strip_pods) else "PAUSE BUTTON IN THE TOP RIGHT BAR PAUSES"
+    tg_els.append(_mk_static_el("dismiss_prompt", "marquee", "export/marquee_bar.png", dm_x, dm_y, dm_w, 38, sc, [
+        _mk_text([dm_x + 16, dm_y + 9, dm_w - 32, 20], sc,
+                 "arcade_cyan", 12.0, "TAP ANYWHERE TO PLAY", "TAP ANYWHERE TO GO BACK", "center", (255, 245, 170))
+    ], extra={
+        "dismissTarget": "anywhere",
+        "stateLabels": {"first_game_auto": "TAP ANYWHERE TO PLAY", "from_how_to_play": "TAP ANYWHERE TO GO BACK"},
+        "contextActions": {
+            "first_game_auto": {"type": "dismiss_and_start_gameplay"},
+            "from_how_to_play": {"type": "pop_to_caller"},
+        },
+        "action": {"type": "dismiss_touch_guide_by_context"},
+        "voiceOverLabel": (
+            f"TOUCH CONTROLS GUIDE. HOLD BOTTOM LEFT FOR LEFT FLIPPER (AND UPPER LEFT FLIPPER WHERE PRESENT), "
+            f"HOLD BOTTOM RIGHT FOR RIGHT FLIPPER. DEDICATED BUTTONS ALWAYS TAKE PRIORITY OVER THE FLIPPER ZONES: "
+            f"HOLD LAUNCH TO PULL AND RELEASE TO SHOOT, SIDE NUDGE BUTTONS NUDGE LEFT OR RIGHT, CENTER NUDGE PUSHES UP, "
+            f"{pause_loc_vo}. TAP ANYWHERE TO DISMISS."
+        ),
+    }))
+    return {
+        "screenId": "touch_guide", "title": "TOUCH CONTROLS", "music": "menu_theme_main",
+        "touchOnlyScreen": True,
+        "availableOnDesktop": False,
+        "appliesToAllTables": True,
+        "showBeforeFirstTouchGame": True,
+        "layoutMode": "control_anchored_dynamic",
+        "touchPriorityOrder": ["pause", "nudge_and_launch_buttons", "flipper_zones"],
+        "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
+        "elements": tg_els,
+    }
+
+
 def _mk_static_el(eid: str, kind: str, asset: str, x: float, y: float, w: float, h: float, sc: int,
                   text_slots: list[dict] | None = None, extra: dict | None = None) -> dict:
     dpt, dpx = _rect_pt_px(x, y, w, h, sc)
@@ -989,6 +1387,45 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     edge_x_pad = 36.0 if is_ipad else 12.0
 
     # =========================================================================
+    def _make_saved_corner_pill(side: str, card_x: float, card_y: float, card_w: float, card_h: float,
+                                clip_x0: float, clip_x1: float, hero_x0: float, hero_x1: float,
+                                nav_top_y: float, usable_x0: float, usable_x1: float,
+                                sym_avail_w: float | None = None) -> dict:
+        """Compute an on-screen emerald SAVED pill strictly inside the visible unobstructed
+        shoulder of card_prev / card_next (>= 4 pt from viewport/usable/clip edges, >= 4 pt
+        from card_hero, and >= 8 pt above the nav chevron) so 100% of 'SAVED' is legible."""
+        vx0 = max(usable_x0, clip_x0, card_x)
+        vx1 = min(usable_x1, clip_x1, card_x + card_w)
+        if side == "prev":
+            cx0, cx1 = vx0, min(vx1, hero_x0)
+            vis_when = "prevTable.hasSavedGame"
+        else:
+            cx0, cx1 = max(vx0, hero_x1), vx1
+            vis_when = "nextTable.hasSavedGame"
+        clear_w = max(0.0, cx1 - cx0)
+        pad_x = 4.0
+        avail_w = max(44.0, (sym_avail_w if sym_avail_w is not None else (clear_w - 2.0 * pad_x)))
+        pill_w = min(avail_w, max(54.0, min(92.0, card_w * 0.30)))
+        pill_h = max(20.0, min(26.0, pill_w * 0.36))
+        px = cx0 + (clear_w - pill_w) / 2.0
+        px = max(cx0 + pad_x, min(px, cx1 - pad_x - pill_w))
+        target_py = card_y + (0.145 if clear_w >= 120.0 else 0.175) * card_h
+        py = min(target_py, nav_top_y - 8.0 - pill_h)
+        py = max(card_y + 0.08 * card_h, py)
+        return {
+            "visibleWhen": vis_when,
+            "label": "SAVED",
+            "font": "body_ice",
+            "rectNormInCard": [
+                round((px - card_x) / card_w, 4),
+                round((py - card_y) / card_h, 4),
+                round(pill_w / card_w, 4),
+                round(pill_h / card_h, 4),
+            ],
+            "rectPt": [_r2(px), _r2(py), _r2(pill_w), _r2(pill_h)],
+            "colorRgb": [96, 255, 168],
+        }
+
     # 1, 2, 3 & 4. UNIFIED MAIN CAROUSEL LANDING PAGE (`title`, `title_continue`,
     # `table_select`, `table_select_error`) — Live Swipeable Table Carousel right on
     # the colorful Grand Neon Arcade Conservatory Main Page! Modular for N = 1..12+!
@@ -1134,8 +1571,20 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             dp_prev_touch = [_r2(lp_x0), _r2(sy), _r2(max(44.0, hx - 4.0 - lp_x0)), _r2(max(44.0, nav_top_l - 4.0 - sy))]
             dp_next_x0 = min(lp_x1 - 44.0, hx + hero_w + 4.0)
             dp_next_touch = [_r2(dp_next_x0), _r2(sy), _r2(max(44.0, lp_x1 - dp_next_x0)), _r2(max(44.0, nav_top_l - 4.0 - sy))]
+            dp_prev_x = hx - side_w * 0.86
+            dp_next_x = hx + hero_w - side_w * 0.14
+            dp_sym_avail = min(
+                min(466.0, hx) - max(ux0, 0.0, dp_prev_x),
+                min(ux1, 466.0, dp_next_x + side_w) - max(ux0, 0.0, hx + hero_w),
+            ) - 8.0
+            dp_prev_pill = _make_saved_corner_pill(
+                "prev", dp_prev_x, sy, side_w, side_h, 0.0, 466.0, hx, hx + hero_w, nav_top_l, ux0, ux1, sym_avail_w=dp_sym_avail
+            )
+            dp_next_pill = _make_saved_corner_pill(
+                "next", dp_next_x, sy, side_w, side_h, 0.0, 466.0, hx, hx + hero_w, nav_top_l, ux0, ux1, sym_avail_w=dp_sym_avail
+            )
             els.append(_mk_static_el("card_prev", "table_card_preview", "export/table_card_frame.png",
-                                     hx - side_w * 0.86, sy, side_w, side_h, sc, [],
+                                     dp_prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
                                             "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
@@ -1143,11 +1592,10 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                             "touchRectPt": dp_prev_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": -1},
                                             "voiceOverLabel": "PREVIOUS TABLE, {prevTableTitle}. DOUBLE TAP TO SELECT.",
-                                            "savedCornerPill": {"visibleWhen": "prevTable.hasSavedGame", "label": "SAVED",
-                                                                "rectNormInCard": [0.24, 0.08, 0.52, 0.14], "colorRgb": [96, 255, 168]},
+                                            "savedCornerPill": dp_prev_pill,
                                             "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
             els.append(_mk_static_el("card_next", "table_card_preview", "export/table_card_frame.png",
-                                     hx + hero_w - side_w * 0.14, sy, side_w, side_h, sc, [],
+                                     dp_next_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "molten_sugar_kingdom", "tableTitle": "MOLTEN SUGAR KINGDOM",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
                                             "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
@@ -1155,8 +1603,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                             "touchRectPt": dp_next_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": 1},
                                             "voiceOverLabel": "NEXT TABLE, {nextTableTitle}. DOUBLE TAP TO SELECT.",
-                                            "savedCornerPill": {"visibleWhen": "nextTable.hasSavedGame", "label": "SAVED",
-                                                                "rectNormInCard": [0.24, 0.08, 0.52, 0.14], "colorRgb": [96, 255, 168]},
+                                            "savedCornerPill": dp_next_pill,
                                             "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
             els.append(_mk_static_el("card_hero", "table_card_preview", "export/table_card_frame.png",
                                      hx, hy, hero_w, hero_h, sc, [],
@@ -1459,6 +1906,13 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 next_touch = [_r2(nx0_t), _r2(sy), _r2(nx1_t - nx0_t), _r2(pt_h)]
                 below_flag = True
 
+            nav_top_y = center_y - nav_sz / 2.0
+            prev_pill = _make_saved_corner_pill(
+                "prev", prev_x, sy, side_w, side_h, 0.0, float(W), hx, hx + hero_w, nav_top_y, ux0, ux1
+            )
+            next_pill = _make_saved_corner_pill(
+                "next", next_x, sy, side_w, side_h, 0.0, float(W), hx, hx + hero_w, nav_top_y, ux0, ux1
+            )
             els.append(_mk_static_el("card_prev", "table_card_preview", "export/table_card_frame.png",
                                      prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
@@ -1468,8 +1922,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                             "touchRectPt": prev_touch, "alsoAcceptTapBelowArrow": below_flag,
                                             "action": {"type": "carousel_step", "delta": -1},
                                             "voiceOverLabel": "PREVIOUS TABLE, {prevTableTitle}. DOUBLE TAP TO SELECT.",
-                                            "savedCornerPill": {"visibleWhen": "prevTable.hasSavedGame", "label": "SAVED",
-                                                                "rectNormInCard": [0.24, 0.08, 0.52, 0.14], "colorRgb": [96, 255, 168]},
+                                            "savedCornerPill": prev_pill,
                                             "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
             els.append(_mk_static_el("card_next", "table_card_preview", "export/table_card_frame.png",
                                      next_x, sy, side_w, side_h, sc, [],
@@ -1480,8 +1933,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                             "touchRectPt": next_touch, "alsoAcceptTapBelowArrow": below_flag,
                                             "action": {"type": "carousel_step", "delta": 1},
                                             "voiceOverLabel": "NEXT TABLE, {nextTableTitle}. DOUBLE TAP TO SELECT.",
-                                            "savedCornerPill": {"visibleWhen": "nextTable.hasSavedGame", "label": "SAVED",
-                                                                "rectNormInCard": [0.24, 0.08, 0.52, 0.14], "colorRgb": [96, 255, 168]},
+                                            "savedCornerPill": next_pill,
                                             "artSlotNorm": [0.160, 0.280, 0.680, 0.560]}))
 
             els.append(_mk_static_el("card_hero", "table_card_preview", "export/table_card_frame.png",
@@ -1902,406 +2354,9 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     }
 
     # =========================================================================
-    # 7. TOUCH GUIDE (`touch_guide`) — Exact lower flipper touch zones matching gameplay 1:1!
-    # Flipper zones = drawn rotated flipper button + 24 pt above & toward center, out to screen edge,
-    # down to bottom safe area. Callouts sit directly adjacent to their own zones/buttons (d <= 44 pt,
-    # zero overlaps, >= 10 pt capitals, honest "HOLD BOTTOM LEFT" / "HOLD BOTTOM RIGHT" wording).
+    # 7. TOUCH GUIDE (`touch_guide`) — Computed dynamically from live gameplay controls!
     # =========================================================================
-    g_ctrls = (gameplay_layout or {}).get("controls") or {}
-    g_pf = (gameplay_layout or {}).get("playfieldRectPt") or [ux0, uy0 + 60.0, uw, uh - 140.0]
-    pf_x, pf_y, pf_w, pf_h = g_pf
-
-    def _ctrl_rect(cname: str, fallback: list[float]) -> list[float]:
-        if cname in g_ctrls and "touchRectPt" in g_ctrls[cname]:
-            return g_ctrls[cname]["touchRectPt"]
-        return fallback
-
-    def _c_center(r: list[float]) -> list[float]:
-        return [_r2(r[0] + r[2] / 2.0), _r2(r[1] + r[3] / 2.0)]
-
-    def _flipper_zone_rect(cname: str, is_left: bool, fallback_r: list[float]) -> list[float]:
-        cinfo = g_ctrls.get(cname) or {}
-        if "artCenterPx" in cinfo and "artSizePt" in cinfo:
-            fcx, fcy = cinfo["artCenterPx"][0] / sc, cinfo["artCenterPx"][1] / sc
-            faw, fah = cinfo["artSizePt"]
-            ang = math.radians(abs(float(cinfo.get("angleDeg", 0.0))))
-            bw = faw * math.cos(ang) + fah * math.sin(ang)
-            bh = faw * math.sin(ang) + fah * math.cos(ang)
-            zy = max(uy0 + 160.0, fcy - bh / 2.0 - 24.0)
-            if is_left:
-                x0 = ux0
-                x1 = min(split_l - 2.0, fcx + bw / 2.0 + 24.0)
-            else:
-                x0 = max(split_r + 2.0, fcx - bw / 2.0 - 24.0)
-                x1 = ux1
-        else:
-            zy = max(uy0 + 160.0, fallback_r[1] - 24.0)
-            if is_left:
-                x0, x1 = ux0, min(split_l - 2.0, fallback_r[0] + fallback_r[2] + 24.0)
-            else:
-                x0, x1 = max(split_r + 2.0, fallback_r[0] - 24.0), ux1
-        return [x0, zy, max(80.0, x1 - x0), max(56.0, uy1 - zy)]
-
-    pa_r = _ctrl_rect("pause",       [ux1 - 56, uy0 + 6, 48, 48])
-    nl_r = _ctrl_rect("nudge_left",  [ux0 + 16, uy1 - 120, 48, 48])
-    nr_r = _ctrl_rect("nudge_right", [ux1 - 64, uy1 - 120, 48, 48])
-    ln_r = _ctrl_rect("launch",      [ux0 + uw * 0.5 - 30, uy1 - 70, 60, 60])
-    fl_r = _ctrl_rect("flip_left",   [ux0 + 8, uy1 - 68, 108, 60])
-    fr_r = _ctrl_rect("flip_right",  [ux1 - 116, uy1 - 68, 108, 60])
-
-    split_l = min(ux0 + uw / 2.0, W / 2.0)
-    split_r = max(ux0 + uw / 2.0, W / 2.0)
-
-    zl_r = _flipper_zone_rect("flip_left", True, fl_r)
-    zr_r = _flipper_zone_rect("flip_right", False, fr_r)
-    # Keep flipper zone frames 100% intact & unbroken — stop cleanly 3-4 pt short of NUDGE buttons
-    # (zero cutout notches, zero thin hairlines!) while highlighting BOTH NUDGE buttons symmetrically!
-    if is_wide:
-        if nl_r[1] + nl_r[3] + 4.0 > zl_r[1]:
-            new_zy = nl_r[1] + nl_r[3] + 4.0
-            zl_r = [zl_r[0], new_zy, zl_r[2], max(56.0, uy1 - new_zy)]
-        if nr_r[0] + nr_r[2] <= fr_r[0] + 4.0:
-            # Side-by-side right nudge: start right flipper zone cleanly after nudge_right
-            if nr_r[0] + nr_r[2] + 4.0 > zr_r[0]:
-                new_zx = nr_r[0] + nr_r[2] + 4.0
-                zr_r = [new_zx, zr_r[1], max(80.0, ux1 - new_zx), zr_r[3]]
-        else:
-            # Stacked right nudge: start right flipper zone cleanly below nudge_right
-            if nr_r[1] + nr_r[3] + 4.0 > zr_r[1]:
-                new_zy = nr_r[1] + nr_r[3] + 4.0
-                zr_r = [zr_r[0], new_zy, zr_r[2], max(56.0, uy1 - new_zy)]
-    else:
-        max_zl_x1 = nl_r[0] - 3.0
-        if zl_r[0] + zl_r[2] > max_zl_x1:
-            zl_r = [zl_r[0], zl_r[1], max(80.0, max_zl_x1 - zl_r[0]), zl_r[3]]
-        min_zr_x0 = nr_r[0] + nr_r[2] + 3.0
-        if zr_r[0] < min_zr_x0:
-            zr_r = [min_zr_x0, zr_r[1], max(80.0, ux1 - min_zr_x0), zr_r[3]]
-
-    zl_x, zl_y, zl_w, zl_h = zl_r
-    zr_x, zr_y, zr_w, zr_h = zr_r
-    zone_rule_note = "drawn_flipper_button_plus_24pt_above_and_inward_stopped_cleanly_before_nudge_buttons_zero_cutout_notches"
-
-    def _rects_intersect(a: list[float], b: list[float]) -> bool:
-        return (min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 1.0 and
-                min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > 1.0)
-
-    def _nudge_highlight_frame(cid: str, crect: list[float]) -> dict[str, Any]:
-        return {
-            "controlId": cid,
-            "rectPt": [_r2(crect[0] - 1.0), _r2(crect[1] - 1.0), _r2(crect[2] + 2.0), _r2(crect[3] + 2.0)],
-            "colorRgb": [255, 224, 120],
-            "colorHex": "#FFE078",
-            "opacity": 0.92,
-            "widthPt": 2.0,
-            "cornerRadiusPt": 7.0,
-        }
-
-    # Unbroken flipper frames (zero cutouts/hairlines!) + symmetric warm-gold highlight frame on BOTH nudge buttons!
-    zl_cut_ids, zl_cut_pt, zl_cut_px, zl_full_px, zl_edge_lines = [], [], [], [], []
-    zr_cut_ids, zr_cut_pt, zr_cut_px, zr_full_px, zr_edge_lines = [], [], [], [], []
-    zl_btn_frames = [_nudge_highlight_frame("nudge_left", nl_r)]
-    zr_btn_frames = [_nudge_highlight_frame("nudge_right", nr_r)]
-    nl_outside_flip = not _rects_intersect(zl_r, nl_r)
-    nr_outside_flip = not _rects_intersect(zr_r, nr_r)
-    ln_outside_flip = (not _rects_intersect(zl_r, ln_r)) and (not _rects_intersect(zr_r, ln_r))
-
-    def _btn_priority_meta(cid: str, crect: list[float], is_outside: bool, extra_meta: dict[str, Any] | None = None) -> dict[str, Any]:
-        meta: dict[str, Any] = {
-            "targetControlId": cid,
-            "dedicatedButtonOutsideFlip": is_outside,
-            "dedicatedButtonTakesPriorityOverFlipZone": True,
-            "connectorAnchorPt": _c_center(crect),
-        }
-        if not is_outside:
-            meta["excludedFromFlipZoneVisual"] = True
-        if extra_meta:
-            meta.update(extra_meta)
-        return meta
-
-    # guide_callout_plaque.png (1200x755) dark inner glass bay runs x=0.115..0.885, y=0.314..0.821
-    # (exact vertical center = 0.568!). Place every 1-line and 2-line callout dead-center on y=0.568!
-    def _plaque_1line(px: float, py: float, pw: float, ph: float, font: str, fs: float,
-                      txt: str, col: tuple[int, int, int], x_inset: float = 0.13) -> list[dict[str, Any]]:
-        return [_mk_text([px + pw * x_inset, py + ph * 0.37, pw * (1.0 - 2.0 * x_inset), ph * 0.40],
-                         sc, font, fs, txt, txt, "center", col)]
-
-    def _plaque_2lines(px: float, py: float, pw: float, ph: float, font: str, fs: float,
-                       line1: str, line2: str, col: tuple[int, int, int], x_inset: float = 0.13) -> list[dict[str, Any]]:
-        # Two explicit single-line slots symmetric around y=0.568 (0.4625 & 0.6725 -> midpoint 0.5675!)
-        # Guarantees dead-center vertical alignment in BOTH top-aligned and center-aligned renderers!
-        tw_p = pw * (1.0 - 2.0 * x_inset)
-        tx_p = px + pw * x_inset
-        return [
-            _mk_text([tx_p, py + ph * 0.365, tw_p, ph * 0.195], sc, font, fs, line1, line1, "center", col),
-            _mk_text([tx_p, py + ph * 0.575, tw_p, ph * 0.195], sc, font, fs, line2, line2, "center", col),
-        ]
-
-    if is_wide:
-        # Landscape touch devices (`iphone_duo_inner`, `ipad_11_landscape`, `ipad_13_landscape`):
-        # Lower-corner neon flipper pads matching actual flipper touch zones 1:1 (with button-priority
-        # cutouts notched out wherever nudge intersects!), and every callout within <= 8 pt!
-        gh_w = min(uw * 0.42, 340.0)
-        gh_x = ux0 + (uw - gh_w) / 2.0
-        gh_y = uy0 + 8.0
-        dm_w = min(uw * 0.40, 320.0)
-        dm_x = ux0 + (uw - dm_w) / 2.0
-        dm_y = gh_y + 54.0
-
-        tg_els = [
-            _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 150]}),
-            _mk_static_el("zone_left", "guide_zone", "export/guide_zone_left.png", zl_x, zl_y, zl_w, zl_h, sc,
-                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "left",
-                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
-                                 "zoneCutoutButtonIds": zl_cut_ids, "zoneCutoutRectsPt": zl_cut_pt,
-                                 "zoneCutoutRectsPx": zl_cut_px, "zoneCutoutFullButtonRectsPx": zl_full_px,
-                                 "cutoutEdgeLinesPt": zl_edge_lines, "cutoutButtonFramesPt": zl_btn_frames,
-                                 "buttonHighlightFramesPt": zl_btn_frames}),
-            _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png", zr_x, zr_y, zr_w, zr_h, sc,
-                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "right",
-                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
-                                 "zoneCutoutButtonIds": zr_cut_ids, "zoneCutoutRectsPt": zr_cut_pt,
-                                 "zoneCutoutRectsPx": zr_cut_px, "zoneCutoutFullButtonRectsPx": zr_full_px,
-                                 "cutoutEdgeLinesPt": zr_edge_lines, "cutoutButtonFramesPt": zr_btn_frames,
-                                 "buttonHighlightFramesPt": zr_btn_frames}),
-            _mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 50, sc,
-                          _plaque_1line(gh_x, gh_y, gh_w, 50.0, "arcade_cyan", 14.0, "TOUCH CONTROLS", (255, 240, 155), 0.15)),
-        ]
-
-        # Flipper callouts mirrored cleanly beside lower-left & lower-right flipper zones!
-        fc_w = 216.0 if W >= 1100 else 206.0
-        fc_h = 84.0 if W >= 1100 else 76.0
-        fc_fs = 12.2 if W >= 1100 else 11.4
-        fl_px = zl_x + zl_w + 8.0
-        fl_py = min(uy1 - fc_h - (16.0 if is_ipad else 6.0), zl_y + (zl_h - fc_h) / 2.0)
-        fr_px = zr_x - fc_w - 8.0
-        fr_py = fl_py
-
-        tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
-                                    fl_px, fl_py, fc_w, fc_h, sc,
-                                    _plaque_2lines(fl_px, fl_py, fc_w, fc_h, "body_ice", fc_fs,
-                                                   "LEFT FLIPPER:", "HOLD BOTTOM LEFT", (150, 248, 255)),
-                                    extra={"targetControlId": "zone_left", "alsoActivatesControl": "flip_left",
-                                           "connectorAnchorPt": _c_center(fl_r)}))
-        tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
-                                    fr_px, fr_py, fc_w, fc_h, sc,
-                                    _plaque_2lines(fr_px, fr_py, fc_w, fc_h, "body_ice", fc_fs,
-                                                   "RIGHT FLIPPER:", "HOLD BOTTOM RIGHT", (255, 175, 240)),
-                                    extra={"targetControlId": "zone_right", "alsoActivatesControl": "flip_right",
-                                           "connectorAnchorPt": _c_center(fr_r)}))
-
-        # Dedicated button callouts anchored <= 8 pt from each button!
-        nc_w, nc_h = 136.0, 48.0
-        nl_x = max(ux0 + 6.0, nl_r[0] + nl_r[2] / 2.0 - nc_w / 2.0)
-        nl_y = nl_r[1] - nc_h - 8.0
-        tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png", nl_x, nl_y, nc_w, nc_h, sc,
-                                    _plaque_1line(nl_x, nl_y, nc_w, nc_h, "body_ice", 12.5, "NUDGE", (225, 245, 255), 0.14),
-                                    extra=_btn_priority_meta("nudge_left", nl_r, nl_outside_flip)))
-
-        pc_w, pc_h = 196.0, 48.0
-        pc_x = min(ux1 - pc_w - 6.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0)
-        pc_y = pa_r[1] - pc_h - 8.0
-        tg_els.append(_mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc,
-                                    _plaque_1line(pc_x, pc_y, pc_w, pc_h, "body_ice", 12.0, "PAUSE & MENU", (255, 210, 245), 0.14),
-                                    extra=_btn_priority_meta("pause", pa_r, True)))
-
-        lc_w, lc_h = 182.0, 50.0
-        lc_x = max(split_r + 22.0, ln_r[0] - lc_w - 8.0)
-        lc_y = ln_r[1] + (ln_r[3] - lc_h) / 2.0
-        tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png", lc_x, lc_y, lc_w, lc_h, sc,
-                                    _plaque_1line(lc_x, lc_y, lc_w, lc_h, "body_ice", 12.0, "HOLD LAUNCH", (255, 238, 150), 0.13),
-                                    extra=_btn_priority_meta("launch", ln_r, ln_outside_flip)))
-
-        # Right NUDGE callout anchored 8 pt directly to the LEFT of stacked nudge_right (clear of hudPanel & flipper plaque!)
-        nr_x = max(split_r + 22.0, nr_r[0] - nc_w - 8.0)
-        nr_y = min(fr_py - nc_h - 6.0, nr_r[1] + (nr_r[3] - nc_h) / 2.0)
-        if nr_y < lc_y + lc_h + 6.0 and nr_x < lc_x + lc_w + 6.0:
-            nr_y = max(lc_y + lc_h + 6.0, min(fr_py - nc_h - 6.0, nr_r[1] + (nr_r[3] - nc_h) / 2.0))
-        tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nr_y, nc_w, nc_h, sc,
-                                    _plaque_1line(nr_x, nr_y, nc_w, nc_h, "body_ice", 12.5, "NUDGE", (225, 245, 255), 0.14),
-                                    extra=_btn_priority_meta("nudge_right", nr_r, nr_outside_flip)))
-    else:
-        # ALL portrait touch devices (iPhone SE..16 Pro Max, Duo Outer, iPad 11/13 Portrait, iPad Split View):
-        # 1. Pause callout: 6 pt directly BELOW top-right pause button!
-        pc_w, pc_h = min(uw * 0.60, 240.0), 48.0
-        pc_x = max(ux0 + 8.0, min(ux1 - pc_w - 8.0, pa_r[0] + pa_r[2] / 2.0 - pc_w / 2.0))
-        pc_y = pa_r[1] + pa_r[3] + 6.0
-
-        # Header & dismiss prompt cleanly centered directly below pause callout, leaving playfield wide open!
-        gh_w = min(uw - edge_x_pad * 2, 340.0)
-        gh_x = ux0 + (uw - gh_w) / 2.0
-        gh_y = pc_y + pc_h + 6.0
-        dm_w = min(uw - edge_x_pad * 2, 320.0)
-        dm_x = ux0 + (uw - dm_w) / 2.0
-        dm_y = gh_y + 54.0
-
-        tg_els = [
-            _mk_static_el("dim_veil", "dim_veil", "", 0, 0, W, H, sc, extra={"bleedsUnderSafeArea": True, "rgba": [5, 8, 24, 150]}),
-            _mk_static_el("zone_left", "guide_zone", "export/guide_zone_left.png", zl_x, zl_y, zl_w, zl_h, sc,
-                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "left",
-                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
-                                 "zoneCutoutButtonIds": zl_cut_ids, "zoneCutoutRectsPt": zl_cut_pt,
-                                 "zoneCutoutRectsPx": zl_cut_px, "zoneCutoutFullButtonRectsPx": zl_full_px,
-                                 "cutoutEdgeLinesPt": zl_edge_lines, "cutoutButtonFramesPt": zl_btn_frames,
-                                 "buttonHighlightFramesPt": zl_btn_frames}),
-            _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png", zr_x, zr_y, zr_w, zr_h, sc,
-                          extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "right",
-                                 "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
-                                 "zoneCutoutButtonIds": zr_cut_ids, "zoneCutoutRectsPt": zr_cut_pt,
-                                 "zoneCutoutRectsPx": zr_cut_px, "zoneCutoutFullButtonRectsPx": zr_full_px,
-                                 "cutoutEdgeLinesPt": zr_edge_lines, "cutoutButtonFramesPt": zr_btn_frames,
-                                 "buttonHighlightFramesPt": zr_btn_frames}),
-            _mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc,
-                          _plaque_1line(pc_x, pc_y, pc_w, pc_h, "body_ice", 12.0 if not is_ipad_tall else 13.0, "PAUSE & MENU", (255, 210, 245), 0.14),
-                          extra=_btn_priority_meta("pause", pa_r, True)),
-            _mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 50, sc,
-                          _plaque_1line(gh_x, gh_y, gh_w, 50.0, "arcade_cyan", 14.0, "TOUCH CONTROLS", (255, 240, 155), 0.15)),
-        ]
-
-        nl_btn_cx = (g_ctrls["nudge_left"]["artCenterPx"][0] / sc) if "nudge_left" in g_ctrls else (nl_r[0] + nl_r[2] / 2.0)
-        nr_btn_cx = (g_ctrls["nudge_right"]["artCenterPx"][0] / sc) if "nudge_right" in g_ctrls else (nr_r[0] + nr_r[2] / 2.0)
-        ln_btn_cx = (g_ctrls["launch"]["artCenterPx"][0] / sc) if "launch" in g_ctrls else (ln_r[0] + ln_r[2] / 2.0)
-        gp_mode = (gameplay_layout or {}).get("mode", "")
-        launch_is_2line = False
-        draw_launch_stem = False
-
-        if is_ipad and uw >= 680.0:
-            # Upright full-width iPads (`ipad_11_portrait`, `ipad_13_portrait`):
-            # Center EVERY dedicated button plate DEAD-ON its actual button (0.0 pt horizontal offset!)
-            if uw >= 960.0:
-                fc_w, fc_h, flip_fs = 266.0, 96.0, 14.2
-                nc_w, nc_h, nc_fs = 104.0, 52.0, 13.0
-                lc_w, lc_h, lc_fs, lc_txt = 136.0, 58.0, 12.8, "HOLD LAUNCH"
-                launch_is_2line = True
-            else:
-                fc_w, fc_h, flip_fs = 216.0, 86.0, 12.0
-                nc_w, nc_h, nc_fs = 92.0, 48.0, 12.0
-                lc_w, lc_h, lc_fs, lc_txt = 118.0, 56.0, 11.8, "HOLD LAUNCH"
-                launch_is_2line = True
-            nl_x = nl_btn_cx - nc_w / 2.0
-            nr_x = nr_btn_cx - nc_w / 2.0
-            lc_x = ln_btn_cx - lc_w / 2.0
-            fl_px = max(ux0 + 8.0, nl_x - fc_w - 8.0)
-            fr_px = min(ux1 - fc_w - 8.0, nr_x + nc_w + 8.0)
-            fc_y = zl_y - fc_h - 6.0
-            nc_y = min(nl_r[1], nr_r[1]) - nc_h - 6.0
-            lc_y = ln_r[1] - lc_h - 6.0
-        elif gp_mode == "portrait_compact_docked" or (gameplay_layout or {}).get("singleRowControls"):
-            # Single-row floating control bar phones & iPad Split View (`iphone_se`, `iphone_duo_outer`,
-            # `iphone_15`, `iphone_16_pro`, `iphone_16_pro_max`, `ipad_split_view`):
-            # Center NUDGE plates DEAD-ON `nudge_left`/`nudge_right` (0.0 pt offset, NEVER over flippers!),
-            # stack HOLD LAUNCH centered directly above them (<= 40 pt to launch, with vertical luminous
-            # gold pointer stem straight through the center gap!), and place FLIPPER plates right above!
-            dock_top_y = min(nl_r[1], nr_r[1])
-            is_tall_sr = (gp_mode == "portrait_docked")
-            nc_w = 94.0 if (is_tall_sr and uw >= 430.0) else (90.0 if is_tall_sr else 88.0)
-            nc_h = 38.0 if is_tall_sr else 36.0
-            nc_fs = 12.0 if (is_tall_sr and uw >= 430.0) else (11.6 if is_tall_sr else 11.4)
-            nl_x = nl_btn_cx - nc_w / 2.0
-            nr_x = nr_btn_cx - nc_w / 2.0
-            nc_y = dock_top_y - nc_h - (3.0 if is_tall_sr else 2.0)
-
-            lc_w = 188.0 if (is_tall_sr and uw >= 430.0) else (174.0 if is_tall_sr else 166.0)
-            lc_h = 38.0 if is_tall_sr else 36.0
-            lc_fs = 12.0 if (is_tall_sr and uw >= 430.0) else (11.6 if is_tall_sr else 11.4)
-            lc_txt = "HOLD TO LAUNCH" if lc_w >= 184.0 else "HOLD LAUNCH"
-            lc_x = ln_btn_cx - lc_w / 2.0
-            lc_y = nc_y - lc_h - (2.5 if is_tall_sr else 2.0)
-            draw_launch_stem = True
-
-            fc_w = min((uw - 14.0) / 2.0, 224.0 if is_ipad else 208.0)
-            fc_h = 88.0 if is_ipad else (84.0 if (is_tall_sr and uw >= 400.0) else (80.0 if is_tall_sr else 74.0))
-            flip_fs = 12.2 if is_ipad else (11.4 if fc_w >= 190.0 else 10.6)
-            fl_px = ux0 + 4.0
-            fr_px = ux1 - fc_w - 4.0
-            fc_y = lc_y - fc_h - 3.0
-        else:
-            # Docked 5-well portrait phones + iPad Split View (`iphone_15`, `iphone_16_pro`,
-            # `iphone_16_pro_max`, `ipad_split_view`):
-            # Center NUDGE L, 2-line HOLD/LAUNCH, and NUDGE R DEAD-ON their own buttons (0.0 pt offset!)
-            # directly 3 pt above each button so a player reading downwards NEVER mistakes a flipper for NUDGE!
-            sep_n_l = ln_btn_cx - nl_btn_cx
-            nc_w = min(96.0, max(82.0, round(sep_n_l * 0.91, 1)))
-            nc_h = 44.0
-            nc_fs = 12.2 if nc_w >= 88.0 else 11.6
-            nl_x = nl_btn_cx - nc_w / 2.0
-            nr_x = nr_btn_cx - nc_w / 2.0
-            nc_y = min(nl_r[1], nr_r[1]) - nc_h - 3.0
-
-            center_gap = (nr_x - (nl_x + nc_w)) - 6.0
-            lc_w = min(106.0, max(88.0, round(center_gap, 1)))
-            lc_h = 56.0
-            lc_fs = 12.0 if lc_w >= 98.0 else 11.2
-            lc_txt = "HOLD LAUNCH"
-            launch_is_2line = True
-            lc_x = ln_btn_cx - lc_w / 2.0
-            lc_y = ln_r[1] - lc_h - 3.0
-
-            fc_w = min((uw - 14.0) / 2.0, 224.0 if is_ipad else 208.0)
-            fc_h = 90.0 if is_ipad else (82.0 if uw < 395.0 else 86.0)
-            flip_fs = 12.2 if is_ipad else (10.6 if fc_w < 190.0 else 11.4)
-            fl_px = ux0 + 4.0
-            fr_px = ux1 - fc_w - 4.0
-            fc_y = min(nc_y, lc_y) - fc_h - 4.0
-
-        lc_slots = (
-            _plaque_2lines(lc_x, lc_y, lc_w, lc_h, "body_ice", lc_fs, "HOLD", "LAUNCH", (255, 238, 150), 0.12)
-            if launch_is_2line
-            else _plaque_1line(lc_x, lc_y, lc_w, lc_h, "body_ice", lc_fs, lc_txt, (255, 238, 150), 0.12)
-        )
-        tg_els.append(_mk_static_el("callout_launch", "callout", "export/guide_callout_plaque.png", lc_x, lc_y, lc_w, lc_h, sc,
-                                    lc_slots, extra=_btn_priority_meta("launch", ln_r, ln_outside_flip,
-                                                                       {"drawConnectorStem": draw_launch_stem,
-                                                                        "connectorColorRgb": [255, 226, 120]})))
-        tg_els.append(_mk_static_el("callout_nudge_l", "callout", "export/guide_callout_plaque.png", nl_x, nc_y, nc_w, nc_h, sc,
-                                    _plaque_1line(nl_x, nc_y, nc_w, nc_h, "body_ice", nc_fs, "NUDGE", (225, 245, 255), 0.13),
-                                    extra=_btn_priority_meta("nudge_left", nl_r, nl_outside_flip)))
-        tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nc_y, nc_w, nc_h, sc,
-                                    _plaque_1line(nr_x, nc_y, nc_w, nc_h, "body_ice", nc_fs, "NUDGE", (225, 245, 255), 0.13),
-                                    extra=_btn_priority_meta("nudge_right", nr_r, nr_outside_flip)))
-        tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
-                                    fl_px, fc_y, fc_w, fc_h, sc,
-                                    _plaque_2lines(fl_px, fc_y, fc_w, fc_h, "body_ice", flip_fs,
-                                                   "LEFT FLIPPER:", "HOLD BOTTOM LEFT", (150, 248, 255)),
-                                    extra={"targetControlId": "zone_left", "alsoActivatesControl": "flip_left",
-                                           "connectorAnchorPt": _c_center(fl_r)}))
-        tg_els.append(_mk_static_el("callout_right_flip", "callout", "export/guide_callout_plaque.png",
-                                    fr_px, fc_y, fc_w, fc_h, sc,
-                                    _plaque_2lines(fr_px, fc_y, fc_w, fc_h, "body_ice", flip_fs,
-                                                   "RIGHT FLIPPER:", "HOLD BOTTOM RIGHT", (255, 175, 240)),
-                                    extra={"targetControlId": "zone_right", "alsoActivatesControl": "flip_right",
-                                           "connectorAnchorPt": _c_center(fr_r)}))
-
-    pause_loc_vo = "PAUSE BUTTON ON THE LOWER RIGHT PANEL PAUSES" if is_wide else "PAUSE BUTTON IN THE TOP RIGHT BAR PAUSES"
-    tg_els.append(_mk_static_el("dismiss_prompt", "marquee", "export/marquee_bar.png", dm_x, dm_y, dm_w, 38, sc, [
-        _mk_text([dm_x + 16, dm_y + 9, dm_w - 32, 20], sc,
-                 "arcade_cyan", 12.0, "TAP ANYWHERE TO PLAY", "TAP ANYWHERE TO GO BACK", "center", (255, 245, 170))
-    ], extra={
-        "dismissTarget": "anywhere",
-        "stateLabels": {"first_game_auto": "TAP ANYWHERE TO PLAY", "from_how_to_play": "TAP ANYWHERE TO GO BACK"},
-        "contextActions": {
-            "first_game_auto": {"type": "dismiss_and_start_gameplay"},
-            "from_how_to_play": {"type": "pop_to_caller"},
-        },
-        "action": {"type": "dismiss_touch_guide_by_context"},
-        "voiceOverLabel": (
-            f"TOUCH CONTROLS GUIDE. HOLD BOTTOM LEFT FOR LEFT FLIPPER (AND UPPER LEFT FLIPPER WHERE PRESENT), "
-            f"HOLD BOTTOM RIGHT FOR RIGHT FLIPPER. DEDICATED BUTTONS ALWAYS TAKE PRIORITY OVER THE FLIPPER ZONES: "
-            f"HOLD LAUNCH TO PULL AND RELEASE TO SHOOT, SIDE NUDGE BUTTONS NUDGE LEFT OR RIGHT, CENTER NUDGE PUSHES UP, "
-            f"{pause_loc_vo}. TAP ANYWHERE TO DISMISS."
-        ),
-    }))
-    screens["touch_guide"] = {
-        "screenId": "touch_guide", "title": "TOUCH CONTROLS", "music": "menu_theme_main",
-        "touchOnlyScreen": True,
-        "availableOnDesktop": False,
-        "appliesToAllTables": True,
-        "showBeforeFirstTouchGame": True,
-        "touchPriorityOrder": ["pause", "nudge_and_launch_buttons", "flipper_zones"],
-        "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Intersecting button areas (`zoneCutoutRectsPt`) are notched out from the glowing flipper zones visually so players never hold a NUDGE button expecting a flipper.",
-        "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
-        "elements": tg_els,
-    }
+    screens["touch_guide"] = build_touch_guide_for_layout(W, H, sc, safe, is_ipad, gameplay_layout)
 
     # =========================================================================
     # 8. SETTINGS (`settings`) — Circular toggles (2.1875:1), >= 6pt gaps, 10-lamp VU bar, Armed Reset!
@@ -3499,7 +3554,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.17"
+    ui_doc["schemaVersion"] = "5.18"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -3540,12 +3595,12 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "summary": "Guarantees 0.0 pt screen-edge clipping (even on 375x812, 430x932, and safeBottom == 0 home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield/touch overlap across every table skin, unlisted phone, and resizable iPad window >= 500x600.",
                 "flipperHeightCapFormula": "fl_w = min(fl_w_pref, fl_tw - 2.0, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
                 "fitSingleRowRule": "If 2*fl_tw + 2*nd_tw + ln_tw + 4*gap > dockWidth, trim gap down to 1.5 pt, then launch down to 48 pt, then nudge down to 44 pt, then flipper touch width evenly to (dockWidth - 2*nd_tw - ln_tw - 4*gap)/2 so the 5-button row NEVER overflows left or right screen edges.",
-                "landscapeMinWidthPt": 900.0,
-                "landscapeMinHeightPt": 620.0,
+                "landscapeMinWidthPt": 920.0,
+                "landscapeMinHeightPt": 640.0,
                 "compactLandscapeMinWidthPt": 600.0,
                 "compactLandscapeMinAspect": 0.90,
-                "landscapeSidePanelRule": "Use landscape_side_panel when usableWidth / usableHeight >= 1.05 AND usableWidth >= 900 pt AND usableHeight >= 620 pt (sideways iPads, opened Duo Inner, wide tall iPad windows). Stack BOTH nudge_left above flip_left AND nudge_right above flip_right at identical thumb-reachable distance (~85-93 pt center-to-center, >= 54.5 pt edge clearance) backed by matching vertical matte pods (`hudDeck` left and `hudDeckRight` right, both `tableSkins.<tableId>.hudSideDeck` stretched cleanly via `fitMode: stretch_safe_side_pod`). Cap hudPanel strictly above hudDeckRight, enforce >= 11.5 pt modeLine & >= 10.5 pt missionLine floors, fit launch/pause inside the lower matte bay, and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
-                "compactLandscapeStripRule": "Use compact_landscape_strip when usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90 and not landscape_side_panel (e.g. 640x600, 720x700, 780x700, 800x600, 1024x600 iPad windows). Draw the 46-56 pt top LED score bar (`hudStrip`, score 17-23 pt, ball 11-13.5 pt) + full-height playfield with ZERO bottom dock stealing vertical space + matching vertical matte side pods (`hudDeck` left holding flip_left + nudge_left; `hudDeckRight` right holding launch + nudge_right + flip_right, with identical L/R flipper-to-nudge spacing).",
+                "landscapeSidePanelRule": "Use landscape_side_panel when usableWidth / usableHeight >= 1.05 AND usableWidth >= 920 pt AND usableHeight >= 640 pt (sideways iPads, opened Duo Inner, wide tall iPad windows). Stack BOTH nudge_left above flip_left AND nudge_right above flip_right at identical thumb-reachable distance (~85-93 pt center-to-center, >= 54.5 pt edge clearance) backed by matching vertical matte pods (`hudDeck` left and `hudDeckRight` right, both `tableSkins.<tableId>.hudSideDeck` stretched cleanly via `fitMode: stretch_safe_side_pod`). Cap hudPanel strictly above hudDeckRight, use per-table `panelTouchControlsNorm` and `panelJewelsNorm` from `tableSkins.<tableId>`, enforce readable cabinet capitals (>= 7.8 pt across every bundled table), fit launch/pause inside the lower matte bay, and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
+                "compactLandscapeStripRule": "Use compact_landscape_strip when usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90 and not landscape_side_panel (e.g. 640x600, 720x700, 780x700, 800x600, 900x664, 1024x600 iPad windows). Draw the 46-56 pt top LED score bar (`hudStrip`, score 17-23 pt, ball 11-13.5 pt) + full-height playfield with ZERO bottom dock stealing vertical space + matching vertical matte side pods (`hudDeck` left holding flip_left + nudge_left; `hudDeckRight` right holding launch + nudge_right + flip_right, with identical L/R flipper-to-nudge spacing).",
                 "ipad_portrait_docked": {
                     "appliesWhen": "0.62 <= usableWidth / usableHeight < 0.90 (or narrow iPad window with usableWidth < 600 pt)",
                     "scoreBarSizePt": {
@@ -3590,7 +3645,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                     "neon_monster_jam": [904, 1223],
                 },
                 "landscape_side_panel": {
-                    "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 900 pt and usableHeight >= 620 pt (opened Duo Inner, iPad landscape, wide tall iPad windows)",
+                    "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 920 pt and usableHeight >= 640 pt (opened Duo Inner, iPad landscape, wide tall iPad windows)",
                     "assetKey": "tableSkins.<tableId>.hudSideDeck",
                     "fitMode": "stretch_safe_side_pod",
                     "leftPodField": "hudDeck (behind flip_left + nudge_left)",
@@ -3809,17 +3864,23 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             },
         }
 
-    # Enrich Abyss Carnival skin metadata with exact normalized bay/text/key-legend specs matching top-level layouts
+    # Enrich Abyss Carnival skin metadata with ALL normalized bay/text/control/jewel/aspect/side-pod specs (zero hidden constants!)
     if "abyss_carnival" in ui_doc.get("tableSkins", {}) and "abyss_carnival" in table_play_specs:
         ab_sp = table_play_specs["abyss_carnival"]
-        ui_doc["tableSkins"]["abyss_carnival"]["stripBaysNorm"] = ab_sp["stripBaysNorm"]
-        ui_doc["tableSkins"]["abyss_carnival"]["stripTextsNorm"] = ab_sp["stripTextsNorm"]
-        ui_doc["tableSkins"]["abyss_carnival"]["panelBaysNorm"] = ab_sp["panelBaysNorm"]
-        ui_doc["tableSkins"]["abyss_carnival"]["panelTextsNorm"] = ab_sp["panelTextsNorm"]
-        ui_doc["tableSkins"]["abyss_carnival"]["keyLegendNorm"] = ab_sp["keyLegendNorm"]
+        ab_skin = ui_doc["tableSkins"]["abyss_carnival"]
+        if (EXPORT / "abyss_carnival" / "hud_deck_side.png").exists():
+            ab_skin["hudSideDeck"] = "export/abyss_carnival/hud_deck_side.png"
+        ab_skin["playfieldAspectRatio"] = round(float(ab_sp["pf_ar"]), 6)
+        ab_skin["stripBaysNorm"] = ab_sp["stripBaysNorm"]
+        ab_skin["stripTextsNorm"] = ab_sp["stripTextsNorm"]
+        ab_skin["panelBaysNorm"] = ab_sp["panelBaysNorm"]
+        ab_skin["panelTextsNorm"] = ab_sp["panelTextsNorm"]
+        ab_skin["panelTouchControlsNorm"] = ab_sp["panelTouchControlsNorm"]
+        ab_skin["panelJewelsNorm"] = ab_sp["panelJewelsNorm"]
+        ab_skin["keyLegendNorm"] = ab_sp["keyLegendNorm"]
 
     # Register Molten Sugar Kingdom & Voltage Fang Festival tableSkins WITH complete validated 12-device layouts,
-    # native cabinet aspect ratios, exact glass bays, exported Mac key plates, and unified panel/strip text specs!
+    # native cabinet aspect ratios, exact glass bays, exported Mac key plates, panel controls/jewels, and unified text specs!
     for slug in ("molten_sugar_kingdom", "neon_monster_jam"):
         sdir = EXPORT / slug
         if (sdir / "hud_panel.png").exists():
@@ -3847,10 +3908,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             if sp.get("hudKeyPlate") and (HERE / sp["hudKeyPlate"]).exists():
                 skin_entry["hudKeyPlate"] = sp["hudKeyPlate"]
             if sp:
+                skin_entry["playfieldAspectRatio"] = round(float(sp["pf_ar"]), 6)
                 skin_entry["stripBaysNorm"] = sp["stripBaysNorm"]
                 skin_entry["stripTextsNorm"] = sp["stripTextsNorm"]
                 skin_entry["panelBaysNorm"] = sp["panelBaysNorm"]
                 skin_entry["panelTextsNorm"] = sp["panelTextsNorm"]
+                skin_entry["panelTouchControlsNorm"] = sp["panelTouchControlsNorm"]
+                skin_entry["panelJewelsNorm"] = sp["panelJewelsNorm"]
                 skin_entry["keyLegendNorm"] = sp["keyLegendNorm"]
             if slug in all_table_layouts:
                 skin_entry["layouts"] = all_table_layouts[slug]
@@ -3896,6 +3960,62 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "from_how_to_play": {"label": "TAP ANYWHERE TO GO BACK", "action": "pop_to_caller"},
         },
         "replayableFrom": "how_to_play.btn_touch_guide (Page 1 on all bundled table tabs on touch devices)",
+        "controlAnchoredLayoutRule": {
+            "mode": "control_anchored_dynamic",
+            "summary": (
+                "NEVER scale a fixed Abyss Carnival touch guide onto other tables or unlisted screens. "
+                "Instead, compute the Touch Guide frames and callout plaques directly from the active table's "
+                "live gameplay controls (`flip_left`, `flip_right`, `nudge_left`, `nudge_right`, `launch`, `pause`), "
+                "active gameplay `mode`, and `usableRectPt` (`[ux0, uy0, ux1, uy1]`) using the exact deterministic "
+                "formulas below (precomputed per-table reference evaluations for all 11 listed touch devices are also "
+                "stored in `tableSkins.<tableId>.touchGuide.<device>` and `menuScreens.<device>.touch_guide`)."
+            ),
+            "perTablePrecomputedPath": "tableSkins.<tableId>.touchGuide.<device> (every listed touch device for each bundled table; menuScreens.<device>.touch_guide matches abyss_carnival)",
+            "zoneFrames": {
+                "baseExpansion": "Start from each flipper's rotated artwork bounding box expanded +24 pt above and inward toward screen midline (min 2 pt shy of midline), out to ux0/ux1, down to uy1.",
+                "uprightModes": "Trim zone_left right edge to nudge_left.touchRect.x - 3 pt; trim zone_right left edge to nudge_right.touchRect.maxX + 3 pt. Zero cutout notches or hairlines.",
+                "sidewaysModes": "Trim zone_left top edge to nudge_left.touchRect.maxY + 4 pt; trim zone_right top edge to nudge_right.touchRect.maxY + 4 pt. Zero cutout notches or hairlines.",
+            },
+            "nudgeHighlightFrames": {
+                "appliesTo": ["nudge_left", "nudge_right"],
+                "rectFormula": "[touchRect.x - 1 pt, touchRect.y - 1 pt, touchRect.w + 2 pt, touchRect.h + 2 pt]",
+                "style": {"colorRgb": [255, 224, 120], "colorHex": "#FFE078", "opacity": 0.92, "widthPt": 2.0, "cornerRadiusPt": 7.0},
+            },
+            "calloutsByMode": {
+                "uprightSingleRowPhonesAndSplitView": {
+                    "appliesWhen": "mode in ['portrait_docked', 'portrait_compact_docked'] or (mode == 'ipad_portrait_docked' and usableWidth < 680)",
+                    "btnArtTopY": "min(nudge_left.y, nudge_right.y, launch.artTopY)",
+                    "callout_pause": "6 pt below pause.touchRect, centered on pause, clamped inside [ux0+8, ux1-8]",
+                    "guide_header_and_dismiss": "guide_header 6 pt below callout_pause; dismiss_prompt 54 pt below guide_header, both horizontally centered",
+                    "callout_nudge_l_and_r": "centered horizontally on nudge_left / nudge_right art center, 2 pt above btnArtTopY (width 88-94 pt, height 33-34 pt) -> 0% overlap with launch or flippers",
+                    "callout_launch": "centered horizontally on launch art center, 2 pt above callout_nudge_l/r (width 166-188 pt, height 33-34 pt) with vertical gold pointer stem down to launch.touchRect.y",
+                    "callout_left_and_right_flip": "2 pt above callout_launch, left aligned to ux0+4 and right aligned to ux1-4 (2-line 'LEFT FLIPPER: / HOLD BOTTOM LEFT' and 'RIGHT FLIPPER: / HOLD BOTTOM RIGHT')",
+                },
+                "uprightWideIpads": {
+                    "appliesWhen": "mode == 'ipad_portrait_docked' and usableWidth >= 680",
+                    "dockTopY": "min(nudge_left.y, nudge_right.y, launch.y, flip_left.y, flip_right.y)",
+                    "callout_nudge_l_and_r": "centered horizontally on nudge_left / nudge_right art center, 6 pt above dockTopY (width min(104 if uw>=960 else 92, launchCenterX - nudgeLeftCenterX - 4))",
+                    "callout_launch": "centered horizontally on launch art center, 6 pt above dockTopY (2-line HOLD / LAUNCH, width sized cleanly inside gap between nudge plaques)",
+                    "callout_left_and_right_flip": "6 pt above min(zone_left.y, dockTopY), flanking callout_nudge_l and callout_nudge_r cleanly",
+                },
+                "landscape_side_panel": {
+                    "guide_header_and_dismiss": "guide_header centered 8 pt below uy0; dismiss_prompt 54 pt below guide_header",
+                    "callout_left_and_right_flip": "callout_left_flip 8 pt right of zone_left; callout_right_flip 8 pt left of zone_right, vertically aligned",
+                    "callout_nudge_l": "centered on nudge_left, 8 pt above nudge_left.touchRect",
+                    "callout_nudge_r": "8 pt left of nudge_right.touchRect, vertically centered on nudge_right (clamped >= 6 pt above callout_right_flip)",
+                    "callout_launch": "8 pt left of launch.touchRect, vertically centered on launch",
+                    "callout_pause": "centered on pause.touchRect, 8 pt above pause.touchRect",
+                },
+                "compact_landscape_strip": {
+                    "callout_pause": "6 pt below pause.touchRect in the top score bar",
+                    "guide_header_and_dismiss": "guide_header centered 6 pt below callout_pause; dismiss_prompt 54 pt below guide_header",
+                    "callout_left_and_right_flip": "8 pt right of zone_left and 8 pt left of zone_right, vertically aligned",
+                    "callout_nudge_l": "centered on nudge_left, 8 pt above nudge_left.touchRect",
+                    "callout_nudge_r": "8 pt left of nudge_right.touchRect, vertically centered on nudge_right (>= 6 pt above callout_right_flip)",
+                    "callout_launch": "8 pt left of launch.touchRect on the right pod (>= 6 pt above callout_nudge_r)",
+                },
+            },
+        },
     }
     ui_doc["savedGamePolicy"] = {
         "storageModel": "One independent unfinished saved game slot per bundled tableId (scales dynamically to any N tables).",
@@ -3905,7 +4025,15 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         "gameOverMainMenuRule": "Finishing a game clears ONLY the finished table's saved slot and preserves all other tables' saved games; MAIN MENU on game_over / game_over_pack returns directly to the unified Main Carousel focused on the table just played.",
         "tableSelectSavedIndicator": "Scrolling/swiping the Main Carousel dynamically updates the saved_game_badge and PLAY vs CONTINUE + NEW GAME CTA for whichever table is centered.",
         "offCenterSavedIndicator": {
-            "sideCardCornerPill": "Any peeking neighbor card (card_prev / card_next) with an unfinished saved game displays a compact glowing emerald 'SAVED' corner pill (`savedCornerPill`, rectNormInCard=[0.24, 0.08, 0.52, 0.14], colorRgb=[96, 255, 168]).",
+            "sideCardCornerPill": "Any peeking neighbor card (card_prev / card_next) with an unfinished saved game displays a compact glowing emerald 'SAVED' pill (`savedCornerPill`, colorRgb=[96, 255, 168], font='body_ice') positioned per device and per side strictly inside the visible unobstructed card strip (clear of screen/usable/clip edges by >= 4 pt, clear of card_hero by >= 4 pt, and >= 8 pt above the prev/next chevron) so 100% of the pill and the word 'SAVED' stay on screen and legible on every device.",
+            "sideCardCornerPillClampRule": {
+                "minMarginFromEdgePt": 4.0,
+                "minGapFromHeroPt": 4.0,
+                "minGapAboveNavPt": 8.0,
+                "pillWidthRangePt": [54.0, 92.0],
+                "pillHeightRangePt": [20.0, 26.0],
+                "unlistedAndDragRule": "On unlisted or resized screens, intersect card.drawRectPt with usable/clip horizontal bounds and the side outside card_hero.drawRectPt to obtain [clearX0, clearX1], center a compact pill of width min(clearW - 8, clamp(cardW * 0.30, 54, 92)) and height clamp(pillW * 0.36, 20, 26) inside [clearX0 + 4, clearX1 - 4], and place vertically at min(cardY + (0.145 if clearW >= 120 else 0.175) * cardH, navTopY - 8 - pillH) so the pill is never clipped at the screen edge.",
+            },
             "carouselJewelSavedRing": "For N in 2..7, every carousel jewel pip (`table_pip_i`) whose table holds an unfinished save displays a luminous emerald 2 pt outer ring (`#60FFA8`) so saved games remain visible at a glance across the entire carousel even when more than one step away.",
         },
     }
@@ -4913,10 +5041,23 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     n1_tabs_cfg["soloHowToPlayByDevicePt"] = solo_how_to_play_by_device
     ui_doc["modularTableScaling"]["carousel"]["N_equals_2"]["pipMetricsByDevicePt"] = pip_metrics_by_device
     ui_doc["modularTableScaling"]["carousel"]["N_3_to_7"]["pipMetricsByDevicePt"] = pip_metrics_by_device
+    # Also emit exact per-table precomputed Touch Guides under tableSkins.<slug>.touchGuide.<device>
+    # for ALL 11 touch devices so every bundled table's listed screens have 0.0 pt drift out of the box!
+    for slug in ("abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"):
+        if slug not in ui_doc.get("tableSkins", {}):
+            continue
+        slug_layouts = ui_doc["layouts"] if slug == "abyss_carnival" else ui_doc["tableSkins"][slug].get("layouts", {})
+        tg_map = {}
+        for sname, w_pt, h_pt, sc, safe, is_ipad, kb in SCREEN_DEFS:
+            if kb or sname not in slug_layouts:
+                continue
+            tg_map[sname] = build_touch_guide_for_layout(w_pt, h_pt, sc, safe, is_ipad, slug_layouts[sname])
+        ui_doc["tableSkins"][slug]["touchGuide"] = tg_map
+
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.17 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
+    print(f"Validated & wrote ui.json v5.18 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!
