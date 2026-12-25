@@ -87,6 +87,10 @@ constexpr const char* kAnvil = "rising_lava_anvil";
 constexpr const char* kPost = "post_magma_save";
 constexpr const char* kDiverter = "diverter_lava_gate";
 constexpr float kDiverterTurn = 76.0F;  // From 32 degrees to 108.
+// How the toys move: presentation.toyMotion, and the gear's speeds in toys.
+constexpr PackGame::Turn kDiverterPace{0.12F, Ease::OutCubic};
+constexpr PackGame::Turn kCrownPace{0.24F, Ease::OutBack};
+constexpr float kCrownOpen = -28.0F;
 constexpr const char* kKickback = "kickback_caramel_left";
 constexpr const char* kSpinner = "spinner_peppermint_gorge";
 constexpr Vec2 kKickbackAt{104.0F, 774.0F};
@@ -198,6 +202,7 @@ class MoltenSugar final : public TableScript {
   // Anything on the lower playfield: it settles the plunge and lets the anvil
   // up for a new ball.
   void lower(PackGame& game);
+  void small(PackGame& game, const std::string& what);
   // The gauge zone a pull beginning now would lock.
   [[nodiscard]] int target(const PackGame& game) const;
   void choose(const PackGame& game, std::string_view side);
@@ -461,6 +466,9 @@ void MoltenSugar::event(PackGame& game, std::string_view name) {
     entered(game, id);
   } else if (what == "rail") {
     rail(game, id);
+  } else if (what == "back") {
+    small(game, "rampRollback");
+    tell(game, "ramp_rollback");
   }
   common(game);
 }
@@ -626,7 +634,18 @@ void MoltenSugar::hit(PackGame& game, std::string_view id) {
   } else if (id == kAnvil) {
     lower(game);
     anvil(game);
+  } else if (id == kPost) {
+    small(game, "savePostBounce");
   }
+}
+
+// What the design pays for a thing that is no shot: points and some heat.
+void MoltenSugar::small(PackGame& game, const std::string& what) {
+  const auto points =
+      static_cast<std::int64_t>(game.rule(what + ".awardPoints").number());
+  everyday(game, points);
+  game.setValue("points", points);
+  heatUp(game, static_cast<int>(game.rule(what + ".thermometerPct").number()));
 }
 
 void MoltenSugar::entered(PackGame& game, std::string_view id) {
@@ -692,9 +711,10 @@ void MoltenSugar::rail(PackGame& game, std::string_view id) {
   }
   lower(game);
   ++ramps_;
-  // A full plunge into the spiral by any road; into the jump only one touch off
-  // flip_mid_right.
-  const bool snap = full_ && (licorice || (snapping_ && snapTouched_)) &&
+  // A full plunge into the spiral by any road, and into the jump too if the
+  // design lets any flipper send it; else only one touch off flip_mid_right.
+  const bool any = game.rule("skillShotForgeSnap.allowAnyFlipperWithinWindow").boolean();
+  const bool snap = full_ && (any || licorice || (snapping_ && snapTouched_)) &&
                     game.seconds() - launchedAt_ <=
                         game.rule("skillShotForgeSnap.windowSec").number(5.0);
   if (!licorice) {
@@ -1426,11 +1446,15 @@ void MoltenSugar::mechanisms(PackGame& game) {
     tell(game, post ? "post_up" : "post_down");
   }
   game.setDown(kPost, !post);
-  game.spinSprite("toy_peppermint_gear", game.multiball() ? 36.0F : 9.0F);
+  game.spinSprite("toy_peppermint_gear", game.multiball() ? 14.0F : 7.0F);
+  game.pulseSprite("toy_cauldron", 0.05F, 1.3F);
+  // The golem's crown is off its core for as long as the core can be hit.
+  game.turnSprite("toy_sugar_golem_crown",
+                  golemOpen() || finale_ == Finale::Battle ? kCrownOpen : 0.0F, kCrownPace);
   const bool open = !game.tilted() && (now < divertUntil_ || primed());
   if (open != diverterOpen_) {
     diverterOpen_ = open;
-    game.turnSprite(kDiverter, open ? kDiverterTurn : 0.0F);
+    game.turnSprite(kDiverter, open ? kDiverterTurn : 0.0F, kDiverterPace);
     if (open) {
       tell(game, "diverter_open");
     }

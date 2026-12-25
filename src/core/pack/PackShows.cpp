@@ -155,6 +155,7 @@ void PackShows::reset() noexcept {
   tilted_ = wasTilted_ = false;
   nextLargeFx_ = 0;
   largeFxAt_ = 0;
+  stirredAt_ = ambientAt_ = 0;
 }
 
 bool PackShows::playing(std::string_view id) const noexcept {
@@ -342,6 +343,36 @@ void PackShows::coalesce(const PackGame& game) {
     }
     board_.drop([&](const BoardItem& item) { return silences(policy, name, item.name.data()); },
                 game.stepCount() > window ? game.stepCount() - window : 0);
+  }
+}
+
+// The show for quiet play comes and goes (Presentation::ambient).
+void PackShows::quiet(const PackGame& game) {
+  const Presentation::Ambient& a = spec_->presentation.ambient;
+  if (a.show < 0) {
+    return;
+  }
+  const bool on = game.ballsInPlay() > 0 && !game.ballAwaitingLaunch() && !tilted_ &&
+                  !game.gameOver() && !attract_ && (a.reduced || !reduceMotion_);
+  bool ends = !on;
+  if (!on) {
+    stirredAt_ = step_;
+  }
+  for (const Running& r : running_) {
+    if (r.used && r.start == step_ && r.show != a.show) {
+      const int priority = spec_->shows[r.show].priority;
+      ends = ends || priority >= a.ends;
+      stirredAt_ = priority >= a.stirs ? step_ : stirredAt_;
+    }
+  }
+  if (ends) {
+    for (Running& r : running_) {
+      r.used = r.used && r.show != a.show;
+    }
+  } else if (step_ - stirredAt_ >= stepsOf(a.after) &&
+             (ambientAt_ == 0 || step_ + 1 - ambientAt_ >= stepsOf(a.apart)) &&
+             start(game, static_cast<std::size_t>(a.show), nullptr, false)) {
+    ambientAt_ = step_ + 1;
   }
 }
 
@@ -559,6 +590,8 @@ void PackShows::observe(const PackGame& game) {
     }
   }
 
+  quiet(game);
+
   std::ranges::fill(lamps_, LampOverride{});
   for (SpriteOverride& s : sprites_) {
     s.frame = -1;
@@ -578,6 +611,7 @@ void PackShows::observe(const PackGame& game) {
   trail_ = nullptr;
   gi_ = -1.0F;
   shake_ = {};
+  pushFlashes_ = false;
   shakeReach_ = 0.0F;
   // The least important first, so that what matters more is laid over it.
   std::array<std::size_t, kMaxPlaying> order{};
@@ -646,8 +680,8 @@ void PackShows::observe(const PackGame& game) {
   board_.step(step, policy.board, reduceMotion_, now);
 }
 
-void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step,
-                             std::uint64_t apart) noexcept {
+void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step, std::uint64_t apart,
+                             const FlashPlaces::Coming& coming) noexcept {
   // Small effects are no flash by WCAG's area rule, unless together they are
   // no longer small.
   float small = 0.0F;
@@ -663,7 +697,7 @@ void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step,
     if (!large.large && !crowd) {
       rising = alpha > shown + 1.0e-4F || (rising && alpha >= shown - 1.0e-4F);
     } else if (alpha > shown + 1.0e-4F && !rising) {
-      if (places.allows(large.at, step, large.large ? apart : 0)) {
+      if (places.allows(large.at, step, large.large ? apart : 0, coming)) {
         places.note(large.at, step, large.large);
         rising = true;
       } else {
@@ -691,6 +725,77 @@ void PackShows::light(std::size_t lamp, std::uint32_t by, float level, Tone colo
   }
 }
 
+namespace {
+
+// Where a track of keys has got at a step of its show: the two keys it is
+// between, how far, and its level. None before the first key.
+struct KeysAt {
+  const LampKey& from;
+  const LampKey& to;
+  float share = 0.0F;
+  float level = 0.0F;
+};
+
+std::optional<KeysAt> keysAt(const Track& t, std::uint64_t age) noexcept {
+  std::size_t next = 0;
+  while (next < t.keys.size() && stepsOf(t.keys[next].t) <= age) {
+    ++next;
+  }
+  if (next == 0) {
+    return std::nullopt;
+  }
+  const LampKey& a = t.keys[next - 1];
+  const LampKey& b = t.keys[std::min(next, t.keys.size() - 1)];
+  const float now = static_cast<float>(static_cast<double>(age) * PackGame::kStepSeconds);
+  const float u = b.t > a.t ? eased(t.ease, (now - a.t) / (b.t - a.t)) : 0.0F;
+  return KeysAt{a, b, u, std::clamp(a.level + (b.level - a.level) * u, 0.0F, 1.0F)};
+}
+
+}  // namespace
+
+float PackShows::giAhead(std::uint64_t ahead) const noexcept {
+  if (spec_ == nullptr || gi_ < 0.0F) {
+    return -1.0F;
+  }
+  const Running& running = running_[giRunning_];
+  const Show& show = spec_->shows[running.show];
+  const std::uint64_t length = std::max<std::uint64_t>(1, stepsOf(show.seconds));
+  const std::uint64_t age = step_ - running.start + ahead;
+  if (age >= length && !show.loop && !running.attract) {
+    return -1.0F;
+  }
+  const std::optional<KeysAt> at = keysAt(show.tracks[giTrack_], age % length);
+  return at ? at->level : -1.0F;
+}
+
+std::uint64_t PackShows::nextPush(std::uint64_t after) const noexcept {
+  if (spec_ == nullptr || reduceMotion_) {
+    return 0;
+  }
+  const Policy::Kick& kick = spec_->presentation.policy.kick;
+  if (!kick.present || kick.flash <= 0.0F) {
+    return 0;
+  }
+  std::uint64_t first = 0;
+  for (const Running& running : running_) {
+    if (!running.used) {
+      continue;
+    }
+    const Show& show = spec_->shows[running.show];
+    const std::uint64_t age = step_ - running.start;
+    for (const Track& t : show.tracks) {
+      if (t.kind != Track::Kind::Shake || std::min(t.units, kick.most) < kick.flash) {
+        continue;
+      }
+      const std::uint64_t at = stepsOf(t.t);
+      if (at > age + after && (first == 0 || at - age < first)) {
+        first = at - age;
+      }
+    }
+  }
+  return first;
+}
+
 void PackShows::play(const PackGame& game, Running& running, std::size_t index) {
   const TableSpec& spec = game.spec();
   const Show& show = spec.shows[running.show];
@@ -713,25 +818,27 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
     const float share = t.seconds > 0.0F ? std::clamp(since / t.seconds, 0.0F, 1.0F) : 1.0F;
     // A thing that happens at a time happens even at the very end.
     const bool begins = age == std::min(from, length - 1);
+    if (reduceMotion_ && t.stillWithout) {
+      continue;
+    }
     switch (t.kind) {
       case Track::Kind::Lamps:
       case Track::Kind::Gi: {
         if (t.kind == Track::Kind::Gi && running.muted) {
           break;
         }
-        std::size_t next = 0;
-        while (next < t.keys.size() && stepsOf(t.keys[next].t) <= age) {
-          ++next;
-        }
-        if (next == 0) {
+        const std::optional<KeysAt> at = keysAt(t, age);
+        if (!at) {
           break;  // Not until its first key.
         }
-        const LampKey& a = t.keys[next - 1];
-        const LampKey& b = t.keys[std::min(next, t.keys.size() - 1)];
-        const float u = b.t > a.t ? eased(t.ease, (now - a.t) / (b.t - a.t)) : 0.0F;
-        const float level = std::clamp(a.level + (b.level - a.level) * u, 0.0F, 1.0F);
+        const LampKey& a = at->from;
+        const LampKey& b = at->to;
+        const float u = at->share;
+        const float level = at->level;
         if (t.kind == Track::Kind::Gi) {
-          gi_ = level;
+          gi_ = reduceMotion_ ? t.stillLowest + (level - t.stillLowest) * t.stillShare : level;
+          giRunning_ = index;
+          giTrack_ = n;
           // The track's own colour before a key's; a key's runs into the
           // next one's.
           if (t.tinted) {
@@ -1055,6 +1162,7 @@ void PackShows::push(const Policy::Kick& kick, const Track& t, std::uint64_t ste
       wholeAt_ = step + 1;
     }
   }
+  pushFlashes_ = pushFlashes_ || (kick.flash > 0.0F && units >= kick.flash);
   if (!here) {
     pushFrom_ = pushed(kick, step).x;
   }
@@ -1227,6 +1335,10 @@ void PackTrail::observe(const PackGame& game, const Track* show) {
   const float jump = spec.ballRadius * 3.0F;
   const std::size_t stride = static_cast<std::size_t>(std::max<std::uint64_t>(
       1, stepsOf(trail.sampleSeconds)));
+  const auto which = static_cast<std::size_t>(game.trailStage());
+  const Trail::Stage* const stage =
+      game.trailStage() >= 0 && which < trail.stages.size() ? &trail.stages[which] : nullptr;
+  const float strength = stage != nullptr ? stage->alpha : trail.alpha;
   for (std::size_t slot = 0; slot < kMaxBalls; ++slot) {
     const std::optional<Ball> ball = game.ballAt(slot);
     std::size_t& count = counts_[slot];
@@ -1247,8 +1359,8 @@ void PackTrail::observe(const PackGame& game, const Track* show) {
     history[head] = ball->position;
     count = std::min(count + 1, kHistory);
 
-    Tone colour = trail.colour;
-    int samples = trail.samples;
+    Tone colour = stage != nullptr ? stage->colour : trail.colour;
+    int samples = stage != nullptr ? stage->samples : trail.samples;
     float width = trail.width;
     bool additive = trail.additive;
     bool drawn = trail.present &&
@@ -1279,7 +1391,7 @@ void PackTrail::observe(const PackGame& game, const Track* show) {
       const float near = 1.0F - static_cast<float>(k) / static_cast<float>(samples + 1);
       dots_[count_++] = {history[(head + kHistory - back) % kHistory],
                          width * (0.3F + 0.75F * near),
-                         trail.alpha * near,
+                         strength * near,
                          colour,
                          additive,
                          ball->level};

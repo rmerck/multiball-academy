@@ -137,7 +137,7 @@ bool SoundBoard::heard(const SoundFile& sound) const noexcept {
   });
 }
 
-void SoundBoard::effect(const SoundFile& sound, float speed, float x) {
+void SoundBoard::effect(const SoundFile& sound, float speed, float x, float rate) {
   if (heard(sound)) {
     return;
   }
@@ -149,7 +149,7 @@ void SoundBoard::effect(const SoundFile& sound, float speed, float x) {
   }
   how.gain *= spec_->mix.sfxGain;
   how.pan = pan(sound, x);
-  how.rate = 1.0F + sound.pitchJitter * (chance() * 2.0F - 1.0F);
+  how.rate = rate * (1.0F + sound.pitchJitter * (chance() * 2.0F - 1.0F));
   how.priority = sound.priority;
   how.rank = spec_->mix.effectRank;
   how.duck = sound.duck;
@@ -272,7 +272,7 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
     if (sound == nullptr) {
       continue;
     }
-    effect(*sound, at.speed, at.x);
+    effect(*sound, at.speed, at.x, at.rate);
     if (tied >= 0 && tied < 64) {
       made |= std::uint64_t{1} << static_cast<unsigned>(tied);
     }
@@ -312,7 +312,8 @@ void SoundBoard::showSound(int sound, float x) {
   const PackGame::CueAt at = matched             ? same->at
                              : !replaced_.empty() ? replaced_.front().at
                                                   : PackGame::CueAt{-1.0F, -1.0F};
-  effect(matched ? *same->sound : file, at.speed, at.x >= 0.0F ? at.x : x);
+  effect(matched ? *same->sound : file, at.speed, at.x >= 0.0F ? at.x : x,
+         at.rate);
 }
 
 void SoundBoard::music(std::string_view name) {

@@ -5,7 +5,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "core/pack/RoomLight.hpp"
 #include "core/pack/TableSpec.hpp"
 #include "core/pack/Wav.hpp"
 #include "platform/Assets.hpp"
@@ -40,6 +42,7 @@ struct TableParts {
   TexturePtr starGlow;
   TexturePtr flashCore;  // The white-hot middle of a lit flasher.
   std::map<FxTint, TexturePtr> fxTints;
+  std::vector<pack::Spot> spots;  // Of the table's picture: PackLights::setSpots.
   BoardArt boardArt;  // The scenes behind the board's messages.
   Uploads uploads;
   bool ok = false;

@@ -66,6 +66,7 @@ constexpr const char* kDiverter = "diverter_stage_right";
 constexpr const char* kKickback = "kickback_amp_left";
 constexpr const char* kMouth = "hole_kaiju_mouth";
 constexpr const char* kVuk = "hole_stage_vuk";
+constexpr double kHoldSlack = 1e-4;  // The draw is summed step by step.
 constexpr Vec2 kKickbackAt{64.0F, 848.0F};
 constexpr float kKickbackSpeed = 1160.0F;
 
@@ -272,6 +273,8 @@ class VoltageFang final : public TableScript {
   void startFinale(PackGame& game);
   void endFinale(PackGame& game, bool finished);
   void skill(PackGame& game, bool overdrive);
+  void fullPlunge(PackGame& game, std::string_view at);
+  void small(PackGame& game, const std::string& what);
   // The lit lane of the roof arch: the player's choice, or the cycle's.
   [[nodiscard]] int archLane(const PackGame& game) const {
     if (archPick_ >= 0) {
@@ -377,6 +380,7 @@ class VoltageFang final : public TableScript {
   double skillUntil_ = 0.0;  // The soundcheck is open until then; 0: not.
   double chordUntil_ = 0.0;
   double plungeUntil_ = 0.0;          // A ramp until then makes a full plunge count.
+  double pulled_ = 0.0;               // How long the plunger was held for this launch.
   std::array<int, 2> skillHalves_{};  // Each spinner's, since the launch.
   int archPick_ = -1;                 // -1: the cycle's.
 
@@ -1217,7 +1221,15 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
       pump(game, number(game, "crowdHypeDuel.gains.captivePick", 9.0));
     } else if (id == kPyro) {
       detonate(game);
+    } else if (id == kPost) {
+      small(game, "savePostBounce");
     }
+    return;
+  }
+
+  if (what == "back") {
+    small(game, "rampRollback");
+    tell(game, "ramp_rollback");
     return;
   }
 
@@ -1247,14 +1259,19 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
       pump(game, 0.0);
       if (chordUntil_ > game.seconds() && arch == archLane(game)) {
         chordUntil_ = 0.0;  // The soundcheck stays open.
-        award(game, "skill_shot:arch_chord", kChord);
+        flat(game, kChord);
+        // Told once the meter has it: `hype` is then where it stands, and
+        // `hype_gain` what this shot has put there, nothing while it is held.
+        const double before = hype_;
+        const bool dueling = duel_;
         pump(game, number(game, "crowdHypeDuel.gains.archSkillShot", 15.0), 0.0);
+        const double now = duel_ && !dueling ? 100.0 : hype_;  // Full: the duel is on.
+        const double gain = std::max(0.0, now - before);
+        game.setValue("hype_gain", static_cast<std::int64_t>(std::lround(gain)));
+        game.setValue("points", kChord);
+        tell(game, "skill_shot:arch_chord", static_cast<std::uint64_t>(kChord));
       }
-      // Only a full plunge gets round to the first lane.
-      if (arch == 0 && skillUntil_ > game.seconds()) {
-        plungeUntil_ = game.seconds() +
-                       number(game, "skillShot.overdriveBlowout.fullPlungeRampWindowSec", 5.0);
-      }
+      fullPlunge(game, id);
     } else if (const int stage = placeOf(kStage, id); stage >= 0) {
       ++rollovers_;
       hit(game, kRollover);
@@ -1293,6 +1310,7 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     } else if (id == kMouth) {
       mouth(game);
     } else if (id == kVuk) {
+      fullPlunge(game, id);
       charge(game);
       if (fed_) {
         // Only on its way out of the mouth: the subway is no shot.
@@ -1312,6 +1330,30 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
       scoop(game);
     }
   }
+}
+
+// What the design pays for a thing that is no shot: points and some hype.
+void VoltageFang::small(PackGame& game, const std::string& what) {
+  hit(game, static_cast<std::int64_t>(number(game, what + ".awardPoints", 0.0)));
+  pump(game, number(game, what + ".hypePct", 0.0));
+}
+
+// A plunge held long enough is a full one once the ball has crossed one of the
+// design's places: a ramp then counts for so long from when it leaves there.
+void VoltageFang::fullPlunge(PackGame& game, std::string_view at) {
+  const Json& rule = game.rule("skillShot.overdriveBlowout");
+  const auto here = [at](const Json& place) { return place.string("") == at; };
+  if (skillUntil_ <= game.seconds() ||
+      pulled_ + kHoldSlack < rule["fullPlungeMinHoldSec"].number(0.9) ||
+      std::ranges::none_of(rule["fullPlungeTriggerSensors"].items(), here)) {
+    return;
+  }
+  const int hole = at == kVuk ? game.spec().findElement(kVuk) : -1;
+  const double held =
+      hole >= 0 ? static_cast<double>(
+                      game.spec().elements[static_cast<std::size_t>(hole)].holdSeconds)
+                : 0.0;
+  plungeUntil_ = game.seconds() + held + rule["fullPlungeRampWindowSec"].number(5.0);
 }
 
 void VoltageFang::skill(PackGame& game, bool overdrive) {
@@ -1434,9 +1476,21 @@ void VoltageFang::timers(PackGame& game) {
 }
 
 void VoltageFang::toys(PackGame& game) {
+  // presentation.continuousToyMotion: the record goes faster with every one of
+  // the band who is there, and presentation.ballTrails: so do the balls' trails.
+  static constexpr std::array<float, 4> kRecord{14.0F, 24.0F, 36.0F, 48.0F};
+  static constexpr PackGame::Turn kRecordPace{.seconds = 0.65F, .ease = Ease::OutCubic};
+  static constexpr PackGame::Turn kArmPace{.seconds = 0.45F, .ease = Ease::InOutSine};
   const bool big = fullBand_ || duel_ || finale_;
-  game.spinSprite("toy_vinyl_platter", big ? 48.0F : 14.0F);
-  game.turnSprite("toy_vinyl_tonearm", big ? 22.0F : 0.0F);
+  const int here = fullBand_ ? 4 : std::clamp(band(), 1, 4);
+  game.spinSprite("toy_vinyl_platter",
+                  duel_     ? 78.0F
+                  : finale_ ? kRecord.back()
+                            : kRecord[static_cast<std::size_t>(here - 1)],
+                  kRecordPace);
+  game.setTrailStage(finale_ ? 4 : here - 1);
+  game.bobSprite("toy_kaiju_head", 2.0F, 0.65F);
+  game.turnSprite("toy_vinyl_tonearm", big ? 22.0F : 0.0F, kArmPace);
   const bool toggle = big && static_cast<int>(game.seconds() * 1.8 * 2.0) % 2 == 0;
   if (toggle != cheering_) {
     cheering_ = toggle;
@@ -1489,6 +1543,11 @@ void VoltageFang::step(PackGame& game) {
         break;
       }
     }
+  }
+  // The plunger's draw, which is gone by the time the launch is heard. It is
+  // full after a second.
+  if (skillArmed_) {
+    pulled_ = static_cast<double>(game.plungerPull());
   }
   if (!game.gameOver() && !game.tilted()) {
     spinners(game);

@@ -91,6 +91,8 @@ constexpr double kCountFrom = 0.22;
 constexpr double kCountUntil = 1.65;
 constexpr double kPunchSeconds = 0.26;
 constexpr float kPunch = 0.16F;
+// How much of the design's night blue lies over a card at the side.
+constexpr float kNightBlue = 0.08F;
 constexpr double kTickFrom = 0.30;
 constexpr double kTickUntil = 1.58;
 constexpr double kTickEvery = 0.085;
@@ -1572,7 +1574,7 @@ void Menus::drawCard(SDL_Renderer* renderer, const pack::MenuPage& on, int which
     renderPicture(renderer, shadow, nullptr, &under);
   }
   // Darker at the side, then a little of the design's indigo over that.
-  const float shade = (1.0F + (next->dim - 1.0F) * side) * (1.0F - 0.16F * side);
+  const float shade = (1.0F + (next->dim - 1.0F) * side) * (1.0F - kNightBlue * side);
   const SDL_FRect slot{to.x + hero->slot[0] * to.w, to.y + hero->slot[1] * to.h,
                        hero->slot[2] * to.w, hero->slot[3] * to.h};
   if (i != nullptr) {
@@ -1595,7 +1597,7 @@ void Menus::drawCard(SDL_Renderer* renderer, const pack::MenuPage& on, int which
   drawPicture(renderer, hero->picture, to, alpha, shade);
   if (SDL_Texture* const shape = picture("card_shape"); shape != nullptr && side > 0.0F) {
     const auto tint = [&](std::size_t c) {
-      return static_cast<Uint8>(static_cast<float>(next->shade[c]) * 0.16F * side);
+      return static_cast<Uint8>(static_cast<float>(next->shade[c]) * kNightBlue * side);
     };
     SDL_SetTextureColorMod(shape, tint(0), tint(1), tint(2));
     SDL_SetTextureBlendMode(shape, SDL_BLENDMODE_ADD);

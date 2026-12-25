@@ -191,6 +191,7 @@ class PackGame {
   struct CueAt {
     float speed = -1.0F;
     float x = -1.0F;
+    float rate = 1.0F;  // Of its own speed, and with it pitch.
   };
   [[nodiscard]] std::span<const CueAt> cuesAt() const noexcept { return cuesAt_; }
   // What the rolling ball sounds follow.
@@ -227,8 +228,16 @@ class PackGame {
   [[nodiscard]] LightState lightState() const noexcept;
   // The ball in a place, if there is one: for drawing without allocating.
   [[nodiscard]] std::optional<Ball> ballAt(std::size_t slot) const noexcept;
-  [[nodiscard]] float spriteRpm(std::size_t sprite) const noexcept {
-    return sprite < looks_.size() ? looks_[sprite].rpm : 0.0F;
+  // How far down it is from its place by bobbing, table units, and its size for
+  // its own while it swells.
+  [[nodiscard]] float spriteBob(std::size_t sprite) const noexcept;
+  [[nodiscard]] float spriteSize(std::size_t sprite) const noexcept;
+  [[nodiscard]] float spritePulse(std::size_t sprite) const noexcept;  // And by pulsing.
+  // Which of the design's trails the balls draw (Trail::stages); -1: its first.
+  void setTrailStage(int stage) noexcept { trailStage_ = stage; }
+  [[nodiscard]] int trailStage() const noexcept { return trailStage_; }
+  [[nodiscard]] float spriteRpm(std::size_t sprite) const noexcept {  // Now.
+    return sprite < looks_.size() ? looks_[sprite].pace : 0.0F;
   }
   // Degrees it has gone round by spinning, from 0 to 360 either way.
   [[nodiscard]] float spriteTurned(std::size_t sprite) const noexcept {
@@ -280,9 +289,23 @@ class PackGame {
   void setDiverted(std::string_view railId, bool diverted);
   // Throws every ball within `radius` of `at`.
   void kickBalls(Vec2 at, float radius, Vec2 velocity);
-  // Turns a sprite (degrees, eased) or changes how fast it spins (rpm).
-  void turnSprite(std::string_view id, float degrees);
-  void spinSprite(std::string_view id, float rpm);
+  // Turns a sprite (degrees) or changes how fast it spins (rpm). A turn goes at
+  // the game's own even pace or, given its seconds, along a curve.
+  struct Turn {
+    float seconds = 0.0F;
+    Ease ease = Ease::Linear;
+  };
+  void turnSprite(std::string_view id, float degrees) { turnSprite(id, degrees, Turn{}); }
+  void turnSprite(std::string_view id, float degrees, Turn how);
+  void spinSprite(std::string_view id, float rpm) { spinSprite(id, rpm, Turn{}); }
+  void spinSprite(std::string_view id, float rpm, Turn how);  // Speeding up so.
+  // A sprite goes so many table units up and down from its place, so many
+  // times a second, for as long as the rules say so.
+  void bobSprite(std::string_view id, float units, float hertz);
+  // Or larger and smaller, by a share of its size.
+  void pulseSprite(std::string_view id, float share, float hertz);
+  // Shows it larger for a moment, back to its own size after so many seconds.
+  void swellSprite(std::string_view id, float size, float seconds);
   void showFrame(std::string_view id, int frame);  // -1: back to normal.
   void playSprite(std::string_view id);
   // Risers. Raising waits for any ball on the opening to leave.
@@ -329,6 +352,7 @@ class PackGame {
     bool diverted = false;     // by which path,
     float along = 0.0F;        // how far along it is,
     float speed = 0.0F;        // and how fast, in table units (negative: back).
+    float reached = 0.0F;      // The furthest along it has been on this ride.
   };
   enum class Lift : std::uint8_t { Down, Waiting, Rising, Up, Lowering };
   struct Part {
@@ -343,7 +367,8 @@ class PackGame {
     bool diverted = false;       // Rail.
     float spin = 0.0F;           // Spinner: radians turned,
     float spinSpeed = 0.0F;      // and radians a second.
-    int turns = 0;               // Whole turns already reported.
+    int turns = 0;               // Whole turns already reported,
+    int climb = 0;               // and those since it last stood still.
     b2ShapeId shape{};           // Captive.
   };
   struct Look {  // What the rules have told a sprite to do.
@@ -352,6 +377,26 @@ class PackGame {
     float spin = 0.0F;  // Degrees turned by spinning.
     float rpm = 0.0F;
     int frame = -1;
+    // What follows is not saved: a game taken up again finds every sprite where
+    // it was going. A turn along a curve: from where, its steps, and the last
+    // of them.
+    float from = 0.0F;
+    std::uint32_t turnSteps = 0;
+    std::uint32_t turned = 0;
+    Ease ease = Ease::Linear;
+    // The same for how fast it spins: now, and from what.
+    float pace = 0.0F;
+    float paceFrom = 0.0F;
+    std::uint32_t paceSteps = 0;
+    std::uint32_t paced = 0;
+    Ease paceEase = Ease::Linear;
+    float bob = 0.0F;
+    float bobHertz = 0.0F;
+    float pulse = 0.0F;
+    float pulseHertz = 0.0F;
+    float size = 1.0F;
+    std::uint64_t swellAt = 0;  // One more than the step it began.
+    std::uint32_t swellSteps = 0;
   };
 
   [[nodiscard]] float metres(float units) const noexcept { return units / unitsPerMetre_; }
@@ -363,6 +408,7 @@ class PackGame {
   void endGame();
   void countOut(const InputState& input);
   void turnLooks();
+  [[nodiscard]] float swing(float hertz) const noexcept;
   void driveParts(const InputState& input);
   void driveBalls();
   void readContacts();
@@ -370,13 +416,15 @@ class PackGame {
   void run(const Action& action);
   void cue(std::string_view name, float speed = -1.0F, float x = -1.0F);
   // "kind:element" when the table has a sound named for that element.
-  void cue(std::string_view kind, std::string_view element, float speed = -1.0F);
+  void cue(std::string_view kind, std::string_view element, float speed = -1.0F,
+           float rate = 1.0F);
   // A riser's sound "<id>:<what>" if the table has it, felt as `kind`.
   void cueRiser(std::string_view kind, const std::string& id, std::string_view what,
                 float speed = -1.0F);
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
+  void rolledBack(std::size_t rail, float part);
   void holdBall(std::size_t slot, std::size_t hole, float arrived);
   void driveRisers();
   [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
@@ -394,6 +442,7 @@ class PackGame {
   std::array<Slot, kMaxBalls> slots_{};
   std::vector<Part> parts_;            // One per element.
   std::vector<Look> looks_;            // One per sprite.
+  int trailStage_ = -1;                // The script's, every step.
   std::unique_ptr<TableScript> script_;
   b2BodyId anchor_{};  // What captive targets slide against.
   std::vector<std::int8_t> lamps_;     // 0 off, 1 on, 2 blink.

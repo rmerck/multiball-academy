@@ -46,7 +46,8 @@ struct Jewel {
 
 // `t`: the table's seconds. `lit`: bulbs of table progress (steady_progress).
 [[nodiscard]] std::array<Jewel, kJewels> jewelsAt(JewelPattern pattern, double t, std::size_t lit,
-                                                  bool reduceMotion) noexcept;
+                                                  bool reduceMotion,
+                                                  const Policy::JewelRates& rates = {}) noexcept;
 
 // Whether an arch bulb is lit at `t`, chasing at `hz` (marqueeHz).
 [[nodiscard]] bool archBulbLit(std::size_t bulb, double t, float hz) noexcept;

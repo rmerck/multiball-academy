@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/pack/FlashPlaces.hpp"
+#include "core/pack/RoomLight.hpp"
 
 // How bright each lamp of a pack's table is drawn, and in what colour, worked
 // out from the game's lamps after each step. It only reads the game. It holds
@@ -17,6 +18,7 @@ namespace pinball::pack {
 
 class PackGame;
 class PackShows;
+struct TableSpec;
 
 struct LampLook {
   float level = 0.0F;  // 0 unlit to 1 fully lit.
@@ -32,8 +34,17 @@ class PackLights {
   [[nodiscard]] bool reduceMotion() const noexcept { return reduceMotion_; }
   // For another game or table.
   void reset() noexcept { lamps_.clear(); }
+  // Of another table: spots of its picture, FlashPlaces::kSpots of each place.
+  // None: every change of the light's level by a tenth counts as seen, on the
+  // whole table, and of its colour none.
+  void setSpots(std::vector<Spot> spots);
+  // How many points of the screen a table unit is.
+  void setScale(float points) noexcept { scale_ = points; }
   // The deck's lights, eased so that they never switch.
-  [[nodiscard]] float deck() const noexcept { return deck_; }
+  [[nodiscard]] float deck() const noexcept { return room_.level; }
+  // With their colour, which comes in over a fifth of a second and goes over
+  // half of one.
+  [[nodiscard]] const RoomLight& room() const noexcept { return room_; }
   // Call after every step, and once for a game just started or restored.
   // With `shows` (observed first), what they say is laid over the lamps and
   // the table's light, held to the same limits; its large effects are held to
@@ -63,11 +74,25 @@ class PackLights {
     Swing swing{};                 // A flasher's flashes, or a great lamp's.
   };
 
-  void limit(const PackGame& game);
+  // What a spot shows, followed for flashes.
+  struct SpotSwing {
+    Swing light{};
+    Swing red{};
+  };
+
+  // Makes the room's light this, unless that is a flash too many (`ask` not:
+  // it only darkens).
+  bool shine(const TableSpec& spec, const RoomLight& to, bool ask);
+  void limit(const PackGame& game, const FlashPlaces::Coming& coming);
+  [[nodiscard]] FlashPlaces::Coming coming(const PackShows& shows) const noexcept;
 
   std::vector<Lamp> lamps_;
   std::vector<std::size_t> starting_;  // Lamps beginning a rise this step.
   FlashPlaces places_;
+  std::vector<Spot> spots_;
+  std::vector<Shine> shines_;  // What each would show: kept for its room.
+  std::vector<SpotSwing> spotSwings_;
+  float scale_ = 1.0F;
   Swing deckSwing_;
   std::uint64_t nextLarge_ = 0;  // Reduce motion: no large flash of lamps before this step.
   float showDeck_ = -1.0F;        // The light a show last asked for,
@@ -75,7 +100,7 @@ class PackLights {
   bool deckRising_ = false;
   std::uint64_t deckNextRise_ = 0;
   std::uint64_t step_ = 0;
-  float deck_ = 0.0F;
+  RoomLight room_{};
   std::uint64_t deckHeld_ = 0;  // No falling before this step.
   bool reduceMotion_ = false;
 };

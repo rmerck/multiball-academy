@@ -53,6 +53,9 @@ TABLES = {"abyss_carnival": {"script": "abyss_carnival"},
           # rules.ballSaveSeconds and tiltWarningDecaySec.
           "molten_sugar_kingdom": {"script": "molten_sugar_kingdom", "ballSaveSeconds": 15,
                                    "tiltDecaySeconds": 5.5}}
+# presentation.ballTrails, in the order the table's script counts its stages
+# (PackGame::setTrailStage).
+TRAIL_STAGES = ("drumsOnly", "twoBandmates", "threeBandmates", "fullBand", "encoreFinale")
 # Diverters that bar the way at rest: the blade stands at its rest angle until
 # the rules open it. The others are down until the rules swing them out.
 REST_BLOCKS = {"diverter_lava_gate"}
@@ -227,7 +230,8 @@ class Builder:
         return {
             "format": 1, "id": d["tableId"], "title": d["title"],
             "width": d["units"]["width"], "height": d["units"]["height"],
-            "ballDiameter": d["units"]["ballDiameter"], "balls": 3, "ballSaveSeconds": 12,
+            "ballDiameter": d["units"]["ballDiameter"], "balls": 3,
+            "ballSaveSeconds": d.get("rules", {}).get("ballSaveStartSec", 12),
             "plunger": {"ball": [plunger["laneCenterX"], plunger["restTopY"] - ball_radius],
                         "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED,
                         **({"minSpeed": PLUNGER_TAP[d["tableId"]]}
@@ -254,6 +258,14 @@ class Builder:
             shows = json.loads((self.design / "shows.json").read_text())
             shows = shows["shows"] if isinstance(shows, dict) else shows
         out = {key: d[key] for key in ("presentation", "transitions") if key in d}
+        # The trails of a table whose band grows, in the order its script counts.
+        trails = out.get("presentation", {}).get("ballTrails")
+        if trails and "ballTrail" in out["presentation"]:
+            stages = [trails[name] for name in TRAIL_STAGES]
+            out["presentation"] = {**out["presentation"], "ballTrail": {
+                **out["presentation"]["ballTrail"],
+                "stages": [{key: s[key] for key in ("color", "lengthSamples", "alpha")}
+                           for s in stages]}}
         if not shows and not out:
             return {}
         out["shows"] = shows or []
@@ -404,7 +416,8 @@ class Builder:
         for kind, extra in (("sfx", {}), ("voices", {"callout": True})):
             for fx in audio.get(kind, []):
                 own = {n for p in [fx] + fx.get("strength", []) for n in named(p)}
-                if fx.get("id") in NEVER_HEARD.get(self.layout["tableId"], ()):
+                # A line the design has taken off every event is not shipped.
+                if not fx["triggers"] or fx.get("id") in NEVER_HEARD.get(self.layout["tableId"], ()):
                     continue
                 twice = own.intersection(n for p in fx.get("layers", []) for n in named(p))
                 if twice:

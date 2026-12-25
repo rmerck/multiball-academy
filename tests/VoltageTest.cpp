@@ -30,6 +30,12 @@ pack::TableSpec table(bool scripted) {
                            R"json(
 "plunger": {"ball": [610, 900]},
 "art": {"background": "bg.png", "ball": "ball.png"},
+"designRules": {
+ "rampRollback": {"awardPoints": 45000, "hypePct": 3},
+ "savePostBounce": {"awardPoints": 25000, "hypePct": 2},
+ "skillShot": {"overdriveBlowout": {"fullPlungeMinHoldSec": 0.9, "fullPlungeRampWindowSec": 5,
+  "fullPlungeTriggerSensors": ["roll_amp_skill_3", "roll_amp_skill_2", "roll_amp_skill_1",
+                               "hole_stage_vuk"]}}},
 "elements": [
  {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
   "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
@@ -76,6 +82,15 @@ struct Voltage {
       tell(event);
     }
   }
+  // The plunger held so long, with the ball on it.
+  void pull(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds + 0.5); ++i) {
+      game.placeBall(0, {610, 900}, {});
+      game.step({.plunger = true});
+      script->step(game);
+      note();
+    }
+  }
   void frame() {
     game.placeBall(0, {450, 600}, {});
     game.step({});
@@ -106,6 +121,9 @@ struct Voltage {
       last[m.name] = m.points;
       if (const pack::LiveValue* perk = m.values.find("perk")) {
         perks.emplace(perk->text);
+      }
+      if (const pack::LiveValue* gain = m.values.find("hype_gain")) {
+        gained[m.name] = gain->number;
       }
     }
   }
@@ -173,6 +191,7 @@ struct Voltage {
   std::map<std::string, int> seen;
   std::map<std::string, std::uint64_t> last;
   std::set<std::string> perks;
+  std::map<std::string, std::int64_t> gained;
 };
 
 void recruits() {
@@ -583,25 +602,42 @@ void finaleInMultiball() {
   CHECK(t.hype() == 0);
 }
 
+// A ramp rolled back down and the save post pay a little, and please the crowd.
+void smallAwards() {
+  Voltage t;
+  t.tell("launch");
+  std::int64_t hype = t.hype();
+  CHECK(t.tell("back:ramp_crowd_surf") == 45'000);
+  CHECK(t.saw("ramp_rollback"));
+  CHECK(t.hype() == hype + 3);
+  hype = t.hype();
+  CHECK(t.tell("hit:post_encore_save") == 25'000);
+  CHECK(t.hype() == hype + 2);
+}
+
 // The soundcheck by hand: flippers do not end it, a full plunge into a ramp is
 // the overdrive, and the arch pays without closing it.
 void plunge() {
-  Voltage full;
-  full.tell("launch");
-  full.tell("flip:left");
-  full.tell("enter:roll_amp_skill_1");
-  full.wait(4.5);
-  full.tell("rail:ramp_guitar_fretboard");
-  CHECK(full.saw("skill_shot:super"));
-
-  Voltage late;
-  late.tell("launch");
-  late.tell("enter:roll_amp_skill_1");
-  late.wait(5.5);
-  late.tell("rail:ramp_crowd_surf");
-  CHECK(!late.saw("skill_shot:super"));
+  // The plunger held so long, the ball over this place, and a ramp so long after.
+  const auto overdrive = [](double held, std::string_view over, double later) {
+    Voltage t;
+    t.pull(held);
+    t.tell("launch");
+    t.tell("flip:left");
+    t.tell(over);
+    t.wait(later);
+    t.tell("rail:ramp_guitar_fretboard");
+    return t.saw("skill_shot:super");
+  };
+  CHECK(overdrive(0.9, "enter:roll_amp_skill_3", 4.5));
+  CHECK(overdrive(1.4, "enter:roll_amp_skill_1", 4.5));  // More than full is full.
+  CHECK(overdrive(0.9, "enter:hole_stage_vuk", 4.5));
+  CHECK(!overdrive(0.8, "enter:roll_amp_skill_3", 1.0));  // Not held long enough.
+  CHECK(!overdrive(0.9, "enter:roll_amp_skill_3", 5.5));  // Too late.
+  CHECK(!overdrive(0.9, "enter:rollover_left_out", 1.0));  // Over none of its places.
 
   Voltage chord;
+  chord.pull(0.95);
   chord.tell("launch");
   for (const char* id :
        {"enter:roll_amp_skill_1", "enter:roll_amp_skill_2", "enter:roll_amp_skill_3"}) {
@@ -609,6 +645,7 @@ void plunge() {
   }
   CHECK(chord.times("skill_shot:arch_chord") == 1);
   CHECK(chord.hype() == 15);
+  CHECK(chord.gained["skill_shot:arch_chord"] == 15);  // What it says: the shot's own part.
   chord.tell("rail:ramp_crowd_surf");
   CHECK(chord.saw("skill_shot:super"));
 }
@@ -993,6 +1030,7 @@ void testVoltage() {
   duelCooldown();
   pyroPacing();
   finaleInMultiball();
+  smallAwards();
   plunge();
   archChoice();
   saved();

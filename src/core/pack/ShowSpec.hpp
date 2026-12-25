@@ -18,7 +18,7 @@ namespace pinball::pack {
 class Json;
 struct TableSpec;
 
-inline constexpr std::size_t kMaxShows = 128;
+inline constexpr std::size_t kMaxShows = 256;
 inline constexpr std::size_t kMaxTracks = 24;      // In one show.
 inline constexpr std::size_t kMaxPopupTracks = 4;  // In one show.
 inline constexpr std::size_t kMaxKeys = 64;        // In one track.
@@ -370,10 +370,19 @@ struct Trail {
   float width = 16.0F;
   float sampleSeconds = 0.016F;
   bool additive = true;
+  // What takes its place while the table's rules say so (PackGame::trailStage).
+  struct Stage {
+    Tone colour{};
+    int samples = 7;
+    float alpha = 0.38F;
+  };
+  std::vector<Stage> stages;
 };
 
-enum class LightState : std::uint8_t { Attract, Play, Mode, Multiball, Wizard, Tilt };
-inline constexpr std::size_t kLightStates = 6;
+// Over and Waiting (for the launch) are lit as Attract and Play where neither
+// the table nor the policy says otherwise.
+enum class LightState : std::uint8_t { Attract, Play, Mode, Multiball, Wizard, Tilt, Over, Waiting };
+inline constexpr std::size_t kLightStates = 8;
 
 // How shows share the table (the design's show_overlap_policy.json, as
 // "showPolicy"). Without one, none of this is done.
@@ -425,6 +434,9 @@ struct Policy {
     float againMost = 2.8F;
     // How far the strongest goes on the screen, in points; 0: as far as it does.
     float mostPoints = 0.0F;
+    // From so many units on it counts as a flash of the whole table, for which
+    // the lights make room (the guard's budget); 0: none does.
+    float flash = 0.0F;
 
     // The part of every push that is drawn where a table unit is `scale` points.
     [[nodiscard]] float drawn(float scale) const noexcept {
@@ -432,6 +444,13 @@ struct Policy {
     }
   } kick;
   BoardRules board;
+  // Changes a second of the jewel strip's two chases, and with reduce motion.
+  struct JewelRates {
+    double chase = 4.5;
+    double chaseStill = 1.5;
+    double fast = 9.0;
+    double fastStill = 2.0;
+  } jewels;
   // Status lines for states a table's own readout does not word.
   std::vector<StatusLines> status;
   // The dark edge round a lit shot arrow, in table units; 0: none.
@@ -450,7 +469,14 @@ struct Policy {
 
 struct Presentation {
   // The table's light in each state; below 0: the script says.
-  std::array<float, kLightStates> gi{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
+  std::array<float, kLightStates> gi{-1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F, -1.0F};
+  [[nodiscard]] float light(LightState state) const noexcept {
+    const float own = gi[static_cast<std::size_t>(state)];
+    return own >= 0.0F                     ? own
+           : state == LightState::Over    ? gi[static_cast<std::size_t>(LightState::Attract)]
+           : state == LightState::Waiting ? gi[static_cast<std::size_t>(LightState::Play)]
+                                          : own;
+  }
   float tintWash = 0.14F;  // A gi tint's strength as added light.
   // The background is clear round the table: the wash keeps to what is painted.
   bool washInShape = false;
@@ -475,6 +501,9 @@ struct Presentation {
   float maxFlashHz = 0.0F;
   float maxLargeFlashHz = 0.0F;
   float toySpinScale = 1.0F;  // Of the speed a toy goes round at of itself.
+  // A spinner's sound climbs so many semitones with each turn, up to so many.
+  float spinnerClimb = 0.0F;
+  float spinnerHighest = 0.0F;
   float shakeDecay = 3.2F;  // exp(-decay * share of the time).
   float shakeAcross = 0.72F;  // Its up and down for its side to side,
   float shakeRate = 1.17F;    // and how much quicker that is.
@@ -496,6 +525,18 @@ struct Presentation {
     return {};
   }
   Vec2 ringCenter{-1.0F, -1.0F};  // What "clockwise" goes round; below 0: the default.
+  // A show for quiet play (rules.ambientPlayShow): with a ball in play it comes
+  // once `after` seconds have gone by in which no show of `stirs` or more
+  // began, `apart` seconds from its last at the least, and one of `ends` or
+  // more ends it.
+  struct Ambient {
+    int show = -1;  // None.
+    float after = 1.8F;
+    float apart = 2.4F;
+    int stirs = 3;
+    int ends = 3;
+    bool reduced = true;  // With reduce motion too.
+  } ambient;
   Policy policy;
 };
 
@@ -528,6 +569,11 @@ struct Track {
   float seconds = 0.0F;
   Ease ease = Ease::Linear;
   bool eases = false;  // The file said which.
+  // With reduce motion: not at all, or (Gi) going from its lowest level only
+  // this share of the way.
+  bool stillWithout = false;
+  float stillLowest = 0.0F;
+  float stillShare = 1.0F;
 
   std::vector<std::uint16_t> lamps;  // Lamps, Wave: which, in their order.
   std::vector<LampKey> keys;         // Lamps; Gi uses the levels.

@@ -65,7 +65,7 @@ std::size_t placeScene(const BoardScene& scene, float age, float left, bool redu
 }
 
 std::array<Jewel, kJewels> jewelsAt(JewelPattern pattern, double t, std::size_t lit,
-                                    bool reduceMotion) noexcept {
+                                    bool reduceMotion, const Policy::JewelRates& rates) noexcept {
   std::array<Jewel, kJewels> out{};
   t = std::max(0.0, t);
   const auto colour = [](std::size_t i) { return static_cast<std::uint8_t>(i % 5 + 1); };
@@ -85,10 +85,10 @@ std::array<Jewel, kJewels> jewelsAt(JewelPattern pattern, double t, std::size_t 
         j.frame = i < lit ? colour(i) : std::uint8_t{0};
         break;
       case JewelPattern::Chase:
-        j.frame = colour(i + whole(reduceMotion ? 1.5 : 4.5));
+        j.frame = colour(i + whole(reduceMotion ? rates.chaseStill : rates.chase));
         break;
       case JewelPattern::ChaseFast:
-        j.frame = colour(i + whole(reduceMotion ? 2.0 : 9.0));
+        j.frame = colour(i + whole(reduceMotion ? rates.fastStill : rates.fast));
         break;
       case JewelPattern::Burst:
         if (reduceMotion) {

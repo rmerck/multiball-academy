@@ -824,6 +824,10 @@ void idleOf(const Json& v, IdleHints& hints) {
 
 void countUpOf(const Json& v, CountUp& into) {
   into.enabled = v["enabled"].isNull() || v["enabled"].boolean();
+  into.every = std::clamp(
+      static_cast<float>(v["minDisplayUpdateIntervalSec"].number(static_cast<double>(into.every))),
+      0.0F, 1.0F);
+  into.snap = v["snapImmediatelyWhenDeltaBelow"].number(into.snap);
   const auto& tiers = v["tiers"].items();
   for (std::size_t i = 0; i < into.tiers.size() && i < tiers.size(); ++i) {
     CountUp::Tier& tier = into.tiers[i];
@@ -867,15 +871,20 @@ void ScoreRoll::advance(std::uint64_t score, double seconds, bool atOnce, bool s
     lasts_ = static_cast<double>(tier->seconds);
     peak_ = tier->peak;
   }
-  age_ += std::clamp(seconds, 0.0, 0.1);
-  if (age_ >= lasts_) {
-    shown_ = target;
-    scale_ = 1.0F;
+  const double passed = std::clamp(seconds, 0.0, 0.1);
+  age_ += passed;
+  since_ += passed;
+  const auto done = [this](double age) {
+    return age >= lasts_ ? 1.0F : eased(Ease::OutQuart, static_cast<float>(age / lasts_));
+  };
+  scale_ = 1.0F + (peak_ - 1.0F) * (1.0F - done(age_));
+  if (shown_ == target || since_ < static_cast<double>(how.every)) {
     return;
   }
-  const float u = eased(Ease::OutQuart, static_cast<float>(age_ / lasts_));
-  shown_ = std::floor(from_ + (target - from_) * static_cast<double>(u));
-  scale_ = 1.0F + (peak_ - 1.0F) * (1.0F - u);
+  // A change goes as far as the count gets until the next one.
+  const float u = target - shown_ < how.snap ? 1.0F : done(age_ + static_cast<double>(how.every));
+  shown_ = u >= 1.0F ? target : std::floor(from_ + (target - from_) * static_cast<double>(u));
+  since_ = 0.0;
 }
 
 std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string_view table) {

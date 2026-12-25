@@ -166,6 +166,10 @@ struct CountUp {
     float peak = 1.0F;
   };
   bool enabled = true;
+  // Seconds from one change of the number to the next, at the least (0: every
+  // frame), and the points behind under which a change goes all the way.
+  float every = 0.0F;
+  double snap = 0.0;
   std::array<Tier, 3> tiers{{{99'999.0, 0.18F, 1.07F},
                              {999'999.0, 0.34F, 1.17F},
                              {1.0e18, 0.52F, 1.26F}}};
@@ -191,6 +195,7 @@ class ScoreRoll {
   double to_ = 0.0;
   double age_ = 0.0;
   double lasts_ = 0.0;
+  double since_ = 1.0e9;  // The number last changed so many seconds ago.
   float peak_ = 1.0F;
   float scale_ = 1.0F;
 };

@@ -377,6 +377,7 @@ set(PINBALL_CORE_SOURCES
   src/core/pack/PackLayout.cpp
   src/core/pack/PackLights.cpp
   src/core/pack/PackShows.cpp
+  src/core/pack/RoomLight.cpp
   src/core/pack/ShowSpec.cpp
   src/core/pack/TableScript.cpp
   src/core/pack/Interface.cpp

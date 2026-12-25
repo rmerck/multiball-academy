@@ -679,7 +679,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
                               [](char d) { return d >= '0' && d <= '9'; }))) {
       r.fail("rule waits for a score that is not a number: " + rule.event);
     }
-    for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
+    for (const std::string_view prefix : {"hit:", "enter:", "rail:", "back:", "spin:", "up:", "sunk:"}) {
       if (rule.event.starts_with(prefix) && t.findSource(rule.event, prefix) < 0) {
         r.fail("rule waits for an element that is not there: " + rule.event);
       }

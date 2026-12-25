@@ -583,6 +583,7 @@ void PackShell::arrive() {
   boardArt_ = std::move(parts->boardArt);
   game_ = std::make_unique<pack::PackGame>(std::move(*parts->spec));
   lights_.reset();
+  lights_.setSpots(std::move(parts->spots));
   shows_.reset();
   trail_.reset();
   tintAlpha_ = 0.0F;
@@ -888,7 +889,7 @@ PackSkin::Readout PackShell::readout() const {
   }
   now.spec = &spec;
   now.jewels = pack::jewelsAt(jewels.value_or(pack::JewelPattern::Progress), game_->seconds(), lit,
-                              reduceMotion_);
+                              reduceMotion_, spec.presentation.policy.jewels);
   const InputState in = input();
   now.held = {in.leftFlipper, in.rightFlipper, in.plunger, in.nudgeLeft || in.nudgeUp,
               in.nudgeRight || in.nudgeUp, false};
@@ -1435,14 +1436,18 @@ void PackShell::stepShows() {
     showMusic_ = true;
   }
   // The wash comes and goes as the table's light does: never at once.
-  // With a light mask the strength is the design's, worked out as it is drawn,
-  // and this is only how far the colour has come in, 0 to 1.
-  const bool masked = deck::masked(game_->spec());
-  const float wash = masked ? 1.0F : game_->spec().presentation.tintWash;
+  if (deck::masked(game_->spec())) {
+    // The strength is the design's, worked out as it is drawn, and this is
+    // only how far the colour has come in, 0 to 1.
+    tint_ = lights_.room().tint;
+    tintAlpha_ = lights_.room().share;
+    return;
+  }
+  const float wash = game_->spec().presentation.tintWash;
   float wanted = 0.0F;
   if (const auto tint = shows_.tint()) {
     tint_ = *tint;
-    wanted = masked ? 1.0F : wash * std::max(0.25F, lights_.deck());
+    wanted = wash * std::max(0.25F, lights_.deck());
   }
   tintAlpha_ += std::clamp(wanted - tintAlpha_, -wash / 60.0F, wash / 24.0F);
 }
@@ -1584,6 +1589,7 @@ void PackShell::drawPopups(const SDL_FRect& area) {
 void PackShell::drawTable(const SDL_FRect& where) {
   const pack::TableSpec& spec = game_->spec();
   const float scale = where.w / spec.width;
+  lights_.setScale(scale);
   // A show's shake moves the picture, not the frame it is seen through.
   const Vec2 shake = shows_.shake() * spec.presentation.policy.kick.drawn(scale);
   const SDL_FRect area{where.x + shake.x * scale, where.y + shake.y * scale, where.w, where.h};
@@ -1745,6 +1751,9 @@ void PackShell::drawTable(const SDL_FRect& where) {
               std::lerp(state.pose.angle, *angle * kRadians, shows_.spriteAngleShare(i));
         }
         state.pose.angle += shows_.spriteSpin(i) * kRadians;
+        if (!reduceMotion_) {
+          state.pose.offset.y += game_->spriteBob(i);
+        }
         SDL_Texture* const art = texture(sprite.image);
         float w = 0.0F;
         float h = 0.0F;
@@ -1756,7 +1765,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
         const SDL_FRect from{cellW * static_cast<float>(state.frame % sprite.columns),
                              cellH * static_cast<float>(state.frame / sprite.columns), cellW,
                              cellH};
-        posed(art, &from, sprite.x, sprite.y, sprite.w, sprite.h, state.pose);
+        // Swelling, it grows about its pivot.
+        const float size =
+            game_->spriteSize(i) * (reduceMotion_ ? 1.0F : game_->spritePulse(i));
+        posed(art, &from, sprite.pivot.x + (sprite.x - sprite.pivot.x) * size,
+              sprite.pivot.y + (sprite.y - sprite.pivot.y) * size, sprite.w * size,
+              sprite.h * size, state.pose);
       }
     };
     sprites(true);

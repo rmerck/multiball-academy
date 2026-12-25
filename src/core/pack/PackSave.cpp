@@ -12,7 +12,7 @@ namespace pinball::pack {
 namespace {
 
 // Raise when anything written here or by a script changes.
-constexpr std::uint32_t kFormat = 4;
+constexpr std::uint32_t kFormat = 5;
 constexpr std::uint32_t kMagic = 0x4B50424DU;  // "MBPK"
 constexpr std::size_t kChecksumBytes = 8;
 
@@ -115,6 +115,7 @@ void PackGame::archive(Archive& a) {
     a(ball.diverted);
     a(ball.along);
     a(ball.speed);
+    a(ball.reached);
     body(a, ball.body);
     std::uint64_t mask = b2Shape_GetFilter(ball.shape).maskBits;
     a(mask);
@@ -158,6 +159,10 @@ void PackGame::archive(Archive& a) {
     a(look.spin);
     a(look.rpm);
     a(look.frame);
+    if (a.reading()) {
+      look.turned = look.turnSteps = 0;
+      look.paced = look.paceSteps = 0;
+    }
     if (look.frame < -1) {
       a.fail();
     }

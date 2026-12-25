@@ -4,7 +4,9 @@
 
 #include <array>
 #include <cstddef>
+#include <vector>
 
+#include "core/pack/RoomLight.hpp"
 #include "core/pack/TableSpec.hpp"
 #include "platform/Assets.hpp"
 
@@ -39,6 +41,13 @@ inline constexpr std::array<const char*, kTintMaps> kTintNames{"tint:0", "tint:1
 // runs out.
 [[nodiscard]] bool bake(const SDL_Surface& background, SDL_Surface& lit, const SDL_Surface& mask,
                         std::array<SurfacePtr, kTintMaps>& maps);
+
+// Spots of the two pictures (`lit` baked) for the limit on flashes
+// (PackLights::setSpots): of each place of the table as many as it wants, those
+// in the middle of its shares when put in order of what the light does to them.
+[[nodiscard]] std::vector<pack::Spot> spotsOf(const SDL_Surface& background,
+                                              const SDL_Surface& lit,
+                                              const pack::TableSpec& spec);
 
 // The table at this much light.
 void drawBase(SDL_Renderer* renderer, SDL_Texture* background, SDL_Texture* lit,

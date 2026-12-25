@@ -857,6 +857,40 @@ struct ShowReader {
     }
   }
 
+  void ambient(const Json& v) {
+    if (!v.isObject()) {
+      return;
+    }
+    Presentation::Ambient& a = spec.presentation.ambient;
+    const std::string_view id = v["showId"].string();
+    const auto found = std::ranges::find(spec.shows, id, &Show::id);
+    if (found == spec.shows.end()) {
+      warn("ambientPlayShow: there is no show \"" + std::string(id) + "\"");
+      return;
+    }
+    a.show = static_cast<int>(found - spec.shows.begin());
+    a.after = field(v, "idleTriggerAfterSec", a.after, 0.0, 600.0);
+    a.apart = field(v, "minRepeatIntervalSec", a.apart, 0.0, 600.0);
+    a.stirs = static_cast<int>(field(v, "idleResetOnShowPriorityAtLeast", 3.0F, 0.0, 1000.0));
+    a.ends = static_cast<int>(field(v, "cancelsOnShowPriorityAtLeast", 3.0F, 0.0, 1000.0));
+    a.reduced = v["reduceMotionEnabled"].boolean(true);
+    const Json& still = v["reduceMotion"];
+    const float most = field(still, "giPeak", 0.5F, 0.0, 1.0);
+    const bool flashers = still["flashers"].boolean(false);
+    for (Track& t : found->tracks) {
+      if (t.kind == Track::Kind::Gi && !t.keys.empty()) {
+        const auto [low, high] = std::ranges::minmax(t.keys, {}, &LampKey::level);
+        t.stillLowest = low.level;
+        t.stillShare = high.level > most && high.level > low.level
+                           ? std::max(0.0F, most - low.level) / (high.level - low.level)
+                           : 1.0F;
+      } else if ((t.kind == Track::Kind::Wave || t.kind == Track::Kind::Lamps) &&
+                 !t.lamps.empty() && flasher(t.lamps.front())) {
+        t.stillWithout = !flashers;
+      }
+    }
+  }
+
   // --------------------------------------------------------------- shows
   std::vector<std::string> names(const Json& v, const std::string& what) {
     std::vector<std::string> out;
@@ -880,7 +914,7 @@ struct ShowReader {
       r.fail("show '" + s.id + "' has no trigger");
     }
     for (const std::string& trigger : s.triggers) {
-      for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
+      for (const std::string_view prefix : {"hit:", "enter:", "rail:", "back:", "spin:", "up:", "sunk:"}) {
         if (trigger.starts_with(prefix) && spec.findSource(trigger, prefix) < 0) {
           warn(s.id + ": " + trigger + " names no element, so it never happens");
         }
@@ -999,6 +1033,13 @@ struct ShowReader {
     t.width = field(v, "width", t.width, 1.0, 200.0);
     t.sampleSeconds = field(v, "sampleSeconds", t.sampleSeconds, 0.008, 0.1);
     t.additive = v["additive"].isNull() || v["additive"].boolean();
+    for (const Json& s : v["stages"].items()) {
+      if (t.stages.size() < 16) {
+        t.stages.push_back({colour(s["color"], "stages color"),
+                            r.integer(s["lengthSamples"], "lengthSamples", t.samples, 1, 32),
+                            field(s, "alpha", t.alpha, 0.0, 1.0)});
+      }
+    }
   }
 
   void policy(const Json& v) {
@@ -1014,8 +1055,8 @@ struct ShowReader {
     p.composite = !gi["compositeFormula"].isNull();
     const Json& levels = gi["defaultBaseLevels"];
     static constexpr std::array<const char*, kLightStates> kNames{
-        "attract",          "normal_play",   "mode_active",
-        "multiball_active", "wizard_active", "tilt_locked"};
+        "attract",          "normal_play",   "mode_active", "multiball_active",
+        "wizard_active",    "tilt_locked",   "game_over",   "ball_at_plunger"};
     for (std::size_t i = 0; i < kLightStates; ++i) {
       // What the presentation says for the table holds over the default.
       if (spec.presentation.gi[i] < 0.0F && !levels[kNames[i]].isNull()) {
@@ -1038,6 +1079,7 @@ struct ShowReader {
     p.kick.outShare = field(kick, "attackMaxFracOfDuration", p.kick.outShare, 0.01, 1.0);
     p.kick.back = field(kick, "returnExponent", p.kick.back, 0.1, 10.0);
     p.kick.across = field(kick, "yShare", p.kick.across, -10.0, 10.0);
+    p.kick.mostPoints = field(kick, "maxDisplacementPt", 0.0F, 0.0, 200.0);
     p.kick.between = field(kick, "minIntervalBetweenShakesSec", p.kick.between, 0.0, 10.0);
     if (kick["majorPreemptsMinorCooldown"].boolean()) {
       p.kick.firm = field(kick, "majorThresholdUnits", 3.0F, 0.0, 200.0);
@@ -1049,7 +1091,10 @@ struct ShowReader {
       p.kick.againMost =
           field(kick, "secondMajorWithinOneSecMaxUnits", p.kick.againMost, 0.0, 200.0);
     }
-    p.kick.mostPoints = field(kick, "maxDisplacementPt", 0.0F, 0.0, 200.0);
+    const Json& guard = v["globalPhotosensitivityGuard"];
+    if (guard["includesCameraShakeInFlashBudget"].boolean()) {
+      p.kick.flash = field(guard, "cameraShakeFlashThresholdUnits", 3.0F, 0.0, 200.0);
+    }
     const Json& popup = channels["popup"];
     if (popup.isObject()) {
       p.banners = field(popup, "maxBannerSlots", 0.0F, 0.0, 8.0) >= 1.0F;
@@ -1065,10 +1110,19 @@ struct ShowReader {
       p.duckIn = field(seen, "duckFadeInSec", 0.0F, 0.0, 10.0);
       p.duckOut = field(seen, "duckRecoverSec", 0.0F, 0.0, 10.0);
     }
-    p.popupFade = !v["globalPhotosensitivityGuard"]["reduceMotion"]["popupMotion"].isNull();
+    p.popupFade = !guard["reduceMotion"]["popupMotion"].isNull();
     p.popupsOff = (!v["playfieldPopupsEnabled"].isNull() && !v["playfieldPopupsEnabled"].boolean()) ||
                   (!popup["enabled"].isNull() && !popup["enabled"].boolean());
     hud(channels["hud"], p.board);
+    const Json& jewels = channels["hud"]["jewelPatterns"]["patterns"];
+    const auto rate = [&](const Json& pattern, double& moving, double& still) {
+      moving = static_cast<double>(
+          field(pattern, "stepHz", static_cast<float>(moving), 0.0, 30.0));
+      still = static_cast<double>(
+          field(pattern["reduceMotion"], "stepHz", static_cast<float>(still), 0.0, 30.0));
+    };
+    rate(jewels["chase"], p.jewels.chase, p.jewels.chaseStill);
+    rate(jewels["chase_fast"], p.jewels.fast, p.jewels.fastStill);
     statusStyle(channels["hud"]["baselineStatusDisplay"], p);
     const Json& same = v["sameFrameCoalescing"];
     p.window = field(same, "windowSec", 0.0F, 0.0, 10.0);
@@ -1447,10 +1501,17 @@ struct ShowReader {
     Presentation& p = spec.presentation;
     const Json& gi = v["giBaseline"];
     static constexpr std::array<const char*, kLightStates> kStates{
-        "attract", "idlePlay", "modeActive", "multiballActive", "wizardActive", "tilt"};
+        "attract",      "idlePlay", "modeActive", "multiballActive",
+        "wizardActive", "tilt",     "gameOver",   "ballAtPlunger"};
     for (std::size_t i = 0; i < kLightStates; ++i) {
       p.gi[i] = field(gi, kStates[i], -1.0F, -1.0, 1.0);
     }
+    if (const Json& waiting = gi["plungerIdle"]; !waiting.isNull()) {
+      p.gi[static_cast<std::size_t>(LightState::Waiting)] =
+          field(gi, "plungerIdle", -1.0F, -1.0, 1.0);
+    }
+    p.spinnerClimb = field(v["toyMotion"], "spinnerPitchRiseSemitonesPerRev", 0.0F, 0.0, 12.0);
+    p.spinnerHighest = field(v["toyMotion"], "spinnerPitchRiseMaxSemitones", 0.0F, 0.0, 24.0);
     if (v["ringCenter"].isArray()) {
       p.ringCenter = r.point(v["ringCenter"], "ringCenter");
     }
@@ -1484,7 +1545,9 @@ struct ShowReader {
     p.fadeSeconds = field(still, "replaceStrobesWithFadeSec", 0.0F, 0.0, 10.0);
     p.maxFlashHz = field(still, "maxFlashHz", 0.0F, 0.0, 120.0);
     p.toySpinScale = field(still, "continuousToySpinScale", 1.0F, 0.0, 1.0);
-    p.maxLargeFlashHz = field(v, "maxLargeFlashHz", 0.0F, 0.0, 120.0);
+    // Beside the lamps' own settings, or among them.
+    p.maxLargeFlashHz = field(v["lampRendering"], "maxLargeFlashHz", 0.0F, 0.0, 120.0);
+    p.maxLargeFlashHz = field(v, "maxLargeFlashHz", p.maxLargeFlashHz, 0.0, 120.0);
     const Json& shake = v["shake"];
     p.shakeDecay = field(shake, "decay", p.shakeDecay, 0.0, 100.0);
     p.shakeAcross = field(shake, "yShare", p.shakeAcross, 0.0, 10.0);
@@ -1605,12 +1668,13 @@ void readShows(const Json& doc, TableSpec& spec, std::string& error) {
   in.policy(doc["showPolicy"]);
   const Json& shows = doc["shows"];
   if (!shows.isNull() && (!shows.isArray() || shows.items().size() > kMaxShows)) {
-    in.r.fail("shows is not a list of at most 128");
+    in.r.fail("shows is not a list of at most 256");
     return;
   }
   for (const Json& v : shows.items()) {
     in.show(v);
   }
+  in.ambient(spec.designRules["ambientPlayShow"]);
   for (const auto& [name, value] : doc["transitions"].members()) {
     if (name == "picker->table") {
       in.transition(value, spec.transitions.toTable);

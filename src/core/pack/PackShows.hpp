@@ -82,7 +82,8 @@ class PackShows {
   // Without reduce motion the step's large effects wait here to be let: a
   // rise begins only where its places allow (PackLights calls this once it
   // has let the lights). `apart` as FlashPlaces::allows.
-  void limitFlashes(FlashPlaces& places, std::uint64_t step, std::uint64_t apart) noexcept;
+  void limitFlashes(FlashPlaces& places, std::uint64_t step, std::uint64_t apart,
+                    const FlashPlaces::Coming& coming = {}) noexcept;
 
   // One per lamp of the table.
   [[nodiscard]] std::span<const LampOverride> lamps() const noexcept { return lamps_; }
@@ -90,6 +91,14 @@ class PackShows {
   [[nodiscard]] float gi() const noexcept { return gi_; }
   [[nodiscard]] std::optional<Tone> tint() const noexcept { return tint_; }
   [[nodiscard]] Vec2 shake() const noexcept { return shake_; }
+  // Whether a push began at this step, or was raised, that is firm enough to be
+  // seen as a flash (and the table counts those).
+  [[nodiscard]] bool pushFlashes() const noexcept { return pushFlashes_; }
+  // As the shows under way go on: the table's light `ahead` steps from now
+  // (below 0 when the show that has it will be over), and how many steps it is
+  // to the first such push more than `after` steps from now (0: none).
+  [[nodiscard]] float giAhead(std::uint64_t ahead) const noexcept;
+  [[nodiscard]] std::uint64_t nextPush(std::uint64_t after) const noexcept;
   [[nodiscard]] std::span<const FxView> fx() const noexcept {
     return std::span(fx_).first(fxCount_);
   }
@@ -205,6 +214,7 @@ class PackShows {
   [[nodiscard]] static bool silences(const Policy& policy, std::string_view winner,
                                      std::string_view other) noexcept;
   void coalesce(const PackGame& game);
+  void quiet(const PackGame& game);
   void queue(const Banner& banner, const Policy& policy) noexcept;
   void banner(const PackGame& game);
   void post(const PackGame& game, const Running& running, const Message& written);
@@ -253,19 +263,24 @@ class PackShows {
   std::uint64_t voiced_ = 0;  // A bit for each moment of the step observed.
   const Track* trail_ = nullptr;
   float gi_ = -1.0F;
+  std::size_t giRunning_ = 0;  // Whose it is: into running_, and of that show
+  std::size_t giTrack_ = 0;    // the track.
   Vec2 shake_{};
+  bool pushFlashes_ = false;
   float shakeReach_ = 0.0F;
   // The push the table was last given, and where it was then.
   std::uint64_t pushAt_ = 0;
   float pushUnits_ = 0.0F;  // 0: none yet.
   float pushFrom_ = 0.0F;
   float pushSeconds_ = 0.0F;
-  // One more than the step of the latest firm one, and of the latest whole one.
+  // One more than the step of the last firm one, and of the last that came whole.
   std::uint64_t firmAt_ = 0;
   std::uint64_t wholeAt_ = 0;
   std::uint64_t step_ = 0;
   std::uint64_t nextLargeFx_ = 0;
   std::uint64_t largeFxAt_ = 0;  // One more than the step of the last.
+  std::uint64_t stirredAt_ = 0;  // Presentation::ambient: since when it is quiet,
+  std::uint64_t ambientAt_ = 0;  // and one more than the step it last began.
   std::uint32_t serial_ = 0;
   bool reduceMotion_ = false;
   bool attract_ = false;

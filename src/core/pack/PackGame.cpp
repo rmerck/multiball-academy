@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <numbers>
 #include <stdexcept>
 #include <utility>
 
@@ -113,6 +114,14 @@ PathPoint along(const std::vector<Vec2>& path, float distance) noexcept {
   out.at = path.back();
   out.past = true;
   return out;
+}
+
+float lengthOf(const std::vector<Vec2>& path) noexcept {
+  float length = 0.0F;
+  for (std::size_t i = 1; i < path.size(); ++i) {
+    length += std::hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+  }
+  return length;
 }
 
 }  // namespace
@@ -647,7 +656,7 @@ void PackGame::cue(std::string_view name, float speed, float x) {
   }
 }
 
-void PackGame::cue(std::string_view kind, std::string_view element, float speed) {
+void PackGame::cue(std::string_view kind, std::string_view element, float speed, float rate) {
   const bool own = !element.empty() && hasSound(element);
   float x = -1.0F;
   if (const int found = spec_.findElement(element); !element.empty() && found >= 0) {
@@ -663,6 +672,7 @@ void PackGame::cue(std::string_view kind, std::string_view element, float speed)
   const std::size_t before = sounds_.size();
   cue(own ? std::string(kind) + ':' + std::string(element) : std::string(kind), speed, x);
   if (sounds_.size() > before) {
+    cuesAt_.back().rate = rate;
     // The table's own id, which outlives the step.
     const int found = spec_.findElement(element);
     if (found >= 0) {
@@ -749,11 +759,12 @@ void PackGame::award(std::uint64_t points) {
 }
 
 LightState PackGame::lightState() const noexcept {
-  return over_                    ? LightState::Attract
+  return over_                    ? LightState::Over
          : tilted_                ? LightState::Tilt
          : stage_ == Stage::Wizard ? LightState::Wizard
          : multiball_             ? LightState::Multiball
          : stage_ == Stage::Mode  ? LightState::Mode
+         : ballAwaitingLaunch()   ? LightState::Waiting
                                   : LightState::Play;
 }
 
@@ -963,9 +974,24 @@ void PackGame::finishGame() {
 
 void PackGame::turnLooks() {
   for (Look& look : looks_) {
-    const float most = kTurnRate * static_cast<float>(kStepSeconds);
-    look.angle += std::clamp(look.target - look.angle, -most, most);
-    look.spin = std::fmod(look.spin + look.rpm * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
+    if (look.turned < look.turnSteps) {
+      ++look.turned;
+      look.angle = look.from + (look.target - look.from) *
+                                   eased(look.ease, static_cast<float>(look.turned) /
+                                                        static_cast<float>(look.turnSteps));
+    } else {
+      const float most = kTurnRate * static_cast<float>(kStepSeconds);
+      look.angle += std::clamp(look.target - look.angle, -most, most);
+    }
+    if (look.paced < look.paceSteps) {
+      ++look.paced;
+      look.pace = std::lerp(look.paceFrom, look.rpm,
+                            eased(look.paceEase, static_cast<float>(look.paced) /
+                                                     static_cast<float>(look.paceSteps)));
+    } else {
+      look.pace = look.rpm;
+    }
+    look.spin = std::fmod(look.spin + look.pace * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
   }
 }
 
@@ -1170,16 +1196,85 @@ void PackGame::kickBalls(Vec2 at, float radius, Vec2 velocity) {
   }
 }
 
-void PackGame::turnSprite(std::string_view id, float degrees) {
+void PackGame::turnSprite(std::string_view id, float degrees, Turn how) {
+  const int found = spec_.findSprite(id);
+  if (found < 0) {
+    return;
+  }
+  Look& look = looks_[static_cast<std::size_t>(found)];
+  if (look.target == degrees) {
+    return;
+  }
+  look.from = look.angle;
+  look.target = degrees;
+  look.turned = 0;
+  look.turnSteps = static_cast<std::uint32_t>(steps(static_cast<double>(how.seconds)));
+  look.ease = how.ease;
+}
+
+void PackGame::spinSprite(std::string_view id, float rpm, Turn how) {
+  const int found = spec_.findSprite(id);
+  if (found < 0 || looks_[static_cast<std::size_t>(found)].rpm == rpm) {
+    return;
+  }
+  Look& look = looks_[static_cast<std::size_t>(found)];
+  look.paceFrom = look.pace;
+  look.rpm = rpm;
+  look.paced = 0;
+  look.paceSteps = static_cast<std::uint32_t>(steps(static_cast<double>(how.seconds)));
+  look.paceEase = how.ease;
+}
+
+void PackGame::bobSprite(std::string_view id, float units, float hertz) {
   if (const int found = spec_.findSprite(id); found >= 0) {
-    looks_[static_cast<std::size_t>(found)].target = degrees;
+    looks_[static_cast<std::size_t>(found)].bob = units;
+    looks_[static_cast<std::size_t>(found)].bobHertz = hertz;
   }
 }
 
-void PackGame::spinSprite(std::string_view id, float rpm) {
+void PackGame::pulseSprite(std::string_view id, float share, float hertz) {
   if (const int found = spec_.findSprite(id); found >= 0) {
-    looks_[static_cast<std::size_t>(found)].rpm = rpm;
+    looks_[static_cast<std::size_t>(found)].pulse = share;
+    looks_[static_cast<std::size_t>(found)].pulseHertz = hertz;
   }
+}
+
+// Up and down between -1 and 1, so many times a second.
+float PackGame::swing(float hertz) const noexcept {
+  const double rounds = seconds() * static_cast<double>(hertz);
+  return std::sin(static_cast<float>(rounds - std::floor(rounds)) * kTurn);
+}
+
+float PackGame::spriteBob(std::size_t sprite) const noexcept {
+  return sprite < looks_.size() ? looks_[sprite].bob * swing(looks_[sprite].bobHertz) : 0.0F;
+}
+
+float PackGame::spritePulse(std::size_t sprite) const noexcept {
+  return sprite < looks_.size() ? 1.0F + looks_[sprite].pulse * swing(looks_[sprite].pulseHertz)
+                                : 1.0F;
+}
+
+void PackGame::swellSprite(std::string_view id, float size, float seconds) {
+  if (const int found = spec_.findSprite(id); found >= 0) {
+    Look& look = looks_[static_cast<std::size_t>(found)];
+    look.size = size;
+    look.swellAt = steps_ + 1;
+    look.swellSteps = static_cast<std::uint32_t>(steps(static_cast<double>(seconds)));
+  }
+}
+
+float PackGame::spriteSize(std::size_t sprite) const noexcept {
+  if (sprite >= looks_.size() || looks_[sprite].swellAt == 0) {
+    return 1.0F;
+  }
+  const Look& look = looks_[sprite];
+  const std::uint64_t age = steps_ + 1 - look.swellAt;
+  if (age >= look.swellSteps) {
+    return 1.0F;
+  }
+  // Out and back.
+  const float at = static_cast<float>(age) / static_cast<float>(look.swellSteps);
+  return 1.0F + (look.size - 1.0F) * std::sin(at * std::numbers::pi_v<float>);
 }
 
 void PackGame::showFrame(std::string_view id, int frame) {
@@ -1360,6 +1455,7 @@ void PackGame::driveRails() {
     ball.speed = std::clamp(ball.speed, -e.maxSpeed, e.maxSpeed);
     const float was = ball.along;
     ball.along += ball.speed * dt;
+    ball.reached = std::max(ball.reached, ball.along);
     // Where a ramp runs on into its wire.
     const bool runsOn = !ball.diverted && !e.join.empty();
     if (runsOn && was < e.joinAt && ball.along >= e.joinAt && !tilted_) {
@@ -1394,8 +1490,22 @@ void PackGame::driveRails() {
     ball.inside[index] = true;
     if (!back && !tilted_) {
       fire("rail:" + (runsOn ? e.join : e.id));
+    } else if (back) {
+      rolledBack(index, ball.reached / (runsOn ? e.joinAt : lengthOf(path)));
     }
   }
+}
+
+// A ball is off a ramp the way it came, having been `part` of the way up it.
+// The design says how far is worth telling, and how often (rampRollback).
+void PackGame::rolledBack(std::size_t rail, float part) {
+  const Json& told = rule("rampRollback");
+  if (tilted_ || !told.isObject() || parts_[rail].cooldown > 0 ||
+      part < static_cast<float>(told["minAlongFrac"].number(0.2))) {
+    return;
+  }
+  parts_[rail].cooldown = steps(std::clamp(told["cooldownSec"].number(0.8), 0.0, 60.0));
+  fire("back:" + spec_.elements[rail].id);
 }
 
 void PackGame::driveCaptives() {
@@ -1434,10 +1544,14 @@ void PackGame::driveCaptives() {
     part.spinSpeed = part.spinSpeed * kSpinDecay;
     if (part.spinSpeed < 2.0F) {
       part.spinSpeed = 0.0F;
+      part.climb = 0;
     }
     for (const int turns = static_cast<int>(part.spin / kTurn); part.turns < turns;) {
       ++part.turns;
-      cue("spinner", spec_.elements[i].id, parts_[i].spinSpeed * 14.0F);
+      const Presentation& look = spec_.presentation;
+      const float climbed =
+          std::min(look.spinnerHighest, look.spinnerClimb * static_cast<float>(part.climb++));
+      cue("spinner", spec_.elements[i].id, part.spinSpeed * 14.0F, std::exp2(climbed / 12.0F));
       if (!tilted_) {
         fire("spin:" + spec_.elements[i].id);
       }
@@ -1788,7 +1902,7 @@ void PackGame::driveBalls() {
         ball.inside[i] = true;
         ball.rail = static_cast<int>(i);
         ball.diverted = diverted;
-        ball.along = 0.0F;
+        ball.along = ball.reached = 0.0F;
         ball.speed = std::min(speed, e.maxSpeed);
         ball.level = 1;
         b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});

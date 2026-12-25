@@ -50,6 +50,9 @@ constexpr std::array<std::string_view, 10> kAmbient{
 // The ambient bed's colours, of the table's own.
 constexpr std::array<const char*, 4> kWavePalette{"cyan", "aqua", "uv", "magenta"};
 constexpr float kJawOpen = -42.0F;  // From shut, as the layout draws it.
+// How the toys move: presentation.toyMotion.
+constexpr PackGame::Turn kJawTurn{0.28F, Ease::OutBack};
+constexpr PackGame::Turn kDiverterTurn{0.12F, Ease::OutCubic};
 constexpr Vec2 kKickback{35.0F, 800.0F};  // The kickback_left sensor.
 // The Rising Kraken Bell-Tower. A table without it loses nothing else.
 constexpr const char* kSpire = "rising_kraken_spire";
@@ -685,7 +688,7 @@ void AbyssCarnival::openJaw(PackGame& game) {
   for (const char* id : kJaw) {
     game.setDown(id, true);
   }
-  game.turnSprite("jaw", kJawOpen);
+  game.turnSprite("jaw", kJawOpen, kJawTurn);
   flash(game, 5, 1.0);
 }
 
@@ -694,7 +697,7 @@ void AbyssCarnival::closeJaw(PackGame& game) {
   for (const char* id : kJaw) {
     game.setDown(id, false);
   }
-  game.turnSprite("jaw", 0.0F);
+  game.turnSprite("jaw", 0.0F, kJawTurn);
 }
 
 void AbyssCarnival::addPod(PackGame& game, bool surges, bool frenzy) {
@@ -1282,6 +1285,12 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
       std::ranges::rotate(tick_, tick_.end() - 1);
       std::ranges::rotate(lower_, lower_.end() - 1);
     }
+  } else if (verb == "back") {  // Down the way it came, short of the top.
+    const std::uint64_t before = game.score();
+    score(game, rule(game, "rampRollback.awardPoints", 0));
+    tell(game, "ramp_rollback", game.score() - before);
+  } else if (name == "hit:post_reef_save") {
+    score(game, rule(game, "savePostBounce.awardPoints", 0));
   } else if (verb == "rail" && id.starts_with("ramp_")) {  // Not the wire home.
     skillLive_ = skillLive_ && name == "rail:ramp_tidal_coaster";
     shot(game, id == "ramp_tidal_coaster" ? Tidal : Abyss);
@@ -1313,6 +1322,7 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     lockBall(game);
   } else if (name == "enter:hole_ticket_booth") {
     skillLive_ = false;
+    game.swellSprite("booth", 1.05F, 0.22F);
     booth(game);
   } else if (name == "enter:kickback_left") {
     if (kickbackLit_) {
@@ -1506,12 +1516,14 @@ void AbyssCarnival::step(PackGame& game) {
   game.showFrame("octopus", showdown_ || wizard_ || now < octopusUntil_ ? 1 : -1);
   const bool fast = ferrisBall_ || running(game, Frenzy);
   game.spinSprite("ferris_wheel", fast ? 9.0F : 5.0F);
+  game.spinSprite("throat", 12.0F);  // 72 degrees a second.
+  game.bobSprite("canopy", 2.0F, 0.6F);
   if (fast && game.isDown("diverter_ferris")) {
     tell(game, "diverter:open");
     game.playSound("diverter_ferris");
   }
   game.setDown("diverter_ferris", !fast);
-  game.turnSprite("diverter_ferris", fast ? 34.0F : 0.0F);
+  game.turnSprite("diverter_ferris", fast ? 34.0F : 0.0F, kDiverterTurn);
 
   const char* music = wizard_ ? "wizard" : game.multiball() ? "multiball" : "main";
   if (music_ != music) {
@@ -1794,9 +1806,12 @@ void AbyssCarnival::paint(PackGame& game) {
        : mysteryReady_ ? style(game, multi ? kFastHz : kPulseHz, "magenta", true)
                        : style(game, multi ? kFastHz : kSlowHz, "uv"));
   const int volts = voltage_ >= 5 ? 3 : voltage_ - 1;
-  const int pods = ferrisBall_              ? (addedBall_ ? 4 : 3)
-                   : running(game, Frenzy) ? frenzyPods_
-                                           : pods_;
+  const int pods =
+      ferrisBall_ ? static_cast<int>(
+                        addedBall_ ? rule(game, "multiballPacing.ferrisPodForAddABall", 4)
+                                   : rule(game, "multiballPacing.ferrisPodsForMultiball", 3))
+      : running(game, Frenzy) ? frenzyPods_
+                              : pods_;
   for (int i = 1; i <= 3; ++i) {
     const bool armed = grand_ == 2 && now < comboEnds_;
     lamp(numbered("lamp_combo_", i), armed || (now < comboEnds_ && combo_ >= i), armed,

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "core/LightShow.hpp"
 #include "core/pack/PackGame.hpp"
@@ -42,6 +43,16 @@ constexpr float kStill = 1.0e-4F;
 // lamp's own brightness, which is not linear light, half that.
 constexpr float kDeckSwing = 0.1F - kStill;
 constexpr float kLampSwing = 0.05F;
+// Of a spot of the table, as WCAG has them.
+constexpr float kLightSwing = 0.1F;
+constexpr float kRedSwing = 20.0F / 320.0F;
+// How much of a field may flash a fourth time within a second: WCAG passes a
+// quarter of it. What the other lights and the pushes add to that is not
+// counted here, so the room's light leaves them the larger part.
+constexpr float kFourths = 0.1F;
+// WCAG's field, in points of the screen.
+constexpr float kFieldWide = 341.0F;
+constexpr float kFieldHigh = 256.0F;
 
 // Steps between flashes: the engine's limit, or the table's if gentler.
 std::uint64_t apart(std::uint64_t engine, float hz) noexcept {
@@ -49,6 +60,70 @@ std::uint64_t apart(std::uint64_t engine, float hz) noexcept {
 }
 
 }  // namespace
+
+void PackLights::setSpots(std::vector<Spot> spots) {
+  if (spots.size() != FlashPlaces::kCells * FlashPlaces::kSpots) {
+    spots.clear();
+  }
+  spots_ = std::move(spots);
+  shines_.assign(spots_.size(), {});
+  spotSwings_.assign(spots_.size(), {});
+}
+
+bool PackLights::shine(const TableSpec& spec, const RoomLight& to, bool ask) {
+  const bool seen = !spots_.empty() && !reduceMotion_;
+  if (seen && to != room_) {
+    for (std::size_t i = 0; i < spots_.size(); ++i) {
+      shines_[i] = shineOf(spots_[i], to);
+    }
+  }
+  if (ask) {
+    FlashPlaces::Spots up;
+    float most = 0.0F;
+    if (!seen) {
+      if (deckSwing_.begins(to.level, kDeckSwing)) {
+        up.set();
+      }
+    } else if (to != room_) {
+      for (std::size_t i = 0; i < spots_.size(); ++i) {
+        up[i] = spotSwings_[i].light.begins(shines_[i].light, kLightSwing) ||
+                spotSwings_[i].red.begins(shines_[i].red, kRedSwing);
+      }
+      most = kFourths;
+    }
+    if (up.any()) {
+      const float wide = kFieldWide / scale_ * static_cast<float>(FlashPlaces::kColumns);
+      const float high = kFieldHigh / scale_ * static_cast<float>(FlashPlaces::kRows);
+      if (places_.fourths(up, step_, static_cast<int>(wide / spec.width),
+                          static_cast<int>(high / spec.height)) > most) {
+        return false;
+      }
+      places_.noteRoom(up, step_);
+    }
+  }
+  const auto let = [] { return true; };
+  FlashPlaces::Spots down;
+  const bool was = deckSwing_.up;
+  (void)deckSwing_.gate(to.level, kDeckSwing, let);
+  if (!seen && was && !deckSwing_.up) {
+    down.set();
+  }
+  if (seen && to != room_) {
+    for (std::size_t i = 0; i < spots_.size(); ++i) {
+      auto& [light, red] = spotSwings_[i];
+      const bool lit = light.up;
+      const bool reddened = red.up;
+      (void)light.gate(shines_[i].light, kLightSwing, let);
+      (void)red.gate(shines_[i].red, kRedSwing, let);
+      down[i] = (lit && !light.up) || (reddened && !red.up);
+    }
+  }
+  if (down.any()) {
+    places_.noteFall(down, step_);
+  }
+  room_ = to;
+  return true;
+}
 
 void PackLights::observe(const PackGame& game, PackShows* shows) {
   const TableSpec& spec = game.spec();
@@ -60,12 +135,17 @@ void PackLights::observe(const PackGame& game, PackShows* shows) {
     places_.reset();
   }
   step_ = step;
+  // First, so that what brightens with a push already finds it counted. The
+  // push itself never waits.
+  if (shows != nullptr && shows->pushFlashes() && !reduceMotion_) {
+    places_.notePush(step);
+  }
   // Up in a fifth of a second, down in half of one, and held up long enough
   // that rises in quick succession cannot make the whole deck pulse. A show's
   // own curve is followed as it is written. A rise is a flash of every place.
   const Presentation& look_ = spec.presentation;
   const float gi = shows != nullptr ? shows->gi() : -1.0F;
-  const float base = look_.gi[static_cast<std::size_t>(game.lightState())];
+  const float base = look_.light(game.lightState());
   float wanted = base >= 0.0F ? base : game.deckLight();
   // Back from a show to what the game has now, over the release time.
   const Policy& policy = look_.policy;
@@ -94,43 +174,54 @@ void PackLights::observe(const PackGame& game, PackShows* shows) {
   const float rise = reduceMotion_ && look_.fadeSeconds > 0.0F
                          ? std::min(kRise, 1.0F / (look_.fadeSeconds * 120.0F))
                          : kRise;
+  const RoomLight was = room_;
+  RoomLight next = was;
+  const std::optional<Tone> tint = shows != nullptr ? shows->tint() : std::nullopt;
+  if (tint) {
+    next.tint = *tint;
+  }
+  next.share += std::clamp((tint ? 1.0F : 0.0F) - was.share, -kFall, kRise);
   if (fresh) {
-    deck_ = wanted;
+    room_ = {.level = wanted};
     deckHeld_ = 0;
     deckRising_ = false;
     deckNextRise_ = 0;
     deckSwing_.start(wanted);
-  } else if (wanted > deck_) {
-    const float next = gi >= 0.0F && !reduceMotion_ ? wanted : std::min(wanted, deck_ + rise);
-    bool may = true;
-    if (!reduceMotion_) {
-      may = deckSwing_.gate(next, kDeckSwing, [&] {
-        // No least gap for the room: it would hold a show's own curve dark.
-        // Its count in a second is what limits it.
-        if (!places_.allows(FlashPlaces::all(), step, 0)) {
-          return false;
-        }
-        places_.note(FlashPlaces::all(), step, true);
-        return true;
-      });
-    } else if (!deckRising_) {
-      may = step >= deckNextRise_;
-      if (may) {
-        deckRising_ = true;
-        deckNextRise_ = step + apart(fx::kMinLargeFadeSteps, look_.maxLargeFlashHz);
-      }
+    for (std::size_t i = 0; i < spots_.size(); ++i) {
+      const Shine now = shineOf(spots_[i], room_);
+      spotSwings_[i].light.start(now.light);
+      spotSwings_[i].red.start(now.red);
     }
-    if (may) {
-      deck_ = next;
+  } else {
+    if (wanted > was.level) {
+      bool may = true;
+      if (reduceMotion_ && !deckRising_) {
+        may = step >= deckNextRise_;
+        if (may) {
+          deckRising_ = true;
+          deckNextRise_ = step + apart(fx::kMinLargeFadeSteps, look_.maxLargeFlashHz);
+        }
+      }
+      if (may) {
+        next.level =
+            gi >= 0.0F && !reduceMotion_ ? wanted : std::min(wanted, was.level + rise);
+      }
+    } else if (wanted < was.level && (gi >= 0.0F || step >= deckHeld_)) {
+      deckRising_ = false;
+      next.level = gi >= 0.0F && !reduceMotion_ ? wanted : std::max(wanted, was.level - kFall);
+    }
+    // No least gap for the room: it would hold a show's own curve dark. Its
+    // count in a second is what limits it.
+    if (!shine(spec, next, !reduceMotion_)) {
+      // Not yet: what of it darkens goes on, the rest stays as it was.
+      (void)shine(spec, {std::min(next.level, was.level), was.tint, std::min(next.share, was.share)},
+                  false);
+    }
+    if (room_.level > was.level) {
       deckHeld_ = gi >= 0.0F ? 0 : step + fx::kMinLargeFadeSteps;
     }
-  } else if (wanted < deck_ && (gi >= 0.0F || step >= deckHeld_)) {
-    deckRising_ = false;
-    deck_ = gi >= 0.0F && !reduceMotion_ ? wanted : std::max(wanted, deck_ - kFall);
-    if (!reduceMotion_) {
-      (void)deckSwing_.gate(deck_, kDeckSwing, [] { return true; });  // Down: always let.
-    }
   }
+  places_.roomRises(!fresh && (room_.level > was.level || room_.share > was.share));
   const bool soft = reduceMotion_;
   const std::uint64_t gap = soft ? fx::kMinLargeFadeSteps : fx::kMinHitSteps;
   for (std::size_t i = 0; i < lamps_.size(); ++i) {
@@ -246,17 +337,42 @@ void PackLights::observe(const PackGame& game, PackShows* shows) {
       lamp.swing.start(lamp.signal);
     }
   }
-  limit(game);
+  FlashPlaces::Coming ahead;
   if (shows != nullptr && !reduceMotion_) {
-    shows->limitFlashes(places_, step, apart(0, look_.maxLargeFlashHz));
+    ahead = coming(*shows);
   }
+  limit(game, ahead);
+  if (shows != nullptr && !reduceMotion_) {
+    shows->limitFlashes(places_, step, apart(0, look_.maxLargeFlashHz), ahead);
+  }
+}
+
+// What the shows under way will do to the whole table within the next second.
+FlashPlaces::Coming PackLights::coming(const PackShows& shows) const noexcept {
+  constexpr std::uint64_t kStride = 3;
+  FlashPlaces::Coming out;
+  Swing swing = deckSwing_;
+  std::uint64_t push = shows.nextPush(0);
+  for (std::uint64_t k = kStride; k < FlashPlaces::kSecond && out.count < out.after.size();
+       k += kStride) {
+    for (; push != 0 && push <= k; push = shows.nextPush(push)) {
+      out.add(push);
+    }
+    if (const float level = shows.giAhead(k); level >= 0.0F) {
+      (void)swing.gate(level, kDeckSwing, [&] {
+        out.add(k);
+        return true;
+      });
+    }
+  }
+  return out;
 }
 
 // A flasher, or a lamp that is a flash of the table by itself, brightens only
 // where its places allow. Any other lamp a show has had is let begin a rise no
 // oftener than it may blink, and many together, covering enough of the table,
 // are held to their places too (with reduce motion, to one large flash).
-void PackLights::limit(const PackGame& game) {
+void PackLights::limit(const PackGame& game, const FlashPlaces::Coming& coming) {
   const TableSpec& spec = game.spec();
   const std::uint64_t step = step_;
   const bool soft = reduceMotion_;
@@ -283,7 +399,7 @@ void PackLights::limit(const PackGame& game) {
             flasher ? FlashPlaces::round(middle, reach, spec.width, spec.height)
                     : FlashPlaces::box(middle, {drawn.w * 0.5F, drawn.h * 0.5F}, spec.width,
                                        spec.height);
-        if (!places_.allows(at, step, large ? apart(0, own.maxLargeFlashHz) : 0)) {
+        if (!places_.allows(at, step, large ? apart(0, own.maxLargeFlashHz) : 0, coming)) {
           return false;
         }
         places_.note(at, step, large);

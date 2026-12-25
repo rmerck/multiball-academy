@@ -133,6 +133,10 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
         # The footer's keys, for several tables and for one.
         out["t"][0][-2] = e["desktopKeysBarMultiTable"]
         out["one"] = e["desktopKeysBarSingleTable"]
+    if e.get("textTemplate") == "{touchFooterByTableCount}":
+        # The same line where there are no keys.
+        out["t"][0][-2] = e["touchFooterPlural"]
+        out["one"] = e["touchFooterSingle"]
     if "textLine2FromPauseSingle" in e:
         # The second line of How to Play's keys: several tables, then from the
         # pause with one table and with several.

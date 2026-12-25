@@ -163,6 +163,9 @@ void decodeDeck(const AssetLoader& assets, const std::string& folder, const pack
   if (!mask) {
     lit.reset();
   }
+  if (background && lit) {
+    out.spots = deck::spotsOf(*background, *lit, spec);
+  }
   out.uploads.add(out.textures[spec.background], std::move(background));
   out.uploads.add(out.textures[spec.backgroundLit], std::move(lit));
   for (std::size_t i = 0; i < maps.size(); ++i) {

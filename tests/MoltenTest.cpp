@@ -193,6 +193,20 @@ void everydayPoints() {
   CHECK(!ramp.said("rail:rail_caramel_cross"));  // The game's to say, at its end.
 }
 
+// A ramp rolled back down and the save post pay a little, and heat the magma.
+void smallAwards() {
+  Molten t;
+  CHECK(t.tell("back:ramp_cauldron_jump") == 50'000);
+  CHECK(t.said("ramp_rollback"));
+  CHECK(t.tell("hit:post_magma_save") == 25'000);
+  // Four and three of the hundred; the first step is at 25.
+  CHECK(!t.saw("thermometer_step"));
+  t.times("back:ramp_cauldron_jump", 4);
+  CHECK(!t.saw("thermometer_step"));  // 23.
+  t.tell("hit:post_magma_save");
+  CHECK(t.value("thermometer_step", "thermo") == 25);  // 26: past the first step.
+}
+
 void batches() {
   Molten t;
   t.tell("rail:ramp_licorice_spiral");
@@ -633,7 +647,7 @@ void skillShots() {
   CHECK(held(24) == 3);  // 0.7 s.
   CHECK(held(36) == 4);  // 1.0 s.
 
-  // A full plunge, up the jump off the middle right flipper within 5 s.
+  // A full plunge, up the jump within 5 s.
   Molten snap;
   plunge(snap, 0.9);
   CHECK(snap.on("lamp_mid_right_lit"));
@@ -661,12 +675,13 @@ void skillShots() {
   CHECK(!half.on("lamp_mid_right_lit"));
   half.tell("rail:ramp_licorice_spiral");
   CHECK(!half.said("skill_shot:forge_snap"));
-  Molten other;
+  Molten other;  // Off any flipper, and off as many as it takes.
   plunge(other, 0.9);
   other.tell("touch:flip_left");
   other.tell("touch:flip_mid_right");
+  other.tell("touch:flip_left");
   other.tell("rail:ramp_cauldron_jump");
-  CHECK(!other.said("skill_shot:forge_snap"));
+  CHECK(other.said("skill_shot:forge_snap"));
 
   // The whole way through the game: the draw, the release and the sensors.
   for (const int steps : {48, 108}) {
@@ -685,9 +700,9 @@ void skillShots() {
     pull.plunger = true;
     run(pull, steps);
     run({}, 360);
-    // The sweep starts low: a low hold pays, and a full one crosses the low
-    // sensor too.
-    CHECK(seen.contains("skill_shot:sweet_spot"));
+    // The sweep starts low: a low hold pays. A full one does not, though it
+    // crosses the low sensor, as every launch does.
+    CHECK(seen.contains("skill_shot:sweet_spot") == (steps == 48));
   }
 }
 
@@ -1314,6 +1329,7 @@ void playedAndSaved() {
 }  // namespace
 
 void testMolten() {
+  smallAwards();
   builtTable();
   statusStyle();
   statusFades();

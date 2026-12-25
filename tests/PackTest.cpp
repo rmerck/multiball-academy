@@ -1350,6 +1350,33 @@ struct Scripted {
   std::unique_ptr<pack::TableScript> script;
 };
 
+// A ramp rolled back down and the reef post pay a little.
+void packCheckAbyssSmallAwards() {
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+  std::string error;
+  auto spec = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return;
+  }
+  spec->script.clear();
+  pack::PackGame game(std::move(*spec));
+  const auto script = pack::makeScript("abyss_carnival");
+  const auto tell = [&](std::string_view event) {
+    const std::uint64_t before = game.score();
+    script->event(game, event);
+    script->step(game);
+    return game.score() - before;
+  };
+  tell("start");
+  tell("ball");
+  CHECK(tell("back:ramp_tidal_coaster") == 40'000);
+  CHECK(std::ranges::any_of(game.moments(), [](const pack::Moment& m) {
+    return m.name == "ramp_rollback" && m.points == 40'000;
+  }));
+  CHECK(tell("hit:post_reef_save") == 25'000);
+}
+
 // What the board reads between callouts: the script's state and the values its
 // words ask for.
 void packCheckAbyssStatus() {
@@ -1720,7 +1747,9 @@ void packCheckAbyssArrowCollar() {
 // A ball falling anywhere across the opening under the flippers is noticed at
 // once, on every table (the sensor spans the whole opening).
 // ui.json hudBehavior.scoreCountUp: the time and the swell by how far behind
-// the number shown is, from that number, and at once when the ball's count ends.
+// the number shown is, from that number, which changes five times a second at
+// the most and goes all the way when little is left; and at once when the
+// ball's count ends.
 void packCheckScoreCountUp() {
   std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/interface/ui.json");
   const std::string ui{std::istreambuf_iterator<char>(file), {}};
@@ -1730,6 +1759,7 @@ void packCheckScoreCountUp() {
     return;
   }
   const pack::CountUp& how = design->countUp;
+  CHECK(how.every == 0.2F && how.snap == 50'000.0);
   constexpr double kFrame = 1.0 / 60.0;
   const std::array<std::pair<std::uint64_t, int>, 3> sizes{
       {{99'999, 11}, {999'999, 21}, {5'000'000, 32}}};
@@ -1738,16 +1768,26 @@ void packCheckScoreCountUp() {
     const auto [points, frames] = sizes[i];
     pack::ScoreRoll roll;
     roll.advance(points, kFrame, false, false, how);
-    CHECK(roll.shown() > 0 && roll.shown() < points);
+    CHECK(roll.shown() > 0 && roll.shown() <= points);
     CHECK(roll.scale() > 1.0F && roll.scale() <= peaks[i]);
     CHECK(roll.scale() > peaks[i] - (peaks[i] - 1.0F) * 0.4F);
     int taken = 1;
-    while (roll.shown() != points && taken < 100) {
+    int changes = 1;
+    int still = 0;  // Frames since the last change.
+    while ((roll.shown() != points || roll.scale() > 1.0F) && taken < 100) {
+      const std::uint64_t was = roll.shown();
       roll.advance(points, kFrame, false, false, how);
       ++taken;
+      ++still;
+      if (roll.shown() != was) {
+        CHECK(roll.shown() > was && still >= 12);
+        still = 0;
+        ++changes;
+      }
     }
     CHECK(taken <= frames && taken >= frames - 4);
-    CHECK(roll.scale() == 1.0F);
+    CHECK(changes == static_cast<int>(i) + 1);
+    CHECK(roll.shown() == points && roll.scale() == 1.0F);
   }
   // A second award counts on from the number shown.
   pack::ScoreRoll roll;
@@ -2489,7 +2529,7 @@ void packCheckAbyssOldSaveDeclined() {
   run(second, 0.5);
 }
 
-// The Maw starts open; two targets open lock 2 and three the multiball.
+// The Maw starts open; one target opens lock 2 and two the multiball.
 void packCheckAbyssJawPacing() {
   // In a real game too, from the first step.
   pack::PackGame live(EndOfBall::shipped());
@@ -2510,18 +2550,13 @@ void packCheckAbyssJawPacing() {
   CHECK(down() == 0);
   game.setDown("drop_jaw_j", true);
   tell("hit:drop_jaw_j");
+  CHECK(down() == 3);
+  tell("enter:hole_maw_lock");
+  game.setDown("drop_jaw_j", true);
+  tell("hit:drop_jaw_j");
   CHECK(down() == 1);
   game.setDown("drop_jaw_a", true);
   tell("hit:drop_jaw_a");
-  CHECK(down() == 3);
-  tell("enter:hole_maw_lock");
-  for (const char* id : {"drop_jaw_j", "drop_jaw_a"}) {
-    game.setDown(id, true);
-    tell((std::string("hit:") + id).c_str());
-  }
-  CHECK(down() == 2);
-  game.setDown("drop_jaw_w", true);
-  tell("hit:drop_jaw_w");
   CHECK(down() == 3);
   tell("enter:hole_maw_lock");
   CHECK(game.multiball());
@@ -3611,7 +3646,7 @@ void packCheckShowLightAndTrail() {
   game.step({});
   lights.observe(game);
   CHECK(lights.deck() == 0.5F);
-  CHECK(game.lightState() == pack::LightState::Play);
+  CHECK(game.lightState() == pack::LightState::Waiting);  // For the launch; lit as play is.
   game.startMultiball(2, "x");
   CHECK(!game.moments().empty() && game.moments().back().name == "multiball_start:x");
   CHECK(game.lightState() == pack::LightState::Multiball);
@@ -4255,10 +4290,18 @@ void packCheckFlashPlaces() {
   CHECK(!places.allows(top, 119, 0));
   CHECK(!places.allows(FlashPlaces::all(), 119, 0));
   CHECK(places.allows(bottom, 119, 0));
-  CHECK(places.allows(top, 120, 0));
+  CHECK(!places.allows(top, FlashPlaces::kSecond - 1, 0));
+  CHECK(places.allows(top, FlashPlaces::kSecond, 0));
   places.note(bottom, 200, true);
   CHECK(!places.allows(bottom, 249, 50) || places.allows(bottom, 250, 50));
   CHECK(!places.allows(bottom, 249, 50));
+  // A push is a flash of every place, also beside a light of the same step.
+  places.reset();
+  places.notePush(300);
+  places.note(top, 300, false);
+  places.note(top, 320, false);
+  CHECK(!places.allows(top, 340, 0));
+  CHECK(places.allows(bottom, 340, 0));
 
   // Whatever is asked, no place passes three in any second.
   {
@@ -4397,6 +4440,10 @@ void packCheckBoardScenes() {
   CHECK(pack::jewelsAt(JewelPattern::Chase, 0.0, 0, false)[0].frame == 1);
   CHECK(pack::jewelsAt(JewelPattern::Chase, 0.25, 0, false)[0].frame == 2);
   CHECK(pack::jewelsAt(JewelPattern::Chase, 0.25, 0, true)[0].frame == 1);
+  // At the pace the table asks for.
+  constexpr pack::Policy::JewelRates kSlow{2.4, 1.2, 2.8, 1.4};
+  CHECK(pack::jewelsAt(JewelPattern::Chase, 0.25, 0, false, kSlow)[0].frame == 1);
+  CHECK(pack::jewelsAt(JewelPattern::Chase, 0.45, 0, false, kSlow)[0].frame == 2);
   CHECK(pack::jewelsAt(JewelPattern::Burst, 0.01, 0, false)[2].frame > 0);
   CHECK(pack::jewelsAt(JewelPattern::Burst, 0.01, 0, false)[0].frame == 0);
   CHECK(lit(pack::jewelsAt(JewelPattern::Strobe, 0.0, 0, false)) == 3);
@@ -4750,7 +4797,7 @@ void packCheckDesignRules() {
   CHECK(weights[2].wideFill == 0.86F && weights[2].smallFill == 0.80F);
   CHECK(weights[2].frame == 2.6F && weights[2].peak == 1.2F);
   const pack::PackGame abyss(std::move(*shipped));
-  CHECK(abyss.rule("multiballPacing.ferrisPodsForMultiball").number() == 3.0);
+  CHECK(abyss.rule("multiballPacing.ferrisPodsForMultiball").number() == 2.0);
   CHECK(abyss.rule("multiballLampFocus.nonTargetDotScale").number() == 0.65);
   CHECK(abyss.rule("skillShot.tiers.soft.points").number() == 500000.0);
 }
@@ -5087,6 +5134,343 @@ void packCheckFlashLimits() {
   CHECK(lights.deck() == 1.0F);
 }
 
+// What is to come of a show's own keeps its place: a flasher that blinks five
+// times a second leaves the room's light its burst, and a push.
+void packCheckFlashesToCome() {
+  constexpr std::string_view kBeside = R"(
+{"id": "blink", "trigger": "x", "seconds": 4, "priority": 5,
+ "tracks": [{"lamps": ["flasher_a"], "order": "simultaneous", "t": 0, "hold": 0.1, "fadeOut": 0,
+             "repeats": 20, "repeatInterval": 0.2}]},
+{"id": "burst", "trigger": "y", "seconds": 2, "priority": 6,
+ "tracks": [{"gi": [[0, 0.8], [0.3, 0.2], [0.6, 0.2], [0.61, 1], [2, 1]]},
+            {"shake": {"units": 2, "seconds": 0.2}, "t": 0.2},
+            {"shake": {"units": 6, "seconds": 0.2}, "t": 0.9}]})";
+  const pack::TableSpec spec = limiterSpec(kBeside, R"("showPolicy": {
+    "globalPhotosensitivityGuard": {"includesCameraShakeInFlashBudget": true,
+                                    "cameraShakeFlashThresholdUnits": 3},
+    "channels": {"fx": {"cameraShake": {"waveform": "single_recoil_kick",
+                                        "maxAmplitudeUnits": 6}}}},)");
+  const auto dome = static_cast<std::size_t>(spec.findLamp("flasher_a"));
+  for (const bool burst : {false, true}) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    pack::PackLights lights;
+    Rises flasher;
+    for (int i = 0; i < 240; ++i) {
+      game.step({});
+      if (i == 1) {
+        game.raiseMoment("x");
+        if (burst) {
+          game.raiseMoment("y");
+        }
+      }
+      shows.observe(game);
+      lights.observe(game, &shows);
+      flasher.see(i, lights.look(dome).level);
+      if (burst && i == 1) {
+        CHECK(std::abs(shows.giAhead(0) - 0.8F) < 0.001F);
+        CHECK(std::abs(shows.giAhead(48) - 0.2F) < 0.001F);
+        CHECK(shows.giAhead(74) == 1.0F);
+        CHECK(shows.giAhead(240) < 0.0F);  // Over by then.
+        CHECK(shows.nextPush(0) == 108);   // The small one is no flash.
+        CHECK(shows.nextPush(108) == 0);
+      }
+      if (burst && i >= 1 + 74 && i < 1 + 108) {
+        CHECK(lights.deck() == 1.0F);  // On time, and in full.
+      }
+    }
+    // It blinks on as often as the rest leaves it.
+    CHECK(burst ? flasher.count >= 3 : flasher.inASecond() == 3);
+    CHECK(shows.nextPush(0) == 0);
+  }
+}
+
+// The room's light flashes where its change is seen: on a picture it hardly
+// changes it goes as the show says, on one it does three times a second at
+// most, and a colour alone is a change.
+void packCheckRoomSpots() {
+  using pack::FlashPlaces;
+  constexpr std::string_view kRoom = R"(
+{"id": "level", "trigger": "level", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"gi": [[0, 0.2], [0.02, 1], [0.05, 1], [0.07, 0.2]]}]},
+{"id": "hue", "trigger": "hue", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"gi": [[0, 1, [0, 0, 60]], [0.045, 1, [0, 0, 60]], [0.05, 1, [0, 245, 255]],
+                    [0.095, 1, [0, 245, 255]]]}]})";
+  const pack::Spot wood{{0.2F, 0.2F, 0.2F}, {0.5F, 0.5F, 0.5F}, 1.0F};
+  const pack::Spot night{{0.02F, 0.02F, 0.04F}, {0.04F, 0.04F, 0.08F}, 0.1F};
+  constexpr std::size_t kSpots = FlashPlaces::kCells * FlashPlaces::kSpots;
+  const pack::TableSpec spec = limiterSpec(kRoom);
+  for (const char* moment : {"level", "hue"}) {
+    for (const bool seen : {true, false}) {
+      const pack::Spot spot = seen ? wood : night;
+      pack::PackGame game(spec);
+      pack::PackShows shows;
+      pack::PackLights lights;
+      lights.setSpots(std::vector<pack::Spot>(kSpots, spot));
+      Flashes light{.by = 0.1F};
+      bool asSaid = true;
+      for (int i = 0; i < 960; ++i) {
+        game.step({});
+        if (i == 1) {
+          game.raiseMoment(moment);
+        }
+        shows.observe(game);
+        lights.observe(game, &shows);
+        light.see(i, pack::shineOf(spot, lights.room()).light);
+        asSaid = asSaid && (i < 1 || std::abs(lights.deck() - shows.gi()) < 0.001F);
+      }
+      CHECK(inASecond({&light}) == (seen ? 3 : 0));
+      CHECK(asSaid == (std::string_view(moment) == "hue" || !seen));
+    }
+  }
+  // The red of a saturated one counts by itself, white's does not.
+  CHECK(pack::shineOf({{}, {1.0F, 0.0F, 0.0F}, 1.0F}, {.level = 1.0F}).red > 0.99F);
+  CHECK(pack::shineOf({{}, {1.0F, 1.0F, 1.0F}, 1.0F}, {.level = 1.0F}).red == 0.0F);
+  CHECK(pack::shineOf({{}, {1.0F, 1.0F, 1.0F}, 1.0F}, {.level = 1.0F}).light > 0.99F);
+
+  // How much of the worst field would flash a fourth time.
+  FlashPlaces places;
+  FlashPlaces::Spots corner;  // Half the spots of the first two places.
+  for (std::size_t i = 0; i < 2 * FlashPlaces::kSpots; i += 2) {
+    corner.set(i);
+  }
+  FlashPlaces::Spots all;
+  all.set();
+  for (const std::uint64_t step : {0U, 10U, 20U}) {
+    CHECK(places.fourths(corner, step, 4, 4) == 0.0F);
+    places.noteRoom(corner, step);
+    places.noteRoom(corner, step);  // The same step is one flash.
+  }
+  CHECK(places.fourths(all, 30, 2, 1) == 0.5F);
+  CHECK(places.fourths(all, 30, 4, 4) == 8.0F / 128.0F);
+  CHECK(places.fourths(corner, 30, 4, 4) == 8.0F / 128.0F);
+  CHECK(places.fourths(~corner, 30, 4, 4) == 0.0F);
+  CHECK(places.fourths(all, FlashPlaces::kSecond, 4, 4) == 0.0F);
+
+  // What went over just before counts with it: a colour that wanders over the
+  // table lights a few more spots at each step, and none of these may be let
+  // through as if it were the only one.
+  FlashPlaces wandering;
+  for (const std::uint64_t step : {0U, 10U, 20U}) {
+    wandering.noteRoom(all, step);
+  }
+  const FlashPlaces::Spots next = corner << 1;  // The other half of the same two places.
+  CHECK(wandering.fourths(corner, 30, 4, 4) == 8.0F / 128.0F);
+  wandering.noteRoom(corner, 30);
+  CHECK(wandering.fourths(next, 40, 4, 4) == 16.0F / 128.0F);
+  CHECK(wandering.fourths(corner, 30, 4, 4) == 0.0F);  // It adds none.
+
+  // A light that was on for long and goes out just before three quick flashes:
+  // its rise is more than a second ago, its fall is not, and seven changes
+  // within a second are more than three flashes.
+  FlashPlaces lasting;
+  lasting.noteRoom(all, 0);
+  lasting.noteFall(all, 100);
+  for (const std::uint64_t step : {106U, 118U}) {
+    lasting.noteRoom(all, step);
+    lasting.noteFall(all, step + 6);
+  }
+  CHECK(lasting.fourths(all, FlashPlaces::kSecond + 1, 4, 4) == 1.0F);
+  CHECK(lasting.fourths(all, 100 + FlashPlaces::kSecondOfFalls - 1, 4, 4) == 1.0F);
+  CHECK(lasting.fourths(all, 100 + FlashPlaces::kSecondOfFalls, 4, 4) == 0.0F);
+}
+
+// What a table's rules make of its toys and of the balls' trails.
+void packCheckToysAndTrails() {
+  const pack::TableSpec spec = showSpec("", R"("presentation": {
+    "ballTrail": {"normalColor": "cyan", "normalSamples": 4, "normalAlpha": 0.4,
+                  "stages": [{"color": "gold", "lengthSamples": 2, "alpha": 0.9},
+                             {"color": "cyan", "lengthSamples": 6}]}},
+  )");
+  CHECK(spec.presentation.trail.stages.size() == 2);
+  CHECK(spec.presentation.trail.stages.at(1).alpha == 0.4F);  // As the table's own.
+  const auto toy = static_cast<std::size_t>(spec.findSprite("flash"));
+  pack::PackGame game(spec);
+  const auto steps = [&game](int count) {
+    for (int i = 0; i < count; ++i) {
+      game.step({});
+    }
+  };
+  steps(1);
+
+  // Turned along a curve, it arrives when it should and stays.
+  const auto degrees = [&] {
+    return game.sprite(toy).pose.angle * 180.0F / std::numbers::pi_v<float>;
+  };
+  game.turnSprite("flash", 40.0F, {.seconds = 0.25F, .ease = pack::Ease::OutQuad});
+  steps(15);
+  CHECK(degrees() > 25.0F && degrees() < 35.0F);  // Three quarters of the way by half time.
+  steps(15);
+  CHECK(std::abs(degrees() - 40.0F) < 0.01F);
+  steps(30);
+  CHECK(std::abs(degrees() - 40.0F) < 0.01F);
+
+  // Bobbing goes both ways and no farther; swelling comes back.
+  game.bobSprite("flash", 2.0F, 0.5F);
+  float least = 0.0F;
+  float most = 0.0F;
+  for (int i = 0; i < 240; ++i) {
+    steps(1);
+    least = std::min(least, game.spriteBob(toy));
+    most = std::max(most, game.spriteBob(toy));
+  }
+  CHECK(std::abs(most - 2.0F) < 0.01F && std::abs(least + 2.0F) < 0.01F);
+  CHECK(game.spriteSize(toy) == 1.0F);
+  game.swellSprite("flash", 1.05F, 0.2F);
+  float largest = 0.0F;
+  for (int i = 0; i < 24; ++i) {
+    steps(1);
+    largest = std::max(largest, game.spriteSize(toy));
+  }
+  CHECK(std::abs(largest - 1.05F) < 0.001F && game.spriteSize(toy) == 1.0F);
+  // Pulsing goes both ways too, and by its share.
+  game.pulseSprite("flash", 0.05F, 1.0F);
+  float smallest = 1.0F;
+  largest = 1.0F;
+  for (int i = 0; i < 120; ++i) {
+    steps(1);
+    smallest = std::min(smallest, game.spritePulse(toy));
+    largest = std::max(largest, game.spritePulse(toy));
+  }
+  CHECK(std::abs(largest - 1.05F) < 0.001F && std::abs(smallest - 0.95F) < 0.001F);
+
+  // Spinning takes up its pace over the time given, from the one it has.
+  game.spinSprite("flash", 20.0F);
+  steps(1);
+  CHECK(game.spriteRpm(toy) == 20.0F);
+  game.spinSprite("flash", 60.0F, {.seconds = 0.5F, .ease = pack::Ease::Linear});
+  steps(30);
+  CHECK(std::abs(game.spriteRpm(toy) - 40.0F) < 0.01F);
+  game.spinSprite("flash", 60.0F, {.seconds = 0.5F, .ease = pack::Ease::Linear});
+  steps(30);  // Asked for again it goes on, and does not start anew.
+  CHECK(std::abs(game.spriteRpm(toy) - 60.0F) < 0.01F);
+
+  // The trail is the stage's, or the table's own without one.
+  const auto dots = [&game](int stage) {
+    pack::PackTrail trail;
+    game.setTrailStage(stage);
+    game.placeBall(0, {300.0F, 700.0F}, {0.0F, -900.0F});
+    for (int i = 0; i < 20; ++i) {
+      game.step({});
+      trail.observe(game);
+    }
+    return trail.dots().size();
+  };
+  CHECK(dots(0) == 2);
+  CHECK(dots(1) == 6);
+  CHECK(dots(-1) == 4);
+  CHECK(dots(7) == 4);  // No such stage.
+}
+
+// A ball that came part of the way up a ramp and went back down is told to the
+// rules where the design asks for it: from how far on, and how often.
+void packCheckRollBacks() {
+  const auto table = [](std::string_view design) {
+    constexpr std::string_view kRules = "\"rules\": [";
+    std::string text(kMechTable);
+    text.replace(text.find(kRules), kRules.size(),
+                 std::string(design) + R"("rules": [{"on": "back:ramp", "do": [{"score": 1000}]},)");
+    std::string error;
+    auto spec = pack::loadTable(text, error);
+    CHECK(error.empty());
+    return spec ? std::move(*spec) : pack::TableSpec{};
+  };
+  // What a ball sent up the ramp so fast scores before it is back.
+  const auto ride = [](pack::PackGame& game, float speed) {
+    const std::uint64_t before = game.score();
+    game.placeBall(0, {100, 625}, {0, -speed});
+    run(game, 1.5);
+    return game.score() - before;
+  };
+  pack::PackGame game(
+      table(R"("designRules": {"rampRollback": {"minAlongFrac": 0.2, "cooldownSec": 2}},)"));
+  CHECK(ride(game, 350) == 0);  // A tenth of the way.
+  CHECK(ride(game, 550) == 1000);
+  CHECK(ride(game, 550) == 0);  // Too soon after the last.
+  CHECK(ride(game, 550) == 1000);
+  CHECK(ride(game, 900) == 100);  // Over the top.
+  pack::PackGame silent(table(""));
+  CHECK(ride(silent, 550) == 0);
+}
+
+// The show for quiet play comes with a ball in play once nothing that matters
+// has begun for a while, and again and again; what matters ends it. With reduce
+// motion its light goes less far and the flashers stay out of it.
+void packCheckQuietShow() {
+  std::string text = showTable(R"(
+{"id": "calm", "trigger": "calm", "seconds": 1, "priority": 1,
+ "tracks": [{"gi": [[0, 0.4], [0.5, 0.8], [1, 0.4]]},
+            {"flashers": ["flasher_top"], "t": 0.4, "hold": 0.3}]},
+{"id": "small", "trigger": "small", "seconds": 0.2, "priority": 2,
+ "tracks": [{"lamps": "all", "keys": [[0, 1]]}]},
+{"id": "big", "trigger": "big", "seconds": 0.2, "priority": 3,
+ "tracks": [{"lamps": "all", "keys": [[0, 1]]}]})",
+                               R"("designRules": {"ambientPlayShow": {"showId": "calm",
+    "idleTriggerAfterSec": 1, "idleResetOnShowPriorityAtLeast": 3, "minRepeatIntervalSec": 2,
+    "cancelsOnShowPriorityAtLeast": 3, "reduceMotionEnabled": true,
+    "reduceMotion": {"giPeak": 0.6, "flashers": false}}},)");
+  constexpr std::string_view kLamps = "\"lamps\": [\n";
+  text.replace(text.find(kLamps), kLamps.size(),
+               R"("lamps": [{"id": "flasher_top", "image": "a.png", "x": 60, "y": 0, "w": 20, "h": 20},)");
+  std::string error;
+  const auto spec = pack::loadTable(text, error);
+  CHECK(spec.has_value() && error.empty());
+  if (!spec) {
+    return;
+  }
+  struct Seen {
+    std::vector<int> begins;
+    float most = 0.0F;
+    bool flashed = false;
+    int withBig = 0;
+  };
+  // Seven seconds of a ball in play, or waiting; `at`: what is told, and when.
+  const auto play = [&spec](std::map<int, const char*> at, bool inPlay = true, bool still = false) {
+    pack::PackGame game(*spec);
+    pack::PackShows shows;
+    shows.setReduceMotion(still);
+    Seen seen;
+    bool was = false;
+    for (int i = 1; i <= 840; ++i) {
+      if (inPlay) {
+        game.placeBall(0, {300, 900}, {});
+      }
+      game.step({});
+      if (const auto it = at.find(i); it != at.end()) {
+        game.raiseMoment(it->second, 0);
+      }
+      shows.observe(game);
+      const bool is = shows.playing("calm");
+      if (is && !was) {
+        seen.begins.push_back(i);
+      }
+      was = is;
+      seen.withBig += is && shows.playing("big") ? 1 : 0;
+      seen.most = std::max(seen.most, shows.gi());
+      seen.flashed = seen.flashed || (!shows.lamps().empty() && shows.lamps()[0].on &&
+                                      shows.playing("calm") && at.empty());
+    }
+    return seen;
+  };
+  const auto near = [](int step, double seconds) {
+    return std::abs(step - static_cast<int>(seconds * 120.0)) <= 2;
+  };
+  const Seen calm = play({});
+  CHECK(calm.begins.size() == 4 && near(calm.begins[0], 1.0) && near(calm.begins[1], 3.0) &&
+        near(calm.begins[2], 5.0));
+  CHECK(std::abs(calm.most - 0.8F) < 0.01F && calm.flashed);
+  CHECK(play({}, false).begins.empty());  // Not for a ball on the plunger.
+  const Seen small = play({{60, "small"}});
+  CHECK(!small.begins.empty() && near(small.begins[0], 1.0));
+  const Seen big = play({{60, "big"}, {240, "big"}});
+  // Waited for, then ended by the second and back a second after it at the
+  // soonest, two after its own last.
+  CHECK(big.begins.size() >= 2 && near(big.begins[0], 1.5) && near(big.begins[1], 3.5));
+  CHECK(big.withBig == 0);
+  const Seen still = play({}, true, true);
+  CHECK(still.begins.size() == 4 && std::abs(still.most - 0.6F) < 0.01F && !still.flashed);
+}
+
 // A tilt forfeits the ball's bonus: nothing is added and nothing is said.
 void packCheckTiltForfeitsBonus() {
   for (const bool tilted : {false, true}) {
@@ -5151,6 +5535,7 @@ void testPack() {
   packCheckSpireTimeAndMultiball();
   packCheckSpireSaved();
   packCheckAbyssStatus();
+  packCheckAbyssSmallAwards();
   packCheckAbyssCombos();
   packCheckAbyssVoltageAndSkill();
   packCheckAbyssTicketsAndMystery();
@@ -5208,6 +5593,11 @@ void testPack() {
   packCheckShowToyTurns();
   packCheckLedBallEnd();
   packCheckFlashLimits();
+  packCheckFlashesToCome();
+  packCheckRoomSpots();
+  packCheckToysAndTrails();
+  packCheckRollBacks();
+  packCheckQuietShow();
   packCheckArrowHalo();
   packCheckTiltForfeitsBonus();
   packCheckShippedTables();
