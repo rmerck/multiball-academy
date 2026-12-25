@@ -1293,7 +1293,8 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
       if (kickback_) {
         kickback_ = false;
         kickedAt_ = game.seconds();
-        game.kickBalls(kKickbackAt, 26.0F, {0.0F, -kKickbackSpeed});
+        game.kickBalls(kKickbackAt, 26.0F,
+                       {0.0F, -game.kickSpeed(kKickback, kKickbackSpeed)});
         game.showFrame(kKickback, 5);
       } else {
         game.muteEvent();  // Its sound and show are for a save.

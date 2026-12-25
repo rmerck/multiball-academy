@@ -43,6 +43,22 @@ PLUNGER_SPEED = 1750.0
 # quick tap rolls back; the others' only just leave it.
 PLUNGER_TAP = {"abyss_carnival": 1100.0, "molten_sugar_kingdom": 910.0,
                "neon_monster_jam": 630.0}
+
+
+def launch_speeds(layout):
+    """The plunger's speeds: the layout's own, or the ones above."""
+    says = layout["plunger"].get("launchSpeedUnitsPerSec", {})
+    tap = says.get("min", PLUNGER_TAP.get(layout["tableId"]))
+    return {"maxSpeed": says.get("max", PLUNGER_SPEED),
+            **({"minSpeed": tap} if tap is not None else {})}
+
+
+def flipper_speeds(flipper):
+    """How fast a flipper swings, by the strength of the press."""
+    says = flipper.get("angularSpeedRadPerSec", {})
+    names = {"min": "upSpeedMin", "max": "upSpeedMax", "curveExponent": "upSpeedExponent",
+             "return": "returnSpeed"}
+    return {names[key]: says[key] for key in names if key in says}
 # Sides of the polygon that stands for a round opening.
 OPENING_SIDES = 16
 # Tables with rules written in code, by the script's name. The loader refuses a
@@ -230,6 +246,19 @@ class Builder:
                            "x": round(centre[0] - w / 2, 2), "y": round(centre[1] - h / 2, 2),
                            "w": round(w, 2), "h": round(h, 2), **more})
 
+    def save_post(self, post):
+        """How a save post throws the ball back: the layout's numbers, or the
+        ones the designs share where the layout has none."""
+        shared = {}
+        design = getattr(self, "design", None)  # A test builds without one.
+        feel = design.parent / "gameplay_feel.json" if design else None
+        if feel and feel.is_file():
+            kicks = json.loads(feel.read_text()).get("tableKicksAndLaunchers", {})
+            shared = kicks.get(self.layout["tableId"], {}).get("savePosts", {}).get(post["id"], {})
+        says = {**shared, **post}
+        return {"restitution": says.get("restitution", 0.55),
+                **({"minRebound": says["minReboundSpeed"]} if "minReboundSpeed" in says else {})}
+
     # ------------------------------------------------------------ the table
     def build(self):
         d = self.layout
@@ -266,9 +295,7 @@ class Builder:
             "ballDiameter": d["units"]["ballDiameter"], "balls": 3,
             "ballSaveSeconds": d.get("rules", {}).get("ballSaveStartSec", 12),
             "plunger": {"ball": [plunger["laneCenterX"], plunger["restTopY"] - ball_radius],
-                        "travel": plunger["maxPullUnits"], "maxSpeed": PLUNGER_SPEED,
-                        **({"minSpeed": PLUNGER_TAP[d["tableId"]]}
-                           if d["tableId"] in PLUNGER_TAP else {})},
+                        "travel": plunger["maxPullUnits"], **launch_speeds(d)},
             "art": {"background": "background.png", "backgroundLit": "background_lit.png",
                     **mask, "ball": ball["file"],
                     "ballSize": ball["cellUnits"][0]},
@@ -617,7 +644,7 @@ class Builder:
         for sling in d["slingshots"]:
             side = "left" if sling["id"].endswith("left") else "right"
             pts, edge, p = sling["points"], sling["kickerEdge"], sling["placement"]
-            self.element(type="kicker", id=sling["id"], points=edge, kick=560, radius=4.0)
+            self.element(type="kicker", id=sling["id"], points=edge, kick=sling.get("kickSpeed", 560), radius=4.0)
             # The other two sides are plain rubber.
             corner = next(q for q in pts if q not in edge)
             self.element(type="wall", points=[edge[0], corner, edge[1]], radius=3.0)
@@ -630,7 +657,7 @@ class Builder:
         for b in d["bumpers"]:
             p = b["placement"]
             self.element(type="bumper", id=b["id"], center=b["center"], radius=b["radius"],
-                         kick=620)
+                         kick=b.get("kickSpeed", 620))
             self.sprite(b["id"], b["sheet"], moved(b["center"], p),
                         frame=self.frame(b["sheet"], b["color"] + "_idle"),
                         scale=p["scale"], angle=p["angle"], follow=b["id"],
@@ -701,12 +728,13 @@ class Builder:
         down, up = (next(f for f in post["frames"] if f.endswith(end))
                     for end in ("_down", "_up"))
         self.element(type="post", id=post["id"], center=post["center"], radius=post["radius"],
-                     down=True, restitution=0.55)
+                     down=True, **self.save_post(post))
         self.mech_sprite(post, post["center"], up, follow=post["id"],
                          downFrame=self.frame(post["sheet"], down))
 
     def kickback(self, kick):
-        self.element(type="sensor", id=kick["id"], center=kick["center"], radius=12.0)
+        self.element(type="sensor", id=kick["id"], center=kick["center"], radius=12.0,
+                     **({"kick": kick["speed"]} if "speed" in kick else {}))
         self.mech_sprite(kick, kick["center"], kick["frames"][0], follow=kick["id"])
 
     def riser(self, r):
@@ -768,7 +796,7 @@ class Builder:
             self.element(type="flipper", id=f["id"], button=f["side"], pivot=f["pivot"],
                          length=round(f["length"] - tip, 2), baseRadius=base,
                          tipRadius=tip, restDeg=f["restAngleDeg"],
-                         activeDeg=f["activeAngleDeg"])
+                         activeDeg=f["activeAngleDeg"], **flipper_speeds(f))
             rest = f["frame"] + "_rest"
             self.sprite(f["id"], f["sheet"], moved(f["pivot"], p),
                         frame=self.frame(f["sheet"], rest), scale=p["scale"],

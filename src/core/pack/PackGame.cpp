@@ -22,6 +22,7 @@ namespace {
 constexpr float kBallMetres = 0.12F;
 constexpr float kGravity = 9.5F;
 constexpr float kMaxSpeed = 30.0F;
+constexpr float kBallSpeedCap = 2750.0F;  // Table units a second.
 constexpr int kSlices = 4;
 constexpr int kSubSteps = 2;
 constexpr float kFlipperUp = 24.0F;  // A real flipper's stroke is some 35 ms.
@@ -170,7 +171,7 @@ PackGame::~PackGame() {
 void PackGame::build() {
   b2WorldDef worldDef = b2DefaultWorldDef();
   worldDef.gravity = {0.0F, kGravity};
-  worldDef.maximumLinearSpeed = kMaxSpeed;
+  worldDef.maximumLinearSpeed = std::min(kMaxSpeed, metres(kBallSpeedCap));
   worldDef.enableContinuous = true;
   worldDef.restitutionThreshold = 1.5F;
   world_ = b2CreateWorld(&worldDef);
@@ -418,6 +419,7 @@ void PackGame::newGame() {
   lastBall_ = false;
   messageSteps_ = 0;
   pull_ = 0.0F;
+  unplayed_ = true;
   serve(0);
   saveSteps_ = steps(static_cast<double>(spec_.ballSaveSeconds));
   fire("start");
@@ -901,6 +903,12 @@ void PackGame::step(const InputState& input) {
   driveBalls();
   driveCaptives();
   searchForStuckBalls(input);
+  // A ball seen out of the lane has been played.
+  if (unplayed_ && std::ranges::any_of(slots_, [this](const Slot& b) {
+        return b.active && !inLane(b) && b.over != Over::Drain;
+      })) {
+    unplayed_ = false;
+  }
 
   // Multiball balls come to the plunger one at a time and are launched for
   // the player.
@@ -1396,6 +1404,15 @@ void PackGame::setDiverted(std::string_view railId, bool diverted) {
   if (const int found = spec_.findElement(railId); found >= 0) {
     parts_[static_cast<std::size_t>(found)].diverted = diverted;
   }
+}
+
+float PackGame::kickSpeed(std::string_view id, float otherwise) const noexcept {
+  const int found = spec_.findElement(id);
+  if (found < 0) {
+    return otherwise;
+  }
+  const float kick = spec_.elements[static_cast<std::size_t>(found)].kick;
+  return kick > 0.0F ? kick : otherwise;
 }
 
 void PackGame::kickBalls(Vec2 at, float radius, Vec2 velocity) {
@@ -1926,7 +1943,16 @@ void PackGame::driveParts(const InputState& input) {
     if (e.kind == Element::Kind::Flipper) {
       const bool held = e.rightSide ? right : left;
       const float goal = (held ? e.activeDeg : e.restDeg) * kRadians;
-      const float most = (held ? kFlipperUp : kFlipperDown) * dt;
+      // Read every step, so a press may grow stronger or weaker mid-swing.
+      float speed = e.returnSpeed > 0.0F ? e.returnSpeed : kFlipperDown;
+      if (held) {
+        const float strength = e.rightSide ? input.rightStrength : input.leftStrength;
+        const float share = strength > 0.0F ? std::min(strength, 1.0F) : 0.0F;
+        speed = e.upSpeedMax > 0.0F
+                    ? std::lerp(e.upSpeedMin, e.upSpeedMax, std::pow(share, e.upSpeedExponent))
+                    : kFlipperUp;
+      }
+      const float most = speed * dt;
       part.angle += std::clamp(goal - part.angle, -most, most);
       const b2WorldTransform target{b2ToPos(b2Vec2{metres(e.center.x), metres(e.center.y)}),
                                     b2MakeRot(part.angle)};
@@ -1985,6 +2011,9 @@ void PackGame::driveParts(const InputState& input) {
                       (input.nudgeRight && !previous_.nudgeRight) ||
                       (input.nudgeUp && !previous_.nudgeUp);
   if (nudged && !tilted_) {
+    // A new ball that has not left the launcher cannot be tilted away.
+    const bool fresh = unplayed_ && queued_ == 0 && ballCount() == 1 &&
+                       std::ranges::any_of(slots_, [this](const Slot& b) { return inLane(b); });
     const float side = input.nudgeLeft ? 1.3F : input.nudgeRight ? -1.3F : 0.0F;
     const float up = input.nudgeUp ? -1.7F : 0.0F;
     for (Slot& ball : slots_) {
@@ -1996,7 +2025,7 @@ void PackGame::driveParts(const InputState& input) {
     cue("nudge");
     raiseMoment("nudge");
     // Each nudge costs five seconds of the allowance.
-    warnings_ += 1;
+    warnings_ += fresh ? 0 : 1;
     if (warnings_ > kTiltWarnings) {
       tilted_ = true;
       saveSteps_ = 0;
@@ -2007,7 +2036,8 @@ void PackGame::driveParts(const InputState& input) {
       messageSteps_ = kMessageSteps;
       cue("tilt");
       raiseMoment("tilt");
-    } else {
+      takeBack();
+    } else if (!fresh) {
       raiseMoment(warnings_ == 1 ? "tilt:warn_1" : "tilt:warn_2");
     }
   }
@@ -2066,6 +2096,20 @@ void PackGame::readContacts() {
             length <= 0.0F ? 0.0F : b2Dot(off, along) / (length * length);
         if (into < kKickerSpeed * length || where < 0.1F || where > 0.9F) {
           continue;
+        }
+      }
+      if (e.kind == Element::Kind::Post && e.minRebound > 0.0F) {
+        // Off the post no slower than the table says.
+        const b2Vec2 p = b2Body_GetPosition(slot->body);
+        b2Vec2 away{p.x - metres(e.center.x), p.y - metres(e.center.y)};
+        const float length = lengthOf(away);
+        if (length > 0.0F) {
+          away = {away.x / length, away.y / length};
+          const b2Vec2 v = b2Body_GetLinearVelocity(slot->body);
+          const float more = metres(e.minRebound) - b2Dot(v, away);
+          if (more > 0.0F) {
+            b2Body_SetLinearVelocity(slot->body, {v.x + away.x * more, v.y + away.y * more});
+          }
         }
       }
       part.cooldown = kCooldown;
@@ -2334,6 +2378,11 @@ void PackGame::drain(std::size_t slot, bool saved) {
   if (ballCount() > 0 || queued_ > 0) {
     return;  // Others play on.
   }
+  endBall(slot);
+}
+
+// The last ball is gone: the bonus, then the next ball or the end of the game.
+void PackGame::endBall(std::size_t slot) {
   fire("drain");
   drainedBall_ = ball_;
   multiball_ = false;
@@ -2353,8 +2402,50 @@ void PackGame::drain(std::size_t slot, bool saved) {
     ++ball_;
   }
   serveInto(slot, true, false);
+  unplayed_ = true;
   saveSteps_ = steps(static_cast<double>(spec_.ballSaveSeconds));
   fire("ball");
+}
+
+// Whether a ball is in the shooter lane, or on its way into it.
+bool PackGame::inLane(const Slot& ball) const noexcept {
+  if (ball.active && (ball.over == Over::Serve || ball.over == Over::Auto)) {
+    return true;
+  }
+  if (!ball.active || blocked(ball) || ball.hole >= 0 || ball.rail >= 0 || ball.level != 0) {
+    return false;
+  }
+  const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+  return std::abs(p.x * unitsPerMetre_ - spec_.ballStart.x) < 2.0F * spec_.ballRadius;
+}
+
+// A tilt ends the ball save at once: a saved ball on its way down the drain,
+// waiting, on its way to the launcher or on it is lost, as is an extra ball
+// that has not been sent yet.
+void PackGame::takeBack() {
+  bool taken = queued_ > 0;
+  queued_ = 0;
+  serveWait_ = 0;
+  bool draining = false;
+  for (Slot& ball : slots_) {
+    if (ball.active && ball.over == Over::Drain) {
+      ball.saved = false;
+      draining = true;
+    } else if (ball.active && (ball.over == Over::Serve || ball.over == Over::Auto ||
+                               onPlunger(ball))) {
+      b2Body_Disable(ball.body);
+      ball.active = false;
+      ball.over = Over::None;
+      pending_speed_ = 0.0F;
+      strike_ = {};
+      taken = true;
+    }
+  }
+  // With nothing left in play the ball ends here; one still rolling down the
+  // drain ends it when it gets there.
+  if (taken && !draining && ballCount() == 0) {
+    endBall(0);
+  }
 }
 
 }  // namespace pinball::pack

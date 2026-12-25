@@ -792,9 +792,118 @@ void wellCheck() {
   CHECK(early.sprite(0).frame == 1);
 }
 
+// A flipper swings by the strength of the press, read as it goes.
+void flipperCheck() {
+  const std::string json = changed({{R"("activeDeg": -30},)",
+      R"("activeDeg": -30, "upSpeedMin": 6, "upSpeedMax": 20, "returnSpeed": 4},)"}});
+  const auto turned = [&](float strength, int count) {
+    pack::PackGame game(load(json));
+    InputState input;
+    input.leftFlipper = true;
+    input.leftStrength = strength;
+    const float rest = game.elementPose(3).angle;
+    for (int i = 0; i < count; ++i) {
+      game.step(input);
+    }
+    return std::abs(game.elementPose(3).angle - rest);
+  };
+  CHECK(near(turned(0.0F, 4), 4.0F * 6.0F / 120.0F));
+  CHECK(near(turned(1.0F, 4), 4.0F * 20.0F / 120.0F));
+  CHECK(turned(0.5F, 4) > turned(0.0F, 4) && turned(0.5F, 4) < turned(1.0F, 4));
+  // Stronger mid-swing, and back down at its own speed.
+  pack::PackGame game(load(json));
+  InputState input;
+  input.leftFlipper = true;
+  input.leftStrength = 0.0F;
+  const float rest = game.elementPose(3).angle;
+  game.step(input);
+  input.leftStrength = 1.0F;
+  game.step(input);
+  const float up = std::abs(game.elementPose(3).angle - rest);
+  CHECK(near(up, 26.0F / 120.0F));
+  game.step({});
+  CHECK(near(std::abs(game.elementPose(3).angle - rest), up - 4.0F / 120.0F));
+}
+
+// A post throws a ball off as fast as it says, nothing goes faster than the
+// cap, and a script kicks as fast as the table says.
+void kickCheck() {
+  const std::string json = changed({{R"({"type": "drain")",
+      R"({"type": "post", "id": "save", "center": [300,900], "radius": 10, "minRebound": 900},
+ {"type": "sensor", "id": "kickback", "center": [80,900], "radius": 12, "kick": 1234},
+ {"type": "drain")"}});
+  pack::PackGame game(load(json));
+  CHECK(game.kickSpeed("kickback", 5.0F) == 1234.0F && game.kickSpeed("absent", 5.0F) == 5.0F);
+  game.placeBall(0, {300, 870}, {0, 120});
+  float up = 0.0F;
+  float was = 870.0F;
+  for (int i = 0; i < 30; ++i) {
+    game.step({});
+    const float y = game.ballAt(0)->position.y;
+    up = std::max(up, (was - y) * 120.0F);
+    was = y;
+  }
+  CHECK(up > 750.0F);
+  game.placeBall(0, {300, 500}, {0, 9000});
+  game.step({});
+  CHECK((game.ballAt(0)->position.y - 500.0F) * 120.0F <= 2755.0F);
+}
+
+void tiltNow(pack::PackGame& game) {
+  for (int i = 0; i < 3; ++i) {
+    game.step({.nudgeUp = true});
+    game.step({});
+  }
+}
+
+// Tilting ends the ball save and takes back what is not yet in play; a new
+// ball in the launcher cannot be tilted.
+void tiltCheck() {
+  const std::string json =
+      changed({{R"("balls": 2,)", R"("balls": 2, "ballSaveSeconds": 10,)"}});
+  pack::PackGame fresh(load(json));
+  run(fresh, 30);
+  tiltNow(fresh);
+  tiltNow(fresh);
+  CHECK(!fresh.tilted() && fresh.ball() == 1);
+  // A saved ball waiting to come back is lost, and the next is untilted.
+  for (const bool wait : {false, true}) {
+    pack::PackGame game(load(handed()));
+    game.saveBall(10.0);
+    run(game, 60);
+    run(game, 60, true);
+    run(game, 60);
+    game.placeBall(0, {280, 1360}, {0, 100});
+    run(game, 2);
+    if (wait) {  // Until it waits to come back.
+      for (int i = 0; i < 600 && game.ballsQueued() == 0; ++i) {
+        game.step({});
+      }
+      CHECK(game.ballsQueued() == 1);
+    }
+    CHECK(game.ball() == 1);
+    tiltNow(game);
+    run(game, 60);
+    CHECK(game.ball() == 2 && !game.tilted() && game.ballsQueued() == 0);
+    CHECK(game.ballCount() == 1);
+  }
+  // Tilted in play: no save.
+  pack::PackGame play(load(json));
+  run(play, 30);
+  run(play, 60, true);
+  run(play, 60);
+  play.placeBall(0, {300, 900}, {0, 0});
+  play.step({});
+  tiltNow(play);
+  CHECK(play.tilted() && !play.ballSaveLit());
+}
+
 }  // namespace
 
 void testBallPath() {
+  flipperCheck();
+  kickCheck();
+  tiltCheck();
   riserCheck();
   wellCheck();
   joinAndScoopCheck();

@@ -228,6 +228,12 @@ Element readElement(Reader& r, const Json& v) {
       if (e.kind == Element::Kind::Bumper) {
         e.kick = r.optional(v["kick"], "kick", 550.0, 0.0, 10000.0);
       }
+      if (e.kind == Element::Kind::Sensor) {  // For a script that kicks from it.
+        e.kick = r.optional(v["kick"], "kick", 0.0, 0.0, 10000.0);
+      }
+      if (e.kind == Element::Kind::Post) {
+        e.minRebound = r.optional(v["minRebound"], "minRebound", 0.0, 0.0, 10000.0);
+      }
       if (e.kind == Element::Kind::Hole) {
         e.holdSeconds = r.optional(v["hold"], "hold", 1.0, 0.0, 30.0);
         e.exit = v["exit"].isNull() ? e.center : r.point(v["exit"], "exit");
@@ -235,6 +241,11 @@ Element readElement(Reader& r, const Json& v) {
       }
       break;
     case Element::Kind::Flipper: {
+      e.upSpeedMin = r.optional(v["upSpeedMin"], "flipper.upSpeedMin", 0.0, 0.0, 60.0);
+      e.upSpeedMax = r.optional(v["upSpeedMax"], "flipper.upSpeedMax", 0.0, 0.0, 60.0);
+      e.upSpeedExponent =
+          r.optional(v["upSpeedExponent"], "flipper.upSpeedExponent", 0.85, 0.1, 5.0);
+      e.returnSpeed = r.optional(v["returnSpeed"], "flipper.returnSpeed", 0.0, 0.0, 60.0);
       e.center = r.point(v["pivot"], "flipper.pivot");
       e.length = r.number(v["length"], "flipper.length", 1.0, 2000.0);
       e.radius = r.number(v["baseRadius"], "flipper.baseRadius", 0.5, 200.0);

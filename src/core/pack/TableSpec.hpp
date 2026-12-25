@@ -92,6 +92,14 @@ struct Element {
   float crest = 0.0F;
   float climb = 0.0F;
   float maxSpeed = 0.0F;
+  // Flipper. Radians a second up, from the weakest press to the strongest,
+  // along strength^exponent, and back down; 0: the engine's own.
+  float upSpeedMin = 0.0F;
+  float upSpeedMax = 0.0F;
+  float upSpeedExponent = 0.85F;
+  float returnSpeed = 0.0F;
+  // Post: it throws the ball off no slower than this.
+  float minRebound = 0.0F;
   // Riser, on its way down: solid while higher than this (1: not at all) and,
   // if not negative, showing its closed hatch from this height on.
   float solidUntil = 1.0F;

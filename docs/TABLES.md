@@ -169,6 +169,12 @@ than this) and `hatchCloseAtLowerHeightFrac` (from there down it shows its close
 hatch). `ballServe.wellAnimation` turns the pictures of one toy at each serve,
 when the ball lies on the rod, and at the launch.
 
+A flipper may give `upSpeedMin`, `upSpeedMax`, `upSpeedExponent` and
+`returnSpeed` (radians a second), a sensor a `kick` for a script to throw with,
+and a post a `minRebound`. No ball goes faster than 2750 units a second. A tilt
+ends the ball save at once and takes back any ball not yet in play; a new ball
+still in the launcher cannot be tilted.
+
 A saved game keeps a hand-over that is under way. Bursts and lamp pulses are
 not kept.
 

@@ -94,7 +94,7 @@ constexpr float kCrownOpen = -28.0F;
 constexpr const char* kKickback = "kickback_caramel_left";
 constexpr const char* kSpinner = "spinner_peppermint_gorge";
 constexpr Vec2 kKickbackAt{104.0F, 774.0F};
-constexpr Vec2 kKickbackThrow{0.96F * 1350.0F, 0.28F * 1350.0F};
+constexpr Vec2 kKickbackWay{0.96F, 0.28F};
 
 constexpr double kSpinnerSaysEvery = 0.75;  // Seconds between its batch callouts.
 constexpr double kOverboilSeconds = 15.0;
@@ -688,7 +688,8 @@ void MoltenSugar::entered(PackGame& game, std::string_view id) {
         finale_ == Finale::Frenzy ? 250'000 * std::int64_t{frenzy_} : 250'000;
     pay(game, points);
     game.setValue("points", points);
-    game.kickBalls(kKickbackAt, 30.0F, kKickbackThrow);
+    const float speed = game.kickSpeed(kKickback, 1350.0F);
+    game.kickBalls(kKickbackAt, 30.0F, {kKickbackWay.x * speed, kKickbackWay.y * speed});
   } else if (id == "hole_cauldron_pour") {
     lower(game);
     cauldron(game);

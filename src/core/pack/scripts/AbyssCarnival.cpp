@@ -1328,7 +1328,7 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     if (kickbackLit_) {
       kickbackLit_ = false;
       kickFired_ = game.seconds() + 0.35;
-      game.kickBalls(kKickback, 30.0F, {0.0F, -1350.0F});
+      game.kickBalls(kKickback, 30.0F, {0.0F, -game.kickSpeed("kickback_left", 1350.0F)});
       game.playSound("kickback");
     } else {
       game.muteEvent();  // It saved no ball.

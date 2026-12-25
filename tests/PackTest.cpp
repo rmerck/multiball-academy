@@ -193,8 +193,15 @@ void packCheckFlippersAndDrains() {
   CHECK(game.ball() == 1);
 }
 
+// Puts the ball out in the table, where a nudge counts.
+void play(pack::PackGame& game) {
+  game.placeBall(0, {280, 700}, {});
+  game.step({});
+}
+
 void packCheckTiltAndSprites() {
   pack::PackGame game(fixture());
+  play(game);
   for (int i = 0; i < 3; ++i) {
     game.step({.nudgeUp = true});
     game.step({});
@@ -210,6 +217,11 @@ void packCheckTiltAndSprites() {
 // drains and the game goes on.
 void packCheckTiltAtThePlunger() {
   pack::PackGame game(fixture());
+  run(game, 0.5);
+  CHECK(game.ballAwaitingLaunch());
+  // Played, and come back to the plunger.
+  play(game);
+  game.placeBall(0, game.spec().ballStart, {});
   run(game, 0.5);
   CHECK(game.ballAwaitingLaunch());
   for (int i = 0; i < 3; ++i) {
@@ -628,6 +640,7 @@ void packCheckAbyssEndOfBall() {
   tilt.wait(5.0);
   tilt.lose();
   tilt.wait(5.0);
+  play(tilt.game);
   for (int i = 0; i < 3; ++i) {
     tilt.step({.nudgeUp = true});
     tilt.step({});
@@ -2643,6 +2656,8 @@ void packCheckAbyssBonusSkipAndPost() {
     }
     posted = false;
     if (tilted) {
+      t.game.placeBall(0, {300, 900}, {});
+      step({});
       for (int i = 0; i < 6; ++i) {
         pinball::InputState nudge;
         nudge.nudgeUp = i % 2 == 0;
@@ -2967,6 +2982,7 @@ void packCheckSoundMoments() {
   board.mixer().stop();
   (void)render(board.mixer(), 48000);
   pack::PackGame game(spec);
+  play(game);
   std::vector<float> levels;
   for (int i = 0; i < 4; ++i) {
     InputState nudge;
