@@ -514,6 +514,11 @@ bool Menus::visible(const View& view, const pack::MenuElement& e) const {
   return true;
 }
 
+bool Menus::ranked(const View& view) const {
+  const Info* const i = info(tableId(view.table));
+  return i != nullptr && !i->ranks.empty();
+}
+
 bool Menus::enabled(const View& view, const pack::MenuElement& e) const {
   if (e.action.type == "carousel_step" && tableCount() == 2) {
     // No wrapping with two.
@@ -1609,7 +1614,13 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
   }
 
   for (std::size_t i = 0; i < e.texts.size(); ++i) {
-    SDL_FRect at = moved(e.texts[i].rect);
+    screen::Rect slot = e.texts[i].rect;
+    // ui.json rankFreeLayoutRule: with no rank under it, the score stands in
+    // the middle of its row.
+    if (e.kind == "score_row" && i == 1 && !ranked(view)) {
+      slot.y = e.rect.y + (e.rect.h - slot.h) * 0.5F;
+    }
+    SDL_FRect at = moved(slot);
     if (rise != 0.0F || size != 1.0F || (building && e.id == "title_logo")) {
       // Moving with its element.
       const screen::Rect r = e.texts[i].rect;

@@ -202,6 +202,8 @@ class Menus {
   [[nodiscard]] const std::string& tableId(int index) const;
 
   [[nodiscard]] bool visible(const View& view, const pack::MenuElement& e) const;
+  // Whether the table whose scores are up has ranks.
+  [[nodiscard]] bool ranked(const View& view) const;
   [[nodiscard]] bool enabled(const View& view, const pack::MenuElement& e) const;
   [[nodiscard]] bool pressable(const View& view, const pack::MenuElement& e) const;
   // Where the element is, in the reference screen's points.
