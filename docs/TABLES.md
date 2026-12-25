@@ -86,7 +86,7 @@ Lamps are drawn within the light show's limits: a blinking lamp blinks twice a s
 
 `sounds` is a list of `{"name", "file", "gain", "music", "loopStart", "loopEnd"}`, loop points in the file's frames. Files play in stereo at 48 kHz (other rates are resampled); a mono file plays in the middle. The output is limited to just under full scale. Keys the game does not know are ignored.
 
-A sound's name is an element's `id`, a cue (`flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall`, `gameOver`, or one a rule asks for) or a moment (see Light shows). A moment plays the sound of its full name (`lock:1`), or else of its short one (`lock`), except that `tilt:warn_1`, `tilt:warn_2` and `ball_save:ending` are only warnings and take no short name's sound. A sound that several names share is heard once in a step. A script's own `jackpot` sound gives way to a moment that has one; any other sound a script names stands, and the short name stays quiet. A table with any effect of its own is silent where it has none; only a table with no effects gets the game's synthesised ones.
+A sound's name is an element's `id`, a cue (`flipper`, `launch`, `bumper`, `kicker`, `target`, `sensor`, `holeIn`, `holeOut`, `drain`, `nudge`, `tilt`, `ballSaved`, `extraBall`, `gameOver`, or one a rule asks for) or a moment (see Light shows). A moment plays the sound of its full name (`lock:1`), or else of its short one (`lock`), except that `tilt:warn_1`, `tilt:warn_2` and `ball_save:ending` are only warnings and take no short name's sound. A sound that several names share is heard once in a step. A script's own `jackpot` sound gives way to a moment that has one; any other sound a script names stands, and the short name stays quiet. On a table with a script the `jackpot` cue never speaks a line: the jackpot's moment does. A table with any effect of its own is silent where it has none; only a table with no effects gets the game's synthesised ones.
 
 All of these are optional. The format is new and may change.
 
@@ -101,7 +101,7 @@ All of these are optional. The format is new and may change.
 | `duckMusic` | `{"db": -4.5, "attack": 0.04, "release": 0.35}`, seconds: the music comes down while it plays |
 | `priority` | -100 to 100, default 0. With every voice taken, a sound takes one of no higher rank and priority, or is dropped |
 
-A spoken line has `"callout": true`, a moment or cue as its name, `gain`, `pan`, `priority`, `duckMusic` and `cooldownSec` (not said again sooner). In a step the line of highest priority is said; while as many as `maxConcurrentCallouts` are speaking, one of higher priority takes over and any other is dropped.
+A spoken line has `"callout": true`, a moment or cue as its name, `gain`, `pan`, `priority`, `duckMusic` and `cooldownSec` (not said again sooner). A line is said only for its full name, never a moment's short one (`extra_ball:lit` does not say `extra_ball`'s), so list each moment it is for. In a step the line of highest priority is said; while as many as `maxConcurrentCallouts` are speaking, one of higher priority takes over and any other is dropped.
 
 A loop has `"loop": true` and the name `ball_rolling` (the fastest ball loose on the table), `rail_rolling:<id>` (a ball on that rail or ramp) or `rail_rolling` (on any). It takes `file`, `gain`, `loopStart`, `loopEnd`, `pan`, and `gainBySpeed` and `pitchBySpeed`: `[at a standstill, at full speed]`, the first in place of `gain`. Full speed on a rail is its `maxSpeed`.
 

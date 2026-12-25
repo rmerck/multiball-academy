@@ -30,8 +30,9 @@ class SoundBoard {
   // The table has effects of its own, so no stand-in belongs on it.
   [[nodiscard]] bool hasEffects() const noexcept;
   // Everything the game's latest step asks to be heard: its cues, its named
-  // moments (the full name, or else the short one) and one spoken line. What a
-  // light show sounds for itself (may be null) is left to it.
+  // moments (the full name, or else the short one) and one spoken line, which
+  // needs the full name. What a light show sounds for itself (may be null) is
+  // left to it.
   void step(const PackGame& game, const PackShows* shows);
   // Plays the effect of that name. False if the table has none. `speed` is
   // the ball's, in table units a second, and `x` where it happened; either is

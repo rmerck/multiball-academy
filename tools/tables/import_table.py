@@ -293,7 +293,7 @@ class Builder:
                 # Named for what sets them off: an element's id, a cue, a moment.
                 out += [{**how, **extra, "name": TRIGGERS.get(t, t)} for t in fx["triggers"]]
         for loop in audio.get("loops", []):
-            wanted({"file": loop["loop"]})
+            wanted({**loop, "file": loop["loop"]})
             out.append({**loop, "name": loop["while"], "file": loop["loop"], "loop": True})
         music = {m["id"]: m for m in audio["music"]}
         for name, ident in MUSIC.items():

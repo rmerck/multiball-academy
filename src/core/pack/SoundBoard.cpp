@@ -233,15 +233,16 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
     return;
   }
   const std::span<const Moment> moments = game.moments();
-  // The full name, or else the short one. Not for the two that warn of what
-  // has not happened: a tilt warning is no tilt, and a save that is running
-  // out has saved no ball.
-  const auto called = [this](std::string_view name, Kind kind) {
-    const SoundFile* const full = find(name, kind);
+  // A moment's effect: its full name, or else the short one. Not for the two
+  // that warn of what has not happened: a tilt warning is no tilt, and a save
+  // that is running out has saved no ball. A line never takes the short name
+  // (an extra ball lit is not yet won): the table lists every moment it is for.
+  const auto called = [this](std::string_view name) {
+    const SoundFile* const full = find(name, Kind::Effect);
     if (full != nullptr || name.starts_with("tilt:warn") || name == "ball_save:ending") {
       return full;
     }
-    return find(name.substr(0, name.find(':')), kind);
+    return find(name.substr(0, name.find(':')), Kind::Effect);
   };
   const SoundFile* spoken = nullptr;
   const auto offer = [&spoken](const SoundFile* said) {
@@ -255,12 +256,15 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
     const std::string_view cue = game.sounds()[k];
     const std::size_t colon = cue.find(':');
     const std::string_view name = colon == std::string_view::npos ? cue : cue.substr(colon + 1);
-    offer(find(name, Kind::Line));
+    // "jackpot" is what a script falls back on, for much that is no jackpot: a
+    // script's jackpot is announced by its moment.
+    if (name != "jackpot" || spec_->script.empty()) {
+      offer(find(name, Kind::Line));
+    }
     const int tied = game.soundMoment(k);
-    // "jackpot" is what a script falls back on: a moment with a sound of its
-    // own has it instead.
+    // A moment with a sound of its own has it instead of the fallback.
     if (tied >= 0 && name == "jackpot" &&
-        called(moments[static_cast<std::size_t>(tied)].name, Kind::Effect) != nullptr) {
+        called(moments[static_cast<std::size_t>(tied)].name) != nullptr) {
       continue;
     }
     const SoundFile* const sound = find(name, Kind::Effect);
@@ -279,10 +283,10 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
   }
   for (std::size_t i = 0; i < moments.size(); ++i) {
     const std::string_view name = moments[i].name;
-    offer(called(name, Kind::Line));
+    offer(find(name, Kind::Line));
     const SoundFile* sound = find(name, Kind::Effect);
     if (sound == nullptr && !(i < 64 && (made >> i & 1U) != 0)) {
-      sound = called(name, Kind::Effect);
+      sound = called(name);
     }
     if (sound != nullptr && !(shows != nullptr && shows->voiced(i))) {
       effect(*sound, -1.0F, -1.0F);

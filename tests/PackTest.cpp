@@ -1953,6 +1953,59 @@ void packCheckSoundMoments() {
   CHECK(std::abs(levels[2] - 0.6F) < 1.0e-4F);  // Tilt: cue and moment, once.
 }
 
+// The announcer says a line only for its own moment, on the shipped table: not
+// for the sound a script falls back on, nor a bare line for a qualified moment.
+void packCheckSpokenMoments() {
+  const pack::TableSpec spec = EndOfBall::shipped();
+  std::map<std::string, pack::Clip> clips;
+  float next = 0.0F;
+  for (const pack::SoundFile& s : spec.sounds) {
+    for (const std::string& file : s.takes) {
+      if (!clips.contains(file)) {
+        next += file.starts_with("vo_") ? 0.01F : 0.0F;
+        clips[file] = level(file.starts_with("vo_") ? next : 0.0F, 4000);
+      }
+    }
+  }
+  // What is heard of a step that names `moment` and then asks for `cue`.
+  const auto step = [&](const char* moment, const char* cue) {
+    pack::PackGame game(spec);
+    pack::SoundBoard board;
+    board.load(spec, clips);
+    game.step({});
+    board.step(game, nullptr);
+    (void)render(board.mixer(), 48000);
+    game.step({});
+    if (moment != nullptr) {
+      game.raiseMoment(moment);
+    }
+    if (cue != nullptr) {
+      game.playSound(cue);
+    }
+    board.step(game, nullptr);
+    return render(board.mixer(), 200).front();
+  };
+  // One take of a line, whichever the board picks.
+  const auto line = [&](const char* name) {
+    pack::SoundBoard board;
+    board.load(spec, clips);
+    CHECK(board.speak(name));
+    return render(board.mixer(), 200).front();
+  };
+  // A mode's start and a mystery prize sound the jackpot, and are none.
+  CHECK(step("mode_start:jelly_rave", "jackpot") == 0.0F);
+  CHECK(step("mystery:2", "jackpot") == 0.0F);
+  CHECK(step(nullptr, "jackpot") == 0.0F);
+  // A jackpot is announced by its own moment.
+  CHECK(step("jackpot:maw", "jackpot") == line("jackpot:maw"));
+  CHECK(step("skill_shot:super", "skill_shot") == line("skill_shot:super"));
+  CHECK(step("multiball_start:maw", "jackpot") == line("multiball_start:maw"));
+  // Neither the ball nor the shot has been had yet.
+  CHECK(step("extra_ball:lit", nullptr) == 0.0F);
+  CHECK(step("skill_shot:super_armed", nullptr) == 0.0F);
+  CHECK(step("extra_ball", nullptr) == line("extra_ball"));
+}
+
 // A strike reports how fast the ball was and where.
 void packCheckCueStrength() {
   pack::PackGame game(fixture());
@@ -2727,6 +2780,7 @@ void testPack() {
   packCheckMixerBusy();
   packCheckSoundBoard();
   packCheckSoundMoments();
+  packCheckSpokenMoments();
   packCheckCueStrength();
   packCheckLayout();
   packCheckJson();

@@ -39,6 +39,14 @@ def main() -> int:
     assert [e["type"] for e in b.elements] == ["oneway", "wall", "post", "sensor"]
     assert [s["frame"] for s in b.sprites] == [1, 0, 3, 4]
     assert b.sprites[1]["angle"] == 90 and b.sprites[2]["downFrame"] == 2
+    # Every take of a loop is copied, not only the first.
+    b = builder({})
+    music = [{"id": ident, "file": ident + ".wav"} for ident in import_table.MUSIC.values()]
+    out = b.sounds({"music": music,
+                    "loops": [{"loop": "r1.wav", "takes": ["r1.wav", "r2.wav"], "while": "x"}]})
+    assert {"r1.wav", "r2.wav"} <= {name for _, name in b.files}
+    assert out[0]["takes"] == ["r1.wav", "r2.wav"]
+
     print("import_table: ok")
     return 0
 
