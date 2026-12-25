@@ -39,6 +39,14 @@ def main() -> int:
     assert [e["type"] for e in b.elements] == ["oneway", "wall", "post", "sensor"]
     assert [s["frame"] for s in b.sprites] == [1, 0, 3, 4]
     assert b.sprites[1]["angle"] == 90 and b.sprites[2]["downFrame"] == 2
+    line = {"title": "A", "replacesScore": True}
+    for table in ("abyss_carnival", "neon_monster_jam"):
+        try:
+            kept = import_table.message_line(table, "s", line)
+        except SystemExit:
+            assert table == "abyss_carnival"
+        else:
+            assert table == "neon_monster_jam" and kept == {"title": "A"}
     print("import_table: ok")
     return 0
 

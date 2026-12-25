@@ -2726,6 +2726,206 @@ void packCheckToyTracks() {
 
 }  // namespace
 
+// Voltage's rules, told what happened by hand, over its own shipped table.
+struct Voltage {
+  Voltage() : game(shipped()), script(pack::makeScript("voltage_fang_festival")) {
+    tell("start");
+    tell("ball");
+  }
+  static pack::TableSpec shipped(bool scripted = false) {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/table.json");
+    const std::string json{std::istreambuf_iterator<char>(file), {}};
+    std::string error;
+    auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
+    if (spec && !scripted) {
+      spec->script.clear();
+    }
+    return spec ? std::move(*spec) : pack::TableSpec{};
+  }
+  void tell(std::string_view event) {
+    script->event(game, event);
+    script->step(game);
+    note();
+  }
+  // One step, the ball held where nothing is.
+  void step() {
+    game.placeBall(0, {278, 700}, {});
+    game.step({});
+    script->step(game);
+    note();
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      step();
+    }
+  }
+  // Loses the ball in play, telling the script as the engine would.
+  void lose() {
+    const auto& elements = game.spec().elements;
+    const auto drain =
+        std::ranges::find(elements, pack::Element::Kind::Drain, &pack::Element::kind);
+    wait(25.0);  // Past any ball save.
+    for (int i = 0; i < 600; ++i) {
+      game.placeBall(0, drain->center, {0, 100});
+      game.step({});
+      note();
+      if (std::ranges::any_of(game.moments(),
+                              [](const pack::Moment& m) { return m.name == "drain"; })) {
+        script->event(game, "drain");
+        note();
+        return;
+      }
+    }
+    CHECK(seen.contains("drain"));
+  }
+  void note() {
+    for (const pack::Moment& m : game.moments()) {
+      seen.emplace(m.name);
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  pack::PackGame game;
+  std::unique_ptr<pack::TableScript> script;
+  std::set<std::string, std::less<>> seen;
+};
+
+void packCheckVoltageBand() {
+  Voltage t;
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(!t.saw("mode_start:band_bass"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("mode_start:band_bass"));
+  // One guitar ramp is not enough: two, or the R-O-K bank.
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(!t.saw("mode_start:band_guitar"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("mode_start:band_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("mode_start:band_vocals"));
+  t.wait(2.0);
+  CHECK(t.saw("multiball_start:full_band"));
+  CHECK(t.game.multiball());
+  // The solo relay, in its order, then the band's super.
+  for (int i = 0; i < 4; ++i) {
+    t.tell("hit:bumper_drum_snare");
+  }
+  CHECK(t.saw("jackpot:solo_drums"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("jackpot:solo_bass"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("jackpot:solo_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("jackpot:solo_vocals"));
+  CHECK(!t.saw("jackpot:band_super"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("jackpot:band_super"));
+}
+
+// Voltage under its own rules, the ball put where it has to go.
+struct VoltageGame {
+  VoltageGame() : game(Voltage::shipped(true)) { step({}); }
+  void step(const pinball::InputState& input) {
+    game.step(input);
+    for (const pack::Moment& m : game.moments()) {
+      seen.emplace(m.name);
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  [[nodiscard]] const pack::Element& element(std::string_view id) const {
+    const int found = game.spec().findElement(id);
+    CHECK(found >= 0);
+    return game.spec().elements[static_cast<std::size_t>(std::max(found, 0))];
+  }
+  // Into an element from whichever side it is open to.
+  void shoot(const std::string& id, const std::string& moment) {
+    // A target is a segment: its middle.
+    const pack::Element& e = element(id);
+    const pinball::Vec2 at =
+        e.points.size() == 2 ? pinball::Vec2{(e.points[0].x + e.points[1].x) / 2.0F,
+                                             (e.points[0].y + e.points[1].y) / 2.0F}
+                             : e.center;
+    for (const pinball::Vec2 from : {pinball::Vec2{0, 24}, {24, 0}, {-24, 0}, {0, -24},
+                                     {18, 18}, {-18, 18}}) {
+      game.placeBall(0, {at.x + from.x, at.y + from.y}, {from.x * -30.0F, from.y * -30.0F});
+      for (int i = 0; i < 30 && !saw(moment); ++i) {
+        step({});
+      }
+      if (saw(moment)) {
+        return;
+      }
+    }
+    CHECK(saw(moment));
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {278, 700}, {});
+      step({});
+    }
+  }
+  void lose() {
+    wait(25.0);  // Past any ball save.
+    seen.erase("drain");
+    const auto drain = std::ranges::find(game.spec().elements, pack::Element::Kind::Drain,
+                                         &pack::Element::kind);
+    const pinball::Vec2 at = drain->center;
+    for (int i = 0; i < 600 && !saw("drain"); ++i) {
+      game.placeBall(0, at, {0, 100});
+      step({});
+    }
+    CHECK(saw("drain"));
+  }
+  pack::PackGame game;
+  std::set<std::string, std::less<>> seen;
+};
+
+void packCheckVoltageEncore() {
+  VoltageGame t;
+  t.lose();
+  t.wait(6.0);
+  t.lose();
+  t.wait(6.0);
+  // Two bandmates, and the last ball lost: the crowd calls them back.
+  t.shoot("drop_rok_r", "hit:drop_rok_r");
+  t.shoot("drop_rok_o", "hit:drop_rok_o");
+  t.shoot("drop_rok_k", "hit:drop_rok_k");
+  CHECK(t.saw("mode_start:band_guitar"));
+  t.shoot("hole_kaiju_mouth", "enter:hole_kaiju_mouth");
+  CHECK(t.saw("mode_start:band_vocals"));
+  t.lose();
+  t.wait(12.0);
+  CHECK(t.saw("multiball_start:encore_chant"));
+  CHECK(t.saw("mode_start:encore_ball"));
+  CHECK(!t.game.gameOver());
+  t.lose();
+  t.wait(8.0);
+  CHECK(t.game.gameOver());
+}
+
+// A game saved part-way goes on as the one it was saved from.
+void packCheckVoltageSaved() {
+  pack::PackGame game(Voltage::shipped(true));
+  const auto play = [](pack::PackGame& g, int from, int to) {
+    for (int i = from; i < to; ++i) {
+      pinball::InputState in;
+      in.plunger = i % 600 < 90;
+      in.leftFlipper = i % 170 < 20;
+      in.rightFlipper = i % 130 < 20;
+      g.step(in);
+    }
+  };
+  play(game, 0, 6000);
+  const auto bytes = game.save();
+  CHECK(!bytes.empty());
+  pack::PackGame again(Voltage::shipped(true));
+  CHECK(again.load(bytes));
+  CHECK(again.score() == game.score());
+  play(game, 6000, 7200);
+  play(again, 6000, 7200);
+  CHECK(again.score() == game.score());
+  CHECK(again.ball() == game.ball());
+}
+
 void testPack() {
   packCheckAudio();
   packCheckMixerJoins();
@@ -2784,6 +2984,9 @@ void testPack() {
   packCheckShowPolicy();
   packCheckLedBoard();
   packCheckShippedTables();
+  packCheckVoltageBand();
+  packCheckVoltageEncore();
+  packCheckVoltageSaved();
   packCheckAbyssEndOfBall();
   packCheckReducedToySpin();
   packCheckShowSoundsWhereHit();

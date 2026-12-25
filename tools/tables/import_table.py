@@ -51,6 +51,21 @@ TRIGGERS = {
     # Under its own id the sensor would sound it on every crossing.
     "kickback_left": "kickback", "kickback_amp_left": "kickback",
     "ball_drain": "drain", "game_over": "gameOver"}
+# Sounds for something the design's rules never do, so their files are not
+# shipped: Voltage has no decibels.
+NEVER_HEARD = {"neon_monster_jam": {"sfx_decibel_cool"}}
+# What the game reads of a display line ("marqueeHz" is the design's alone).
+MESSAGE_KEYS = {
+    "t", "seconds", "title", "subtitle", "ballText", "jewelPattern", "marqueeHz",
+    "boardMode", "transition", "replacesScoreOnPortraitStrip",
+    "replacesScoreOnWidePanel", "widePanelTakeoverHoldSec", "stripBadge",
+    "stripHoldSec", "stripPhaseMode", "stripTitle", "stripSubtitle",
+    "tubePulseColor", "tubePulseHz", "boardFx"}
+# Keys the game does not read that a design is known to use, waiting on its
+# designer: left out, and said so on every import. Without them none of
+# Voltage's lines takes the score's place.
+REFUSED_MESSAGE_KEYS = {
+    "neon_monster_jam": {"replacesScore", "replacesScoreSec", "boardAnim"}}
 # Sprites the rules know by a shorter name than their sheet's.
 SPRITE_NAMES = {"toy_anglerfish_throat": "throat", "toy_anglerfish_jaw": "jaw",
                 "toy_anglerfish_body": "canopy", "toy_ferris_base": "ferris_base",
@@ -260,22 +275,19 @@ class Builder:
             if layers:
                 show["tracks"] = [t for t in show.get("tracks", [])
                                   if t.get("music") not in layers]
-        # A display line written as "hud" is a "message". Its one
-        # "replacesScore" is the strip's, and the wide panel's too where the
-        # line takes the whole board.
+        # A display line written as "hud" is a "message": the same line, its
+        # own keys untouched.
+        refused: set = set()
         for show in out["shows"]:
             for track in show.get("tracks", []):
-                if "hud" not in track:
-                    continue
-                line = track.pop("hud")
-                replaces = line.pop("replacesScore", False)
-                hold = line.pop("replacesScoreSec", None)
-                wide = replaces and line.get("boardMode") == "full_board_takeover"
-                line["replacesScoreOnPortraitStrip"] = replaces
-                line["replacesScoreOnWidePanel"] = wide
-                if wide and hold is not None:
-                    line["widePanelTakeoverHoldSec"] = hold
-                track["message"] = line
+                if "hud" in track:
+                    track["message"] = track.pop("hud")
+                if "message" in track:
+                    refused.update(set(track["message"]) - MESSAGE_KEYS)
+                    track["message"] = message_line(d["tableId"], show["id"], track["message"])
+        if refused:
+            print(f"REFUSED message keys, not in the table: {', '.join(sorted(refused))}",
+                  file=sys.stderr)
         # A shake written {amp, freq} is the game's {units, freqHz}.
         for show in out["shows"]:
             for track in show.get("tracks", []):
@@ -321,6 +333,8 @@ class Builder:
         for kind, extra in (("sfx", {}), ("voices", {"callout": True})):
             for fx in audio.get(kind, []):
                 own = {n for p in [fx] + fx.get("strength", []) for n in named(p)}
+                if fx.get("id") in NEVER_HEARD.get(self.layout["tableId"], ()):
+                    continue
                 twice = own.intersection(n for p in fx.get("layers", []) for n in named(p))
                 if twice:
                     raise SystemExit(f"sound {fx.get('id')}: lists its own file again under "
@@ -694,6 +708,17 @@ def ship_wav(source: Path, target: Path) -> None:
         w.setsampwidth(width)
         w.setframerate(rate)
         w.writeframes(data)
+
+
+def message_line(table: str, show: str, line: dict) -> dict:
+    """The line, or a refusal: a key the game does not read would be a message
+    that silently does less than its design says."""
+    refused = sorted(set(line) - MESSAGE_KEYS)
+    known = REFUSED_MESSAGE_KEYS.get(table, set())
+    if set(refused) - known:
+        raise SystemExit(f"{show}: message keys the game does not read: "
+                         f"{', '.join(sorted(set(refused) - known))}")
+    return {key: value for key, value in line.items() if key in MESSAGE_KEYS}
 
 
 def main() -> int:
