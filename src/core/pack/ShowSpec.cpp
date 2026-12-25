@@ -1021,7 +1021,8 @@ struct ShowReader {
   }
 
   void trail(const Json& v) {
-    if (v.isNull()) {
+    // A ribbon is read with the ball's path (BallPath.cpp).
+    if (v.isNull() || v["shape"].string() == "continuous_ribbon") {
       return;
     }
     Trail& t = spec.presentation.trail;

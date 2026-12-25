@@ -119,6 +119,12 @@ struct Handover {
   float settleSeconds = 0.0F;  // A bounce after it.
   float settleScale = 1.0F;
   std::vector<PathEvent> events;
+  // A way down the slope (the drain's): gravity bends the ball's own flight,
+  // and it is over once the ball is past `finishY`, at the latest after
+  // `maxSeconds`.
+  float gravity = 0.0F;  // Table units a second each second; 0: none.
+  float finishY = 0.0F;  // 0: it takes `seconds`.
+  float maxSeconds = 0.0F;
 };
 
 // A ball that rolls back out of a ramp's mouth.

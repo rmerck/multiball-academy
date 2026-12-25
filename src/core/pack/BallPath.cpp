@@ -241,6 +241,11 @@ Handover readHandover(Reader& r, const Json& v, TableSpec& spec) {
     h.settleScale = number(r, settle, "scaleBounce", 1.0, 0.0, 4.0);
   }
   h.events = readEvents(r, v["events"], spec);
+  if (v["applyPlayfieldGravity"].boolean()) {
+    h.gravity = number(r, v, "gravityUnitsPerSec2", 0.0, 0.0, 100000.0);
+  }
+  h.finishY = number(r, v, "finishPastY", 0.0, 0.0, 100000.0);
+  h.maxSeconds = number(r, v, "maxDurationSec", 0.0, 0.0, 30.0);
   return h;
 }
 
@@ -507,6 +512,73 @@ float highlightAt(const BallVisuals& v, float z) noexcept {
   return v.elevatedHighlightLift * std::clamp(z, 0.0F, 1.0F);
 }
 
+RibbonTone ribbonTone(Reader& r, const Json& v, RibbonTone otherwise) {
+  RibbonTone out = otherwise;
+  if (!v["core"].isNull()) {
+    out.core = tone(r, v["core"], "ballTrail.core");
+  }
+  if (!v["outer"].isNull()) {
+    out.outer = tone(r, v["outer"], "ballTrail.outer");
+  }
+  out.alpha = number(r, v, "alpha", static_cast<double>(otherwise.alpha), 0.0, 1.0);
+  return out;
+}
+
+// presentation.ballTrail of shape "continuous_ribbon".
+void readRibbon(Reader& r, const Json& v, TableSpec& spec) {
+  if (v["shape"].string() != "continuous_ribbon" ||
+      (!v["enabled"].isNull() && !v["enabled"].boolean())) {
+    return;
+  }
+  Ribbon& t = spec.presentation.ribbon;
+  t.present = true;
+  t.sampleSeconds = number(r, v, "sampleIntervalSec", 0.008, 0.001, 0.1);
+  t.spacing = number(r, v, "maxSampleSpacingUnits", 4.0, 1.0, 1000.0);
+  t.seconds = number(r, v, "trailDurationSec", 0.0, 0.0, 0.5);
+  t.maxPoints = static_cast<int>(number(r, v, "maxPoints", 36.0, 2.0, 256.0));
+  t.minSpeed = number(r, v, "normalMinSpeedUnitsPerSec", 0.0, 0.0, 100000.0);
+  t.fullSpeed = number(r, v, "fullOpacitySpeedUnitsPerSec", static_cast<double>(t.minSpeed),
+                       0.0, 100000.0);
+  t.coreWidth = number(r, v, "coreWidthUnits", 0.0, 0.0, 500.0);
+  t.outerWidth = number(r, v, "outerWidthUnits", 0.0, 0.0, 500.0);
+  t.taper = number(r, v, "tipTaperExponent", 1.0, 0.0, 16.0);
+  t.additive = v["blend"].string() == "additive";
+  t.zOffset = static_cast<int>(number(r, v, "zLayerOffsetFromBall", -1.0, -100.0, 100.0));
+  t.deck = ribbonTone(r, v["deckColor"], {});
+  const Json& ramps = v["rampColors"];
+  t.ramp = ramps["default"].isNull() ? t.deck : ribbonTone(r, ramps["default"], t.deck);
+  t.rails.resize(spec.elements.size());
+  t.joins.resize(spec.elements.size());
+  for (std::size_t i = 0; i < spec.elements.size(); ++i) {
+    const Element& e = spec.elements[i];
+    if (e.kind != Element::Kind::Rail) {
+      continue;
+    }
+    t.rails[i] = ramps[e.id].isNull() ? t.ramp : ribbonTone(r, ramps[e.id], t.ramp);
+    t.joins[i] = e.join.empty() || ramps[e.join].isNull() ? t.rails[i]
+                                                          : ribbonTone(r, ramps[e.join], t.ramp);
+  }
+  if (v["multiballDistinctColors"].boolean()) {
+    for (const Json& c : v["multiballPalette"].items()) {
+      if (t.multiball.size() < 16) {
+        t.multiball.push_back(ribbonTone(r, c, t.deck));
+      }
+    }
+  }
+  // In the order the table's script counts its stages (PackGame::setTrailStage).
+  if (const Json& stages = v["bandStageScaling"]; !stages.isNull()) {
+    for (const char* name : {"drumsOnly", "twoBandmates", "threeBandmates", "fullBand",
+                             "encoreFinale"}) {
+      const Json& s = stages[name];
+      t.stages.push_back({number(r, s, "durationMul", 1.0, 0.0, 2.0),
+                          number(r, s, "alphaMul", 1.0, 0.0, 2.0), ribbonTone(r, s, t.deck)});
+    }
+  }
+  const Json& calm = v["reduceMotion"];
+  t.calmAlpha = number(r, calm, "alphaMul", 1.0, 0.0, 1.0);
+  t.calmDuration = number(r, calm, "durationMul", 1.0, 0.0, 1.0);
+}
+
 void readBallPath(const Json& doc, TableSpec& spec, std::string& error) {
   Reader r{error};
   spec.visuals = readVisuals(r, doc["presentation"]["ballVisuals"]);
@@ -534,6 +606,7 @@ void readBallPath(const Json& doc, TableSpec& spec, std::string& error) {
       spec.pathState |= e.handling.present;
     }
   }
+  readRibbon(r, doc["presentation"]["ballTrail"], spec);
   const Json& path = doc["ballPath"];
   if (const Json& drain = path["drain"]; !drain.isNull()) {
     spec.drainOver = readHandover(r, drain["transition"].isNull() ? drain : drain["transition"], spec);

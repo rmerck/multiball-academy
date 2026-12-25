@@ -80,7 +80,8 @@ Vec2 comingIn(const Handover& h, float t, float seconds, Vec2 from, Vec2 flight,
       far = std::min(far, h.maxDrop);
     }
     const float per = speed > 0.0F ? far * h.drift / speed : 0.0F;
-    return {from.x + flight.x * per, from.y + flight.y * per};
+    const float fall = 0.5F * h.gravity * (seconds * t) * (seconds * t);
+    return {from.x + flight.x * per, from.y + flight.y * per + fall};
   }
   if (h.blend || h.preserveSpeed) {
     // Leaves as it was going and comes to rest at the goal. Its start is held
@@ -124,6 +125,23 @@ bool madeAfter(const Handover& h, const Element& hole) noexcept {
 }
 
 }  // namespace
+
+// The steps a ball lost at `from` with `flight` takes to be out of sight.
+std::uint32_t PackGame::drainSteps(Vec2 from, Vec2 flight) const noexcept {
+  const Handover& h = spec_.drainOver;
+  if (h.finishY <= 0.0F || !h.continues) {
+    return std::max(1U, stepsOf(static_cast<double>(h.seconds)));
+  }
+  const float longest = h.maxSeconds > 0.0F ? h.maxSeconds : h.seconds;
+  const std::uint32_t most = std::max(1U, stepsOf(static_cast<double>(longest)));
+  std::uint32_t n = 1;
+  while (n < most && comingIn(h, 1.0F, static_cast<float>(n) * static_cast<float>(kStepSeconds),
+                              from, flight, from)
+                             .y < h.finishY) {
+    ++n;
+  }
+  return n;
+}
 
 void PackGame::pathCue(std::string_view name, float gain, float x) {
   if (name.empty()) {
@@ -460,6 +478,9 @@ void PackGame::view(const Slot& ball, Ball& out) const {
   out.shown = out.position;
   out.zLayer = ball.level > 0 ? kLayerRailBall : kLayerBall;
   if (ball.rail >= 0) {
+    const Element& on = spec_.elements[static_cast<std::size_t>(ball.rail)];
+    out.rail = ball.rail;
+    out.joined = !ball.diverted && !on.join.empty() && ball.along >= on.joinAt;
     viewOnRail(ball, out);
   }
   if (ball.back >= 0) {
@@ -637,7 +658,13 @@ void PackGame::viewOver(const Slot& ball, Ball& out) const {
       const float t = share(ball.age, ball.total);
       out.shown = comingIn(*h, t, static_cast<float>(ball.total) * static_cast<float>(kStepSeconds),
                            ball.from, ball.flight, ball.from);
-      laid(*h, t, out);
+      // A way that ends at a place keeps its curves' own time.
+      laid(*h,
+           h->finishY > 0.0F && h->seconds > 0.0F
+               ? std::min(1.0F, static_cast<float>(ball.age) * static_cast<float>(kStepSeconds) /
+                                    h->seconds)
+               : t,
+           out);
       return;
     }
     case Over::Serve: {

@@ -143,6 +143,16 @@ and how fast is as without it: a hand-over may only make it later.
   spring is stretched between its ends, and a strike is made before the ball
   leaves, at the speed the pull had already set.
 
+The drain's hand-over may add `applyPlayfieldGravity` with
+`gravityUnitsPerSec2`, which bends the ball's own flight down the slope, and
+`finishPastY` with `maxDurationSec`: the way is over once the ball is past that
+line, at the latest after that time.
+
+`presentation.ballTrail` with `shape` `"continuous_ribbon"` draws one tapered
+streak behind each ball in place of the row of glows: `deckColor`, `rampColors`
+(by rail, else `default`), `multiballPalette` and `bandStageScaling` choose its
+colours.
+
 A saved game keeps a hand-over that is under way. Bursts and lamp pulses are
 not kept.
 

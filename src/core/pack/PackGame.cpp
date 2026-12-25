@@ -2198,8 +2198,7 @@ void PackGame::driveBalls() {
         ball.back = -1;
         b2Body_SetLinearVelocity(ball.body, {0.0F, 0.0F});
         b2Body_Disable(ball.body);
-        startOver(ball, Over::Drain, -1,
-                  std::max(1U, steps(static_cast<double>(spec_.drainOver.seconds))));
+        startOver(ball, Over::Drain, -1, drainSteps(at, ball.flight));
       } else {
         drain(slot, saved);
       }

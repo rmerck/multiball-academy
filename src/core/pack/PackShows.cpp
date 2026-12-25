@@ -1323,10 +1323,118 @@ void PackShows::banner(const PackGame& game) {
   }
 }
 
+void PackTrail::ribbon(const PackGame& game, const Track* show) {
+  const TableSpec& spec = game.spec();
+  const Ribbon& r = spec.presentation.ribbon;
+  const float jump = spec.ballRadius * 3.0F;
+  const auto step = static_cast<float>(PackGame::kStepSeconds);
+  const auto which = static_cast<std::size_t>(game.trailStage());
+  const Ribbon::Stage* const stage =
+      game.trailStage() >= 0 && which < r.stages.size() ? &r.stages[which] : nullptr;
+  float seconds = r.seconds * (stage != nullptr ? stage->durationMul : 1.0F);
+  float strength = stage != nullptr ? stage->alphaMul : 1.0F;
+  if (reduceMotion_) {
+    seconds *= r.calmDuration;
+    strength *= r.calmAlpha;
+  }
+  streakCount_ = 0;
+  for (std::size_t slot = 0; slot < kMaxBalls; ++slot) {
+    const std::optional<Ball> ball = game.ballAt(slot);
+    std::size_t& count = counts_[slot];
+    if (!ball || ball->alpha <= 0.0F) {
+      count = 0;
+      continue;
+    }
+    std::size_t& head = heads_[slot];
+    auto& history = history_[slot];
+    float moved = 0.0F;
+    if (count > 0) {
+      moved = std::hypot(ball->shown.x - history[head].x, ball->shown.y - history[head].y);
+      if (moved > jump) {
+        count = 0;
+        moved = 0.0F;
+      }
+    }
+    head = (head + 1) % kHistory;
+    history[head] = ball->shown;
+    count = std::min(count + 1, kHistory);
+
+    const float speed = moved / step;
+    float seen = 0.0F;
+    if (speed > r.minSpeed) {
+      seen = r.fullSpeed > r.minSpeed
+                 ? std::min(1.0F, (speed - r.minSpeed) / (r.fullSpeed - r.minSpeed))
+                 : 1.0F;
+    }
+    if (show != nullptr && moved > 0.0F) {
+      seen = 1.0F;
+    }
+    if (seen <= 0.0F || seconds <= 0.0F || count < 2) {
+      continue;
+    }
+    RibbonTone tone = stage != nullptr ? stage->tone : r.deck;
+    tone.alpha = r.deck.alpha;
+    if (ball->rail >= 0 && static_cast<std::size_t>(ball->rail) < r.rails.size()) {
+      const auto at = static_cast<std::size_t>(ball->rail);
+      tone = ball->joined ? r.joins[at] : r.rails[at];
+    } else if (ball->level > 0) {
+      tone = r.ramp;
+    }
+    if (game.multiball() && !r.multiball.empty()) {
+      tone = r.multiball[slot % r.multiball.size()];
+    }
+    if (show != nullptr) {
+      tone.outer = show->colour;
+    }
+    Streak& streak = streaks_[streakCount_++];
+    streak.core = tone.core;
+    streak.outer = tone.outer;
+    streak.alpha = std::clamp(tone.alpha * seen * strength * ball->alpha, 0.0F, 1.0F);
+    streak.additive = r.additive;
+    streak.level = ball->level;
+    streak.zLayer = ball->zLayer + r.zOffset;
+    streak.points.clear();
+    const auto add = [&](Vec2 at, float age) {
+      const float thin = std::pow(std::max(0.0F, 1.0F - age / seconds), r.taper) * ball->scale;
+      streak.points.push_back({at, r.coreWidth * 0.5F * thin, r.outerWidth * 0.5F * thin});
+    };
+    // Back through the steps remembered, between them where a moment falls,
+    // and filled in so that no two points lie further apart than the data says.
+    const float oldest = static_cast<float>(count - 1) * step;
+    Vec2 was = history[head];
+    float wasAge = 0.0F;
+    add(was, 0.0F);
+    for (int k = 1; k < r.maxPoints; ++k) {
+      const float age = std::min({static_cast<float>(k) * r.sampleSeconds, seconds, oldest});
+      if (age <= wasAge) {
+        break;
+      }
+      const auto back = static_cast<std::size_t>(age / step);
+      const float u = age / step - static_cast<float>(back);
+      const Vec2 a = history[(head + kHistory - back) % kHistory];
+      const Vec2 b = history[(head + kHistory - std::min(back + 1, count - 1)) % kHistory];
+      const Vec2 at{std::lerp(a.x, b.x, u), std::lerp(a.y, b.y, u)};
+      const int parts = std::max(
+          1, static_cast<int>(std::ceil(std::hypot(at.x - was.x, at.y - was.y) / r.spacing)));
+      for (int i = 1; i <= parts; ++i) {
+        const float v = static_cast<float>(i) / static_cast<float>(parts);
+        add({std::lerp(was.x, at.x, v), std::lerp(was.y, at.y, v)}, std::lerp(wasAge, age, v));
+      }
+      was = at;
+      wasAge = age;
+    }
+  }
+}
+
 void PackTrail::observe(const PackGame& game, const Track* show) {
   const TableSpec& spec = game.spec();
   const Trail& trail = spec.presentation.trail;
   count_ = 0;
+  if (spec.presentation.ribbon.present) {
+    ribbon(game, show);
+    return;
+  }
+  streakCount_ = 0;
   if (reduceMotion_) {
     reset();
     return;

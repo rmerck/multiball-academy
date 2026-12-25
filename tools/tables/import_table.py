@@ -292,14 +292,11 @@ class Builder:
             shows = json.loads((self.design / "shows.json").read_text())
             shows = shows["shows"] if isinstance(shows, dict) else shows
         out = {key: d[key] for key in ("presentation", "transitions") if key in d}
-        # The ribbon trail is not drawn yet, and the game cannot read its block.
-        if out.get("presentation", {}).get("ballTrail", {}).get("shape") == "continuous_ribbon":
-            out["presentation"] = {k: v for k, v in out["presentation"].items()
-                                   if k != "ballTrail"}
-            print("the continuous ribbon trail is not drawn yet: the table has no trail")
         # The trails of a table whose band grows, in the order its script counts.
         trails = out.get("presentation", {}).get("ballTrails")
-        if trails and "ballTrail" in out["presentation"]:
+        # A ribbon says its own stages (bandStageScaling).
+        ribbon = out.get("presentation", {}).get("ballTrail", {}).get("shape")
+        if trails and "ballTrail" in out["presentation"] and ribbon != "continuous_ribbon":
             stages = [trails[name] for name in TRAIL_STAGES]
             out["presentation"] = {**out["presentation"], "ballTrail": {
                 **out["presentation"]["ballTrail"],

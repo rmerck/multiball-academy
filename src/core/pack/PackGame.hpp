@@ -42,6 +42,8 @@ struct Ball {
   float bounce = 1.0F;   // Of its size, as it settles after a drop.
   Vec2 clipAt{};         // Only what lies in this circle shows;
   float clipRadius = 0.0F;  // 0: all of it.
+  int rail = -1;       // The element it rides, if it is on a rail,
+  bool joined = false;  // past where that runs on into another.
 };
 
 // A burst or a pulse of lamps a hand-over set off. The picture only: not saved.
@@ -501,6 +503,7 @@ class PackGame {
   [[nodiscard]] HoldPlan holdPlan(const Slot& ball) const noexcept;
   [[nodiscard]] bool mustWait(std::size_t hole) const noexcept;
   [[nodiscard]] bool laneClear() const noexcept;
+  [[nodiscard]] std::uint32_t drainSteps(Vec2 from, Vec2 flight) const noexcept;
   void pathCue(std::string_view name, float gain, float x);
   void burst(const PathFx& fx, Vec2 at);
   void pathEvents(const std::vector<PathEvent>& events, float from, float to, Vec2 at);

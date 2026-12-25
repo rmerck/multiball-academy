@@ -1828,6 +1828,59 @@ void PackShell::drawTable(const SDL_FRect& where) {
     glow(area.x + dot.at.x * scale, area.y + dot.at.y * scale, dot.radius * scale, dot.colour,
          dot.alpha, false, dot.additive);
   };
+  // A ball's ribbon: a soft halo, and a core within it.
+  const auto drawStreak = [&](const pack::PackTrail::Streak& streak) {
+    const std::size_t n = streak.points.size();
+    if (n < 2 || streak.alpha <= 0.0F) {
+      return;
+    }
+    const auto tone = [&streak](pack::Tone c, float alpha) {
+      return SDL_FColor{static_cast<float>(c.red) / 255.0F, static_cast<float>(c.green) / 255.0F,
+                        static_cast<float>(c.blue) / 255.0F, alpha * streak.alpha};
+    };
+    std::vector<SDL_Vertex> at;
+    std::vector<int> order;
+    // Three across for the halo (its edges faded out), two for the core.
+    for (const bool core : {false, true}) {
+      const int across = core ? 2 : 3;
+      const int first = static_cast<int>(at.size());
+      for (std::size_t i = 0; i < n; ++i) {
+        const auto& p = streak.points[i];
+        const Vec2 a = streak.points[i > 0 ? i - 1 : 0].at;
+        const Vec2 b = streak.points[std::min(i + 1, n - 1)].at;
+        const float length = std::hypot(b.x - a.x, b.y - a.y);
+        const float nx = length > 0.0F ? -(b.y - a.y) / length : 0.0F;
+        const float ny = length > 0.0F ? (b.x - a.x) / length : 0.0F;
+        const float half = core ? p.core : p.outer;
+        const auto put = [&](float side, SDL_FColor colour) {
+          at.push_back({{area.x + (p.at.x + nx * half * side) * scale,
+                         area.y + (p.at.y + ny * half * side) * scale},
+                        colour,
+                        {}});
+        };
+        if (core) {
+          put(-1.0F, tone(streak.core, 1.0F));
+          put(1.0F, tone(streak.core, 1.0F));
+        } else {
+          put(-1.0F, tone(streak.outer, 0.0F));
+          put(0.0F, tone(streak.outer, 1.0F));
+          put(1.0F, tone(streak.outer, 0.0F));
+        }
+      }
+      for (int i = 0; i + 1 < static_cast<int>(n); ++i) {
+        for (int j = 0; j + 1 < across; ++j) {
+          const int here = first + i * across + j;
+          order.insert(order.end(), {here, here + 1, here + across, here + 1, here + across + 1,
+                                     here + across});
+        }
+      }
+    }
+    SDL_SetRenderDrawBlendMode(renderer_,
+                               streak.additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(renderer_, nullptr, at.data(), static_cast<int>(at.size()), order.data(),
+                       static_cast<int>(order.size()));
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
+  };
   const pack::BallVisuals& visuals = spec.visuals;
   // Black, solid to `inner` and faded out by `outer`.
   const auto softDisc = [this](float x, float y, float inner, float outer, float alpha) {
@@ -2006,6 +2059,11 @@ void PackShell::drawTable(const SDL_FRect& where) {
         drawDot(dot);
       }
     }
+    for (const pack::PackTrail::Streak& streak : trail_.ribbons()) {
+      if (streak.level == level) {
+        drawStreak(streak);
+      }
+    }
     for (const auto& ball : balls) {
       if (ball && ball->level == level) {
         drawShadow(*ball);
@@ -2022,6 +2080,11 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const auto dots = trail_.dots();
     for (std::size_t i = 0; i < dots.size(); ++i) {
       items.push_back({Kind::Trail, dots[i].zLayer - 1, static_cast<int>(i), -1,
+                       static_cast<int>(i)});
+    }
+    const auto streaks = trail_.ribbons();
+    for (std::size_t i = 0; i < streaks.size(); ++i) {
+      items.push_back({Kind::Trail, streaks[i].zLayer, static_cast<int>(i), -1,
                        static_cast<int>(i)});
     }
     for (std::size_t i = 0; i < balls.size(); ++i) {
@@ -2055,7 +2118,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
           drawFx(where, true);
           break;
         case Kind::Trail:
-          drawDot(dots[index]);
+          // A table draws a row of glows or a ribbon, never both.
+          if (streaks.empty()) {
+            drawDot(dots[index]);
+          } else {
+            drawStreak(streaks[index]);
+          }
           break;
         case Kind::Ball:
           drawBall(*balls[index]);

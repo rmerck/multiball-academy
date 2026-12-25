@@ -382,6 +382,42 @@ struct Trail {
   std::vector<Stage> stages;
 };
 
+// presentation.ballTrail of shape "continuous_ribbon": one tapered streak
+// behind each ball, a core within a soft halo.
+struct RibbonTone {
+  Tone core{};
+  Tone outer{};
+  float alpha = 1.0F;
+};
+
+struct Ribbon {
+  bool present = false;
+  float sampleSeconds = 0.008F;
+  float spacing = 4.0F;  // Furthest two points of it lie apart, table units.
+  float seconds = 0.0F;  // How far back it reaches,
+  int maxPoints = 36;    // in this many moments at most.
+  float minSpeed = 0.0F;  // Seen above this speed,
+  float fullSpeed = 0.0F;  // fully from this one.
+  float coreWidth = 0.0F;
+  float outerWidth = 0.0F;
+  float taper = 1.0F;
+  bool additive = true;
+  int zOffset = -1;  // From its ball's place in the drawing order.
+  RibbonTone deck;
+  RibbonTone ramp;  // On a rail with no colour of its own.
+  std::vector<RibbonTone> rails;  // By element: on the rail,
+  std::vector<RibbonTone> joins;  // and past where it runs on.
+  std::vector<RibbonTone> multiball;  // By ball.
+  struct Stage {
+    float durationMul = 1.0F;
+    float alphaMul = 1.0F;
+    RibbonTone tone;
+  };
+  std::vector<Stage> stages;
+  float calmAlpha = 1.0F;  // With reduced motion.
+  float calmDuration = 1.0F;
+};
+
 // Over and Waiting (for the launch) are lit as Attract and Play where neither
 // the table nor the policy says otherwise.
 enum class LightState : std::uint8_t { Attract, Play, Mode, Multiball, Wizard, Tilt, Over, Waiting };
@@ -515,6 +551,7 @@ struct Presentation {
   float marqueeHz = 2.0F;  // The panel's arch bulbs at rest.
   std::vector<BoardScene> scenes;
   Trail trail;
+  Ribbon ribbon;
   std::vector<StatusLines> status;
   // Names the script's states are told by ("shortNames", "modeGoals"), as
   // {"modes.jelly_rave", "JELLY"}.

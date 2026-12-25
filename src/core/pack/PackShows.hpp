@@ -300,8 +300,31 @@ class PackTrail {
     int zLayer = 20;  // Its ball's.
   };
 
+  // A table's ribbon: one for each ball fast enough, from the ball back.
+  struct RibbonPoint {
+    Vec2 at{};
+    float core = 0.0F;  // Half widths here.
+    float outer = 0.0F;
+  };
+  struct Streak {
+    std::vector<RibbonPoint> points;
+    Tone core{};
+    Tone outer{};
+    float alpha = 0.0F;
+    bool additive = true;
+    int level = 0;
+    int zLayer = 19;
+  };
+
   void setReduceMotion(bool on) noexcept { reduceMotion_ = on; }
-  void reset() noexcept { counts_.fill(0); }
+  void reset() noexcept {
+    counts_.fill(0);
+    streakCount_ = 0;
+  }
+  // Empty on a table without a ribbon.
+  [[nodiscard]] std::span<const Streak> ribbons() const noexcept {
+    return std::span(streaks_).first(streakCount_);
+  }
   // `show` is the trail a show asks for just now, if any.
   void observe(const PackGame& game, const Track* show = nullptr);
   // Farthest from its ball first. Empty with reduce motion or no trail.
@@ -313,7 +336,10 @@ class PackTrail {
   std::array<std::size_t, kMaxBalls> heads_{};
   std::array<Dot, kMaxBalls * 32> dots_{};
   std::size_t count_ = 0;
+  std::array<Streak, kMaxBalls> streaks_{};
+  std::size_t streakCount_ = 0;
   bool reduceMotion_ = false;
+  void ribbon(const PackGame& game, const Track* show);
 };
 
 // The status readout as it is drawn: what stands now, and what it took over

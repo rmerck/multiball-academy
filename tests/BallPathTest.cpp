@@ -9,6 +9,7 @@
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/PackShows.hpp"
 #include "core/pack/DrawOrder.hpp"
 #include "core/pack/PackGame.hpp"
 
@@ -495,9 +496,75 @@ void intoCheck() {
   CHECK(game.ballAt(0)->alpha == 1.0F && game.ballAt(0)->z == 0.0F);
 }
 
+// The drain's way goes down the slope until the ball is past its line.
+void slopeCheck() {
+  const auto lost = [](std::string_view line) {
+    const std::string way = std::string(R"("ballPath": {"drain": {"durationSec": 0.36,
+      "maxDurationSec": 0.65, "continueFromVelocity": true, "applyPlayfieldGravity": true,
+      "gravityUnitsPerSec2": 870, "finishPastY": )") +
+                            std::string(line) + R"(}}, "elements": [)";
+    pack::PackGame game(load(changed({{R"("elements": [)", way}})));
+    game.placeBall(0, {280, 1345}, {0, 60});
+    float lowest = 0.0F;
+    int steps = 0;
+    const float x = 280.0F;
+    while (steps < 400 && game.ballAt(0) && game.ballAt(0)->shown.x == x) {
+      CHECK(game.ballAt(0)->shown.y >= lowest);
+      lowest = game.ballAt(0)->shown.y;
+      game.step({});
+      ++steps;
+    }
+    return std::pair{lowest, steps};
+  };
+  const auto [near, soon] = lost("1420");
+  const auto [far, later] = lost("1500");
+  CHECK(near > 1405.0F && near < 1425.0F && far > 1485.0F && far < 1505.0F && soon < later);
+  // Never longer than the data allows: 0.65 s is 78 steps.
+  CHECK(lost("9000").second <= 90);
+}
+
+// One ribbon behind a fast ball, none behind a slow one.
+void ribbonCheck() {
+  const std::string trail = R"("presentation": {"ballTrail": {"enabled": true,
+    "shape": "continuous_ribbon", "sampleIntervalSec": 0.004, "maxSampleSpacingUnits": 4,
+    "trailDurationSec": 0.14, "maxPoints": 36, "normalMinSpeedUnitsPerSec": 460,
+    "fullOpacitySpeedUnitsPerSec": 920, "coreWidthUnits": 8, "outerWidthUnits": 16,
+    "tipTaperExponent": 1.5, "blend": "additive", "zLayerOffsetFromBall": -1,
+    "deckColor": {"core": "#FFFFFF", "outer": "#FF0000", "alpha": 0.8},
+    "reduceMotion": {"alphaMul": 0.5, "durationMul": 0.5}}}, "elements": [)";
+  pack::PackGame game(load(changed({{R"("elements": [)", trail}})));
+  CHECK(game.spec().presentation.ribbon.present && !game.spec().presentation.trail.present);
+  pack::PackTrail ribbons;
+  pack::PackTrail calm;
+  calm.setReduceMotion(true);
+  game.placeBall(0, {300, 900}, {0, -1200});
+  for (int i = 0; i < 5; ++i) {
+    game.step({});
+    ribbons.observe(game);
+    calm.observe(game);
+  }
+  CHECK(ribbons.ribbons().size() == 1 && calm.ribbons().size() == 1);
+  const auto& streak = ribbons.ribbons()[0];
+  CHECK(streak.zLayer == pack::kLayerBall - 1 && streak.alpha > 0.6F);
+  CHECK(streak.points.size() > 8 && streak.points.back().outer < streak.points.front().outer);
+  for (std::size_t i = 1; i < streak.points.size(); ++i) {
+    CHECK(std::hypot(streak.points[i].at.x - streak.points[i - 1].at.x,
+                     streak.points[i].at.y - streak.points[i - 1].at.y) <= 4.01F);
+  }
+  CHECK(calm.ribbons()[0].alpha < 0.41F && calm.ribbons()[0].points.size() <= streak.points.size());
+  game.placeBall(0, {300, 900}, {0, -100});
+  for (int i = 0; i < 3; ++i) {
+    game.step({});
+    ribbons.observe(game);
+  }
+  CHECK(ribbons.ribbons().empty());
+}
+
 }  // namespace
 
 void testBallPath() {
+  slopeCheck();
+  ribbonCheck();
   intoCheck();
   serveCheck();
   holeCheck();
