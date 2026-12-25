@@ -1,0 +1,18 @@
+{
+  "images": [
+    {
+      "idiom": "iphone",
+      "filename": "launch_screen_portrait.png",
+      "scale": "1x"
+    },
+    {
+      "idiom": "ipad",
+      "filename": "launch_screen_landscape.png",
+      "scale": "1x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

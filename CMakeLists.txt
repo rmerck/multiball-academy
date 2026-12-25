@@ -86,14 +86,15 @@ set(PINBALL_BUNDLE_ID "io.github.rmerck.${pinball_name_joined}")
 # its scores in a directory of its own. That one is never read or removed.)
 set(PINBALL_DATA_ORG "")
 set(PINBALL_DATA_DIR "${pinball_name_hyphens}")
-# Where the privacy policy is published: docs/PRIVACY.md, as GitHub shows it.
-set(PINBALL_PRIVACY_URL "https://github.com/rmerck/multiball-academy/blob/main/docs/PRIVACY.md")
+# Where the privacy policy is published: the game's page at Spacejunk Hangar.
+# (Version 2.0.0 points at docs/PRIVACY.md on GitHub, which stays.)
+set(PINBALL_PRIVACY_URL "https://hangar.internetspacejunk.com/multiball-academy/privacy/")
 # It goes into the source as a string and, on a touch screen, to the system's
-# browser: a plain page of this repository on GitHub (cmake/ProductUrl.cmake).
+# browser: a plain page of the game's own (cmake/ProductUrl.cmake).
 include(cmake/ProductUrl.cmake)
 pinball_check_url("${PINBALL_PRIVACY_URL}" pinball_privacy_url_ok)
 if(NOT pinball_privacy_url_ok)
-  message(FATAL_ERROR "PINBALL_PRIVACY_URL must be a page of https://github.com/rmerck/multiball-academy/ "
+  message(FATAL_ERROR "PINBALL_PRIVACY_URL must be a page of the game at hangar.internetspacejunk.com or GitHub "
                       "with a plain path (no .., query or fragment). It is '${PINBALL_PRIVACY_URL}'")
 endif()
 # The copyright line of the application bundles (NSHumanReadableCopyright),
@@ -250,6 +251,9 @@ option(PINBALL_FRAME_STATS "Show the frame rate and slowest frames (test builds 
 if(PINBALL_FRAME_STATS)
   add_compile_definitions(PINBALL_FRAME_STATS=1)
 endif()
+# Flight Academy, the first table, is left out of the game. ON brings it back;
+# its code, art and the player's files are kept either way.
+option(PINBALL_FLIGHT_ACADEMY "Offer the Flight Academy table" OFF)
 option(PINBALL_FUZZ "Build only the parser fuzzer (clang with libFuzzer)" OFF)
 option(PINBALL_REQUIRE_ALL_TESTS
   "Stop the configuration if a test cannot be registered (no Python 3, or the tools left out)"
@@ -450,6 +454,8 @@ add_library(pinball_platform STATIC
   src/platform/TouchOverlay.cpp
   src/platform/Uploads.cpp
 )
+target_compile_definitions(pinball_platform PUBLIC
+  PINBALL_FLIGHT_ACADEMY=$<BOOL:${PINBALL_FLIGHT_ACADEMY}>)
 target_link_libraries(pinball_platform PUBLIC pinball_core SDL3::SDL3)
 if(PINBALL_MACOS)
   # The menu bar's About item is routed to the game's own About screen.

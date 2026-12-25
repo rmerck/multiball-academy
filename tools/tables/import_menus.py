@@ -21,7 +21,8 @@ from import_interface import strip_metadata  # noqa: E402
 # Pictures are kept at this share of the design's size.
 SCALE = 2 / 3
 # The screens the game shows; the rest of the design is not yet used.
-SCREENS = ["title", "title_continue", "table_select", "table_select_error", "high_scores", "how_to_play",
+# "table_select" is the same page as "title" (ui.json: unifiedWith) and is not kept twice.
+SCREENS = ["title", "title_continue", "table_select_error", "touch_guide", "high_scores", "how_to_play",
            "settings", "pause_menu", "pause_interrupted", "about_scores",
            "about_info", "about_licences", "game_over_pack", "dialog_confirm"]
 SHEETS = ["hud_jewels", "rank_medals", "anim_focus_corners", "anim_celebration_burst",
@@ -88,7 +89,8 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("dimFactor", "dim"), ("artSlotNorm", "slot"), ("rgba", "rgba"),
                        ("dimAlpha", "veil"), ("voiceOverLabel", "say"), ("stateLabels", "labels"),
                        ("xByPageCountPt", "xs"), ("rotationDegPerSec", "spin"),
-                       ("innerNorm", "inner"), ("hasBakedBackglassTitle", "baked")):
+                       ("innerNorm", "inner"), ("hasBakedBackglassTitle", "baked"),
+                       ("depthShadeRgb", "shade")):
         if key in e:
             out[short] = e[key]
     if "action" in e:
@@ -125,6 +127,16 @@ def main() -> int:
                              "elements": [e for e in elements if e]}
             if "carouselStageRectPt" in screen:
                 compact[name]["stage"] = rounded(screen["carouselStageRectPt"])
+            if dots := screen.get("modularPageIndicator"):
+                compact[name]["dots"] = rounded(
+                    [dots["pipSizePt"], dots["pipGapPt"], dots["pipCenterXPt"], dots["pipYPt"],
+                     *dots["counterPillRectPt"], dots["counterPillFontSizePt"]])
+            if bar := screen.get("modularTabBarSpec"):
+                compact[name]["tabs"] = rounded(
+                    [*bar["barRectPt"], *bar["stepperPrevRectPt"], *bar["stepperNextRectPt"],
+                     *bar["scrollViewportRectPt"], bar["edgeFadeWidthPt"], bar["minTabWidthPt"],
+                     bar["tabGapPt"]])
+                compact[name]["say"] = [bar["stepperPrevVoiceOver"], bar["stepperNextVoiceOver"]]
         text = json.dumps(compact, separators=(",", ":"))
         assert len(text) < 1 << 20, device
         (out / f"{device}.json").write_text(text)
@@ -135,6 +147,7 @@ def main() -> int:
             continue
         art = pictures.add(t["cardArt"], f"card_{t['id']}.png", 1)
         catalog.append({"id": t["id"], "title": t["title"], "tagline": t["tagline"], "art": art,
+                        "wash": ui["tableThemes"][t["id"]]["ambientWashRgb"],
                         "ranks": t.get("ranks", [])})
 
     howto = {}
@@ -150,6 +163,22 @@ def main() -> int:
     for sheet in SHEETS:
         pictures.add(f"export/{sheet}.png", scale=1)
     pictures.add("export/anim_logo_sheen.png", scale=1)
+    pictures.add("export/marquee_bar.png")
+    for way in ("prev", "next"):
+        for state in ("normal", "focused", "pressed", "disabled"):
+            pictures.add(f"export/btn_icon_{way}_{state}.png")
+
+    # The still picture iOS shows while the app starts (ui.json iosLaunchScreen).
+    launch = Path(__file__).resolve().parents[2] / "packaging/ios/Assets.xcassets/LaunchImage.imageset"
+    launch.mkdir(parents=True, exist_ok=True)
+    images = []
+    for idiom, key in (("iphone", "iphoneAsset"), ("ipad", "ipadAsset")):
+        name = Path(ui["iosLaunchScreen"][key]).name
+        shutil.copyfile(interface / ui["iosLaunchScreen"][key], launch / name)
+        strip_metadata(launch / name)
+        images.append({"idiom": idiom, "filename": name, "scale": "1x"})
+    (launch / "Contents.json").write_text(json.dumps(
+        {"images": images, "info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
 
     slices = {}
     for family in (ui["menuAssets"]["buttons"], {"tab": ui["menuAssets"]["tabs"]},

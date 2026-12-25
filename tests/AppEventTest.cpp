@@ -2,6 +2,8 @@
 // fingers, window changes and the life cycle of a mobile application. Runs
 // the real App on SDL's dummy video and audio drivers, with no window on
 // any screen, no sound and no score file.
+#include <iterator>
+#include <fstream>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -76,6 +78,7 @@ AppOptions playerOptions(pinball::screen::Idiom idiom) {
     return true;
   };
   options.idiom = idiom;
+  options.flightAcademy = true;  // Most of these tests are its own.
   options.clockMs = [] { return gClockMs; };
   options.keepScores = false;
   options.fixedFrameSeconds = kFastFrame;
@@ -2516,7 +2519,48 @@ void testDesignedFront() {
   CHECK(!app->status().paused);
 }
 
+// The build without Flight Academy: the tables from files only, and the
+// classic table's saved game and scores left on the disk as they were.
+void testWithoutFlightAcademy() {
+  const ScratchDir scratch("pinball-app-no-flight");
+  CHECK(scratch.usable());
+  if (!scratch.usable()) {
+    return;
+  }
+  const auto read = [](const std::string& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  };
+  const std::string game = scratch.file("savedgame.bin");
+  const std::string scores = scratch.file("highscores.txt");
+  const std::string kept = "not a game this build could read";
+  std::ofstream(game, std::ios::binary) << kept;
+  std::ofstream(scores, std::ios::binary) << kept;
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.flightAcademy = false;
+  options.keepScores = true;
+  options.dataDirectory = scratch.directory();
+  {
+    const std::unique_ptr<App> app = App::create(options);
+    CHECK(app != nullptr);
+    if (!app) {
+      return;
+    }
+    for (int i = 0; i < 300 && app->frame() == FrameResult::Continue; ++i) {
+      SDL_Delay(10);
+    }
+    // F2 and Return start the one table there is, never the classic one.
+    key(*app, SDLK_F2, SDL_SCANCODE_F2);
+    key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+    CHECK(frames(*app, 60));
+    CHECK(app->status().steps == 0);
+  }
+  CHECK(read(game) == kept);
+  CHECK(read(scores) == kept);
+}
+
 void runFront() {
+  testWithoutFlightAcademy();
   testDesignedFront();
   testLoopRate();
   testTitleReduceMotion();

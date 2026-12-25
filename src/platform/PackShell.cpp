@@ -84,7 +84,7 @@ Sound synthFor(std::string_view cue) noexcept {
 
 std::unique_ptr<PackShell> PackShell::create(SDL_Window* window, SDL_Renderer* renderer,
                                              screen::Idiom idiom, std::string dataDirectory,
-                                             bool keepScores) {
+                                             bool keepScores, bool classic) {
   AssetLoader assets = AssetLoader::fromExecutableLocation();
   std::vector<Entry> entries;
   for (const AssetEntry& asset : embeddedAssets()) {
@@ -114,9 +114,11 @@ std::unique_ptr<PackShell> PackShell::create(SDL_Window* window, SDL_Renderer* r
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "The menus' files are not usable");
     return nullptr;
   }
-  return std::unique_ptr<PackShell>(new PackShell(window, renderer, idiom, std::move(dataDirectory),
-                                                  keepScores, std::move(files), std::move(entries),
-                                                  std::move(menus)));
+  auto shell = std::unique_ptr<PackShell>(
+      new PackShell(window, renderer, idiom, std::move(dataDirectory), keepScores, std::move(files),
+                    std::move(entries), std::move(menus)));
+  shell->classic_ = classic;
+  return shell;
 }
 
 PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom idiom,
@@ -135,7 +137,7 @@ PackShell::PackShell(SDL_Window* window, SDL_Renderer* renderer, screen::Idiom i
 
 void PackShell::openPicker() {
   openMenus();
-  menus_->select(playingEntry_.id.empty() ? std::string_view(lastPlayed_.empty() ? std::string_view(kClassicId) : std::string_view(lastPlayed_)) : std::string_view(playingEntry_.id));
+  menus_->select(playingEntry_.id.empty() ? std::string_view(lastPlayed_) : std::string_view(playingEntry_.id));
   menus_->show("table_select");
 }
 
@@ -196,6 +198,13 @@ void PackShell::pauseClassic(bool asked, int ball) {
   overClassic_ = true;
 }
 
+void PackShell::guideClassic() {
+  refreshTables();
+  releaseControls();
+  menus_->show("touch_guide");
+  overClassic_ = true;
+}
+
 void PackShell::endClassic() {
   overClassic_ = false;
   releaseControls();
@@ -227,6 +236,7 @@ void PackShell::setPreferences(const Preferences& now) {
   model.hapticsAvailable = now.hapticsAvailable;
   model.volume = now.volume;
   classicSaved_ = now.classicSaved;
+  guideSeen_ = now.guideSeen;
   classicBall_ = now.classicBall;
 }
 
@@ -254,11 +264,13 @@ void PackShell::refreshTables() {
   };
   std::vector<MenuTable>& tables = menus_->model().tables;
   tables.clear();
-  tables.push_back(
-      {kClassicId, kClassicTitle, classicSaved_, classicBall_, scores("highscores.txt")});
+  if (classic_) {
+    tables.push_back(
+        {kClassicId, kClassicTitle, classicSaved_, classicBall_, scores("highscores.txt")});
+  }
   for (const Entry& entry : entries_) {
     MenuTable t{entry.id, entry.title, false, 0, scores("scores-" + entry.id + ".txt")};
-    if (keepScores_ && savedGame(entry.id).present()) {
+    if (resumable(entry.id)) {
       t.saved = true;
       for (const std::uint8_t c : savedBall(entry.id).readBytes()) {
         t.ball = c >= '0' && c <= '9' && t.ball < 100 ? t.ball * 10 + (c - '0') : t.ball;
@@ -277,7 +289,7 @@ void PackShell::refreshTables() {
   }
   // PLAY names the last table played; CONTINUE the last game saved, else any.
   MenuModel& model = menus_->model();
-  model.lastPlayed = kClassicId;
+  model.lastPlayed = tables.front().id;
   model.continued.clear();
   for (const MenuTable& t : tables) {
     if (t.id == lastPlayed_) {
@@ -290,7 +302,25 @@ void PackShell::refreshTables() {
 }
 
 bool PackShell::saved() const {
-  return keepScores_ && savedGame(selected()).present();
+  return resumable(selected());
+}
+
+// As arrive() would find it: the same bytes, taken by the same load().
+bool PackShell::resumable(const std::string& id) const {
+  if (!keepScores_) {
+    return false;
+  }
+  const std::vector<std::uint8_t> bytes = savedGame(id).readBytes();
+  if (bytes.empty()) {
+    return false;
+  }
+  auto& last = resumable_[id];
+  if (last.first != bytes) {
+    std::string error;
+    auto spec = readSpec(*assets_, id, error);
+    last = {bytes, spec && pack::PackGame(std::move(*spec)).load(bytes)};
+  }
+  return last.second;
 }
 
 void PackShell::resetScores() {
@@ -514,6 +544,11 @@ void PackShell::arrive() {
   }
   if (screen_ == Screen::Paused) {
     showPause(false);
+  } else if (idiom_ == screen::Idiom::Touch && !guideSeen_) {
+    // Before the first game on a touch screen: the controls, over the table,
+    // which waits.
+    screen_ = Screen::Paused;
+    menus_->show("touch_guide");
   } else {
     menus_->hide();
   }
@@ -823,6 +858,16 @@ void PackShell::act(const MenuResult& result) {
     case MenuCommand::VolumeUp:
     case MenuCommand::Haptics:
     case MenuCommand::TestHaptics:
+    case MenuCommand::GuideSeen:
+      guideSeen_ = true;
+      request_ = result.command;
+      if (overClassic_) {
+        endClassic();
+      } else {
+        screen_ = Screen::Playing;
+        menus_->hide();
+      }
+      break;
     case MenuCommand::PrivacyPolicy:
     case MenuCommand::Tick:
       request_ = result.command;
@@ -1567,7 +1612,12 @@ void PackShell::render() {
   SDL_GetWindowSizeInPixels(window_, &pixels, &unused);
   const float density = s.width > 0.0F && pixels > 0 ? static_cast<float>(pixels) / s.width : 1.0F;
   SDL_SetRenderScale(renderer_, density, density);
-  SDL_SetRenderDrawColor(renderer_, 18, 18, 58, 255);
+  if (screen_ == Screen::Picker) {
+    // The launch picture's own night, until the menus' pictures are in.
+    SDL_SetRenderDrawColor(renderer_, 7, 11, 30, 255);
+  } else {
+    SDL_SetRenderDrawColor(renderer_, 18, 18, 58, 255);
+  }
   SDL_RenderClear(renderer_);
   // A change of screen the table has a transition for begins one.
   if (screen_ != drawnScreen_) {

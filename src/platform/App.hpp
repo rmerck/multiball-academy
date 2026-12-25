@@ -84,6 +84,10 @@ struct AppOptions {
   // A build with tables from files opens on the list of them. Tests of the
   // classic table's title turn that off.
   bool startOnTables = true;
+  // Offer Flight Academy. Off, the player's run always opens on the tables
+  // from files, and the classic table's files are neither read as a saved
+  // game nor written.
+  bool flightAcademy = kFlightAcademy;
   // For tests: attract mode's game takes this many steps every frame,
   // whatever the clock, so that a test can see attract games end. 1 to
   // kMaxAttractStepsPerFrame.

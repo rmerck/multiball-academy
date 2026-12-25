@@ -81,6 +81,9 @@ MenuElement element(const Json& j) {
     out.xByCount.emplace(count, number(x));
   }
   out.spin = number(j["spin"]);
+  for (std::size_t i = 0; i < 3 && i < j["shade"].items().size(); ++i) {
+    out.shade[i] = byte(j["shade"].items()[i]);
+  }
   out.baked = j["baked"].boolean();
   const Json& x = j["x"];
   out.action = {std::string(x["type"].string()),    std::string(x["target"].string()),
@@ -121,11 +124,28 @@ std::optional<MenuDevice> parseMenuDevice(std::string_view json) {
     MenuPage& into = out.pages[name];
     into.music = page["music"].string();
     into.stage = rect(page["stage"]);
+    if (const auto& d = page["dots"].items(); d.size() >= 9) {
+      into.dots = {number(d[0]),
+                   number(d[1]),
+                   number(d[2]),
+                   number(d[3]),
+                   {number(d[4]), number(d[5]), number(d[6]), number(d[7])},
+                   number(d[8])};
+    }
+    if (const auto& t = page["tabs"].items(); t.size() >= 19) {
+      const auto at = [&t](std::size_t i) {
+        return screen::Rect{number(t[i]), number(t[i + 1]), number(t[i + 2]), number(t[i + 3])};
+      };
+      into.tabs = {at(0), at(4), at(8), at(12), number(t[16]), number(t[17]), number(t[18]), {}};
+      for (std::size_t i = 0; i < 2 && i < page["say"].items().size(); ++i) {
+        into.tabs.say[i] = page["say"].items()[i].string();
+      }
+    }
     for (const Json& e : page["elements"].items()) {
       into.elements.push_back(element(e));
     }
   }
-  const auto title = out.pages.find(std::string_view("table_select"));
+  const auto title = out.pages.find(std::string_view("title"));
   if (title == out.pages.end() || title->second.elements.empty()) {
     return std::nullopt;
   }

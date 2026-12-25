@@ -54,13 +54,14 @@ endif()
 # here: for iOS the bundle's path holds a build setting, written
 # ${EFFECTIVE_PLATFORM_NAME}, that only Xcode can fill in.
 #
-# The asset catalog holds the icon and the launch screen's colour. The
+# The asset catalog holds the icon and the launch picture. The
 # privacy manifest declares what the game and the statically linked SDL and
 # Box2D use of the APIs Apple wants a reason for; it must be re-read whenever
 # either pin moves.
 set(pinball_ios_resources
   ${CMAKE_SOURCE_DIR}/assets
   ${CMAKE_SOURCE_DIR}/packaging/ios/Assets.xcassets
+  ${CMAKE_SOURCE_DIR}/packaging/ios/LaunchScreen.storyboard
   ${CMAKE_SOURCE_DIR}/packaging/ios/PrivacyInfo.xcprivacy)
 target_sources(pinball PRIVATE ${pinball_ios_resources})
 set_source_files_properties(${pinball_ios_resources} PROPERTIES

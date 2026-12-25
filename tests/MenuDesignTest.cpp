@@ -32,7 +32,7 @@ void testFiles() {
     if (!device) {
       continue;
     }
-    for (const char* screen : {"table_select", "table_select_error", "pause_menu",
+    for (const char* screen : {"title", "table_select_error", "pause_menu",
                                "pause_interrupted", "how_to_play", "high_scores", "settings",
                                "about_scores", "about_info", "about_licences", "game_over_pack",
                                "dialog_confirm"}) {

@@ -1,6 +1,10 @@
 // Choosing a table: the shell reads it in the background behind the curtain.
 // Runs the real PackShell on SDL's dummy video driver, with a copy of the
 // assets of its own beside it, one of which it takes away for a while.
+#include <cstdint>
+#include <vector>
+#include <iterator>
+#include <fstream>
 #include <SDL3/SDL.h>
 
 #include <cstdio>
@@ -31,7 +35,7 @@ struct Screen {
 
 std::unique_ptr<PackShell> shell(const Screen& on, const std::string& data = {}) {
   auto out = PackShell::create(on.window, on.renderer, pinball::screen::Idiom::Desktop, data,
-                               !data.empty());
+                               !data.empty(), true);
   CHECK(out != nullptr);
   return out;
 }
@@ -190,12 +194,41 @@ void testSavedGame(const Screen& on) {
   press(*s, "LEAVE TABLE?");
   frame(*s);
   CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
-  press(*s, "PLAY ");
+  press(*s, "CONTINUE SAVED GAME");
   s->suspend();  // Quit while it loads: the save is left alone.
   s->openPicker();
   CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
   frame(*s);
-  press(*s, "PLAY ");
+
+  // A game saved by another format of the file is not offered: the page
+  // plays a new one.
+  const fs::path file = data / "savedgame-abyss_carnival.bin";
+  std::ifstream in(file, std::ios::binary);
+  std::vector<char> good{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  in.close();
+  CHECK(good.size() > 16);
+  std::vector<char> old = good;
+  old[4] = static_cast<char>(old[4] - 1);  // The format, after the magic.
+  std::uint64_t sum = 0xCBF29CE484222325ULL;  // The file's own checksum (FNV-1a).
+  for (std::size_t n = 0; n + 8 < old.size(); ++n) {
+    sum = (sum ^ static_cast<std::uint8_t>(old[n])) * 0x100000001B3ULL;
+  }
+  for (unsigned n = 0; n < 8; ++n) {
+    old[old.size() - 8 + n] = static_cast<char>(sum >> (n * 8U));
+  }
+  const auto put = [&file](const std::vector<char>& bytes) {
+    std::ofstream(file, std::ios::binary | std::ios::trunc)
+        .write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+  };
+  put(old);
+  s->openPicker();
+  frame(*s);
+  CHECK(!s->saved() && control(*s, "PLAY ") >= 0 && control(*s, "CONTINUE") < 0);
+  put(good);
+  s->openPicker();
+  frame(*s);
+  CHECK(s->saved() && control(*s, "CONTINUE SAVED GAME") >= 0);
+  press(*s, "CONTINUE SAVED GAME");
   (void)settle(*s);
   CHECK(!s->playing() && s->controls().size() == 1);
   fs::remove_all(data);

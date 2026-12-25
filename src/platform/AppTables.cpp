@@ -48,7 +48,7 @@ void App::playClassic(bool fresh) {
 PackShell::Preferences App::tablePreferences() const {
   return {settings_.sound, musicOn_, settings_.haptics, hapticsAvailable_,
           static_cast<int>(settings_.volume), savedGame_.has_value(),
-          savedGame_ ? savedGame_->rules.ball : 0};
+          savedGame_ ? savedGame_->rules.ball : 0, settings_.touchGuideSeen};
 }
 
 void App::followTables() {
@@ -100,6 +100,14 @@ void App::followTables() {
       }
       break;
     }
+    case MenuCommand::GuideSeen:
+      if (guideOpen_) {
+        dismissGuide();
+      } else if (!settings_.touchGuideSeen) {
+        settings_.touchGuideSeen = true;
+        saveSettings();
+      }
+      break;
     case MenuCommand::Tick:
       if (settings_.haptics) {
         playHaptic(Haptic::Flipper);
@@ -113,7 +121,7 @@ void App::followTables() {
     case MenuCommand::ResetScores:
       highScores_ = HighScores{};
       newHighScore_ = false;
-      if (keepFiles_) {
+      if (keepFiles_ && options_.flightAcademy) {
         (void)scoreStore_.save(highScores_);
       }
       break;
@@ -134,12 +142,17 @@ void App::followClassicPause(double seconds) {
   if (!designedFront_) {
     return;
   }
-  const bool wanted = designedPause();
+  const bool guide = guideOpen_ && !frontOpen_;
+  const bool wanted = designedPause() || guide;
   if (wanted && !packs_->overClassic()) {
     const bool interrupted =
         layout_.idiom == screen::Idiom::Touch ? interrupted_ : !paused_;
     packs_->setPreferences(tablePreferences());
-    packs_->pauseClassic(!interrupted, game_.rules().ball());
+    if (guide) {
+      packs_->guideClassic();
+    } else {
+      packs_->pauseClassic(!interrupted, game_.rules().ball());
+    }
   } else if (!wanted && packs_->overClassic()) {
     packs_->endClassic();
   }

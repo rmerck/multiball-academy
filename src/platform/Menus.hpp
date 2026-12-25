@@ -69,6 +69,7 @@ enum class MenuCommand : std::uint8_t {
   Sound,
   Music,
   PrivacyPolicy,  // Open it in the browser.
+  GuideSeen,  // The touch guide over a table was dismissed.
   Tick,  // A swipe turned the list: a light tap in the hand.
   VolumeDown,
   VolumeUp,
@@ -176,6 +177,7 @@ class Menus {
     std::string tagline;
     std::string art;
     std::vector<std::string> ranks;
+    std::array<std::uint8_t, 3> wash{26, 120, 255};  // The theme's light.
   };
   struct View {
     std::string name;
@@ -217,8 +219,24 @@ class Menus {
   void drawElement(SDL_Renderer* renderer, const View& view, const pack::MenuElement& e,
                    int index, const Xform& how, bool isTop) const;
   [[nodiscard]] SDL_Texture* picture(std::string_view name) const;
-  void drawCard(SDL_Renderer* renderer, const pack::MenuElement& e, const SDL_FRect& to,
-                float alpha, float bright) const;
+  // The carousel's cards, where the finger or the spring has them.
+  void drawCards(SDL_Renderer* renderer, float alpha, float rise, float size, bool isTop) const;
+  // `side`: 0 in the middle, 1 at the side (smaller, darker, tinted).
+  void drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, float alpha, float side,
+                float pan) const;
+  void drawHalo(SDL_Renderer* renderer, float alpha) const;
+  void drawDots(SDL_Renderer* renderer, const View& view, float alpha) const;
+  void cardArt(const SurfacePtr& frame);  // The shadow and tint of a card.
+  // How far the cards are from their places, in the window's points.
+  [[nodiscard]] float carouselOffset() const noexcept;
+  [[nodiscard]] float carouselSpacing() const noexcept;
+  // The page's name follows the table in the middle of it.
+  [[nodiscard]] std::string mainName() const;
+  void arrange();
+  static void reclaimTabs(const pack::MenuPage& p, const pack::MenuElement& e,
+                          const screen::Rect& r, screen::Rect& out);
+  void fitTabs();  // A tab for every table, and the strip's arrows from five.
+  [[nodiscard]] float tabScroll(const View& view) const;
   void drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const;
   void drawPicture(SDL_Renderer* renderer, const std::string& name, const SDL_FRect& to,
                    float alpha, float bright = 1.0F) const;
@@ -242,7 +260,6 @@ class Menus {
   [[nodiscard]] double introTime() const noexcept;
   [[nodiscard]] bool introducing() const noexcept;
   void skipIntro() noexcept { introAt_ = -10.0; introDue_ = false; }
-  void drawTrail(SDL_Renderer* renderer, const SDL_FRect& logo) const;
   void push(View view, Change change);
   void pop(Change change);
   void replace(View view, Change change);
@@ -281,6 +298,7 @@ class Menus {
   std::string song_;
   std::uint32_t random_ = 0x9e3779b9U;
   int spoken_ = 0;
+  bool selectDue_ = false;  // "Select your table" waits for the sounds.
 
   std::vector<View> stack_;
   std::vector<View> leaving_;  // What was up before the change under way.
@@ -296,7 +314,6 @@ class Menus {
   double lastAt_ = 0.0;
   float settleFrom_ = 0.0F;  // The cards' way still to go after a swipe.
   double settledAt_ = -10.0;
-  int turned_ = 0;    // Which way it last went.
   double turnedAt_ = -10.0;
   int focus_ = -1;    // An element of the top screen.
   int pressed_ = -1;

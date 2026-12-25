@@ -66,6 +66,7 @@ struct MenuElement {
   float spin = 0.0F;  // Degrees a second.
   std::array<float, 4> inner{};
   bool baked = false;  // The card's art carries its own title.
+  std::array<std::uint8_t, 3> shade{};  // A card at the side is tinted with this.
   MenuAction action;
   std::vector<MenuText> texts;
 
@@ -75,6 +76,28 @@ struct MenuElement {
 struct MenuPage {
   std::string music;
   screen::Rect stage{};  // Where the cards are swiped; empty: the hero card.
+  // The dots under the cards (ui.json modularPageIndicator), and the counter
+  // that stands for them from eight tables.
+  struct Dots {
+    float size = 0.0F;
+    float gap = 0.0F;
+    float centre = 0.0F;
+    float y = 0.0F;
+    screen::Rect counter{};
+    float counterSize = 0.0F;
+  } dots;
+  // The row of table tabs (ui.json modularTabBarSpec): the bar, and from five
+  // tables the arrows and the window the tabs scroll in.
+  struct Tabs {
+    screen::Rect bar{};
+    screen::Rect previous{};
+    screen::Rect next{};
+    screen::Rect window{};
+    float fade = 0.0F;
+    float minWidth = 0.0F;
+    float gap = 0.0F;
+    std::array<std::string, 2> say;
+  } tabs;
   std::vector<MenuElement> elements;
 };
 

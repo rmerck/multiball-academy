@@ -155,7 +155,7 @@ expect LSRequiresIPhoneOS true
 expect LSApplicationCategoryType public.app-category.arcade-games
 expect GCSupportsGameMode true
 expect LSSupportsGameMode true
-expect UILaunchScreen.UIColorName LaunchBackground
+expect UILaunchStoryboardName LaunchScreen
 expect UIStatusBarHidden true
 expect CADisableMinimumFrameDurationOnPhone true
 expect UIApplicationSupportsIndirectInputEvents true

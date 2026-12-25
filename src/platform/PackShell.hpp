@@ -4,6 +4,7 @@
 
 #include <map>
 #include <memory>
+#include <cstdint>
 #include <span>
 #include <string>
 #include <utility>
@@ -34,6 +35,9 @@
 // and the picture. With no such table in the build there is no shell at all.
 namespace pinball {
 
+// Whether this build offers Flight Academy (PINBALL_FLIGHT_ACADEMY).
+inline constexpr bool kFlightAcademy = PINBALL_FLIGHT_ACADEMY != 0;
+
 class PackShell {
  public:
   struct Entry {
@@ -50,7 +54,8 @@ class PackShell {
   [[nodiscard]] static std::unique_ptr<PackShell> create(SDL_Window* window, SDL_Renderer* renderer,
                                                          screen::Idiom idiom,
                                                          std::string dataDirectory,
-                                                         bool keepScores);
+                                                         bool keepScores,
+                                                         bool classic = kFlightAcademy);
 
   // What VoiceOver finds: the buttons on screen, in the window's points.
   struct Control {
@@ -71,6 +76,7 @@ class PackShell {
     // The classic table's saved game.
     bool classicSaved = false;
     int classicBall = 0;
+    bool guideSeen = false;  // The touch guide has been dismissed once.
   };
   void setPreferences(const Preferences& now);
   // A change of those choices, or of the classic table's scores, that the
@@ -86,6 +92,7 @@ class PackShell {
   // it hands the menus its input and frames while they are up, and takes
   // what they ask for (takeRequest).
   void pauseClassic(bool asked, int ball);
+  void guideClassic();  // The designed touch guide over the classic table.
   void endClassic();
   [[nodiscard]] bool overClassic() const noexcept { return overClassic_; }
   void classicFrame(double seconds, bool reduceMotion);
@@ -205,6 +212,11 @@ class PackShell {
   screen::Idiom idiom_;
   std::string dataDirectory_;
   bool keepScores_;
+  // Whether this file is a game of the table's that would be resumed.
+  [[nodiscard]] bool resumable(const std::string& id) const;
+  bool classic_ = kFlightAcademy;  // Flight Academy is offered.
+  // What resumable() last read of each table, and what it found.
+  mutable std::map<std::string, std::pair<std::vector<std::uint8_t>, bool>> resumable_;
   std::unique_ptr<AssetLoader> assets_;  // The menus keep its address.
   std::vector<Entry> entries_;
 
@@ -222,6 +234,7 @@ class PackShell {
   std::string lastPlayed_;
   std::string lastSaved_;
   bool classicSaved_ = false;
+  bool guideSeen_ = false;
   bool overClassic_ = false;
   int classicBall_ = 0;
   std::string chosenTitle_;

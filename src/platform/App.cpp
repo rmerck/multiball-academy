@@ -234,8 +234,9 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
       saveStore_(options.dataDirectory),
       // A timed automated run leaves the player's score file alone: it is
       // neither read (which can also set a bad file aside) nor written.
-      highScores_(options.frameLimit || options.scene || !options.keepScores ? HighScores{}
-                                                                             : scoreStore_.load()),
+      highScores_(options.frameLimit || options.scene || !options.keepScores || !options.flightAcademy
+                      ? HighScores{}
+                      : scoreStore_.load()),
       aboutEvent_(SDL_RegisterEvents(1)),
       settingsStore_(options.dataDirectory) {
   const bool routed = routeAboutMenu(aboutEvent_);
@@ -297,8 +298,8 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
   front_.configure(frontConfig());
   titleRun_ = options.showTitle && !options.frameLimit && !options.scene;
   packs_ = PackShell::create(window_.get(), renderer_.get(), layout_.idiom,
-                             options.dataDirectory, keepFiles_);
-  designedFront_ = packs_ && titleRun_ && options.startOnTables;
+                             options.dataDirectory, keepFiles_, options.flightAcademy);
+  designedFront_ = packs_ && titleRun_ && (options.startOnTables || !options.flightAcademy);
   if (designedFront_) {
     frontOpen_ = true;  // Nothing is in play behind it.
     openMainPage(true);
@@ -1001,7 +1002,7 @@ void App::render(double alpha, bool cursorLit) {
     table_->drawTouchOverlay(r, layout_, touch_.view(touchContext()));
   }
   const OverlayArt art = table_->overlayArt();
-  if (guideOpen_) {
+  if (guideOpen_ && !designedFront_) {
     drawTouchGuide(r, layout_, true, art);
   }
   if (packs_ && packs_->overClassic()) {
