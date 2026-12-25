@@ -4136,6 +4136,36 @@ void packCheckFlashLimits() {
     CHECK(soft ? widest == narrowest : widest > narrowest);
   }
 
+  // Small bursts are left alone, unless together they are no longer small.
+  constexpr std::string_view kSmall = R"({"id": "one", "trigger": "one", "seconds": 0.1, "loop": true,
+ "priority": 5, "tracks": [{"fx": "bang", "at": [300, 700], "additive": true}]},
+{"id": "three", "trigger": "three", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"fx": "bang", "at": [300, 700], "additive": true},
+            {"fx": "bang", "at": [310, 700], "additive": true},
+            {"fx": "bang", "at": [290, 700], "additive": true}]})";
+  constexpr std::string_view kBang = R"("sheets": {"bang": {"image": "bang.png",
+    "columns": 1, "rows": 1, "cell": [200, 200], "frames": ["bang"]}},)";
+  for (const bool many : {false, true}) {
+    pack::PackGame small(limiterSpec(kSmall, kBang));
+    pack::PackShows shows;
+    pack::PackLights limiter;
+    Rises bang;
+    for (int i = 0; i < 960; ++i) {
+      small.step({});
+      if (i == 1) {
+        small.raiseMoment(many ? "three" : "one");
+      }
+      shows.observe(small);
+      limiter.observe(small, &shows);
+      float alpha = 0.0F;
+      for (const auto& fx : shows.fx()) {
+        alpha = std::max(alpha, fx.alpha);
+      }
+      bang.see(i, alpha > 0.5F ? 1.0F : 0.0F);
+    }
+    CHECK(many ? bang.inASecond() == 3 : bang.inASecond() > 3);
+  }
+
   // The base game's deck, once up, is held up before it may fall.
   pack::PackGame game(limiterSpec(kFlashing, kBoom));
   pack::PackLights lights;

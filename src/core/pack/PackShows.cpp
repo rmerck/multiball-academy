@@ -629,14 +629,23 @@ void PackShows::observe(const PackGame& game) {
 
 void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step,
                              std::uint64_t apart) noexcept {
+  // Small effects are no flash by WCAG's area rule, unless together they are
+  // no longer small.
+  float small = 0.0F;
+  for (std::size_t i = 0; i < largeCount_; ++i) {
+    small += large_[i].large ? 0.0F : large_[i].area;
+  }
+  const bool crowd = small > fx::kSmallAreaShare;
   for (std::size_t i = 0; i < largeCount_; ++i) {
     const LargeFx& large = large_[i];
     float& shown = running_[large.running].alpha[large.track];
     bool& rising = running_[large.running].rising[large.track];
     float alpha = large.wanted;
-    if (alpha > shown + 1.0e-4F && !rising) {
-      if (places.allows(large.at, step, apart)) {
-        places.note(large.at, step, true);
+    if (!large.large && !crowd) {
+      rising = alpha > shown + 1.0e-4F || (rising && alpha >= shown - 1.0e-4F);
+    } else if (alpha > shown + 1.0e-4F && !rising) {
+      if (places.allows(large.at, step, large.large ? apart : 0)) {
+        places.note(large.at, step, large.large);
         rising = true;
       } else {
         alpha = shown;
@@ -804,10 +813,11 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
           alpha = std::min({alpha, in, out});
         }
         // A large one is a flash: with less motion no oftener than the limit
-        // for the whole table, and otherwise as its places allow
+        // for the whole table, and otherwise each additive one as its places
+        // allow
         // (limitFlashes, which keeps `shown` and `rising` then).
         float& shown = running.alpha[n];
-        const bool waits = t.large && !reduceMotion_;
+        const bool waits = t.additive && !reduceMotion_;
         if (waits) {
         } else if (alpha > shown + 1.0e-4F && !running.rising[n]) {
           if (t.large && reduceMotion_ && step_ < nextLargeFx_ && largeFxAt_ != step_ + 1) {
@@ -839,7 +849,10 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
                 FlashPlaces::box(t.atEvent ? *running.at : t.at,
                                  {sheet.cellWidth * widest * 0.5F, sheet.cellHeight * widest * 0.5F},
                                  spec.width, spec.height),
-                alpha};
+                alpha,
+                sheet.cellWidth * widest * sheet.cellHeight * widest /
+                    (spec.width * spec.height),
+                t.large};
           }
           // With reduce motion it neither grows nor turns.
           const float at = reduceMotion_ ? 1.0F : share;

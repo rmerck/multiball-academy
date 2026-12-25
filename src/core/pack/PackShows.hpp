@@ -211,13 +211,16 @@ class PackShows {
   std::vector<LampOverride> lamps_;
   std::vector<SpriteOverride> sprites_;
   std::array<FxView, kMaxFxViews> fx_{};
-  // The large ones of this step, waiting to be let.
+  // The additive effects of this step, waiting to be let: each large one, and
+  // the small ones where together they make a large area.
   struct LargeFx {
     std::size_t view = 0;  // Into fx_.
     std::size_t running = 0;
     std::size_t track = 0;
     FlashPlaces::Mask at;
     float wanted = 0.0F;
+    float area = 0.0F;  // Its share of the table.
+    bool large = false;
   };
   std::array<LargeFx, kMaxFxViews> large_{};
   std::size_t largeCount_ = 0;
