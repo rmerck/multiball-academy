@@ -1058,6 +1058,9 @@ struct ShowReader {
         p.haloRadius = field(halo, "radiusMultiplier", 1.0F, 0.0, 8.0);
         p.haloAlpha = field(halo, "alpha", 0.5F, 0.0, 1.0);
       }
+      const Json& arrow = lamp["shotArrowLitHalo"];
+      p.arrowHaloRadius = field(arrow, "radiusMultiplier", 0.0F, 0.0, 8.0);
+      p.arrowHaloAlpha = field(arrow, "alpha", 0.5F, 0.0, 1.0);
     }
     const Json& bloom = v["flasherRendering"]["litAdditiveBloom"];
     p.bloomRadius = field(bloom, "radiusUnits", 0.0F, 0.0, 1000.0);

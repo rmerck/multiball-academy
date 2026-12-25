@@ -226,8 +226,7 @@ void PackShell::stepLoading(double seconds) {
   const Uint64 started = SDL_GetTicksNS();
   if (curtainJob_ && curtainJob_->done()) {
     Uploads& art = curtain_->uploads();
-    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
-    if (art.done()) {
+    if (art.finish(renderer_, kUploadNs)) {  // A damaged picture is left out.
       curtainJob_.reset();
     }
   }
@@ -958,6 +957,12 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     sound_.roll(game_->rolling());
   }
   rollScore(seconds);
+  // The score is kept as the last ball drains: the application may be quit
+  // during the count, and no unfinished game is then left behind.
+  if (game_->countingOut() && !scoreKept_) {
+    keepScore();
+    forgetSavedGame();
+  }
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
     forgetSavedGame();
@@ -1190,8 +1195,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
       glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
-    } else if (own && pres.haloRadius > 0.0F) {
-      glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
+    } else if (own) {
+      const bool arrow = pres.arrowHaloRadius > 0.0F && lamp.id.starts_with("lamp_shot_") &&
+                         lamp.id.ends_with("_arrow");
+      const float radius = arrow ? pres.arrowHaloRadius : pres.haloRadius;
+      if (radius > 0.0F) {
+        glow(cx, cy, to.w * 0.5F * radius, tone,
+             (arrow ? pres.arrowHaloAlpha : pres.haloAlpha) * look.level, false);
+      }
     }
   }
   };

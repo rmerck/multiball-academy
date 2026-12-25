@@ -2511,6 +2511,34 @@ void testLoopRate() {
   setAudioDriver("dummy");
 }
 
+// Pausing a file table: its sound still has its fade to render, so the loop
+// must not nap until that is over.
+void testPausedTableFinishesItsSound() {
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.startOnTables = true;
+  const std::unique_ptr<App> app = App::create(options);
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  const auto run = [&app](int count) {
+    for (int i = 0; i < count; ++i) {
+      CHECK(app->frame() == FrameResult::Continue);
+      SDL_Delay(5);  // The loading thread's turn.
+    }
+  };
+  run(3);
+  key(*app, SDLK_DOWN, SDL_SCANCODE_DOWN);
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  run(800);  // Read behind the curtain, then on the table with its music.
+  CHECK(app->status().soundAudible);
+  CHECK(app->status().steps == 0);  // The classic table's: never begun.
+  key(*app, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(app->status().soundAudible);
+  run(100);
+  CHECK(!app->status().soundAudible);
+}
+
 void runFront() {
   testLoopRate();
   testTitleReduceMotion();
@@ -2540,6 +2568,7 @@ void runAll() {
   testBackgroundAudioOpen();
   testAudioOpenedWhileLeavingStaysStopped();
   testNoAudioRetriesOnReturn();
+  testPausedTableFinishesItsSound();
 }
 
 }  // namespace
