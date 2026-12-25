@@ -563,12 +563,13 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     def mk_deck_controls(dock_x_pt: float, dock_y_pt: float, dock_w_pt: float, dock_h_pt: float):
         """Place all 5 portrait dock controls DEAD-CENTER inside `hud_deck.png`'s 5 painted wells
-        (cyan/magenta tilted flipper wells at 0.190/0.810, y=0.545, +-32 deg; round nudge wells at
+        (cyan/magenta tilted flipper wells at 0.190/0.810, y=0.545; round nudge wells at
         0.271/0.729, y=0.295; giant center launch/bump well at 0.500, y=0.515) with ZERO overlap!"""
         fl_art_w = dock_w_pt * 0.285
         fl_art_h = fl_art_w * flip_ar
-        nd_art_d = min(dock_w_pt * 0.118, dock_h_pt * 0.42)
-        ln_art_d = min(dock_w_pt * 0.195, dock_h_pt * 0.65)
+        nd_art_d = min(dock_w_pt * 0.118, dock_h_pt * 0.45)
+        ln_art_d = min(dock_w_pt * 0.195, dock_h_pt * 0.69)
+        flip_ang = 28.0 if (dock_w_pt / max(1.0, dock_h_pt) > 4.9) else 32.0
 
         fl_cx = dock_x_pt + dock_w_pt * 0.190
         fr_cx = dock_x_pt + dock_w_pt * 0.810
@@ -582,9 +583,9 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         # Non-overlapping touch zones aligned directly over the 5 sculpted wells (>= 44x44 pt, ZERO overlap!):
         nd_tw = max(44.0, nd_art_d)
         nd_th = 44.0
-        top_pad = 0.5 if dock_h_pt < 96.0 else 1.5
-        mid_gap = 1.0 if dock_h_pt < 96.0 else 2.0
-        bot_pad = 0.5 if dock_h_pt < 96.0 else 2.0
+        top_pad = 0.0 if dock_h_pt < 90.0 else (0.5 if dock_h_pt < 96.0 else 1.5)
+        mid_gap = 0.5 if dock_h_pt < 90.0 else (1.0 if dock_h_pt < 96.0 else 2.0)
+        bot_pad = 0.0 if dock_h_pt < 90.0 else (0.5 if dock_h_pt < 96.0 else 2.0)
         nd_tcy = dock_y_pt + top_pad + nd_th / 2.0
 
         fl_ty0 = dock_y_pt + top_pad + nd_th + mid_gap
@@ -598,8 +599,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         pa_tcy = strip_y_pt + strip_h_pt / 2.0
         return {
             "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt,  pa_d_pt,  0.0,  0.0,  touch_override=(pa_cx_pt, pa_tcy, 46.0, 44.0)),
-            "flip_left":   mk_ctrl(fl_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=32.0,  touch_override=(fl_tcx, fl_tcy, fl_tw, fl_th)),
-            "flip_right":  mk_ctrl(fr_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=-32.0, touch_override=(fr_tcx, fl_tcy, fl_tw, fl_th)),
+            "flip_left":   mk_ctrl(fl_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=flip_ang,  touch_override=(fl_tcx, fl_tcy, fl_tw, fl_th)),
+            "flip_right":  mk_ctrl(fr_cx,    fl_cy,    fl_art_w, fl_art_h, 0.0,  0.0,  angle_deg=-flip_ang, touch_override=(fr_tcx, fl_tcy, fl_tw, fl_th)),
             "nudge_left":  mk_ctrl(nl_cx,    nl_cy,    nd_art_d, nd_art_d, 0.0,  0.0,  touch_override=(nl_cx, nd_tcy, nd_tw, nd_th)),
             "nudge_right": mk_ctrl(nr_cx,    nl_cy,    nd_art_d, nd_art_d, 0.0,  0.0,  touch_override=(nr_cx, nd_tcy, nd_tw, nd_th)),
             "launch":      mk_ctrl(ln_cx,    ln_cy,    ln_art_d, ln_art_d, 0.0,  0.0,  touch_override=(ln_cx, ln_cy,  ln_td, ln_td)),
@@ -707,17 +708,17 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     # -------------------------------------------------------------------------
     # ALL PORTRAIT MODES SHARE THE ULTRA-SLIM TOP LED SCOREBOARD BAR (`hud_strip_slim`)
-    # Sized cleanly (`50-60 pt`) so LED Status Board callouts stay >= 10.0 pt caps while maximizing playfield!
+    # Sized cleanly (`48-60 pt`) so LED Status Board callouts stay >= 10.0 pt caps while maximizing playfield!
     # -------------------------------------------------------------------------
-    is_compact_portrait = (uw_pt / uh_pt < 0.62) and ((uh_pt - 50.0 - (uw_pt / pf_ar)) < 104.0)
+    is_compact_portrait = (uw_pt / uh_pt < 0.62) and ((uh_pt - 48.0 - (uw_pt / pf_ar)) < 104.0)
     is_ipad_portrait = (uw_pt / uh_pt >= 0.62)
     strip_w_pt = min(uw_pt, 580.0 if uw_pt > 680.0 else uw_pt)
     if is_compact_portrait:
-        strip_h_pt = 50.0
-        gap_pt = 2.0
+        strip_h_pt = 48.0
+        gap_pt = 0.0
     elif is_ipad_portrait:
-        strip_h_pt = 52.0
-        gap_pt = 2.0
+        strip_h_pt = 48.0
+        gap_pt = 0.0
     else:
         strip_h_pt = max(50.0, min(60.0, strip_w_pt / 7.35))
         gap_pt = 4.0
@@ -741,11 +742,12 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
     # -------------------------------------------------------------------------
     # MODE 3: IPAD UPRIGHT DOCKED (`0.62 <= uw/uh < 1.05` — iPad 11 & 13 Portrait!)
-    # Maximized playfield strictly ABOVE comfortable sculpted 5-well `hud_deck` (150-161 pt flippers, 74-78 pt launch, 48-50 pt nudge) well clear of 32pt corners!
+    # Maximized playfield (672 pt on iPad 11 / 784 pt on iPad 13 — 98% of v1 width!) flush above
+    # comfortable sculpted 5-well `hud_deck` (145-152 pt flippers, 65-68 pt launch, 44-46 pt nudge) clear of 32pt corners!
     # -------------------------------------------------------------------------
     if is_ipad_portrait:
-        dock_w_pt = 564.0 if uw_pt >= 960.0 else min(uw_pt - 96.0, 528.0)
-        dock_h_pt = 120.0 if uw_pt >= 960.0 else 114.0
+        dock_w_pt = 532.0 if uw_pt >= 960.0 else min(uw_pt - 96.0, 508.0)
+        dock_h_pt = 98.0 if uw_pt >= 960.0 else 94.0
         dock_x_pt = ux0_pt + (uw_pt - dock_w_pt) / 2.0
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - gap_pt) - (strip_y_pt + strip_h_pt + gap_pt)
@@ -793,10 +795,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "controls": mk_deck_controls(dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt),
         }
     else:
-        # Tight portrait (iPhone SE, Duo Outer): compact 90pt 5-well sculpted dock strictly BELOW maximized playfield!
+        # Tight portrait (iPhone SE, Duo Outer): sleek 88.5pt 5-well sculpted dock flush BELOW maximized playfield (exact geometric max with 0.00 playfield coverage)!
         dock_x_pt = ux0_pt
         dock_w_pt = uw_pt
-        dock_h_pt = 90.0
+        dock_h_pt = 88.5
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - gap_pt) - (strip_y_pt + strip_h_pt + gap_pt)
         pf_h_pt = pf_avail_h_pt

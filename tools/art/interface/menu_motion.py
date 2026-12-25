@@ -569,12 +569,12 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "rankFreeVariantAppliesTo": ["abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
                 "soundTriggers": [
                     {"t": 0.00, "sound": "sfx_game_over_curtain.wav", "gain": 0.85},
-                    {"t": 0.66, "sound": "sfx_rank_up.wav", "gain": 0.90},
                     {"t": 0.72, "sound": "sfx_page_turn.wav", "gain": 0.45},
+                    {"t": 1.55, "sound": "sfx_rank_up.wav", "gain": 0.90, "condition": "newRankAchieved"},
                 ],
                 "voiceTriggers": [
                     {"t": 0.05, "voice": "vo_game_over"},
-                    {"t": 0.72, "voice": "vo_rank_up", "condition": "table.supportsRanks and rankIncreased"},
+                    {"t": 1.55, "voice": "vo_rank_up", "condition": "newRankAchieved", "queueAfterCurrentVoice": True},
                 ],
                 "scoreCountUp": {"t0": 0.12, "t1": 0.72, "easing": "easeOutQuart"},
                 "medalDrop": {
@@ -781,8 +781,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.70, "stagger": 0.055, "dur": 0.24, "from": 22.0, "to": 0.0, "easing": "easeOutBack"},
                 {"sound": "sfx_game_over_curtain.wav", "t": 0.00},
                 {"voice": "vo_game_over", "t": 0.05},
-                {"sound": "sfx_rank_up.wav", "t": 0.66},
-                {"voice": "vo_rank_up", "t": 0.72},
+                {"sound": "sfx_rank_up.wav", "t": 1.55, "condition": "newRankAchieved"},
+                {"voice": "vo_rank_up", "t": 1.55, "condition": "newRankAchieved", "queueAfterCurrentVoice": True},
             ],
         },
         {
@@ -852,9 +852,25 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
     item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "2.4",
+        "schemaVersion": "2.5",
         "overlapPolicyFile": "show_overlap_policy.json",
         "playfieldPopupsEnabled": False,
+        "giDefaults": {
+            "defaultBaseLevels": {
+                "attract": 0.38,
+                "ball_at_plunger": 0.36,
+                "normal_play": 0.40,
+                "mode_active": 0.46,
+                "multiball_active": 0.52,
+                "wizard_active": 0.58,
+                "tilt_locked": 0.08,
+                "game_over": 0.22,
+            },
+            "compositeFormula": {
+                "blendRule": "blend = clamp(gi * giMask, 0.0, 1.0); baseRGB = lerp(backgroundRGB, backgroundLitRGB, blend); if (gi < 0.35) baseRGB *= (0.42 + 0.58 * (gi / 0.35));",
+                "raveTint": "Optional show color tint adds (0.24 * max(0.30, gi)) * giMask * tintColor in additive blend during peak moments (clamped 0..255).",
+            },
+        },
         "pauseBehavior": {
             "policy": "freeze_all_shows_and_queue",
             "description": (
@@ -872,10 +888,39 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ),
         },
         "ledStatusBoardRole": (
-            "Per show_overlap_policy.json v2.4, playfield scoring/banner popups are DISABLED. "
+            "Per show_overlap_policy.json v2.5, playfield scoring/banner popups are DISABLED. "
             "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
             "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
         ),
+        "baselineStatusDisplay": {
+            "enabled": True,
+            "description": (
+                "Between timed HUD messages (whenever an attraction mode, timed hurry-up, or multiball is running), "
+                "Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player "
+                "always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), "
+                "and what to shoot."
+            ),
+            "widePanelLines": {
+                "modeActive": ["{mode} {seconds}S", "{mode_goal}"],
+                "hurryUpActive": ["{mode} {seconds}S", "VALUE {hurry_value}"],
+                "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
+                "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
+            },
+            "portraitStripRightBay": {
+                "modeActive": "{mode_short} {seconds}S",
+                "hurryUpActive": "{hurry_value_short}",
+                "multiballActive": "{balls}B {multiball_short}",
+                "wizardActive": "FINALE {seconds}S",
+            },
+        },
+        "phoneStripActionHintRule": {
+            "description": (
+                "On portrait phones, every Tier 7-11 takeover uses an even 50/50 2-phase split where Phase 2 (>= 0.80 s) "
+                "displays the actionable shot or goal instruction (stripSubtitle, distinct from stripTitle), and every "
+                "Tier 5-6 single-phase banner puts the concise target or award in stripBadge (<= 9 chars) so phone "
+                "players are never left guessing what to shoot."
+            ),
+        },
         "contrastRule": {
             "minTitleContrastRatio": 12.0,
             "minSubtitleContrastRatio": 10.0,
@@ -1194,7 +1239,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "eventNamingSource": "game_code_today/moments.md",
         "start": {
             "readyBanner": {"line1": "BALL {ball}", "line2": "READY TO LAUNCH", "durationSec": 1.6},
-            "giRampSec": 0.35, "giFrom": 0.25, "giTo": 0.44,
+            "giRampSec": 0.35, "giFrom": 0.22, "giTo": 0.36,
             "musicFadeInSec": 0.45,
         },
         "ball": {
@@ -1279,7 +1324,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {"t0": 16.0, "t1": 24.0, "mode": "featured_table_spotlight",
                  "usesAmbientShow": "title_ambient"},
             ],
-            "reduceMotion": {"lampChaseMaxHz": 0.0, "giSteady": 0.45, "fadeOnly": True},
+            "reduceMotion": {"lampChaseMaxHz": 0.0, "giSteady": 0.38, "fadeOnly": True},
         },
     }
 
@@ -1355,6 +1400,23 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "stopActiveSfxOnMute": True,
             "volumeZeroMutesImmediately": True,
             "musicUnmuteResumeBehavior": "fade_in_30ms_without_click",
+        },
+        "voicePolicy": {
+            "singleVoiceChannelOnly": True,
+            "lowerPriorityDuringActive": "drop",
+            "samePriorityInterrupts": True,
+            "higherPriorityInterrupts": True,
+            "interruptFadeSec": 0.035,
+            "gameOverRankUpSequencing": (
+                "vo_game_over plays to completion (0.05..1.45 s); if newRankAchieved is true, "
+                "sfx_rank_up + vo_rank_up begin cleanly at 1.55 s."
+            ),
+            "nonInterruptingRule": (
+                "When a voice line arrives while another voice line is speaking: if incoming priority < active priority, "
+                "it is cleanly dropped (never queued late); if incoming priority >= active priority, the active line "
+                "fades out over 0.035 s and the new line takes over immediately — except when queueAfterCurrentVoice is "
+                "true (as for vo_rank_up following vo_game_over)."
+            ),
         },
     }
 
@@ -1720,7 +1782,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
 
         pages = [
             load_live_page("flight_academy",       "FLIGHT", "FLIGHT ACADEMY",       0),  # 1/6 (6 pips)
-            load_live_page("abyss_carnival",       "ABYSS",  "ABYSS CARNIVAL",       1),  # 2/4 (4 pips)
+            load_live_page("abyss_carnival",       "ABYSS",  "ABYSS CARNIVAL",       1),  # 2/5 (5 pips)
             load_live_page("molten_sugar_kingdom", "MOLTEN", "MOLTEN SUGAR KINGDOM", 2),  # 3/5 (5 pips)
             load_live_page("neon_monster_jam",     "FANG",   "VOLTAGE FANG FESTIVAL", 3), # 4/5 (5 pips)
         ]
@@ -1729,7 +1791,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         def render_page_panel(pg_idx: int) -> Image.Image:
             tid, _, full_nm, sub_t, body_t, pip_i, total_pips = pages[pg_idx]
             th = themes[tid]
-            pl = Image.new("RGBA", (680, 300), (0, 0, 0, 0))
+            pl = Image.new("RGBA", (680, 290), (0, 0, 0, 0))
             g_nm = render_glyph_string(loaded_fonts, "body_ice", full_nm, 15, max_w=640, tint_rgb=tuple(th["accentRgb"]))
             g_sb = render_glyph_string(loaded_fonts, "arcade_cyan", sub_t, 20, max_w=640, tint_rgb=(255, 240, 150), glow_rgba=(*th["primaryRgb"], 95))
             pl.alpha_composite(g_nm, ((680 - g_nm.width) // 2, 4))
@@ -1739,17 +1801,23 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             px0_p = (680 - pip_span) // 2
             for pi in range(total_pips):
                 pl.alpha_composite(jewels[1 if pi == pip_i else 0].resize((16, 16), Image.Resampling.LANCZOS), (px0_p + pi * pip_gap, 56))
-            lines = mb_mod.wrap_balanced(body_t, loaded_fonts, "body_ice", 15, 624)
+            lines = mb_mod.wrap_balanced(body_t, loaded_fonts, "body_ice", 16, 624)
             cy_l = 86
             step_y = 22 if len(lines) <= 8 else 19
             for line in lines:
-                if cy_l + 15 > 296:
+                if cy_l + 16 > 286:
                     break
-                if line:
-                    gl = render_glyph_string(loaded_fonts, "body_ice", line, 15, max_w=624, tint_rgb=(236, 248, 255))
-                    pl.alpha_composite(gl, (28, cy_l))
+                if not line:
+                    cy_l += int(step_y * 0.65)
+                    continue
+                gl = render_glyph_string(loaded_fonts, "body_ice", line, 16, max_w=624, tint_rgb=(236, 248, 255))
+                pl.alpha_composite(gl, (28, cy_l))
                 cy_l += step_y
             return pl
+
+        kb_strip_im = marquee_bar.resize((680, 32), Image.Resampling.LANCZOS).copy()
+        kb_strip_g = render_glyph_string(loaded_fonts, "body_ice", "KEYS: Z / FLIP   SPACE LAUNCH   X . NUDGE   UP BUMP   ESC/P/F3 PAUSE", 12, max_w=620, tint_rgb=(255, 232, 135))
+        kb_strip_im.alpha_composite(kb_strip_g, ((680 - kb_strip_g.width) // 2, (32 - kb_strip_g.height) // 2))
 
         pg_imgs = [render_page_panel(i) for i in range(4)]
         switch_times = [0.55, 1.20, 1.85]
@@ -1782,14 +1850,15 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
 
             if u_sw < 0.999 and prev != cur:
                 ue = ease_out_cubic(u_sw)
-                _alpha_paste_xform(frame, pg_imgs[prev], W / 2 + lerp(0.0, -34.0, ue), 516, alpha=1.0 - ue)
-                _alpha_paste_xform(frame, pg_imgs[cur],  W / 2 + lerp(34.0, 0.0, ue),  516, alpha=ue)
+                _alpha_paste_xform(frame, pg_imgs[prev], W / 2 + lerp(0.0, -34.0, ue), 506, alpha=1.0 - ue)
+                _alpha_paste_xform(frame, pg_imgs[cur],  W / 2 + lerp(34.0, 0.0, ue),  506, alpha=ue)
             else:
-                _alpha_paste_xform(frame, pg_imgs[cur], W / 2, 516)
+                _alpha_paste_xform(frame, pg_imgs[cur], W / 2, 506)
 
-            _alpha_paste_xform(frame, ic_prev, W / 2 - 310, 694)
-            _alpha_paste_xform(frame, btn_bk, W / 2, 694)
-            _alpha_paste_xform(frame, ic_next, W / 2 + 310, 694)
+            _alpha_paste_xform(frame, kb_strip_im, W / 2, 650)
+            _alpha_paste_xform(frame, ic_prev, W / 2 - 310, 696)
+            _alpha_paste_xform(frame, btn_bk, W / 2, 696)
+            _alpha_paste_xform(frame, ic_next, W / 2 + 310, 696)
             save_jpg(frame, d6 / f"{fi + 1:04d}.jpg")
 
         return {
@@ -1797,7 +1866,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             "dir": "how_to_play_switch",
             "frames": n6,
             "seconds": 2.5,
-            "description": "Multi-table HOW TO PLAY switching smoothly across live layout.json pages for Flight Academy (6p) -> Abyss Carnival (4p) -> Molten Sugar Kingdom (5p) -> Voltage Fang Festival (5p) with balanced wrapping, exact dynamic page pips, tab glint, and theme wash.",
+            "description": "Multi-table HOW TO PLAY switching smoothly across live layout.json pages for Flight Academy (6p) -> Abyss Carnival (5p) -> Molten Sugar Kingdom (5p) -> Voltage Fang Festival (5p) with paragraph gaps, desktop keys bar, balanced wrapping, exact dynamic page pips, tab glint, and theme wash.",
             "audio": [
                 {"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.48},
                 {"file": "sfx_page_turn.wav", "t": 0.55, "gain": 0.85},
@@ -2211,8 +2280,10 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         "description": "Flight Academy Game Over with score count-up, Art Deco Chancellor Rank Medallion drop + shockwave ring + metallic glint sweep, and staggered button spring-in synchronized with inputGuardSec.",
         "audio": [
             {"file": "sfx_game_over_curtain.wav", "t": 0.00, "gain": 0.85},
-            {"file": "sfx_initials_lock.wav", "t": 0.66, "gain": 0.92},
+            {"file": "vo_game_over", "t": 0.05, "gain": 0.95},
             {"file": "sfx_page_turn.wav", "t": 0.72, "gain": 0.45},
+            {"file": "sfx_rank_up.wav", "t": 1.55, "gain": 0.90, "condition": "newRankAchieved"},
+            {"file": "vo_rank_up", "t": 1.55, "gain": 0.95, "condition": "newRankAchieved", "queueAfterCurrentVoice": True},
         ],
     })
 

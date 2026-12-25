@@ -72,7 +72,8 @@ def write_wav(path: Path, x: np.ndarray) -> None:
     if x.ndim == 1:
         x = np.stack([x, x], axis=1)
     x = np.clip(x, -0.999, 0.999)
-    rng = np.random.default_rng(abs(hash(path.name)) & 0xFFFFFFFF)
+    seed = int(hashlib.md5(path.name.encode("utf-8")).hexdigest()[:8], 16)
+    rng = np.random.default_rng(seed)
     dither = (rng.random(x.shape) - rng.random(x.shape)) / 32768.0
     pcm = np.round(np.clip(x + dither * 0.45, -1.0, 0.999969) * 32767.0).astype("<i2")
     with wave.open(str(path), "wb") as w:
@@ -516,94 +517,111 @@ def cut_and_calibrate_music_loop(
 # Unified Dual-Voice Announcer Bank Spec (Conservatory Titan + Arena Hype)
 # ---------------------------------------------------------------------------
 
+# (raw_filename, expected_total_spans, persona, display_name, [(span_idx, out_wav, phrase), ...])
 ANNOUNCER_RAW_SPEC = [
     (
         "menus_titan_1_raw.wav",
+        7,
         "titan",
         "Conservatory Titan (Enceladus-MA)",
         [
-            ("vo_multiball_academy_titan.wav", "Multiball Academy!"),
-            ("vo_select_table.wav", "Select Your Table!"),
-            ("vo_table_flight_academy.wav", "Flight Academy!"),
-            ("vo_table_abyss_carnival.wav", "Abyss Carnival!"),
-            ("vo_table_molten_sugar_kingdom.wav", "Molten Sugar Kingdom!"),
-            ("vo_table_voltage_fang_festival.wav", "Voltage Fang Festival!"),
-            ("vo_game_over.wav", "Game Over!"),
+            (0, "vo_multiball_academy_titan.wav", "Multiball Academy!"),
+        ],
+    ),
+    (
+        "menus_titan_retake_raw.wav",
+        6,
+        "titan",
+        "Conservatory Titan (Enceladus-MA)",
+        [
+            (1, "vo_select_table.wav", "Select Your Table!"),
+            (2, "vo_table_flight_academy.wav", "Flight Academy!"),
+            (3, "vo_game_over.wav", "Game Over!"),
+        ],
+    ),
+    (
+        "sig_titan_raw.wav",
+        7,
+        "titan",
+        "Conservatory Titan (Enceladus-MA)",
+        [
+            (0, "vo_table_abyss_carnival.wav", "Abyss Carnival!"),
+            (3, "vo_table_molten_sugar_kingdom.wav", "Molten Sugar Kingdom!"),
+            (5, "vo_table_voltage_fang_festival.wav", "Voltage Fang Festival!"),
         ],
     ),
     (
         "menus_hype_1_raw.wav",
+        4,
         "hype",
         "Arena Hype Master (Schedar-MA)",
         [
-            ("vo_new_high_score.wav", "New High Score!"),
-            ("vo_rank_up.wav", "Rank Up!"),
-            ("vo_play_ball.wav", "Play Ball!"),
-            ("vo_multiball_academy_hype.wav", "Multiball Academy!"),
+            (0, "vo_new_high_score.wav", "New High Score!"),
+            (1, "vo_rank_up.wav", "Rank Up!"),
+            (2, "vo_play_ball.wav", "Play Ball!"),
+            (3, "vo_multiball_academy_hype.wav", "Multiball Academy!"),
         ],
     ),
 ]
 
 
+def _resolve_announcer_raw(announcer_dir: Optional[Path], raw_name: str) -> Optional[Path]:
+    """Locate raw TTS take inside `--announcer-dir` or sibling `announcer_signature/` directory."""
+    if announcer_dir is None:
+        return None
+    for cand in (
+        announcer_dir / raw_name,
+        announcer_dir.parent / "announcer_signature" / raw_name,
+    ):
+        if cand.exists():
+            return cand
+    return None
+
+
 def build_menu_announcer_voices(announcer_dir: Optional[Path]) -> Dict[str, dict]:
     """
-    Slice & master all 11 Shared Menus announcer WAVs via `../tables/announcer_chain.py`
-    when `--announcer-dir` contains `menus_titan_1_raw.wav` and `menus_hype_1_raw.wav`,
-    or read/verify the existing `audio/vo_*.wav` files when omitted.
+    Slice & master all 11 Shared Menus announcer WAVs cleanly via `../tables/announcer_chain.py`
+    from natural-register raw takes (`menus_titan_1_raw.wav`, `menus_titan_retake_raw.wav`,
+    `sig_titan_raw.wav`, `menus_hype_1_raw.wav`), or read/verify existing `audio/vo_*.wav` files.
     """
     tables_dir = str(ROOT_DIR.parent / "tables")
     if tables_dir not in sys.path:
         sys.path.insert(0, tables_dir)
     import announcer_chain as ac  # type: ignore
 
-    can_rebuild = (
-        announcer_dir is not None
-        and (announcer_dir / "menus_titan_1_raw.wav").exists()
-        and (announcer_dir / "menus_hype_1_raw.wav").exists()
-    )
+    resolved = {raw_name: _resolve_announcer_raw(announcer_dir, raw_name) for raw_name, *_ in ANNOUNCER_RAW_SPEC}
+    can_rebuild = all(p is not None for p in resolved.values())
     voice_info: Dict[str, dict] = {}
     if can_rebuild:
         print(f"\nMastering 11 unified dual-voice menu announcer WAVs via announcer_chain.py from {announcer_dir}...")
-        for raw_name, persona, display_name, items in ANNOUNCER_RAW_SPEC:
-            raw_path = announcer_dir / raw_name
+        for raw_name, expected_spans, persona, display_name, items in ANNOUNCER_RAW_SPEC:
+            raw_path = resolved[raw_name]
+            assert raw_path is not None
             mono, in_sr = ac.read_wav_mono(raw_path)
-            spans = ac.slice_utterances(mono, in_sr, expected_count=len(items))
-            if len(spans) != len(items):
-                raise RuntimeError(f"{raw_name}: expected {len(items)} utterances, detected {len(spans)}")
-            for (out_fn, phrase), (s0, s1) in zip(items, spans):
+            spans = ac.slice_utterances(mono, in_sr, expected_count=expected_spans)
+            if len(spans) != expected_spans:
+                raise RuntimeError(f"{raw_name}: expected {expected_spans} utterances, detected {len(spans)}")
+            for span_idx, out_fn, phrase in items:
+                s0, s1 = spans[span_idx]
                 stereo = ac.process_announcer_clip(mono[s0:s1], in_sr, persona)
-                # Subtle transparent polish for fricative-free bass phrases ("Game Over!", "Play Ball!")
-                # and peak-curvature safety (zero flat-topped quantized peaks, zero timbre change)
-                if out_fn == "vo_game_over.wav":
-                    stereo = fft_eq(stereo, hp_hz=0, shelf_hz=6200.0, shelf_db=3.5)
-                    stereo = harmonic_air_exciter(stereo, amount=0.065, drive=1.6, hp_src=1600.0, hp_out=5200.0, lp_out=13500.0)
-                elif out_fn == "vo_play_ball.wav":
-                    stereo = fft_eq(stereo, hp_hz=0, shelf_hz=6000.0, shelf_db=4.5)
-                    stereo = harmonic_air_exciter(stereo, amount=0.105, drive=1.7, hp_src=1400.0, hp_out=5200.0, lp_out=13500.0)
-                elif out_fn == "vo_multiball_academy_titan.wav":
-                    # Micro condenser-air lift un-flattens the single 4-sample tanh plateau cleanly
-                    stereo = fft_eq(stereo, hp_hz=0, shelf_hz=10500.0, shelf_db=0.8)
-                # Keep smooth natural peak <= 0.855 (0.855 * 0.88 = 0.75 <= 0.80) with TPDF dither
-                pk_v = float(np.max(np.abs(stereo)))
-                if pk_v > 0.85:
-                    stereo = stereo * (0.85 / pk_v)
-                write_wav(AUDIO_DIR / out_fn, stereo)
+                ac.write_wav_stereo_48k(AUDIO_DIR / out_fn, stereo, SR)
                 met = measure_metrics(stereo, is_loop=False)
                 voice_info[out_fn] = {
                     "phrase": phrase,
                     "persona": persona,
                     "displayName": display_name,
                     "source": raw_name,
+                    "spanIndex": span_idx,
                     "metrics": met,
                 }
                 print(
                     f"  {out_fn:34s} dur={met['durSec']:5.3f}s pk={met['peak']:.3f} "
-                    f"lufs={met['lufs']:6.2f} lead={met['leadMs']:4.1f}ms hi5k={met['hi5kPct']:5.2f}% ({persona})"
+                    f"lufs={met['lufs']:6.2f} lead={met['leadMs']:4.1f}ms ({persona} <- {raw_name}[{span_idx}])"
                 )
     else:
         print("\nVerifying existing 11 unified dual-voice menu announcer WAVs in audio/...")
-        for raw_name, persona, display_name, items in ANNOUNCER_RAW_SPEC:
-            for out_fn, phrase in items:
+        for raw_name, _, persona, display_name, items in ANNOUNCER_RAW_SPEC:
+            for span_idx, out_fn, phrase in items:
                 p = AUDIO_DIR / out_fn
                 if not p.exists():
                     raise FileNotFoundError(
@@ -616,6 +634,7 @@ def build_menu_announcer_voices(announcer_dir: Optional[Path]) -> Dict[str, dict
                     "persona": persona,
                     "displayName": display_name,
                     "source": raw_name,
+                    "spanIndex": span_idx,
                     "metrics": met,
                 }
     return voice_info
@@ -1350,6 +1369,9 @@ def build_all(
             "voicePolicy": {
                 "singleChannelExclusive": True,
                 "interruptLowerOrEqualPriority": True,
+                "lowerPriorityDuringActive": "drop",
+                "samePriorityInterrupts": True,
+                "higherPriorityInterrupts": True,
                 "interruptFadeSec": 0.035,
                 "muteWithSoundBus": True,
             },
@@ -1859,13 +1881,16 @@ def build_all(
                     "sha256": sha256_prefix(AUDIO_DIR / vfn, 64),
                 })
         raw_rows = []
-        for mf_orig, label in ((m_theme_src, "music_menu_theme_raw.wav"), (m_select_src, "music_table_select_raw.wav")):
+        for mf_orig, label, exported_name in (
+            (m_theme_src, "music_menu_theme_raw.wav", "music_menu_theme.wav"),
+            (m_select_src, "music_table_select_raw.wav", "music_table_select.wav"),
+        ):
             raw_rows.append({
                 "rawFile": label,
                 "model": "lyria-4",
                 "date": "2026-12-24",
                 "sha256Prefix": sha256_prefix(mf_orig, 16),
-                "usedBy": [mf_orig.name],
+                "usedBy": [exported_name],
             })
         for p in sorted(raw_dir.glob("*.wav")):
             raw_rows.append({
@@ -1875,14 +1900,14 @@ def build_all(
                 "sha256Prefix": sha256_prefix(p, 16),
                 "usedBy": raw_to_out.get(p.name, []),
             })
-        for raw_name, _, _, items in ANNOUNCER_RAW_SPEC:
-            rp = (announcer_dir / raw_name) if announcer_dir is not None else None
+        for raw_name, _, _, _, items in ANNOUNCER_RAW_SPEC:
+            rp = _resolve_announcer_raw(announcer_dir, raw_name)
             raw_rows.append({
                 "rawFile": raw_name,
                 "model": "gemini-3.8-flash-tts",
                 "date": "2026-12-24",
-                "sha256Prefix": sha256_prefix(rp, 16) if (rp is not None and rp.exists()) else "archived",
-                "usedBy": [fn for fn, _ in items],
+                "sha256Prefix": sha256_prefix(rp, 16) if rp is not None else "archived",
+                "usedBy": [fn for _, fn, _ in items],
             })
         (audition_dir / "menus_provenance_audit.json").write_text(
             json.dumps({"files": per_file_rows, "rawTakes": raw_rows, "metrics": file_metrics}, indent=2) + "\n",
