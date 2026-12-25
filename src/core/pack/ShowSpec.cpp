@@ -1058,6 +1058,7 @@ struct ShowReader {
     const Json& still = v["reduceMotion"];
     p.fadeSeconds = field(still, "replaceStrobesWithFadeSec", 0.0F, 0.0, 10.0);
     p.maxFlashHz = field(still, "maxFlashHz", 0.0F, 0.0, 120.0);
+    p.toySpinScale = field(still, "continuousToySpinScale", 1.0F, 0.0, 1.0);
     p.maxLargeFlashHz = field(v, "maxLargeFlashHz", 0.0F, 0.0, 120.0);
     const Json& shake = v["shake"];
     p.shakeDecay = field(shake, "decay", p.shakeDecay, 0.0, 100.0);

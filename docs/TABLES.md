@@ -211,7 +211,7 @@ Every key is optional.
 | `popupStyles` | `score_pop`, `banner_slam`: `size` (28, 38), `subSize` (0.48 of size), `pill` (false, true), `startScale` (0.4), `overshoot` (1.18), `popIn` (0.16), `settle` (0.30), `fadeFrom` (0.78), the last three as shares of the popup's time |
 | `shake` | `decay` (3.2), `yShare` (0.72), `yRate` (1.17) |
 | `tintWash` | A light tint's strength (0.14), at most 0.25 |
-| `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`} | Can only make the engine's own limits gentler |
+| `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`, `continuousToySpinScale`} | Can only make the engine's own limits gentler. A toy that goes round of itself (a script's `spinSprite`) is drawn at `continuousToySpinScale` of its speed (1 unless given) |
 
 Other keys are ignored.
 

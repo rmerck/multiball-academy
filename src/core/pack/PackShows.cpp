@@ -490,6 +490,17 @@ void PackShows::observe(const PackGame& game) {
     play(game, running_[order[k]], order[k]);
   }
   const Policy& policy = spec.presentation.policy;
+  // Reduce motion: what a toy goes round of itself is drawn that much slower,
+  // by taking back the rest of each step's turn.
+  for (std::size_t i = 0; i < sprites_.size(); ++i) {
+    SpriteOverride& s = sprites_[i];
+    const float turned = game.spriteTurned(i);
+    if (reduceMotion_) {
+      const float by = std::remainder(turned - s.turned, 360.0F);
+      s.spin = std::fmod(s.spin - by * (1.0F - spec.presentation.toySpinScale), 360.0F);
+    }
+    s.turned = turned;
+  }
   // A toy a show has let go of eases back to where the game has it.
   const std::uint64_t release = stepsOf(policy.toyRelease);
   for (SpriteOverride& s : sprites_) {

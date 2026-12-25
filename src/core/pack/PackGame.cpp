@@ -759,12 +759,7 @@ void PackGame::step(const InputState& input) {
       raiseMoment("ball_save:ending");
     }
   }
-  for (Look& look : looks_) {
-    const float most = kTurnRate * static_cast<float>(kStepSeconds);
-    look.angle += std::clamp(look.target - look.angle, -most, most);
-    look.spin = std::fmod(look.spin + look.rpm * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
-  }
-
+  turnLooks();
   driveParts(input);
   for (Slot& ball : slots_) {
     if (ball.active) {
@@ -885,6 +880,14 @@ void PackGame::step(const InputState& input) {
   }
 }
 
+void PackGame::turnLooks() {
+  for (Look& look : looks_) {
+    const float most = kTurnRate * static_cast<float>(kStepSeconds);
+    look.angle += std::clamp(look.target - look.angle, -most, most);
+    look.spin = std::fmod(look.spin + look.rpm * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
+  }
+}
+
 void PackGame::endGame() {
   overSteps_ = 0;
   over_ = true;
@@ -897,6 +900,7 @@ void PackGame::endGame() {
 void PackGame::countOut(const InputState& input) {
   const bool skipped = (input.leftFlipper && !previous_.leftFlipper) ||
                        (input.rightFlipper && !previous_.rightFlipper);
+  turnLooks();
   driveParts(InputState{});
   const float slice = static_cast<float>(kStepSeconds) / kSlices;
   for (int i = 0; i < kSlices; ++i) {

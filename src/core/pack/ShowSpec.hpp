@@ -216,6 +216,7 @@ struct Presentation {
   float fadeSeconds = 0.0F;
   float maxFlashHz = 0.0F;
   float maxLargeFlashHz = 0.0F;
+  float toySpinScale = 1.0F;  // Of the speed a toy goes round at of itself.
   float shakeDecay = 3.2F;  // exp(-decay * share of the time).
   float shakeAcross = 0.72F;  // Its up and down for its side to side,
   float shakeRate = 1.17F;    // and how much quicker that is.

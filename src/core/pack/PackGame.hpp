@@ -200,6 +200,10 @@ class PackGame {
   [[nodiscard]] float spriteRpm(std::size_t sprite) const noexcept {
     return sprite < looks_.size() ? looks_[sprite].rpm : 0.0F;
   }
+  // Degrees it has gone round by spinning, from 0 to 360 either way.
+  [[nodiscard]] float spriteTurned(std::size_t sprite) const noexcept {
+    return sprite < looks_.size() ? looks_[sprite].spin : 0.0F;
+  }
   // What the latest step did, in order.
   [[nodiscard]] std::span<const Moment> moments() const noexcept {
     return std::span(moments_).first(momentCount_);
@@ -309,6 +313,7 @@ class PackGame {
   // The last ball's end: its count first, if it has one, then "game_over".
   void endGame();
   void countOut(const InputState& input);
+  void turnLooks();
   void driveParts(const InputState& input);
   void driveBalls();
   void readContacts();

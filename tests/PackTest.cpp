@@ -391,6 +391,29 @@ void packCheckAbyssEndOfBall() {
                              [](const std::string& s) { return s.starts_with("BONUS"); }));
 }
 
+// Reduce motion turns the Ferris wheel at the design's continuousToySpinScale.
+void packCheckReducedToySpin() {
+  for (const bool reduce : {false, true}) {
+    EndOfBall t;
+    t.shows.setReduceMotion(reduce);
+    const int wheel = t.game.spec().findSprite("ferris_wheel");
+    CHECK(wheel >= 0);
+    if (wheel < 0) {
+      return;
+    }
+    const auto at = static_cast<std::size_t>(wheel);
+    // Degrees turned, as drawn.
+    const auto drawn = [&] {
+      return t.game.sprite(at).pose.angle * 180.0F / 3.14159265F + t.shows.spriteSpin(at);
+    };
+    t.wait(0.1);
+    const float from = drawn();
+    t.wait(5.0);  // At 6 rpm, half a turn.
+    const float turned = std::fmod(drawn() - from + 720.0F, 360.0F);
+    CHECK(std::abs(turned - (reduce ? 63.0F : 180.0F)) < 1.0F);
+  }
+}
+
 void packCheckMovedBumperKick() {
   pack::PackGame game(load(changed(R"("center": [300,400], "radius": 40)",
                                    R"("center": [300,400], "radius": 40,
@@ -2456,6 +2479,7 @@ void testPack() {
   packCheckLedBoard();
   packCheckShippedTables();
   packCheckAbyssEndOfBall();
+  packCheckReducedToySpin();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();
