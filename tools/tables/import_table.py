@@ -267,15 +267,23 @@ class Builder:
     def sounds(self, audio):
         out = []
 
+        def named(entry):
+            """The files an entry, band or layer names."""
+            return entry.get("takes", []) + ([entry["file"]] if "file" in entry else [])
+
         def wanted(entry):
-            """Lists the files an entry, band or layer names."""
-            for name in entry.get("takes", []) + ([entry["file"]] if "file" in entry else []):
+            for name in named(entry):
                 self.files.add(("audio/" + name, name))
 
         # Every key of an entry goes over as written; the game reads the ones
         # it knows (TABLES.md, "Sounds") and leaves the rest.
         for kind, extra in (("sfx", {}), ("voices", {"callout": True})):
             for fx in audio.get(kind, []):
+                own = {n for p in [fx] + fx.get("strength", []) for n in named(p)}
+                twice = own.intersection(n for p in fx.get("layers", []) for n in named(p))
+                if twice:
+                    raise SystemExit(f"sound {fx.get('id')}: lists its own file again under "
+                                     f"layers, so it would play twice: {', '.join(sorted(twice))}")
                 for part in [fx] + fx.get("strength", []) + fx.get("layers", []):
                     wanted(part)
                 how = {k: v for k, v in fx.items() if k != "triggers"}

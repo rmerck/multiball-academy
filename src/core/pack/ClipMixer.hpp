@@ -102,6 +102,9 @@ class ClipMixer {
   // Adds to what is in out (interleaved stereo) and limits the sum.
   void render(std::span<float> out) noexcept;
   [[nodiscard]] std::size_t activeVoices() const noexcept;
+  // Render would still make sound: something plays, and any fade into a pause
+  // is not over.
+  [[nodiscard]] bool busy() const noexcept;
 
  private:
   struct Stereo {

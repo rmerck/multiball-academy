@@ -225,7 +225,8 @@ void PackShell::stepLoading(double seconds) {
   const Uint64 started = SDL_GetTicksNS();
   if (curtainJob_ && curtainJob_->done()) {
     Uploads& art = curtain_->uploads();
-    if (!art.upload(renderer_, kUploadNs) || art.done()) {
+    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
+    if (art.done()) {
       curtainJob_.reset();
     }
   }
@@ -964,8 +965,8 @@ void PackShell::keepPrevious() {
 void PackShell::stepShows() {
   trail_.observe(*game_, shows_.trail());
   lights_.observe(*game_, &shows_);
-  for (const int sound : shows_.sounds()) {
-    sound_.showSound(sound);
+  for (std::size_t i = 0; i < shows_.sounds().size(); ++i) {
+    sound_.showSound(shows_.sounds()[i], shows_.soundX(i));
   }
   if (const auto music = shows_.music()) {
     sound_.music(*music);

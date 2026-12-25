@@ -85,6 +85,7 @@ class AbyssCarnival final : public TableScript {
   void event(PackGame& game, std::string_view name) override;
   void step(PackGame& game) override;
   void archive(Archive& a) override;
+  void resumed(PackGame& game) override { common(game); }
 
  private:
   [[nodiscard]] bool running(const PackGame& game, Mode m) const {
@@ -174,7 +175,7 @@ class AbyssCarnival final : public TableScript {
   void spireHit(PackGame& game);
   void newBall(PackGame& game);
   // `loop`: the Ferris shot itself, not one of the targets beside it.
-  void shot(PackGame& game, Shot which, bool loop = true);
+  void shot(PackGame& game, Shot which, bool loop = true, std::uint64_t paid = 0);
   void flow(PackGame& game, Shot which);
   void ferrisTarget(PackGame& game, std::string_view id);
   void ticketStep(PackGame& game);
@@ -207,7 +208,7 @@ class AbyssCarnival final : public TableScript {
     reefEnds_ = 0.0;
     return points * 2;
   }
-  void addPod(PackGame& game);
+  void addPod(PackGame& game, int surge = 1);  // 2: a Reef Surged shot.
   void lightExtraBall(PackGame& game) {
     if (extraBalls_ < 2 && !extraBallLit_) {
       extraBallLit_ = true;
@@ -298,6 +299,7 @@ class AbyssCarnival final : public TableScript {
   bool wizardPlayed_ = false;
   std::uint64_t wizardFrom_ = 0;  // The score the wizard mode began at.
   bool towerWarned_ = false;      // Its last seconds have been said.
+  bool bonusLost_ = false;        // A tilt forfeits the ball's bonus.
   std::string music_;
 
   std::uint64_t spireMark_ = kSpireFirstMark;  // The next score that raises it.
@@ -377,6 +379,8 @@ void AbyssCarnival::archive(Archive& a) {
   a(saveEnding_);
   a(wizardPlayed_);
   a(wizardFrom_);
+  a(bonusLost_);
+  a(towerWarned_);
   a(music_);
   a(spireMark_);
   a(spireHits_);
@@ -539,12 +543,12 @@ void AbyssCarnival::closeJaw(PackGame& game) {
   game.turnSprite("jaw", 0.0F);
 }
 
-void AbyssCarnival::addPod(PackGame& game) {
+void AbyssCarnival::addPod(PackGame& game, int surge) {
   if (running(game, Frenzy)) {
     if (frenzyPods_ < 4) {
       ++frenzyPods_;
       const std::uint64_t before = game.score();
-      score(game, 600'000);
+      score(game, std::int64_t{600'000} * surge);
       if (frenzyPods_ < 4) {
         tellMode(game, "mode_step", Frenzy, frenzyPods_, 4 - frenzyPods_, game.score() - before);
       } else {
@@ -586,7 +590,7 @@ void AbyssCarnival::ferrisTarget(PackGame& game, std::string_view id) {
   shot(game, Ferris, loop);
 }
 
-void AbyssCarnival::shot(PackGame& game, Shot which, bool loop) {
+void AbyssCarnival::shot(PackGame& game, Shot which, bool loop, std::uint64_t paid) {
   const double now = game.seconds();
   ++made_[which];
   bonus_ += 25'000;
@@ -609,12 +613,13 @@ void AbyssCarnival::shot(PackGame& game, Shot which, bool loop) {
     jackpot(game, 3'000'000, "SHOWTIME JACKPOT", "jackpot:showdown");
   }
 
+  int diveStep = 0;  // Told below, once the shot's own points are known.
   if (running(game, Dive) && which == kDive[static_cast<std::size_t>(depth_)] &&
       (which != Ferris || loop)) {
     ++depth_;
     game.say(numbered("", depth_ * 1000) + " METRES");
     if (depth_ < 4) {
-      tellMode(game, "mode_step", Dive, depth_, 4 - depth_);
+      diveStep = depth_;
     } else {
       modeDone(game, Dive, 5'000'000, "THE DEEPEST DIVE 5,000,000");
       modeEnds_[Dive] = 0.0;
@@ -639,12 +644,18 @@ void AbyssCarnival::shot(PackGame& game, Shot which, bool loop) {
     openJaw(game);
   }
 
+  // `paid` comes in as what the caller already paid for the shot (the Maw).
+  const auto pay = [&](std::int64_t points) {
+    const std::uint64_t before = game.score();
+    score(game, surged(game, points));
+    paid = game.score() - before;
+  };
   switch (which) {
     case Orbit:
-      score(game, surged(game, 25'000));
+      pay(25'000);
       break;
     case Abyss:
-      score(game, surged(game, 100'000));
+      pay(100'000);
       flash(game, 4, 0.8);
       if (superRave_) {
         superRave_ = false;
@@ -652,7 +663,7 @@ void AbyssCarnival::shot(PackGame& game, Shot which, bool loop) {
       }
       break;
     case Tidal:
-      score(game, surged(game, now < coasterDouble_ ? 250'000 : 125'000));
+      pay(now < coasterDouble_ ? 250'000 : 125'000);
       flash(game, 6, 0.8);
       if (ferrisBall_) {
         jackpot(game, 2'000'000, "SKY WHEEL JACKPOT", "jackpot:ferris");
@@ -660,13 +671,19 @@ void AbyssCarnival::shot(PackGame& game, Shot which, bool loop) {
       break;
     case Ferris:
       flash(game, 3, 0.6);
-      addPod(game);
+      // The loop is one of the six pip lanes Reef Surge doubles; the targets
+      // beside it are not. It pays only in Frenzy, and is the next shot either
+      // way.
+      addPod(game, loop ? static_cast<int>(surged(game, 1)) : 1);
       break;
     case Prism:
     case Maw:
     case kShots:
     case Booth:
       break;
+  }
+  if (diveStep != 0) {
+    tellMode(game, "mode_step", Dive, diveStep, 4 - diveStep, paid);
   }
 }
 
@@ -676,7 +693,7 @@ void AbyssCarnival::mawJackpot(PackGame& game) {
   const bool was = superLit_;
   superLit_ = superLit_ || ++mawJackpots_ >= 3;
   if (superLit_ && !was) {
-    tell(game, "super_lit:maw");
+    tell(game, "super_lit:maw", worth(game, 5'000'000));
   }
   if (superLit_) {
     openJaw(game);
@@ -687,7 +704,7 @@ void AbyssCarnival::wizardJackpot(PackGame& game) {
   jackpot(game, 2'500'000, "CARNIVAL JACKPOT 2,500,000", "jackpot:wizard");
   if (++wizardJackpots_ % 3 == 0) {
     wizardMawLit_ = true;
-    tell(game, "super_lit:wizard");
+    tell(game, "super_lit:wizard", worth(game, 10'000'000));
     openJaw(game);
   }
 }
@@ -779,11 +796,13 @@ void AbyssCarnival::rollover(PackGame& game, std::string_view id) {
 }
 
 void AbyssCarnival::standup(PackGame& game, std::string_view id) {
+  const std::uint64_t unpaid = game.score();
   score(game, 15'000);
+  const std::uint64_t paid = game.score() - unpaid;
   bonus_ += 5'000;
   if (running(game, Blitz)) {
     ++litStandups_;
-    tellMode(game, "mode_step", Blitz, litStandups_, 0);
+    tellMode(game, "mode_step", Blitz, litStandups_, 0, paid);
   }
   for (std::size_t i = 0; i < kRide.size(); ++i) {
     if (id == std::string("target_ride_") + kRide[i]) {
@@ -946,7 +965,7 @@ void AbyssCarnival::startMawMultiball(PackGame& game) {
   if (++mawStarts_ == 2) {
     lightExtraBall(game);
   }
-  game.startMultiball(3, "maw");
+  game.startMultiball(3, "maw", worth(game, 500'000));
   game.saveBall(15.0);
   saveEnding_ = false;
   jackpot(game, 500'000, "THE MAW MULTIBALL", "");
@@ -959,7 +978,7 @@ void AbyssCarnival::startFerrisMultiball(PackGame& game) {
   addedBall_ = false;
   addTargets_.fill(false);
   ++ferrisStarts_;
-  game.startMultiball(2, "ferris");
+  game.startMultiball(2, "ferris", worth(game, 500'000));
   game.saveBall(12.0);
   saveEnding_ = false;
   jackpot(game, 500'000, "FERRIS WHEEL MULTIBALL", "");
@@ -970,7 +989,7 @@ void AbyssCarnival::startShowdown(PackGame& game) {
   showdown_ = true;
   showdownPlayed_ = true;
   postUpUntil_ = game.seconds() + 20.0;
-  game.startMultiball(3, "showdown");
+  game.startMultiball(3, "showdown", worth(game, 1'000'000));
   game.saveBall(15.0);
   saveEnding_ = false;
   jackpot(game, 1'000'000, "RINGMASTER SHOWDOWN", "");
@@ -990,7 +1009,7 @@ void AbyssCarnival::startWizard(PackGame& game) {
   game.startMultiball(3, "wizard");
   game.saveBall(20.0);
   saveEnding_ = false;
-  tellTimed(game, "mode_start:wizard", wizardEnds_ - game.seconds());
+  tellTimed(game, "mode_start:wizard", wizardEnds_ - game.seconds(), worth(game, 1'000'000));
   jackpot(game, 1'000'000, "GRAND ABYSSAL CARNIVAL FINALE", "");
   raiseSpire(game);
 }
@@ -1005,17 +1024,17 @@ void AbyssCarnival::endWizard(PackGame& game) {
 }
 
 void AbyssCarnival::lockBall(PackGame& game) {
+  const std::uint64_t unpaid = game.score();
   score(game, surged(game, 250'000));
   bonus_ += 50'000;
-  shot(game, Maw);
+  shot(game, Maw, true, game.score() - unpaid);
   // Through Maw Multiball and the Finale the mouth stays open.
   if (wizard_ && wizardMawLit_) {
     wizardMawLit_ = false;
     ++wizardSupers_;
-    const std::uint64_t before = game.score();
     jackpot(game, 10'000'000, "GRAND CARNIVAL SUPER 10,000,000", "jackpot:wizard_super");
     if (wizardSupers_ == 2) {
-      tell(game, "wizard:victory", game.score() - before);
+      tell(game, "wizard:victory", worth(game, 5'000'000));  // What each lap now pays.
     }
     return;
   }
@@ -1114,13 +1133,15 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     rollover(game, id);
   } else if (verb == "hit" && id.starts_with("bumper_")) {
     if (running(game, JellyRave)) {
+      const std::uint64_t before = game.score();
       score(game, 125'000);
+      const std::uint64_t paid = game.score() - before;
       if (++raveHits_ == 18) {
         superRave_ = true;
         game.say("SUPER RAVE AT THE ABYSS RAMP");
-        tellMode(game, "mode_lit", JellyRave, raveHits_, 0);
+        tellMode(game, "mode_lit", JellyRave, raveHits_, 0, worth(game, 3'000'000));
       } else if (raveHits_ < 18) {
-        tellMode(game, "mode_step", JellyRave, raveHits_, 18 - raveHits_);
+        tellMode(game, "mode_step", JellyRave, raveHits_, 18 - raveHits_, paid);
       }
     } else {
       score(game, 25'000);
@@ -1195,12 +1216,16 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     game.addScore(static_cast<std::uint64_t>(bonus_ * times));
     game.setValue("base", bonus_);
     game.setValue("total", bonus_ * times);
-    tell(game, "bonus", game.score() - before);
     std::string total = std::to_string(bonus_ * times);
     for (auto at = static_cast<std::ptrdiff_t>(total.size()) - 3; at > 0; at -= 3) {
       total.insert(static_cast<std::size_t>(at), 1, ',');
     }
-    game.say("BONUS " + total);
+    // A forfeited bonus is not spoken of ("suppressBonusZeroText").
+    if (!bonusLost_) {
+      tell(game, "bonus", game.score() - before);
+      game.say("BONUS " + total);
+    }
+    bonusLost_ = false;
     modeEnds_.fill(0.0);
     superRave_ = false;
     // A multiball lost all at once: single-ball play resumes with the mouth shut.
@@ -1215,6 +1240,7 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
     superLit_ = false;
   } else if (name == "tilt") {
     bonus_ = 0;
+    bonusLost_ = true;
     modeEnds_.fill(0.0);
   }
 }

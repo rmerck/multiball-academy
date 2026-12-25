@@ -103,12 +103,18 @@ struct BoardRules {
   bool dedup = true;
   float minHold = 0.45F;
   bool bonusFirst = true;
+  // How long the end of ball bonus is left to run before game over; 0: none.
+  float bonusSeconds = 0.0F;
   // Where a wide panel's two lines are, as shares of its height, and the
   // ornament between them.
   float line1Y = 0.562F;
   float line2Y = 0.678F;
   float keepTop = 0.604F;
   float keepBottom = 0.638F;
+  // The jewels on a wide panel, likewise; below zero: where the layout has
+  // them. Some painted panels have no bulbs for them.
+  float bulbsY = -1.0F;
+  bool hasBulbs = true;
   // The letters' own colours over the dark glass of a lit window
   // ("contrastRule"); a callout's tint is only its rim and halo.
   Tone title{255, 253, 245};
@@ -127,6 +133,7 @@ struct Message {
   // For the LED board; None: the plain display's two lines.
   BoardMode board = BoardMode::None;
   BoardTransition transition = BoardTransition::Fade;
+  bool stripTwoPhase = false;  // On a strip the title, then the second line.
   bool replacesScore = false;  // On a portrait strip,
   bool replacesWide = false;   // and on a wide panel: all three windows.
   float wideHold = 0.0F;       // 0: the track's seconds.
@@ -214,6 +221,7 @@ struct Presentation {
   float fadeSeconds = 0.0F;
   float maxFlashHz = 0.0F;
   float maxLargeFlashHz = 0.0F;
+  float toySpinScale = 1.0F;  // Of the speed a toy goes round at of itself.
   float shakeDecay = 3.2F;  // exp(-decay * share of the time).
   float shakeAcross = 0.72F;  // Its up and down for its side to side,
   float shakeRate = 1.17F;    // and how much quicker that is.

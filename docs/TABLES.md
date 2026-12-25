@@ -232,7 +232,7 @@ Every key is optional.
 | `popupStyles` | `score_pop`, `banner_slam`: `size` (28, 38), `subSize` (0.48 of size), `pill` (false, true), `startScale` (0.4), `overshoot` (1.18), `popIn` (0.16), `settle` (0.30), `fadeFrom` (0.78), the last three as shares of the popup's time |
 | `shake` | `decay` (3.2), `yShare` (0.72), `yRate` (1.17) |
 | `tintWash` | A light tint's strength (0.14), at most 0.25 |
-| `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`} | Can only make the engine's own limits gentler |
+| `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`, `continuousToySpinScale`} | Can only make the engine's own limits gentler. A toy that goes round of itself (a script's `spinSprite`) is drawn at `continuousToySpinScale` of its speed (1 unless given) |
 
 Other keys are ignored.
 
@@ -258,7 +258,7 @@ A table is boarded once a display line has a `boardMode`. Its callouts are then 
 
 A display line's board keys: `boardMode` (`message_bay`, `strip_banner`, `full_board_takeover`), `transition` (`wipe_left`, `zoom_slam`, `iris_burst`, `vertical_flip`, `fade`), `replacesScoreOnWidePanel`, `widePanelTakeoverHoldSec`, `replacesScoreOnPortraitStrip`, `stripHoldSec`, `stripTitle`, `stripSubtitle`, `stripBadge`, `tubePulseColor` and `tubePulseHz` (the lit window's rim and halo), `boardFx` (a sheet frame).
 
-From `showPolicy.channels.hud`: `maxQueueDepth`, `dedupConsecutiveIdentical`, `minHoldBeforeInterruptSec`, `bonusBeforeShootAgainRule`, `transitions`, `widePanelPlacement` (the two bays of the third window and the ornament between) and `contrastRule` (glass and letter colours). The show's `priority` is the callout's tier: up to 5 the newest replaces and none waits behind a greater one; from 6 they wait; 9 and 10 turn away anything under 7; 10 is up at once and empties the queue.
+From `showPolicy.channels.hud`: `maxQueueDepth`, `dedupConsecutiveIdentical`, `minHoldBeforeInterruptSec`, `bonusBeforeShootAgainRule`, `bonusBeforeGameOverRule` and `bonusDurationSec`, `transitions`, `widePanelPlacement` and, over it, `widePanelPlacementByTable.<table id>` (`line1YNorm` and `line2YNorm`, the middles of the third window's two bays, the ornament between them, and `statusBulbsYNorm` / `hasStatusBulbs` for the jewels) and `contrastRule` (glass and letter colours). The show's `priority` is the callout's tier: up to 5 the newest replaces and none waits behind a greater one; from 6 they wait; 9 and 10 turn away anything under 7; 10 is up at once and empties the queue. On a phone's strip a callout that replaces the score shows one line and its `stripBadge`; a message whose `stripPhaseMode` is `even_50_50_two_phase_split` changes that line to `stripSubtitle` half way through `stripHoldSec`. With no badge the narrow bay keeps the ball number. A ball's end comes in order: the `drain` line takes the board and is not cut short, then the `bonus`, then `shoot_again`. After the last ball, `game_over` waits for the `drain` line's `seconds` and the `bonusDurationSec`, or for a flipper pressed afresh; a tilted ball has no bonus and nothing to wait for. In the `drain` moment `{ball}` is the ball that drained.
 
 | Where | Takes the score (`replacesScoreOn...`) | Otherwise |
 |---|---|---|

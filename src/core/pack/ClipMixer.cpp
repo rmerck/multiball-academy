@@ -366,4 +366,13 @@ std::size_t ClipMixer::activeVoices() const noexcept {
       std::ranges::count_if(voices_, [](const Voice& v) { return v.clip != nullptr; }));
 }
 
+bool ClipMixer::busy() const noexcept {
+  if (paused_ && pauseGain_ <= 0.0F) {
+    return false;
+  }
+  const auto going = [](const auto& s) { return s.clip != nullptr; };
+  return activeVoices() > 0 || std::ranges::any_of(loops_, going) || going(current_) ||
+         std::ranges::any_of(leaving_, going);
+}
+
 }  // namespace pinball::pack

@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/pack/ShowSpec.hpp"
 #include "core/ScreenLayout.hpp"
 
 // The designed interface (assets/interface/ui.json): where the table, the
@@ -45,6 +46,17 @@ struct DesignScreen {
     return controls[static_cast<std::size_t>(id)];
   }
 };
+
+// The wide panel's two bays, each centred on the table's line and clear of the
+// ornament between them, and where its jewels go.
+struct PanelBays {
+  screen::Rect upper;
+  screen::Rect lower;
+};
+[[nodiscard]] PanelBays panelBays(const DesignScreen& where, const BoardRules& rules) noexcept;
+// Empty (no width) on a panel with no bulbs.
+[[nodiscard]] screen::Rect jewelAt(const DesignScreen& where, const BoardRules& rules,
+                                   std::size_t jewel) noexcept;
 
 struct InterfaceDesign {
   std::vector<DesignScreen> screens;

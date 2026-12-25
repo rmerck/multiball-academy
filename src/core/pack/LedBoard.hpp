@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 #include "core/pack/ShowSpec.hpp"
 
@@ -20,6 +21,7 @@ struct BoardItem {
   int priority = 0;  // The show's: the design's tier.
   BoardMode mode = BoardMode::MessageBay;
   BoardTransition transition = BoardTransition::Fade;
+  bool stripTwoPhase = false;  // The strip's title, then its second line.
   bool replacesScore = false;  // On the portrait strip,
   bool replacesWide = false;   // and on the wide panel.
   float seconds = 0.0F;        // Up on a wide panel,
@@ -38,6 +40,15 @@ struct BoardItem {
   std::uint16_t show = 0;
   std::uint32_t serial = 0;  // One per callout.
 };
+
+// What a phone's strip says of a callout that takes the score's place, `age`
+// seconds in: the wide bay's one line and the narrow bay's badge (empty: the
+// narrow bay keeps what it had).
+struct StripWords {
+  std::string_view left;
+  std::string_view right;
+};
+[[nodiscard]] StripWords stripWords(const BoardItem& item, float age) noexcept;
 
 class LedBoard {
  public:

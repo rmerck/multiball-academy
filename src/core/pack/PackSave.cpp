@@ -12,7 +12,7 @@ namespace pinball::pack {
 namespace {
 
 // Raise when anything written here or by a script changes.
-constexpr std::uint32_t kFormat = 3;
+constexpr std::uint32_t kFormat = 4;
 constexpr std::uint32_t kMagic = 0x4B50424DU;  // "MBPK"
 constexpr std::size_t kChecksumBytes = 8;
 
@@ -196,6 +196,7 @@ void PackGame::archive(Archive& a) {
   a(steps_);
   a(score_);
   a(saveSteps_);
+  a(overSteps_);
   a(messageSteps_);
   a(pull_);
   a(ball_);
@@ -257,9 +258,18 @@ bool PackGame::load(std::span<const std::uint8_t> bytes) {
     return false;
   }
   momentCount_ = 0;
+  values_.count = 0;
   stage_ = Stage::Play;
   sounds_.clear();
   cuesAt_.clear();
+  // A ball the player has yet to launch is announced again, for the shows
+  // that wait with it.
+  if (!over_ && !multiball_ && !tilted_ && queued_ == 0 && ballAwaitingLaunch()) {
+    if (script_) {
+      script_->resumed(*this);
+    }
+    raiseMoment("ball");
+  }
   return true;
 }
 

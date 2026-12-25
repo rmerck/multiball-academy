@@ -366,6 +366,9 @@ void PackGame::newGame() {
   multiball_ = false;
   tilted_ = false;
   over_ = false;
+  overSteps_ = 0;
+  drainedBall_ = 0;
+  lastBall_ = false;
   messageSteps_ = 0;
   pull_ = 0.0F;
   serve(0);
@@ -776,18 +779,19 @@ void PackGame::step(const InputState& input) {
     previous_ = input;
     return;
   }
+  if (overSteps_ > 0) {
+    countOut(input);
+    return;
+  }
+  drainedBall_ = 0;
+  lastBall_ = false;
   if (saveSteps_ > 0 && !ballAwaitingLaunch()) {
     if (--saveSteps_ == steps(3.0) && !tilted_) {
       setValue("seconds", std::int64_t{3});
       raiseMoment("ball_save:ending");
     }
   }
-  for (Look& look : looks_) {
-    const float most = kTurnRate * static_cast<float>(kStepSeconds);
-    look.angle += std::clamp(look.target - look.angle, -most, most);
-    look.spin = std::fmod(look.spin + look.rpm * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
-  }
-
+  turnLooks();
   driveParts(input);
   for (Slot& ball : slots_) {
     if (ball.active) {
@@ -867,6 +871,10 @@ void PackGame::step(const InputState& input) {
     runScript(event);
     if (!muted_) {
       raiseMoment(event, score_ - before);
+      // Its words name the ball that drained, not the one now being served.
+      if (event == "drain" && drainedBall_ > 0 && momentCount_ > 0) {
+        moments_[momentCount_ - 1].values.set({"ball", drainedBall_, {}});
+      }
     }
   }
   pending_.clear();
@@ -875,6 +883,65 @@ void PackGame::step(const InputState& input) {
     script_->step(*this);
   }
   previous_ = input;
+  if (lastBall_) {
+    // The design: the end of ball bonus runs to completion before game over,
+    // after the line that announces it (show_overlap_policy.json).
+    lastBall_ = false;
+    const BoardRules& board = spec_.presentation.policy.board;
+    const bool counted = board.bonusSeconds > 0.0F &&
+                         std::ranges::any_of(moments(), [](const Moment& m) {
+                           return m.name == "bonus";
+                         });
+    if (!counted) {
+      endGame();
+      return;
+    }
+    float wait = board.bonusSeconds;
+    for (const Show& show : spec_.shows) {
+      if (std::ranges::find(show.triggers, "drain") == show.triggers.end()) {
+        continue;
+      }
+      for (const Track& track : show.tracks) {
+        if (track.kind == Track::Kind::Message) {
+          wait += track.seconds;
+          break;
+        }
+      }
+    }
+    overSteps_ = steps(static_cast<double>(wait));
+  }
+}
+
+void PackGame::turnLooks() {
+  for (Look& look : looks_) {
+    const float most = kTurnRate * static_cast<float>(kStepSeconds);
+    look.angle += std::clamp(look.target - look.angle, -most, most);
+    look.spin = std::fmod(look.spin + look.rpm * 6.0F * static_cast<float>(kStepSeconds), 360.0F);
+  }
+}
+
+void PackGame::endGame() {
+  overSteps_ = 0;
+  over_ = true;
+  cue("gameOver");
+  raiseMoment("game_over");
+}
+
+// No ball is in play and no rule hears anything: the parts come to rest, and a
+// flipper pressed afresh skips what is left.
+void PackGame::countOut(const InputState& input) {
+  const bool skipped = (input.leftFlipper && !previous_.leftFlipper) ||
+                       (input.rightFlipper && !previous_.rightFlipper);
+  turnLooks();
+  driveParts(InputState{});
+  const float slice = static_cast<float>(kStepSeconds) / kSlices;
+  for (int i = 0; i < kSlices; ++i) {
+    b2World_Step(world_, slice, kSubSteps);
+  }
+  previous_ = input;
+  if (skipped || --overSteps_ == 0) {
+    endGame();
+  }
 }
 
 void PackGame::fire(const std::string& event) { pending_.push_back(event); }
@@ -995,12 +1062,12 @@ void PackGame::saveBall(double length) {
   saveSteps_ = steps(std::clamp(length, 0.0, 600.0));
 }
 
-void PackGame::startMultiball(int ballsInPlay, std::string_view detail) {
+void PackGame::startMultiball(int ballsInPlay, std::string_view detail, std::uint64_t points) {
   const int wanted = std::min(ballsInPlay, static_cast<int>(kMaxBalls));
   const int have = static_cast<int>(ballCount()) + queued_;
   setValue("balls", std::int64_t{std::max(wanted, have)});
   if (!detail.empty()) {
-    raiseMoment("multiball_start:" + std::string(detail));
+    raiseMoment("multiball_start:" + std::string(detail), points);
   } else if (wanted > have && !multiball_) {
     raiseMoment("multiball_start");
   }
@@ -1709,6 +1776,7 @@ void PackGame::drain(std::size_t slot) {
     return;  // Others play on.
   }
   fire("drain");
+  drainedBall_ = ball_;
   multiball_ = false;
   tilted_ = false;
   warnings_ = 0;
@@ -1719,9 +1787,8 @@ void PackGame::drain(std::size_t slot) {
     messageSteps_ = kMessageSteps;
     raiseMoment("shoot_again");
   } else if (ball_ >= spec_.balls) {
-    over_ = true;
-    cue("gameOver");
-    raiseMoment("game_over");
+    lastBall_ = true;
+    saveSteps_ = 0;
     return;
   } else {
     ++ball_;
