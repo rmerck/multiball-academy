@@ -3,13 +3,14 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
 #include "core/pack/ShowSpec.hpp"
 #include "core/ScreenLayout.hpp"
 
-// The designed interface (assets/interface/ui.json): where the table, the
+// The designed interface (assets/tables/interface/ui.json): where the table, the
 // score display and the controls go on each reference screen, and how that
 // carries to screens of other sizes. Everything is in points.
 namespace pinball::pack {
@@ -19,6 +20,74 @@ enum class ScreenMode : unsigned char { Desktop, Landscape, Flanked, Docked, Ove
 enum class ControlId : unsigned char { FlipLeft, FlipRight, Launch, NudgeLeft, NudgeRight, Pause };
 inline constexpr std::size_t kControls = 6;
 inline constexpr std::size_t kJewels = 6;
+
+inline constexpr std::size_t kKeyLines = 4;
+
+// One line of words on the score bar or the backbox: its centre, its letters'
+// height and the width it must fit in. A line the screen does not have has no
+// height.
+struct DesignText {
+  float x = 0.0F;
+  float y = 0.0F;
+  float height = 0.0F;
+  float width = 0.0F;
+  bool gold = false;  // The gold figures, as drawn; else the lettering in colour.
+  Tone colour{};
+  Tone glow{};
+};
+
+// The same as shares of the bar or the backbox.
+struct SkinText {
+  float x = 0.5F;
+  float y = 0.5F;
+  float height = 0.0F;
+  float width = 0.0F;
+  bool gold = false;
+  Tone colour{};
+  Tone glow{};
+};
+
+using Share = std::array<float, 4>;  // x, y, w, h as shares.
+
+// A table's own measures (ui.json tableSkins.<table>), for a screen the design
+// does not list. The values here are Abyss Carnival's.
+struct SkinMetrics {
+  Share stripScore{0.068F, 0.39F, 0.5026F, 0.416F};
+  Share stripStatus{0.625F, 0.39F, 0.239F, 0.416F};
+  std::array<float, 2> stripPause{0.924F, 0.5984F};
+  float stripPauseSize = 0.68F;  // Of the bar's height.
+  SkinText stripScoreText{0.3193F,          0.598F, 0.34F, 0.46F, true, {255, 232, 128},
+                          {255, 200, 50}};
+  SkinText stripBallText{0.7445F,          0.5965F, 0.24F, 0.195F, false, {255, 130, 230},
+                         {255, 30, 175}};
+  // Score, status, mode and mission windows of the backbox.
+  std::array<Share, 4> panelBays{{{0.245F, 0.172F, 0.510F, 0.124F},
+                                  {0.245F, 0.380F, 0.510F, 0.074F},
+                                  {0.245F, 0.529F, 0.510F, 0.077F},
+                                  {0.245F, 0.638F, 0.510F, 0.089F}}};
+  SkinText label{0.5F, 0.195F, 0.022F, 0.44F, false, {155, 246, 255}, {0, 240, 255}};
+  SkinText score{0.5F, 0.254F, 0.056F, 0.48F, true, {255, 232, 128}, {255, 200, 50}};
+  SkinText ball{0.5F, 0.418F, 0.032F, 0.46F, false, {255, 120, 225}, {255, 25, 180}};
+  SkinText mode{0.5F, 0.566F, 0.026F, 0.48F, false, {180, 255, 65}, {180, 255, 25}};
+  SkinText mission{0.5F, 0.680F, 0.023F, 0.48F, false, {255, 215, 70}, {255, 185, 30}};
+  // The keyboard's list of keys, and the plate under it, if it has one.
+  Share plate{0.185F, 0.805F, 0.630F, 0.150F};
+  std::string plateAsset;
+  std::array<SkinText, kKeyLines> keys{
+      {{0.5F, 0.832F, 0.021F, 0.56F, false, {155, 246, 255}, {0, 230, 255}},
+       {0.5F, 0.864F, 0.021F, 0.56F, false, {155, 246, 255}, {0, 230, 255}},
+       {0.5F, 0.896F, 0.021F, 0.56F, false, {155, 246, 255}, {0, 230, 255}},
+       {0.5F, 0.928F, 0.021F, 0.56F, false, {155, 246, 255}, {0, 230, 255}}}};
+  std::array<std::string, kKeyLines> keyWords{"[Z] / [/]  FLIP", "[SPACE]  LAUNCH",
+                                              "[X] / [.]  NUDGE", "[ESC]  PAUSE"};
+  // The status jewels; none where the diameter is 0.
+  float jewelY = 0.742F;
+  float jewelSize = 0.060F;
+  std::array<float, kJewels> jewelX{0.325F, 0.395F, 0.465F, 0.535F, 0.605F, 0.675F};
+  // Where launch and pause stand in the backbox of a wide screen.
+  std::array<float, 2> launch{0.375F, 0.878F};
+  std::array<float, 2> pause{0.665F, 0.878F};
+};
 
 struct DesignControl {
   screen::Rect art{};    // Where the picture is drawn, before it is turned.
@@ -41,6 +110,17 @@ struct DesignScreen {
   screen::Rect detail{};   // Panel only.
   std::array<screen::Rect, kJewels> jewels{};
   std::array<DesignControl, kControls> controls{};
+  // The corner radius of dark glass laid in the bar's or the backbox's windows.
+  float corner = 0.0F;
+  DesignText scoreLabel;  // Backbox only.
+  DesignText scoreText;
+  DesignText ballText;
+  DesignText modeText;     // Backbox only.
+  DesignText missionText;  // Backbox only.
+  // A keyboard screen's list of keys, and the plate under it (no width: none).
+  std::array<DesignText, kKeyLines> keyText{};
+  std::array<std::string, kKeyLines> keyWords;
+  screen::Rect plate{};
 
   [[nodiscard]] const DesignControl& control(ControlId id) const noexcept {
     return controls[static_cast<std::size_t>(id)];
@@ -60,9 +140,13 @@ struct PanelBays {
 
 struct InterfaceDesign {
   std::vector<DesignScreen> screens;
+  SkinMetrics skin;
 };
 
-[[nodiscard]] std::optional<InterfaceDesign> parseInterface(std::string_view json);
+// The design for this table: its own screens where ui.json gives it some
+// (tableSkins.<table>.layouts), else the shared ones.
+[[nodiscard]] std::optional<InterfaceDesign> parseInterface(std::string_view json,
+                                                            std::string_view table = {});
 
 // The pictures' height for their width (flippers) and width for their height
 // (the backbox), which the arrangement is sized around.
@@ -75,8 +159,8 @@ struct ArtShape {
 // which made the reference screens of ui.json, for a surface of any size.
 // A tablet's controls keep clear of its bottom corners.
 [[nodiscard]] DesignScreen solve(const screen::Surface& surface, screen::Idiom idiom, bool tablet,
-                                 float tableWidth, float tableHeight,
-                                 const ArtShape& art = {}) noexcept;
+                                 float tableWidth, float tableHeight, const ArtShape& art = {},
+                                 const SkinMetrics& skin = {}) noexcept;
 
 // The arrangement for this surface and a table of this shape: a reference
 // screen gets its own from ui.json, any other is solved.

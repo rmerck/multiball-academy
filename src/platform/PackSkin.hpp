@@ -160,6 +160,9 @@ class PackSkin {
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
             float width, const Style& style, float alpha = 1.0F, float squash = 1.0F) const;
+  // One of the design's lines, where and as it places it.
+  void slot(SDL_Renderer* renderer, std::string_view words, const pack::DesignText& at,
+            float alpha = 1.0F, float squash = 1.0F, float grow = 1.0F) const;
   // For a table with an LED board: all that the upright bar, or the tall
   // panel's windows, say.
   void drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& where, const Readout& now);
@@ -195,7 +198,6 @@ class PackSkin {
   Font gold_;
   Font cyan_;
   Font magenta_;
-  Font lime_;
   Font amber_;
   std::vector<std::pair<pack::Tone, Font>> tinted_;
   std::array<Laid, 64> laid_{};

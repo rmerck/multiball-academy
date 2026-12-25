@@ -192,7 +192,7 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
     const std::vector<std::uint8_t> bytes = assets.loadBytes(name);
     return std::string(bytes.begin(), bytes.end());
   };
-  auto design = pack::parseInterface(read(shared + "ui.json"));
+  auto design = pack::parseInterface(read(shared + "ui.json"), table);
   const auto metrics = pack::Json::parse(read(shared + "glyphs_metrics.json"));
   if (!design || !metrics) {
     return nullptr;
@@ -230,15 +230,28 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
     }
   };
   constexpr SDL_Color kMagenta{255, 125, 225, 255};
-  constexpr SDL_Color kLime{180, 255, 65, 255};
   constexpr SDL_Color kAmber{255, 215, 70, 255};
   font(out->gold_, "score_gold", nullptr);
   font(out->cyan_, "arcade_cyan", nullptr);
   font(out->magenta_, "arcade_cyan", &kMagenta);
-  font(out->lime_, "arcade_cyan", &kLime);
   font(out->amber_, "arcade_cyan", &kAmber);
-  out->tinted_.reserve(tints.size());
-  for (const pack::Tone tone : tints) {
+  // The popups' colours, and those of the design's own lines.
+  std::vector<pack::Tone> colours(tints.begin(), tints.end());
+  const auto wants = [&colours](pack::Tone tone) {
+    if (std::ranges::find(colours, tone) == colours.end()) {
+      colours.push_back(tone);
+    }
+  };
+  const pack::SkinMetrics& measures = out->design_.skin;
+  for (const pack::SkinText* t : {&measures.stripBallText, &measures.label, &measures.ball,
+                                  &measures.mode, &measures.mission}) {
+    wants(t->colour);
+  }
+  for (const pack::SkinText& t : measures.keys) {
+    wants(t.colour);
+  }
+  out->tinted_.reserve(colours.size());
+  for (const pack::Tone tone : colours) {
     const SDL_Color colour{tone.red, tone.green, tone.blue, 255};
     out->tinted_.emplace_back(tone, Font{});
     font(out->tinted_.back().second, "arcade_cyan", &colour);
@@ -253,6 +266,9 @@ std::unique_ptr<PackSkin> PackSkin::load(const AssetLoader& assets, const std::s
     queue(out->art_[name], assets.loadSurface(skin + name + ".png"));
   }
   queue(out->art_["hud_jewels"], assets.loadSurface(shared + "hud_jewels.png"));
+  if (!measures.plateAsset.empty()) {
+    queue(out->art_["hud_key_plate"], assets.loadSurface(skin + "hud_key_plate.png"));
+  }
   // The surround this screen shows first, so that drawing does not stop to
   // read it.
   if (whole) {
@@ -635,39 +651,96 @@ float pulse(const pack::BoardItem& item, float age, bool reduceMotion) noexcept 
   return 0.5F + 0.5F * std::cos(age * hz * 6.2831853F);
 }
 
+// How far a rounded corner cuts into a row this far from the nearer edge.
+float cornerCut(float from, float radius) noexcept {
+  if (from >= radius) {
+    return 0.0F;
+  }
+  const float in = radius - std::max(0.0F, from);
+  return radius - std::sqrt(std::max(0.0F, radius * radius - in * in));
+}
+
+// A filled rectangle with its corners rounded, in the colour set.
+void fillRounded(SDL_Renderer* renderer, const screen::Rect& r, float radius) noexcept {
+  radius = std::max(0.0F, std::min({radius, r.w * 0.5F, r.h * 0.5F}));
+  const SDL_FRect middle{r.x, r.y + radius, r.w, r.h - 2.0F * radius};
+  SDL_RenderFillRect(renderer, &middle);
+  if (radius <= 0.0F) {
+    return;
+  }
+  float dx = 1.0F;
+  float dy = 1.0F;
+  SDL_GetRenderScale(renderer, &dx, &dy);
+  std::array<SDL_FRect, 128> rows{};
+  const int half = std::clamp(static_cast<int>(std::ceil(radius * dy)), 1, 64);
+  const float high = radius / static_cast<float>(half);
+  for (int i = 0; i < half; ++i) {
+    const float from = high * (static_cast<float>(i) + 0.5F);
+    const float in = cornerCut(from, radius);
+    const float y = high * static_cast<float>(i);
+    rows[static_cast<std::size_t>(2 * i)] = {r.x + in, r.y + y, r.w - 2.0F * in, high};
+    rows[static_cast<std::size_t>(2 * i + 1)] = {r.x + in, r.y + r.h - y - high, r.w - 2.0F * in,
+                                                 high};
+  }
+  SDL_RenderFillRects(renderer, rows.data(), 2 * half);
+}
+
+// Its outline.
+void strokeRounded(SDL_Renderer* renderer, const screen::Rect& r, float radius) noexcept {
+  radius = std::max(0.0F, std::min({radius, r.w * 0.5F, r.h * 0.5F}));
+  constexpr int kSteps = 6;
+  constexpr float kQuarter = 1.5707963F;
+  std::array<SDL_FPoint, 4 * (kSteps + 1) + 1> points{};
+  const std::array<SDL_FPoint, 4> centres{{{r.x + r.w - 1.0F - radius, r.y + radius},
+                                           {r.x + r.w - 1.0F - radius, r.y + r.h - 1.0F - radius},
+                                           {r.x + radius, r.y + r.h - 1.0F - radius},
+                                           {r.x + radius, r.y + radius}}};
+  std::size_t n = 0;
+  for (std::size_t corner = 0; corner < centres.size(); ++corner) {
+    for (int i = 0; i <= kSteps; ++i) {
+      const float a = kQuarter * (static_cast<float>(corner) - 1.0F +
+                                  static_cast<float>(i) / static_cast<float>(kSteps));
+      points[n++] = {centres[corner].x + radius * std::cos(a),
+                     centres[corner].y + radius * std::sin(a)};
+    }
+  }
+  points[n++] = points[0];
+  SDL_RenderLines(renderer, points.data(), static_cast<int>(n));
+}
+
 // A lit window: dark glass with faint scanlines, and a rim in the callout's
 // colour. Nothing bright is put behind the letters.
 void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules& rules,
-           pack::Tone rim, float alpha, float glow) noexcept {
+           pack::Tone rim, float alpha, float glow, float radius) noexcept {
   const auto level = [alpha](float a) {
     return static_cast<Uint8>(std::clamp(a * alpha, 0.0F, 255.0F));
   };
   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(renderer, rules.glass.red, rules.glass.green, rules.glass.blue,
                          level(static_cast<float>(rules.glassAlpha)));
-  const SDL_FRect pane = box(r);
-  SDL_RenderFillRect(renderer, &pane);
+  fillRounded(renderer, r, radius);
   std::array<SDL_FRect, 64> lines{};
   const float gap = std::max(3.0F, r.h / static_cast<float>(lines.size()));
   int count = 0;
   for (float y = r.y + 1.0F; y < r.y + r.h && count < static_cast<int>(lines.size()); y += gap) {
-    lines[static_cast<std::size_t>(count++)] = {r.x, y, r.w, 1.0F};
+    const float in = cornerCut(std::min(y - r.y, r.y + r.h - y - 1.0F), radius);
+    lines[static_cast<std::size_t>(count++)] = {r.x + in, y, r.w - 2.0F * in, 1.0F};
   }
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, level(60.0F));
   SDL_RenderFillRects(renderer, lines.data(), count);
   for (int i = 0; i < 3; ++i) {
     const auto in = static_cast<float>(i);
-    const SDL_FRect edge{r.x + in, r.y + in, r.w - 2.0F * in, r.h - 2.0F * in};
+    const screen::Rect edge{r.x + in, r.y + in, r.w - 2.0F * in, r.h - 2.0F * in};
     SDL_SetRenderDrawColor(renderer, rim.red, rim.green, rim.blue,
                            level(glow * (255.0F - 80.0F * in)));
-    SDL_RenderRect(renderer, &edge);
+    strokeRounded(renderer, edge, radius - in);
   }
 }
 
 // One window: what is there as ever, or a callout coming over it or going.
 template <class Under, class Over>
 void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::Rect& r,
-            bool covered, const Under& under, const Over& over) {
+            float radius, bool covered, const Under& under, const Over& over) {
   if (!covered) {
     under(1.0F, 1.0F);
     return;
@@ -683,7 +756,7 @@ void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::
     const float rim = item.mode == pack::BoardMode::Takeover
                           ? 0.55F + 0.45F * pulse(item, now.board.age, now.reduceMotion)
                           : 0.8F;
-    glass(renderer, r, *now.rules, item.tube, look.alpha, rim);
+    glass(renderer, r, *now.rules, item.tube, look.alpha, rim, radius);
     over(look);
   }
   SDL_SetRenderClipRect(renderer, nullptr);
@@ -711,15 +784,14 @@ SDL_Color halo(pack::Tone tone) noexcept { return {tone.red, tone.green, tone.bl
 
 // The dark glass behind the status readout.
 void backdrop(SDL_Renderer* renderer, const screen::Rect& r, const pack::Tone& tone,
-              std::uint8_t most, float alpha) noexcept {
+              std::uint8_t most, float alpha, float radius) noexcept {
   if (alpha <= 0.0F) {
     return;
   }
-  const SDL_FRect area{r.x, r.y, r.w, r.h};
   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(renderer, tone.red, tone.green, tone.blue,
                          static_cast<Uint8>(static_cast<float>(most) * alpha));
-  SDL_RenderFillRect(renderer, &area);
+  fillRounded(renderer, r, radius);
 }
 
 // How much of the window the status readout has: all of it once it is in,
@@ -732,15 +804,21 @@ float statusShare(const PackSkin::Readout& now) noexcept {
 
 }  // namespace
 
+void PackSkin::slot(SDL_Renderer* renderer, std::string_view words, const pack::DesignText& at,
+                    float alpha, float squash, float grow) const {
+  if (at.height > 0.0F) {
+    text(renderer, words, at.x, at.y, at.height * grow, at.width,
+         {at.gold ? &gold_ : &fontOf(at.colour), halo(at.glow)}, alpha, squash);
+  }
+}
+
 // The upright bar. A callout that replaces the score takes both windows: its
 // title in the wide one, its badge in the narrow one. Any other takes the
 // narrow window and leaves the score.
 void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& where,
                               const Readout& now) {
-  const Style gold{&gold_, {255, 200, 50, 255}};
   const Style magenta{&magenta_, {255, 30, 175, 255}};
-  const screen::Rect& r = where.strip;
-  const float y = r.y + r.h * 0.598F;
+  const pack::DesignText& ball = where.ballText;
   const pack::BoardItem* const item = now.board.item;
   const bool both = item != nullptr && item->replacesScore;
   const bool takeover = item != nullptr && item->mode == pack::BoardMode::Takeover;
@@ -749,10 +827,9 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const Callout* const words = item != nullptr ? &callout(*item, true, *now.rules, now.board.age) : nullptr;
 
   window(
-      renderer, now, where.score, both,
+      renderer, now, where.score, where.corner, both,
       [&](float alpha, float squash) {
-        text(renderer, grouped(now.score), r.x + r.w * 0.3193F, y, r.h * 0.34F * now.scoreScale,
-             r.w * 0.46F, gold, alpha, squash);
+        slot(renderer, grouped(now.score), where.scoreText, alpha, squash, now.scoreScale);
       },
       [&](const Look& look) {
         if (takeover) {
@@ -765,31 +842,34 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       });
 
   window(
-      renderer, now, where.status,
+      renderer, now, where.status, where.corner,
       // A takeover without a badge leaves the narrow bay as it was.
       item != nullptr && (!both || words->sub.whole.count > 0),
       [&](float alpha, float squash) {
         // A plain message (a hint, a rule's word) takes this window.
         if (now.message.empty()) {
           const float share = statusShare(now);
-          text(renderer, now.status, r.x + r.w * 0.7445F, y, r.h * 0.24F, r.w * 0.195F, magenta,
-               alpha * (1.0F - share), squash);
+          slot(renderer, now.status, ball, alpha * (1.0F - share), squash);
           if (share <= 0.0F) {
             return;
           }
           const pack::StatusStyle& style = now.rules->status;
-          backdrop(renderer, where.status, style.glass, style.stripAlpha, alpha * share);
+          backdrop(renderer, where.status, style.glass, style.stripAlpha, alpha * share,
+                   where.corner);
           for (const pack::StatusBoard::Layer* layer :
                {&now.statusBoard->was(), &now.statusBoard->now()}) {
-            const pack::Tone tone = layer->words.state == "hurryUpActive" ? style.hurry
-                                    : layer->words.state == "idleTableTelemetry" ? style.idle
-                                                                                 : style.strip;
-            text(renderer, layer->words.strip, r.x + r.w * 0.7445F, y, r.h * 0.24F, r.w * 0.195F,
-                 {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
+            // At rest the ball and multiplier stand in the table's own
+            // colour (idleTelemetryColorRule).
+            pack::DesignText at = ball;
+            if (layer->words.state != "idleTableTelemetry") {
+              at.colour = at.glow =
+                  layer->words.state == "hurryUpActive" ? style.hurry : style.strip;
+            }
+            slot(renderer, layer->words.strip, at, alpha * layer->alpha, squash);
           }
           return;
         }
-        say(renderer, phrase(magenta_, now.message), where.status, r.h * 0.25F, magenta, alpha,
+        say(renderer, phrase(magenta_, now.message), where.status, ball.height, magenta, alpha,
             squash);
       },
       [&](const Look& look) {
@@ -817,15 +897,16 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
                               const Readout& now) {
   const pack::BoardRules& rules = *now.rules;
   const Style gold{&gold_, {255, 200, 50, 255}};
-  const Style cyan{&cyan_, {0, 240, 255, 255}};
-  const Style magenta{&magenta_, {255, 30, 175, 255}};
-  const Style lime{&lime_, {180, 255, 25, 255}};
   const screen::Rect& r = where.panel;
   const float x = r.x + r.w * 0.5F;
+  const Style said{&fontOf(where.modeText.colour), halo(where.modeText.glow)};
+  // The two lines of the third window stand on the policy's lines, as tall and
+  // as wide as the design's mode and mission lines.
+  const float high = where.modeText.height;
+  const float wide = where.modeText.width;
   const auto line = [&](std::string_view words, float at, float size, float width,
                         const Style& style, float alpha, float squash) {
-    text(renderer, words, x, r.y + r.h * at, std::max(10.0F, r.h * size), r.w * width, style, alpha,
-         squash);
+    text(renderer, words, x, r.y + r.h * at, std::max(10.0F, size), width, style, alpha, squash);
   };
   const pack::BoardItem* const item = now.board.item;
   const bool all = item != nullptr && item->replacesWide;
@@ -840,10 +921,10 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
                                     : std::string_view(now.status);
 
   window(
-      renderer, now, where.score, all,
+      renderer, now, where.score, where.corner, all,
       [&](float alpha, float squash) {
-        line("SCORE", 0.195F, 0.022F, 0.44F, cyan, alpha, squash);
-        line(grouped(now.score), 0.254F, 0.056F * now.scoreScale, 0.48F, gold, alpha, squash);
+        slot(renderer, "SCORE", where.scoreLabel, alpha, squash);
+        slot(renderer, grouped(now.score), where.scoreText, alpha, squash, now.scoreScale);
       },
       [&](const Look& look) {
         burst(renderer, now, where.score, shown);
@@ -852,9 +933,9 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       });
 
   window(
-      renderer, now, where.status, all,
+      renderer, now, where.status, where.corner, all,
       [&](float alpha, float squash) {
-        line(ball, 0.418F, 0.032F, 0.46F, magenta, alpha, squash);
+        slot(renderer, ball, where.ballText, alpha, squash);
       },
       [&](const Look& look) {
         say(renderer, words->sub, where.status, r.h * 0.046F * look.scale,
@@ -863,30 +944,31 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
 
   const auto [first, second] = halves(now.message);
   window(
-      renderer, now, upper, item != nullptr,
+      renderer, now, upper, where.corner, item != nullptr,
       [&](float alpha, float squash) {
         // With nothing to say, the table's status.
         if (now.message.empty()) {
           if (const float share = statusShare(now); share > 0.0F) {
-            backdrop(renderer, upper, rules.status.glass, rules.status.wideAlpha, alpha * share);
+            backdrop(renderer, upper, rules.status.glass, rules.status.wideAlpha, alpha * share,
+                     where.corner);
             for (const pack::StatusBoard::Layer* layer :
                  {&now.statusBoard->was(), &now.statusBoard->now()}) {
-              line(layer->words.top, rules.line1Y, 0.028F, 0.48F,
+              line(layer->words.top, rules.line1Y, high, wide,
                    {&fontOf(rules.status.line1), halo(rules.status.line1)}, alpha * layer->alpha,
                    squash);
             }
           }
         } else if (second.empty()) {
-          line(first, rules.line1Y, 0.028F, 0.48F, lime, alpha, squash);
+          line(first, rules.line1Y, high, wide, said, alpha, squash);
         } else {
-          line(first, rules.line1Y - 0.019F, 0.026F, 0.48F, lime, alpha, squash);
-          line(second, rules.line1Y + 0.019F, 0.026F, 0.48F, lime, alpha, squash);
+          line(first, rules.line1Y - 0.73F * high / r.h, high, wide, said, alpha, squash);
+          line(second, rules.line1Y + 0.73F * high / r.h, high, wide, said, alpha, squash);
         }
       },
       [&](const Look& look) {
         if (all) {
-          line(grouped(now.score), rules.line1Y, 0.044F * now.scoreScale, 0.48F, gold, look.alpha,
-               look.squash);
+          line(grouped(now.score), rules.line1Y, 0.8F * where.scoreText.height * now.scoreScale,
+               wide, gold, look.alpha, look.squash);
           return;
         }
         say(renderer, words->title, upper, r.h * 0.032F * look.scale,
@@ -895,7 +977,7 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
 
   const bool below = item != nullptr && (all || words->sub.whole.count > 0);
   window(
-      renderer, now, lower, below,
+      renderer, now, lower, where.corner, below,
       [&](float alpha, float squash) {
         const float share = statusShare(now);
         // The table's status readout owns this window in play; the best score
@@ -903,13 +985,13 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         if (share <= 0.0F) {
           return;
         }
-        backdrop(renderer, lower, rules.status.glass, rules.status.wideAlpha, alpha * share);
+        backdrop(renderer, lower, rules.status.glass, rules.status.wideAlpha, alpha * share,
+                 where.corner);
         for (const pack::StatusBoard::Layer* layer :
              {&now.statusBoard->was(), &now.statusBoard->now()}) {
           const pack::Tone tone = layer->words.state == "hurryUpActive" ? rules.status.hurry
                                                                         : rules.status.line2;
-          // 11.5 points to the first line's 13.
-          line(layer->words.bottom, rules.line2Y, 0.028F * 11.5F / 13.0F, 0.48F,
+          line(layer->words.bottom, rules.line2Y, where.missionText.height, where.missionText.width,
                {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
         }
       },
@@ -927,67 +1009,63 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
 
 void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where,
                          const Readout& now) {
-  const Style gold{&gold_, {255, 200, 50, 255}};
-  const Style cyan{&cyan_, {0, 240, 255, 255}};
-  const Style magenta{&magenta_, {255, 30, 175, 255}};
-  const Style lime{&lime_, {180, 255, 25, 255}};
-  const Style amber{&amber_, {255, 185, 30, 255}};
   const auto picture = [&](const std::string& name, const screen::Rect& r) {
     if (r.w > 0.0F) {
       const SDL_FRect to = box(r);
       SDL_RenderTexture(renderer, art(name), nullptr, &to);
     }
   };
+  const auto styleOf = [this](const pack::DesignText& t) {
+    return Style{&fontOf(t.colour), halo(t.glow)};
+  };
 
   picture("hud_deck", where.deck);
   if (const screen::Rect& r = where.strip; r.w > 0.0F) {
     picture("hud_strip", r);
-    const float y = r.y + r.h * 0.585F;
+    const pack::DesignText& score = where.scoreText;
+    const Style amber{&amber_, {255, 185, 30, 255}};
     // With one window for numbers, what the table says takes it over, unless
     // it has a board that says when.
     if (now.rules != nullptr) {
       drawStripBoard(renderer, where, now);
     } else if (now.message.empty()) {
-      text(renderer, grouped(now.score), r.x + r.w * 0.328F, y, r.h * 0.42F * now.scoreScale,
-           r.w * 0.46F, gold);
+      slot(renderer, grouped(now.score), score, 1.0F, 1.0F, now.scoreScale);
     } else if (const auto [upper, lower] =
                    now.subtitle.empty()
                        ? halves(now.message)
                        : std::pair<std::string_view, std::string_view>{now.message, now.subtitle};
                lower.empty()) {
-      text(renderer, upper, r.x + r.w * 0.328F, y, r.h * 0.34F, r.w * 0.47F, amber);
+      text(renderer, upper, score.x, score.y, score.height, score.width, amber);
     } else {
-      text(renderer, upper, r.x + r.w * 0.328F, y - r.h * 0.11F, r.h * 0.22F, r.w * 0.47F, amber);
-      text(renderer, lower, r.x + r.w * 0.328F, y + r.h * 0.11F, r.h * 0.22F, r.w * 0.47F, amber);
+      const float small = score.height * 0.65F;
+      text(renderer, upper, score.x, score.y - r.h * 0.11F, small, score.width, amber);
+      text(renderer, lower, score.x, score.y + r.h * 0.11F, small, score.width, amber);
     }
     if (now.rules == nullptr) {
-      text(renderer, now.status, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta);
+      slot(renderer, now.status, where.ballText);
     }
   }
   if (const screen::Rect& r = where.panel; r.w > 0.0F) {
     picture("hud_panel", r);
-    const float x = r.x + r.w * 0.5F;
-    const auto line = [&](std::string_view words, float at, float size, float width,
-                          const Style& style) {
-      text(renderer, words, x, r.y + r.h * at, std::max(10.0F, r.h * size), r.w * width, style);
-    };
     if (now.rules != nullptr) {
       drawPanelBoard(renderer, where, now);
     } else {
-      line("SCORE", 0.195F, 0.022F, 0.44F, cyan);
-      line(grouped(now.score), 0.254F, 0.056F * now.scoreScale, 0.48F, gold);
-      line(now.status, 0.418F, 0.032F, 0.46F, magenta);
+      slot(renderer, "SCORE", where.scoreLabel);
+      slot(renderer, grouped(now.score), where.scoreText, 1.0F, 1.0F, now.scoreScale);
+      slot(renderer, now.status, where.ballText);
       // A long message takes two lines: on one it would be too small to read.
       const auto [upper, lower] = halves(now.message);
+      const pack::DesignText& mode = where.modeText;
       if (!now.subtitle.empty()) {
         // A light show's two lines, either side of the panel's ornament.
-        line(now.message, 0.564F, 0.026F, 0.46F, lime);
-        line(now.subtitle, 0.678F, 0.022F, 0.46F, amber);
+        slot(renderer, now.message, mode);
+        slot(renderer, now.subtitle, where.missionText);
       } else if (lower.empty()) {
-        line(upper, 0.562F, 0.028F, 0.48F, lime);
+        slot(renderer, upper, mode);
       } else {
-        line(upper, 0.545F, 0.026F, 0.48F, lime);
-        line(lower, 0.583F, 0.026F, 0.48F, lime);
+        const float apart = mode.height * 0.73F;
+        text(renderer, upper, mode.x, mode.y - apart, mode.height, mode.width, styleOf(mode));
+        text(renderer, lower, mode.x, mode.y + apart, mode.height, mode.width, styleOf(mode));
       }
     }
     float tw = 0.0F;
@@ -995,18 +1073,25 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     SDL_Texture* const jewels = art("hud_jewels");
     if (SDL_GetTextureSize(jewels, &tw, &th)) {
       for (std::size_t i = 0; i < pack::kJewels; ++i) {
+        const screen::Rect at =
+            now.rules != nullptr ? pack::jewelAt(where, *now.rules, i) : where.jewels[i];
+        if (at.w <= 0.0F) {
+          continue;
+        }
         const std::size_t colour = 1 + (i + static_cast<std::size_t>(now.jewelShift)) % 5;
         const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(colour) : 0.0F, 0.0F, th, th};
-        const SDL_FRect to =
-            box(now.rules != nullptr ? pack::jewelAt(where, *now.rules, i) : where.jewels[i]);
+        const SDL_FRect to = box(at);
         SDL_RenderTexture(renderer, jewels, &from, &to);
       }
     }
     if (now.keys) {
-      float at = 0.832F;
-      for (const char* words : {"[Z] / [/]  FLIP", "[SPACE]  LAUNCH", "[X] / [.]  NUDGE", "[ESC]  PAUSE"}) {
-        line(words, at, 0.021F, 0.56F, cyan);
-        at += 0.032F;
+      if (SDL_Texture* const plate = art("hud_key_plate");
+          plate != nullptr && where.plate.w > 0.0F) {
+        const SDL_FRect to = box(where.plate);
+        SDL_RenderTexture(renderer, plate, nullptr, &to);
+      }
+      for (std::size_t i = 0; i < pack::kKeyLines; ++i) {
+        slot(renderer, where.keyWords[i], where.keyText[i]);
       }
     }
   }
@@ -1020,17 +1105,12 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
       continue;
     }
     const auto id = static_cast<pack::ControlId>(i);
-    SDL_FRect to = box(c.art);
+    const SDL_FRect to = box(c.art);
     // What sits in the bar or the backbox casts no shadow.
     bool raised = where.panel.w <= 0.0F ||
                   (id != pack::ControlId::Launch && id != pack::ControlId::Pause);
-    if (const screen::Rect& r = where.strip; id == pack::ControlId::Pause && r.w > 0.0F) {
-      // In the bar's socket, as large as the design's previews draw it; what
-      // a finger can hit is larger.
-      const float side = r.h * 0.68F;
-      to = {r.x + r.w * 0.924F - side * 0.5F, r.y + r.h * 0.5984F - side * 0.5F, side, side};
-      raised = false;
-    }
+    // In the bar's socket.
+    raised = raised && !(id == pack::ControlId::Pause && where.strip.w > 0.0F);
     if (const Shadow& shadow = shadows_[i]; raised) {
       const float w = to.w * shadow.grow;
       const float h = to.h * shadow.growTall;

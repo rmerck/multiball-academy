@@ -787,7 +787,9 @@ if(BUILD_TESTING)
   # The designed interface is checked against the file the game ships.
   target_compile_definitions(core_tests PRIVATE
     PINBALL_UI_JSON="${CMAKE_SOURCE_DIR}/assets/tables/interface/ui.json"
-    PINBALL_TABLES_DIR="${CMAKE_SOURCE_DIR}/assets/tables")
+    PINBALL_TABLES_DIR="${CMAKE_SOURCE_DIR}/assets/tables"
+    PINBALL_TABLES_OFF_DIR="${CMAKE_SOURCE_DIR}/assets_off/tables"
+    PINBALL_SOLVER_REFERENCE="${CMAKE_SOURCE_DIR}/tests/data/solver_reference.json")
   target_link_libraries(core_tests PRIVATE pinball_core)
   # (No test is registered for iOS: see below, where an iOS build stops.)
   if(NOT PINBALL_IOS)

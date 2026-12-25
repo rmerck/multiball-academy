@@ -28,6 +28,7 @@
 #include "core/pack/SoundBoard.hpp"
 #include "core/pack/TableScript.hpp"
 #include "core/pack/Wav.hpp"
+#include "core/PngHeader.hpp"
 
 namespace {
 
@@ -2502,57 +2503,215 @@ void packCheckLayout() {
   }
 }
 
-// The solver makes each of the design's own screens, so that a screen the
-// design did not list is arranged as the design would have arranged it.
-void packCheckSolver() {
-  std::ifstream file(PINBALL_UI_JSON, std::ios::binary);
-  const std::string json{std::istreambuf_iterator<char>(file), {}};
-  const auto design = pack::parseInterface(json);
-  CHECK(design.has_value());
-  if (!design) {
+std::string fileText(const std::string& path) {
+  std::ifstream file(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(file), {}};
+}
+
+// A picture's width and height, from its first bytes.
+PngSize pictureSize(const std::string& path) {
+  const std::string bytes = fileText(path);
+  const auto size = parsePngHeader(reinterpret_cast<const unsigned char*>(bytes.data()),
+                                   bytes.size());
+  CHECK(size.has_value());
+  return size.value_or(PngSize{1, 1});
+}
+
+// A table's folder of control and score pictures, offered yet or not.
+std::string skinFolder(const std::string& table) {
+  const std::string offered = std::string(PINBALL_TABLES_DIR) + "/interface/" + table;
+  return std::ifstream(offered + "/hud_panel.png").good()
+             ? offered
+             : std::string(PINBALL_TABLES_OFF_DIR) + "/interface/" + table;
+}
+
+struct SolvedTable {
+  const char* id;
+  float width;
+  float height;
+};
+constexpr std::array<SolvedTable, 3> kSolvedTables{{{"abyss_carnival", 640, 960},
+                                                    {"molten_sugar_kingdom", 720, 960},
+                                                    {"neon_monster_jam", 576, 980}}};
+
+pack::ArtShape shapeOf(const std::string& table) {
+  const PngSize flipper = pictureSize(skinFolder(table) + "/ctrl_flip_left_normal.png");
+  const PngSize panel = pictureSize(skinFolder(table) + "/hud_panel.png");
+  return {static_cast<float>(flipper.height) / static_cast<float>(flipper.width),
+          static_cast<float>(panel.width) / static_cast<float>(panel.height)};
+}
+
+// The computed layouts are the design's own solver's, on every surface of its
+// reference (menus 5.15) and for each table's skin.
+void packCheckSolverReference() {
+  const auto reference = Json::parse(fileText(PINBALL_SOLVER_REFERENCE));
+  CHECK(reference.has_value());
+  if (!reference) {
     return;
   }
-  CHECK(design->screens.size() == 12);
+  const std::string ui = fileText(PINBALL_UI_JSON);
+  int screens = 0;
+  for (const SolvedTable& table : kSolvedTables) {
+    const auto design = pack::parseInterface(ui, table.id);
+    CHECK(design.has_value());
+    if (!design) {
+      continue;
+    }
+    const pack::ArtShape art = shapeOf(table.id);
+    for (const auto& [name, want] : (*reference)[table.id].members()) {
+      const auto at = [](const Json& v, std::size_t i) {
+        return static_cast<float>(v.items().at(i).number());
+      };
+      const Json& safe = want["safeInsetsPt"];
+      const auto inset = [&safe](const char* side) {
+        return static_cast<float>(safe[side].number());
+      };
+      const screen::Surface surface{at(want["canvasPt"], 0), at(want["canvasPt"], 1), inset("top"),
+                                    inset("bottom"), inset("left"), inset("right")};
+      // The first six surfaces are phones; every window and iPad is a tablet.
+      const bool tablet = surface.width > 440.0F;
+      const auto got = pack::solve(surface, screen::Idiom::Touch, tablet, table.width, table.height,
+                                   art, design->skin);
+      ++screens;
+      int wrong = 0;
+      const auto close = [&](const char* what, float a, float b) {
+        if (std::abs(a - b) > 0.8F) {
+          ++wrong;
+          std::printf("solver %s %.*s %s: %.2f, design %.2f\n", table.id,
+                      static_cast<int>(name.size()), name.data(), what, static_cast<double>(a),
+                      static_cast<double>(b));
+        }
+      };
+      const auto rectIs = [&](const char* what, const screen::Rect& a, const Json& b) {
+        if (b.items().size() == 4) {
+          close(what, a.x, at(b, 0));
+          close(what, a.y, at(b, 1));
+          close(what, a.w, at(b, 2));
+          close(what, a.h, at(b, 3));
+        } else {
+          close(what, a.w, 0.0F);
+        }
+      };
+      const auto textIs = [&](const char* what, const pack::DesignText& a, const Json& b) {
+        if (!b.isNull()) {
+          close(what, a.x, at(b["centerPt"], 0));
+          close(what, a.y, at(b["centerPt"], 1));
+          close(what, a.height, static_cast<float>(b["fontSizePt"].number()));
+          close(what, a.width, static_cast<float>(b["maxWidthPt"].number()));
+        }
+      };
+      const std::string_view mode = want["mode"].string();
+      const pack::ScreenMode expected =
+          mode == "landscape_side_panel"   ? pack::ScreenMode::Landscape
+          : mode == "ipad_portrait_docked" ? pack::ScreenMode::Flanked
+          : mode == "portrait_docked"      ? pack::ScreenMode::Docked
+                                           : pack::ScreenMode::Overlay;
+      CHECK(got.mode == expected);
+      rectIs("table", got.table, want["playfieldRectPt"]);
+      rectIs("strip", got.strip, want["hudStrip"]["rectPt"]);
+      rectIs("panel", got.panel, want["hudPanel"]["rectPt"]);
+      rectIs("deck", got.deck, want["hudDeck"]["rectPt"]);
+      const Json& bays = want[got.panel.w > 0.0F ? "hudPanel" : "hudStrip"];
+      rectIs("score bay", got.score, bays["scoreBayPt"]);
+      rectIs("status bay", got.status, bays["statusBayPt"]);
+      rectIs("mode bay", got.message, bays["modeBayPt"]);
+      rectIs("mission bay", got.detail, bays["missionBayPt"]);
+      close("corner", got.corner, static_cast<float>(bays["bayCornerRadiusPt"].number()));
+      const Json& texts = bays["texts"];
+      textIs("score label", got.scoreLabel, texts["scoreLabel"]);
+      textIs("score", got.scoreText, texts["scoreValue"]);
+      textIs("ball", got.ballText, texts["ballStatus"]);
+      textIs("mode line", got.modeText, texts["modeLine"]);
+      textIs("mission line", got.missionText, texts["missionLine"]);
+      const auto& jewels = bays["jewelCentersPx"].items();
+      const float density = static_cast<float>(want["scaleFactor"].number());
+      for (std::size_t i = 0; got.panel.w > 0.0F && i < pack::kJewels; ++i) {
+        if (i < jewels.size()) {
+          close("jewel x", got.jewels[i].x + got.jewels[i].w * 0.5F, at(jewels[i], 0) / density);
+          close("jewel y", got.jewels[i].y + got.jewels[i].h * 0.5F, at(jewels[i], 1) / density);
+        } else {
+          close("no jewel", got.jewels[i].w, 0.0F);
+        }
+      }
+      for (std::size_t i = 0; i < pack::kControls; ++i) {
+        constexpr std::array<const char*, pack::kControls> kNames{
+            "flip_left", "flip_right", "launch", "nudge_left", "nudge_right", "pause"};
+        const Json& c = want["controls"][kNames[i]];
+        const pack::DesignControl& have = got.controls[i];
+        const float w = at(c["artSizePt"], 0);
+        const float h = at(c["artSizePt"], 1);
+        close(kNames[i], have.art.x + have.art.w * 0.5F, at(c["artCenterPx"], 0) / density);
+        close(kNames[i], have.art.y + have.art.h * 0.5F, at(c["artCenterPx"], 1) / density);
+        close(kNames[i], have.art.w, w);
+        close(kNames[i], have.art.h, h);
+        rectIs(kNames[i], have.touch, c["touchRectPt"]);
+        close(kNames[i], have.angle, static_cast<float>(c["angleDeg"].number()));
+      }
+      CHECK(wrong == 0);
+    }
+  }
+  CHECK(screens == 81);
+}
+
+// The solver makes each table's listed screens too, so that a screen the design
+// did not list is arranged as the design would have arranged it.
+void packCheckSolver() {
+  const std::string json = fileText(PINBALL_UI_JSON);
   const auto near = [](const screen::Rect& a, const screen::Rect& b) {
     return std::abs(a.x - b.x) <= 1.0F && std::abs(a.y - b.y) <= 1.0F &&
            std::abs(a.w - b.w) <= 1.0F && std::abs(a.h - b.h) <= 1.0F;
   };
-  // In play, every listed device has its controls exactly where the design
-  // puts them.
-  for (const pack::DesignScreen& want : design->screens) {
-    const bool keys = want.mode == pack::ScreenMode::Desktop;
-    const auto got = pack::arrange(*design, want.surface,
-                                   keys ? screen::Idiom::Desktop : screen::Idiom::Touch, 640, 960,
-                                   want.tablet);
-    CHECK(near(got.table, want.table));
-    CHECK(near(got.strip, want.strip));
-    for (std::size_t i = 0; i < pack::kControls; ++i) {
-      CHECK(near(got.controls[i].art, want.controls[i].art));
-      CHECK(near(got.controls[i].touch, want.controls[i].touch));
-    }
-  }
-  for (const pack::DesignScreen& want : design->screens) {
-    const bool keys = want.mode == pack::ScreenMode::Desktop;
-    // Unlisted sizes: the computed layout follows the design's. The side
-    // panel's formulas are still the older design's.
-    if (want.mode == pack::ScreenMode::Landscape) {
+  const auto sameText = [](const pack::DesignText& a, const pack::DesignText& b) {
+    return std::abs(a.x - b.x) <= 1.0F && std::abs(a.y - b.y) <= 1.0F &&
+           std::abs(a.height - b.height) <= 1.0F && std::abs(a.width - b.width) <= 1.0F &&
+           a.gold == b.gold && a.colour == b.colour;
+  };
+  for (const SolvedTable& table : kSolvedTables) {
+    const auto design = pack::parseInterface(json, table.id);
+    CHECK(design.has_value());
+    if (!design) {
       continue;
     }
-    const auto got =
-        pack::solve(want.surface, keys ? screen::Idiom::Desktop : screen::Idiom::Touch, want.tablet,
-                    640, 960);
-    CHECK(got.mode == want.mode);
-    CHECK(near(got.table, want.table));
-    CHECK(near(got.strip, want.strip));
-    CHECK(near(got.deck, want.deck));
-    CHECK(near(got.panel, want.panel));
-    CHECK(near(got.score, want.score));
-    CHECK(near(got.status, want.status));
-    CHECK(near(got.message, want.message));
-    for (std::size_t i = 0; i < pack::kControls; ++i) {
-      CHECK(near(got.controls[i].art, want.controls[i].art));
-      CHECK(near(got.controls[i].touch, want.controls[i].touch));
-      CHECK(got.controls[i].angle == want.controls[i].angle);
+    CHECK(design->screens.size() == 12);
+    const pack::ArtShape art = shapeOf(table.id);
+    for (const pack::DesignScreen& want : design->screens) {
+      const bool keys = want.mode == pack::ScreenMode::Desktop;
+      const auto idiom = keys ? screen::Idiom::Desktop : screen::Idiom::Touch;
+      // In play, every listed device has its controls exactly where the
+      // design puts them.
+      const auto listed =
+          pack::arrange(*design, want.surface, idiom, table.width, table.height, want.tablet);
+      CHECK(near(listed.table, want.table));
+      CHECK(near(listed.strip, want.strip));
+      for (std::size_t i = 0; i < pack::kControls; ++i) {
+        CHECK(near(listed.controls[i].art, want.controls[i].art));
+        CHECK(near(listed.controls[i].touch, want.controls[i].touch));
+      }
+      const auto got = pack::solve(want.surface, idiom, want.tablet, table.width, table.height, art,
+                                   design->skin);
+      CHECK(got.mode == want.mode);
+      CHECK(near(got.table, want.table));
+      CHECK(near(got.strip, want.strip));
+      CHECK(near(got.deck, want.deck));
+      CHECK(near(got.panel, want.panel));
+      CHECK(near(got.score, want.score));
+      CHECK(near(got.status, want.status));
+      CHECK(near(got.message, want.message));
+      CHECK(near(got.detail, want.detail));
+      CHECK(near(got.plate, want.plate));
+      CHECK(sameText(got.scoreText, want.scoreText));
+      CHECK(sameText(got.ballText, want.ballText));
+      CHECK(sameText(got.modeText, want.modeText));
+      CHECK(sameText(got.missionText, want.missionText));
+      for (std::size_t i = 0; i < pack::kKeyLines; ++i) {
+        CHECK(sameText(got.keyText[i], want.keyText[i]));
+        CHECK(got.keyWords[i] == want.keyWords[i]);
+      }
+      for (std::size_t i = 0; i < pack::kControls; ++i) {
+        CHECK(near(got.controls[i].art, want.controls[i].art));
+        CHECK(near(got.controls[i].touch, want.controls[i].touch));
+        CHECK(got.controls[i].angle == want.controls[i].angle);
+      }
     }
   }
 }
@@ -3630,6 +3789,7 @@ void testPack() {
   packCheckCuesWithoutFiles();
   packCheckInterface();
   packCheckSolver();
+  packCheckSolverReference();
   packCheckGuideOnUnlistedPhones();
   packCheckRisers();
   packCheckRiserExits();

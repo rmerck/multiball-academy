@@ -18,6 +18,10 @@ constexpr std::array<std::string_view, kControls> kControlNames{
 constexpr float kTouchLeast = 44.0F;
 // The square at each bottom corner of a tablet window that the system keeps.
 constexpr float kCorner = 32.0F;
+// A side panel needs this much width (ui.json landscapeMinWidthPt).
+constexpr float kLandscapeLeastWidth = 640.0F;
+constexpr float kPanelRadius = 0.028F;  // Of the backbox's width.
+constexpr float kStripRadius = 0.11F;   // Of the bar's height.
 
 float num(const Json& v) noexcept { return static_cast<float>(v.number()); }
 
@@ -48,6 +52,119 @@ std::optional<ScreenMode> modeOf(std::string_view name) noexcept {
   return std::nullopt;
 }
 
+Tone toneOf(const Json& v, Tone otherwise) noexcept {
+  const auto& a = v.items();
+  if (a.size() < 3) {
+    return otherwise;
+  }
+  const auto part = [&a](std::size_t i) {
+    return static_cast<std::uint8_t>(std::clamp(num(a[i]), 0.0F, 255.0F));
+  };
+  return {part(0), part(1), part(2)};
+}
+
+// A line as a listed screen places it (hudStrip.texts, hudPanel.texts).
+DesignText textOf(const Json& v) noexcept {
+  DesignText out;
+  const auto& centre = v["centerPt"].items();
+  if (centre.size() != 2) {
+    return out;
+  }
+  out.x = num(centre[0]);
+  out.y = num(centre[1]);
+  out.height = num(v["fontSizePt"]);
+  out.width = num(v["maxWidthPt"]);
+  out.gold = v["font"].string() == "score_gold";
+  out.colour = toneOf(v["colorRgb"], {255, 255, 255});
+  out.glow = toneOf(v["glowRgba"], out.colour);
+  return out;
+}
+
+void readText(const Json& v, SkinText& into) noexcept {
+  const auto& centre = v["centerNorm"].items();
+  if (centre.size() != 2) {
+    return;
+  }
+  into.x = num(centre[0]);
+  into.y = num(centre[1]);
+  into.height = num(v["heightNorm"]);
+  into.width = num(v["maxWidthNorm"]);
+  into.gold = v["font"].string() == "score_gold";
+  into.colour = toneOf(v["colorRgb"], into.colour);
+  into.glow = toneOf(v["glowRgba"], into.glow);
+}
+
+template <std::size_t N>
+void readNumbers(const Json& v, std::array<float, N>& into) noexcept {
+  const auto& a = v.items();
+  if (a.size() != N) {
+    return;
+  }
+  for (std::size_t i = 0; i < N; ++i) {
+    into[i] = num(a[i]);
+  }
+}
+
+// What tableSkins.<table> says; what it does not say stays.
+SkinMetrics skinOf(const Json& v) {
+  SkinMetrics s;
+  if (!v.isObject()) {
+    return s;
+  }
+  const Json& strip = v["stripBaysNorm"];
+  readNumbers(strip["score"], s.stripScore);
+  readNumbers(strip["status"], s.stripStatus);
+  readNumbers(strip["pauseCenter"], s.stripPause);
+  if (!strip["pauseDiamHNorm"].isNull()) {
+    s.stripPauseSize = num(strip["pauseDiamHNorm"]);
+  }
+  readText(v["stripTextsNorm"]["scoreValue"], s.stripScoreText);
+  readText(v["stripTextsNorm"]["ballStatus"], s.stripBallText);
+  constexpr std::array<std::string_view, 4> kBays{"score", "status", "mode", "mission"};
+  for (std::size_t i = 0; i < kBays.size(); ++i) {
+    readNumbers(v["panelBaysNorm"][kBays[i]], s.panelBays[i]);
+  }
+  const Json& texts = v["panelTextsNorm"];
+  readText(texts["scoreLabel"], s.label);
+  readText(texts["scoreValue"], s.score);
+  readText(texts["ballStatus"], s.ball);
+  readText(texts["modeLine"], s.mode);
+  readText(texts["missionLine"], s.mission);
+  const Json& legend = v["keyLegendNorm"];
+  if (legend.isObject()) {
+    readNumbers(legend["plateRectNorm"], s.plate);
+    s.plateAsset = std::string(legend["plateAsset"].string());
+    const auto& lines = legend["lines"].items();
+    const auto& ys = legend["ysNorm"].items();
+    for (std::size_t i = 0; i < std::min({kKeyLines, lines.size(), ys.size()}); ++i) {
+      SkinText& key = s.keys[i];
+      key.y = num(ys[i]);
+      key.height = num(legend["heightNorm"]);
+      key.width = num(legend["maxWidthNorm"]);
+      key.colour = toneOf(legend["colorRgb"], key.colour);
+      key.glow = toneOf(legend["glowRgba"], key.glow);
+      s.keyWords[i] = std::string(lines[i].string());
+    }
+  }
+  const Json& jewels = v["panelJewelsNorm"];
+  if (jewels.isObject()) {
+    s.jewelY = num(jewels["yNorm"]);
+    s.jewelSize = num(jewels["diamWidthNorm"]);
+    readNumbers(jewels["xsNorm"], s.jewelX);
+  }
+  // Written by tools/tables/import_interface.py; null where the panel has none.
+  const bool none = std::ranges::any_of(v.members(), [](const auto& m) {
+    return m.first == "panelJewelsNorm" && m.second.isNull();
+  });
+  if (none) {
+    s.jewelSize = 0.0F;
+  }
+  const Json& touch = v["panelTouchControlsNorm"];
+  readNumbers(touch["launchCenterNorm"], s.launch);
+  readNumbers(touch["pauseCenterNorm"], s.pause);
+  return s;
+}
+
 DesignScreen screenOf(const Json& v, ScreenMode mode) {
   DesignScreen s;
   s.mode = mode;
@@ -71,25 +188,43 @@ DesignScreen screenOf(const Json& v, ScreenMode mode) {
   s.status = rect(bays["statusBayPt"]);
   s.message = rect(bays["modeBayPt"]);
   s.detail = rect(bays["missionBayPt"]);
+  s.corner = num(bays["bayCornerRadiusPt"]);
+  const Json& texts = bays["texts"];
+  s.scoreLabel = textOf(texts["scoreLabel"]);
+  s.scoreText = textOf(texts["scoreValue"]);
+  s.ballText = textOf(texts["ballStatus"]);
+  s.modeText = textOf(texts["modeLine"]);
+  s.missionText = textOf(texts["missionLine"]);
+  const Json& legend = bays["keyLegend"];
+  if (legend.isObject()) {
+    if (!legend["plateAsset"].string().empty()) {
+      s.plate = rect(legend["plateRectPt"]);
+    }
+    const auto& lines = legend["lines"].items();
+    for (std::size_t i = 0; i < std::min(kKeyLines, lines.size()); ++i) {
+      s.keyText[i] = textOf(lines[i]);
+      s.keyWords[i] = std::string(lines[i]["text"].string());
+    }
+  }
   const auto& jewels = bays["jewelCentersPx"].items();
+  const float size = num(bays["jewelDiameterPx"]) / density;
   for (std::size_t i = 0; i < std::min(kJewels, jewels.size()); ++i) {
     const auto& at = jewels[i].items();
     if (at.size() == 2) {
-      const float size = s.panel.w * 0.06F;
-      s.jewels[i] = {num(at[0]) / density - size * 0.5F, num(at[1]) / density - size * 0.5F, size,
-                     size};
+      const float d = size > 0.0F ? size : s.panel.w * 0.06F;
+      s.jewels[i] = {num(at[0]) / density - d * 0.5F, num(at[1]) / density - d * 0.5F, d, d};
     }
   }
   for (std::size_t i = 0; i < kControls; ++i) {
     const Json& c = v["controls"][kControlNames[i]];
     const auto& centre = c["artCenterPx"].items();
-    const auto& size = c["artSizePt"].items();
-    if (centre.size() != 2 || size.size() != 2) {
+    const auto& artSize = c["artSizePt"].items();
+    if (centre.size() != 2 || artSize.size() != 2) {
       continue;
     }
     DesignControl& out = s.controls[i];
-    const float w = num(size[0]);
-    const float h = num(size[1]);
+    const float w = num(artSize[0]);
+    const float h = num(artSize[1]);
     out.art = {num(centre[0]) / density - w * 0.5F, num(centre[1]) / density - h * 0.5F, w, h};
     out.touch = rect(c["touchRectPt"]);
     out.angle = num(c["angleDeg"]);
@@ -155,31 +290,67 @@ void set(DesignScreen& s, ControlId id, const DesignControl& c) noexcept {
   s.controls[static_cast<std::size_t>(id)] = c;
 }
 
-// The backbox at r: its windows and jewels at their shares of it.
-void panelParts(DesignScreen& s, const Rect& r) noexcept {
-  const auto part = [&r](float x, float y, float w, float h) {
-    return Rect{r.x + r.w * x, r.y + r.h * y, r.w * w, r.h * h};
-  };
+// What follows is the design's own solver (compute_maximized_layout in its
+// build_interface.py), kept in step with it name for name; the test compares
+// the two (tests/data/solver_reference.json).
+
+Rect share(const Rect& r, const Share& s) noexcept {
+  return {r.x + r.w * s[0], r.y + r.h * s[1], r.w * s[2], r.h * s[3]};
+}
+
+DesignText line(const Rect& r, const SkinText& t) noexcept {
+  return {r.x + r.w * t.x, r.y + r.h * t.y, r.h * t.height, r.w * t.width, t.gold, t.colour, t.glow};
+}
+
+// The backbox at r: its windows, words and jewels at their shares of it.
+void panelParts(DesignScreen& s, const Rect& r, bool keys, const SkinMetrics& skin) noexcept {
   s.panel = r;
-  s.score = part(0.245F, 0.172F, 0.510F, 0.124F);
-  s.status = part(0.245F, 0.380F, 0.510F, 0.074F);
-  s.message = part(0.245F, 0.529F, 0.510F, 0.077F);
-  s.detail = part(0.245F, 0.638F, 0.510F, 0.089F);
-  for (std::size_t i = 0; i < kJewels; ++i) {
-    const float size = r.w * 0.06F;
-    s.jewels[i] = {r.x + r.w * (0.325F + 0.07F * static_cast<float>(i)) - size * 0.5F,
-                   r.y + r.h * 0.742F - size * 0.5F, size, size};
+  s.score = share(r, skin.panelBays[0]);
+  s.status = share(r, skin.panelBays[1]);
+  s.message = share(r, skin.panelBays[2]);
+  s.detail = share(r, skin.panelBays[3]);
+  s.corner = r.w * kPanelRadius;
+  s.scoreLabel = line(r, skin.label);
+  s.scoreText = line(r, skin.score);
+  s.ballText = line(r, skin.ball);
+  s.modeText = line(r, skin.mode);
+  s.missionText = line(r, skin.mission);
+  if (keys) {
+    if (!skin.plateAsset.empty()) {
+      s.plate = share(r, skin.plate);
+    }
+    for (std::size_t i = 0; i < kKeyLines; ++i) {
+      s.keyText[i] = line(r, skin.keys[i]);
+      s.keyWords[i] = skin.keyWords[i];
+    }
+  }
+  if (skin.jewelSize > 0.0F) {
+    for (std::size_t i = 0; i < kJewels; ++i) {
+      const float size = r.w * skin.jewelSize;
+      s.jewels[i] = {r.x + r.w * skin.jewelX[i] - size * 0.5F, r.y + r.h * skin.jewelY - size * 0.5F,
+                     size, size};
+    }
   }
 }
 
+// A control drawn w x h about (cx, cy) that is touched in touchW x touchH
+// about (tx, ty).
+DesignControl control(const Surface& s, bool tablet, float cx, float cy, float w, float h, float tx,
+                      float ty, float touchW, float touchH, float angle) noexcept {
+  DesignControl c = place(s, tablet, tx, ty, touchW, touchH, 0.0F, 0.0F, angle);
+  c.art = {cx - w * 0.5F, cy - h * 0.5F, w, h};
+  return c;
+}
+
 // Desktop and wide screens: the table nearly the full height, a backbox beside it.
-void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const ArtShape& art) noexcept {
+void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const ArtShape& art,
+               const SkinMetrics& skin) noexcept {
   const Surface& s = out.surface;
   const Rect u = usable(s);
-  float th = u.h * 0.98F;
-  float tw = th * aspect;
   const float right = u.x + u.w;
   const float bottom = u.y + u.h;
+  float th = u.h * 0.98F;
+  float tw = th * aspect;
   if (keys) {
     out.mode = ScreenMode::Desktop;
     float ph = u.h * 0.88F;
@@ -193,170 +364,295 @@ void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const Ar
     pw *= k;
     gap *= k;
     out.table = {u.x + (u.w - tw - gap - pw) * 0.5F, u.y + (u.h - th) * 0.5F, tw, th};
-    panelParts(out, {out.table.x + tw + gap, u.y + (u.h - ph) * 0.5F, pw, ph});
+    panelParts(out, {out.table.x + tw + gap, u.y + (u.h - ph) * 0.5F, pw, ph}, true, skin);
     return;
   }
   out.mode = ScreenMode::Landscape;
-  const float wing = std::min(176.0F, std::max(134.0F, (u.w - tw) * 0.34F));
+  const float flipperPref = std::min(142.0F, std::max(106.0F, u.w * 0.145F));
+  const float leastLeft = std::max(flipperPref + 16.0F, 128.0F);
+  const float leastRight = std::max(flipperPref + 24.0F, 168.0F);
+  const float widest = std::min(u.w * 0.56F, std::max(200.0F, u.w - leastLeft - leastRight - 8.0F));
+  if (tw > widest) {
+    tw = widest;
+    th = tw / aspect;
+  }
+  float wing = std::min(180.0F, std::max(leastLeft, (u.w - tw) * 0.34F));
+  if (u.w - wing - tw < leastRight) {
+    wing = std::max(leastLeft, u.w - tw - leastRight);
+  }
   out.table = {u.x + wing, u.y + (u.h - th) * 0.5F, tw, th};
-  const float beside = out.table.x + tw;
-  const float room = right - beside - 10.0F;
-  const float ph = std::max(0.0F, std::min(u.h * 0.80F, (room - 12.0F) / art.panel));
-  const float pw = ph * art.panel;
-  const Rect panel{beside + std::max(8.0F, (room - pw) * 0.5F), u.y + 6.0F, pw, ph};
-  panelParts(out, panel);
+  const float beside = out.table.x + tw + 8.0F;
+  const float room = right - beside - 4.0F;
 
-  const float fw = std::min(148.0F, std::max(116.0F, wing * 0.84F));
+  // The flippers and nudges first: the backbox stands above the right ones.
+  const float fw = std::min({flipperPref, wing - 16.0F, room - 16.0F});
   const float fh = fw * art.flipper;
-  const float nudge = std::min(72.0F, std::max(52.0F, wing * 0.44F));
-  const float launch = std::max(50.0F, pw * 0.275F);
-  const float pause = std::max(44.0F, pw * 0.215F);
-  const float fy = bottom - std::max(fh * 0.5F + (tablet ? 44.0F : 16.0F), u.h * 0.11F);
-  const float lx = u.x + std::max(wing * 0.52F, fw * 0.52F + (tablet ? 36.0F : 8.0F));
-  const float rx = right - std::max(fw * 0.54F + (tablet ? 36.0F : 12.0F), room * 0.30F);
-  const float nrx = std::max(beside + nudge * 0.58F + 10.0F, rx - fw * 0.58F - nudge * 0.56F - 14.0F);
-  set(out, ControlId::FlipLeft, place(s, tablet, lx, fy, fw, fh, 100.0F, 68.0F, 12.0F));
-  set(out, ControlId::NudgeLeft,
-      place(s, tablet, lx, fy - fh * 0.62F - nudge * 0.62F - 12.0F, nudge, nudge, 54.0F, 54.0F, 0.0F));
-  set(out, ControlId::FlipRight, place(s, tablet, rx, fy, fw, fh, 100.0F, 68.0F, -12.0F));
-  set(out, ControlId::NudgeRight, place(s, tablet, nrx, fy, nudge, nudge, 54.0F, 54.0F, 0.0F));
-  const float low = panel.y + panel.h * 0.878F;
-  set(out, ControlId::Launch,
-      place(s, tablet, panel.x + pw * 0.375F, low, launch, launch, 56.0F, 56.0F, 0.0F));
-  set(out, ControlId::Pause,
-      place(s, tablet, panel.x + pw * 0.665F, low, pause, pause, 48.0F, 48.0F, 0.0F));
+  const float touchW = std::max(100.0F, fw + 2.0F);
+  const float touchH = std::max(64.0F, fh + 2.0F);
+  const float nudge = std::min({66.0F, std::max(44.0F, fw * 0.44F), wing - 16.0F, room - 16.0F});
+  const float nudgeTouch = std::max(44.0F, nudge + 1.0F);
+  const float clear = tablet ? std::max(36.0F, s.safeBottom + 8.0F) : 12.0F;
+  const float fy = std::min(bottom - touchH * 0.5F - 6.0F, s.height - clear - touchH * 0.5F);
+  const float lx = u.x + wing * 0.5F;
+  const float nly = fy - touchH * 0.5F - nudgeTouch * 0.5F - (u.h >= 550.0F ? 16.0F : 12.0F);
+  float rx = right - std::max(touchW * 0.5F + 4.0F, fw * 0.5F + 10.0F);
+  if (rx - touchW * 0.5F < beside) {
+    rx = beside + touchW * 0.5F;
+  }
+  float nrx = beside + nudgeTouch * 0.5F + 4.0F;
+  float nry = fy;
+  float top = 0.0F;  // Of the right side's controls.
+  if (nrx + nudgeTouch * 0.5F + 8.0F <= rx - touchW * 0.5F) {
+    top = std::min(fy - touchH * 0.5F, nry - nudgeTouch * 0.5F);
+  } else {
+    nrx = rx;
+    nry = fy - touchH * 0.5F - nudgeTouch * 0.5F - (u.h >= 550.0F ? 16.0F : 10.0F);
+    top = nry - nudgeTouch * 0.5F;
+  }
+  const float py = u.y + 6.0F;
+  const float most = (top - 6.0F - 24.0F - py) / std::max(0.5F, skin.launch[1]);
+  const float ph = std::max(120.0F, std::min({u.h * 0.76F, (room - 8.0F) / art.panel, most}));
+  const float pw = ph * art.panel;
+  const Rect panel{beside + std::max(0.0F, (room - pw) * 0.5F), py, pw, ph};
+  panelParts(out, panel, false, skin);
+
+  // Launch and pause inside the backbox's lower bay, never on each other.
+  const float launch = std::min({std::max(42.0F, pw * 0.275F), ph * 0.112F, 76.0F});
+  const float pause = std::min({std::max(38.0F, pw * 0.215F), ph * 0.100F, 62.0F});
+  const float launchTouch = std::max(44.0F, launch + 1.0F);
+  const float pauseTouch = std::max(44.0F, pause + 1.0F);
+  const float lny = std::min(top - launchTouch * 0.5F - 4.0F, py + ph * skin.launch[1]);
+  const float pay = std::min(top - pauseTouch * 0.5F - 4.0F, py + ph * skin.pause[1]);
+  float lnx = panel.x + pw * skin.launch[0];
+  float pax = panel.x + pw * skin.pause[0];
+  const float apart = (launchTouch + pauseTouch) * 0.5F + 4.0F;
+  if (pax - lnx < apart) {
+    const float mid = std::max(beside + apart * 0.5F + launchTouch * 0.5F,
+                               std::min(right - 4.0F - apart * 0.5F - pauseTouch * 0.5F,
+                                        (lnx + pax) * 0.5F));
+    lnx = mid - apart * 0.5F;
+    pax = mid + apart * 0.5F;
+  }
+  const auto put = [&](ControlId id, float cx, float cy, float w, float h, float minW, float minH,
+                       float angle) {
+    set(out, id, place(s, tablet, cx, cy, w, h, minW, minH, angle));
+  };
+  put(ControlId::FlipLeft, lx, fy, fw, fh, touchW, touchH, 12.0F);
+  put(ControlId::NudgeLeft, lx, nly, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
+  put(ControlId::FlipRight, rx, fy, fw, fh, touchW, touchH, -12.0F);
+  put(ControlId::NudgeRight, nrx, nry, nudge, nudge, nudgeTouch, nudgeTouch, 0.0F);
+  put(ControlId::Launch, lnx, lny, launch, launch, launchTouch, launchTouch, 0.0F);
+  put(ControlId::Pause, pax, pay, pause, pause, pauseTouch, pauseTouch, 0.0F);
 }
 
-// Upright screens: the score bar across the top, then the table, then one row
-// of the five controls along the bottom or in the space under the table. The
-// numbers are the designer's own solver's (design 5.11).
-void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& art) noexcept {
+// The one row of five along the bottom of an upright screen: what is drawn,
+// what is touched, and the space between.
+struct Row {
+  float flipper, nudge, launch;
+  float flipperTouch, nudgeTouch, launchTouch;
+  float between;
+};
+
+// Gap, then launch, then nudge, then flippers give way until the row is no
+// wider than the dock; no picture is taller than the dock less `pad`
+// (ui.json fitSingleRowRule, flipperHeightCapFormula).
+Row fitRow(Row r, float width, float height, float pad, float flipperShape) noexcept {
+  const auto whole = [&r] {
+    return 2.0F * (r.flipperTouch + r.nudgeTouch) + r.launchTouch + 4.0F * r.between;
+  };
+  if (whole() > width) {
+    r.between -= std::min(std::max(0.0F, r.between - 1.5F), (whole() - width) / 4.0F);
+  }
+  if (whole() > width) {
+    r.launchTouch -= std::min(std::max(0.0F, r.launchTouch - 48.0F), whole() - width);
+    r.launch = std::min(r.launch, r.launchTouch - 2.0F);
+  }
+  if (whole() > width) {
+    r.nudgeTouch -= std::min(std::max(0.0F, r.nudgeTouch - 44.0F), (whole() - width) / 2.0F);
+    r.nudge = std::min(r.nudge, r.nudgeTouch);
+  }
+  if (whole() > width) {
+    r.flipperTouch = std::max(
+        44.0F, (width - 2.0F * r.nudgeTouch - r.launchTouch - 4.0F * r.between) / 2.0F);
+  }
+  r.flipper = std::min({r.flipper, r.flipperTouch - 2.0F, (height - pad) / flipperShape});
+  r.nudge = std::min({r.nudge, r.nudgeTouch, height - pad});
+  r.launch = std::min({r.launch, r.launchTouch, height - pad});
+  return r;
+}
+
+// Places the row in the dock. nudgeHigh and launchHigh: 0 for the dock's
+// height. Returns the width from one flipper picture's edge to the other's.
+float placeRow(DesignScreen& out, bool tablet, const Rect& dock, Row row, float pad,
+               float nudgeHigh, float launchHigh, const ArtShape& art) noexcept {
   const Surface& s = out.surface;
-  const Rect u = usable(s);
-  const float bottom = u.y + u.h;
-  const float middle = u.x + u.w * 0.5F;
-  const bool square = u.w / u.h >= 0.62F;  // An upright iPad.
-  const bool tight = !square && u.h - 46.0F - u.w / aspect < 104.0F;
-
-  const float sw = std::min(u.w, u.w > 680.0F ? 580.0F : u.w);
-  const bool slim = square || tight;
-  const float sh = slim ? 46.0F : std::max(50.0F, std::min(60.0F, sw / 7.35F));
-  const float gap = slim ? 0.0F : 4.0F;
-  const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
-  out.strip = strip;
-  out.score = {strip.x + sw * 0.056F, strip.y + sh * 0.395F, sw * 0.526F, sh * 0.36F};
-  out.status = {strip.x + sw * 0.616F, strip.y + sh * 0.395F, sw * 0.238F, sh * 0.36F};
-
-  const float top = strip.y + sh + gap;
-  float th = 0.0F;
-  float tw = 0.0F;
-  struct Row {
-    float flipper, nudge, launch;            // As drawn.
-    float flipperTouch, nudgeTouch, launchTouch;
-    float between;
-  } row{};
-  Rect dock{};
-  bool square44 = false;  // Nudge and launch touched in squares, not the row.
-  if (square) {
-    const bool big = u.w >= 960.0F;
-    out.mode = ScreenMode::Flanked;
-    const float dh = big ? 78.0F : 74.0F;
-    dock = {u.x + 34.0F, bottom - dh, u.w - 68.0F, dh};
-    row = big ? Row{164.0F, 54.0F, 78.0F, 172.0F, 56.0F, 82.0F, 58.0F}
-              : Row{154.0F, 52.0F, 74.0F, 162.0F, 54.0F, 78.0F, 46.0F};
-    th = dock.y - gap - top;
-    tw = std::min(th * aspect, u.w * 0.96F);
-    th = tw / aspect;
-    out.table = {u.x + (u.w - tw) * 0.5F, top + (dock.y - gap - top - th) * 0.5F, tw, th};
-  } else {
-    tw = u.w;
-    th = tw / aspect;
-    const float spare = bottom - (top + th);
-    if (spare >= 104.0F) {
-      out.mode = ScreenMode::Docked;
-      square44 = true;
-      const float side = tablet ? 34.0F : 0.0F;
-      const float dw = u.w - 2.0F * side;
-      float high = 72.0F;
-      if (dw >= 430.0F) {
-        row = {118.0F, 50.0F, 66.0F, 125.0F, 52.0F, 68.0F, 4.0F};
-        high = tablet ? 84.0F : 82.0F;
-      } else if (dw >= 398.0F) {
-        row = {106.0F, 46.0F, 60.0F, 113.0F, 48.0F, 62.0F, 3.0F};
-        high = 74.0F;
-      } else {
-        row = {104.0F, 45.0F, 58.0F, 111.0F, 46.5F, 60.0F, 3.0F};
-      }
-      const float dh = std::min(spare - 4.0F, high);
-      dock = {u.x + side, top + th + (spare - dh) * 0.5F, dw, dh};
-      out.table = {u.x, top, tw, th};
-    } else {
-      out.mode = ScreenMode::Overlay;
-      dock = {u.x, bottom - 54.0F, u.w, 54.0F};
-      const bool wide = u.w >= 380.0F;
-      row = {wide ? 108.0F : 104.0F, 44.0F, 54.0F, wide ? 111.0F : 107.0F, 44.0F, 56.0F, 2.5F};
-      th = std::max(1.0F, dock.y - gap - top);
-      tw = std::min(th * aspect, u.w);
-      th = tw / aspect;
-      out.table = {u.x + (u.w - tw) * 0.5F, top + (dock.y - gap - top - th) * 0.5F, tw, th};
-    }
-  }
-
-  // A phone narrower than the row (375 x 812): the flippers give up the room.
-  float whole = 2.0F * (row.flipperTouch + row.nudgeTouch) + row.launchTouch + 4.0F * row.between;
-  if (whole > dock.w) {
-    const float less = (whole - dock.w) * 0.5F;
-    row.flipperTouch -= less;
-    row.flipper -= less;
-    whole = dock.w;
-  }
+  row = fitRow(row, dock.w, dock.h, pad, art.flipper);
+  const float whole =
+      2.0F * (row.flipperTouch + row.nudgeTouch) + row.launchTouch + 4.0F * row.between;
   const float first = dock.x + (dock.w - whole) * 0.5F;
   const float flipper = first + row.flipperTouch * 0.5F;
   const float nudge = first + row.flipperTouch + row.between + row.nudgeTouch * 0.5F;
   const float centre = dock.x + dock.w * 0.5F;
   const float cy = dock.y + dock.h * 0.5F;
+  const float high = std::max(44.0F, dock.h);
+  const float nh = nudgeHigh > 0.0F ? std::max(44.0F, nudgeHigh) : high;
+  const float lh = launchHigh > 0.0F ? std::max(44.0F, launchHigh) : high;
+  const float fh = row.flipper * art.flipper;
   const auto put = [&](ControlId id, float cx, float w, float h, float touchW, float touchH,
                        float angle) {
-    DesignControl c = place(s, tablet, cx, cy, touchW, touchH, 0.0F, 0.0F, angle);
-    c.art = {cx - w * 0.5F, cy - h * 0.5F, w, h};
-    set(out, id, c);
+    set(out, id, control(s, tablet, cx, cy, w, h, cx, cy, touchW, touchH, angle));
   };
-  const float fh = row.flipper * art.flipper;
-  put(ControlId::FlipLeft, flipper, row.flipper, fh, row.flipperTouch, dock.h, 14.0F);
-  put(ControlId::FlipRight, 2.0F * centre - flipper, row.flipper, fh, row.flipperTouch, dock.h,
-      -14.0F);
-  const float nudgeHigh = square44 ? row.nudgeTouch : dock.h;
-  put(ControlId::NudgeLeft, nudge, row.nudge, row.nudge, row.nudgeTouch, nudgeHigh, 0.0F);
-  put(ControlId::NudgeRight, 2.0F * centre - nudge, row.nudge, row.nudge, row.nudgeTouch,
-      nudgeHigh, 0.0F);
-  put(ControlId::Launch, middle, row.launch, row.launch, row.launchTouch,
-      square44 ? row.launchTouch : dock.h, 0.0F);
+  const float other = 2.0F * centre - flipper;
+  put(ControlId::FlipLeft, flipper, row.flipper, fh, row.flipperTouch, high, 14.0F);
+  put(ControlId::FlipRight, other, row.flipper, fh, row.flipperTouch, high, -14.0F);
+  put(ControlId::NudgeLeft, nudge, row.nudge, row.nudge, row.nudgeTouch, nh, 0.0F);
+  put(ControlId::NudgeRight, 2.0F * centre - nudge, row.nudge, row.nudge, row.nudgeTouch, nh, 0.0F);
+  put(ControlId::Launch, centre, row.launch, row.launch, row.launchTouch, lh, 0.0F);
+  return other - flipper + row.flipper;
+}
 
-  // The tray behind the row (design 5.12, hudDeckPlacementRule), never over
-  // the table.
-  const float end = out.table.y + out.table.h;
-  const float inset = std::max(0.0F, s.height - bottom);
-  // From the drawn edge of one flipper button to the other's.
-  const float span = whole - (row.flipperTouch - row.flipper);
+// Upright screens: the score bar across the top, then the table, then one row
+// of the five controls (ui.json uprightDockGeometryRule, hudDeckPlacementRule).
+void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& art,
+                  const SkinMetrics& skin) noexcept {
+  const Surface& s = out.surface;
+  const Rect u = usable(s);
+  const float bottom = u.y + u.h;
+  const float middle = u.x + u.w * 0.5F;
+  const bool square = u.w / u.h >= 0.62F;  // An upright iPad or a squarer window.
+  const bool compact = !square && u.h < 720.0F;
+
+  float sw = std::min(u.w, u.w > 680.0F ? 580.0F : u.w);
+  float sh = 46.0F;
+  float gap = 0.0F;
   if (square) {
+    gap = 2.0F;
+    if (u.w >= 960.0F) {
+      sw = 760.0F;
+      sh = 72.0F;
+    } else if (u.w >= 700.0F) {
+      sw = std::min(u.w - 32.0F, 680.0F);
+      sh = 64.0F;
+    } else {
+      sw = u.w;
+      sh = std::max(48.0F, std::min(60.0F, sw / 9.2F));
+    }
+  } else if (!compact) {
+    sh = std::max(50.0F, std::min(60.0F, sw / 7.35F));
+    gap = 4.0F;
+  }
+  const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
+  out.strip = strip;
+  out.score = share(strip, skin.stripScore);
+  out.status = share(strip, skin.stripStatus);
+  out.corner = sh * kStripRadius;
+  out.scoreText = line(strip, skin.stripScoreText);
+  out.ballText = line(strip, skin.stripBallText);
+
+  const float top = strip.y + sh + gap;
+  const float side = tablet ? 34.0F : 0.0F;  // Clear of a tablet's corners.
+  Rect dock{u.x + side, 0.0F, u.w - 2.0F * side, 0.0F};
+  float tw = u.w;
+  float th = 0.0F;
+  if (square) {
+    const bool big = u.w >= 960.0F;
+    out.mode = ScreenMode::Flanked;
+    dock.h = big ? 94.0F : dock.w >= 580.0F ? 88.0F : 72.0F;
+    dock.y = bottom - dock.h;
+    const float room = dock.y - 2.0F - top;
+    th = room;
+    tw = th * aspect;
+    if (tw > u.w * 0.96F) {
+      tw = u.w * 0.96F;
+      th = tw / aspect;
+    }
+    out.table = {u.x + (u.w - tw) * 0.5F, top + (room - th) * 0.5F, tw, th};
+    Row row{106.0F, 46.0F, 60.0F, 113.0F, 48.0F, 62.0F, 0.0F};
+    if (dock.w >= 580.0F) {
+      row = big ? Row{162.0F, 54.0F, 76.0F, 172.0F, 56.0F, 82.0F, 0.0F}
+                : Row{150.0F, 52.0F, 72.0F, 162.0F, 54.0F, 78.0F, 0.0F};
+    }
+    const float spread =
+        (dock.w - 2.0F * (row.flipperTouch + row.nudgeTouch) - row.launchTouch) / 4.0F;
+    row.between = dock.w >= 580.0F
+                      ? std::min(big ? 58.0F : 46.0F, std::max(12.0F, spread))
+                      : std::min(14.0F, std::max(2.5F, spread));
+    const float span = placeRow(out, tablet, dock, row, 6.0F, 0.0F, 0.0F, art);
     const float w = std::min(u.w - 32.0F, span + 60.0F);
-    out.deck = {centre - w * 0.5F, end, w,
-                std::min(s.height - end - 2.0F, dock.h + std::min(18.0F, inset))};
-  } else if (out.mode == ScreenMode::Docked) {
+    out.deck = {u.x + (u.w - w) * 0.5F, dock.y, w, dock.h};
+  } else if (!compact) {
+    out.mode = ScreenMode::Docked;
+    Row row{104.0F, 44.0F, 54.0F, 107.0F, 44.0F, 56.0F, 2.5F};
+    float high = 70.0F;
+    if (dock.w >= 438.0F) {
+      row = {118.0F, 50.0F, 66.0F, 125.0F, 52.0F, 68.0F, 4.0F};
+      high = tablet ? 84.0F : 82.0F;
+    } else if (dock.w >= 398.0F) {
+      row = {106.0F, 46.0F, 60.0F, 113.0F, 48.0F, 62.0F, 3.0F};
+      high = 74.0F;
+    } else if (dock.w >= 388.0F) {
+      row = {104.0F, 45.0F, 58.0F, 111.0F, 46.5F, 60.0F, 3.0F};
+      high = 72.0F;
+    }
+    const float needed = std::max(high + 32.0F, row.launch + 44.0F) + 6.0F;
+    const float most = std::max(200.0F, bottom - top - needed);
+    th = tw / aspect;
+    if (th > most) {
+      th = most;
+      tw = th * aspect;
+    }
+    out.table = {u.x + (u.w - tw) * 0.5F, top, tw, th};
+    const float end = top + th;
+    const float spare = bottom - end;
+    dock.h = std::min(spare - 4.0F, high);
+    dock.y = end + (spare - dock.h) * 0.5F;
+    const float launch = row.launch;
+    const float span =
+        placeRow(out, tablet, dock, row, 4.0F, row.nudgeTouch, row.launchTouch, art);
     const float w = tablet ? std::min(u.w - 16.0F, span + 60.0F) : u.w;
-    const float h = std::min(bottom - end - 6.0F, std::max(dock.h + 32.0F, row.launch + 44.0F));
-    out.deck = {middle - w * 0.5F, std::min(std::max(cy - h * 0.5F, end + 2.0F), bottom - h), w, h};
+    const float h = std::min(spare - 6.0F, std::max(dock.h + 32.0F, launch + 44.0F));
+    out.deck = {middle - w * 0.5F,
+                std::max(end + 2.0F, std::min(bottom - h, dock.y + dock.h * 0.5F - h * 0.5F)), w, h};
   } else {
-    out.deck = {u.x, end, u.w, std::min(s.height - end, dock.h + std::min(22.0F, inset))};
+    out.mode = ScreenMode::Overlay;
+    th = bottom - 64.0F - 2.0F - top;
+    tw = th * aspect;
+    if (tw > u.w) {
+      tw = u.w;
+      th = tw / aspect;
+    }
+    out.table = {u.x + (u.w - tw) * 0.5F, top, tw, th};
+    const float end = top + th;
+    const float spare = bottom - end;
+    float deckY = 0.0F;
+    float deckH = 0.0F;
+    if (spare >= 74.0F) {
+      dock.h = 72.0F;
+      dock.y = end + (spare - dock.h) * 0.5F;
+      deckH = std::min(spare - 4.0F, dock.h + 18.0F);
+      deckY = std::max(end + 2.0F, std::min(bottom - deckH, dock.y + dock.h * 0.5F - deckH * 0.5F));
+    } else {
+      dock.h = 64.0F;
+      dock.y = bottom - dock.h;
+      deckY = dock.y;
+      deckH = dock.h;
+    }
+    const bool wide = dock.w >= 380.0F;
+    const Row row{wide ? 108.0F : 104.0F, 44.0F, 54.0F, wide ? 111.0F : 107.0F, 44.0F, 56.0F, 2.5F};
+    (void)placeRow(out, tablet, dock, row, 4.0F, 46.0F, 56.0F, art);
+    out.deck = {u.x, deckY, u.w, deckH};
   }
 
-  const float pause = sh * 0.68F;
-  const float px = strip.x + sw * 0.924F;
-  const float py = strip.y + sh * 0.5984F;
-  DesignControl stop = place(s, tablet, px, std::min(strip.y + sh - 22.0F, py), 46.0F, 44.0F, 0.0F,
-                             0.0F, 0.0F);
-  stop.art = {px - pause * 0.5F, py - pause * 0.5F, pause, pause};
-  set(out, ControlId::Pause, stop);
+  const float pause = sh * skin.stripPauseSize;
+  const float px = strip.x + sw * skin.stripPause[0];
+  const float py = strip.y + sh * skin.stripPause[1];
+  const float touch = std::ceil((pause + 2.0F) * 2.0F) / 2.0F;
+  const float wideTouch = std::max(46.0F, touch);
+  const float highTouch = std::max(44.0F, touch);
+  const float ty = std::max(strip.y + highTouch * 0.5F,
+                            std::min(strip.y + sh - highTouch * 0.5F, py));
+  set(out, ControlId::Pause,
+      control(s, tablet, px, py, pause, pause, px, ty, wideTouch, highTouch, 0.0F));
 }
 
 }  // namespace
@@ -388,13 +684,17 @@ screen::Rect jewelAt(const DesignScreen& where, const BoardRules& rules,
   return r;
 }
 
-std::optional<InterfaceDesign> parseInterface(std::string_view json) {
+std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string_view table) {
   const auto root = Json::parse(json);
   if (!root) {
     return std::nullopt;
   }
   InterfaceDesign design;
-  for (const auto& [name, value] : (*root)["layouts"].members()) {
+  const Json& skin = (*root)["tableSkins"][table.empty() ? std::string_view("abyss_carnival") : table];
+  design.skin = skinOf(skin);
+  const Json& own = skin["layouts"];
+  for (const auto& [name, value] : (own.isObject() && !table.empty() ? own : (*root)["layouts"])
+                                       .members()) {
     if (const auto mode = modeOf(value["mode"].string())) {
       DesignScreen s = screenOf(value, *mode);
       s.tablet = name.starts_with("ipad");
@@ -410,17 +710,17 @@ std::optional<InterfaceDesign> parseInterface(std::string_view json) {
 }
 
 DesignScreen solve(const Surface& surface, screen::Idiom idiom, bool tablet, float tableWidth,
-                   float tableHeight, const ArtShape& art) noexcept {
+                   float tableHeight, const ArtShape& art, const SkinMetrics& skin) noexcept {
   DesignScreen out;
   out.surface = surface;
   out.tablet = tablet;
   const float aspect = std::max(1.0F, tableWidth) / std::max(1.0F, tableHeight);
   const Rect u = usable(surface);
   const bool keys = idiom == screen::Idiom::Desktop;
-  if (keys || u.w / u.h >= 1.05F) {
-    solveWide(out, keys, tablet, aspect, art);
+  if (keys || (u.w / u.h >= 1.05F && u.w >= kLandscapeLeastWidth)) {
+    solveWide(out, keys, tablet, aspect, art, skin);
   } else {
-    solveUpright(out, tablet, aspect, art);
+    solveUpright(out, tablet, aspect, art, skin);
   }
   return out;
 }
@@ -436,7 +736,7 @@ DesignScreen arrange(const InterfaceDesign& design, const Surface& surface, scre
       return out;
     }
   }
-  return solve(surface, idiom, tablet, tableWidth, tableHeight, art);
+  return solve(surface, idiom, tablet, tableWidth, tableHeight, art, design.skin);
 }
 
 }  // namespace pinball::pack
