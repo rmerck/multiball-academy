@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "description": "Sculpted 3D RGBA glyph atlases. Both `arcade_cyan` (display/headers/buttons) and `body_ice` (high-legibility small/paragraph body text for iPhone SE 375x667) cover Space (ASCII 32) and EVERY printable ASCII 33..95.",
   "asciiCoverage": {
     "arcade_cyan": [
