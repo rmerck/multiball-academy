@@ -94,6 +94,11 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("depthShadeRgb", "shade"), ("textTemplateSingle", "one"), ("zoneCutoutRectsPt", "cut")):
         if key in e:
             out[short] = e[key]
+    if "enabledState" in e:
+        # A button that looks and speaks otherwise while it can be pressed.
+        on, off = e["enabledState"], e["disabledState"]
+        said = lambda s: f'{s["voiceOverLabel"]} {s.get("voiceOverHint", "")}'.strip()
+        out["say"], out["sayon"], out["on"] = said(off), said(on), on["textColorRgb"]
     if "voiceOverLabelSingle" in e:
         # What VoiceOver says where there is one table and nothing to switch to.
         out["say1"] = f'{e["voiceOverLabelSingle"]} {e.get("voiceOverHintSingle", "")}'.strip()

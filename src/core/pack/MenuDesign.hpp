@@ -61,6 +61,10 @@ struct MenuElement {
   std::array<std::uint8_t, 4> rgba{5, 8, 24, 185};
   float veil = 0.0F;  // How dark a backdrop is made.
   std::string say;
+  // A button that looks and speaks otherwise while it can be pressed: what is
+  // said of it then, and the colour of its words.
+  std::string sayOn;
+  std::array<std::uint8_t, 3> colourOn{255, 255, 255};
   // The words and what is said where the build has one table, if they differ.
   std::string one;
   std::string sayOne;

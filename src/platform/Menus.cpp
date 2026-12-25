@@ -1708,6 +1708,9 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
         at = shrunk(at, grow);
       }
     }
+    if (!e.sayOn.empty() && enabled(view, e)) {
+      words_.colour = e.colourOn;
+    }
     write(renderer, words(view, e, i), words_, at, scale * grow, alpha);
   }
   if (pressedNow && !reduceMotion_) {
@@ -2559,6 +2562,9 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
     return armed->second;
   }
   std::string label = tableCount() == 1 && !e.sayOne.empty() ? e.sayOne : e.say;
+  if (!e.sayOn.empty() && enabled(view, e)) {
+    label = e.sayOn;
+  }
   const auto fill = [&label](std::string_view key, const std::string& value) {
     if (const auto at = label.find(key); at != std::string::npos) {
       label.replace(at, key.size(), value);

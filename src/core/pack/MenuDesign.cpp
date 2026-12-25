@@ -74,6 +74,10 @@ MenuElement element(const Json& j) {
   }
   out.veil = number(j["veil"]);
   out.say = j["say"].string();
+  out.sayOn = j["sayon"].string();
+  for (std::size_t i = 0; i < 3 && i < j["on"].items().size(); ++i) {
+    out.colourOn[i] = byte(j["on"].items()[i]);
+  }
   out.one = j["one"].string();
   out.sayOne = j["say1"].string();
   out.saySaved = j["saysaved"].string();
