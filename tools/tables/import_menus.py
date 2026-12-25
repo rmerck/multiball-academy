@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds assets/tables/menu/ from the designer's interface folder: the shared menus.
 
-Usage: import_menus.py <interface-folder> <tables-art-folder> <table-id> [...]
+Usage: import_menus.py [--computed-guides <ui.json>] <interface-folder> <tables-art-folder> <table-id> [...]
 
 <interface-folder> is tools/art/interface and <tables-art-folder> is
 tools/art/tables, as exported from the art branch. Name the tables the build
@@ -33,6 +33,8 @@ SOUNDS = ["focus_move", "page_turn", "table_switch", "button_confirm", "back_clo
           "reset_confirmed", "pause_open", "pause_resume", "new_high_score",
           "game_over_curtain", "title_intro"]
 VOICES = ["vo_multiball_academy", "vo_select_table", "vo_play_ball", "vo_new_high_score", "vo_game_over"]
+# The reference screens whose listed controls are not the computed arrangement.
+COMPUTED_GUIDE = {"iphone_15", "iphone_16_pro", "iphone_16_pro_max", "ipad_split_view"}
 NINE = {"buttons": ["play", "menu", "secondary", "danger"]}
 
 
@@ -174,7 +176,30 @@ def stems(ui: dict, device: str, pages: dict) -> None:
                 out["stem"] = [*e["connectorColorRgb"], round(button[1], 2)]
 
 
+def page_of(screen: dict, pictures: "Pictures", cards: set[str]) -> dict:
+    elements = [element(e, pictures, cards) for e in screen["elements"]]
+    page = {"music": screen.get("music", "none"),
+                     "elements": [e for e in elements if e]}
+    if "carouselStageRectPt" in screen:
+        page["stage"] = rounded(screen["carouselStageRectPt"])
+    if dots := screen.get("modularPageIndicator"):
+        page["dots"] = rounded(
+            [dots["pipSizePt"], dots["pipGapPt"], dots["pipCenterXPt"], dots["pipYPt"],
+             *dots["counterPillRectPt"], dots["counterPillFontSizePt"]])
+    if bar := screen.get("modularTabBarSpec"):
+        page["tabs"] = rounded(
+            [*bar["barRectPt"], *bar["stepperPrevRectPt"], *bar["stepperNextRectPt"],
+             *bar["scrollViewportRectPt"], bar["edgeFadeWidthPt"], bar["minTabWidthPt"],
+             bar["tabGapPt"]])
+        page["say"] = [bar["stepperPrevVoiceOver"], bar["stepperNextVoiceOver"]]
+    return page
+
+
 def main() -> int:
+    computed = None
+    if len(sys.argv) > 2 and sys.argv[1] == "--computed-guides":
+        computed = json.loads(Path(sys.argv[2]).read_text())
+        del sys.argv[1:3]
     if len(sys.argv) < 4:
         print(__doc__, file=sys.stderr)
         return 2
@@ -189,26 +214,16 @@ def main() -> int:
     cards = {"flight_academy", *ids}
 
     for device, screens in ui["menuScreens"].items():
-        compact = {}
-        for name in SCREENS:
-            screen = screens[name]
-            elements = [element(e, pictures, cards) for e in screen["elements"]]
-            compact[name] = {"music": screen.get("music", "none"),
-                             "elements": [e for e in elements if e]}
-            if "carouselStageRectPt" in screen:
-                compact[name]["stage"] = rounded(screen["carouselStageRectPt"])
-            if dots := screen.get("modularPageIndicator"):
-                compact[name]["dots"] = rounded(
-                    [dots["pipSizePt"], dots["pipGapPt"], dots["pipCenterXPt"], dots["pipYPt"],
-                     *dots["counterPillRectPt"], dots["counterPillFontSizePt"]])
-            if bar := screen.get("modularTabBarSpec"):
-                compact[name]["tabs"] = rounded(
-                    [*bar["barRectPt"], *bar["stepperPrevRectPt"], *bar["stepperNextRectPt"],
-                     *bar["scrollViewportRectPt"], bar["edgeFadeWidthPt"], bar["minTabWidthPt"],
-                     bar["tabGapPt"]])
-                compact[name]["say"] = [bar["stepperPrevVoiceOver"], bar["stepperNextVoiceOver"]]
+        compact = {name: page_of(screens[name], pictures, cards) for name in SCREENS}
         one_table(ui, device, compact)
         stems(ui, device, compact)
+        if computed and device in COMPUTED_GUIDE:
+            # A screen the design does not list has its controls computed, in
+            # one row: it needs the guide drawn for that arrangement.
+            guide = {"touch_guide": page_of(computed["menuScreens"][device]["touch_guide"],
+                                            pictures, cards)}
+            stems(computed, device, guide)
+            compact["touch_guide_computed"] = guide["touch_guide"]
         text = json.dumps(compact, separators=(",", ":"))
         assert len(text) < 1 << 20, device
         (out / f"{device}.json").write_text(text)

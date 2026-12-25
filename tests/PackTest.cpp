@@ -18,6 +18,7 @@
 #include "Suites.hpp"
 #include "core/pack/Archive.hpp"
 #include "core/pack/Interface.hpp"
+#include "core/pack/MenuDesign.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
 #include "core/pack/PackGame.hpp"
@@ -2544,6 +2545,66 @@ void packCheckSolver() {
   }
 }
 
+// On phones the design does not list, the touch guide's NUDGE and LAUNCH
+// plates still stand over their own buttons.
+void packCheckGuideOnUnlistedPhones() {
+  std::ifstream file(PINBALL_UI_JSON, std::ios::binary);
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  const auto design = pack::parseInterface(json);
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  const std::array<std::array<float, 2>, 6> sizes{{{390, 844}, {414, 896}, {420, 912},
+                                                   {428, 926}, {430, 932}, {375, 812}}};
+  for (const auto& size : sizes) {
+    screen::Surface surface{};
+    for (const pack::DesignScreen& d : design->screens) {
+      if (std::abs(d.surface.width - 393.0F) < 1.0F) {
+        surface = d.surface;  // A listed phone's safe areas.
+      }
+    }
+    surface.width = size[0];
+    surface.height = size[1];
+    const auto got = pack::arrange(*design, surface, screen::Idiom::Touch, 640, 960, false);
+    const auto on = pack::menuReference(surface, screen::Idiom::Touch);
+    const auto fit = pack::menuFit(surface, on);
+    std::string path = PINBALL_UI_JSON;
+    path = path.substr(0, path.rfind("/interface/")) + "/menu/" + std::string(on.name) + ".json";
+    std::ifstream device(path, std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(device), {}};
+    const auto pages = pack::parseMenuDevice(text);
+    CHECK(pages.has_value());
+    if (!pages) {
+      continue;
+    }
+    const auto computed = pages->pages.find(std::string_view("touch_guide_computed"));
+    const auto& guide = computed != pages->pages.end()
+                            ? computed->second
+                            : pages->pages.at("touch_guide");
+    const std::array<std::pair<const char*, pack::ControlId>, 3> plates{
+        {{"callout_nudge_l", pack::ControlId::NudgeLeft},
+         {"callout_nudge_r", pack::ControlId::NudgeRight},
+         {"callout_launch", pack::ControlId::Launch}}};
+    for (const auto& [id, control] : plates) {
+      const auto& art = got.controls[static_cast<std::size_t>(control)].art;
+      bool found = false;
+      for (const auto& e : guide.elements) {
+        if (e.id != id) {
+          continue;
+        }
+        found = true;
+        const float x = fit.x + (e.rect.x + e.rect.w * 0.5F) * fit.scale;
+        const float off = std::abs(x - (art.x + art.w * 0.5F));
+        std::printf("guide %.0fx%.0f %s off %.1f\n", static_cast<double>(size[0]),
+                    static_cast<double>(size[1]), id, static_cast<double>(off));
+        CHECK(off <= 12.0F);
+      }
+      CHECK(found);
+    }
+  }
+}
+
 // The test table with light shows in it.
 std::string showTable(std::string_view shows, std::string_view more = {}) {
   std::string extra = R"("colors": {"gold": [255,212,50], "cyan": [0,245,255]},
@@ -3724,6 +3785,7 @@ void testPack() {
   packCheckCuesWithoutFiles();
   packCheckInterface();
   packCheckSolver();
+  packCheckGuideOnUnlistedPhones();
   packCheckRisers();
   packCheckRiserExits();
   packCheckSpireScore();

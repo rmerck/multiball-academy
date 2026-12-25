@@ -157,6 +157,17 @@ std::optional<pack::MenuDevice> readDevice(const AssetLoader& assets, std::strin
       std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
 
+// A screen the design does not list has its controls computed, so it takes the
+// touch guide drawn for that arrangement, where the reference screen has one.
+void fitGuide(pack::MenuDevice& device, const screen::Surface& surface,
+              const pack::MenuReference& on) {
+  const auto computed = device.pages.find(std::string_view("touch_guide_computed"));
+  if (computed != device.pages.end() && (std::abs(surface.width - on.width) > 1.0F ||
+                                         std::abs(surface.height - on.height) > 1.0F)) {
+    device.pages["touch_guide"] = computed->second;
+  }
+}
+
 }  // namespace
 
 std::unique_ptr<Menus> Menus::create(const AssetLoader& assets, screen::Idiom idiom,
@@ -174,6 +185,7 @@ std::unique_ptr<Menus> Menus::create(const AssetLoader& assets, screen::Idiom id
     return nullptr;
   }
   out->device_ = std::move(*device);
+  fitGuide(out->device_, surface, out->reference_);
   for (const pack::Json& t : shared["tables"].items()) {
     Info info{std::string(t["id"].string()), std::string(t["title"].string()),
               std::string(t["tagline"].string()), std::string(t["art"].string()), {}};
@@ -2542,6 +2554,7 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
       if (auto device = readDevice(*assets_, next.name)) {
         device_ = std::move(*device);
         reference_ = next;
+        fitGuide(device_, surface, reference_);
         armed_.clear();
         pressed_ = -1;
         hover_ = -1;
