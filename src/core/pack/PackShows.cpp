@@ -794,6 +794,7 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
         break;
       case Track::Kind::Sound:
         if (begins && soundCount_ < sounds_.size()) {
+          soundX_[soundCount_] = running.at ? running.at->x : -1.0F;
           sounds_[soundCount_++] = t.sound;
         }
         break;

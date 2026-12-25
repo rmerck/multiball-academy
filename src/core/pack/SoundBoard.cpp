@@ -205,6 +205,7 @@ bool SoundBoard::speak(std::string_view name) {
 
 void SoundBoard::step(const PackGame& game, const PackShows* shows) {
   played_.clear();
+  replaced_.clear();
   if (spec_ == nullptr) {
     return;
   }
@@ -240,10 +241,14 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
       continue;
     }
     const SoundFile* const sound = find(name, Kind::Effect);
-    if (sound == nullptr || (shows != nullptr && shows->replaces(game, k))) {
+    const PackGame::CueAt at = game.cuesAt()[k];
+    if (shows != nullptr && shows->replaces(game, k)) {
+      replaced_.push_back({sound, at});
       continue;
     }
-    const PackGame::CueAt at = game.cuesAt()[k];
+    if (sound == nullptr) {
+      continue;
+    }
     effect(*sound, at.speed, at.x);
     if (tied >= 0 && tied < 64) {
       made |= std::uint64_t{1} << static_cast<unsigned>(tied);
@@ -265,16 +270,26 @@ void SoundBoard::step(const PackGame& game, const PackShows* shows) {
   }
 }
 
-void SoundBoard::showSound(int sound) {
+void SoundBoard::showSound(int sound, float x) {
   if (spec_ == nullptr) {
     return;
   }
   const SoundFile& file = spec_->sounds[static_cast<std::size_t>(sound)];
   if (file.callout) {
     line(file);
-  } else {
-    effect(file, -1.0F, -1.0F);
+    return;
   }
+  // A file several parts share is listed once for each, and the show names
+  // the first: the replaced cue's own entry is the part that was hit. Failing
+  // one with the same file, the step's first replaced cue.
+  const auto same = std::ranges::find_if(replaced_, [&file](const Replaced& r) {
+    return r.sound != nullptr && r.sound->file == file.file;
+  });
+  const bool matched = same != replaced_.end();
+  const PackGame::CueAt at = matched             ? same->at
+                             : !replaced_.empty() ? replaced_.front().at
+                                                  : PackGame::CueAt{-1.0F, -1.0F};
+  effect(matched ? *same->sound : file, at.speed, at.x >= 0.0F ? at.x : x);
 }
 
 void SoundBoard::music(std::string_view name) {

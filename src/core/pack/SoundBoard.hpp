@@ -35,8 +35,9 @@ class SoundBoard {
   // Speaks the line of that name, if the table has one and it may be said now.
   bool speak(std::string_view name);
   // A light show's sound, by its place in the table's list, unless this
-  // step has already played it.
-  void showSound(int sound);
+  // step has already played it. It takes the strength and place of the cue it
+  // stands in for; with none, `x` (below zero: not known).
+  void showSound(int sound, float x = -1.0F);
   // The music of that name, or at that place; none, silence.
   void music(std::string_view name);
   void music(int sound);
@@ -56,6 +57,12 @@ class SoundBoard {
   // A sound that several names share is heard once in a step.
   [[nodiscard]] bool heard(const SoundFile& sound) const noexcept;
   void effect(const SoundFile& sound, float speed, float x);
+  // A cue of this step's that a light show sounds in its stead: the cue's own
+  // entry (null: none), how hard it was and where.
+  struct Replaced {
+    const SoundFile* sound;
+    PackGame::CueAt at;
+  };
   void line(const SoundFile& sound);
   void loop(std::size_t slot, const SoundFile* sound, float part, float x);
 
@@ -64,6 +71,7 @@ class SoundBoard {
   std::map<std::string, std::size_t> last_;      // By a list's first file.
   std::map<std::string, std::uint64_t> spoken_;  // When each line was last said.
   std::vector<const std::string*> played_;       // This step's, by file.
+  std::vector<Replaced> replaced_;
   std::uint32_t seed_ = 0x2545F491U;
   ClipMixer mixer_;
 };

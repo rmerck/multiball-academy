@@ -2419,6 +2419,69 @@ void packCheckLedBoard() {
   CHECK(shows.board().transition == pack::BoardTransition::Fade);
 }
 
+// A light show sounds a part's noise at the hit's own strength and from the
+// part that was hit, not from the first part that shares the sound.
+void packCheckShowSoundsWhereHit() {
+  const pack::TableSpec spec = EndOfBall::shipped();
+  std::map<std::string, pack::Clip> clips;
+  for (const pack::SoundFile& s : spec.sounds) {
+    for (const std::string& file : s.takes) {
+      clips[file] = level(file.starts_with("sfx_slingshot_s")   ? 0.1F
+                          : file.starts_with("sfx_slingshot_h") ? 0.9F
+                          : file.starts_with("sfx_spinner")     ? 0.5F
+                                                                : 0.0F,
+                          4000);
+    }
+  }
+  // What is first heard after the ball is set down so: left, right.
+  const auto strike = [&](Vec2 at, Vec2 velocity) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    pack::SoundBoard board;
+    board.load(spec, clips);
+    game.step({});
+    shows.observe(game);
+    game.placeBall(0, at, velocity);
+    for (int i = 0; i < 240; ++i) {
+      game.step({});
+      shows.observe(game);
+      board.step(game, &shows);
+      for (std::size_t k = 0; k < shows.sounds().size(); ++k) {
+        board.showSound(shows.sounds()[k], shows.soundX(k));
+      }
+      const auto out = render(board.mixer(), 200);
+      if (out[0] != 0.0F || out[1] != 0.0F) {
+        return std::pair{out[0], out[1]};
+      }
+    }
+    CHECK(false);
+    return std::pair{0.0F, 0.0F};
+  };
+
+  // A soft touch on the right slingshot's face, from up and to its left.
+  const pack::Element& sling = spec.elements[static_cast<std::size_t>(spec.findElement("sling_right"))];
+  const Vec2 a = sling.points.front();
+  const Vec2 b = sling.points.back();
+  const float length = std::hypot(b.x - a.x, b.y - a.y);
+  Vec2 out{-(b.y - a.y) / length, (b.x - a.x) / length};
+  if (out.x > 0.0F) {
+    out = {-out.x, -out.y};
+  }
+  const float away = spec.ballRadius + sling.radius + 3.0F;
+  const auto soft = strike({(a.x + b.x) * 0.5F + out.x * away,
+                                           (a.y + b.y) * 0.5F + out.y * away},
+                           {-out.x * 150.0F, -out.y * 150.0F});
+  CHECK(soft.second > 0.0F && soft.second < 0.1F);  // The soft take,
+  CHECK(soft.second > soft.first);                  // from the right.
+
+  const pack::Element& spinner =
+      spec.elements[static_cast<std::size_t>(spec.findElement("spinner_ferris_orbit"))];
+  // Going into a spinner there is no cue, only the show's sound.
+  const auto spun = strike({spinner.center.x, spinner.center.y + spinner.radius + 15.0F},
+                           {0.0F, -700.0F});
+  CHECK(spinner.center.x > spec.width * 0.5F && spun.second > spun.first);
+}
+
 }  // namespace
 
 void testPack() {
@@ -2480,6 +2543,7 @@ void testPack() {
   packCheckShippedTables();
   packCheckAbyssEndOfBall();
   packCheckReducedToySpin();
+  packCheckShowSoundsWhereHit();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

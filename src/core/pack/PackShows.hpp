@@ -94,6 +94,11 @@ class PackShows {
   [[nodiscard]] std::span<const int> sounds() const noexcept {
     return std::span(sounds_).first(soundCount_);
   }
+  // Where across the table what set off sounds()[i] happened; below zero: at
+  // no one part.
+  [[nodiscard]] float soundX(std::size_t i) const noexcept {
+    return i < soundCount_ ? soundX_[i] : -1.0F;
+  }
   // Music a show asks for this step: an index into TableSpec::sounds, or -1
   // for silence.
   [[nodiscard]] std::optional<int> music() const noexcept { return music_; }
@@ -193,6 +198,7 @@ class PackShows {
   std::array<FxView, kMaxFxViews> fx_{};
   std::array<PopupView, kMaxPlaying * kMaxPopupTracks> popups_{};
   std::array<int, kMaxShowSounds> sounds_{};
+  std::array<float, kMaxShowSounds> soundX_{};  // Beside sounds_.
   std::size_t fxCount_ = 0;
   std::size_t popupCount_ = 0;
   std::size_t soundCount_ = 0;

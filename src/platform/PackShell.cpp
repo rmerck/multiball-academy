@@ -962,8 +962,8 @@ void PackShell::keepPrevious() {
 void PackShell::stepShows() {
   trail_.observe(*game_, shows_.trail());
   lights_.observe(*game_, &shows_);
-  for (const int sound : shows_.sounds()) {
-    sound_.showSound(sound);
+  for (std::size_t i = 0; i < shows_.sounds().size(); ++i) {
+    sound_.showSound(shows_.sounds()[i], shows_.soundX(i));
   }
   if (const auto music = shows_.music()) {
     sound_.music(*music);
