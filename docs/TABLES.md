@@ -155,7 +155,7 @@ A script that needs to know which flipper made a shot says so (`hearsTouches`), 
 
 The converter keeps diverters that bar the way at rest (`REST_BLOCKS`) standing at their rest angle until the script opens them, and adds a design's `presentation.overlap.tableOverrides` for the tables in `OVERLAP_OVERRIDES`.
 
-A table that is built but not offered is named in `tables_off` in `cmake/GenerateAssetManifest.cmake`; take the name out to switch it on.
+A table that is built but not offered yet lives in `assets_off/` (the same layout as `assets/`), so none of its files are copied into the game. To switch Molten Sugar Kingdom on: `git mv assets_off/tables/molten_sugar_kingdom assets/tables/ && git mv assets_off/tables/interface/molten_sugar_kingdom assets/tables/interface/`, then in `tools/art/SHA256SUMS` replace `assets_off/` with `assets/` and in `tests/MoltenTest.cpp` drop `/../../assets_off/tables`.
 
 ## Not yet supported
 

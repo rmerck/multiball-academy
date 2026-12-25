@@ -799,7 +799,9 @@ def main() -> int:
     root = Path(__file__).resolve().parents[2]
     builder = Builder(design)
     table = builder.build()
-    out = Path(sys.argv[2]) if len(sys.argv) == 3 else root / "assets/tables" / table["id"]
+    off = root / "assets_off/tables" / table["id"]  # A table not offered yet stays there.
+    home = off if off.is_dir() else root / "assets/tables" / table["id"]
+    out = Path(sys.argv[2]) if len(sys.argv) == 3 else home
     out.mkdir(parents=True, exist_ok=True)
     wanted = {name for _, name in builder.files} | {"table.json"}
     for old in out.iterdir():

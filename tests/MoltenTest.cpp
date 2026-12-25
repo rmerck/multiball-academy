@@ -24,7 +24,8 @@ namespace {
 using namespace pinball;
 
 pack::TableSpec shipped(bool scripted = false) {
-  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/molten_sugar_kingdom/table.json");
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) +
+                     "/../../assets_off/tables/molten_sugar_kingdom/table.json");
   const std::string json{std::istreambuf_iterator<char>(file), {}};
   std::string error;
   auto spec = pack::loadTable(json, error);
