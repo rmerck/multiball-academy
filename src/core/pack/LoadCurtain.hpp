@@ -30,6 +30,7 @@ class LoadCurtain {
     float glint = -1.0F;    // The seam's impact, likewise.
     float sparks = -1.0F;
     float scale = 1.0F;     // Of the table as the wings open.
+    float punch = 0.0F;     // card_punch_bloom, how far through (not eased).
     bool covered = false;   // Nothing underneath shows.
   };
 

@@ -8,6 +8,8 @@ namespace pinball::pack {
 namespace {
 
 constexpr double kImpactAt = 0.48;
+constexpr double kPunchFrom = 0.08;  // card_punch_bloom
+constexpr double kPunchFor = 0.40;
 constexpr double kGlint = 0.34;
 constexpr double kSparks = 0.36;
 // Steps of a whole number of frames land on the boundaries, not just short.
@@ -121,6 +123,9 @@ void LoadCurtain::look() noexcept {
     v.covered = shut;
   } else {
     v.wings = true;
+    if (phase_ == Phase::Closing || shut) {
+      v.punch = share(time_ - kPunchFrom, kPunchFor);
+    }
     if (phase_ == Phase::Closing) {
       const float u = easeInOutCubic(share(time_ - kActuate, kClose));
       v.leftX = -0.55F + 0.55F * u;
