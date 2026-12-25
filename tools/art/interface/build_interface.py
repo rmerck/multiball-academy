@@ -581,11 +581,11 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [0, 240, 216], "glowRgba": [0, 240, 216, 110], "sampleText": "BALL 2  4X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.025, "minHeightPt": 11.5, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.025, "minHeightPt": 11.5, "maxWidthNorm": 0.48,
                 "align": "center", "colorRgb": [255, 253, 245], "glowRgba": [255, 70, 175, 140], "sampleText": "GOLEM SHATTER!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.021, "minHeightPt": 10.5, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.021, "minHeightPt": 10.5, "maxWidthNorm": 0.48,
                 "align": "center", "colorRgb": [255, 244, 166], "glowRgba": [255, 165, 30, 120], "sampleText": "OVERBOIL 4X HOT!",
             },
         },
@@ -651,11 +651,11 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [255, 226, 236], "glowRgba": [255, 45, 95, 115], "sampleText": "BALL 2  6X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.022, "minHeightPt": 11.5, "maxWidthNorm": 0.42,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.022, "minHeightPt": 11.5, "maxWidthNorm": 0.45,
                 "align": "center", "colorRgb": [255, 236, 75], "glowRgba": [255, 220, 20, 110], "sampleText": "FULL BAND LIVE!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.019, "minHeightPt": 10.5, "maxWidthNorm": 0.42,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.019, "minHeightPt": 10.5, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [205, 155, 255], "glowRgba": [150, 50, 255, 105], "sampleText": "4-WAY SHRED +1.8M",
             },
         },
@@ -998,11 +998,38 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "sourceWidthPx": 1600,
         }
 
+    def _side_pod_source_size() -> tuple[int, int]:
+        side_im = assets.get("hud_deck_side")
+        if side_im is not None:
+            return int(side_im.width), int(side_im.height)
+        sp_p = EXPORT / skin_slug / "hud_deck_side.png"
+        if sp_p.exists():
+            with Image.open(sp_p) as im_s:
+                return int(im_s.width), int(im_s.height)
+        return (904, 1230)
+
+    def mk_side_pod(dx_pt: float, dy_pt: float, dw_pt: float, dh_pt: float):
+        """Vertical matte dark side control pod stretched cleanly to rectPx behind stacked wing controls."""
+        sw_px, sh_px = _side_pod_source_size()
+        x_px = int(round(dx_pt * scale))
+        y_px = int(round(dy_pt * scale))
+        w_px = int(round(dw_pt * scale))
+        h_px = int(round(dh_pt * scale))
+        return {
+            "asset": f"export/{skin_slug}/hud_deck_side.png",
+            "rectPx": [x_px, y_px, w_px, h_px],
+            "rectPt": [round(x_px / scale, 2), round(y_px / scale, 2), round(w_px / scale, 2), round(h_px / scale, 2)],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [sw_px, sh_px],
+            "sourceWidthPx": sw_px,
+        }
+
     # -------------------------------------------------------------------------
-    # MODE 1 & 2: LANDSCAPE & DESKTOP (98% usable height; touch landscape requires uw >= 800 pt
-    # so compact 640x600..780x700 iPad windows use the generous, readable top score bar instead!)
+    # MODE 1 & 2: FULL LANDSCAPE & DESKTOP (`desktop_keyboard` or `landscape_side_panel`:
+    # 98% usable height + bilateral mirrored vertical matte control pods on BOTH wings + tall score cabinet
+    # strictly above the right pod; requires uw >= 900 pt AND uh >= 620 pt so tall cabinet text stays >= 10.5 pt!)
     # -------------------------------------------------------------------------
-    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 800.0):
+    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 900.0 and uh_pt >= 620.0):
         if keyboard_only:
             pf_h_pt = uh_pt * 0.98
             pf_w_pt = pf_h_pt * pf_ar
@@ -1023,10 +1050,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             panel_x_pt = pf_x_pt + pf_w_pt + gap_pt
             panel_y_pt = uy0_pt + (uh_pt - panel_h_pt) / 2.0
         else:
-            # Adaptive left wing & right backbox/controls keeping ZERO overlap down to 640 x 540 pt!
+            # Bilateral symmetric left & right control wings + full-height playfield + tall cabinet above right pod!
             fl_w_pref = min(142.0, max(106.0, uw_pt * 0.145))
             min_left_wing = max(fl_w_pref + 16.0, 128.0)
-            min_right_wing = max(fl_w_pref + 24.0, 168.0)
+            min_right_wing = max(fl_w_pref + 24.0, 190.0)
 
             pf_h_pt = uh_pt * 0.98
             pf_w_pt = pf_h_pt * pf_ar
@@ -1043,7 +1070,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             right_x0 = pf_x_pt + pf_w_pt + 8.0
             right_avail_pt = ux1_pt - right_x0 - 4.0
 
-            # Size flippers & nudges cleanly inside left/right wings BEFORE sizing hudPanel above them!
+            # Bilateral mirrored flippers & nudges: nudge_right ALWAYS stacks directly above flip_right
+            # at the exact same thumb-reachable vertical distance as nudge_left above flip_left (~85-93 pt)!
             fl_w_pt = min(fl_w_pref, left_wing_pt - 16.0, right_avail_pt - 16.0)
             fl_h_pt = fl_w_pt * flip_ar
             fl_touch_w = max(100.0, fl_w_pt + 2.0)
@@ -1054,30 +1082,32 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             bottom_clear = max(36.0, float(safe["bottom"]) + 8.0) if is_ipad else 12.0
             fl_cy_pt = min(uy1_pt - fl_touch_h / 2.0 - 6.0, float(h_pt) - bottom_clear - fl_touch_h / 2.0)
             fl_cx_pt = ux0_pt + left_wing_pt * 0.50
+            stack_dy = max(54.5 + nd_tw / 2.0, fl_touch_h / 2.0 + nd_tw / 2.0 + (14.0 if uh_pt >= 700.0 else 10.0))
             nl_cx_pt = fl_cx_pt
-            nl_gap_y = 16.0 if uh_pt >= 550.0 else 12.0
-            nl_cy_pt = fl_cy_pt - fl_touch_h / 2.0 - nd_tw / 2.0 - nl_gap_y
+            nl_cy_pt = fl_cy_pt - stack_dy
 
-            fr_cx_pt = ux1_pt - max(fl_touch_w / 2.0 + 4.0, fl_w_pt / 2.0 + 10.0)
+            # Mirror flip_right + nudge_right symmetrically in the lower-right corner!
+            sd_w_pt = min(left_wing_pt - 8.0, right_avail_pt - 8.0, fl_w_pt + 24.0)
+            sd_l_x_pt = max(ux0_pt + 4.0, min(pf_x_pt - 4.0 - sd_w_pt, fl_cx_pt - sd_w_pt / 2.0))
+            sd_r_x_pt = min(ux1_pt - 4.0 - sd_w_pt, max(right_x0, ux1_pt - (sd_l_x_pt - ux0_pt) - sd_w_pt))
+            fr_cx_pt = sd_r_x_pt + sd_w_pt / 2.0
+            if fr_cx_pt + fl_touch_w / 2.0 > ux1_pt - 4.0:
+                fr_cx_pt = ux1_pt - 4.0 - fl_touch_w / 2.0
             if fr_cx_pt - fl_touch_w / 2.0 < right_x0:
                 fr_cx_pt = right_x0 + fl_touch_w / 2.0
+            sd_r_x_pt = max(right_x0, min(ux1_pt - 4.0 - sd_w_pt, fr_cx_pt - sd_w_pt / 2.0))
             fr_cy_pt = fl_cy_pt
+            nr_cx_pt = fr_cx_pt
+            nr_cy_pt = nl_cy_pt
 
-            nr_cx_side = right_x0 + nd_tw / 2.0 + 4.0
-            if nr_cx_side + nd_tw / 2.0 + 8.0 <= fr_cx_pt - fl_touch_w / 2.0:
-                nr_cx_pt = nr_cx_side
-                nr_cy_pt = fl_cy_pt
-                right_ctrl_top_y = min(fr_cy_pt - fl_touch_h / 2.0, nr_cy_pt - nd_tw / 2.0)
-            else:
-                nr_cx_pt = fr_cx_pt
-                nr_gap_y = 16.0 if uh_pt >= 550.0 else 10.0
-                nr_cy_pt = fl_cy_pt - fl_touch_h / 2.0 - nd_tw / 2.0 - nr_gap_y
-                right_ctrl_top_y = nr_cy_pt - nd_tw / 2.0
+            sd_y0_pt = max(uy0_pt + 4.0, nl_cy_pt - nd_pt / 2.0 - 12.0)
+            sd_y1_pt = min(uy1_pt - 4.0, fl_cy_pt + fl_h_pt / 2.0 + 14.0)
+            sd_h_pt = max(80.0, sd_y1_pt - sd_y0_pt)
+            right_ctrl_top_y = min(sd_y0_pt, nr_cy_pt - nd_tw / 2.0)
 
-            ptc_pre = skin_spec["panelTouchControlsNorm"]
             panel_y_pt = uy0_pt + 6.0
-            max_panel_h_by_ctrl = (right_ctrl_top_y - 6.0 - 24.0 - panel_y_pt) / max(0.5, ptc_pre["launchCenterNorm"][1])
-            panel_h_pt = max(120.0, min(uh_pt * 0.76, (right_avail_pt - 8.0) / panel_ar, max_panel_h_by_ctrl))
+            max_panel_h_above_pod = right_ctrl_top_y - 8.0 - panel_y_pt
+            panel_h_pt = max(120.0, min(uh_pt * 0.76, (right_avail_pt - 4.0) / panel_ar, max_panel_h_above_pod))
             panel_w_pt = panel_h_pt * panel_ar
             panel_x_pt = right_x0 + max(0.0, (right_avail_pt - panel_w_pt) / 2.0)
 
@@ -1203,23 +1233,10 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             }
             return layout
 
-        # Sleek vertical matte dark side control pod strictly behind left-wing flip_left + nudge_left
-        # so left controls pop off busy pipes/tunnels cleanly with ZERO playfield or screen-edge overlap!
-        sd_w_pt = min(left_wing_pt - 8.0, fl_w_pt + 24.0)
-        sd_x_pt = max(ux0_pt + 4.0, min(pf_x_pt - 4.0 - sd_w_pt, fl_cx_pt - sd_w_pt / 2.0))
-        sd_y0_pt = max(uy0_pt + 4.0, nl_cy_pt - nd_pt / 2.0 - 12.0)
-        sd_y1_pt = min(uy1_pt - 4.0, fl_cy_pt + fl_h_pt / 2.0 + 14.0)
-        sd_h_pt = max(80.0, sd_y1_pt - sd_y0_pt)
-        sd_x_px, sd_y_px = int(round(sd_x_pt * scale)), int(round(sd_y0_pt * scale))
-        sd_w_px, sd_h_px = int(round(sd_w_pt * scale)), int(round(sd_h_pt * scale))
-        layout["hudDeck"] = {
-            "asset": f"export/{skin_slug}/hud_deck_side.png",
-            "rectPx": [sd_x_px, sd_y_px, sd_w_px, sd_h_px],
-            "rectPt": [round(sd_x_px / scale, 2), round(sd_y_px / scale, 2), round(sd_w_px / scale, 2), round(sd_h_px / scale, 2)],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [64, 64, 64, 64],
-            "sourceWidthPx": 900,
-        }
+        # Matching vertical matte dark side control pods behind BOTH left-wing (flip_left + nudge_left)
+        # and right-wing (flip_right + nudge_right) controls — 100% bilateral thumb symmetry & crisp pop!
+        layout["hudDeck"] = mk_side_pod(sd_l_x_pt, sd_y0_pt, sd_w_pt, sd_h_pt)
+        layout["hudDeckRight"] = mk_side_pod(sd_r_x_pt, sd_y0_pt, sd_w_pt, sd_h_pt)
         layout["controls"] = {
             "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, fl_touch_w, fl_touch_h, angle_deg=12.0),
             "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   nd_tw,      nd_tw),
@@ -1231,13 +1248,19 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         return layout
 
     # -------------------------------------------------------------------------
-    # ALL PORTRAIT MODES SHARE THE TOP LED SCOREBOARD BAR (`hud_strip`)
-    # Upright iPads receive a generous 64-72 pt bar so score & ball stay crisp at arm's length!
+    # ALL STRIP-BASED MODES SHARE THE TOP LED SCOREBOARD BAR (`hud_strip`):
+    # `compact_landscape_strip` (600..899 pt wide or uh < 620 pt square/landscape iPad windows)
+    # PLUS all upright modes (`ipad_portrait_docked`, `portrait_docked`, `portrait_compact_docked`)!
     # -------------------------------------------------------------------------
-    is_ipad_portrait = (uw_pt / uh_pt >= 0.62)
-    is_tall_narrow_portrait = (not is_ipad_portrait) and (uh_pt >= 720.0)
-    is_compact_portrait = (not is_ipad_portrait) and (not is_tall_narrow_portrait)
-    if is_ipad_portrait:
+    is_compact_landscape = (uw_pt >= 600.0 and (uw_pt / uh_pt >= 0.90))
+    is_ipad_portrait = (not is_compact_landscape) and (uw_pt / uh_pt >= 0.62)
+    is_tall_narrow_portrait = (not is_compact_landscape) and (not is_ipad_portrait) and (uh_pt >= 720.0)
+    is_compact_portrait = (not is_compact_landscape) and (not is_ipad_portrait) and (not is_tall_narrow_portrait)
+    if is_compact_landscape:
+        strip_w_pt = min(uw_pt - 16.0, 680.0)
+        strip_h_pt = max(46.0, min(56.0, strip_w_pt / 12.2))
+        gap_pt = 2.0
+    elif is_ipad_portrait:
         if uw_pt >= 960.0:
             strip_w_pt = 760.0
             strip_h_pt = 72.0
@@ -1289,6 +1312,81 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         }
 
     avail_h_pt = uh_pt - strip_h_pt - gap_pt
+
+    # -------------------------------------------------------------------------
+    # MODE 2B: COMPACT LANDSCAPE / SQUARE WINDOW WITH TOP SCORE BAR + BILATERAL SIDE PODS
+    # (`uw >= 600 pt` and `uw / uh >= 0.90`, e.g., 640x600, 720x700, 780x700, 800x600, 1024x600):
+    # Gives BOTH maximum playfield height (NO bottom dock stealing vertical space!) AND generous
+    # readable top score bar text (`score 17-23 pt`, `ball 11-13.5 pt`), with symmetric bilateral
+    # left/right side pods (`hudDeck` = flip_left + nudge_left; `hudDeckRight` = launch + nudge_right + flip_right)!
+    # -------------------------------------------------------------------------
+    if is_compact_landscape:
+        fl_w_pref = min(116.0, max(92.0, uw_pt * 0.145))
+        wing_min = max(fl_w_pref + 16.0, 114.0)
+        pf_avail_h_pt = max(200.0, avail_h_pt - 2.0)
+        pf_h_pt = pf_avail_h_pt
+        pf_w_pt = pf_h_pt * pf_ar
+        max_pf_w = max(200.0, uw_pt - 2.0 * wing_min - 12.0)
+        if pf_w_pt > max_pf_w:
+            pf_w_pt = max_pf_w
+            pf_h_pt = pf_w_pt / pf_ar
+        pf_x_pt = ux0_pt + (uw_pt - pf_w_pt) / 2.0
+        pf_y_pt = strip_y_pt + strip_h_pt + gap_pt + (pf_avail_h_pt - pf_h_pt) / 2.0
+        wing_w = (uw_pt - pf_w_pt) / 2.0
+
+        fl_w_pt = min(fl_w_pref, wing_w - 16.0)
+        fl_h_pt = fl_w_pt * flip_ar
+        fl_touch_w = max(92.0, fl_w_pt + 2.0)
+        fl_touch_h = max(56.0, fl_h_pt + 2.0)
+        nd_pt = min(52.0, max(44.0, fl_w_pt * 0.44), wing_w - 16.0)
+        nd_tw = max(44.0, nd_pt + 1.0)
+        ln_pt = min(60.0, max(48.0, fl_w_pt * 0.52), wing_w - 16.0)
+        ln_tw = max(48.0, ln_pt + 1.0)
+
+        pod_w_pt = min(wing_w - 8.0, fl_w_pt + 24.0)
+        # Anchor pods comfortably near outer screen edges for thumb reach (centered in tight wings, edge-anchored in wide wings!)
+        edge_inset = min(wing_w * 0.5, pod_w_pt * 0.5 + 12.0)
+        fl_cx_pt = max(ux0_pt + max(fl_touch_w / 2.0 + 4.0, pod_w_pt / 2.0 + 4.0), ux0_pt + edge_inset)
+        if fl_cx_pt + pod_w_pt / 2.0 > pf_x_pt - 4.0:
+            fl_cx_pt = ux0_pt + wing_w * 0.5
+        fr_cx_pt = ux1_pt - (fl_cx_pt - ux0_pt)
+
+        bottom_clear = max(34.0, float(safe["bottom"]) + 6.0) if is_ipad else 12.0
+        fl_cy_pt = min(uy1_pt - fl_touch_h / 2.0 - 4.0, float(h_pt) - bottom_clear - fl_touch_h / 2.0)
+        stack_dy = max(54.5 + nd_tw / 2.0, fl_touch_h / 2.0 + nd_tw / 2.0 + 10.0)
+        nl_cy_pt = fl_cy_pt - stack_dy
+        nr_cy_pt = nl_cy_pt
+        ln_cy_pt = nr_cy_pt - nd_tw / 2.0 - ln_tw / 2.0 - 14.0
+        strip_bot_pt = strip_y_pt + strip_h_pt
+        if ln_cy_pt - ln_tw / 2.0 < strip_bot_pt + 10.0:
+            ln_cy_pt = max(strip_bot_pt + 6.0 + ln_tw / 2.0, nr_cy_pt - nd_tw / 2.0 - ln_tw / 2.0 - 4.0)
+
+        sd_l_x_pt = max(ux0_pt + 4.0, min(pf_x_pt - 4.0 - pod_w_pt, fl_cx_pt - pod_w_pt / 2.0))
+        sd_r_x_pt = max(pf_x_pt + pf_w_pt + 4.0, min(ux1_pt - 4.0 - pod_w_pt, fr_cx_pt - pod_w_pt / 2.0))
+        sd_l_y0_pt = max(strip_bot_pt + 4.0, nl_cy_pt - nd_pt / 2.0 - 10.0)
+        sd_r_y0_pt = max(strip_bot_pt + 4.0, ln_cy_pt - ln_pt / 2.0 - 10.0)
+        sd_y1_pt = min(uy1_pt - 4.0, fl_cy_pt + fl_h_pt / 2.0 + 12.0)
+
+        pa_tw = max(46.0, math.ceil((pa_d_pt + 2.0) * 2.0) / 2.0)
+        pa_th = max(44.0, math.ceil((pa_d_pt + 2.0) * 2.0) / 2.0)
+        pa_tcy = max(strip_y_pt + pa_th / 2.0, min(strip_y_pt + strip_h_pt - pa_th / 2.0, pa_cy_pt))
+        return {
+            "mode": "compact_landscape_strip",
+            "canvasPt": [w_pt, h_pt], "canvasPx": [W_px, H_px], "scaleFactor": scale, "safeInsetsPt": safe,
+            "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
+            "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
+            "hudStrip": mk_strip_meta(),
+            "hudDeck": mk_side_pod(sd_l_x_pt, sd_l_y0_pt, pod_w_pt, max(80.0, sd_y1_pt - sd_l_y0_pt)),
+            "hudDeckRight": mk_side_pod(sd_r_x_pt, sd_r_y0_pt, pod_w_pt, max(120.0, sd_y1_pt - sd_r_y0_pt)),
+            "controls": {
+                "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 0.0,        0.0,        touch_override=(pa_cx_pt, pa_tcy, pa_tw, pa_th)),
+                "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, fl_touch_w, fl_touch_h, angle_deg=12.0),
+                "nudge_left":  mk_ctrl(fl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   nd_tw,      nd_tw),
+                "flip_right":  mk_ctrl(fr_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, fl_touch_w, fl_touch_h, angle_deg=-12.0),
+                "nudge_right": mk_ctrl(fr_cx_pt, nr_cy_pt, nd_pt,   nd_pt,   nd_tw,      nd_tw),
+                "launch":      mk_ctrl(fr_cx_pt, ln_cy_pt, ln_pt,   ln_pt,   ln_tw,      ln_tw),
+            },
+        }
 
     # -------------------------------------------------------------------------
     # MODE 3: IPAD UPRIGHT & COMPACT SQUARE WINDOW SINGLE-ROW ERGONOMIC BAR
@@ -1493,14 +1591,29 @@ def render_gameplay_from_spec(spec: dict, assets: dict, fonts: dict, table_lit: 
             canvas.alpha_composite(sf.crop((cx0 - sx0, cy0 - sy0, cx1 - sx0, cy1 - sy0)), (cx0, cy0))
     canvas.alpha_composite(t_res, (px, py))
 
+    def _draw_deck_box(deck_spec: dict, fallback_key: str):
+        dx, dy, dw, dh = deck_spec["rectPx"]
+        deck_im = None
+        if deck_spec.get("asset"):
+            sp_p = HERE / deck_spec["asset"]
+            if sp_p.exists():
+                deck_im = Image.open(sp_p).convert("RGBA")
+        if deck_im is None:
+            deck_im = assets.get(fallback_key)
+        if deck_im is not None:
+            canvas.alpha_composite(deck_im.resize((dw, dh), Image.Resampling.LANCZOS), (dx, dy))
+
     mode = spec["mode"]
-    if mode in ("portrait_docked", "portrait_compact_docked", "portrait_compact_overlay", "ipad_portrait_docked", "ipad_portrait_flanked"):
+    if "hudStrip" in spec:
         sx, sy, sw, sh = spec["hudStrip"]["rectPx"]
         canvas.alpha_composite(compose_slim_strip(assets, fonts, sw, sh, score_str=score_str, ball_str=ball_str, strip_spec=spec["hudStrip"]), (sx, sy))
         if "hudDeck" in spec:
-            dx, dy, dw, dh = spec["hudDeck"]["rectPx"]
-            canvas.alpha_composite(assets["hud_deck"].resize((dw, dh), Image.Resampling.LANCZOS), (dx, dy))
+            _draw_deck_box(spec["hudDeck"], "hud_deck_side" if mode == "compact_landscape_strip" else "hud_deck")
+        if "hudDeckRight" in spec:
+            _draw_deck_box(spec["hudDeckRight"], "hud_deck_side")
         for cname in ["nudge_left", "nudge_right", "flip_left", "flip_right", "launch"]:
+            if cname not in spec["controls"]:
+                continue
             cs = spec["controls"][cname]
             im = assets[f"ctrl_{cname}_normal"].resize(tuple(cs["artSizePx"]), Image.Resampling.LANCZOS)
             if cs["angleDeg"] != 0.0:
@@ -1513,14 +1626,9 @@ def render_gameplay_from_spec(spec: dict, assets: dict, fonts: dict, table_lit: 
         canvas.alpha_composite(panel_im, (kx, ky))
         if not kb:
             if "hudDeck" in spec:
-                dx, dy, dw, dh = spec["hudDeck"]["rectPx"]
-                side_im = assets.get("hud_deck_side")
-                if side_im is None and spec["hudDeck"].get("asset"):
-                    sp_p = HERE / spec["hudDeck"]["asset"]
-                    if sp_p.exists():
-                        side_im = Image.open(sp_p).convert("RGBA")
-                if side_im is not None:
-                    canvas.alpha_composite(side_im.resize((dw, dh), Image.Resampling.LANCZOS), (dx, dy))
+                _draw_deck_box(spec["hudDeck"], "hud_deck_side")
+            if "hudDeckRight" in spec:
+                _draw_deck_box(spec["hudDeckRight"], "hud_deck_side")
             for cname in ["flip_left", "nudge_left", "flip_right", "nudge_right"]:
                 cs = spec["controls"][cname]
                 im = assets[f"ctrl_{cname}_normal"].resize(tuple(cs["artSizePx"]), Image.Resampling.LANCZOS)
@@ -1796,23 +1904,39 @@ def _solve_and_validate_table_layouts(skin_slug: str) -> dict:
                 )
         if not kb:
             # Verify >= 54.0 pt thumb clearance from flipper center to nearest nudge touch edge!
+            c_dists = {}
             for fc, nc in (("flip_left", "nudge_left"), ("flip_right", "nudge_right")):
                 fx = ls["controls"][fc]["artCenterPx"][0] / sc
                 fy = ls["controls"][fc]["artCenterPx"][1] / sc
+                nx = ls["controls"][nc]["artCenterPx"][0] / sc
+                ny = ls["controls"][nc]["artCenterPx"][1] / sc
+                c_dists[fc] = math.hypot(fx - nx, fy - ny)
                 ntx, nty, ntw, nth = ls["controls"][nc]["touchRectPt"]
                 dx = max(ntx - fx, 0.0, fx - (ntx + ntw))
                 dy = max(nty - fy, 0.0, fy - (nty + nth))
                 dist = math.hypot(dx, dy)
                 assert dist >= 54.0, f"{skin_slug}.{sname} {fc}->{nc} clearance {dist:.1f}pt < 54pt"
-        if "hudDeck" in ls:
-            dx0, dy0, dw0, dh0 = ls["hudDeck"]["rectPt"]
+            if ls["mode"] in ("landscape_side_panel", "compact_landscape_strip"):
+                assert abs(c_dists["flip_left"] - c_dists["flip_right"]) <= 1.0, (
+                    f"{skin_slug}.{sname} asymmetric L/R nudge reach: L={c_dists['flip_left']:.1f} R={c_dists['flip_right']:.1f}"
+                )
+                assert c_dists["flip_right"] <= 100.0, f"{skin_slug}.{sname} right nudge too far ({c_dists['flip_right']:.1f}pt)"
+        for dk in ("hudDeck", "hudDeckRight"):
+            if dk not in ls:
+                continue
+            dx0, dy0, dw0, dh0 = ls[dk]["rectPt"]
             assert dx0 >= -0.5 and dy0 >= -0.5 and dx0 + dw0 <= w_pt + 0.5 and dy0 + dh0 <= h_pt + 0.5, (
-                f"{skin_slug}.{sname} hudDeck {ls['hudDeck']['rectPt']} outside canvas {w_pt}x{h_pt}"
+                f"{skin_slug}.{sname} {dk} {ls[dk]['rectPt']} outside canvas {w_pt}x{h_pt}"
             )
             dox = min(dx0 + dw0, pf_x0 + pf_w0) - max(dx0, pf_x0)
             doy = min(dy0 + dh0, pf_y0 + pf_h0) - max(dy0, pf_y0)
-            assert not (dox > 0.5 and doy > 0.5), f"{skin_slug}.{sname} hudDeck overlaps playfield ({dox:.1f}x{doy:.1f}pt)"
-            if ls["mode"] != "landscape_side_panel":
+            assert not (dox > 0.5 and doy > 0.5), f"{skin_slug}.{sname} {dk} overlaps playfield ({dox:.1f}x{doy:.1f}pt)"
+            if "hudPanel" in ls:
+                px0, py0, pw0, ph0 = ls["hudPanel"]["rectPt"]
+                pox = min(dx0 + dw0, px0 + pw0) - max(dx0, px0)
+                poy = min(dy0 + dh0, py0 + ph0) - max(dy0, py0)
+                assert not (pox > 0.5 and poy > 0.5), f"{skin_slug}.{sname} {dk} overlaps hudPanel ({pox:.1f}x{poy:.1f}pt)"
+            if ls["mode"] not in ("landscape_side_panel", "compact_landscape_strip"):
                 # Strictly assert EVERY upright dock button's visible artwork lies inside screen, inside hudDeck, AND strictly below playfield!
                 for cn in ("flip_left", "flip_right", "nudge_left", "nudge_right", "launch"):
                     cs = ls["controls"][cn]
@@ -1822,6 +1946,16 @@ def _solve_and_validate_table_layouts(skin_slug: str) -> dict:
                     assert ay0 >= pf_y0 + pf_h0 - 0.15, f"{skin_slug}.{sname}.{cn} art top {ay0:.2f} overlaps playfield bottom {pf_y0+pf_h0:.2f}"
                     assert ay1 <= h_pt - safe["bottom"] + 0.15, f"{skin_slug}.{sname}.{cn} art bottom {ay1:.2f} exceeds usable bottom {h_pt - safe['bottom']:.2f}"
                     assert ay0 >= dy0 - 0.15 and ay1 <= dy0 + dh0 + 0.15, f"{skin_slug}.{sname}.{cn} art [{ay0:.2f},{ay1:.2f}] exceeds hudDeck [{dy0:.2f},{dy0+dh0:.2f}]"
+            else:
+                pod_btns = ("flip_left", "nudge_left") if dk == "hudDeck" else (
+                    ("flip_right", "nudge_right", "launch") if ls["mode"] == "compact_landscape_strip" else ("flip_right", "nudge_right")
+                )
+                for cn in pod_btns:
+                    cs = ls["controls"][cn]
+                    acx, acy = cs["artCenterPx"][0] / sc, cs["artCenterPx"][1] / sc
+                    aaw, aah = cs["artSizePt"]
+                    assert acx - aaw / 2.0 >= dx0 - 0.25 and acx + aaw / 2.0 <= dx0 + dw0 + 0.25, f"{skin_slug}.{sname}.{cn} X outside {dk}"
+                    assert acy - aah / 2.0 >= dy0 - 0.25 and acy + aah / 2.0 <= dy0 + dh0 + 0.25, f"{skin_slug}.{sname}.{cn} Y outside {dk}"
         layouts[sname] = ls
 
     # Also validate 16 unlisted common phones/iPads (incl. 375x812, 430x932, home-button iPads) & key resizable iPad windows >= 500x600!
@@ -1841,14 +1975,27 @@ def _solve_and_validate_table_layouts(skin_slug: str) -> dict:
         ("ipad_win_500x600",   500,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
         ("ipad_win_640x600",   640,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
         ("ipad_win_720x700",   720,  700, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_780x700",   780,  700, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
         ("ipad_win_800x600",   800,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
         ("ipad_win_900x600",   900,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_1024x768", 1024,  768, 2, {"top": 20, "bottom": 0,  "left": 0, "right": 0}, True,  False),
     ]
     for uname, uw_u, uh_u, usc, usafe, uipad, ukb in unlisted_extra:
         uls = compute_maximized_layout(uname, uw_u, uh_u, usc, usafe, dummy_assets, pf_ar=pf_ar, is_ipad=uipad, keyboard_only=ukb, skin_slug=skin_slug)
         pf_x0, pf_y0, pf_w0, pf_h0 = uls["playfieldRectPt"]
         if uls["mode"] == "landscape_side_panel":
             assert uls["hudPanel"]["texts"]["missionLine"]["fontSizePt"] >= 10.4, f"{skin_slug}.{uname} missionLine too small"
+        if uls["mode"] == "compact_landscape_strip":
+            assert uls["hudStrip"]["texts"]["ballStatus"]["fontSizePt"] >= 10.5, f"{skin_slug}.{uname} strip ballStatus too small"
+            if uname == "ipad_win_640x600":
+                assert pf_h0 >= 490.0, f"{skin_slug}.{uname} playfield height {pf_h0:.1f} too small"
+            if uname in ("ipad_win_720x700", "ipad_win_780x700"):
+                assert pf_h0 >= 585.0, f"{skin_slug}.{uname} playfield height {pf_h0:.1f} too small"
+        for dk in ("hudDeck", "hudDeckRight"):
+            if dk in uls:
+                dx0, dy0, dw0, dh0 = uls[dk]["rectPt"]
+                assert dx0 >= -0.5 and dy0 >= -0.5 and dx0 + dw0 <= uw_u + 0.5 and dy0 + dh0 <= uh_u + 0.5, f"Unlisted {skin_slug}.{uname}.{dk} off screen"
+                assert not (min(dx0 + dw0, pf_x0 + pf_w0) - max(dx0, pf_x0) > 0.5 and min(dy0 + dh0, pf_y0 + pf_h0) - max(dy0, pf_y0) > 0.5), f"Unlisted {skin_slug}.{uname}.{dk} over table"
         uboxes = []
         for cn, cs in uls["controls"].items():
             acx, acy = cs["artCenterPx"][0] / usc, cs["artCenterPx"][1] / usc
@@ -1869,10 +2016,11 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
     layouts = _solve_and_validate_table_layouts("abyss_carnival")
     mode_selection = [
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + native-aspect side backbox + exported Mac key legend plate & text specs, keyboard controls).",
-        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt: use `landscape_side_panel` (table = 98% usable height, vertical matte side pod `hud_deck_side.png` behind left-wing controls + native-aspect right backbox with clean matte lower bay strictly above right flipper/nudge, >= 10.5 pt readout floor, ZERO playfield overlap).",
-        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 56-72 pt top bar on full iPads & compact 640-799 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
-        "4. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
-        "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap).",
+        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 900 pt AND usableHeight >= 620 pt: use `landscape_side_panel` (table = 98% usable height, bilateral mirrored vertical matte side control pods `hudDeck` & `hudDeckRight` using `hud_deck_side.png` stretched cleanly behind left/right flipper+nudge stacks with identical ~85-93 pt thumb reach, native-aspect right score cabinet strictly above `hudDeckRight` with >= 10.5 pt readout floor, ZERO playfield overlap).",
+        "3. Else if usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90: use `compact_landscape_strip` (compact/short landscape & square iPad windows such as 640x600, 720x700, 780x700, 800x600: readable 46-56 pt top LED score bar + full-height playfield with ZERO bottom dock stealing height + symmetric left `hudDeck` [flip_left + nudge_left] and right `hudDeckRight` [launch + nudge_right + flip_right] vertical matte pods).",
+        "4. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 48-72 pt top bar on upright iPads & narrow 500-599 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
+        "5. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
+        "6. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap).",
     ]
     return layouts, mode_selection
 

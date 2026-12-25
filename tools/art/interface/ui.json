@@ -1,15 +1,16 @@
 {
-  "schemaVersion": "5.16",
+  "schemaVersion": "5.17",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
     "description": "Applies to ALL 12 reference devices AND arbitrary intermediate iPad Stage Manager / Split View / Slide Over window sizes.",
     "modeSelection": [
       "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + native-aspect side backbox + exported Mac key legend plate & text specs, keyboard controls).",
-      "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt: use `landscape_side_panel` (table = 98% usable height, vertical matte side pod `hud_deck_side.png` behind left-wing controls + native-aspect right backbox with clean matte lower bay strictly above right flipper/nudge, >= 10.5 pt readout floor, ZERO playfield overlap).",
-      "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 56-72 pt top bar on full iPads & compact 640-799 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
-      "4. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
-      "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap)."
+      "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 900 pt AND usableHeight >= 620 pt: use `landscape_side_panel` (table = 98% usable height, bilateral mirrored vertical matte side control pods `hudDeck` & `hudDeckRight` using `hud_deck_side.png` stretched cleanly behind left/right flipper+nudge stacks with identical ~85-93 pt thumb reach, native-aspect right score cabinet strictly above `hudDeckRight` with >= 10.5 pt readout floor, ZERO playfield overlap).",
+      "3. Else if usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90: use `compact_landscape_strip` (compact/short landscape & square iPad windows such as 640x600, 720x700, 780x700, 800x600: readable 46-56 pt top LED score bar + full-height playfield with ZERO bottom dock stealing height + symmetric left `hudDeck` [flip_left + nudge_left] and right `hudDeckRight` [launch + nudge_right + flip_right] vertical matte pods).",
+      "4. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 48-72 pt top bar on upright iPads & narrow 500-599 pt windows, maximized playfield with 2 pt breathing gap above 72-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
+      "5. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
+      "6. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap)."
     ],
     "tableScaling": "Scale each table evenly by its own layout.json units.width / units.height inside playfieldRectPt.",
     "minTouchTargetPt": 44.0,
@@ -72,32 +73,53 @@
       ]
     },
     "hudDeckPlacementRule": {
-      "assetKey": "tableSkins.<tableId>.hudDeck (upright modes) / tableSkins.<tableId>.hudSideDeck (landscape_side_panel, also written directly as layout.hudDeck.asset)",
+      "assetKey": "tableSkins.<tableId>.hudDeck (upright modes) / tableSkins.<tableId>.hudSideDeck (landscape_side_panel & compact_landscape_strip, also written directly as layout.hudDeck.asset and layout.hudDeckRight.asset)",
       "appliesToModes": [
         "portrait_docked",
         "portrait_compact_docked",
         "ipad_portrait_docked",
+        "compact_landscape_strip",
         "landscape_side_panel"
       ],
-      "drawOrder": "Directly behind gameplay buttons (5 single-row bottom controls on upright modes; left-wing flip_left + nudge_left stack on landscape_side_panel), strictly enclosing button artwork and ZERO overlap with playfieldRectPt.",
-      "fitMode": "stretch_safe_flat_tray (upright) / nine_slice (landscape_side_panel)",
+      "drawOrder": "Directly behind gameplay buttons (5 single-row bottom controls via hudDeck on upright modes; mirrored left hudDeck + right hudDeckRight vertical pods on landscape_side_panel & compact_landscape_strip), strictly enclosing button artwork and ZERO overlap with playfieldRectPt or hudPanel.",
+      "fitMode": "stretch_safe_flat_tray (upright hudDeck) / stretch_safe_side_pod (sideways hudDeck & hudDeckRight \u2014 draw full image stretched cleanly to rectPx, matching previews 1:1)",
       "nineSliceInsetsPx": [
         64,
         36,
         64,
         36
       ],
-      "landscape_side_panel": {
-        "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 800 pt (e.g. opened Duo Inner, iPad landscape, wide resizable iPad windows)",
-        "assetKey": "tableSkins.<tableId>.hudSideDeck",
-        "nineSliceInsetsPx": [
-          64,
-          64,
-          64,
-          64
+      "sidePodSourceSizesPx": {
+        "abyss_carnival": [
+          904,
+          1230
         ],
-        "widthRule": "min(leftWingWidth - 8 pt, flipWidth + 24 pt) centered on left flipper/nudge column inside [usableLeft + 4 pt, playfieldLeft - 4 pt]",
-        "verticalRule": "Spans [max(usableTop + 4 pt, nudgeTop - 12 pt), min(usableBottom - 4 pt, flipBottom + 14 pt)] strictly behind left-wing flip_left + nudge_left"
+        "molten_sugar_kingdom": [
+          904,
+          1231
+        ],
+        "neon_monster_jam": [
+          904,
+          1223
+        ]
+      },
+      "landscape_side_panel": {
+        "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 900 pt and usableHeight >= 620 pt (opened Duo Inner, iPad landscape, wide tall iPad windows)",
+        "assetKey": "tableSkins.<tableId>.hudSideDeck",
+        "fitMode": "stretch_safe_side_pod",
+        "leftPodField": "hudDeck (behind flip_left + nudge_left)",
+        "rightPodField": "hudDeckRight (mirror-matched behind flip_right + nudge_right, strictly below hudPanel)",
+        "widthRule": "min(leftWingWidth - 8 pt, rightAvailWidth - 8 pt, flipWidth + 24 pt) centered on left & right flipper/nudge stacks with identical vertical span",
+        "verticalRule": "Spans [max(usableTop + 4 pt, nudgeTop - 12 pt), min(usableBottom - 4 pt, flipBottom + 14 pt)] strictly behind both left and right flipper+nudge stacks"
+      },
+      "compact_landscape_strip": {
+        "appliesWhen": "usableWidth >= 600 pt and usableWidth / usableHeight >= 0.90 when not landscape_side_panel (e.g. 640x600, 720x700, 780x700, 800x600, 1024x600 iPad windows)",
+        "assetKey": "tableSkins.<tableId>.hudSideDeck",
+        "fitMode": "stretch_safe_side_pod",
+        "leftPodField": "hudDeck (behind flip_left + nudge_left)",
+        "rightPodField": "hudDeckRight (behind launch + nudge_right + flip_right, strictly below hudStrip)",
+        "widthRule": "min(wingWidth - 8 pt, flipWidth + 24 pt) anchored symmetrically near left and right edges inside [usableLeft + 4 pt, playfieldLeft - 4 pt] and [playfieldRight + 4 pt, usableRight - 4 pt]",
+        "verticalRule": "Left pod spans [nudgeTop - 10 pt, flipBottom + 12 pt]; right pod spans [launchTop - 10 pt, flipBottom + 12 pt], both strictly below hudStrip"
       },
       "portrait_docked": {
         "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight >= 720 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
@@ -124,10 +146,14 @@
       "summary": "Guarantees 0.0 pt screen-edge clipping (even on 375x812, 430x932, and safeBottom == 0 home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield/touch overlap across every table skin, unlisted phone, and resizable iPad window >= 500x600.",
       "flipperHeightCapFormula": "fl_w = min(fl_w_pref, fl_tw - 2.0, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
       "fitSingleRowRule": "If 2*fl_tw + 2*nd_tw + ln_tw + 4*gap > dockWidth, trim gap down to 1.5 pt, then launch down to 48 pt, then nudge down to 44 pt, then flipper touch width evenly to (dockWidth - 2*nd_tw - ln_tw - 4*gap)/2 so the 5-button row NEVER overflows left or right screen edges.",
-      "landscapeMinWidthPt": 800.0,
-      "landscapeSidePanelRule": "Use landscape_side_panel only when usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt (smaller 640-799 pt windows use ipad_portrait_docked with its generous 56-64 pt top score bar so no readout shrinks below 10.5 pt). On landscape_side_panel draw the vertical matte control pod (`tableSkins.<tableId>.hudSideDeck` via `hudDeck`) behind left-wing flip_left + nudge_left, cap hudPanel height strictly above right-side flipper/nudge controls, enforce >= 11.5 pt modeLine & >= 10.5 pt missionLine floors, fit launch/pause diameters inside the lower matte bay (<= panelH*0.112 / 0.100), and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
+      "landscapeMinWidthPt": 900.0,
+      "landscapeMinHeightPt": 620.0,
+      "compactLandscapeMinWidthPt": 600.0,
+      "compactLandscapeMinAspect": 0.9,
+      "landscapeSidePanelRule": "Use landscape_side_panel when usableWidth / usableHeight >= 1.05 AND usableWidth >= 900 pt AND usableHeight >= 620 pt (sideways iPads, opened Duo Inner, wide tall iPad windows). Stack BOTH nudge_left above flip_left AND nudge_right above flip_right at identical thumb-reachable distance (~85-93 pt center-to-center, >= 54.5 pt edge clearance) backed by matching vertical matte pods (`hudDeck` left and `hudDeckRight` right, both `tableSkins.<tableId>.hudSideDeck` stretched cleanly via `fitMode: stretch_safe_side_pod`). Cap hudPanel strictly above hudDeckRight, enforce >= 11.5 pt modeLine & >= 10.5 pt missionLine floors, fit launch/pause inside the lower matte bay, and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
+      "compactLandscapeStripRule": "Use compact_landscape_strip when usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90 and not landscape_side_panel (e.g. 640x600, 720x700, 780x700, 800x600, 1024x600 iPad windows). Draw the 46-56 pt top LED score bar (`hudStrip`, score 17-23 pt, ball 11-13.5 pt) + full-height playfield with ZERO bottom dock stealing vertical space + matching vertical matte side pods (`hudDeck` left holding flip_left + nudge_left; `hudDeckRight` right holding launch + nudge_right + flip_right, with identical L/R flipper-to-nudge spacing).",
       "ipad_portrait_docked": {
-        "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (or compact iPad window with usableWidth < 800 pt)",
+        "appliesWhen": "0.62 <= usableWidth / usableHeight < 0.90 (or narrow iPad window with usableWidth < 600 pt)",
         "scoreBarSizePt": {
           "usableWidthGe960": {
             "widthPt": 760.0,
@@ -1154,7 +1180,7 @@
           ],
           "heightNorm": 0.025,
           "minHeightPt": 11.5,
-          "maxWidthNorm": 0.46,
+          "maxWidthNorm": 0.48,
           "align": "center",
           "colorRgb": [
             255,
@@ -1177,7 +1203,7 @@
           ],
           "heightNorm": 0.021,
           "minHeightPt": 10.5,
-          "maxWidthNorm": 0.46,
+          "maxWidthNorm": 0.48,
           "align": "center",
           "colorRgb": [
             255,
@@ -2835,66 +2861,66 @@
           ],
           "hudPanel": {
             "rectPx": [
-              2037,
+              2065,
               18,
-              736,
-              1525
+              678,
+              1407
             ],
             "rectPt": [
-              678.85,
+              688.37,
               6.0,
-              245.18,
-              508.44
+              226.14,
+              468.96
             ],
-            "bayCornerRadiusPt": 6.86,
-            "bayCornerRadiusPx": 21,
+            "bayCornerRadiusPt": 6.33,
+            "bayCornerRadiusPx": 19,
             "scoreBayPx": [
-              2215,
-              332,
-              380,
-              159
+              2229,
+              308,
+              350,
+              146
             ],
             "scoreBayPt": [
-              738.18,
-              110.74,
-              126.51,
-              52.88
+              743.09,
+              102.61,
+              116.69,
+              48.77
             ],
             "statusBayPx": [
-              2215,
-              622,
-              380,
-              88
+              2229,
+              575,
+              350,
+              82
             ],
             "statusBayPt": [
-              738.18,
-              207.34,
-              126.51,
-              29.49
+              743.09,
+              191.71,
+              116.69,
+              27.2
             ],
             "modeBayPx": [
-              2215,
-              857,
-              380,
-              191
+              2229,
+              792,
+              350,
+              176
             ],
             "modeBayPt": [
-              738.18,
-              285.64,
-              126.51,
-              63.55
+              743.09,
+              263.93,
+              116.69,
+              58.62
             ],
             "missionBayPx": [
-              2215,
-              1058,
-              380,
-              191
+              2229,
+              977,
+              350,
+              176
             ],
             "missionBayPt": [
-              738.18,
-              352.76,
-              126.51,
-              63.55
+              743.09,
+              325.83,
+              116.69,
+              58.62
             ],
             "jewelCentersPx": [],
             "jewelDiameterPx": 0,
@@ -2904,28 +2930,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2404,
-                  360
+                  333
                 ],
                 "centerPt": [
                   801.44,
-                  119.89
+                  111.05
                 ],
                 "rectPx": [
-                  2242,
-                  345,
-                  324,
-                  29
+                  2255,
+                  320,
+                  299,
+                  27
                 ],
                 "rectPt": [
-                  747.5,
-                  115.06,
-                  107.88,
-                  9.66
+                  751.68,
+                  106.59,
+                  99.5,
+                  8.91
                 ],
-                "fontSizePx": 29,
-                "fontSizePt": 9.66,
-                "maxWidthPx": 324,
-                "maxWidthPt": 107.88,
+                "fontSizePx": 27,
+                "fontSizePt": 8.91,
+                "maxWidthPx": 299,
+                "maxWidthPt": 99.5,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -2945,28 +2971,28 @@
                 "font": "score_gold",
                 "centerPx": [
                   2404,
-                  434
+                  402
                 ],
                 "centerPt": [
                   801.44,
-                  144.8
+                  134.03
                 ],
                 "rectPx": [
-                  2235,
-                  398,
-                  338,
-                  73
+                  2248,
+                  368,
+                  312,
+                  68
                 ],
                 "rectPt": [
-                  745.04,
-                  132.6,
-                  112.78,
-                  24.41
+                  749.42,
+                  122.77,
+                  104.02,
+                  22.51
                 ],
-                "fontSizePx": 73,
-                "fontSizePt": 24.41,
-                "maxWidthPx": 338,
-                "maxWidthPt": 112.78,
+                "fontSizePx": 68,
+                "fontSizePt": 22.51,
+                "maxWidthPx": 312,
+                "maxWidthPt": 104.02,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -2986,28 +3012,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2404,
-                  666
+                  616
                 ],
                 "centerPt": [
                   801.44,
-                  222.09
+                  205.31
                 ],
                 "rectPx": [
-                  2235,
-                  645,
-                  338,
-                  43
+                  2248,
+                  596,
+                  312,
+                  39
                 ],
                 "rectPt": [
-                  745.04,
-                  214.97,
-                  112.78,
-                  14.24
+                  749.42,
+                  198.74,
+                  104.02,
+                  13.13
                 ],
-                "fontSizePx": 43,
-                "fontSizePt": 14.24,
-                "maxWidthPx": 338,
-                "maxWidthPt": 112.78,
+                "fontSizePx": 39,
+                "fontSizePt": 13.13,
+                "maxWidthPx": 312,
+                "maxWidthPt": 104.02,
                 "align": "center",
                 "colorRgb": [
                   0,
@@ -3027,28 +3053,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2404,
-                  971
+                  897
                 ],
                 "centerPt": [
                   801.44,
-                  323.77
+                  299.1
                 ],
                 "rectPx": [
-                  2235,
-                  952,
-                  338,
-                  38
+                  2241,
+                  880,
+                  326,
+                  35
                 ],
                 "rectPt": [
-                  745.04,
-                  317.42,
-                  112.78,
-                  12.71
+                  747.16,
+                  293.24,
+                  108.55,
+                  11.72
                 ],
-                "fontSizePx": 38,
-                "fontSizePt": 12.71,
-                "maxWidthPx": 338,
-                "maxWidthPt": 112.78,
+                "fontSizePx": 35,
+                "fontSizePt": 11.72,
+                "maxWidthPx": 326,
+                "maxWidthPt": 108.55,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -3068,28 +3094,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2404,
-                  1139
+                  1052
                 ],
                 "centerPt": [
                   801.44,
-                  379.7
+                  350.69
                 ],
                 "rectPx": [
-                  2235,
-                  1123,
-                  338,
+                  2241,
+                  1036,
+                  326,
                   32
                 ],
                 "rectPt": [
-                  745.04,
-                  374.36,
-                  112.78,
-                  10.68
+                  747.16,
+                  345.44,
+                  108.55,
+                  10.5
                 ],
                 "fontSizePx": 32,
-                "fontSizePt": 10.68,
-                "maxWidthPx": 338,
-                "maxWidthPt": 112.78,
+                "fontSizePt": 10.5,
+                "maxWidthPx": 326,
+                "maxWidthPt": 108.55,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -3107,15 +3133,15 @@
               }
             },
             "launchCenterPx": [
-              2298,
-              1423
+              2306,
+              1314
             ],
             "pauseCenterPx": [
-              2511,
-              1423
+              2503,
+              1314
             ],
-            "launchDiamPx": 171,
-            "pauseDiamPx": 153
+            "launchDiamPx": 158,
+            "pauseDiamPx": 141
           },
           "controls": {
             "flip_left": {
@@ -3142,7 +3168,7 @@
             "nudge_left": {
               "artCenterPx": [
                 234,
-                1558
+                1576
               ],
               "artSizePx": [
                 182,
@@ -3155,14 +3181,14 @@
               "angleDeg": 0.0,
               "touchRectPt": [
                 47.16,
-                488.5,
+                494.5,
                 61.67,
                 61.67
               ]
             },
             "flip_right": {
               "artCenterPx": [
-                2616,
+                2619,
                 1835
               ],
               "artSizePx": [
@@ -3175,7 +3201,7 @@
               ],
               "angleDeg": -12.0,
               "touchRectPt": [
-                802.05,
+                803.05,
                 566.23,
                 139.89,
                 90.87
@@ -3183,8 +3209,8 @@
             },
             "nudge_right": {
               "artCenterPx": [
-                2072,
-                1835
+                2619,
+                1576
               ],
               "artSizePx": [
                 182,
@@ -3196,52 +3222,52 @@
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                659.83,
-                580.83,
+                842.16,
+                494.5,
                 61.67,
                 61.67
               ]
             },
             "launch": {
               "artCenterPx": [
-                2298,
-                1423
+                2306,
+                1314
               ],
               "artSizePx": [
-                171,
-                171
+                158,
+                158
               ],
               "artSizePt": [
-                56.95,
-                56.95
+                52.52,
+                52.52
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                737.03,
-                445.36,
-                57.95,
-                57.95
+                741.9,
+                411.24,
+                53.52,
+                53.52
               ]
             },
             "pause": {
               "artCenterPx": [
-                2511,
-                1423
+                2503,
+                1314
               ],
               "artSizePx": [
-                153,
-                153
+                141,
+                141
               ],
               "artSizePt": [
-                50.84,
-                50.84
+                46.9,
+                46.9
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                811.08,
-                448.41,
-                51.84,
-                51.84
+                810.39,
+                414.05,
+                47.9,
+                47.9
               ]
             }
           },
@@ -3249,24 +3275,43 @@
             "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
             "rectPx": [
               12,
-              1431,
+              1449,
               444,
-              564
+              546
             ],
             "rectPt": [
               4.0,
-              477.0,
+              483.0,
               148.0,
-              188.0
+              182.0
             ],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [
-              64,
-              64,
-              64,
-              64
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1231
             ],
-            "sourceWidthPx": 900
+            "sourceWidthPx": 904
+          },
+          "hudDeckRight": {
+            "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
+            "rectPx": [
+              2397,
+              1449,
+              444,
+              546
+            ],
+            "rectPt": [
+              799.0,
+              483.0,
+              148.0,
+              182.0
+            ],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1231
+            ],
+            "sourceWidthPx": 904
           }
         },
         "ipad_11_portrait": {
@@ -3615,66 +3660,66 @@
           ],
           "hudPanel": {
             "rectPx": [
-              1669,
+              1680,
               60,
-              579,
-              1201
+              557,
+              1155
             ],
             "rectPt": [
-              834.56,
+              840.08,
               30.0,
-              289.52,
-              600.4
+              278.48,
+              577.51
             ],
-            "bayCornerRadiusPt": 8.11,
+            "bayCornerRadiusPt": 7.8,
             "bayCornerRadiusPx": 16,
             "scoreBayPx": [
-              1809,
-              307,
-              299,
-              125
+              1815,
+              298,
+              287,
+              120
             ],
             "scoreBayPt": [
-              904.63,
-              153.68,
-              149.39,
-              62.44
+              907.48,
+              148.97,
+              143.7,
+              60.06
             ],
             "statusBayPx": [
-              1809,
-              536,
-              299,
-              70
+              1815,
+              517,
+              287,
+              67
             ],
             "statusBayPt": [
-              904.63,
-              267.76,
-              149.39,
-              34.82
+              907.48,
+              258.69,
+              143.7,
+              33.5
             ],
             "modeBayPx": [
-              1809,
-              720,
-              299,
-              150
+              1815,
+              695,
+              287,
+              144
             ],
             "modeBayPt": [
-              904.63,
-              360.22,
-              149.39,
-              75.05
+              907.48,
+              347.63,
+              143.7,
+              72.19
             ],
             "missionBayPx": [
-              1809,
-              879,
-              299,
-              150
+              1815,
+              848,
+              287,
+              144
             ],
             "missionBayPt": [
-              904.63,
-              439.47,
-              149.39,
-              75.05
+              907.48,
+              423.86,
+              143.7,
+              72.19
             ],
             "jewelCentersPx": [],
             "jewelDiameterPx": 0,
@@ -3684,28 +3729,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1959,
-                  329
+                  319
                 ],
                 "centerPt": [
-                  979.32,
-                  164.49
+                  979.33,
+                  159.36
                 ],
                 "rectPx": [
-                  1831,
-                  318,
-                  255,
-                  23
+                  1836,
+                  308,
+                  245,
+                  22
                 ],
                 "rectPt": [
-                  915.63,
-                  158.79,
-                  127.39,
-                  11.41
+                  918.06,
+                  153.88,
+                  122.53,
+                  10.97
                 ],
-                "fontSizePx": 23,
-                "fontSizePt": 11.41,
-                "maxWidthPx": 255,
-                "maxWidthPt": 127.39,
+                "fontSizePx": 22,
+                "fontSizePt": 10.97,
+                "maxWidthPx": 245,
+                "maxWidthPt": 122.53,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -3725,28 +3770,28 @@
                 "font": "score_gold",
                 "centerPx": [
                   1959,
-                  388
+                  375
                 ],
                 "centerPt": [
-                  979.32,
-                  193.91
+                  979.33,
+                  187.66
                 ],
                 "rectPx": [
-                  1825,
-                  359,
-                  266,
-                  58
+                  1831,
+                  348,
+                  256,
+                  55
                 ],
                 "rectPt": [
-                  912.73,
-                  179.5,
-                  133.18,
-                  28.82
+                  915.27,
+                  173.8,
+                  128.1,
+                  27.72
                 ],
-                "fontSizePx": 58,
-                "fontSizePt": 28.82,
-                "maxWidthPx": 266,
-                "maxWidthPt": 133.18,
+                "fontSizePx": 55,
+                "fontSizePt": 27.72,
+                "maxWidthPx": 256,
+                "maxWidthPt": 128.1,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -3766,28 +3811,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1959,
-                  570
+                  551
                 ],
                 "centerPt": [
-                  979.32,
-                  285.17
+                  979.33,
+                  275.44
                 ],
                 "rectPx": [
-                  1825,
-                  554,
-                  266,
-                  34
+                  1831,
+                  535,
+                  256,
+                  32
                 ],
                 "rectPt": [
-                  912.73,
-                  276.76,
-                  133.18,
-                  16.81
+                  915.27,
+                  267.36,
+                  128.1,
+                  16.17
                 ],
-                "fontSizePx": 34,
-                "fontSizePt": 16.81,
-                "maxWidthPx": 266,
-                "maxWidthPt": 133.18,
+                "fontSizePx": 32,
+                "fontSizePt": 16.17,
+                "maxWidthPx": 256,
+                "maxWidthPt": 128.1,
                 "align": "center",
                 "colorRgb": [
                   0,
@@ -3807,28 +3852,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1959,
-                  810
+                  782
                 ],
                 "centerPt": [
-                  979.32,
-                  405.25
+                  979.33,
+                  390.94
                 ],
                 "rectPx": [
                   1825,
-                  795,
-                  266,
-                  30
+                  767,
+                  267,
+                  29
                 ],
                 "rectPt": [
-                  912.73,
-                  397.75,
-                  133.18,
-                  15.01
+                  912.49,
+                  383.72,
+                  133.67,
+                  14.44
                 ],
-                "fontSizePx": 30,
-                "fontSizePt": 15.01,
-                "maxWidthPx": 266,
-                "maxWidthPt": 133.18,
+                "fontSizePx": 29,
+                "fontSizePt": 14.44,
+                "maxWidthPx": 267,
+                "maxWidthPt": 133.67,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -3848,28 +3893,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1959,
-                  943
+                  909
                 ],
                 "centerPt": [
-                  979.32,
-                  471.29
+                  979.33,
+                  454.47
                 ],
                 "rectPx": [
                   1825,
-                  930,
-                  266,
-                  25
+                  897,
+                  267,
+                  24
                 ],
                 "rectPt": [
-                  912.73,
-                  464.99,
-                  133.18,
-                  12.61
+                  912.49,
+                  448.41,
+                  133.67,
+                  12.13
                 ],
-                "fontSizePx": 25,
-                "fontSizePt": 12.61,
-                "maxWidthPx": 266,
-                "maxWidthPt": 133.18,
+                "fontSizePx": 24,
+                "fontSizePt": 12.13,
+                "maxWidthPx": 267,
+                "maxWidthPt": 133.67,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -3887,15 +3932,15 @@
               }
             },
             "launchCenterPx": [
-              1875,
-              1166
+              1878,
+              1124
             ],
             "pauseCenterPx": [
-              2043,
-              1166
+              2039,
+              1124
             ],
-            "launchDiamPx": 134,
-            "pauseDiamPx": 120
+            "launchDiamPx": 129,
+            "pauseDiamPx": 116
           },
           "controls": {
             "flip_left": {
@@ -3922,7 +3967,7 @@
             "nudge_left": {
               "artCenterPx": [
                 180,
-                1313
+                1317
               ],
               "artSizePx": [
                 125,
@@ -3935,14 +3980,14 @@
               "angleDeg": 0.0,
               "touchRectPt": [
                 58.26,
-                624.76,
+                626.76,
                 63.48,
                 63.48
               ]
             },
             "flip_right": {
               "artCenterPx": [
-                2226,
+                2208,
                 1502
               ],
               "artSizePx": [
@@ -3955,7 +4000,7 @@
               ],
               "angleDeg": -12.0,
               "touchRectPt": [
-                1041.0,
+                1032.0,
                 704.24,
                 144.0,
                 93.51
@@ -3963,8 +4008,8 @@
             },
             "nudge_right": {
               "artCenterPx": [
-                1609,
-                1502
+                2208,
+                1317
               ],
               "artSizePx": [
                 125,
@@ -3976,52 +4021,52 @@
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                772.76,
-                719.26,
+                1072.26,
+                626.76,
                 63.48,
                 63.48
               ]
             },
             "launch": {
               "artCenterPx": [
-                1875,
-                1166
+                1878,
+                1124
               ],
               "artSizePx": [
-                134,
-                134
+                129,
+                129
               ],
               "artSizePt": [
-                67.24,
-                67.24
+                64.68,
+                64.68
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                903.38,
-                548.88,
-                68.24,
-                68.24
+                906.16,
+                529.16,
+                65.68,
+                65.68
               ]
             },
             "pause": {
               "artCenterPx": [
-                2043,
-                1166
+                2039,
+                1124
               ],
               "artSizePx": [
-                120,
-                120
+                116,
+                116
               ],
               "artSizePt": [
-                60.04,
-                60.04
+                57.75,
+                57.75
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                990.98,
-                552.48,
-                61.04,
-                61.04
+                990.12,
+                532.62,
+                58.75,
+                58.75
               ]
             }
           },
@@ -4029,24 +4074,43 @@
             "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
             "rectPx": [
               14,
-              1227,
+              1231,
               332,
-              393
+              389
             ],
             "rectPt": [
               7.0,
-              613.5,
+              615.5,
               166.0,
-              196.5
+              194.5
             ],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [
-              64,
-              64,
-              64,
-              64
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1231
             ],
-            "sourceWidthPx": 900
+            "sourceWidthPx": 904
+          },
+          "hudDeckRight": {
+            "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
+            "rectPx": [
+              2042,
+              1231,
+              332,
+              389
+            ],
+            "rectPt": [
+              1021.0,
+              615.5,
+              166.0,
+              194.5
+            ],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1231
+            ],
+            "sourceWidthPx": 904
           }
         },
         "ipad_13_portrait": {
@@ -4594,21 +4658,21 @@
                   495.5
                 ],
                 "rectPx": [
-                  2105,
+                  2098,
                   972,
-                  330,
+                  345,
                   37
                 ],
                 "rectPt": [
-                  1052.54,
+                  1048.95,
                   486.19,
-                  165.21,
+                  172.39,
                   18.62
                 ],
                 "fontSizePx": 37,
                 "fontSizePt": 18.62,
-                "maxWidthPx": 330,
-                "maxWidthPt": 165.21,
+                "maxWidthPx": 345,
+                "maxWidthPt": 172.39,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -4635,21 +4699,21 @@
                   577.43
                 ],
                 "rectPx": [
-                  2105,
+                  2098,
                   1139,
-                  330,
+                  345,
                   31
                 ],
                 "rectPt": [
-                  1052.54,
+                  1048.95,
                   569.61,
-                  165.21,
+                  172.39,
                   15.64
                 ],
                 "fontSizePx": 31,
                 "fontSizePt": 15.64,
-                "maxWidthPx": 330,
-                "maxWidthPt": 165.21,
+                "maxWidthPx": 345,
+                "maxWidthPt": 172.39,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -4702,7 +4766,7 @@
             "nudge_left": {
               "artCenterPx": [
                 180,
-                1693
+                1697
               ],
               "artSizePx": [
                 125,
@@ -4715,14 +4779,14 @@
               "angleDeg": 0.0,
               "touchRectPt": [
                 58.26,
-                814.76,
+                816.76,
                 63.48,
                 63.48
               ]
             },
             "flip_right": {
               "artCenterPx": [
-                2570,
+                2552,
                 1882
               ],
               "artSizePx": [
@@ -4735,7 +4799,7 @@
               ],
               "angleDeg": -12.0,
               "touchRectPt": [
-                1213.0,
+                1204.0,
                 894.24,
                 144.0,
                 93.51
@@ -4743,8 +4807,8 @@
             },
             "nudge_right": {
               "artCenterPx": [
-                1888,
-                1882
+                2552,
+                1697
               ],
               "artSizePx": [
                 125,
@@ -4756,8 +4820,8 @@
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                912.26,
-                909.26,
+                1244.26,
+                816.76,
                 63.48,
                 63.48
               ]
@@ -4809,24 +4873,43 @@
             "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
             "rectPx": [
               14,
-              1607,
+              1611,
               332,
-              393
+              389
             ],
             "rectPt": [
               7.0,
-              803.5,
+              805.5,
               166.0,
-              196.5
+              194.5
             ],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [
-              64,
-              64,
-              64,
-              64
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1231
             ],
-            "sourceWidthPx": 900
+            "sourceWidthPx": 904
+          },
+          "hudDeckRight": {
+            "asset": "export/molten_sugar_kingdom/hud_deck_side.png",
+            "rectPx": [
+              2386,
+              1611,
+              332,
+              389
+            ],
+            "rectPt": [
+              1193.0,
+              805.5,
+              166.0,
+              194.5
+            ],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1231
+            ],
+            "sourceWidthPx": 904
           }
         },
         "ipad_split_view": {
@@ -5374,21 +5457,21 @@
                   582.96
                 ],
                 "rectPx": [
-                  909,
+                  905,
                   573,
-                  183,
+                  191,
                   21
                 ],
                 "rectPt": [
-                  908.63,
+                  904.65,
                   572.66,
-                  182.71,
+                  190.65,
                   20.59
                 ],
                 "fontSizePx": 21,
                 "fontSizePt": 20.59,
-                "maxWidthPx": 183,
-                "maxWidthPt": 182.71,
+                "maxWidthPx": 191,
+                "maxWidthPt": 190.65,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -5415,21 +5498,21 @@
                   673.56
                 ],
                 "rectPx": [
-                  909,
+                  905,
                   665,
-                  183,
+                  191,
                   17
                 ],
                 "rectPt": [
-                  908.63,
+                  904.65,
                   664.92,
-                  182.71,
+                  190.65,
                   17.3
                 ],
                 "fontSizePx": 17,
                 "fontSizePt": 17.3,
-                "maxWidthPx": 183,
-                "maxWidthPt": 182.71,
+                "maxWidthPx": 191,
+                "maxWidthPt": 190.65,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -5863,7 +5946,7 @@
           ],
           "heightNorm": 0.022,
           "minHeightPt": 11.5,
-          "maxWidthNorm": 0.42,
+          "maxWidthNorm": 0.45,
           "align": "center",
           "colorRgb": [
             255,
@@ -5886,7 +5969,7 @@
           ],
           "heightNorm": 0.019,
           "minHeightPt": 10.5,
-          "maxWidthNorm": 0.42,
+          "maxWidthNorm": 0.46,
           "align": "center",
           "colorRgb": [
             205,
@@ -7544,94 +7627,94 @@
           ],
           "hudPanel": {
             "rectPx": [
-              1950,
+              1972,
               18,
-              660,
-              1525
+              617,
+              1425
             ],
             "rectPt": [
-              650.14,
+              657.4,
               6.0,
-              220.07,
-              508.44
+              205.54,
+              474.87
             ],
-            "bayCornerRadiusPt": 6.16,
-            "bayCornerRadiusPx": 18,
+            "bayCornerRadiusPt": 5.76,
+            "bayCornerRadiusPx": 17,
             "scoreBayPx": [
-              2117,
-              265,
-              327,
-              149
+              2128,
+              249,
+              306,
+              140
             ],
             "scoreBayPt": [
-              705.59,
-              88.37,
-              109.16,
-              49.83
+              709.2,
+              82.93,
+              101.95,
+              46.54
             ],
             "statusBayPx": [
-              2094,
-              604,
-              372,
-              88
+              2107,
+              565,
+              348,
+              83
             ],
             "statusBayPt": [
-              698.11,
-              201.24,
-              124.12,
-              29.49
+              702.21,
+              188.35,
+              115.93,
+              27.54
             ],
             "modeBayPx": [
-              2126,
-              894,
-              309,
-              104
+              2136,
+              836,
+              289,
+              97
             ],
             "modeBayPt": [
-              708.68,
-              297.84,
-              102.99,
-              34.57
+              712.08,
+              278.58,
+              96.19,
+              32.29
             ],
             "missionBayPx": [
-              2126,
-              1003,
-              309,
-              98
+              2136,
+              938,
+              289,
+              91
             ],
             "missionBayPt": [
-              708.68,
-              334.45,
-              102.99,
-              32.54
+              712.08,
+              312.77,
+              96.19,
+              30.39
             ],
             "jewelCentersPx": [
               [
-                2178,
-                1144
+                2185,
+                1069
               ],
               [
-                2219,
-                1144
+                2223,
+                1069
               ],
               [
-                2260,
-                1144
+                2261,
+                1069
               ],
               [
-                2301,
-                1144
+                2300,
+                1069
               ],
               [
-                2342,
-                1144
+                2338,
+                1069
               ],
               [
-                2383,
-                1144
+                2376,
+                1069
               ]
             ],
-            "jewelDiameterPx": 32,
+            "jewelDiameterPx": 30,
             "jewelSampleStates": [
               1,
               1,
@@ -7645,28 +7728,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2281,
-                  299
+                  280
                 ],
                 "centerPt": [
                   760.17,
-                  99.55
+                  93.38
                 ],
                 "rectPx": [
-                  2155,
-                  286,
-                  251,
-                  26
+                  2163,
+                  268,
+                  234,
+                  24
                 ],
                 "rectPt": [
-                  718.36,
-                  95.23,
-                  83.63,
-                  8.64
+                  721.12,
+                  89.34,
+                  78.11,
+                  8.07
                 ],
-                "fontSizePx": 26,
-                "fontSizePt": 8.64,
-                "maxWidthPx": 251,
-                "maxWidthPt": 83.63,
+                "fontSizePx": 24,
+                "fontSizePt": 8.07,
+                "maxWidthPx": 234,
+                "maxWidthPt": 78.11,
                 "align": "center",
                 "colorRgb": [
                   155,
@@ -7686,28 +7769,28 @@
                 "font": "score_gold",
                 "centerPx": [
                   2281,
-                  369
+                  346
                 ],
                 "centerPt": [
                   760.17,
-                  122.94
+                  115.22
                 ],
                 "rectPx": [
-                  2142,
-                  338,
-                  277,
-                  61
+                  2151,
+                  317,
+                  259,
+                  57
                 ],
                 "rectPt": [
-                  713.96,
-                  112.77,
-                  92.43,
-                  20.34
+                  717.01,
+                  105.72,
+                  86.33,
+                  18.99
                 ],
-                "fontSizePx": 61,
-                "fontSizePt": 20.34,
-                "maxWidthPx": 277,
-                "maxWidthPt": 92.43,
+                "fontSizePx": 57,
+                "fontSizePt": 18.99,
+                "maxWidthPx": 259,
+                "maxWidthPt": 86.33,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -7727,28 +7810,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2281,
-                  646
+                  605
                 ],
                 "centerPt": [
                   760.17,
-                  215.48
+                  201.65
                 ],
                 "rectPx": [
-                  2135,
-                  627,
-                  290,
-                  38
+                  2145,
+                  587,
+                  271,
+                  36
                 ],
                 "rectPt": [
-                  711.76,
-                  209.12,
-                  96.83,
-                  12.71
+                  714.95,
+                  195.65,
+                  90.44,
+                  12.0
                 ],
-                "fontSizePx": 38,
-                "fontSizePt": 12.71,
-                "maxWidthPx": 290,
-                "maxWidthPt": 96.83,
+                "fontSizePx": 36,
+                "fontSizePt": 12.0,
+                "maxWidthPx": 271,
+                "maxWidthPt": 90.44,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -7768,28 +7851,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2281,
-                  945
+                  884
                 ],
                 "centerPt": [
                   760.17,
-                  315.13
+                  294.72
                 ],
                 "rectPx": [
                   2142,
-                  928,
+                  867,
                   277,
                   34
                 ],
                 "rectPt": [
-                  713.96,
-                  309.38,
-                  92.43,
+                  713.93,
+                  288.97,
+                  92.49,
                   11.5
                 ],
                 "fontSizePx": 34,
                 "fontSizePt": 11.5,
                 "maxWidthPx": 277,
-                "maxWidthPt": 92.43,
+                "maxWidthPt": 92.49,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -7809,28 +7892,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   2281,
-                  1052
+                  984
                 ],
                 "centerPt": [
                   760.17,
-                  350.72
+                  327.96
                 ],
                 "rectPx": [
-                  2142,
-                  1036,
-                  277,
+                  2139,
+                  968,
+                  284,
                   32
                 ],
                 "rectPt": [
-                  713.96,
-                  345.47,
-                  92.43,
+                  712.9,
+                  322.71,
+                  94.55,
                   10.5
                 ],
                 "fontSizePx": 32,
                 "fontSizePt": 10.5,
-                "maxWidthPx": 277,
-                "maxWidthPt": 92.43,
+                "maxWidthPx": 284,
+                "maxWidthPt": 94.55,
                 "align": "center",
                 "colorRgb": [
                   205,
@@ -7848,15 +7931,15 @@
               }
             },
             "launchCenterPx": [
-              2185,
-              1415
+              2191,
+              1323
             ],
             "pauseCenterPx": [
-              2376,
-              1415
+              2370,
+              1323
             ],
-            "launchDiamPx": 171,
-            "pauseDiamPx": 142
+            "launchDiamPx": 160,
+            "pauseDiamPx": 133
           },
           "controls": {
             "flip_left": {
@@ -7883,7 +7966,7 @@
             "nudge_left": {
               "artCenterPx": [
                 270,
-                1588
+                1594
               ],
               "artSizePx": [
                 182,
@@ -7896,14 +7979,14 @@
               "angleDeg": 0.0,
               "touchRectPt": [
                 59.16,
-                498.5,
+                500.5,
                 61.67,
                 61.67
               ]
             },
             "flip_right": {
               "artCenterPx": [
-                2616,
+                2583,
                 1850
               ],
               "artSizePx": [
@@ -7916,7 +7999,7 @@
               ],
               "angleDeg": -12.0,
               "touchRectPt": [
-                802.05,
+                791.05,
                 576.21,
                 139.89,
                 80.91
@@ -7924,8 +8007,8 @@
             },
             "nudge_right": {
               "artCenterPx": [
-                1825,
-                1850
+                2583,
+                1594
               ],
               "artSizePx": [
                 182,
@@ -7937,52 +8020,52 @@
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                577.5,
-                585.83,
+                830.16,
+                500.5,
                 61.67,
                 61.67
               ]
             },
             "launch": {
               "artCenterPx": [
-                2185,
-                1415
+                2191,
+                1323
               ],
               "artSizePx": [
-                171,
-                171
+                160,
+                160
               ],
               "artSizePt": [
-                56.95,
-                56.95
+                53.19,
+                53.19
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                699.36,
-                442.69,
-                57.95,
-                57.95
+                703.24,
+                413.91,
+                54.19,
+                54.19
               ]
             },
             "pause": {
               "artCenterPx": [
-                2376,
-                1415
+                2370,
+                1323
               ],
               "artSizePx": [
-                142,
-                142
+                133,
+                133
               ],
               "artSizePt": [
-                47.32,
-                47.32
+                44.19,
+                44.19
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                767.84,
-                447.51,
-                48.32,
-                48.32
+                767.4,
+                418.4,
+                45.19,
+                45.19
               ]
             }
           },
@@ -7990,24 +8073,43 @@
             "asset": "export/neon_monster_jam/hud_deck_side.png",
             "rectPx": [
               27,
-              1461,
+              1467,
               486,
-              534
+              528
             ],
             "rectPt": [
               9.0,
-              487.0,
+              489.0,
               162.0,
-              178.0
+              176.0
             ],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [
-              64,
-              64,
-              64,
-              64
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1223
             ],
-            "sourceWidthPx": 900
+            "sourceWidthPx": 904
+          },
+          "hudDeckRight": {
+            "asset": "export/neon_monster_jam/hud_deck_side.png",
+            "rectPx": [
+              2340,
+              1467,
+              486,
+              528
+            ],
+            "rectPt": [
+              780.0,
+              489.0,
+              162.0,
+              176.0
+            ],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1223
+            ],
+            "sourceWidthPx": 904
           }
         },
         "ipad_11_portrait": {
@@ -8356,94 +8458,94 @@
           ],
           "hudPanel": {
             "rectPx": [
-              1573,
+              1579,
               60,
-              520,
-              1201
+              509,
+              1176
             ],
             "rectPt": [
-              786.58,
+              789.32,
               30.0,
-              259.87,
-              600.4
+              254.41,
+              587.76
             ],
-            "bayCornerRadiusPt": 7.28,
-            "bayCornerRadiusPx": 15,
+            "bayCornerRadiusPt": 7.12,
+            "bayCornerRadiusPx": 14,
             "scoreBayPx": [
-              1704,
-              255,
-              258,
-              118
+              1707,
+              250,
+              252,
+              115
             ],
             "scoreBayPt": [
-              852.07,
-              127.26,
-              128.9,
-              58.84
+              853.43,
+              125.22,
+              126.19,
+              57.6
             ],
             "statusBayPx": [
-              1686,
-              521,
-              293,
-              70
+              1690,
+              511,
+              287,
+              68
             ],
             "statusBayPt": [
-              843.24,
-              260.55,
-              146.57,
-              34.82
+              844.78,
+              255.7,
+              143.48,
+              34.09
             ],
             "modeBayPx": [
-              1711,
-              749,
-              243,
-              82
+              1714,
+              735,
+              238,
+              80
             ],
             "modeBayPt": [
-              855.71,
-              374.63,
-              121.62,
-              40.83
+              856.99,
+              367.38,
+              119.06,
+              39.97
             ],
             "missionBayPx": [
-              1711,
-              836,
-              243,
-              77
+              1714,
+              819,
+              238,
+              75
             ],
             "missionBayPt": [
-              855.71,
-              417.86,
-              121.62,
-              38.43
+              856.99,
+              409.7,
+              119.06,
+              37.62
             ],
             "jewelCentersPx": [
               [
-                1752,
-                946
+                1754,
+                928
               ],
               [
-                1785,
-                946
+                1786,
+                928
               ],
               [
                 1817,
-                946
+                928
               ],
               [
                 1849,
-                946
+                928
               ],
               [
-                1881,
-                946
+                1880,
+                928
               ],
               [
-                1914,
-                946
+                1912,
+                928
               ]
             ],
-            "jewelDiameterPx": 25,
+            "jewelDiameterPx": 24,
             "jewelSampleStates": [
               1,
               1,
@@ -8457,28 +8559,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1833,
-                  281
+                  276
                 ],
                 "centerPt": [
                   916.52,
-                  140.47
+                  138.15
                 ],
                 "rectPx": [
-                  1734,
-                  271,
-                  198,
+                  1736,
+                  266,
+                  193,
                   20
                 ],
                 "rectPt": [
-                  867.14,
-                  135.37,
-                  98.75,
-                  10.21
+                  868.18,
+                  133.15,
+                  96.67,
+                  9.99
                 ],
                 "fontSizePx": 20,
-                "fontSizePt": 10.21,
-                "maxWidthPx": 198,
-                "maxWidthPt": 98.75,
+                "fontSizePt": 9.99,
+                "maxWidthPx": 193,
+                "maxWidthPt": 96.67,
                 "align": "center",
                 "colorRgb": [
                   155,
@@ -8498,28 +8600,28 @@
                 "font": "score_gold",
                 "centerPx": [
                   1833,
-                  336
+                  330
                 ],
                 "centerPt": [
                   916.52,
-                  168.09
+                  165.19
                 ],
                 "rectPx": [
-                  1724,
-                  312,
-                  218,
-                  48
+                  1726,
+                  307,
+                  214,
+                  47
                 ],
                 "rectPt": [
-                  861.95,
-                  156.08,
-                  109.15,
-                  24.02
+                  863.09,
+                  153.43,
+                  106.85,
+                  23.51
                 ],
-                "fontSizePx": 48,
-                "fontSizePt": 24.02,
-                "maxWidthPx": 218,
-                "maxWidthPt": 109.15,
+                "fontSizePx": 47,
+                "fontSizePt": 23.51,
+                "maxWidthPx": 214,
+                "maxWidthPt": 106.85,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -8539,28 +8641,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1833,
-                  555
+                  544
                 ],
                 "centerPt": [
                   916.52,
-                  277.36
+                  272.16
                 ],
                 "rectPx": [
-                  1719,
-                  540,
-                  229,
-                  30
+                  1721,
+                  530,
+                  224,
+                  29
                 ],
                 "rectPt": [
-                  859.35,
-                  269.86,
-                  114.34,
-                  15.01
+                  860.55,
+                  264.81,
+                  111.94,
+                  14.69
                 ],
-                "fontSizePx": 30,
-                "fontSizePt": 15.01,
-                "maxWidthPx": 229,
-                "maxWidthPt": 114.34,
+                "fontSizePx": 29,
+                "fontSizePt": 14.69,
+                "maxWidthPx": 224,
+                "maxWidthPt": 111.94,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -8580,28 +8682,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1833,
-                  790
+                  775
                 ],
                 "centerPt": [
                   916.52,
-                  395.04
+                  387.36
                 ],
                 "rectPx": [
-                  1724,
-                  777,
-                  218,
+                  1719,
+                  762,
+                  229,
                   26
                 ],
                 "rectPt": [
-                  861.95,
-                  388.44,
-                  109.15,
-                  13.21
+                  859.28,
+                  380.9,
+                  114.48,
+                  12.93
                 ],
                 "fontSizePx": 26,
-                "fontSizePt": 13.21,
-                "maxWidthPx": 218,
-                "maxWidthPt": 109.15,
+                "fontSizePt": 12.93,
+                "maxWidthPx": 229,
+                "maxWidthPt": 114.48,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -8621,28 +8723,28 @@
                 "font": "arcade_cyan",
                 "centerPx": [
                   1833,
-                  874
+                  857
                 ],
                 "centerPt": [
                   916.52,
-                  437.07
+                  428.5
                 ],
                 "rectPx": [
-                  1724,
-                  863,
-                  218,
-                  23
+                  1716,
+                  846,
+                  234,
+                  22
                 ],
                 "rectPt": [
-                  861.95,
-                  431.37,
-                  109.15,
-                  11.41
+                  858.01,
+                  422.92,
+                  117.03,
+                  11.17
                 ],
-                "fontSizePx": 23,
-                "fontSizePt": 11.41,
-                "maxWidthPx": 218,
-                "maxWidthPt": 109.15,
+                "fontSizePx": 22,
+                "fontSizePt": 11.17,
+                "maxWidthPx": 234,
+                "maxWidthPt": 117.03,
                 "align": "center",
                 "colorRgb": [
                   205,
@@ -8660,15 +8762,15 @@
               }
             },
             "launchCenterPx": [
-              1758,
-              1160
+              1759,
+              1137
             ],
             "pauseCenterPx": [
-              1908,
-              1160
+              1907,
+              1137
             ],
-            "launchDiamPx": 134,
-            "pauseDiamPx": 112
+            "launchDiamPx": 132,
+            "pauseDiamPx": 109
           },
           "controls": {
             "flip_left": {
@@ -8695,7 +8797,7 @@
             "nudge_left": {
               "artCenterPx": [
                 180,
-                1334
+                1338
               ],
               "artSizePx": [
                 125,
@@ -8708,14 +8810,14 @@
               "angleDeg": 0.0,
               "touchRectPt": [
                 58.26,
-                635.26,
+                637.26,
                 63.48,
                 63.48
               ]
             },
             "flip_right": {
               "artCenterPx": [
-                2226,
+                2208,
                 1513
               ],
               "artSizePx": [
@@ -8728,7 +8830,7 @@
               ],
               "angleDeg": -12.0,
               "touchRectPt": [
-                1041.0,
+                1032.0,
                 714.87,
                 144.0,
                 83.26
@@ -8736,8 +8838,8 @@
             },
             "nudge_right": {
               "artCenterPx": [
-                1358,
-                1513
+                2208,
+                1338
               ],
               "artSizePx": [
                 125,
@@ -8749,52 +8851,52 @@
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                647.26,
-                724.76,
+                1072.26,
+                637.26,
                 63.48,
                 63.48
               ]
             },
             "launch": {
               "artCenterPx": [
-                1758,
-                1160
+                1759,
+                1137
               ],
               "artSizePx": [
-                134,
-                134
+                132,
+                132
               ],
               "artSizePt": [
-                67.24,
-                67.24
+                65.83,
+                65.83
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                844.88,
-                545.88,
-                68.24,
-                68.24
+                846.09,
+                535.09,
+                66.83,
+                66.83
               ]
             },
             "pause": {
               "artCenterPx": [
-                1908,
-                1160
+                1907,
+                1137
               ],
               "artSizePx": [
-                112,
-                112
+                109,
+                109
               ],
               "artSizePt": [
-                55.87,
-                55.87
+                54.7,
+                54.7
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                925.56,
-                551.56,
-                56.87,
-                56.87
+                925.65,
+                540.65,
+                55.7,
+                55.7
               ]
             }
           },
@@ -8802,24 +8904,43 @@
             "asset": "export/neon_monster_jam/hud_deck_side.png",
             "rectPx": [
               14,
-              1248,
+              1252,
               332,
-              372
+              368
             ],
             "rectPt": [
               7.0,
-              624.0,
+              626.0,
               166.0,
-              186.0
+              184.0
             ],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [
-              64,
-              64,
-              64,
-              64
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1223
             ],
-            "sourceWidthPx": 900
+            "sourceWidthPx": 904
+          },
+          "hudDeckRight": {
+            "asset": "export/neon_monster_jam/hud_deck_side.png",
+            "rectPx": [
+              2042,
+              1252,
+              332,
+              368
+            ],
+            "rectPt": [
+              1021.0,
+              626.0,
+              166.0,
+              184.0
+            ],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1223
+            ],
+            "sourceWidthPx": 904
           }
         },
         "ipad_13_portrait": {
@@ -9399,21 +9520,21 @@
                   482.84
                 ],
                 "rectPx": [
-                  1979,
+                  1969,
                   949,
-                  271,
+                  290,
                   33
                 ],
                 "rectPt": [
-                  989.54,
+                  984.71,
                   474.65,
-                  135.4,
+                  145.07,
                   16.39
                 ],
                 "fontSizePx": 33,
                 "fontSizePt": 16.39,
-                "maxWidthPx": 271,
-                "maxWidthPt": 135.4,
+                "maxWidthPx": 290,
+                "maxWidthPt": 145.07,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -9440,21 +9561,21 @@
                   534.97
                 ],
                 "rectPx": [
-                  1979,
+                  1966,
                   1056,
-                  271,
+                  297,
                   28
                 ],
                 "rectPt": [
-                  989.54,
+                  983.09,
                   527.9,
-                  135.4,
+                  148.29,
                   14.15
                 ],
                 "fontSizePx": 28,
                 "fontSizePt": 14.15,
-                "maxWidthPx": 271,
-                "maxWidthPt": 135.4,
+                "maxWidthPx": 297,
+                "maxWidthPt": 148.29,
                 "align": "center",
                 "colorRgb": [
                   205,
@@ -9507,7 +9628,7 @@
             "nudge_left": {
               "artCenterPx": [
                 180,
-                1714
+                1718
               ],
               "artSizePx": [
                 125,
@@ -9520,14 +9641,14 @@
               "angleDeg": 0.0,
               "touchRectPt": [
                 58.26,
-                825.26,
+                827.26,
                 63.48,
                 63.48
               ]
             },
             "flip_right": {
               "artCenterPx": [
-                2570,
+                2552,
                 1893
               ],
               "artSizePx": [
@@ -9540,7 +9661,7 @@
               ],
               "angleDeg": -12.0,
               "touchRectPt": [
-                1213.0,
+                1204.0,
                 904.87,
                 144.0,
                 83.26
@@ -9548,8 +9669,8 @@
             },
             "nudge_right": {
               "artCenterPx": [
-                1576,
-                1893
+                2552,
+                1718
               ],
               "artSizePx": [
                 125,
@@ -9561,8 +9682,8 @@
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                756.26,
-                914.76,
+                1244.26,
+                827.26,
                 63.48,
                 63.48
               ]
@@ -9614,24 +9735,43 @@
             "asset": "export/neon_monster_jam/hud_deck_side.png",
             "rectPx": [
               14,
-              1628,
+              1632,
               332,
-              372
+              368
             ],
             "rectPt": [
               7.0,
-              814.0,
+              816.0,
               166.0,
-              186.0
+              184.0
             ],
-            "fitMode": "nine_slice",
-            "nineSliceInsetsPx": [
-              64,
-              64,
-              64,
-              64
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1223
             ],
-            "sourceWidthPx": 900
+            "sourceWidthPx": 904
+          },
+          "hudDeckRight": {
+            "asset": "export/neon_monster_jam/hud_deck_side.png",
+            "rectPx": [
+              2386,
+              1632,
+              332,
+              368
+            ],
+            "rectPt": [
+              1193.0,
+              816.0,
+              166.0,
+              184.0
+            ],
+            "fitMode": "stretch_safe_side_pod",
+            "sourceSizePx": [
+              904,
+              1223
+            ],
+            "sourceWidthPx": 904
           }
         },
         "ipad_split_view": {
@@ -10211,21 +10351,21 @@
                   568.96
                 ],
                 "rectPx": [
-                  851,
+                  845,
                   560,
-                  150,
+                  160,
                   18
                 ],
                 "rectPt": [
-                  850.7,
+                  845.35,
                   559.9,
-                  149.74,
+                  160.43,
                   18.12
                 ],
                 "fontSizePx": 18,
                 "fontSizePt": 18.12,
-                "maxWidthPx": 150,
-                "maxWidthPt": 149.74,
+                "maxWidthPx": 160,
+                "maxWidthPt": 160.43,
                 "align": "center",
                 "colorRgb": [
                   255,
@@ -10252,21 +10392,21 @@
                   626.62
                 ],
                 "rectPx": [
-                  851,
+                  844,
                   619,
-                  150,
+                  164,
                   16
                 ],
                 "rectPt": [
-                  850.7,
+                  843.57,
                   618.79,
-                  149.74,
+                  164.0,
                   15.65
                 ],
                 "fontSizePx": 16,
                 "fontSizePt": 15.65,
-                "maxWidthPx": 150,
-                "maxWidthPt": 149.74,
+                "maxWidthPx": 164,
+                "maxWidthPt": 164.0,
                 "align": "center",
                 "colorRgb": [
                   205,
@@ -12104,94 +12244,94 @@
       ],
       "hudPanel": {
         "rectPx": [
-          1957,
+          1982,
           18,
-          786,
-          1525
+          736,
+          1428
         ],
         "rectPt": [
-          652.46,
+          660.78,
           6.0,
-          261.9,
-          508.44
+          245.25,
+          476.12
         ],
-        "bayCornerRadiusPt": 7.33,
-        "bayCornerRadiusPx": 22,
+        "bayCornerRadiusPt": 6.87,
+        "bayCornerRadiusPx": 21,
         "scoreBayPx": [
-          2150,
-          280,
-          401,
-          189
+          2163,
+          264,
+          375,
+          177
         ],
         "scoreBayPt": [
-          716.62,
-          93.45,
-          133.57,
-          63.05
+          720.87,
+          87.89,
+          125.08,
+          59.04
         ],
         "statusBayPx": [
-          2150,
-          598,
-          401,
-          113
+          2163,
+          561,
+          375,
+          106
         ],
         "statusBayPt": [
-          716.62,
-          199.21,
-          133.57,
-          37.62
+          720.87,
+          186.92,
+          125.08,
+          35.23
         ],
         "modeBayPx": [
-          2150,
-          825,
-          401,
-          117
+          2163,
+          774,
+          375,
+          110
         ],
         "modeBayPt": [
-          716.62,
-          274.96,
-          133.57,
-          39.15
+          720.87,
+          257.87,
+          125.08,
+          36.66
         ],
         "missionBayPx": [
-          2150,
-          991,
-          401,
-          136
+          2163,
+          929,
+          375,
+          127
         ],
         "missionBayPt": [
-          716.62,
-          330.38,
-          133.57,
-          45.25
+          720.87,
+          309.76,
+          125.08,
+          42.37
         ],
         "jewelCentersPx": [
           [
-            2213,
-            1150
+            2221,
+            1078
           ],
           [
-            2268,
-            1150
+            2273,
+            1078
           ],
           [
-            2323,
-            1150
+            2324,
+            1078
           ],
           [
-            2378,
-            1150
+            2376,
+            1078
           ],
           [
-            2433,
-            1150
+            2427,
+            1078
           ],
           [
-            2488,
-            1150
+            2479,
+            1078
           ]
         ],
-        "jewelDiameterPx": 47,
+        "jewelDiameterPx": 44,
         "jewelSampleStates": [
           1,
           1,
@@ -12205,28 +12345,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               2350,
-              315
+              297
             ],
             "centerPt": [
               783.41,
-              105.15
+              98.84
             ],
             "rectPx": [
-              2177,
-              299,
-              346,
-              34
+              2188,
+              281,
+              324,
+              31
             ],
             "rectPt": [
-              725.79,
-              99.55,
-              115.24,
-              11.19
+              729.45,
+              93.61,
+              107.91,
+              10.47
             ],
-            "fontSizePx": 34,
-            "fontSizePt": 11.19,
-            "maxWidthPx": 346,
-            "maxWidthPt": 115.24,
+            "fontSizePx": 31,
+            "fontSizePt": 10.47,
+            "maxWidthPx": 324,
+            "maxWidthPt": 107.91,
             "align": "center",
             "colorRgb": [
               155,
@@ -12246,28 +12386,28 @@
             "font": "score_gold",
             "centerPx": [
               2350,
-              405
+              381
             ],
             "centerPt": [
               783.41,
-              135.14
+              126.93
             ],
             "rectPx": [
-              2162,
-              363,
-              377,
-              85
+              2174,
+              341,
+              353,
+              80
             ],
             "rectPt": [
-              720.55,
-              120.91,
-              125.71,
-              28.47
+              724.55,
+              113.6,
+              117.72,
+              26.66
             ],
-            "fontSizePx": 85,
-            "fontSizePt": 28.47,
-            "maxWidthPx": 377,
-            "maxWidthPt": 125.71,
+            "fontSizePx": 80,
+            "fontSizePt": 26.66,
+            "maxWidthPx": 353,
+            "maxWidthPt": 117.72,
             "align": "center",
             "colorRgb": [
               255,
@@ -12287,28 +12427,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               2350,
-              656
+              615
             ],
             "centerPt": [
               783.41,
-              218.53
+              205.02
             ],
             "rectPx": [
-              2170,
-              631,
-              361,
-              49
+              2181,
+              592,
+              338,
+              46
             ],
             "rectPt": [
-              723.17,
-              210.39,
-              120.47,
-              16.27
+              727.0,
+              197.4,
+              112.82,
+              15.24
             ],
-            "fontSizePx": 49,
-            "fontSizePt": 16.27,
-            "maxWidthPx": 361,
-            "maxWidthPt": 120.47,
+            "fontSizePx": 46,
+            "fontSizePt": 15.24,
+            "maxWidthPx": 338,
+            "maxWidthPt": 112.82,
             "align": "center",
             "colorRgb": [
               255,
@@ -12328,28 +12468,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               2350,
-              881
+              826
             ],
             "centerPt": [
               783.41,
-              293.78
+              275.48
             ],
             "rectPx": [
-              2162,
-              862,
-              377,
-              40
+              2174,
+              808,
+              353,
+              37
             ],
             "rectPt": [
-              720.55,
-              287.17,
-              125.71,
-              13.22
+              724.55,
+              269.29,
+              117.72,
+              12.38
             ],
-            "fontSizePx": 40,
-            "fontSizePt": 13.22,
-            "maxWidthPx": 377,
-            "maxWidthPt": 125.71,
+            "fontSizePx": 37,
+            "fontSizePt": 12.38,
+            "maxWidthPx": 353,
+            "maxWidthPt": 117.72,
             "align": "center",
             "colorRgb": [
               180,
@@ -12369,28 +12509,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               2350,
-              1055
+              989
             ],
             "centerPt": [
               783.41,
-              351.74
+              329.76
             ],
             "rectPx": [
-              2162,
-              1038,
-              377,
-              35
+              2174,
+              973,
+              353,
+              33
             ],
             "rectPt": [
-              720.55,
-              345.89,
-              125.71,
-              11.69
+              724.55,
+              324.28,
+              117.72,
+              10.95
             ],
-            "fontSizePx": 35,
-            "fontSizePt": 11.69,
-            "maxWidthPx": 377,
-            "maxWidthPt": 125.71,
+            "fontSizePx": 33,
+            "fontSizePt": 10.95,
+            "maxWidthPx": 353,
+            "maxWidthPt": 117.72,
             "align": "center",
             "colorRgb": [
               255,
@@ -12408,15 +12548,15 @@
           }
         },
         "launchCenterPx": [
-          2252,
-          1357
+          2258,
+          1272
         ],
         "pauseCenterPx": [
-          2480,
-          1357
+          2472,
+          1272
         ],
-        "launchDiamPx": 171,
-        "pauseDiamPx": 153
+        "launchDiamPx": 160,
+        "pauseDiamPx": 143
       },
       "controls": {
         "flip_left": {
@@ -12443,7 +12583,7 @@
         "nudge_left": {
           "artCenterPx": [
             262,
-            1595
+            1597
           ],
           "artSizePx": [
             182,
@@ -12456,14 +12596,14 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             56.5,
-            500.83,
+            501.5,
             61.67,
             61.67
           ]
         },
         "flip_right": {
           "artCenterPx": [
-            2616,
+            2591,
             1853
           ],
           "artSizePx": [
@@ -12476,7 +12616,7 @@
           ],
           "angleDeg": -12.0,
           "touchRectPt": [
-            802.05,
+            793.72,
             578.46,
             139.89,
             78.42
@@ -12484,8 +12624,8 @@
         },
         "nudge_right": {
           "artCenterPx": [
-            1964,
-            1853
+            2591,
+            1597
           ],
           "artSizePx": [
             182,
@@ -12497,52 +12637,52 @@
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            623.83,
-            586.83,
+            832.83,
+            501.5,
             61.67,
             61.67
           ]
         },
         "launch": {
           "artCenterPx": [
-            2252,
-            1357
+            2258,
+            1272
           ],
           "artSizePx": [
-            171,
-            171
+            160,
+            160
           ],
           "artSizePt": [
-            56.95,
-            56.95
+            53.33,
+            53.33
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            721.69,
-            423.36,
-            57.95,
-            57.95
+            725.5,
+            396.84,
+            54.33,
+            54.33
           ]
         },
         "pause": {
           "artCenterPx": [
-            2480,
-            1357
+            2472,
+            1272
           ],
           "artSizePx": [
-            153,
-            153
+            143,
+            143
           ],
           "artSizePt": [
-            50.84,
-            50.84
+            47.61,
+            47.61
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            800.74,
-            426.41,
-            51.84,
-            51.84
+            799.69,
+            399.69,
+            48.61,
+            48.61
           ]
         }
       },
@@ -12550,24 +12690,43 @@
         "asset": "export/abyss_carnival/hud_deck_side.png",
         "rectPx": [
           19,
-          1468,
+          1470,
           486,
-          527
+          525
         ],
         "rectPt": [
           6.33,
-          489.33,
+          490.0,
           162.0,
-          175.67
+          175.0
         ],
-        "fitMode": "nine_slice",
-        "nineSliceInsetsPx": [
-          64,
-          64,
-          64,
-          64
+        "fitMode": "stretch_safe_side_pod",
+        "sourceSizePx": [
+          904,
+          1230
         ],
-        "sourceWidthPx": 900
+        "sourceWidthPx": 904
+      },
+      "hudDeckRight": {
+        "asset": "export/abyss_carnival/hud_deck_side.png",
+        "rectPx": [
+          2348,
+          1470,
+          486,
+          525
+        ],
+        "rectPt": [
+          782.67,
+          490.0,
+          162.0,
+          175.0
+        ],
+        "fitMode": "stretch_safe_side_pod",
+        "sourceSizePx": [
+          904,
+          1230
+        ],
+        "sourceWidthPx": 904
       }
     },
     "ipad_11_portrait": {
@@ -12916,94 +13075,94 @@
       ],
       "hudPanel": {
         "rectPx": [
-          1585,
+          1590,
           60,
-          619,
-          1201
+          608,
+          1180
         ],
         "rectPt": [
-          792.43,
+          795.07,
           30.0,
-          309.27,
-          600.4
+          304.0,
+          590.17
         ],
-        "bayCornerRadiusPt": 8.66,
+        "bayCornerRadiusPt": 8.51,
         "bayCornerRadiusPx": 17,
         "scoreBayPx": [
-          1736,
-          267,
-          315,
-          149
+          1739,
+          263,
+          310,
+          146
         ],
         "scoreBayPt": [
-          868.2,
-          133.27,
-          157.73,
-          74.45
+          869.55,
+          131.51,
+          155.04,
+          73.18
         ],
         "statusBayPx": [
-          1736,
-          516,
-          315,
-          89
+          1739,
+          509,
+          310,
+          87
         ],
         "statusBayPt": [
-          868.2,
-          258.15,
-          157.73,
-          44.43
+          869.55,
+          254.27,
+          155.04,
+          43.67
         ],
         "modeBayPx": [
-          1736,
-          695,
-          315,
-          92
+          1739,
+          684,
+          310,
+          91
         ],
         "modeBayPt": [
-          868.2,
-          347.61,
-          157.73,
-          46.23
+          869.55,
+          342.2,
+          155.04,
+          45.44
         ],
         "missionBayPx": [
-          1736,
-          826,
-          315,
-          107
+          1739,
+          813,
+          310,
+          105
         ],
         "missionBayPt": [
-          868.2,
-          413.06,
-          157.73,
-          53.44
+          869.55,
+          406.53,
+          155.04,
+          52.53
         ],
         "jewelCentersPx": [
           [
-            1786,
-            951
+            1788,
+            936
           ],
           [
-            1829,
-            951
+            1830,
+            936
           ],
           [
-            1872,
-            951
+            1873,
+            936
           ],
           [
-            1916,
-            951
+            1915,
+            936
           ],
           [
-            1959,
-            951
+            1958,
+            936
           ],
           [
-            2002,
-            951
+            2001,
+            936
           ]
         ],
-        "jewelDiameterPx": 37,
+        "jewelDiameterPx": 36,
         "jewelSampleStates": [
           1,
           1,
@@ -13017,28 +13176,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               1894,
-              294
+              290
             ],
             "centerPt": [
               947.07,
-              147.08
+              145.08
             ],
             "rectPx": [
-              1758,
-              281,
-              272,
+              1760,
+              277,
+              268,
               26
             ],
             "rectPt": [
-              879.03,
-              140.47,
-              136.08,
-              13.21
+              880.19,
+              138.59,
+              133.76,
+              12.98
             ],
             "fontSizePx": 26,
-            "fontSizePt": 13.21,
-            "maxWidthPx": 272,
-            "maxWidthPt": 136.08,
+            "fontSizePt": 12.98,
+            "maxWidthPx": 268,
+            "maxWidthPt": 133.76,
             "align": "center",
             "colorRgb": [
               155,
@@ -13058,28 +13217,28 @@
             "font": "score_gold",
             "centerPx": [
               1894,
-              365
+              360
             ],
             "centerPt": [
               947.07,
-              182.5
+              179.9
             ],
             "rectPx": [
-              1746,
-              331,
-              297,
-              67
+              1748,
+              327,
+              292,
+              66
             ],
             "rectPt": [
-              872.84,
-              165.69,
-              148.45,
-              33.62
+              874.11,
+              163.38,
+              145.92,
+              33.05
             ],
-            "fontSizePx": 67,
-            "fontSizePt": 33.62,
-            "maxWidthPx": 297,
-            "maxWidthPt": 148.45,
+            "fontSizePx": 66,
+            "fontSizePt": 33.05,
+            "maxWidthPx": 292,
+            "maxWidthPt": 145.92,
             "align": "center",
             "colorRgb": [
               255,
@@ -13099,28 +13258,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               1894,
-              562
+              553
             ],
             "centerPt": [
               947.07,
-              280.97
+              276.69
             ],
             "rectPx": [
-              1752,
-              543,
-              285,
+              1754,
+              535,
+              280,
               38
             ],
             "rectPt": [
-              875.93,
-              271.36,
-              142.26,
-              19.21
+              877.15,
+              267.25,
+              139.84,
+              18.89
             ],
             "fontSizePx": 38,
-            "fontSizePt": 19.21,
-            "maxWidthPx": 285,
-            "maxWidthPt": 142.26,
+            "fontSizePt": 18.89,
+            "maxWidthPx": 280,
+            "maxWidthPt": 139.84,
             "align": "center",
             "colorRgb": [
               255,
@@ -13140,28 +13299,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               1894,
-              740
+              728
             ],
             "centerPt": [
               947.07,
-              369.83
+              364.04
             ],
             "rectPx": [
-              1746,
-              724,
-              297,
+              1748,
+              713,
+              292,
               31
             ],
             "rectPt": [
-              872.84,
-              362.02,
-              148.45,
-              15.61
+              874.11,
+              356.37,
+              145.92,
+              15.34
             ],
             "fontSizePx": 31,
-            "fontSizePt": 15.61,
-            "maxWidthPx": 297,
-            "maxWidthPt": 148.45,
+            "fontSizePt": 15.34,
+            "maxWidthPx": 292,
+            "maxWidthPt": 145.92,
             "align": "center",
             "colorRgb": [
               180,
@@ -13181,28 +13340,28 @@
             "font": "arcade_cyan",
             "centerPx": [
               1894,
-              877
+              863
             ],
             "centerPt": [
               947.07,
-              438.27
+              431.32
             ],
             "rectPx": [
-              1746,
-              863,
-              297,
-              28
+              1748,
+              849,
+              292,
+              27
             ],
             "rectPt": [
-              872.84,
-              431.37,
-              148.45,
-              13.81
+              874.11,
+              424.53,
+              145.92,
+              13.57
             ],
-            "fontSizePx": 28,
-            "fontSizePt": 13.81,
-            "maxWidthPx": 297,
-            "maxWidthPt": 148.45,
+            "fontSizePx": 27,
+            "fontSizePt": 13.57,
+            "maxWidthPx": 292,
+            "maxWidthPt": 145.92,
             "align": "center",
             "colorRgb": [
               255,
@@ -13220,15 +13379,15 @@
           }
         },
         "launchCenterPx": [
-          1817,
-          1114
+          1818,
+          1096
         ],
         "pauseCenterPx": [
-          1996,
-          1114
+          1994,
+          1096
         ],
-        "launchDiamPx": 134,
-        "pauseDiamPx": 120
+        "launchDiamPx": 132,
+        "pauseDiamPx": 118
       },
       "controls": {
         "flip_left": {
@@ -13255,7 +13414,7 @@
         "nudge_left": {
           "artCenterPx": [
             180,
-            1339
+            1343
           ],
           "artSizePx": [
             125,
@@ -13268,14 +13427,14 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             58.26,
-            637.76,
+            639.76,
             63.48,
             63.48
           ]
         },
         "flip_right": {
           "artCenterPx": [
-            2226,
+            2208,
             1515
           ],
           "artSizePx": [
@@ -13288,7 +13447,7 @@
           ],
           "angleDeg": -12.0,
           "touchRectPt": [
-            1041.0,
+            1032.0,
             717.15,
             144.0,
             80.69
@@ -13296,8 +13455,8 @@
         },
         "nudge_right": {
           "artCenterPx": [
-            1480,
-            1515
+            2208,
+            1343
           ],
           "artSizePx": [
             125,
@@ -13309,52 +13468,52 @@
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            708.26,
-            725.76,
+            1072.26,
+            639.76,
             63.48,
             63.48
           ]
         },
         "launch": {
           "artCenterPx": [
-            1817,
-            1114
+            1818,
+            1096
           ],
           "artSizePx": [
-            134,
-            134
+            132,
+            132
           ],
           "artSizePt": [
-            67.24,
-            67.24
+            66.1,
+            66.1
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            874.38,
-            522.88,
-            68.24,
-            68.24
+            875.45,
+            514.45,
+            67.1,
+            67.1
           ]
         },
         "pause": {
           "artCenterPx": [
-            1996,
-            1114
+            1994,
+            1096
           ],
           "artSizePx": [
-            120,
-            120
+            118,
+            118
           ],
           "artSizePt": [
-            60.04,
-            60.04
+            59.02,
+            59.02
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            967.48,
-            526.48,
-            61.04,
-            61.04
+            966.99,
+            517.99,
+            60.02,
+            60.02
           ]
         }
       },
@@ -13362,24 +13521,43 @@
         "asset": "export/abyss_carnival/hud_deck_side.png",
         "rectPx": [
           14,
-          1253,
+          1256,
           332,
-          367
+          364
         ],
         "rectPt": [
           7.0,
-          626.5,
+          628.0,
           166.0,
-          183.5
+          182.0
         ],
-        "fitMode": "nine_slice",
-        "nineSliceInsetsPx": [
-          64,
-          64,
-          64,
-          64
+        "fitMode": "stretch_safe_side_pod",
+        "sourceSizePx": [
+          904,
+          1230
         ],
-        "sourceWidthPx": 900
+        "sourceWidthPx": 904
+      },
+      "hudDeckRight": {
+        "asset": "export/abyss_carnival/hud_deck_side.png",
+        "rectPx": [
+          2042,
+          1256,
+          332,
+          364
+        ],
+        "rectPt": [
+          1021.0,
+          628.0,
+          166.0,
+          182.0
+        ],
+        "fitMode": "stretch_safe_side_pod",
+        "sourceSizePx": [
+          904,
+          1230
+        ],
+        "sourceWidthPx": 904
       }
     },
     "ipad_13_portrait": {
@@ -14067,7 +14245,7 @@
         "nudge_left": {
           "artCenterPx": [
             180,
-            1719
+            1723
           ],
           "artSizePx": [
             125,
@@ -14080,14 +14258,14 @@
           "angleDeg": 0.0,
           "touchRectPt": [
             58.26,
-            827.76,
+            829.76,
             63.48,
             63.48
           ]
         },
         "flip_right": {
           "artCenterPx": [
-            2570,
+            2552,
             1895
           ],
           "artSizePx": [
@@ -14100,7 +14278,7 @@
           ],
           "angleDeg": -12.0,
           "touchRectPt": [
-            1213.0,
+            1204.0,
             907.15,
             144.0,
             80.69
@@ -14108,8 +14286,8 @@
         },
         "nudge_right": {
           "artCenterPx": [
-            1728,
-            1895
+            2552,
+            1723
           ],
           "artSizePx": [
             125,
@@ -14121,8 +14299,8 @@
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            832.26,
-            915.76,
+            1244.26,
+            829.76,
             63.48,
             63.48
           ]
@@ -14174,24 +14352,43 @@
         "asset": "export/abyss_carnival/hud_deck_side.png",
         "rectPx": [
           14,
-          1633,
+          1636,
           332,
-          367
+          364
         ],
         "rectPt": [
           7.0,
-          816.5,
+          818.0,
           166.0,
-          183.5
+          182.0
         ],
-        "fitMode": "nine_slice",
-        "nineSliceInsetsPx": [
-          64,
-          64,
-          64,
-          64
+        "fitMode": "stretch_safe_side_pod",
+        "sourceSizePx": [
+          904,
+          1230
         ],
-        "sourceWidthPx": 900
+        "sourceWidthPx": 904
+      },
+      "hudDeckRight": {
+        "asset": "export/abyss_carnival/hud_deck_side.png",
+        "rectPx": [
+          2386,
+          1636,
+          332,
+          364
+        ],
+        "rectPt": [
+          1193.0,
+          818.0,
+          166.0,
+          182.0
+        ],
+        "fitMode": "stretch_safe_side_pod",
+        "sourceSizePx": [
+          904,
+          1230
+        ],
+        "sourceWidthPx": 904
       }
     },
     "ipad_split_view": {
@@ -83024,15 +83221,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               0.0,
-              566.5,
+              567.17,
               186.72,
-              102.5
+              101.83
             ],
             "drawRectPx": [
               0,
-              1700,
+              1702,
               560,
-              308
+              305
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -83058,7 +83255,7 @@
                 "controlId": "nudge_left",
                 "rectPt": [
                   55.5,
-                  499.83,
+                  500.5,
                   63.67,
                   63.67
                 ],
@@ -83078,7 +83275,7 @@
                 "controlId": "nudge_left",
                 "rectPt": [
                   55.5,
-                  499.83,
+                  500.5,
                   63.67,
                   63.67
                 ],
@@ -83099,16 +83296,16 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              772.62,
-              541.96,
-              178.38,
-              127.04
+              764.28,
+              567.17,
+              186.72,
+              101.83
             ],
             "drawRectPx": [
-              2318,
-              1626,
-              535,
-              381
+              2293,
+              1702,
+              560,
+              305
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -83133,8 +83330,8 @@
               {
                 "controlId": "nudge_right",
                 "rectPt": [
-                  622.83,
-                  585.83,
+                  831.83,
+                  500.5,
                   63.67,
                   63.67
                 ],
@@ -83153,8 +83350,8 @@
               {
                 "controlId": "nudge_right",
                 "rectPt": [
-                  622.83,
-                  585.83,
+                  831.83,
+                  500.5,
                   63.67,
                   63.67
                 ],
@@ -83222,13 +83419,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               194.72,
-              579.75,
+              580.09,
               206.0,
               76.0
             ],
             "drawRectPx": [
               584,
-              1739,
+              1740,
               618,
               228
             ],
@@ -83236,13 +83433,13 @@
               {
                 "rectPt": [
                   221.5,
-                  607.49,
+                  607.83,
                   152.44,
                   14.82
                 ],
                 "rectPx": [
                   664,
-                  1822,
+                  1823,
                   457,
                   44
                 ],
@@ -83263,13 +83460,13 @@
               {
                 "rectPt": [
                   221.5,
-                  623.45,
+                  623.79,
                   152.44,
                   14.82
                 ],
                 "rectPx": [
                   664,
-                  1870,
+                  1871,
                   457,
                   44
                 ],
@@ -83300,28 +83497,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              739.0,
-              482.25,
+              550.28,
+              580.09,
               206.0,
               76.0
             ],
             "drawRectPx": [
-              2217,
-              1447,
+              1651,
+              1740,
               618,
               228
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  765.78,
-                  509.99,
+                  577.06,
+                  607.83,
                   152.44,
                   14.82
                 ],
                 "rectPx": [
-                  2297,
-                  1530,
+                  1731,
+                  1823,
                   457,
                   44
                 ],
@@ -83341,14 +83538,14 @@
               },
               {
                 "rectPt": [
-                  765.78,
-                  525.95,
+                  577.06,
+                  623.79,
                   152.44,
                   14.82
                 ],
                 "rectPx": [
-                  2297,
-                  1578,
+                  1731,
+                  1871,
                   457,
                   44
                 ],
@@ -83370,7 +83567,7 @@
             "targetControlId": "zone_right",
             "alsoActivatesControl": "flip_right",
             "connectorAnchorPt": [
-              871.99,
+              863.66,
               617.67
             ]
           },
@@ -83380,13 +83577,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               19.34,
-              444.83,
+              445.5,
               136.0,
               48.0
             ],
             "drawRectPx": [
               58,
-              1334,
+              1336,
               408,
               144
             ],
@@ -83394,13 +83591,13 @@
               {
                 "rectPt": [
                   38.38,
-                  462.59,
+                  463.26,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
                   115,
-                  1388,
+                  1390,
                   294,
                   58
                 ],
@@ -83424,7 +83621,7 @@
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               87.34,
-              531.66
+              532.34
             ]
           },
           {
@@ -83432,28 +83629,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              728.66,
-              370.41,
+              726.0,
+              343.69,
               196.0,
               48.0
             ],
             "drawRectPx": [
-              2186,
-              1111,
+              2178,
+              1031,
               588,
               144
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  756.1,
-                  388.17,
+                  753.44,
+                  361.45,
                   141.12,
                   19.2
                 ],
                 "rectPx": [
-                  2268,
-                  1165,
+                  2260,
+                  1084,
                   423,
                   58
                 ],
@@ -83476,8 +83673,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              826.66,
-              452.33
+              824.0,
+              424.0
             ]
           },
           {
@@ -83485,28 +83682,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              531.69,
-              427.34,
+              535.5,
+              399.0,
               182.0,
               50.0
             ],
             "drawRectPx": [
-              1595,
-              1282,
+              1606,
+              1197,
               546,
               150
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  555.35,
-                  445.84,
+                  559.16,
+                  417.5,
                   134.68,
                   20.0
                 ],
                 "rectPx": [
-                  1666,
-                  1338,
+                  1677,
+                  1253,
                   404,
                   60
                 ],
@@ -83529,8 +83726,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              750.67,
-              452.34
+              752.66,
+              424.0
             ]
           },
           {
@@ -83538,28 +83735,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              586.67,
-              530.83,
+              688.83,
+              508.33,
               136.0,
               48.0
             ],
             "drawRectPx": [
-              1760,
-              1592,
+              2066,
+              1525,
               408,
               144
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  605.71,
-                  548.59,
+                  707.87,
+                  526.1,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
-                  1817,
-                  1646,
+                  2124,
+                  1578,
                   294,
                   58
                 ],
@@ -83582,8 +83779,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              654.67,
-              617.67
+              863.67,
+              532.34
             ]
           },
           {
@@ -107125,15 +107322,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               0.0,
-              705.24,
+              707.24,
               191.63,
-              108.76
+              106.76
             ],
             "drawRectPx": [
               0,
-              1410,
+              1414,
               383,
-              218
+              214
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -107159,7 +107356,7 @@
                 "controlId": "nudge_left",
                 "rectPt": [
                   57.26,
-                  636.76,
+                  638.76,
                   65.48,
                   65.48
                 ],
@@ -107179,7 +107376,7 @@
                 "controlId": "nudge_left",
                 "rectPt": [
                   57.26,
-                  636.76,
+                  638.76,
                   65.48,
                   65.48
                 ],
@@ -107200,16 +107397,16 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              1011.37,
-              680.25,
-              182.63,
-              133.75
+              1002.37,
+              707.24,
+              191.63,
+              106.76
             ],
             "drawRectPx": [
-              2023,
-              1361,
-              365,
-              267
+              2005,
+              1414,
+              383,
+              214
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -107234,8 +107431,8 @@
               {
                 "controlId": "nudge_right",
                 "rectPt": [
-                  707.26,
-                  724.76,
+                  1071.26,
+                  638.76,
                   65.48,
                   65.48
                 ],
@@ -107254,8 +107451,8 @@
               {
                 "controlId": "nudge_right",
                 "rectPt": [
-                  707.26,
-                  724.76,
+                  1071.26,
+                  638.76,
                   65.48,
                   65.48
                 ],
@@ -107401,28 +107598,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              972.0,
-              591.52,
+              778.37,
+              714.0,
               216.0,
               84.0
             ],
             "drawRectPx": [
-              1944,
-              1183,
+              1557,
+              1428,
               432,
               168
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  1000.08,
-                  622.18,
+                  806.45,
+                  744.66,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
-                  2000,
-                  1244,
+                  1613,
+                  1489,
                   320,
                   33
                 ],
@@ -107442,14 +107639,14 @@
               },
               {
                 "rectPt": [
-                  1000.08,
-                  639.82,
+                  806.45,
+                  762.3,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
-                  2000,
-                  1280,
+                  1613,
+                  1525,
                   320,
                   33
                 ],
@@ -107471,7 +107668,7 @@
             "targetControlId": "zone_right",
             "alsoActivatesControl": "flip_right",
             "connectorAnchorPt": [
-              1113.0,
+              1104.0,
               757.5
             ]
           },
@@ -107481,13 +107678,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               22.0,
-              581.76,
+              583.76,
               136.0,
               48.0
             ],
             "drawRectPx": [
               44,
-              1164,
+              1168,
               272,
               96
             ],
@@ -107495,13 +107692,13 @@
               {
                 "rectPt": [
                   41.04,
-                  599.52,
+                  601.52,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
                   82,
-                  1199,
+                  1203,
                   196,
                   38
                 ],
@@ -107525,7 +107722,7 @@
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               90.0,
-              669.5
+              671.5
             ]
           },
           {
@@ -107533,28 +107730,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              900.0,
-              470.48,
+              899.0,
+              461.99,
               196.0,
               48.0
             ],
             "drawRectPx": [
-              1800,
-              941,
+              1798,
+              924,
               392,
               96
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  927.44,
-                  488.24,
+                  926.44,
+                  479.75,
                   141.12,
                   19.2
                 ],
                 "rectPx": [
-                  1855,
-                  976,
+                  1853,
+                  960,
                   282,
                   38
                 ],
@@ -107577,8 +107774,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              998.0,
-              557.0
+              997.0,
+              548.0
             ]
           },
           {
@@ -107586,28 +107783,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              684.38,
-              532.0,
+              685.45,
+              523.0,
               182.0,
               50.0
             ],
             "drawRectPx": [
-              1369,
-              1064,
+              1371,
+              1046,
               364,
               100
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  708.04,
-                  550.5,
+                  709.11,
+                  541.5,
                   134.68,
                   20.0
                 ],
                 "rectPx": [
-                  1416,
-                  1101,
+                  1418,
+                  1083,
                   269,
                   40
                 ],
@@ -107630,8 +107827,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              908.5,
-              557.0
+              909.0,
+              548.0
             ]
           },
           {
@@ -107639,28 +107836,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              672.0,
-              669.76,
+              928.26,
+              647.5,
               136.0,
               48.0
             ],
             "drawRectPx": [
-              1344,
-              1340,
+              1857,
+              1295,
               272,
               96
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  691.04,
-                  687.52,
+                  947.3,
+                  665.26,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
-                  1382,
-                  1375,
+                  1895,
+                  1331,
                   196,
                   38
                 ],
@@ -107683,8 +107880,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              740.0,
-              757.5
+              1104.0,
+              671.5
             ]
           },
           {
@@ -131125,15 +131322,15 @@
             "asset": "export/guide_zone_left.png",
             "drawRectPt": [
               0.0,
-              895.24,
+              897.24,
               191.63,
-              108.76
+              106.76
             ],
             "drawRectPx": [
               0,
-              1790,
+              1794,
               383,
-              218
+              214
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -131159,7 +131356,7 @@
                 "controlId": "nudge_left",
                 "rectPt": [
                   57.26,
-                  826.76,
+                  828.76,
                   65.48,
                   65.48
                 ],
@@ -131179,7 +131376,7 @@
                 "controlId": "nudge_left",
                 "rectPt": [
                   57.26,
-                  826.76,
+                  828.76,
                   65.48,
                   65.48
                 ],
@@ -131200,16 +131397,16 @@
             "kind": "guide_zone",
             "asset": "export/guide_zone_right.png",
             "drawRectPt": [
-              1183.37,
-              870.25,
-              182.63,
-              133.75
+              1174.37,
+              897.24,
+              191.63,
+              106.76
             ],
             "drawRectPx": [
-              2367,
-              1741,
-              365,
-              267
+              2349,
+              1794,
+              383,
+              214
             ],
             "textSlots": [],
             "fitMode": "nine_slice",
@@ -131234,8 +131431,8 @@
               {
                 "controlId": "nudge_right",
                 "rectPt": [
-                  831.26,
-                  914.76,
+                  1243.26,
+                  828.76,
                   65.48,
                   65.48
                 ],
@@ -131254,8 +131451,8 @@
               {
                 "controlId": "nudge_right",
                 "rectPt": [
-                  831.26,
-                  914.76,
+                  1243.26,
+                  828.76,
                   65.48,
                   65.48
                 ],
@@ -131401,28 +131598,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              1144.0,
-              780.25,
+              950.37,
+              904.0,
               216.0,
               84.0
             ],
             "drawRectPx": [
-              2288,
-              1561,
+              1901,
+              1808,
               432,
               168
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  1172.08,
-                  810.91,
+                  978.45,
+                  934.66,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
-                  2344,
-                  1622,
+                  1957,
+                  1869,
                   320,
                   33
                 ],
@@ -131442,14 +131639,14 @@
               },
               {
                 "rectPt": [
-                  1172.08,
-                  828.55,
+                  978.45,
+                  952.3,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
-                  2344,
-                  1657,
+                  1957,
+                  1905,
                   320,
                   33
                 ],
@@ -131471,7 +131668,7 @@
             "targetControlId": "zone_right",
             "alsoActivatesControl": "flip_right",
             "connectorAnchorPt": [
-              1285.0,
+              1276.0,
               947.5
             ]
           },
@@ -131481,13 +131678,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               22.0,
-              771.76,
+              773.76,
               136.0,
               48.0
             ],
             "drawRectPx": [
               44,
-              1544,
+              1548,
               272,
               96
             ],
@@ -131495,13 +131692,13 @@
               {
                 "rectPt": [
                   41.04,
-                  789.52,
+                  791.52,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
                   82,
-                  1579,
+                  1583,
                   196,
                   38
                 ],
@@ -131525,7 +131722,7 @@
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
               90.0,
-              859.5
+              861.5
             ]
           },
           {
@@ -131639,28 +131836,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              796.0,
-              859.76,
+              1100.26,
+              837.5,
               136.0,
               48.0
             ],
             "drawRectPx": [
-              1592,
-              1720,
+              2201,
+              1675,
               272,
               96
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  815.04,
-                  877.52,
+                  1119.3,
+                  855.26,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
-                  1630,
-                  1755,
+                  2239,
+                  1711,
                   196,
                   38
                 ],
@@ -131683,8 +131880,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              864.0,
-              947.5
+              1276.0,
+              861.5
             ]
           },
           {
@@ -155346,28 +155543,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              1046.0,
-              790.0,
+              904.0,
+              858.0,
               216.0,
               84.0
             ],
             "drawRectPx": [
-              1046,
-              790,
+              904,
+              858,
               216,
               84
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  1074.08,
-                  820.66,
+                  932.08,
+                  888.66,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
-                  1074,
-                  821,
+                  932,
+                  889,
                   160,
                   16
                 ],
@@ -155387,14 +155584,14 @@
               },
               {
                 "rectPt": [
-                  1074.08,
-                  838.3,
+                  932.08,
+                  906.3,
                   159.84,
                   16.38
                 ],
                 "rectPx": [
-                  1074,
-                  838,
+                  932,
+                  906,
                   160,
                   16
                 ],
@@ -155584,28 +155781,28 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              902.0,
-              772.0,
+              1060.0,
+              804.0,
               136.0,
               48.0
             ],
             "drawRectPx": [
-              902,
-              772,
+              1060,
+              804,
               136,
               48
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  921.04,
-                  789.76,
+                  1079.04,
+                  821.76,
                   97.92,
                   19.2
                 ],
                 "rectPx": [
-                  921,
-                  790,
+                  1079,
+                  822,
                   98,
                   19
                 ],

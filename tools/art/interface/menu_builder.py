@@ -2068,16 +2068,14 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                           _plaque_1line(gh_x, gh_y, gh_w, 50.0, "arcade_cyan", 14.0, "TOUCH CONTROLS", (255, 240, 155), 0.15)),
         ]
 
-        # Flipper callouts directly adjacent to the lower-left & lower-right flipper zones!
+        # Flipper callouts mirrored cleanly beside lower-left & lower-right flipper zones!
         fc_w = 216.0 if W >= 1100 else 206.0
         fc_h = 84.0 if W >= 1100 else 76.0
         fc_fs = 12.2 if W >= 1100 else 11.4
         fl_px = zl_x + zl_w + 8.0
         fl_py = min(uy1 - fc_h - (16.0 if is_ipad else 6.0), zl_y + (zl_h - fc_h) / 2.0)
-        fr_px = min(ux1 - fc_w - 6.0, zr_x + (zr_w - fc_w) / 2.0)
-        fr_py = min(zr_y - fc_h - 6.0, uy1 - fc_h - 16.0)
-        if fr_py < pa_r[1] + pa_r[3] + 4.0:
-            fr_py = pa_r[1] + pa_r[3] + 4.0
+        fr_px = zr_x - fc_w - 8.0
+        fr_py = fl_py
 
         tg_els.append(_mk_static_el("callout_left_flip", "callout", "export/guide_callout_plaque.png",
                                     fl_px, fl_py, fc_w, fc_h, sc,
@@ -2114,10 +2112,11 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                     _plaque_1line(lc_x, lc_y, lc_w, lc_h, "body_ice", 12.0, "HOLD LAUNCH", (255, 238, 150), 0.13),
                                     extra=_btn_priority_meta("launch", ln_r, ln_outside_flip)))
 
-        nr_x = max(split_r + 22.0, nr_r[0] + nr_r[2] / 2.0 - nc_w / 2.0)
-        nr_y = nr_r[1] - nc_h - 8.0
-        if nr_x + nc_w > fr_px - 6.0 and nr_y < fr_py + fc_h + 6.0 and nr_y + nc_h > fr_py - 6.0:
-            nr_x = max(split_r + 22.0, fr_px - nc_w - 8.0)
+        # Right NUDGE callout anchored 8 pt directly to the LEFT of stacked nudge_right (clear of hudPanel & flipper plaque!)
+        nr_x = max(split_r + 22.0, nr_r[0] - nc_w - 8.0)
+        nr_y = min(fr_py - nc_h - 6.0, nr_r[1] + (nr_r[3] - nc_h) / 2.0)
+        if nr_y < lc_y + lc_h + 6.0 and nr_x < lc_x + lc_w + 6.0:
+            nr_y = max(lc_y + lc_h + 6.0, min(fr_py - nc_h - 6.0, nr_r[1] + (nr_r[3] - nc_h) / 2.0))
         tg_els.append(_mk_static_el("callout_nudge_r", "callout", "export/guide_callout_plaque.png", nr_x, nr_y, nc_w, nc_h, sc,
                                     _plaque_1line(nr_x, nr_y, nc_w, nc_h, "body_ice", 12.5, "NUDGE", (225, 245, 255), 0.14),
                                     extra=_btn_priority_meta("nudge_right", nr_r, nr_outside_flip)))
@@ -3500,7 +3499,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.16"
+    ui_doc["schemaVersion"] = "5.17"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -3541,10 +3540,14 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "summary": "Guarantees 0.0 pt screen-edge clipping (even on 375x812, 430x932, and safeBottom == 0 home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield/touch overlap across every table skin, unlisted phone, and resizable iPad window >= 500x600.",
                 "flipperHeightCapFormula": "fl_w = min(fl_w_pref, fl_tw - 2.0, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
                 "fitSingleRowRule": "If 2*fl_tw + 2*nd_tw + ln_tw + 4*gap > dockWidth, trim gap down to 1.5 pt, then launch down to 48 pt, then nudge down to 44 pt, then flipper touch width evenly to (dockWidth - 2*nd_tw - ln_tw - 4*gap)/2 so the 5-button row NEVER overflows left or right screen edges.",
-                "landscapeMinWidthPt": 800.0,
-                "landscapeSidePanelRule": "Use landscape_side_panel only when usableWidth / usableHeight >= 1.05 AND usableWidth >= 800 pt (smaller 640-799 pt windows use ipad_portrait_docked with its generous 56-64 pt top score bar so no readout shrinks below 10.5 pt). On landscape_side_panel draw the vertical matte control pod (`tableSkins.<tableId>.hudSideDeck` via `hudDeck`) behind left-wing flip_left + nudge_left, cap hudPanel height strictly above right-side flipper/nudge controls, enforce >= 11.5 pt modeLine & >= 10.5 pt missionLine floors, fit launch/pause diameters inside the lower matte bay (<= panelH*0.112 / 0.100), and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
+                "landscapeMinWidthPt": 900.0,
+                "landscapeMinHeightPt": 620.0,
+                "compactLandscapeMinWidthPt": 600.0,
+                "compactLandscapeMinAspect": 0.90,
+                "landscapeSidePanelRule": "Use landscape_side_panel when usableWidth / usableHeight >= 1.05 AND usableWidth >= 900 pt AND usableHeight >= 620 pt (sideways iPads, opened Duo Inner, wide tall iPad windows). Stack BOTH nudge_left above flip_left AND nudge_right above flip_right at identical thumb-reachable distance (~85-93 pt center-to-center, >= 54.5 pt edge clearance) backed by matching vertical matte pods (`hudDeck` left and `hudDeckRight` right, both `tableSkins.<tableId>.hudSideDeck` stretched cleanly via `fitMode: stretch_safe_side_pod`). Cap hudPanel strictly above hudDeckRight, enforce >= 11.5 pt modeLine & >= 10.5 pt missionLine floors, fit launch/pause inside the lower matte bay, and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt.",
+                "compactLandscapeStripRule": "Use compact_landscape_strip when usableWidth >= 600 pt AND usableWidth / usableHeight >= 0.90 and not landscape_side_panel (e.g. 640x600, 720x700, 780x700, 800x600, 1024x600 iPad windows). Draw the 46-56 pt top LED score bar (`hudStrip`, score 17-23 pt, ball 11-13.5 pt) + full-height playfield with ZERO bottom dock stealing vertical space + matching vertical matte side pods (`hudDeck` left holding flip_left + nudge_left; `hudDeckRight` right holding launch + nudge_right + flip_right, with identical L/R flipper-to-nudge spacing).",
                 "ipad_portrait_docked": {
-                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (or compact iPad window with usableWidth < 800 pt)",
+                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 0.90 (or narrow iPad window with usableWidth < 600 pt)",
                     "scoreBarSizePt": {
                         "usableWidthGe960": {"widthPt": 760.0, "heightPt": 72.0},
                         "usableWidthGe700": {"widthPt": "min(usableWidth - 32.0, 680.0)", "heightPt": 64.0},
@@ -3576,17 +3579,33 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 },
             }
             ui_doc["responsiveRules"]["hudDeckPlacementRule"] = {
-                "assetKey": "tableSkins.<tableId>.hudDeck (upright modes) / tableSkins.<tableId>.hudSideDeck (landscape_side_panel, also written directly as layout.hudDeck.asset)",
-                "appliesToModes": ["portrait_docked", "portrait_compact_docked", "ipad_portrait_docked", "landscape_side_panel"],
-                "drawOrder": "Directly behind gameplay buttons (5 single-row bottom controls on upright modes; left-wing flip_left + nudge_left stack on landscape_side_panel), strictly enclosing button artwork and ZERO overlap with playfieldRectPt.",
-                "fitMode": "stretch_safe_flat_tray (upright) / nine_slice (landscape_side_panel)",
+                "assetKey": "tableSkins.<tableId>.hudDeck (upright modes) / tableSkins.<tableId>.hudSideDeck (landscape_side_panel & compact_landscape_strip, also written directly as layout.hudDeck.asset and layout.hudDeckRight.asset)",
+                "appliesToModes": ["portrait_docked", "portrait_compact_docked", "ipad_portrait_docked", "compact_landscape_strip", "landscape_side_panel"],
+                "drawOrder": "Directly behind gameplay buttons (5 single-row bottom controls via hudDeck on upright modes; mirrored left hudDeck + right hudDeckRight vertical pods on landscape_side_panel & compact_landscape_strip), strictly enclosing button artwork and ZERO overlap with playfieldRectPt or hudPanel.",
+                "fitMode": "stretch_safe_flat_tray (upright hudDeck) / stretch_safe_side_pod (sideways hudDeck & hudDeckRight — draw full image stretched cleanly to rectPx, matching previews 1:1)",
                 "nineSliceInsetsPx": [64, 36, 64, 36],
+                "sidePodSourceSizesPx": {
+                    "abyss_carnival": [904, 1230],
+                    "molten_sugar_kingdom": [904, 1231],
+                    "neon_monster_jam": [904, 1223],
+                },
                 "landscape_side_panel": {
-                    "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 800 pt (e.g. opened Duo Inner, iPad landscape, wide resizable iPad windows)",
+                    "appliesWhen": "usableWidth / usableHeight >= 1.05 and usableWidth >= 900 pt and usableHeight >= 620 pt (opened Duo Inner, iPad landscape, wide tall iPad windows)",
                     "assetKey": "tableSkins.<tableId>.hudSideDeck",
-                    "nineSliceInsetsPx": [64, 64, 64, 64],
-                    "widthRule": "min(leftWingWidth - 8 pt, flipWidth + 24 pt) centered on left flipper/nudge column inside [usableLeft + 4 pt, playfieldLeft - 4 pt]",
-                    "verticalRule": "Spans [max(usableTop + 4 pt, nudgeTop - 12 pt), min(usableBottom - 4 pt, flipBottom + 14 pt)] strictly behind left-wing flip_left + nudge_left",
+                    "fitMode": "stretch_safe_side_pod",
+                    "leftPodField": "hudDeck (behind flip_left + nudge_left)",
+                    "rightPodField": "hudDeckRight (mirror-matched behind flip_right + nudge_right, strictly below hudPanel)",
+                    "widthRule": "min(leftWingWidth - 8 pt, rightAvailWidth - 8 pt, flipWidth + 24 pt) centered on left & right flipper/nudge stacks with identical vertical span",
+                    "verticalRule": "Spans [max(usableTop + 4 pt, nudgeTop - 12 pt), min(usableBottom - 4 pt, flipBottom + 14 pt)] strictly behind both left and right flipper+nudge stacks",
+                },
+                "compact_landscape_strip": {
+                    "appliesWhen": "usableWidth >= 600 pt and usableWidth / usableHeight >= 0.90 when not landscape_side_panel (e.g. 640x600, 720x700, 780x700, 800x600, 1024x600 iPad windows)",
+                    "assetKey": "tableSkins.<tableId>.hudSideDeck",
+                    "fitMode": "stretch_safe_side_pod",
+                    "leftPodField": "hudDeck (behind flip_left + nudge_left)",
+                    "rightPodField": "hudDeckRight (behind launch + nudge_right + flip_right, strictly below hudStrip)",
+                    "widthRule": "min(wingWidth - 8 pt, flipWidth + 24 pt) anchored symmetrically near left and right edges inside [usableLeft + 4 pt, playfieldLeft - 4 pt] and [playfieldRight + 4 pt, usableRight - 4 pt]",
+                    "verticalRule": "Left pod spans [nudgeTop - 10 pt, flipBottom + 12 pt]; right pod spans [launchTop - 10 pt, flipBottom + 12 pt], both strictly below hudStrip",
                 },
                 "portrait_docked": {
                     "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight >= 720 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
@@ -4897,7 +4916,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.16 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
+    print(f"Validated & wrote ui.json v5.17 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!
