@@ -732,6 +732,7 @@ void PackShell::releaseControls() noexcept {
     game_->abandonPlunger();
     latched_.plunger = false;
   }
+  activationDraw_ = 0;
   touches_.clear();
   keys_ = {};
   latched_ = {};
@@ -1036,7 +1037,15 @@ void PackShell::activate(int index) {
   } else if (index == 0) {
     pause(true);
   } else if (index == 1) {
-    latched_.plunger = true;
+    // VoiceOver's double tap cannot be held, so it draws for itself: far
+    // enough for three quarters of full speed, which leaves the lane.
+    const pack::TableSpec& table = game_->spec();
+    const float range = table.plungerMaxSpeed - table.plungerMinSpeed;
+    const float pull =
+        range > 0.0F ? (0.75F * table.plungerMaxSpeed - table.plungerMinSpeed) / range : 1.0F;
+    activationDraw_ =
+        std::max(1, static_cast<int>(std::ceil(static_cast<double>(std::clamp(pull, 0.0F, 1.0F)) /
+                                             pack::PackGame::kStepSeconds)));
   } else if (index == 2) {
     (skin_ ? latched_.nudgeLeft : latched_.nudgeUp) = true;
   } else if (index == 3) {
@@ -1210,7 +1219,7 @@ InputState PackShell::input() const noexcept {
   // A press shorter than a frame still reaches one step.
   in.leftFlipper = in.leftFlipper || latched_.leftFlipper;
   in.rightFlipper = in.rightFlipper || latched_.rightFlipper;
-  in.plunger = in.plunger || latched_.plunger;
+  in.plunger = in.plunger || latched_.plunger || activationDraw_ > 0;
   in.nudgeLeft = in.nudgeLeft || latched_.nudgeLeft;
   in.nudgeRight = in.nudgeRight || latched_.nudgeRight;
   in.nudgeUp = in.nudgeUp || latched_.nudgeUp;
@@ -1321,6 +1330,9 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     }
     game_->step(screen_ == Screen::Playing ? input() : InputState{});
     latched_ = {};
+    if (activationDraw_ > 0 && screen_ == Screen::Playing) {
+      --activationDraw_;
+    }
     shows_.setBest(std::max(scores_.best(), game_->score()));
     shows_.observe(*game_);
     if (!game_->ballAwaitingLaunch() || game_->plungerPull() > 0.0F) {

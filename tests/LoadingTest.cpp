@@ -428,6 +428,41 @@ void testUnreadableSave(const Screen& on) {
   fs::remove_all(data);
 }
 
+// VoiceOver's double tap on Launch is one call with nothing held, and it has
+// to put the ball into play.
+void testActivatedLaunch(const Screen& on, const std::string& table) {
+  const auto s = shell(on);
+  s->openPicker();
+  frame(*s);
+  for (int i = 0; i < 4 && s->selected() != table; ++i) {
+    turnToAbyss(*s);  // One table on.
+    for (int f = 0; f < 60; ++f) {
+      frame(*s);
+    }
+  }
+  CHECK(s->selected() == table);
+  press(*s, "PLAY ");
+  (void)settle(*s);
+  for (int i = 0; i < 120; ++i) {
+    frame(*s);
+  }
+  CHECK(s->game() != nullptr && s->game()->ballAwaitingLaunch());
+  if (s->game() == nullptr) {
+    return;
+  }
+  press(*s, "Launch");
+  float highest = 1.0e9F;
+  for (int i = 0; i < 180; ++i) {
+    frame(*s);
+    for (const auto& ball : s->game()->balls()) {
+      highest = std::min(highest, ball.position.y);
+    }
+  }
+  CHECK(!s->input().plunger);
+  CHECK(!s->game()->ballAwaitingLaunch());
+  CHECK(highest < 300.0F);
+}
+
 // A table game played to its end counts for the store review, and the main
 // page afterwards is where it may be asked for.
 // Every switch and button of the settings and of the pause menu leaves the
@@ -1020,6 +1055,7 @@ int main() {
   testInitials(on);
   testPressesAcrossTransitions(on);
     for (const char* table : {"abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"}) {
+      testActivatedLaunch(on, table);
       testEverySettingAndPauseButton(on, pinball::screen::Idiom::Desktop, table);
       testEverySettingAndPauseButton(on, pinball::screen::Idiom::Touch, table);
     }
