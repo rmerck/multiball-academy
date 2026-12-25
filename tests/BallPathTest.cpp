@@ -379,6 +379,32 @@ void plungerCheck() {
   CHECK(plainAt >= 0 && waysAt > plainAt);
   CHECK(near(speedPlain, speedWays));
   CHECK(lowest < -1.0F && ways.plungerDraw() == 0.0F);
+  // A ball the game serves itself is struck too, and leaves.
+  const std::string self = changed({{R"("elements": [)",
+      R"("ballPath": {"plunger": {"ballRestCenter": [570,1297], "maxFollowUnits": 50,
+        "releaseStrike": {"durationSec": 0.04}},
+        "ballServe": {"autoLaunchSequence": {"serveDurationSec": 0.14,
+          "autoPullDurationSec": 0.1, "autoPullFrac": 0.78}}}, "elements": [)"}});
+  // The fixture has no ball save of its own.
+  std::string keeps = self;
+  keeps.insert(keeps.find(R"("balls": 2,)"), R"("ballSaveSeconds": 20, )");
+  pack::PackGame saved(load(keeps));
+  run(saved, 120);
+  run(saved, 30, true);
+  run(saved, 60);
+  saved.placeBall(0, {280, 1345}, {0, 600});  // The first ball is lost.
+  run(saved, 240);
+  run(saved, 30, true);
+  run(saved, 60);
+  saved.placeBall(0, {280, 1345}, {0, 600});  // The second is saved.
+  bool drew = false;
+  bool left = false;
+  for (int i = 0; i < 400; ++i) {
+    saved.step({});
+    drew = drew || saved.plungerDraw() > 30.0F;
+    left = left || (drew && saved.ballAt(0) && saved.ballAt(0)->position.y < 1100.0F);
+  }
+  CHECK(drew && left);
   // A tap is drawn out before it is struck, and still launches.
   pack::PackGame tap(load(json));
   run(tap, 120);
@@ -447,9 +473,32 @@ void saveCheck() {
   CHECK(near(now.ballAt(0)->shown.x, 570.0F) && now.ballAt(0)->alpha == 1.0F);
 }
 
+// A hand-over into a hole is over when the hole lets the ball go.
+void intoCheck() {
+  const std::string rail = withRail(R"("into": "saucer",
+    "endTransition": {"durationSec": 0.1, "zCurve": [{"t": 0, "z": 0}, {"t": 1, "z": -0.4}],
+      "alphaCurve": [{"t": 0, "alpha": 1}, {"t": 1, "alpha": 0}]})");
+  std::string json = changed({{R"({"type": "drain")", rail}});
+  const std::string_view join = R"("join": "wire", "joinAt": 200,)";
+  if (const auto at = json.find(join); at != std::string::npos) {
+    json.erase(at, join.size());
+  }
+  pack::PackGame game(load(json));
+  game.placeBall(0, {200, 900}, {0, -900});
+  bool faded = false;
+  for (int i = 0; i < 600 && !(faded && game.ballAt(0)->position.x > 400.0F); ++i) {
+    game.step({});
+    faded = faded || game.ballAt(0)->alpha == 0.0F;
+  }
+  CHECK(faded);
+  game.step({});
+  CHECK(game.ballAt(0)->alpha == 1.0F && game.ballAt(0)->z == 0.0F);
+}
+
 }  // namespace
 
 void testBallPath() {
+  intoCheck();
   serveCheck();
   holeCheck();
   drainCheck();

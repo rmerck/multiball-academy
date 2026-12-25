@@ -1046,8 +1046,14 @@ void PackGame::driveStrike() {
       burst(*p.impactFx, p.restCenter);
     }
     if (strike_.autoBall) {
+      // Whatever it has done meanwhile, so long as it is still in reach.
+      const float reach = metres(spec_.ballRadius * 2.0F + spec_.plungerTravel);
       for (Slot& ball : slots_) {
-        if (onPlunger(ball)) {
+        const b2Vec2 at = b2ToVec2(b2Body_GetPosition(ball.body));
+        const float dx = at.x - metres(spec_.ballStart.x);
+        const float dy = at.y - metres(spec_.ballStart.y);
+        if (ball.active && !blocked(ball) && ball.hole < 0 && ball.rail < 0 && ball.level == 0 &&
+            dx * dx + dy * dy < reach * reach) {
           b2Body_SetLinearVelocity(ball.body, {spec_.launchDirection.x * strike_.speed,
                                                spec_.launchDirection.y * strike_.speed});
         }

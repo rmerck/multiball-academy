@@ -296,12 +296,13 @@ void PackGame::holdEvents(Slot& ball, std::uint32_t done) {
 void PackGame::released(Slot& ball, std::size_t hole, bool arrival) {
   const Element& e = spec_.elements[hole];
   parts_[hole].lastOut = steps_;
+  const HoleHandling& h = e.handling;
+  ball.over = Over::None;  // What led it in is over.
   // To another hole by the subway?
-  ball.subway = std::ranges::any_of(spec_.elements, [&e](const Element& other) {
+  ball.subway = h.present && std::ranges::any_of(spec_.elements, [&e](const Element& other) {
     return &other != &e && other.kind == Element::Kind::Hole && other.center.x == e.exit.x &&
            other.center.y == e.exit.y;
   });
-  const HoleHandling& h = e.handling;
   const Handover& eject = arrival ? h.arrivalEject : h.eject;
   if (!ball.subway && h.present && madeAfter(eject, e)) {
     const float speed = std::sqrt(e.exitVelocity.x * e.exitVelocity.x +
