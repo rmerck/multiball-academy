@@ -470,18 +470,18 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
         "pf_ar": 640.0 / 960.0,
         "hudKeyPlate": None,
         "stripBaysNorm": {
-            "score": [0.075, 0.340, 0.505, 0.480],
-            "status": [0.618, 0.340, 0.230, 0.480],
-            "pauseCenter": [0.905, 0.585],
-            "pauseDiamHNorm": 0.64,
+            "score": [0.0680, 0.3900, 0.5026, 0.4160],
+            "status": [0.6250, 0.3900, 0.2390, 0.4160],
+            "pauseCenter": [0.9240, 0.5984],
+            "pauseDiamHNorm": 0.68,
         },
         "stripTextsNorm": {
             "scoreValue": {
-                "font": "score_gold", "centerNorm": [0.328, 0.585], "heightNorm": 0.42, "maxWidthNorm": 0.46,
+                "font": "score_gold", "centerNorm": [0.3193, 0.5980], "heightNorm": 0.34, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [255, 232, 128], "glowRgba": [255, 200, 50, 120], "sampleText": "48,925,400",
             },
             "ballStatus": {
-                "font": "arcade_cyan", "centerNorm": [0.733, 0.585], "heightNorm": 0.25, "maxWidthNorm": 0.21,
+                "font": "arcade_cyan", "centerNorm": [0.7445, 0.5965], "heightNorm": 0.24, "maxWidthNorm": 0.195,
                 "align": "center", "colorRgb": [255, 130, 230], "glowRgba": [255, 30, 175, 110], "sampleText": "BALL 2 3X",
             },
         },
@@ -542,8 +542,8 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
         "stripBaysNorm": {
             "score": [0.074, 0.240, 0.480, 0.520],
             "status": [0.622, 0.240, 0.204, 0.520],
-            "pauseCenter": [0.905, 0.500],
-            "pauseDiamHNorm": 0.64,
+            "pauseCenter": [0.9125, 0.4959],
+            "pauseDiamHNorm": 0.72,
         },
         "stripTextsNorm": {
             "scoreValue": {
@@ -607,8 +607,8 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
         "stripBaysNorm": {
             "score": [0.095, 0.240, 0.470, 0.520],
             "status": [0.646, 0.240, 0.192, 0.520],
-            "pauseCenter": [0.903, 0.500],
-            "pauseDiamHNorm": 0.60,
+            "pauseCenter": [0.9120, 0.5000],
+            "pauseDiamHNorm": 0.64,
         },
         "stripTextsNorm": {
             "scoreValue": {
@@ -720,12 +720,12 @@ def compose_slim_strip(assets: dict, fonts: dict, width: int, height: int, score
         pa_d = max(18, int(round(height * strip_spec.get("pauseDiamHNorm", 0.64))))
         paste_centered(canvas, assets["ctrl_pause_normal"].resize((pa_d, pa_d), Image.Resampling.LANCZOS), pcx - sx0, pcy - sy0)
         return canvas
-    sc_im = render_glyph_string(fonts, "score_gold", score_str, int(round(height * 0.42)), max_w=int(round(width * 0.46)), glow_rgba=(255, 200, 50, 120))
-    paste_centered(canvas, sc_im, width * 0.328, height * 0.585)
-    st_im = render_glyph_string(fonts, "arcade_cyan", ball_str, int(round(height * 0.25)), max_w=int(round(width * 0.21)), tint_rgb=(255, 130, 230), glow_rgba=(255, 30, 175, 110))
-    paste_centered(canvas, st_im, width * 0.733, height * 0.585)
-    pa_d = max(18, int(round(height * 0.64)))
-    paste_centered(canvas, assets["ctrl_pause_normal"].resize((pa_d, pa_d), Image.Resampling.LANCZOS), width * 0.905, height * 0.585)
+    sc_im = render_glyph_string(fonts, "score_gold", score_str, int(round(height * 0.34)), max_w=int(round(width * 0.46)), glow_rgba=(255, 200, 50, 120))
+    paste_centered(canvas, sc_im, width * 0.3193, height * 0.5980)
+    st_im = render_glyph_string(fonts, "arcade_cyan", ball_str, int(round(height * 0.24)), max_w=int(round(width * 0.195)), tint_rgb=(255, 130, 230), glow_rgba=(255, 30, 175, 110))
+    paste_centered(canvas, st_im, width * 0.7445, height * 0.5965)
+    pa_d = max(18, int(round(height * 0.68)))
+    paste_centered(canvas, assets["ctrl_pause_normal"].resize((pa_d, pa_d), Image.Resampling.LANCZOS), width * 0.9240, height * 0.5984)
     return canvas
 
 
@@ -1178,7 +1178,7 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     strip_y_pt = uy0_pt
 
     sb_n = skin_spec["stripBaysNorm"]
-    pa_d_pt = min(42.0, max(36.0, strip_h_pt * 0.78))
+    pa_d_pt = round(strip_h_pt * sb_n.get("pauseDiamHNorm", 0.68), 2)
     pa_cx_pt = strip_x_pt + strip_w_pt * sb_n["pauseCenter"][0]
     pa_cy_pt = strip_y_pt + strip_h_pt * sb_n["pauseCenter"][1]
 
@@ -1612,7 +1612,7 @@ def build_all_screens_and_ui_json(masters_root: Path, assets: dict, fonts: dict)
             "minTouchTargetPt": 44.0,
             "simultaneousFlippersRequired": True,
             "ipadCornerKeepoutPt": {"bottomLeft": [32, 32], "bottomRight": [32, 32], "rule": "No control touchRectPt may intersect either 32x32 pt bottom window corner on iPadOS."},
-            "hudStripBaysNorm": {"score": [0.075, 0.34, 0.505, 0.48], "status": [0.618, 0.34, 0.230, 0.48], "pauseCenter": [0.905, 0.585]},
+            "hudStripBaysNorm": {"score": [0.0680, 0.3900, 0.5026, 0.4160], "status": [0.6250, 0.3900, 0.2390, 0.4160], "pauseCenter": [0.9240, 0.5984], "pauseDiamHNorm": 0.68},
             "hudPanelBaysNorm": {"score": [0.245, 0.172, 0.510, 0.124], "status": [0.245, 0.380, 0.510, 0.074], "mode": [0.245, 0.529, 0.510, 0.077], "mission": [0.245, 0.638, 0.510, 0.089]},
         },
         "sharedLayers": {

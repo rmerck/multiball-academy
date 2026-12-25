@@ -3456,7 +3456,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.13"
+    ui_doc["schemaVersion"] = "5.14"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -3535,9 +3535,10 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 },
             }
             ui_doc["responsiveRules"]["hudStripBaysNorm"] = {
-                "score": [0.072, 0.24, 0.515, 0.60],
-                "status": [0.614, 0.24, 0.236, 0.60],
-                "pauseCenter": [0.905, 0.585],
+                "score": [0.0680, 0.3900, 0.5026, 0.4160],
+                "status": [0.6250, 0.3900, 0.2390, 0.4160],
+                "pauseCenter": [0.9240, 0.5984],
+                "pauseDiamHNorm": 0.68,
             }
 
     # Update sharedLayers buttons + portrait backdrop + shared active-play BUMP center control + explicit 9-slice units/scaling!
@@ -4810,7 +4811,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.13 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
+    print(f"Validated & wrote ui.json v5.14 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!

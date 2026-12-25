@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.13",
+  "schemaVersion": "5.14",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -27,21 +27,22 @@
     },
     "hudStripBaysNorm": {
       "score": [
-        0.072,
-        0.24,
-        0.515,
-        0.6
+        0.068,
+        0.39,
+        0.5026,
+        0.416
       ],
       "status": [
-        0.614,
-        0.24,
-        0.236,
-        0.6
+        0.625,
+        0.39,
+        0.239,
+        0.416
       ],
       "pauseCenter": [
-        0.905,
-        0.585
-      ]
+        0.924,
+        0.5984
+      ],
+      "pauseDiamHNorm": 0.68
     },
     "hudPanelBaysNorm": {
       "score": [
@@ -374,31 +375,31 @@
       },
       "stripBaysNorm": {
         "score": [
-          0.075,
-          0.34,
-          0.505,
-          0.48
+          0.068,
+          0.39,
+          0.5026,
+          0.416
         ],
         "status": [
-          0.618,
-          0.34,
-          0.23,
-          0.48
+          0.625,
+          0.39,
+          0.239,
+          0.416
         ],
         "pauseCenter": [
-          0.905,
-          0.585
+          0.924,
+          0.5984
         ],
-        "pauseDiamHNorm": 0.64
+        "pauseDiamHNorm": 0.68
       },
       "stripTextsNorm": {
         "scoreValue": {
           "font": "score_gold",
           "centerNorm": [
-            0.328,
-            0.585
+            0.3193,
+            0.598
           ],
-          "heightNorm": 0.42,
+          "heightNorm": 0.34,
           "maxWidthNorm": 0.46,
           "align": "center",
           "colorRgb": [
@@ -417,11 +418,11 @@
         "ballStatus": {
           "font": "arcade_cyan",
           "centerNorm": [
-            0.733,
-            0.585
+            0.7445,
+            0.5965
           ],
-          "heightNorm": 0.25,
-          "maxWidthNorm": 0.21,
+          "heightNorm": 0.24,
+          "maxWidthNorm": 0.195,
           "align": "center",
           "colorRgb": [
             255,
@@ -923,10 +924,10 @@
           0.52
         ],
         "pauseCenter": [
-          0.905,
-          0.5
+          0.9125,
+          0.4959
         ],
-        "pauseDiamHNorm": 0.64
+        "pauseDiamHNorm": 0.72
       },
       "stripTextsNorm": {
         "scoreValue": {
@@ -1217,14 +1218,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              679,
+              684,
               86
             ],
             "pauseCenterPt": [
-              339.38,
-              43.0
+              342.19,
+              42.81
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -1335,21 +1336,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                679,
+                684,
                 86
               ],
               "artSizePx": [
-                72,
-                72
+                66,
+                66
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                33.12,
+                33.12
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                316.38,
-                21.0,
+                319.19,
+                20.81,
                 46.0,
                 44.0
               ]
@@ -1529,14 +1530,14 @@
               27.8
             ],
             "pauseCenterPx": [
-              1067,
+              1076,
               257
             ],
             "pauseCenterPt": [
-              355.67,
-              85.73
+              358.61,
+              85.52
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -1647,21 +1648,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1067,
+                1076,
                 257
               ],
               "artSizePx": [
-                125,
-                125
+                116,
+                116
               ],
               "artSizePt": [
-                41.71,
-                41.71
+                38.5,
+                38.5
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                332.67,
-                63.73,
+                335.61,
+                63.52,
                 46.0,
                 44.0
               ]
@@ -1841,14 +1842,14 @@
               28.44
             ],
             "pauseCenterPx": [
-              1091,
-              268
+              1100,
+              267
             ],
             "pauseCenterPt": [
-              363.81,
-              89.35
+              366.82,
+              89.12
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -1959,21 +1960,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1091,
-                268
+                1100,
+                267
               ],
               "artSizePx": [
-                126,
-                126
+                118,
+                118
               ],
               "artSizePt": [
-                42.0,
-                42.0
+                39.38,
+                39.38
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                340.81,
-                67.35,
+                343.82,
+                67.12,
                 46.0,
                 44.0
               ]
@@ -2153,14 +2154,14 @@
               31.13
             ],
             "pauseCenterPx": [
-              1195,
-              276
+              1204,
+              275
             ],
             "pauseCenterPt": [
-              398.2,
-              91.93
+              401.5,
+              91.69
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -2271,21 +2272,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1195,
-                276
+                1204,
+                275
               ],
               "artSizePx": [
-                126,
-                126
+                129,
+                129
               ],
               "artSizePt": [
-                42.0,
-                42.0
+                43.1,
+                43.1
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                375.2,
-                69.93,
+                378.5,
+                69.69,
                 46.0,
                 44.0
               ]
@@ -2465,14 +2466,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              1037,
-              69
+              1046,
+              68
             ],
             "pauseCenterPt": [
-              345.71,
-              23.0
+              348.57,
+              22.81
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -2583,21 +2584,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1037,
-                69
+                1046,
+                68
               ],
               "artSizePx": [
-                108,
-                108
+                99,
+                99
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                33.12,
+                33.12
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                322.71,
-                1.0,
+                325.57,
+                0.81,
                 46.0,
                 44.0
               ]
@@ -3215,14 +3216,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              1304,
+              1312,
               94
             ],
             "pauseCenterPt": [
-              651.9,
-              47.0
+              656.25,
+              46.81
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -3333,21 +3334,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1304,
+                1312,
                 94
               ],
               "artSizePx": [
-                72,
-                72
+                66,
+                66
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                33.12,
+                33.12
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                628.9,
-                25.0,
+                633.25,
+                24.81,
                 46.0,
                 44.0
               ]
@@ -3965,14 +3966,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              1494,
+              1502,
               94
             ],
             "pauseCenterPt": [
-              746.9,
-              47.0
+              751.25,
+              46.81
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -4083,21 +4084,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1494,
+                1502,
                 94
               ],
               "artSizePx": [
-                72,
-                72
+                66,
+                66
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                33.12,
+                33.12
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                723.9,
-                25.0,
+                728.25,
+                24.81,
                 46.0,
                 44.0
               ]
@@ -4715,14 +4716,14 @@
               31.2
             ],
             "pauseCenterPx": [
-              918,
+              925,
               108
             ],
             "pauseCenterPt": [
-              458.84,
-              54.0
+              462.64,
+              53.75
             ],
-            "pauseDiamHNorm": 0.64,
+            "pauseDiamHNorm": 0.72,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -4833,21 +4834,21 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                918,
+                925,
                 108
               ],
               "artSizePx": [
-                84,
-                84
+                86,
+                86
               ],
               "artSizePt": [
-                42.0,
-                42.0
+                43.2,
+                43.2
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                435.84,
-                32.0,
+                439.64,
+                31.75,
                 46.0,
                 44.0
               ]
@@ -5521,10 +5522,10 @@
           0.52
         ],
         "pauseCenter": [
-          0.903,
+          0.912,
           0.5
         ],
-        "pauseDiamHNorm": 0.6
+        "pauseDiamHNorm": 0.64
       },
       "stripTextsNorm": {
         "scoreValue": {
@@ -5815,14 +5816,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              677,
+              684,
               86
             ],
             "pauseCenterPt": [
-              338.62,
+              342.0,
               43.0
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -5933,20 +5934,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                677,
+                684,
                 86
               ],
               "artSizePx": [
-                72,
-                72
+                59,
+                59
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                29.44,
+                29.44
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                315.62,
+                319.0,
                 21.0,
                 46.0,
                 44.0
@@ -6127,14 +6128,14 @@
               27.8
             ],
             "pauseCenterPx": [
-              1065,
+              1075,
               257
             ],
             "pauseCenterPt": [
-              354.88,
+              358.42,
               85.73
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -6245,20 +6246,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1065,
+                1075,
                 257
               ],
               "artSizePx": [
-                125,
-                125
+                103,
+                103
               ],
               "artSizePt": [
-                41.71,
-                41.71
+                34.22,
+                34.22
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                331.88,
+                335.42,
                 63.73,
                 46.0,
                 44.0
@@ -6439,14 +6440,14 @@
               28.44
             ],
             "pauseCenterPx": [
-              1089,
+              1100,
               268
             ],
             "pauseCenterPt": [
-              363.01,
+              366.62,
               89.35
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -6557,20 +6558,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1089,
+                1100,
                 268
               ],
               "artSizePx": [
-                126,
-                126
+                105,
+                105
               ],
               "artSizePt": [
-                42.0,
-                42.0
+                35.0,
+                35.0
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                340.01,
+                343.62,
                 67.35,
                 46.0,
                 44.0
@@ -6751,14 +6752,14 @@
               31.13
             ],
             "pauseCenterPx": [
-              1192,
+              1204,
               276
             ],
             "pauseCenterPt": [
-              397.32,
+              401.28,
               91.93
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -6869,20 +6870,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1192,
+                1204,
                 276
               ],
               "artSizePx": [
-                126,
-                126
+                115,
+                115
               ],
               "artSizePt": [
-                42.0,
-                42.0
+                38.31,
+                38.31
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                374.32,
+                378.28,
                 69.93,
                 46.0,
                 44.0
@@ -7063,14 +7064,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              1035,
+              1045,
               69
             ],
             "pauseCenterPt": [
-              344.95,
+              348.38,
               23.0
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -7181,20 +7182,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1035,
+                1045,
                 69
               ],
               "artSizePx": [
-                108,
-                108
+                88,
+                88
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                29.44,
+                29.44
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                321.95,
+                325.38,
                 1.0,
                 46.0,
                 44.0
@@ -7845,14 +7846,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              1301,
+              1312,
               94
             ],
             "pauseCenterPt": [
-              650.74,
+              655.96,
               47.0
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -7963,20 +7964,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1301,
+                1312,
                 94
               ],
               "artSizePx": [
-                72,
-                72
+                59,
+                59
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                29.44,
+                29.44
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                627.74,
+                632.96,
                 25.0,
                 46.0,
                 44.0
@@ -8627,14 +8628,14 @@
               23.92
             ],
             "pauseCenterPx": [
-              1491,
+              1502,
               94
             ],
             "pauseCenterPt": [
-              745.74,
+              750.96,
               47.0
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -8745,20 +8746,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                1491,
+                1502,
                 94
               ],
               "artSizePx": [
-                72,
-                72
+                59,
+                59
               ],
               "artSizePt": [
-                36.0,
-                36.0
+                29.44,
+                29.44
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                722.74,
+                727.96,
                 25.0,
                 46.0,
                 44.0
@@ -9409,14 +9410,14 @@
               31.2
             ],
             "pauseCenterPx": [
-              916,
+              925,
               108
             ],
             "pauseCenterPt": [
-              457.82,
+              462.38,
               54.0
             ],
-            "pauseDiamHNorm": 0.6,
+            "pauseDiamHNorm": 0.64,
             "texts": {
               "scoreValue": {
                 "font": "score_gold",
@@ -9527,20 +9528,20 @@
           "controls": {
             "pause": {
               "artCenterPx": [
-                916,
+                925,
                 108
               ],
               "artSizePx": [
-                84,
-                84
+                77,
+                77
               ],
               "artSizePt": [
-                42.0,
-                42.0
+                38.4,
+                38.4
               ],
               "angleDeg": 0.0,
               "touchRectPt": [
-                434.82,
+                439.38,
                 32.0,
                 46.0,
                 44.0
@@ -10244,63 +10245,63 @@
           46.0
         ],
         "scoreBayPx": [
-          56,
-          71,
-          379,
-          44
+          51,
+          76,
+          377,
+          38
         ],
         "scoreBayPt": [
-          28.12,
-          35.64,
-          189.38,
-          22.08
+          25.5,
+          37.94,
+          188.48,
+          19.14
         ],
         "statusBayPx": [
-          464,
-          71,
-          172,
-          44
+          469,
+          76,
+          179,
+          38
         ],
         "statusBayPt": [
-          231.75,
-          35.64,
-          86.25,
-          22.08
+          234.38,
+          37.94,
+          89.62,
+          19.14
         ],
         "pauseCenterPx": [
-          679,
-          94
+          693,
+          95
         ],
         "pauseCenterPt": [
-          339.38,
-          46.91
+          346.5,
+          47.53
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              246,
-              94
+              239,
+              95
             ],
             "centerPt": [
-              123.0,
-              46.91
+              119.74,
+              47.51
             ],
             "rectPx": [
-              74,
-              74,
+              67,
+              79,
               345,
-              39
+              31
             ],
             "rectPt": [
-              36.75,
-              37.25,
+              33.49,
+              39.69,
               172.5,
-              19.32
+              15.64
             ],
-            "fontSizePx": 39,
-            "fontSizePt": 19.32,
+            "fontSizePx": 31,
+            "fontSizePt": 15.64,
             "maxWidthPx": 345,
             "maxWidthPt": 172.5,
             "align": "center",
@@ -10321,29 +10322,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              550,
-              94
+              558,
+              95
             ],
             "centerPt": [
-              274.88,
-              46.91
+              279.19,
+              47.44
             ],
             "rectPx": [
-              471,
-              82,
-              158,
-              23
+              485,
+              84,
+              146,
+              22
             ],
             "rectPt": [
-              235.5,
-              41.16,
-              78.75,
-              11.5
+              242.62,
+              41.92,
+              73.12,
+              11.04
             ],
-            "fontSizePx": 23,
-            "fontSizePt": 11.5,
-            "maxWidthPx": 158,
-            "maxWidthPt": 78.75,
+            "fontSizePx": 22,
+            "fontSizePt": 11.04,
+            "maxWidthPx": 146,
+            "maxWidthPt": 73.12,
             "align": "center",
             "colorRgb": [
               255,
@@ -10386,20 +10387,20 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            679,
-            94
+            693,
+            95
           ],
           "artSizePx": [
-            72,
-            72
+            63,
+            63
           ],
           "artSizePt": [
-            36.0,
-            36.0
+            31.28,
+            31.28
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            316.38,
+            323.5,
             22.0,
             46.0,
             44.0
@@ -10556,63 +10557,63 @@
           53.47
         ],
         "scoreBayPx": [
-          88,
-          232,
-          595,
-          77
+          80,
+          240,
+          593,
+          67
         ],
         "scoreBayPt": [
-          29.47,
-          77.18,
-          198.47,
-          25.67
+          26.72,
+          79.85,
+          197.52,
+          22.24
         ],
         "statusBayPx": [
-          729,
-          232,
-          271,
-          77
+          737,
+          240,
+          282,
+          67
         ],
         "statusBayPt": [
-          242.87,
-          77.18,
-          90.39,
-          25.67
+          245.62,
+          79.85,
+          93.93,
+          22.24
         ],
         "pauseCenterPx": [
-          1067,
-          271
+          1089,
+          273
         ],
         "pauseCenterPt": [
-          355.67,
-          90.28
+          363.13,
+          91.0
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              387,
-              271
+              376,
+              273
             ],
             "centerPt": [
-              128.9,
-              90.28
+              125.48,
+              90.97
             ],
             "rectPx": [
-              116,
-              237,
+              105,
+              246,
               542,
-              67
+              55
             ],
             "rectPt": [
-              38.51,
-              79.05,
+              35.09,
+              81.88,
               180.78,
-              22.46
+              18.18
             ],
-            "fontSizePx": 67,
-            "fontSizePt": 22.46,
+            "fontSizePx": 55,
+            "fontSizePt": 18.18,
             "maxWidthPx": 542,
             "maxWidthPt": 180.78,
             "align": "center",
@@ -10633,29 +10634,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              864,
-              271
+              878,
+              273
             ],
             "centerPt": [
-              288.07,
-              90.28
+              292.59,
+              90.89
             ],
             "rectPx": [
-              740,
-              251,
-              248,
-              40
+              763,
+              253,
+              230,
+              38
             ],
             "rectPt": [
-              246.8,
-              83.6,
-              82.53,
-              13.37
+              254.27,
+              84.48,
+              76.64,
+              12.83
             ],
-            "fontSizePx": 40,
-            "fontSizePt": 13.37,
-            "maxWidthPx": 248,
-            "maxWidthPt": 82.53,
+            "fontSizePx": 38,
+            "fontSizePt": 12.83,
+            "maxWidthPx": 230,
+            "maxWidthPt": 76.64,
             "align": "center",
             "colorRgb": [
               255,
@@ -10698,21 +10699,21 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            1067,
-            271
+            1089,
+            273
           ],
           "artSizePx": [
-            125,
-            125
+            109,
+            109
           ],
           "artSizePt": [
-            41.71,
-            41.71
+            36.36,
+            36.36
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            332.67,
-            68.28,
+            340.13,
+            68.47,
             46.0,
             44.0
           ]
@@ -10868,63 +10869,63 @@
           54.69
         ],
         "scoreBayPx": [
-          90,
-          242,
-          609,
-          79
+          82,
+          250,
+          606,
+          68
         ],
         "scoreBayPt": [
-          30.15,
-          80.6,
-          203.01,
-          26.25
+          27.34,
+          83.33,
+          202.05,
+          22.75
         ],
         "statusBayPx": [
-          745,
-          242,
-          277,
-          79
+          754,
+          250,
+          288,
+          68
         ],
         "statusBayPt": [
-          248.44,
-          80.6,
-          92.46,
-          26.25
+          251.25,
+          83.33,
+          96.08,
+          22.75
         ],
         "pauseCenterPx": [
-          1091,
-          282
+          1114,
+          284
         ],
         "pauseCenterPt": [
-          363.81,
-          94.0
+          371.45,
+          94.73
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              396,
-              282
+              385,
+              284
             ],
             "centerPt": [
-              131.86,
-              94.0
+              128.36,
+              94.71
             ],
             "rectPx": [
-              118,
-              248,
+              108,
+              256,
               555,
-              69
+              56
             ],
             "rectPt": [
-              39.4,
-              82.51,
+              35.9,
+              85.41,
               184.92,
-              22.97
+              18.6
             ],
-            "fontSizePx": 69,
-            "fontSizePt": 22.97,
+            "fontSizePx": 56,
+            "fontSizePt": 18.6,
             "maxWidthPx": 555,
             "maxWidthPt": 184.92,
             "align": "center",
@@ -10945,29 +10946,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              884,
-              282
+              898,
+              284
             ],
             "centerPt": [
-              294.67,
-              94.0
+              299.29,
+              94.62
             ],
             "rectPx": [
-              757,
-              261,
-              253,
-              41
+              780,
+              264,
+              235,
+              39
             ],
             "rectPt": [
-              252.46,
-              87.16,
-              84.42,
-              13.67
+              260.09,
+              88.06,
+              78.39,
+              13.13
             ],
-            "fontSizePx": 41,
-            "fontSizePt": 13.67,
-            "maxWidthPx": 253,
-            "maxWidthPt": 84.42,
+            "fontSizePx": 39,
+            "fontSizePt": 13.13,
+            "maxWidthPx": 235,
+            "maxWidthPt": 78.39,
             "align": "center",
             "colorRgb": [
               255,
@@ -11010,21 +11011,21 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            1091,
-            282
+            1114,
+            284
           ],
           "artSizePx": [
-            126,
-            126
+            112,
+            112
           ],
           "artSizePt": [
-            42.0,
-            42.0
+            37.19,
+            37.19
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            340.81,
-            72.0,
+            348.45,
+            72.69,
             46.0,
             44.0
           ]
@@ -11180,63 +11181,63 @@
           59.86
         ],
         "scoreBayPx": [
-          99,
-          247,
-          667,
-          86
+          90,
+          256,
+          663,
+          75
         ],
         "scoreBayPt": [
-          33.0,
-          82.35,
-          222.2,
-          28.73
+          29.92,
+          85.35,
+          221.14,
+          24.9
         ],
         "statusBayPx": [
-          816,
-          247,
-          304,
-          86
+          825,
+          256,
+          315,
+          75
         ],
         "statusBayPt": [
-          271.92,
-          82.35,
-          101.2,
-          28.73
+          275.0,
+          85.35,
+          105.16,
+          24.9
         ],
         "pauseCenterPx": [
-          1195,
-          291
+          1220,
+          293
         ],
         "pauseCenterPt": [
-          398.2,
-          97.02
+          406.56,
+          97.82
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              433,
-              291
+              421,
+              293
             ],
             "centerPt": [
-              144.32,
-              97.02
+              140.49,
+              97.8
             ],
             "rectPx": [
-              129,
-              253,
+              118,
+              263,
               607,
-              75
+              61
             ],
             "rectPt": [
-              43.12,
-              84.45,
+              39.29,
+              87.62,
               202.4,
-              25.14
+              20.35
             ],
-            "fontSizePx": 75,
-            "fontSizePt": 25.14,
+            "fontSizePx": 61,
+            "fontSizePt": 20.35,
             "maxWidthPx": 607,
             "maxWidthPt": 202.4,
             "align": "center",
@@ -11257,29 +11258,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              968,
-              291
+              983,
+              293
             ],
             "centerPt": [
-              322.52,
-              97.02
+              327.58,
+              97.71
             ],
             "rectPx": [
-              829,
-              269,
-              277,
-              45
+              854,
+              272,
+              257,
+              43
             ],
             "rectPt": [
-              276.32,
-              89.54,
-              92.4,
-              14.97
+              284.68,
+              90.53,
+              85.8,
+              14.37
             ],
-            "fontSizePx": 45,
-            "fontSizePt": 14.97,
-            "maxWidthPx": 277,
-            "maxWidthPt": 92.4,
+            "fontSizePx": 43,
+            "fontSizePt": 14.37,
+            "maxWidthPx": 257,
+            "maxWidthPt": 85.8,
             "align": "center",
             "colorRgb": [
               255,
@@ -11322,21 +11323,21 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            1195,
-            291
+            1220,
+            293
           ],
           "artSizePx": [
-            126,
-            126
+            122,
+            122
           ],
           "artSizePt": [
-            42.0,
-            42.0
+            40.71,
+            40.71
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            375.2,
-            75.02,
+            383.56,
+            75.82,
             46.0,
             44.0
           ]
@@ -11492,63 +11493,63 @@
           46.0
         ],
         "scoreBayPx": [
-          86,
-          47,
-          579,
-          66
+          78,
+          54,
+          576,
+          57
         ],
         "scoreBayPt": [
-          28.65,
-          15.64,
-          192.91,
-          22.08
+          25.98,
+          17.94,
+          191.99,
+          19.14
         ],
         "statusBayPx": [
-          708,
-          47,
-          264,
-          66
+          716,
+          54,
+          274,
+          57
         ],
         "statusBayPt": [
-          236.08,
-          15.64,
-          87.86,
-          22.08
+          238.75,
+          17.94,
+          91.3,
+          19.14
         ],
         "pauseCenterPx": [
-          1037,
-          81
+          1059,
+          83
         ],
         "pauseCenterPt": [
-          345.71,
-          26.91
+          352.97,
+          27.53
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              376,
-              81
+              366,
+              83
             ],
             "centerPt": [
-              125.3,
-              26.91
+              121.97,
+              27.51
             ],
             "rectPx": [
-              112,
-              52,
+              102,
+              59,
               527,
-              58
+              47
             ],
             "rectPt": [
-              37.44,
-              17.25,
+              34.11,
+              19.69,
               175.72,
-              19.32
+              15.64
             ],
-            "fontSizePx": 58,
-            "fontSizePt": 19.32,
+            "fontSizePx": 47,
+            "fontSizePt": 15.64,
             "maxWidthPx": 527,
             "maxWidthPt": 175.72,
             "align": "center",
@@ -11569,29 +11570,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              840,
-              81
+              853,
+              82
             ],
             "centerPt": [
-              280.01,
-              26.91
+              284.4,
+              27.44
             ],
             "rectPx": [
-              720,
-              63,
-              241,
-              34
+              741,
+              66,
+              223,
+              33
             ],
             "rectPt": [
-              239.9,
-              21.16,
-              80.22,
-              11.5
+              247.15,
+              21.92,
+              74.49,
+              11.04
             ],
-            "fontSizePx": 34,
-            "fontSizePt": 11.5,
-            "maxWidthPx": 241,
-            "maxWidthPt": 80.22,
+            "fontSizePx": 33,
+            "fontSizePt": 11.04,
+            "maxWidthPx": 223,
+            "maxWidthPt": 74.49,
             "align": "center",
             "colorRgb": [
               255,
@@ -11634,20 +11635,20 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            1037,
-            81
+            1059,
+            83
           ],
           "artSizePx": [
-            108,
-            108
+            94,
+            94
           ],
           "artSizePt": [
-            36.0,
-            36.0
+            31.28,
+            31.28
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            322.71,
+            329.97,
             2.0,
             46.0,
             44.0
@@ -12274,63 +12275,63 @@
           46.0
         ],
         "scoreBayPx": [
-          341,
-          79,
-          586,
-          44
+          333,
+          84,
+          583,
+          38
         ],
         "scoreBayPt": [
-          170.5,
-          39.64,
-          292.9,
-          22.08
+          166.44,
+          41.94,
+          291.51,
+          19.14
         ],
         "statusBayPx": [
-          971,
-          79,
-          267,
-          44
+          979,
+          84,
+          277,
+          38
         ],
         "statusBayPt": [
-          485.44,
-          39.64,
-          133.4,
-          22.08
+          489.5,
+          41.94,
+          138.62,
+          19.14
         ],
         "pauseCenterPx": [
-          1304,
-          102
+          1326,
+          103
         ],
         "pauseCenterPt": [
-          651.9,
-          50.91
+          662.92,
+          51.53
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              634,
-              102
+              624,
+              103
             ],
             "centerPt": [
-              317.24,
-              50.91
+              312.19,
+              51.51
             ],
             "rectPx": [
-              368,
-              82,
+              358,
+              87,
               534,
-              39
+              31
             ],
             "rectPt": [
-              183.84,
-              41.25,
+              178.79,
+              43.69,
               266.8,
-              19.32
+              15.64
             ],
-            "fontSizePx": 39,
-            "fontSizePt": 19.32,
+            "fontSizePx": 31,
+            "fontSizePt": 15.64,
             "maxWidthPx": 534,
             "maxWidthPt": 266.8,
             "align": "center",
@@ -12351,29 +12352,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              1104,
-              102
+              1118,
+              103
             ],
             "centerPt": [
-              552.14,
-              50.91
+              558.81,
+              51.44
             ],
             "rectPx": [
-              982,
-              90,
-              244,
-              23
+              1005,
+              92,
+              226,
+              22
             ],
             "rectPt": [
-              491.24,
-              45.16,
-              121.8,
-              11.5
+              502.26,
+              45.92,
+              113.1,
+              11.04
             ],
-            "fontSizePx": 23,
-            "fontSizePt": 11.5,
-            "maxWidthPx": 244,
-            "maxWidthPt": 121.8,
+            "fontSizePx": 22,
+            "fontSizePt": 11.04,
+            "maxWidthPx": 226,
+            "maxWidthPt": 113.1,
             "align": "center",
             "colorRgb": [
               255,
@@ -12416,20 +12417,20 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            1304,
-            102
+            1326,
+            103
           ],
           "artSizePx": [
-            72,
-            72
+            63,
+            63
           ],
           "artSizePt": [
-            36.0,
-            36.0
+            31.28,
+            31.28
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            628.9,
+            639.92,
             26.0,
             46.0,
             44.0
@@ -13056,63 +13057,63 @@
           46.0
         ],
         "scoreBayPx": [
-          531,
-          79,
-          586,
-          44
+          523,
+          84,
+          583,
+          38
         ],
         "scoreBayPt": [
-          265.5,
-          39.64,
-          292.9,
-          22.08
+          261.44,
+          41.94,
+          291.51,
+          19.14
         ],
         "statusBayPx": [
-          1161,
-          79,
-          267,
-          44
+          1169,
+          84,
+          277,
+          38
         ],
         "statusBayPt": [
-          580.44,
-          39.64,
-          133.4,
-          22.08
+          584.5,
+          41.94,
+          138.62,
+          19.14
         ],
         "pauseCenterPx": [
-          1494,
-          102
+          1516,
+          103
         ],
         "pauseCenterPt": [
-          746.9,
-          50.91
+          757.92,
+          51.53
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              824,
-              102
+              814,
+              103
             ],
             "centerPt": [
-              412.24,
-              50.91
+              407.19,
+              51.51
             ],
             "rectPx": [
-              558,
-              82,
+              548,
+              87,
               534,
-              39
+              31
             ],
             "rectPt": [
-              278.84,
-              41.25,
+              273.79,
+              43.69,
               266.8,
-              19.32
+              15.64
             ],
-            "fontSizePx": 39,
-            "fontSizePt": 19.32,
+            "fontSizePx": 31,
+            "fontSizePt": 15.64,
             "maxWidthPx": 534,
             "maxWidthPt": 266.8,
             "align": "center",
@@ -13133,29 +13134,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              1294,
-              102
+              1308,
+              103
             ],
             "centerPt": [
-              647.14,
-              50.91
+              653.81,
+              51.44
             ],
             "rectPx": [
-              1172,
-              90,
-              244,
-              23
+              1195,
+              92,
+              226,
+              22
             ],
             "rectPt": [
-              586.24,
-              45.16,
-              121.8,
-              11.5
+              597.26,
+              45.92,
+              113.1,
+              11.04
             ],
-            "fontSizePx": 23,
-            "fontSizePt": 11.5,
-            "maxWidthPx": 244,
-            "maxWidthPt": 121.8,
+            "fontSizePx": 22,
+            "fontSizePt": 11.04,
+            "maxWidthPx": 226,
+            "maxWidthPt": 113.1,
             "align": "center",
             "colorRgb": [
               255,
@@ -13198,20 +13199,20 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            1494,
-            102
+            1516,
+            103
           ],
           "artSizePx": [
-            72,
-            72
+            63,
+            63
           ],
           "artSizePt": [
-            36.0,
-            36.0
+            31.28,
+            31.28
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            723.9,
+            734.92,
             26.0,
             46.0,
             44.0
@@ -13838,63 +13839,63 @@
           60.0
         ],
         "scoreBayPx": [
-          76,
-          89,
-          512,
-          58
+          69,
+          95,
+          510,
+          50
         ],
         "scoreBayPt": [
-          38.02,
-          44.4,
-          256.04,
-          28.8
+          34.48,
+          47.4,
+          254.82,
+          24.96
         ],
         "statusBayPx": [
-          627,
-          89,
-          233,
-          58
+          634,
+          95,
+          242,
+          50
         ],
         "statusBayPt": [
-          313.33,
-          44.4,
-          116.61,
-          28.8
+          316.88,
+          47.4,
+          121.17,
+          24.96
         ],
         "pauseCenterPx": [
-          918,
-          118
+          937,
+          120
         ],
         "pauseCenterPt": [
-          458.84,
-          59.1
+          468.47,
+          59.9
         ],
-        "pauseDiamHNorm": 0.64,
+        "pauseDiamHNorm": 0.68,
         "texts": {
           "scoreValue": {
             "font": "score_gold",
             "centerPx": [
-              333,
-              118
+              324,
+              120
             ],
             "centerPt": [
-              166.3,
-              59.1
+              161.89,
+              59.88
             ],
             "rectPx": [
+              91,
               99,
-              93,
               466,
-              50
+              41
             ],
             "rectPt": [
-              49.69,
-              46.5,
+              45.28,
+              49.68,
               233.22,
-              25.2
+              20.4
             ],
-            "fontSizePx": 50,
-            "fontSizePt": 25.2,
+            "fontSizePx": 41,
+            "fontSizePt": 20.4,
             "maxWidthPx": 466,
             "maxWidthPt": 233.22,
             "align": "center",
@@ -13915,29 +13916,29 @@
           "ballStatus": {
             "font": "arcade_cyan",
             "centerPx": [
-              743,
-              118
+              755,
+              120
             ],
             "centerPt": [
-              371.63,
-              59.1
+              377.46,
+              59.79
             ],
             "rectPx": [
-              637,
-              103,
-              213,
-              30
+              656,
+              105,
+              198,
+              29
             ],
             "rectPt": [
-              318.4,
-              51.6,
-              106.47,
-              15.0
+              328.03,
+              52.59,
+              98.87,
+              14.4
             ],
-            "fontSizePx": 30,
-            "fontSizePt": 15.0,
-            "maxWidthPx": 213,
-            "maxWidthPt": 106.47,
+            "fontSizePx": 29,
+            "fontSizePt": 14.4,
+            "maxWidthPx": 198,
+            "maxWidthPt": 98.87,
             "align": "center",
             "colorRgb": [
               255,
@@ -13980,21 +13981,21 @@
       "controls": {
         "pause": {
           "artCenterPx": [
-            918,
-            118
+            937,
+            120
           ],
           "artSizePx": [
-            84,
-            84
+            82,
+            82
           ],
           "artSizePt": [
-            42.0,
-            42.0
+            40.8,
+            40.8
           ],
           "angleDeg": 0.0,
           "touchRectPt": [
-            435.84,
-            37.1,
+            445.47,
+            37.9,
             46.0,
             44.0
           ]
@@ -22066,7 +22067,7 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              339.38,
+              346.5,
               44.0
             ]
           },
@@ -34093,7 +34094,7 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               149.2,
-              118.28,
+              118.47,
               235.8,
               48.0
             ],
@@ -34107,13 +34108,13 @@
               {
                 "rectPt": [
                   182.21,
-                  136.04,
+                  136.23,
                   169.78,
                   19.2
                 ],
                 "rectPx": [
                   547,
-                  408,
+                  409,
                   509,
                   58
                 ],
@@ -34136,8 +34137,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              355.67,
-              90.28
+              363.13,
+              90.47
             ]
           },
           {
@@ -34146,7 +34147,7 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               26.5,
-              172.28,
+              172.47,
               340.0,
               50.0
             ],
@@ -34160,13 +34161,13 @@
               {
                 "rectPt": [
                   77.5,
-                  190.78,
+                  190.97,
                   238.0,
                   20.0
                 ],
                 "rectPx": [
                   232,
-                  572,
+                  573,
                   714,
                   60
                 ],
@@ -34517,7 +34518,7 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               36.5,
-              226.28,
+              226.47,
               320.0,
               38.0
             ],
@@ -34531,7 +34532,7 @@
               {
                 "rectPt": [
                   52.5,
-                  235.28,
+                  235.47,
                   288.0,
                   20.0
                 ],
@@ -46158,13 +46159,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               154.0,
-              122.0,
+              122.69,
               240.0,
               48.0
             ],
             "drawRectPx": [
               462,
-              366,
+              368,
               720,
               144
             ],
@@ -46172,13 +46173,13 @@
               {
                 "rectPt": [
                   187.6,
-                  139.76,
+                  140.45,
                   172.8,
                   19.2
                 ],
                 "rectPx": [
                   563,
-                  419,
+                  421,
                   518,
                   58
                 ],
@@ -46201,8 +46202,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              363.81,
-              94.0
+              371.45,
+              94.69
             ]
           },
           {
@@ -46211,13 +46212,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               31.0,
-              176.0,
+              176.69,
               340.0,
               50.0
             ],
             "drawRectPx": [
               93,
-              528,
+              530,
               1020,
               150
             ],
@@ -46225,13 +46226,13 @@
               {
                 "rectPt": [
                   82.0,
-                  194.5,
+                  195.19,
                   238.0,
                   20.0
                 ],
                 "rectPx": [
                   246,
-                  584,
+                  586,
                   714,
                   60
                 ],
@@ -46582,13 +46583,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               41.0,
-              230.0,
+              230.69,
               320.0,
               38.0
             ],
             "drawRectPx": [
               123,
-              690,
+              692,
               960,
               114
             ],
@@ -46596,13 +46597,13 @@
               {
                 "rectPt": [
                   57.0,
-                  239.0,
+                  239.69,
                   288.0,
                   20.0
                 ],
                 "rectPx": [
                   171,
-                  717,
+                  719,
                   864,
                   60
                 ],
@@ -58223,13 +58224,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               192.0,
-              125.02,
+              125.82,
               240.0,
               48.0
             ],
             "drawRectPx": [
               576,
-              375,
+              377,
               720,
               144
             ],
@@ -58237,13 +58238,13 @@
               {
                 "rectPt": [
                   225.6,
-                  142.78,
+                  143.58,
                   172.8,
                   19.2
                 ],
                 "rectPx": [
                   677,
-                  428,
+                  431,
                   518,
                   58
                 ],
@@ -58266,8 +58267,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              398.2,
-              97.02
+              406.56,
+              97.82
             ]
           },
           {
@@ -58276,13 +58277,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               50.0,
-              179.02,
+              179.82,
               340.0,
               50.0
             ],
             "drawRectPx": [
               150,
-              537,
+              539,
               1020,
               150
             ],
@@ -58290,13 +58291,13 @@
               {
                 "rectPt": [
                   101.0,
-                  197.52,
+                  198.32,
                   238.0,
                   20.0
                 ],
                 "rectPx": [
                   303,
-                  593,
+                  595,
                   714,
                   60
                 ],
@@ -58647,13 +58648,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               60.0,
-              233.02,
+              233.82,
               320.0,
               38.0
             ],
             "drawRectPx": [
               180,
-              699,
+              701,
               960,
               114
             ],
@@ -58661,13 +58662,13 @@
               {
                 "rectPt": [
                   76.0,
-                  242.02,
+                  242.82,
                   288.0,
                   20.0
                 ],
                 "rectPx": [
                   228,
-                  726,
+                  728,
                   864,
                   60
                 ],
@@ -70331,7 +70332,7 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              345.71,
+              352.97,
               24.0
             ]
           },
@@ -94337,13 +94338,13 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              531.9,
+              542.92,
               76.0,
               240.0,
               48.0
             ],
             "drawRectPx": [
-              1064,
+              1086,
               152,
               480,
               96
@@ -94351,13 +94352,13 @@
             "textSlots": [
               {
                 "rectPt": [
-                  565.5,
+                  576.52,
                   93.76,
                   172.8,
                   19.2
                 ],
                 "rectPx": [
-                  1131,
+                  1153,
                   188,
                   346,
                   38
@@ -94381,7 +94382,7 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              651.9,
+              662.92,
               48.0
             ]
           },
@@ -118197,13 +118198,13 @@
             "kind": "callout",
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
-              626.9,
+              637.92,
               76.0,
               240.0,
               48.0
             ],
             "drawRectPx": [
-              1254,
+              1276,
               152,
               480,
               96
@@ -118211,13 +118212,13 @@
             "textSlots": [
               {
                 "rectPt": [
-                  660.5,
+                  671.52,
                   93.76,
                   172.8,
                   19.2
                 ],
                 "rectPx": [
-                  1321,
+                  1343,
                   188,
                   346,
                   38
@@ -118241,7 +118242,7 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              746.9,
+              757.92,
               48.0
             ]
           },
@@ -142176,13 +142177,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               259.0,
-              87.1,
+              87.9,
               240.0,
               48.0
             ],
             "drawRectPx": [
               518,
-              174,
+              176,
               480,
               96
             ],
@@ -142190,13 +142191,13 @@
               {
                 "rectPt": [
                   292.6,
-                  104.86,
+                  105.66,
                   172.8,
                   19.2
                 ],
                 "rectPx": [
                   585,
-                  210,
+                  211,
                   346,
                   38
                 ],
@@ -142219,8 +142220,8 @@
             "dedicatedButtonOutsideFlip": true,
             "dedicatedButtonTakesPriorityOverFlipZone": true,
             "connectorAnchorPt": [
-              458.84,
-              59.1
+              468.47,
+              59.9
             ]
           },
           {
@@ -142229,13 +142230,13 @@
             "asset": "export/guide_callout_plaque.png",
             "drawRectPt": [
               83.5,
-              141.1,
+              141.9,
               340.0,
               50.0
             ],
             "drawRectPx": [
               167,
-              282,
+              284,
               680,
               100
             ],
@@ -142243,13 +142244,13 @@
               {
                 "rectPt": [
                   134.5,
-                  159.6,
+                  160.4,
                   238.0,
                   20.0
                 ],
                 "rectPx": [
                   269,
-                  319,
+                  321,
                   476,
                   40
                 ],
@@ -142600,13 +142601,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               93.5,
-              195.1,
+              195.9,
               320.0,
               38.0
             ],
             "drawRectPx": [
               187,
-              390,
+              392,
               640,
               76
             ],
@@ -142614,13 +142615,13 @@
               {
                 "rectPt": [
                   109.5,
-                  204.1,
+                  204.9,
                   288.0,
                   20.0
                 ],
                 "rectPx": [
                   219,
-                  408,
+                  410,
                   576,
                   40
                 ],
