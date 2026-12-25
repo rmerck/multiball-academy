@@ -593,6 +593,10 @@ void App::handleEvent(const SDL_Event& event) {
       // into the render targets did, and the playfield may be one (it is
       // drawn into a texture when there is no art for it).
       reloadTextures();
+      // The tables keep their menus' pictures between visits.
+      if (packs_ && !packs_->open()) {
+        packs_->reloadTextures();
+      }
       break;
     case SDL_EVENT_RENDER_DEVICE_LOST:
       // Nothing can be drawn again. Leave through the normal exit, so a score

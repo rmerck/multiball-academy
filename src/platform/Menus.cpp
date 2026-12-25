@@ -509,13 +509,23 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
     if (id == "saved_game_badge") {
       return t != nullptr && t->ball > 0 ? "SAVED - BALL " + std::to_string(t->ball) : "SAVED";
     }
+    const std::string best = t != nullptr && !t->scores.empty()
+                                 ? "BEST: " + grouped(t->scores.front().score)
+                                 : "NO HIGH SCORE YET";
     if (id == "table_meta_bar") {
       const Info* const i = info(chosen);
-      return i != nullptr ? i->tagline : std::string();
+      std::string line = i != nullptr ? i->tagline : std::string();
+      // Where the design has no line of its own for the best score, it
+      // shares the bar.
+      const pack::MenuPage* const p = page(view.name);
+      if (p != nullptr && std::ranges::find(p->elements, "table_best_score",
+                                            &pack::MenuElement::id) == p->elements.end()) {
+        line += "  -  " + best;
+      }
+      return line;
     }
     if (id == "table_best_score") {
-      return t != nullptr && !t->scores.empty() ? "BEST: " + grouped(t->scores.front().score)
-                                                : "NO HIGH SCORE YET";
+      return best;
     }
     if (id == "error_banner") {
       return model_.problem;
@@ -671,6 +681,15 @@ std::vector<std::string> Menus::wrap(const Font& font, std::string_view text, fl
         line = word;
       } else {
         line = std::move(longer);
+      }
+      // A word wider than the bay (a web address) goes over to the next line.
+      while (line.size() > 1 && measure(font, line) > width) {
+        std::size_t fits = line.size() - 1;
+        while (fits > 1 && measure(font, std::string_view(line).substr(0, fits)) > width) {
+          --fits;
+        }
+        lines.push_back(line.substr(0, fits));
+        line.erase(0, fits);
       }
     }
     lines.push_back(std::move(line));

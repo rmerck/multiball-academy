@@ -275,3 +275,11 @@ A looping show's line stays up while the show goes round. With reduce motion eve
 
 - A lamp a show drives begins a rise no oftener than a blink (60 steps; a flasher 90). Rises covering more than `kSmallAreaShare` of the table, blooms counted, are no oftener than once a second. The table's light and large additive effects (`core/LightShow.hpp`) keep the same once a second.
 - With reduce motion lamps and lights fade instead of switching; there is no shake, no ball trail, and no popup that moves (with a show policy they fade in place); effects neither grow nor turn and fade in and out; toys do not spin faster; the score does not roll or swell; a slide is a fade.
+
+## The menus
+
+The table list, pause console, how to play, high scores, settings, about, end of game and dialogs are drawn from `assets/tables/menu/`, which `tools/tables/import_menus.py` makes from the designer's `tools/art/interface`:
+
+    python3 -I tools/tables/import_menus.py <interface-folder> <tables-art-folder> <table-id>...
+
+Name every table of the build: a table not named has no card, how-to pages or tab art in the menus. After a run, update `tools/art/SHA256SUMS` for the pictures that changed. `Menus` (`src/platform/Menus.cpp`) draws them; `PackShell` acts on what the player asks for.
