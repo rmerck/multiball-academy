@@ -566,6 +566,49 @@ void ribbonCheck() {
     ribbons.observe(game);
   }
   CHECK(ribbons.ribbons().empty());
+
+  // In the launcher the ribbon follows the data: none while the ball is served,
+  // drawn back or struck, and in flight nothing is left from before.
+  const auto launched = [&](std::string_view phases) {
+    std::string slow = trail;
+    slow.replace(slow.find("460"), 3, "60");
+    slow.insert(slow.find("\"reduceMotion\""), phases);
+    const std::string json = changed({{R"("elements": [)",
+        R"("ballPath": {"ballServe": {"ball_serve_roll": {"durationSec": 0.24,
+            "waypoints": [[590,1340],[570,1300]]}},
+          "plunger": {"ballRestCenter": [570,1297], "maxFollowUnits": 50,
+            "shortTapPull": {"pullFrac": 0.6, "drawDurationSec": 0.075},
+            "releaseStrike": {"durationSec": 0.05}}}, "elements": [)"},
+        {R"("elements": [)", slow}});
+    pack::PackGame lane(load(json));
+    pack::PackTrail behind;
+    std::array<int, 3> seen{};  // In the launcher, from before the flight, in flight.
+    float left = 0.0F;  // Where the ball left the rod.
+    for (int i = 0; i < 200; ++i) {
+      InputState input;
+      input.plunger = i > 120 && i < 124;  // A tap: the rod draws back by itself.
+      lane.step(input);
+      behind.observe(lane);
+      const auto ball = lane.ballAt(0);
+      const bool flies = ball->launcher == pack::LauncherPhase::Flight;
+      if (flies && left == 0.0F && i >= 120) {
+        left = ball->shown.y;
+      }
+      if (i < 120 || behind.ribbons().empty()) {
+        continue;  // It settles on the rod first.
+      }
+      seen[flies ? 2 : 0] += 1;
+      for (const auto& point : behind.ribbons()[0].points) {
+        seen[1] += flies && (point.at.y < ball->shown.y - 0.01F || point.at.y > left + 0.01F);
+      }
+    }
+    return seen;
+  };
+  const auto open = launched("");
+  CHECK(open[0] > 0 && open[1] > 0 && open[2] > 0);
+  const auto gated = launched(R"("launcherPhases": {"serve": false, "pull": false,
+      "strike": false, "flight": true, "resetAt": "flight"}, )");
+  CHECK(gated[0] == 0 && gated[1] == 0 && gated[2] > 0);
 }
 
 // "out:" as a hole lets go; the deck's own way in; no shadow under the deck.

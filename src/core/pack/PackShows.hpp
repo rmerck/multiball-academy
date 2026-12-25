@@ -342,6 +342,7 @@ class PackTrail {
   std::array<Dot, kMaxBalls * 32> dots_{};
   std::size_t count_ = 0;
   std::array<Streak, kMaxBalls> streaks_{};
+  std::array<LauncherPhase, kMaxBalls> phases_{};  // Of the step before.
   std::size_t streakCount_ = 0;
   bool reduceMotion_ = false;
   void ribbon(const PackGame& game, const Track* show);

@@ -382,6 +382,10 @@ struct Trail {
   std::vector<Stage> stages;
 };
 
+// What the launcher is doing with a ball: served, drawn back (or at rest on the
+// rod), struck, or nothing, as it is anywhere else on the table.
+enum class LauncherPhase : std::uint8_t { Flight, Serve, Pull, Strike };
+
 // presentation.ballTrail of shape "continuous_ribbon": one tapered streak
 // behind each ball, a core within a soft halo.
 struct RibbonTone {
@@ -416,6 +420,10 @@ struct Ribbon {
   std::vector<Stage> stages;
   float calmAlpha = 1.0F;  // With reduced motion.
   float calmDuration = 1.0F;
+  // By LauncherPhase: whether a ball has a ribbon in it, and the one that
+  // starts it afresh, nothing from before left in it (-1: none does).
+  std::array<bool, 4> phases{true, true, true, true};
+  int freshAt = -1;
 };
 
 // Over and Waiting (for the launch) are lit as Attract and Play where neither

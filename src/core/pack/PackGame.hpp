@@ -44,6 +44,7 @@ struct Ball {
   float clipRadius = 0.0F;  // 0: all of it.
   int rail = -1;       // The element it rides, if it is on a rail,
   bool joined = false;  // past where that runs on into another.
+  LauncherPhase launcher = LauncherPhase::Flight;
 };
 
 // A burst or a pulse of lamps a hand-over set off. The picture only: not saved.
@@ -533,6 +534,7 @@ class PackGame {
   void viewOnRail(const Slot& ball, Ball& out) const noexcept;
   void viewInHole(const Slot& ball, Ball& out) const;
   void viewOnPlunger(const Slot& ball, Ball& out) const noexcept;
+  [[nodiscard]] LauncherPhase launcherPhase(const Slot& ball) const noexcept;
   void viewOver(const Slot& ball, Ball& out) const;
   void rolledBack(std::size_t rail, float part);
   void holdBall(std::size_t slot, std::size_t hole, float arrived, bool fromRamp = false);

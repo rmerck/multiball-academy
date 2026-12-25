@@ -622,6 +622,19 @@ void readRibbon(Reader& r, const Json& v, TableSpec& spec) {
   const Json& calm = v["reduceMotion"];
   t.calmAlpha = number(r, calm, "alphaMul", 1.0, 0.0, 1.0);
   t.calmDuration = number(r, calm, "durationMul", 1.0, 0.0, 1.0);
+  if (const Json& launcher = v["launcherPhases"]; !launcher.isNull()) {
+    constexpr std::array<const char*, 4> kNames{"flight", "serve", "pull", "strike"};
+    const Json& fresh = launcher["resetAt"];
+    for (std::size_t i = 0; i < kNames.size(); ++i) {
+      t.phases[i] = launcher[kNames[i]].boolean(true);
+      if (fresh.string() == kNames[i]) {
+        t.freshAt = static_cast<int>(i);
+      }
+    }
+    if (!fresh.isNull() && t.freshAt < 0) {
+      r.fail("ballTrail.launcherPhases.resetAt not known: " + std::string(fresh.string()));
+    }
+  }
 }
 
 void readBallPath(const Json& doc, TableSpec& spec, std::string& error) {

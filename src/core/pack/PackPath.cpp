@@ -556,6 +556,7 @@ void PackGame::view(const Slot& ball, Ball& out) const {
     out.alpha = 0.0F;  // Between the holes.
   }
   viewOver(ball, out);
+  out.launcher = launcherPhase(ball);
   if (spec_.plunger.present) {
     viewOnPlunger(ball, out);
   }
@@ -565,6 +566,21 @@ void PackGame::view(const Slot& ball, Ball& out) const {
       out.shadowLayer = std::min(out.shadowLayer, out.zLayer + behind);
     }
   }
+}
+
+LauncherPhase PackGame::launcherPhase(const Slot& ball) const noexcept {
+  if (ball.over == Over::Serve) {
+    return LauncherPhase::Serve;
+  }
+  if (ball.over == Over::Auto) {
+    return ball.age < stepsOf(static_cast<double>(spec_.serve.autoServeSeconds))
+               ? LauncherPhase::Serve
+               : LauncherPhase::Pull;
+  }
+  if (!onPlunger(ball)) {
+    return LauncherPhase::Flight;
+  }
+  return striking() && strike_.age >= strike_.tap ? LauncherPhase::Strike : LauncherPhase::Pull;
 }
 
 // The ball sits on the rod's tip and rides it down and back.

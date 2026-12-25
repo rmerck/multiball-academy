@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "core/LightShow.hpp"
 
@@ -1358,6 +1359,11 @@ void PackTrail::ribbon(const PackGame& game, const Track* show) {
     }
     std::size_t& head = heads_[slot];
     auto& history = history_[slot];
+    const auto phase = static_cast<std::size_t>(ball->launcher);
+    if (std::exchange(phases_[slot], ball->launcher) != ball->launcher &&
+        static_cast<int>(phase) == r.freshAt) {
+      count = 0;
+    }
     float moved = 0.0F;
     if (count > 0) {
       moved = std::hypot(ball->shown.x - history[head].x, ball->shown.y - history[head].y);
@@ -1380,7 +1386,7 @@ void PackTrail::ribbon(const PackGame& game, const Track* show) {
     if (show != nullptr && moved > 0.0F) {
       seen = 1.0F;
     }
-    if (seen <= 0.0F || seconds <= 0.0F || count < 2) {
+    if (seen <= 0.0F || seconds <= 0.0F || count < 2 || !r.phases[phase]) {
       continue;
     }
     RibbonTone tone = stage != nullptr ? stage->tone : r.deck;
