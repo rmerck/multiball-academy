@@ -8,10 +8,10 @@
 #include "core/Vec2.hpp"
 
 // How often each place of a table has brightened lately. WCAG 2.3.1 allows
-// three flashes a second anywhere; a place gets two, whatever makes them: the
-// room's light (every place), a flasher (the places its glow covers), a large
-// effect (the places its picture covers). Without reduce motion only; that
-// keeps its own, slower limits.
+// three flashes a second anywhere, and no place gets more, whatever makes
+// them: the room's light (every place), a flasher (the places its glow
+// covers), a large effect (the places its picture covers). Without reduce
+// motion only; that keeps its own, slower limits.
 namespace pinball::pack {
 
 class FlashPlaces {
@@ -19,7 +19,7 @@ class FlashPlaces {
   static constexpr int kColumns = 12;
   static constexpr int kRows = 16;
   static constexpr std::size_t kCells = static_cast<std::size_t>(kColumns) * kRows;
-  static constexpr std::size_t kPerSecond = 2;
+  static constexpr std::size_t kPerSecond = 3;
   static constexpr std::uint64_t kSecond = 120;  // Steps.
   using Mask = std::bitset<kCells>;
 

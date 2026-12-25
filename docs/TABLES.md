@@ -300,7 +300,7 @@ A looping show's line stays up while the show goes round. With reduce motion eve
 
 ### Limits that hold whatever the file says
 
-- No place of the table brightens more than twice a second (`core/pack/FlashPlaces.hpp`; WCAG 2.3.1 allows three). The table is 12 x 16 places; the room's light counts for all of them, a flasher for those under its glow, and a large lamp or additive effect for those under its picture. A table's `maxLargeFlashHz` also keeps large ones that far apart where they overlap. Any other lamp a show drives begins a rise no oftener than a blink (60 steps).
+- No place of the table brightens more than three times in any second (`core/pack/FlashPlaces.hpp`; WCAG 2.3.1's limit). The table is 12 x 16 places; the room's light counts for all of them, a flasher for those under its glow, and a large lamp or additive effect for those under its picture. A table's `maxLargeFlashHz` also keeps large flashers and effects that far apart where they overlap; the room's light has no such gap. Any other lamp a show drives begins a rise no oftener than a blink (60 steps).
 - With reduce motion large lights rise no oftener than once in 150 steps, for the whole table.
 - With reduce motion lamps and lights fade instead of switching; there is no shake, no ball trail, and no popup that moves (with a show policy they fade in place); effects neither grow nor turn and fade in and out; toys do not spin faster; the score does not roll or swell; a slide is a fade.
 

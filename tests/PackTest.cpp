@@ -3815,8 +3815,8 @@ int inASecond(std::initializer_list<const Flashes*> lights) {
 
 }  // namespace
 
-// Without reduce motion each place of the table brightens at most twice a
-// second, whatever makes it, and places apart do not wait for each other.
+// Without reduce motion each place of the table brightens at most three times
+// in any second, whatever makes it, and places apart do not wait for each other.
 void packCheckFlashPlaces() {
   using pack::FlashPlaces;
   FlashPlaces places;
@@ -3826,6 +3826,8 @@ void packCheckFlashPlaces() {
   places.note(top, 0, false);
   places.note(top, 0, false);  // The same step is one flash.
   places.note(top, 10, false);
+  CHECK(places.allows(top, 20, 0));
+  places.note(top, 20, false);
   CHECK(!places.allows(top, 119, 0));
   CHECK(!places.allows(FlashPlaces::all(), 119, 0));
   CHECK(places.allows(bottom, 119, 0));
@@ -3833,6 +3835,40 @@ void packCheckFlashPlaces() {
   places.note(bottom, 200, true);
   CHECK(!places.allows(bottom, 249, 50) || places.allows(bottom, 250, 50));
   CHECK(!places.allows(bottom, 249, 50));
+
+  // Whatever is asked, no place passes three in any second.
+  {
+    FlashPlaces busy;
+    std::array<std::vector<std::uint64_t>, FlashPlaces::kCells> rose;
+    std::uint32_t noise = 54321;
+    const auto draw = [&noise](std::uint32_t below) {
+      noise = noise * 1103515245U + 12345U;
+      return (noise >> 16) % below;
+    };
+    for (std::uint64_t step = 0; step < 6000; ++step) {
+      for (int source = 0; source < 3; ++source) {
+        const Vec2 at{static_cast<float>(draw(600)), static_cast<float>(draw(1000))};
+        const auto lit = draw(8) == 0 ? FlashPlaces::all()
+                                         : FlashPlaces::round(at, 90.0F, 600, 1000);
+        const bool large = draw(2) == 0;
+        if (!busy.allows(lit, step, large ? 50 : 0)) {
+          continue;
+        }
+        busy.note(lit, step, large);
+        for (std::size_t i = 0; i < FlashPlaces::kCells; ++i) {
+          if (lit[i] && (rose[i].empty() || rose[i].back() != step)) {
+            rose[i].push_back(step);
+          }
+        }
+      }
+    }
+    for (const auto& steps : rose) {
+      CHECK(steps.size() >= 50);
+      for (std::size_t i = 3; i < steps.size(); ++i) {
+        CHECK(steps[i] - steps[i - 3] >= FlashPlaces::kSecond);
+      }
+    }
+  }
 
   // A slow rise is one flash however small its steps; a wavering none.
   pack::Swing swing;
@@ -3880,12 +3916,42 @@ void packCheckFlashPlaces() {
       one.see(i, lights.look(a).level);
       two.see(i, lights.look(b).level);
     }
-    CHECK(inASecond({&deck, &one}) <= 2);
-    CHECK(inASecond({&deck, &two}) <= 2);
+    CHECK(inASecond({&deck, &one}) <= 3);
+    CHECK(inASecond({&deck, &two}) <= 3);
     // Neither waits for the other: each has its own flashes.
-    CHECK(room || (inASecond({&one}) == 1 || inASecond({&one}) == 2));
+    CHECK(room || (inASecond({&one}) >= 1 && inASecond({&one}) <= 3));
     CHECK(room || (one.at.size() >= 40 && two.at.size() >= 40));
   }
+}
+
+// The Maw's super jackpot darkens the room and brings it up again within a
+// third of a second: the room's light follows, after the flashers beside it.
+void packCheckShippedRoomCurve() {
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+  std::string error;
+  auto spec = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return;
+  }
+  spec->script.clear();
+  pack::PackGame game(std::move(*spec));
+  pack::PackShows shows;
+  pack::PackLights lights;
+  const auto step = [&](const char* moment) {
+    stepShows(game, shows, moment);
+    lights.observe(game, &shows);
+  };
+  for (int i = 0; i < 240; ++i) {
+    step(nullptr);
+  }
+  step("jackpot:super");
+  CHECK(shows.playing("jackpot_maw_super"));
+  for (int i = 0; i < 42; ++i) {  // To 0.35 s.
+    step(nullptr);
+  }
+  CHECK(shows.gi() > 0.9F);
+  CHECK(std::abs(lights.deck() - shows.gi()) < 0.001F);
 }
 
 // A riser drawn by points sounds from their middle, a gi key may carry its own
@@ -4011,7 +4077,7 @@ void packCheckFlashLimits() {
     Rises deck;
     play(limiterSpec(kFlashing, kBoom), "deck",
          [&](int i, auto&, auto&, pack::PackLights& lights) { deck.see(i, lights.deck()); });
-    CHECK(deck.count > 1 && (soft ? deck.apart >= large : deck.inASecond() == 2));
+    CHECK(deck.count > 1 && (soft ? deck.apart >= large : deck.inASecond() == 3));
     CHECK(!soft || (deck.up <= 1.0F / 24.0F + 0.001F && deck.down <= 1.0F / 60.0F + 0.001F));
     // A table that asks for a slower fade with less motion gets it.
     Rises faded;
@@ -4027,7 +4093,7 @@ void packCheckFlashLimits() {
     play(lamps, "lamps", [&](int i, auto&, auto&, pack::PackLights& lights) {
       great.see(i, lights.look(big).level);
     });
-    CHECK(great.count > 1 && (soft ? great.apart >= large : great.inASecond() == 2));
+    CHECK(great.count > 1 && (soft ? great.apart >= large : great.inASecond() == 3));
 
     // A flasher the rules switch far too often.
     Rises flasher;
@@ -4064,7 +4130,7 @@ void packCheckFlashLimits() {
            // A burst that was not let stays as faint as it had become.
            burst.see(i, alpha > (soft ? 0.0F : 0.5F) ? 1.0F : 0.0F);
          });
-    CHECK(burst.count > 1 && (soft ? burst.apart >= large : burst.inASecond() == 2));
+    CHECK(burst.count > 1 && (soft ? burst.apart >= large : burst.inASecond() == 3));
     // With less motion it fades in, and neither grows nor shrinks.
     CHECK(soft ? firstAlpha <= 1.0F / 24.0F + 0.001F : firstAlpha == 1.0F);
     CHECK(soft ? widest == narrowest : widest > narrowest);
@@ -4195,6 +4261,7 @@ void testPack() {
   packCheckShippedTables();
   packCheckPointsRiserAndWash();
   packCheckFlashPlaces();
+  packCheckShippedRoomCurve();
   packCheckAbyssEndOfBall();
   packCheckAbyssBonusSkipAndPost();
   packCheckReducedToySpin();

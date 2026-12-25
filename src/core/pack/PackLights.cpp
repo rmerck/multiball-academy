@@ -105,8 +105,9 @@ void PackLights::observe(const PackGame& game, PackShows* shows) {
     bool may = true;
     if (!reduceMotion_) {
       may = deckSwing_.gate(next, kDeckSwing, [&] {
-        const std::uint64_t gap = apart(0, look_.maxLargeFlashHz);
-        if (!places_.allows(FlashPlaces::all(), step, gap)) {
+        // No least gap for the room: it would hold a show's own curve dark.
+        // Its count in a second is what limits it.
+        if (!places_.allows(FlashPlaces::all(), step, 0)) {
           return false;
         }
         places_.note(FlashPlaces::all(), step, true);

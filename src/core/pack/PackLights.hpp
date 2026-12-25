@@ -9,7 +9,7 @@
 // How bright each lamp of a pack's table is drawn, and in what colour, worked
 // out from the game's lamps after each step. It only reads the game. It holds
 // the lamps to the light show's limits (core/LightShow.hpp): blinks at its
-// pace, any place of the table brightened at most twice a second
+// pace, any place of the table brightened at most three times a second
 // (core/pack/FlashPlaces.hpp), and with reduce motion nothing that
 // switches: blinking lamps breathe, chases and toggling lamps hold steady,
 // and flashes rise and fall softly.
