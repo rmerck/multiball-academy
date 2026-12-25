@@ -60,6 +60,7 @@ int main(int argc, char* argv[]) {
 
   int exitCode = EXIT_FAILURE;
   try {
+    options.openLink = [](const char* url) { return SDL_OpenURL(url); };
     const auto app = pinball::App::create(options);
     if (app) {
       exitCode = app->run();
