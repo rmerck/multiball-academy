@@ -511,23 +511,27 @@ PackSkin::Phrase PackSkin::phrase(const Font& font, std::string_view words) noex
 }
 
 const PackSkin::Callout& PackSkin::callout(const pack::BoardItem& item, bool strip,
-                                           const pack::BoardRules& rules) noexcept {
-  if (callout_.serial != item.serial || callout_.strip != strip) {
+                                           const pack::BoardRules& rules, float age) noexcept {
+  // A strip's takeover changes its wide bay's line half way.
+  const pack::StripWords bays = pack::stripWords(item, age);
+  const bool takes = strip && item.replacesScore;
+  const bool second = takes && bays.left != pack::stripWords(item, 0.0F).left;
+  if (callout_.serial != item.serial || callout_.strip != strip || callout_.second != second) {
     const auto first = [](const pack::BoardWords& a, const pack::BoardWords& b) {
       return std::string_view(a[0] != '\0' ? a.data() : b.data());
     };
     const bool ticker = strip && !item.replacesScore;
-    const std::string_view title = strip ? first(item.stripTitle, item.title) : item.title.data();
-    // The strip's narrow window has the badge, or the second line where the
-    // design gave none; the strip's ticker keeps its second line.
-    const std::string_view sub =
-        !strip   ? std::string_view(item.subtitle.data())
-        : ticker ? first(item.stripSubtitle, item.subtitle)
-                 : first(item.stripBadge,
-                         item.stripSubtitle[0] != '\0' ? item.stripSubtitle : item.subtitle);
+    const std::string_view title = takes   ? bays.left
+                                   : strip ? first(item.stripTitle, item.title)
+                                           : std::string_view(item.title.data());
+    // A takeover's narrow bay has the badge alone; the strip's ticker keeps
+    // its second line.
+    const std::string_view sub = !strip   ? std::string_view(item.subtitle.data())
+                                 : ticker ? first(item.stripSubtitle, item.subtitle)
+                                          : bays.right;
     const pack::Tone one = ticker ? rules.ticker : rules.title;
     const pack::Tone two = ticker ? rules.ticker : rules.subtitle;
-    callout_ = {item.serial, strip, phrase(fontOf(one), title), phrase(fontOf(two), sub)};
+    callout_ = {item.serial, strip, second, phrase(fontOf(one), title), phrase(fontOf(two), sub)};
   }
   return callout_;
 }
@@ -721,7 +725,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const bool takeover = item != nullptr && item->mode == pack::BoardMode::Takeover;
   const float shown =
       item != nullptr ? std::clamp(presence(now.board), 0.0F, 1.0F) : 0.0F;
-  const Callout* const words = item != nullptr ? &callout(*item, true, *now.rules) : nullptr;
+  const Callout* const words = item != nullptr ? &callout(*item, true, *now.rules, now.board.age) : nullptr;
 
   window(
       renderer, now, where.score, both,
@@ -740,7 +744,9 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       });
 
   window(
-      renderer, now, where.status, item != nullptr,
+      renderer, now, where.status,
+      // A takeover without a badge leaves the narrow bay as it was.
+      item != nullptr && (!both || words->sub.whole.count > 0),
       [&](float alpha, float squash) {
         // A plain message (a hint, a rule's word) takes this window.
         if (now.message.empty()) {
@@ -789,15 +795,11 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const pack::BoardItem* const item = now.board.item;
   const bool all = item != nullptr && item->replacesWide;
   const float shown = item != nullptr ? std::clamp(presence(now.board), 0.0F, 1.0F) : 0.0F;
-  const Callout* const words = item != nullptr ? &callout(*item, false, rules) : nullptr;
-  // The bays of the third window, clear of the ornament between them.
-  screen::Rect upper = where.message;
-  upper.h = std::min(upper.h, r.y + r.h * rules.keepTop - upper.y);
-  screen::Rect lower = where.detail;
-  if (const float top = r.y + r.h * rules.keepBottom; lower.y < top) {
-    lower.h -= top - lower.y;
-    lower.y = top;
-  }
+  const Callout* const words = item != nullptr ? &callout(*item, false, rules, now.board.age) : nullptr;
+  // The bays of the third window, on the table's own lines.
+  const pack::PanelBays bays = pack::panelBays(where, rules);
+  const screen::Rect& upper = bays.upper;
+  const screen::Rect& lower = bays.lower;
   const std::string_view ball = item != nullptr && item->ballText[0] != '\0'
                                     ? std::string_view(item->ballText.data())
                                     : std::string_view(now.status);
@@ -831,8 +833,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         if (second.empty()) {
           line(first, rules.line1Y, 0.028F, 0.48F, lime, alpha, squash);
         } else {
-          line(first, 0.545F, 0.026F, 0.48F, lime, alpha, squash);
-          line(second, 0.583F, 0.026F, 0.48F, lime, alpha, squash);
+          line(first, rules.line1Y - 0.019F, 0.026F, 0.48F, lime, alpha, squash);
+          line(second, rules.line1Y + 0.019F, 0.026F, 0.48F, lime, alpha, squash);
         }
       },
       [&](const Look& look) {
@@ -849,8 +851,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   window(
       renderer, now, lower, below,
       [&](float alpha, float squash) {
-        line("BEST", 0.645F, 0.020F, 0.44F, cyan, alpha, squash);
-        line(grouped(now.best), 0.680F, 0.023F, 0.48F, gold, alpha, squash);
+        line("BEST", rules.line2Y - 0.035F, 0.020F, 0.44F, cyan, alpha, squash);
+        line(grouped(now.best), rules.line2Y, 0.023F, 0.48F, gold, alpha, squash);
       },
       [&](const Look& look) {
         if (all) {
@@ -941,7 +943,8 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
       for (std::size_t i = 0; i < pack::kJewels; ++i) {
         const std::size_t colour = 1 + (i + static_cast<std::size_t>(now.jewelShift)) % 5;
         const SDL_FRect from{now.jewels[i] ? th * static_cast<float>(colour) : 0.0F, 0.0F, th, th};
-        const SDL_FRect to = box(where.jewels[i]);
+        const SDL_FRect to =
+            box(now.rules != nullptr ? pack::jewelAt(where, *now.rules, i) : where.jewels[i]);
         SDL_RenderTexture(renderer, jewels, &from, &to);
       }
     }

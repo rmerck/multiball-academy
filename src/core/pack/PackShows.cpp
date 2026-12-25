@@ -816,6 +816,7 @@ void PackShows::post(const PackGame& game, const Running& running, const Message
   item.priority = game.spec().shows[running.show].priority;
   item.mode = written.board;
   item.transition = written.transition;
+  item.stripTwoPhase = written.stripTwoPhase;
   item.replacesScore = written.replacesScore;
   item.replacesWide = written.replacesWide;
   item.stripHold = written.stripHold;

@@ -341,6 +341,33 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
 
 }  // namespace
 
+PanelBays panelBays(const DesignScreen& where, const BoardRules& rules) noexcept {
+  const auto bay = [&where](screen::Rect r, float line, float room) {
+    const float middle = where.panel.y + where.panel.h * line;
+    const float half = std::max(0.0F, std::min(r.h * 0.5F, where.panel.h * room));
+    r.y = middle - half;
+    r.h = half * 2.0F;
+    return r;
+  };
+  return {bay(where.message, rules.line1Y, rules.keepTop - rules.line1Y),
+          bay(where.detail, rules.line2Y, rules.line2Y - rules.keepBottom)};
+}
+
+screen::Rect jewelAt(const DesignScreen& where, const BoardRules& rules,
+                     std::size_t jewel) noexcept {
+  screen::Rect r = where.jewels[jewel];
+  if (where.panel.w <= 0.0F) {
+    return r;
+  }
+  if (!rules.hasBulbs) {
+    return {};
+  }
+  if (rules.bulbsY >= 0.0F) {
+    r.y = where.panel.y + where.panel.h * rules.bulbsY - r.h * 0.5F;
+  }
+  return r;
+}
+
 std::optional<InterfaceDesign> parseInterface(std::string_view json) {
   const auto root = Json::parse(json);
   if (!root) {

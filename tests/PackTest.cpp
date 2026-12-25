@@ -2514,6 +2514,69 @@ void packCheckAbyssAfterLoading() {
   CHECK(!again);
 }
 
+// The phone strip's two phases, and the tall board's lines per table.
+void packCheckStripPhasesAndPlacement() {
+  EndOfBall t;
+  // What the strip's two bays say for `moment`, at `share` of its hold.
+  const auto says = [&t](const char* moment, float share) {
+    t.game.step({});  // Forgets the moment asked about before,
+    t.shows.reset();   // and what the board still had of it.
+    t.game.raiseMoment(moment, 1'500'000);
+    t.shows.observe(t.game);
+    const pack::BoardItem* item = t.shows.board().item;
+    CHECK(item != nullptr);
+    if (item == nullptr) {
+      return std::pair<std::string, std::string>();
+    }
+    const pack::StripWords words = pack::stripWords(*item, item->stripHold * share);
+    return std::pair{std::string(words.left), std::string(words.right)};
+  };
+  using Bays = std::pair<std::string, std::string>;
+  // Tiers 7 to 11: the title, then the second phrase, half the time each.
+  CHECK(says("jackpot:maw", 0.2F) == Bays("MAW JACKPOT!", "+1,500,000"));
+  CHECK(says("jackpot:maw", 0.7F) == Bays("+1,500,000", "+1,500,000"));
+  CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT MAW!", "+1,500,000"));
+  // Tiers 5 and 6: one phrase throughout; no badge, the bay stays as it was.
+  CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", ""));
+  CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", ""));
+
+  const pack::BoardRules& abyss = t.game.spec().presentation.policy.board;
+  CHECK(abyss.line1Y == 0.566F && abyss.line2Y == 0.680F && abyss.bulbsY == 0.736F);
+  // A table of its own placement, without ornament; and one without bulbs.
+  const auto placed = [](const char* bulbs) {
+    const std::string policy =
+        std::string(R"("showPolicy": {"channels": {"hud": {
+          "widePanelPlacement": {"line1YNorm": 0.566, "line2YNorm": 0.680,
+                                 "ornamentalDividerKeepoutYNorm": [0.604, 0.638]},
+          "widePanelPlacementByTable": {"test": {"line1YNorm": 0.597, "line2YNorm": 0.670,
+            "ornamentalDividerKeepoutYNorm": null, )") +
+        bulbs + "}}}}},";
+    return showSpec(R"({"id": "a", "trigger": "a", "seconds": 1, "tracks": []})", policy)
+        .presentation.policy.board;
+  };
+  const pack::BoardRules neon = placed(R"("hasStatusBulbs": true, "statusBulbsYNorm": 0.720)");
+  CHECK(neon.line1Y == 0.597F && neon.line2Y == 0.670F && neon.bulbsY == 0.720F);
+  CHECK(neon.hasBulbs);
+  CHECK(!placed(R"("hasStatusBulbs": false, "statusBulbsYNorm": null)").hasBulbs);
+
+  pack::DesignScreen where;
+  where.panel = {100.0F, 0.0F, 500.0F, 1000.0F};
+  where.message = {200.0F, 529.0F, 255.0F, 77.0F};
+  where.detail = {200.0F, 638.0F, 255.0F, 89.0F};
+  where.jewels[0] = {250.0F, 727.0F, 30.0F, 30.0F};
+  const auto middle = [](const screen::Rect& r) { return r.y + r.h * 0.5F; };
+  for (const pack::BoardRules& rules : {abyss, neon}) {
+    const pack::PanelBays bays = pack::panelBays(where, rules);
+    CHECK(std::abs(middle(bays.upper) - rules.line1Y * 1000.0F) < 0.01F);
+    CHECK(std::abs(middle(bays.lower) - rules.line2Y * 1000.0F) < 0.01F);
+    CHECK(bays.upper.y + bays.upper.h <= bays.lower.y + 0.01F);
+    CHECK(std::abs(middle(pack::jewelAt(where, rules, 0)) - rules.bulbsY * 1000.0F) < 0.01F);
+  }
+  CHECK(pack::jewelAt(where, placed(R"("hasStatusBulbs": false)"), 0).w == 0.0F);
+  where.panel = {};  // The phone's strip keeps its own jewels.
+  CHECK(pack::jewelAt(where, neon, 0).y == 727.0F);
+}
+
 }  // namespace
 
 void testPack() {
@@ -2577,6 +2640,7 @@ void testPack() {
   packCheckReducedToySpin();
   packCheckShowSoundsWhereHit();
   packCheckAbyssAfterLoading();
+  packCheckStripPhasesAndPlacement();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

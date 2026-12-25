@@ -26,6 +26,13 @@ bool isDrain(const BoardItem& i) noexcept { return text(i.name) == "drain"; }
 
 }  // namespace
 
+StripWords stripWords(const BoardItem& item, float age) noexcept {
+  const BoardWords& title = item.stripTitle[0] != '\0' ? item.stripTitle : item.title;
+  const bool second =
+      item.stripTwoPhase && item.stripSubtitle[0] != '\0' && age >= item.stripHold * 0.5F;
+  return {text(second ? item.stripSubtitle : title), text(item.stripBadge)};
+}
+
 void LedBoard::reset() noexcept {
   incomingCount_ = waitingCount_ = 0;
   up_ = false;

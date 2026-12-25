@@ -170,11 +170,12 @@ class PackSkin {
   struct Callout {
     std::uint32_t serial = 0;
     bool strip = false;
+    bool second = false;  // The strip's second phase.
     Phrase title;
     Phrase sub;
   };
   const Callout& callout(const pack::BoardItem& item, bool strip,
-                         const pack::BoardRules& rules) noexcept;
+                         const pack::BoardRules& rules, float age) noexcept;
   [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
   // Centred in the window, at this height if it fits, else in two lines if
   // that reads larger.

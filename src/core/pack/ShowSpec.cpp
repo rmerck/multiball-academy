@@ -638,6 +638,7 @@ struct ShowReader {
         r.optional(m["widePanelTakeoverHoldSec"], "widePanelTakeoverHoldSec", 0.0, 0.0, kLongest);
     out.stripBadge = r.text(m["stripBadge"], "stripBadge", false);
     out.stripHold = r.optional(m["stripHoldSec"], "stripHoldSec", 1.2, 0.0, kLongest);
+    out.stripTwoPhase = m["stripPhaseMode"].string() == "even_50_50_two_phase_split";
     out.stripTitle = r.text(m["stripTitle"], "stripTitle", false);
     out.stripSubtitle = r.text(m["stripSubtitle"], "stripSubtitle", false);
     if (!m["tubePulseColor"].isNull()) {
@@ -991,13 +992,20 @@ struct ShowReader {
       m.ease = ease(t["easing"], m.ease);
       m.scalePeak = field(t, "scalePeak", m.scalePeak, 1.0, 3.0);
     }
-    const Json& wide = v["widePanelPlacement"];
+    // The table's own placement, where the design gives one.
+    const Json& own = v["widePanelPlacementByTable"][spec.id];
+    const Json& wide = own.isObject() ? own : v["widePanelPlacement"];
+    b.bulbsY = field(wide, "statusBulbsYNorm", b.bulbsY, -1.0, 1.0);
+    b.hasBulbs = wide["hasStatusBulbs"].isNull() || wide["hasStatusBulbs"].boolean();
     b.line1Y = field(wide, "line1YNorm", b.line1Y, 0.0, 1.0);
     b.line2Y = field(wide, "line2YNorm", b.line2Y, 0.0, 1.0);
     const Json& keep = wide["ornamentalDividerKeepoutYNorm"];
     if (keep.items().size() == 2) {
       b.keepTop = static_cast<float>(r.number(keep.items()[0], "keepout", 0.0, 1.0));
       b.keepBottom = static_cast<float>(r.number(keep.items()[1], "keepout", 0.0, 1.0));
+    } else if (own.isObject()) {
+      // No ornament: the two bays meet half way.
+      b.keepTop = b.keepBottom = (b.line1Y + b.line2Y) * 0.5F;
     }
     const Json& contrast = v["contrastRule"];
     std::uint8_t unused = 255;
