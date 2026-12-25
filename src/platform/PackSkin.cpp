@@ -594,7 +594,8 @@ const PackSkin::Callout& PackSkin::callout(const pack::BoardItem& item, bool str
 }
 
 void PackSkin::say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
-                   float height, const Style& style, float alpha, float squash, bool apart) {
+                   float height, const Style& style, float alpha, float squash, bool apart,
+                   float grow) {
   const float lineHeight = style.font->lineHeight;
   const float width = window.w * 0.94F;
   const auto tall = [&](const Line& line, float most) {
@@ -602,15 +603,19 @@ void PackSkin::say(SDL_Renderer* renderer, const Phrase& words, const screen::Re
   };
   const float x = window.x + window.w * 0.5F;
   const float y = window.y + window.h * 0.5F;
-  const float one = tall(words.whole, height);
   const float each = std::min(height, window.h * 0.42F);  // Inside the rim.
-  const float upper = tall(words.upper, each);
-  const float lower = tall(words.lower, each);
-  const float two = std::min(upper, lower);
-  if (one >= 0.7F * height || two <= one) {
-    write(renderer, words.whole, x, y, one, width, style, alpha, squash);
+  // One line or two is chosen at the size the words come to rest at: a slam's
+  // growth must not break a line and then join it again.
+  const float one = tall(words.whole, height);
+  const bool whole =
+      one >= 0.7F * height || std::min(tall(words.upper, each), tall(words.lower, each)) <= one;
+  if (whole) {
+    write(renderer, words.whole, x, y, tall(words.whole, height * grow), width, style, alpha, squash);
     return;
   }
+  const float upper = tall(words.upper, each * grow);
+  const float lower = tall(words.lower, each * grow);
+  const float two = std::min(upper, lower);
   const float off = (apart ? std::max(upper, lower) : two) * 0.52F * squash;
   write(renderer, words.upper, x, y - off, apart ? upper : two, width, style, alpha, squash);
   write(renderer, words.lower, x, y + off, apart ? lower : two, width, style, alpha, squash);
@@ -1005,8 +1010,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       },
       [&](const Look& look) {
         burst(renderer, now, where.score, shown);
-        say(renderer, words->title, where.score, r.h * 0.069F * look.scale,
-            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash, all);
+        say(renderer, words->title, where.score, r.h * 0.069F,
+            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash, all, look.scale);
       });
 
   window(
@@ -1015,8 +1020,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         slot(renderer, ball, where.ballText, alpha, squash);
       },
       [&](const Look& look) {
-        say(renderer, words->sub, where.status, r.h * 0.046F * look.scale,
-            {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash);
+        say(renderer, words->sub, where.status, r.h * 0.046F,
+            {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash, false, look.scale);
       });
 
   const auto [first, second] = halves(now.message);
@@ -1046,8 +1051,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
                wide, gold, look.alpha, look.squash);
           return;
         }
-        say(renderer, words->title, upper, r.h * 0.032F * look.scale,
-            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash);
+        say(renderer, words->title, upper, r.h * 0.032F,
+            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash, false, look.scale);
   };
 
   const bool below = item != nullptr && (all || words->sub.whole.count > 0);
@@ -1078,8 +1083,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
               look.squash);
           return;
         }
-        say(renderer, words->sub, lower, r.h * 0.030F * look.scale,
-            {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash);
+        say(renderer, words->sub, lower, r.h * 0.030F,
+            {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash, false, look.scale);
   };
 
   // Every message frames the third window: one frame round all of it where

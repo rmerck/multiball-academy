@@ -733,6 +733,76 @@ void testNarrowBay() {
   SDL_DestroySurface(canvas);
 }
 
+// A slam grows its words: the line that fits at rest must stay one line all
+// the way in, never breaking in two and joining again.
+void testSlamKeepsItsLines() {
+  namespace pack = pinball::pack;
+  const pinball::AssetLoader assets = pinball::AssetLoader::fromExecutableLocation();
+  SDL_Surface* const canvas = SDL_CreateSurface(1280, 960, SDL_PIXELFORMAT_RGBA32);
+  SDL_Renderer* const renderer = SDL_CreateSoftwareRenderer(canvas);
+  CHECK(renderer != nullptr);
+  std::ifstream file(fs::path(SDL_GetBasePath()) /
+                     "assets/tables/molten_sugar_kingdom/table.json");
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  std::string error;
+  const auto spec = pack::loadTable(json, error);
+  CHECK(spec.has_value());
+  if (renderer != nullptr && spec) {
+    pinball::PackSkin::Screen screen;
+    screen.surface = {1280.0F, 960.0F, 0.0F, 0.0F, 0.0F, 0.0F};
+    screen.idiom = pinball::screen::Idiom::Desktop;
+    pinball::Uploads uploads;
+    const auto skin =
+        pinball::PackSkin::load(assets, "molten_sugar_kingdom", {}, screen, uploads);
+    CHECK(skin != nullptr);
+    if (skin) {
+      CHECK(uploads.upload(renderer, 0));
+      const auto where = skin->arrange(screen.surface, screen.idiom, screen.tableWidth,
+                                       screen.tableHeight, false);
+      pack::BoardItem item;
+      item.priority = 7;
+      item.mode = pack::BoardMode::StripBanner;
+      item.serial = 1;
+      (void)std::snprintf(item.subtitle.data(), item.subtitle.size(), "2 LEFT TO BREAK");
+      // The lines of pale letters in the third window's lower bay.
+      const auto lines = [&](float u) {
+        pinball::PackSkin::Readout now;
+        now.rules = &spec->presentation.policy.board;
+        now.board.item = &item;
+        now.board.age = 0.2F;
+        now.board.phase = u < 1.0F ? pack::LedBoard::Phase::Enter : pack::LedBoard::Phase::Hold;
+        now.board.u = u;
+        now.board.transition = pack::BoardTransition::ZoomSlam;
+        now.board.scalePeak = 1.5F;
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        skin->drawFront(renderer, where, now);
+        SDL_FlushRenderer(renderer);
+        const pinball::screen::Rect r =
+            pack::panelBays(where, spec->presentation.policy.board).lower;
+        int runs = 0;
+        bool lit = false;
+        for (int y = static_cast<int>(r.y) + 6; y < static_cast<int>(r.y + r.h) - 6; ++y) {
+          const auto* row = static_cast<const std::uint8_t*>(canvas->pixels) +
+                            static_cast<std::ptrdiff_t>(y) * canvas->pitch;
+          int pale = 0;
+          for (int x = static_cast<int>(r.x) + 8; x < static_cast<int>(r.x + r.w) - 8; ++x) {
+            pale += row[4 * x] > 200 && row[4 * x + 1] > 200 ? 1 : 0;
+          }
+          runs += !lit && pale > 2 ? 1 : 0;
+          lit = pale > 2;
+        }
+        return runs;
+      };
+      const int rest = lines(1.0F);
+      CHECK(rest == 1);
+      CHECK(lines(0.6F) == rest);
+    }
+  }
+  SDL_DestroyRenderer(renderer);
+  SDL_DestroySurface(canvas);
+}
+
 }  // namespace
 
 // One unreadable picture leaves the rest to be made: the curtain keeps all
@@ -799,6 +869,7 @@ int main() {
     }
     testCurtainGoesOnPastDamage(on);
     testNarrowBay();
+  testSlamKeepsItsLines();
     testLoadError(on);
     testOneBadPicture(on);
   }

@@ -190,10 +190,11 @@ class PackSkin {
                          const pack::BoardRules& rules, float age) noexcept;
   [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
   // Centred in the window, at this height if it fits, else in two lines if
-  // that reads larger; `apart`: each of the two as large as it can be.
+  // that reads larger; `apart`: each of the two as large as it can be. `grow`: a
+  // transition's scale, which the choice between one line and two ignores.
   static void say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
                   float height, const Style& style, float alpha, float squash,
-                  bool apart = false);
+                  bool apart = false, float grow = 1.0F);
   // A phone's window holds one line (stripSingleLinePerBayOnly): narrowed to
   // 0.84 of its shape, then smaller down to 10 point letters, then scrolled
   // (textOverflowRule). `age`: how long these words have been up.
