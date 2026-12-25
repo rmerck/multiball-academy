@@ -431,7 +431,13 @@ void testUnreadableSave(const Screen& on) {
 // VoiceOver's double tap on Launch is one call with nothing held, and it has
 // to put the ball into play.
 void testActivatedLaunch(const Screen& on, const std::string& table) {
-  const auto s = shell(on);
+  // A touch screen: only there is Launch a button for VoiceOver to press.
+  const auto s = PackShell::create(on.window, on.renderer, pinball::screen::Idiom::Touch, {}, false,
+                                   true);
+  CHECK(s != nullptr);
+  if (!s) {
+    return;
+  }
   s->openPicker();
   frame(*s);
   for (int i = 0; i < 4 && s->selected() != table; ++i) {
@@ -443,10 +449,13 @@ void testActivatedLaunch(const Screen& on, const std::string& table) {
   CHECK(s->selected() == table);
   press(*s, "PLAY ");
   (void)settle(*s);
+  if (!s->playing()) {  // The guide to the touch controls, first.
+    key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  }
   for (int i = 0; i < 120; ++i) {
     frame(*s);
   }
-  CHECK(s->game() != nullptr && s->game()->ballAwaitingLaunch());
+  CHECK(s->playing() && s->game() != nullptr && s->game()->ballAwaitingLaunch());
   if (s->game() == nullptr) {
     return;
   }

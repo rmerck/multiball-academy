@@ -1599,7 +1599,8 @@ void Menus::drawCard(SDL_Renderer* renderer, const pack::MenuPage& on, int which
 void Menus::drawCards(SDL_Renderer* renderer, const pack::MenuPage& on, float alpha, float rise,
                       float size, bool isTop) const {
   const pack::MenuElement* const next = element(&on, "card_next");
-  if (next == nullptr || next->fade <= 0.0F || on.stage.w <= 0.0F) {
+  // A table being launched leaves the stage, its neighbours gone.
+  if (next == nullptr || next->fade <= 0.0F || on.stage.w <= 0.0F || (isTop && punch_ > 0.0F)) {
     drawCardRow(renderer, on, alpha, rise, size, isTop);
     return;
   }
@@ -1679,6 +1680,13 @@ void Menus::drawCardRow(SDL_Renderer* renderer, const pack::MenuPage& on, float 
     const float seen = r == 0 ? alpha : alpha * others;
     const SDL_FRect to =
         shrunk({m.x + past * spacing, m.y + rise * fit_.scale, m.w, m.h}, grown);
+    // A pass for one strip of a fading edge draws only the cards that reach it.
+    if (SDL_Rect strip{}; SDL_RenderClipEnabled(renderer) &&
+                          SDL_GetRenderClipRect(renderer, &strip) &&
+                          (to.x - to.w * 0.2F > static_cast<float>(strip.x + strip.w) ||
+                           to.x + to.w * 1.2F < static_cast<float>(strip.x))) {
+      continue;
+    }
     if (r == 0 && isTop && punch_ > 0.0F) {
       // card_punch_bloom: the table's light swells behind its card.
       const float through = std::clamp(punched, 0.0F, 1.0F);
