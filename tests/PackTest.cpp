@@ -16,6 +16,7 @@
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/Balance.hpp"
 #include "core/pack/BoardScene.hpp"
 #include "core/pack/Archive.hpp"
 #include "core/pack/Interface.hpp"
@@ -4052,6 +4053,22 @@ void packCheckBoardScenes() {
   }
 }
 
+// Balanced lines: no more of them than filling each would make, and none
+// ending on a small word or holding one word at the end.
+void packCheckBalancedLines() {
+  const auto measure = [](std::string_view line) { return static_cast<float>(line.size()); };
+  const std::vector<std::string_view> words{"HIT", "THE", "RAMPS", "TO", "LIGHT", "THE", "MAW",
+                                            "AND", "SCORE"};
+  const auto lines = pack::balanceLines(std::span<const std::string_view>(words), 16.0F, measure);
+  CHECK(lines.size() <= 3);
+  for (std::size_t i = 0; i + 1 < lines.size(); ++i) {
+    CHECK(!pack::dangles(std::string_view(lines[i]).substr(lines[i].rfind(' ') + 1)));
+    CHECK(measure(lines[i]) <= 16.0F);
+  }
+  CHECK(lines.back().find(' ') != std::string::npos);
+  CHECK(pack::balanceLines(std::span<const std::string_view>(words), 100.0F, measure).size() == 1);
+}
+
 void packCheckShippedRoomCurve() {
   std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
   std::string error;
@@ -4419,6 +4436,7 @@ void testPack() {
   packCheckFlashPlaces();
   packCheckShippedRoomCurve();
   packCheckBoardScenes();
+  packCheckBalancedLines();
   packCheckAbyssEndOfBall();
   packCheckAbyssBonusSkipAndPost();
   packCheckReducedToySpin();

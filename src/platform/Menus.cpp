@@ -1,5 +1,7 @@
 #include "platform/Menus.hpp"
 
+#include "core/pack/Balance.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1146,6 +1148,27 @@ std::vector<std::string> Menus::wrap(const Font& font, std::string_view text, fl
   while (start <= text.size()) {
     const std::size_t end = std::min(text.find('\n', start), text.size());
     std::string_view paragraph = text.substr(start, end - start);
+    // Lines evened as the design breaks them; one with a word wider than the
+    // bay (a web address) is filled and cut as below.
+    std::vector<std::string_view> words;
+    bool fit = true;
+    for (std::string_view rest = paragraph; !rest.empty();) {
+      const std::size_t space = std::min(rest.find(' '), rest.size());
+      if (space > 0) {
+        words.push_back(rest.substr(0, space));
+        fit = fit && measure(font, words.back()) <= width;
+      }
+      rest.remove_prefix(std::min(rest.size(), space + 1));
+    }
+    if (fit) {
+      for (std::string& line : pack::balanceLines(
+               std::span<const std::string_view>(words), width,
+               [&font](std::string_view line) { return measure(font, line); })) {
+        lines.push_back(std::move(line));
+      }
+      start = end + 1;
+      continue;
+    }
     std::string line;
     while (!paragraph.empty()) {
       const std::size_t space = std::min(paragraph.find(' '), paragraph.size());
