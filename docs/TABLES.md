@@ -62,6 +62,8 @@ A `riser` is stored under the table and rises into play. The ball rolls over it 
 | `kick` | speed it throws the ball off at, as a bumper does, once fully up (0: it is only solid) |
 | `rise` | how far its picture moves from down to up |
 
+A riser drawn by `points` sounds from their middle.
+
 The rules raise and lower it with `{"raise": id}` and `{"lower": id}`. Events `up:<id>` and `sunk:<id>` follow. A ball striking it once it is fully up is `hit:<id>`; while it is still rising it is solid but is not struck. A ball that goes into a hole or onto a rail ending on the opening while the riser is rising makes it stop and give way until that ball has gone. One already up stays up, so no hole or rail should let out inside its solid outline. Raising one that is up starts its `hold` again. `score:<n>` is an event: the score has reached n.
 
 It sounds `<id>:rise`, `<id>:lower` and `<id>:hit` where the table has files of those names; otherwise, as it rises and sinks, a sound named for the riser itself, or `riserUp` and `riserDown`, and when a riser with a `kick` is struck, as a bumper does.
@@ -144,6 +146,8 @@ Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"cou
 
 Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
+A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's script marks with `GAP:` what its design leaves open.
+
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
 
 ## Not yet supported
@@ -153,6 +157,8 @@ Entering initials is the classic table's only. A table keeps its five best score
 ## Light shows
 
 Authored effects, played by `PackShows` from what happens in the game. The engine plays what the file says and nothing where no file says it. Shows are the picture only: they change nothing in the game and are not saved, so a restored game starts with none playing. A bad value rejects the table; an unknown kind of track is left out and logged.
+
+A show track written `hud` is a `message`; a message key the game does not read stops the converter, except those it lists as waiting on a designer (`REFUSED_MESSAGE_KEYS`), which it leaves out and names. A `music` entry that is only one track of a song in tracks is dropped.
 
 Six sound names the design's shows use before they are recorded (`NOT_YET` in the converter) are left out until `audio.json` lists them.
 
@@ -205,7 +211,7 @@ Times are seconds from the show's start. `t` is when a track begins and `seconds
 | Lamp keys | `lamps` (or `flashers`), `keys` [[t, level 0-1, colour?]], `ease`. Nothing before the first key; the last holds. No colour: the one before, else the lamp's tint. `bloomRadius` (88) for flashers |
 | Lamp wave | `lamps`, `order` (`clockwise`), `t`, `step` (0.05), `hold` (0.22), `fadeOut` (0.14), `repeats` (1), `repeatInterval` (lamps x step + hold/2), `color` or `palette` (tint), `level` (1), `origin` [x,y] (half the width, 0.52 of the height) |
 | Flasher wave | `flashers`, the same with `order` `simultaneous`, `step` 0.08 (0 if together), `hold` 0.14, `fadeOut` 0.16, `repeatInterval` max(0.42, n x step + hold + fadeOut), `intensity` (1), `bloomRadius` (the presentation's, else 88) |
-| Light | `gi` [[t, level]], `ease`, `tint` colour |
+| Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. A key's own colour before the track's |
 | Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, 1, 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (false), `layer` 0 for under the balls |
 | Sprite | `sprite` (a sprite, sheet or alias), `frame` or `frames` + `fps`, `t`, `seconds` |
 | Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
@@ -232,6 +238,7 @@ Every key is optional.
 | `popupStyles` | `score_pop`, `banner_slam`: `size` (28, 38), `subSize` (0.48 of size), `pill` (false, true), `startScale` (0.4), `overshoot` (1.18), `popIn` (0.16), `settle` (0.30), `fadeFrom` (0.78), the last three as shares of the popup's time |
 | `shake` | `decay` (3.2), `yShare` (0.72), `yRate` (1.17) |
 | `tintWash` | A light tint's strength (0.14), at most 0.25 |
+| `backgroundTransparency` {`enabled`} | The background is clear outside the table, so a tint washes only what is painted, less where the paint is dark |
 | `maxLargeFlashHz`, `reduceMotion` {`maxFlashHz`, `replaceStrobesWithFadeSec`, `continuousToySpinScale`} | Can only make the engine's own limits gentler. A toy that goes round of itself (a script's `spinSprite`) is drawn at `continuousToySpinScale` of its speed (1 unless given) |
 
 Other keys are ignored.
