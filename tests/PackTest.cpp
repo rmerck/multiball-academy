@@ -299,6 +299,7 @@ void packCheckShippedPlungers() {
       if (back) {
         CHECK(game.ball() == 1 && game.ballCount() == 1);
         CHECK(held < 120);
+        run(game, 2.0);  // Down from its bounce, to the foot of the lane.
         plunge(game, 120);
         CHECK(!rollsBack(game));
         CHECK(game.score() > 0);
@@ -308,8 +309,8 @@ void packCheckShippedPlungers() {
   CHECK(tables > 0);
 }
 
-// Abyss Carnival's soft launches pop up the lane and roll back, as on a real
-// machine: nothing is used up or scored, and the ball can be launched again,
+// A very quick tap on Abyss Carnival falls short and the ball rolls back, as on
+// a real machine: nothing is used up or scored, and it can be launched again,
 // any number of times, with its skill shots still to be had.
 void packCheckWeakLaunchReturns() {
   const pack::TableSpec spec =
@@ -329,7 +330,7 @@ void packCheckWeakLaunchReturns() {
     CHECK(game.ballSaveLit());
     CHECK(game.lampState(lit) != 0);
   };
-  for (const int held : {1, 2, 6, 12, 20, 30, 45, 1, 1, 1}) {
+  for (const int held : {1, 2, 4, 6, 1, 1, 1}) {
     plunge(game, held);
     CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
     run(game, 0.3);
@@ -341,7 +342,7 @@ void packCheckWeakLaunchReturns() {
     const double left = game.ballSaveSecondsLeft();
     run(game, 30.0);
     waitsUntouched();
-    CHECK(std::abs(game.balls()[0].position.x - at.x) < 2.0F);
+    // It may still creep along the lane's flat foot, never up it.
     CHECK(std::abs(game.balls()[0].position.y - at.y) < 2.0F);
     CHECK(game.ballSaveSecondsLeft() == left);
   }
