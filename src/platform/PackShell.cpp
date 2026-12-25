@@ -283,8 +283,13 @@ void PackShell::refreshTables() {
     MenuTable t{entry.id, entry.title, false, 0, scores("scores-" + entry.id + ".txt")};
     if (resumable(entry.id)) {
       t.saved = true;
-      for (const std::uint8_t c : savedBall(entry.id).readBytes()) {
-        t.ball = c >= '0' && c <= '9' && t.ball < 100 ? t.ball * 10 + (c - '0') : t.ball;
+      // One or two digits and nothing else; a damaged file says no ball.
+      const std::vector<std::uint8_t> ball = savedBall(entry.id).readBytes();
+      if (!ball.empty() && ball.size() <= 2 &&
+          std::ranges::all_of(ball, [](std::uint8_t c) { return c >= '0' && c <= '9'; })) {
+        for (const std::uint8_t c : ball) {
+          t.ball = t.ball * 10 + (c - '0');
+        }
       }
     }
     tables.push_back(std::move(t));
