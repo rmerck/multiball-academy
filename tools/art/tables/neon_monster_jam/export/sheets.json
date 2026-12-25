@@ -371,8 +371,8 @@
       },
       "trigger": "target_amp_p impact"
     },
-    "standup_solo": {
-      "file": "standup_solo.png",
+    "standup_solo_1": {
+      "file": "standup_solo_1.png",
       "layer": "ball_plane",
       "cellUnits": [
         20,
@@ -392,7 +392,53 @@
       "timing": {
         "hitFlashMs": 100
       },
-      "trigger": "target_solo_1..3 impact"
+      "trigger": "target_solo_1 impact"
+    },
+    "standup_solo_2": {
+      "file": "standup_solo_2.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_solo_2 impact"
+    },
+    "standup_solo_3": {
+      "file": "standup_solo_3.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_solo_3 impact"
     },
     "standup_speaker": {
       "file": "standup_speaker.png",

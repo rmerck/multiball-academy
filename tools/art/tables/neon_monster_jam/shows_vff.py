@@ -346,7 +346,10 @@ def build_rules() -> dict:
         "multiballOverlapPolicy": {
             "simultaneousMultiballsAllowed": False,
             "thirdBandmateDuringHypeDuel": "If the 3rd bandmate is recruited while Crowd Hype Duel is active, their music stem unmutes on the beat immediately (+1,000,000 + lamp_lock_1..3 steady red) and fullBandQueued is set true; the instant Crowd Hype Duel finishes (win or fade/loss), Full Band Multiball automatically erupts (launching up to 3 balls on music_main with all 4 stems live and 14.0 s ball save) so Full Band is NEVER lost!",
-            "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball or Headliner Encore Finale is running, Crowd Hype holds at 99% until play returns to 1 ball.",
+            "thirdBandmateDuringFinale": "Band recruitment is PAUSED during Headliner Encore Finale (all 4 instruments are already playing the 172 BPM Finale anthem and the 4-ball 45 s jumping spotlights are the sole active objective), so a 3rd recruit can never be earned and lost when Finale resets currentBandRoster to Drums.",
+            "fullBandQueuedOnTilt": "If the player tilts while fullBandQueued is true (queued behind Crowd Hype Duel or post-Finale multi-ball play), fullBandQueued clears to false and currentBandRoster resets cleanly to Drums alone (['drums']), forfeiting the queued Full Band just like tilting out of an active multiball (everRecruitedMembers stays preserved for Last-Ball Encore).",
+            "afterFinale45sMultiBall": "When Headliner Encore Finale's strict 45.0 s timer expires with multiple balls still live, normal play continues cleanly without forced drains, and NO new Multiball (Crowd Hype Duel or Full Band) or second Finale can start until liveBalls returns to 1 (Crowd Hype holds at 99%; if a 3rd bandmate joins during post-Finale multi-ball play it sets fullBandQueued = true and erupts automatically once down to 1 ball).",
+            "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball, Headliner Encore Finale, or post-Finale multi-ball play is running, Crowd Hype holds at 99% until play returns to 1 ball.",
             "finaleDuringMultiball": "Headliner Encore Finale remains lit at Soundboard Scoop or Kaiju Mouth and starts once play returns to 1 ball.",
         },
         "perBallResetsAndCarryover": {
@@ -379,12 +382,19 @@ def build_rules() -> dict:
                 "extraBallsAwarded",
                 "bonusMultiplier",
                 "grooveMultiplier",
+                "drumHitsTowardGroove",
                 "everRecruitedMembers",
                 "currentBandRoster",
                 "bandCycleCount",
+                "fullBandQueued",
                 "milestonesCompleted",
                 "hypeMeterPct",
+                "spotlightStation",
+                "spinnerHalfTurnsTowardSpotlight",
+                "ampStrobeRemainingSec",
                 "rampCounts",
+                "ampHitCount",
+                "kaijuMouthHitCount",
                 "dropBankStates",
                 "standupBankStates",
                 "litAwards",
@@ -393,8 +403,10 @@ def build_rules() -> dict:
                 "pyroRigUp",
                 "pyroBankPoints",
                 "encoreChantUsed",
+                "endOfBallBonusCounts",
             ],
-            "checkpoint": "On pause or between balls, persists every field listed in savedFields so players resume exact shots, banks, lit awards, band roster, and milestones with zero loss.",
+            "endOfBallBonusCountKeys": ["ramps", "bandmatesRecruited", "dropTargets", "standupTargets", "rollovers", "drumBumpers", "pyroDetonations"],
+            "checkpoint": "On pause or between balls, persists every field listed in savedFields (including partial progress counters, fullBandQueued, spotlightStation, ampStrobeRemainingSec, and endOfBallBonusCounts) so players resume exact shots, banks, timers, lit awards, band roster, bonus counts, and milestones with zero loss.",
         },
         "characterCheerBehavior": {
             "singleHitOrRampHoldMs": 1400,
@@ -427,12 +439,13 @@ def build_rules() -> dict:
             "maxStackedDurationCapSec": 24.0,
             "doubles": [
                 "individual_base_switches", "bumpers", "slingshot", "rollovers", "spinners",
-                "ramps_base", "bank_completion_bonuses_amp_rok_solo_speakers_stage", "riff_combos",
+                "ramps_base", "bank_completion_bonuses_amp_rok_solo_speakers_stage",
             ],
             "doesNotDouble": [
-                "band_solo_jackpots", "band_jam_super", "encore_spotlight_jackpots",
+                "riff_combos", "band_solo_jackpots", "band_jam_super", "encore_spotlight_jackpots",
                 "pyro_detonation_bank", "standing_ovation_bonus", "end_of_ball_bonus",
             ],
+            "maxBankBonusWithStrobe": 1400000,
             "hudCountdown": "Displays live remaining seconds on baselineStatusDisplay ('AMP STROBE 2X {seconds}S' wide / '{seconds}S 2X' portrait strip) while pulsing lamp_mode_amp_overload at 2.0 Hz.",
             "resetsOnDrainOrTilt": True,
         },
@@ -522,16 +535,18 @@ def build_rules() -> dict:
             "gains": {"spinnerFullRevolution": 4, "djSpeaker": 14, "captivePick": 16, "ramp": 10, "archSkillShot": 25, "soundboardBase": 10},
             "spotlight3x": {
                 "startsWhen": "Active automatically from Ball 1 launch starting on Station 1 (Drums); resets to Drums on each new ball.",
-                "endsWhen": "Pauses during Headliner Encore Finale (which runs its own 8.0 s jumping spotlights) and turns off on ball drain, tilt, or game over.",
+                "endsWhen": "Pauses during Headliner Encore Finale (which runs its own 8.0 s jumping spotlights) and during Last-Ball Encore (which runs flat 2X + Standing Ovations), and turns off on ball drain, tilt, or game over.",
                 "rotatesEveryFullSpinnerRevolutions": 8,
                 "rotatesEveryHalfTurns": 16,
                 "alsoRotatedBy": "Completing both DJ Speakers (target_speaker_hi + target_speaker_sub)",
+                "speakerPairOrder": "score_before_rotate — completing both DJ Speakers scores its 700,000 pair bonus first (not tripled by Spotlight), then rotates the 3X Spotlight clockwise to the next station.",
                 "triplesOnlyActiveStation": True,
+                "doesNotTriple": ["bank_completion_bonuses", "band_solo_jackpots", "band_jam_super", "riff_combos", "pyro_detonation_bank", "end_of_ball_bonus"],
                 "stations": [
-                    {"id": "drums",       "label": "DRUMS",       "short": "3X DRUMS",  "triples": ["bumper_drum_snare", "bumper_drum_tom_l", "bumper_drum_cymbal", "target_speaker_hi", "target_speaker_sub", "bank:speakers", "jackpot:solo_drums"]},
-                    {"id": "bass_ramp",   "label": "BASS RAMP",   "short": "3X BASS",   "triples": ["ramp_crowd_surf", "target_amp_a", "target_amp_m", "target_amp_p", "bank:amp", "jackpot:solo_bass"]},
-                    {"id": "guitar_ramp", "label": "GUITAR RAMP", "short": "3X GUITR",  "triples": ["ramp_guitar_fretboard", "drop_rok_r", "drop_rok_o", "drop_rok_k", "bank:rok", "jackpot:solo_guitar"]},
-                    {"id": "kaiju_vinyl", "label": "KAIJU+VINYL", "short": "3X KAIJU",  "triples": ["hole_kaiju_mouth", "spinner_vinyl_record", "hole_stage_vuk", "jackpot:solo_vocals"], "opensDiverter": "diverter_stage_right"},
+                    {"id": "drums",       "label": "DRUMS",       "short": "3X DRUMS",  "triples": ["bumper_drum_snare", "bumper_drum_tom_l", "bumper_drum_cymbal", "target_speaker_hi", "target_speaker_sub"]},
+                    {"id": "bass_ramp",   "label": "BASS RAMP",   "short": "3X BASS",   "triples": ["ramp_crowd_surf", "target_amp_a", "target_amp_m", "target_amp_p"]},
+                    {"id": "guitar_ramp", "label": "GUITAR RAMP", "short": "3X GUITR",  "triples": ["ramp_guitar_fretboard", "drop_rok_r", "drop_rok_o", "drop_rok_k"]},
+                    {"id": "kaiju_vinyl", "label": "KAIJU+VINYL", "short": "3X KAIJU",  "triples": ["hole_kaiju_mouth", "spinner_vinyl_record", "hole_stage_vuk"], "opensDiverter": "diverter_stage_right"},
                 ],
             },
             "duelMultiball": {
@@ -564,7 +579,8 @@ def build_rules() -> dict:
             "baseDetonationPoints": 1500000,
             "passiveChargePerShot": 300000,
             "maxPyroBank": 15000000,
-            "fullChargeAlertThreshold": 5,
+            "chargeAlertThresholdShots": 5,
+            "chargeAlertNote": "At 5 passive shots (3,000,000 total bank), all 3 gold stage pips pulse and tower_ending fires 'PYRO CHARGED UP!' as a smash reminder while passive charges continue climbing all the way to the 15,000,000 cap (45 shots).",
             "singleHitDetonation": "A SINGLE direct hit on rising_pyro_riser IMMEDIATELY detonates the entire charged Pyro Bank (1,500,000 base + all charges) + awards instant Add-A-Ball if in multiball OR 10.0 s Stage Encore Ball Save in single-ball + earns Concert Milestone #3 (PYRO SHOWSTOPPER), then IMMEDIATELY drops flush!",
             "lowerTrigger": "Immediately on 1 direct hit (detonation), on ball drain, or on tilt (resets charged Pyro Bank to 0).",
             "climaxEvent": "bonus:tower_super",
@@ -624,11 +640,13 @@ def build_rules() -> dict:
             "savePostSec": 18.0,
             "spotlightJumpIntervalSec": 8.0,
             "spotlightStations": ["ramp_guitar_fretboard", "ramp_crowd_surf", "hole_kaiju_mouth", "bumper_drum_snare", "captive_guitar_pick"],
+            "spotlightEscalationMode": "per_spotlight_hit — tier rises from 6M -> 10M -> 16M -> 25M (cap) ONLY when the player collects a lit Spotlight hit (never on missed 8.0 s jumps).",
             "spotlightEscalation": [6000000, 10000000, 16000000, 25000000],
             "spotlightCap": 25000000,
             "nonSpotlightSwitchFlatPoints": 150000,
+            "bandRecruitmentPausedDuringFinale": True,
             "endsWhen": "Strict 45.0 s timer expires OR live balls drop to 1 (whichever comes first).",
-            "finaleEndBalls": "When the strict 45.0 s timer expires, Finale spotlight scoring ends cleanly and all remaining active balls continue in normal play (NO forced drain!).",
+            "finaleEndBalls": "When the strict 45.0 s timer expires, Finale spotlight scoring ends cleanly and all remaining active balls continue in normal play (NO forced drain!). No new Multiball or second Finale starts until liveBalls returns to 1.",
             "onEnd": "Fires mode_complete:encore_finale summary, resets all 3 Concert Milestones and currentBandRoster back to Drums alone so another Finale can be earned (everRecruitedMembers stays preserved for Last-Ball Encore).",
         },
         "lastBallEncoreChant": {
@@ -645,7 +663,15 @@ def build_rules() -> dict:
             "standingOvationEvent": "bonus:standing_ovation",
             "standingOvationPoints": 4500000,
             "standingOvationMaxAwards": 4,
-            "onTimerExpire": "Fires mode:encore_expired; ball remains live at 1X until drain (no second bonus tally); drain triggers game_over cleanly.",
+            "featureInteractionsDuringEncore": {
+                "bandRecruitment": "paused (no 3rd recruit or Full Band Multiball can start during Last-Ball Encore or after its 15 s expires)",
+                "crowdHypeDuel": "paused (Crowd Hype meter frozen; no Hype Duel can start)",
+                "headlinerEncoreFinale": "paused (cannot start Finale during Last-Ball Encore)",
+                "spotlight3x": "paused (replaced by flat 2X Encore scoring + 4.5M Standing Ovations)",
+                "pyroRigAndBackstageRider": "paused (no Pyro rise or Backstage Rider during Last-Ball Encore)",
+                "litExtraBallAtScoop": "does NOT award another ball; shooting hole_soundboard_scoop while Extra Ball is lit awards +3,500,000 flat Encore Reserve points and clears lamp_extra_ball",
+            },
+            "onTimerExpire": "Fires mode:encore_expired; ball remains live at 1X until drain (no second bonus tally, and all multiballs/Finale/Extra Ball remain locked off); drain triggers game_over cleanly.",
             "onTiltDuringEncore": "Immediately forfeits Encore (cancelling 8.0 s Encore Ball Save) and triggers game_over.",
         },
         "points": {
@@ -793,11 +819,11 @@ def build_how_to_play() -> list[dict]:
     pages = [
         {
             "title": "1/5  BUILD THE MONSTER BAND",
-            "text": "START WITH DRUMS ALONE. RECRUIT FUZZ THE BASSIST (A-M-P BANK, 4 A-M-P HITS, OR 2 CROWD RAMPS), RIFF THE GUITARIST (2 FRETBOARD RAMPS OR R-O-K DROPS), AND REX DECIBEL VOCALS (2 KAIJU MOUTHS).\n\nEACH RECRUIT ADDS THEIR LIVE INSTRUMENT ON THE BEAT! ALL 4 IGNITE 3-BALL FULL BAND MULTIBALL WITH 5M-20M BAND SOLOS!",
+            "text": "START WITH DRUMS ALONE. RECRUIT FUZZ THE BASSIST (A-M-P BANK, 4 A-M-P HITS, OR 2 CROWD RAMPS), RIFF THE GUITARIST (2 FRETBOARD RAMPS OR R-O-K DROPS), AND REX DECIBEL VOCALS (2 KAIJU MOUTHS).\n\nEACH RECRUIT ADDS THEIR LIVE INSTRUMENT ON THE BEAT! ALL 4 IGNITE 3-BALL FULL BAND MULTIBALL WITH 5M-10M SOLOS + 20M SUPER!",
         },
         {
             "title": "2/5  PYRO SHIELD & GROOVE X",
-            "text": "RECRUITING A BANDMATE OR COMPLETING A-M-P RAISES THE UNTIMED ONE-SHOT PYRO DETONATOR. IT GUARDS THE CENTER-LEFT LANE AND CHARGES +300K ON EVERY OTHER SHOT.\n\nONE DIRECT HIT TRIGGERS PYRO DETONATION PLUS ADD-A-BALL OR 10S STAGE SAVE! EVERY 4 DRUM HITS (4/8/12/16) BOOSTS GROOVE TO 2X, 4X, 6X, 8X!",
+            "text": "RECRUITING A BANDMATE OR COMPLETING A-M-P RAISES THE UNTIMED ONE-SHOT PYRO DETONATOR. IT GUARDS THE CENTER-LEFT LANE AND CHARGES +300K PER PLAYFIELD SHOT.\n\nONE DIRECT HIT TRIGGERS PYRO DETONATION PLUS ADD-A-BALL OR 10S STAGE SAVE! EVERY 4 DRUM HITS (4/8/12/16) BOOSTS GROOVE TO 2X, 4X, 6X, 8X!",
         },
         {
             "title": "3/5  HYPE DUEL & COMBOS",
@@ -1027,15 +1053,15 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_main", "t": 0.0},
             {"sound": "sfx_ball_serve", "t": 0.0},
             _hud(
-                2.84, "BALL {ball} READY", "1ST: A-M-P -> BASS!", "BALL {ball}", "BALL {ball}",
+                2.84, "BALL {ball} READY", "BUILD THE BAND!", "BALL {ball}", "BALL {ball}",
                 "yellow", 1.4, "chase", 1.6,
                 board_mode="message_bay", transition="fade",
-                strip_title="BALL {ball} READY", strip_subtitle="1ST: SPELL A-M-P!",
+                strip_title="BALL {ball} READY", strip_subtitle="BUILD THE BAND!",
                 replaces_score=False, board_anim="band_bass_groove",
             ),
         ],
     ))
-    reg_msg("ball", "BALL {ball} READY", "1ST: A-M-P -> BASS!", 2.84, 1, "yellow")
+    reg_msg("ball", "BALL {ball} READY", "BUILD THE BAND!", 2.84, 1, "yellow")
 
     # 4. Launch (Amp-Cannon plunge)
     shows.append(_show(
@@ -1495,29 +1521,44 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     ))
     reg_msg("multiball_start:full_band", "FULL BAND LIVE!", "{balls} BALLS SOLO RELAY", 3.24, 8, "yellow")
 
-    # 4 Sequential Band Solo Relay Jackpots (5M / 6.5M / 8M / 10M — true sfx_jackpot!)
-    for sid, ev, title, sub, st_t, st_s, badge, col, fx_at, snd, banim, dval, zone_fls, extra_tracks in [
+    # 4 Sequential Band Solo Relay Jackpots (5M / 6.5M / 8M / 10M — true sfx_jackpot! Rising crescendo: Drums < Bass < Guitar < Vocals!)
+    for sid, ev, title, sub, st_t, st_s, badge, col, fx_at, snd, banim, dval, zone_fls, fl_pal, gi_pk, bloom_r, extra_tracks in [
         (
-            "jackpot_solo_drums", "jackpot:solo_drums", "DRUM SOLO!", "+{points} GO BASS", "DRUM SOLO!", "+{points} BASS", "SOLO 1/4", "amber", [416, 450], "sfx_drum_cymbal", "band_drums_thunder", "5,000,000",
+            "jackpot_solo_drums", "jackpot:solo_drums", "DRUM SOLO!", "+{points} GO BASS", "DRUM SOLO!", "+{points} BASS", "SOLO 1/4", "gold", [416, 450], "sfx_drum_cymbal", "band_drums_thunder", "5,000,000",
             ["flasher_vuk_right", "flasher_scoop_r", "flasher_vinyl_top", "flasher_sling_r"],
+            ["gold", "orange", "gold", "yellow"], 0.90, 130.0,
             [
                 {"sprite": "bumper_drum_snare",  "frame": "red_hit",    "t": 0.0, "seconds": 0.55},
                 {"sprite": "bumper_drum_tom_l",  "frame": "blue_hit",   "t": 0.15, "seconds": 0.55},
                 {"sprite": "bumper_drum_cymbal", "frame": "yellow_hit", "t": 0.30, "seconds": 0.55},
-                {"lamps": ["lamp_vinyl_boost", "lamp_roll_stage_3", "lamp_target_speaker_hi", "lamp_target_speaker_sub"], "order": "simultaneous", "t": 0.0, "hold": 0.85, "fadeOut": 0.32, "color": "amber"},
+                {"lamps": ["lamp_vinyl_boost", "lamp_roll_stage_3", "lamp_target_speaker_hi", "lamp_target_speaker_sub"], "order": "simultaneous", "t": 0.0, "hold": 0.85, "fadeOut": 0.32, "color": "gold"},
             ],
         ),
-        ("jackpot_solo_bass",   "jackpot:solo_bass",   "BASS SOLO!",   "+{points} GO GUITAR", "BASS SOLO!",   "+{points} GUITAR", "SOLO 2/4", "magenta",[184, 366], "sfx_ramp_crowd_surf", "band_bass_groove", "6,500,000", ["flasher_amp_left", "flasher_roof_left", "flasher_solo_left", "flasher_kaiju_top"], []),
-        ("jackpot_solo_guitar", "jackpot:solo_guitar", "GUITAR SOLO!", "+{points} GO VOCAL",  "GUITAR SOLO!", "+{points} VOCAL",  "SOLO 3/4", "cyan",   [322, 360], "sfx_ramp_guitar",     "band_guitar_shred", "8,000,000", ["flasher_vinyl_top", "flasher_kaiju_top", "flasher_roof_left", "flasher_vuk_right"], []),
-        ("jackpot_solo_vocals", "jackpot:solo_vocals", "VOCAL SOLO!",  "+{points} SUPER ON",  "VOCAL SOLO!",  "+{points} SUPER!", "SOLO 4/4", "red",    [264, 224], "sfx_kaiju_lock",      "band_vocals_kaiju", "10,000,000", ["flasher_kaiju_top", "flasher_roof_left", "flasher_vinyl_top", "flasher_amp_left"], []),
+        (
+            "jackpot_solo_bass", "jackpot:solo_bass", "BASS SOLO!", "+{points} GO GUITAR", "BASS SOLO!", "+{points} GUITAR", "SOLO 2/4", "magenta", [184, 366], "sfx_ramp_crowd_surf", "band_bass_groove", "6,500,000",
+            ["flasher_amp_left", "flasher_roof_left", "flasher_solo_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_vuk_right", "flasher_sling_r"],
+            ["magenta", "pink", "yellow", "gold"], 1.00, 162.0,
+            [{"fx": "fx_jackpot_ring", "at": [115, 283], "t": 0.14, "seconds": 0.66, "color": "pink", "scale": [0.4, 2.2]}],
+        ),
+        (
+            "jackpot_solo_guitar", "jackpot:solo_guitar", "GUITAR SOLO!", "+{points} GO VOCAL", "GUITAR SOLO!", "+{points} VOCAL", "SOLO 3/4", "cyan", [322, 360], "sfx_ramp_guitar", "band_guitar_shred", "8,000,000",
+            ["flasher_vinyl_top", "flasher_kaiju_top", "flasher_roof_left", "flasher_vuk_right", "flasher_amp_left", "flasher_scoop_r"],
+            ["cyan", "blue", "gold", "cyan"], 1.00, 150.0, [],
+        ),
+        (
+            "jackpot_solo_vocals", "jackpot:solo_vocals", "VOCAL SOLO!", "+{points} SUPER ON", "VOCAL SOLO!", "+{points} SUPER!", "SOLO 4/4", "red", [264, 224], "sfx_kaiju_lock", "band_vocals_kaiju", "10,000,000",
+            ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_amp_left", "flasher_vuk_right", "flasher_solo_left", "flasher_scoop_r", "flasher_sling_r"],
+            ["red", "gold", "orange", "yellow"], 1.00, 166.0,
+            [{"fx": "fx_jackpot_ring", "at": [264, 312], "t": 0.12, "seconds": 0.70, "color": "gold", "scale": [0.4, 2.3]}],
+        ),
     ]:
         shows.append(_show(
             sid, ev, 1.89, 7, demo_values={"points": dval},
             tracks=[
-                {"gi": [[0.0, 0.44, col], [0.18, 0.90, col], [1.20, 0.80, col], [1.89, 0.52]], "easing": "easeOutQuart"},
-                {"lamps": ["group:eq_left", "group:eq_right", "group:locks"], "order": "radial", "origin": fx_at, "t": 0.0, "step": 0.020, "hold": 0.55, "fadeOut": 0.30, "color": col},
-                {"flashers": zone_fls, "order": "simultaneous", "t": 0.08, "hold": 0.26, "fadeOut": 0.32, "color": col, "intensity": 0.96, "bloomRadius": 124.0},
-                {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.62, "color": col, "scale": [0.4, 2.0]},
+                {"gi": [[0.0, 0.44, col], [0.16, gi_pk, col], [1.22, round(gi_pk * 0.94, 2), col], [1.89, 0.52]], "easing": "easeOutQuart"},
+                {"lamps": STAGE_PERIMETER_LAMPS, "order": "radial", "origin": fx_at, "t": 0.0, "step": 0.015, "hold": 0.62, "fadeOut": 0.30, "palette": fl_pal},
+                {"flashers": zone_fls, "order": "simultaneous", "t": 0.08, "hold": 0.34, "fadeOut": 0.34, "palette": fl_pal, "intensity": 1.00, "bloomRadius": bloom_r},
+                {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.68, "color": col, "scale": [0.4, 2.2]},
                 {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.6},
                 {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.6},
                 {"shake": {"t": 0.06, "seconds": 0.34, "amp": 6.4, "freq": 28.0}},
@@ -1587,9 +1628,9 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     shows.append(_show(
         "groove_mult_up", "mode:groove_up", 1.35, 5, demo_values={"mult": "4"},
         tracks=[
-            {"gi": [[0.0, 0.40], [0.22, 0.78, "cyan"], [0.90, 0.62, "yellow"], [1.35, 0.40]], "easing": "easeOutCubic"},
-            {"lamps": ["group:eq_right"], "order": "bottom_up", "t": 0.0, "step": 0.05, "hold": 0.40, "fadeOut": 0.26, "palette": ["blue", "cyan", "yellow"]},
-            {"flashers": ["flasher_scoop_r", "flasher_vuk_right"], "order": "simultaneous", "t": 0.08, "hold": 0.20, "fadeOut": 0.28, "color": "cyan", "intensity": 0.90, "bloomRadius": 116.0},
+            {"gi": [[0.0, 0.40], [0.22, 0.62, "cyan"], [0.90, 0.52, "yellow"], [1.35, 0.40]], "easing": "easeOutCubic"},
+            {"lamps": ["group:eq_right"], "order": "bottom_up", "t": 0.0, "step": 0.05, "hold": 0.36, "fadeOut": 0.24, "palette": ["blue", "cyan", "yellow"]},
+            {"flashers": ["flasher_scoop_r"], "order": "simultaneous", "t": 0.08, "hold": 0.14, "fadeOut": 0.20, "color": "cyan", "intensity": 0.82, "bloomRadius": 84.0},
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.2},
             {"sound": "sfx_drum_cymbal", "t": 0.0},
             _hud(
@@ -1743,14 +1784,14 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     reg_msg("tower_rise", "PYRO DETONATOR!", "CHARGE & HIT ONCE!", 2.03, 7, "amber")
 
     shows.append(_show(
-        "pyro_riser_ending", "tower_ending", 1.15, 5, demo_rising="pyro_up_idle", demo_values={"points": "4,500,000"},
+        "pyro_riser_ending", "tower_ending", 1.15, 5, demo_rising="pyro_up_idle", demo_values={"points": "3,000,000"},
         tracks=[
-            {"gi": [[0.0, 0.46], [0.22, 0.78, "red"], [1.15, 0.46]], "easing": "easeOutCubic"},
+            {"gi": [[0.0, 0.46], [0.22, 0.72, "red"], [1.15, 0.46]], "easing": "easeOutCubic"},
             {"lamps": "group:stage_lights", "order": "simultaneous", "t": 0.0, "hold": 0.22, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 0.45, "color": "red"},
-            {"flashers": ["flasher_solo_left"], "order": "simultaneous", "t": 0.06, "hold": 0.18, "fadeOut": 0.22, "color": "red", "intensity": 0.90, "bloomRadius": 110.0},
+            {"flashers": ["flasher_solo_left"], "order": "simultaneous", "t": 0.06, "hold": 0.16, "fadeOut": 0.20, "color": "red", "intensity": 0.86, "bloomRadius": 94.0},
             {"sound": "sfx_tower_ending", "t": 0.0},
             _hud(
-                1.15, "PYRO SUPERCHARGED!", "SMASH FOR {points}!", "PYRO FULL", "DETONATE!",
+                1.15, "PYRO CHARGED UP!", "SMASH FOR {points}!", "PYRO HOT", "DETONATE!",
                 "red", 2.0, "strobe", 2.0,
                 board_mode="strip_banner", transition="fade",
                 strip_title="SMASH PYRO NOW!", strip_subtitle="HIT FOR {points}!",
@@ -1758,7 +1799,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             ),
         ],
     ))
-    reg_msg("tower_ending", "PYRO SUPERCHARGED!", "SMASH FOR {points}!", 1.15, 5, "red")
+    reg_msg("tower_ending", "PYRO CHARGED UP!", "SMASH FOR {points}!", 1.15, 5, "red")
 
     # Single-Hit Climax: ONE-SHOT PYRO DETONATION (Signature Palette #5: MOLTEN ORANGE-FLAME! sfx_pyro_riser_hit ONLY!)
     shows.append(_show(
@@ -2267,9 +2308,9 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
 
     # 8 Standup Targets (A-M-P, 3-Stage Solo, DJ Speakers — Tier 4)
     for tid, col, x, y, fl in [
-        ("target_amp_a",       "yellow", 126, 252, "flasher_amp_left"),
-        ("target_amp_m",       "yellow", 114, 282, "flasher_amp_left"),
-        ("target_amp_p",       "yellow", 102, 312, "flasher_amp_left"),
+        ("target_amp_a",       "yellow", 129.5, 254, "flasher_amp_left"),
+        ("target_amp_m",       "yellow", 115,   283, "flasher_amp_left"),
+        ("target_amp_p",       "yellow", 101,   314, "flasher_amp_left"),
         ("target_solo_1",      "blue",   114, 418, "flasher_solo_left"),
         ("target_solo_2",      "blue",   119, 448, "flasher_solo_left"),
         ("target_solo_3",      "blue",   124, 478, "flasher_solo_left"),
@@ -2373,15 +2414,15 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
         ],
     ))
 
-    # Kickback Amp Feedback Bounce (Tier 6 — 1.15 s banner within 1.1-1.4 s policy range!)
+    # Kickback Amp Feedback Bounce (Tier 6 — crisp left-lane rescue flash, strictly subordinate to Band Solos & Recruits!)
     shows.append(_show(
         "enter_kickback_amp_left", "enter:kickback_amp_left", 1.15, 6,
         tracks=[
-            {"gi": [[0.0, 0.36, "yellow"], [0.10, 0.86, "yellow"], [1.15, 0.40]], "easing": "easeOutCubic"},
+            {"gi": [[0.0, 0.36, "yellow"], [0.10, 0.70, "yellow"], [1.15, 0.40]], "easing": "easeOutCubic"},
             {"sprite": "kickback_amp_left", "frame": "kickback_fire", "t": 0.0, "seconds": 0.24},
-            {"lamps": ["lamp_kickback_ready", "lamp_roll_left_outlane", "group:bank_rok"], "order": "bottom_up", "t": 0.0, "step": 0.04, "hold": 0.26, "fadeOut": 0.22, "color": "yellow"},
-            {"flashers": ["flasher_solo_left", "flasher_amp_left"], "order": "simultaneous", "t": 0.02, "hold": 0.20, "fadeOut": 0.26, "color": "yellow", "intensity": 0.94, "bloomRadius": 120.0},
-            {"fx": "fx_spark_3", "at": [64, 840], "t": 0.0, "seconds": 0.34, "color": "yellow", "scale": [0.7, 1.5]},
+            {"lamps": ["lamp_kickback_ready", "lamp_roll_left_outlane", "group:bank_rok"], "order": "bottom_up", "t": 0.0, "step": 0.04, "hold": 0.24, "fadeOut": 0.20, "color": "yellow"},
+            {"flashers": ["flasher_solo_left"], "order": "simultaneous", "t": 0.02, "hold": 0.16, "fadeOut": 0.22, "color": "yellow", "intensity": 0.86, "bloomRadius": 94.0},
+            {"fx": "fx_spark_3", "at": [64, 840], "t": 0.0, "seconds": 0.34, "color": "yellow", "scale": [0.7, 1.4]},
             {"shake": {"t": 0.0, "seconds": 0.22, "amp": 4.8, "freq": 28.0}},
             {"sound": "sfx_kickback_amp", "t": 0.0},
             _hud(

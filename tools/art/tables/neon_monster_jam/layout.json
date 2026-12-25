@@ -628,14 +628,14 @@
       "bank": "amp",
       "letter": "A",
       "center": [
-        126.0,
+        129.5,
         254.0
       ],
       "size": [
         14.0,
         22.0
       ],
-      "angleDeg": 34.0,
+      "angleDeg": 20.0,
       "art": "export/standup_amp_a.png",
       "sheet": "standup_amp_a",
       "layer": "ball_plane",
@@ -645,7 +645,7 @@
           0.0,
           0.0
         ],
-        "angle": 34.0
+        "angle": 20.0
       }
     },
     {
@@ -661,7 +661,7 @@
         14.0,
         22.0
       ],
-      "angleDeg": 28.0,
+      "angleDeg": 24.0,
       "art": "export/standup_amp_m.png",
       "sheet": "standup_amp_m",
       "layer": "ball_plane",
@@ -671,7 +671,7 @@
           0.0,
           0.0
         ],
-        "angle": 28.0
+        "angle": 24.0
       }
     },
     {
@@ -704,6 +704,7 @@
       "id": "target_solo_1",
       "type": "standup_target",
       "bank": "solo",
+      "letter": "1",
       "center": [
         114.5,
         425.0
@@ -713,8 +714,8 @@
         22.0
       ],
       "angleDeg": -8.0,
-      "art": "export/standup_solo.png",
-      "sheet": "standup_solo",
+      "art": "export/standup_solo_1.png",
+      "sheet": "standup_solo_1",
       "layer": "ball_plane",
       "placement": {
         "scale": 1.0,
@@ -729,6 +730,7 @@
       "id": "target_solo_2",
       "type": "standup_target",
       "bank": "solo",
+      "letter": "2",
       "center": [
         118.5,
         452.0
@@ -738,8 +740,8 @@
         22.0
       ],
       "angleDeg": -8.0,
-      "art": "export/standup_solo.png",
-      "sheet": "standup_solo",
+      "art": "export/standup_solo_2.png",
+      "sheet": "standup_solo_2",
       "layer": "ball_plane",
       "placement": {
         "scale": 1.0,
@@ -754,6 +756,7 @@
       "id": "target_solo_3",
       "type": "standup_target",
       "bank": "solo",
+      "letter": "3",
       "center": [
         122.5,
         479.0
@@ -763,8 +766,8 @@
         22.0
       ],
       "angleDeg": -8.0,
-      "art": "export/standup_solo.png",
-      "sheet": "standup_solo",
+      "art": "export/standup_solo_3.png",
+      "sheet": "standup_solo_3",
       "layer": "ball_plane",
       "placement": {
         "scale": 1.0,
@@ -3532,7 +3535,10 @@
     "multiballOverlapPolicy": {
       "simultaneousMultiballsAllowed": false,
       "thirdBandmateDuringHypeDuel": "If the 3rd bandmate is recruited while Crowd Hype Duel is active, their music stem unmutes on the beat immediately (+1,000,000 + lamp_lock_1..3 steady red) and fullBandQueued is set true; the instant Crowd Hype Duel finishes (win or fade/loss), Full Band Multiball automatically erupts (launching up to 3 balls on music_main with all 4 stems live and 14.0 s ball save) so Full Band is NEVER lost!",
-      "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball or Headliner Encore Finale is running, Crowd Hype holds at 99% until play returns to 1 ball.",
+      "thirdBandmateDuringFinale": "Band recruitment is PAUSED during Headliner Encore Finale (all 4 instruments are already playing the 172 BPM Finale anthem and the 4-ball 45 s jumping spotlights are the sole active objective), so a 3rd recruit can never be earned and lost when Finale resets currentBandRoster to Drums.",
+      "fullBandQueuedOnTilt": "If the player tilts while fullBandQueued is true (queued behind Crowd Hype Duel or post-Finale multi-ball play), fullBandQueued clears to false and currentBandRoster resets cleanly to Drums alone (['drums']), forfeiting the queued Full Band just like tilting out of an active multiball (everRecruitedMembers stays preserved for Last-Ball Encore).",
+      "afterFinale45sMultiBall": "When Headliner Encore Finale's strict 45.0 s timer expires with multiple balls still live, normal play continues cleanly without forced drains, and NO new Multiball (Crowd Hype Duel or Full Band) or second Finale can start until liveBalls returns to 1 (Crowd Hype holds at 99%; if a 3rd bandmate joins during post-Finale multi-ball play it sets fullBandQueued = true and erupts automatically once down to 1 ball).",
+      "hype100DuringMultiball": "If Crowd Hype reaches 100% while Full Band Multiball, Headliner Encore Finale, or post-Finale multi-ball play is running, Crowd Hype holds at 99% until play returns to 1 ball.",
       "finaleDuringMultiball": "Headliner Encore Finale remains lit at Soundboard Scoop or Kaiju Mouth and starts once play returns to 1 ball."
     },
     "perBallResetsAndCarryover": {
@@ -3565,12 +3571,19 @@
         "extraBallsAwarded",
         "bonusMultiplier",
         "grooveMultiplier",
+        "drumHitsTowardGroove",
         "everRecruitedMembers",
         "currentBandRoster",
         "bandCycleCount",
+        "fullBandQueued",
         "milestonesCompleted",
         "hypeMeterPct",
+        "spotlightStation",
+        "spinnerHalfTurnsTowardSpotlight",
+        "ampStrobeRemainingSec",
         "rampCounts",
+        "ampHitCount",
+        "kaijuMouthHitCount",
         "dropBankStates",
         "standupBankStates",
         "litAwards",
@@ -3578,9 +3591,19 @@
         "kickbackArmed",
         "pyroRigUp",
         "pyroBankPoints",
-        "encoreChantUsed"
+        "encoreChantUsed",
+        "endOfBallBonusCounts"
       ],
-      "checkpoint": "On pause or between balls, persists every field listed in savedFields so players resume exact shots, banks, lit awards, band roster, and milestones with zero loss."
+      "endOfBallBonusCountKeys": [
+        "ramps",
+        "bandmatesRecruited",
+        "dropTargets",
+        "standupTargets",
+        "rollovers",
+        "drumBumpers",
+        "pyroDetonations"
+      ],
+      "checkpoint": "On pause or between balls, persists every field listed in savedFields (including partial progress counters, fullBandQueued, spotlightStation, ampStrobeRemainingSec, and endOfBallBonusCounts) so players resume exact shots, banks, timers, lit awards, band roster, bonus counts, and milestones with zero loss."
     },
     "characterCheerBehavior": {
       "singleHitOrRampHoldMs": 1400,
@@ -3651,10 +3674,10 @@
         "rollovers",
         "spinners",
         "ramps_base",
-        "bank_completion_bonuses_amp_rok_solo_speakers_stage",
-        "riff_combos"
+        "bank_completion_bonuses_amp_rok_solo_speakers_stage"
       ],
       "doesNotDouble": [
+        "riff_combos",
         "band_solo_jackpots",
         "band_jam_super",
         "encore_spotlight_jackpots",
@@ -3662,6 +3685,7 @@
         "standing_ovation_bonus",
         "end_of_ball_bonus"
       ],
+      "maxBankBonusWithStrobe": 1400000,
       "hudCountdown": "Displays live remaining seconds on baselineStatusDisplay ('AMP STROBE 2X {seconds}S' wide / '{seconds}S 2X' portrait strip) while pulsing lamp_mode_amp_overload at 2.0 Hz.",
       "resetsOnDrainOrTilt": true
     },
@@ -3799,11 +3823,20 @@
       },
       "spotlight3x": {
         "startsWhen": "Active automatically from Ball 1 launch starting on Station 1 (Drums); resets to Drums on each new ball.",
-        "endsWhen": "Pauses during Headliner Encore Finale (which runs its own 8.0 s jumping spotlights) and turns off on ball drain, tilt, or game over.",
+        "endsWhen": "Pauses during Headliner Encore Finale (which runs its own 8.0 s jumping spotlights) and during Last-Ball Encore (which runs flat 2X + Standing Ovations), and turns off on ball drain, tilt, or game over.",
         "rotatesEveryFullSpinnerRevolutions": 8,
         "rotatesEveryHalfTurns": 16,
         "alsoRotatedBy": "Completing both DJ Speakers (target_speaker_hi + target_speaker_sub)",
+        "speakerPairOrder": "score_before_rotate \u2014 completing both DJ Speakers scores its 700,000 pair bonus first (not tripled by Spotlight), then rotates the 3X Spotlight clockwise to the next station.",
         "triplesOnlyActiveStation": true,
+        "doesNotTriple": [
+          "bank_completion_bonuses",
+          "band_solo_jackpots",
+          "band_jam_super",
+          "riff_combos",
+          "pyro_detonation_bank",
+          "end_of_ball_bonus"
+        ],
         "stations": [
           {
             "id": "drums",
@@ -3814,9 +3847,7 @@
               "bumper_drum_tom_l",
               "bumper_drum_cymbal",
               "target_speaker_hi",
-              "target_speaker_sub",
-              "bank:speakers",
-              "jackpot:solo_drums"
+              "target_speaker_sub"
             ]
           },
           {
@@ -3827,9 +3858,7 @@
               "ramp_crowd_surf",
               "target_amp_a",
               "target_amp_m",
-              "target_amp_p",
-              "bank:amp",
-              "jackpot:solo_bass"
+              "target_amp_p"
             ]
           },
           {
@@ -3840,9 +3869,7 @@
               "ramp_guitar_fretboard",
               "drop_rok_r",
               "drop_rok_o",
-              "drop_rok_k",
-              "bank:rok",
-              "jackpot:solo_guitar"
+              "drop_rok_k"
             ]
           },
           {
@@ -3852,8 +3879,7 @@
             "triples": [
               "hole_kaiju_mouth",
               "spinner_vinyl_record",
-              "hole_stage_vuk",
-              "jackpot:solo_vocals"
+              "hole_stage_vuk"
             ],
             "opensDiverter": "diverter_stage_right"
           }
@@ -3903,7 +3929,8 @@
       "baseDetonationPoints": 1500000,
       "passiveChargePerShot": 300000,
       "maxPyroBank": 15000000,
-      "fullChargeAlertThreshold": 5,
+      "chargeAlertThresholdShots": 5,
+      "chargeAlertNote": "At 5 passive shots (3,000,000 total bank), all 3 gold stage pips pulse and tower_ending fires 'PYRO CHARGED UP!' as a smash reminder while passive charges continue climbing all the way to the 15,000,000 cap (45 shots).",
       "singleHitDetonation": "A SINGLE direct hit on rising_pyro_riser IMMEDIATELY detonates the entire charged Pyro Bank (1,500,000 base + all charges) + awards instant Add-A-Ball if in multiball OR 10.0 s Stage Encore Ball Save in single-ball + earns Concert Milestone #3 (PYRO SHOWSTOPPER), then IMMEDIATELY drops flush!",
       "lowerTrigger": "Immediately on 1 direct hit (detonation), on ball drain, or on tilt (resets charged Pyro Bank to 0).",
       "climaxEvent": "bonus:tower_super",
@@ -4019,6 +4046,7 @@
         "bumper_drum_snare",
         "captive_guitar_pick"
       ],
+      "spotlightEscalationMode": "per_spotlight_hit \u2014 tier rises from 6M -> 10M -> 16M -> 25M (cap) ONLY when the player collects a lit Spotlight hit (never on missed 8.0 s jumps).",
       "spotlightEscalation": [
         6000000,
         10000000,
@@ -4027,8 +4055,9 @@
       ],
       "spotlightCap": 25000000,
       "nonSpotlightSwitchFlatPoints": 150000,
+      "bandRecruitmentPausedDuringFinale": true,
       "endsWhen": "Strict 45.0 s timer expires OR live balls drop to 1 (whichever comes first).",
-      "finaleEndBalls": "When the strict 45.0 s timer expires, Finale spotlight scoring ends cleanly and all remaining active balls continue in normal play (NO forced drain!).",
+      "finaleEndBalls": "When the strict 45.0 s timer expires, Finale spotlight scoring ends cleanly and all remaining active balls continue in normal play (NO forced drain!). No new Multiball or second Finale starts until liveBalls returns to 1.",
       "onEnd": "Fires mode_complete:encore_finale summary, resets all 3 Concert Milestones and currentBandRoster back to Drums alone so another Finale can be earned (everRecruitedMembers stays preserved for Last-Ball Encore)."
     },
     "lastBallEncoreChant": {
@@ -4045,7 +4074,15 @@
       "standingOvationEvent": "bonus:standing_ovation",
       "standingOvationPoints": 4500000,
       "standingOvationMaxAwards": 4,
-      "onTimerExpire": "Fires mode:encore_expired; ball remains live at 1X until drain (no second bonus tally); drain triggers game_over cleanly.",
+      "featureInteractionsDuringEncore": {
+        "bandRecruitment": "paused (no 3rd recruit or Full Band Multiball can start during Last-Ball Encore or after its 15 s expires)",
+        "crowdHypeDuel": "paused (Crowd Hype meter frozen; no Hype Duel can start)",
+        "headlinerEncoreFinale": "paused (cannot start Finale during Last-Ball Encore)",
+        "spotlight3x": "paused (replaced by flat 2X Encore scoring + 4.5M Standing Ovations)",
+        "pyroRigAndBackstageRider": "paused (no Pyro rise or Backstage Rider during Last-Ball Encore)",
+        "litExtraBallAtScoop": "does NOT award another ball; shooting hole_soundboard_scoop while Extra Ball is lit awards +3,500,000 flat Encore Reserve points and clears lamp_extra_ball"
+      },
+      "onTimerExpire": "Fires mode:encore_expired; ball remains live at 1X until drain (no second bonus tally, and all multiballs/Finale/Extra Ball remain locked off); drain triggers game_over cleanly.",
       "onTiltDuringEncore": "Immediately forfeits Encore (cancelling 8.0 s Encore Ball Save) and triggers game_over."
     },
     "points": {
@@ -4512,7 +4549,7 @@
     "ball": {
       "trigger": "ball",
       "line1": "BALL {ball} READY",
-      "line2": "1ST: A-M-P -> BASS!",
+      "line2": "BUILD THE BAND!",
       "seconds": 2.84,
       "priority": 1,
       "color": "yellow"
@@ -4683,7 +4720,7 @@
       "line2": "+{points} GO BASS",
       "seconds": 1.89,
       "priority": 7,
-      "color": "amber"
+      "color": "gold"
     },
     "jackpot:solo_bass": {
       "trigger": "jackpot:solo_bass",
@@ -4783,7 +4820,7 @@
     },
     "tower_ending": {
       "trigger": "tower_ending",
-      "line1": "PYRO SUPERCHARGED!",
+      "line1": "PYRO CHARGED UP!",
       "line2": "SMASH FOR {points}!",
       "seconds": 1.15,
       "priority": 5,
@@ -4977,11 +5014,11 @@
   "howToPlay": [
     {
       "title": "1/5  BUILD THE MONSTER BAND",
-      "text": "START WITH DRUMS ALONE. RECRUIT FUZZ THE BASSIST (A-M-P BANK, 4 A-M-P HITS, OR 2 CROWD RAMPS), RIFF THE GUITARIST (2 FRETBOARD RAMPS OR R-O-K DROPS), AND REX DECIBEL VOCALS (2 KAIJU MOUTHS).\n\nEACH RECRUIT ADDS THEIR LIVE INSTRUMENT ON THE BEAT! ALL 4 IGNITE 3-BALL FULL BAND MULTIBALL WITH 5M-20M BAND SOLOS!"
+      "text": "START WITH DRUMS ALONE. RECRUIT FUZZ THE BASSIST (A-M-P BANK, 4 A-M-P HITS, OR 2 CROWD RAMPS), RIFF THE GUITARIST (2 FRETBOARD RAMPS OR R-O-K DROPS), AND REX DECIBEL VOCALS (2 KAIJU MOUTHS).\n\nEACH RECRUIT ADDS THEIR LIVE INSTRUMENT ON THE BEAT! ALL 4 IGNITE 3-BALL FULL BAND MULTIBALL WITH 5M-10M SOLOS + 20M SUPER!"
     },
     {
       "title": "2/5  PYRO SHIELD & GROOVE X",
-      "text": "RECRUITING A BANDMATE OR COMPLETING A-M-P RAISES THE UNTIMED ONE-SHOT PYRO DETONATOR. IT GUARDS THE CENTER-LEFT LANE AND CHARGES +300K ON EVERY OTHER SHOT.\n\nONE DIRECT HIT TRIGGERS PYRO DETONATION PLUS ADD-A-BALL OR 10S STAGE SAVE! EVERY 4 DRUM HITS (4/8/12/16) BOOSTS GROOVE TO 2X, 4X, 6X, 8X!"
+      "text": "RECRUITING A BANDMATE OR COMPLETING A-M-P RAISES THE UNTIMED ONE-SHOT PYRO DETONATOR. IT GUARDS THE CENTER-LEFT LANE AND CHARGES +300K PER PLAYFIELD SHOT.\n\nONE DIRECT HIT TRIGGERS PYRO DETONATION PLUS ADD-A-BALL OR 10S STAGE SAVE! EVERY 4 DRUM HITS (4/8/12/16) BOOSTS GROOVE TO 2X, 4X, 6X, 8X!"
     },
     {
       "title": "3/5  HYPE DUEL & COMBOS",
@@ -5353,9 +5390,9 @@
             "seconds": 2.84,
             "ballText": "BALL {ball}",
             "title": "BALL {ball} READY",
-            "subtitle": "1ST: A-M-P -> BASS!",
+            "subtitle": "BUILD THE BAND!",
             "stripTitle": "BALL {ball} READY",
-            "stripSubtitle": "1ST: SPELL A-M-P!",
+            "stripSubtitle": "BUILD THE BAND!",
             "stripBadge": "BALL {ball}",
             "boardMode": "message_bay",
             "transition": "fade",
@@ -7898,13 +7935,13 @@
               "gold"
             ],
             [
-              0.18,
+              0.16,
               0.9,
               "gold"
             ],
             [
-              1.2,
-              0.8,
+              1.22,
+              0.85,
               "gold"
             ],
             [
@@ -7918,7 +7955,10 @@
           "lamps": [
             "group:eq_left",
             "group:eq_right",
-            "group:locks"
+            "group:locks",
+            "group:stage_lights",
+            "group:plunger_chase",
+            "group:amp_skill"
           ],
           "order": "radial",
           "origin": [
@@ -7926,10 +7966,15 @@
             450
           ],
           "t": 0.0,
-          "step": 0.02,
-          "hold": 0.55,
+          "step": 0.015,
+          "hold": 0.62,
           "fadeOut": 0.3,
-          "color": "gold"
+          "palette": [
+            "gold",
+            "orange",
+            "gold",
+            "yellow"
+          ]
         },
         {
           "flashers": [
@@ -7940,11 +7985,16 @@
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.26,
-          "fadeOut": 0.32,
-          "color": "gold",
-          "intensity": 0.96,
-          "bloomRadius": 124.0
+          "hold": 0.34,
+          "fadeOut": 0.34,
+          "palette": [
+            "gold",
+            "orange",
+            "gold",
+            "yellow"
+          ],
+          "intensity": 1.0,
+          "bloomRadius": 130.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -7953,11 +8003,11 @@
             450
           ],
           "t": 0.06,
-          "seconds": 0.62,
+          "seconds": 0.68,
           "color": "gold",
           "scale": [
             0.4,
-            2.0
+            2.2
           ]
         },
         {
@@ -8065,13 +8115,13 @@
               "magenta"
             ],
             [
-              0.18,
-              0.9,
+              0.16,
+              1.0,
               "magenta"
             ],
             [
-              1.2,
-              0.8,
+              1.22,
+              0.94,
               "magenta"
             ],
             [
@@ -8085,7 +8135,10 @@
           "lamps": [
             "group:eq_left",
             "group:eq_right",
-            "group:locks"
+            "group:locks",
+            "group:stage_lights",
+            "group:plunger_chase",
+            "group:amp_skill"
           ],
           "order": "radial",
           "origin": [
@@ -8093,25 +8146,38 @@
             366
           ],
           "t": 0.0,
-          "step": 0.02,
-          "hold": 0.55,
+          "step": 0.015,
+          "hold": 0.62,
           "fadeOut": 0.3,
-          "color": "magenta"
+          "palette": [
+            "magenta",
+            "pink",
+            "yellow",
+            "gold"
+          ]
         },
         {
           "flashers": [
             "flasher_amp_left",
             "flasher_roof_left",
             "flasher_solo_left",
-            "flasher_kaiju_top"
+            "flasher_kaiju_top",
+            "flasher_vinyl_top",
+            "flasher_vuk_right",
+            "flasher_sling_r"
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.26,
-          "fadeOut": 0.32,
-          "color": "magenta",
-          "intensity": 0.96,
-          "bloomRadius": 124.0
+          "hold": 0.34,
+          "fadeOut": 0.34,
+          "palette": [
+            "magenta",
+            "pink",
+            "yellow",
+            "gold"
+          ],
+          "intensity": 1.0,
+          "bloomRadius": 162.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8120,11 +8186,11 @@
             366
           ],
           "t": 0.06,
-          "seconds": 0.62,
+          "seconds": 0.68,
           "color": "magenta",
           "scale": [
             0.4,
-            2.0
+            2.2
           ]
         },
         {
@@ -8154,6 +8220,20 @@
         {
           "sound": "sfx_jackpot",
           "t": 0.14
+        },
+        {
+          "fx": "fx_jackpot_ring",
+          "at": [
+            115,
+            283
+          ],
+          "t": 0.14,
+          "seconds": 0.66,
+          "color": "pink",
+          "scale": [
+            0.4,
+            2.2
+          ]
         },
         {
           "hud": {
@@ -8201,13 +8281,13 @@
               "cyan"
             ],
             [
-              0.18,
-              0.9,
+              0.16,
+              1.0,
               "cyan"
             ],
             [
-              1.2,
-              0.8,
+              1.22,
+              0.94,
               "cyan"
             ],
             [
@@ -8221,7 +8301,10 @@
           "lamps": [
             "group:eq_left",
             "group:eq_right",
-            "group:locks"
+            "group:locks",
+            "group:stage_lights",
+            "group:plunger_chase",
+            "group:amp_skill"
           ],
           "order": "radial",
           "origin": [
@@ -8229,25 +8312,37 @@
             360
           ],
           "t": 0.0,
-          "step": 0.02,
-          "hold": 0.55,
+          "step": 0.015,
+          "hold": 0.62,
           "fadeOut": 0.3,
-          "color": "cyan"
+          "palette": [
+            "cyan",
+            "blue",
+            "gold",
+            "cyan"
+          ]
         },
         {
           "flashers": [
             "flasher_vinyl_top",
             "flasher_kaiju_top",
             "flasher_roof_left",
-            "flasher_vuk_right"
+            "flasher_vuk_right",
+            "flasher_amp_left",
+            "flasher_scoop_r"
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.26,
-          "fadeOut": 0.32,
-          "color": "cyan",
-          "intensity": 0.96,
-          "bloomRadius": 124.0
+          "hold": 0.34,
+          "fadeOut": 0.34,
+          "palette": [
+            "cyan",
+            "blue",
+            "gold",
+            "cyan"
+          ],
+          "intensity": 1.0,
+          "bloomRadius": 150.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8256,11 +8351,11 @@
             360
           ],
           "t": 0.06,
-          "seconds": 0.62,
+          "seconds": 0.68,
           "color": "cyan",
           "scale": [
             0.4,
-            2.0
+            2.2
           ]
         },
         {
@@ -8337,13 +8432,13 @@
               "red"
             ],
             [
-              0.18,
-              0.9,
+              0.16,
+              1.0,
               "red"
             ],
             [
-              1.2,
-              0.8,
+              1.22,
+              0.94,
               "red"
             ],
             [
@@ -8357,7 +8452,10 @@
           "lamps": [
             "group:eq_left",
             "group:eq_right",
-            "group:locks"
+            "group:locks",
+            "group:stage_lights",
+            "group:plunger_chase",
+            "group:amp_skill"
           ],
           "order": "radial",
           "origin": [
@@ -8365,25 +8463,39 @@
             224
           ],
           "t": 0.0,
-          "step": 0.02,
-          "hold": 0.55,
+          "step": 0.015,
+          "hold": 0.62,
           "fadeOut": 0.3,
-          "color": "red"
+          "palette": [
+            "red",
+            "gold",
+            "orange",
+            "yellow"
+          ]
         },
         {
           "flashers": [
-            "flasher_kaiju_top",
             "flasher_roof_left",
+            "flasher_kaiju_top",
             "flasher_vinyl_top",
-            "flasher_amp_left"
+            "flasher_amp_left",
+            "flasher_vuk_right",
+            "flasher_solo_left",
+            "flasher_scoop_r",
+            "flasher_sling_r"
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.26,
-          "fadeOut": 0.32,
-          "color": "red",
-          "intensity": 0.96,
-          "bloomRadius": 124.0
+          "hold": 0.34,
+          "fadeOut": 0.34,
+          "palette": [
+            "red",
+            "gold",
+            "orange",
+            "yellow"
+          ],
+          "intensity": 1.0,
+          "bloomRadius": 166.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8392,11 +8504,11 @@
             224
           ],
           "t": 0.06,
-          "seconds": 0.62,
+          "seconds": 0.68,
           "color": "red",
           "scale": [
             0.4,
-            2.0
+            2.2
           ]
         },
         {
@@ -8426,6 +8538,20 @@
         {
           "sound": "sfx_jackpot",
           "t": 0.14
+        },
+        {
+          "fx": "fx_jackpot_ring",
+          "at": [
+            264,
+            312
+          ],
+          "t": 0.12,
+          "seconds": 0.7,
+          "color": "gold",
+          "scale": [
+            0.4,
+            2.3
+          ]
         },
         {
           "hud": {
@@ -8756,12 +8882,12 @@
             ],
             [
               0.22,
-              0.78,
+              0.62,
               "cyan"
             ],
             [
               0.9,
-              0.62,
+              0.52,
               "yellow"
             ],
             [
@@ -8778,8 +8904,8 @@
           "order": "bottom_up",
           "t": 0.0,
           "step": 0.05,
-          "hold": 0.4,
-          "fadeOut": 0.26,
+          "hold": 0.36,
+          "fadeOut": 0.24,
           "palette": [
             "blue",
             "cyan",
@@ -8788,16 +8914,15 @@
         },
         {
           "flashers": [
-            "flasher_scoop_r",
-            "flasher_vuk_right"
+            "flasher_scoop_r"
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.2,
-          "fadeOut": 0.28,
+          "hold": 0.14,
+          "fadeOut": 0.2,
           "color": "cyan",
-          "intensity": 0.9,
-          "bloomRadius": 116.0
+          "intensity": 0.82,
+          "bloomRadius": 84.0
         },
         {
           "sprite": "char_yellow_drummer",
@@ -9660,7 +9785,7 @@
             ],
             [
               0.22,
-              0.78,
+              0.72,
               "red"
             ],
             [
@@ -9686,11 +9811,11 @@
           ],
           "order": "simultaneous",
           "t": 0.06,
-          "hold": 0.18,
-          "fadeOut": 0.22,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "color": "red",
-          "intensity": 0.9,
-          "bloomRadius": 110.0
+          "intensity": 0.86,
+          "bloomRadius": 94.0
         },
         {
           "sound": "sfx_tower_ending",
@@ -9700,8 +9825,8 @@
           "hud": {
             "t": 0.0,
             "seconds": 1.15,
-            "ballText": "PYRO FULL",
-            "title": "PYRO SUPERCHARGED!",
+            "ballText": "PYRO HOT",
+            "title": "PYRO CHARGED UP!",
             "subtitle": "SMASH FOR {points}!",
             "stripTitle": "SMASH PYRO NOW!",
             "stripSubtitle": "HIT FOR {points}!",
@@ -9722,7 +9847,7 @@
       "trigger": "tower_ending",
       "demoRisingState": "pyro_up_idle",
       "demoValues": {
-        "points": "4,500,000"
+        "points": "3,000,000"
       }
     },
     {
@@ -13142,8 +13267,8 @@
         {
           "fx": "fx_spark_1",
           "at": [
-            126,
-            252
+            129.5,
+            254
           ],
           "t": 0.0,
           "seconds": 0.22,
@@ -13216,8 +13341,8 @@
         {
           "fx": "fx_spark_1",
           "at": [
-            114,
-            282
+            115,
+            283
           ],
           "t": 0.0,
           "seconds": 0.22,
@@ -13290,8 +13415,8 @@
         {
           "fx": "fx_spark_1",
           "at": [
-            102,
-            312
+            101,
+            314
           ],
           "t": 0.0,
           "seconds": 0.22,
@@ -14499,7 +14624,7 @@
             ],
             [
               0.1,
-              0.86,
+              0.7,
               "yellow"
             ],
             [
@@ -14524,22 +14649,21 @@
           "order": "bottom_up",
           "t": 0.0,
           "step": 0.04,
-          "hold": 0.26,
-          "fadeOut": 0.22,
+          "hold": 0.24,
+          "fadeOut": 0.2,
           "color": "yellow"
         },
         {
           "flashers": [
-            "flasher_solo_left",
-            "flasher_amp_left"
+            "flasher_solo_left"
           ],
           "order": "simultaneous",
           "t": 0.02,
-          "hold": 0.2,
-          "fadeOut": 0.26,
+          "hold": 0.16,
+          "fadeOut": 0.22,
           "color": "yellow",
-          "intensity": 0.94,
-          "bloomRadius": 120.0
+          "intensity": 0.86,
+          "bloomRadius": 94.0
         },
         {
           "fx": "fx_spark_3",
@@ -14552,7 +14676,7 @@
           "color": "yellow",
           "scale": [
             0.7,
-            1.5
+            1.4
           ]
         },
         {

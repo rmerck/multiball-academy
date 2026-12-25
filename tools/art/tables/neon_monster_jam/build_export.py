@@ -1175,10 +1175,12 @@ def build_all_sheets(masters: Path):
 
     for ch in ("A", "M", "P"):
         _export_standup_sheet(f"standup_amp_{ch.lower()}", (255, 214, 24), ch, (255, 244, 110), f"target_amp_{ch.lower()} impact")
-    _export_standup_sheet("standup_solo", (24, 208, 255), "S", (140, 248, 255), "target_solo_1..3 impact")
+    for idx in ("1", "2", "3"):
+        _export_standup_sheet(f"standup_solo_{idx}", (24, 208, 255), idx, (148, 250, 255), f"target_solo_{idx} impact")
     _export_standup_sheet("standup_speaker", (255, 42, 168), None, (255, 190, 235), "target_speaker_hi/sub impact")
-    if (EXPORT / "standup_targets.png").exists():
-        (EXPORT / "standup_targets.png").unlink()
+    for old_st in ("standup_targets.png", "standup_solo.png"):
+        if (EXPORT / old_st).exists():
+            (EXPORT / old_st).unlink()
 
     # 8. CAPTIVE TRIANGULAR CRYSTAL GUITAR PICK & GATES/MECHS
     mp_grid = slice_grid_bands(Image.open(masters / "mechs_and_pick.png"), 2, 3)
@@ -1536,14 +1538,17 @@ def render_marquee_text(text: str, target_h: int, max_w: int, tint_rgb, glow_rgb
 def build_surrounds(masters: Path):
     bg_src = "backglass_master_v4.jpg" if (masters / "backglass_master_v4.jpg").exists() else "backglass_master.jpg"
     ti_src = "title_master_v4.jpg" if (masters / "title_master_v4.jpg").exists() else "title_master.jpg"
+    iphone_src = "surround_iphone_v42.jpg" if (masters / "surround_iphone_v42.jpg").exists() else "surround_iphone.jpg"
     ipad_src = "surround_ipad_v41.jpg" if (masters / "surround_ipad_v41.jpg").exists() else "surround_ipad.jpg"
+    ipad_land_src = "surround_ipad_land_v42.jpg" if (masters / "surround_ipad_land_v42.jpg").exists() else "surround_ipad_land.jpg"
+    mac_src = "surround_mac_v42.jpg" if (masters / "surround_mac_v42.jpg").exists() else "surround_mac.jpg"
     sur_specs = [
-        ("surround_iphone.jpg",    "surround_iphone.png",         (1320, 2868)),
-        (ipad_src,                 "surround_ipad.png",           (2064, 2752)),
-        ("surround_ipad_land.jpg", "surround_ipad_landscape.png", (2752, 2064)),
-        ("surround_mac.jpg",       "surround_mac.png",            (2880, 1800)),
-        (bg_src,                   "backglass.png",               (1600, 1200)),
-        (ti_src,                   "title.png",                   (1600, 900)),
+        (iphone_src,    "surround_iphone.png",         (1320, 2868)),
+        (ipad_src,      "surround_ipad.png",           (2064, 2752)),
+        (ipad_land_src, "surround_ipad_landscape.png", (2752, 2064)),
+        (mac_src,       "surround_mac.png",            (2880, 1800)),
+        (bg_src,        "backglass.png",               (1600, 1200)),
+        (ti_src,        "title.png",                   (1600, 900)),
     ]
     for src_name, dst_name, sz in sur_specs:
         src = masters / src_name
