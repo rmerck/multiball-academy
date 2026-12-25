@@ -1,5 +1,6 @@
 // Voltage Fang Festival, "Build the Monster Band". The rules and numbers are
-// the design's, version 4.3 (layout.json "rules", design.md).
+// the design's, version 4.8 (layout.json "rules", design.md). What 4.8 changed
+// is read from the table's copy of the rules, with the same numbers as fallback.
 #include "core/pack/scripts/VoltageFang.hpp"
 
 #include <algorithm>
@@ -25,8 +26,7 @@ constexpr std::array<const char*, kMates> kRecruitMoments{
     "mode_start:band_bass", "mode_start:band_guitar", "mode_start:band_vocals"};
 constexpr std::array<const char*, kMates> kMateNames{"BASS", "GUITAR", "VOCALS"};
 // The bandmate goals, as the design's sharedPlaceholderBindings words them.
-constexpr std::array<const char*, kMates> kMateGoals{"A-M-P -> BASS", "GUITAR RAMP",
-                                                     "KAIJU MOUTH"};
+constexpr std::array<const char*, kMates> kMateGoals{"A-M-P -> BASS", "GUITAR RAMP", "KAIJU MOUTH"};
 constexpr const char* kSong = "main";
 constexpr float kStemFade = 0.22F;  // rules.musicLayers.beatQuantizedFadeMs
 // Two beats at 148 a minute: audio.json fadeOutBeats.
@@ -122,14 +122,15 @@ constexpr double kEncoreSeconds = 15.0;
 constexpr double kEncoreSave = 8.0;
 constexpr std::int64_t kOvation = 4'500'000;
 constexpr std::int64_t kReserve = 3'500'000;
-constexpr double kSkillSeconds = 6.0;
 constexpr std::int64_t kGold = 950'000;
 constexpr std::int64_t kOverdrive = 1'750'000;
 constexpr std::int64_t kOverdriveFull = 2'500'000;
 constexpr std::int64_t kChord = 550'000;
-constexpr double kArchHz = 1.15;
 constexpr double kHypeIdle = 5.0;
 constexpr double kHypeDecay = 2.0;
+constexpr double kHypeAfterDrain = 15.0;  // resetsOnBallDrain's floor.
+// Recruits since the pyro rose, before it ever has: the first one raises it.
+constexpr int kNeverRisen = 100;
 constexpr double kStrobeSkill = 15.0;
 constexpr double kStrobeRider = 18.0;
 constexpr double kStrobeMax = 24.0;
@@ -149,6 +150,10 @@ int placeOf(const std::array<const char*, N>& names, std::string_view name) {
     }
   }
   return -1;
+}
+
+double number(const PackGame& game, std::string_view path, double fallback) {
+  return game.rule(path).number(fallback);
 }
 
 template <std::size_t N>
@@ -246,7 +251,7 @@ class VoltageFang final : public TableScript {
       tell(game, "mode:kickback_lit");
     }
   }
-  void raisePyro(PackGame& game);
+  void raisePyro(PackGame& game, bool forced = false);
   void lowerPyro(PackGame& game);
   void detonate(PackGame& game);
   void rokDrop(PackGame& game);
@@ -267,6 +272,21 @@ class VoltageFang final : public TableScript {
   void startFinale(PackGame& game);
   void endFinale(PackGame& game, bool finished);
   void skill(PackGame& game, bool overdrive);
+  // The lit lane of the roof arch: the player's choice, or the cycle's.
+  [[nodiscard]] int archLane(const PackGame& game) const {
+    if (archPick_ >= 0) {
+      return archPick_;
+    }
+    return static_cast<int>(game.seconds() * number(game, "skillShot.archCycleHz", 1.15)) % 3;
+  }
+  [[nodiscard]] bool finaleCanStart(const PackGame& game) const {
+    return finaleLit_ && !encoreBall_ &&
+           (game.rule("grandFinale.startsDuringMultiball").boolean(true) ||
+            (!game.multiball() && !fullBandDue_));
+  }
+  void coolHype(const PackGame& game) {
+    hypeCooldown_ = number(game, "crowdHypeDuel.postDuelCooldownSec", 20.0);
+  }
   void spinners(PackGame& game);
   void timers(PackGame& game);
   void toys(PackGame& game);
@@ -293,7 +313,7 @@ class VoltageFang final : public TableScript {
   // Multipliers, bonus and combos.
   int groove_ = 0;  // Into kGroove.
   int drumHits_ = 0;
-  int bonusStep_ = 0;  // Into kBonusTimes.
+  int bonusStep_ = 0;    // Into kBonusTimes.
   double strobe_ = 0.0;  // Seconds left.
   int combo_ = 0;
   int lastShot_ = NoShot;
@@ -311,8 +331,9 @@ class VoltageFang final : public TableScript {
 
   // Hype and the spotlight.
   double hype_ = 0.0;
-  double hypeIdle_ = 0.0;  // Since it was last pumped.
-  bool hypeHeld_ = false;  // At nothing, after a win, until one ball.
+  double hypeIdle_ = 0.0;      // Since it was last pumped.
+  double hypeCooldown_ = 0.0;  // Seconds left after a duel, at nothing.
+  bool hypeHeld_ = false;      // At nothing, after a win, until one ball.
   bool duel_ = false;
   double duelUntil_ = 0.0;
   std::uint64_t duelFrom_ = 0;
@@ -322,6 +343,9 @@ class VoltageFang final : public TableScript {
   // The pyro rig, post, diverter and kickback.
   bool pyroLive_ = false;
   std::int64_t pyroBank_ = 0;
+  double pyroCooldown_ = 0.0;  // Seconds left after a detonation.
+  int recruitsSincePyro_ = kNeverRisen;
+  int pyroAddBalls_ = 0;  // Given in this multiball.
   double postUntil_ = 0.0;
   bool diverterOpen_ = false;
   bool kickback_ = true;
@@ -350,8 +374,11 @@ class VoltageFang final : public TableScript {
 
   // The skill shot.
   bool skillArmed_ = false;
-  double skillUntil_ = 0.0;
-  int skillSpins_ = 0;
+  double skillUntil_ = 0.0;  // The soundcheck is open until then; 0: not.
+  double chordUntil_ = 0.0;
+  double plungeUntil_ = 0.0;          // A ramp until then makes a full plunge count.
+  std::array<int, 2> skillHalves_{};  // Each spinner's, since the launch.
+  int archPick_ = -1;                 // -1: the cycle's.
 
   // The last ball's encore.
   bool chantUsed_ = false;
@@ -408,12 +435,19 @@ void VoltageFang::archive(Archive& a) {
   a(rollovers_);
   a(drums_);
   a(slams_);
+  a(hypeCooldown_);
+  a(pyroAddBalls_);
+  a(pyroCooldown_);
+  a(recruitsSincePyro_);
   // Numbers that are used to look things up.
   if (groove_ < 0 || groove_ >= static_cast<int>(kGroove.size()) || bonusStep_ < 0 ||
       bonusStep_ >= static_cast<int>(kBonusTimes.size()) || spotlight_ < 0 ||
       spotlight_ >= kStations || bag_ < 0 || bag_ >= (1 << kPerks) || drumHits_ < 0 || turns_ < 0 ||
       bandCycle_ < 0 || !(hype_ >= 0.0 && hype_ <= 100.0) ||
-      !(strobe_ >= 0.0 && strobe_ <= kStrobeMax) || pyroBank_ < 0 || pyroBank_ > kPyroMax) {
+      !(strobe_ >= 0.0 && strobe_ <= kStrobeMax) || pyroBank_ < 0 || pyroBank_ > kPyroMax ||
+      !(hypeCooldown_ >= 0.0 && hypeCooldown_ <= 600.0) ||
+      !(pyroCooldown_ >= 0.0 && pyroCooldown_ <= 600.0) || pyroAddBalls_ < 0 ||
+      recruitsSincePyro_ < 0 || recruitsSincePyro_ > kNeverRisen) {
     a.fail();
   }
   loaded_ = loaded_ || a.reading();
@@ -427,8 +461,8 @@ void VoltageFang::restore(PackGame& game) {
   for (std::size_t i = 0; i < kSpinners.size(); ++i) {
     const int element = game.spec().findElement(kSpinners[i]);
     if (element >= 0) {
-      halfTurns_[i] = static_cast<int>(game.spinnerAngle(static_cast<std::size_t>(element)) /
-                                       3.14159265F);
+      halfTurns_[i] =
+          static_cast<int>(game.spinnerAngle(static_cast<std::size_t>(element)) / 3.14159265F);
     }
   }
   skillArmed_ = game.ballAwaitingLaunch();
@@ -460,7 +494,9 @@ void VoltageFang::newBall(PackGame& game) {
   spotlight_ = Drums;
   skillArmed_ = true;
   skillUntil_ = 0.0;
-  skillSpins_ = 0;
+  chordUntil_ = 0.0;
+  plungeUntil_ = 0.0;
+  archPick_ = -1;
   fed_ = false;
   // Music stopped by a tilt starts again, with the band as it stands.
   game.playMusic(kSong);
@@ -497,7 +533,7 @@ void VoltageFang::pump(PackGame& game, double normal, double duel) {
     }
     return;
   }
-  if (normal <= 0.0 || hypeHeld_) {
+  if (normal <= 0.0 || hypeHeld_ || hypeCooldown_ > 0.0) {
     return;
   }
   const double before = hype_;
@@ -520,8 +556,7 @@ void VoltageFang::combo(PackGame& game, Shot shot) {
     ++combo_;
     game.setValue("count", std::int64_t{combo_});
     const bool grand = combo_ == static_cast<int>(kCombo.size()) + 1;
-    award(game, grand ? "combo:grand" : "combo:step",
-          kCombo[static_cast<std::size_t>(combo_ - 2)]);
+    award(game, grand ? "combo:grand" : "combo:step", kCombo[static_cast<std::size_t>(combo_ - 2)]);
     if (grand) {
       combo_ = 0;
     }
@@ -609,7 +644,13 @@ void VoltageFang::recruit(PackGame& game, Mate mate, bool paid) {
     fullBandDue_ = true;
     fullBandWait_ = kLineSeconds;
   }
-  raisePyro(game);
+  // The first recruit raises the pyro, and then every second one since it
+  // last rose.
+  recruitsSincePyro_ = std::min(kNeverRisen, recruitsSincePyro_ + 1);
+  if (recruitsSincePyro_ >=
+      static_cast<int>(number(game, "pyroRiser.recruitsRequiredToReRaise", 2))) {
+    raisePyro(game);
+  }
 }
 
 void VoltageFang::recruitNext(PackGame& game) {
@@ -670,10 +711,12 @@ void VoltageFang::strobe(PackGame& game, double seconds) {
   tellSeconds(game, "mode:amp_strobe", strobe_);
 }
 
-void VoltageFang::raisePyro(PackGame& game) {
-  if (pyroLive_ || encoreBall_) {
+// `forced`: the rider's perk raises it at once, cooled down or not.
+void VoltageFang::raisePyro(PackGame& game, bool forced) {
+  if (pyroLive_ || encoreBall_ || (!forced && pyroCooldown_ > 0.0)) {
     return;
   }
+  recruitsSincePyro_ = 0;
   pyroLive_ = true;
   pyroBank_ = kPyroBase;
   game.raise(kPyro);
@@ -693,8 +736,11 @@ void VoltageFang::detonate(PackGame& game) {
   ++slams_;
   const std::int64_t blast = pyroBank_;
   lowerPyro(game);
+  pyroCooldown_ = number(game, "pyroRiser.pyroRaiseCooldownSec", 12.0);
   award(game, "bonus:tower_super", blast);
-  if (game.multiball()) {
+  if (game.multiball() &&
+      pyroAddBalls_ < static_cast<int>(number(game, "pyroRiser.maxPyroAddBallsPerMultiball", 1))) {
+    ++pyroAddBalls_;
     game.startMultiball(static_cast<int>(game.ballCount()) + game.ballsQueued() + 1);
     game.raiseMoment("add_ball");
   } else {
@@ -760,7 +806,7 @@ void VoltageFang::speaker(PackGame& game, std::size_t which) {
   ++standups_;
   charge(game);
   hit(game, kSpeakerEach, Drums);
-  pump(game, 14.0);
+  pump(game, number(game, "crowdHypeDuel.gains.djSpeaker", 8.0));
   speakerHit_[which] = true;
   if (count(speakerHit_) == 2) {
     speakerHit_.fill(false);
@@ -809,7 +855,7 @@ void VoltageFang::divert(PackGame& game, bool open) {
 void VoltageFang::mouth(PackGame& game) {
   fed_ = true;
   game.raiseMoment("lock:kaiju_fed");
-  if (finaleLit_ && !game.multiball() && !encoreBall_ && !fullBandDue_) {
+  if (finaleCanStart(game)) {
     startFinale(game);
     return;
   }
@@ -828,8 +874,8 @@ void VoltageFang::backstage(PackGame& game) {
   // The only clock a script has, stirred, chooses among what is left.
   std::uint64_t mixed = game.stepCount() * 0x9E3779B97F4A7C15ULL;
   mixed ^= mixed >> 29;
-  int pick = static_cast<int>(mixed % static_cast<std::uint64_t>(
-                                          kPerks - std::popcount(static_cast<unsigned>(bag_))));
+  int pick = static_cast<int>(
+      mixed % static_cast<std::uint64_t>(kPerks - std::popcount(static_cast<unsigned>(bag_))));
   int perk = 0;
   for (; perk < kPerks; ++perk) {
     if ((bag_ >> perk & 1) == 0 && pick-- == 0) {
@@ -859,7 +905,7 @@ void VoltageFang::backstage(PackGame& game) {
       if (pyroLive_) {
         pyroBank_ = std::min(kPyroMax, pyroBank_ + kPyroBase);
       } else {
-        raisePyro(game);
+        raisePyro(game, true);
       }
       break;
     case ShieldGroove:
@@ -868,7 +914,7 @@ void VoltageFang::backstage(PackGame& game) {
       addBonusX();
       break;
     default:
-      pump(game, 35.0, 0.0);
+      pump(game, number(game, "crowdHypeDuel.gains.backstageCrowdSurfPerk", 20.0), 0.0);
       break;
   }
 }
@@ -876,7 +922,7 @@ void VoltageFang::backstage(PackGame& game) {
 // The design's order: the finale, the extra ball, a perk, the plain scoop.
 void VoltageFang::scoop(PackGame& game) {
   charge(game);
-  if (finaleLit_ && !game.multiball() && !encoreBall_ && !fullBandDue_) {
+  if (finaleCanStart(game)) {
     startFinale(game);
   } else if (finale_) {
     hit(game, 0);
@@ -892,7 +938,7 @@ void VoltageFang::scoop(PackGame& game) {
     backstage(game);
   } else {
     hit(game, kScoop);
-    pump(game, 10.0);
+    pump(game, number(game, "crowdHypeDuel.gains.soundboardBase", 6.0));
   }
 }
 
@@ -905,13 +951,14 @@ void VoltageFang::startFullBand(PackGame& game) {
   drumSolo_ = 0;
   supers_ = 0;
   soloDone_ = false;
+  pyroAddBalls_ = 0;
   rampCounts_.fill(0);
   ampHits_ = 0;
   kaijuHits_ = 0;
   fullBandFrom_ = game.score();
   common(game);
   game.startMultiball(3, "full_band");
-  game.saveBall(14.0);
+  game.saveBall(number(game, "ballSaveSeconds.fullBandMultiball", 12.0));
   armKickback(game);
 }
 
@@ -930,10 +977,11 @@ void VoltageFang::startDuel(PackGame& game) {
   duelFrom_ = game.score();
   duelUntil_ = game.seconds() + kDuelSeconds;
   hype_ = 50.0;
+  pyroAddBalls_ = 0;
   common(game);
   game.setValue("seconds", static_cast<std::int64_t>(kDuelSeconds));
   game.startMultiball(2, "hype_duel");
-  game.saveBall(10.0);
+  game.saveBall(number(game, "ballSaveSeconds.hypeDuelMultiball", 9.0));
 }
 
 void VoltageFang::endDuel(PackGame& game, std::int64_t won) {
@@ -942,6 +990,7 @@ void VoltageFang::endDuel(PackGame& game, std::int64_t won) {
   // A second duel cannot chain: the meter starts over, and after a win it
   // stays there until one ball is left.
   hype_ = 0.0;
+  coolHype(game);
   if (won > 0) {
     hypeHeld_ = true;
     award(game, "mode_complete:hype_duel", won);
@@ -953,6 +1002,17 @@ void VoltageFang::endDuel(PackGame& game, std::int64_t won) {
 }
 
 void VoltageFang::startFinale(PackGame& game) {
+  // A multiball in play ends here, and the finale takes its balls over.
+  if (fullBand_) {
+    endFullBand(game, true);
+  }
+  if (duel_) {
+    duel_ = false;
+    hype_ = 0.0;
+    coolHype(game);
+  }
+  afterDuel_ = false;
+  pyroAddBalls_ = 0;
   finaleLit_ = false;
   finale_ = true;
   finaleUntil_ = game.seconds() + kFinaleSeconds;
@@ -962,8 +1022,9 @@ void VoltageFang::startFinale(PackGame& game) {
   spotUntil_ = game.seconds() + kSpotSeconds;
   common(game);
   game.setValue("seconds", static_cast<std::int64_t>(kFinaleSeconds));
-  game.setValue("balls", std::int64_t{4});
-  game.startMultiball(4);
+  const int balls = static_cast<int>(number(game, "grandFinale.topUpBallsTo", 4));
+  game.setValue("balls", std::int64_t{balls});
+  game.startMultiball(balls);
   game.raiseMoment("mode_start:encore_finale");
   game.saveBall(18.0);
   post(game, 18.0);
@@ -976,7 +1037,10 @@ void VoltageFang::endFinale(PackGame& game, bool finished) {
     tell(game, "mode_complete:encore_finale");
   }
   milestones_ = 0;
-  resetBand(game);
+  // A Full Band that was waiting when the finale cut in is not lost.
+  if (!(finished && fullBandDue_)) {
+    resetBand(game);
+  }
 }
 
 void VoltageFang::multiballOver(PackGame& game) {
@@ -1006,6 +1070,7 @@ void VoltageFang::tilted(PackGame& game) {
   if (duel_) {
     duel_ = false;
     hype_ = 0.0;
+    coolHype(game);
   }
   if (finale_) {
     endFinale(game, false);
@@ -1013,6 +1078,8 @@ void VoltageFang::tilted(PackGame& game) {
   encore_ = false;
   skillArmed_ = false;
   skillUntil_ = 0.0;
+  chordUntil_ = 0.0;
+  plungeUntil_ = 0.0;
   divert(game, false);
   lowerPyro(game);
   postUntil_ = 0.0;
@@ -1054,7 +1121,7 @@ void VoltageFang::drained(PackGame& game) {
   strobe_ = 0.0;
   combo_ = 0;
   ramps_ = mates_ = drops_ = standups_ = rollovers_ = drums_ = slams_ = 0;
-  hype_ = std::min(hype_, 25.0);
+  hype_ = std::min(hype_, kHypeAfterDrain);
   hypeHeld_ = false;
   spotlight_ = Drums;
   divert(game, false);
@@ -1091,14 +1158,24 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     gateArmed_ = true;
     if (skillArmed_) {
       skillArmed_ = false;
-      skillUntil_ = game.seconds() + kSkillSeconds;
-      skillSpins_ = 0;
+      // The arch lane lit at the launch stays lit.
+      archPick_ = archLane(game);
+      skillUntil_ = game.seconds() + number(game, "skillShot.windowSec", 6.0);
+      chordUntil_ = skillUntil_;
+      plungeUntil_ = 0.0;
+      skillHalves_.fill(0);
     }
     return;
   }
   if (name.starts_with("flip:")) {
-    // "Cancels on first flipper": spins not yet paid are lost.
-    skillUntil_ = 0.0;
+    if (game.rule("skillShot.cancelsOnFirstFlipper").boolean(false)) {
+      skillUntil_ = chordUntil_ = plungeUntil_ = 0.0;
+    }
+    // With the ball on the plunger the flippers move the lit arch lane.
+    if (skillArmed_ && game.ballAwaitingLaunch() &&
+        game.rule("skillShot.flipperSelectableArchBeforeLaunch").boolean(true)) {
+      archPick_ = (archLane(game) + (name == "flip:left" ? 2 : 1)) % 3;
+    }
     // Either flipper skips the bonus count, the last ball's too.
     if (chantAt_ > 0.0) {
       chantAt_ = game.seconds();
@@ -1137,7 +1214,7 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     } else if (id == "captive_guitar_pick") {
       charge(game);
       hit(game, kCaptive, NoStation, SpotPick);
-      pump(game, 16.0);
+      pump(game, number(game, "crowdHypeDuel.gains.captivePick", 9.0));
     } else if (id == kPyro) {
       detonate(game);
     }
@@ -1154,8 +1231,12 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     hit(game, kRamp, guitar ? GuitarRamp : BassRamp, guitar ? SpotGuitar : SpotCrowd);
     station(game, guitar ? 2 : 1);
     progress(game, guitar ? Guitar : Bass);
-    pump(game, 10.0, 10.0);
+    pump(game, number(game, "crowdHypeDuel.gains.ramp", 6.0), 10.0);
     combo(game, guitar ? ShotGuitar : ShotCrowd);
+    // A full plunge into a ramp.
+    if (skillUntil_ > 0.0 && plungeUntil_ > game.seconds()) {
+      skill(game, true);
+    }
     return;
   }
 
@@ -1164,11 +1245,15 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
       ++rollovers_;
       hit(game, kRollover);
       pump(game, 0.0);
-      const int lit = static_cast<int>(game.seconds() * kArchHz) % 3;
-      if (skillUntil_ > game.seconds() && arch == lit) {
-        skillUntil_ = 0.0;
+      if (chordUntil_ > game.seconds() && arch == archLane(game)) {
+        chordUntil_ = 0.0;  // The soundcheck stays open.
         award(game, "skill_shot:arch_chord", kChord);
-        pump(game, 25.0, 0.0);
+        pump(game, number(game, "crowdHypeDuel.gains.archSkillShot", 15.0), 0.0);
+      }
+      // Only a full plunge gets round to the first lane.
+      if (arch == 0 && skillUntil_ > game.seconds()) {
+        plungeUntil_ = game.seconds() +
+                       number(game, "skillShot.overdriveBlowout.fullPlungeRampWindowSec", 5.0);
       }
     } else if (const int stage = placeOf(kStage, id); stage >= 0) {
       ++rollovers_;
@@ -1214,7 +1299,8 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
         fed_ = false;
         const int vuk = game.spec().findElement(kVuk);
         const double held =
-            vuk >= 0 ? static_cast<double>(game.spec().elements[static_cast<std::size_t>(vuk)].holdSeconds)
+            vuk >= 0 ? static_cast<double>(
+                           game.spec().elements[static_cast<std::size_t>(vuk)].holdSeconds)
                      : 0.0;
         subwayUntil_ = game.seconds() + held + kSubwaySeconds;
         return;
@@ -1230,6 +1316,7 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
 
 void VoltageFang::skill(PackGame& game, bool overdrive) {
   skillUntil_ = 0.0;
+  plungeUntil_ = 0.0;
   if (!overdrive) {
     award(game, "skill_shot:soundcheck", kGold);
     if (!recruited_[Bass]) {
@@ -1267,10 +1354,13 @@ void VoltageFang::spinners(PackGame& game) {
       }
       // A turn is counted as its second half passes.
       if (halfTurns_[i] % 2 != 0) {
-        pump(game, 4.0);
-        if (vinyl && skillUntil_ > game.seconds() && ++skillSpins_ == 6) {
-          skill(game, true);
-        }
+        pump(game, number(game, "crowdHypeDuel.gains.spinnerFullRevolution", 2.0));
+      }
+      // Either spinner's own turns count for the soundcheck.
+      if (skillUntil_ > game.seconds() &&
+          ++skillHalves_[i] ==
+              static_cast<int>(number(game, "skillShot.overdriveBlowout.halfTurnsRequired", 10))) {
+        skill(game, true);
       }
       if (!finale_ && !encoreBall_ && ++turns_ >= 16) {
         turns_ = 0;
@@ -1282,11 +1372,18 @@ void VoltageFang::spinners(PackGame& game) {
 
 void VoltageFang::timers(PackGame& game) {
   const double now = game.seconds();
-  if (skillUntil_ > 0.0 && now >= skillUntil_) {
+  // Gold waits while a full plunge can still become the overdrive.
+  if (skillUntil_ > 0.0 && now >= skillUntil_ && now >= plungeUntil_) {
     skillUntil_ = 0.0;
-    if (skillSpins_ >= 3) {
+    if (std::ranges::max(skillHalves_) >=
+        static_cast<int>(number(game, "skillShot.soundcheckGold.halfTurnsRequired.0", 4))) {
       skill(game, false);
     }
+  }
+  hypeCooldown_ = std::max(0.0, hypeCooldown_ - PackGame::kStepSeconds);
+  pyroCooldown_ = std::max(0.0, pyroCooldown_ - PackGame::kStepSeconds);
+  if (!game.multiball()) {
+    pyroAddBalls_ = 0;
   }
   strobe_ = std::max(0.0, strobe_ - PackGame::kStepSeconds);
   fullBandWait_ = std::max(0.0, fullBandWait_ - PackGame::kStepSeconds);
@@ -1425,8 +1522,8 @@ void VoltageFang::paint(PackGame& game) const {
   };
   const auto ovation = [this](int s) { return encore_ && (ovations_ >> s & 1) == 0; };
 
-  arrow("lamp_shot_crowd_ramp_arrow",
-        wanted(Bass) || soloIs(1) || spotIs(SpotCrowd) || ovation(1), spotting(BassRamp));
+  arrow("lamp_shot_crowd_ramp_arrow", wanted(Bass) || soloIs(1) || spotIs(SpotCrowd) || ovation(1),
+        spotting(BassRamp));
   arrow("lamp_shot_guitar_ramp_arrow",
         wanted(Guitar) || soloIs(2) || spotIs(SpotGuitar) || ovation(2), spotting(GuitarRamp));
   const bool kaijuLit = wanted(Vocals) || soloIs(3) || spotIs(SpotKaiju) || ovation(3);
@@ -1472,10 +1569,10 @@ void VoltageFang::paint(PackGame& game) const {
   const bool drumSolo = fullBand_ && solo_ == 0;
   const bool opening = !recruited_[Bass] && bandCycle_ == 0 && game.ball() == 1;
   for (std::size_t i = 0; i < 3; ++i) {
-    static constexpr std::array<const char*, 3> kDropLamps{
-        "lamp_drop_rok_r", "lamp_drop_rok_o", "lamp_drop_rok_k"};
-    static constexpr std::array<const char*, 3> kAmpLamps{
-        "lamp_target_amp_a", "lamp_target_amp_m", "lamp_target_amp_p"};
+    static constexpr std::array<const char*, 3> kDropLamps{"lamp_drop_rok_r", "lamp_drop_rok_o",
+                                                           "lamp_drop_rok_k"};
+    static constexpr std::array<const char*, 3> kAmpLamps{"lamp_target_amp_a", "lamp_target_amp_m",
+                                                          "lamp_target_amp_p"};
     static constexpr std::array<const char*, 3> kSoloLamps{
         "lamp_target_solo_1", "lamp_target_solo_2", "lamp_target_solo_3"};
     lamp(kDropLamps[i], !rokDown_[i]);
@@ -1488,10 +1585,10 @@ void VoltageFang::paint(PackGame& game) const {
   lamp("flasher_vuk_right", drumSolo, 2.0);
   lamp("flasher_scoop_r", drumSolo, 2.0);
 
-  const int archLit = static_cast<int>(now * kArchHz) % 3;
-  lamp("lamp_roll_amp_skill_1", (waiting || skillUntil_ > now) && archLit == 0);
-  lamp("lamp_roll_amp_skill_2", (waiting || skillUntil_ > now) && archLit == 1);
-  lamp("lamp_roll_amp_skill_3", (waiting || skillUntil_ > now) && archLit == 2);
+  const int archLit = archLane(game);
+  lamp("lamp_roll_amp_skill_1", (waiting || chordUntil_ > now) && archLit == 0);
+  lamp("lamp_roll_amp_skill_2", (waiting || chordUntil_ > now) && archLit == 1);
+  lamp("lamp_roll_amp_skill_3", (waiting || chordUntil_ > now) && archLit == 2);
 
   // Blue for the rollovers while the rig is down, gold for its charge while up.
   const auto shots = static_cast<int>((pyroBank_ - kPyroBase) / kPyroCharge);
@@ -1523,7 +1620,9 @@ void VoltageFang::paint(PackGame& game) const {
   lamp("lamp_shoot_again", saving || game.extraBalls() > 0, saving ? 2.0 : 0.0);
   lamp("lamp_extra_ball", extraLit_, 2.0);
   lamp("lamp_super_jackpot", (fullBand_ && solo_ == 4) || (encore_ && ovations_ != 15), 2.0);
-  lamp("lamp_captive_boost", spotIs(SpotPick) || (!duel_ && !finale_ && hype_ + 16.0 >= 100.0));
+  const double pick = number(game, "crowdHypeDuel.gains.captivePick", 9.0);
+  lamp("lamp_captive_boost",
+       spotIs(SpotPick) || (!duel_ && !finale_ && hypeCooldown_ <= 0.0 && hype_ + pick >= 100.0));
 
   // The chase up the lane while the ball waits on the plunger.
   const int chase = static_cast<int>(now / 0.11) % 4;

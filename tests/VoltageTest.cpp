@@ -1,4 +1,4 @@
-// Voltage Fang Festival's rules (design 4.3), on a table of the test's own, and
+// Voltage Fang Festival's rules (design 4.8), on a table of the test's own, and
 // a game on the table as built in assets_off/: it is not offered yet.
 #include <algorithm>
 #include <array>
@@ -26,7 +26,8 @@ namespace {
 pack::TableSpec table(bool scripted) {
   const std::string text = std::string(R"json({"format": 1, "id": "voltage", "title": "Voltage",
 "width": 640, "height": 960, "ballDiameter": 22,
-)json") + (scripted ? R"("script": "voltage_fang_festival",)" : "") + R"json(
+)json") + (scripted ? R"("script": "voltage_fang_festival",)" : "") +
+                           R"json(
 "plunger": {"ball": [610, 900]},
 "art": {"background": "bg.png", "ball": "ball.png"},
 "elements": [
@@ -44,7 +45,8 @@ pack::TableSpec table(bool scripted) {
  {"type": "drop", "id": "drop_rok_o", "points": [[40,540],[40,560]]},
  {"type": "drop", "id": "drop_rok_k", "points": [[40,580],[40,600]]},
  {"type": "spinner", "id": "spinner_vinyl_record", "center": [500,500], "radius": 20},
- {"type": "riser", "id": "rising_pyro_riser", "center": [200,600], "radius": 12, "seconds": 0.36}
+ {"type": "riser", "id": "rising_pyro_riser", "center": [200,600], "radius": 12, "seconds": 0.36},
+ {"type": "spinner", "id": "spinner_left_lightning", "center": [100,750], "radius": 20}
 ]})json";
   std::string error;
   auto spec = pack::loadTable(text, error);
@@ -138,8 +140,13 @@ struct Voltage {
     tell("hit:target_amp_m");
     tell("hit:target_amp_p");
   }
+  [[nodiscard]] std::int64_t hype() const {
+    pack::LiveValues values;
+    static_cast<void>(script->status(game, values));
+    return values.find("hype")->number;
+  }
   void duel() {
-    for (int i = 0; i < 9 && !game.multiball(); ++i) {
+    for (int i = 0; i < 12 && !game.multiball(); ++i) {
       tell("hit:captive_guitar_pick");
     }
   }
@@ -480,6 +487,132 @@ void endOfBall() {
   CHECK(!lost.saw("bonus"));
 }
 
+// What the crowd is pumped by.
+void hypeGains() {
+  const auto gain = [](const char* event) {
+    Voltage t;
+    t.tell(event);
+    return t.hype();
+  };
+  CHECK(gain("hit:target_speaker_hi") == 8);
+  CHECK(gain("hit:captive_guitar_pick") == 9);
+  CHECK(gain("rail:ramp_crowd_surf") == 6);
+  CHECK(gain("enter:hole_soundboard_scoop") == 6);
+  // A drain leaves fifteen at most.
+  Voltage t;
+  t.tell("hit:captive_guitar_pick", 5);
+  t.drain();
+  CHECK(t.hype() == 15);
+}
+
+// After a duel, won or lost, the meter stays at nothing for twenty seconds.
+void duelCooldown() {
+  Voltage t;
+  t.duel();
+  CHECK(t.game.ballSaveSecondsLeft() > 8.5 && t.game.ballSaveSecondsLeft() <= 9.0);
+  t.wait(9.0);
+  CHECK(t.saw("mode:hype_duel_fade"));
+  t.oneBall();
+  t.wait(5.0);
+  t.tell("hit:captive_guitar_pick", 12);
+  CHECK(t.hype() == 0 && t.times("multiball_start:hype_duel") == 1);
+  t.wait(16.0);
+  t.duel();
+  CHECK(t.times("multiball_start:hype_duel") == 2);
+
+  Voltage band;
+  band.fullBand();
+  CHECK(band.game.ballSaveSecondsLeft() > 11.5 && band.game.ballSaveSecondsLeft() <= 12.0);
+}
+
+// The first recruit raises the rig, then every second one since it last rose,
+// and not for twelve seconds after it went off.
+void pyroPacing() {
+  Voltage t;
+  t.bass();
+  CHECK(t.times("tower_rise") == 1);
+  t.tell("hit:rising_pyro_riser");
+  t.wait(13.0);
+  t.guitar();
+  CHECK(t.times("tower_rise") == 1);
+  t.vocals();
+  CHECK(t.times("tower_rise") == 2);
+
+  Voltage cool;
+  cool.spell();
+  cool.tell("hit:rising_pyro_riser");
+  cool.wait(11.0);
+  cool.spell();
+  CHECK(cool.times("tower_rise") == 1);
+  cool.wait(1.5);
+  cool.spell();
+  CHECK(cool.times("tower_rise") == 2);
+
+  // One ball more a multiball; after that a save.
+  Voltage m;
+  m.fullBand();
+  const auto balls = [&m] {
+    return m.game.ballCount() + static_cast<std::size_t>(m.game.ballsQueued());
+  };
+  m.spell();
+  m.tell("hit:rising_pyro_riser");
+  m.game.saveBall(60.0);  // Keeps the multiball going through the cooldown.
+  m.wait(13.0);
+  const std::size_t had = balls();
+  CHECK(m.game.multiball());
+  m.spell();
+  m.tell("hit:rising_pyro_riser");
+  CHECK(m.times("bonus:tower_super") == 2 && m.times("add_ball") == 1);
+  CHECK(balls() == had);
+  CHECK(m.game.ballSaveSecondsLeft() > 9.5);
+}
+
+// The finale starts at once in a multiball, and tops it up to four balls.
+void finaleInMultiball() {
+  Voltage t;
+  t.pyro();
+  t.winDuel();
+  t.band();
+  t.wait(21.0);
+  t.duel();
+  CHECK(t.game.multiball());
+  t.tell("enter:hole_soundboard_scoop");
+  CHECK(t.saw("mode_start:encore_finale"));
+  CHECK(t.game.ballCount() + static_cast<std::size_t>(t.game.ballsQueued()) == 4);
+  CHECK(!t.saw("mode:hype_duel_fade"));
+  CHECK(t.hype() == 0);
+}
+
+// The soundcheck by hand: flippers do not end it, a full plunge into a ramp is
+// the overdrive, and the arch pays without closing it.
+void plunge() {
+  Voltage full;
+  full.tell("launch");
+  full.tell("flip:left");
+  full.tell("enter:roll_amp_skill_1");
+  full.wait(4.5);
+  full.tell("rail:ramp_guitar_fretboard");
+  CHECK(full.saw("skill_shot:super"));
+
+  Voltage late;
+  late.tell("launch");
+  late.tell("enter:roll_amp_skill_1");
+  late.wait(5.5);
+  late.tell("rail:ramp_crowd_surf");
+  CHECK(!late.saw("skill_shot:super"));
+
+  Voltage chord;
+  chord.tell("launch");
+  for (const char* id :
+       {"enter:roll_amp_skill_1", "enter:roll_amp_skill_2", "enter:roll_amp_skill_3"}) {
+    chord.tell(id);
+  }
+  CHECK(chord.times("skill_shot:arch_chord") == 1);
+  CHECK(chord.hype() == 15);
+  chord.tell("rail:ramp_crowd_surf");
+  CHECK(chord.saw("skill_shot:super"));
+}
+
 // The script running as the table's own, the ball put where it has to go.
 struct Played {
   Played() : game(table(true)) { step(); }
@@ -611,6 +744,43 @@ void soundcheck() {
   CHECK(big.saw("mode_start:band_bass"));
 }
 
+// With the ball on the plunger the flippers choose the arch lane, and the
+// launch keeps it.
+void archChoice() {
+  const std::array<const char*, 3> lamps{"lamp_roll_amp_skill_1", "lamp_roll_amp_skill_2",
+                                         "lamp_roll_amp_skill_3"};
+  for (int presses = 1; presses <= 3; ++presses) {
+    Voltage t;
+    t.game.newGame();
+    const auto frame = [&t] {
+      t.game.step({});
+      t.script->step(t.game);
+      t.note();
+    };
+    frame();
+    CHECK(t.game.ballAwaitingLaunch());
+    t.script->event(t.game, "ball");
+    // From whichever lane the cycle shows, this many to the right.
+    const int from = static_cast<int>(t.game.seconds() * 1.15) % 3;
+    for (int i = 0; i < presses; ++i) {
+      t.script->event(t.game, "flip:right");
+    }
+    t.script->event(t.game, "launch");
+    for (int i = 0; i < 240; ++i) {
+      frame();
+    }
+    const int chosen = (from + presses) % 3;
+    for (int i = 0; i < 3; ++i) {
+      if (i != chosen) {
+        t.tell(std::string("enter:") + (lamps[static_cast<std::size_t>(i)] + 5));
+      }
+    }
+    CHECK(!t.saw("skill_shot:arch_chord"));
+    t.tell(std::string("enter:") + (lamps[static_cast<std::size_t>(chosen)] + 5));
+    CHECK(t.saw("skill_shot:arch_chord"));
+  }
+}
+
 // The design's saved fields come back; a multiball in play goes on as one.
 void saved() {
   Voltage t;
@@ -656,8 +826,7 @@ void saved() {
 // The table as built loads with every file it names, and a whole game can be
 // played on it.
 void builtTable() {
-  const std::string folder =
-      std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/";
+  const std::string folder = std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/";
   std::ifstream file(folder + "table.json");
   const std::string json{std::istreambuf_iterator<char>(file), {}};
   std::string error;
@@ -668,7 +837,7 @@ void builtTable() {
     return;
   }
   CHECK(spec->script == "voltage_fang_festival");
-  CHECK(spec->ballSaveSeconds == 13.0F);
+  CHECK(spec->ballSaveSeconds == 11.0F);
   for (const std::string& name : pack::tableFiles(*spec)) {
     CHECK(std::ifstream(folder + name).good());
   }
@@ -686,8 +855,7 @@ void builtTable() {
 
 // The table as built words every state, from its design's templates.
 void statusWording() {
-  const std::string folder =
-      std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/";
+  const std::string folder = std::string(PINBALL_TABLES_DIR) + "/neon_monster_jam/";
   std::ifstream file(folder + "table.json");
   const std::string json{std::istreambuf_iterator<char>(file), {}};
   std::string error;
@@ -821,5 +989,11 @@ void testVoltage() {
   encore();
   savedInTheChant();
   soundcheck();
+  hypeGains();
+  duelCooldown();
+  pyroPacing();
+  finaleInMultiball();
+  plunge();
+  archChoice();
   saved();
 }

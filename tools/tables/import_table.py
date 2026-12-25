@@ -49,7 +49,7 @@ OPENING_SIDES = 16
 # name it does not know, so a new table is listed here once it has one.
 TABLES = {"abyss_carnival": {"script": "abyss_carnival"},
           # rules.ballSaveSeconds.ballStart.
-          "neon_monster_jam": {"script": "voltage_fang_festival", "ballSaveSeconds": 13},
+          "neon_monster_jam": {"script": "voltage_fang_festival", "ballSaveSeconds": 11},
           # rules.ballSaveSeconds and tiltWarningDecaySec.
           "molten_sugar_kingdom": {"script": "molten_sugar_kingdom", "ballSaveSeconds": 15,
                                    "tiltDecaySeconds": 5.5}}
