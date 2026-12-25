@@ -1126,7 +1126,14 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   };
   // The bays of the third window, on the table's own lines.
   const pack::PanelBays bays = pack::panelBays(where, rules);
-  const screen::Rect& upper = bays.upper;
+  screen::Rect upper = bays.upper;
+  if (rules.keepBottom <= rules.keepTop) {
+    // The words stay on their line, and inside the glass of the data's box.
+    const float middle = upper.y + upper.h * 0.5F;
+    const float half = std::clamp(middle - where.message.y, 0.0F, upper.h * 0.5F);
+    upper.y = middle - half;
+    upper.h = half * 2.0F;
+  }
   const screen::Rect& lower = bays.lower;
   const std::string_view ball = item != nullptr && item->ballText[0] != '\0'
                                     ? std::string_view(item->ballText.data())
@@ -1224,22 +1231,25 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   };
   const auto lowerOver = [&](const Told& who, const Look& look) {
         if (who.item->replacesWide) {
-          const Style ticker{&fontOf(rules.ticker), halo(who.item->tube)};
-          say(renderer, phrase(*ticker.font, ball), inside(lower, 18.0F), r.h * 0.032F,
+          const Style ticker{&fontOf(rules.ticker), halo(who.item->tube), face::kThirdSub};
+          say(renderer, phrase(*ticker.font, ball), inside(lower, face::kCabinetFrame), r.h * 0.032F,
               ticker, look.alpha, look.squash);
           return;
         }
         if (who.words->sub.whole.count > 0) {
-          say(renderer, who.words->sub, inside(lower, 18.0F), r.h * 0.030F,
-              {&fontOf(rules.subtitle), halo(who.item->tube)}, look.alpha, look.squash, false,
-              look.scale);
+          say(renderer, who.words->sub, inside(lower, face::kCabinetFrame), r.h * 0.030F,
+              {&fontOf(rules.subtitle), face::kSubColour, face::kThirdSub}, look.alpha,
+              look.squash, false, look.scale);
         }
   };
 
   // Every message frames the third window: one frame round all of it where
   // the panel has no ornament across it, else one each side of the ornament.
   if (item != nullptr && rules.keepBottom <= rules.keepTop) {
-    const screen::Rect whole{upper.x, upper.y, upper.w, lower.y + lower.h - upper.y};
+    // With no ornament, glass, frame and scene fill the data's two boxes;
+    // only the words stand on the table's lines.
+    const screen::Rect whole{where.message.x, where.message.y, where.message.w,
+                             where.detail.y + where.detail.h - where.message.y};
     window(
         renderer, now, whole, where.corner, up, from,
         [&](float alpha, float squash) {
