@@ -1,6 +1,6 @@
 # Abyss Carnival: Provenance & Licensing Record
 
-Complete record of every generated image and audio asset for **Abyss Carnival** (used, reference-only, and rejected), including exact model, path, date, true pixel/sample dimensions, SHA-256 hash, verbatim prompt, and license terms.
+Complete record of every generated image and audio asset for **Abyss Carnival** (used, reference-only, and rejected), including exact model, path, date, true pixel/sample dimensions, SHA-256 hash, source take/prompt record, and license terms.
 
 ## Tooling & License Terms
 
@@ -171,7 +171,7 @@ All **134 active audio files** in `tools/art/tables/abyss_carnival/audio/` (`48 
 | `vo_table_start.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `sig_titan_raw.wav` | 2.27 s | `e34707b921032e25f0f836f5e2e5e0fcf85f52f9c3bfbe381c4044156b2ac1d8` |
 | `vo_skill_shot.wav` | Voice (Arena Hype Master / Schedar-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_hype_1_raw.wav` | 1.22 s | `3af78bd0e2ab0bd9b6dcb735477cb7e84ceddf2c1db7cbdd7bd36306ca8f2751` |
 | `vo_ball_locked.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `tables_titan_retake_raw.wav` | 1.67 s | `db47d1e4eedae7b169e651bfcd0693fb8b9a5f349e71ccced177b831d517ecb2` |
-| `vo_maw_multiball_titan.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `sig_titan_raw.wav` | 2.55 s | `cf2b3b64ad16bb988d39fd46156064bc6bcbb6948f7bb1742b5fbc6dc8236ef0` |
+| `vo_maw_multiball_titan.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_maw_clear_raw.wav` (`17.55-20.22 s`) | 2.86 s | `1e01c814a703f6d001c4921ab27a6b6846d2ceff7d576d021715bcaa1d7dd8c0` |
 | `vo_maw_multiball_hype.wav` | Voice (Arena Hype Master / Schedar-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_hype_1_raw.wav` | 1.48 s | `6ea5aca443643c4cf98c7d0d63fa733e8c25cfb4397af22de0c77468e64273a0` |
 | `vo_ferris_multiball.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_titan_1_raw.wav` | 1.82 s | `a308c69679b1eb181dbb1e52540199309ab605fecfd8353c22eaed6637d06d19` |
 | `vo_showdown.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_titan_1_raw.wav` | 2.00 s | `14bfd72fb186e36087697cd90d36a6406b778dc2df68e9d25dc9252d8e3a41f4` |
@@ -186,7 +186,7 @@ All **134 active audio files** in `tools/art/tables/abyss_carnival/audio/` (`48 
 | `vo_extra_ball_titan.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_titan_2_raw.wav` | 1.58 s | `ef01eecddef1d90d2917026cc2b512718295474c228ced44dd3c3b95a84c35f8` |
 | `vo_extra_ball_hype.wav` | Voice (Arena Hype Master / Schedar-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_hype_1_raw.wav` | 1.43 s | `f8c94b05775072987d78e6e5d550eea3517b08272bc7ce99e7828df902dc2c8a` |
 | `vo_ball_saved.wav` | Voice (Arena Hype Master / Schedar-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_hype_1_raw.wav` | 1.58 s | `0850ff2d0991ed0bfe13a5df4c302d0a269f76e2c9da56ae50020fcf9cd4fa13` |
-| `vo_tilt.wav` | Voice (Arena Hype Master / Schedar-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `neon_hype_1_raw.wav` | 0.93 s | `c9c4907a196b3302d615d28cbd1cec875cdb16ff4b3cc4705646bf67e9573b0d` |
+| `vo_tilt.wav` | Voice (Arena Hype Master / Schedar-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `abyss_tilt_clear_raw.wav` (`17.85-18.96 s`) | 0.81 s | `57acdf9acdb0e1b46e6c3d4e46204d2c33f4ec7468adf1941ae31c809eca2085` |
 | `vo_game_over.wav` | Voice (Conservatory Titan / Enceladus-MA) | `gemini-3.8-flash-tts` | 2026-12-24 | `menus_titan_retake_raw.wav` | 1.26 s | `940e1531fc59e927d7ae312da60ac9930873a83fa5611748d276eca41e8ed9b5` |
 
 ### Active AI-Generated Source Takes Referenced Above

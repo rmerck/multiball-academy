@@ -122,14 +122,14 @@ def build_layout():
         {
             "id": "flip_left", "type": "flipper", "side": "left",
             "pivot": [204.0, 848.0], "length": 88.0, "baseRadius": 15.6, "tipRadius": 7.5,
-            "restAngleDeg": 27.0, "activeAngleDeg": -29.0,
+            "restAngleDeg": 27.0, "activeAngleDeg": -32.5,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_left", "layer": "ball_plane",
             "placement": {"scale": 1.095, "offset": [0.0, 0.0], "angle": 27.0},
         },
         {
             "id": "flip_right", "type": "flipper", "side": "right",
             "pivot": [394.0, 848.0], "length": 88.0, "baseRadius": 15.6, "tipRadius": 7.5,
-            "restAngleDeg": 153.0, "activeAngleDeg": 209.0,
+            "restAngleDeg": 153.0, "activeAngleDeg": 212.5,
             "art": "export/flippers.png", "sheet": "flippers", "frame": "main_right", "layer": "ball_plane",
             "placement": {"scale": 1.092, "offset": [0.0, 0.0], "angle": -27.0},
         },
@@ -226,8 +226,8 @@ def build_layout():
     gates_and_mechs = [
         {"id": "gate_plunger_exit", "type": "one_way_gate", "pivot": [590.0, 174.0], "tip": [624.0, 192.0], "allowDirection": "up", "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "one_way_gate", "layer": "ball_plane", "placement": {"scale": 0.80, "offset": [0.0, 0.0], "angle": 26.0}},
         {"id": "diverter_ferris", "type": "diverter", "pivot": [582.0, 232.0], "length": 36.0, "restAngleDeg": 90.0, "activeAngleDeg": 124.0, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frame": "diverter_blade", "layer": "ball_plane", "placement": {"scale": 0.88, "offset": [0.0, 0.0], "angle": 90.0, "closed": 90.0, "open": 124.0}},
-        {"id": "post_reef_save", "type": "retractable_post", "center": [299.0, 874.0], "radius": 7.5, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
-        {"id": "kickback_left", "type": "kickback", "center": [35.0, 800.0], "direction": [0.0, -1.0], "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "post_reef_save", "type": "retractable_post", "center": [299.0, 844.0], "radius": 7.5, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["post_down", "post_up"], "layer": "ball_plane", "placement": {"scale": 0.68, "offset": [0.0, 0.0], "angle": 0.0}},
+        {"id": "kickback_left", "type": "kickback", "center": [35.0, 800.0], "direction": [0.0, -1.0], "speed": 1350.0, "art": "export/gates_and_diverters.png", "sheet": "gates_and_diverters", "frames": ["kickback_rest", "kickback_fire"], "layer": "ball_plane", "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}},
     ]
 
     captive_prism = {
@@ -259,13 +259,13 @@ def build_layout():
         {
             "id": "rail_abyss_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
             "feedsLane": "roll_left_combo",
-            "path": [[40.0, 296.0], [36.5, 414.0], [41.5, 496.0], [53.0, 566.0], [67.0, 624.0], [77.0, 668.0], [79.0, 700.0]],
+            "path": [[40.0, 296.0], [36.5, 414.0], [41.5, 496.0], [56.0, 594.0], [66.5, 644.0], [77.0, 694.0]],
             "art": "export/rail_abyss_return.png", "sheet": "rail_abyss_return",
         },
         {
             "id": "rail_coaster_return", "type": "wireform_return", "layer": "over_ball", "width": 28.0,
             "feedsLane": "roll_right_inlane",
-            "path": [[424.0, 136.0], [438.0, 174.0], [452.0, 224.0], [465.0, 284.0], [474.0, 352.0], [477.0, 424.0], [478.0, 488.0], [480.0, 544.0], [482.5, 594.0], [484.0, 630.0], [484.5, 660.0]],
+            "path": [[424.0, 136.0], [438.0, 174.0], [452.0, 224.0], [465.0, 284.0], [474.0, 352.0], [477.0, 424.0], [478.0, 488.0], [480.0, 544.0], [483.0, 598.0], [485.0, 650.0], [488.0, 694.0]],
             "art": "export/rail_coaster_return.png", "sheet": "rail_coaster_return",
         },
         {
@@ -338,7 +338,7 @@ def build_layout():
         ("shot_ferris_loop",   508.0, 314.0,  16.0, "gold",    (0.00, 1.00)),
     ]
     for sname, sx, sy, ang, col, (dx, dy) in shot_guides:
-        add_lamp(f"lamp_{sname}_arrow", sx, sy, "arrow", col, "shot_arrows", angle=ang, size=24.0)
+        add_lamp(f"lamp_{sname}_arrow", sx, sy, "arrow", col, "shot_arrows", angle=ang, size=32.0)
         for k in range(1, 3):
             add_lamp(f"lamp_{sname}_pip_{k}", sx + dx * (20 + k * 17), sy + dy * (20 + k * 17), "pip", col, "shot_pips", size=12.0)
 
@@ -398,7 +398,7 @@ def build_layout():
     add_lamp("lamp_upper_flip_lit", 162.0, 474.0, "arrow", "gold", "upper_flip", angle=62.0, size=20.0)
     add_lamp("lamp_super_jackpot", 299.0, 466.0, "starburst", "gold", "jackpots", size=22.0)
     add_lamp("lamp_hurry_up_left", 306.0, 376.0, "diamond", "lime", "hurry_up", size=16.0)
-    add_lamp("lamp_mystery_lit", 164.0, 520.0, "shell", "uv", "mystery", size=18.0)
+    add_lamp("lamp_mystery_lit", 164.0, 520.0, "arrow", "uv", "mystery", angle=-154.0, size=28.0)
     add_lamp("lamp_geyser_ready", 134.0, 366.0, "shell", "cyan", "geyser", size=16.0)
 
     flashers = [
@@ -490,6 +490,15 @@ def build_layout():
             {"event": "multiball_start:showdown", "when": "Octopus Ringmaster Showdown starts (+1,000,000 start award, 3 balls)", "values": ["balls", "points"]},
             {"event": "mode_start:wizard", "when": "Grand Abyssal Carnival Finale starts (+1,000,000 start award, 3 balls, 60 s)", "values": ["balls", "seconds", "points"]},
         ],
+        "momentValues": {
+            "mode_short": "Abbreviated active mode label (<= 5 chars) for portrait strip Right Bay: JELLY, CORAL, FERRS, PRISM, BLITZ, DIVE.",
+            "mode_goal": "Concise next-shot instruction (<= 20 chars) from presentation.baselineStatusDisplay.modeGoals.",
+            "hurry_value": "Comma-formatted live Prism Surge hurry-up countdown value (e.g. 3,400,000).",
+            "hurry_value_short": "Compact live Prism Surge value (<= 7 chars, e.g. 3.4M!) for portrait strip Right Bay.",
+            "multiball_name": "Short multiball display name (<= 14 chars so '{multiball_name} {balls}B' stays <= 20 chars): MAW MB, FERRIS MB, SHOWDOWN.",
+            "multiball_short": "Abbreviated multiball label (<= 6 chars so '{balls}B {multiball_short}' stays <= 9 chars): MAW, FERRIS, SHOWDN.",
+            "wizard_name": "Compact wizard mode header (<= 14 chars so '{wizard_name} {seconds}S' stays <= 20 chars): GRAND FINALE.",
+        },
         "howToPlay": build_how_to_play(),
         "presentation": build_presentation(),
         "shows": build_shows(),

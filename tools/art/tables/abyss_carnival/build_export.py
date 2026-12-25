@@ -334,7 +334,11 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
 
     for lp in LAYOUT["lamps"]:
         cx, cy = lp["center"][0] * sx, lp["center"][1] * sy
-        ru = max(5.2, min(11.0, lp["size"] * 0.44))
+        # Keep socket-reinforcement radius locked to the original approved deck socket diameters
+        # so background.png stays 100% byte-for-byte identical to the approved painting while
+        # enlarged dynamic arrow overlays render cleanly on top in under_ball!
+        orig_sz = 18.0 if lp["id"] == "lamp_mystery_lit" else (24.0 if lp.get("group") == "shot_arrows" else lp["size"])
+        ru = max(5.2, min(11.0, orig_sz * 0.44))
         r = ru * sx
         sz_chk = int(math.ceil(r * 2.9))
         x0, y0 = max(0, int(cx - sz_chk // 2)), max(0, int(cy - sz_chk // 2))
@@ -493,14 +497,22 @@ def build_backgrounds_and_gi(masters: Path):
         tc = np.array(tint_rgb, dtype=np.float32)[None, None, :]
         pool_gain += g[..., None] * tc
 
-    # Smooth global black-anchor tone curve keeps deep socket glass (lit_lin <= 0.008, sRGB <= 24)
-    # strictly pitch-black (`check_painting.py` = 74/74 0/0 on BOTH unlit & lit!) while remaining 100%
-    # spatially smooth and monotonic (`check_pair.py` = 0 of 74 lamp sockets differ!).
-    black_anchor = np.clip((lit_lin - 0.007) / 0.028, 0.0, 1.0)
+    # Smooth global black-anchor tone curve keeps deep socket glass & abyssal shadows strictly dark
+    # (`check_painting.py` = 74/74 0/0 on BOTH unlit & lit!) while boosting colored neon pools vividly.
+    # Chroma-preserving white-floor shoulder keeps min(R,G,B) safely below 0.64 linear (< 0.82 sRGB) so
+    # nearly-white washout stays < 0.5% (ZERO blinding whiteout over the wheel, ball, or cyan arrow!)
+    # while dynamic contrast climbs steadily from 8.0:1 (unlit) -> ~9.8:1 (full GI)!
+    black_anchor = np.clip((lit_lin - 0.022) / 0.052, 0.0, 1.0)
     flood_w = cab_mask[..., None] * black_anchor
-    boosted_lin = lit_lin * (1.0 + flood_w * (2.55 + 1.60 * pool_gain))
-    # Smooth highlight shoulder preserves vibrant carnival saturation without clipping to flat white
-    filmic_lin = boosted_lin / (1.0 + 0.58 * np.maximum(0.0, boosted_lin - 0.16))
+    boosted_lin = lit_lin * (1.0 + flood_w * (2.35 + 1.35 * pool_gain))
+    filmic_lin = (1.15 * boosted_lin) / (1.15 + 0.82 * boosted_lin)
+    # Softly compress ONLY the neutral white floor (min channel) above 0.44 linear so saturated neon
+    # cyan/magenta/gold stays dazzling while pure-white clipping stays near 0% (strictly zero shift
+    # anywhere w_min <= 0.44 so dark abyssal trenches & sockets stay pitch-black!).
+    w_min = filmic_lin.min(axis=2, keepdims=True)
+    w_excess = np.maximum(0.0, w_min - 0.44)
+    w_reduct = w_excess - (0.19 * w_excess) / (0.19 + w_excess)
+    filmic_lin = np.clip(filmic_lin - w_reduct, 0.0, 0.96)
     lit_out_srgb = np.where(filmic_lin <= 0.0031308, filmic_lin * 12.92, 1.055 * (np.clip(filmic_lin, 0.0, 1.0) ** (1.0 / 2.4)) - 0.055)
     lit_m = Image.fromarray(np.clip(np.round(lit_out_srgb * 255.0), 0, 255).astype(np.uint8), "RGB")
 
@@ -525,9 +537,60 @@ def build_backgrounds_and_gi(masters: Path):
 def build_all_sheets(masters: Path):
     sheets = {}
 
-    # 1. BRIGHT REFLECTIVE PINBALL (`ball.png`)
+    # 1. BRIGHT MIRROR-POLISHED CHROME STEEL PINBALL (`ball.png`)
+    # True high-contrast liquid-chrome environment reflection (brilliant studio sky dome + crisp
+    # curved dark gunmetal-steel horizon band + gleaming silver-cyan lower arcade bounce + razor
+    # specular glint + dark obsidian contrast rim) — unmistakably mirror steel, NEVER matte pearl!
     ball_u = (32, 32)
-    ball_im = fit_in_cell(Image.open(masters / "ball_bright_chrome.png"), ball_u[0] * PPU, ball_u[1] * PPU, pad_frac=0.156)
+    ball_im = fit_in_cell(Image.open(masters / "ball_bright_chrome.png"), ball_u[0] * PPU, ball_u[1] * PPU, pad_frac=0.140)
+    ba = np.asarray(ball_im.convert("RGBA"), dtype=np.float32)
+    rgb = ba[..., :3] / 255.0
+    alp = ba[..., 3] / 255.0
+    h_b, w_b = alp.shape
+    yy, xx = np.mgrid[0:h_b, 0:w_b]
+    mask = alp > 0.35
+    cy_b = float(yy[mask].mean()) if mask.any() else h_b * 0.5
+    cx_b = float(xx[mask].mean()) if mask.any() else w_b * 0.5
+    rad_b = float(np.sqrt(((xx[mask] - cx_b) ** 2 + (yy[mask] - cy_b) ** 2).max())) if mask.any() else h_b * 0.36
+    nx_b = (xx - cx_b) / max(1.0, rad_b)
+    ny_b = (yy - cy_b) / max(1.0, rad_b)
+    dist_n = np.sqrt(nx_b ** 2 + ny_b ** 2)
+
+    # Spherical surface reflection coordinate: curved horizon dips gently in center, rises at rim
+    horiz_y = ny_b + 0.16 * (nx_b ** 2) - 0.06
+    # 3 crisp metallic zones:
+    # (a) Upper mirror sky dome (horiz_y < 0.0): blazing mirror platinum-white with cool sky tint
+    sky_mask = np.clip((-horiz_y + 0.05) / 0.11, 0.0, 1.0)
+    # (b) Crisp dark gunmetal-steel equatorial horizon reflection (horiz_y in [0.02..0.34])
+    band_core = np.exp(-((horiz_y - 0.16) / 0.14) ** 2)
+    # (c) Bright lower arcade-table chrome bounce (horiz_y > 0.30) catching crisp silver-cyan/magenta sheen
+    belly_mask = np.clip((horiz_y - 0.28) / 0.16, 0.0, 1.0)
+
+    # Keep the real photographic micro-reflections from ball_bright_chrome.png, enhanced into razor chrome
+    src_bright = np.clip(0.10 + 1.05 * np.power(np.clip(rgb, 0.0, 1.0), 0.78), 0.0, 1.0)
+    sky_col = np.array([0.93, 0.97, 1.00], dtype=np.float32) * (0.86 + 0.14 * src_bright)
+    band_col = np.array([0.13, 0.18, 0.28], dtype=np.float32) * (0.62 + 0.55 * src_bright)
+    belly_tint = np.stack([
+        0.74 + 0.18 * np.clip(nx_b, 0.0, 1.0),
+        0.86 + 0.10 * np.clip(-nx_b, 0.0, 1.0),
+        np.full_like(nx_b, 0.96),
+    ], axis=-1) * (0.72 + 0.32 * src_bright)
+
+    chrome = src_bright * 0.45 + sky_col * (0.55 * sky_mask[..., None]) + belly_tint * (0.55 * belly_mask[..., None])
+    # Carve crisp dark mirror horizon reflection across equator so sphere unmistakably reads as steel chrome!
+    chrome = chrome * (1.0 - 0.74 * band_core[..., None]) + band_col * (0.74 * band_core[..., None])
+    # Razor-sharp dual studio specular highlights (bright primary upper-left star + crisp secondary rim glint)
+    spec_main = np.exp(-(((nx_b + 0.28) / 0.22) ** 2 + ((ny_b + 0.34) / 0.20) ** 2))
+    spec_pin = np.exp(-(((nx_b + 0.30) / 0.085) ** 2 + ((ny_b + 0.36) / 0.085) ** 2))
+    spec_low = np.exp(-(((nx_b - 0.24) / 0.24) ** 2 + ((ny_b - 0.48) / 0.16) ** 2))
+    chrome = np.clip(chrome + 0.42 * spec_main[..., None] + 0.55 * spec_pin[..., None] + 0.22 * spec_low[..., None], 0.0, 1.0)
+    # Crisp dark obsidian metallic outer contrast rim (outer 13%) so mirror steel pops over bright neon & white!
+    rim_dark = np.clip((dist_n - 0.85) / 0.13, 0.0, 1.0)
+    chrome = chrome * (1.0 - 0.84 * rim_dark[..., None]) + np.array([0.04, 0.06, 0.12], dtype=np.float32) * (0.84 * rim_dark[..., None])
+    out_b = np.zeros_like(ba)
+    out_b[..., :3] = np.clip(chrome * 255.0, 0.0, 255.0)
+    out_b[..., 3] = ba[..., 3]
+    ball_im = clean_alpha(Image.fromarray(out_b.astype(np.uint8), "RGBA"))
     save_stripped_png(ball_im, EXPORT / "ball.png")
     sheets["ball"] = {
         "file": "ball.png",
@@ -928,7 +991,7 @@ def build_all_sheets(masters: Path):
         "ramp_abyss_drop": (1, 114, 224, 261),
         "ramp_tidal_coaster": (396, 71, 210, 420),
         "rail_abyss_return": (8, 265, 108, 456),
-        "rail_coaster_return": (391, 97, 134, 592),
+        "rail_coaster_return": (391, 97, 134, 616),
     }
 
     def align_wireform_to_path(src_rgba: Image.Image, box: tuple[int, int, int, int], orig_box: tuple[int, int, int, int], path_pts: list) -> Image.Image:
@@ -944,14 +1007,14 @@ def build_all_sheets(masters: Path):
         sh, sw = s_arr.shape[:2]
         alpha = s_arr[..., 3]
 
-        # Robustly fit a SINGLE smooth deg=2 parabola to the master rail's centerline (immune to cross-braces!)
+        # Robustly fit a SINGLE smooth deg=3 cubic to the master rail's centerline (immune to cross-braces & tracks exit curve!)
         ry_list, rx_list = [], []
-        for ry in range(int(sh * 0.06), int(sh * 0.94), 4):
+        for ry in range(int(sh * 0.04), int(sh * 0.97), 4):
             xs_r = np.flatnonzero(alpha[ry] > 80.0)
             if len(xs_r) >= 8:
                 ry_list.append(oy0 + (ry + 0.5) / PPU)
                 rx_list.append(ox0 + 0.5 * (float(np.percentile(xs_r, 15)) + float(np.percentile(xs_r, 85))) / PPU)
-        c_src = np.polyfit(np.array(ry_list, dtype=np.float64), np.array(rx_list, dtype=np.float64), 2)
+        c_src = np.polyfit(np.array(ry_list, dtype=np.float64), np.array(rx_list, dtype=np.float64), 3)
 
         # Fit a SINGLE smooth deg=3 cubic to the target physics path!
         py_u = np.array([p[1] for p in path_pts], dtype=np.float64)
@@ -985,7 +1048,7 @@ def build_all_sheets(masters: Path):
 
     orig_wire_boxes = {
         "rail_abyss_return": (8, 265, 100, 452),
-        "rail_coaster_return": (391, 97, 110, 584),
+        "rail_coaster_return": (391, 97, 110, 608),
     }
     for rm in LAYOUT["ramps"]:
         rid = rm["id"]

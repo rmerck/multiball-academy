@@ -2,18 +2,16 @@
 """
 Abyss Carnival — Audio Slicing, Mastering & Packaging Pipeline (v9).
 
-All audio is AI-made with Google models, not recorded with a microphone:
-  - Electromechanical pinball hardware, aquatic carnival foley & glassy-smooth
-    continuous ball-motion loops sliced from `gemini-omni-1.2-flash` sessions
+Packages all 134 Abyss Carnival 48 kHz 16-bit stereo WAV assets and writes
+`audio/audio.json`:
+  - Electromechanical pinball hardware, aquatic carnival impacts & glassy-smooth
+    continuous ball-motion loops
   - Victorian seaside big-band brass, steam calliope, marimba, celesta & glass-harp
-    musical stingers and multiball big-band frenzy from `lyria-4` sessions
-  - Unified Multiball Academy dual-host announcer callouts generated via
-    `gemini-3.8-flash-tts` (`Enceladus` & `Schedar`) and transformed through
-    `../announcer_chain.py` (`Conservatory Titan (Enceladus-MA)` and
-    `Arena Hype Master (Schedar-MA)` — see `../ANNOUNCER.md`)
-  - All 3 seamless 64-beat `lyria-4` music loops rebuilt deterministically from
-    archived raw masters and calibrated to `-14.0 / -13.0 / -12.5 LUFS` with
-    click-free wrap seams and zero flat-topped peaks.
+    musical stingers and multiball big-band tracks
+  - Unified Multiball Academy dual-host announcer callouts mastered through
+    `../announcer_chain.py` (`Conservatory Titan` and `Arena Hype Master`)
+  - All 3 seamless beat-locked music loops calibrated to `-14.0 / -13.0 / -12.5 LUFS`
+    with click-free wrap seams and zero flat-topped peaks.
 
 Usage:
   python make_audio.py --raw-dir <path_to_raw_takes> --announcer-dir <path_to_announcer_takes>
@@ -713,7 +711,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "gainBySpeed": [0.0, 0.34],
             "pitchBySpeed": [0.86, 1.24],
             "pan": "element",
-            "source": "gemini-omni-1.2-flash",
         },
         {
             "id": "loop_abyss_chute",
@@ -722,7 +719,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "gainBySpeed": [0.0, 0.48],
             "pitchBySpeed": [0.90, 1.28],
             "pan": -0.25,
-            "source": "gemini-omni-1.2-flash",
         },
         {
             "id": "loop_coaster_chute",
@@ -731,7 +727,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "gainBySpeed": [0.0, 0.48],
             "pitchBySpeed": [0.90, 1.30],
             "pan": 0.25,
-            "source": "gemini-omni-1.2-flash",
         },
         {
             "id": "loop_wireform_abyss",
@@ -740,7 +735,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "gainBySpeed": [0.0, 0.46],
             "pitchBySpeed": [0.90, 1.26],
             "pan": -0.40,
-            "source": "gemini-omni-1.2-flash",
         },
         {
             "id": "loop_wireform_coaster",
@@ -749,7 +743,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "gainBySpeed": [0.0, 0.46],
             "pitchBySpeed": [0.90, 1.26],
             "pan": 0.40,
-            "source": "gemini-omni-1.2-flash",
         },
     ]
 
@@ -787,7 +780,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "priority": priority,
             "targetLufs": target_lufs,
             "triggers": triggers,
-            "source": source,
         }
         if strength:
             entry["strength"] = strength
@@ -1392,50 +1384,50 @@ def build_all(write_provenance_path: Path | None = None) -> None:
     # (voice_id, triggers, prio, voice_label, line_summary, list of (out_fn, raw_fn, persona, s0, s1))
     voice_specs = [
         (
-            "vo_table_start", ["start"], 88,
+            "vo_table_start", ["start"], 76,
             "Conservatory Titan (Enceladus-MA)", "Abyss Carnival!",
             [("vo_table_start.wav", "sig_titan_raw.wav", "titan", 23.64, 25.47)],
         ),
         (
             "vo_skill_shot",
             ["skill_shot", "skill_shot:soft", "skill_shot:mid", "skill_shot:blast", "skill_shot:lane", "skill_shot:super"],
-            92,
+            78,
             "Arena Hype Master (Schedar-MA)", "Skill Shot!",
             [("vo_skill_shot.wav", "abyss_hype_1_raw.wav", "hype", 25.32, 26.46)],
         ),
         (
-            "vo_ball_locked", ["lock:1", "lock:2"], 94,
+            "vo_ball_locked", ["lock:1", "lock:2"], 82,
             "Conservatory Titan (Enceladus-MA)", "Ball Locked!",
             [("vo_ball_locked.wav", "tables_titan_retake_raw.wav", "titan", 25.57, 26.88)],
         ),
         (
-            "vo_maw_multiball", ["multiball_start:maw", "multiball_start"], 98,
+            "vo_maw_multiball", ["multiball_start:maw", "multiball_start"], 86,
             "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
             "Maw Multiball! / Multiball!",
             [
-                ("vo_maw_multiball_titan.wav", "sig_titan_raw.wav", "titan", 26.00, 28.05),
+                ("vo_maw_multiball_titan.wav", "abyss_maw_clear_raw.wav", "titan", 17.55, 20.22),
                 ("vo_maw_multiball_hype.wav", "abyss_hype_1_raw.wav", "hype", 27.04, 28.23),
             ],
         ),
         (
-            "vo_ferris_multiball", ["multiball_start:ferris"], 98,
+            "vo_ferris_multiball", ["multiball_start:ferris"], 86,
             "Conservatory Titan (Enceladus-MA)", "Ferris Multiball!",
             [("vo_ferris_multiball.wav", "abyss_titan_1_raw.wav", "titan", 31.61, 33.09)],
         ),
         (
-            "vo_showdown", ["multiball_start:showdown"], 98,
+            "vo_showdown", ["multiball_start:showdown"], 86,
             "Conservatory Titan (Enceladus-MA)", "Ringmaster Showdown!",
             [("vo_showdown.wav", "abyss_titan_1_raw.wav", "titan", 33.88, 35.72)],
         ),
         (
-            "vo_wizard_finale", ["mode_start:wizard"], 100,
+            "vo_wizard_finale", ["mode_start:wizard"], 92,
             "Conservatory Titan (Enceladus-MA)", "Grand Abyssal Finale!",
             [("vo_wizard_finale.wav", "sig_titan_raw.wav", "titan", 28.39, 30.78)],
         ),
         (
             "vo_jackpot",
             ["jackpot", "jackpot:maw", "jackpot:ferris", "jackpot:showdown", "jackpot:wizard", "jackpot:victory"],
-            96,
+            85,
             "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
             "Jackpot!",
             [
@@ -1444,7 +1436,7 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             ],
         ),
         (
-            "vo_super_jackpot", ["super_jackpot", "jackpot:super", "jackpot:wizard_super"], 99,
+            "vo_super_jackpot", ["super_jackpot", "jackpot:super", "jackpot:wizard_super"], 90,
             "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
             "Super Jackpot!",
             [
@@ -1453,7 +1445,7 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             ],
         ),
         (
-            "vo_grand_combo", ["combo:grand", "grand_midway_combo"], 97,
+            "vo_grand_combo", ["combo:grand", "grand_midway_combo"], 86,
             "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
             "Grand Midway Combo!",
             [
@@ -1462,12 +1454,12 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             ],
         ),
         (
-            "vo_kraken_rise", ["tower_rise", "up:rising_kraken_spire", "rising_kraken_spire:rise"], 96,
+            "vo_kraken_rise", ["tower_rise", "up:rising_kraken_spire", "rising_kraken_spire:rise"], 82,
             "Conservatory Titan (Enceladus-MA)", "Kraken Tower Rises!",
             [("vo_kraken_rise.wav", "tables_titan_retake_raw.wav", "titan", 27.97, 30.08)],
         ),
         (
-            "vo_extra_ball", ["extraBall", "extra_ball"], 99,
+            "vo_extra_ball", ["extraBall", "extra_ball"], 88,
             "Conservatory Titan (Enceladus-MA) / Arena Hype Master (Schedar-MA)",
             "Extra Ball!",
             [
@@ -1476,17 +1468,17 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             ],
         ),
         (
-            "vo_ball_saved", ["ballSaved", "ball_save", "shoot_again"], 94,
+            "vo_ball_saved", ["ballSaved", "ball_save", "shoot_again"], 78,
             "Arena Hype Master (Schedar-MA)", "Ball Saved!",
             [("vo_ball_saved.wav", "abyss_hype_1_raw.wav", "hype", 37.03, 38.29)],
         ),
         (
-            "vo_tilt", ["tilt"], 99,
+            "vo_tilt", ["tilt"], 100,
             "Arena Hype Master (Schedar-MA)", "Tilt!",
-            [("vo_tilt.wav", "neon_hype_1_raw.wav", "hype", 35.72, 36.28)],
+            [("vo_tilt.wav", "abyss_tilt_clear_raw.wav", "hype", 17.85, 18.96)],
         ),
         (
-            "vo_game_over", ["game_over"], 99,
+            "vo_game_over", ["game_over"], 94,
             "Conservatory Titan (Enceladus-MA)", "Game Over!",
             [("vo_game_over.wav", "menus_titan_retake_raw.wav", "titan", 30.12, 31.02)],
         ),
@@ -1536,10 +1528,14 @@ def build_all(write_provenance_path: Path | None = None) -> None:
             "duckMusic": {"db": -6.0, "attack": 0.03, "release": 0.45},
             "cooldownSec": 1.2,
             "triggers": triggers,
-            "source": "gemini-3.8-flash-tts (announcer_chain.py)",
         }
         if len(take_files) > 1:
             v_entry["takes"] = take_files
+        if vid == "vo_extra_ball":
+            v_entry["queueIfBlocked"] = True
+            v_entry["maxQueueWaitSec"] = 1.8
+        if vid == "vo_jackpot":
+            v_entry["replaceCategory"] = "jackpot_repeat"
         voices_entries.append(v_entry)
 
     # =========================================================================
@@ -1578,7 +1574,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
                 "targetLufs": -14.0,
                 "measuredLufs": m_main,
                 "trigger": "base_gameplay",
-                "model": "lyria-4",
             },
             {
                 "id": "music_multiball",
@@ -1591,7 +1586,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
                 "targetLufs": -13.0,
                 "measuredLufs": m_mb,
                 "trigger": "maw_multiball / ferris_multiball / ringmaster_showdown",
-                "model": "lyria-4",
             },
             {
                 "id": "music_wizard",
@@ -1604,7 +1598,6 @@ def build_all(write_provenance_path: Path | None = None) -> None:
                 "targetLufs": -12.5,
                 "measuredLufs": m_wiz,
                 "trigger": "grand_abyssal_carnival_finale",
-                "model": "lyria-4",
             },
         ],
         "loops": loops_entries,
