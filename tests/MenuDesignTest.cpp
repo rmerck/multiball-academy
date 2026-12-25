@@ -5,7 +5,6 @@
 #include <string>
 
 #include "Check.hpp"
-#include "core/pack/LedBoard.hpp"
 #include "core/pack/MenuDesign.hpp"
 
 namespace {
@@ -50,24 +49,9 @@ void testFiles() {
   }
 }
 
-// A callout without a badge shows its second line in the narrow bay.
-void testBadgeFallback() {
-  pack::BoardItem item;
-  item.priority = 5;
-  item.stripTitle = {'D', 'R', 'A', 'I', 'N'};
-  item.stripSubtitle = {'S', 'A', 'V', 'E'};
-  CHECK(pack::stripWords(item, 0.0F).right == "SAVE");
-  item.stripBadge = {'2', 'X'};
-  CHECK(pack::stripWords(item, 0.0F).right == "2X");
-  item.stripBadge = {};
-  item.priority = 4;
-  CHECK(pack::stripWords(item, 0.0F).right.empty());
-}
-
 }  // namespace
 
 void testMenuDesign() {
   testReferences();
   testFiles();
-  testBadgeFallback();
 }

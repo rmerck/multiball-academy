@@ -435,6 +435,7 @@ add_library(pinball_platform STATIC
   src/platform/Assets.cpp
   src/platform/AudioOutput.cpp
   src/platform/Curtain.cpp
+  src/platform/DeckLight.cpp
   src/platform/EmbeddedManifest.cpp
   src/platform/Menus.cpp
   src/platform/FrontScreens.cpp
@@ -846,6 +847,17 @@ if(BUILD_TESTING)
         XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "")
     endforeach()
     return()
+  endif()
+
+  # The table's light by the design's rule, drawn in memory and compared
+  # with the formula pixel by pixel.
+  if(NOT PINBALL_IOS)
+    add_executable(deck_light_tests tests/DeckLightTest.cpp)
+    target_include_directories(deck_light_tests PRIVATE tests)
+    target_link_libraries(deck_light_tests PRIVATE pinball_platform)
+    add_test(NAME deck_light COMMAND deck_light_tests ${CMAKE_SOURCE_DIR}/assets/tables)
+    set_tests_properties(deck_light PROPERTIES
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 600)
   endif()
 
   # The application's event handling (keys, touches, window changes, the

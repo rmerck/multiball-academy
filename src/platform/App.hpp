@@ -199,6 +199,8 @@ class App {
     // The device is open and stopped, as it must be while the application
     // is not in front.
     bool audioSuspended;
+    // Something is still playing through the open device.
+    bool soundAudible;
     bool gameOver;
     AboutState about;
     // The letters and cursor of the initials prompt; AAA and 0 without one.
@@ -307,6 +309,12 @@ class App {
   // mode. With less motion asked for, only the dot display's pages change.
   bool frontAnimates() const noexcept {
     return frontOpen_ && (front_.state().page == FrontPage::Title || !reduceMotion_);
+  }
+  // Sound still to be rendered, by the classic mixer or a file table's. With
+  // no audio device nothing drains them, so their voices never end and do not
+  // count.
+  bool soundAudible() const noexcept {
+    return audio_ != nullptr && (mixer_.busy() || (packs_ && packs_->sounding()));
   }
   // Halted, yet not to be napped through: something in front of the game
   // moves, or its tune is playing.

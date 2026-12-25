@@ -347,19 +347,15 @@ int App::run() {
     // instead of redrawing a still picture at full rate. A sound still
     // ringing keeps the loop at frame rate so its tail plays without gaps.
     // It sleeps anyway after a while, in case the audio device has stopped
-    // taking sound and a tail can never finish. With no audio device nothing
-    // drains the mixer, so its voices never end and do not count.
+    // taking sound and a tail can never finish.
     // With the tables up it is their game that moves or stands still.
     const bool standing = tablesOpen() ? packs_->still()
                                        : halted() && !(packs_ && packs_->overClassic() &&
                                                        !packs_->menusStill());
     haltedFrames_ = standing ? haltedFrames_ + 1 : 0;
     SDL_Event event;
-    if (sleepsWhileHalted(standing, options_.frameLimit.has_value(),
-                          audio_ != nullptr &&
-                              (mixer_.busy() || (packs_ && packs_->sounding())),
-                          haltedFrames_,
-                          needsFrames()) &&
+    if (sleepsWhileHalted(standing, options_.frameLimit.has_value(), soundAudible(),
+                          haltedFrames_, needsFrames()) &&
         SDL_WaitEventTimeout(&event, kHaltedWaitMs)) {
       handleEvent(event);
     }
@@ -788,6 +784,7 @@ App::Status App::status() const {
   status.confirmNewGame = confirmNewGame_;
   status.audioOpen = audio_ != nullptr;
   status.audioSuspended = audio_ != nullptr && audio_->suspended();
+  status.soundAudible = soundAudible();
   status.gameOver = game_.gameOver();
   status.about = aboutPage_;
   status.initials = entry_ ? entry_->letters() : Initials{'A', 'A', 'A'};

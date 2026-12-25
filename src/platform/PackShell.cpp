@@ -10,6 +10,7 @@
 #include <string_view>
 #include <utility>
 
+#include "platform/DeckLight.hpp"
 #include "platform/EmbeddedManifest.hpp"
 #include "platform/Text.hpp"
 
@@ -439,8 +440,7 @@ void PackShell::stepLoading(double seconds) {
   const Uint64 started = SDL_GetTicksNS();
   if (curtainJob_ && curtainJob_->done()) {
     Uploads& art = curtain_->uploads();
-    (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
-    if (art.done()) {
+    if (art.finish(renderer_, kUploadNs)) {  // A damaged picture is left out.
       curtainJob_.reset();
     }
   }
@@ -634,6 +634,11 @@ void PackShell::pause(bool asked) {
 }
 
 void PackShell::releaseControls() noexcept {
+  // Letting go of everything is not the player letting go of the plunger.
+  if (game_) {
+    game_->abandonPlunger();
+    latched_.plunger = false;
+  }
   touches_.clear();
   keys_ = {};
   latched_ = {};
@@ -686,6 +691,11 @@ pack::PackLayout PackShell::layout() const noexcept {
     out.launch = d.control(pack::ControlId::Launch).touch;
     out.nudge = d.control(pack::ControlId::NudgeLeft).touch;
     out.nudgeRight = d.control(pack::ControlId::NudgeRight).touch;
+    const screen::Surface s = surface();
+    out.flipperLeft =
+        pack::flipperArea(d.control(pack::ControlId::FlipLeft).touch, s, /*left=*/true);
+    out.flipperRight =
+        pack::flipperArea(d.control(pack::ControlId::FlipRight).touch, s, /*left=*/false);
   }
   return out;
 }
@@ -943,8 +953,9 @@ void PackShell::press(SDL_FingerID finger, float x, float y) {
       } else if (inside(where.nudgeRight, x, y)) {
         touch.hold = Hold::NudgeRight;
         latched_.nudgeRight = true;
-      } else if (!inside(where.hud, x, y)) {
-        const bool left = x < surface().width * 0.5F;
+      } else if (!inside(where.hud, x, y) &&
+                 (inside(where.flipperLeft, x, y) || inside(where.flipperRight, x, y))) {
+        const bool left = inside(where.flipperLeft, x, y);
         touch.hold = left ? Hold::Left : Hold::Right;
         (left ? latched_.leftFlipper : latched_.rightFlipper) = true;
         flipped_ = true;
@@ -961,6 +972,12 @@ void PackShell::release(SDL_FingerID finger, float x, float y, bool cancelled) {
   const auto it = std::ranges::find(touches_, finger, &Touch::finger);
   if (it == touches_.end()) {
     return;
+  }
+  // The system taking the only finger off the plunger is not letting go.
+  if (cancelled && it->hold == Hold::Launch && !keys_.plunger && game_ &&
+      std::ranges::count(touches_, Hold::Launch, &Touch::hold) == 1) {
+    game_->abandonPlunger();
+    latched_.plunger = false;
   }
   const Touch touch = *it;
   touches_.erase(it);
@@ -1166,6 +1183,12 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     sound_.roll(game_->rolling());
   }
   rollScore(seconds);
+  // The score is kept as the last ball drains: the application may be quit
+  // during the count, and no unfinished game is then left behind.
+  if (game_->countingOut() && !scoreKept_) {
+    keepScore();
+    forgetSavedGame();
+  }
   if (screen_ == Screen::Playing && game_->gameOver()) {
     keepScore();
     forgetSavedGame();
@@ -1204,11 +1227,14 @@ void PackShell::stepShows() {
     showMusic_ = true;
   }
   // The wash comes and goes as the table's light does: never at once.
-  const float wash = game_->spec().presentation.tintWash;
+  // With a light mask the strength is the design's, worked out as it is drawn,
+  // and this is only how far the colour has come in, 0 to 1.
+  const bool masked = deck::masked(game_->spec());
+  const float wash = masked ? 1.0F : game_->spec().presentation.tintWash;
   float wanted = 0.0F;
   if (const auto tint = shows_.tint()) {
     tint_ = *tint;
-    wanted = wash * std::max(0.25F, lights_.deck());
+    wanted = masked ? 1.0F : wash * std::max(0.25F, lights_.deck());
   }
   tintAlpha_ += std::clamp(wanted - tintAlpha_, -wash / 60.0F, wash / 24.0F);
 }
@@ -1400,8 +1426,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
       glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
-    } else if (own && pres.haloRadius > 0.0F) {
-      glow(cx, cy, to.w * 0.5F * pres.haloRadius, tone, pres.haloAlpha * look.level, false);
+    } else if (own) {
+      const bool arrow = pres.arrowHaloRadius > 0.0F && lamp.id.starts_with("lamp_shot_") &&
+                         lamp.id.ends_with("_arrow");
+      const float radius = arrow ? pres.arrowHaloRadius : pres.haloRadius;
+      if (radius > 0.0F) {
+        glow(cx, cy, to.w * 0.5F * radius, tone,
+             (arrow ? pres.arrowHaloAlpha : pres.haloAlpha) * look.level, false);
+      }
     }
   }
   };
@@ -1469,8 +1501,21 @@ void PackShell::drawTable(const SDL_FRect& where) {
   const SDL_Rect clip{static_cast<int>(where.x), static_cast<int>(where.y),
                       static_cast<int>(std::ceil(where.w)), static_cast<int>(std::ceil(where.h))};
   SDL_SetRenderClipRect(renderer_, &clip);
-  const bool composite = pres.policy.composite && !spec.backgroundLit.empty();
-  if (composite) {
+  const bool masked = deck::masked(spec);
+  const bool composite = !masked && pres.policy.composite && !spec.backgroundLit.empty();
+  if (masked) {
+    // The design's rule, its own light and its own tint: see DeckLight.hpp.
+    deck::drawBase(renderer_, texture(spec.background), texture(spec.backgroundLit), area,
+                   lights_.deck());
+    if (tintAlpha_ > 0.0F) {
+      std::array<SDL_Texture*, deck::kTintMaps> maps{};
+      for (std::size_t i = 0; i < maps.size(); ++i) {
+        maps[i] = texture(deck::kTintNames[i]);
+      }
+      deck::drawTint(renderer_, maps, area, lights_.deck(),
+                     {tint_.red, tint_.green, tint_.blue, 255}, tintAlpha_);
+    }
+  } else if (composite) {
     // Under half: the table dimmed, with a little of its lit picture. Over:
     // from there to the lit picture, then adding it as light.
     const float deck = lights_.deck();
@@ -1494,12 +1539,12 @@ void PackShell::drawTable(const SDL_FRect& where) {
   } else {
     SDL_RenderTexture(renderer_, texture(spec.background), nullptr, &area);
   }
-  if (!composite && !spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
+  if (!masked && !composite && !spec.backgroundLit.empty() && lights_.deck() > 0.0F) {
     SDL_Texture* const lit = texture(spec.backgroundLit);
     SDL_SetTextureAlphaModFloat(lit, lights_.deck());
     SDL_RenderTexture(renderer_, lit, nullptr, &area);
   }
-  if (tintAlpha_ > 0.0F) {
+  if (!masked && tintAlpha_ > 0.0F) {
     SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_ADD);
     SDL_SetRenderDrawColor(renderer_, tint_.red, tint_.green, tint_.blue,
                            static_cast<Uint8>(tintAlpha_ * 255.0F));

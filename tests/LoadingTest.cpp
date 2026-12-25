@@ -7,14 +7,22 @@
 #include <fstream>
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <system_error>
+#include <vector>
 
 #include "Check.hpp"
+#include "core/pack/PackGame.hpp"
 #include "platform/PackShell.hpp"
+#include "platform/PackSkin.hpp"
+#include "platform/SaveStore.hpp"
+#include "platform/ScoreStore.hpp"
 #include "platform/Uploads.hpp"
 
 namespace {
@@ -101,7 +109,8 @@ void choose(PackShell& s) {
   if (s.selected() != "abyss_carnival") {
     turnToAbyss(s);
   }
-  press(s, "PLAY ");
+  // With a game saved the page continues it.
+  press(s, control(s, "CONTINUE SAVED GAME") >= 0 ? "CONTINUE SAVED GAME" : "PLAY ");
 }
 
 void testLoads(const Screen& on) {
@@ -178,6 +187,69 @@ void testGoingAway(const Screen& on) {
   CHECK(s->playing());
 }
 
+// Fingers on a designed table: the flippers are round their buttons, not the
+// table, and a touch the system takes away lets go.
+void testTouchAreas(const Screen& on) {
+  const auto s = PackShell::create(on.window, on.renderer, pinball::screen::Idiom::Touch, {}, false);
+  CHECK(s != nullptr);
+  if (!s) {
+    return;
+  }
+  choose(*s);
+  (void)settle(*s);
+  if (!s->playing()) {  // The guide to the touch controls, first.
+    key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+    frame(*s);
+  }
+  CHECK(s->playing());
+  const auto send = [&s](SDL_EventType type, SDL_FingerID id, float x, float y) {
+    SDL_Event event{};
+    event.tfinger.type = type;
+    event.tfinger.fingerID = id;
+    event.tfinger.x = x;
+    event.tfinger.y = y;
+    s->handleEvent(event);
+  };
+  send(SDL_EVENT_FINGER_DOWN, 1, 0.5F, 0.4F);  // On the table.
+  send(SDL_EVENT_FINGER_DOWN, 2, 0.05F, 0.4F);
+  CHECK(!s->input().leftFlipper && !s->input().rightFlipper);
+  send(SDL_EVENT_FINGER_DOWN, 3, 0.03F, 0.97F);
+  send(SDL_EVENT_FINGER_DOWN, 4, 0.97F, 0.97F);
+  CHECK(s->input().leftFlipper && s->input().rightFlipper);
+  for (SDL_FingerID id = 1; id <= 4; ++id) {
+    send(SDL_EVENT_FINGER_CANCELED, id, 0.5F, 0.5F);
+  }
+  frame(*s);  // The step takes what was pressed.
+  frame(*s);
+  CHECK(!s->input().leftFlipper && !s->input().rightFlipper);
+
+  // The nudge buttons are drawn inside the flippers' areas: a finger on one
+  // nudges and works no flipper.
+  int w = 0;
+  int h = 0;
+  SDL_GetWindowSize(on.window, &w, &h);
+  SDL_FingerID finger = 5;
+  for (const char* const label : {"Nudge", "Nudge right"}) {
+    const int at = control(*s, label);
+    CHECK(at >= 0);
+    if (at < 0) {
+      continue;
+    }
+    // "Nudge" also starts "Nudge right": the left one is listed first.
+    const auto rect = s->controls()[static_cast<std::size_t>(at)].frame;
+    for (const float along : {0.1F, 0.5F, 0.9F}) {
+      send(SDL_EVENT_FINGER_DOWN, ++finger, (rect.x + rect.w * along) / static_cast<float>(w),
+           (rect.y + rect.h * 0.5F) / static_cast<float>(h));
+      const auto in = s->input();
+      CHECK(!in.leftFlipper && !in.rightFlipper);
+      CHECK(at == control(*s, "Nudge") ? in.nudgeLeft || in.nudgeUp : in.nudgeRight);
+      send(SDL_EVENT_FINGER_CANCELED, finger, 0.5F, 0.5F);
+      frame(*s);
+      frame(*s);
+    }
+  }
+}
+
 void testSavedGame(const Screen& on) {
   const fs::path data = fs::current_path() / "data";
   fs::remove_all(data);
@@ -251,6 +323,139 @@ void testLoadError(const Screen& on) {
   CHECK(s->playing());
 }
 
+// The shipped table's game, a step before its last ball drains.
+std::vector<std::uint8_t> lastBallAtTheDrain() {
+  namespace pack = pinball::pack;
+  std::ifstream file(fs::path(SDL_GetBasePath()) / "assets/tables/abyss_carnival/table.json");
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  std::string error;
+  auto spec = pack::loadTable(json, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return {};
+  }
+  const auto drain = std::ranges::find(spec->elements, pack::Element::Kind::Drain,
+                                       &pack::Element::kind)->center;
+  pack::PackGame game(std::move(*spec));
+  for (int ball = 1; ball <= game.spec().balls; ++ball) {
+    for (int i = 0; i < 3000; ++i) {  // Past the ball save.
+      game.placeBall(0, {610, 900}, {});
+      game.step({});
+    }
+    game.addScore(10'000);
+    game.placeBall(0, drain, {0, 100});
+    for (int i = 0; ball < game.spec().balls && i < 600 && game.ball() == ball; ++i) {
+      game.step({});
+    }
+    CHECK(game.ball() == ball || ball < game.spec().balls);
+  }
+  CHECK(game.ball() == game.spec().balls && !game.gameOver());
+  return game.save();
+}
+
+// Leaving during the last ball's bonus count: the score was recorded as the
+// ball drained, and no unfinished game is left behind.
+void testQuitDuringTheLastCount(const Screen& on) {
+  const fs::path data = fs::current_path() / "data";
+  fs::remove_all(data);
+  fs::create_directories(data);
+  const std::string directory = data.string() + "/";
+  const std::vector<std::uint8_t> bytes = lastBallAtTheDrain();
+  pinball::SaveStore saved(directory, "savedgame-abyss_carnival.bin");
+  CHECK(saved.writeBytes(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size())));
+  const auto s = shell(on, directory);
+  choose(*s);
+  (void)settle(*s);
+  // A game continued waits, paused, on the whole-screen prompt.
+  CHECK(firstControl(*s).starts_with("PAUSED."));
+  s->activate(0);
+  for (int i = 0; i < 120; ++i) {
+    frame(*s);  // The drain, and a second of the count.
+  }
+  CHECK(s->playing());
+  pinball::ScoreStore scores(directory, "scores-abyss_carnival.txt");
+  CHECK(scores.load().best() >= 10'000);
+  key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  frame(*s);
+  s->suspend();
+  CHECK(!saved.present());
+  CHECK(scores.load().size() == 1);
+  fs::remove_all(data);
+}
+
+// A phone's narrow bay during a takeover: the badge alone, and with no badge
+// what it had before.
+void testNarrowBay() {
+  namespace pack = pinball::pack;
+  const pinball::AssetLoader assets = pinball::AssetLoader::fromExecutableLocation();
+  SDL_Surface* const canvas = SDL_CreateSurface(390, 844, SDL_PIXELFORMAT_RGBA32);
+  SDL_Renderer* const renderer = SDL_CreateSoftwareRenderer(canvas);
+  CHECK(renderer != nullptr);
+  std::ifstream file(fs::path(SDL_GetBasePath()) / "assets/tables/abyss_carnival/table.json");
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  std::string error;
+  const auto spec = pack::loadTable(json, error);
+  CHECK(spec.has_value());
+  if (renderer != nullptr && spec) {
+    pinball::PackSkin::Screen screen;
+    screen.surface = {390.0F, 844.0F, 47.0F, 34.0F, 0.0F, 0.0F};
+    screen.idiom = pinball::screen::Idiom::Touch;
+    pinball::Uploads uploads;
+    const auto skin =
+        pinball::PackSkin::load(assets, "abyss_carnival", {}, screen, uploads);
+    CHECK(skin != nullptr);
+    if (skin) {
+      CHECK(uploads.upload(renderer, 0));
+      const auto where = skin->arrange(screen.surface, screen.idiom, screen.tableWidth,
+                                       screen.tableHeight, false);
+      CHECK(where.strip.w > 0.0F);
+      std::uint32_t serial = 0;
+      // The narrow bay's pixels with a takeover saying this, or with none.
+      const auto bay = [&](const char* subtitle, const char* badge, bool callout = true) {
+        pack::BoardItem item;
+        item.priority = 7;
+        item.mode = pack::BoardMode::Takeover;
+        item.replacesScore = true;
+        item.serial = ++serial;
+        const auto copy = [](const char* from, pack::BoardWords& into) {
+          (void)std::snprintf(into.data(), into.size(), "%s", from);
+        };
+        copy("MAW JACKPOT!", item.stripTitle);
+        copy(subtitle, item.stripSubtitle);
+        copy(badge, item.stripBadge);
+        pinball::PackSkin::Readout now;
+        now.score = 1'234'567;
+        now.status = "BALL 1";
+        now.rules = &spec->presentation.policy.board;
+        if (callout) {
+          now.board.item = &item;
+          now.board.age = 0.2F;
+        }
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        skin->drawFront(renderer, where, now);
+        SDL_FlushRenderer(renderer);
+        std::vector<std::uint8_t> pixels;
+        const auto& r = where.status;
+        for (int y = static_cast<int>(r.y); y < static_cast<int>(r.y + r.h); ++y) {
+          const auto* row = static_cast<const std::uint8_t*>(canvas->pixels) +
+                            static_cast<std::ptrdiff_t>(y) * canvas->pitch;
+          pixels.insert(pixels.end(), row + static_cast<int>(r.x) * 4,
+                        row + static_cast<int>(r.x + r.w) * 4);
+        }
+        return pixels;
+      };
+      const auto before = bay("", "", false);
+      CHECK(bay("KEEP SHOOTING!", "") == before);
+      const auto badged = bay("", "+1.5M");
+      CHECK(badged != before);
+      CHECK(bay("KEEP SHOOTING!", "+1.5M") == badged);
+    }
+  }
+  SDL_DestroyRenderer(renderer);
+  SDL_DestroySurface(canvas);
+}
+
 }  // namespace
 
 // One unreadable picture leaves the rest to be made: the curtain keeps all
@@ -271,6 +476,27 @@ void testOneBadPicture(const Screen& on) {
   CHECK(first != nullptr && bad == nullptr && last != nullptr);
 }
 
+// What the curtain does with its pictures, a little each frame: a damaged one
+// is left out, and the rest are still made however many frames that takes.
+void testCurtainGoesOnPastDamage(const Screen& on) {
+  pinball::Uploads uploads;
+  pinball::TexturePtr bad;
+  pinball::TexturePtr first;
+  pinball::TexturePtr last;
+  const auto picture = [] {
+    return pinball::SurfacePtr(SDL_CreateSurface(8, 8, SDL_PIXELFORMAT_RGBA32));
+  };
+  uploads.add(bad, pinball::SurfacePtr());
+  uploads.add(first, picture());
+  uploads.add(last, picture());
+  int frames = 1;
+  while (!uploads.finish(on.renderer, 1) && frames < 100) {  // A nanosecond each.
+    ++frames;
+  }
+  CHECK(frames > 1);
+  CHECK(bad == nullptr && first != nullptr && last != nullptr);
+}
+
 int main() {
   SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
   if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -284,7 +510,11 @@ int main() {
     testReduceMotion(on);
     testPausedOnTheWay(on);
     testGoingAway(on);
+    testTouchAreas(on);
     testSavedGame(on);
+    testQuitDuringTheLastCount(on);
+    testCurtainGoesOnPastDamage(on);
+    testNarrowBay();
     testLoadError(on);
     testOneBadPicture(on);
   }
