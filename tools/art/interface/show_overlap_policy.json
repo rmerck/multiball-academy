@@ -95,12 +95,12 @@
         "enabled": true,
         "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
         "widePanelLines": {
-          "modeActive": ["{mode} {seconds}S", "{mode_goal}"],
-          "hurryUpActive": ["{mode} {seconds}S", "VALUE {hurry_value}"],
+          "modeActive": ["{mode_short} {seconds}S", "{mode_goal}"],
+          "hurryUpActive": ["{mode_short} {seconds}S", "{hurry_value}"],
           "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
           "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
           "risingObstacleActive": ["{obstacle_name}", "{obstacle_goal}"],
-          "idleTableTelemetry": ["BALL {ball}  BONUS {bonus_x}X", "MULT {mult}X"]
+          "idleTableTelemetry": ["BALL {ball} - {bonus_x}X", "MULT {mult}X"]
         },
         "portraitStripRightBay": {
           "modeActive": "{mode_short} {seconds}S",
@@ -108,7 +108,7 @@
           "multiballActive": "{balls}B {multiball_short}",
           "wizardActive": "FINAL {seconds}S",
           "risingObstacleActive": "{obstacle_short}",
-          "idleTableTelemetry": "B{ball} {bonus_x}X"
+          "idleTableTelemetry": "BALL{ball} {bonus_x}X"
         },
         "style": {
           "font": "arcade_cyan",

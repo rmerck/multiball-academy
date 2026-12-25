@@ -336,8 +336,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "wingOpenSec": 0.34,
                     "wingOpenEasing": "easeOutCubic",
                     "onLoadError": (
-                        "Fade out spinner/label (0.12 s), open curtains back onto caller screen (0.28 s), and "
-                        "show table_select_error (when launched from Table Select) or dialog_error (when launched from Title/Game Over)."
+                        "Fade out spinner/label (0.12 s), open curtains back onto the Main Page (0.28 s), and "
+                        "show the 4.5 s dismissible inline table_select_error banner above the card keeping the attempted table centered "
+                        "with PLAY immediately re-enabled (per tableLoadErrorPolicy; blocking dialog_error is used only if PLAY AGAIN fails from Game Over or a saved slot is unavailable)."
                     ),
                 },
                 "phases": [
@@ -828,116 +829,41 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
 
 def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
     """Return `(hudBehavior, moments, haptics, audioMixPolicy)` closing EVERY menu/HUD/moment/haptic
-    item previously decided in C++ (`decided_in_code.md`) plus the 5:02 PM wide-panel divider rule."""
+    specification, loading `show_overlap_policy.json` verbatim so builds never drift or drop keys."""
+    import copy as _copy
+
+    policy_path = HERE / "show_overlap_policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    pol_ver = str(policy.get("schemaVersion", "2.6"))
+    ch = policy["channels"]
+    ch_hud = ch["hud"]
+    ch_gi = ch["gi"]
+    ch_audio = ch["audio"]
+
+    max_chars_line = _copy.deepcopy(ch_hud["maxCharsPerLine"])
+    max_chars_line.setdefault("widePanelReadoutMaxChars", int(max_chars_line.get("widePanelTitle", 20)))
+    max_chars_line.setdefault("duoInnerWidePanelReadoutMaxChars", int(max_chars_line.get("widePanelTitle", 20)))
 
     hud_behavior: dict[str, Any] = {
-        "schemaVersion": "2.6",
-        "policyVersion": "2.6",
+        "schemaVersion": pol_ver,
+        "policyVersion": pol_ver,
         "overlapPolicyFile": "show_overlap_policy.json",
-        "playfieldPopupsEnabled": False,
+        "playfieldPopupsEnabled": bool(policy.get("playfieldPopupsEnabled", False)),
         "giDefaults": {
-            "defaultBaseLevels": {
-                "attract": 0.38,
-                "ball_at_plunger": 0.36,
-                "normal_play": 0.40,
-                "mode_active": 0.46,
-                "multiball_active": 0.52,
-                "wizard_active": 0.58,
-                "tilt_locked": 0.08,
-                "game_over": 0.22,
-            },
-            "compositeFormula": {
-                "blendRule": "blend = clamp(gi * giMask, 0.0, 1.0); baseRGB = lerp(backgroundRGB, backgroundLitRGB, blend); if (gi < 0.35) baseRGB *= (0.42 + 0.58 * (gi / 0.35));",
-                "raveTint": "Optional show color tint uses physical surface-reflectance weighting so deep black/basalt rock never washes milky gray-green: pfLum = dot(baseRGB/255, [0.299, 0.587, 0.114]); surfW = clamp((pfLum - 0.028) / 0.24, 0.03, 1.0); baseRGB += (0.26 * max(0.30, gi)) * giMask * surfW * tintColor (clamped 0..255).",
-            },
+            "defaultBaseLevels": _copy.deepcopy(ch_gi["defaultBaseLevels"]),
+            "compositeFormula": _copy.deepcopy(ch_gi["compositeFormula"]),
         },
-        "pauseBehavior": {
-            "policy": "freeze_all_shows_and_queue",
-            "description": (
-                "When the player pauses mid-game, every running show clock, lamp/GI/flasher envelope, "
-                "playfield FX timer, and HUD queue/takeover timer freezes in place without dropping messages; "
-                "resuming restores exact timestamps. Leaving to Table Select, Main Menu, or Restart clears all "
-                "active shows, lamp overrides, and HUD queues immediately."
-            ),
-        },
-        "priorityMatchingRule": {
-            "policy": "exact_event_beats_wildcard",
-            "description": (
-                "An exact event match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / "
-                "'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match."
-            ),
-        },
+        "pauseBehavior": _copy.deepcopy(policy["pauseBehavior"]),
+        "priorityMatchingRule": _copy.deepcopy(policy["priorityMatchingRule"]),
         "ledStatusBoardRole": (
-            "Per show_overlap_policy.json v2.6, playfield scoring/banner popups are DISABLED. "
+            f"Per show_overlap_policy.json v{pol_ver}, playfield scoring/banner popups are DISABLED. "
             "The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL "
             "live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics."
         ),
-        "baselineStatusDisplay": {
-            "enabled": True,
-            "description": (
-                "Between timed HUD messages (whenever an attraction mode, timed hurry-up, or multiball is running), "
-                "Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player "
-                "always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), "
-                "and what to shoot."
-            ),
-            "widePanelLines": {
-                "modeActive": ["{mode} {seconds}S", "{mode_goal}"],
-                "hurryUpActive": ["{mode} {seconds}S", "VALUE {hurry_value}"],
-                "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
-                "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
-            },
-            "portraitStripRightBay": {
-                "modeActive": "{mode_short} {seconds}S",
-                "hurryUpActive": "{hurry_value_short}",
-                "multiballActive": "{balls}B {multiball_short}",
-                "wizardActive": "FINL {seconds}S",
-            },
-        },
-        "baselineStatusPriority": {
-            "note": "Canonical priority order when multiple persistent table states are active simultaneously between timed callout shows (highest wins on wide panel Window 3 and portrait strip Right Bay).",
-            "order": [
-                "wizardActive",
-                "multiballActive",
-                "timedFeatureOrHurryUpActive",
-                "modeOrBatchOrBandProgressActive",
-                "risingObstacleActive",
-                "idleTableTelemetry",
-            ],
-            "tableSpecificResolution": {
-                "abyss_carnival": ["wizardActive", "multiballActive", "hurryUpActive", "modeActive", "risingSpireActive", "idleTableTelemetry"],
-                "molten_sugar_kingdom": ["wizardActive", "multiballActive", "overboilActive", "batchActive", "risingAnvilActive", "idleTableTelemetry"],
-                "neon_monster_jam": ["wizardActive", "multiballActive", "hypeDuelActive", "bandProgressActive", "risingPyroActive", "idleTableTelemetry"],
-                "flight_academy": ["multiballActive", "missionActive", "hurryUpActive", "idleTableTelemetry"],
-            },
-        },
-        "phoneStripActionHintRule": {
-            "description": (
-                "On portrait phones, every Tier 7-11 takeover uses an even 50/50 2-phase split where Phase 2 (>= 0.80 s) "
-                "displays the actionable shot or goal instruction (stripSubtitle, distinct from stripTitle), and every "
-                "Tier 5-6 single-phase banner puts the concise target or award in stripBadge (<= 9 chars) so phone "
-                "players are never left guessing what to shoot."
-            ),
-            "portraitStripBadgeFallbackRule": (
-                "Every Tier 5+ banner/takeover supplies a non-empty stripBadge (<= 9 chars) that ALWAYS replaces the "
-                "ball/multiplier readout in the narrow Right Bay during the callout; if a callout omits stripBadge, "
-                "fall back to its condensed stripSubtitle instead of leaving stale ball status during warnings or drains."
-            ),
-        },
-        "contrastRule": {
-            "minTitleContrastRatio": 12.0,
-            "minSubtitleContrastRatio": 10.0,
-            "backdropFill": "#030610D9",
-            "titleCoreColor": "#FFFDF5",
-            "subtitleCoreColor": "#FFF4A6",
-            "tickerCoreColor": "#D6FCFF",
-            "neverSameHueFillBehindText": True,
-            "note": (
-                "NEVER tint a text bay with a bright fill of the same hue as the title text. Every active LED glass "
-                "bay renders a deep obsidian LED-matrix backdrop (#030610 at 85% alpha) with faint scanlines and a vivid "
-                "colored PERIMETER NEON RIM; crisp #FFFDF5 / #FFF4A6 / #D6FCFF letter cores sit over the obsidian glass "
-                "with a dark drop-stroke and colored outer neon halo, guaranteeing >= 12:1 contrast on both wide panels and phone strips."
-            ),
-        },
+        "baselineStatusDisplay": _copy.deepcopy(ch_hud["baselineStatusDisplay"]),
+        "baselineStatusPriority": _copy.deepcopy(ch["baselineStatusPriority"]),
+        "phoneStripActionHintRule": _copy.deepcopy(ch_hud["phoneStripActionHintRule"]),
+        "contrastRule": _copy.deepcopy(ch_hud["contrastRule"]),
         "scoreCountUp": {
             "enabled": True,
             "easing": "easeOutQuart",
@@ -950,102 +876,11 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             ],
             "reduceMotion": {"instant": True, "scalePeak": 1.00},
         },
-        "maxCharsPerLine": {
-            "widePanelTitle": 20,
-            "widePanelSubtitle": 20,
-            "widePanelReadoutMaxChars": 14,
-            "duoInnerWidePanelReadoutMaxChars": 14,
-            "portraitStripTitle": 16,
-            "portraitStripSubtitle": 18,
-            "portraitStripBadge": 9,
-        },
-        "textOverflowRule": {
-            "policy": "horizontal_scale_then_marquee",
-            "minHorizontalScale": 0.84,
-            "marqueeSpeedPtPerSec": 48.0,
-            "marqueeHoldStartSec": 0.35,
-        },
-        "phoneStripScoreVisibilityRule": {
-            "minStripGlyphHeightPt": 10.0,
-            "stripSingleLinePerBayOnly": True,
-            "maxSingleStripTakeoverSec": 1.8,
-            "maxContinuousScoreHiddenSec": 3.6,
-            "scoreRevealBreatherSec": 1.2,
-            "overflowBehavior": "defer_next_takeover_until_breather_complete",
-            "tier5to6PhaseMode": "single_phase_only",
-            "tier7to11PhaseMode": "even_50_50_two_phase_split",
-            "tier7to11MinPhaseSec": 0.80,
-            "description": (
-                "Portrait phone strips NEVER stack two tiny lines inside one bay. Both Left Bay and Right Bay render "
-                "single-line >= 10.0 pt caps at all times. Tiers 5-6 (strip_banner, 1.1-1.4 s) are strictly single-phase "
-                "(Left Bay = stripTitle, Right Bay = stripBadge — zero brief second phrases). Tiers 7-11 "
-                "(full_board_takeover, 1.6-1.8 s) use an even 50/50 2-phase split (>= 0.80 s per phase). An active "
-                "takeover always finishes uninterrupted; any queued takeover that would exceed 3.6 s continuous hidden "
-                "score defers until after a mandatory 1.2 s live score breather."
-            ),
-        },
-        "transitions": {
-            "wipe_left":     {"enterSec": 0.20, "exitSec": 0.16, "easing": "easeOutCubic"},
-            "zoom_slam":     {"enterSec": 0.22, "exitSec": 0.16, "scalePeak": 1.18, "easing": "easeOutBack"},
-            "iris_burst":    {"enterSec": 0.24, "exitSec": 0.18, "easing": "easeOutQuart"},
-            "vertical_flip": {"enterSec": 0.18, "exitSec": 0.16, "easing": "easeOutCubic"},
-            "fade":          {"enterSec": 0.16, "exitSec": 0.14, "easing": "easeOutQuad"},
-        },
-        "boardModes": {
-            "message_bay": {
-                "showTiers": [1, 2, 3, 4],
-                "replacesScoreOnWidePanel": False,
-                "replacesScoreOnPortraitStrip": False,
-                "description": "Default mode for tiers 1-4: score stays in Window 1 and Ball/Mult in Window 2 while Window 3 renders crisp high-contrast (#FFFDF5 / #FFF4A6 over #030610 obsidian glass) 2-line callout clear of any divider ornament.",
-            },
-            "strip_banner": {
-                "showTiers": [5, 6],
-                "replacesScoreOnWidePanel": False,
-                "replacesScoreOnPortraitStrip": True,
-                "stripPhaseMode": "single_phase_only",
-                "stripHoldSec": [1.1, 1.4],
-                "transition": "vertical_flip",
-                "description": "Mid-tier callouts (tiers 5-6): wide panel keeps score in Window 1 and lights Window 3 with glowing neon perimeter rim + #030610 obsidian glass + high-contrast 2-line banner. Portrait strip flips Left Bay to single-line >= 10 pt stripTitle and Right Bay to >= 10 pt stripBadge in SINGLE-PHASE mode (no rapid second phrase!) for 1.1-1.4 s, then flips cleanly back to score.",
-            },
-            "full_board_takeover": {
-                "showTiers": [7, 8, 9, 10, 11],
-                "replacesScoreOnWidePanel": True,
-                "widePanelTakeoverAllWindows": True,
-                "widePanelTakeoverHoldSec": [1.6, 2.4],
-                "postTakeoverBehavior": {
-                    "policy": "return_directly_to_baseline_never_repeat_small",
-                    "shortTakeoverExtendRule": (
-                        "Whenever a Tier 7-11 show's total duration is <= 2.4 s, widePanelTakeoverHoldSec equals the "
-                        "full show duration so the takeover never drops early into a brief sub-second tail."
-                    ),
-                    "longShowTailRule": (
-                        "When a Tier 7-11 show's total duration exceeds the 2.4 s takeover cap (e.g. 2.6-3.5 s "
-                        "multiball or wizard start), at t = 2.4 s Window 1 smoothly restores the live score and "
-                        "Window 3 returns directly to calm steady baseline live status (active mode/multiball/"
-                        "ball-save readout or clean idle glass) — NEVER re-drawing the ended takeover's title and "
-                        "subtitle in small letters in Window 3."
-                    ),
-                },
-                "widePanelTakeoverMapping": {
-                    "window1TopBay": "GIANT HERO CALLOUT TITLE (~2.2x normal size, 52-62 px on a 960 px canvas, #FFFDF5 core + colored outer neon halo over #030610 obsidian LED matrix + pulsing colored perimeter rim, >= 14:1 contrast).",
-                    "window2MiddleBay": "BOLD PAYOFF / ACTION LINE (e.g. '+500,000 ARROWS!', '+3,000,000!', '6 HITS FOR SUPER', 34-42 px tall, #FFF4A6 core over #030610 obsidian glass + glowing rim).",
-                    "window3LowerBayUpper": "LIVE ROLLING SCORE in score_gold at each table's canonical widePanelPlacementByTable.<tableId>.line1YNorm so the player watches points count up live during the celebration.",
-                    "window3LowerBayLower": "TELEMETRY / GOAL TICKER (e.g. 'BALL 2  3X' or 'BEST 48,925,400') at each table's canonical widePanelPlacementByTable.<tableId>.line2YNorm in crisp #D6FCFF.",
-                },
-                "replacesScoreOnPortraitStrip": True,
-                "stripPhaseMode": "even_50_50_two_phase_split",
-                "stripHoldSec": [1.6, 1.8],
-                "portraitStripTakeoverMapping": {
-                    "leftWideBay": "Deep obsidian LED matrix #030610 + pulsing colored perimeter rim + SINGLE-LINE >= 10.0 pt #FFFDF5 stripTitle (first 50%, >= 0.80 s) flipping cleanly to SINGLE-LINE >= 10.0 pt #FFF4A6 stripSubtitle (second 50%, >= 0.80 s) whenever stripSubtitle adds distinct info.",
-                    "rightAccentBay": "Deep obsidian LED matrix #030610 + pulsing rim + SINGLE-LINE >= 10.0 pt #FFF4A6 stripBadge (e.g. '3 BALLS!', '+3.0M!', '6 HITS!', 'COMBO!').",
-                },
-                "transitions": ["zoom_slam", "wipe_left", "iris_burst"],
-                "supportsBoardFxOverlay": True,
-                "ledPerimeterRimPulse": True,
-                "minStripCapPt": 10.0,
-                "description": "Showstopper LED Status Board takeover (tiers 7-11: multiball start, jackpots, super jackpots, rising obstacle climax, grand combos, extra ball, mode complete, wizard mode, tilt, game over). ALL THREE windows of the tall wide panel transform for 1.6-2.4 s and BOTH bays of the portrait phone strip transform in single-line >= 10 pt EVEN 50/50 2-phase mode (0.80-0.90 s per phase) for 1.6-1.8 s, then wipe cleanly back to normal score layout.",
-            },
-        },
+        "maxCharsPerLine": max_chars_line,
+        "textOverflowRule": _copy.deepcopy(ch_hud["textOverflowRule"]),
+        "phoneStripScoreVisibilityRule": _copy.deepcopy(ch_hud["phoneStripScoreVisibilityRule"]),
+        "transitions": _copy.deepcopy(ch_hud["transitions"]),
+        "boardModes": _copy.deepcopy(ch_hud["boardModes"]),
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
             "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -1410,64 +1245,18 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "volumeZeroMutesImmediately": True,
             "musicUnmuteResumeBehavior": "fade_in_30ms_without_click",
         },
-        "voicePriorityScale": {
-            "scaleRange": [0, 100],
-            "note": (
-                "ONE unified global priority scale shared across ALL FOUR audio.json files (interface, abyss_carnival, "
-                "molten_sugar_kingdom, neon_monster_jam) and ui.json so cross-layer announcer calls never collide or drop wrongly."
-            ),
-            "tiers": {
-                "100_tilt_system": 100,
-                "98_new_high_score": 98,
-                "97_rank_up": 97,
-                "94_game_over": 94,
-                "92_wizard_and_finale": 92,
-                "90_super_jackpot": 90,
-                "88_extra_ball": 88,
-                "86_multiball_start": 86,
-                "85_jackpot": 85,
-                "82_rising_obstacle_and_special_feature": 82,
-                "78_play_ball_skill_shot_mode_save": 78,
-                "76_table_intro_callout": 76,
-                "72_menu_table_browse_name": 72,
-                "70_menu_select_table_prompt": 70,
-                "68_menu_title_welcome": 68,
-            },
-            "voiceArbitrationRule": {
-                "engineComparison": (
-                    "One global rule across all four audio.json files (interface + all three tables): only one announcer "
-                    "line speaks at a time; a new line interrupts the current line ONLY when new.priority > current.priority "
-                    "(strictly higher). Equal or lower priority lines are dropped (never interrupt)."
-                ),
-                "menuToGameContinuity": (
-                    "Because vo_play_ball (78) > vo_table_intro (76) > vo_table_browse (72) > vo_select_table (70) > "
-                    "vo_multiball_academy (68), opening Table Select interrupts the Title welcome cleanly, and Play Ball "
-                    "is never cut by a table name."
-                ),
-                "endOfGameContinuity": (
-                    "Because vo_new_high_score (98) > vo_rank_up (97) > vo_game_over (94), New High Score and Rank Up "
-                    "cleanly follow/interrupt Game Over at t=1.55 s and are never dropped."
-                ),
-                "gameOverDedupeRule": (
-                    "When a table provides its own vo_game_over (94), the menu layer does not play a second generic vo_game_over."
-                ),
-                "recentTableSelectDedupSec": 6.0,
-                "recentTableSelectDedupNote": (
-                    "If the player launched directly from Table Select where vo_table_<slug> spoke within the last 6.0 s, "
-                    "skip repeating the identical table-name intro line on Ball 1 start (still speak it on NEW GAME / replay)."
-                ),
-            },
-        },
-        "lifecycleAudioSequencing": {
-            "note": "Explicit stagger rule so drain and new-game never pile 3-4 SFX onto the exact same frame (t=0.0).",
-            "onDrain": "Play sfx_drain alone at t=0.0; suppress post_down mechanical clank on drain; begin bonus tally chime ONLY after drain clears (t >= 0.85 s); trigger ball_serve ONLY after bonus tally completes.",
-            "onNewGameStart": "Play sfx_ball_serve alone at t=0.0; raise save post cleanly at t=0.25 s; do not layer an extra chime on t=0.0.",
-        },
+        "voicePriorityScale": _copy.deepcopy(ch_audio["voicePriorityScale"]),
+        "lifecycleAudioSequencing": _copy.deepcopy(ch_audio["lifecycleAudioSequencing"]),
         "voicePolicy": {
             "singleVoiceChannelOnly": True,
             "priorityScaleRef": "audioMixPolicy.voicePriorityScale",
             "equalOrLowerPriorityDuringActive": "drop",
             "samePriorityInterrupts": False,
+            "singleTableVoiceRule": (
+                "When bundledTableCount == 1 (N == 1), skip vo_select_table ('Select table') completely — never prompt "
+                "the player to choose among tables when only one table is bundled. Launch plays vo_multiball_academy; "
+                "returning to the Main Page from Pause or Game Over stays silent on voice."
+            ),
             "tableBrowseReplaceCategory": {
                 "category": "table_browse",
                 "priority": 72,
@@ -2119,7 +1908,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             idx = min(page_idx, len(pg_list) - 1)
             pg = pg_list[idx]
             title_s = str(pg.get("title", "")).upper()
-            body_s = str(pg.get("text", "")).upper()
+            body_s = str(pg.get("textDesktop") or pg.get("text", "")).upper()
             return (tid, short_lbl, full_nm, title_s, body_s, idx, len(pg_list))
 
         pages = [
