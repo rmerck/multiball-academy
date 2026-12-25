@@ -499,10 +499,10 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
             },
         },
         "panelBaysNorm": {
-            "score": [0.245, 0.172, 0.510, 0.124],
-            "status": [0.245, 0.380, 0.510, 0.074],
-            "mode": [0.245, 0.529, 0.510, 0.077],
-            "mission": [0.245, 0.638, 0.510, 0.089],
+            "score": [0.232, 0.164, 0.536, 0.138],
+            "status": [0.236, 0.376, 0.528, 0.080],
+            "mode": [0.236, 0.526, 0.528, 0.080],
+            "mission": [0.236, 0.638, 0.528, 0.090],
             "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
         },
         "panelJewelsNorm": {
@@ -569,10 +569,10 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
             },
         },
         "panelBaysNorm": {
-            "score": [0.242, 0.206, 0.516, 0.104],
-            "status": [0.242, 0.396, 0.516, 0.058],
-            "mode": [0.242, 0.550, 0.516, 0.125],
-            "mission": [0.242, 0.682, 0.516, 0.125],
+            "score": [0.236, 0.206, 0.528, 0.104],
+            "status": [0.236, 0.396, 0.528, 0.058],
+            "mode": [0.236, 0.542, 0.528, 0.132],
+            "mission": [0.236, 0.678, 0.528, 0.134],
             "ornamentalDividerKeepoutYNorm": None,
         },
         "panelJewelsNorm": None,
@@ -634,10 +634,10 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
             },
         },
         "panelBaysNorm": {
-            "score": [0.252, 0.162, 0.496, 0.098],
+            "score": [0.232, 0.146, 0.536, 0.128],
             "status": [0.218, 0.384, 0.564, 0.058],
-            "mode": [0.266, 0.574, 0.468, 0.068],
-            "mission": [0.266, 0.646, 0.468, 0.064],
+            "mode": [0.246, 0.556, 0.508, 0.076],
+            "mission": [0.246, 0.634, 0.508, 0.076],
             "ornamentalDividerKeepoutYNorm": None,
         },
         "panelJewelsNorm": {

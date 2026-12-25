@@ -181,8 +181,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "easeOutQuart": "1 - (1 - t)^4",
             "easeOutExpo": "t == 1 ? 1 : 1 - 2^(-10*t)",
             "easeInOutSine": "-(cos(pi * t) - 1) / 2",
-            "easeOutBack": "1 + 2.70158*(t - 1)^3 + 1.70158*(t - 1)^2",
-            "springCrisp": "critically_damped_spring(stiffness=340, damping=24)",
+            "easeOutBack": "1 + (s + 1)*(t - 1)^3 + s*(t - 1)^2 (default s=1.70158; per-motion easingOvershoot overrides s)",
+            "springCrisp": "critically_damped_spring(stiffness=340, damping=36.88)",
             "springPlayful": "underdamped_spring(stiffness=280, damping=18)",
         },
         "reduceMotionPolicy": {
@@ -226,14 +226,14 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "alpha": [0.0, 0.88, 0.0], "additive": True,
                 },
                 "carousel_stage": {
-                    "t0": 0.08, "t1": 0.45, "easing": "easeOutBack",
+                    "t0": 0.08, "t1": 0.45, "easing": "easeOutBack", "easingOvershoot": 1.20,
                     "targets": ["card_hero", "card_prev", "card_next", "btn_prev_table", "btn_next_table"],
                     "offsetYPt": [26.0, 0.0], "scale": [0.92, 1.00], "alpha": [0.0, 1.0],
                 },
                 "buttons_stagger": {
                     "order": ["btn_continue", "btn_new_game", "btn_play", "btn_scores", "btn_howto", "btn_settings", "btn_about"],
                     "startSec": 0.14, "staggerSec": 0.045, "itemDurSec": 0.28,
-                    "easing": "easeOutBack",
+                    "easing": "easeOutBack", "easingOvershoot": 1.10,
                     "offsetYPt": [18.0, 0.0], "scale": [0.95, 1.00], "alpha": [0.0, 1.0],
                 },
                 "ambient_tail": {
@@ -262,6 +262,8 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 },
                 "neon_tube_breath": {
                     "sprite": "fx_bloom_orb",
+                    "zLayer": "behind_anchor_element",
+                    "zOrderNote": "Render behind anchorElement (behind card_hero and title_logo, over backdrop) so the neon halo radiates outward around the frame without bleaching the backglass painting.",
                     "cycleSec": 3.0,
                     "hz": 0.333,
                     "easing": "easeInOutSine",
@@ -271,6 +273,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                         {
                             "id": "logo_neon_halo",
                             "anchorElement": "title_logo",
+                            "zLayer": "behind_anchor_element",
                             "normCenterInElement": [0.50, 0.50],
                             "widthNormOfElement": 1.32,
                             "heightNormOfElement": 1.85,
@@ -281,6 +284,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                         {
                             "id": "hero_card_tube_halo",
                             "anchorElement": "card_hero",
+                            "zLayer": "behind_anchor_element",
                             "normCenterInElement": [0.50, 0.48],
                             "widthNormOfElement": 1.55,
                             "heightNormOfElement": 1.55,
@@ -421,7 +425,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                          "easing": "easeOutExpo", "additive": True,
                      },
                      "sound": "sfx_play_start.wav", "voice": "vo_play_ball"},
-                    {"name": "card_punch_bloom", "t0": 0.08, "t1": 0.48, "easing": "easeOutBack",
+                    {"name": "card_punch_bloom", "t0": 0.08, "t1": 0.48, "easing": "easeOutBack", "easingOvershoot": 1.30,
                      "heroCardScale": [1.00, 1.15], "chromeFadeAlpha": [1.0, 0.0],
                      "themeBloomAlpha": [0.35, 0.80],
                      "bloomAnchorElement": "card_hero",
@@ -468,7 +472,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 },
             },
             "dialog_open": {
-                "durationSec": 0.20, "easing": "easeOutBack",
+                "durationSec": 0.20, "easing": "easeOutBack", "easingOvershoot": 1.35,
                 "veilAlpha": [0.0, 0.72], "scale": [0.92, 1.00], "alpha": [0.0, 1.0],
                 "edgeFlare": {
                     "anchorElement": "dialog_frame",
@@ -537,7 +541,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "reduceMotion": {"durationSec": 0.10, "mode": "alpha_crossfade", "activePipGlintEnabled": False},
             },
             "pause_enter": {
-                "durationSec": 0.20, "easing": "easeOutBack",
+                "durationSec": 0.20, "easing": "easeOutBack", "easingOvershoot": 1.25,
                 "veilAlpha": [0.0, 0.69], "cabinetScale": [0.95, 1.00], "cabinetAlpha": [0.0, 1.0],
                 "sound": "sfx_pause_open.wav",
                 "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
@@ -597,7 +601,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "reduceMotion": {"durationSec": 0.14, "mode": "interior_alpha_crossfade", "keepCabinetAndVeilContinuous": True},
             },
             "dialog_error_open": {
-                "durationSec": 0.20, "easing": "easeOutBack",
+                "durationSec": 0.20, "easing": "easeOutBack", "easingOvershoot": 1.35,
                 "veilAlpha": [0.0, 0.72], "scale": [0.92, 1.00], "alpha": [0.0, 1.0],
                 "sound": "sfx_error_alert.wav",
                 "appliesTo": ["dialog_error", "table_select_error"],
@@ -614,7 +618,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "stepDurationSec": 0.28,
             "easingCard": "springCrisp",
             "springStiffness": 340.0,
-            "springDamping": 32.0,
+            "springDamping": 36.88,
             "easingWash": "easeInOutSine",
             "cardDepthCurve": {
                 "heroScale": 1.00, "heroPunchScale": 1.02, "heroBrightness": 1.00, "heroOpacity": 1.00,
@@ -683,7 +687,22 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "focus_hover": {
                 "cornersAsset": "export/anim_focus_corners.png",
                 "cornerInsetExpandPt": 6.0,
-                "cornerSizeNormOfControlHeight": [0.38, 16.0, 28.0],
+                "cornerSizeNormOfControlHeight": [0.46, 22.0, 32.0],
+                "minCornerSizePt": 22.0,
+                "cornerTintRgb": [255, 245, 175],
+                "cornerBoostGain": 1.35,
+                "swapFocusedControlToFocusedState": True,
+                "focusGlowPlate": {
+                    "enabled": True,
+                    "colorRgb": [255, 224, 96],
+                    "outerHaloRgb": [80, 238, 255],
+                    "borderPt": 2.5,
+                    "expandPt": 4.0,
+                    "cornerRadiusPt": 16.0,
+                    "alphaRange": [0.58, 0.88],
+                    "glowHaloAlphaRange": [0.18, 0.34],
+                    "note": "Crisp high-contrast golden-white outline plate plus soft cyan-gold outer halo around the focused control so desktop keyboard focus reads unmistakably at a glance.",
+                },
                 "glideDurationSec": 0.14, "glideEasing": "easeOutCubic",
                 "breathAlphaRange": [0.85, 1.00], "breathHz": 0.80,
                 "desktopFocusMarker": {
@@ -692,6 +711,17 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "asset": "export/anim_pinball_spin.png",
                     "sizePt": [20.0, 20.0],
                     "offsetLeftPt": -26.0,
+                    "glideDurationSec": 0.14,
+                    "glideEasing": "easeOutCubic",
+                    "horizontalRowPlacement": {
+                        "horizontalNeighborThresholdPt": 36.0,
+                        "anchorNormInElement": [0.50, 0.0],
+                        "offsetLeftPt": 0.0,
+                        "offsetYPt": -12.0,
+                        "orbitalBobAxis": "y",
+                        "orbitalBobAmpPt": 2.0,
+                        "note": "When another control sits within 36 pt to the left of the focused control (e.g. horizontal utility dock rows HIGH SCORES / HOW TO PLAY / SETTINGS / ABOUT), dock the spinning chrome pinball centered 12 pt above the focused button's top edge instead of to its left so it never overlaps adjacent button text.",
+                    },
                     "orbitalBobAmpPt": 2.2,
                     "orbitalBobHz": 1.20,
                     "continuousSpinDegPerSec": 180.0,
@@ -737,17 +767,20 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 "pulseHz": 1.50,
                 "easing": "easeInOutSine",
                 "glowSprite": "fx_bloom_orb",
-                "glowWidthNormOfElement": 1.24,
-                "glowHeightNormOfElement": 1.60,
+                "glowWidthNormOfElement": 1.08,
+                "glowHeightNormOfElement": 1.38,
+                "nonUniformScaleToElement": True,
+                "clipExpandPt": [14.0, 8.0],
                 "glowColorRgb": [255, 140, 32],
-                "glowAlphaRange": [0.30, 0.85],
+                "glowAlphaRange": [0.22, 0.58],
                 "additive": True,
+                "spillGuardNote": "Non-uniformly scaled elliptical pill halo clipped within +14 pt horizontal / +8 pt vertical of the armed button rect so adjacent controls (TEST HAPTICS above, BACK below) are never illuminated.",
                 "soundOnArm": "sfx_warning_arm.wav",
                 "soundOnConfirmReset": "sfx_reset_confirmed.wav",
-                "reduceMotion": {"pulseHz": 0.0, "steadyGlowAlpha": 0.65},
+                "reduceMotion": {"pulseHz": 0.0, "steadyGlowAlpha": 0.48},
             },
             "toggle_switch": {
-                "slideDurationSec": 0.14, "easing": "easeOutBack",
+                "slideDurationSec": 0.14, "easing": "easeOutBack", "easingOvershoot": 1.05,
                 "slidingPartsRef": "menuAssets.toggleSwitch.slidingParts",
                 "trackOffAsset": "export/toggle_track_off.png",
                 "trackOnAsset": "export/toggle_track_on.png",
@@ -840,7 +873,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "anchorElement": "celebration_burst",
                     "omitWhenElementAbsent": True,
                     "asset": "export/anim_celebration_burst.png",
-                    "t0": 0.12, "t1": 0.56, "easing": "easeOutBack",
+                    "t0": 0.12, "t1": 0.56, "easing": "easeOutBack", "easingOvershoot": 1.30,
                     "scale": [0.20, 1.00], "alpha": [0.0, 0.92], "continuousRotationDegPerSec": 14.0,
                 },
                 "starburstRing": {
@@ -878,49 +911,59 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                         "angleDeg": [-15.0, 25.0], "tintRgb": [255, 240, 165], "additive": True,
                     },
                 },
+                "confettiClipRule": (
+                    "Confine all confetti waves strictly to the upper celebration zone (y <= 0.44 of console_cabinet, "
+                    "above the initials up-arrows and letter drums) with a soft fade near clipMaxYNormInElement so "
+                    "confetti never crosses the controls once input unlocks at 0.90 s."
+                ),
                 "confettiWaves": [
                     {
-                        "id": "wave_1_left", "t": 0.34, "durSec": 1.40, "sprite": "fx_confetti_spritz",
-                        "anchorElement": "console_cabinet", "startNormInElement": [0.29, 0.30],
-                        "driftNormInElement": [-0.04, 0.22], "gravityNormPerSec2": 0.14,
-                        "sizeNormOfElementMinDim": 0.28, "scale": [0.45, 1.35],
+                        "id": "wave_1_left", "t": 0.26, "durSec": 0.96, "sprite": "fx_confetti_spritz",
+                        "anchorElement": "console_cabinet", "startNormInElement": [0.24, 0.20],
+                        "driftNormInElement": [-0.04, 0.06], "gravityNormPerSec2": 0.04,
+                        "clipMaxYNormInElement": 0.44,
+                        "sizeNormOfElementMinDim": 0.24, "scale": [0.42, 1.18],
                         "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
                         "angleDeg": [-18.0, 26.0], "tintRgb": [255, 220, 95], "additive": True,
                     },
                     {
-                        "id": "wave_1_right", "t": 0.38, "durSec": 1.40, "sprite": "fx_confetti_spritz",
-                        "anchorElement": "console_cabinet", "startNormInElement": [0.71, 0.30],
-                        "driftNormInElement": [0.04, 0.22], "gravityNormPerSec2": 0.14,
-                        "sizeNormOfElementMinDim": 0.28, "scale": [0.45, 1.35],
+                        "id": "wave_1_right", "t": 0.30, "durSec": 0.96, "sprite": "fx_confetti_spritz",
+                        "anchorElement": "console_cabinet", "startNormInElement": [0.76, 0.20],
+                        "driftNormInElement": [0.04, 0.06], "gravityNormPerSec2": 0.04,
+                        "clipMaxYNormInElement": 0.44,
+                        "sizeNormOfElementMinDim": 0.24, "scale": [0.42, 1.18],
                         "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
                         "angleDeg": [18.0, -26.0], "tintRgb": [0, 240, 255], "additive": True,
                     },
                     {
-                        "id": "wave_2_center", "t": 0.96, "durSec": 1.25, "sprite": "fx_spark_burst",
-                        "anchorElement": "console_cabinet", "startNormInElement": [0.50, 0.27],
-                        "driftNormInElement": [0.00, 0.15], "gravityNormPerSec2": 0.08,
-                        "sizeNormOfElementMinDim": 0.26, "scale": [0.40, 1.30],
+                        "id": "wave_2_center", "t": 0.62, "durSec": 0.88, "sprite": "fx_spark_burst",
+                        "anchorElement": "console_cabinet", "startNormInElement": [0.50, 0.17],
+                        "driftNormInElement": [0.00, 0.04], "gravityNormPerSec2": 0.03,
+                        "clipMaxYNormInElement": 0.44,
+                        "sizeNormOfElementMinDim": 0.22, "scale": [0.38, 1.15],
                         "alphaFormula": "sin(pi * u) * (1.0 - 0.30 * u)",
                         "angleDeg": [0.0, 32.0], "tintRgb": [255, 115, 225], "additive": True,
                     },
                     {
-                        "id": "wave_3_left", "t": 1.65, "durSec": 1.30, "sprite": "fx_confetti_spritz",
-                        "anchorElement": "console_cabinet", "startNormInElement": [0.34, 0.32],
-                        "driftNormInElement": [-0.05, 0.20], "gravityNormPerSec2": 0.15,
-                        "sizeNormOfElementMinDim": 0.30, "scale": [0.50, 1.42],
+                        "id": "wave_3_left", "t": 1.02, "durSec": 0.85, "sprite": "fx_confetti_spritz",
+                        "anchorElement": "console_cabinet", "startNormInElement": [0.28, 0.21],
+                        "driftNormInElement": [-0.04, 0.05], "gravityNormPerSec2": 0.04,
+                        "clipMaxYNormInElement": 0.44,
+                        "sizeNormOfElementMinDim": 0.24, "scale": [0.42, 1.18],
                         "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
                         "angleDeg": [-22.0, 24.0], "tintRgb": [255, 235, 120], "additive": True,
                     },
                     {
-                        "id": "wave_3_right", "t": 1.69, "durSec": 1.30, "sprite": "fx_confetti_spritz",
-                        "anchorElement": "console_cabinet", "startNormInElement": [0.66, 0.32],
-                        "driftNormInElement": [0.05, 0.20], "gravityNormPerSec2": 0.15,
-                        "sizeNormOfElementMinDim": 0.30, "scale": [0.50, 1.42],
+                        "id": "wave_3_right", "t": 1.06, "durSec": 0.84, "sprite": "fx_confetti_spritz",
+                        "anchorElement": "console_cabinet", "startNormInElement": [0.72, 0.21],
+                        "driftNormInElement": [0.04, 0.05], "gravityNormPerSec2": 0.04,
+                        "clipMaxYNormInElement": 0.44,
+                        "sizeNormOfElementMinDim": 0.24, "scale": [0.42, 1.18],
                         "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
                         "angleDeg": [22.0, -24.0], "tintRgb": [120, 255, 210], "additive": True,
                     },
                 ],
-                "initialsDrumsStagger": {"t0": 0.42, "staggerSec": 0.06, "durSec": 0.26, "okStartSec": 0.62, "okCompleteSec": 0.88, "easing": "easeOutBack", "offsetYPt": [26.0, 0.0]},
+                "initialsDrumsStagger": {"t0": 0.42, "staggerSec": 0.06, "durSec": 0.26, "okStartSec": 0.62, "okCompleteSec": 0.88, "easing": "easeOutBack", "easingOvershoot": 1.20, "offsetYPt": [26.0, 0.0]},
                 "reduceMotion": {
                     "starburstAngleDeg": 0.0, "starburstAlpha": 0.65, "starburstRingEnabled": False,
                     "confettiEnabled": False, "scoreInstant": True, "finalGlintEnabled": False,
@@ -930,7 +973,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "game_over_pack": {
                 "screenId": "game_over_pack",
                 "durationSec": 2.20,
-                "inputGuardSec": 1.12,
+                "inputGuardSec": 0.90,
                 "appliesTo": ["abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"],
                 "supportsRanks": False,
                 "soundTriggers": [
@@ -942,19 +985,22 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     {"t": 0.05, "voice": "vo_game_over"},
                 ],
                 "cabinetEnter": {
-                    "t0": 0.00, "t1": 0.30, "easing": "easeOutBack",
+                    "t0": 0.00, "t1": 0.30, "easing": "easeOutBack", "easingOvershoot": 1.15,
                     "veilAlpha": [0.0, 0.72], "offsetYPt": [24.0, 0.0], "scale": [0.94, 1.00], "alpha": [0.0, 1.0],
                 },
                 "scoreCountUp": {
                     "t0": 0.12, "t1": 0.72, "easing": "easeOutQuart",
                     "finalPunchScale": [1.00, 1.12, 1.00], "finalPunchDurSec": 0.22,
                     "conditionForPunch": "isNewBest",
+                    "skipWhenEnteringFromInitials": True,
+                    "lockInPulseFromInitials": {"durSec": 0.20, "scale": [1.00, 1.08, 1.00], "easing": "easeOutCubic"},
+                    "fromInitialsNote": "When Game Over follows initials entry (which already rolled the score from 0 to final), show the final score immediately with a crisp 0.20 s 1.00 -> 1.08 -> 1.00 lock-in pulse instead of re-rolling from 0.",
                 },
                 "starburst": {
                     "visibleWhen": "isNewBest",
                     "anchorElement": "celebration_burst",
                     "asset": "export/anim_celebration_burst.png",
-                    "t0": 0.24, "t1": 0.64, "easing": "easeOutBack",
+                    "t0": 0.24, "t1": 0.64, "easing": "easeOutBack", "easingOvershoot": 1.30,
                     "scale": [0.22, 1.00], "alpha": [0.0, 0.92],
                     "continuousRotationDegPerSec": 14.0,
                 },
@@ -963,7 +1009,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     "anchorElement": "rank_medal",
                     "asset": "export/rank_medals.png",
                     "frameIndex": 7,
-                    "t0": 0.34, "t1": 0.68, "easing": "easeOutBack",
+                    "t0": 0.34, "t1": 0.68, "easing": "easeOutBack", "easingOvershoot": 1.45,
                     "offsetYPt": [-64.0, 0.0], "scale": [1.38, 1.00], "alpha": [0.0, 1.0],
                     "touchdownAtSec": 0.64,
                     "touchdownRing": {
@@ -997,8 +1043,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 },
                 "buttonsStagger": {
                     "order": ["btn_play_again", "btn_high_scores", "btn_main_menu"],
-                    "startSec": 0.70, "staggerSec": 0.060, "durSec": 0.24, "allCompleteSec": 1.06,
-                    "easing": "easeOutBack", "offsetYPt": [22.0, 0.0], "alpha": [0.0, 1.0],
+                    "startSec": 0.62, "staggerSec": 0.040, "durSec": 0.20, "allCompleteSec": 0.90,
+                    "eachButtonInteractiveUponLand": True,
+                    "easing": "easeOutBack", "easingOvershoot": 1.15, "offsetYPt": [22.0, 0.0], "alpha": [0.0, 1.0],
                 },
                 "reduceMotion": {
                     "starburstAngleDeg": 0.0, "starburstAlpha": 0.65,
@@ -1008,7 +1055,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
             "game_over_rank": {
                 "durationSec": 2.50,
-                "inputGuardSec": 1.12,
+                "inputGuardSec": 0.90,
                 "appliesTo": ["flight_academy"],
                 "rankFreeVariantRef": "motion.celebrations.game_over_pack",
                 "soundTriggers": [
@@ -1020,18 +1067,23 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                     {"t": 0.05, "voice": "vo_game_over"},
                     {"t": 1.55, "voice": "vo_rank_up", "condition": "newRankAchieved", "queueAfterCurrentVoice": True},
                 ],
-                "scoreCountUp": {"t0": 0.12, "t1": 0.72, "easing": "easeOutQuart"},
+                "scoreCountUp": {
+                    "t0": 0.12, "t1": 0.72, "easing": "easeOutQuart",
+                    "skipWhenEnteringFromInitials": True,
+                    "lockInPulseFromInitials": {"durSec": 0.20, "scale": [1.00, 1.08, 1.00], "easing": "easeOutCubic"},
+                    "fromInitialsNote": "When Game Over follows initials entry (which already rolled the score from 0 to final), show the final score immediately with a crisp 0.20 s 1.00 -> 1.08 -> 1.00 lock-in pulse instead of re-rolling from 0.",
+                },
                 "starburst": {
                     "visibleWhen": "isNewBest",
                     "anchorElement": "celebration_burst",
                     "asset": "export/anim_celebration_burst.png",
-                    "t0": 0.38, "t1": 0.76, "easing": "easeOutBack",
+                    "t0": 0.38, "t1": 0.76, "easing": "easeOutBack", "easingOvershoot": 1.30,
                     "scale": [0.22, 1.00], "alpha": [0.0, 0.92], "continuousRotationDegPerSec": 14.0,
                 },
                 "medalDrop": {
                     "anchorElement": "rank_medal",
                     "asset": "export/rank_medals.png",
-                    "t0": 0.36, "t1": 0.72, "easing": "easeOutBack",
+                    "t0": 0.36, "t1": 0.72, "easing": "easeOutBack", "easingOvershoot": 1.45,
                     "offsetYPt": [-72.0, 0.0], "scale": [1.42, 1.00], "alpha": [0.0, 1.0],
                     "touchdownAtSec": 0.66,
                     "touchdownRing": {
@@ -1050,8 +1102,9 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 },
                 "buttonsStagger": {
                     "order": ["btn_play_again", "btn_high_scores", "btn_main_menu"],
-                    "startSec": 0.70, "staggerSec": 0.060, "durSec": 0.24, "allCompleteSec": 1.06,
-                    "easing": "easeOutBack", "offsetYPt": [22.0, 0.0], "alpha": [0.0, 1.0],
+                    "startSec": 0.62, "staggerSec": 0.040, "durSec": 0.20, "allCompleteSec": 0.90,
+                    "eachButtonInteractiveUponLand": True,
+                    "easing": "easeOutBack", "easingOvershoot": 1.15, "offsetYPt": [22.0, 0.0], "alpha": [0.0, 1.0],
                 },
                 "reduceMotion": {"starburstAngleDeg": 0.0, "medalDropOffsetY": 0.0, "glintEnabled": False, "fadeSec": 0.20, "inputGuardSec": 0.30},
             },
@@ -1230,11 +1283,11 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"target": "celebration_burst", "prop": "angleDeg", "keys": [[0.12, 0.0], [3.00, 40.32]], "easing": "linear"},
                 {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.18, "seconds": 0.44, "anchorElement": "celebration_burst", "scale": [0.28, 1.25], "alpha": [0.88, 0.0], "additive": True},
                 {"target": "score_value", "prop": "rollFraction", "keys": [[0.22, 0.0], [1.65, 1.0]], "easing": "easeOutQuart"},
-                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 0.34, "seconds": 1.40, "anchorElement": "console_cabinet", "startNormInElement": [0.29, 0.30], "additive": True},
-                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 0.38, "seconds": 1.40, "anchorElement": "console_cabinet", "startNormInElement": [0.71, 0.30], "additive": True},
-                {"fx": "fx_spark_burst", "sheet": "export/menu_fx.png", "t": 0.96, "seconds": 1.25, "anchorElement": "console_cabinet", "startNormInElement": [0.50, 0.27], "additive": True},
-                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 1.65, "seconds": 1.30, "anchorElement": "console_cabinet", "startNormInElement": [0.34, 0.32], "additive": True},
-                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 1.69, "seconds": 1.30, "anchorElement": "console_cabinet", "startNormInElement": [0.66, 0.32], "additive": True},
+                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 0.26, "seconds": 0.96, "anchorElement": "console_cabinet", "startNormInElement": [0.24, 0.20], "clipMaxYNormInElement": 0.44, "additive": True},
+                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 0.30, "seconds": 0.96, "anchorElement": "console_cabinet", "startNormInElement": [0.76, 0.20], "clipMaxYNormInElement": 0.44, "additive": True},
+                {"fx": "fx_spark_burst", "sheet": "export/menu_fx.png", "t": 0.62, "seconds": 0.88, "anchorElement": "console_cabinet", "startNormInElement": [0.50, 0.17], "clipMaxYNormInElement": 0.44, "additive": True},
+                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 1.02, "seconds": 0.85, "anchorElement": "console_cabinet", "startNormInElement": [0.28, 0.21], "clipMaxYNormInElement": 0.44, "additive": True},
+                {"fx": "fx_confetti_spritz", "sheet": "export/menu_fx.png", "t": 1.06, "seconds": 0.84, "anchorElement": "console_cabinet", "startNormInElement": [0.72, 0.21], "clipMaxYNormInElement": 0.44, "additive": True},
                 {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 1.63, "seconds": 0.46, "anchorElement": "initials_header", "scale": [0.28, 1.15], "alpha": [0.85, 0.0], "additive": True},
                 {"sound": "sfx_new_high_score.wav", "t": 0.00},
                 {"voice": "vo_new_high_score", "t": 0.18},
@@ -1257,7 +1310,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"target": "rank_medal", "prop": "scale", "keys": [[0.34, 1.38], [0.68, 1.00]], "easing": "easeOutBack", "condition": "isNewBest"},
                 {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.64, "seconds": 0.40, "anchorElement": "rank_medal", "scale": [0.42, 1.55], "alpha": [0.92, 0.0], "additive": True, "condition": "isNewBest"},
                 {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 0.76, "seconds": 0.54, "anchorElement": "rank_medal", "scale": [0.25, 0.95], "alpha": [0.92, 0.0], "additive": True, "condition": "isNewBest"},
-                {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.70, "stagger": 0.060, "dur": 0.24, "from": 22.0, "to": 0.0, "easing": "easeOutBack"},
+                {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.62, "stagger": 0.040, "dur": 0.20, "from": 22.0, "to": 0.0, "easing": "easeOutBack", "easingOvershoot": 1.15},
                 {"sound": "sfx_game_over_curtain.wav", "t": 0.00},
                 {"voice": "vo_game_over", "t": 0.05},
                 {"sound": "sfx_initials_lock.wav", "t": 0.64, "condition": "isNewBest"},
@@ -1279,7 +1332,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
                 {"target": "rank_medal", "prop": "scale", "keys": [[0.36, 1.42], [0.72, 1.00]], "easing": "easeOutBack"},
                 {"fx": "fx_neon_ring", "sheet": "export/menu_fx.png", "t": 0.66, "seconds": 0.42, "scale": [0.45, 1.65], "alpha": [0.95, 0.0], "additive": True},
                 {"fx": "fx_glint_flare", "sheet": "export/menu_fx.png", "t": 0.78, "seconds": 0.56, "scale": [0.25, 0.95], "alpha": [1.0, 0.0], "additive": True},
-                {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.70, "stagger": 0.060, "dur": 0.24, "from": 22.0, "to": 0.0, "easing": "easeOutBack"},
+                {"target": "buttons_stagger", "prop": "offsetYPt", "start": 0.62, "stagger": 0.040, "dur": 0.20, "from": 22.0, "to": 0.0, "easing": "easeOutBack", "easingOvershoot": 1.15},
                 {"sound": "sfx_game_over_curtain.wav", "t": 0.00},
                 {"voice": "vo_game_over", "t": 0.05},
                 {"sound": "sfx_rank_up.wav", "t": 1.55, "condition": "newRankAchieved"},
@@ -1405,6 +1458,13 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "jewelPatterns": _copy.deepcopy(ch_hud["jewelPatterns"]),
         "boardBackdropFxPolicy": _copy.deepcopy(ch_hud["boardBackdropFxPolicy"]),
         "boardModes": _copy.deepcopy(ch_hud["boardModes"]),
+        "cabinetWindowsAtRest": _copy.deepcopy(ch_hud["cabinetWindowsAtRest"]),
+        "widePanelWindow3LineRule": _copy.deepcopy(ch_hud["widePanelWindow3LineRule"]),
+        "cabinetWindowGeometryAuthority": _copy.deepcopy(ch_hud["cabinetWindowGeometryAuthority"]),
+        "phoneStripMessageFrameSpec": _copy.deepcopy(ch_hud["phoneStripMessageFrameSpec"]),
+        "ledTextStyling": _copy.deepcopy(ch_hud["ledTextStyling"]),
+        "ledTextSizing": _copy.deepcopy(ch_hud["ledTextSizing"]),
+        "cabinetWindow1TitleWrapRule": _copy.deepcopy(ch_hud["cabinetWindow1TitleWrapRule"]),
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
             "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -1576,13 +1636,29 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "locksFormat": "LOCK {locks}/3",
             "idleLowerBaySource": "baselineStatusDisplay",
             "showBestDuringActivePlay": False,
-            "idleLowerBayRule": "Each table's baselineStatusDisplay always owns the wide panel lower bay during active play (live mode, progress, and table telemetry). BEST is NOT shown in the lower bay during play (shown on Main Carousel, High Scores, Game Over, and optionally in the brief 1.5 s ball-serve banner).",
+            "idleLowerBayRule": "Each table's baselineStatusDisplay always owns the wide panel lower bay during active play (live mode, progress, and table telemetry), except when a ball rests untouched at the plunger for >= 4.0 s and idleHints displays until the player touches/pulls the plunger or launches. BEST is NOT shown in the lower bay during play (shown on Main Carousel, High Scores, Game Over, and optionally in the brief 1.5 s ball-serve banner).",
             "jewelsSource": "first 6 mode or sortie lamps; lit when brightness > 0.5",
         },
         "idleHints": {
-            "showAfterIdleAtPlungerSec": 2.0,
+            "showAfterIdleAtPlungerSec": 4.0,
+            "cancelsImmediatelyOnPlungerInput": True,
+            "displayRule": (
+                "Displays only when a ball rests untouched in the shooter lane for >= 4.0 s (unified with "
+                "launchToFirstBallFlow.idleLaunchHintAfterSec = 4.0). Cancels immediately on plunger touch/pull, "
+                "launch, pause, or tilt."
+            ),
             "touch":   {"line1": "HOLD SIDES TO FLIP",   "line2": "HOLD TO LAUNCH"},
             "desktop": {"line1": "Z / FLIP  X . NUDGE",  "line2": "HOLD SPACE TO LAUNCH"},
+            "phoneStrip": {
+                "mode": "single_line_alternating_left_bay",
+                "alternatingLeftBay": ["HOLD TO LAUNCH", "SIDES TO FLIP"],
+                "alternateEverySec": 2.0,
+                "rightBay": "LAUNCH!",
+                "font": "arcade_cyan",
+                "leftBayColorRgb": [155, 246, 255],
+                "rightBayColorRgb": [255, 232, 128],
+                "cancelsImmediatelyOnPlungerInput": True,
+            },
         },
         "typeStyles": {
             "scoreGoldRgb":    [255, 232, 128],
@@ -1592,6 +1668,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "warningAmberRgb": [255, 200, 105],
             "dropShadow": {"offsetPx": [2, 3], "alpha": 0.78},
             "additiveGlowAlpha": 0.24,
+            "ledTextStylingRef": "hudBehavior.ledTextStyling (authoritative dark outline stroke + colored outer halo + soft drop shadow for all LED Status Board text)",
             "controlShadow": {"offsetPx": [3, 6], "blurPx": 8, "alpha": 0.62},
             "plungerPullBar": {
                 "widthPt": 6.0,
@@ -1670,7 +1747,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "topNPerTable": 5,
             "initialsEnabledOnAllTables": True,
             "initialsInputGuardSec": 0.90,
-            "gameOverInputGuardSec": 1.12,
+            "gameOverInputGuardSec": 0.90,
             "flightAcademyScreen": "game_over",
             "packTablesScreen": "game_over_pack",
             "menuMusicCrossfadeDelaySec": 1.20,
@@ -1819,13 +1896,19 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
 
 def _additive_paste(dst: Image.Image, src: Image.Image, cx: float, cy: float,
                     scale: float = 1.0, alpha: float = 1.0, angle_deg: float = 0.0,
-                    tint_rgb: tuple[int, int, int] | None = None):
-    """Paste an RGBA sprite additively onto an RGB/RGBA canvas centered at (cx, cy)."""
-    if alpha <= 0.005 or scale <= 0.01:
+                    tint_rgb: tuple[int, int, int] | None = None,
+                    scale_x: float | None = None, scale_y: float | None = None,
+                    clip_box: tuple[int, int, int, int] | None = None,
+                    soft_bottom_clip_px: int = 0):
+    """Paste an RGBA sprite additively onto an RGB/RGBA canvas centered at (cx, cy).
+    Supports optional non-uniform `(scale_x, scale_y)`, rectangular `clip_box`, and soft bottom feathering."""
+    sx = scale if scale_x is None else scale_x
+    sy = scale if scale_y is None else scale_y
+    if alpha <= 0.005 or sx <= 0.01 or sy <= 0.01:
         return
     im = src
-    nw = max(2, int(round(im.width * scale)))
-    nh = max(2, int(round(im.height * scale)))
+    nw = max(2, int(round(im.width * sx)))
+    nh = max(2, int(round(im.height * sy)))
     if nw != im.width or nh != im.height:
         im = im.resize((nw, nh), Image.Resampling.BILINEAR)
     if abs(angle_deg) > 0.05:
@@ -1843,15 +1926,24 @@ def _additive_paste(dst: Image.Image, src: Image.Image, cx: float, cy: float,
     x0 = int(round(cx - im.width / 2.0))
     y0 = int(round(cy - im.height / 2.0))
     W, H = dst.size
-    dx0, dy0 = max(0, x0), max(0, y0)
-    dx1, dy1 = min(W, x0 + im.width), min(H, y0 + im.height)
+    cx0, cy0, cx1, cy1 = (0, 0, W, H) if clip_box is None else (
+        max(0, clip_box[0]), max(0, clip_box[1]), min(W, clip_box[2]), min(H, clip_box[3])
+    )
+    dx0, dy0 = max(cx0, x0), max(cy0, y0)
+    dx1, dy1 = min(cx1, x0 + im.width), min(cy1, y0 + im.height)
     if dx1 <= dx0 or dy1 <= dy0:
         return
     sx0, sy0 = dx0 - x0, dy0 - y0
     sx1, sy1 = sx0 + (dx1 - dx0), sy0 + (dy1 - dy0)
 
+    src_slice = rgb[sy0:sy1, sx0:sx1]
+    if soft_bottom_clip_px > 0 and clip_box is not None:
+        ys_abs = np.arange(dy0, dy1, dtype=np.float32)[:, None, None]
+        fade = np.clip((float(cy1) - ys_abs) / float(soft_bottom_clip_px), 0.0, 1.0)
+        src_slice = src_slice * fade
+
     patch = np.asarray(dst.crop((dx0, dy0, dx1, dy1)), dtype=np.float32)
-    patch[..., :3] = np.clip(patch[..., :3] + rgb[sy0:sy1, sx0:sx1], 0.0, 255.0)
+    patch[..., :3] = np.clip(patch[..., :3] + src_slice, 0.0, 255.0)
     dst.paste(Image.fromarray(patch.astype(np.uint8), dst.mode), (dx0, dy0))
 
 
@@ -2012,12 +2104,55 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         "iphone_16_pro":     {"tag": "iphone",  "ds": 0.5, "W": 603,  "H": 1311, "sc_eff": 1.5},
     }
 
+    # Exact 9-slice source-pixel insets matching `menu_builder.py` and `ui.json` `nineSlicePolicy` 1:1
+    NS_INSETS_MM = (
+        ("export/btn_play_", [456, 248, 456, 248]),
+        ("export/btn_menu_", [390, 274, 390, 274]),
+        ("export/btn_danger_", [348, 304, 348, 304]),
+        ("export/btn_secondary_", [230, 160, 230, 160]),
+        ("export/tab_", [96, 60, 96, 60]),
+        ("export/volume_bar_frame.png", [80, 56, 80, 56]),
+        ("export/panel_console_tall.png", [226, 440, 226, 240]),
+        ("export/panel_console_wide.png", [385, 450, 385, 340]),
+        ("export/dialog_frame.png", [290, 440, 290, 320]),
+        ("export/marquee_bar.png", [110, 52, 110, 52]),
+    )
+
+    def _lookup_ns_mm(asset_path: str) -> list[int] | None:
+        for pref, ins in NS_INSETS_MM:
+            if asset_path.startswith(pref):
+                return ins
+        return None
+
+    def _render_nine_slice_mm(src: Image.Image, tw: int, th: int, insets: list[int]) -> Image.Image:
+        sw, sh = src.size
+        l, t, r, b = insets
+        bsc = min(tw / float(sw), th / float(sh))
+        dl = max(1, min(int(round(l * bsc)), tw // 2))
+        dr = max(1, min(int(round(r * bsc)), tw - dl))
+        dt = max(1, min(int(round(t * bsc)), th // 2))
+        db = max(1, min(int(round(b * bsc)), th - dt))
+        out_ns = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        xs_s = [0, l, sw - r, sw]
+        ys_s = [0, t, sh - b, sh]
+        xs_d = [0, dl, tw - dr, tw]
+        ys_d = [0, dt, th - db, th]
+        for ry_i in range(3):
+            for rx_i in range(3):
+                dw_p = xs_d[rx_i + 1] - xs_d[rx_i]
+                dh_p = ys_d[ry_i + 1] - ys_d[ry_i]
+                if dw_p > 0 and dh_p > 0:
+                    patch = src.crop((xs_s[rx_i], ys_s[ry_i], xs_s[rx_i + 1], ys_s[ry_i + 1]))
+                    out_ns.alpha_composite(patch.resize((dw_p, dh_p), Image.Resampling.LANCZOS), (xs_d[rx_i], ys_d[ry_i]))
+        return out_ns
+
     def dev_els(dev_key: str, screen_key: str) -> dict[str, dict]:
         ds = DEV_PROFILES[dev_key]["ds"]
         out = {}
         for e in ui_doc["menuScreens"][dev_key][screen_key]["elements"]:
             x, y, w, h = e["drawRectPx"]
             ec = dict(e)
+            ec["_devKey"] = dev_key
             ec["r"] = (x * ds, y * ds, w * ds, h * ds)
             ec["cx"] = (x + w * 0.5) * ds
             ec["cy"] = (y + h * 0.5) * ds
@@ -2069,10 +2204,33 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             _additive_paste(dst, bulb_frames[2 if bright > 0.72 else 1], x0 + bxn * card_w, y0 + byn * card_h,
                             scale=b_px / 128.0, alpha=bright * 0.85, tint_rgb=col)
 
-    def draw_focus_brackets(dst: Image.Image, rx: float, ry: float, rw: float, rh: float, sc_eff: float, alpha: float = 1.0):
-        exp = 6.0 * sc_eff
-        csz = max(14, int(round(min(max(16.0, rh / sc_eff * 0.38), 28.0) * sc_eff)))
+    def draw_focus_brackets(dst: Image.Image, rx: float, ry: float, rw: float, rh: float, sc_eff: float, alpha: float = 1.0,
+                            draw_plate: bool = False):
+        from PIL import ImageDraw
+        fh = motion_spec["control_feedback"]["focus_hover"]
+        exp = fh["cornerInsetExpandPt"] * sc_eff
+        min_c = fh.get("minCornerSizePt", 22.0)
+        csz = max(int(round(min_c * sc_eff)), int(round(min(max(min_c, rh / sc_eff * 0.46), 32.0) * sc_eff)))
+        if draw_plate:
+            gp = fh.get("focusGlowPlate", {})
+            p_exp = gp.get("expandPt", 4.0) * sc_eff
+            p_rad = max(6, int(round(gp.get("cornerRadiusPt", 16.0) * sc_eff)))
+            p_w = max(2, int(round(gp.get("borderPt", 2.5) * sc_eff)))
+            _additive_paste(dst, fx["fx_bloom_orb"], rx + rw * 0.5, ry + rh * 0.5,
+                            scale_x=(rw * 1.18) / 256.0, scale_y=(rh * 1.85) / 256.0,
+                            alpha=0.28 * alpha, tint_rgb=tuple(gp.get("outerHaloRgb", [80, 238, 255])))
+            ov = Image.new("RGBA", dst.size, (0, 0, 0, 0))
+            od = ImageDraw.Draw(ov)
+            c_in = tuple(gp.get("colorRgb", [255, 224, 96]))
+            c_out = tuple(gp.get("outerHaloRgb", [80, 238, 255]))
+            od.rounded_rectangle([rx - p_exp - 2, ry - p_exp - 2, rx + rw + p_exp + 2, ry + rh + p_exp + 2],
+                                 radius=p_rad + 2, outline=(*c_out, int(round(160 * alpha))), width=p_w + 2)
+            od.rounded_rectangle([rx - p_exp, ry - p_exp, rx + rw + p_exp, ry + rh + p_exp],
+                                 radius=p_rad, outline=(*c_in, int(round(235 * alpha))), width=p_w)
+            dst.alpha_composite(ov, (0, 0))
         q = focus_corners.width // 2
+        tint_c = tuple(fh.get("cornerTintRgb", [255, 245, 175]))
+        boost = float(fh.get("cornerBoostGain", 1.35))
         coords = [
             (0, 0, rx - exp, ry - exp),
             (q, 0, rx + rw + exp - csz, ry - exp),
@@ -2081,7 +2239,15 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         ]
         for qx, qy, dx, dy in coords:
             cr = focus_corners.crop((qx, qy, qx + q, qy + q)).resize((csz, csz), Image.Resampling.LANCZOS)
-            _alpha_paste_xform(dst, cr, dx + csz / 2.0, dy + csz / 2.0, alpha=alpha)
+            arr = np.asarray(cr, dtype=np.float32).copy()
+            lum = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+            arr[..., 0] = np.clip((arr[..., 0] * 0.45 + lum * (tint_c[0] / 255.0) * 0.85) * boost, 0, 255)
+            arr[..., 1] = np.clip((arr[..., 1] * 0.45 + lum * (tint_c[1] / 255.0) * 0.85) * boost, 0, 255)
+            arr[..., 2] = np.clip((arr[..., 2] * 0.45 + lum * (tint_c[2] / 255.0) * 0.85) * boost, 0, 255)
+            arr[..., 3] = np.clip(arr[..., 3] * clamp01(alpha), 0, 255)
+            cr_b = Image.fromarray(arr.astype(np.uint8), "RGBA")
+            _alpha_paste_xform(dst, cr_b, dx + csz / 2.0, dy + csz / 2.0, alpha=1.0)
+            _additive_paste(dst, cr_b, dx + csz / 2.0, dy + csz / 2.0, alpha=0.45 * alpha, tint_rgb=tint_c)
 
     def compose_sliding_toggle(u: float, tw: int, th: int) -> Image.Image:
         """Render the exact sliding toggle switch from `toggle_track_off`, feathered `toggle_track_on`,
@@ -2157,28 +2323,38 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         return im.resize((W, H), Image.Resampling.LANCZOS) if im.size != (W, H) else im
 
     def render_button_from_el(el: dict, asset_override: str | None = None,
-                              text_override: str | None = None, sub_override: str | None = None) -> Image.Image:
+                              text_override: str | None = None, sub_override: str | None = None,
+                              text_color_override: tuple[int, int, int] | None = None) -> Image.Image:
+        """Render a button strictly matching `menu_builder.py` & `ui.json` (exact 9-slice insets + exact textSlot rectPx)."""
         w, h = el["w"], el["h"]
+        dev_key_el = el.get("_devKey", "desktop_mac_linux")
+        ds = DEV_PROFILES[dev_key_el]["ds"]
+        sc_dev = float(ui_doc["layouts"][dev_key_el]["scaleFactor"])
         st_asset = asset_override or el["states"][el["defaultState"]]
         src = Image.open(HERE / st_asset).convert("RGBA")
-        im = src.resize((w, h), Image.Resampling.LANCZOS)
+        ns_ins = _lookup_ns_mm(st_asset)
+        im = _render_nine_slice_mm(src, w, h, ns_ins) if ns_ins else src.resize((w, h), Image.Resampling.LANCZOS)
+        ex0, ey0 = float(el["drawRectPx"][0]), float(el["drawRectPx"][1])
         slots = el.get("textSlots") or []
-        if len(slots) >= 2:
-            s0, s1 = slots[0], slots[1]
-            t0 = text_override or s0["sampleText"]
-            t1 = sub_override or s1["sampleText"]
-            g0 = render_glyph_string(loaded_fonts, s0["font"], t0, max(10, int(round(h * 0.25))),
-                                     max_w=int(w * 0.64), tint_rgb=tuple(s0["colorRgb"]), glow_rgba=(*s0["colorRgb"], 80))
-            g1 = render_glyph_string(loaded_fonts, s1["font"], t1, max(9, int(round(h * 0.17))),
-                                     max_w=int(w * 0.62), tint_rgb=tuple(s1["colorRgb"]))
-            im.alpha_composite(g0, ((w - g0.width) // 2, int(h * 0.29)))
-            im.alpha_composite(g1, ((w - g1.width) // 2, int(h * 0.56)))
-        elif len(slots) == 1:
-            s0 = slots[0]
-            t0 = text_override or s0["sampleText"]
-            g0 = render_glyph_string(loaded_fonts, s0["font"], t0, max(10, int(round(h * 0.36))),
-                                     max_w=int(w * 0.66), tint_rgb=tuple(s0["colorRgb"]), glow_rgba=(*s0["colorRgb"], 75))
-            im.alpha_composite(g0, ((w - g0.width) // 2, (h - g0.height) // 2))
+        for si, s in enumerate(slots):
+            txt = text_override if (si == 0 and text_override is not None) else (
+                sub_override if (si == 1 and sub_override is not None) else s["sampleText"]
+            )
+            sx, sy, sw_s, sh_s = s["rectPx"]
+            rel_x = (sx - ex0) * ds
+            rel_y = (sy - ey0) * ds
+            slot_w = max(8, int(round(sw_s * ds)))
+            slot_h = max(8, int(round(sh_s * ds)))
+            fs_px = max(9, int(round(float(s.get("fontSizePt", 14.0)) * sc_dev * ds)))
+            col = text_color_override if (si == 0 and text_color_override is not None) else tuple(s["colorRgb"])
+            glow = (*col, 75) if (si == 0 and text_color_override is None) else None
+            g = render_glyph_string(loaded_fonts, s["font"], txt, fs_px,
+                                    max_w=max(8, int(round(slot_w * 0.96))), tint_rgb=col, glow_rgba=glow)
+            if g.height > slot_h and slot_h > 4:
+                g = g.resize((max(4, int(round(g.width * slot_h / float(g.height)))), slot_h), Image.Resampling.LANCZOS)
+            gx = int(round(rel_x + (slot_w - g.width) * 0.5))
+            gy = int(round(rel_y + (slot_h - g.height) * 0.5))
+            im.alpha_composite(g, (max(0, gx), max(0, gy)))
         return im
 
     manifest_path = out_dir / "motion.json"
@@ -2318,7 +2494,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                      {"file": "vo_multiball_academy", "t": 0.42, "gain": 0.90}])
 
     # =========================================================================
-    # 3. `title_ambient_desktop` (3.0 s = 90 frames) — Main Page at rest (B1 specs!)
+    # 3. `title_ambient_desktop` (3.0 s = 90 frames) — Main Page at rest (B3 behind-anchor halos!)
     # =========================================================================
     if want("title_ambient_desktop"):
         dev_key = "desktop_mac_linux"
@@ -2326,18 +2502,35 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         cdir = out_dir / "title_ambient_desktop"
         cdir.mkdir(parents=True, exist_ok=True)
         n_f = int(round(3.0 * fps))
-        base_title = render_base_screen(dev_key, "title")
         els = dev_els(dev_key, "title")
         ux0, uy0, uw, uh = dev_usable(dev_key)
         umin = min(uw, uh)
         amb = motion_spec["title_ambient"]["tracks"]
         th_ab = themes["abyss_carnival"]
-        hero_el, logo_el = els["card_hero"], els["title_logo"]
+        hero_el, prev_el, next_el, logo_el = els["card_hero"], els["card_prev"], els["card_next"], els["title_logo"]
+        bg_im = center_crop_resize(Image.open(EXPORT / "title_backdrop.png").convert("RGB"), W, H).convert("RGBA")
+        logo_sz = logo_raw.resize((logo_el["w"], logo_el["h"]), Image.Resampling.LANCZOS)
+        c_hero = make_card("abyss_carnival", hero_el["w"], hero_el["h"])
+        c_prev = shade_card(make_card("neon_monster_jam", prev_el["w"], prev_el["h"]), 0.58)
+        c_next = shade_card(make_card("molten_sugar_kingdom", next_el["w"], next_el["h"]), 0.58)
+        ic_prev = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((els["btn_prev_table"]["w"], els["btn_prev_table"]["h"]), Image.Resampling.LANCZOS)
+        ic_next = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((els["btn_next_table"]["w"], els["btn_next_table"]["h"]), Image.Resampling.LANCZOS)
+        mb_el = els["table_meta_bar"]
+        mb_im = _render_nine_slice_mm(marquee_bar, mb_el["w"], mb_el["h"], [110, 52, 110, 52])
+        mb_g = render_glyph_string(loaded_fonts, "body_ice", tbl_meta_dt["abyss_carnival"], max(10, int(mb_el["h"] * 0.42)), max_w=int(mb_el["w"] * 0.88), tint_rgb=(235, 250, 255))
+        mb_im.alpha_composite(mb_g, ((mb_el["w"] - mb_g.width) // 2, (mb_el["h"] - mb_g.height) // 2))
+        btn_items = [(bid, render_button_from_el(els[bid]), els[bid]) for bid in ("btn_play", "btn_scores", "btn_howto", "btn_settings", "btn_about") if bid in els]
+        pips = [els[f"table_pip_{i}"] for i in range(3) if f"table_pip_{i}" in els]
+        ft_el = els.get("footer_text")
+        ft_g = None
+        if ft_el:
+            ft_s = ft_el["textSlots"][0]
+            ft_g = render_glyph_string(loaded_fonts, ft_s["font"], ft_s["sampleText"], max(9, int(round(ft_s["fontSizePt"]))), max_w=ft_el["w"], tint_rgb=tuple(ft_s["colorRgb"]))
 
         for fi in range(n_f):
             t = fi / float(fps)
-            frame = base_title.copy()
-            # 1. Exact neon_tube_breath anchors (logo_neon_halo + hero_card_tube_halo)
+            frame = bg_im.copy()
+            # 1. Exact neon_tube_breath anchors rendered BEHIND card_hero & title_logo (`zLayer: behind_anchor_element`)
             for anc in amb["neon_tube_breath"]["anchors"]:
                 ael = els[anc["anchorElement"]]
                 ax = ael["r"][0] + anc["normCenterInElement"][0] * ael["w"]
@@ -2346,12 +2539,27 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 wv = 0.5 - 0.5 * math.cos(2.0 * math.pi * ph)
                 al = lerp(anc["alphaRange"][0], anc["alphaRange"][1], wv)
                 col = tuple(anc.get("colorRgb") or th_ab["ambientWashRgb"])
-                sz = max(ael["w"] * anc["widthNormOfElement"], ael["h"] * anc["heightNormOfElement"])
-                _additive_paste(frame, fx["fx_bloom_orb"], ax, ay, scale=sz / 256.0, alpha=al, tint_rgb=col)
-            # 2. Marquee perimeter bulbs around hero card
+                sz_w = ael["w"] * anc["widthNormOfElement"]
+                sz_h = ael["h"] * anc["heightNormOfElement"]
+                _additive_paste(frame, fx["fx_bloom_orb"], ax, ay, scale_x=sz_w / 256.0, scale_y=sz_h / 256.0, alpha=al, tint_rgb=col)
+            # 2. Foreground cards, crest logo, marquee, pips, buttons, footer ON TOP of halos (zero bleaching!)
+            _alpha_paste_xform(frame, c_prev, prev_el["cx"], prev_el["cy"])
+            _alpha_paste_xform(frame, c_next, next_el["cx"], next_el["cy"])
+            _alpha_paste_xform(frame, c_hero, hero_el["cx"], hero_el["cy"])
+            _alpha_paste_xform(frame, logo_sz, logo_el["cx"], logo_el["cy"])
+            _alpha_paste_xform(frame, ic_prev, els["btn_prev_table"]["cx"], els["btn_prev_table"]["cy"])
+            _alpha_paste_xform(frame, ic_next, els["btn_next_table"]["cx"], els["btn_next_table"]["cy"])
+            _alpha_paste_xform(frame, mb_im, mb_el["cx"], mb_el["cy"])
+            for pi, pel in enumerate(pips):
+                _alpha_paste_xform(frame, jewels[4 if pi == 0 else 0].resize((pel["w"], pel["h"]), Image.Resampling.LANCZOS), pel["cx"], pel["cy"])
+            for bid, bim, bel in btn_items:
+                _alpha_paste_xform(frame, bim, bel["cx"], bel["cy"])
+            if ft_g is not None and ft_el is not None:
+                _alpha_paste_xform(frame, ft_g, ft_el["cx"], ft_el["cy"])
+            # 3. Marquee perimeter bulbs around hero card
             draw_card_bulbs(frame, hero_el["cx"], hero_el["cy"], hero_el["w"], hero_el["h"],
                             t, tuple(th_ab["bulbChaseRgbA"]), tuple(th_ab["bulbChaseRgbB"]))
-            # 3. All 8 deterministic ambient_sparkle_motes in usableRect
+            # 4. All 8 deterministic ambient_sparkle_motes in usableRect
             ms = amb["ambient_sparkle_motes"]
             for m in ms["motes"]:
                 ph = (t / ms["cycleSec"] + m["phaseOffsetNorm"]) % 1.0
@@ -2362,7 +2570,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 _additive_paste(frame, fx["fx_spark_burst"], mx, my,
                                 scale=(m["sizeNormOfUsableMinDim"] * umin) / 256.0,
                                 alpha=al, tint_rgb=tuple(th_ab[ref_k]))
-            # 4. Exact crest_glint_twinkle on title_logo at t=1.80 s
+            # 5. Exact crest_glint_twinkle on title_logo at t=1.80 s
             cg = amb["crest_glint_twinkle"]
             for gi, tg0 in enumerate(cg["triggerTimesSec"]):
                 if tg0 <= t <= tg0 + cg["durSec"]:
@@ -2376,7 +2584,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                                     tint_rgb=tuple(cg["tintRgb"]))
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip("title_ambient_desktop", dev_key, 3.0, n_f,
-                    "Live v5.20 Main Page at rest: dual neon_tube_breath halos, clockwise marquee perimeter bulbs, 8 deterministic ambient_sparkle_motes, and title_logo crest_glint_twinkle at t=1.80s.",
+                    "Live v5.21 Main Page at rest: dual neon_tube_breath halos strictly behind card_hero & title_logo (zero backglass bleaching), clockwise marquee perimeter bulbs, 8 ambient_sparkle_motes, and crest_glint_twinkle at t=1.80s.",
                     [{"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.50}])
     elif "title_ambient_desktop" in existing_clips:
         manifest["clips"].append(existing_clips["title_ambient_desktop"])
@@ -2624,7 +2832,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         cab_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         x0p, y0p = int(round(els_p["console_cabinet"]["r"][0])), int(round(els_p["console_cabinet"]["r"][1]))
         cab_crop = pause_full.crop((x0p, y0p, x0p + cw_p, y0p + ch_p))
-        cab_mask = Image.open(EXPORT / "panel_console_wide.png").convert("RGBA").resize((cw_p, ch_p), Image.Resampling.LANCZOS).split()[3]
+        cab_mask = _render_nine_slice_mm(Image.open(EXPORT / "panel_console_wide.png").convert("RGBA"), cw_p, ch_p, [385, 450, 385, 340]).split()[3]
         cab_crop.putalpha(cab_mask)
 
         for fi in range(n_f):
@@ -2670,7 +2878,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         df_el = els_d["dialog_frame"]
         dx0, dy0 = int(round(df_el["r"][0])), int(round(df_el["r"][1]))
         dlg_crop = dlg_full.crop((dx0, dy0, dx0 + df_el["w"], dy0 + df_el["h"]))
-        dlg_mask = Image.open(EXPORT / "dialog_frame.png").convert("RGBA").resize((df_el["w"], df_el["h"]), Image.Resampling.LANCZOS).split()[3]
+        dlg_mask = _render_nine_slice_mm(Image.open(EXPORT / "dialog_frame.png").convert("RGBA"), df_el["w"], df_el["h"], [290, 440, 290, 320]).split()[3]
         dlg_crop.putalpha(dlg_mask)
         ef = motion_spec["screen_transitions"]["dialog_open"]["edgeFlare"]
 
@@ -2714,50 +2922,86 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         manifest["clips"].append(existing_clips["dialog_open_close_desktop"])
 
     # =========================================================================
-    # 10. `settings_controls_iphone` (3.0 s = 90 frames) — B2 Sliding Toggle +
-    #     B1 Volume Flare/Trail + Armed RESET 1.5 Hz Pulse + Disabled Tap Shake!
+    # 10. `settings_controls_iphone` (3.0 s = 90 frames) — B6 Tight Pill Halo +
+    #     C2 Live SOUND/VOL Labels, Exact "TAP AGAIN TO RESET", & Disabled TEST HAPTICS Shake!
     # =========================================================================
     if want("settings_controls_iphone"):
         dev_key = "iphone_16_pro"
         prof = DEV_PROFILES[dev_key]
-        W, H, sc_eff = prof["W"], prof["H"], prof["sc_eff"]
+        W, H, sc_eff, ds = prof["W"], prof["H"], prof["sc_eff"], prof["ds"]
+        sc_dev = float(ui_doc["layouts"][dev_key]["scaleFactor"])
         cdir = out_dir / "settings_controls_iphone"
         cdir.mkdir(parents=True, exist_ok=True)
         n_f = int(round(3.0 * fps))
         base_set = render_base_screen(dev_key, "settings")
         els = dev_els(dev_key, "settings")
+        cab_el = els["console_cabinet"]
         tog_el = els["toggle_sound"]
+        lbl_snd_el = els["lbl_toggle_sound"]
+        lbl_vol_el = els["lbl_volume"]
         vu_el = els["volume_vu_bar"]
         rst_el = els["btn_reset_scores"]
-        min_el = els["btn_vol_minus"]
-        # Clean backing patches from cabinet glass so animated toggle/VU/buttons redraw cleanly
-        cab_glass_fill = (12, 18, 42, 255)
-        rst_armed_im = render_button_from_el(rst_el, asset_override="export/btn_danger_confirm.png", text_override="TAP TO CONFIRM")
-        min_dis_im = Image.open(EXPORT / "btn_icon_minus_disabled.png").convert("RGBA").resize((min_el["w"], min_el["h"]), Image.Resampling.LANCZOS)
+        th_el = els["btn_test_haptics"]
+
+        # True clean cabinet glass backdrop (exact 9-sliced panel over dimmed backdrop — ZERO flat patch boxes!)
+        cab_bg_clean = center_crop_resize(Image.open(EXPORT / "title_backdrop_portrait.png").convert("RGB"), W, H).convert("RGBA")
+        cab_bg_clean.alpha_composite(Image.new("RGBA", (W, H), (6, 9, 26, int(round(0.28 * 255)))), (0, 0))
+        cab_panel_clean = _render_nine_slice_mm(Image.open(EXPORT / "panel_console_tall.png").convert("RGBA"), cab_el["w"], cab_el["h"], [226, 440, 226, 240])
+        cab_bg_clean.alpha_composite(cab_panel_clean, (int(round(cab_el["r"][0])), int(round(cab_el["r"][1]))))
+
+        def _restore_clean(dst: Image.Image, el: dict, pad_x: int = 4, pad_y: int = 4):
+            rx0 = max(0, int(round(el["r"][0])) - pad_x)
+            ry0 = max(0, int(round(el["r"][1])) - pad_y)
+            rx1 = min(W, int(round(el["r"][0] + el["w"])) + pad_x)
+            ry1 = min(H, int(round(el["r"][1] + el["h"])) + pad_y)
+            dst.paste(cab_bg_clean.crop((rx0, ry0, rx1, ry1)), (rx0, ry0))
+
+        def _draw_label_el(dst: Image.Image, el: dict, txt: str):
+            _restore_clean(dst, el, pad_x=2, pad_y=2)
+            s0 = el["textSlots"][0]
+            sx, sy, sw_s, sh_s = s0["rectPx"]
+            slot_w = max(8, int(round(sw_s * ds)))
+            slot_h = max(8, int(round(sh_s * ds)))
+            fs_px = max(10, int(round(float(s0.get("fontSizePt", 14.0)) * sc_dev * ds)))
+            col = tuple(s0["colorRgb"])
+            g = render_glyph_string(loaded_fonts, s0["font"], txt, fs_px, max_w=int(round(slot_w * 0.96)), tint_rgb=col)
+            if g.height > slot_h and slot_h > 4:
+                g = g.resize((max(4, int(round(g.width * slot_h / float(g.height)))), slot_h), Image.Resampling.LANCZOS)
+            gx = int(round(sx * ds)) if s0.get("align") == "left" else int(round(sx * ds + (slot_w - g.width) * 0.5))
+            gy = int(round(sy * ds + (slot_h - g.height) * 0.5))
+            dst.alpha_composite(g, (gx, gy))
+
+        rst_armed_im = render_button_from_el(rst_el, asset_override="export/btn_danger_confirm.png", text_override="TAP AGAIN TO RESET")
+        th_dis_im = render_button_from_el(th_el, asset_override="export/btn_secondary_disabled.png", text_override="TEST HAPTICS", text_color_override=(150, 165, 185))
         tog_spec = motion_spec["control_feedback"]["toggle_switch"]
         vol_spec = motion_spec["control_feedback"]["volume_slider"]
         arm_spec = motion_spec["control_feedback"]["danger_armed_pulse"]
         dis_spec = motion_spec["control_feedback"]["disabled_tap"]
         ix_n, iy_n, iw_n, ih_n = ui_doc["menuAssets"]["volumeMeter"]["innerNorm"]
+        arm_clip = (
+            int(round(rst_el["r"][0] - arm_spec["clipExpandPt"][0] * sc_eff)),
+            int(round(rst_el["r"][1] - arm_spec["clipExpandPt"][1] * sc_eff)),
+            int(round(rst_el["r"][0] + rst_el["w"] + arm_spec["clipExpandPt"][0] * sc_eff)),
+            int(round(rst_el["r"][1] + rst_el["h"] + arm_spec["clipExpandPt"][1] * sc_eff)),
+        )
 
         for fi in range(n_f):
             t = fi / float(fps)
             frame = base_set.copy()
-            # 1) Sliding toggle (`0.00..0.95 s`): starts OFF -> slides ON at 0.14..0.28 + spark -> slides OFF at 0.62..0.76 + spark
+            # 1) Sliding toggle (`0.00..0.95 s`): starts OFF -> slides ON at 0.14..0.28 + spark -> slides OFF at 0.62..0.76 + spark -> ON at 0.95
             if t < 0.14:
                 u_tog = 0.0
             elif t < 0.28:
-                u_tog = clamp01(ease_out_back(seg(t, 0.14, 0.28), overshoot=1.05))
+                u_tog = clamp01(ease_out_back(seg(t, 0.14, 0.28), overshoot=tog_spec["easingOvershoot"]))
             elif t < 0.62:
                 u_tog = 1.0
             elif t < 0.76:
-                u_tog = clamp01(1.0 - ease_out_back(seg(t, 0.62, 0.76), overshoot=1.05))
+                u_tog = clamp01(1.0 - ease_out_back(seg(t, 0.62, 0.76), overshoot=tog_spec["easingOvershoot"]))
             else:
                 u_tog = 0.0 if t < 0.95 else 1.0
-            frame.paste(cab_glass_fill, (int(tog_el["r"][0]) - 2, int(tog_el["r"][1]) - 2,
-                                         int(tog_el["r"][0] + tog_el["w"]) + 2, int(tog_el["r"][1] + tog_el["h"]) + 2))
+            _draw_label_el(frame, lbl_snd_el, "SOUND: ON" if u_tog >= 0.5 else "SOUND: OFF")
+            _restore_clean(frame, tog_el, pad_x=2, pad_y=2)
             _alpha_paste_xform(frame, compose_sliding_toggle(u_tog, tog_el["w"], tog_el["h"]), tog_el["cx"], tog_el["cy"])
-            # Landing spark burst on toggle completion
             for t_sp, is_on in [(0.26, True), (0.74, False)]:
                 if t_sp <= t <= t_sp + tog_spec["sparkFx"]["durSec"]:
                     us = seg(t, t_sp, t_sp + tog_spec["sparkFx"]["durSec"])
@@ -2769,7 +3013,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                                     alpha=(1.0 - us) * 0.90,
                                     tint_rgb=tuple(tog_spec["sparkFx"]["tintRgbOn" if is_on else "tintRgbOff"]))
 
-            # 2) Volume slider step flare & trail glow (`1.00..1.72 s`: 7 -> 8 at 1.05s, 8 -> 9 at 1.38s)
+            # 2) Volume slider step flare & trail glow (`1.00..1.72 s`: VOL 7 -> VOL 8 at 1.05s, VOL 8 -> VOL 9 at 1.38s)
             vol_lvl, pop_i, pop_s = 7, -1, 1.0
             if t >= 1.38:
                 vol_lvl = 9
@@ -2781,6 +3025,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 if t <= 1.23:
                     uv = seg(t, 1.05, 1.23)
                     pop_i, pop_s = 7, 1.0 + 0.22 * math.sin(uv * math.pi)
+            _draw_label_el(frame, lbl_vol_el, f"VOL {vol_lvl}")
+            _restore_clean(frame, vu_el, pad_x=2, pad_y=2)
             _alpha_paste_xform(frame, render_vu_bar(vol_lvl, vu_el["w"], vu_el["h"], pop_i, pop_s), vu_el["cx"], vu_el["cy"])
             for t_st, prev_i, new_i in [(1.05, 6, 7), (1.38, 7, 8)]:
                 if t_st <= t <= t_st + 0.18:
@@ -2797,19 +3043,21 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                                     scale=(lh * 1.85 / 256.0) * (0.35 + 0.65 * math.sin(uv * math.pi)),
                                     alpha=(1.0 - uv) * 0.90, tint_rgb=col_v)
 
-            # 3) Armed RESET button with 1.50 Hz amber danger_armed_pulse (`1.75..2.48 s`)
+            # 3) Armed RESET button ("TAP AGAIN TO RESET") with tight clipped non-uniform 1.50 Hz amber pill halo (`1.75..2.48 s`)
             if 1.75 <= t <= 2.48:
+                _restore_clean(frame, rst_el, pad_x=2, pad_y=2)
                 ph = 0.5 - 0.5 * math.cos(2.0 * math.pi * arm_spec["pulseHz"] * (t - 1.75))
                 ga = lerp(arm_spec["glowAlphaRange"][0], arm_spec["glowAlphaRange"][1], ph)
                 _additive_paste(frame, fx["fx_bloom_orb"], rst_el["cx"], rst_el["cy"],
-                                scale=(rst_el["w"] * arm_spec["glowWidthNormOfElement"]) / 256.0,
-                                alpha=ga * 0.65, tint_rgb=tuple(arm_spec["glowColorRgb"]))
+                                scale_x=(rst_el["w"] * arm_spec["glowWidthNormOfElement"]) / 256.0,
+                                scale_y=(rst_el["h"] * arm_spec["glowHeightNormOfElement"]) / 256.0,
+                                alpha=ga, tint_rgb=tuple(arm_spec["glowColorRgb"]),
+                                clip_box=arm_clip)
                 _alpha_paste_xform(frame, rst_armed_im, rst_el["cx"], rst_el["cy"])
 
-            # 4) Disabled tap horizontal shake on `btn_vol_minus` (`2.55..2.85 s`)
-            if t >= 2.50:
-                frame.paste(cab_glass_fill, (int(min_el["r"][0]) - 8, int(min_el["r"][1]) - 2,
-                                             int(min_el["r"][0] + min_el["w"]) + 8, int(min_el["r"][1] + min_el["h"]) + 2))
+            # 4) Disabled tap horizontal shake on `btn_test_haptics` (actually disabled while HAPTICS: OFF!) (`2.58..2.72 s`)
+            if 2.55 <= t <= 2.78:
+                _restore_clean(frame, th_el, pad_x=10, pad_y=2)
                 sh_dx = 0.0
                 if 2.58 <= t <= 2.72:
                     u_sh = seg(t, 2.58, 2.72)
@@ -2817,11 +3065,11 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                     seg_f = u_sh * (len(pts) - 1)
                     i_s = min(len(pts) - 2, int(seg_f))
                     sh_dx = lerp(pts[i_s], pts[i_s + 1], seg_f - i_s) * sc_eff
-                _alpha_paste_xform(frame, min_dis_im, min_el["cx"] + sh_dx, min_el["cy"])
+                _alpha_paste_xform(frame, th_dis_im, th_el["cx"] + sh_dx, th_el["cy"])
 
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip("settings_controls_iphone", dev_key, 3.0, n_f,
-                    "iPhone 16 Pro SETTINGS demonstrating all 4 control feedbacks: sliding octagonal toggle with progressive cyan tube reveal + landing sparks, volume step flare + trailGlow, armed RESET 1.5Hz amber pulse, and disabled button horizontal shake.",
+                    "iPhone 16 Pro SETTINGS demonstrating all 4 control feedbacks: sliding toggle updating SOUND: OFF/ON live, volume step updating VOL 7/8/9 live with lamp flare + trailGlow, tight non-uniform amber pill pulse on armed TAP AGAIN TO RESET, and disabled horizontal shake on TEST HAPTICS.",
                     [{"file": "sfx_toggle_on.wav", "t": 0.14, "gain": 0.88},
                      {"file": "sfx_toggle_off.wav", "t": 0.62, "gain": 0.88},
                      {"file": "sfx_volume_step.wav", "t": 1.05, "gain": 0.82},
@@ -2832,12 +3080,13 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         manifest["clips"].append(existing_clips["settings_controls_iphone"])
 
     # =========================================================================
-    # 11. `about_and_page_turn_iphone` (2.2 s = 66 frames) — ABOUT Tabs + Page Turn!
+    # 11. `about_and_page_turn_iphone` (2.2 s = 66 frames) — ABOUT Tabs + Page Turn (C3!)
     # =========================================================================
     if want("about_and_page_turn_iphone"):
         dev_key = "iphone_16_pro"
         prof = DEV_PROFILES[dev_key]
-        W, H, sc_eff = prof["W"], prof["H"], prof["sc_eff"]
+        W, H, sc_eff, ds = prof["W"], prof["H"], prof["sc_eff"], prof["ds"]
+        sc_dev = float(ui_doc["layouts"][dev_key]["scaleFactor"])
         cdir = out_dir / "about_and_page_turn_iphone"
         cdir.mkdir(parents=True, exist_ok=True)
         n_f = int(round(2.2 * fps))
@@ -2845,18 +3094,63 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         sc_info = render_base_screen(dev_key, "about_info")
         sc_lic1 = render_base_screen(dev_key, "about_licences")
         els_lic = dev_els(dev_key, "about_licences")
-        # Build clean Page 2 visual for LICENCES page_turn demonstration
+        cab_el_l = els_lic["console_cabinet"]
+
+        # True clean cabinet glass backdrop (exact 9-slice panel over dimmed backdrop — zero lighter box!)
+        cab_bg_lic = center_crop_resize(Image.open(EXPORT / "title_backdrop_portrait.png").convert("RGB"), W, H).convert("RGBA")
+        cab_bg_lic.alpha_composite(Image.new("RGBA", (W, H), (6, 9, 26, int(round(0.28 * 255)))), (0, 0))
+        cab_bg_lic.alpha_composite(
+            _render_nine_slice_mm(Image.open(EXPORT / "panel_console_tall.png").convert("RGBA"), cab_el_l["w"], cab_el_l["h"], [226, 440, 226, 240]),
+            (int(round(cab_el_l["r"][0])), int(round(cab_el_l["r"][1]))),
+        )
+
+        # Build authentic Page 2 visual matching "PAGE 1 OF 5" + enabled `<` button + verbatim Notices.hpp Page 2!
         sc_lic2 = sc_lic1.copy()
         lb_el = els_lic["licence_body"]
         pn_el = els_lic["licence_page_num"]
-        sc_lic2.paste((12, 18, 42, 255), (int(lb_el["r"][0]), int(lb_el["r"][1]), int(lb_el["r"][0] + lb_el["w"]), int(lb_el["r"][1] + lb_el["h"])))
-        sc_lic2.paste((12, 18, 42, 255), (int(pn_el["r"][0]), int(pn_el["r"][1]), int(pn_el["r"][0] + pn_el["w"]), int(pn_el["r"][1] + pn_el["h"])))
-        pg2_g = render_glyph_string(loaded_fonts, "body_ice", "PAGE 2 / 3", max(12, int(pn_el["h"] * 0.65)), max_w=pn_el["w"], tint_rgb=(255, 232, 130))
+        prev_btn_el = els_lic["btn_licence_prev"]
+        for r_el in (lb_el, pn_el, prev_btn_el):
+            rx0, ry0 = int(round(r_el["r"][0])), int(round(r_el["r"][1]))
+            rx1, ry1 = int(round(r_el["r"][0] + r_el["w"])), int(round(r_el["r"][1] + r_el["h"]))
+            sc_lic2.paste(cab_bg_lic.crop((rx0, ry0, rx1, ry1)), (rx0, ry0))
+        prev_en_im = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((prev_btn_el["w"], prev_btn_el["h"]), Image.Resampling.LANCZOS)
+        _alpha_paste_xform(sc_lic2, prev_en_im, prev_btn_el["cx"], prev_btn_el["cy"])
+        pn_s = pn_el["textSlots"][0]
+        pg2_g = render_glyph_string(loaded_fonts, pn_s["font"], "PAGE 2 OF 5",
+                                    max(12, int(round(float(pn_s.get("fontSizePt", 12.0)) * sc_dev * ds))),
+                                    max_w=pn_el["w"], tint_rgb=tuple(pn_s["colorRgb"]))
         _alpha_paste_xform(sc_lic2, pg2_g, pn_el["cx"], pn_el["cy"])
-        for li, ln in enumerate(["ZLIB / LIBPNG LICENSE", "", "COPYRIGHT (C) JEAN-LOUP GAILLY", "AND MARK ADLER.", "", "THIS SOFTWARE IS PROVIDED AS-IS", "WITHOUT EXPRESS OR IMPLIED", "WARRANTY."]):
+        lb_s = lb_el["textSlots"][0]
+        lb_fs = max(12, int(round(float(lb_s.get("fontSizePt", 11.0)) * sc_dev * ds)))
+        lb_col = tuple(lb_s["colorRgb"])
+        # Real verbatim Page 2 continuation from `src/platform/Notices.hpp` (Box2D MIT + SDL Zlib)!
+        p2_lines = [
+            "THE ABOVE COPYRIGHT NOTICE AND",
+            "THIS PERMISSION NOTICE SHALL BE",
+            "INCLUDED IN ALL COPIES OR",
+            "SUBSTANTIAL PORTIONS OF THE",
+            "SOFTWARE.",
+            "",
+            "SDL (SIMPLE DIRECTMEDIA LAYER):",
+            "ZLIB LICENSE",
+            "COPYRIGHT (C) 1997-2026",
+            "SAM LANTINGA",
+            "",
+            "THIS SOFTWARE IS PROVIDED 'AS-IS',",
+            "WITHOUT ANY EXPRESS OR IMPLIED",
+            "WARRANTY. IN NO EVENT WILL THE",
+            "AUTHORS BE HELD LIABLE FOR ANY",
+            "DAMAGES ARISING FROM THE USE OF",
+            "THIS SOFTWARE.",
+        ]
+        line_step = max(18, int(round(lb_fs * 1.48)))
+        for li, ln in enumerate(p2_lines):
+            ly_cur = int(round(lb_el["r"][1])) + 6 + li * line_step
+            if ly_cur + lb_fs > int(round(lb_el["r"][1] + lb_el["h"])):
+                break
             if ln:
-                gl = render_glyph_string(loaded_fonts, "body_ice", ln, 16, max_w=lb_el["w"] - 12, tint_rgb=(236, 248, 255))
-                sc_lic2.alpha_composite(gl, (int(lb_el["r"][0]) + 6, int(lb_el["r"][1]) + 8 + li * 24))
+                gl = render_glyph_string(loaded_fonts, lb_s["font"], ln, lb_fs, max_w=lb_el["w"] - 12, tint_rgb=lb_col)
+                sc_lic2.alpha_composite(gl, (int(round(lb_el["r"][0])) + 6, ly_cur))
 
         # Define interior body crop below tabs so tabs stay stationary while content slides cleanly!
         tab_bot = int(els_lic["tab_about_scores"]["r"][1] + els_lic["tab_about_scores"]["h"] + 6)
@@ -2868,11 +3162,9 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
 
         def blend_body(base_dst: Image.Image, prev_im: Image.Image, next_im: Image.Image, u: float, slide_pt: float):
             out = base_dst.copy()
-            # Clear body area with cabinet dark glass
-            out.paste((12, 18, 42, 255), body_box)
+            out.paste(cab_bg_lic.crop(body_box), (body_box[0], body_box[1]))
             dx = slide_pt * sc_eff
             bw, bh = body_box[2] - body_box[0], body_box[3] - body_box[1]
-            cx_b, cy_b = body_box[0] + bw / 2.0, body_box[1] + bh / 2.0
             clip_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
             _alpha_paste_xform(clip_layer, prev_im.crop(body_box), bw / 2.0 + lerp(0.0, -dx, u), bh / 2.0, alpha=1.0 - u)
             _alpha_paste_xform(clip_layer, next_im.crop(body_box), bw / 2.0 + lerp(dx, 0.0, u), bh / 2.0, alpha=u)
@@ -2894,13 +3186,11 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             elif t < 1.60:
                 frame = sc_lic1.copy()
             elif t < 1.76:
-                # Explicit page_turn (24 pt slide, NO tab highlight glow!)
                 u = ease_out_cubic(seg(t, 1.60, 1.76))
                 frame = blend_body(sc_lic2, sc_lic1, sc_lic2, u, 24.0)
             else:
                 frame = sc_lic2.copy()
 
-            # Tab highlight glow strictly on tab switches (t=0.40 -> tab_about_about; t=1.00 -> tab_about_licences)
             for t_sw, tab_id in [(0.40, "tab_about_about"), (1.00, "tab_about_licences")]:
                 if t_sw <= t <= t_sw + thg["durSec"]:
                     ug = seg(t, t_sw, t_sw + thg["durSec"])
@@ -2912,7 +3202,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                                     tint_rgb=tuple(thg["tintRgb"]))
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip("about_and_page_turn_iphone", dev_key, 2.2, n_f,
-                    "iPhone 16 Pro ABOUT showing tab_switch (SCORES -> ABOUT -> LICENCES with 18pt slide + tabHighlightGlow on active tab) followed by page_turn (LICENCES Page 1 -> Page 2 with 24pt slide and zero tab glow).",
+                    "iPhone 16 Pro ABOUT showing tab_switch (SCORES -> ABOUT -> LICENCES with 18pt slide + tabHighlightGlow) followed by page_turn (PAGE 1 OF 5 -> PAGE 2 OF 5 with enabled prev arrow and real verbatim Notices.hpp SDL Zlib notice).",
                     [{"file": "sfx_page_turn.wav", "t": 0.40, "gain": 0.85},
                      {"file": "sfx_page_turn.wav", "t": 1.00, "gain": 0.85},
                      {"file": "sfx_page_turn.wav", "t": 1.60, "gain": 0.82}])
@@ -2920,29 +3210,40 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         manifest["clips"].append(existing_clips["about_and_page_turn_iphone"])
 
     # =========================================================================
-    # 12. `desktop_keyboard_focus` (2.6 s = 78 frames) — Gliding Focus Corners +
-    #     Orbiting Spinning 20pt Pinball + Periodic 2.4s Chrome Glint!
+    # 12. `desktop_keyboard_focus` (2.6 s = 78 frames) — B7 High-Contrast Glow Plate +
+    #     Focused Button State Swap + Boosted Golden Brackets + Top-Docked Horizontal Pinball!
     # =========================================================================
     if want("desktop_keyboard_focus"):
         dev_key, W, H = "desktop_mac_linux", 1280, 960
         cdir = out_dir / "desktop_keyboard_focus"
         cdir.mkdir(parents=True, exist_ok=True)
         n_f = int(round(2.6 * fps))
-        # Render title cleanly with ALL buttons in normal state so focus brackets glide dynamically!
         els = dev_els(dev_key, "title")
         base_title = render_base_screen(dev_key, "title")
-        # Redraw btn_play in normal state so static corners don't double-draw
-        pl_el = els["btn_play"]
         bg_clean = center_crop_resize(Image.open(EXPORT / "title_backdrop.png").convert("RGB"), W, H).convert("RGBA")
-        px0, py0, pw0, ph0 = int(pl_el["r"][0]) - 12, int(pl_el["r"][1]) - 12, pl_el["w"] + 24, pl_el["h"] + 24
-        base_title.paste(bg_clean.crop((px0, py0, px0 + pw0, py0 + ph0)), (px0, py0))
-        _alpha_paste_xform(base_title, render_button_from_el(pl_el, asset_override="export/btn_play_normal.png"), pl_el["cx"], pl_el["cy"])
 
-        focus_seq = [els["btn_play"], els["btn_scores"], els["btn_howto"], els["btn_settings"]]
+        focus_ids = ["btn_play", "btn_scores", "btn_howto", "btn_settings"]
+        focus_seq = [els[bid] for bid in focus_ids]
+        # Clear all 4 buttons back to clean backdrop so each frame composites exact normal/focused states with zero double-brackets!
+        for bel in focus_seq:
+            bx0, by0 = max(0, int(bel["r"][0]) - 14), max(0, int(bel["r"][1]) - 14)
+            bx1, by1 = min(W, int(bel["r"][0] + bel["w"]) + 14), min(H, int(bel["r"][1] + bel["h"]) + 14)
+            base_title.paste(bg_clean.crop((bx0, by0, bx1, by1)), (bx0, by0))
+        btn_imgs_norm = {bid: render_button_from_el(els[bid], asset_override=els[bid]["states"]["normal"]) for bid in focus_ids}
+        btn_imgs_foc = {bid: render_button_from_el(els[bid], asset_override=els[bid]["states"].get("focused", els[bid]["states"]["normal"])) for bid in focus_ids}
+
         move_times = [0.55, 1.15, 1.75]
         fh_spec = motion_spec["control_feedback"]["focus_hover"]
         mk_spec = fh_spec["desktopFocusMarker"]
+        hr_spec = mk_spec["horizontalRowPlacement"]
         pg_spec = mk_spec["periodicGlint"]
+
+        def _marker_target_xy(bel: dict) -> tuple[float, float]:
+            # Horizontal dock row buttons (btn_scores / btn_howto / btn_settings / btn_about) dock pinball centered 12 pt ABOVE top edge!
+            if bel["id"] != "btn_play":
+                return (bel["r"][0] + bel["w"] * hr_spec["anchorNormInElement"][0],
+                        bel["r"][1] + hr_spec["offsetYPt"])
+            return (bel["r"][0] + mk_spec["offsetLeftPt"], bel["r"][1] + bel["h"] * 0.5)
 
         for fi in range(n_f):
             t = fi / float(fps)
@@ -2953,19 +3254,26 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                     prev_i, cur_i = mi, mi + 1
                     u_g = ease_out_cubic(seg(t, mt, mt + fh_spec["glideDurationSec"]))
             e0, e1 = focus_seq[prev_i], focus_seq[cur_i]
+            # Draw all 4 buttons, swapping the active control to its bright `focused` state asset!
+            for idx_b, bid in enumerate(focus_ids):
+                bel = els[bid]
+                bim = btn_imgs_foc[bid] if idx_b == cur_i else btn_imgs_norm[bid]
+                _alpha_paste_xform(frame, bim, bel["cx"], bel["cy"])
+
             rx = lerp(e0["r"][0], e1["r"][0], u_g)
             ry = lerp(e0["r"][1], e1["r"][1], u_g)
             rw = lerp(e0["w"], e1["w"], u_g)
             rh = lerp(e0["h"], e1["h"], u_g)
             br_a = lerp(fh_spec["breathAlphaRange"][0], fh_spec["breathAlphaRange"][1],
                         0.5 + 0.5 * math.sin(2.0 * math.pi * fh_spec["breathHz"] * t))
-            draw_focus_brackets(frame, rx, ry, rw, rh, 1.0, alpha=br_a)
-            # Orbiting spinning 20pt pinball focus marker
-            mx = rx + mk_spec["offsetLeftPt"]
-            my = ry + rh / 2.0 + mk_spec["orbitalBobAmpPt"] * math.sin(2.0 * math.pi * mk_spec["orbitalBobHz"] * t)
+            draw_focus_brackets(frame, rx, ry, rw, rh, 1.0, alpha=br_a, draw_plate=True)
+            # Orbiting spinning 20pt chrome pinball synchronized 1:1 with the 0.14s bracket glide (docked above horizontal row!)
+            p0x, p0y = _marker_target_xy(e0)
+            p1x, p1y = _marker_target_xy(e1)
+            mx = lerp(p0x, p1x, u_g)
+            my = lerp(p0y, p1y, u_g) + mk_spec["orbitalBobAmpPt"] * math.sin(2.0 * math.pi * mk_spec["orbitalBobHz"] * t)
             _alpha_paste_xform(frame, pb_frames[int(t * 10) % 4], mx, my,
                                scale=mk_spec["sizePt"][0] / 192.0, angle_deg=t * mk_spec["continuousSpinDegPerSec"])
-            # Periodic glint at t = 0.15 s & t = 2.40 s (demonstrating exact 2.4 s interval + 28pt glint!)
             for gt0 in (0.12, 2.20):
                 if gt0 <= t <= gt0 + pg_spec["durSec"]:
                     ug = seg(t, gt0, gt0 + pg_spec["durSec"])
@@ -2978,7 +3286,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                                     tint_rgb=tuple(pg_spec["tintRgb"]))
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip("desktop_keyboard_focus", dev_key, 2.6, n_f,
-                    "Desktop Main Page keyboard navigation gliding focus brackets (0.14s easeOutCubic) + orbiting 20pt spinning pinball desktopFocusMarker + periodic 28pt chrome glint.",
+                    "Desktop Main Page keyboard focus: focused button state swap + high-contrast gold-cyan focusGlowPlate + boosted golden brackets + synced 0.14s chrome pinball docking cleanly above the horizontal utility dock row with zero text overlap.",
                     [{"file": "sfx_focus_move.wav", "t": 0.55, "gain": 0.78},
                      {"file": "sfx_focus_move.wav", "t": 1.15, "gain": 0.78},
                      {"file": "sfx_focus_move.wav", "t": 1.75, "gain": 0.78}])
@@ -3005,7 +3313,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         els = dev_els(dev_key, "initials")
         cab_el = els["console_cabinet"]
         cab_asset = "panel_console_wide.png" if dev_key == "desktop_mac_linux" else "panel_console_tall.png"
-        cab_im = Image.open(EXPORT / cab_asset).convert("RGBA").resize((cab_el["w"], cab_el["h"]), Image.Resampling.LANCZOS)
+        cab_ins = [385, 450, 385, 340] if dev_key == "desktop_mac_linux" else [226, 440, 226, 240]
+        cab_im = _render_nine_slice_mm(Image.open(EXPORT / cab_asset).convert("RGBA"), cab_el["w"], cab_el["h"], cab_ins)
         hdr_el = els["initials_header"]
         h_s0, h_s1 = hdr_el["textSlots"][0], hdr_el["textSlots"][1]
         ds = prof["ds"]
@@ -3047,7 +3356,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 _alpha_paste_xform(frame, sc_im, hdr_el["cx"], sc_cy, scale=sc_pop)
 
             if sb_el and tr_el and t >= 0.12:
-                ub = ease_out_back(seg(t, 0.12, 0.56))
+                ub = ease_out_back(seg(t, 0.12, 0.56), overshoot=nhs_spec["starburst"]["easingOvershoot"])
                 _additive_paste(frame, burst_raw, sb_el["cx"], sb_el["cy"],
                                 scale=(sb_el["w"] / float(burst_raw.width)) * lerp(0.20, 1.00, ub),
                                 alpha=0.92 * ease_out_cubic(seg(t, 0.12, 0.36)),
@@ -3075,7 +3384,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             for si, ch in enumerate(["A", "C", "E"]):
                 ts0 = 0.42 + si * 0.06
                 if t >= ts0:
-                    us = ease_out_back(seg(t, ts0, ts0 + 0.26))
+                    us = ease_out_back(seg(t, ts0, ts0 + 0.26), overshoot=nhs_spec["initialsDrumsStagger"]["easingOvershoot"])
                     usa = ease_out_cubic(seg(t, ts0, ts0 + 0.18))
                     s_el = els[f"initials_slot_{si}"]
                     u_el, d_el = els[f"btn_letter_up_{si}"], els[f"btn_letter_down_{si}"]
@@ -3092,12 +3401,12 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                     _alpha_paste_xform(frame, lg, s_el["cx"], s_el["cy"] + dy_s, alpha=usa)
                     _alpha_paste_xform(frame, ic_dn, d_el["cx"], d_el["cy"] + dy_s, alpha=usa)
             if t >= 0.62:
-                uok = ease_out_back(seg(t, 0.62, 0.88))
+                uok = ease_out_back(seg(t, 0.62, 0.88), overshoot=nhs_spec["initialsDrumsStagger"]["easingOvershoot"])
                 uoka = ease_out_cubic(seg(t, 0.62, 0.84))
                 _alpha_paste_xform(frame, hint_im, hint_el["cx"], hint_el["cy"], alpha=uoka)
                 _alpha_paste_xform(frame, ok_im, ok_el["cx"], ok_el["cy"] + lerp(18.0 * sc_eff, 0.0, uok), alpha=uoka)
 
-            # Exact 5 element-relative confettiWaves from `ui.json`!
+            # Exact 5 upper-zone confettiWaves strictly clipped above y <= 0.44 of console_cabinet (zero overlap with initials!)
             c_min = min(cab_el["w"], cab_el["h"])
             for cw in nhs_spec["confettiWaves"]:
                 if cw["t"] <= t <= cw["t"] + cw["durSec"]:
@@ -3107,8 +3416,10 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                     wy = cab_el["r"][1] + (cw["startNormInElement"][1] + cw["driftNormInElement"][1] * uw + 0.5 * cw["gravityNormPerSec2"] * dt_w * dt_w) * cab_el["h"]
                     w_sz = c_min * cw["sizeNormOfElementMinDim"] * lerp(cw["scale"][0], cw["scale"][1], ease_out_cubic(uw))
                     wa = math.sin(uw * math.pi) * (1.0 - 0.35 * uw)
+                    max_y_clip = int(round(cab_el["r"][1] + cw.get("clipMaxYNormInElement", 0.44) * cab_el["h"]))
                     _additive_paste(frame, fx[cw["sprite"]], wx, wy, scale=w_sz / 256.0, alpha=wa,
-                                    angle_deg=lerp(cw["angleDeg"][0], cw["angleDeg"][1], uw), tint_rgb=tuple(cw["tintRgb"]))
+                                    angle_deg=lerp(cw["angleDeg"][0], cw["angleDeg"][1], uw), tint_rgb=tuple(cw["tintRgb"]),
+                                    clip_box=(0, 0, W, max_y_clip), soft_bottom_clip_px=22)
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip(cname, dev_key, 3.0, n_f,
                     f"Abyss Carnival NEW HIGH SCORE ({prof['tag']}) driven 100% by ui.json: 14 deg/s starburst, gold starburstRing, rolling score, exact 5 element-relative confettiWaves, activeSlotGlow, and finalGlint.",
@@ -3137,7 +3448,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         els = dev_els(dev_key, "game_over_pack")
         cab_el = els["console_cabinet"]
         cab_asset = "panel_console_wide.png" if dev_key == "desktop_mac_linux" else "panel_console_tall.png"
-        cab_im = Image.open(EXPORT / cab_asset).convert("RGBA").resize((cab_el["w"], cab_el["h"]), Image.Resampling.LANCZOS)
+        cab_ins = [385, 450, 385, 340] if dev_key == "desktop_mac_linux" else [226, 440, 226, 240]
+        cab_im = _render_nine_slice_mm(Image.open(EXPORT / cab_asset).convert("RGBA"), cab_el["w"], cab_el["h"], cab_ins)
         hdr_el = els["gameover_header"]
         s_go, s_tbl, s_sc, s_sub = hdr_el["textSlots"]
         sc_dev = ui_doc["layouts"][dev_key]["scaleFactor"]
@@ -3179,7 +3491,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
 
             sb_s = gop["starburst"]
             if t >= sb_s["t0"]:
-                ub = ease_out_back(seg(t, sb_s["t0"], sb_s["t1"]))
+                ub = ease_out_back(seg(t, sb_s["t0"], sb_s["t1"]), overshoot=sb_s["easingOvershoot"])
                 _additive_paste(frame, burst_raw, sb_el["cx"], sb_el["cy"],
                                 scale=(sb_el["w"] / float(burst_raw.width)) * lerp(sb_s["scale"][0], 1.0, ub),
                                 alpha=sb_s["alpha"][1] * ease_out_cubic(seg(t, sb_s["t0"], sb_s["t0"] + 0.24)),
@@ -3213,8 +3525,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
             for bi, (bid, bim, bel) in enumerate(go_btns):
                 ts_b = bs_spec["startSec"] + bi * bs_spec["staggerSec"]
                 if t >= ts_b:
-                    ub = ease_out_back(seg(t, ts_b, ts_b + bs_spec["durSec"]))
-                    uba = ease_out_cubic(seg(t, ts_b, ts_b + 0.16))
+                    ub = ease_out_back(seg(t, ts_b, ts_b + bs_spec["durSec"]), overshoot=bs_spec["easingOvershoot"])
+                    uba = ease_out_cubic(seg(t, ts_b, ts_b + 0.14))
                     _alpha_paste_xform(frame, bim, bel["cx"], bel["cy"] + lerp(bs_spec["offsetYPt"][0] * sc_eff, 0.0, ub), alpha=uba)
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip(cname, dev_key, 2.2, n_f,
@@ -3225,7 +3537,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                      {"file": "sfx_page_turn.wav", "t": 0.72, "gain": 0.45}])
 
     (out_dir / "motion.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Rendered {len(manifest['clips'])} live v5.20 motion reference clips (Desktop + iPhone 16 Pro) -> {out_dir / 'motion.json'}!")
+    print(f"Rendered {len(manifest['clips'])} live v5.21 motion reference clips (Desktop + iPhone 16 Pro) -> {out_dir / 'motion.json'}!")
 
 
 if __name__ == "__main__":

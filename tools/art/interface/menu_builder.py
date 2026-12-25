@@ -427,9 +427,47 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
             "toggle_knob_on": _cut_octagon_knob(on_src, 313.0, 96.0, 128),
         }
 
-    for sk, sim in _build_sliding_toggle_parts(exported["toggle_off_normal"], exported["toggle_on_normal"]).items():
+    sp_parts = _build_sliding_toggle_parts(exported["toggle_off_normal"], exported["toggle_on_normal"])
+    for sk, sim in sp_parts.items():
         save_stripped_png(sim, EXPORT / f"{sk}.png", verify_corners=True)
         exported[sk] = sim
+
+    # B9: Unify static toggle_on_{normal,focused,pressed}.png with the continuous glowing cyan tube from slidingParts
+    # so static ON switches and composed sliding ON switches look 100% identical!
+    def _compose_unified_toggle_on(base_im: Image.Image, is_pressed: bool = False) -> Image.Image:
+        t_off = sp_parts["toggle_track_off"]
+        t_on = sp_parts["toggle_track_on"]
+        k_on = sp_parts["toggle_knob_on"]
+        w_t, h_t = t_off.size
+        kx = 313.0
+        xs = np.arange(w_t, dtype=np.float32)[None, :]
+        fw = 0.070 * w_t
+        tr = np.clip((kx + fw * 0.5 - xs) / fw, 0.0, 1.0)
+        ar = tr * tr * (3.0 - 2.0 * tr)
+        comp = t_off.copy()
+        ta = np.asarray(t_on, dtype=np.float32).copy()
+        ta[..., 3] *= ar
+        comp.alpha_composite(Image.fromarray(np.clip(ta, 0, 255).astype(np.uint8), "RGBA"), (0, 0))
+        comp.alpha_composite(k_on, (int(round(kx - k_on.width / 2.0)), int(round(96.0 - k_on.height / 2.0))))
+        if base_im is exported["toggle_on_normal"]:
+            return comp
+        # Preserve outer focused halo or pressed bevel shading while unifying the inner glowing cyan tube channel!
+        b_arr = np.asarray(base_im.convert("RGBA"), dtype=np.float32).copy()
+        c_arr = np.asarray(comp.convert("RGBA"), dtype=np.float32)
+        yy, xx = np.mgrid[0:h_t, 0:w_t].astype(np.float32)
+        # Smooth mask strictly over the inner tube channel x=[76..276], y=[46..146]
+        mx = np.clip((xx - 72.0) / 10.0, 0.0, 1.0) * np.clip((280.0 - xx) / 10.0, 0.0, 1.0)
+        my = np.clip((yy - 44.0) / 8.0, 0.0, 1.0) * np.clip((148.0 - yy) / 8.0, 0.0, 1.0)
+        m = (mx * my)[..., None]
+        if is_pressed:
+            c_arr[..., :3] = np.clip(c_arr[..., :3] * 0.94, 0, 255)
+        b_arr[..., :3] = b_arr[..., :3] * (1.0 - m) + c_arr[..., :3] * m
+        return Image.fromarray(np.clip(b_arr, 0, 255).astype(np.uint8), "RGBA")
+
+    for st_on in ("on_normal", "on_focused", "on_pressed"):
+        uni = _compose_unified_toggle_on(exported[f"toggle_{st_on}"], is_pressed=(st_on == "on_pressed"))
+        save_stripped_png(uni, EXPORT / f"toggle_{st_on}.png", verify_corners=True)
+        exported[f"toggle_{st_on}"] = uni
 
     # 4. Console Tab Buttons (all 4 pixel-locked states!)
     tab_states = ["inactive_normal", "active_normal", "focused", "pressed"]
@@ -1652,7 +1690,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                     kb_i += 1
                 cur_y += util_h + ugap
 
-            # Left Pane: Live Swipeable Table Carousel + Meta + Pips (100% clear of hinge x = 475.5!)
+            # Left Pane: Live Swipeable Table Carousel + Meta + Pips (symmetrical unclipped flanking cards, 0 razor cut at x=466!)
             nav_sz = 46.0
             mbar_h = 34.0
             best_h = 28.0
@@ -1661,38 +1699,37 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             l_bot_h = mbar_h + 3.0 + best_h + 6.0 + ind_h + 16.0
             stage_y0 = uy0 + 18.0
             stage_h = (uy1 - l_bot_h) - stage_y0
-            hero_w = min(lp_w - nav_sz * 2 - 22.0, stage_h * card_ar, 336.0)
+            hero_w = min(276.0, stage_h * card_ar)
             hero_h = hero_w / card_ar
             l_cx = lp_x0 + lp_w / 2.0
             hy = stage_y0 + (stage_h - hero_h) / 2.0
             hx = l_cx - hero_w / 2.0
             stage_rect_pt = [_r2(lp_x0), _r2(hy), _r2(lp_w), _r2(hero_h)]
 
-            side_w, side_h = hero_w * 0.80, hero_h * 0.80
+            side_w, side_h = hero_w * 0.76, hero_h * 0.76
             sy = hy + (hero_h - side_h) / 2.0
-            lp_clip = [0.0, 0.0, 466.0, float(H)]
             nav_top_l = hy + (hero_h - nav_sz) / 2.0
-            dp_prev_touch = [_r2(lp_x0), _r2(sy), _r2(max(44.0, hx - 4.0 - lp_x0)), _r2(max(44.0, nav_top_l - 4.0 - sy))]
-            dp_next_x0 = min(lp_x1 - 44.0, hx + hero_w + 4.0)
-            dp_next_touch = [_r2(dp_next_x0), _r2(sy), _r2(max(44.0, lp_x1 - dp_next_x0)), _r2(max(44.0, nav_top_l - 4.0 - sy))]
-            dp_prev_x = hx - side_w * 0.86
-            dp_next_x = hx + hero_w - side_w * 0.14
+            dp_prev_x = lp_x0 + 4.0
+            dp_next_x = lp_x1 - 4.0 - side_w
+            dp_prev_touch = [_r2(dp_prev_x), _r2(sy), _r2(max(44.0, hx - 4.0 - dp_prev_x)), _r2(max(44.0, nav_top_l - 4.0 - sy))]
+            dp_next_x0 = hx + hero_w + 4.0
+            dp_next_touch = [_r2(dp_next_x0), _r2(sy), _r2(max(44.0, (dp_next_x + side_w) - dp_next_x0)), _r2(max(44.0, nav_top_l - 4.0 - sy))]
             dp_sym_avail = min(
-                min(466.0, hx) - max(ux0, 0.0, dp_prev_x),
-                min(ux1, 466.0, dp_next_x + side_w) - max(ux0, 0.0, hx + hero_w),
+                hx - dp_prev_x,
+                (dp_next_x + side_w) - (hx + hero_w),
             ) - 8.0
             dp_prev_pill = _make_saved_corner_pill(
-                "prev", dp_prev_x, sy, side_w, side_h, 0.0, 466.0, hx, hx + hero_w, nav_top_l, ux0, ux1, sym_avail_w=dp_sym_avail
+                "prev", dp_prev_x, sy, side_w, side_h, lp_x0, lp_x1, hx, hx + hero_w, nav_top_l, ux0, ux1, sym_avail_w=dp_sym_avail
             )
             dp_next_pill = _make_saved_corner_pill(
-                "next", dp_next_x, sy, side_w, side_h, 0.0, 466.0, hx, hx + hero_w, nav_top_l, ux0, ux1, sym_avail_w=dp_sym_avail
+                "next", dp_next_x, sy, side_w, side_h, lp_x0, lp_x1, hx, hx + hero_w, nav_top_l, ux0, ux1, sym_avail_w=dp_sym_avail
             )
             els.append(_mk_static_el("card_prev", "table_card_preview", "export/table_card_frame.png",
                                      dp_prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
                                             "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
-                                            "dropShadow": True, "clipRectPt": lp_clip,
+                                            "dropShadow": True, "stageEdgeFadePt": 28.0,
                                             "touchRectPt": dp_prev_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": -1},
                                             "voiceOverLabel": "PREVIOUS TABLE, {prevTableTitle}. DOUBLE TAP TO SELECT.",
@@ -1703,7 +1740,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      extra={"tableId": "molten_sugar_kingdom", "tableTitle": "MOLTEN SUGAR KINGDOM",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
                                             "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
-                                            "dropShadow": True, "clipRectPt": lp_clip,
+                                            "dropShadow": True, "stageEdgeFadePt": 28.0,
                                             "touchRectPt": dp_next_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": 1},
                                             "voiceOverLabel": "NEXT TABLE, {nextTableTitle}. DOUBLE TAP TO SELECT.",
@@ -1733,10 +1770,10 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                                       sc, "body_ice", 9.8, "SAVED - BALL 2", "SAVED - BALL 3", "center", (150, 255, 175))
                                          ], extra={"visibleWhen": "selectedTable.hasSavedGame",
                                                    "voiceOverLabel": "SAVED GAME IN PROGRESS, BALL {savedBall}."}))
-            els.append(_mk_icon_el("btn_prev_table", "prev", lp_x0 + 2, hy + (hero_h - nav_sz) / 2.0, nav_sz, sc,
+            els.append(_mk_icon_el("btn_prev_table", "prev", dp_prev_x + (hx - dp_prev_x - nav_sz) / 2.0, hy + (hero_h - nav_sz) / 2.0, nav_sz, sc,
                                    ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i, "normal", "PREVIOUS TABLE",
                                    action={"type": "carousel_step", "delta": -1}))
-            els.append(_mk_icon_el("btn_next_table", "next", lp_x1 - nav_sz - 2, hy + (hero_h - nav_sz) / 2.0, nav_sz, sc,
+            els.append(_mk_icon_el("btn_next_table", "next", hx + hero_w + ((dp_next_x + side_w) - (hx + hero_w) - nav_sz) / 2.0, hy + (hero_h - nav_sz) / 2.0, nav_sz, sc,
                                    ux0, uy0, ux1, uy1, W, H, is_ipad, kb_i + 1, "normal", "NEXT TABLE",
                                    action={"type": "carousel_step", "delta": 1}))
 
@@ -3388,11 +3425,11 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
     else:
         hero_glow_im, hero_glow_pos = None, (0, 0)
 
-    # Exact 9-slice source-pixel insets matching ui_doc["nineSlicePolicy"] so design previews match the game 1:1!
+    # Exact 9-slice source-pixel insets matching ui_doc["nineSlicePolicy"] (true curve-end pill caps, ZERO corner kinks!)
     NS_INSETS_BY_PREFIX = (
-        ("export/btn_play_", [230, 140, 230, 140]),
-        ("export/btn_menu_", [230, 150, 230, 150]),
-        ("export/btn_danger_", [230, 160, 230, 160]),
+        ("export/btn_play_", [456, 248, 456, 248]),
+        ("export/btn_menu_", [390, 274, 390, 274]),
+        ("export/btn_danger_", [348, 304, 348, 304]),
         ("export/btn_secondary_", [230, 160, 230, 160]),
         ("export/tab_", [96, 60, 96, 60]),
         ("export/volume_bar_frame.png", [80, 56, 80, 56]),
@@ -3701,7 +3738,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.20"
+    ui_doc["schemaVersion"] = "5.21"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -3852,16 +3889,16 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["nineSlicePolicy"] = {
         "insetsUnits": "source_texture_pixels",
         "formula": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = [L, T, R, B] * borderScale (valid identically in logical pt or device px!).",
-        "guarantee": "Because (L + R) <= 0.45 * sourceW and (T + B) <= 0.60 * sourceH on every 9-slice asset, scaled corners NEVER collide or exceed any drawn button, tab, banner, or cabinet on any of the 12 devices.",
+        "guarantee": "On every 9-slice asset (L + R) strictly < sourceW and (T + B) strictly < sourceH, and every pill button cuts strictly past its rounded brass/neon end-cap curve (btn_play 456/248, btn_menu 390/274, btn_danger 348/304, btn_secondary 230/160), so pill corners remain 100% circular with zero kinks and never collide on any drawn size across all 12 devices.",
     }
     ui_doc["sharedLayers"]["titleBackdropPortrait"] = "export/title_backdrop_portrait.png"
     ui_doc["sharedLayers"]["buttons"] = {
         "play": {**_button_states("btn_play"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
-                 **_ns_meta("btn_play_normal.png", [230, 140, 230, 140])},
+                 **_ns_meta("btn_play_normal.png", [456, 248, 456, 248])},
         "menu": {**_button_states("btn_menu"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
-                 **_ns_meta("btn_menu_normal.png", [230, 150, 230, 150])},
+                 **_ns_meta("btn_menu_normal.png", [390, 274, 390, 274])},
         "danger": {**_button_states("btn_danger"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
-                   **_ns_meta("btn_danger_normal.png", [230, 160, 230, 160])},
+                   **_ns_meta("btn_danger_normal.png", [348, 304, 348, 304])},
         "secondary": {**_button_states("btn_secondary"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
                       **_ns_meta("btn_secondary_normal.png", [230, 160, 230, 160])},
     }
@@ -4372,7 +4409,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "durationSec": 0.28,
             "curve": "critically_damped_spring",
             "stiffness": 340.0,
-            "damping": 32.0,
+            "damping": 36.88,
             "reduceMotion": {"durationSec": 0.18, "mode": "alpha_crossfade"},
         },
         "feedback": {
@@ -4893,7 +4930,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         {
             "id": "playfield_to_pause",
             "from": "gameplay", "to": ["pause_menu", "pause_interrupted"],
-            "durationSec": 0.20, "easing": "easeOutBack", "sound": "sfx_pause_open.wav",
+            "durationSec": 0.20, "easing": "easeOutBack", "easingOvershoot": 1.25, "sound": "sfx_pause_open.wav",
             "veilAlpha": [0.0, 0.69], "cabinetScale": [0.95, 1.00], "cabinetAlpha": [0.0, 1.0],
             "reduceMotion": {"durationSec": 0.12, "mode": "alpha_fade"},
         },
@@ -4959,7 +4996,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "id": "playfield_to_endgame",
             "from": "gameplay", "to": ["initials", "game_over", "game_over_pack"],
             "durationSec": 0.30, "easing": "easeOutBack", "easingOvershoot": 1.15,
-            "initialsInputGuardSec": 0.90, "gameOverInputGuardSec": 1.12,
+            "initialsInputGuardSec": 0.90, "gameOverInputGuardSec": 0.90,
             "veilAlpha": [0.0, 0.72], "cabinetOffsetYPt": [24.0, 0.0], "cabinetScale": [0.94, 1.00], "cabinetAlpha": [0.0, 1.0],
             "reduceMotion": {"durationSec": 0.18, "mode": "alpha_fade", "cabinetOffsetYPt": [0.0, 0.0], "cabinetScale": [1.00, 1.00], "initialsInputGuardSec": 0.30, "gameOverInputGuardSec": 0.30},
         },
@@ -4999,7 +5036,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         {
             "id": "modal_dialog_open_close",
             "from": "any", "to": ["dialog_confirm", "dialog_error", "dialog_loading"],
-            "openSec": 0.20, "closeSec": 0.14, "easing": "easeOutBack",
+            "openSec": 0.20, "closeSec": 0.14, "easing": "easeOutBack", "easingOvershoot": 1.35,
             "note": "Centered modal dialogs ONLY; full-cabinet about_scores / about_info / about_licences use push_subpage / pop_to_caller.",
             "soundOpen": "sfx_pause_open.wav",
             "soundErrorOpen": "sfx_error_alert.wav",
@@ -5307,7 +5344,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.20 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
+    print(f"Validated & wrote ui.json v5.21 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.20",
+  "schemaVersion": "5.21",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -313,16 +313,16 @@
         ],
         "nineSliceInsetsUnits": "source_texture_pixels",
         "nineSliceInsetsPx": [
-          230,
-          140,
-          230,
-          140
+          456,
+          248,
+          456,
+          248
         ],
         "nineSliceInsetsNorm": [
-          0.1691,
-          0.2381,
-          0.1691,
-          0.2381
+          0.3353,
+          0.4218,
+          0.3353,
+          0.4218
         ],
         "nineSliceBorderScaleRule": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = nineSliceInsetsPx * borderScale"
       },
@@ -345,16 +345,16 @@
         ],
         "nineSliceInsetsUnits": "source_texture_pixels",
         "nineSliceInsetsPx": [
-          230,
-          150,
-          230,
-          150
+          390,
+          274,
+          390,
+          274
         ],
         "nineSliceInsetsNorm": [
-          0.1691,
-          0.2347,
-          0.1691,
-          0.2347
+          0.2868,
+          0.4288,
+          0.2868,
+          0.4288
         ],
         "nineSliceBorderScaleRule": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = nineSliceInsetsPx * borderScale"
       },
@@ -379,16 +379,16 @@
         ],
         "nineSliceInsetsUnits": "source_texture_pixels",
         "nineSliceInsetsPx": [
-          230,
-          160,
-          230,
-          160
+          348,
+          304,
+          348,
+          304
         ],
         "nineSliceInsetsNorm": [
-          0.1691,
-          0.2241,
-          0.1691,
-          0.2241
+          0.2559,
+          0.4258,
+          0.2559,
+          0.4258
         ],
         "nineSliceBorderScaleRule": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = nineSliceInsetsPx * borderScale"
       },
@@ -590,28 +590,28 @@
       },
       "panelBaysNorm": {
         "score": [
-          0.245,
-          0.172,
-          0.51,
-          0.124
+          0.232,
+          0.164,
+          0.536,
+          0.138
         ],
         "status": [
-          0.245,
-          0.38,
-          0.51,
-          0.074
+          0.236,
+          0.376,
+          0.528,
+          0.08
         ],
         "mode": [
-          0.245,
-          0.529,
-          0.51,
-          0.077
+          0.236,
+          0.526,
+          0.528,
+          0.08
         ],
         "mission": [
-          0.245,
+          0.236,
           0.638,
-          0.51,
-          0.089
+          0.528,
+          0.09
         ],
         "ornamentalDividerKeepoutYNorm": [
           0.604,
@@ -8825,28 +8825,28 @@
       },
       "panelBaysNorm": {
         "score": [
-          0.242,
+          0.236,
           0.206,
-          0.516,
+          0.528,
           0.104
         ],
         "status": [
-          0.242,
+          0.236,
           0.396,
-          0.516,
+          0.528,
           0.058
         ],
         "mode": [
-          0.242,
-          0.55,
-          0.516,
-          0.125
+          0.236,
+          0.542,
+          0.528,
+          0.132
         ],
         "mission": [
-          0.242,
-          0.682,
-          0.516,
-          0.125
+          0.236,
+          0.678,
+          0.528,
+          0.134
         ],
         "ornamentalDividerKeepoutYNorm": null
       },
@@ -10632,52 +10632,52 @@
             "bayCornerRadiusPt": 6.33,
             "bayCornerRadiusPx": 19,
             "scoreBayPx": [
-              2229,
+              2225,
               308,
-              350,
+              358,
               146
             ],
             "scoreBayPt": [
-              743.09,
+              741.73,
               102.61,
-              116.69,
+              119.4,
               48.77
             ],
             "statusBayPx": [
-              2229,
+              2225,
               575,
-              350,
+              358,
               82
             ],
             "statusBayPt": [
-              743.09,
+              741.73,
               191.71,
-              116.69,
+              119.4,
               27.2
             ],
             "modeBayPx": [
-              2229,
-              792,
-              350,
-              176
+              2225,
+              781,
+              358,
+              186
             ],
             "modeBayPt": [
-              743.09,
-              263.93,
-              116.69,
-              58.62
+              741.73,
+              260.18,
+              119.4,
+              61.9
             ],
             "missionBayPx": [
-              2229,
-              977,
-              350,
-              176
+              2225,
+              972,
+              358,
+              189
             ],
             "missionBayPt": [
-              743.09,
-              325.83,
-              116.69,
-              58.62
+              741.73,
+              323.96,
+              119.4,
+              62.84
             ],
             "jewelCentersPx": [],
             "jewelDiameterPx": 0,
@@ -11431,52 +11431,52 @@
             "bayCornerRadiusPt": 7.8,
             "bayCornerRadiusPx": 16,
             "scoreBayPx": [
-              1815,
+              1812,
               298,
-              287,
+              294,
               120
             ],
             "scoreBayPt": [
-              907.48,
+              905.81,
               148.97,
-              143.7,
+              147.04,
               60.06
             ],
             "statusBayPx": [
-              1815,
+              1812,
               517,
-              287,
+              294,
               67
             ],
             "statusBayPt": [
-              907.48,
+              905.81,
               258.69,
-              143.7,
+              147.04,
               33.5
             ],
             "modeBayPx": [
-              1815,
-              695,
-              287,
-              144
+              1812,
+              686,
+              294,
+              152
             ],
             "modeBayPt": [
-              907.48,
-              347.63,
-              143.7,
-              72.19
+              905.81,
+              343.01,
+              147.04,
+              76.23
             ],
             "missionBayPx": [
-              1815,
-              848,
-              287,
-              144
+              1812,
+              843,
+              294,
+              155
             ],
             "missionBayPt": [
-              907.48,
-              423.86,
-              143.7,
-              72.19
+              905.81,
+              421.55,
+              147.04,
+              77.39
             ],
             "jewelCentersPx": [],
             "jewelDiameterPx": 0,
@@ -12230,52 +12230,52 @@
             "bayCornerRadiusPt": 10.06,
             "bayCornerRadiusPx": 20,
             "scoreBayPx": [
-              2085,
+              2081,
               367,
-              371,
+              379,
               155
             ],
             "scoreBayPt": [
-              1042.49,
+              1040.33,
               183.43,
-              185.32,
+              189.63,
               77.46
             ],
             "statusBayPx": [
-              2085,
+              2081,
               650,
-              371,
+              379,
               86
             ],
             "statusBayPt": [
-              1042.49,
+              1040.33,
               324.94,
-              185.32,
+              189.63,
               43.2
             ],
             "modeBayPx": [
-              2085,
-              879,
-              371,
-              186
+              2081,
+              867,
+              379,
+              197
             ],
             "modeBayPt": [
-              1042.49,
-              439.64,
-              185.32,
-              93.1
+              1040.33,
+              433.68,
+              189.63,
+              98.31
             ],
             "missionBayPx": [
-              2085,
-              1076,
-              371,
-              186
+              2081,
+              1070,
+              379,
+              200
             ],
             "missionBayPt": [
-              1042.49,
-              537.95,
-              185.32,
-              93.1
+              1040.33,
+              534.97,
+              189.63,
+              99.8
             ],
             "jewelCentersPx": [],
             "jewelDiameterPx": 0,
@@ -13029,52 +13029,52 @@
             "bayCornerRadiusPt": 11.12,
             "bayCornerRadiusPx": 11,
             "scoreBayPx": [
-              898,
+              895,
               238,
-              205,
+              210,
               86
             ],
             "scoreBayPt": [
-              897.5,
+              895.12,
               237.84,
-              204.95,
+              209.72,
               85.66
             ],
             "statusBayPx": [
-              898,
+              895,
               394,
-              205,
+              210,
               48
             ],
             "statusBayPt": [
-              897.5,
+              895.12,
               394.34,
-              204.95,
+              209.72,
               47.77
             ],
             "modeBayPx": [
-              898,
-              521,
-              205,
-              103
+              895,
+              515,
+              210,
+              109
             ],
             "modeBayPt": [
-              897.5,
-              521.18,
-              204.95,
-              102.96
+              895.12,
+              514.59,
+              209.72,
+              108.73
             ],
             "missionBayPx": [
-              898,
-              630,
-              205,
-              103
+              895,
+              627,
+              210,
+              110
             ],
             "missionBayPt": [
-              897.5,
-              629.91,
-              204.95,
-              102.96
+              895.12,
+              626.62,
+              209.72,
+              110.37
             ],
             "jewelCentersPx": [],
             "jewelDiameterPx": 0,
@@ -21264,10 +21264,10 @@
       },
       "panelBaysNorm": {
         "score": [
-          0.252,
-          0.162,
-          0.496,
-          0.098
+          0.232,
+          0.146,
+          0.536,
+          0.128
         ],
         "status": [
           0.218,
@@ -21276,16 +21276,16 @@
           0.058
         ],
         "mode": [
-          0.266,
-          0.574,
-          0.468,
-          0.068
+          0.246,
+          0.556,
+          0.508,
+          0.076
         ],
         "mission": [
-          0.266,
-          0.646,
-          0.468,
-          0.064
+          0.246,
+          0.634,
+          0.508,
+          0.076
         ],
         "ornamentalDividerKeepoutYNorm": null
       },
@@ -23090,16 +23090,16 @@
             "bayCornerRadiusPt": 5.76,
             "bayCornerRadiusPx": 17,
             "scoreBayPx": [
-              2128,
-              249,
-              306,
-              140
+              2115,
+              226,
+              331,
+              182
             ],
             "scoreBayPt": [
-              709.2,
-              82.93,
-              101.95,
-              46.54
+              705.09,
+              75.33,
+              110.17,
+              60.78
             ],
             "statusBayPx": [
               2107,
@@ -23114,28 +23114,28 @@
               27.54
             ],
             "modeBayPx": [
-              2136,
-              836,
-              289,
-              97
+              2124,
+              810,
+              313,
+              108
             ],
             "modeBayPt": [
-              712.08,
-              278.58,
-              96.19,
-              32.29
+              707.96,
+              270.03,
+              104.42,
+              36.09
             ],
             "missionBayPx": [
-              2136,
-              938,
-              289,
-              91
+              2124,
+              921,
+              313,
+              108
             ],
             "missionBayPt": [
-              712.08,
-              312.77,
-              96.19,
-              30.39
+              707.96,
+              307.07,
+              104.42,
+              36.09
             ],
             "jewelCentersPx": [
               [
@@ -23921,16 +23921,16 @@
             "bayCornerRadiusPt": 7.12,
             "bayCornerRadiusPx": 14,
             "scoreBayPx": [
-              1707,
-              250,
-              252,
-              115
+              1697,
+              232,
+              273,
+              150
             ],
             "scoreBayPt": [
-              853.43,
-              125.22,
-              126.19,
-              57.6
+              848.34,
+              115.81,
+              136.36,
+              75.23
             ],
             "statusBayPx": [
               1690,
@@ -23945,28 +23945,28 @@
               34.09
             ],
             "modeBayPx": [
-              1714,
-              735,
-              238,
-              80
+              1704,
+              714,
+              258,
+              89
             ],
             "modeBayPt": [
-              856.99,
-              367.38,
-              119.06,
-              39.97
+              851.9,
+              356.8,
+              129.24,
+              44.67
             ],
             "missionBayPx": [
-              1714,
-              819,
-              238,
-              75
+              1704,
+              805,
+              258,
+              89
             ],
             "missionBayPt": [
-              856.99,
-              409.7,
-              119.06,
-              37.62
+              851.9,
+              402.64,
+              129.24,
+              44.67
             ],
             "jewelCentersPx": [
               [
@@ -24752,16 +24752,16 @@
             "bayCornerRadiusPt": 9.03,
             "bayCornerRadiusPx": 18,
             "scoreBayPx": [
-              1955,
-              301,
-              320,
-              146
+              1942,
+              277,
+              346,
+              191
             ],
             "scoreBayPt": [
-              977.29,
-              150.66,
-              159.9,
-              72.99
+              970.84,
+              138.74,
+              172.79,
+              95.33
             ],
             "statusBayPx": [
               1933,
@@ -24776,28 +24776,28 @@
               43.2
             ],
             "modeBayPx": [
-              1964,
-              915,
-              302,
-              101
+              1951,
+              888,
+              328,
+              113
             ],
             "modeBayPt": [
-              981.8,
-              457.52,
-              150.87,
-              50.65
+              975.36,
+              444.11,
+              163.77,
+              56.6
             ],
             "missionBayPx": [
-              1964,
-              1022,
-              302,
-              95
+              1951,
+              1004,
+              328,
+              113
             ],
             "missionBayPt": [
-              981.8,
-              511.14,
-              150.87,
-              47.67
+              975.36,
+              502.2,
+              163.77,
+              56.6
             ],
             "jewelCentersPx": [
               [
@@ -25583,16 +25583,16 @@
             "bayCornerRadiusPt": 9.98,
             "bayCornerRadiusPx": 10,
             "scoreBayPx": [
-              837,
-              202,
-              177,
-              81
+              830,
+              188,
+              191,
+              105
             ],
             "scoreBayPt": [
-              837.15,
-              201.6,
-              176.83,
-              80.72
+              830.02,
+              188.42,
+              191.09,
+              105.43
             ],
             "statusBayPx": [
               825,
@@ -25607,28 +25607,28 @@
               47.77
             ],
             "modeBayPx": [
-              842,
-              541,
-              167,
-              56
+              835,
+              526,
+              181,
+              63
             ],
             "modeBayPt": [
-              842.14,
-              540.95,
-              166.85,
-              56.01
+              835.01,
+              526.13,
+              181.11,
+              62.6
             ],
             "missionBayPx": [
-              842,
-              600,
-              167,
-              53
+              835,
+              590,
+              181,
+              63
             ],
             "missionBayPt": [
-              842.14,
-              600.26,
-              166.85,
-              52.72
+              835.01,
+              590.37,
+              181.11,
+              62.6
             ],
             "jewelCentersPx": [
               [
@@ -35368,52 +35368,52 @@
         "bayCornerRadiusPt": 6.87,
         "bayCornerRadiusPx": 21,
         "scoreBayPx": [
-          2163,
-          264,
-          375,
-          177
+          2153,
+          252,
+          394,
+          197
         ],
         "scoreBayPt": [
-          720.87,
-          87.89,
-          125.08,
-          59.04
+          717.68,
+          84.08,
+          131.45,
+          65.7
         ],
         "statusBayPx": [
-          2163,
-          561,
-          375,
-          106
+          2156,
+          555,
+          388,
+          114
         ],
         "statusBayPt": [
-          720.87,
-          186.92,
-          125.08,
-          35.23
+          718.66,
+          185.02,
+          129.49,
+          38.09
         ],
         "modeBayPx": [
-          2163,
-          774,
-          375,
-          110
+          2156,
+          769,
+          388,
+          114
         ],
         "modeBayPt": [
-          720.87,
-          257.87,
-          125.08,
-          36.66
+          718.66,
+          256.44,
+          129.49,
+          38.09
         ],
         "missionBayPx": [
-          2163,
+          2156,
           929,
-          375,
-          127
+          388,
+          129
         ],
         "missionBayPt": [
-          720.87,
+          718.66,
           309.76,
-          125.08,
-          42.37
+          129.49,
+          42.85
         ],
         "jewelCentersPx": [
           [
@@ -36199,52 +36199,52 @@
         "bayCornerRadiusPt": 8.51,
         "bayCornerRadiusPx": 17,
         "scoreBayPx": [
-          1739,
-          263,
-          310,
-          146
+          1731,
+          254,
+          326,
+          163
         ],
         "scoreBayPt": [
-          869.55,
-          131.51,
-          155.04,
-          73.18
+          865.59,
+          126.79,
+          162.95,
+          81.44
         ],
         "statusBayPx": [
-          1739,
-          509,
-          310,
-          87
+          1734,
+          504,
+          321,
+          94
         ],
         "statusBayPt": [
-          869.55,
-          254.27,
-          155.04,
-          43.67
+          866.81,
+          251.91,
+          160.51,
+          47.21
         ],
         "modeBayPx": [
-          1739,
-          684,
-          310,
-          91
+          1734,
+          681,
+          321,
+          94
         ],
         "modeBayPt": [
-          869.55,
-          342.2,
-          155.04,
-          45.44
+          866.81,
+          340.43,
+          160.51,
+          47.21
         ],
         "missionBayPx": [
-          1739,
+          1734,
           813,
-          310,
-          105
+          321,
+          106
         ],
         "missionBayPt": [
-          869.55,
+          866.81,
           406.53,
-          155.04,
-          52.53
+          160.51,
+          53.12
         ],
         "jewelCentersPx": [
           [
@@ -37030,52 +37030,52 @@
         "bayCornerRadiusPt": 10.74,
         "bayCornerRadiusPx": 21,
         "scoreBayPx": [
-          1995,
-          316,
-          391,
-          185
+          1985,
+          304,
+          411,
+          206
         ],
         "scoreBayPt": [
-          997.3,
-          158.11,
-          195.66,
-          92.36
+          992.31,
+          152.15,
+          205.64,
+          102.78
         ],
         "statusBayPx": [
-          1995,
-          626,
-          391,
-          110
+          1988,
+          620,
+          405,
+          119
         ],
         "statusBayPt": [
-          997.3,
-          313.02,
-          195.66,
-          55.12
+          993.85,
+          310.04,
+          202.57,
+          59.58
         ],
         "modeBayPx": [
-          1995,
-          848,
-          391,
-          115
+          1988,
+          844,
+          405,
+          119
         ],
         "modeBayPt": [
-          997.3,
-          424.0,
-          195.66,
-          57.35
+          993.85,
+          421.76,
+          202.57,
+          59.58
         ],
         "missionBayPx": [
-          1995,
+          1988,
           1010,
-          391,
-          133
+          405,
+          134
         ],
         "missionBayPt": [
-          997.3,
+          993.85,
           505.18,
-          195.66,
-          66.29
+          202.57,
+          67.03
         ],
         "jewelCentersPx": [
           [
@@ -37861,52 +37861,52 @@
         "bayCornerRadiusPt": 11.88,
         "bayCornerRadiusPx": 12,
         "scoreBayPx": [
-          854,
-          210,
-          216,
-          102
+          848,
+          203,
+          227,
+          114
         ],
         "scoreBayPt": [
-          853.57,
-          209.83,
-          216.38,
-          102.14
+          848.05,
+          203.24,
+          227.42,
+          113.67
         ],
         "statusBayPx": [
-          854,
-          381,
-          216,
-          61
+          850,
+          378,
+          224,
+          66
         ],
         "statusBayPt": [
-          853.57,
-          381.16,
-          216.38,
-          60.95
+          849.75,
+          377.86,
+          224.02,
+          65.89
         ],
         "modeBayPx": [
-          854,
-          504,
-          216,
-          63
+          850,
+          501,
+          224,
+          66
         ],
         "modeBayPt": [
-          853.57,
-          503.89,
-          216.38,
-          63.42
+          849.75,
+          501.42,
+          224.02,
+          65.89
         ],
         "missionBayPx": [
-          854,
+          850,
           594,
-          216,
-          73
+          224,
+          74
         ],
         "missionBayPt": [
-          853.57,
+          849.75,
           593.67,
-          216.38,
-          73.31
+          224.02,
+          74.13
         ],
         "jewelCentersPx": [
           [
@@ -38491,16 +38491,16 @@
         ],
         "nineSliceInsetsUnits": "source_texture_pixels",
         "nineSliceInsetsPx": [
-          230,
-          140,
-          230,
-          140
+          456,
+          248,
+          456,
+          248
         ],
         "nineSliceInsetsNorm": [
-          0.1691,
-          0.2381,
-          0.1691,
-          0.2381
+          0.3353,
+          0.4218,
+          0.3353,
+          0.4218
         ],
         "nineSliceBorderScaleRule": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = nineSliceInsetsPx * borderScale"
       },
@@ -38523,16 +38523,16 @@
         ],
         "nineSliceInsetsUnits": "source_texture_pixels",
         "nineSliceInsetsPx": [
-          230,
-          150,
-          230,
-          150
+          390,
+          274,
+          390,
+          274
         ],
         "nineSliceInsetsNorm": [
-          0.1691,
-          0.2347,
-          0.1691,
-          0.2347
+          0.2868,
+          0.4288,
+          0.2868,
+          0.4288
         ],
         "nineSliceBorderScaleRule": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = nineSliceInsetsPx * borderScale"
       },
@@ -38557,16 +38557,16 @@
         ],
         "nineSliceInsetsUnits": "source_texture_pixels",
         "nineSliceInsetsPx": [
-          230,
-          160,
-          230,
-          160
+          348,
+          304,
+          348,
+          304
         ],
         "nineSliceInsetsNorm": [
-          0.1691,
-          0.2241,
-          0.1691,
-          0.2241
+          0.2559,
+          0.4258,
+          0.2559,
+          0.4258
         ],
         "nineSliceBorderScaleRule": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = nineSliceInsetsPx * borderScale"
       },
@@ -39633,6 +39633,7 @@
       ],
       "durationSec": 0.2,
       "easing": "easeOutBack",
+      "easingOvershoot": 1.25,
       "sound": "sfx_pause_open.wav",
       "veilAlpha": [
         0.0,
@@ -39814,7 +39815,7 @@
       "easing": "easeOutBack",
       "easingOvershoot": 1.15,
       "initialsInputGuardSec": 0.9,
-      "gameOverInputGuardSec": 1.12,
+      "gameOverInputGuardSec": 0.9,
       "veilAlpha": [
         0.0,
         0.72
@@ -39971,6 +39972,7 @@
       "openSec": 0.2,
       "closeSec": 0.14,
       "easing": "easeOutBack",
+      "easingOvershoot": 1.35,
       "note": "Centered modal dialogs ONLY; full-cabinet about_scores / about_info / about_licences use push_subpage / pop_to_caller.",
       "soundOpen": "sfx_pause_open.wav",
       "soundErrorOpen": "sfx_error_alert.wav",
@@ -101536,9 +101538,9 @@
         "unifiedMainCarousel": true,
         "carouselStageRectPt": [
           12.0,
-          149.09,
+          173.04,
           448.0,
-          275.81
+          227.92
         ],
         "carouselGestureRef": "carouselGesture",
         "modularPageIndicator": {
@@ -101546,10 +101548,10 @@
           "pipSizePt": 18.0,
           "pipGapPt": 14.0,
           "pipCenterXPt": 236.0,
-          "pipYPt": 511.91,
+          "pipYPt": 487.96,
           "counterPillRectPt": [
             184.0,
-            507.91,
+            483.96,
             104.0,
             26.0
           ],
@@ -102015,16 +102017,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              -160.79,
-              176.68,
-              267.2,
-              220.65
+              16.0,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              -482,
-              530,
-              802,
-              662
+              48,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "neon_monster_jam",
@@ -102039,17 +102041,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              12.0,
-              176.68,
-              53.0,
-              83.32
+              16.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -102062,16 +102059,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.628,
+                0.0455,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                7.0,
-                215.29,
-                55.0,
-                20.0
+                25.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -102091,16 +102088,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              365.59,
-              176.68,
-              267.2,
-              220.65
+              246.24,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              1097,
-              530,
-              802,
-              662
+              739,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "molten_sugar_kingdom",
@@ -102115,17 +102112,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              407.0,
-              176.68,
-              53.0,
-              83.32
+              378.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -102138,16 +102130,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.155,
+                0.6545,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                407.0,
-                215.29,
-                55.0,
-                20.0
+                383.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -102167,16 +102159,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              69.0,
-              149.09,
-              334.0,
-              275.81
+              98.0,
+              173.04,
+              276.0,
+              227.92
             ],
             "drawRectPx": [
-              207,
-              447,
-              1002,
-              827
+              294,
+              519,
+              828,
+              684
             ],
             "textSlots": [],
             "tableId": "abyss_carnival",
@@ -102217,19 +102209,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              42,
+              102,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
@@ -102254,19 +102246,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              1236,
+              1176,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
@@ -102285,13 +102277,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               22.0,
-              436.91,
+              412.96,
               428.0,
               34.0
             ],
             "drawRectPx": [
               66,
-              1311,
+              1239,
               1284,
               102
             ],
@@ -102299,13 +102291,13 @@
               {
                 "rectPt": [
                   56.24,
-                  445.91,
+                  421.96,
                   359.52,
                   16.0
                 ],
                 "rectPx": [
                   169,
-                  1338,
+                  1266,
                   1079,
                   48
                 ],
@@ -102333,13 +102325,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               111.0,
-              473.91,
+              449.96,
               250.0,
               28.0
             ],
             "drawRectPx": [
               333,
-              1422,
+              1350,
               750,
               84
             ],
@@ -102347,13 +102339,13 @@
               {
                 "rectPt": [
                   141.0,
-                  481.75,
+                  457.8,
                   190.0,
                   12.32
                 ],
                 "rectPx": [
                   423,
-                  1445,
+                  1373,
                   570,
                   37
                 ],
@@ -102381,13 +102373,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               195.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               585,
-              1536,
+              1464,
               54,
               54
             ],
@@ -102411,13 +102403,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               227.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               681,
-              1536,
+              1464,
               54,
               54
             ],
@@ -102441,13 +102433,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               259.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               777,
-              1536,
+              1464,
               54,
               54
             ],
@@ -102474,9 +102466,9 @@
         "unifiedMainCarousel": true,
         "carouselStageRectPt": [
           12.0,
-          149.09,
+          173.04,
           448.0,
-          275.81
+          227.92
         ],
         "carouselGestureRef": "carouselGesture",
         "modularPageIndicator": {
@@ -102484,10 +102476,10 @@
           "pipSizePt": 18.0,
           "pipGapPt": 14.0,
           "pipCenterXPt": 236.0,
-          "pipYPt": 511.91,
+          "pipYPt": 487.96,
           "counterPillRectPt": [
             184.0,
-            507.91,
+            483.96,
             104.0,
             26.0
           ],
@@ -103021,16 +103013,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              -160.79,
-              176.68,
-              267.2,
-              220.65
+              16.0,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              -482,
-              530,
-              802,
-              662
+              48,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "neon_monster_jam",
@@ -103045,17 +103037,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              12.0,
-              176.68,
-              53.0,
-              83.32
+              16.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -103068,16 +103055,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.628,
+                0.0455,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                7.0,
-                215.29,
-                55.0,
-                20.0
+                25.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -103097,16 +103084,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              365.59,
-              176.68,
-              267.2,
-              220.65
+              246.24,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              1097,
-              530,
-              802,
-              662
+              739,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "molten_sugar_kingdom",
@@ -103121,17 +103108,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              407.0,
-              176.68,
-              53.0,
-              83.32
+              378.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -103144,16 +103126,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.155,
+                0.6545,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                407.0,
-                215.29,
-                55.0,
-                20.0
+                383.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -103173,16 +103155,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              69.0,
-              149.09,
-              334.0,
-              275.81
+              98.0,
+              173.04,
+              276.0,
+              227.92
             ],
             "drawRectPx": [
-              207,
-              447,
-              1002,
-              827
+              294,
+              519,
+              828,
+              684
             ],
             "textSlots": [],
             "tableId": "abyss_carnival",
@@ -103216,29 +103198,29 @@
             "kind": "conditional_badge",
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
-              131.0,
-              171.16,
-              210.0,
+              147.68,
+              191.28,
+              176.64,
               28.0
             ],
             "drawRectPx": [
-              393,
-              513,
-              630,
+              443,
+              574,
+              530,
               84
             ],
             "textSlots": [
               {
                 "rectPt": [
-                  152.0,
-                  177.16,
-                  168.0,
+                  165.34,
+                  197.28,
+                  141.31,
                   16.0
                 ],
                 "rectPx": [
-                  456,
-                  531,
-                  504,
+                  496,
+                  592,
+                  424,
                   48
                 ],
                 "font": "body_ice",
@@ -103271,19 +103253,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              42,
+              102,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
@@ -103308,19 +103290,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              1236,
+              1176,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
@@ -103339,13 +103321,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               22.0,
-              436.91,
+              412.96,
               428.0,
               34.0
             ],
             "drawRectPx": [
               66,
-              1311,
+              1239,
               1284,
               102
             ],
@@ -103353,13 +103335,13 @@
               {
                 "rectPt": [
                   56.24,
-                  445.91,
+                  421.96,
                   359.52,
                   16.0
                 ],
                 "rectPx": [
                   169,
-                  1338,
+                  1266,
                   1079,
                   48
                 ],
@@ -103387,13 +103369,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               111.0,
-              473.91,
+              449.96,
               250.0,
               28.0
             ],
             "drawRectPx": [
               333,
-              1422,
+              1350,
               750,
               84
             ],
@@ -103401,13 +103383,13 @@
               {
                 "rectPt": [
                   141.0,
-                  481.75,
+                  457.8,
                   190.0,
                   12.32
                 ],
                 "rectPx": [
                   423,
-                  1445,
+                  1373,
                   570,
                   37
                 ],
@@ -103435,13 +103417,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               195.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               585,
-              1536,
+              1464,
               54,
               54
             ],
@@ -103465,13 +103447,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               227.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               681,
-              1536,
+              1464,
               54,
               54
             ],
@@ -103495,13 +103477,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               259.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               777,
-              1536,
+              1464,
               54,
               54
             ],
@@ -103528,9 +103510,9 @@
         "unifiedMainCarousel": true,
         "carouselStageRectPt": [
           12.0,
-          149.09,
+          173.04,
           448.0,
-          275.81
+          227.92
         ],
         "carouselGestureRef": "carouselGesture",
         "modularPageIndicator": {
@@ -103538,10 +103520,10 @@
           "pipSizePt": 18.0,
           "pipGapPt": 14.0,
           "pipCenterXPt": 236.0,
-          "pipYPt": 511.91,
+          "pipYPt": 487.96,
           "counterPillRectPt": [
             184.0,
-            507.91,
+            483.96,
             104.0,
             26.0
           ],
@@ -104007,16 +103989,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              -160.79,
-              176.68,
-              267.2,
-              220.65
+              16.0,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              -482,
-              530,
-              802,
-              662
+              48,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "neon_monster_jam",
@@ -104031,17 +104013,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              12.0,
-              176.68,
-              53.0,
-              83.32
+              16.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -104054,16 +104031,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.628,
+                0.0455,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                7.0,
-                215.29,
-                55.0,
-                20.0
+                25.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -104083,16 +104060,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              365.59,
-              176.68,
-              267.2,
-              220.65
+              246.24,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              1097,
-              530,
-              802,
-              662
+              739,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "molten_sugar_kingdom",
@@ -104107,17 +104084,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              407.0,
-              176.68,
-              53.0,
-              83.32
+              378.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -104130,16 +104102,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.155,
+                0.6545,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                407.0,
-                215.29,
-                55.0,
-                20.0
+                383.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -104159,16 +104131,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              69.0,
-              149.09,
-              334.0,
-              275.81
+              98.0,
+              173.04,
+              276.0,
+              227.92
             ],
             "drawRectPx": [
-              207,
-              447,
-              1002,
-              827
+              294,
+              519,
+              828,
+              684
             ],
             "textSlots": [],
             "tableId": "abyss_carnival",
@@ -104209,19 +104181,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              42,
+              102,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
@@ -104246,19 +104218,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              1236,
+              1176,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
@@ -104277,13 +104249,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               22.0,
-              436.91,
+              412.96,
               428.0,
               34.0
             ],
             "drawRectPx": [
               66,
-              1311,
+              1239,
               1284,
               102
             ],
@@ -104291,13 +104263,13 @@
               {
                 "rectPt": [
                   56.24,
-                  445.91,
+                  421.96,
                   359.52,
                   16.0
                 ],
                 "rectPx": [
                   169,
-                  1338,
+                  1266,
                   1079,
                   48
                 ],
@@ -104325,13 +104297,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               111.0,
-              473.91,
+              449.96,
               250.0,
               28.0
             ],
             "drawRectPx": [
               333,
-              1422,
+              1350,
               750,
               84
             ],
@@ -104339,13 +104311,13 @@
               {
                 "rectPt": [
                   141.0,
-                  481.75,
+                  457.8,
                   190.0,
                   12.32
                 ],
                 "rectPx": [
                   423,
-                  1445,
+                  1373,
                   570,
                   37
                 ],
@@ -104373,13 +104345,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               195.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               585,
-              1536,
+              1464,
               54,
               54
             ],
@@ -104403,13 +104375,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               227.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               681,
-              1536,
+              1464,
               54,
               54
             ],
@@ -104433,13 +104405,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               259.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               777,
-              1536,
+              1464,
               54,
               54
             ],
@@ -104468,9 +104440,9 @@
         "unifiedMainCarousel": true,
         "carouselStageRectPt": [
           12.0,
-          149.09,
+          173.04,
           448.0,
-          275.81
+          227.92
         ],
         "carouselGestureRef": "carouselGesture",
         "modularPageIndicator": {
@@ -104478,10 +104450,10 @@
           "pipSizePt": 18.0,
           "pipGapPt": 14.0,
           "pipCenterXPt": 236.0,
-          "pipYPt": 511.91,
+          "pipYPt": 487.96,
           "counterPillRectPt": [
             184.0,
-            507.91,
+            483.96,
             104.0,
             26.0
           ],
@@ -104994,16 +104966,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              -160.79,
-              176.68,
-              267.2,
-              220.65
+              16.0,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              -482,
-              530,
-              802,
-              662
+              48,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "neon_monster_jam",
@@ -105018,17 +104990,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              12.0,
-              176.68,
-              53.0,
-              83.32
+              16.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -105041,16 +105008,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.628,
+                0.0455,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                7.0,
-                215.29,
-                55.0,
-                20.0
+                25.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -105070,16 +105037,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              365.59,
-              176.68,
-              267.2,
-              220.65
+              246.24,
+              200.39,
+              209.76,
+              173.22
             ],
             "drawRectPx": [
-              1097,
-              530,
-              802,
-              662
+              739,
+              601,
+              629,
+              520
             ],
             "textSlots": [],
             "tableId": "molten_sugar_kingdom",
@@ -105094,17 +105061,12 @@
               34
             ],
             "dropShadow": true,
-            "clipRectPt": [
-              0.0,
-              0.0,
-              466.0,
-              669.0
-            ],
+            "stageEdgeFadePt": 28.0,
             "touchRectPt": [
-              407.0,
-              176.68,
-              53.0,
-              83.32
+              378.0,
+              200.39,
+              78.0,
+              59.61
             ],
             "alsoAcceptTapBelowArrow": true,
             "action": {
@@ -105117,16 +105079,16 @@
               "label": "SAVED",
               "font": "body_ice",
               "rectNormInCard": [
-                0.155,
+                0.6545,
                 0.175,
-                0.2058,
-                0.0906
+                0.3,
+                0.1308
               ],
               "rectPt": [
-                407.0,
-                215.29,
-                55.0,
-                20.0
+                383.54,
+                230.7,
+                62.93,
+                22.65
               ],
               "colorRgb": [
                 96,
@@ -105146,16 +105108,16 @@
             "kind": "table_card_preview",
             "asset": "export/table_card_frame.png",
             "drawRectPt": [
-              69.0,
-              149.09,
-              334.0,
-              275.81
+              98.0,
+              173.04,
+              276.0,
+              227.92
             ],
             "drawRectPx": [
-              207,
-              447,
-              1002,
-              827
+              294,
+              519,
+              828,
+              684
             ],
             "textSlots": [],
             "tableId": "abyss_carnival",
@@ -105196,19 +105158,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              42,
+              102,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              14.0,
+              34.0,
               264.0,
               46.0,
               46.0
@@ -105233,19 +105195,19 @@
             },
             "defaultState": "normal",
             "drawRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
             ],
             "drawRectPx": [
-              1236,
+              1176,
               792,
               138,
               138
             ],
             "touchRectPt": [
-              412.0,
+              392.0,
               264.0,
               46.0,
               46.0
@@ -105264,13 +105226,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               22.0,
-              436.91,
+              412.96,
               428.0,
               34.0
             ],
             "drawRectPx": [
               66,
-              1311,
+              1239,
               1284,
               102
             ],
@@ -105278,13 +105240,13 @@
               {
                 "rectPt": [
                   56.24,
-                  445.91,
+                  421.96,
                   359.52,
                   16.0
                 ],
                 "rectPx": [
                   169,
-                  1338,
+                  1266,
                   1079,
                   48
                 ],
@@ -105312,13 +105274,13 @@
             "asset": "export/marquee_bar.png",
             "drawRectPt": [
               111.0,
-              473.91,
+              449.96,
               250.0,
               28.0
             ],
             "drawRectPx": [
               333,
-              1422,
+              1350,
               750,
               84
             ],
@@ -105326,13 +105288,13 @@
               {
                 "rectPt": [
                   141.0,
-                  481.75,
+                  457.8,
                   190.0,
                   12.32
                 ],
                 "rectPx": [
                   423,
-                  1445,
+                  1373,
                   570,
                   37
                 ],
@@ -105360,13 +105322,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               195.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               585,
-              1536,
+              1464,
               54,
               54
             ],
@@ -105390,13 +105352,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               227.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               681,
-              1536,
+              1464,
               54,
               54
             ],
@@ -105420,13 +105382,13 @@
             "asset": "export/hud_jewels.png",
             "drawRectPt": [
               259.0,
-              511.91,
+              487.96,
               18.0,
               18.0
             ],
             "drawRectPx": [
               777,
-              1536,
+              1464,
               54,
               54
             ],
@@ -186974,8 +186936,8 @@
       "easeOutQuart": "1 - (1 - t)^4",
       "easeOutExpo": "t == 1 ? 1 : 1 - 2^(-10*t)",
       "easeInOutSine": "-(cos(pi * t) - 1) / 2",
-      "easeOutBack": "1 + 2.70158*(t - 1)^3 + 1.70158*(t - 1)^2",
-      "springCrisp": "critically_damped_spring(stiffness=340, damping=24)",
+      "easeOutBack": "1 + (s + 1)*(t - 1)^3 + s*(t - 1)^2 (default s=1.70158; per-motion easingOvershoot overrides s)",
+      "springCrisp": "critically_damped_spring(stiffness=340, damping=36.88)",
       "springPlayful": "underdamped_spring(stiffness=280, damping=18)"
     },
     "reduceMotionPolicy": {
@@ -187064,6 +187026,7 @@
           "t0": 0.08,
           "t1": 0.45,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.2,
           "targets": [
             "card_hero",
             "card_prev",
@@ -187098,6 +187061,7 @@
           "staggerSec": 0.045,
           "itemDurSec": 0.28,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.1,
           "offsetYPt": [
             18.0,
             0.0
@@ -187150,6 +187114,8 @@
         },
         "neon_tube_breath": {
           "sprite": "fx_bloom_orb",
+          "zLayer": "behind_anchor_element",
+          "zOrderNote": "Render behind anchorElement (behind card_hero and title_logo, over backdrop) so the neon halo radiates outward around the frame without bleaching the backglass painting.",
           "cycleSec": 3.0,
           "hz": 0.333,
           "easing": "easeInOutSine",
@@ -187162,6 +187128,7 @@
             {
               "id": "logo_neon_halo",
               "anchorElement": "title_logo",
+              "zLayer": "behind_anchor_element",
               "normCenterInElement": [
                 0.5,
                 0.5
@@ -187182,6 +187149,7 @@
             {
               "id": "hero_card_tube_halo",
               "anchorElement": "card_hero",
+              "zLayer": "behind_anchor_element",
               "normCenterInElement": [
                 0.5,
                 0.48
@@ -187530,6 +187498,7 @@
             "t0": 0.08,
             "t1": 0.48,
             "easing": "easeOutBack",
+            "easingOvershoot": 1.3,
             "heroCardScale": [
               1.0,
               1.15
@@ -187701,6 +187670,7 @@
       "dialog_open": {
         "durationSec": 0.2,
         "easing": "easeOutBack",
+        "easingOvershoot": 1.35,
         "veilAlpha": [
           0.0,
           0.72
@@ -187914,6 +187884,7 @@
       "pause_enter": {
         "durationSec": 0.2,
         "easing": "easeOutBack",
+        "easingOvershoot": 1.25,
         "veilAlpha": [
           0.0,
           0.69
@@ -188101,6 +188072,7 @@
       "dialog_error_open": {
         "durationSec": 0.2,
         "easing": "easeOutBack",
+        "easingOvershoot": 1.35,
         "veilAlpha": [
           0.0,
           0.72
@@ -188151,7 +188123,7 @@
       "stepDurationSec": 0.28,
       "easingCard": "springCrisp",
       "springStiffness": 340.0,
-      "springDamping": 32.0,
+      "springDamping": 36.88,
       "easingWash": "easeInOutSine",
       "cardDepthCurve": {
         "heroScale": 1.0,
@@ -188259,10 +188231,43 @@
         "cornersAsset": "export/anim_focus_corners.png",
         "cornerInsetExpandPt": 6.0,
         "cornerSizeNormOfControlHeight": [
-          0.38,
-          16.0,
-          28.0
+          0.46,
+          22.0,
+          32.0
         ],
+        "minCornerSizePt": 22.0,
+        "cornerTintRgb": [
+          255,
+          245,
+          175
+        ],
+        "cornerBoostGain": 1.35,
+        "swapFocusedControlToFocusedState": true,
+        "focusGlowPlate": {
+          "enabled": true,
+          "colorRgb": [
+            255,
+            224,
+            96
+          ],
+          "outerHaloRgb": [
+            80,
+            238,
+            255
+          ],
+          "borderPt": 2.5,
+          "expandPt": 4.0,
+          "cornerRadiusPt": 16.0,
+          "alphaRange": [
+            0.58,
+            0.88
+          ],
+          "glowHaloAlphaRange": [
+            0.18,
+            0.34
+          ],
+          "note": "Crisp high-contrast golden-white outline plate plus soft cyan-gold outer halo around the focused control so desktop keyboard focus reads unmistakably at a glance."
+        },
         "glideDurationSec": 0.14,
         "glideEasing": "easeOutCubic",
         "breathAlphaRange": [
@@ -188282,6 +188287,20 @@
             20.0
           ],
           "offsetLeftPt": -26.0,
+          "glideDurationSec": 0.14,
+          "glideEasing": "easeOutCubic",
+          "horizontalRowPlacement": {
+            "horizontalNeighborThresholdPt": 36.0,
+            "anchorNormInElement": [
+              0.5,
+              0.0
+            ],
+            "offsetLeftPt": 0.0,
+            "offsetYPt": -12.0,
+            "orbitalBobAxis": "y",
+            "orbitalBobAmpPt": 2.0,
+            "note": "When another control sits within 36 pt to the left of the focused control (e.g. horizontal utility dock rows HIGH SCORES / HOW TO PLAY / SETTINGS / ABOUT), dock the spinning chrome pinball centered 12 pt above the focused button's top edge instead of to its left so it never overlaps adjacent button text."
+          },
           "orbitalBobAmpPt": 2.2,
           "orbitalBobHz": 1.2,
           "continuousSpinDegPerSec": 180.0,
@@ -188382,28 +188401,35 @@
         "pulseHz": 1.5,
         "easing": "easeInOutSine",
         "glowSprite": "fx_bloom_orb",
-        "glowWidthNormOfElement": 1.24,
-        "glowHeightNormOfElement": 1.6,
+        "glowWidthNormOfElement": 1.08,
+        "glowHeightNormOfElement": 1.38,
+        "nonUniformScaleToElement": true,
+        "clipExpandPt": [
+          14.0,
+          8.0
+        ],
         "glowColorRgb": [
           255,
           140,
           32
         ],
         "glowAlphaRange": [
-          0.3,
-          0.85
+          0.22,
+          0.58
         ],
         "additive": true,
+        "spillGuardNote": "Non-uniformly scaled elliptical pill halo clipped within +14 pt horizontal / +8 pt vertical of the armed button rect so adjacent controls (TEST HAPTICS above, BACK below) are never illuminated.",
         "soundOnArm": "sfx_warning_arm.wav",
         "soundOnConfirmReset": "sfx_reset_confirmed.wav",
         "reduceMotion": {
           "pulseHz": 0.0,
-          "steadyGlowAlpha": 0.65
+          "steadyGlowAlpha": 0.48
         }
       },
       "toggle_switch": {
         "slideDurationSec": 0.14,
         "easing": "easeOutBack",
+        "easingOvershoot": 1.05,
         "slidingPartsRef": "menuAssets.toggleSwitch.slidingParts",
         "trackOffAsset": "export/toggle_track_off.png",
         "trackOnAsset": "export/toggle_track_on.png",
@@ -188628,6 +188654,7 @@
           "t0": 0.12,
           "t1": 0.56,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.3,
           "scale": [
             0.2,
             1.0
@@ -188740,26 +188767,28 @@
             "additive": true
           }
         },
+        "confettiClipRule": "Confine all confetti waves strictly to the upper celebration zone (y <= 0.44 of console_cabinet, above the initials up-arrows and letter drums) with a soft fade near clipMaxYNormInElement so confetti never crosses the controls once input unlocks at 0.90 s.",
         "confettiWaves": [
           {
             "id": "wave_1_left",
-            "t": 0.34,
-            "durSec": 1.4,
+            "t": 0.26,
+            "durSec": 0.96,
             "sprite": "fx_confetti_spritz",
             "anchorElement": "console_cabinet",
             "startNormInElement": [
-              0.29,
-              0.3
+              0.24,
+              0.2
             ],
             "driftNormInElement": [
               -0.04,
-              0.22
+              0.06
             ],
-            "gravityNormPerSec2": 0.14,
-            "sizeNormOfElementMinDim": 0.28,
+            "gravityNormPerSec2": 0.04,
+            "clipMaxYNormInElement": 0.44,
+            "sizeNormOfElementMinDim": 0.24,
             "scale": [
-              0.45,
-              1.35
+              0.42,
+              1.18
             ],
             "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
             "angleDeg": [
@@ -188775,23 +188804,24 @@
           },
           {
             "id": "wave_1_right",
-            "t": 0.38,
-            "durSec": 1.4,
+            "t": 0.3,
+            "durSec": 0.96,
             "sprite": "fx_confetti_spritz",
             "anchorElement": "console_cabinet",
             "startNormInElement": [
-              0.71,
-              0.3
+              0.76,
+              0.2
             ],
             "driftNormInElement": [
               0.04,
-              0.22
+              0.06
             ],
-            "gravityNormPerSec2": 0.14,
-            "sizeNormOfElementMinDim": 0.28,
+            "gravityNormPerSec2": 0.04,
+            "clipMaxYNormInElement": 0.44,
+            "sizeNormOfElementMinDim": 0.24,
             "scale": [
-              0.45,
-              1.35
+              0.42,
+              1.18
             ],
             "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
             "angleDeg": [
@@ -188807,23 +188837,24 @@
           },
           {
             "id": "wave_2_center",
-            "t": 0.96,
-            "durSec": 1.25,
+            "t": 0.62,
+            "durSec": 0.88,
             "sprite": "fx_spark_burst",
             "anchorElement": "console_cabinet",
             "startNormInElement": [
               0.5,
-              0.27
+              0.17
             ],
             "driftNormInElement": [
               0.0,
-              0.15
+              0.04
             ],
-            "gravityNormPerSec2": 0.08,
-            "sizeNormOfElementMinDim": 0.26,
+            "gravityNormPerSec2": 0.03,
+            "clipMaxYNormInElement": 0.44,
+            "sizeNormOfElementMinDim": 0.22,
             "scale": [
-              0.4,
-              1.3
+              0.38,
+              1.15
             ],
             "alphaFormula": "sin(pi * u) * (1.0 - 0.30 * u)",
             "angleDeg": [
@@ -188839,23 +188870,24 @@
           },
           {
             "id": "wave_3_left",
-            "t": 1.65,
-            "durSec": 1.3,
+            "t": 1.02,
+            "durSec": 0.85,
             "sprite": "fx_confetti_spritz",
             "anchorElement": "console_cabinet",
             "startNormInElement": [
-              0.34,
-              0.32
+              0.28,
+              0.21
             ],
             "driftNormInElement": [
-              -0.05,
-              0.2
+              -0.04,
+              0.05
             ],
-            "gravityNormPerSec2": 0.15,
-            "sizeNormOfElementMinDim": 0.3,
+            "gravityNormPerSec2": 0.04,
+            "clipMaxYNormInElement": 0.44,
+            "sizeNormOfElementMinDim": 0.24,
             "scale": [
-              0.5,
-              1.42
+              0.42,
+              1.18
             ],
             "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
             "angleDeg": [
@@ -188871,23 +188903,24 @@
           },
           {
             "id": "wave_3_right",
-            "t": 1.69,
-            "durSec": 1.3,
+            "t": 1.06,
+            "durSec": 0.84,
             "sprite": "fx_confetti_spritz",
             "anchorElement": "console_cabinet",
             "startNormInElement": [
-              0.66,
-              0.32
+              0.72,
+              0.21
             ],
             "driftNormInElement": [
-              0.05,
-              0.2
+              0.04,
+              0.05
             ],
-            "gravityNormPerSec2": 0.15,
-            "sizeNormOfElementMinDim": 0.3,
+            "gravityNormPerSec2": 0.04,
+            "clipMaxYNormInElement": 0.44,
+            "sizeNormOfElementMinDim": 0.24,
             "scale": [
-              0.5,
-              1.42
+              0.42,
+              1.18
             ],
             "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
             "angleDeg": [
@@ -188909,6 +188942,7 @@
           "okStartSec": 0.62,
           "okCompleteSec": 0.88,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.2,
           "offsetYPt": [
             26.0,
             0.0
@@ -188928,7 +188962,7 @@
       "game_over_pack": {
         "screenId": "game_over_pack",
         "durationSec": 2.2,
-        "inputGuardSec": 1.12,
+        "inputGuardSec": 0.9,
         "appliesTo": [
           "abyss_carnival",
           "molten_sugar_kingdom",
@@ -188963,6 +188997,7 @@
           "t0": 0.0,
           "t1": 0.3,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.15,
           "veilAlpha": [
             0.0,
             0.72
@@ -188990,7 +189025,18 @@
             1.0
           ],
           "finalPunchDurSec": 0.22,
-          "conditionForPunch": "isNewBest"
+          "conditionForPunch": "isNewBest",
+          "skipWhenEnteringFromInitials": true,
+          "lockInPulseFromInitials": {
+            "durSec": 0.2,
+            "scale": [
+              1.0,
+              1.08,
+              1.0
+            ],
+            "easing": "easeOutCubic"
+          },
+          "fromInitialsNote": "When Game Over follows initials entry (which already rolled the score from 0 to final), show the final score immediately with a crisp 0.20 s 1.00 -> 1.08 -> 1.00 lock-in pulse instead of re-rolling from 0."
         },
         "starburst": {
           "visibleWhen": "isNewBest",
@@ -188999,6 +189045,7 @@
           "t0": 0.24,
           "t1": 0.64,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.3,
           "scale": [
             0.22,
             1.0
@@ -189017,6 +189064,7 @@
           "t0": 0.34,
           "t1": 0.68,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.45,
           "offsetYPt": [
             -64.0,
             0.0
@@ -189125,11 +189173,13 @@
             "btn_high_scores",
             "btn_main_menu"
           ],
-          "startSec": 0.7,
-          "staggerSec": 0.06,
-          "durSec": 0.24,
-          "allCompleteSec": 1.06,
+          "startSec": 0.62,
+          "staggerSec": 0.04,
+          "durSec": 0.2,
+          "allCompleteSec": 0.9,
+          "eachButtonInteractiveUponLand": true,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.15,
           "offsetYPt": [
             22.0,
             0.0
@@ -189152,7 +189202,7 @@
       },
       "game_over_rank": {
         "durationSec": 2.5,
-        "inputGuardSec": 1.12,
+        "inputGuardSec": 0.9,
         "appliesTo": [
           "flight_academy"
         ],
@@ -189190,7 +189240,18 @@
         "scoreCountUp": {
           "t0": 0.12,
           "t1": 0.72,
-          "easing": "easeOutQuart"
+          "easing": "easeOutQuart",
+          "skipWhenEnteringFromInitials": true,
+          "lockInPulseFromInitials": {
+            "durSec": 0.2,
+            "scale": [
+              1.0,
+              1.08,
+              1.0
+            ],
+            "easing": "easeOutCubic"
+          },
+          "fromInitialsNote": "When Game Over follows initials entry (which already rolled the score from 0 to final), show the final score immediately with a crisp 0.20 s 1.00 -> 1.08 -> 1.00 lock-in pulse instead of re-rolling from 0."
         },
         "starburst": {
           "visibleWhen": "isNewBest",
@@ -189199,6 +189260,7 @@
           "t0": 0.38,
           "t1": 0.76,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.3,
           "scale": [
             0.22,
             1.0
@@ -189215,6 +189277,7 @@
           "t0": 0.36,
           "t1": 0.72,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.45,
           "offsetYPt": [
             -72.0,
             0.0
@@ -189278,11 +189341,13 @@
             "btn_high_scores",
             "btn_main_menu"
           ],
-          "startSec": 0.7,
-          "staggerSec": 0.06,
-          "durSec": 0.24,
-          "allCompleteSec": 1.06,
+          "startSec": 0.62,
+          "staggerSec": 0.04,
+          "durSec": 0.2,
+          "allCompleteSec": 0.9,
+          "eachButtonInteractiveUponLand": true,
           "easing": "easeOutBack",
+          "easingOvershoot": 1.15,
           "offsetYPt": [
             22.0,
             0.0
@@ -189968,61 +190033,66 @@
         {
           "fx": "fx_confetti_spritz",
           "sheet": "export/menu_fx.png",
-          "t": 0.34,
-          "seconds": 1.4,
+          "t": 0.26,
+          "seconds": 0.96,
           "anchorElement": "console_cabinet",
           "startNormInElement": [
-            0.29,
-            0.3
+            0.24,
+            0.2
           ],
+          "clipMaxYNormInElement": 0.44,
           "additive": true
         },
         {
           "fx": "fx_confetti_spritz",
           "sheet": "export/menu_fx.png",
-          "t": 0.38,
-          "seconds": 1.4,
+          "t": 0.3,
+          "seconds": 0.96,
           "anchorElement": "console_cabinet",
           "startNormInElement": [
-            0.71,
-            0.3
+            0.76,
+            0.2
           ],
+          "clipMaxYNormInElement": 0.44,
           "additive": true
         },
         {
           "fx": "fx_spark_burst",
           "sheet": "export/menu_fx.png",
-          "t": 0.96,
-          "seconds": 1.25,
+          "t": 0.62,
+          "seconds": 0.88,
           "anchorElement": "console_cabinet",
           "startNormInElement": [
             0.5,
-            0.27
+            0.17
           ],
+          "clipMaxYNormInElement": 0.44,
           "additive": true
         },
         {
           "fx": "fx_confetti_spritz",
           "sheet": "export/menu_fx.png",
-          "t": 1.65,
-          "seconds": 1.3,
+          "t": 1.02,
+          "seconds": 0.85,
           "anchorElement": "console_cabinet",
           "startNormInElement": [
-            0.34,
-            0.32
+            0.28,
+            0.21
           ],
+          "clipMaxYNormInElement": 0.44,
           "additive": true
         },
         {
           "fx": "fx_confetti_spritz",
           "sheet": "export/menu_fx.png",
-          "t": 1.69,
-          "seconds": 1.3,
+          "t": 1.06,
+          "seconds": 0.84,
           "anchorElement": "console_cabinet",
           "startNormInElement": [
-            0.66,
-            0.32
+            0.72,
+            0.21
           ],
+          "clipMaxYNormInElement": 0.44,
           "additive": true
         },
         {
@@ -190183,12 +190253,13 @@
         {
           "target": "buttons_stagger",
           "prop": "offsetYPt",
-          "start": 0.7,
-          "stagger": 0.06,
-          "dur": 0.24,
+          "start": 0.62,
+          "stagger": 0.04,
+          "dur": 0.2,
           "from": 22.0,
           "to": 0.0,
-          "easing": "easeOutBack"
+          "easing": "easeOutBack",
+          "easingOvershoot": 1.15
         },
         {
           "sound": "sfx_game_over_curtain.wav",
@@ -190315,12 +190386,13 @@
         {
           "target": "buttons_stagger",
           "prop": "offsetYPt",
-          "start": 0.7,
-          "stagger": 0.06,
-          "dur": 0.24,
+          "start": 0.62,
+          "stagger": 0.04,
+          "dur": 0.2,
           "from": 22.0,
           "to": 0.0,
-          "easing": "easeOutBack"
+          "easing": "easeOutBack",
+          "easingOvershoot": 1.15
         },
         {
           "sound": "sfx_game_over_curtain.wav",
@@ -190523,8 +190595,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.8",
-    "policyVersion": "2.8",
+    "schemaVersion": "2.9",
+    "policyVersion": "2.9",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -190551,7 +190623,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.8, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.9, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -190998,6 +191070,132 @@
         }
       }
     },
+    "cabinetWindowsAtRest": {
+      "enabled": true,
+      "appliesToWindows": [
+        "window1",
+        "window2",
+        "window3"
+      ],
+      "fillHex": "#030610B8",
+      "fillRgba": [
+        3,
+        6,
+        16,
+        184
+      ],
+      "cornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+      "scanlines": {
+        "enabled": true,
+        "stepPx": 4,
+        "darkeningAlpha": 0.14,
+        "reduceMotionEnabled": true
+      },
+      "ballLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudPanel.texts.ballStatus.colorRgb",
+      "description": "All three tall-cabinet display windows render translucent obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest so score and ball readouts maintain high contrast and never flash dark when a timed message enters. The Window 2 BALL line keeps each table's own painted neon accent color from hudPanel.texts.ballStatus.colorRgb."
+    },
+    "widePanelWindow3LineRule": {
+      "maxTotalLines": 3,
+      "titleMaxLines": 1,
+      "subtitleMaxLines": 2,
+      "titleHorizCondenseMin": 0.8,
+      "subtitleHorizCondenseMin": 0.84,
+      "subtitleWrapToTwoLinesWhenSingleLineCapPtBelow": 7.8,
+      "threeLineCapScale": 0.88,
+      "verticalMarginInsetPt": 3.0,
+      "clipToInteriorGlass": true,
+      "description": "Window 3 NEVER stacks four cramped lines. Title ALWAYS stays on 1 crisp line (condensing horizontally down to 0.80x before scaling height). Subtitle stays on 1 line whenever it renders at >= 7.8 pt capitals (with up to 0.84x horizontal condense \u2014 keeping Mac and iPad 13 spacious 2-line layouts) and wraps cleanly onto at most 2 balanced lines ONLY on narrow cabinets (such as opened Duo or iPad mini) when a single line would dip below 7.8 pt, preserving generous margin inside the colored rim. All sliding/entering text is clipped strictly to the rounded interior glass bay."
+    },
+    "cabinetWindowGeometryAuthority": "ui.json layouts.<device>.hudPanel & tableSkins.<tableId>.layouts.<device>.hudPanel (scoreBay, statusBay, modeBay, missionBay, bayCornerRadiusPt) and tableSkins.<tableId>.panelJewelsNorm are the single authoritative cabinet window and bulb geometry used by both the game engine and render_shows.py. In v5.21, every cabinet's panelBaysNorm is aligned flush to the true painted dark-glass opening (eliminating Voltage Fang's wide dark border and Molten Sugar's upper bezel gap).",
+    "phoneStripMessageFrameSpec": {
+      "outerFrameStrokePt": 1.8,
+      "outerFrameAlpha": 1.0,
+      "innerGlowStrokePt": 1.2,
+      "innerGlowAlpha": 0.35,
+      "frameInsetPt": 1.5,
+      "leftBayTextHorizontalPaddingPt": 4.5,
+      "rightBayTextHorizontalPaddingPt": 3.0,
+      "verticalInsetPt": 2.0,
+      "leftBayHeightFillRatio": 0.78,
+      "rightBayHeightFillRatio": 0.74,
+      "neverExceedInnerHeight": true,
+      "minCapPt": 10.0,
+      "maxLeftCapPt": 14.5,
+      "maxRightCapPt": 13.0,
+      "clipToInteriorGlass": true,
+      "description": "Exact portrait phone LED strip frame and text-inset metrics shared between the game engine and render_shows.py. Using 1.8 pt outer / 1.2 pt inner frames with 2.0 pt top/bottom inset and 0.78/0.74 height fill of innerHeight (bayHeightPt - 4.0 pt) guarantees crisp breathing room inside the colored frame (letters NEVER touch or cross the lit border) while keeping capitals >= 10.0 pt (10.5 pt on Abyss SE 19.0 pt bay; 14.9 pt on iPhone 16 Pro). Horizontal padding (4.5 pt/side Left Bay, 3.0 pt/side Right Bay) paired with concise <= 9-char Right-Bay badges guarantees zero scrolling on every phone."
+    },
+    "ledTextStyling": {
+      "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
+      "darkOutlineStroke": {
+        "enabled": true,
+        "colorRgb": [
+          3,
+          5,
+          14
+        ],
+        "colorHex": "#03050E",
+        "radiusNormOfLineHeight": 0.045,
+        "minRadiusPt": 1.0,
+        "maxRadiusPt": 2.5
+      },
+      "coloredOuterHalo": {
+        "enabled": true,
+        "colorSource": "message_color",
+        "alpha": 0.72,
+        "takeoverAlpha": 0.86,
+        "blurRadiusNormOfLineHeight": 0.14
+      },
+      "dropShadow": {
+        "enabled": true,
+        "colorRgb": [
+          2,
+          4,
+          12
+        ],
+        "alpha": 0.78,
+        "offsetXNormOfLineHeight": 0.045,
+        "offsetYNormOfLineHeight": 0.072,
+        "blurRadiusNormOfLineHeight": 0.08
+      }
+    },
+    "ledTextSizing": {
+      "description": "Exact lettering height fractions and vertical line anchors inside every LED window so letters never touch the lit frame on phones and 2-line cabinet headlines maintain balanced vertical spacing regardless of horizontal condensation.",
+      "phoneStrip": {
+        "frameVerticalInsetPt": 2.0,
+        "leftBayLineHeightFracOfInnerH": 0.78,
+        "rightBayLineHeightFracOfInnerH": 0.74,
+        "innerHeightFormula": "max(1.0, bayHeightPt - 2.0 * frameVerticalInsetPt)",
+        "neverExceedInnerHeight": true
+      },
+      "cabinet": {
+        "window1": {
+          "verticalInsetFrac": 0.1,
+          "verticalInsetPxAt960H": 6.0,
+          "innerHeightFormula": "window1Height - 2.0 * min(window1Height * 0.10, 6.0 * scaleFrom960)",
+          "singleLineHeightFracOfInnerH": 0.72,
+          "twoLineEachLineHeightFracOfInnerH": 0.45,
+          "twoLineCenterOffsetFracOfInnerH": 0.24,
+          "twoLineCentersFormula": "line1Y = window1CenterY - 0.24 * innerH; line2Y = window1CenterY + 0.24 * innerH"
+        },
+        "window2": {
+          "verticalInsetFrac": 0.12,
+          "verticalInsetPxAt960H": 5.0,
+          "lineHeightFracOfInnerH": 0.66
+        },
+        "window3": {
+          "line1HeightNormOfCabinetH": 0.03,
+          "line2HeightNormOfCabinetH": 0.026
+        }
+      }
+    },
+    "cabinetWindow1TitleWrapRule": {
+      "singleLineWhenCharsAtMost": 9,
+      "singleLineWhenSingleWord": true,
+      "multiWordWrapWhenCharsGt": 9,
+      "splitAlgorithm": "Try every whitespace word boundary k in [1..len(words)-1]; pick the split minimizing max(len(line1), len(line2)), breaking ties by smallest abs(len(line1) - len(line2)) and preferring len(line1) <= len(line2). Examples: 'GAME OVER' (9 chars) -> 1 line; 'BONUS 6X' (8 chars) -> 1 line; 'ABYSSAL FINALE!' (15 chars) -> 'ABYSSAL' / 'FINALE!'; 'MAW SUPER JACKPOT!' (18 chars) -> 'MAW SUPER' / 'JACKPOT!'.",
+      "maxLines": 2
+    },
     "messageQueue": {
       "policyFile": "show_overlap_policy.json",
       "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -191320,11 +191518,13 @@
       "locksFormat": "LOCK {locks}/3",
       "idleLowerBaySource": "baselineStatusDisplay",
       "showBestDuringActivePlay": false,
-      "idleLowerBayRule": "Each table's baselineStatusDisplay always owns the wide panel lower bay during active play (live mode, progress, and table telemetry). BEST is NOT shown in the lower bay during play (shown on Main Carousel, High Scores, Game Over, and optionally in the brief 1.5 s ball-serve banner).",
+      "idleLowerBayRule": "Each table's baselineStatusDisplay always owns the wide panel lower bay during active play (live mode, progress, and table telemetry), except when a ball rests untouched at the plunger for >= 4.0 s and idleHints displays until the player touches/pulls the plunger or launches. BEST is NOT shown in the lower bay during play (shown on Main Carousel, High Scores, Game Over, and optionally in the brief 1.5 s ball-serve banner).",
       "jewelsSource": "first 6 mode or sortie lamps; lit when brightness > 0.5"
     },
     "idleHints": {
-      "showAfterIdleAtPlungerSec": 2.0,
+      "showAfterIdleAtPlungerSec": 4.0,
+      "cancelsImmediatelyOnPlungerInput": true,
+      "displayRule": "Displays only when a ball rests untouched in the shooter lane for >= 4.0 s (unified with launchToFirstBallFlow.idleLaunchHintAfterSec = 4.0). Cancels immediately on plunger touch/pull, launch, pause, or tilt.",
       "touch": {
         "line1": "HOLD SIDES TO FLIP",
         "line2": "HOLD TO LAUNCH"
@@ -191332,6 +191532,27 @@
       "desktop": {
         "line1": "Z / FLIP  X . NUDGE",
         "line2": "HOLD SPACE TO LAUNCH"
+      },
+      "phoneStrip": {
+        "mode": "single_line_alternating_left_bay",
+        "alternatingLeftBay": [
+          "HOLD TO LAUNCH",
+          "SIDES TO FLIP"
+        ],
+        "alternateEverySec": 2.0,
+        "rightBay": "LAUNCH!",
+        "font": "arcade_cyan",
+        "leftBayColorRgb": [
+          155,
+          246,
+          255
+        ],
+        "rightBayColorRgb": [
+          255,
+          232,
+          128
+        ],
+        "cancelsImmediatelyOnPlungerInput": true
       }
     },
     "typeStyles": {
@@ -191368,6 +191589,7 @@
         "alpha": 0.78
       },
       "additiveGlowAlpha": 0.24,
+      "ledTextStylingRef": "hudBehavior.ledTextStyling (authoritative dark outline stroke + colored outer halo + soft drop shadow for all LED Status Board text)",
       "controlShadow": {
         "offsetPx": [
           3,
@@ -191520,7 +191742,7 @@
       "topNPerTable": 5,
       "initialsEnabledOnAllTables": true,
       "initialsInputGuardSec": 0.9,
-      "gameOverInputGuardSec": 1.12,
+      "gameOverInputGuardSec": 0.9,
       "flightAcademyScreen": "game_over",
       "packTablesScreen": "game_over_pack",
       "menuMusicCrossfadeDelaySec": 1.2,
@@ -192146,7 +192368,7 @@
   "nineSlicePolicy": {
     "insetsUnits": "source_texture_pixels",
     "formula": "borderScale = min(drawWidth / sourceSizePx[0], drawHeight / sourceSizePx[1]); drawnInsets = [L, T, R, B] * borderScale (valid identically in logical pt or device px!).",
-    "guarantee": "Because (L + R) <= 0.45 * sourceW and (T + B) <= 0.60 * sourceH on every 9-slice asset, scaled corners NEVER collide or exceed any drawn button, tab, banner, or cabinet on any of the 12 devices."
+    "guarantee": "On every 9-slice asset (L + R) strictly < sourceW and (T + B) strictly < sourceH, and every pill button cuts strictly past its rounded brass/neon end-cap curve (btn_play 456/248, btn_menu 390/274, btn_danger 348/304, btn_secondary 230/160), so pill corners remain 100% circular with zero kinks and never collide on any drawn size across all 12 devices."
   },
   "touchGuidePolicy": {
     "showAutomaticallyBeforeFirstTouchGame": true,
@@ -192623,44 +192845,44 @@
             ],
             "tableMetaBarRectPt": [
               22.0,
-              454.91,
+              430.96,
               428.0,
               34.0
             ],
             "tableMetaBarRectPx": [
               66,
-              1365,
+              1293,
               1284,
               102
             ],
             "tableBestScoreRectPt": [
               111.0,
-              491.91,
+              467.96,
               250.0,
               28.0
             ],
             "tableBestScoreRectPx": [
               333,
-              1476,
+              1404,
               750,
               84
             ],
             "cardHeroRectPt": [
-              45.62,
-              134.49,
-              380.76,
-              314.42
+              78.68,
+              165.13,
+              314.64,
+              259.83
             ],
             "cardHeroRectPx": [
-              137,
-              403,
-              1142,
-              943
+              236,
+              495,
+              944,
+              779
             ],
             "savedGameBadgeRectPt": [
-              131.0,
-              159.64,
-              210.0,
+              132.17,
+              185.92,
+              207.66,
               28.0
             ]
           },
@@ -192995,7 +193217,7 @@
             "pipSizePt": 18.0,
             "pipGapPt": 14.0,
             "pipCenterXPt": 236.0,
-            "pipYPt": 511.91
+            "pipYPt": 487.96
           },
           "ipad_11_portrait": {
             "pipSizePt": 22.0,
@@ -193085,7 +193307,7 @@
             "pipSizePt": 18.0,
             "pipGapPt": 14.0,
             "pipCenterXPt": 236.0,
-            "pipYPt": 511.91
+            "pipYPt": 487.96
           },
           "ipad_11_portrait": {
             "pipSizePt": 22.0,
@@ -198962,7 +199184,7 @@
       "durationSec": 0.28,
       "curve": "critically_damped_spring",
       "stiffness": 340.0,
-      "damping": 32.0,
+      "damping": 36.88,
       "reduceMotion": {
         "durationSec": 0.18,
         "mode": "alpha_crossfade"

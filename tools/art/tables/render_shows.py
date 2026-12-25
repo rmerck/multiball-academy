@@ -427,8 +427,17 @@ class ShowRenderer:
             th = max(1, int(round(sh["cellUnits"][1] * self.S)))
             self.ramp_scaled[rid] = (cell.resize((tw, th), Image.Resampling.LANCZOS), sh["anchor"][0] * self.S + tw * 0.5, sh["anchor"][1] * self.S + th * 0.5)
 
+        # Load authoritative cabinet window geometry, BALL accent color, and jewel strip sizing from ui.json!
+        ui_doc = json.loads((IFACE_EXPORT.parent / "ui.json").read_text(encoding="utf-8"))
+        tskin = (ui_doc.get("tableSkins") or {}).get(self.table_id) or {}
+        dt_lays = ui_doc["layouts"] if self.table_id == "abyss_carnival" else (tskin.get("layouts") or ui_doc["layouts"])
+        self.ui_hp = dt_lays["desktop_mac_linux"]["hudPanel"]
+        self.ball_rgb = tuple((self.ui_hp.get("texts") or {}).get("ballStatus", {}).get("colorRgb") or [214, 252, 255])
+        self.panel_jewels_norm = tskin.get("panelJewelsNorm")
+
         jw_atlas = Image.open(IFACE_EXPORT / "hud_jewels.png").convert("RGBA")
-        jw_d = max(10, int(round(self.pn_w * 0.058)))
+        jw_diam_norm = float((self.panel_jewels_norm or {}).get("diamWidthNorm", 0.058))
+        jw_d = max(10, int(round(self.pn_w * jw_diam_norm)))
         self.jewels = [jw_atlas.crop((i * 128, 0, (i + 1) * 128, 128)).resize((jw_d, jw_d), Image.Resampling.LANCZOS) for i in range(6)]
         self.fonts = load_glyph_fonts()
         self.glow_cache = {}
@@ -646,8 +655,9 @@ class ShowRenderer:
             canvas_rgba.alpha_composite(Image.fromarray(sc_arr, "RGBA"), (x0, y0))
 
     def draw_jewel_strip(self, hud_rgba: Image.Image, kw: int, kh: int, bulbs_y: float, pat: str, t: float, progress_count: int = 3):
-        """Render all 7 canonical jewelPatterns verbatim from show_overlap_policy.json v2.7."""
-        xs = [0.325, 0.395, 0.465, 0.535, 0.605, 0.675]
+        """Render all 7 canonical jewelPatterns verbatim from show_overlap_policy.json using ui.json panelJewelsNorm."""
+        xs = list((self.panel_jewels_norm or {}).get("xsNorm") or [0.325, 0.395, 0.465, 0.535, 0.605, 0.675])
+        bulbs_y = float((self.panel_jewels_norm or {}).get("yNorm", bulbs_y))
         pat = str(pat or "chase").lower()
         for j_idx, xf in enumerate(xs):
             cx, cy = kw * xf, kh * bulbs_y
@@ -1203,30 +1213,46 @@ class ShowRenderer:
         def paste_hud(fg, fx, fy):
             hud_rgba.alpha_composite(fg, (int(round(fx - fg.width * 0.5)), int(round(fy - fg.height * 0.5))))
 
-        # Exact per-skin inner glass window bounds synced 1:1 with show_overlap_policy.json v2.4 widePanelPlacementByTable!
-        if self.table_id == "neon_monster_jam":
-            w1_box = (int(kw * 0.232), int(kh * 0.144), int(kw * 0.768), int(kh * 0.274))
-            w2_box = (int(kw * 0.194), int(kh * 0.384), int(kw * 0.806), int(kh * 0.452))
-            w3_box = (int(kw * 0.246), int(kh * 0.556), int(kw * 0.754), int(kh * 0.706))
-            w3_hi_y, w3_lo_y = 0.597, 0.670
-            has_divider = False
-            bulbs_y = 0.720
-        elif self.table_id == "molten_sugar_kingdom":
-            w1_box = (int(kw * 0.236), int(kh * 0.204), int(kw * 0.764), int(kh * 0.314))
-            w2_box = (int(kw * 0.236), int(kh * 0.396), int(kw * 0.764), int(kh * 0.458))
-            w3_box = (int(kw * 0.236), int(kh * 0.536), int(kw * 0.764), int(kh * 0.758))
-            w3_hi_y, w3_lo_y = 0.578, 0.687
-            has_divider = False
-            bulbs_y = None
-        else:  # abyss_carnival (ornate horizontal brass divider at y=0.620!)
-            w1_box = (int(kw * 0.232), int(kh * 0.164), int(kw * 0.768), int(kh * 0.302))
-            w2_box = (int(kw * 0.232), int(kh * 0.378), int(kw * 0.768), int(kh * 0.456))
-            w3_hi_box = (int(kw * 0.236), int(kh * 0.528), int(kw * 0.764), int(kh * 0.604))
-            w3_lo_box = (int(kw * 0.236), int(kh * 0.640), int(kw * 0.764), int(kh * 0.722))
-            w3_box = (int(kw * 0.236), int(kh * 0.528), int(kw * 0.764), int(kh * 0.722))
-            w3_hi_y, w3_lo_y = 0.566, 0.680
-            has_divider = True
-            bulbs_y = 0.736
+        def paste_hud_clipped(fg: Image.Image, fx: float, fy: float, box: tuple[int, int, int, int], radius: int = 10):
+            """Paste HUD text/overlay strictly clipped to the rounded interior glass bay (never over metal frame!)."""
+            bx0, by0, bx1, by1 = box[0] + 2, box[1] + 2, box[2] - 2, box[3] - 2
+            bw, bh = max(1, bx1 - bx0), max(1, by1 - by0)
+            layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+            lx = int(round(fx - fg.width * 0.5)) - bx0
+            ly = int(round(fy - fg.height * 0.5)) - by0
+            dx0, dy0 = max(0, lx), max(0, ly)
+            dx1, dy1 = min(bw, lx + fg.width), min(bh, ly + fg.height)
+            if dx1 <= dx0 or dy1 <= dy0:
+                return
+            layer.alpha_composite(fg.crop((dx0 - lx, dy0 - ly, dx1 - lx, dy1 - ly)), (dx0, dy0))
+            mask = Image.new("L", (bw, bh), 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, bw - 1, bh - 1], radius=max(2, radius - 2), fill=255)
+            arr = np.asarray(layer).copy()
+            arr[..., 3] = np.minimum(arr[..., 3], np.asarray(mask))
+            hud_rgba.alpha_composite(Image.fromarray(arr, "RGBA"), (bx0, by0))
+
+        # Exact per-skin inner glass window bounds read directly from ui.json (zero divergence from game engine!)
+        hp_rx, hp_ry, hp_rw, hp_rh = self.ui_hp["rectPx"]
+        def _bay_from_ui(key: str) -> tuple[int, int, int, int]:
+            bx, by, bw, bh = self.ui_hp[key]
+            return (
+                int(round(((bx - hp_rx) / float(hp_rw)) * kw)),
+                int(round(((by - hp_ry) / float(hp_rh)) * kh)),
+                int(round(((bx + bw - hp_rx) / float(hp_rw)) * kw)),
+                int(round(((by + bh - hp_ry) / float(hp_rh)) * kh)),
+            )
+
+        w1_box = _bay_from_ui("scoreBayPx")
+        w2_box = _bay_from_ui("statusBayPx")
+        w3_hi_box = _bay_from_ui("modeBayPx")
+        w3_lo_box = _bay_from_ui("missionBayPx")
+        w3_box = (min(w3_hi_box[0], w3_lo_box[0]), min(w3_hi_box[1], w3_lo_box[1]),
+                  max(w3_hi_box[2], w3_lo_box[2]), max(w3_hi_box[3], w3_lo_box[3]))
+        bay_rad = max(6, int(round(float(self.ui_hp.get("bayCornerRadiusPx", 10)) * (kw / float(hp_rw)))))
+        has_divider = (self.table_id == "abyss_carnival")
+        w3_hi_y = ((w3_hi_box[1] + w3_hi_box[3]) * 0.5) / float(kh)
+        w3_lo_y = ((w3_lo_box[1] + w3_lo_box[3]) * 0.5) / float(kh)
+        bulbs_y = float(self.panel_jewels_norm["yNorm"]) if self.panel_jewels_norm else None
 
         hd_t0 = float(hd.get("t", 0.0))
         hd_dur = max(0.2, float(hd.get("seconds", show["seconds"])))
@@ -1293,43 +1319,43 @@ class ShowRenderer:
                     arr_b[..., 3] = np.clip(arr_b[..., 3].astype(np.float32) * 0.24, 0, 255).astype(np.uint8)
                     paste_hud(Image.fromarray(arr_b, "RGBA"), kw * 0.50, (w1_box[1] + w1_box[3]) * 0.5)
 
-            # WINDOW 1 (TOP LARGE BAY): GIANT HERO CALLOUT TITLE (2x+ larger! #FFFDF5 core over #030610 -> >= 14:1 contrast!)
+            # WINDOW 1 (TOP LARGE BAY): GIANT HERO CALLOUT TITLE clipped strictly inside glass!
             w1_w = (w1_box[2] - w1_box[0]) - 18
             w1_h = (w1_box[3] - w1_box[1]) - 12
             w1_cy = (w1_box[1] + w1_box[3]) * 0.5
             hero_lines = wrap_takeover_title(title_line)
             if text_ready:
                 if len(hero_lines) == 1:
-                    th_big = max(36, int(w1_h * 0.72 * min(1.08, led_sc)))
-                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 215), stroke_px=2), kw * 0.50 + led_dx, w1_cy)
+                    th_big = max(32, int(w1_h * 0.72 * min(1.08, led_sc)))
+                    paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 215), stroke_px=2), kw * 0.50 + led_dx, w1_cy, w1_box, bay_rad)
                 else:
-                    th_big = max(28, int(w1_h * 0.45 * min(1.06, led_sc)))
+                    th_big = max(24, int(w1_h * 0.45 * min(1.06, led_sc)))
                     gap_y = int(w1_h * 0.24)
-                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, w1_cy - gap_y)
-                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[1], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), kw * 0.50 + led_dx, w1_cy + gap_y)
+                    paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[0], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, w1_cy - gap_y, w1_box, bay_rad)
+                    paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", hero_lines[1], th_big, int(w1_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 220), stroke_px=2), kw * 0.50 + led_dx, w1_cy + gap_y, w1_box, bay_rad)
 
-            # WINDOW 2 (MIDDLE NEON BAY): BIG KINETIC PAYOFF / AWARD LINE (#FFF4A6 over #030610 -> >= 13:1 contrast!)
+            # WINDOW 2 (MIDDLE NEON BAY): BIG KINETIC PAYOFF / AWARD LINE clipped strictly inside glass!
             w2_w = (w2_box[2] - w2_box[0]) - 18
             w2_h = (w2_box[3] - w2_box[1]) - 10
             w2_cy = (w2_box[1] + w2_box[3]) * 0.5
             mid_text = sub_line if sub_line else ball_line
-            th_mid = max(22, int(w2_h * 0.66 * min(1.06, led_sc)))
+            th_mid = max(20, int(w2_h * 0.66 * min(1.06, led_sc)))
             if text_ready:
-                paste_hud(render_text_sprite(self.fonts, "arcade_cyan", mid_text, th_mid, int(w2_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 195), stroke_px=2), kw * 0.50 + led_dx, w2_cy)
+                paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", mid_text, th_mid, int(w2_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 195), stroke_px=2), kw * 0.50 + led_dx, w2_cy, w2_box, max(6, bay_rad - 2))
 
-            # WINDOW 3 (BOTTOM TALL BAY): LIVE ROLLING SCORE (upper bay) + TELEMETRY TICKER (lower bay)!
+            # WINDOW 3 (BOTTOM TALL BAY): LIVE ROLLING SCORE + TELEMETRY TICKER (per-table BALL accent color!)
             w3_w = (w3_box[2] - w3_box[0]) - 18
-            paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(24, int(kh * 0.046 * score_pop)), int(w3_w * 0.94), glow_rgba=(255, 200, 45, 160), stroke_px=2), kw * 0.50, kh * w3_hi_y)
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(16, int(kh * 0.030)), int(w3_w * 0.90), tint_rgb=(214, 252, 255), glow_rgba=(0, 225, 255, 155), stroke_px=2), kw * 0.50, kh * w3_lo_y)
+            paste_hud_clipped(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(22, int(kh * 0.044 * score_pop)), int(w3_w * 0.94), glow_rgba=(255, 200, 45, 160), stroke_px=2), kw * 0.50, kh * w3_hi_y, w3_hi_box if has_divider else w3_box, bay_rad)
+            paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(15, int(kh * 0.028)), int(w3_w * 0.90), tint_rgb=self.ball_rgb, glow_rgba=(*self.ball_rgb, 145), stroke_px=2), kw * 0.50, kh * w3_lo_y, w3_lo_box if has_divider else w3_box, bay_rad)
         else:
-            # === NORMAL / MID-TIER MESSAGE BAY (Score in W1, Ball in W2, High-Contrast Obsidian Message in W3!) ===
-            draw_led_window(hud_rgba, w1_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=10)
-            draw_led_window(hud_rgba, w2_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=8)
+            # === NORMAL / MID-TIER MESSAGE BAY (Obsidian scanline glass in all 3 windows + per-table BALL color!) ===
+            draw_led_window(hud_rgba, w1_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=bay_rad)
+            draw_led_window(hud_rgba, w2_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=False, radius=max(6, bay_rad - 2))
             if has_divider:
                 draw_led_window(hud_rgba, w3_hi_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=6)
                 draw_led_window(hud_rgba, w3_lo_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=6)
             else:
-                draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=10)
+                draw_led_window(hud_rgba, w3_box, accent_rgb, t, pulse_hz=pulse_hz, active_rim=bool(hd) and not takeover_ended, radius=bay_rad)
 
             # On mid-tier strip_banner / message_bay shows, render boardAnim cleanly inside Window 3!
             if (not takeover_ended) and anim_def and anim_def.get("sprites"):
@@ -1337,7 +1363,7 @@ class ShowRenderer:
                     self.render_board_animation(hud_rgba, w3_hi_box, anim_def, anim_local_t, radius=6, is_portrait_strip=False)
                     self.render_board_animation(hud_rgba, w3_lo_box, anim_def, anim_local_t, radius=6, is_portrait_strip=False)
                 else:
-                    self.render_board_animation(hud_rgba, w3_box, anim_def, anim_local_t, radius=10, is_portrait_strip=False)
+                    self.render_board_animation(hud_rgba, w3_box, anim_def, anim_local_t, radius=bay_rad, is_portrait_strip=False)
             elif (not takeover_ended) and hd.get("boardFx") and ("flashers_and_fx", hd["boardFx"]) in self.frames:
                 bfx_im = tint_fx_rgba(self.frames[("flashers_and_fx", hd["boardFx"])], accent_rgb)
                 bsz = int((w3_box[2] - w3_box[0]) * 0.56)
@@ -1348,22 +1374,22 @@ class ShowRenderer:
 
             w1_w = (w1_box[2] - w1_box[0]) - 16
             w1_cy = (w1_box[1] + w1_box[3]) * 0.5
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(11, int(kh * 0.020)), int(w1_w * 0.72), tint_rgb=(255, 240, 148), stroke_px=1), kw * 0.50, w1_cy - int(kh * 0.028))
-            paste_hud(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(20, int(kh * 0.048 * score_pop)), int(w1_w * 0.94), glow_rgba=(255, 196, 45, 155), stroke_px=2), kw * 0.50, w1_cy + int(kh * 0.016))
+            paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", "SCORE", max(11, int(kh * 0.019)), int(w1_w * 0.72), tint_rgb=(255, 240, 148), stroke_px=1), kw * 0.50, w1_cy - int(kh * 0.024), w1_box, bay_rad)
+            paste_hud_clipped(render_text_sprite(self.fonts, "score_gold", f"{score_now:,}", max(20, int(kh * 0.044 * score_pop)), int(w1_w * 0.94), glow_rgba=(255, 196, 45, 155), stroke_px=2), kw * 0.50, w1_cy + int(kh * 0.014), w1_box, bay_rad)
 
             w2_w = (w2_box[2] - w2_box[0]) - 16
             w2_cy = (w2_box[1] + w2_box[3]) * 0.5
-            paste_hud(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(14, int(kh * 0.029)), int(w2_w * 0.90), tint_rgb=(214, 252, 255), glow_rgba=(0, 225, 255, 150), stroke_px=2), kw * 0.50, w2_cy)
+            paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", ball_line, max(14, int(kh * 0.027)), int(w2_w * 0.90), tint_rgb=self.ball_rgb, glow_rgba=(*self.ball_rgb, 145), stroke_px=2), kw * 0.50, w2_cy, w2_box, max(6, bay_rad - 2))
 
-            w3_w = (w3_box[2] - w3_box[0]) - 18
-            th1 = max(16, int(kh * 0.030 * led_sc))
-            th2 = max(14, int(kh * 0.026 * led_sc))
-            # v2.4 postTakeoverBehavior: NEVER repeat ended takeover text small in Window 3!
+            w3_w = (w3_box[2] - w3_box[0]) - 16
+            th1 = max(15, int(kh * 0.028 * led_sc))
+            th2 = max(13, int(kh * 0.024 * led_sc))
+            # v2.4 postTakeoverBehavior + v2.9 widePanelWindow3LineRule (1-line title, <=2-line subtitle, clipped strictly inside glass!)
             if (not takeover_ended) and text_ready:
                 if title_line:
-                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y)
+                    paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", title_line, th1, int(w3_w * 0.94), tint_rgb=(255, 253, 245), glow_rgba=(*accent_rgb, 200), stroke_px=2), kw * 0.50 + led_dx, kh * w3_hi_y, w3_hi_box if has_divider else w3_box, bay_rad)
                 if sub_line:
-                    paste_hud(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y)
+                    paste_hud_clipped(render_text_sprite(self.fonts, "arcade_cyan", sub_line, th2, int(w3_w * 0.94), tint_rgb=(255, 244, 166), glow_rgba=(255, 188, 36, 175), stroke_px=2), kw * 0.50 + led_dx, kh * w3_lo_y, w3_lo_box if has_divider else w3_box, bay_rad)
 
         # Chasing animated jewel strip ONLY on panels that have painted indicator bulbs (canonical v2.7 jewelPatterns)!
         if bulbs_y is not None:

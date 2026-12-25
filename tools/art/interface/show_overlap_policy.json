@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.8",
+  "schemaVersion": "2.9",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -90,6 +90,115 @@
       "canonicalSharedCopy": {
         "tilt": { "title": "TILT!", "subtitle": "BONUS LOST", "durationSec": 2.2 },
         "ball_save": { "title": "BALL SAVED!", "subtitle": "SHOOT AGAIN", "durationSec": 1.8 }
+      },
+      "cabinetWindowGeometryAuthority": "ui.json layouts.<device>.hudPanel & tableSkins.<tableId>.layouts.<device>.hudPanel (scoreBay, statusBay, modeBay, missionBay, bayCornerRadiusPt) and tableSkins.<tableId>.panelJewelsNorm are the single authoritative cabinet window and bulb geometry used by both the game engine and render_shows.py. In v5.21, every cabinet's panelBaysNorm is aligned flush to the true painted dark-glass opening (eliminating Voltage Fang's wide dark border and Molten Sugar's upper bezel gap).",
+      "cabinetWindowsAtRest": {
+        "enabled": true,
+        "appliesToWindows": ["window1", "window2", "window3"],
+        "fillHex": "#030610B8",
+        "fillRgba": [3, 6, 16, 184],
+        "cornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+        "scanlines": {
+          "enabled": true,
+          "stepPx": 4,
+          "darkeningAlpha": 0.14,
+          "reduceMotionEnabled": true
+        },
+        "ballLineColorSource": "ui.json tableSkins.<tableId>.layouts.<device>.hudPanel.texts.ballStatus.colorRgb",
+        "description": "All three tall-cabinet display windows render translucent obsidian LED-matrix glass (#030610B8) with faint 4-px horizontal scanlines at rest so score and ball readouts maintain high contrast and never flash dark when a timed message enters. The Window 2 BALL line keeps each table's own painted neon accent color from hudPanel.texts.ballStatus.colorRgb."
+      },
+      "widePanelWindow3LineRule": {
+        "maxTotalLines": 3,
+        "titleMaxLines": 1,
+        "subtitleMaxLines": 2,
+        "titleHorizCondenseMin": 0.80,
+        "subtitleHorizCondenseMin": 0.84,
+        "subtitleWrapToTwoLinesWhenSingleLineCapPtBelow": 7.8,
+        "threeLineCapScale": 0.88,
+        "verticalMarginInsetPt": 3.0,
+        "clipToInteriorGlass": true,
+        "description": "Window 3 NEVER stacks four cramped lines. Title ALWAYS stays on 1 crisp line (condensing horizontally down to 0.80x before scaling height). Subtitle stays on 1 line whenever it renders at >= 7.8 pt capitals (with up to 0.84x horizontal condense — keeping Mac and iPad 13 spacious 2-line layouts) and wraps cleanly onto at most 2 balanced lines ONLY on narrow cabinets (such as opened Duo or iPad mini) when a single line would dip below 7.8 pt, preserving generous margin inside the colored rim. All sliding/entering text is clipped strictly to the rounded interior glass bay."
+      },
+      "phoneStripMessageFrameSpec": {
+        "outerFrameStrokePt": 1.8,
+        "outerFrameAlpha": 1.0,
+        "innerGlowStrokePt": 1.2,
+        "innerGlowAlpha": 0.35,
+        "frameInsetPt": 1.5,
+        "leftBayTextHorizontalPaddingPt": 4.5,
+        "rightBayTextHorizontalPaddingPt": 3.0,
+        "verticalInsetPt": 2.0,
+        "leftBayHeightFillRatio": 0.78,
+        "rightBayHeightFillRatio": 0.74,
+        "neverExceedInnerHeight": true,
+        "minCapPt": 10.0,
+        "maxLeftCapPt": 14.5,
+        "maxRightCapPt": 13.0,
+        "clipToInteriorGlass": true,
+        "description": "Exact portrait phone LED strip frame and text-inset metrics shared between the game engine and render_shows.py. Using 1.8 pt outer / 1.2 pt inner frames with 2.0 pt top/bottom inset and 0.78/0.74 height fill of innerHeight (bayHeightPt - 4.0 pt) guarantees crisp breathing room inside the colored frame (letters NEVER touch or cross the lit border) while keeping capitals >= 10.0 pt (10.5 pt on Abyss SE 19.0 pt bay; 14.9 pt on iPhone 16 Pro). Horizontal padding (4.5 pt/side Left Bay, 3.0 pt/side Right Bay) paired with concise <= 9-char Right-Bay badges guarantees zero scrolling on every phone."
+      },
+      "ledTextStyling": {
+        "description": "Authoritative lettering styling for ALL dynamic LED Status Board text (both tall cabinet and portrait phone score bar) over dark glass and animated scenes; supersedes legacy typeStyles.dropShadow/additiveGlowAlpha.",
+        "darkOutlineStroke": {
+          "enabled": true,
+          "colorRgb": [3, 5, 14],
+          "colorHex": "#03050E",
+          "radiusNormOfLineHeight": 0.045,
+          "minRadiusPt": 1.0,
+          "maxRadiusPt": 2.5
+        },
+        "coloredOuterHalo": {
+          "enabled": true,
+          "colorSource": "message_color",
+          "alpha": 0.72,
+          "takeoverAlpha": 0.86,
+          "blurRadiusNormOfLineHeight": 0.14
+        },
+        "dropShadow": {
+          "enabled": true,
+          "colorRgb": [2, 4, 12],
+          "alpha": 0.78,
+          "offsetXNormOfLineHeight": 0.045,
+          "offsetYNormOfLineHeight": 0.072,
+          "blurRadiusNormOfLineHeight": 0.08
+        }
+      },
+      "ledTextSizing": {
+        "description": "Exact lettering height fractions and vertical line anchors inside every LED window so letters never touch the lit frame on phones and 2-line cabinet headlines maintain balanced vertical spacing regardless of horizontal condensation.",
+        "phoneStrip": {
+          "frameVerticalInsetPt": 2.0,
+          "leftBayLineHeightFracOfInnerH": 0.78,
+          "rightBayLineHeightFracOfInnerH": 0.74,
+          "innerHeightFormula": "max(1.0, bayHeightPt - 2.0 * frameVerticalInsetPt)",
+          "neverExceedInnerHeight": true
+        },
+        "cabinet": {
+          "window1": {
+            "verticalInsetFrac": 0.10,
+            "verticalInsetPxAt960H": 6.0,
+            "innerHeightFormula": "window1Height - 2.0 * min(window1Height * 0.10, 6.0 * scaleFrom960)",
+            "singleLineHeightFracOfInnerH": 0.72,
+            "twoLineEachLineHeightFracOfInnerH": 0.45,
+            "twoLineCenterOffsetFracOfInnerH": 0.24,
+            "twoLineCentersFormula": "line1Y = window1CenterY - 0.24 * innerH; line2Y = window1CenterY + 0.24 * innerH"
+          },
+          "window2": {
+            "verticalInsetFrac": 0.12,
+            "verticalInsetPxAt960H": 5.0,
+            "lineHeightFracOfInnerH": 0.66
+          },
+          "window3": {
+            "line1HeightNormOfCabinetH": 0.030,
+            "line2HeightNormOfCabinetH": 0.026
+          }
+        }
+      },
+      "cabinetWindow1TitleWrapRule": {
+        "singleLineWhenCharsAtMost": 9,
+        "singleLineWhenSingleWord": true,
+        "multiWordWrapWhenCharsGt": 9,
+        "splitAlgorithm": "Try every whitespace word boundary k in [1..len(words)-1]; pick the split minimizing max(len(line1), len(line2)), breaking ties by smallest abs(len(line1) - len(line2)) and preferring len(line1) <= len(line2). Examples: 'GAME OVER' (9 chars) -> 1 line; 'BONUS 6X' (8 chars) -> 1 line; 'ABYSSAL FINALE!' (15 chars) -> 'ABYSSAL' / 'FINALE!'; 'MAW SUPER JACKPOT!' (18 chars) -> 'MAW SUPER' / 'JACKPOT!'.",
+        "maxLines": 2
       },
       "baselineStatusDisplay": {
         "enabled": true,

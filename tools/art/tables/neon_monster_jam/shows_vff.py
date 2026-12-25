@@ -2095,7 +2095,7 @@ def _hud(
     assert _vis_len(subtitle) <= 20, f"subtitle > 20 visible chars: {subtitle!r} ({_vis_len(subtitle)})"
     assert _vis_len(st) <= 16, f"stripTitle > 16 visible chars: {st!r} ({_vis_len(st)})"
     assert _vis_len(ss) <= 18, f"stripSubtitle > 18 visible chars: {ss!r} ({_vis_len(ss)})"
-    assert _vis_len(sb) <= 9 or sb in ("+{points}", "+{total}"),  f"stripBadge > 9 visible chars: {sb!r} ({_vis_len(sb)})"
+    assert _vis_len(sb) <= 9, f"stripBadge > 9 visible chars: {sb!r} ({_vis_len(sb)})"
 
     h = {
         "t": 0.0,
@@ -2296,7 +2296,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "stop", "t": 0.0},
             {"sound": "sfx_tilt", "t": 0.0},
             _hud(
-                2.2, "TILT!", "BONUS LOST", "TILT!", "NO BONUS",
+                2.2, "TILT!", "BONUS LOST", "TILT!", "LOCKED!",
                 "red", 1.6, "strobe", 1.8,
                 board_mode="full_board_takeover", transition="zoom_slam",
                 strip_title="TILT!", strip_subtitle="BONUS LOST",
@@ -2315,7 +2315,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_eq_crown", "flasher_sling_r"], "order": "simultaneous", "t": 0.08, "hold": 0.16, "fadeOut": 0.24, "color": "amber", "intensity": 0.90, "bloomRadius": 118.0},
             {"sound": "sfx_ball_save_ending", "t": 0.0},
             _hud(
-                1.15, "SHIELD FADING", "KEEP BALL ALIVE", "SAVE LOW", "SAVE LOW",
+                1.15, "SHIELD FADING", "KEEP BALL ALIVE", "SAVE LOW", "HURRY!",
                 "amber", 2.0, "chase", 2.0,
                 board_mode="strip_banner", transition="fade",
                 strip_title="SHIELD FADING", strip_subtitle="SAVE ENDING",
@@ -2335,7 +2335,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [250, 846], "t": 0.04, "seconds": 0.44, "color": "red", "scale": [0.5, 2.0]},
             {"sound": "sfx_ball_saved", "t": 0.0},
             _hud(
-                1.8, "BALL SAVED!", "SHOOT AGAIN", "BALL SAVED", "RELAUNCH",
+                1.8, "BALL SAVED!", "SHOOT AGAIN", "BALL SAVED", "BACK IN",
                 "red", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="BALL SAVED!", strip_subtitle="SHOOT AGAIN",
@@ -2452,7 +2452,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_kaiju_top", "flasher_roof_left", "flasher_vinyl_top"], "order": "left_to_right", "t": 1.38, "step": 0.08, "hold": 0.12, "fadeOut": 0.18, "color": "yellow", "intensity": 0.84, "bloomRadius": 88.0},
             {"sound": "sfx_bonus_tally", "t": 0.0},
             _hud(
-                2.2, "BONUS {bonus_x}X", "{base} = {total}", "{bonus_x}X BONUS", "+{total}",
+                2.2, "BONUS {bonus_x}X", "{base} = {total}", "{bonus_x}X BONUS", "CASHED!",
                 "yellow", 1.8, "chase", 2.0,
                 board_mode="full_board_takeover", transition="wipe_left",
                 strip_title="BONUS {bonus_x}X!", strip_subtitle="TOTAL {total}",
@@ -2587,7 +2587,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_layer_bass", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                1.89, "BASS JOINS BAND!", "+{points} BAND {band}/4", "BAND {band}/4", "+{points}",
+                1.89, "BASS JOINS BAND!", "+{points} BAND {band}/4", "BAND {band}/4", "LOW END",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="BASS IN! {band}/4!", strip_subtitle="+{points} {band}/4",
@@ -2611,7 +2611,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_layer_guitar", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                1.89, "GUITAR JOINS!", "+{points} BAND {band}/4", "BAND {band}/4", "+{points}",
+                1.89, "GUITAR JOINS!", "+{points} BAND {band}/4", "BAND {band}/4", "SHRED+",
                 "cyan", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="GUITAR IN! {band}/4", strip_subtitle="+{points} {band}/4",
@@ -2636,7 +2636,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sound": "sfx_band_recruit", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 0.14},
             _hud(
-                1.89, "VOCALS JOIN!", "+{points} BAND {band}/4", "BAND {band}/4", "FULL MB!",
+                1.89, "VOCALS JOIN!", "+{points} BAND {band}/4", "BAND {band}/4", "SINGER!",
                 "red", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="VOCALS IN! {band}/4", strip_subtitle="+{points} {band}/4",
@@ -2673,7 +2673,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sound": "sfx_kaiju_jaw", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.82},
             _hud(
-                3.24, "FULL BAND LIVE!", "{balls} BALLS SOLO RELAY", "BAND {band}/4!", "{balls} BALLS!",
+                3.24, "FULL BAND LIVE!", "{balls} BALLS SOLO RELAY", "BAND {band}/4!", "ALL 4 IN",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="FULL BAND LIVE!", strip_subtitle="{balls} BALLS SOLOS!",
@@ -2761,7 +2761,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.08, "seconds": 0.56, "amp": 9.2, "freq": 30.0}},
             {"sound": "sfx_jackpot", "t": 0.0},
             _hud(
-                2.43, "BAND JAM SUPER!", "+{points}!", "SUPER!", "JACKPOT!",
+                2.43, "BAND JAM SUPER!", "+{points}!", "SUPER!", "MEGA JP",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="BAND JAM SUPER!", strip_subtitle="+{points}!",
@@ -2893,7 +2893,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_main", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                2.43, "SOLD-OUT STADIUM!", "+{points} WON!", "HYPE WON!", "+{points}",
+                2.43, "SOLD-OUT STADIUM!", "+{points} WON!", "HYPE WON!", "VICTORY",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="SOLD-OUT STADIUM", strip_subtitle="+{points}!",
@@ -2960,7 +2960,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_solo_left"], "order": "simultaneous", "t": 0.06, "hold": 0.16, "fadeOut": 0.20, "color": "red", "intensity": 0.86, "bloomRadius": 94.0},
             {"sound": "sfx_tower_ending", "t": 0.0},
             _hud(
-                1.15, "PYRO CHARGED UP!", "SMASH FOR {points}!", "PYRO HOT", "DETONATE!",
+                1.15, "PYRO CHARGED UP!", "SMASH FOR {points}!", "PYRO HOT", "BLAST!",
                 "red", 2.0, "strobe", 2.0,
                 board_mode="strip_banner", transition="fade",
                 strip_title="SMASH PYRO NOW!", strip_subtitle="HIT FOR {points}!",
@@ -3013,7 +3013,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_roof_left", "flasher_vinyl_top"], "order": "simultaneous", "t": 0.06, "hold": 0.20, "fadeOut": 0.26, "color": "cyan", "intensity": 0.92, "bloomRadius": 116.0},
             {"sound": "sfx_ramp_guitar", "t": 0.0},
             _hud(
-                1.22, "{count}-WAY RIFF!", "+{points}", "{count}-WAY!", "+{points}",
+                1.22, "{count}-WAY RIFF!", "+{points}", "{count}-WAY!", "CHAIN!",
                 "cyan", 2.0, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="{count}-WAY RIFF!", strip_subtitle="+{points}",
@@ -3045,12 +3045,12 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     reg_msg("combo:grand", "VOLTAGE SHRED!", "{count}-WAY +{points}", 2.03, 8, "cyan")
 
     # Banks (Compact local Tier 5 cues — strictly smaller than Band Recruit!)
-    for sid, ev, title, sub, st_t, st_s, badge, col, order_k, lgrp, fls, snd, dvals in [
-        ("bank_rok_clear",      "bank:rok",          "R-O-K CLEARED!",  "+{points} {bonus_x}X",  "R-O-K CLEARED!",  "+{points} {bonus_x}X", "{bonus_x}X BON", "red",     "bottom_up",     "group:bank_rok",     ["flasher_solo_left"],     "sfx_drop_jam_rok",     {"points": "500,000", "bonus_x": "4"}),
-        ("bank_amp_clear",      "bank:amp",          "A-M-P BLASTED!",  "+{points} PYRO UP!",    "A-M-P BLASTED!",  "+{points} PYRO UP",    "PYRO UP!",       "yellow",  "top_down",      "group:bank_amp",     ["flasher_amp_left"],      "sfx_amp_standup",      {"points": "600,000"}),
-        ("bank_solo_clear",     "bank:solo",         "SOLO BANK HIT!",  "+{points} ARMED",       "SOLO BANK HIT!",  "+{points} ARMED",      "KICK LIT",       "cyan",    "bottom_up",     "group:bank_solo",    ["flasher_solo_left"],     "sfx_amp_standup",      {"points": "650,000"}),
-        ("bank_speakers_clear", "bank:speakers",     "SPEAKER BLAST!",  "+{points} {hype}%!",    "SPEAKER BLAST!",  "+{points} {hype}%",    "{hype}% HYPE",   "magenta", "right_left",    "group:bank_speaker", ["flasher_scoop_r"],       "sfx_turntable_whirl",  {"points": "700,000", "hype": "65"}),
-        ("bank_stage_clear",    "bank:stage_lights", "STAGE LIT!",      "+{points} {bonus_x}X",  "STAGE LIT!",      "+{points} {bonus_x}X", "{bonus_x}X BON", "purple",  "left_to_right", "group:stage_lights", ["flasher_kaiju_top"],     "sfx_rollover_amp",     {"points": "400,000", "bonus_x": "3"}),
+    for sid, ev, title, sub, st_t, st_s, badge, sbadge, col, order_k, lgrp, fls, snd, dvals in [
+        ("bank_rok_clear",      "bank:rok",          "R-O-K CLEARED!",  "+{points} {bonus_x}X",  "R-O-K CLEARED!",  "+{points} {bonus_x}X", "{bonus_x}X BON", "{bonus_x}X BON", "red",     "bottom_up",     "group:bank_rok",     ["flasher_solo_left"],     "sfx_drop_jam_rok",     {"points": "500,000", "bonus_x": "4"}),
+        ("bank_amp_clear",      "bank:amp",          "A-M-P BLASTED!",  "+{points} PYRO UP!",    "A-M-P BLASTED!",  "+{points} PYRO UP",    "PYRO UP!",       "PYRO UP!",       "yellow",  "top_down",      "group:bank_amp",     ["flasher_amp_left"],      "sfx_amp_standup",      {"points": "600,000"}),
+        ("bank_solo_clear",     "bank:solo",         "SOLO BANK HIT!",  "+{points} ARMED",       "SOLO BANK HIT!",  "+{points} ARMED",      "KICK LIT",       "KICK LIT",       "cyan",    "bottom_up",     "group:bank_solo",    ["flasher_solo_left"],     "sfx_amp_standup",      {"points": "650,000"}),
+        ("bank_speakers_clear", "bank:speakers",     "SPEAKER BLAST!",  "+{points} {hype}%!",    "SPEAKER BLAST!",  "+{points} {hype}%",    "{hype}% HYPE",   "HYPE UP",        "magenta", "right_left",    "group:bank_speaker", ["flasher_scoop_r"],       "sfx_turntable_whirl",  {"points": "700,000", "hype": "65"}),
+        ("bank_stage_clear",    "bank:stage_lights", "STAGE LIT!",      "+{points} {bonus_x}X",  "STAGE LIT!",      "+{points} {bonus_x}X", "{bonus_x}X BON", "{bonus_x}X BON", "purple",  "left_to_right", "group:stage_lights", ["flasher_kaiju_top"],     "sfx_rollover_amp",     {"points": "400,000", "bonus_x": "3"}),
     ]:
         shows.append(_show(
             sid, ev, 1.35, 5, demo_values=dvals,
@@ -3060,7 +3060,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
                 {"flashers": fls, "order": "simultaneous", "t": 0.08, "hold": 0.14, "fadeOut": 0.18, "color": col, "intensity": 0.82, "bloomRadius": 80.0},
                 {"sound": snd, "t": 0.0},
                 _hud(
-                    1.35, title, sub, badge, badge,
+                    1.35, title, sub, badge, sbadge,
                     col, 2.0, "chase", 2.0,
                     board_mode="strip_banner", transition="wipe_left",
                     strip_title=st_t, strip_subtitle=st_s,
@@ -3079,7 +3079,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_scoop_r"], "order": "simultaneous", "t": 0.06, "hold": 0.14, "fadeOut": 0.18, "color": "magenta", "intensity": 0.80, "bloomRadius": 76.0},
             {"sound": "sfx_soundboard_scoop", "t": 0.0},
             _hud(
-                1.15, "BACKSTAGE LIT!", "SOUNDBOARD SCOOP!", "SOUNDBOARD", "HIT SCOOP",
+                1.15, "BACKSTAGE LIT!", "SOUNDBOARD SCOOP!", "SOUNDBOARD", "SCOOP!",
                 "magenta", 1.8, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="RIDER:SOUNDBOARD", strip_subtitle="SOUNDBOARD SCOOP!",
@@ -3214,7 +3214,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_scoop_r"], "order": "simultaneous", "t": 0.14, "hold": 0.26, "fadeOut": 0.32, "repeats": 2, "repeatInterval": 0.76, "color": "purple", "intensity": 0.96, "bloomRadius": 128.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                2.03, "FINALE READY!", "SOUNDBOARD OR MOUTH", "ALL 3 DONE", "HIT MOUTH",
+                2.03, "FINALE READY!", "SOUNDBOARD OR MOUTH", "ALL 3 DONE", "4-BALL!",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="FINALE READY!", strip_subtitle="SOUNDBOARD/MOUTH!",
@@ -3251,7 +3251,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sound": "sfx_kaiju_jaw", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.92},
             _hud(
-                3.65, "HEADLINER FINALE!", "{balls} BALLS {seconds}S SHOW", "FINALE!", "{balls} BALLS!",
+                3.65, "HEADLINER FINALE!", "{balls} BALLS {seconds}S SHOW", "FINALE!", "ROOFTOP",
                 "purple", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="ENCORE FINALE!", strip_subtitle="{balls} BALLS {seconds}S!",
@@ -3272,7 +3272,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.06, "seconds": 0.34, "amp": 6.8, "freq": 28.0}},
             {"sound": "sfx_jackpot", "t": 0.0},
             _hud(
-                1.89, "{station} SPOT!", "+{points}!", "SPOTLIGHT", "SPOT HIT!",
+                1.89, "{station} SPOT!", "+{points}!", "SPOTLIGHT", "TIER UP!",
                 "cyan", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="zoom_slam",
                 strip_title="SPOTLIGHT HIT!", strip_subtitle="+{points}!",
@@ -3345,7 +3345,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sound": "sfx_crowd_encore_chant", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 2.40},
             _hud(
-                3.24, "EN-CORE! EN-CORE!", "CROWD DEMANDS {seconds}S", "BAND {band}/4!", "1 LAST GO",
+                3.24, "EN-CORE! EN-CORE!", "CROWD DEMANDS {seconds}S", "BAND {band}/4!", "1 MORE!",
                 "cyan", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="CROWD ENCORE!", strip_subtitle="{seconds}S LAST BALL!",
@@ -3388,7 +3388,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.08, "seconds": 0.42, "amp": 7.6, "freq": 28.0}},
             {"sound": "sfx_bonus_tally", "t": 0.0},
             _hud(
-                2.03, "STANDING OVATION!", "+{points}!", "{station}", "+{points}",
+                2.03, "STANDING OVATION!", "+{points}!", "{station}", "ENCORE!",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="STANDING OVATION", strip_subtitle="+{points}!",

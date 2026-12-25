@@ -8614,7 +8614,7 @@
             "stripHoldSec": 1.6,
             "stripTitle": "SHOOT AGAIN!",
             "stripSubtitle": "LAUNCH FREE BALL",
-            "stripBadge": "FREE BALL",
+            "stripBadge": "PLUNGE!",
             "boardFx": "fx_spark_3",
             "boardAnim": "abyssal_finale_parade"
           }
@@ -9113,7 +9113,7 @@
             "stripHoldSec": 1.1,
             "stripTitle": "FERRIS DIVERTER!",
             "stripSubtitle": "FERRIS OPEN!",
-            "stripBadge": "R-ORBIT!",
+            "stripBadge": "TO WHEEL",
             "boardAnim": "ferris_carousel_spin"
           }
         }
@@ -13256,7 +13256,7 @@
             "stripHoldSec": 1.66,
             "stripTitle": "GRAND MIDWAY!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "3-SHOT!",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "octopus_ringmaster_cheer"
           }
@@ -14523,7 +14523,7 @@
             "stripHoldSec": 1.6,
             "stripTitle": "SHOWDOWN READY!",
             "stripSubtitle": "SHOOT BOOTH NOW!",
-            "stripBadge": "-> BOOTH!",
+            "stripBadge": "2X MB!",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "octopus_ringmaster_cheer"
           }
@@ -15060,7 +15060,7 @@
             "stripHoldSec": 1.6,
             "stripTitle": "SUPER JP LIT!",
             "stripSubtitle": "SHOOT THE MAW!",
-            "stripBadge": "SHOOT MAW",
+            "stripBadge": "JAW OPEN",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "angler_maw_chomp"
           }
@@ -15485,7 +15485,7 @@
             "stripPhaseMode": "even_50_50_two_phase_split",
             "stripHoldSec": 1.6,
             "stripTitle": "SHOWTIME JP!",
-            "stripSubtitle": "DOUBLE POINTS!",
+            "stripSubtitle": "RAMPS + BOOTH!",
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "octopus_ringmaster_cheer"
@@ -15597,7 +15597,7 @@
             "stripHoldSec": 1.6,
             "stripTitle": "FINALE LIT!",
             "stripSubtitle": "SHOOT BOOTH NOW!",
-            "stripBadge": "-> BOOTH!",
+            "stripBadge": "60S RUN!",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "abyssal_finale_parade"
           }
@@ -16082,7 +16082,7 @@
             "stripHoldSec": 1.6,
             "stripTitle": "GRAND SUPER LIT!",
             "stripSubtitle": "SHOOT THE MAW!",
-            "stripBadge": "SHOOT MAW",
+            "stripBadge": "MEGA JP!",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "abyssal_finale_parade"
           }
@@ -16535,7 +16535,7 @@
             "stripHoldSec": 1.8,
             "stripTitle": "FINALE COMPLETE!",
             "stripSubtitle": "TOTAL +{total}",
-            "stripBadge": "+{total}",
+            "stripBadge": "CHAMPION",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "abyssal_finale_parade"
           }
@@ -16793,7 +16793,7 @@
             "stripHoldSec": 1.8,
             "stripTitle": "KRAKEN TOWER UP!",
             "stripSubtitle": "BASH 6 HITS!",
-            "stripBadge": "6 HITS!",
+            "stripBadge": "CENTER!",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "kraken_spire_erupt"
           }
@@ -17233,7 +17233,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "KRAKEN SUPER!",
             "stripSubtitle": "+{points} BONUS",
-            "stripBadge": "+{points}",
+            "stripBadge": "TOWER KO",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "kraken_spire_erupt"
           }
@@ -18323,7 +18323,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "RAVE CLEAR!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "MODE WON",
             "boardFx": "fx_spark_3",
             "boardAnim": "jelly_rave_bounce"
           }
@@ -18848,7 +18848,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "CORAL CLEAR!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "MODE WON",
             "boardFx": "fx_spark_3",
             "boardAnim": "jelly_rave_bounce"
           }
@@ -19372,7 +19372,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "FERRIS CLEAR!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "MODE WON",
             "boardFx": "fx_spark_3",
             "boardAnim": "ferris_carousel_spin"
           }
@@ -19614,7 +19614,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "BASH PRISM {seconds}S",
-            "stripBadge": "HIT CORE!",
+            "stripBadge": "HURRY UP",
             "boardFx": "fx_spark_1",
             "boardAnim": "prism_surge_beam"
           }
@@ -19896,7 +19896,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "PRISM CLEAR!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "MODE WON",
             "boardFx": "fx_spark_3",
             "boardAnim": "prism_surge_beam"
           }
@@ -20420,7 +20420,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "BLITZ CLEAR!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "MODE WON",
             "boardFx": "fx_spark_3",
             "boardAnim": "starfish_ticket_spin"
           }
@@ -20946,7 +20946,7 @@
             "stripHoldSec": 1.73,
             "stripTitle": "DIVE CLEAR!",
             "stripSubtitle": "+{points}",
-            "stripBadge": "+{points}",
+            "stripBadge": "MODE WON",
             "boardFx": "fx_spark_3",
             "boardAnim": "reef_wave_sweep"
           }

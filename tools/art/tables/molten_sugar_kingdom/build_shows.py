@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Complete Soup-to-Nuts 120 Hz Volcanic Candy-Foundry Show, Lighting, VFX, Toy, Overlap &
-LED Status Board Choreography for Molten Sugar Kingdom (v3.9).
+LED Status Board Choreography for Molten Sugar Kingdom (v3.10).
 
 Key guarantees:
 - ZERO playfield score/banner popups over the rolling pinball (`playfieldPopupsEnabled: false`).
@@ -1879,10 +1879,7 @@ def hud_msg(title: str, subtitle: str, seconds: float, *, strip_text: str, strip
         assert txt.count("{") == txt.count("}"), f"Unbalanced brace in {fld}: {txt!r}"
         assert "SUGAR RUSH" not in txt.upper(), f"Forbidden trademark phrase in {fld}: {txt!r}"
         wlen, sample = _worst_len(txt)
-        if fld == "stripBadge" and txt == "+{points}":
-            assert wlen <= 11, f"v2.8 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > 11)"
-        else:
-            assert wlen <= lim, f"v2.8 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > {lim})"
+        assert wlen <= lim, f"v2.8 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > {lim})"
 
     anim_id = board_anim if board_anim is not None else effect
     assert anim_id in BOARD_ANIM_IDS, f"Unknown boardAnim {anim_id!r} on {title!r}"
@@ -2168,7 +2165,7 @@ def build_shows() -> list[dict]:
                 {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [556, 240], "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.22, "palette": ["lime", "cyan", "gold"]},
                 {"flashers": ["flasher_mill_crown", "flasher_caldera_top", "flasher_foundry_r"], "order": "right_left", "t": 0.0, "step": 0.08, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.88, "palette": ["lime", "cyan"], "intensity": 0.96, "bloomRadius": 128},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 0.92, "scale": [0.35, 2.7], "alpha": [0.88, 0.0], "color": "lime", "additive": True},
-                hud_msg("ROYAL RESERVE!", "+{points}", 2.15, strip_text="ROYAL RESERVE!", strip_sub="+{points} BONUS!", strip_badge="+{points}", strip_sec=1.60, color="lime", hz=2.1, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain"),
+                hud_msg("ROYAL RESERVE!", "+{points}", 2.15, strip_text="ROYAL RESERVE!", strip_sub="+{points} BONUS!", strip_badge="PAYOUT!", strip_sec=1.60, color="lime", hz=2.1, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain"),
             ],
         },
         {
@@ -2772,7 +2769,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.1], "alpha": [0.92, 0.0], "rotate": [0, 100], "color": "cyan", "additive": True},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.12, "seconds": 0.72, "scale": [0.50, 2.5], "alpha": [0.92, 0.0], "color": "white", "additive": True},
                 {"shake": {"units": 6.2, "seconds": 0.30, "t": 0.06, "freqHz": 26}},
-                hud_msg("MOLTEN GOLD JP!", "+{points}", 2.05, strip_text="MOLTEN GOLD JP!", strip_sub="+{points}!", strip_badge="+{points}", strip_sec=1.60, color="cyan", hz=2.3, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="spark_rain", board_anim="shatter_crack"),
+                hud_msg("MOLTEN GOLD JP!", "+{points}", 2.05, strip_text="MOLTEN GOLD JP!", strip_sub="+{points}!", strip_badge="SHATTER!", strip_sec=1.60, color="cyan", hz=2.3, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="spark_rain", board_anim="shatter_crack"),
             ],
         },
         {
@@ -2801,7 +2798,7 @@ def build_shows() -> list[dict]:
                 {"sprite": "char_gingerbread_guard", "frame": "cheer", "t": 0.0, "seconds": 2.1},
                 {"ballTrail": {"t": 0.0, "seconds": 2.0, "color": "turquoise", "width": 18, "length": 15, "additive": True}},
                 {"shake": {"units": 7.4, "seconds": 0.34, "t": 0.06, "freqHz": 26}},
-                hud_msg("CORE MEGA-CRACK!", "+{points} DOUBLE!", 2.35, strip_text="CORE MEGA-CRACK!", strip_sub="+{points} DBL JP", strip_badge="DBL JP!", strip_sec=1.65, color="turquoise", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="shatter_crack", ball_text="WAVE {wave} ({left} LEFT)"),
+                hud_msg("CORE MEGA-CRACK!", "+{points} DOUBLE!", 2.35, strip_text="CORE MEGA-CRACK!", strip_sub="+{points} DBL JP", strip_badge="WAVE {wave}!", strip_sec=1.65, color="turquoise", hz=2.3, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="shatter_crack", ball_text="WAVE {wave} ({left} LEFT)"),
             ],
         },
         {
@@ -2818,7 +2815,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_golem_crown", "flasher_caldera_top", "flasher_mill_crown", "flasher_foundry_r"], "order": "radial_out", "origin": [444, 284], "t": 0.04, "step": 0.07, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.82, "color": "red", "intensity": 0.96, "bloomRadius": 132},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.0], "alpha": [0.92, 0.0], "color": "red", "additive": True},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.50, 0.0]], "ease": "easeOutBack"},
-                hud_msg("ARMOR WAVE {wave}!", "+{points}", 2.10, strip_text="ARMOR WAVE {wave}!", strip_sub="RE-CRACK PLATES!", strip_badge="RE-CRACK!", strip_sec=1.64, color="red", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="shatter_crack"),
+                hud_msg("ARMOR WAVE {wave}!", "+{points}", 2.10, strip_text="ARMOR WAVE {wave}!", strip_sub="RE-CRACK PLATES!", strip_badge="HIT KING", strip_sec=1.64, color="red", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="shatter_crack"),
             ],
         },
 
@@ -2837,7 +2834,7 @@ def build_shows() -> list[dict]:
                 {"lamps": ["group:thermometer"], "order": "bottom_up", "t": 0.0, "step": 0.07, "hold": 0.30, "fadeOut": 0.20, "color": "orange"},
                 {"flashers": ["flasher_anvil_core", "flasher_caldera_top"], "order": "bottom_up", "t": 0.0, "step": 0.10, "hold": 0.16, "fadeOut": 0.22, "color": "orange", "intensity": 0.84, "bloomRadius": 98},
                 {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [438, 690], "t": 0.04, "seconds": 0.56, "scale": [0.45, 1.9], "alpha": [0.88, 0.0], "color": "orange", "additive": True},
-                hud_msg("MAGMA GAUGE {thermo}%", "+{points}", 1.05, strip_text="MAGMA {thermo}%!", strip_sub="+{points}!", strip_badge="+{points}", strip_sec=0.0, strip_hold_sec=1.05, color="orange", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="thermometer_surge"),
+                hud_msg("MAGMA GAUGE {thermo}%", "+{points}", 1.05, strip_text="MAGMA {thermo}%!", strip_sub="+{points}!", strip_badge="RISE {thermo}%", strip_sec=0.0, strip_hold_sec=1.05, color="orange", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="thermometer_surge"),
             ],
         },
         {
@@ -3067,7 +3064,7 @@ def build_shows() -> list[dict]:
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 1.25},
                 {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.06, "seconds": 0.65, "scale": [0.5, 2.2], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 3.4, "seconds": 0.16, "t": 0.0, "freqHz": 26}},
-                hud_msg("SUGAR CHAIN #{chain}!", "+{points}", 1.40, strip_text="SUGAR CHAIN #{chain}!", strip_sub="+{points}!", strip_badge="+{points}", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
+                hud_msg("SUGAR CHAIN #{chain}!", "+{points}", 1.40, strip_text="SUGAR CHAIN #{chain}!", strip_sub="+{points}!", strip_badge="COMBO!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
             ],
         },
         {
@@ -3151,7 +3148,7 @@ def build_shows() -> list[dict]:
                 {"lamps": ["lamp_kickback_ready", "lamp_roll_left_escape"], "keys": [[0.0, 1.0, "lemon"], [0.45, 0.3, "orange"], [0.90, 1.0, "lemon"], [1.25, 1.0, "lemon"]], "ease": "easeInOutSine"},
                 {"flashers": ["flasher_wing_left"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.84, "bloomRadius": 98},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.02, "seconds": 0.56, "scale": [0.45, 1.9], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
-                hud_msg("BOILER KICKER ON!", "LEFT CHUTE ARMED", 1.25, strip_text="KICKER ARMED!", strip_sub="LEFT CHUTE ARMED", strip_badge="LEFT SAVE", strip_sec=1.15, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple", board_anim="steam_vent"),
+                hud_msg("BOILER KICKER ON!", "LEFT CHUTE ARMED", 1.25, strip_text="KICKER ARMED!", strip_sub="LEFT CHUTE ARMED", strip_badge="LEFT ON!", strip_sec=1.15, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple", board_anim="steam_vent"),
             ],
         },
         {
@@ -3285,7 +3282,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.05, "seconds": 0.94, "scale": [0.4, 3.2], "alpha": [0.92, 0.0], "color": "red", "additive": True},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.14, "seconds": 0.70, "scale": [0.5, 2.6], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 6.8, "seconds": 0.30, "t": 0.05, "freqHz": 25}},
-                hud_msg("VOLCANO CORE {hp}%!", "+{points}", 2.05, strip_text="VOLCANO {hp}%!", strip_sub="+{points}!", strip_badge="HP {hp}%", strip_sec=1.64, color="red", hz=2.4, jewel="chase_fast", marquee=2.4, transition="anvil_slam", effect="shatter_crack", board_anim="crown_flare"),
+                hud_msg("VOLCANO CORE {hp}%!", "+{points}", 2.05, strip_text="VOLCANO {hp}%!", strip_sub="+{points}!", strip_badge="BOSS HIT", strip_sec=1.64, color="red", hz=2.4, jewel="chase_fast", marquee=2.4, transition="anvil_slam", effect="shatter_crack", board_anim="crown_flare"),
             ],
         },
         {
@@ -3342,7 +3339,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_mill_crown", "flasher_foundry_r", "flasher_kicker_r", "flasher_golem_crown"], "order": "top_down", "t": 0.04, "step": 0.08, "hold": 0.24, "fadeOut": 0.28, "palette": ["gold", "pink"], "intensity": 0.96, "bloomRadius": 136},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [480, 380], "t": 0.06, "seconds": 1.00, "scale": [0.35, 3.0], "alpha": [0.88, 0.0], "color": "gold", "additive": True},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [480, 380], "t": 0.16, "seconds": 0.78, "scale": [0.45, 2.6], "alpha": [0.88, 0.0], "color": "pink", "additive": True},
-                hud_msg("CATACLYSM RAMP!", "+{points} ({frenzy_x}X SW)", 2.18, strip_text="CATACLYSM RAMP!", strip_sub="+{points} {frenzy_x}X SW!", strip_badge="{frenzy_x}X SW!", strip_sec=1.64, color="gold", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="spark_rain"),
+                hud_msg("CATACLYSM RAMP!", "+{points} ({frenzy_x}X SW)", 2.18, strip_text="CATACLYSM RAMP!", strip_sub="+{points} {frenzy_x}X SW!", strip_badge="FRENZY!", strip_sec=1.64, color="gold", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="spark_rain"),
             ],
         },
         {
@@ -3381,7 +3378,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_golem_crown", "flasher_anvil_core"], "order": "simultaneous", "t": 0.06, "hold": 0.18, "fadeOut": 0.44, "color": "blue", "intensity": 0.66, "bloomRadius": 98},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 40.0], [2.35, 9.0]], "ease": "easeOutCubic"},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.75, 0.0]], "ease": "easeOutCubic"},
-                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="HP {hp}%", strip_sec=1.70, color="blue", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", board_anim="redline_strobe", ball_text="{total}"),
+                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="DEFEAT!", strip_sec=1.70, color="blue", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", board_anim="redline_strobe", ball_text="{total}"),
             ],
         },
     ]

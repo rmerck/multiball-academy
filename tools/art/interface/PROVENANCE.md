@@ -1,4 +1,4 @@
-# Multiball Academy — Shared Menus & Interface Provenance (v5.20)
+# Multiball Academy — Shared Menus & Interface Provenance (v5.21)
 
 All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, flat matte control trays, and menu audio were made for this game — generated on **2026-12-24** and **2026-12-25** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations/trays, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents), `gemini-omni-1.2-flash` (tactile menu effects), and `gemini-3.8-flash-tts` (unified dual-voice announcer callouts via `../tables/announcer_chain.py`), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
@@ -35,9 +35,9 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 
 | Master (`interface/menus/`) | Model | Size | Mode | SHA-256 (prefix) | Status / Notes |
 |---|---|---|---|---|---|
-| `toggle_on_normal.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `f482cffcc59da303` | **Used** — Illuminated emerald-cyan arcade rocker switch (ON). |
-| `toggle_on_focused.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `8bd4a3f839d7f938` | **Used** — ON + golden keyboard-focus halo. |
-| `toggle_on_pressed.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `d896902447fb894f` | **Used** — ON + depressed slider state. |
+| `toggle_on_normal.png` | `gemini-nano-banana-3` (re-composited in `menu_builder.py` v5.21 from `slidingParts`) | `420x192` | RGBA | `f62d41204b75556c` | **Used (v5.21)** — Illuminated continuous cyan plasma tube ON switch matching `toggle_track_on.png` + `toggle_knob_on.png` 1:1 (master `f482cffcc59da303`). |
+| `toggle_on_focused.png` | `gemini-nano-banana-3` (re-composited in `menu_builder.py` v5.21 from `slidingParts`) | `420x192` | RGBA | `aeac31dd8d7cbd59` | **Used (v5.21)** — Continuous cyan plasma tube ON + golden keyboard-focus rim matching `slidingParts` 1:1 (master `8bd4a3f839d7f938`). |
+| `toggle_on_pressed.png` | `gemini-nano-banana-3` (re-composited in `menu_builder.py` v5.21 from `slidingParts`) | `420x192` | RGBA | `a507005b41ac8041` | **Used (v5.21)** — Continuous cyan plasma tube ON + depressed state matching `slidingParts` 1:1 (master `d896902447fb894f`). |
 | `toggle_off_normal.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `ed47b47e5456f8bf` | **Used** — Unlit left-slid OFF switch state. |
 | `toggle_off_focused.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `7822445f6dfa8906` | **Used** — OFF + golden keyboard-focus halo. |
 | `toggle_off_pressed.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `1219a60b454313c8` | **Used** — OFF + depressed slider state. |
