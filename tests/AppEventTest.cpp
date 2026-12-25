@@ -1805,7 +1805,7 @@ void testAboutAccessibility() {
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, "HIGH SCORES", Role::Header) != nullptr);
   CHECK(findItem(items, "NO GAMES FINISHED YET", Role::Text) != nullptr);
-  CHECK(findItem(items, "CREATED SOLELY BY RYAN MERCK", Role::Text) != nullptr);
+  CHECK(findItem(items, "INTERNET SPACEJUNK. RYAN MERCK", Role::Text) != nullptr);
   CHECK(findItem(items, "PRIVACY POLICY", Role::Button) == nullptr);
   CHECK(findItem(items, "LICENCE PAGE", Role::Button) == nullptr);
 

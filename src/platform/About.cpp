@@ -33,10 +33,10 @@ constexpr SDL_Color kTeal = sdl(art::kTeal);
 constexpr SDL_Color kGreyed{70, 56, 104, 255};
 
 constexpr std::string_view kCredit =
-    "CREATED SOLELY BY RYAN MERCK. SPACEJUNK HANGAR, INTERNET SPACEJUNK.";
+    "INTERNET SPACEJUNK. RYAN MERCK.";
 // The same in lines, for the narrow dialog.
 constexpr std::string_view kCreditLines =
-    "CREATED SOLELY BY RYAN MERCK.\nSPACEJUNK HANGAR,\nINTERNET SPACEJUNK.";
+    "INTERNET SPACEJUNK.\nRYAN MERCK.";
 // What the game does with the player's data.
 constexpr std::string_view kPrivacy =
     "THIS GAME COLLECTS NOTHING AND SENDS NOTHING. IT HAS NO ACCOUNTS, NO ADS AND NO "

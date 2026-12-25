@@ -828,11 +828,10 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
   if (view.name == "about_info" && id == "about_info_block" && slot == 1) {
     return std::string("VERSION ") + kGameVersion + "   -   BUILD " + std::string(kBuildNumber);
   }
-  // The design's words name the creator alone; the publisher and the address
-  // to write to go with them.
+  // The publisher, the creator and the address to write to; the design's own
+  // words for this are being rewritten.
   if (view.name == "about_info" && id == "about_info_block" && slot == 2) {
-    return std::string("SPACEJUNK HANGAR,\nBY INTERNET SPACEJUNK.\nSOLE CREATOR: RYAN MERCK.\n") +
-           "ALL ART AND SOUND ARE ORIGINAL.\n" + kContactAddress;
+    return std::string("INTERNET SPACEJUNK\nRYAN MERCK\n") + kContactAddress;
   }
   if (view.name == "about_licences") {
     const std::vector<std::string>& pages = licencePages();
