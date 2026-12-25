@@ -909,9 +909,10 @@ if(BUILD_TESTING)
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/test_asset_integrity.py
               $<TARGET_FILE:pinball> ${PINBALL_TEST_DIR}/asset_integrity_scratch)
     # (One start of the game per asset, 2 to 3 s each under the sanitizers:
-    # table revision 3's sprites took it past two minutes on two cores.)
+    # table revision 3's sprites took it past two minutes on two cores, and
+    # Abyss Carnival's 155 files past five.)
     set_tests_properties(asset_integrity PROPERTIES
-      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 300)
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 900)
 
     # The check a signed iOS build gets before upload refuses every
     # signature, entitlement and provisioning profile it should, tried
