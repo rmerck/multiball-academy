@@ -294,8 +294,8 @@ def build_layout():
             "id": "toy_ferris_wheel", "type": "rotating_toy", "center": [484.0, 206.0], "radius": 68.0, "size": [140.0, 140.0],
             "spinRpmIdle": 5.0, "spinRpmMultiball": 9.0,
             "layers": {
-                "base": {"sheet": "toy_ferris_base", "layer": "under_ball", "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
-                "wheel": {"sheet": "toy_ferris_wheel", "layer": "over_ball", "pivot": [484.0, 206.0], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
+                "base": {"sheet": "toy_ferris_base", "layer": "under_ball", "rotatesWithRpm": False, "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
+                "wheel": {"sheet": "toy_ferris_wheel", "layer": "over_ball", "rotatesWithRpm": True, "pivot": [484.0, 206.0], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
             },
         },
         {

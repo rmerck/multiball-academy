@@ -311,8 +311,8 @@ def build_layout():
             "id": "toy_vinyl_turntable", "type": "spinning_friction_disc", "center": [422.0, 226.0], "radius": 44.0, "size": [96.0, 96.0],
             "spinRpmIdle": 14.0, "spinRpmMultiball": 48.0,
             "layers": {
-                "platter": {"sheet": "toy_vinyl_platter", "layer": "under_ball", "pivot": [422.0, 226.0], "pivotNorm": [0.50, 0.50], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
-                "tonearm": {"sheet": "toy_vinyl_tonearm", "layer": "over_ball", "pivot": [460.0, 188.0], "pivotNorm": [0.78, 0.22], "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0, "closed": 0.0, "open": 22.0}},
+                "platter": {"sheet": "toy_vinyl_platter", "layer": "under_ball", "rotatesWithRpm": True, "pivot": [422.0, 226.0], "pivotNorm": [0.50, 0.50], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
+                "tonearm": {"sheet": "toy_vinyl_tonearm", "layer": "over_ball", "rotatesWithRpm": False, "pivot": [460.0, 188.0], "pivotNorm": [0.78, 0.22], "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0, "closed": 0.0, "open": 22.0}},
             },
         },
         {

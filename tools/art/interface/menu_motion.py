@@ -631,7 +631,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "easingWash": "easeInOutSine",
             "cardDepthCurve": {
                 "heroScale": 1.00, "heroPunchScale": 1.02, "heroBrightness": 1.00, "heroOpacity": 1.00,
-                "flankScale": 0.80, "flankBrightness": 0.58, "flankOpacity": 1.00,
+                "flankScale": 0.80, "flankBrightness": 0.78, "flankOpacity": 1.00,
                 "flankDepthShadeHex": "#0A0E22", "flankDropShadow": True,
                 "cardArtParallax": 0.18,
             },
@@ -1168,7 +1168,7 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             "authorityRule": (
                 "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, "
                 "tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + "
-                "show_overlap_policy.json v2.11) is the authoritative specification for cabinet arch bulbs, "
+                "show_overlap_policy.json v2.12) is the authoritative specification for cabinet arch bulbs, "
                 "neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp "
                 "is the SINGLE authoritative score count-up and digit-pop specification across all tables."
             ),
@@ -1184,10 +1184,10 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
             },
             "twoLineCalloutBanner": {
                 "fallbackOnlyWhenOmittedByTableLayout": True,
-                "canonicalSource": "show_overlap_policy.json v2.11 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+                "canonicalSource": "show_overlap_policy.json v2.12 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
                 "description": (
                     "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. "
-                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.11."
+                    "All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.12."
                 ),
                 "splitThresholdChars": 16,
                 "maxCharsPerLine": 20,
@@ -1499,6 +1499,15 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "easing": "easeOutQuart",
             "numberFormat": "comma_grouped",
             "applyFormattingToPlainFallbackAndGameOver": True,
+            "maxDisplayUpdateHz": 5.0,
+            "minDisplayUpdateIntervalSec": 0.20,
+            "snapImmediatelyWhenDeltaBelow": 50000,
+            "appliesToGameplayHudOnly": True,
+            "displayUpdateNote": (
+                "During live gameplay, step the displayed integer score at most 5 times per second (every 0.20 s) "
+                "and snap immediately on each tick for deltas below 50,000, keeping rolling digits razor-sharp and "
+                "strictly <= 2.5 luminance cycles/s (< 3.0 Hz WCAG flash threshold) even on 2560x1440 Mac displays."
+            ),
             "retargetRule": "retarget_from_current_displayed_value",
             "retargetDetail": (
                 "When a new score award arrives while a count-up is already rolling, retarget smoothly "
@@ -1530,6 +1539,8 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
         "ledTextSizing": _copy.deepcopy(ch_hud["ledTextSizing"]),
         "cabinetWindow1TitleWrapRule": _copy.deepcopy(ch_hud["cabinetWindow1TitleWrapRule"]),
         "cameraShakePolicy": _copy.deepcopy(ch["fx"]["cameraShake"]),
+        "globalPhotosensitivityGuard": _copy.deepcopy(policy["globalPhotosensitivityGuard"]),
+        "toyRpmLayerRule": ch["toys"]["rpmLayerRule"],
         "messageQueue": {
             "policyFile": "show_overlap_policy.json",
             "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -1566,7 +1577,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 5, "showPriorityTiers": [11, 10, 9], "boardMode": "full_board_takeover",
                     "durationSec": 2.4, "interruptsUpToTier": 5,
-                    "note": "Matches show_overlap_policy.json v2.11 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9; waits behind equal Tier 9, preempts lower after readable min hold).",
+                    "note": "Matches show_overlap_policy.json v2.12 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9; waits behind equal Tier 9, preempts lower after readable min hold).",
                     "events": [
                         "game_over", "tilt",
                         "mode_start:wizard", "mode_start:encore_finale",
@@ -1578,7 +1589,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 4, "showPriorityTiers": [8, 7], "boardMode": "full_board_takeover",
                     "durationSec": 2.0, "interruptsUpToTier": 4,
-                    "note": "Matches show_overlap_policy.json v2.11 major_event (8) and feature_event (7). Equal tier waits until active finishes; strictly higher preempts after readable min hold (0.75 s wide / 1.35 s phone); protected bonus ALWAYS finishes before shoot_again or game_over.",
+                    "note": "Matches show_overlap_policy.json v2.12 major_event (8) and feature_event (7). Equal tier waits until active finishes; strictly higher preempts after readable min hold (0.75 s wide / 1.35 s phone); max queue wait 1.8 s (T7) / 2.2 s (T8); protected bonus ALWAYS finishes before shoot_again or game_over.",
                     "events": [
                         "multiball_start:*", "extra_ball", "combo:grand",
                         "bonus:tower_super", "bonus:skyline_detonation", "bonus:golden_temper", "bonus:standing_ovation",
@@ -1591,7 +1602,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 3, "showPriorityTiers": [6], "boardMode": "strip_banner",
                     "durationSec": 1.6, "interruptsUpToTier": 3,
-                    "note": "Matches show_overlap_policy.json v2.11 mode_and_lock (6). Equal Tier 6 waits until active finishes; strictly higher preempts after 0.70 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
+                    "note": "Matches show_overlap_policy.json v2.12 mode_and_lock (6). Equal Tier 6 waits until active finishes; strictly higher preempts after 0.70 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
                     "events": [
                         "mode_start", "mode_start:*", "lock:*", "mystery:*", "skill_shot:*",
                         "ball_save", "tilt:warn_1", "tilt:warn_2", "enter:kickback_*",
@@ -1602,7 +1613,7 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 {
                     "tier": 2, "showPriorityTiers": [5], "boardMode": "strip_banner",
                     "durationSec": 1.3, "interruptsUpToTier": 2,
-                    "note": "Matches show_overlap_policy.json v2.11 progression_step (5); equal Tier 5 waits until active finishes (zero sub-0.6 s cuts), suppressed on HUD during active multiball/wizard per tier5MultiballQuietRule, max queue wait 1.0 s with same-family collapse.",
+                    "note": "Matches show_overlap_policy.json v2.12 progression_step (5); equal Tier 5 waits until active finishes (zero sub-0.6 s cuts), suppressed on HUD during active multiball/wizard per tier5MultiballQuietRule, max queue wait 1.0 s with same-family collapse.",
                     "events": [
                         "mode_step:*", "mode_lit:*", "mode_ready", "mode_ending", "mode_timeout:*",
                         "mode:*", "band:*", "batch:*", "boiler:*", "heat:*", "hype:*", "crowd:*", "golem:*",
@@ -2452,8 +2463,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         logo_sz = logo_raw.resize((logo_el["w"], logo_el["h"]), Image.Resampling.LANCZOS)
         hero_el, prev_el, next_el = els["card_hero"], els["card_prev"], els["card_next"]
         c_hero = make_card("abyss_carnival", hero_el["w"], hero_el["h"])
-        c_prev = shade_card(make_card("neon_monster_jam", prev_el["w"], prev_el["h"]), 0.58)
-        c_next = shade_card(make_card("molten_sugar_kingdom", next_el["w"], next_el["h"]), 0.58)
+        c_prev = shade_card(make_card("neon_monster_jam", prev_el["w"], prev_el["h"]), 0.78)
+        c_next = shade_card(make_card("molten_sugar_kingdom", next_el["w"], next_el["h"]), 0.78)
         ic_prev = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((els["btn_prev_table"]["w"], els["btn_prev_table"]["h"]), Image.Resampling.LANCZOS)
         ic_next = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((els["btn_next_table"]["w"], els["btn_next_table"]["h"]), Image.Resampling.LANCZOS)
         mb_el = els["table_meta_bar"]
@@ -2547,8 +2558,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         bg_im = center_crop_resize(Image.open(EXPORT / "title_backdrop.png").convert("RGB"), W, H).convert("RGBA")
         logo_sz = logo_raw.resize((logo_el["w"], logo_el["h"]), Image.Resampling.LANCZOS)
         c_hero = make_card("abyss_carnival", hero_el["w"], hero_el["h"])
-        c_prev = shade_card(make_card("neon_monster_jam", prev_el["w"], prev_el["h"]), 0.58)
-        c_next = shade_card(make_card("molten_sugar_kingdom", next_el["w"], next_el["h"]), 0.58)
+        c_prev = shade_card(make_card("neon_monster_jam", prev_el["w"], prev_el["h"]), 0.78)
+        c_next = shade_card(make_card("molten_sugar_kingdom", next_el["w"], next_el["h"]), 0.78)
         ic_prev = Image.open(EXPORT / "btn_icon_prev_normal.png").convert("RGBA").resize((els["btn_prev_table"]["w"], els["btn_prev_table"]["h"]), Image.Resampling.LANCZOS)
         ic_next = Image.open(EXPORT / "btn_icon_next_normal.png").convert("RGBA").resize((els["btn_next_table"]["w"], els["btn_next_table"]["h"]), Image.Resampling.LANCZOS)
         mb_el = els["table_meta_bar"]
@@ -2695,7 +2706,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 rel = ((idx - pos + 1.5) % 3.0) - 1.5
                 dist = abs(rel)
                 sc_c = lerp(1.00, 0.80, clamp01(dist))
-                dim_c = lerp(1.00, 0.58, clamp01(dist))
+                dim_c = lerp(1.00, 0.78, clamp01(dist))
                 cx_c = hero_el["cx"] + rel * card_step_x
                 draw_list.append((dist, tid, cx_c, hero_el["cy"], sc_c, dim_c))
             draw_list.sort(key=lambda x: -x[0])
@@ -2748,7 +2759,7 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
                 _alpha_paste_xform(frame, bim, bel["cx"], bel["cy"])
             save_jpg(frame, cdir / f"{fi + 1:04d}.jpg")
         finish_clip(cname, dev_key, 2.2, n_f,
-                    f"Live v5.20 Main Carousel swipe ({prof['tag']}): Abyss Carnival -> Molten Sugar Kingdom -> Voltage Fang Festival with 0.58-dimmed solid flanking cards, theme halo wash, pinballFlourish arc over table_meta_bar, and pipGlint.",
+                    f"Live v5.24 Main Carousel swipe ({prof['tag']}): Abyss Carnival -> Molten Sugar Kingdom -> Voltage Fang Festival with 0.78-bright solid flanking cards, theme halo wash, pinballFlourish arc over table_meta_bar, and pipGlint.",
                     [{"file": "music_menu_theme.wav", "t": 0.00, "gain": 0.52},
                      {"file": "sfx_table_switch.wav", "t": 0.52, "gain": 0.90},
                      {"file": "vo_table_molten_sugar_kingdom", "t": 0.55, "gain": 0.90},
@@ -2775,8 +2786,8 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
         hero_el, prev_el, next_el, play_el = els["card_hero"], els["card_prev"], els["card_next"], els["btn_play"]
         other = [tid for tid in active_tables if tid != launch_tid]
         c_hero = make_card(launch_tid, hero_el["w"], hero_el["h"])
-        c_prev = shade_card(make_card(other[0], prev_el["w"], prev_el["h"]), 0.58)
-        c_next = shade_card(make_card(other[1], next_el["w"], next_el["h"]), 0.58)
+        c_prev = shade_card(make_card(other[0], prev_el["w"], prev_el["h"]), 0.78)
+        c_next = shade_card(make_card(other[1], next_el["w"], next_el["h"]), 0.78)
         logo_sz = logo_raw.resize((els["title_logo"]["w"], els["title_logo"]["h"]), Image.Resampling.LANCZOS)
         play_nrm = render_button_from_el(play_el, sub_override=tbl_titles[launch_tid])
         play_prs = render_button_from_el(play_el, asset_override="export/btn_play_pressed.png", sub_override=tbl_titles[launch_tid])

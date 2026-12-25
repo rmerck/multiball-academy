@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.23",
+  "schemaVersion": "5.24",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -39563,7 +39563,7 @@
           1.0
         ],
         "brightnessRange": [
-          0.58,
+          0.78,
           1.0
         ],
         "opacityRange": [
@@ -40025,7 +40025,7 @@
     "portraitVsWideThreshold": 1.05,
     "compactHeightThresholdPt": 680.0,
     "cabinetSelection": "Use panel_console_wide.png when usableWidth/usableHeight >= 1.05; otherwise panel_console_tall.png. Cap portrait cabinet width at 660 pt and landscape width at 920 pt centered inside safe insets.",
-    "mainPageCarousel": "Unified Main Carousel runs directly on title / title_continue / table_select with solid opaque depth-shaded peeking neighbor card(s) (0.80x scale, 100% opaque, 0.58x midnight depth shade + drop shadow) on ALL devices (clipped smoothly to viewport edges on phones and strictly to Left Pane on Duo Inner) + modular N=1 / N=2 / N=3..7 / N>=8 indicators.",
+    "mainPageCarousel": "Unified Main Carousel runs directly on title / title_continue / table_select with solid opaque depth-shaded peeking neighbor card(s) (0.80x scale, 100% opaque, 0.78x brightness + subtle midnight depth shade + drop shadow) on ALL devices (clipped smoothly to viewport edges on phones and strictly to Left Pane on Duo Inner) + modular N=1 / N=2 / N=3..7 / N>=8 indicators.",
     "minTouchTargetPt": 44.0,
     "minBodyTextPt": 10.5,
     "ipadBottomCornerKeepoutPt": 32.0,
@@ -40148,18 +40148,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -40722,7 +40724,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -40793,7 +40795,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -41078,18 +41080,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -41720,7 +41724,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -41791,7 +41795,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -42124,18 +42128,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -42698,7 +42704,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -42769,7 +42775,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -43103,18 +43109,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -43677,7 +43685,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -43748,7 +43756,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -52450,18 +52458,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -53024,7 +53034,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -53095,7 +53105,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -53380,18 +53390,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -54022,7 +54034,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -54093,7 +54105,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -54426,18 +54438,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -55000,7 +55014,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -55071,7 +55085,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -55405,18 +55419,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -55979,7 +55995,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -56050,7 +56066,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -64795,18 +64811,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -65369,7 +65387,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -65440,7 +65458,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -65725,18 +65743,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -66367,7 +66387,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -66438,7 +66458,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -66771,18 +66791,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -67345,7 +67367,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -67416,7 +67438,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -67750,18 +67772,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -68324,7 +68348,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -68395,7 +68419,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -77140,18 +77164,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -77714,7 +77740,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -77785,7 +77811,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -78070,18 +78096,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -78712,7 +78740,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -78783,7 +78811,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -79116,18 +79144,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -79690,7 +79720,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -79761,7 +79791,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -80095,18 +80125,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -80669,7 +80701,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -80740,7 +80772,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -89485,18 +89517,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -90059,7 +90093,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -90130,7 +90164,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -90415,18 +90449,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -91057,7 +91093,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -91128,7 +91164,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -91461,18 +91497,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -92035,7 +92073,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -92106,7 +92144,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -92440,18 +92478,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -93014,7 +93054,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -93085,7 +93125,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -101786,18 +101826,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_play",
@@ -102174,7 +102216,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -102245,7 +102287,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -102714,18 +102756,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_continue",
@@ -103170,7 +103214,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -103241,7 +103285,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -103758,18 +103802,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_play",
@@ -104146,7 +104192,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -104217,7 +104263,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -104735,18 +104781,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_play",
@@ -105123,7 +105171,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -105194,7 +105242,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -114154,18 +114202,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -114680,7 +114730,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -114751,7 +114801,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -115036,18 +115086,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -115630,7 +115682,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -115701,7 +115753,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -116034,18 +116086,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -116560,7 +116614,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -116631,7 +116685,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -116965,18 +117019,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -117491,7 +117547,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -117562,7 +117618,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -126417,18 +126473,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -126943,7 +127001,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -127014,7 +127072,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -127299,18 +127357,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -127893,7 +127953,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -127964,7 +128024,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -128297,18 +128357,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -128823,7 +128885,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -128894,7 +128956,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -129228,18 +129290,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -129754,7 +129818,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -129825,7 +129889,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -138577,18 +138641,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -139103,7 +139169,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -139174,7 +139240,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -139459,18 +139525,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -140053,7 +140121,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -140124,7 +140192,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -140457,18 +140525,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -140983,7 +141053,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -141054,7 +141124,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -141388,18 +141458,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -141914,7 +141986,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -141985,7 +142057,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -150840,18 +150912,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -151366,7 +151440,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -151437,7 +151511,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -151722,18 +151796,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -152316,7 +152392,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -152387,7 +152463,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -152720,18 +152796,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -153246,7 +153324,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -153317,7 +153395,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -153651,18 +153729,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -154177,7 +154257,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -154248,7 +154328,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -163043,18 +163123,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -163617,7 +163699,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -163688,7 +163770,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -163973,18 +164055,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -164615,7 +164699,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -164686,7 +164770,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -165019,18 +165103,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -165593,7 +165679,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -165664,7 +165750,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -165998,18 +166084,20 @@
                   220,
                   248
                 ],
-                "sampleText": "VERSION 2.1.0",
-                "longestText": "VERSION 2.1.0  -  12 TABLES",
-                "maxChars": 27
+                "sampleText": "MULTIBALL ACADEMY",
+                "longestText": "CHOOSE YOUR TABLE  -  12 TABLES",
+                "maxChars": 31
               }
             ],
-            "textTemplate": "VERSION {appVersion}{tableCountSuffix}",
-            "textTemplateSingle": "VERSION {appVersion}",
-            "textTemplatePlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "textTemplate": "{touchFooterByTableCount}",
+            "textTemplateSingle": "MULTIBALL ACADEMY",
+            "textTemplatePlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -166572,7 +166660,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -166643,7 +166731,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -175252,7 +175340,9 @@
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -175767,7 +175857,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -175838,7 +175928,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -176134,7 +176224,9 @@
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -176717,7 +176809,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -176788,7 +176880,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -177132,7 +177224,9 @@
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -177647,7 +177741,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -177718,7 +177812,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -178063,7 +178157,9 @@
             "dynamicTableCount": true,
             "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-            "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."
+            "touchFooterSingle": "MULTIBALL ACADEMY",
+            "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+            "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."
           },
           {
             "id": "btn_scores",
@@ -178578,7 +178674,7 @@
             "tableTitle": "VOLTAGE FANG FESTIVAL",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -178649,7 +178745,7 @@
             "tableTitle": "MOLTEN SUGAR KINGDOM",
             "fitMode": "aspect_fit",
             "hasBakedBackglassTitle": true,
-            "dimFactor": 0.58,
+            "dimFactor": 0.78,
             "alphaFactor": 1.0,
             "depthShadeRgb": [
               10,
@@ -180755,15 +180851,15 @@
                   255
                 ],
                 "sampleText": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC",
-                "longestText": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T]/[] TAB",
-                "maxChars": 75
+                "longestText": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T], [ OR ] TAB",
+                "maxChars": 80
               }
             ],
             "alwaysVisibleOnDesktop": true,
             "textLine2SingleTable": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC",
-            "textLine2MultiTable": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T]/[] TAB",
+            "textLine2MultiTable": "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T], [ OR ] TAB",
             "textLine2FromPauseSingle": "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC",
-            "textLine2FromPauseMulti": "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [] TABS",
+            "textLine2FromPauseMulti": "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [ OR ] TABS",
             "f2FromPauseRule": "disabled_noop_cannot_overwrite_live_game",
             "voiceOverLabel": "DESKTOP KEYBOARD CONTROLS: Z, SLASH, OR LEFT AND RIGHT SHIFT TO FLIP, X, PERIOD, AND UP ARROW TO NUDGE, SPACE TO LAUNCH, ESCAPE, P, OR F3 TO PAUSE, F1 ABOUT, F2 PLAY FROM MAIN MENU, F4 OR F11 FULLSCREEN, M SOUND, N MUSIC, T NEXT TABLE, LEFT AND RIGHT BRACKETS SWITCH TABLE TABS."
           },
@@ -188863,7 +188959,7 @@
         "heroBrightness": 1.0,
         "heroOpacity": 1.0,
         "flankScale": 0.8,
-        "flankBrightness": 0.58,
+        "flankBrightness": 0.78,
         "flankOpacity": 1.0,
         "flankDepthShadeHex": "#0A0E22",
         "flankDropShadow": true,
@@ -190247,7 +190343,7 @@
     },
     "hud_animations": {
       "authority": "table_layout_json_primary",
-      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.11) is the authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp is the SINGLE authoritative score count-up and digit-pop specification across all tables.",
+      "authorityRule": "During live gameplay, the active table's layout.json (per-message marqueeHz, tubePulseHz, tubePulseColor, jewelPattern, boardAnim + presentation.hudMotion / hudChoreography + show_overlap_policy.json v2.12) is the authoritative specification for cabinet arch bulbs, neon tube rim pulse, jewel strip patterns, and callout banners; ui.json hudBehavior.scoreCountUp is the SINGLE authoritative score count-up and digit-pop specification across all tables.",
       "fallbackScope": "tables_omitting_per_message_hud_fields",
       "scoreAwardPop": {
         "fallbackOnlyWhenOmittedByTableLayout": false,
@@ -190282,8 +190378,8 @@
       },
       "twoLineCalloutBanner": {
         "fallbackOnlyWhenOmittedByTableLayout": true,
-        "canonicalSource": "show_overlap_policy.json v2.11 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
-        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.11.",
+        "canonicalSource": "show_overlap_policy.json v2.12 channels.hud.boardModes & hudBehavior.maxCharsPerLine",
+        "description": "Fallback banner layout ONLY for legacy tables without explicit show message/hud tracks. All new tables drive callouts strictly from layout.json shows + show_overlap_policy.json v2.12.",
         "splitThresholdChars": 16,
         "maxCharsPerLine": 20,
         "line1": {
@@ -191474,8 +191570,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.11",
-    "policyVersion": "2.11",
+    "schemaVersion": "2.12",
+    "policyVersion": "2.12",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -191502,7 +191598,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.11, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.12, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -191673,6 +191769,11 @@
       "easing": "easeOutQuart",
       "numberFormat": "comma_grouped",
       "applyFormattingToPlainFallbackAndGameOver": true,
+      "maxDisplayUpdateHz": 5.0,
+      "minDisplayUpdateIntervalSec": 0.2,
+      "snapImmediatelyWhenDeltaBelow": 50000,
+      "appliesToGameplayHudOnly": true,
+      "displayUpdateNote": "During live gameplay, step the displayed integer score at most 5 times per second (every 0.20 s) and snap immediately on each tick for deltas below 50,000, keeping rolling digits razor-sharp and strictly <= 2.5 luminance cycles/s (< 3.0 Hz WCAG flash threshold) even on 2560x1440 Mac displays.",
       "retargetRule": "retarget_from_current_displayed_value",
       "retargetDetail": "When a new score award arrives while a count-up is already rolling, retarget smoothly from the currently displayed integer to the new true score using the tier matching (newTrueScore - displayedScore), so catch-up after the latest scoring hit never exceeds 0.52 s.",
       "instantSnapOnEvents": [
@@ -191730,9 +191831,9 @@
         10,
         11
       ],
-      "pauseQueuedTtlDuringBreather": true,
+      "pauseQueuedTtlDuringBreather": false,
       "overflowBehavior": "defer_next_or_preempting_takeover_until_breather_complete",
-      "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST (pausing queued TTL clocks during the breather) before playing the waiting message. Only Tier 10-11 (tilt, game_over) bypass the breather.",
+      "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST. Wall-clock staleness TTL keeps ticking during the breather for non-protected playfield items (so stale jackpots or risers are never shown >3 s late), while protectedQueueEvents ('bonus', 'shoot_again') remain exempt. Only Tier 10-11 (tilt, game_over) bypass the breather.",
       "tier5to6PhaseMode": "single_phase_only",
       "tier7to11PhaseMode": "even_50_50_two_phase_split",
       "tier7to11MinPhaseSec": 0.8,
@@ -191807,17 +191908,17 @@
           "reduceMotion": "same"
         },
         "chase": {
-          "stepHz": 4.5,
-          "formula": "frame(i, t) = ((i + floor(t * 4.5)) % 5) + 1",
+          "stepHz": 2.4,
+          "formula": "frame(i, t) = ((i + floor(t * 2.4)) % 5) + 1",
           "reduceMotion": {
-            "stepHz": 1.5
+            "stepHz": 1.2
           }
         },
         "chase_fast": {
-          "stepHz": 9.0,
-          "formula": "frame(i, t) = ((i + floor(t * 9.0)) % 5) + 1",
+          "stepHz": 2.8,
+          "formula": "frame(i, t) = ((i + floor(t * 2.8)) % 5) + 1",
           "reduceMotion": {
-            "stepHz": 2.0
+            "stepHz": 1.4
           }
         },
         "burst": {
@@ -192220,13 +192321,52 @@
       "maxDurationSec": 0.22,
       "minIntervalBetweenShakesSec": 0.5,
       "maxShakesPerSec": 2.0,
-      "coalesceDuringCooldown": "smooth_clamp_higher_amplitude_wins_no_restart",
+      "majorThresholdUnits": 3.0,
+      "minorCooldownSec": 0.5,
+      "majorPreemptsMinorCooldown": true,
+      "majorPreemptsRunningMinor": true,
+      "majorFullStrengthCooldownSec": 1.0,
+      "majorMinIntervalSec": 0.5,
+      "secondMajorWithinOneSecAmplitudeScale": 0.48,
+      "secondMajorWithinOneSecMaxUnits": 2.8,
+      "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "suppressOnMinorRapidSwitchHits": false,
       "tactileHitsRestored": true,
       "disabledInReduceMotion": true,
       "reduceMotionScale": 0.0,
-      "note": "Replaces legacy 18-34 Hz camera rattle with a weighty, directional single-pulse recoil thud up to 6.0 units (1.8-2.8 u on bumpers/slings/targets/scoops, 3.0-4.4 u on launch & nudge, 4.6-6.0 u on tilt warns, jackpots, multiballs, boss hits, rising toys & tilt). Throttled cleanly to at most 2 recoils/s (0.50 s refractory window, higher-amplitude events smoothly upgrade an active recoil without restarting oscillation), keeping WCAG 2.3.1 >3 Hz area strictly under the 12.5% half-W3C margin on iPhone (3.3-5.4%) and iPad (7.7-11.4%) and well inside 25% on Mac while preserving full physical punch across all tactile and major impacts."
+      "note": "Two-tier single-pulse recoil thud up to 6.0 units: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u) so it stays palpable while remaining below the 3.0 u full-table flash threshold, keeping all five release screen sizes (including 2560x1440 full-screen Mac) strictly under the 20% target."
     },
+    "globalPhotosensitivityGuard": {
+      "maxFullTableFlashHz": 2.4,
+      "includesCameraShakeInFlashBudget": true,
+      "cameraShakeFlashThresholdUnits": 3.0,
+      "cameraShakeCountsAsFullTableFlash": true,
+      "shakeVsLightFlashPriority": "shake_never_waits_lights_defer_in_full_second",
+      "maxAffectedAreaFracW3C": 0.25,
+      "targetReleaseMarginAreaFrac": 0.2,
+      "minIntervalBetweenBigFlashesSec": 0.38,
+      "bigFlashThresholdDeltaGI": 0.35,
+      "bigFlashMinSimultaneousFlashers": 3,
+      "flashGuardAction": "clamp_and_delay_with_smooth_fade",
+      "flashGuardDetail": "Any camera push with effectiveAmplitudeUnits >= 3.0 counts as 1 full-table flash in the rolling 1.0 s 3-flash W3C budget; camera pushes NEVER wait for light flashes \u2014 when the rolling 1.0 s budget is full, incoming light flashes defer via smooth clamp/fade. When a scheduled big light flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, do NOT hard-strobe and do NOT silently discard its cue: clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade, and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
+      "reduceMotion": {
+        "maxFlashHz": 1.2,
+        "minIntervalBetweenPulsesSec": 0.72,
+        "repeatingTrackRateCapHz": 1.2,
+        "repeatingTrackEnvelope": "smooth_cosine_fade",
+        "singleLargeGiJumpMaxDeltaPerSec": 0.55,
+        "singleLargeGiJumpMinRampSec": 0.36,
+        "singleLargeGiJumpRule": "Any single GI step larger than 0.25 delta ramps smoothly over at least 0.36 s (max 0.55 GI/s) rather than snapping.",
+        "playfieldFxParticleScale": 0.35,
+        "playfieldFxMaxSimultaneous": 6,
+        "fxSparksAndRingsRule": "Replace high-velocity spark bursts and rapid expanding shockwave rings with a single soft alpha-faded glow halo (0.28 s smooth fade in/out, max alpha 0.45); disable repeating spark emitters.",
+        "boardPerimeterRimRule": "Replace pulsing LED perimeter neon rim animations with a steady dimmed colored rim glow (opacity 0.55, 0 Hz pulse).",
+        "shakeScale": 0.0,
+        "hudTransition": "fade_0_16s",
+        "continuousToySpinScale": 0.35
+      }
+    },
+    "toyRpmLayerRule": "When a toy has spinRpmIdle, spinRpmMultiball, or a show rpm track, rotate ONLY layers explicitly marked 'rotatesWithRpm': true (e.g. toy_ferris_wheel.wheel, toy_peppermint_gear.gear, toy_vinyl_turntable.platter). NEVER rotate layers marked 'rotatesWithRpm': false (bolted bases such as toy_ferris_wheel.base or articulated arms such as toy_vinyl_turntable.tonearm). Fallback if rotatesWithRpm is omitted: rotate only layers that have 'pivot' and no 'closed'/'open' angles.",
     "messageQueue": {
       "policyFile": "show_overlap_policy.json",
       "arbitration": "priority_queue_aligned_with_show_overlap_policy",
@@ -192297,8 +192437,8 @@
         "tier1to4": 0.0,
         "tier5": 1.0,
         "tier6": 1.5,
-        "tier7": 2.2,
-        "tier8": 3.0,
+        "tier7": 1.8,
+        "tier8": 2.2,
         "tier9to11": null,
         "eventOverrides": {
           "ball_save": 1.2,
@@ -192535,7 +192675,7 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.4,
           "interruptsUpToTier": 5,
-          "note": "Matches show_overlap_policy.json v2.11 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9; waits behind equal Tier 9, preempts lower after readable min hold).",
+          "note": "Matches show_overlap_policy.json v2.12 game_over_curtain (11, strictly above tilt; waits for end-of-ball bonus unless tiltLocked), tilt_lockout (10), and grand_ceremony (9; waits behind equal Tier 9, preempts lower after readable min hold).",
           "events": [
             "game_over",
             "tilt",
@@ -192559,7 +192699,7 @@
           "boardMode": "full_board_takeover",
           "durationSec": 2.0,
           "interruptsUpToTier": 4,
-          "note": "Matches show_overlap_policy.json v2.11 major_event (8) and feature_event (7). Equal tier waits until active finishes; strictly higher preempts after readable min hold (0.75 s wide / 1.35 s phone); protected bonus ALWAYS finishes before shoot_again or game_over.",
+          "note": "Matches show_overlap_policy.json v2.12 major_event (8) and feature_event (7). Equal tier waits until active finishes; strictly higher preempts after readable min hold (0.75 s wide / 1.35 s phone); max queue wait 1.8 s (T7) / 2.2 s (T8); protected bonus ALWAYS finishes before shoot_again or game_over.",
           "events": [
             "multiball_start:*",
             "extra_ball",
@@ -192596,7 +192736,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.6,
           "interruptsUpToTier": 3,
-          "note": "Matches show_overlap_policy.json v2.11 mode_and_lock (6). Equal Tier 6 waits until active finishes; strictly higher preempts after 0.70 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
+          "note": "Matches show_overlap_policy.json v2.12 mode_and_lock (6). Equal Tier 6 waits until active finishes; strictly higher preempts after 0.70 s; max queue wait 1.5 s (1.2 s for ball_save & multiballEnd); multiballEnd purged whenever multiball/wizard starts or ballsInPlay != 1.",
           "events": [
             "mode_start",
             "mode_start:*",
@@ -192625,7 +192765,7 @@
           "boardMode": "strip_banner",
           "durationSec": 1.3,
           "interruptsUpToTier": 2,
-          "note": "Matches show_overlap_policy.json v2.11 progression_step (5); equal Tier 5 waits until active finishes (zero sub-0.6 s cuts), suppressed on HUD during active multiball/wizard per tier5MultiballQuietRule, max queue wait 1.0 s with same-family collapse.",
+          "note": "Matches show_overlap_policy.json v2.12 progression_step (5); equal Tier 5 waits until active finishes (zero sub-0.6 s cuts), suppressed on HUD during active multiball/wizard per tier5MultiballQuietRule, max queue wait 1.0 s with same-family collapse.",
           "events": [
             "mode_step:*",
             "mode_lit:*",
@@ -193884,8 +194024,8 @@
       }
     },
     "desktopKeysContextRule": {
-      "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T]/[] TAB when N == 1).",
-      "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK (showing [] TABS when N >= 2)."
+      "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T], [ OR ] TAB when N == 1).",
+      "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK (showing [ OR ] TABS when N >= 2)."
     },
     "paragraphSpacingRule": "Render explicit blank-line paragraph gaps (\\n\\n) at 0.65x line height; for single-paragraph pack table pages over 180 chars without explicit blank lines, insert a clean 0.50x visual break every 2 sentences so topics scan effortlessly on phones.",
     "howToPlayDeviceNeutralRule": {
@@ -194106,8 +194246,8 @@
     "schemaVersion": "1.2",
     "dynamicListRule": "Read bundledTables dynamically at runtime (never hardcode a table count). Only tables bundled in the active build appear in the carousel and tab bars. Use singular/plural templates cleanly so 1-table builds never print '1 TABLES' or 'TABLE 1 OF 1'.",
     "countTemplates": {
-      "footerTouchSingle": "VERSION {appVersion}",
-      "footerTouchPlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+      "footerTouchSingle": "MULTIBALL ACADEMY",
+      "footerTouchPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
       "footerDesktopSingle": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
       "footerDesktopPlural": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
       "readySingle": "{activeTableTitle} READY",
@@ -194757,13 +194897,13 @@
             ]
           }
         },
-        "description": "Authoritative solo single-table hero showcase (initial test build: Abyss Carnival alone): hide arrows, peeking cards, and page indicator; expand centered card by 1.16x portrait (max 88% usable width) or 1.14x landscape (max 56% usable width; 90% left pane on Duo Inner), shift card center down by 0.45 * ribbonShiftY and shift metadata/best ribbons down by 22.0 pt portrait / 18.0 pt landscape into the reclaimed indicator band (exact per-device rects in soloLayoutByDevicePt), boost theme halo +0.10, show 'VERSION {appVersion}' in touch footer and omit 'ARROWS TABLE' / '[T]' in desktop footer, skip vo_select_table, and switch VoiceOver cleanly between fresh (PLAY) and saved (CONTINUE OR NEW GAME)."
+        "description": "Authoritative solo single-table hero showcase (initial test build: Abyss Carnival alone): hide arrows, peeking cards, and page indicator; expand centered card by 1.16x portrait (max 88% usable width) or 1.14x landscape (max 56% usable width; 90% left pane on Duo Inner), shift card center down by 0.45 * ribbonShiftY and shift metadata/best ribbons down by 22.0 pt portrait / 18.0 pt landscape into the reclaimed indicator band (exact per-device rects in soloLayoutByDevicePt), boost theme halo +0.10, show 'MULTIBALL ACADEMY' in touch footer (version and build stay strictly on ABOUT) and omit 'ARROWS TABLE' / '[T]' in desktop footer, skip vo_select_table, and switch VoiceOver cleanly between fresh (PLAY) and saved (CONTINUE OR NEW GAME)."
       },
       "N_equals_2": {
         "peekingCards": "actual_neighbor_side_only",
         "peekingScale": 0.8,
         "peekingOpacity": 1.0,
-        "peekingDimBrightness": 0.58,
+        "peekingDimBrightness": 0.78,
         "peekingDepthShadeHex": "#0A0E22",
         "peekingDropShadow": true,
         "peekingRule": "Show ONLY ONE solid opaque depth-shaded peeking neighbor on its true side (card_next on the right when activeIndex == 0; card_prev on the left when activeIndex == 1). NEVER duplicate the same table on both sides.",
@@ -194775,7 +194915,7 @@
         "swipeEnabled": true,
         "wrapAround": false,
         "rubberBandResistance": 0.32,
-        "description": "Designed cleanly for 2-table builds (e.g. Flight Academy + Abyss Carnival): 1 solid opaque depth-shaded peeking neighbor on its actual side (0.80x scale, 100% opaque, 0.58x brightness), boundary chevron disabled, non-wrapping rubber-band bounce at ends, 2 centered display-only jewels.",
+        "description": "Designed cleanly for 2-table builds (e.g. Flight Academy + Abyss Carnival): 1 solid opaque depth-shaded peeking neighbor on its actual side (0.80x scale, 100% opaque, 0.78x brightness), boundary chevron disabled, non-wrapping rubber-band bounce at ends, 2 centered display-only jewels.",
         "pipMetricsByDevicePt": {
           "iphone_se": {
             "pipSizePt": 14.0,
@@ -194855,7 +194995,7 @@
         "peekingCards": "both_left_and_right",
         "peekingScale": 0.8,
         "peekingOpacity": 1.0,
-        "peekingDimBrightness": 0.58,
+        "peekingDimBrightness": 0.78,
         "peekingDepthShadeHex": "#0A0E22",
         "peekingDropShadow": true,
         "arrowsVisible": true,
@@ -194865,7 +195005,7 @@
         "dotFormula": "x_i = centerX - (N * pipSize + (N - 1) * pipGap) / 2 + i * (pipSize + pipGap)",
         "swipeEnabled": true,
         "wrapAround": true,
-        "description": "Infinite cyclic wrap-around carousel with solid opaque depth-shaded peeking neighbors (0.80x scale, 100% opaque, 0.58x midnight depth shade + soft shadow), both arrows active, and N centered display-only jewel indicators.",
+        "description": "Infinite cyclic wrap-around carousel with solid opaque depth-shaded peeking neighbors (0.80x scale, 100% opaque, 0.78x bright midnight depth shade + soft shadow so neighbor names read clearly), both arrows active, and N centered display-only jewel indicators.",
         "pipMetricsByDevicePt": {
           "iphone_se": {
             "pipSizePt": 14.0,
@@ -194945,7 +195085,7 @@
         "peekingCards": "both_left_and_right",
         "peekingScale": 0.8,
         "peekingOpacity": 1.0,
-        "peekingDimBrightness": 0.58,
+        "peekingDimBrightness": 0.78,
         "peekingDepthShadeHex": "#0A0E22",
         "peekingDropShadow": true,
         "arrowsVisible": true,
@@ -200750,7 +200890,7 @@
       "activeOpacity": 1.0,
       "neighborOpacity": 1.0,
       "activeBrightness": 1.0,
-      "neighborDimBrightness": 0.58,
+      "neighborDimBrightness": 0.78,
       "neighborDepthShadeHex": "#0A0E22",
       "neighborDropShadow": true,
       "cardArtParallax": 0.18,

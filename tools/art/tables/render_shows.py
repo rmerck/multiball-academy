@@ -956,7 +956,14 @@ class ShowRenderer:
                 cx = (toy["center"][0] + p["offset"][0]) * self.S
                 cy = (toy["center"][1] + p["offset"][1]) * self.S
                 ang = p["angle"]
-                if "rpm" in str(toy).lower() or lname in ("gear", "turntable", "platter", "throat"):
+                rot_flag = lay.get("rotatesWithRpm")
+                should_spin = (rot_flag is True) or (
+                    rot_flag is None
+                    and lname not in ("base", "tonearm", "canopy", "jaw")
+                    and ("pivot" in lay or lname in ("gear", "turntable", "platter", "throat"))
+                    and ("rpm" in str(toy).lower() or lname in ("gear", "turntable", "platter", "throat"))
+                )
+                if should_spin:
                     rpm = st["toy_rpms"].get(tid, toy.get("spinRpmIdle", 8.0))
                     ang += (rpm * 6.0) * t
                 im = self.get_scaled(lay["sheet"], self.sheets[lay["sheet"]]["frameOrder"][0], scale=p["scale"], angle_deg=ang)
@@ -1128,12 +1135,20 @@ class ShowRenderer:
                     continue
                 p = lay["placement"]
                 tkey = f"{toy['id']}.{lname}"
-                if "pivot" in lay and tkey not in st["toy_angles"]:
+                rot_flag = lay.get("rotatesWithRpm")
+                should_spin = (rot_flag is True) or (
+                    rot_flag is None
+                    and "pivot" in lay
+                    and "closed" not in p
+                    and "open" not in p
+                    and lname not in ("base", "tonearm", "canopy", "jaw")
+                )
+                if "pivot" in lay and tkey not in st["toy_angles"] and should_spin:
                     rpm = st["toy_rpms"].get(toy["id"], toy.get("spinRpmIdle", 6.0))
                     ang = p["angle"] + (rpm * 6.0) * t
                     self.draw_pivoted(pf, lay["sheet"], self.sheets[lay["sheet"]]["frameOrder"][0], [lay["pivot"][0] + p["offset"][0], lay["pivot"][1] + p["offset"][1]], lay.get("pivotNorm", [0.5, 0.5]), ang, scale=p["scale"])
-                elif "pivot" in lay and tkey in st["toy_angles"]:
-                    ang = st["toy_angles"][tkey]
+                elif "pivot" in lay:
+                    ang = st["toy_angles"].get(tkey, p.get("closed", p["angle"]))
                     self.draw_pivoted(pf, lay["sheet"], self.sheets[lay["sheet"]]["frameOrder"][0], [lay["pivot"][0] + p["offset"][0], lay["pivot"][1] + p["offset"][1]], lay.get("pivotNorm", [0.5, 0.5]), ang, scale=p["scale"])
                 else:
                     ang = st["toy_angles"].get(tkey, p.get("closed", p["angle"]))

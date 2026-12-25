@@ -1581,19 +1581,19 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         is_ipad_tall_home = is_ipad and (not is_wide) and (uw >= 680.0)
         foot_txt = (
             "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL"
-            if kb else "VERSION 2.1.0"
+            if kb else "MULTIBALL ACADEMY"
         )
         foot_tpl_single = (
             "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL"
-            if kb else "VERSION {appVersion}"
+            if kb else "MULTIBALL ACADEMY"
         )
         foot_tpl_plural = (
             "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL"
-            if kb else "VERSION {appVersion}  -  {tableCount} TABLES"
+            if kb else "CHOOSE YOUR TABLE  -  {tableCount} TABLES"
         )
         foot_tpl_dynamic = (
             "{desktopKeysBarByTableCount}"
-            if kb else "VERSION {appVersion}{tableCountSuffix}"
+            if kb else "{touchFooterByTableCount}"
         )
 
         if is_duo_inner:
@@ -1635,12 +1635,14 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             foot_x = ux0 + (uw - foot_w) / 2.0
             els.append(_mk_static_el("footer_text", "label_only", "", foot_x, foot_y, foot_w, foot_h, sc, [
                 _mk_text([foot_x, foot_y, foot_w, foot_h], sc, "body_ice", 10.5, foot_txt,
-                         "VERSION 2.1.0  -  12 TABLES", "center", (175, 220, 248))
+                         "CHOOSE YOUR TABLE  -  12 TABLES", "center", (175, 220, 248))
             ], extra={"textTemplate": foot_tpl_dynamic, "textTemplateSingle": foot_tpl_single,
                       "textTemplatePlural": foot_tpl_plural, "dynamicTableCount": True,
                       "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
                       "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-                      "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."}))
+                      "touchFooterSingle": "MULTIBALL ACADEMY",
+                      "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+                      "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."}))
 
             # Right Pane Center: Primary CTA + 2x2 Utility Dock
             col_w = rp_w - 28.0
@@ -1731,7 +1733,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      dp_prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
                                             "dropShadow": True, "stageEdgeFadePt": 28.0,
                                             "touchRectPt": dp_prev_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": -1},
@@ -1742,7 +1744,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      dp_next_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "molten_sugar_kingdom", "tableTitle": "MOLTEN SUGAR KINGDOM",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
                                             "dropShadow": True, "stageEdgeFadePt": 28.0,
                                             "touchRectPt": dp_next_touch, "alsoAcceptTapBelowArrow": True,
                                             "action": {"type": "carousel_step", "delta": 1},
@@ -1856,7 +1858,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             foot_y = uy1 - foot_h - (6.0 if is_ipad else 4.0)
             foot_longest = (
                 "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL"
-                if kb else "VERSION 2.1.0  -  12 TABLES"
+                if kb else "CHOOSE YOUR TABLE  -  12 TABLES"
             )
             els.append(_mk_static_el("footer_text", "label_only", "", ux0 + edge_x_pad, foot_y, uw - edge_x_pad * 2, foot_h, sc, [
                 _mk_text([ux0 + edge_x_pad, foot_y, uw - edge_x_pad * 2, foot_h], sc,
@@ -1866,7 +1868,9 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                       "textTemplatePlural": foot_tpl_plural, "dynamicTableCount": True,
                       "desktopKeysBarSingleTable": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
                       "desktopKeysBarMultiTable": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
-                      "tableCountSuffixRule": "Empty string when tableCount == 1; '  -  {tableCount} TABLES' when tableCount >= 2."}))
+                      "touchFooterSingle": "MULTIBALL ACADEMY",
+                      "touchFooterPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
+                      "tableCountSuffixRule": "Use touchFooterSingle ('MULTIBALL ACADEMY') when tableCount == 1; use touchFooterPlural ('CHOOSE YOUR TABLE  -  {tableCount} TABLES') when tableCount >= 2 (version and build live strictly on ABOUT)."}))
 
             # 4. Secondary Utility Dock (`HIGH SCORES` | `HOW TO PLAY` | `SETTINGS` | `ABOUT`) directly above footer
             single_row_util = is_wide or is_ipad_tall_home
@@ -2013,7 +2017,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             hy = center_y - hero_h / 2.0
             stage_rect_pt = [_r2(ux0), _r2(hy), _r2(uw), _r2(hero_h)]
 
-            # Solid opaque depth-shaded peeking neighboring cards (0.80x scale, 100% opaque, 0.58 brightness + midnight depth shade + drop shadow!)
+            # Solid opaque depth-shaded peeking neighboring cards (0.80x scale, 100% opaque, 0.78 brightness + subtle midnight depth shade + drop shadow!)
             side_w = hero_w * 0.80
             side_h = hero_h * 0.80
             sy = center_y - side_h / 2.0
@@ -2061,7 +2065,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      prev_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "neon_monster_jam", "tableTitle": "VOLTAGE FANG FESTIVAL",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
                                             "dropShadow": True, "clipToViewport": True,
                                             "touchRectPt": prev_touch, "alsoAcceptTapBelowArrow": below_flag,
                                             "action": {"type": "carousel_step", "delta": -1},
@@ -2072,7 +2076,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                      next_x, sy, side_w, side_h, sc, [],
                                      extra={"tableId": "molten_sugar_kingdom", "tableTitle": "MOLTEN SUGAR KINGDOM",
                                             "fitMode": "aspect_fit", "hasBakedBackglassTitle": True,
-                                            "dimFactor": 0.58, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
+                                            "dimFactor": 0.78, "alphaFactor": 1.0, "depthShadeRgb": [10, 14, 34],
                                             "dropShadow": True, "clipToViewport": True,
                                             "touchRectPt": next_touch, "alsoAcceptTapBelowArrow": below_flag,
                                             "action": {"type": "carousel_step", "delta": 1},
@@ -2444,9 +2448,9 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
     else:
         kb_line1 = "[Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE"
         kb_line2_single = "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC"
-        kb_line2_multi = "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T]/[] TAB"
+        kb_line2_multi = "[F1] ABOUT - [F2] PLAY - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [T], [ OR ] TAB"
         kb_line2_pause_single = "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SOUND - [N] MUSIC"
-        kb_line2_pause_multi = "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [] TABS"
+        kb_line2_pause_multi = "[F1] ABOUT - [ESC] BACK - [F4]/[F11] FULL - [M] SFX - [N] MUSIC - [ OR ] TABS"
         htp_els.append(_mk_static_el("howto_desktop_keys_bar", "marquee", "export/marquee_bar.png", ix, guide_y, iw, guide_h, sc, [
             _mk_text([ix + iw * 0.085, guide_y + guide_h * 0.335, iw * 0.83, guide_h * 0.165], sc,
                      "body_ice", 12.5, kb_line1, kb_line1, "center", (255, 236, 145)),
@@ -3564,9 +3568,9 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
                 c_arr[..., :3] *= dim_f
                 if shade_rgb:
                     sr, sg, sb = shade_rgb
-                    c_arr[..., 0] = c_arr[..., 0] * 0.84 + sr * 0.16
-                    c_arr[..., 1] = c_arr[..., 1] * 0.84 + sg * 0.16
-                    c_arr[..., 2] = c_arr[..., 2] * 0.84 + sb * 0.16
+                    c_arr[..., 0] = c_arr[..., 0] * 0.92 + sr * 0.08
+                    c_arr[..., 1] = c_arr[..., 1] * 0.92 + sg * 0.08
+                    c_arr[..., 2] = c_arr[..., 2] * 0.92 + sb * 0.08
                 if alpha_f < 0.99:
                     c_arr[..., 3] *= alpha_f
                 card = Image.fromarray(np.clip(c_arr, 0, 255).astype(np.uint8), "RGBA")
@@ -3775,7 +3779,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.23"
+    ui_doc["schemaVersion"] = "5.24"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -4287,8 +4291,8 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         "schemaVersion": "1.2",
         "dynamicListRule": "Read bundledTables dynamically at runtime (never hardcode a table count). Only tables bundled in the active build appear in the carousel and tab bars. Use singular/plural templates cleanly so 1-table builds never print '1 TABLES' or 'TABLE 1 OF 1'.",
         "countTemplates": {
-            "footerTouchSingle": "VERSION {appVersion}",
-            "footerTouchPlural": "VERSION {appVersion}  -  {tableCount} TABLES",
+            "footerTouchSingle": "MULTIBALL ACADEMY",
+            "footerTouchPlural": "CHOOSE YOUR TABLE  -  {tableCount} TABLES",
             "footerDesktopSingle": "ENTER PLAY  -  F1 ABOUT  -  F2 PLAY  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "footerDesktopPlural": "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL",
             "readySingle": "{activeTableTitle} READY",
@@ -4325,13 +4329,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "voiceOverFresh": "{tableTitle}. {tagline}. {bestScoreOrNoScore}. DOUBLE TAP PLAY TO START.",
                 "voiceOverSaved": "{tableTitle}. SAVED GAME READY, BALL {savedBall}. {bestScoreOrNoScore}. DOUBLE TAP CONTINUE OR NEW GAME.",
                 "soloLayoutByDevicePt": {},
-                "description": "Authoritative solo single-table hero showcase (initial test build: Abyss Carnival alone): hide arrows, peeking cards, and page indicator; expand centered card by 1.16x portrait (max 88% usable width) or 1.14x landscape (max 56% usable width; 90% left pane on Duo Inner), shift card center down by 0.45 * ribbonShiftY and shift metadata/best ribbons down by 22.0 pt portrait / 18.0 pt landscape into the reclaimed indicator band (exact per-device rects in soloLayoutByDevicePt), boost theme halo +0.10, show 'VERSION {appVersion}' in touch footer and omit 'ARROWS TABLE' / '[T]' in desktop footer, skip vo_select_table, and switch VoiceOver cleanly between fresh (PLAY) and saved (CONTINUE OR NEW GAME).",
+                "description": "Authoritative solo single-table hero showcase (initial test build: Abyss Carnival alone): hide arrows, peeking cards, and page indicator; expand centered card by 1.16x portrait (max 88% usable width) or 1.14x landscape (max 56% usable width; 90% left pane on Duo Inner), shift card center down by 0.45 * ribbonShiftY and shift metadata/best ribbons down by 22.0 pt portrait / 18.0 pt landscape into the reclaimed indicator band (exact per-device rects in soloLayoutByDevicePt), boost theme halo +0.10, show 'MULTIBALL ACADEMY' in touch footer (version and build stay strictly on ABOUT) and omit 'ARROWS TABLE' / '[T]' in desktop footer, skip vo_select_table, and switch VoiceOver cleanly between fresh (PLAY) and saved (CONTINUE OR NEW GAME).",
             },
             "N_equals_2": {
                 "peekingCards": "actual_neighbor_side_only",
                 "peekingScale": 0.80,
                 "peekingOpacity": 1.0,
-                "peekingDimBrightness": 0.58,
+                "peekingDimBrightness": 0.78,
                 "peekingDepthShadeHex": "#0A0E22",
                 "peekingDropShadow": True,
                 "peekingRule": "Show ONLY ONE solid opaque depth-shaded peeking neighbor on its true side (card_next on the right when activeIndex == 0; card_prev on the left when activeIndex == 1). NEVER duplicate the same table on both sides.",
@@ -4343,13 +4347,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "swipeEnabled": True,
                 "wrapAround": False,
                 "rubberBandResistance": 0.32,
-                "description": "Designed cleanly for 2-table builds (e.g. Flight Academy + Abyss Carnival): 1 solid opaque depth-shaded peeking neighbor on its actual side (0.80x scale, 100% opaque, 0.58x brightness), boundary chevron disabled, non-wrapping rubber-band bounce at ends, 2 centered display-only jewels.",
+                "description": "Designed cleanly for 2-table builds (e.g. Flight Academy + Abyss Carnival): 1 solid opaque depth-shaded peeking neighbor on its actual side (0.80x scale, 100% opaque, 0.78x brightness), boundary chevron disabled, non-wrapping rubber-band bounce at ends, 2 centered display-only jewels.",
             },
             "N_3_to_7": {
                 "peekingCards": "both_left_and_right",
                 "peekingScale": 0.80,
                 "peekingOpacity": 1.0,
-                "peekingDimBrightness": 0.58,
+                "peekingDimBrightness": 0.78,
                 "peekingDepthShadeHex": "#0A0E22",
                 "peekingDropShadow": True,
                 "arrowsVisible": True,
@@ -4359,13 +4363,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "dotFormula": "x_i = centerX - (N * pipSize + (N - 1) * pipGap) / 2 + i * (pipSize + pipGap)",
                 "swipeEnabled": True,
                 "wrapAround": True,
-                "description": "Infinite cyclic wrap-around carousel with solid opaque depth-shaded peeking neighbors (0.80x scale, 100% opaque, 0.58x midnight depth shade + soft shadow), both arrows active, and N centered display-only jewel indicators.",
+                "description": "Infinite cyclic wrap-around carousel with solid opaque depth-shaded peeking neighbors (0.80x scale, 100% opaque, 0.78x bright midnight depth shade + soft shadow so neighbor names read clearly), both arrows active, and N centered display-only jewel indicators.",
             },
             "N_8_or_more": {
                 "peekingCards": "both_left_and_right",
                 "peekingScale": 0.80,
                 "peekingOpacity": 1.0,
-                "peekingDimBrightness": 0.58,
+                "peekingDimBrightness": 0.78,
                 "peekingDepthShadeHex": "#0A0E22",
                 "peekingDropShadow": True,
                 "arrowsVisible": True,
@@ -4426,7 +4430,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "activeOpacity": 1.00,
             "neighborOpacity": 1.00,
             "activeBrightness": 1.00,
-            "neighborDimBrightness": 0.58,
+            "neighborDimBrightness": 0.78,
             "neighborDepthShadeHex": "#0A0E22",
             "neighborDropShadow": True,
             "cardArtParallax": 0.18,
@@ -4581,8 +4585,8 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "whenDisconnected": "Standard touch behavior: render page.textTouch / page.text, show btn_touch_guide on Page 1, hide howto_ipad_keyboard_bar.",
         },
         "desktopKeysContextRule": {
-            "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T]/[] TAB when N == 1).",
-            "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK (showing [] TABS when N >= 2).",
+            "fromMainPage": "F2 starts or resumes the currently displayed table; howto_desktop_keys_bar Line 2 shows [F2] PLAY (omitting [T], [ OR ] TAB when N == 1).",
+            "fromPauseDuringLiveGame": "F2 is disabled (no-op) so it cannot discard or restart an active paused game; howto_desktop_keys_bar Line 2 replaces [F2] PLAY with [ESC] BACK (showing [ OR ] TABS when N >= 2).",
         },
         "paragraphSpacingRule": "Render explicit blank-line paragraph gaps (\\n\\n) at 0.65x line height; for single-paragraph pack table pages over 180 chars without explicit blank lines, insert a clean 0.50x visual break every 2 sentences so topics scan effortlessly on phones.",
         "howToPlayDeviceNeutralRule": {
@@ -4950,7 +4954,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "from": ["title", "table_select"], "to": ["title", "table_select"],
             "gestureRef": "carouselGesture",
             "durationSec": 0.28, "easing": "springCrisp", "sound": "sfx_table_switch.wav",
-            "motion": {"slideSlots": 1, "scaleRange": [0.80, 1.00], "brightnessRange": [0.58, 1.00], "opacityRange": [1.00, 1.00], "depthShadeHex": "#0A0E22"},
+            "motion": {"slideSlots": 1, "scaleRange": [0.80, 1.00], "brightnessRange": [0.78, 1.00], "opacityRange": [1.00, 1.00], "depthShadeHex": "#0A0E22"},
             "reduceMotion": {"durationSec": 0.18, "mode": "alpha_crossfade"},
         },
         {
@@ -5137,7 +5141,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         "portraitVsWideThreshold": 1.05,
         "compactHeightThresholdPt": 680.0,
         "cabinetSelection": "Use panel_console_wide.png when usableWidth/usableHeight >= 1.05; otherwise panel_console_tall.png. Cap portrait cabinet width at 660 pt and landscape width at 920 pt centered inside safe insets.",
-        "mainPageCarousel": "Unified Main Carousel runs directly on title / title_continue / table_select with solid opaque depth-shaded peeking neighbor card(s) (0.80x scale, 100% opaque, 0.58x midnight depth shade + drop shadow) on ALL devices (clipped smoothly to viewport edges on phones and strictly to Left Pane on Duo Inner) + modular N=1 / N=2 / N=3..7 / N>=8 indicators.",
+        "mainPageCarousel": "Unified Main Carousel runs directly on title / title_continue / table_select with solid opaque depth-shaded peeking neighbor card(s) (0.80x scale, 100% opaque, 0.78x brightness + subtle midnight depth shade + drop shadow) on ALL devices (clipped smoothly to viewport edges on phones and strictly to Left Pane on Duo Inner) + modular N=1 / N=2 / N=3..7 / N>=8 indicators.",
         "minTouchTargetPt": 44.0,
         "minBodyTextPt": 10.5,
         "ipadBottomCornerKeepoutPt": 32.0,
@@ -5469,7 +5473,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                     ts["rectPt"] = [_r2(tx), _r2(ty2), _r2(tw), _r2(th)]
                     ts["rectPx"] = [int(round(tx * sc_n1)), int(round(ty2 * sc_n1)), int(round(tw * sc_n1)), int(round(th * sc_n1))]
             elif eid == "footer_text":
-                e["textSlots"][0]["sampleText"] = "VERSION 2.1.0"
+                e["textSlots"][0]["sampleText"] = "MULTIBALL ACADEMY"
             new_els.append(e)
         scr_n1["elements"] = new_els
         save_stripped_png(render_menu_screen_from_ui_json(ui_n1, "title", dev_key, loaded_fonts, helpers), HERE / out_fname)
@@ -5565,7 +5569,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         if e["id"] == "btn_prev_table":
             e["defaultState"] = "disabled"
         elif e["id"] == "footer_text":
-            e["textSlots"][0]["sampleText"] = "VERSION 2.1.0  -  2 TABLES"
+            e["textSlots"][0]["sampleText"] = "CHOOSE YOUR TABLE  -  2 TABLES"
         elif e["id"] in ("table_pip_0", "table_pip_1"):
             pi = int(e["id"].split("_")[-1])
             psz = e["drawRectPt"][2]
@@ -5579,13 +5583,19 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     save_stripped_png(render_menu_screen_from_ui_json(ui_n2, "title", "iphone_16_pro_max", loaded_fonts, helpers),
                       HERE / "preview_title_2tables_iphone.png")
 
-    # 2b. N=3 proof (`preview_title_3tables_iphone.png`): Abyss Carnival active + Voltage left + Molten right, 3 centered jewels, plural footer!
+    # 2b. N=3 proof (`preview_title_3tables_iphone.png` & fresh no-save `preview_title_3tables_desktop.png`): Abyss Carnival active + Voltage left + Molten right, 3 centered jewels, plural footer!
     ui_n3 = copy.deepcopy(ui_doc)
     for e in ui_n3["menuScreens"]["iphone_16_pro_max"]["title"]["elements"]:
         if e["id"] == "footer_text":
-            e["textSlots"][0]["sampleText"] = "VERSION 2.1.0  -  3 TABLES"
+            e["textSlots"][0]["sampleText"] = "CHOOSE YOUR TABLE  -  3 TABLES"
     save_stripped_png(render_menu_screen_from_ui_json(ui_n3, "title", "iphone_16_pro_max", loaded_fonts, helpers),
                       HERE / "preview_title_3tables_iphone.png")
+    ui_n3_dt = copy.deepcopy(ui_doc)
+    for e in ui_n3_dt["menuScreens"]["desktop_mac_linux"]["title"]["elements"]:
+        if e["id"] == "footer_text":
+            e["textSlots"][0]["sampleText"] = "ARROWS TABLE  -  ENTER PLAY  -  F1 ABOUT  -  M SOUND  -  N MUSIC  -  F4 FULL"
+    save_stripped_png(render_menu_screen_from_ui_json(ui_n3_dt, "title", "desktop_mac_linux", loaded_fonts, helpers),
+                      HERE / "preview_title_3tables_desktop.png")
 
     # 3. N=8 proof (`preview_title_8tables_iphone.png`): Abyss Carnival active + BOTH flanking cards peeking + sculpted '3 / 8' counter pill!
     ui_n8 = copy.deepcopy(ui_doc)
@@ -5596,7 +5606,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         if e["id"].startswith("table_pip_"):
             continue
         if e["id"] == "footer_text":
-            e["textSlots"][0]["sampleText"] = "VERSION 2.1.0  -  8 TABLES"
+            e["textSlots"][0]["sampleText"] = "CHOOSE YOUR TABLE  -  8 TABLES"
         new_els_n8.append(e)
     cx_p, cy_p, cw_p, ch_p = cpr
     new_els_n8.append(_mk_static_el("carousel_counter_pill", "marquee", "export/marquee_bar.png", cx_p, cy_p, cw_p, ch_p, sc_pm, [

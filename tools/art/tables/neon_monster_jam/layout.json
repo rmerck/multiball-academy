@@ -1501,6 +1501,7 @@
         "platter": {
           "sheet": "toy_vinyl_platter",
           "layer": "under_ball",
+          "rotatesWithRpm": true,
           "pivot": [
             422.0,
             226.0
@@ -1521,6 +1522,7 @@
         "tonearm": {
           "sheet": "toy_vinyl_tonearm",
           "layer": "over_ball",
+          "rotatesWithRpm": false,
           "pivot": [
             460.0,
             188.0
@@ -3126,6 +3128,11 @@
       "unlitAlpha": 0.0,
       "litAlpha": 1.0,
       "litBrightness": 1.48,
+      "litAdditiveHalo": {
+        "enabled": true,
+        "radiusMultiplier": 2.15,
+        "alpha": 0.78
+      },
       "additiveBloom": true,
       "bloomRadiusMultiplier": 1.38,
       "bloomStrength": 0.84,
@@ -3150,7 +3157,31 @@
       "releaseMs": 220,
       "defaultEasing": "easeOutCubic"
     },
+    "ballTrail": {
+      "normalMinSpeedUnitsPerSec": 490.0,
+      "normalColor": "cyan",
+      "normalSamples": 10,
+      "normalAlpha": 0.46,
+      "rampColor": "magenta",
+      "perBallMultiballColors": true,
+      "multiballColors": [
+        "cyan",
+        "magenta",
+        "gold",
+        "lime"
+      ],
+      "additive": true
+    },
     "ballTrails": {
+      "normalMinSpeedUnitsPerSec": 490.0,
+      "rampColor": "magenta",
+      "perBallMultiballColors": true,
+      "multiballColors": [
+        "cyan",
+        "magenta",
+        "gold",
+        "lime"
+      ],
       "drumsOnly": {
         "enabled": true,
         "lengthSamples": 8,
@@ -3188,9 +3219,22 @@
       "defaultFreqHz": 2.0,
       "maxFreqHz": 2.2,
       "attackSec": 0.035,
+      "attackMaxFracOfDuration": 0.25,
+      "returnExponent": 2.2,
+      "yShare": 0.42,
       "dampingDecay": 6.5,
+      "maxDurationSec": 0.22,
       "minIntervalBetweenShakesSec": 0.5,
       "maxShakesPerSec": 2.0,
+      "majorThresholdUnits": 3.0,
+      "minorCooldownSec": 0.5,
+      "majorPreemptsMinorCooldown": true,
+      "majorPreemptsRunningMinor": true,
+      "majorFullStrengthCooldownSec": 1.0,
+      "majorMinIntervalSec": 0.5,
+      "secondMajorWithinOneSecAmplitudeScale": 0.48,
+      "secondMajorWithinOneSecMaxUnits": 2.8,
+      "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "disabledInReduceMotion": true,
       "reduceMotionScale": 0.0
     },
@@ -3201,7 +3245,7 @@
     "hudChoreography": {
       "role": "120 Hz Concert LED Status Board owning 100% of scores, band-roster status, solo jackpots, hype meter callouts, and animated concert backdrops on wide panels and compact portrait strips.",
       "tubePulseMaxHz": 2.2,
-      "jewelStepHz": 5.0,
+      "jewelStepHz": 2.8,
       "twoLineTakeover": true,
       "contrastRule": {
         "minTitleContrastRatio": 12.0,

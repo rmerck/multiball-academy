@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.11",
+  "schemaVersion": "2.12",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -55,12 +55,13 @@
       "arbitration": "per_toy_parallel_priority",
       "releaseSec": 0.22,
       "releaseEasing": "easeOutCubic",
+      "rpmLayerRule": "When a toy has spinRpmIdle, spinRpmMultiball, or a show rpm track, rotate ONLY layers explicitly marked 'rotatesWithRpm': true (e.g. toy_ferris_wheel.wheel, toy_peppermint_gear.gear, toy_vinyl_turntable.platter). NEVER rotate layers marked 'rotatesWithRpm': false (bolted bases such as toy_ferris_wheel.base or articulated arms such as toy_vinyl_turntable.tonearm). Fallback if rotatesWithRpm is omitted: rotate only layers that have 'pivot' and no 'closed'/'open' angles.",
       "baselineFormula": "Physical state transitions (rising obstacle up/down, lock jaws open/closed, diverter position, armor state) ALWAYS execute in parallel regardless of HUD/GI priority and never freeze. Temporary show flourishes blend back to live physical toy state on completion."
     },
     "fx": {
       "arbitration": "parallel_additive",
       "maxSimultaneousParticles": 24,
-      "shakeArbitration": "single_recoil_kick_cooldown_damped",
+      "shakeArbitration": "two_tier_single_recoil_kick_budgeted",
       "cameraShake": {
         "waveform": "single_recoil_kick",
         "formula": "t < attackSec ? (t / attackSec) : pow(max(0.0, 1.0 - (t - attackSec) / max(0.001, dur - attackSec)), 2.2) — strictly monotonic directional cabinet recoil out-and-back with zero multi-cycle high-frequency oscillation.",
@@ -75,12 +76,20 @@
         "maxDurationSec": 0.22,
         "minIntervalBetweenShakesSec": 0.50,
         "maxShakesPerSec": 2.0,
-        "coalesceDuringCooldown": "smooth_clamp_higher_amplitude_wins_no_restart",
+        "majorThresholdUnits": 3.0,
+        "minorCooldownSec": 0.50,
+        "majorPreemptsMinorCooldown": true,
+        "majorPreemptsRunningMinor": true,
+        "majorFullStrengthCooldownSec": 1.00,
+        "majorMinIntervalSec": 0.50,
+        "secondMajorWithinOneSecAmplitudeScale": 0.48,
+        "secondMajorWithinOneSecMaxUnits": 2.8,
+        "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
         "suppressOnMinorRapidSwitchHits": false,
         "tactileHitsRestored": true,
         "disabledInReduceMotion": true,
         "reduceMotionScale": 0.0,
-        "note": "Replaces legacy 18-34 Hz camera rattle with a weighty, directional single-pulse recoil thud up to 6.0 units (1.8-2.8 u on bumpers/slings/targets/scoops, 3.0-4.4 u on launch & nudge, 4.6-6.0 u on tilt warns, jackpots, multiballs, boss hits, rising toys & tilt). Throttled cleanly to at most 2 recoils/s (0.50 s refractory window, higher-amplitude events smoothly upgrade an active recoil without restarting oscillation), keeping WCAG 2.3.1 >3 Hz area strictly under the 12.5% half-W3C margin on iPhone (3.3-5.4%) and iPad (7.7-11.4%) and well inside 25% on Mac while preserving full physical punch across all tactile and major impacts."
+        "note": "Two-tier single-pulse recoil thud up to 6.0 units: (1) Minor tactile pushes (< 3.0 u on bumpers/slings/targets/scoops) enforce minorCooldownSec (0.50 s) strictly against other minor pushes and NEVER block a major push. (2) Major pushes (>= 3.0 u on launches, nudges, jackpots, multiballs, boss hits, rising toys & tilt) immediately preempt any minor cooldown or running minor recoil at 100% full strength so strong moments are never swallowed by a preceding bumper tap. (3) Across major pushes (>= 3.0 u), at most one full-strength push (>= 3.0 u) fires per rolling 1.00 s window (consuming 1 flash slot in globalPhotosensitivityGuard while lights yield); a second major push arriving 0.50-1.00 s later still fires cleanly at min(amp * 0.48, 2.8 u) so it stays palpable while remaining below the 3.0 u full-table flash threshold, keeping all five release screen sizes (including 2560x1440 full-screen Mac) strictly under the 20% target."
       },
       "note": "Playfield FX are purely optical (sparks, shockwave rings, ripples, comet trails, ball trails) — zero floating text over the playfield."
     },
@@ -91,7 +100,7 @@
     "hud": {
       "arbitration": "priority_queue_aligned_with_ui_json",
       "role": "Primary arcade LED Status Board (DMD-style) owning all live scores, awards, mode/multiball callouts, timers, animated sprite overlays, color wipes, and marquee choreography on both wide panels and compact portrait strips.",
-      "scoreCountUpAuthority": "ui.json hudBehavior.scoreCountUp (duration-based easeOutQuart tiers 0.18 / 0.34 / 0.52 s with retarget_from_current_displayed_value apply uniformly to ALL tables; tables never declare linear scoreRollSpeedPerSec or separate scoreRollEasing).",
+      "scoreCountUpAuthority": "ui.json hudBehavior.scoreCountUp (duration-based easeOutQuart tiers 0.18 / 0.34 / 0.52 s stepped at maxDisplayUpdateHz = 5.0 [minDisplayUpdateIntervalSec = 0.20, snapImmediatelyWhenDeltaBelow = 50000] during live gameplay so large-display digits stay crisp and strictly <= 2.5 cycles/s < 3.0 Hz; retarget_from_current_displayed_value applies uniformly to ALL tables; tables never declare linear scoreRollSpeedPerSec or separate scoreRollEasing).",
       "maxQueueDepth": 2,
       "stripMaxQueueDepth": 2,
       "protectedQueueEvents": ["bonus", "shoot_again"],
@@ -144,8 +153,8 @@
         "tier1to4": 0.0,
         "tier5": 1.0,
         "tier6": 1.5,
-        "tier7": 2.2,
-        "tier8": 3.0,
+        "tier7": 1.8,
+        "tier8": 2.2,
         "tier9to11": null,
         "eventOverrides": {
           "ball_save": 1.2,
@@ -528,9 +537,9 @@
         "scoreRevealBreatherSec": 1.2,
         "appliesToPreemptingMessages": true,
         "breatherBypassTiersOnly": [10, 11],
-        "pauseQueuedTtlDuringBreather": true,
+        "pauseQueuedTtlDuringBreather": false,
         "overflowBehavior": "defer_next_or_preempting_takeover_until_breather_complete",
-        "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST (pausing queued TTL clocks during the breather) before playing the waiting message. Only Tier 10-11 (tilt, game_over) bypass the breather.",
+        "overflowDetail": "An active portrait-strip message finishes its full hold unless preempted by a strictly higher tier after higherTierPreemptionRule readable minimum holds (0.70 s for Tier 5-6; 1.35 s for Tier 7-8 so Phase 2 payout is always seen; 0.0 s for Tier 10-11 tilt/game_over). Equal tiers NEVER cut an active message. Whenever starting ANY next score-replacing message (queued OR preempting, Tiers 5-9) would push continuous hidden-score duration past 3.6 s, the active message finishes cleanly and the strip inserts the mandatory 1.2 s live-score + ball breather FIRST. Wall-clock staleness TTL keeps ticking during the breather for non-protected playfield items (so stale jackpots or risers are never shown >3 s late), while protectedQueueEvents ('bonus', 'shoot_again') remain exempt. Only Tier 10-11 (tilt, game_over) bypass the breather.",
         "tier5to6PhaseMode": "single_phase_only",
         "tier7to11PhaseMode": "even_50_50_two_phase_split",
         "tier7to11MinPhaseSec": 0.80,
@@ -584,14 +593,14 @@
             "reduceMotion": "same"
           },
           "chase": {
-            "stepHz": 4.5,
-            "formula": "frame(i, t) = ((i + floor(t * 4.5)) % 5) + 1",
-            "reduceMotion": { "stepHz": 1.5 }
+            "stepHz": 2.4,
+            "formula": "frame(i, t) = ((i + floor(t * 2.4)) % 5) + 1",
+            "reduceMotion": { "stepHz": 1.2 }
           },
           "chase_fast": {
-            "stepHz": 9.0,
-            "formula": "frame(i, t) = ((i + floor(t * 9.0)) % 5) + 1",
-            "reduceMotion": { "stepHz": 2.0 }
+            "stepHz": 2.8,
+            "formula": "frame(i, t) = ((i + floor(t * 2.8)) % 5) + 1",
+            "reduceMotion": { "stepHz": 1.4 }
           },
           "burst": {
             "cycleHz": 2.0,
@@ -833,7 +842,7 @@
     },
     "howToPlayDeviceNeutralRule": {
       "controlTerminology": "Use NUDGE everywhere across all tables, touch guides, and menus (never mix BUMP and NUDGE). Use literal [/] and [.] keycap notation everywhere (never SLASH or DOT).",
-      "deviceSplit": "Touch devices without an external keyboard show touch-control instructions only; desktop Mac/Linux shows full 16 pt keyboard controls on Page 1 plus the 13.0 pt keycap bar ([Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE); iPads with a connected hardware keyboard dynamically follow ui.json howToPlayPolicy.ipadExternalKeyboardRule."
+      "deviceSplit": "Touch devices without an external keyboard show touch-control instructions only; desktop Mac/Linux shows full 16 pt keyboard controls on Page 1 plus the 12.5 pt keycap bar ([Z][/] SHIFT FLIP - [X][.][UP] NUDGE - [SPACE] LAUNCH - [ESC/P/F3] PAUSE); iPads with a connected hardware keyboard dynamically follow ui.json howToPlayPolicy.ipadExternalKeyboardRule."
     }
   },
   "priorityMatchingRule": {
@@ -958,13 +967,16 @@
   "globalPhotosensitivityGuard": {
     "maxFullTableFlashHz": 2.4,
     "includesCameraShakeInFlashBudget": true,
+    "cameraShakeFlashThresholdUnits": 3.0,
+    "cameraShakeCountsAsFullTableFlash": true,
+    "shakeVsLightFlashPriority": "shake_never_waits_lights_defer_in_full_second",
     "maxAffectedAreaFracW3C": 0.25,
-    "targetReleaseMarginAreaFrac": 0.12,
+    "targetReleaseMarginAreaFrac": 0.20,
     "minIntervalBetweenBigFlashesSec": 0.38,
     "bigFlashThresholdDeltaGI": 0.35,
     "bigFlashMinSimultaneousFlashers": 3,
     "flashGuardAction": "clamp_and_delay_with_smooth_fade",
-    "flashGuardDetail": "When a scheduled big flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, do NOT hard-strobe and do NOT silently discard its cue: clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade, and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
+    "flashGuardDetail": "Any camera push with effectiveAmplitudeUnits >= 3.0 counts as 1 full-table flash in the rolling 1.0 s 3-flash W3C budget; camera pushes NEVER wait for light flashes — when the rolling 1.0 s budget is full, incoming light flashes defer via smooth clamp/fade. When a scheduled big light flash (deltaGI >= 0.35 or >= 3 simultaneous flashers) arrives within 0.38 s of the previous big flash, do NOT hard-strobe and do NOT silently discard its cue: clamp its immediate GI delta to <= 0.30 with a smooth 0.16 s fade, and delay any full-intensity flasher burst until the 0.38 s refractory window clears (discarding the delayed burst only if the parent show has already ended).",
     "reduceMotion": {
       "maxFlashHz": 1.2,
       "minIntervalBetweenPulsesSec": 0.72,

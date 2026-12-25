@@ -303,8 +303,8 @@ def build_layout():
         },
         {
             "id": "toy_peppermint_gear", "type": "rotating_toy", "center": [628.0, 154.0], "radius": 44.0, "size": [96.0, 96.0],
-            "spinRpmIdle": 9.0, "spinRpmMultiball": 36.0,
-            "layers": {"gear": {"sheet": "toy_peppermint_gear", "layer": "under_ball", "pivot": [628.0, 154.0], "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}}},
+            "spinRpmIdle": 7.0, "spinRpmMultiball": 14.0,
+            "layers": {"gear": {"sheet": "toy_peppermint_gear", "layer": "under_ball", "rotatesWithRpm": True, "pivot": [628.0, 154.0], "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0}}},
         },
         {
             "id": "char_forge_imps", "type": "animated_character", "center": [248.0, 672.0], "size": [112.0, 98.0],

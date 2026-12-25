@@ -1872,12 +1872,13 @@
         96.0,
         96.0
       ],
-      "spinRpmIdle": 9.0,
-      "spinRpmMultiball": 36.0,
+      "spinRpmIdle": 7.0,
+      "spinRpmMultiball": 14.0,
       "layers": {
         "gear": {
           "sheet": "toy_peppermint_gear",
           "layer": "under_ball",
+          "rotatesWithRpm": true,
           "pivot": [
             628.0,
             154.0
@@ -3898,10 +3899,9 @@
           "sensor": "roll_gauge_high"
         }
       },
+      "lowEvaluatesByHoldBandOnly": true,
       "spatialFallbackSensors": {
-        "low": [
-          "roll_gauge_low"
-        ],
+        "low": [],
         "mid": [
           "roll_gauge_mid"
         ],
@@ -3912,7 +3912,7 @@
           "roll_hot_t"
         ]
       },
-      "rule": "Lit gauge lamp locks when plunger pull begins; once the launched ball clears gate_plunger_left / roll_gauge_low (rejecting < 0.30 s roll-backs), Sweet-Spot evaluates by the Boiler Launch Hold Band (Low 0.30-0.56 s = 260 ms, Mid 0.56-0.78 s = 220 ms, High 0.78-1.00 s = 220 ms) \u2014 or awards if the ball physically crosses the locked zone's widened gauge sensor before any lower playfield switch.",
+      "rule": "Lit gauge lamp locks when plunger pull begins; once the launched ball clears gate_plunger_left / roll_gauge_low (rejecting < 0.30 s roll-backs), Sweet-Spot evaluates strictly by the Boiler Launch Hold Band (Low 0.30-0.56 s = 260 ms, Mid 0.56-0.78 s = 220 ms, High 0.78-1.00 s = 220 ms). Because every plunge crosses roll_gauge_low, Low NEVER awards via spatial sensor fallback; Mid and High may also award if the ball physically crosses their upper-arch sensor before any lower switch.",
       "points": 750000,
       "batchBoostPct": 50,
       "targetBatch": "lowest_progress_incomplete_batch",
@@ -3925,7 +3925,9 @@
         "ramp_cauldron_jump",
         "ramp_licorice_spiral"
       ],
-      "rule": "Plunge in the High boiler band (>= 0.78 s) and snap up ramp_cauldron_jump (one-touch off flip_mid_right) or ramp_licorice_spiral within 5.0 s of launch.",
+      "allowAnyFlipperWithinWindow": true,
+      "maxFlipperTouches": null,
+      "rule": "Plunge in the High boiler band (>= 0.78 s) and shoot either ramp_cauldron_jump or ramp_licorice_spiral within 5.0 s of launch (any flipper hits allowed inside the 5.0 s window \u2014 no single-touch restriction).",
       "points": 1750000,
       "fillsLowestIncompleteBatchTo100Pct": true,
       "fallbackIfAllReadyForgePotAdd": 1000000,
@@ -4250,7 +4252,7 @@
     },
     {
       "title": "5/6  SHATTER & CALDERA",
-      "text": "CRACK KING CARAMEL'S THREE ARMOR PLATES TO START 3-BALL SHATTER MULTIBALL! HIT TWO ROAMING GOLD LANES (2.2M) AND BASH HIS CORE (3.6M) TO DOUBLE THE NEXT GOLD JACKPOT!\n\nSWITCHES, BUMPERS, SPINS, AND CHAINS FILL THE MAGMA THERMOMETER TO 100% FOR 2-BALL CALDERA OVERFLOW, ESCALATING TO 5 BALLS WITH VOLCANO JACKPOTS UP TO 40M!"
+      "text": "CRACK KING CARAMEL'S THREE ARMOR PLATES TO START 3-BALL SHATTER MULTIBALL! HIT TWO ROAMING GOLD LANES (2.2M) AND BASH HIS CORE (3.6M) TO DOUBLE THE NEXT GOLD JACKPOT!\n\nTARGETS, RAMPS, BUMPERS, SPINS & CHAINS FILL THE MAGMA THERMOMETER TO 100% FOR 2-BALL CALDERA OVERFLOW, ESCALATING TO 5 BALLS WITH VOLCANO JACKPOTS UP TO 40M!"
     },
     {
       "title": "6/6  GREAT SUGAR ERUPTION",
@@ -4905,9 +4907,22 @@
       "defaultFreqHz": 2.0,
       "maxFreqHz": 2.2,
       "attackSec": 0.035,
+      "attackMaxFracOfDuration": 0.25,
+      "returnExponent": 2.2,
+      "yShare": 0.42,
       "dampingDecay": 6.5,
+      "maxDurationSec": 0.22,
       "minIntervalBetweenShakesSec": 0.5,
       "maxShakesPerSec": 2.0,
+      "majorThresholdUnits": 3.0,
+      "minorCooldownSec": 0.5,
+      "majorPreemptsMinorCooldown": true,
+      "majorPreemptsRunningMinor": true,
+      "majorFullStrengthCooldownSec": 1.0,
+      "majorMinIntervalSec": 0.5,
+      "secondMajorWithinOneSecAmplitudeScale": 0.48,
+      "secondMajorWithinOneSecMaxUnits": 2.8,
+      "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "disabledInReduceMotion": true,
       "reduceMotionScale": 0.0
     },
@@ -9530,15 +9545,15 @@
           "rpm": [
             [
               0.0,
-              9.0
+              7.0
             ],
             [
               3.6,
-              15.0
+              10.0
             ],
             [
               7.2,
-              9.0
+              7.0
             ]
           ],
           "ease": "easeInOutSine"
@@ -11168,11 +11183,11 @@
           "rpm": [
             [
               0.0,
-              36.0
+              14.0
             ],
             [
               1.18,
-              9.0
+              7.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -12546,11 +12561,11 @@
           "rpm": [
             [
               0.0,
-              28.0
+              16.0
             ],
             [
               0.42,
-              12.0
+              9.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -12942,15 +12957,15 @@
           "rpm": [
             [
               0.0,
-              9.0
+              7.0
             ],
             [
               0.42,
-              36.0
+              16.0
             ],
             [
               1.65,
-              14.0
+              10.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -14776,15 +14791,15 @@
           "rpm": [
             [
               0.0,
-              9.0
+              7.0
             ],
             [
               0.64,
-              42.0
+              18.0
             ],
             [
               3.15,
-              36.0
+              14.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -15961,15 +15976,15 @@
           "rpm": [
             [
               0.0,
-              9.0
+              7.0
             ],
             [
               0.52,
-              40.0
+              18.0
             ],
             [
               2.95,
-              36.0
+              14.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -18765,15 +18780,15 @@
           "rpm": [
             [
               0.0,
-              12.0
+              8.0
             ],
             [
               0.72,
-              48.0
+              18.0
             ],
             [
               4.2,
-              40.0
+              15.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -19717,11 +19732,11 @@
           "rpm": [
             [
               0.0,
-              40.0
+              15.0
             ],
             [
               2.65,
-              9.0
+              7.0
             ]
           ],
           "ease": "easeOutCubic"
@@ -19852,11 +19867,11 @@
           "rpm": [
             [
               0.0,
-              40.0
+              15.0
             ],
             [
               2.35,
-              9.0
+              7.0
             ]
           ],
           "ease": "easeOutCubic"

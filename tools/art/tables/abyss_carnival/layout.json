@@ -2160,6 +2160,7 @@
         "base": {
           "sheet": "toy_ferris_base",
           "layer": "under_ball",
+          "rotatesWithRpm": false,
           "placement": {
             "scale": 0.96,
             "offset": [
@@ -2172,6 +2173,7 @@
         "wheel": {
           "sheet": "toy_ferris_wheel",
           "layer": "over_ball",
+          "rotatesWithRpm": true,
           "pivot": [
             484.0,
             206.0
@@ -4687,9 +4689,22 @@
       "defaultFreqHz": 2.0,
       "maxFreqHz": 2.2,
       "attackSec": 0.035,
+      "attackMaxFracOfDuration": 0.25,
+      "returnExponent": 2.2,
+      "yShare": 0.42,
       "dampingDecay": 6.5,
+      "maxDurationSec": 0.22,
       "minIntervalBetweenShakesSec": 0.5,
       "maxShakesPerSec": 2.0,
+      "majorThresholdUnits": 3.0,
+      "minorCooldownSec": 0.5,
+      "majorPreemptsMinorCooldown": true,
+      "majorPreemptsRunningMinor": true,
+      "majorFullStrengthCooldownSec": 1.0,
+      "majorMinIntervalSec": 0.5,
+      "secondMajorWithinOneSecAmplitudeScale": 0.48,
+      "secondMajorWithinOneSecMaxUnits": 2.8,
+      "coalesceDuringCooldown": "major_preempts_minor_else_half_scale_within_1s",
       "disabledInReduceMotion": true,
       "reduceMotionScale": 0.0
     },
