@@ -227,7 +227,7 @@ def build_presentation() -> dict:
             "description": "Between timed LED callouts, Window 3 and Portrait Strip Right Bay follow baselineStatusPriority (wizardActive > multiballActive > overboilActive > batchActive > risingAnvilActive > idleTableTelemetry) so concurrent features resolve deterministically and windows never sit blank.",
             "widePanelLines": {
                 "wizardActive": ["ERUPTION BOSS {hp}%", "HIT LIT SHOTS 15M!"],
-                "cataclysmActive": ["CATACLYSM {seconds}S", "RAMPS 40M ({frenzy_x}X)!"],
+                "cataclysmActive": ["CATACLYSM {seconds}S", "RAMPS 40M, REST {frenzy_x}X"],
                 "multiballActive": ["MULTIBALL {balls}B", "POT {pot}"],
                 "shatterActive": ["SHATTER W{wave} {balls}B", "GOLD JP 2.2M / 4.4M"],
                 "calderaActive": ["CALDERA {balls}B {left} TO+1", "VOLCANO JP UP TO 40M"],

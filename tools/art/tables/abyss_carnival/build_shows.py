@@ -97,7 +97,7 @@ def build_presentation() -> dict:
                 "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
                 "wizardVictoryActive": ["VICTORY LAPS!", "ALL JACKPOTS!"],
                 "risingSpireActive": ["KRAKEN TOWER!", "{left} TO SUPER!"],
-                "idleTableTelemetry": ["BALL {ball} - {bonus_x}X", "BIO-SURGE {mult}X"],
+                "idleTableTelemetry": ["ABYSS CARNIVAL", "BIO-SURGE {mult}X"],
             },
             "portraitStripRightBay": {
                 "modeActive": "{mode_short} {seconds}S",
@@ -106,7 +106,7 @@ def build_presentation() -> dict:
                 "wizardActive": "FINAL {seconds}S",
                 "wizardVictoryActive": "VICTORY!",
                 "risingSpireActive": "TOWER {left}",
-                "idleTableTelemetry": "BALL{ball} {bonus_x}X",
+                "idleTableTelemetry": "BALL {ball} {bonus_x}X",
             },
             "shortNames": {
                 "modes": {"jelly_rave": "JELLY", "coral_rush": "CORAL", "ferris_frenzy": "WHEEL", "prism_surge": "PRISM", "ticket_blitz": "BLITZ", "abyss_dive": "DIVE"},
@@ -138,16 +138,19 @@ def build_presentation() -> dict:
                     "line2HeightPt": 11.5,
                     "align": "center",
                     "backdropFill": "#030610B8",
+                    "backdropCornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+                    "window2BallAndMultiplierFormat": "BALL {ball}  {bonus_x}X",
                     "verticalPlacementSource": "widePanelPlacementByTable.abyss_carnival",
                 },
                 "portraitStripRightBay": {
                     "textColor": "#FFF4A6",
                     "hurryUpColor": "#B8FF00",
-                    "idleTelemetryColor": "#D6FCFF",
+                    "idleTelemetryColor": "#FF82E6",
                     "heightPt": 11.0,
                     "minHeightPt": 10.0,
                     "align": "center",
                     "backdropFill": "#030610CC",
+                    "backdropCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt",
                 },
                 "transitions": {
                     "appear": {"kind": "fade", "seconds": 0.18, "easing": "easeOutQuad"},

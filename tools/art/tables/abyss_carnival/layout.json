@@ -4132,7 +4132,7 @@
           "{left} TO SUPER!"
         ],
         "idleTableTelemetry": [
-          "BALL {ball} - {bonus_x}X",
+          "ABYSS CARNIVAL",
           "BIO-SURGE {mult}X"
         ]
       },
@@ -4143,7 +4143,7 @@
         "wizardActive": "FINAL {seconds}S",
         "wizardVictoryActive": "VICTORY!",
         "risingSpireActive": "TOWER {left}",
-        "idleTableTelemetry": "BALL{ball} {bonus_x}X"
+        "idleTableTelemetry": "BALL {ball} {bonus_x}X"
       },
       "shortNames": {
         "modes": {
@@ -4190,16 +4190,19 @@
           "line2HeightPt": 11.5,
           "align": "center",
           "backdropFill": "#030610B8",
+          "backdropCornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+          "window2BallAndMultiplierFormat": "BALL {ball}  {bonus_x}X",
           "verticalPlacementSource": "widePanelPlacementByTable.abyss_carnival"
         },
         "portraitStripRightBay": {
           "textColor": "#FFF4A6",
           "hurryUpColor": "#B8FF00",
-          "idleTelemetryColor": "#D6FCFF",
+          "idleTelemetryColor": "#FF82E6",
           "heightPt": 11.0,
           "minHeightPt": 10.0,
           "align": "center",
-          "backdropFill": "#030610CC"
+          "backdropFill": "#030610CC",
+          "backdropCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt"
         },
         "transitions": {
           "appear": {

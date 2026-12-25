@@ -4874,7 +4874,7 @@
         ],
         "cataclysmActive": [
           "CATACLYSM {seconds}S",
-          "RAMPS 40M ({frenzy_x}X)!"
+          "RAMPS 40M, REST {frenzy_x}X"
         ],
         "multiballActive": [
           "MULTIBALL {balls}B",
