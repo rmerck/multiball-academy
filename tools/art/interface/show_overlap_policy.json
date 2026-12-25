@@ -120,16 +120,22 @@
             "line2HeightPt": 11.5,
             "align": "center",
             "backdropFill": "#030610B8",
+            "backdropCornerRadiusWidthNorm": 0.028,
+            "backdropCornerRadiusPtSource": "hudPanel.bayCornerRadiusPt",
+            "window2BallAndMultiplierFormat": "BALL {ball}  {bonus_x}X",
             "verticalPlacementSource": "widePanelPlacementByTable.<tableId>"
           },
           "portraitStripRightBay": {
             "textColor": "#FFF4A6",
             "hurryUpColor": "#B8FF00",
             "idleTelemetryColor": "#D6FCFF",
+            "idleTelemetryColorRule": "Prefer active table skin's hudStrip.texts.ballStatus.colorHex (#FF82E6 Abyss Carnival, #00F0D8 Molten Sugar Kingdom, #FFE2EC Voltage Fang Festival) for idle ball+multiplier text; fallback #D6FCFF.",
             "heightPt": 11.0,
             "minHeightPt": 10.0,
             "align": "center",
-            "backdropFill": "#030610CC"
+            "backdropFill": "#030610CC",
+            "backdropCornerRadiusHNorm": 0.11,
+            "backdropCornerRadiusPtSource": "hudStrip.bayCornerRadiusPt"
           },
           "transitions": {
             "appear": { "kind": "fade", "seconds": 0.18, "easing": "easeOutQuad" },
@@ -188,6 +194,7 @@
         "minTitleContrastRatio": 12.0,
         "minSubtitleContrastRatio": 10.0,
         "backdropFill": "#030610D9",
+        "backdropCornerRadiusSource": "Round all dark-glass backdropFill and message overlay rects using hudStrip.bayCornerRadiusPt (0.11 * stripHeight, ~5-8 pt) on score bars and hudPanel.bayCornerRadiusPt (0.028 * panelWidth, ~7-10 pt) on tall cabinets so corners never reach over rounded neon tubes.",
         "titleCoreColor": "#FFFDF5",
         "subtitleCoreColor": "#FFF4A6",
         "tickerCoreColor": "#D6FCFF",

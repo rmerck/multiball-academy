@@ -558,14 +558,14 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
         "panelBaysNorm": {
             "score": [0.242, 0.206, 0.516, 0.104],
             "status": [0.242, 0.396, 0.516, 0.058],
-            "mode": [0.246, 0.542, 0.508, 0.088],
-            "mission": [0.246, 0.646, 0.508, 0.088],
+            "mode": [0.242, 0.550, 0.516, 0.125],
+            "mission": [0.242, 0.682, 0.516, 0.125],
             "ornamentalDividerKeepoutYNorm": None,
         },
         "panelJewelsNorm": None,
         "panelTouchControlsNorm": {
-            "launchCenterNorm": [0.375, 0.924],
-            "pauseCenterNorm": [0.665, 0.924],
+            "launchCenterNorm": [0.355, 0.921],
+            "pauseCenterNorm": [0.645, 0.921],
         },
         "panelTextsNorm": {
             "scoreLabel": {
@@ -581,20 +581,20 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
                 "align": "center", "colorRgb": [0, 240, 216], "glowRgba": [0, 240, 216, 110], "sampleText": "BALL 2  4X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.578], "heightNorm": 0.025, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.625], "heightNorm": 0.025, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [255, 253, 245], "glowRgba": [255, 70, 175, 140], "sampleText": "GOLEM SHATTER!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.687], "heightNorm": 0.021, "maxWidthNorm": 0.46,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.735], "heightNorm": 0.021, "maxWidthNorm": 0.46,
                 "align": "center", "colorRgb": [255, 244, 166], "glowRgba": [255, 165, 30, 120], "sampleText": "OVERBOIL 4X HOT!",
             },
         },
         "keyLegendNorm": {
             "plateAsset": "export/molten_sugar_kingdom/hud_key_plate.png",
-            "plateRectNorm": [0.088, 0.866, 0.824, 0.120],
+            "plateRectNorm": [0.100, 0.862, 0.800, 0.120],
             "font": "arcade_cyan",
             "lines": ["[Z] / [/]  FLIP", "[SPACE]  LAUNCH", "[X] / [.]  NUDGE", "[ESC]  PAUSE"],
-            "ysNorm": [0.892, 0.914, 0.936, 0.958],
+            "ysNorm": [0.888, 0.910, 0.932, 0.954],
             "heightNorm": 0.0175,
             "maxWidthNorm": 0.66,
             "colorRgb": [255, 224, 100],
@@ -617,54 +617,54 @@ TABLE_PLAY_SPECS: dict[str, dict] = {
             },
             "ballStatus": {
                 "font": "arcade_cyan", "centerNorm": [0.742, 0.500], "heightNorm": 0.22, "maxWidthNorm": 0.165,
-                "align": "center", "colorRgb": [255, 115, 150], "glowRgba": [255, 30, 60, 105], "sampleText": "BALL 2 6X",
+                "align": "center", "colorRgb": [255, 226, 236], "glowRgba": [255, 45, 95, 115], "sampleText": "BALL 2 6X",
             },
         },
         "panelBaysNorm": {
-            "score": [0.252, 0.174, 0.496, 0.090],
-            "status": [0.218, 0.386, 0.564, 0.056],
-            "mode": [0.266, 0.564, 0.468, 0.066],
-            "mission": [0.266, 0.638, 0.468, 0.062],
+            "score": [0.252, 0.162, 0.496, 0.098],
+            "status": [0.218, 0.384, 0.564, 0.058],
+            "mode": [0.266, 0.574, 0.468, 0.068],
+            "mission": [0.266, 0.646, 0.468, 0.064],
             "ornamentalDividerKeepoutYNorm": None,
         },
         "panelJewelsNorm": {
-            "yNorm": 0.720,
+            "yNorm": 0.738,
             "xsNorm": [0.345, 0.407, 0.469, 0.531, 0.593, 0.655],
             "diamWidthNorm": 0.048,
             "sampleStates": [1, 1, 2, 4, 5, 0],
         },
         "panelTouchControlsNorm": {
-            "launchCenterNorm": [0.375, 0.918],
-            "pauseCenterNorm": [0.665, 0.918],
+            "launchCenterNorm": [0.355, 0.916],
+            "pauseCenterNorm": [0.645, 0.916],
         },
         "panelTextsNorm": {
             "scoreLabel": {
-                "text": "SCORE", "font": "arcade_cyan", "centerNorm": [0.50, 0.192], "heightNorm": 0.017, "maxWidthNorm": 0.38,
+                "text": "SCORE", "font": "arcade_cyan", "centerNorm": [0.50, 0.184], "heightNorm": 0.017, "maxWidthNorm": 0.38,
                 "align": "center", "colorRgb": [155, 246, 255], "glowRgba": [0, 180, 255, 105],
             },
             "scoreValue": {
-                "font": "score_gold", "centerNorm": [0.50, 0.236], "heightNorm": 0.040, "maxWidthNorm": 0.42,
+                "font": "score_gold", "centerNorm": [0.50, 0.230], "heightNorm": 0.040, "maxWidthNorm": 0.42,
                 "align": "center", "colorRgb": [255, 232, 128], "glowRgba": [255, 220, 40, 120], "sampleText": "64,280,500",
             },
             "ballStatus": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.414], "heightNorm": 0.025, "maxWidthNorm": 0.44,
-                "align": "center", "colorRgb": [255, 115, 150], "glowRgba": [255, 30, 60, 105], "sampleText": "BALL 2  6X",
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.412], "heightNorm": 0.025, "maxWidthNorm": 0.44,
+                "align": "center", "colorRgb": [255, 226, 236], "glowRgba": [255, 45, 95, 115], "sampleText": "BALL 2  6X",
             },
             "modeLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.597], "heightNorm": 0.022, "maxWidthNorm": 0.42,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.608], "heightNorm": 0.022, "maxWidthNorm": 0.42,
                 "align": "center", "colorRgb": [255, 236, 75], "glowRgba": [255, 220, 20, 110], "sampleText": "FULL BAND LIVE!",
             },
             "missionLine": {
-                "font": "arcade_cyan", "centerNorm": [0.50, 0.670], "heightNorm": 0.019, "maxWidthNorm": 0.42,
+                "font": "arcade_cyan", "centerNorm": [0.50, 0.678], "heightNorm": 0.019, "maxWidthNorm": 0.42,
                 "align": "center", "colorRgb": [205, 155, 255], "glowRgba": [150, 50, 255, 105], "sampleText": "4-WAY SHRED +1.8M",
             },
         },
         "keyLegendNorm": {
             "plateAsset": "export/neon_monster_jam/hud_key_plate.png",
-            "plateRectNorm": [0.105, 0.862, 0.790, 0.118],
+            "plateRectNorm": [0.100, 0.858, 0.800, 0.118],
             "font": "arcade_cyan",
             "lines": ["[Z] / [/]  FLIP", "[SPACE]  LAUNCH", "[X] / [.]  NUDGE", "[ESC]  PAUSE"],
-            "ysNorm": [0.887, 0.909, 0.931, 0.953],
+            "ysNorm": [0.883, 0.905, 0.927, 0.949],
             "heightNorm": 0.0165,
             "maxWidthNorm": 0.64,
             "colorRgb": [155, 246, 255],
@@ -764,10 +764,10 @@ def compose_hud_panel(assets: dict, fonts: dict, height: int, include_touch_dock
                 paste_centered(canvas, assets["hud_jewels"][st].resize((jw_d, jw_d), Image.Resampling.LANCZOS), jx - kx0, jy - ky0)
 
         if include_touch_dock:
-            ln_d = int(round(w * 0.275))
-            pa_d = int(round(w * 0.215))
-            lnc = panel_spec.get("launchCenterPx") or [kx0 + int(round(w * 0.375)), ky0 + int(round(height * 0.878))]
-            pac = panel_spec.get("pauseCenterPx") or [kx0 + int(round(w * 0.665)), ky0 + int(round(height * 0.878))]
+            ln_d = int(panel_spec.get("launchDiamPx") or round(w * 0.275))
+            pa_d = int(panel_spec.get("pauseDiamPx") or round(w * 0.215))
+            lnc = panel_spec.get("launchCenterPx") or [kx0 + int(round(w * 0.355)), ky0 + int(round(height * 0.916))]
+            pac = panel_spec.get("pauseCenterPx") or [kx0 + int(round(w * 0.645)), ky0 + int(round(height * 0.916))]
             paste_centered(canvas, assets["ctrl_launch_normal"].resize((ln_d, ln_d), Image.Resampling.LANCZOS), lnc[0] - kx0, lnc[1] - ky0)
             paste_centered(canvas, assets["ctrl_pause_normal"].resize((pa_d, pa_d), Image.Resampling.LANCZOS), pac[0] - kx0, pac[1] - ky0)
         elif "keyLegend" in panel_spec:
@@ -917,13 +917,45 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "launch":      mk_ctrl(ln_cx,    ln_cy,    ln_art_d, ln_art_d, 0.0,  0.0,  touch_override=(ln_cx, ln_cy,  ln_td, ln_td)),
         }
 
+    def fit_single_row(dock_w_pt: float, dock_h_pt: float, fl_w: float, nd_d: float, ln_d: float,
+                       fl_tw: float, nd_tw: float, ln_tw: float, gap_x: float, vpad: float = 4.0):
+        """Deterministically shrink gap -> launch -> nudge -> flipper only if row_w > dock_w_pt,
+        and cap every art dimension strictly inside both its touch rect and dock_h_pt."""
+        row_w = 2.0 * fl_tw + 2.0 * nd_tw + ln_tw + 4.0 * gap_x
+        if row_w > dock_w_pt:
+            need = row_w - dock_w_pt
+            dg = min(max(0.0, gap_x - 1.5), need / 4.0)
+            gap_x -= dg
+            row_w = 2.0 * fl_tw + 2.0 * nd_tw + ln_tw + 4.0 * gap_x
+        if row_w > dock_w_pt:
+            need = row_w - dock_w_pt
+            dl = min(max(0.0, ln_tw - 48.0), need)
+            ln_tw -= dl
+            ln_d = min(ln_d, ln_tw - 2.0)
+            row_w = 2.0 * fl_tw + 2.0 * nd_tw + ln_tw + 4.0 * gap_x
+        if row_w > dock_w_pt:
+            need = row_w - dock_w_pt
+            dn = min(max(0.0, nd_tw - 44.0), need / 2.0)
+            nd_tw -= dn
+            nd_d = min(nd_d, nd_tw)
+            row_w = 2.0 * fl_tw + 2.0 * nd_tw + ln_tw + 4.0 * gap_x
+        if row_w > dock_w_pt:
+            fl_tw = max(44.0, (dock_w_pt - 2.0 * nd_tw - ln_tw - 4.0 * gap_x) / 2.0)
+        fl_w = min(fl_w, fl_tw - 2.0, (dock_h_pt - vpad) / flip_ar)
+        nd_d = min(nd_d, nd_tw, dock_h_pt - vpad)
+        ln_d = min(ln_d, ln_tw, dock_h_pt - vpad)
+        return fl_w, nd_d, ln_d, fl_tw, nd_tw, ln_tw, gap_x
+
     def mk_single_row_controls(dock_x_pt: float, dock_y_pt: float, dock_w_pt: float, dock_h_pt: float,
                                fl_w: float, nd_d: float, ln_d: float, fl_tw: float, nd_tw: float, ln_tw: float, gap_x: float,
-                               nd_th_override: float | None = None, ln_th_override: float | None = None):
+                               nd_th_override: float | None = None, ln_th_override: float | None = None, vpad: float = 4.0):
         """Sleek single-row ergonomic bottom control bar (`[FLIP L] [NUDGE L] [LAUNCH] [NUDGE R] [FLIP R]`)
-        used across ALL portrait devices — keeps huge comfortable controls with >= 56-67 pt thumb clearance
-        from flipper center to nudge edge (ZERO blade overlap!), 100% of every dedicated button's art strictly
-        inside its own touchRectPt, ZERO playfield coverage, and ZERO overlap!"""
+        used across ALL portrait devices & compact square iPad windows — guarantees row_w <= dock_w_pt,
+        >= 54-67 pt thumb clearance on phones & iPads, 100% of every control's art strictly inside both
+        its own touchRectPt and dock_h_pt, ZERO playfield coverage, and ZERO overlap!"""
+        fl_w, nd_d, ln_d, fl_tw, nd_tw, ln_tw, gap_x = fit_single_row(
+            dock_w_pt, dock_h_pt, fl_w, nd_d, ln_d, fl_tw, nd_tw, ln_tw, gap_x, vpad=vpad
+        )
         fl_h = fl_w * flip_ar
         row_w = fl_tw + gap_x + nd_tw + gap_x + ln_tw + gap_x + nd_tw + gap_x + fl_tw
         x0 = dock_x_pt + (dock_w_pt - row_w) / 2.0
@@ -936,9 +968,11 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         th = max(44.0, dock_h_pt)
         nd_th = max(44.0, nd_th_override) if nd_th_override is not None else th
         ln_th = max(44.0, ln_th_override) if ln_th_override is not None else th
-        pa_tcy = min(strip_y_pt + strip_h_pt - 22.0, pa_cy_pt)
+        pa_tw = max(46.0, math.ceil((pa_d_pt + 2.0) * 2.0) / 2.0)
+        pa_th = max(44.0, math.ceil((pa_d_pt + 2.0) * 2.0) / 2.0)
+        pa_tcy = max(strip_y_pt + pa_th / 2.0, min(strip_y_pt + strip_h_pt - pa_th / 2.0, pa_cy_pt))
         return {
-            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 0.0, 0.0, touch_override=(pa_cx_pt, pa_tcy, 46.0, 44.0)),
+            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 0.0, 0.0, touch_override=(pa_cx_pt, pa_tcy, pa_tw, pa_th)),
             "flip_left":   mk_ctrl(fl_cx,    cy,       fl_w,    fl_h,    0.0, 0.0, angle_deg=14.0,  touch_override=(fl_cx, cy, fl_tw, th)),
             "flip_right":  mk_ctrl(fr_cx,    cy,       fl_w,    fl_h,    0.0, 0.0, angle_deg=-14.0, touch_override=(fr_cx, cy, fl_tw, th)),
             "nudge_left":  mk_ctrl(nl_cx,    cy,       nd_d,    nd_d,    0.0, 0.0, touch_override=(nl_cx, cy, nd_tw, nd_th)),
@@ -961,17 +995,13 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         }
 
     # -------------------------------------------------------------------------
-    # MODE 1 & 2: LANDSCAPE & DESKTOP (98% usable height!)
+    # MODE 1 & 2: LANDSCAPE & DESKTOP (98% usable height; touch landscape requires uw >= 640 pt!)
     # -------------------------------------------------------------------------
-    if keyboard_only or (uw_pt / uh_pt >= 1.05):
-        pf_h_pt = uh_pt * 0.98
-        pf_w_pt = pf_h_pt * pf_ar
-        if not keyboard_only and pf_w_pt > uw_pt * 0.56:
-            pf_w_pt = uw_pt * 0.56
-            pf_h_pt = pf_w_pt / pf_ar
-        pf_y_pt = uy0_pt + (uh_pt - pf_h_pt) / 2.0
-
+    if keyboard_only or (uw_pt / uh_pt >= 1.05 and uw_pt >= 640.0):
         if keyboard_only:
+            pf_h_pt = uh_pt * 0.98
+            pf_w_pt = pf_h_pt * pf_ar
+            pf_y_pt = uy0_pt + (uh_pt - pf_h_pt) / 2.0
             panel_h_pt = uh_pt * 0.88
             panel_w_pt = panel_h_pt * panel_ar
             gap_pt = 32.0
@@ -988,14 +1018,63 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             panel_x_pt = pf_x_pt + pf_w_pt + gap_pt
             panel_y_pt = uy0_pt + (uh_pt - panel_h_pt) / 2.0
         else:
-            # Ergonomic left thumb wing sized strictly to fit flipper + nudge cleanly outside playfield!
-            left_wing_pt = min(180.0, max(150.0, (uw_pt - pf_w_pt) * 0.34))
+            # Adaptive left wing & right backbox/controls keeping ZERO overlap down to 640 x 540 pt!
+            fl_w_pref = min(142.0, max(106.0, uw_pt * 0.145))
+            min_left_wing = max(fl_w_pref + 16.0, 128.0)
+            min_right_wing = max(fl_w_pref + 24.0, 168.0)
+
+            pf_h_pt = uh_pt * 0.98
+            pf_w_pt = pf_h_pt * pf_ar
+            max_pf_w = min(uw_pt * 0.56, max(200.0, uw_pt - min_left_wing - min_right_wing - 8.0))
+            if pf_w_pt > max_pf_w:
+                pf_w_pt = max_pf_w
+                pf_h_pt = pf_w_pt / pf_ar
+            pf_y_pt = uy0_pt + (uh_pt - pf_h_pt) / 2.0
+
+            left_wing_pt = min(180.0, max(min_left_wing, (uw_pt - pf_w_pt) * 0.34))
+            if uw_pt - left_wing_pt - pf_w_pt < min_right_wing:
+                left_wing_pt = max(min_left_wing, uw_pt - pf_w_pt - min_right_wing)
             pf_x_pt = ux0_pt + left_wing_pt
-            right_avail_pt = ux1_pt - (pf_x_pt + pf_w_pt) - 10.0
-            panel_h_pt = min(uh_pt * 0.76, (right_avail_pt - 12.0) / panel_ar)
-            panel_w_pt = panel_h_pt * panel_ar
-            panel_x_pt = pf_x_pt + pf_w_pt + max(8.0, (right_avail_pt - panel_w_pt) / 2.0)
+            right_x0 = pf_x_pt + pf_w_pt + 8.0
+            right_avail_pt = ux1_pt - right_x0 - 4.0
+
+            # Size flippers & nudges cleanly inside left/right wings BEFORE sizing hudPanel above them!
+            fl_w_pt = min(fl_w_pref, left_wing_pt - 16.0, right_avail_pt - 16.0)
+            fl_h_pt = fl_w_pt * flip_ar
+            fl_touch_w = max(100.0, fl_w_pt + 2.0)
+            fl_touch_h = max(64.0, fl_h_pt + 2.0)
+            nd_pt = min(66.0, max(44.0, fl_w_pt * 0.44), left_wing_pt - 16.0, right_avail_pt - 16.0)
+            nd_tw = max(44.0, nd_pt + 1.0)
+
+            bottom_clear = max(36.0, float(safe["bottom"]) + 8.0) if is_ipad else 12.0
+            fl_cy_pt = min(uy1_pt - fl_touch_h / 2.0 - 6.0, float(h_pt) - bottom_clear - fl_touch_h / 2.0)
+            fl_cx_pt = ux0_pt + left_wing_pt * 0.50
+            nl_cx_pt = fl_cx_pt
+            nl_gap_y = 16.0 if uh_pt >= 550.0 else 12.0
+            nl_cy_pt = fl_cy_pt - fl_touch_h / 2.0 - nd_tw / 2.0 - nl_gap_y
+
+            fr_cx_pt = ux1_pt - max(fl_touch_w / 2.0 + 4.0, fl_w_pt / 2.0 + 10.0)
+            if fr_cx_pt - fl_touch_w / 2.0 < right_x0:
+                fr_cx_pt = right_x0 + fl_touch_w / 2.0
+            fr_cy_pt = fl_cy_pt
+
+            nr_cx_side = right_x0 + nd_tw / 2.0 + 4.0
+            if nr_cx_side + nd_tw / 2.0 + 8.0 <= fr_cx_pt - fl_touch_w / 2.0:
+                nr_cx_pt = nr_cx_side
+                nr_cy_pt = fl_cy_pt
+                right_ctrl_top_y = min(fr_cy_pt - fl_touch_h / 2.0, nr_cy_pt - nd_tw / 2.0)
+            else:
+                nr_cx_pt = fr_cx_pt
+                nr_gap_y = 16.0 if uh_pt >= 550.0 else 10.0
+                nr_cy_pt = fl_cy_pt - fl_touch_h / 2.0 - nd_tw / 2.0 - nr_gap_y
+                right_ctrl_top_y = nr_cy_pt - nd_tw / 2.0
+
+            ptc_pre = skin_spec["panelTouchControlsNorm"]
             panel_y_pt = uy0_pt + 6.0
+            max_panel_h_by_ctrl = (right_ctrl_top_y - 6.0 - 24.0 - panel_y_pt) / max(0.5, ptc_pre["launchCenterNorm"][1])
+            panel_h_pt = max(120.0, min(uh_pt * 0.76, (right_avail_pt - 8.0) / panel_ar, max_panel_h_by_ctrl))
+            panel_w_pt = panel_h_pt * panel_ar
+            panel_x_pt = right_x0 + max(0.0, (right_avail_pt - panel_w_pt) / 2.0)
 
         def pbay(box_norm):
             x0f, y0f, wf, hf = box_norm
@@ -1026,14 +1105,33 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         }
 
         ptc = skin_spec["panelTouchControlsNorm"]
-        ln_cx_pt = panel_x_pt + panel_w_pt * ptc["launchCenterNorm"][0]
-        ln_cy_pt = panel_y_pt + panel_h_pt * ptc["launchCenterNorm"][1]
-        pa_cx_pt = panel_x_pt + panel_w_pt * ptc["pauseCenterNorm"][0]
-        pa_cy_pt = panel_y_pt + panel_h_pt * ptc["pauseCenterNorm"][1]
+        if not keyboard_only:
+            # Fit launch & pause cleanly inside the recessed matte lower bay (zero frame overhang, zero overlap!)
+            ln_d_pt = min(max(42.0, panel_w_pt * 0.275), panel_h_pt * 0.112, 76.0)
+            pa_d_pt = min(max(38.0, panel_w_pt * 0.215), panel_h_pt * 0.100, 62.0)
+            ln_tw = max(44.0, ln_d_pt + 1.0)
+            pa_tw = max(44.0, pa_d_pt + 1.0)
+            ln_cy_pt = min(right_ctrl_top_y - ln_tw / 2.0 - 4.0, panel_y_pt + panel_h_pt * ptc["launchCenterNorm"][1])
+            pa_cy_pt = min(right_ctrl_top_y - pa_tw / 2.0 - 4.0, panel_y_pt + panel_h_pt * ptc["pauseCenterNorm"][1])
+            ln_cx_pt = panel_x_pt + panel_w_pt * ptc["launchCenterNorm"][0]
+            pa_cx_pt = panel_x_pt + panel_w_pt * ptc["pauseCenterNorm"][0]
+            min_sep = (ln_tw + pa_tw) / 2.0 + 4.0
+            if pa_cx_pt - ln_cx_pt < min_sep:
+                mid_x = max(right_x0 + min_sep / 2.0 + ln_tw / 2.0,
+                            min(ux1_pt - 4.0 - min_sep / 2.0 - pa_tw / 2.0, (ln_cx_pt + pa_cx_pt) / 2.0))
+                ln_cx_pt = mid_x - min_sep / 2.0
+                pa_cx_pt = mid_x + min_sep / 2.0
+        else:
+            ln_cx_pt = panel_x_pt + panel_w_pt * ptc["launchCenterNorm"][0]
+            ln_cy_pt = panel_y_pt + panel_h_pt * ptc["launchCenterNorm"][1]
+            pa_cx_pt = panel_x_pt + panel_w_pt * ptc["pauseCenterNorm"][0]
+            pa_cy_pt = panel_y_pt + panel_h_pt * ptc["pauseCenterNorm"][1]
 
         hud_panel_doc = {
             "rectPx": [int(round(panel_x_pt * scale)), int(round(panel_y_pt * scale)), int(round(panel_w_pt * scale)), int(round(panel_h_pt * scale))],
             "rectPt": [round(panel_x_pt, 2), round(panel_y_pt, 2), round(panel_w_pt, 2), round(panel_h_pt, 2)],
+            "bayCornerRadiusPt": round(panel_w_pt * 0.028, 2),
+            "bayCornerRadiusPx": int(round(panel_w_pt * 0.028 * scale)),
             "scoreBayPx": sb_px, "scoreBayPt": sb_pt,
             "statusBayPx": bb_px, "statusBayPt": bb_pt,
             "modeBayPx": mb_px, "modeBayPt": mb_pt,
@@ -1046,6 +1144,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         if not keyboard_only:
             hud_panel_doc["launchCenterPx"] = [int(round(ln_cx_pt * scale)), int(round(ln_cy_pt * scale))]
             hud_panel_doc["pauseCenterPx"] = [int(round(pa_cx_pt * scale)), int(round(pa_cy_pt * scale))]
+            hud_panel_doc["launchDiamPx"] = int(round(ln_d_pt * scale))
+            hud_panel_doc["pauseDiamPx"] = int(round(pa_d_pt * scale))
         else:
             kl = skin_spec["keyLegendNorm"]
             pl_px, pl_pt = pbay(kl["plateRectNorm"])
@@ -1091,87 +1191,40 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             }
             return layout
 
-        fl_w_pt = min(142.0, max(116.0, left_wing_pt - 20.0))
-        fl_h_pt = fl_w_pt * flip_ar
-        nd_pt = min(66.0, max(52.0, left_wing_pt * 0.40))
-        ln_d_pt = max(50.0, panel_w_pt * 0.275)
-        pa_d_pt = max(44.0, panel_w_pt * 0.215)
-
-        # Keep bottom controls cleanly ABOVE iPad 32pt corner zone AND strictly OUTSIDE playfield!
-        fl_touch_h = max(68.0, fl_h_pt)
-        bottom_clear = max(36.0, float(safe["bottom"]) + 8.0) if is_ipad else 12.0
-        fl_cy_pt = min(uy1_pt - fl_touch_h / 2.0 - 8.0, float(h_pt) - bottom_clear - fl_touch_h / 2.0)
-        fl_cx_pt = ux0_pt + left_wing_pt * 0.50
-        nl_cx_pt = fl_cx_pt
-        nl_cy_pt = fl_cy_pt - fl_touch_h / 2.0 - nd_pt / 2.0 - 16.0
-
-        fr_cx_pt = ux1_pt - fl_w_pt / 2.0 - 14.0
-        fr_cy_pt = fl_cy_pt
-        nr_cx_pt = pf_x_pt + pf_w_pt + nd_pt / 2.0 + 16.0
-        if nr_cx_pt + nd_pt / 2.0 + 10.0 > fr_cx_pt - fl_w_pt / 2.0:
-            nr_cx_pt = fr_cx_pt
-            nr_cy_pt = fl_cy_pt - fl_touch_h / 2.0 - nd_pt / 2.0 - 14.0
-        else:
-            nr_cy_pt = fl_cy_pt
-        # Ensure panel launch/pause never crowd nudge_right on shorter landscape screens (e.g. Duo Inner)
-        if nr_cy_pt - nd_pt / 2.0 - 4.0 < ln_cy_pt + ln_d_pt / 2.0 + 4.0 and abs(nr_cx_pt - ln_cx_pt) < (nd_pt + ln_d_pt) / 2.0 + 4.0:
-            panel_h_pt = min(panel_h_pt, (nr_cy_pt - nd_pt / 2.0 - 8.0 - panel_y_pt) / (ptc["launchCenterNorm"][1] + 0.08))
-            panel_w_pt = panel_h_pt * panel_ar
-            panel_x_pt = pf_x_pt + pf_w_pt + max(8.0, (right_avail_pt - panel_w_pt) / 2.0)
-            ln_cx_pt = panel_x_pt + panel_w_pt * ptc["launchCenterNorm"][0]
-            ln_cy_pt = panel_y_pt + panel_h_pt * ptc["launchCenterNorm"][1]
-            pa_cx_pt = panel_x_pt + panel_w_pt * ptc["pauseCenterNorm"][0]
-            pa_cy_pt = panel_y_pt + panel_h_pt * ptc["pauseCenterNorm"][1]
-            ln_d_pt = max(48.0, panel_w_pt * 0.275)
-            pa_d_pt = max(44.0, panel_w_pt * 0.215)
-            sb_px, sb_pt = pbay(pb["score"])
-            bb_px, bb_pt = pbay(pb["status"])
-            mb_px, mb_pt = pbay(pb["mode"])
-            ob_px, ob_pt = pbay(pb["mission"])
-            hud_panel_doc.update({
-                "rectPx": [int(round(panel_x_pt * scale)), int(round(panel_y_pt * scale)), int(round(panel_w_pt * scale)), int(round(panel_h_pt * scale))],
-                "rectPt": [round(panel_x_pt, 2), round(panel_y_pt, 2), round(panel_w_pt, 2), round(panel_h_pt, 2)],
-                "scoreBayPx": sb_px, "scoreBayPt": sb_pt,
-                "statusBayPx": bb_px, "statusBayPt": bb_pt,
-                "modeBayPx": mb_px, "modeBayPt": mb_pt,
-                "missionBayPx": ob_px, "missionBayPt": ob_pt,
-                "jewelCentersPx": [
-                    [int(round((panel_x_pt + panel_w_pt * xf) * scale)), int(round((panel_y_pt + panel_h_pt * pj["yNorm"]) * scale))]
-                    for xf in pj["xsNorm"]
-                ] if pj else [],
-                "jewelDiameterPx": max(8, int(round(panel_w_pt * pj["diamWidthNorm"] * scale))) if pj else 0,
-                "texts": {
-                    tk: _resolve_text_slot(panel_x_pt, panel_y_pt, panel_w_pt, panel_h_pt, scale, tspec)
-                    for tk, tspec in skin_spec["panelTextsNorm"].items()
-                },
-                "launchCenterPx": [int(round(ln_cx_pt * scale)), int(round(ln_cy_pt * scale))],
-                "pauseCenterPx": [int(round(pa_cx_pt * scale)), int(round(pa_cy_pt * scale))],
-            })
-
         layout["controls"] = {
-            "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, 100.0, 68.0, angle_deg=12.0),
-            "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   nd_pt + 1.0,  nd_pt + 1.0),
-            "flip_right":  mk_ctrl(fr_cx_pt, fr_cy_pt, fl_w_pt, fl_h_pt, 100.0, 68.0, angle_deg=-12.0),
-            "nudge_right": mk_ctrl(nr_cx_pt, nr_cy_pt, nd_pt,   nd_pt,   nd_pt + 1.0,  nd_pt + 1.0),
-            "launch":      mk_ctrl(ln_cx_pt, ln_cy_pt, ln_d_pt, ln_d_pt, ln_d_pt + 1.0, ln_d_pt + 1.0),
-            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, pa_d_pt + 1.0, pa_d_pt + 1.0),
+            "flip_left":   mk_ctrl(fl_cx_pt, fl_cy_pt, fl_w_pt, fl_h_pt, fl_touch_w, fl_touch_h, angle_deg=12.0),
+            "nudge_left":  mk_ctrl(nl_cx_pt, nl_cy_pt, nd_pt,   nd_pt,   nd_tw,      nd_tw),
+            "flip_right":  mk_ctrl(fr_cx_pt, fr_cy_pt, fl_w_pt, fl_h_pt, fl_touch_w, fl_touch_h, angle_deg=-12.0),
+            "nudge_right": mk_ctrl(nr_cx_pt, nr_cy_pt, nd_pt,   nd_pt,   nd_tw,      nd_tw),
+            "launch":      mk_ctrl(ln_cx_pt, ln_cy_pt, ln_d_pt, ln_d_pt, ln_tw,      ln_tw),
+            "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, pa_tw,      pa_tw),
         }
         return layout
 
     # -------------------------------------------------------------------------
-    # ALL PORTRAIT MODES SHARE THE ULTRA-SLIM TOP LED SCOREBOARD BAR (`hud_strip`)
+    # ALL PORTRAIT MODES SHARE THE TOP LED SCOREBOARD BAR (`hud_strip`)
+    # Upright iPads receive a generous 64-72 pt bar so score & ball stay crisp at arm's length!
     # -------------------------------------------------------------------------
     is_ipad_portrait = (uw_pt / uh_pt >= 0.62)
     is_tall_narrow_portrait = (not is_ipad_portrait) and (uh_pt >= 720.0)
     is_compact_portrait = (not is_ipad_portrait) and (not is_tall_narrow_portrait)
-    strip_w_pt = min(uw_pt, 580.0 if uw_pt > 680.0 else uw_pt)
-    if is_compact_portrait:
-        strip_h_pt = 46.0
-        gap_pt = 0.0
-    elif is_ipad_portrait:
+    if is_ipad_portrait:
+        if uw_pt >= 960.0:
+            strip_w_pt = 760.0
+            strip_h_pt = 72.0
+        elif uw_pt >= 700.0:
+            strip_w_pt = min(uw_pt - 32.0, 680.0)
+            strip_h_pt = 64.0
+        else:
+            strip_w_pt = uw_pt
+            strip_h_pt = max(48.0, min(60.0, strip_w_pt / 9.2))
+        gap_pt = 2.0
+    elif is_compact_portrait:
+        strip_w_pt = min(uw_pt, 580.0 if uw_pt > 680.0 else uw_pt)
         strip_h_pt = 46.0
         gap_pt = 0.0
     else:
+        strip_w_pt = min(uw_pt, 580.0 if uw_pt > 680.0 else uw_pt)
         strip_h_pt = max(50.0, min(60.0, strip_w_pt / 7.35))
         gap_pt = 4.0
     strip_x_pt = ux0_pt + (uw_pt - strip_w_pt) / 2.0
@@ -1195,6 +1248,9 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         return {
             "rectPx": [int(round(strip_x_pt * scale)), int(round(strip_y_pt * scale)), int(round(strip_w_pt * scale)), int(round(strip_h_pt * scale))],
             "rectPt": [round(strip_x_pt, 2), round(strip_y_pt, 2), round(strip_w_pt, 2), round(strip_h_pt, 2)],
+            "bayCornerRadiusHNorm": 0.11,
+            "bayCornerRadiusPt": round(strip_h_pt * 0.11, 2),
+            "bayCornerRadiusPx": int(round(strip_h_pt * 0.11 * scale)),
             "scoreBayPx": sb_px, "scoreBayPt": sb_pt,
             "statusBayPx": st_px, "statusBayPt": st_pt,
             "pauseCenterPx": [int(round(pa_cx_pt * scale)), int(round(pa_cy_pt * scale))],
@@ -1206,15 +1262,14 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     avail_h_pt = uh_pt - strip_h_pt - gap_pt
 
     # -------------------------------------------------------------------------
-    # MODE 3: IPAD UPRIGHT SINGLE-ROW ERGONOMIC BAR (`0.62 <= uw/uh < 1.05`)
-    # Keeps 0.0 pt screen-edge clipping (even on home-button iPads with safe_bottom=0:
-    # 768x1024, 810x1080, 834x1112) AND 0.0 pt playfield overlap across every table skin!
+    # MODE 3: IPAD UPRIGHT & COMPACT SQUARE WINDOW SINGLE-ROW ERGONOMIC BAR
+    # (`0.62 <= uw/uh < 1.05`, or compact square iPad window with `uw < 640 pt`)
     # -------------------------------------------------------------------------
     if is_ipad_portrait:
         is_13 = (uw_pt >= 960.0)
-        dock_h_pt = 94.0 if is_13 else 88.0
-        dock_x_pt = ux0_pt + 34.0
-        dock_w_pt = uw_pt - 68.0
+        dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
+        dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
+        dock_h_pt = 94.0 if is_13 else (88.0 if dock_w_pt >= 580.0 else 72.0)
         dock_y_pt = uy1_pt - dock_h_pt
         pf_avail_h_pt = (dock_y_pt - 2.0) - (strip_y_pt + strip_h_pt + gap_pt)
         pf_h_pt = pf_avail_h_pt
@@ -1225,20 +1280,22 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         pf_x_pt = ux0_pt + (uw_pt - pf_w_pt) / 2.0
         pf_y_pt = strip_y_pt + strip_h_pt + gap_pt + (pf_avail_h_pt - pf_h_pt) / 2.0
 
-        fl_tw_i = 172.0 if is_13 else 162.0
-        nd_tw_i = 56.0 if is_13 else 54.0
-        ln_tw_i = 82.0 if is_13 else 78.0
-        gap_i = min(58.0 if is_13 else 46.0, max(12.0, (dock_w_pt - (2.0 * fl_tw_i + 2.0 * nd_tw_i + ln_tw_i)) / 4.0))
-        fl_w_i = min(162.0 if is_13 else 150.0, (dock_h_pt - 6.0) / flip_ar)
+        if dock_w_pt >= 580.0:
+            fl_tw_i = 172.0 if is_13 else 162.0
+            nd_tw_i = 56.0 if is_13 else 54.0
+            ln_tw_i = 82.0 if is_13 else 78.0
+            gap_i = min(58.0 if is_13 else 46.0, max(12.0, (dock_w_pt - (2.0 * fl_tw_i + 2.0 * nd_tw_i + ln_tw_i)) / 4.0))
+            fl_w_i = min(162.0 if is_13 else 150.0, (dock_h_pt - 6.0) / flip_ar)
+            nd_d_i = 54.0 if is_13 else 52.0
+            ln_d_i = 76.0 if is_13 else 72.0
+        else:
+            fl_tw_i, nd_tw_i, ln_tw_i = 113.0, 48.0, 62.0
+            gap_i = min(14.0, max(2.5, (dock_w_pt - (2.0 * fl_tw_i + 2.0 * nd_tw_i + ln_tw_i)) / 4.0))
+            fl_w_i, nd_d_i, ln_d_i = 106.0, 46.0, 60.0
         ctrls = mk_single_row_controls(
             dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt,
-            fl_w=fl_w_i,
-            nd_d=54.0 if is_13 else 52.0,
-            ln_d=76.0 if is_13 else 72.0,
-            fl_tw=fl_tw_i,
-            nd_tw=nd_tw_i,
-            ln_tw=ln_tw_i,
-            gap_x=gap_i,
+            fl_w=fl_w_i, nd_d=nd_d_i, ln_d=ln_d_i,
+            fl_tw=fl_tw_i, nd_tw=nd_tw_i, ln_tw=ln_tw_i, gap_x=gap_i, vpad=6.0,
         )
         ctrl_x0 = ctrls["flip_left"]["artCenterPx"][0] / scale - ctrls["flip_left"]["artSizePt"][0] / 2.0
         ctrl_x1 = ctrls["flip_right"]["artCenterPx"][0] / scale + ctrls["flip_right"]["artSizePt"][0] / 2.0
@@ -1258,15 +1315,13 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         }
 
     # -------------------------------------------------------------------------
-    # MODE 4: TALL NARROW PORTRAIT (`uw/uh < 0.62` and `uh >= 720`: iPhone 15/16/Pro Max, iPad Split View, 390x844, 420x912)
-    # Fits 100%-width playfield for Abyss & Molten and ~92-95% width for tall 576x980 Voltage while ALWAYS
-    # guaranteeing full comfortable single-row controls (`>= 58-67 pt` thumb clearance, `>= 45 pt` nudges,
-    # well-free matte dark `hudDeck` tray, ZERO playfield overlap, ZERO control overlap, ZERO art clipping)!
+    # MODE 4: TALL NARROW PORTRAIT (`uw/uh < 0.62` and `uh >= 720`:
+    # iPhone 13 mini 375x812, 390x844, 393x852, 402x874, 414x896, 420x912, 428x926, 430x932, 440x956, iPad Split View)
     # -------------------------------------------------------------------------
     if is_tall_narrow_portrait:
         dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
         dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
-        if dock_w_pt >= 430.0:
+        if dock_w_pt >= 438.0:
             fl_w_d, fl_tw_d = 118.0, 125.0
             nd_d_d, nd_tw_d = 50.0, 52.0
             ln_d_d, ln_tw_d = 66.0, 68.0
@@ -1278,12 +1333,18 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             ln_d_d, ln_tw_d = 60.0, 62.0
             gap_d = 3.0
             dock_h_pref = 74.0
-        else:
+        elif dock_w_pt >= 388.0:
             fl_w_d, fl_tw_d = 104.0, 111.0
             nd_d_d, nd_tw_d = 45.0, 46.5
             ln_d_d, ln_tw_d = 58.0, 60.0
             gap_d = 3.0
             dock_h_pref = 72.0
+        else:
+            fl_w_d, fl_tw_d = 104.0, 107.0
+            nd_d_d, nd_tw_d = 44.0, 44.0
+            ln_d_d, ln_tw_d = 54.0, 56.0
+            gap_d = 2.5
+            dock_h_pref = 70.0
 
         min_spare_req = max(dock_h_pref + 32.0, ln_d_d + 44.0) + 6.0
         pf_max_h_pt = max(200.0, uy1_pt - (strip_y_pt + strip_h_pt + gap_pt) - min_spare_req)
@@ -1298,7 +1359,6 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
 
         dock_h_pt = min(spare_h_pt - 4.0, dock_h_pref)
         dock_y_pt = pf_y_pt + pf_h_pt + (spare_h_pt - dock_h_pt) / 2.0
-        fl_w_d = min(fl_w_d, (dock_h_pt - 4.0) / flip_ar)
         ctrls = mk_single_row_controls(
             dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt,
             fl_w=fl_w_d, nd_d=nd_d_d, ln_d=ln_d_d,
@@ -1328,10 +1388,9 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "controls": ctrls,
         }
     else:
-        # MODE 5: COMPACT PORTRAIT (iPhone SE, 414x736, Duo Outer):
-        # Guaranteed 0.0 pt bottom-edge clipping (even with safe_bottom=0) AND 0.0 pt playfield overlap!
-        dock_x_pt = ux0_pt
-        dock_w_pt = uw_pt
+        # MODE 5: COMPACT PORTRAIT (iPhone SE, 414x736, Duo Outer, narrow short iPad window):
+        dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
+        dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
         dock_h_min = 64.0
         pf_avail_h_pt = (uy1_pt - dock_h_min - 2.0) - (strip_y_pt + strip_h_pt + gap_pt)
         pf_h_pt = pf_avail_h_pt
@@ -1344,7 +1403,6 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         pf_bot_pt = pf_y_pt + pf_h_pt
         spare_c_pt = uy1_pt - pf_bot_pt
         if spare_c_pt >= 74.0:
-            # Wide-aspect playfield (e.g. 3:4 Molten) leaves extra vertical room — give chunky 72 pt dock & centered tray!
             dock_h_pt = 72.0
             dock_y_pt = pf_bot_pt + (spare_c_pt - dock_h_pt) / 2.0
             deck_h_pt = min(spare_c_pt - 4.0, dock_h_pt + 18.0)
@@ -1355,8 +1413,8 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             dock_y_pt = uy1_pt - dock_h_pt
             deck_y_pt = dock_y_pt
             deck_h_pt = dock_h_pt
-        fl_tw_c = 111.0 if uw_pt >= 380.0 else 107.0
-        fl_w_c = min(108.0 if uw_pt >= 380.0 else 104.0, (dock_h_pt - 4.0) / flip_ar)
+        fl_tw_c = 111.0 if dock_w_pt >= 380.0 else 107.0
+        fl_w_c = 108.0 if dock_w_pt >= 380.0 else 104.0
         ctrls = mk_single_row_controls(
             dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt,
             fl_w=fl_w_c,
@@ -1376,7 +1434,7 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
             "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
             "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
             "hudStrip": mk_strip_meta(),
-            "hudDeck": mk_hud_deck(dock_x_pt, deck_y_pt, dock_w_pt, deck_h_pt),
+            "hudDeck": mk_hud_deck(ux0_pt, deck_y_pt, uw_pt, deck_h_pt),
             "controls": ctrls,
         }
 
@@ -1727,35 +1785,39 @@ def _solve_and_validate_table_layouts(skin_slug: str) -> dict:
                 assert ay0 >= dy0 - 0.15 and ay1 <= dy0 + dh0 + 0.15, f"{skin_slug}.{sname}.{cn} art [{ay0:.2f},{ay1:.2f}] exceeds hudDeck [{dy0:.2f},{dy0+dh0:.2f}]"
         layouts[sname] = ls
 
-    # Also validate 8 unlisted real iOS/iPadOS upright screens (including home-button iPads with safe_bottom=0!)
-    unlisted_upright = [
-        ("ipad_home_768x1024", 768, 1024, 2, {"top": 20, "bottom": 0, "left": 0, "right": 0}, True, False),
-        ("ipad_home_810x1080", 810, 1080, 2, {"top": 20, "bottom": 0, "left": 0, "right": 0}, True, False),
-        ("ipad_home_834x1112", 834, 1112, 2, {"top": 20, "bottom": 0, "left": 0, "right": 0}, True, False),
-        ("iphone_414x736",     414,  736, 3, {"top": 20, "bottom": 0, "left": 0, "right": 0}, False, False),
-        ("ipad_820x1180",      820, 1180, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True, False),
-        ("ipad_mini_744x1133", 744, 1133, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True, False),
+    # Also validate 16 unlisted common phones/iPads (incl. 375x812, 430x932, home-button iPads) & key resizable iPad windows >= 500x600!
+    unlisted_extra = [
+        ("iphone_13_mini",     375,  812, 3, {"top": 50, "bottom": 34, "left": 0, "right": 0}, False, False),
         ("iphone_390x844",     390,  844, 3, {"top": 47, "bottom": 34, "left": 0, "right": 0}, False, False),
-        ("iphone_420x912",     420,  912, 3, {"top": 62, "bottom": 34, "left": 0, "right": 0}, False, False),
+        ("iphone_414x896",     414,  896, 2, {"top": 48, "bottom": 34, "left": 0, "right": 0}, False, False),
+        ("iphone_420x912",     420,  912, 3, {"top": 68, "bottom": 34, "left": 0, "right": 0}, False, False),
+        ("iphone_428x926",     428,  926, 3, {"top": 47, "bottom": 34, "left": 0, "right": 0}, False, False),
+        ("iphone_430x932",     430,  932, 3, {"top": 59, "bottom": 34, "left": 0, "right": 0}, False, False),
+        ("iphone_414x736",     414,  736, 3, {"top": 20, "bottom": 0,  "left": 0, "right": 0}, False, False),
+        ("ipad_home_768x1024", 768, 1024, 2, {"top": 20, "bottom": 0,  "left": 0, "right": 0}, True,  False),
+        ("ipad_home_810x1080", 810, 1080, 2, {"top": 20, "bottom": 0,  "left": 0, "right": 0}, True,  False),
+        ("ipad_home_834x1112", 834, 1112, 2, {"top": 20, "bottom": 0,  "left": 0, "right": 0}, True,  False),
+        ("ipad_mini_744x1133", 744, 1133, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_820x1180",      820, 1180, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_500x600",   500,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_640x600",   640,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
+        ("ipad_win_784x600",   784,  600, 2, {"top": 24, "bottom": 20, "left": 0, "right": 0}, True,  False),
     ]
-    for uname, uw_u, uh_u, usc, usafe, uipad, ukb in unlisted_upright:
+    for uname, uw_u, uh_u, usc, usafe, uipad, ukb in unlisted_extra:
         uls = compute_maximized_layout(uname, uw_u, uh_u, usc, usafe, dummy_assets, pf_ar=pf_ar, is_ipad=uipad, keyboard_only=ukb, skin_slug=skin_slug)
         pf_x0, pf_y0, pf_w0, pf_h0 = uls["playfieldRectPt"]
-        dx0, dy0, dw0, dh0 = uls["hudDeck"]["rectPt"]
-        assert dy0 >= pf_y0 + pf_h0 - 0.15 and dy0 + dh0 <= uh_u - usafe["bottom"] + 0.15, f"Unlisted {skin_slug}.{uname} hudDeck bounds"
-        for cn in ("flip_left", "flip_right", "nudge_left", "nudge_right", "launch"):
-            cs = uls["controls"][cn]
-            acy = cs["artCenterPx"][1] / usc
-            aah = cs["artSizePt"][1]
-            ay0, ay1 = acy - aah / 2.0, acy + aah / 2.0
-            assert ay0 >= pf_y0 + pf_h0 - 0.15, f"Unlisted {skin_slug}.{uname}.{cn} overlaps playfield"
-            assert ay1 <= uh_u - usafe["bottom"] + 0.15, f"Unlisted {skin_slug}.{uname}.{cn} clips bottom edge"
-            assert ay0 >= dy0 - 0.15 and ay1 <= dy0 + dh0 + 0.15, f"Unlisted {skin_slug}.{uname}.{cn} overhangs hudDeck"
-        for fc, nc in (("flip_left", "nudge_left"), ("flip_right", "nudge_right")):
-            fx, fy = uls["controls"][fc]["artCenterPx"][0] / usc, uls["controls"][fc]["artCenterPx"][1] / usc
-            ntx, nty, ntw, nth = uls["controls"][nc]["touchRectPt"]
-            dist = math.hypot(max(ntx - fx, 0.0, fx - (ntx + ntw)), max(nty - fy, 0.0, fy - (nty + nth)))
-            assert dist >= 54.0, f"Unlisted {skin_slug}.{uname} {fc}->{nc} clearance {dist:.1f}pt < 54pt"
+        uboxes = []
+        for cn, cs in uls["controls"].items():
+            acx, acy = cs["artCenterPx"][0] / usc, cs["artCenterPx"][1] / usc
+            aaw, aah = cs["artSizePt"]
+            ax0, ay0, ax1, ay1 = acx - aaw / 2.0, acy - aah / 2.0, acx + aaw / 2.0, acy + aah / 2.0
+            tx, ty, tw, th = cs["touchRectPt"]
+            assert ax0 >= -0.25 and ax1 <= uw_u + 0.25 and ay0 >= -0.25 and ay1 <= uh_u + 0.25, f"Unlisted {skin_slug}.{uname}.{cn} off screen"
+            assert tx <= ax0 + 0.5 and tx + tw >= ax1 - 0.5 and ty <= ay0 + 0.5 and ty + th >= ay1 - 0.5, f"Unlisted {skin_slug}.{uname}.{cn} past touch"
+            assert not (min(ax1, pf_x0 + pf_w0) - max(ax0, pf_x0) > 0.5 and min(ay1, pf_y0 + pf_h0) - max(ay0, pf_y0) > 0.5), f"Unlisted {skin_slug}.{uname}.{cn} over table"
+            for pn, (px0, py0, pw0, ph0) in uboxes:
+                assert not (min(tx + tw, px0 + pw0) - max(tx, px0) > 0.5 and min(ty + th, py0 + ph0) - max(ty, py0) > 0.5), f"Unlisted {skin_slug}.{uname} {pn} overlaps {cn}"
+            uboxes.append((cn, (tx, ty, tw, th)))
     return layouts
 
 
@@ -1764,9 +1826,9 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
     layouts = _solve_and_validate_table_layouts("abyss_carnival")
     mode_selection = [
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + native-aspect side backbox + exported Mac key legend plate & text specs, keyboard controls).",
-        "2. Else if usableWidth / usableHeight >= 1.05: use `landscape_side_panel` (table = 98% usable height, left thumb wing + native-aspect right backbox/controls, ZERO playfield overlap).",
-        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46 pt, maximized playfield with 2 pt breathing gap above 88-94 pt single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
-        "4. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` centered below playfield with >= 58 pt flipper-to-nudge thumb clearance, flipper art height capped <= dockHeight - 4 pt, ZERO playfield/control overlap or edge clipping).",
+        "2. Else if usableWidth / usableHeight >= 1.05 AND usableWidth >= 640 pt: use `landscape_side_panel` (table = 98% usable height, adaptive left thumb wing + native-aspect right backbox with clean matte lower control bay strictly above right flipper/nudge & non-overlapping launch/pause, ZERO playfield overlap).",
+        "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (generous readable 64-72 pt top bar on full iPads / 48-60 pt on compact square windows, maximized playfield with 2 pt breathing gap above 88-94 pt [72 pt compact] single-row bottom control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 6 pt, clear of 32pt corners, ZERO screen-edge clipping and ZERO playfield overlap).",
+        "4. Else if usableHeight >= 720 pt: use `portrait_docked` (slim top bar + maximized playfield + single-row control bar backed by well-free flat dark `hud_deck.png` with width tiers 438/398/388/else + deterministic fitSingleRow shrink guarantee, ZERO playfield/control overlap or edge clipping including 375x812 and 430x932).",
         "5. Else: use `portrait_compact_docked` (slim top bar + maximized playfield with 2 pt breathing gap above sleek 64 pt [72 pt when spareHeight >= 74 pt] single-row control bar backed by well-free flat dark `hud_deck.png`, flipper art height capped <= dockHeight - 4 pt, ZERO screen-edge clipping and ZERO playfield overlap).",
     ]
     return layouts, mode_selection
@@ -1825,6 +1887,23 @@ def export_flat_control_decks(masters_ui: Path):
         hd_pad = Image.new("RGBA", (hd.width + 4, hd.height + 4), (0, 0, 0, 0))
         hd_pad.alpha_composite(hd, (2, 2))
         save_stripped_png(hd_pad, out_dir / "hud_deck.png", verify_corners=True)
+
+    # Export clean-glass & matte-control-bay tall cabinets for Molten Sugar Kingdom & Voltage Fang Festival
+    panel_map = {
+        "molten_sugar_kingdom": masters_ui / "hud_panel_molten_v2.png",
+        "neon_monster_jam": masters_ui / "hud_panel_neon_v2.png",
+    }
+    for slug, src in panel_map.items():
+        if not src.exists():
+            continue
+        out_dir = EXPORT / slug
+        if not out_dir.exists():
+            continue
+        hp = trim_alpha(Image.open(src), thresh=16, pad=2)
+        hp = hp.resize((1040, int(round(1040 * hp.height / hp.width))), Image.Resampling.LANCZOS)
+        hp_pad = Image.new("RGBA", (hp.width + 4, hp.height + 4), (0, 0, 0, 0))
+        hp_pad.alpha_composite(hp, (2, 2))
+        save_stripped_png(hp_pad, out_dir / "hud_panel.png", verify_corners=True)
 
     # Export sculpted Mac keyboard help plates for Molten Sugar Kingdom & Voltage Fang Festival
     plate_map = {

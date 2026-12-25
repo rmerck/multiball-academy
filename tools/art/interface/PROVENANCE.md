@@ -112,6 +112,16 @@ Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K
 | `hud_key_plate_molten.png` | `molten_sugar_kingdom/hud_key_plate.png` | `gemini-nano-banana-3` | 2026-12-25 | `2720x1530` | RGBA | `bfeb207f0f30f7876867b2174a786a277229a211c176d7827e65955c645d4045` | **Used** — Hammered antique-copper riveted nameplate framing pitch-dark volcanic obsidian glass for Molten Sugar Kingdom's desktop key legend. |
 | `hud_key_plate_neon.png` | `neon_monster_jam/hud_key_plate.png` | `gemini-nano-banana-3` | 2026-12-25 | `2720x1530` | RGBA | `8878509fb8eba1892ab3969267a35f7c92b231ea1752df05dfd4b939ae42a6fe` | **Used** — Riveted brushed-titanium road-case nameplate with electric-blue inner LED rim hairline framing pitch-dark obsidian glass for Voltage Fang Festival's desktop key legend. |
 
+### Clean-Glass & Matte-Control-Bay Tall Cabinets (`interface/`, v5.15)
+
+Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K native 8-bit transparent RGBA, `9:16` aspect, referenced from each table's tall scoreboard cabinet to unify Molten Sugar Kingdom's lower obsidian display window and replace decorative switches/gauges/knobs in the bottom plinth of both Molten and Voltage cabinets with calm, recessed matte dark control bays):
+
+| Master (`interface/`) | Exported Target (`tools/art/interface/export/`) | Model | Date | Size | Mode | SHA-256 | Status / Notes |
+|---|---|---|---|---|---|---|---|
+| `hud_panel_molten_clean.png` | *(intermediate)* | `gemini-nano-banana-3` | 2026-12-25 | `1530x2720` | RGBA | `f83d19cc49892383979882d243a29183fc219d345639b38fb909681281f77602` | **Superseded (intermediate)** — Removed vertical copper mullion in Molten's 3rd lower window; used as reference for `hud_panel_molten_v2.png`. |
+| `hud_panel_molten_v2.png` | `molten_sugar_kingdom/hud_panel.png` | `gemini-nano-banana-3` | 2026-12-25 | `1530x2720` | RGBA | `9a981ed506c0082067bbc305033e502c0c33776be42697cce15726734f0a3cd2` | **Used** — Molten Sugar Kingdom tall cabinet with unified full-height obsidian glass in the 3rd window and a clean recessed matte charcoal-iron bottom control bay (zero fake switches/dials/levers). |
+| `hud_panel_neon_v2.png` | `neon_monster_jam/hud_panel.png` | `gemini-nano-banana-3` | 2026-12-25 | `1530x2720` | RGBA | `4ae8b9b297f8b768329c93dc69c9a261053d190adfc2c68e9199693df6a04500` | **Used** — Voltage Fang Festival tall cabinet with a clean recessed matte black road-case bottom control bay (zero fake amp knobs/switches/jacks). |
+
 ### Flight Academy Sculpted Gameplay HUD & `BUMP` Control (`interface/menus/flight_academy/`)
 
 | Master (`interface/menus/flight_academy/`) | Model | Size | Mode | SHA-256 (prefix) | Status / Notes |

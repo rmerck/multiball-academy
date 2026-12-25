@@ -1962,15 +1962,20 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         return (min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 1.0 and
                 min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > 1.0)
 
-    def _zone_cutouts(zrect: list[float], candidates: list[tuple[str, list[float]]]) -> tuple[list[str], list[list[float]], list[list[int]], list[list[int]]]:
-        ids_c, pts_c, pxs_c, full_pxs_c = [], [], [], []
+    def _zone_cutouts(zrect: list[float], candidates: list[tuple[str, list[float]]], screen_half: str):
+        ids_c, pts_c, pxs_c, full_pxs_c, edge_lines_pt, btn_frames_pt = [], [], [], [], [], []
         pad_c = 3.0
+        edge_rgb = [110, 245, 255] if screen_half == "left" else [255, 135, 235]
+        edge_hex = "#6EF5FF" if screen_half == "left" else "#FF87EB"
+        edge_w = 1.5
+        zx0, zy0, zw0, zh0 = zrect
+        zx1, zy1 = zx0 + zw0, zy0 + zh0
         for cid, crect in candidates:
             if _rects_intersect(zrect, crect):
-                cx0 = max(zrect[0], crect[0] - pad_c)
-                cy0 = max(zrect[1], crect[1] - pad_c)
-                cx1 = min(zrect[0] + zrect[2], crect[0] + crect[2] + pad_c)
-                cy1 = min(zrect[1] + zrect[3], crect[1] + crect[3] + pad_c)
+                cx0 = max(zx0, crect[0] - pad_c)
+                cy0 = max(zy0, crect[1] - pad_c)
+                cx1 = min(zx1, crect[0] + crect[2] + pad_c)
+                cy1 = min(zy1, crect[1] + crect[3] + pad_c)
                 if cx1 - cx0 > 4.0 and cy1 - cy0 > 4.0:
                     ids_c.append(cid)
                     pt_r = [_r2(cx0), _r2(cy0), _r2(cx1 - cx0), _r2(cy1 - cy0)]
@@ -1980,10 +1985,46 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                     pts_c.append(pt_r)
                     pxs_c.append(px_r)
                     full_pxs_c.append(fpx_r)
-        return ids_c, pts_c, pxs_c, full_pxs_c
+                    # Closing neon notch lines along interior cutout edges (strictly data-driven for engine & preview!)
+                    if cx0 - zx0 > 2.0:
+                        lx = _r2(cx0 - edge_w / 2.0)
+                        edge_lines_pt.append({
+                            "rectPt": [_r2(cx0 - edge_w), _r2(cy0), edge_w, _r2(cy1 - cy0)],
+                            "p0Pt": [lx, _r2(cy0)], "p1Pt": [lx, _r2(cy1)],
+                            "colorRgb": edge_rgb, "colorHex": edge_hex, "opacity": 0.92, "widthPt": edge_w,
+                        })
+                    if zx1 - cx1 > 2.0:
+                        lx = _r2(cx1 + edge_w / 2.0)
+                        edge_lines_pt.append({
+                            "rectPt": [_r2(cx1), _r2(cy0), edge_w, _r2(cy1 - cy0)],
+                            "p0Pt": [lx, _r2(cy0)], "p1Pt": [lx, _r2(cy1)],
+                            "colorRgb": edge_rgb, "colorHex": edge_hex, "opacity": 0.92, "widthPt": edge_w,
+                        })
+                    if cy0 - zy0 > 2.0:
+                        ly = _r2(cy0 - edge_w / 2.0)
+                        edge_lines_pt.append({
+                            "rectPt": [_r2(cx0), _r2(cy0 - edge_w), _r2(cx1 - cx0), edge_w],
+                            "p0Pt": [_r2(cx0), ly], "p1Pt": [_r2(cx1), ly],
+                            "colorRgb": edge_rgb, "colorHex": edge_hex, "opacity": 0.92, "widthPt": edge_w,
+                        })
+                    if zy1 - cy1 > 2.0:
+                        ly = _r2(cy1 + edge_w / 2.0)
+                        edge_lines_pt.append({
+                            "rectPt": [_r2(cx0), _r2(cy1), _r2(cx1 - cx0), edge_w],
+                            "p0Pt": [_r2(cx0), ly], "p1Pt": [_r2(cx1), ly],
+                            "colorRgb": edge_rgb, "colorHex": edge_hex, "opacity": 0.92, "widthPt": edge_w,
+                        })
+                    # Rounded warm-gold button isolation collar wrapping the notched dedicated button
+                    btn_frames_pt.append({
+                        "controlId": cid,
+                        "rectPt": [_r2(fx0 + 1.0), _r2(fy0 + 1.0), _r2(fw0 - 2.0), _r2(fh0 - 2.0)],
+                        "colorRgb": [255, 224, 120], "colorHex": "#FFE078",
+                        "opacity": 0.92, "widthPt": 2.0, "cornerRadiusPt": 6.0,
+                    })
+        return ids_c, pts_c, pxs_c, full_pxs_c, edge_lines_pt, btn_frames_pt
 
-    zl_cut_ids, zl_cut_pt, zl_cut_px, zl_full_px = _zone_cutouts(zl_r, [("nudge_left", nl_r), ("launch", ln_r)])
-    zr_cut_ids, zr_cut_pt, zr_cut_px, zr_full_px = _zone_cutouts(zr_r, [("nudge_right", nr_r), ("launch", ln_r)])
+    zl_cut_ids, zl_cut_pt, zl_cut_px, zl_full_px, zl_edge_lines, zl_btn_frames = _zone_cutouts(zl_r, [("nudge_left", nl_r), ("launch", ln_r)], "left")
+    zr_cut_ids, zr_cut_pt, zr_cut_px, zr_full_px, zr_edge_lines, zr_btn_frames = _zone_cutouts(zr_r, [("nudge_right", nr_r), ("launch", ln_r)], "right")
     nl_outside_flip = not _rects_intersect(zl_r, nl_r)
     nr_outside_flip = not _rects_intersect(zr_r, nr_r)
     ln_outside_flip = (not _rects_intersect(zl_r, ln_r)) and (not _rects_intersect(zr_r, ln_r))
@@ -2036,12 +2077,14 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                           extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "left",
                                  "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
                                  "zoneCutoutButtonIds": zl_cut_ids, "zoneCutoutRectsPt": zl_cut_pt,
-                                 "zoneCutoutRectsPx": zl_cut_px, "zoneCutoutFullButtonRectsPx": zl_full_px}),
+                                 "zoneCutoutRectsPx": zl_cut_px, "zoneCutoutFullButtonRectsPx": zl_full_px,
+                                 "cutoutEdgeLinesPt": zl_edge_lines, "cutoutButtonFramesPt": zl_btn_frames}),
             _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png", zr_x, zr_y, zr_w, zr_h, sc,
                           extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "right",
                                  "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
                                  "zoneCutoutButtonIds": zr_cut_ids, "zoneCutoutRectsPt": zr_cut_pt,
-                                 "zoneCutoutRectsPx": zr_cut_px, "zoneCutoutFullButtonRectsPx": zr_full_px}),
+                                 "zoneCutoutRectsPx": zr_cut_px, "zoneCutoutFullButtonRectsPx": zr_full_px,
+                                 "cutoutEdgeLinesPt": zr_edge_lines, "cutoutButtonFramesPt": zr_btn_frames}),
             _mk_static_el("guide_header", "callout", "export/guide_callout_plaque.png", gh_x, gh_y, gh_w, 50, sc,
                           _plaque_1line(gh_x, gh_y, gh_w, 50.0, "arcade_cyan", 14.0, "TOUCH CONTROLS", (255, 240, 155), 0.15)),
         ]
@@ -2120,12 +2163,14 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                           extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "left",
                                  "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
                                  "zoneCutoutButtonIds": zl_cut_ids, "zoneCutoutRectsPt": zl_cut_pt,
-                                 "zoneCutoutRectsPx": zl_cut_px, "zoneCutoutFullButtonRectsPx": zl_full_px}),
+                                 "zoneCutoutRectsPx": zl_cut_px, "zoneCutoutFullButtonRectsPx": zl_full_px,
+                                 "cutoutEdgeLinesPt": zl_edge_lines, "cutoutButtonFramesPt": zl_btn_frames}),
             _mk_static_el("zone_right", "guide_zone", "export/guide_zone_right.png", zr_x, zr_y, zr_w, zr_h, sc,
                           extra={"fitMode": "nine_slice", "naturalSizePx": [1400, 1894], "screenHalf": "right",
                                  "zoneRule": zone_rule_note, "nineSliceInsetsPx": [196, 240, 196, 240],
                                  "zoneCutoutButtonIds": zr_cut_ids, "zoneCutoutRectsPt": zr_cut_pt,
-                                 "zoneCutoutRectsPx": zr_cut_px, "zoneCutoutFullButtonRectsPx": zr_full_px}),
+                                 "zoneCutoutRectsPx": zr_cut_px, "zoneCutoutFullButtonRectsPx": zr_full_px,
+                                 "cutoutEdgeLinesPt": zr_edge_lines, "cutoutButtonFramesPt": zr_btn_frames}),
             _mk_static_el("callout_pause", "callout", "export/guide_callout_plaque.png", pc_x, pc_y, pc_w, pc_h, sc,
                           _plaque_1line(pc_x, pc_y, pc_w, pc_h, "body_ice", 12.0 if not is_ipad_tall else 13.0, "PAUSE & MENU", (255, 210, 245), 0.14),
                           extra=_btn_priority_meta("pause", pa_r, True)),
@@ -2358,11 +2403,31 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         add_toggle_row(r_i, "toggle_haptics", "HAPTICS: OFF", "HAPTICS: OFF", "off_normal", 4, "HAPTICS", "hapticsEnabled"); r_i += 1
         thy = sy0 + r_i * row_slot_h + (row_slot_h - ctrl_h) / 2.0
         th_w = min(iw, 280.0)
-        st_els.append(_mk_button_el("btn_test_haptics", "btn_secondary", ix + (iw - th_w) / 2.0, thy, th_w, ctrl_h, sc,
-                                    "TEST HAPTICS", "TEST HAPTICS", ux0, uy0, ux1, uy1, W, H, is_ipad, 5,
-                                    "disabled", (150, 165, 185),
-                                    voiceover="TEST HAPTICS. ENABLE HAPTICS ABOVE TO TEST.",
-                                    action={"type": "trigger_test_haptic"}))
+        th_btn = _mk_button_el("btn_test_haptics", "btn_secondary", ix + (iw - th_w) / 2.0, thy, th_w, ctrl_h, sc,
+                               "TEST HAPTICS", "TEST HAPTICS", ux0, uy0, ux1, uy1, W, H, is_ipad, 5,
+                               "disabled", (150, 165, 185),
+                               voiceover="TEST HAPTICS. ENABLE HAPTICS ABOVE TO TEST.",
+                               action={"type": "trigger_test_haptic"})
+        th_btn.update({
+            "stateRule": "Use enabledState when hapticsEnabled == true, else disabledState.",
+            "enabledState": {
+                "buttonState": "normal",
+                "textColorRgb": [210, 250, 255],
+                "textColorHex": "#D2FAFF",
+                "glowRgba": [0, 240, 255, 110],
+                "voiceOverLabel": "TEST HAPTICS. DOUBLE TAP TO FEEL A SAMPLE PINBALL BUMP.",
+                "voiceOverHint": "Plays a short haptic feedback pulse.",
+            },
+            "disabledState": {
+                "buttonState": "disabled",
+                "textColorRgb": [150, 165, 185],
+                "textColorHex": "#96A5B9",
+                "glowRgba": [0, 0, 0, 0],
+                "voiceOverLabel": "TEST HAPTICS. ENABLE HAPTICS ABOVE TO TEST.",
+                "voiceOverHint": "Turn on Haptics above to enable this button.",
+            },
+        })
+        st_els.append(th_btn)
         r_i += 1
 
     # Reset High Scores for active/enabled tables (preserves archived v2.0.0 Flight Academy data on disk!)
@@ -3325,9 +3390,7 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
             # M3: Notch out any intersecting dedicated NUDGE / LAUNCH button cutouts so 0% flipper glow overlaps a NUDGE button!
             cutouts_px = el.get("zoneCutoutRectsPx") or []
             if cutouts_px:
-                from PIL import ImageDraw
                 ns_arr = np.array(out_ns)
-                edge_col = (110, 245, 255, 235) if el.get("screenHalf") == "left" else (255, 135, 235, 235)
                 for cx0, cy0, cw0, ch0 in cutouts_px:
                     lx0 = max(0, cx0 - x)
                     ly0 = max(0, cy0 - y)
@@ -3336,30 +3399,30 @@ def render_menu_screen_from_ui_json(ui_doc: dict, screen_key: str, device_key: s
                     if lx1 > lx0 and ly1 > ly0:
                         ns_arr[ly0:ly1, lx0:lx1, :] = 0
                 out_ns = Image.fromarray(ns_arr, "RGBA")
-                dr_ns = ImageDraw.Draw(out_ns)
-                for cx0, cy0, cw0, ch0 in cutouts_px:
-                    lx0 = max(0, cx0 - x)
-                    ly0 = max(0, cy0 - y)
-                    lx1 = min(w - 1, cx0 + cw0 - x)
-                    ly1 = min(h - 1, cy0 + ch0 - y)
-                    if lx0 > 2:
-                        dr_ns.line([(lx0 - 1, ly0), (lx0 - 1, ly1)], fill=edge_col, width=max(2, sc))
-                    if lx1 < w - 3:
-                        dr_ns.line([(lx1 + 1, ly0), (lx1 + 1, ly1)], fill=edge_col, width=max(2, sc))
-                    if ly0 > 2:
-                        dr_ns.line([(lx0, ly0 - 1), (lx1, ly0 - 1)], fill=edge_col, width=max(2, sc))
-                    if ly1 < h - 3:
-                        dr_ns.line([(lx0, ly1 + 1), (lx1, ly1 + 1)], fill=edge_col, width=max(2, sc))
             canvas.alpha_composite(out_ns, (x, y))
-            if cutouts_px:
+            edge_lines = el.get("cutoutEdgeLinesPt") or []
+            btn_frames = el.get("cutoutButtonFramesPt") or []
+            if edge_lines or btn_frames:
                 from PIL import ImageDraw
                 ov_btn = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
                 dr_ov = ImageDraw.Draw(ov_btn)
-                collar_rects = el.get("zoneCutoutFullButtonRectsPx") or cutouts_px
-                for cx0, cy0, cw0, ch0 in collar_rects:
-                    pad_i = max(2, sc)
-                    dr_ov.rounded_rectangle([cx0 + pad_i, cy0 + pad_i, cx0 + cw0 - pad_i, cy0 + ch0 - pad_i],
-                                            radius=max(6, int(6 * sc)), outline=(255, 224, 120, 235), width=max(2, int(2 * sc)))
+                for ln in edge_lines:
+                    p0, p1 = ln["p0Pt"], ln["p1Pt"]
+                    cr, cg, cb = ln["colorRgb"]
+                    ca = int(round(255 * float(ln.get("opacity", 0.92))))
+                    lw_px = max(2, int(round(float(ln.get("widthPt", 1.5)) * sc)))
+                    dr_ov.line([(int(round(p0[0] * sc)), int(round(p0[1] * sc))),
+                                (int(round(p1[0] * sc)), int(round(p1[1] * sc)))],
+                               fill=(cr, cg, cb, ca), width=lw_px)
+                for fr in btn_frames:
+                    rx, ry, rw, rh = fr["rectPt"]
+                    cr, cg, cb = fr["colorRgb"]
+                    ca = int(round(255 * float(fr.get("opacity", 0.92))))
+                    lw_px = max(2, int(round(float(fr.get("widthPt", 2.0)) * sc)))
+                    rad_px = max(4, int(round(float(fr.get("cornerRadiusPt", 6.0)) * sc)))
+                    dr_ov.rounded_rectangle([int(round(rx * sc)), int(round(ry * sc)),
+                                             int(round((rx + rw) * sc)), int(round((ry + rh) * sc))],
+                                            radius=rad_px, outline=(cr, cg, cb, ca), width=lw_px)
                 canvas.alpha_composite(ov_btn, (0, 0))
         elif el.get("asset"):
             if el.get("drawConnectorStem") and el.get("connectorAnchorPt"):
@@ -3456,7 +3519,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.14"
+    ui_doc["schemaVersion"] = "5.15"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -3483,28 +3546,50 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "and tableSkins.<tableId>.layouts. Normalized skin templates live on tableSkins.<tableId>.*Norm for "
                 "intermediate responsive screen sizes."
             )
+            ui_doc["responsiveRules"]["ipadMinWindowSizePt"] = {
+                "widthPt": 500,
+                "heightPt": 600,
+                "rule": (
+                    "Set UIWindowScene.sizeRestrictions.minimumSize = CGSize(width: 500, height: 600) on iPadOS. "
+                    "From 500 x 600 pt upward in every portrait, square, and landscape window aspect, every bundled table "
+                    "keeps >= 230 pt playfield width, >= 44x44 pt touch targets, zero playfield/control overlap, "
+                    "zero off-screen button clipping, and clean iPadOS 32x32 pt bottom-corner clearance."
+                ),
+            }
             ui_doc["responsiveRules"]["uprightDockGeometryRule"] = {
-                "summary": "Guarantees 0.0 pt screen-edge clipping (even when safeBottom == 0 on home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield overlap across every table skin and upright screen.",
-                "flipperHeightCapFormula": "fl_w = min(fl_w_pref, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
+                "summary": "Guarantees 0.0 pt screen-edge clipping (even on 375x812, 430x932, and safeBottom == 0 home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield/touch overlap across every table skin, unlisted phone, and resizable iPad window >= 500x600.",
+                "flipperHeightCapFormula": "fl_w = min(fl_w_pref, fl_tw - 2.0, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
+                "fitSingleRowRule": "If 2*fl_tw + 2*nd_tw + ln_tw + 4*gap > dockWidth, trim gap down to 1.5 pt, then launch down to 48 pt, then nudge down to 44 pt, then flipper touch width evenly to (dockWidth - 2*nd_tw - ln_tw - 4*gap)/2 so the 5-button row NEVER overflows left or right screen edges.",
+                "landscapeMinWidthPt": 640.0,
+                "landscapeSidePanelRule": "Use landscape_side_panel only when usableWidth / usableHeight >= 1.05 AND usableWidth >= 640 pt (smaller square windows use ipad_portrait_docked). Cap hudPanel height strictly above right-side flipper/nudge controls, fit launch/pause diameters inside the lower matte bay (<= panelH*0.112 / 0.100), and enforce pa_cx - ln_cx >= (ln_tw + pa_tw)/2 + 4 pt so launch and pause never overlap in short wide windows.",
                 "ipad_portrait_docked": {
-                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05",
-                    "dockHeightPt": {"usableWidthGe960": 94.0, "usableWidthLt960": 88.0},
+                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (or compact iPad window with usableWidth < 640 pt)",
+                    "scoreBarSizePt": {
+                        "usableWidthGe960": {"widthPt": 760.0, "heightPt": 72.0},
+                        "usableWidthGe700": {"widthPt": "min(usableWidth - 32.0, 680.0)", "heightPt": 64.0},
+                        "else": {"widthPt": "usableWidth", "heightPt": "clamp(usableWidth / 9.2, 48.0, 60.0)"},
+                    },
+                    "dockHeightPt": {"usableWidthGe960": 94.0, "dockWidthGe580": 88.0, "else": 72.0},
                     "playfieldGapBelowPt": 2.0,
-                    "flWidthPrefPt": {"usableWidthGe960": 162.0, "usableWidthLt960": 150.0},
-                    "launchDiamPt": {"usableWidthGe960": 76.0, "usableWidthLt960": 72.0},
-                    "nudgeDiamPt": {"usableWidthGe960": 54.0, "usableWidthLt960": 52.0},
-                    "gapXFormula": "min(58.0 if uw>=960 else 46.0, max(12.0, (dockWidth - (2*fl_tw + 2*nd_tw + ln_tw)) / 4.0))",
+                    "flWidthPrefPt": {"usableWidthGe960": 162.0, "dockWidthGe580": 150.0, "else": 106.0},
+                    "launchDiamPt": {"usableWidthGe960": 76.0, "dockWidthGe580": 72.0, "else": 60.0},
+                    "nudgeDiamPt": {"usableWidthGe960": 54.0, "dockWidthGe580": 52.0, "else": 46.0},
+                    "gapXFormula": "min(58.0 if uw>=960 else (46.0 if dockW>=580 else 14.0), max(2.5, (dockWidth - (2*fl_tw + 2*nd_tw + ln_tw)) / 4.0))",
                 },
                 "portrait_docked": {
                     "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight >= 720.0",
-                    "dockHeightPrefPt": {"dockWidthGe430": "84.0 on iPad / 82.0 on phone", "dockWidthGe398": 74.0, "else": 72.0},
-                    "flWidthPrefPt": {"dockWidthGe430": 118.0, "dockWidthGe398": 106.0, "else": 104.0},
+                    "widthTiersPt": {
+                        "dockWidthGe438": {"fl_w": 118.0, "fl_tw": 125.0, "nd_d": 50.0, "nd_tw": 52.0, "ln_d": 66.0, "ln_tw": 68.0, "gap": 4.0, "dock_h": "84.0 iPad / 82.0 phone"},
+                        "dockWidthGe398": {"fl_w": 106.0, "fl_tw": 113.0, "nd_d": 46.0, "nd_tw": 48.0, "ln_d": 60.0, "ln_tw": 62.0, "gap": 3.0, "dock_h": 74.0},
+                        "dockWidthGe388": {"fl_w": 104.0, "fl_tw": 111.0, "nd_d": 45.0, "nd_tw": 46.5, "ln_d": 58.0, "ln_tw": 60.0, "gap": 3.0, "dock_h": 72.0},
+                        "else":           {"fl_w": 104.0, "fl_tw": 107.0, "nd_d": 44.0, "nd_tw": 44.0, "ln_d": 54.0, "ln_tw": 56.0, "gap": 2.5, "dock_h": 70.0},
+                    },
                 },
                 "portrait_compact_docked": {
                     "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight < 720.0",
                     "dockHeightPt": {"spareHeightGe74": 72.0, "else": 64.0},
                     "playfieldGapBelowPt": 2.0,
-                    "flWidthPrefPt": {"usableWidthGe380": 108.0, "else": 104.0},
+                    "flWidthPrefPt": {"dockWidthGe380": 108.0, "else": 104.0},
                     "launchDiamPt": 54.0,
                     "nudgeDiamPt": 44.0,
                 },
@@ -3539,6 +3624,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "status": [0.6250, 0.3900, 0.2390, 0.4160],
                 "pauseCenter": [0.9240, 0.5984],
                 "pauseDiamHNorm": 0.68,
+                "bayCornerRadiusHNorm": 0.11,
             }
 
     # Update sharedLayers buttons + portrait backdrop + shared active-play BUMP center control + explicit 9-slice units/scaling!
@@ -3781,7 +3867,17 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     }
     ui_doc["touchGuidePolicy"] = {
         "showAutomaticallyBeforeFirstTouchGame": True,
+        "touchGuideVersion": 2,
         "persistedFlag": "hasSeenTouchGuide",
+        "persistedVersionKey": "touchGuideSeenVersion",
+        "showWhenUpgradeFromV2_0_0": True,
+        "showCondition": "isTouchDevice && (touchGuideSeenVersion < 2)",
+        "upgradeBehavior": (
+            "Show touch_guide automatically once on touch devices whenever touchGuideSeenVersion < 2 — including "
+            "players updating from v2.0.0 whose legacy boolean hasSeenTouchGuide == true had no version >= 2, because "
+            "the control bar layout and nudge buttons changed completely. Upon dismissal, persist touchGuideSeenVersion = 2 "
+            "(and hasSeenTouchGuide = true)."
+        ),
         "touchDevicesOnly": True,
         "neverAutoShownOnDesktop": True,
         "appliesToAllTables": True,
@@ -4055,10 +4151,10 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             {
                 "stage": 5,
                 "id": "first_run_touch_guide",
-                "condition": "isTouchDevice && !hasSeenTouchGuide",
+                "condition": "isTouchDevice && (touchGuideSeenVersion < 2)",
                 "screenId": "touch_guide",
                 "policyRef": "touchGuidePolicy",
-                "description": "First touch game only: translucent sculpted Touch Controls guide over the live playfield with 'TAP ANYWHERE TO PLAY'. Skipped automatically on Mac/Linux and on repeat plays (replayable from How To Play Page 1).",
+                "description": "First touch game (and once after upgrading from v2.0.0): translucent sculpted Touch Controls guide over the live playfield with 'TAP ANYWHERE TO PLAY'. Skipped automatically on Mac/Linux and on repeat plays once touchGuideSeenVersion == 2 (replayable from How To Play Page 1).",
             },
             {
                 "stage": 6,
@@ -4811,7 +4907,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.14 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
+    print(f"Validated & wrote ui.json v5.15 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!
