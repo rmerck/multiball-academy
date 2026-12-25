@@ -1554,6 +1554,7 @@ std::string_view VoltageFang::status(const PackGame& game, LiveValues& values) c
   put("balls", game.ballsInPlay());
   put("band", band());
   put("mult", kGroove[static_cast<std::size_t>(groove_)]);
+  put("bonus_x", kBonusTimes[static_cast<std::size_t>(bonusStep_)]);
   put("hype", static_cast<std::int64_t>(hype_));
   if (wanting) {
     say("mode_goal", kMateGoals[static_cast<std::size_t>(next - recruited_.begin())]);

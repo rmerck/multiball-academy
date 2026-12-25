@@ -918,7 +918,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const screen::Rect& lower = bays.lower;
   const std::string_view ball = item != nullptr && item->ballText[0] != '\0'
                                     ? std::string_view(item->ballText.data())
-                                    : std::string_view(now.status);
+                                    : std::string_view(now.wideStatus.empty() ? now.status
+                                                                              : now.wideStatus);
 
   window(
       renderer, now, where.score, where.corner, all,

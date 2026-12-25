@@ -37,6 +37,7 @@ class PackSkin {
     std::uint64_t score = 0;
     std::uint64_t best = 0;
     std::string status;   // Ball, multiplier.
+    std::string wideStatus;  // The same for the backbox; empty: status.
     std::string message;  // What the table is saying, if anything.
     std::string subtitle;  // A light show's second line.
     // The table's status readout between callouts, or null: two lines for the

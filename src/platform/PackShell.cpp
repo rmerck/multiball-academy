@@ -764,6 +764,14 @@ PackSkin::Readout PackShell::readout() const {
       now.message.clear();
     }
     now.statusBoard = &statusBoard_;
+    // The backbox's second window says the ball and the bonus multiplier
+    // ("BALL {ball}  {bonus_x}X", window2BallAndMultiplierFormat).
+    pack::LiveValues values;
+    (void)game_->status(values);
+    if (const pack::LiveValue* const times = values.find("bonus_x"); times != nullptr) {
+      now.wideStatus = "BALL " + std::to_string(game_->ball()) + "  " +
+                       std::to_string(times->number) + "X";
+    }
     if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
       const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(item->fxSheet)];
       float w = 0.0F;
