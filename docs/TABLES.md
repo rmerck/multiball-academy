@@ -228,7 +228,7 @@ Times are seconds from the show's start. `t` is when a track begins and `seconds
 | Lamp wave | `lamps`, `order` (`clockwise`), `t`, `step` (0.05), `hold` (0.22), `fadeOut` (0.14), `repeats` (1), `repeatInterval` (lamps x step + hold/2), `color` or `palette` (tint), `level` (1), `origin` [x,y] (half the width, 0.52 of the height) |
 | Flasher wave | `flashers`, the same with `order` `simultaneous`, `step` 0.08 (0 if together), `hold` 0.14, `fadeOut` 0.16, `repeatInterval` max(0.42, n x step + hold + fadeOut), `intensity` (1), `bloomRadius` (the presentation's, else 88) |
 | Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. A key's own colour before the track's |
-| Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, 1, 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (false), `layer` 0 for under the balls |
+| Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, [1, 0], 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (true: its light is added; false: it is laid over), `layer` 0 for under the balls |
 | Sprite | `sprite` (a sprite, sheet or alias), `frame` or `frames` + `fps`, `t`, `seconds` |
 | Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
 | Shake | `shake` {`units`, `seconds`, `t`, `freqHz` 26} |

@@ -2880,6 +2880,24 @@ void packCheckShowEaseNames() {
   }
 }
 
+// An effect that says neither adds its light and fades out.
+void packCheckShowEffectDefaults() {
+  constexpr std::string_view kBare = R"(
+{"id": "bare", "trigger": "x", "seconds": 1, "tracks": [{"fx": "boom", "at": [1, 1]}]},
+{"id": "said", "trigger": "y", "seconds": 1,
+ "tracks": [{"fx": "boom", "at": [1, 1], "additive": false, "alpha": 0.5}]})";
+  const pack::TableSpec spec = showSpec(kBare, R"("sheets": {"boom": {"image": "boom.png",
+    "columns": 1, "rows": 1, "cell": [10, 10], "frames": ["boom"]}},)");
+  CHECK(spec.shows.size() == 2);
+  if (spec.shows.size() != 2) {
+    return;
+  }
+  const pack::Track& bare = spec.shows[0].tracks.at(0);
+  CHECK(bare.additive && bare.alpha.t == 1.0F && bare.alpha.v == 0.0F);
+  const pack::Track& said = spec.shows[1].tracks.at(0);
+  CHECK(!said.additive && said.alpha.t == 0.5F && said.alpha.v == 0.5F);
+}
+
 void packCheckShowNamesAndTime() {
   pack::PackGame game(showSpec(kShows));
   pack::PackShows shows;
@@ -3856,6 +3874,7 @@ void testPack() {
   packCheckSavedGames();
   packCheckShowLoading();
   packCheckShowEaseNames();
+  packCheckShowEffectDefaults();
   packCheckShowNamesAndTime();
   packCheckShowsTwice();
   packCheckShowFlashLimit();

@@ -436,10 +436,13 @@ struct ShowReader {
       return false;
     }
     track.scale = range(v["scale"], "scale", 1.0, 0.0, 100.0);
-    track.alpha = range(v["alpha"], "alpha", 1.0, 0.0, 1.0);
+    // Unless it says otherwise it fades out and adds its light, as the design's
+    // renderer has it.
+    track.alpha = v["alpha"].isNull() ? Key{1.0F, 0.0F}
+                                      : range(v["alpha"], "alpha", 1.0, 0.0, 1.0);
     track.rotate = range(v["rotate"].isNull() ? v["angle"] : v["rotate"], "rotate", 0.0, -3600.0,
                          3600.0);
-    track.additive = v["additive"].boolean();
+    track.additive = v["additive"].isNull() || v["additive"].boolean();
     track.underBalls = !v["layer"].isNull() && r.integer(v["layer"], "layer", 1, 0, 1) == 0;
     if (!v["color"].isNull()) {
       track.coloured = true;
