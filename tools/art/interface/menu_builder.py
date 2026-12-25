@@ -3456,39 +3456,82 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.12"
+    ui_doc["schemaVersion"] = "5.13"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
-        "Static iOS Launch Screens + Maximized-Playfield LED Status Board HUD with Well-Free Matte Control Trays (120 Hz)"
+        "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
     )
+    all_table_layouts: dict[str, Any] = {}
+    table_play_specs: dict[str, Any] = {}
+    if "solve_all_table_gameplay_layouts" in helpers:
+        all_table_layouts, table_play_specs = helpers["solve_all_table_gameplay_layouts"]()
     if "solve_validated_gameplay_layouts" in helpers:
         new_layouts, mode_sel = helpers["solve_validated_gameplay_layouts"]()
         ui_doc["layouts"] = new_layouts
         if "responsiveRules" in ui_doc:
             ui_doc["responsiveRules"]["modeSelection"] = mode_sel
+            ui_doc["responsiveRules"]["tableSkinsLayoutRule"] = (
+                "Single source of truth for every table's play screen: read tableSkins.<tableId>.layouts when present "
+                "(written identically to top-level layouts, including exact per-table playfield aspect, native hud_panel.png "
+                "aspect, hudDeck, controls, hudStrip.texts, hudPanel.texts, and desktop hudPanel.keyLegend with exported "
+                "plateAsset); fall back to top-level layouts when a table has no custom layouts block."
+            )
+            ui_doc["responsiveRules"]["textLayoutRule"] = (
+                "Every portrait layout defines hudStrip.texts (scoreValue, ballStatus) and every landscape/desktop layout "
+                "defines hudPanel.texts (scoreLabel, scoreValue, ballStatus, modeLine, missionLine) plus desktop "
+                "hudPanel.keyLegend (plateAsset, plateRectPx/Pt, lines) under identical key names in both shared layouts "
+                "and tableSkins.<tableId>.layouts. Normalized skin templates live on tableSkins.<tableId>.*Norm for "
+                "intermediate responsive screen sizes."
+            )
+            ui_doc["responsiveRules"]["uprightDockGeometryRule"] = {
+                "summary": "Guarantees 0.0 pt screen-edge clipping (even when safeBottom == 0 on home-button iPads 768x1024/810x1080/834x1112, 414x736, and iPhone SE 375x667) AND 0.0 pt playfield overlap across every table skin and upright screen.",
+                "flipperHeightCapFormula": "fl_w = min(fl_w_pref, (dockHeight - verticalPad) / flipArtAspectRatio), where flipArtAspectRatio = ctrl_flip_left_normal.height / ctrl_flip_left_normal.width; verticalPad = 6.0 pt in ipad_portrait_docked and 4.0 pt in portrait_docked / portrait_compact_docked.",
+                "ipad_portrait_docked": {
+                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05",
+                    "dockHeightPt": {"usableWidthGe960": 94.0, "usableWidthLt960": 88.0},
+                    "playfieldGapBelowPt": 2.0,
+                    "flWidthPrefPt": {"usableWidthGe960": 162.0, "usableWidthLt960": 150.0},
+                    "launchDiamPt": {"usableWidthGe960": 76.0, "usableWidthLt960": 72.0},
+                    "nudgeDiamPt": {"usableWidthGe960": 54.0, "usableWidthLt960": 52.0},
+                    "gapXFormula": "min(58.0 if uw>=960 else 46.0, max(12.0, (dockWidth - (2*fl_tw + 2*nd_tw + ln_tw)) / 4.0))",
+                },
+                "portrait_docked": {
+                    "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight >= 720.0",
+                    "dockHeightPrefPt": {"dockWidthGe430": "84.0 on iPad / 82.0 on phone", "dockWidthGe398": 74.0, "else": 72.0},
+                    "flWidthPrefPt": {"dockWidthGe430": 118.0, "dockWidthGe398": 106.0, "else": 104.0},
+                },
+                "portrait_compact_docked": {
+                    "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight < 720.0",
+                    "dockHeightPt": {"spareHeightGe74": 72.0, "else": 64.0},
+                    "playfieldGapBelowPt": 2.0,
+                    "flWidthPrefPt": {"usableWidthGe380": 108.0, "else": 104.0},
+                    "launchDiamPt": 54.0,
+                    "nudgeDiamPt": 44.0,
+                },
+            }
             ui_doc["responsiveRules"]["hudDeckPlacementRule"] = {
                 "assetKey": "tableSkins.<tableId>.hudDeck",
                 "appliesToModes": ["portrait_docked", "portrait_compact_docked", "ipad_portrait_docked"],
-                "drawOrder": "Directly behind the 5 single-row gameplay buttons (flip_left, nudge_left, launch, nudge_right, flip_right) and strictly outside playfieldRectPt (y >= playfieldBottom).",
+                "drawOrder": "Directly behind the 5 single-row gameplay buttons (flip_left, nudge_left, launch, nudge_right, flip_right), strictly enclosing all 5 buttons' visible artwork, strictly inside [playfieldBottom + 2 pt, usableBottom], and ZERO overlap with playfieldRectPt.",
                 "fitMode": "stretch_safe_flat_tray",
                 "nineSliceInsetsPx": [64, 36, 64, 36],
                 "portrait_docked": {
-                    "appliesWhen": "usableWidth / usableHeight < 0.62 and spareHeight >= 104 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
+                    "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight >= 720 pt (e.g. 390x844, 393x852, 402x874, 420x912, 440x956, 507x1024)",
                     "widthRule": "usableWidth on phones (edge-to-edge); min(usableWidth - 16 pt, buttonSpanWidth + 60 pt) centered on iPad Split View",
                     "heightRule": "min(spareHeight - 6 pt, max(dockHeight + 32 pt, launchDiameter + 44 pt))",
                     "verticalRule": "Centered vertically on the single-row control centerline, clamped to [playfieldBottom + 2 pt, usableBottom - deckHeight]",
                 },
                 "portrait_compact_docked": {
-                    "appliesWhen": "usableWidth / usableHeight < 0.62 and spareHeight < 104 pt (e.g. 375x667 iPhone SE, 466x678 closed Duo Outer)",
+                    "appliesWhen": "usableWidth / usableHeight < 0.62 and usableHeight < 720 pt (e.g. 375x667 iPhone SE, 414x736, 466x678 closed Duo Outer)",
                     "widthRule": "usableWidth aligned flush with usableLeft",
-                    "heightRule": "min(canvasHeight - playfieldBottom, dockHeight + min(22 pt, safeBottom))",
-                    "verticalRule": "Starts flush at playfieldBottom (extending cleanly into non-interactive bottom safe margin when present so every button sits on the calm dark tray while all touch areas stay inside usable area)",
+                    "heightRule": "min(spareHeight - 4 pt, dockHeight + 18 pt) centered below playfield when spareHeight >= 74 pt; else exact dockHeight (64 pt) anchored at usableBottom - dockHeight",
+                    "verticalRule": "Always strictly inside [playfieldBottom + 2 pt, usableBottom] so zero pixels clip on safeBottom == 0 screens and zero pixels overlap the playfield",
                 },
                 "ipad_portrait_docked": {
-                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (e.g. 834x1194, 1024x1366, intermediate upright iPad windows)",
+                    "appliesWhen": "0.62 <= usableWidth / usableHeight < 1.05 (e.g. 768x1024, 810x1080, 834x1112, 744x1133, 820x1180, 834x1194, 1024x1366)",
                     "widthRule": "min(usableWidth - 32 pt, buttonSpanWidth + 60 pt) centered horizontally",
-                    "heightRule": "min(canvasHeight - playfieldBottom - 2 pt, dockHeight + min(18 pt, safeBottom))",
-                    "verticalRule": "Starts flush at playfieldBottom (extending cleanly into bottom safe margin while every touch area stays inside usable area and clear of 32x32 pt iPadOS bottom corners)",
+                    "heightRule": "Exact dockHeight (94 pt when usableWidth >= 960, else 88 pt)",
+                    "verticalRule": "Anchored at usableBottom - dockHeight (strictly >= playfieldBottom + 2 pt, strictly <= usableBottom, zero clipping on safeBottom == 0 home-button iPads and clear of 32x32 pt iPadOS bottom corners)",
                 },
             }
             ui_doc["responsiveRules"]["hudStripBaysNorm"] = {
@@ -3672,7 +3715,17 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             },
         }
 
-    # Register existing exported tableSkins for Molten Sugar Kingdom & Voltage Fang Festival (read-only registration; NEVER writes inside sibling export dirs!)
+    # Enrich Abyss Carnival skin metadata with exact normalized bay/text/key-legend specs matching top-level layouts
+    if "abyss_carnival" in ui_doc.get("tableSkins", {}) and "abyss_carnival" in table_play_specs:
+        ab_sp = table_play_specs["abyss_carnival"]
+        ui_doc["tableSkins"]["abyss_carnival"]["stripBaysNorm"] = ab_sp["stripBaysNorm"]
+        ui_doc["tableSkins"]["abyss_carnival"]["stripTextsNorm"] = ab_sp["stripTextsNorm"]
+        ui_doc["tableSkins"]["abyss_carnival"]["panelBaysNorm"] = ab_sp["panelBaysNorm"]
+        ui_doc["tableSkins"]["abyss_carnival"]["panelTextsNorm"] = ab_sp["panelTextsNorm"]
+        ui_doc["tableSkins"]["abyss_carnival"]["keyLegendNorm"] = ab_sp["keyLegendNorm"]
+
+    # Register Molten Sugar Kingdom & Voltage Fang Festival tableSkins WITH complete validated 12-device layouts,
+    # native cabinet aspect ratios, exact glass bays, exported Mac key plates, and unified panel/strip text specs!
     for slug in ("molten_sugar_kingdom", "neon_monster_jam"):
         sdir = EXPORT / slug
         if (sdir / "hud_panel.png").exists():
@@ -3688,19 +3741,24 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                     "normal": "export/ctrl_bump_normal.png",
                     "pressed": "export/ctrl_bump_pressed.png",
                 }
-            ui_doc["tableSkins"][slug] = {
+            sp = table_play_specs.get(slug, {})
+            skin_entry: dict[str, Any] = {
                 "hudStrip": f"export/{slug}/hud_strip.png",
                 "hudDeck": f"export/{slug}/hud_deck.png",
                 "hudPanel": f"export/{slug}/hud_panel.png",
                 "controls": ctrls,
-                "panelBaysNorm": {
-                    "score": [0.25, 0.175, 0.50, 0.11],
-                    "status": [0.25, 0.285, 0.50, 0.04],
-                    "messageLine1UpperWindow": [0.25, 0.528, 0.50, 0.072],
-                    "ornamentalDividerKeepoutYNorm": [0.604, 0.638],
-                    "messageLine2LowerWindow": [0.25, 0.640, 0.50, 0.072],
-                },
             }
+            if sp.get("hudKeyPlate") and (HERE / sp["hudKeyPlate"]).exists():
+                skin_entry["hudKeyPlate"] = sp["hudKeyPlate"]
+            if sp:
+                skin_entry["stripBaysNorm"] = sp["stripBaysNorm"]
+                skin_entry["stripTextsNorm"] = sp["stripTextsNorm"]
+                skin_entry["panelBaysNorm"] = sp["panelBaysNorm"]
+                skin_entry["panelTextsNorm"] = sp["panelTextsNorm"]
+                skin_entry["keyLegendNorm"] = sp["keyLegendNorm"]
+            if slug in all_table_layouts:
+                skin_entry["layouts"] = all_table_layouts[slug]
+            ui_doc["tableSkins"][slug] = skin_entry
 
     ui_doc["navigationStackPolicy"] = {
         "description": "The unified Main Page (`title` / `title_continue`, aliased by `table_select`) holds the interactive Table Carousel right on launch. Every pushed screen (`high_scores`, `how_to_play`, `settings`, `about_scores/info/licences`, `touch_guide`) pushes onto a caller return stack.",
@@ -4752,7 +4810,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.11 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 12 zero-overlap gameplay layouts!)")
+    print(f"Validated & wrote ui.json v5.13 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!
@@ -4773,7 +4831,6 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         ("preview_high_scores_ipad_portrait.png", "high_scores",     "ipad_13_portrait",  None),
         ("preview_how_to_play_iphone_se.png",  "how_to_play",        "iphone_se",         None),
         ("preview_how_to_play_desktop.png",    "how_to_play",        "desktop_mac_linux", None),
-        ("preview_touch_guide_iphone.png",     "touch_guide",        "iphone_16_pro_max", abyss_mid),
         ("preview_settings_iphone_se.png",     "settings",           "iphone_se",         None),
         ("preview_settings_ipad_portrait.png", "settings",           "ipad_13_portrait",  None),
         ("preview_settings_desktop.png",       "settings",           "desktop_mac_linux", None),

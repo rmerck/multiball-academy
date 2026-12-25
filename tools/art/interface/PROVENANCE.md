@@ -1,4 +1,4 @@
-# Multiball Academy — Shared Menus & Interface Provenance (v5.12)
+# Multiball Academy — Shared Menus & Interface Provenance (v5.13)
 
 All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, flat matte control trays, and menu audio were made for this game — generated on **2026-12-24** and **2026-12-25** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations/trays, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents), `gemini-omni-1.2-flash` (tactile menu effects), and `gemini-3.8-flash-tts` (unified dual-voice announcer callouts via `../tables/announcer_chain.py`), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
@@ -103,13 +103,22 @@ Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K
 | `hud_deck_flat_neon.png` | `neon_monster_jam/hud_deck.png` | `gemini-nano-banana-3` | 2026-12-25 | `3061x1312` | RGBA | `73ff8ff8d1b9f8895917ad9d4aa66197816e0882eda4a29588e0c5d3a412f344` | **Used** — Sleek matte black anodized road-case single-row control tray with slim riveted brushed-titanium rails & subtle far-edge caution ticks (zero wells). |
 | `hud_deck_flat_flight.png` | `flight_academy/hud_deck.png` | `gemini-nano-banana-3` | 2026-12-25 | `3061x1312` | RGBA | `776f6f7c1d123f545e89421a3c142b912ead0298247244478dbf523880b8d79b` | **Used** — Sleek stealth-charcoal anodized single-row control tray with slim chamfered gunmetal-titanium perimeter rails (zero wells). |
 
+### Sculpted Desktop Keyboard Help Plates (`interface/`, v5.13)
+
+Generated on **2026-12-25** via `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K native 8-bit transparent RGBA, `16:9` aspect, referenced from each table's `hud_panel.png` hardware materials, smooth pitch-dark smoked-glass interior with slim themed riveted outer frame, zero baked text):
+
+| Master (`interface/`) | Exported Target (`tools/art/interface/export/`) | Model | Date | Size | Mode | SHA-256 | Status / Notes |
+|---|---|---|---|---|---|---|---|
+| `hud_key_plate_molten.png` | `molten_sugar_kingdom/hud_key_plate.png` | `gemini-nano-banana-3` | 2026-12-25 | `2720x1530` | RGBA | `bfeb207f0f30f7876867b2174a786a277229a211c176d7827e65955c645d4045` | **Used** — Hammered antique-copper riveted nameplate framing pitch-dark volcanic obsidian glass for Molten Sugar Kingdom's desktop key legend. |
+| `hud_key_plate_neon.png` | `neon_monster_jam/hud_key_plate.png` | `gemini-nano-banana-3` | 2026-12-25 | `2720x1530` | RGBA | `8878509fb8eba1892ab3969267a35f7c92b231ea1752df05dfd4b939ae42a6fe` | **Used** — Riveted brushed-titanium road-case nameplate with electric-blue inner LED rim hairline framing pitch-dark obsidian glass for Voltage Fang Festival's desktop key legend. |
+
 ### Flight Academy Sculpted Gameplay HUD & `BUMP` Control (`interface/menus/flight_academy/`)
 
 | Master (`interface/menus/flight_academy/`) | Model | Size | Mode | SHA-256 (prefix) | Status / Notes |
 |---|---|---|---|---|---|
 | `hud_strip.png` | `gemini-nano-banana-3` | `3061x1312` | RGBA | `52b0495733c555ff` | **Used** — Ultra-slim anodized titanium & brass aviation scoreboard visor. |
 | `hud_panel_v2.png` | `gemini-nano-banana-3` | `1530x2720` | RGBA | `b4689494c39a6093` | **Used** — 4-bay aviation telemetry panel with wing-free faceted sapphire crystal prism crest & 6 sortie lamp sockets. |
-| `hud_deck.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `0f695e37328289ca` | **Used** — Quiet brushed-titanium lockdown control deck. |
+| `hud_deck.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `0f695e37328289ca` | **Superseded (v5.12)** — Replaced by well-free flat matte single-row tray `hud_deck_flat_flight.png`. |
 | `surround_portrait.png` | `gemini-nano-banana-3` | `1530x2720` | RGB | `2c6813ec42bf0bcb` | **Used** — Calm midnight stratosphere portrait surround. |
 | `surround_landscape.png` | `gemini-nano-banana-3` | `2336x1752` | RGB | `0f0a980980a2c2dd` | **Used** — Calm midnight stratosphere landscape surround. |
 | `ctrl_flip_left_{normal,pressed}.png` | `gemini-nano-banana-3` | `2496x1664` | RGBA | `e5f7e90e / 9fd04e91` | **Used** — Pixel-locked radar-cyan aviation Left Flipper push-button. |
