@@ -8,6 +8,7 @@
 namespace {
 
 void runSuites() {
+  testMenuDesign();
   testAcceptance();
   testArgs();
   testAssetName();

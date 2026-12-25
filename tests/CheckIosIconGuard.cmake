@@ -4,7 +4,7 @@
 # Usage: cmake -DSOURCE_DIR=<repo> -DSCRATCH=<dir> -P CheckIosIconGuard.cmake
 cmake_minimum_required(VERSION 3.26)
 include(${SOURCE_DIR}/cmake/IosIconCheck.cmake)
-set(icon ${SOURCE_DIR}/packaging/ios/Assets.xcassets/AppIcon.appiconset/icon_1024.png)
+set(icon ${SOURCE_DIR}/packaging/AppIcon.icon/icon.json)
 set(marker ${SOURCE_DIR}/packaging/ios/ICON_IS_A_PLACEHOLDER)
 
 # The placeholder that was once committed stays refused: its hash may not

@@ -203,6 +203,7 @@ info=$app/Contents/Info.plist
   || fail "Info.plist: category"
 [ "$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$info")" = false ] || fail "Info.plist: encryption"
 [ -f "$app/Contents/Resources/AppIcon.icns" ] || fail "no icon"
+[ -f "$app/Contents/Resources/Assets.car" ] || fail "no layered icon (Assets.car)"
 cmp -s "$repo/packaging/macos/PrivacyInfo.xcprivacy" "$app/Contents/Resources/PrivacyInfo.xcprivacy" \
   || fail "the privacy manifest is missing or differs"
 diff -r "$repo/assets" "$app/Contents/Resources/assets" >/dev/null \

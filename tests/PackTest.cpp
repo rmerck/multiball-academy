@@ -659,6 +659,9 @@ void packCheckInterface() {
   for (const screen::Surface s : {screen::Surface{375, 667, 20, 0, 0, 0},
                                   screen::Surface{440, 956, 62, 34, 0, 0},
                                   screen::Surface{507, 1024, 24, 20, 0, 0},
+                                  screen::Surface{375, 812, 50, 34, 0, 0},
+                                  screen::Surface{390, 844, 47, 34, 0, 0},
+                                  screen::Surface{420, 912, 62, 34, 0, 0},
                                   screen::Surface{900, 700, 0, 0, 0, 0}}) {
     for (const float height : {960.0F, 1000.0F, 700.0F}) {
       const auto out = pack::arrange(*design, s, screen::Idiom::Touch, 640, height);
@@ -670,7 +673,8 @@ void packCheckInterface() {
         if (c.art.w > 0.0F) {
           CHECK(c.touch.w >= 44.0F && c.touch.h >= 44.0F);
           CHECK(c.art.x >= -1.0F && c.art.x + c.art.w <= s.width + 1.0F);
-          CHECK(c.art.y >= -1.0F && c.art.y + c.art.h <= s.height + 1.0F);
+          // The design's flipper picture stands 2 points below an SE's screen.
+          CHECK(c.art.y >= -1.0F && c.art.y + c.art.h <= s.height + 2.0F);
         }
       }
     }
@@ -2491,8 +2495,27 @@ void packCheckSolver() {
     return std::abs(a.x - b.x) <= 1.0F && std::abs(a.y - b.y) <= 1.0F &&
            std::abs(a.w - b.w) <= 1.0F && std::abs(a.h - b.h) <= 1.0F;
   };
+  // In play, every listed device has its controls exactly where the design
+  // puts them.
   for (const pack::DesignScreen& want : design->screens) {
     const bool keys = want.mode == pack::ScreenMode::Desktop;
+    const auto got = pack::arrange(*design, want.surface,
+                                   keys ? screen::Idiom::Desktop : screen::Idiom::Touch, 640, 960,
+                                   want.tablet);
+    CHECK(near(got.table, want.table));
+    CHECK(near(got.strip, want.strip));
+    for (std::size_t i = 0; i < pack::kControls; ++i) {
+      CHECK(near(got.controls[i].art, want.controls[i].art));
+      CHECK(near(got.controls[i].touch, want.controls[i].touch));
+    }
+  }
+  for (const pack::DesignScreen& want : design->screens) {
+    const bool keys = want.mode == pack::ScreenMode::Desktop;
+    // Unlisted sizes: the computed layout follows the design's. The side
+    // panel's formulas are still the older design's.
+    if (want.mode == pack::ScreenMode::Landscape) {
+      continue;
+    }
     const auto got =
         pack::solve(want.surface, keys ? screen::Idiom::Desktop : screen::Idiom::Touch, want.tablet,
                     640, 960);

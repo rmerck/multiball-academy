@@ -69,6 +69,20 @@ void App::handleKeyDown(const SDL_KeyboardEvent& key) {
     }
     return;
   }
+  // F2 throws a game in progress away only on a second press: the first
+  // pauses it and asks, as the pause menu's NEW GAME does.
+  if (key.scancode == SDL_SCANCODE_F2 && !game_.gameOver() && !aboutOpen_) {
+    if (!confirmNewGame_) {
+      paused_ = true;
+      confirmNewGame_ = true;
+      confirmMainMenu_ = false;
+      latched_ = InputState{};
+    } else {
+      resumePlay();
+      latched_.newGame = true;
+    }
+    return;
+  }
   latchKey(key.scancode);
   if (key.key == SDLK_F1) {
     aboutOpen_ = !aboutOpen_;
@@ -142,7 +156,8 @@ void App::readInput() {
   for (const SDL_Scancode scancode : kControlKeys) {
     bool InputState::* const control = controlFor(scancode);
     const auto index = static_cast<std::size_t>(scancode);
-    const bool held = index < keys.size() && keys[index];
+    // F2 acts on the press alone (it may only be asking), never by being held.
+    const bool held = scancode != SDL_SCANCODE_F2 && index < keys.size() && keys[index];
     latched_.*control = latched_.*control || touched.*control;
     // Held now, by a key or a finger, or pressed and released since the
     // last simulation step.

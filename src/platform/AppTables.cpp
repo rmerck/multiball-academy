@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/FrontLayout.hpp"
+#include "core/Version.hpp"
 #include "platform/App.hpp"
 #include "platform/Text.hpp"
 
@@ -13,12 +14,187 @@
 namespace pinball {
 
 void App::openTables() {
+  clearForTables();
+  packs_->openPicker();
+}
+
+void App::openMainPage(bool launch) {
+  clearForTables();
+  packs_->openMain(launch);
+}
+
+void App::clearForTables() {
   latched_ = InputState{};
   input_ = InputState{};
-  packs_->openPicker();
+  packs_->setPreferences(tablePreferences());
   accessibilityKey_ = ~std::uint64_t{0};
   accessibilityPage_ = ~std::uint64_t{0};
   tablesAccessibility_.clear();
+}
+
+// The player chose the classic table on the designed menus: its saved game,
+// or a new one. `fresh`: a new one, confirmed, whatever was saved.
+void App::playClassic(bool fresh) {
+  if (fresh) {
+    discardSavedGame();
+  }
+  if (savedGame_) {
+    continueSavedGame();
+  } else {
+    startGame();
+  }
+}
+
+PackShell::Preferences App::tablePreferences() const {
+  return {settings_.sound, musicOn_, settings_.haptics, hapticsAvailable_,
+          static_cast<int>(settings_.volume), savedGame_.has_value(),
+          savedGame_ ? savedGame_->rules.ball : 0, settings_.touchGuideSeen};
+}
+
+void App::followTables() {
+  const MenuCommand asked = packs_->takeRequest();
+  switch (asked) {
+    case MenuCommand::Resume:
+      resumePlay();
+      break;
+    case MenuCommand::NewGame:
+      resumePlay();
+      latched_.newGame = true;
+      break;
+    case MenuCommand::Tables:
+      goToMainMenu();
+      openTables();
+      break;
+    case MenuCommand::MainMenu:
+      goToMainMenu();
+      break;
+    case MenuCommand::PlayTable:
+    case MenuCommand::NewTable:
+      playClassic(asked == MenuCommand::NewTable);
+      break;
+    case MenuCommand::Sound:
+      setSound(!settings_.sound);
+      break;
+    case MenuCommand::Music:
+      setMusic(!musicOn_);
+      break;
+    case MenuCommand::VolumeDown:
+    case MenuCommand::VolumeUp:
+      settings_.volume = static_cast<std::uint8_t>(
+          std::clamp(static_cast<int>(settings_.volume) +
+                         (asked == MenuCommand::VolumeUp ? 1 : -1),
+                     0, static_cast<int>(Settings::kMaxVolume)));
+      applySettings();
+      saveSettings();
+      break;
+    case MenuCommand::Haptics:
+      settings_.haptics = !settings_.haptics;
+      saveSettings();
+      break;
+    case MenuCommand::PrivacyPolicy: {
+      const std::string_view url = kPrivacyUrl;
+      if (url.starts_with("https://") && !options_.frameLimit && options_.openLink &&
+          !options_.openLink(kPrivacyUrl)) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Could not open the privacy policy: %s",
+                    SDL_GetError());
+      }
+      break;
+    }
+    case MenuCommand::GuideSeen:
+      if (guideOpen_) {
+        dismissGuide();
+      } else if (!settings_.touchGuideSeen) {
+        settings_.touchGuideSeen = true;
+        saveSettings();
+      }
+      break;
+    case MenuCommand::Tick:
+      if (settings_.haptics) {
+        playHaptic(Haptic::Flipper);
+      }
+      break;
+    case MenuCommand::TestHaptics:
+      if (settings_.haptics) {
+        hapticTest_.start(nowMs());
+      }
+      break;
+    case MenuCommand::ResetScores:
+      highScores_ = HighScores{};
+      newHighScore_ = false;
+      if (keepFiles_ && options_.flightAcademy) {
+        (void)scoreStore_.save(highScores_);
+      }
+      break;
+    default:
+      break;
+  }
+  packs_->setPreferences(tablePreferences());
+}
+
+bool App::designedPause() const noexcept {
+  return designedFront_ && !frontOpen_ && (paused_ || autoPaused_) && !aboutOpen_ && !entry_ &&
+         !guideOpen_;
+}
+
+// Puts the designed pause up over the classic table, or takes it down, and
+// gives it its frame.
+void App::followClassicPause(double seconds) {
+  if (!designedFront_) {
+    return;
+  }
+  const bool guide = guideOpen_ && !frontOpen_;
+  const bool wanted = designedPause() || guide;
+  if (wanted && !packs_->overClassic()) {
+    const bool interrupted =
+        layout_.idiom == screen::Idiom::Touch ? interrupted_ : !paused_;
+    packs_->setPreferences(tablePreferences());
+    if (guide) {
+      packs_->guideClassic();
+    } else {
+      packs_->pauseClassic(!interrupted, game_.rules().ball());
+    }
+  } else if (!wanted && packs_->overClassic()) {
+    packs_->endClassic();
+  }
+  if (packs_->overClassic()) {
+    packs_->classicFrame(seconds, reduceMotion_);
+    followTables();
+    accessibilityKey_ = ~std::uint64_t{0};
+  }
+}
+
+// True if the designed pause took the event.
+bool App::pauseTook(const SDL_Event& event) {
+  if (!packs_ || !packs_->overClassic()) {
+    return false;
+  }
+  if (accessibilityEvent_ != 0 && event.type == accessibilityEvent_) {
+    packs_->activate(event.user.code);
+  } else {
+    switch (event.type) {
+      case SDL_EVENT_KEY_DOWN:
+        if (event.key.scancode == SDL_SCANCODE_F4 || event.key.scancode == SDL_SCANCODE_F11) {
+          return false;
+        }
+        packs_->handleEvent(event);
+        break;
+      case SDL_EVENT_KEY_UP:
+        return false;
+      case SDL_EVENT_FINGER_DOWN:
+      case SDL_EVENT_FINGER_UP:
+      case SDL_EVENT_FINGER_MOTION:
+      case SDL_EVENT_FINGER_CANCELED:
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      case SDL_EVENT_MOUSE_BUTTON_UP:
+      case SDL_EVENT_MOUSE_MOTION:
+        packs_->handleEvent(event);
+        break;
+      default:
+        return false;
+    }
+  }
+  followTables();
+  return true;
 }
 
 void App::leaveTables() {
@@ -54,62 +230,6 @@ void App::refreshTablesAccessibility() {
   if (ios::setAccessibilityElements(elements, accessibilityEvent_, focus)) {
     tablesAccessibility_ = std::move(key);
   }
-}
-
-// Only on the title, where nothing is in play to lose.
-bool App::tablesButtonShown() const noexcept {
-  return packs_ && frontOpen_ && !aboutOpen_ && front_.state().page == FrontPage::Title;
-}
-
-// Under the title's menu and its version line, clear of the logo.
-SDL_FRect App::tablesButton() const noexcept {
-  const screen::TitleLayout title = screen::titleLayout(layout_, frontConfig());
-  const float width = screen::kMinHitUnits * 3.0F;
-  const float height = screen::kMinHitUnits;
-  const float centre = static_cast<float>(title.footer.x + title.footer.w * 0.5F);
-  const float below = static_cast<float>(title.footer.y + title.footer.h) + 12.0F;
-  const float lowest = static_cast<float>(layout_.safe.y + layout_.safe.h) - height - 8.0F;
-  return {centre - width * 0.5F, std::min(below, lowest), width, height};
-}
-
-void App::drawTablesButton() {
-  SDL_Renderer* const r = renderer_.get();
-  const SDL_FRect area = tablesButton();
-  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_SetRenderDrawColor(r, 36, 36, 88, 230);
-  SDL_RenderFillRect(r, &area);
-  SDL_SetRenderDrawColor(r, 120, 130, 190, 255);
-  SDL_RenderRect(r, &area);
-  drawText(r, "TABLES", area.x + area.w * 0.5F, area.y + area.h * 0.5F - 10.5F, 3.0F,
-           SDL_Color{255, 255, 255, 255}, TextAlign::Center);
-}
-
-bool App::openedFromTables(const SDL_Event& event) {
-  if (!tablesButtonShown()) {
-    return false;
-  }
-  bool chosen = false;
-  if (event.type == SDL_EVENT_KEY_DOWN) {
-    chosen = event.key.scancode == SDL_SCANCODE_T && !event.key.repeat;
-  } else if (event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-    SDL_Event copy = event;
-    if (SDL_ConvertEventToRenderCoordinates(renderer_.get(), &copy)) {
-      SDL_FPoint at{};
-      if (copy.type == SDL_EVENT_FINGER_UP) {
-        at = {copy.tfinger.x, copy.tfinger.y};
-      } else if (copy.button.which != SDL_TOUCH_MOUSEID) {
-        at = {copy.button.x, copy.button.y};
-      } else {
-        return false;
-      }
-      const SDL_FRect area = tablesButton();
-      chosen = SDL_PointInRectFloat(&at, &area);
-    }
-  }
-  if (chosen) {
-    openTables();
-  }
-  return chosen;
 }
 
 }  // namespace pinball

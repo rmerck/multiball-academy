@@ -1,6 +1,10 @@
 // Choosing a table: the shell reads it in the background behind the curtain.
 // Runs the real PackShell on SDL's dummy video driver, with a copy of the
 // assets of its own beside it, one of which it takes away for a while.
+#include <cstdint>
+#include <vector>
+#include <iterator>
+#include <fstream>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -39,7 +43,7 @@ struct Screen {
 
 std::unique_ptr<PackShell> shell(const Screen& on, const std::string& data = {}) {
   auto out = PackShell::create(on.window, on.renderer, pinball::screen::Idiom::Desktop, data,
-                               !data.empty());
+                               !data.empty(), true);
   CHECK(out != nullptr);
   return out;
 }
@@ -78,10 +82,35 @@ int settle(PackShell& s, bool reduceMotion = false) {
   return frames;
 }
 
+// The place of the control whose label starts so, or -1.
+int control(const PackShell& s, const std::string& label) {
+  const auto controls = s.controls();
+  for (std::size_t i = 0; i < controls.size(); ++i) {
+    if (controls[i].label.starts_with(label)) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+void press(PackShell& s, const std::string& label) {
+  const int at = control(s, label);
+  CHECK(at >= 0);
+  s.activate(at);
+}
+
+// Turns the list from the classic table to the one after it.
+void turnToAbyss(PackShell& s) { key(s, SDLK_RIGHT, SDL_SCANCODE_RIGHT); }
+
 void choose(PackShell& s) {
   s.openPicker();
   frame(s);
-  s.activate(1);
+  // The list comes back turned to the table last played.
+  if (s.selected() != "abyss_carnival") {
+    turnToAbyss(s);
+  }
+  // With a game saved the page continues it.
+  press(s, control(s, "CONTINUE SAVED GAME") >= 0 ? "CONTINUE SAVED GAME" : "PLAY ");
 }
 
 void testLoads(const Screen& on) {
@@ -110,7 +139,8 @@ void testReduceMotion(const Screen& on) {
   const auto s = shell(on);
   s->openPicker();
   frame(*s, true);
-  s->activate(1);
+  turnToAbyss(*s);
+  press(*s, "PLAY ");
   const int frames = settle(*s, true);
   CHECK(frames >= 55);
   CHECK(s->playing());
@@ -126,8 +156,15 @@ void testPausedOnTheWay(const Screen& on) {
   CHECK(s->loading());
   (void)settle(*s);
   CHECK(!s->playing());
-  CHECK(firstControl(*s) == "RESUME");
+  // Interrupted: the whole screen resumes.
+  CHECK(s->controls().size() == 1);
+  for (int i = 0; i < 2000 && !s->still(); ++i) {
+    frame(*s);
+  }
   CHECK(s->still());
+  s->activate(0);
+  frame(*s);
+  CHECK(s->playing());
 }
 
 void testGoingAway(const Screen& on) {
@@ -160,6 +197,10 @@ void testTouchAreas(const Screen& on) {
   }
   choose(*s);
   (void)settle(*s);
+  if (!s->playing()) {  // The guide to the touch controls, first.
+    key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+    frame(*s);
+  }
   CHECK(s->playing());
   const auto send = [&s](SDL_EventType type, SDL_FingerID id, float x, float y) {
     SDL_Event event{};
@@ -181,6 +222,32 @@ void testTouchAreas(const Screen& on) {
   frame(*s);  // The step takes what was pressed.
   frame(*s);
   CHECK(!s->input().leftFlipper && !s->input().rightFlipper);
+
+  // The nudge buttons are drawn inside the flippers' areas: a finger on one
+  // nudges and works no flipper.
+  int w = 0;
+  int h = 0;
+  SDL_GetWindowSize(on.window, &w, &h);
+  SDL_FingerID finger = 5;
+  for (const char* const label : {"Nudge", "Nudge right"}) {
+    const int at = control(*s, label);
+    CHECK(at >= 0);
+    if (at < 0) {
+      continue;
+    }
+    // "Nudge" also starts "Nudge right": the left one is listed first.
+    const auto rect = s->controls()[static_cast<std::size_t>(at)].frame;
+    for (const float along : {0.1F, 0.5F, 0.9F}) {
+      send(SDL_EVENT_FINGER_DOWN, ++finger, (rect.x + rect.w * along) / static_cast<float>(w),
+           (rect.y + rect.h * 0.5F) / static_cast<float>(h));
+      const auto in = s->input();
+      CHECK(!in.leftFlipper && !in.rightFlipper);
+      CHECK(at == control(*s, "Nudge") ? in.nudgeLeft || in.nudgeUp : in.nudgeRight);
+      send(SDL_EVENT_FINGER_CANCELED, finger, 0.5F, 0.5F);
+      frame(*s);
+      frame(*s);
+    }
+  }
 }
 
 void testSavedGame(const Screen& on) {
@@ -193,17 +260,49 @@ void testSavedGame(const Screen& on) {
   CHECK(s->playing());
   key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
   frame(*s);
-  s->activate(2);  // QUIT TO TABLES
+  press(*s, "MAIN MENU.");  // Asks first.
+  CHECK(!s->loading() && s->open());
   frame(*s);
-  CHECK(s->controls().size() > 1 && s->controls()[1].label == "CONTINUE Abyss Carnival");
-  s->activate(1);
+  press(*s, "CONFIRM EXIT");
+  frame(*s);
+  CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
+  press(*s, "CONTINUE SAVED GAME");
   s->suspend();  // Quit while it loads: the save is left alone.
   s->openPicker();
-  CHECK(s->controls()[1].label == "CONTINUE Abyss Carnival");
+  CHECK(s->saved() && control(*s, "START NEW GAME") >= 0);
   frame(*s);
-  s->activate(1);
+
+  // A game saved by another format of the file is not offered: the page
+  // plays a new one.
+  const fs::path file = data / "savedgame-abyss_carnival.bin";
+  std::ifstream in(file, std::ios::binary);
+  std::vector<char> good{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  in.close();
+  CHECK(good.size() > 16);
+  std::vector<char> old = good;
+  old[4] = static_cast<char>(old[4] - 1);  // The format, after the magic.
+  std::uint64_t sum = 0xCBF29CE484222325ULL;  // The file's own checksum (FNV-1a).
+  for (std::size_t n = 0; n + 8 < old.size(); ++n) {
+    sum = (sum ^ static_cast<std::uint8_t>(old[n])) * 0x100000001B3ULL;
+  }
+  for (unsigned n = 0; n < 8; ++n) {
+    old[old.size() - 8 + n] = static_cast<char>(sum >> (n * 8U));
+  }
+  const auto put = [&file](const std::vector<char>& bytes) {
+    std::ofstream(file, std::ios::binary | std::ios::trunc)
+        .write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+  };
+  put(old);
+  s->openPicker();
+  frame(*s);
+  CHECK(!s->saved() && control(*s, "PLAY ") >= 0 && control(*s, "CONTINUE") < 0);
+  put(good);
+  s->openPicker();
+  frame(*s);
+  CHECK(s->saved() && control(*s, "CONTINUE SAVED GAME") >= 0);
+  press(*s, "CONTINUE SAVED GAME");
   (void)settle(*s);
-  CHECK(firstControl(*s) == "RESUME");
+  CHECK(!s->playing() && s->controls().size() == 1);
   fs::remove_all(data);
 }
 
@@ -217,10 +316,9 @@ void testLoadError(const Screen& on) {
   fs::rename(away, ball);
   CHECK(frames >= 90);
   CHECK(s->open() && !s->loading() && !s->playing());
-  CHECK(s->controls().size() > 1 && s->controls()[1].label == "Abyss Carnival");
-  CHECK(s->still());
+  CHECK(control(*s, "PLAY ") >= 0);
   // The next try is a fresh one.
-  s->activate(1);
+  press(*s, "PLAY ");
   (void)settle(*s);
   CHECK(s->playing());
 }
@@ -268,7 +366,8 @@ void testQuitDuringTheLastCount(const Screen& on) {
   const auto s = shell(on, directory);
   choose(*s);
   (void)settle(*s);
-  CHECK(firstControl(*s) == "RESUME");
+  // A game continued waits, paused, on the whole-screen prompt.
+  CHECK(firstControl(*s).starts_with("PAUSED."));
   s->activate(0);
   for (int i = 0; i < 120; ++i) {
     frame(*s);  // The drain, and a second of the count.
@@ -281,6 +380,19 @@ void testQuitDuringTheLastCount(const Screen& on) {
   s->suspend();
   CHECK(!saved.present());
   CHECK(scores.load().size() == 1);
+  // The settings' reset, armed and then confirmed, clears the tables in the
+  // build and leaves a hidden table's scores where they are.
+  fs::copy_file(data / "scores-abyss_carnival.txt", data / "highscores.txt");
+  s->openPicker();
+  frame(*s);
+  press(*s, "SETTINGS");
+  frame(*s);
+  press(*s, "RESET HIGH SCORES");
+  frame(*s);
+  press(*s, "PRESS AGAIN TO RESET");
+  frame(*s);
+  CHECK(scores.load().size() == 0);
+  CHECK(pinball::ScoreStore(directory, "highscores.txt").load().size() == 1);
   fs::remove_all(data);
 }
 

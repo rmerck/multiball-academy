@@ -36,13 +36,13 @@ std::optional<ScreenMode> modeOf(std::string_view name) noexcept {
   if (name == "landscape_side_panel") {
     return ScreenMode::Landscape;
   }
-  if (name == "ipad_portrait_flanked") {
+  if (name == "ipad_portrait_docked") {
     return ScreenMode::Flanked;
   }
   if (name == "portrait_docked") {
     return ScreenMode::Docked;
   }
-  if (name == "portrait_compact_overlay") {
+  if (name == "portrait_compact_docked") {
     return ScreenMode::Overlay;
   }
   return std::nullopt;
@@ -227,116 +227,118 @@ void solveWide(DesignScreen& out, bool keys, bool tablet, float aspect, const Ar
       place(s, tablet, panel.x + pw * 0.665F, low, pause, pause, 48.0F, 48.0F, 0.0F));
 }
 
-// Upright screens: the score bar across the top, then the table, the controls
-// beside it, below it or over its lower corners.
+// Upright screens: the score bar across the top, then the table, then one row
+// of the five controls along the bottom or in the space under the table. The
+// numbers are the designer's own solver's (design 5.11).
 void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& art) noexcept {
   const Surface& s = out.surface;
   const Rect u = usable(s);
-  const float right = u.x + u.w;
   const float bottom = u.y + u.h;
   const float middle = u.x + u.w * 0.5F;
+  const bool square = u.w / u.h >= 0.62F;  // An upright iPad.
+  const bool tight = !square && u.h - 46.0F - u.w / aspect < 104.0F;
 
-  const float sw = std::min(u.w, u.w > 660.0F ? 620.0F : u.w);
-  const float sh = std::max(46.0F, std::min(64.0F, sw / 7.85F));
+  const float sw = std::min(u.w, u.w > 680.0F ? 580.0F : u.w);
+  const bool slim = square || tight;
+  const float sh = slim ? 46.0F : std::max(50.0F, std::min(60.0F, sw / 7.35F));
+  const float gap = slim ? 0.0F : 4.0F;
   const Rect strip{u.x + (u.w - sw) * 0.5F, u.y, sw, sh};
   out.strip = strip;
-  out.score = {strip.x + sw * 0.075F, strip.y + sh * 0.34F, sw * 0.505F, sh * 0.48F};
-  out.status = {strip.x + sw * 0.618F, strip.y + sh * 0.34F, sw * 0.230F, sh * 0.48F};
-  constexpr float kGap = 4.0F;
-  const float room = u.h - sh - kGap;
-  const float top = strip.y + sh + kGap;
-  const float pause = std::max(42.0F, sh * 0.68F);
+  out.score = {strip.x + sw * 0.056F, strip.y + sh * 0.395F, sw * 0.526F, sh * 0.36F};
+  out.status = {strip.x + sw * 0.616F, strip.y + sh * 0.395F, sw * 0.238F, sh * 0.36F};
+
+  const float top = strip.y + sh + gap;
+  float th = 0.0F;
+  float tw = 0.0F;
+  struct Row {
+    float flipper, nudge, launch;            // As drawn.
+    float flipperTouch, nudgeTouch, launchTouch;
+    float between;
+  } row{};
+  Rect dock{};
+  bool square44 = false;  // Nudge and launch touched in squares, not the row.
+  if (square) {
+    const bool big = u.w >= 960.0F;
+    out.mode = ScreenMode::Flanked;
+    const float dh = big ? 78.0F : 74.0F;
+    dock = {u.x + 34.0F, bottom - dh, u.w - 68.0F, dh};
+    row = big ? Row{164.0F, 54.0F, 78.0F, 172.0F, 56.0F, 82.0F, 58.0F}
+              : Row{154.0F, 52.0F, 74.0F, 162.0F, 54.0F, 78.0F, 46.0F};
+    th = dock.y - gap - top;
+    tw = std::min(th * aspect, u.w * 0.96F);
+    th = tw / aspect;
+    out.table = {u.x + (u.w - tw) * 0.5F, top + (dock.y - gap - top - th) * 0.5F, tw, th};
+  } else {
+    tw = u.w;
+    th = tw / aspect;
+    const float spare = bottom - (top + th);
+    if (spare >= 104.0F) {
+      out.mode = ScreenMode::Docked;
+      square44 = true;
+      const float side = tablet ? 34.0F : 0.0F;
+      const float dw = u.w - 2.0F * side;
+      float high = 72.0F;
+      if (dw >= 430.0F) {
+        row = {118.0F, 50.0F, 66.0F, 125.0F, 52.0F, 68.0F, 4.0F};
+        high = tablet ? 84.0F : 82.0F;
+      } else if (dw >= 398.0F) {
+        row = {106.0F, 46.0F, 60.0F, 113.0F, 48.0F, 62.0F, 3.0F};
+        high = 74.0F;
+      } else {
+        row = {104.0F, 45.0F, 58.0F, 111.0F, 46.5F, 60.0F, 3.0F};
+      }
+      const float dh = std::min(spare - 4.0F, high);
+      dock = {u.x + side, top + th + (spare - dh) * 0.5F, dw, dh};
+      out.table = {u.x, top, tw, th};
+    } else {
+      out.mode = ScreenMode::Overlay;
+      dock = {u.x, bottom - 54.0F, u.w, 54.0F};
+      const bool wide = u.w >= 380.0F;
+      row = {wide ? 108.0F : 104.0F, 44.0F, 54.0F, wide ? 111.0F : 107.0F, 44.0F, 56.0F, 2.5F};
+      th = std::max(1.0F, dock.y - gap - top);
+      tw = std::min(th * aspect, u.w);
+      th = tw / aspect;
+      out.table = {u.x + (u.w - tw) * 0.5F, top + (dock.y - gap - top - th) * 0.5F, tw, th};
+    }
+  }
+
+  // A phone narrower than the row (375 x 812): the flippers give up the room.
+  float whole = 2.0F * (row.flipperTouch + row.nudgeTouch) + row.launchTouch + 4.0F * row.between;
+  if (whole > dock.w) {
+    const float less = (whole - dock.w) * 0.5F;
+    row.flipperTouch -= less;
+    row.flipper -= less;
+    whole = dock.w;
+  }
+  const float first = dock.x + (dock.w - whole) * 0.5F;
+  const float flipper = first + row.flipperTouch * 0.5F;
+  const float nudge = first + row.flipperTouch + row.between + row.nudgeTouch * 0.5F;
+  const float centre = dock.x + dock.w * 0.5F;
+  const float cy = dock.y + dock.h * 0.5F;
+  const auto put = [&](ControlId id, float cx, float w, float h, float touchW, float touchH,
+                       float angle) {
+    DesignControl c = place(s, tablet, cx, cy, touchW, touchH, 0.0F, 0.0F, angle);
+    c.art = {cx - w * 0.5F, cy - h * 0.5F, w, h};
+    set(out, id, c);
+  };
+  const float fh = row.flipper * art.flipper;
+  put(ControlId::FlipLeft, flipper, row.flipper, fh, row.flipperTouch, dock.h, 14.0F);
+  put(ControlId::FlipRight, 2.0F * centre - flipper, row.flipper, fh, row.flipperTouch, dock.h,
+      -14.0F);
+  const float nudgeHigh = square44 ? row.nudgeTouch : dock.h;
+  put(ControlId::NudgeLeft, nudge, row.nudge, row.nudge, row.nudgeTouch, nudgeHigh, 0.0F);
+  put(ControlId::NudgeRight, 2.0F * centre - nudge, row.nudge, row.nudge, row.nudgeTouch,
+      nudgeHigh, 0.0F);
+  put(ControlId::Launch, middle, row.launch, row.launch, row.launchTouch,
+      square44 ? row.launchTouch : dock.h, 0.0F);
+
+  const float pause = std::min(42.0F, std::max(36.0F, sh * 0.78F));
   const float px = strip.x + sw * 0.905F;
   const float py = strip.y + sh * 0.585F;
-  const auto pauseIn = [&](float touch) {
-    set(out, ControlId::Pause, place(s, tablet, px, py, pause, pause, touch, touch, 0.0F));
-  };
-
-  if (u.w / u.h >= 0.62F) {
-    out.mode = ScreenMode::Flanked;
-    float th = room * 0.955F;
-    float tw = th * aspect;
-    if (tw > u.w * 0.88F) {
-      tw = u.w * 0.88F;
-      th = tw / aspect;
-    }
-    const Rect table{u.x + (u.w - tw) * 0.5F, top + (room - th) * 0.35F, tw, th};
-    out.table = table;
-    const float fw = std::min(148.0F, std::max(124.0F, u.w * 0.145F));
-    const float fh = fw * art.flipper;
-    const float nudge = std::min(64.0F, std::max(52.0F, u.w * 0.062F));
-    const float launch = std::min(74.0F, std::max(60.0F, u.w * 0.072F));
-    const float fy = bottom - std::max(fh * 0.5F + 36.0F, 74.0F);
-    const float in = std::max(fw * 0.5F + 38.0F, table.x + tw * 0.12F);
-    const float nin = std::max(nudge * 0.5F + 18.0F, table.x * 0.56F);
-    const float ny = fy - fh * 0.62F - nudge * 0.60F - 16.0F;
-    pauseIn(48.0F);
-    set(out, ControlId::FlipLeft, place(s, tablet, u.x + in, fy, fw, fh, 128.0F, 82.0F, 18.0F));
-    set(out, ControlId::FlipRight, place(s, tablet, right - in, fy, fw, fh, 128.0F, 82.0F, -18.0F));
-    set(out, ControlId::NudgeLeft,
-        place(s, tablet, u.x + nin, ny, nudge, nudge, 58.0F, 58.0F, 0.0F));
-    set(out, ControlId::NudgeRight,
-        place(s, tablet, right - nin, ny, nudge, nudge, 58.0F, 58.0F, 0.0F));
-    set(out, ControlId::Launch, place(s, tablet, middle, bottom - launch * 0.5F - 10.0F, launch,
-                                      launch, 68.0F, 68.0F, 0.0F));
-    return;
-  }
-
-  float tw = u.w;
-  float th = tw / aspect;
-  if (th > room * 0.96F) {
-    th = room * 0.96F;
-    tw = th * aspect;
-  }
-  const Rect table{u.x + (u.w - tw) * 0.5F, top, tw, th};
-  out.table = table;
-  const float spare = bottom - (table.y + th);
-
-  if (spare >= 104.0F) {
-    out.mode = ScreenMode::Docked;
-    const float dh = std::min(spare - 2.0F, 152.0F);
-    const float dy = table.y + th + (spare - dh) * 0.5F;
-    out.deck = {u.x, dy, u.w, dh};
-    const float fw = std::min(146.0F, std::max(112.0F, u.w * 0.295F));
-    const float fh = fw * art.flipper;
-    const float launch = std::min(76.0F, std::max(56.0F, dh * 0.56F));
-    const float nudge = std::min(54.0F, std::max(44.0F, u.w * 0.115F));
-    float fy = dy + dh * 0.56F;
-    if (tablet && fy + std::max(fh, 62.0F) * 0.5F > s.height - kCorner) {
-      fy = std::min(fy, s.height - kCorner - 1.0F - std::max(fh, 62.0F) * 0.5F);
-    }
-    const float in = std::max(fw * 0.5F + (tablet ? 36.0F : 8.0F), u.w * 0.194F);
-    const float ny = dy + dh * 0.305F;
-    pauseIn(46.0F);
-    set(out, ControlId::FlipLeft, place(s, tablet, u.x + in, fy, fw, fh, 108.0F, 66.0F, 34.0F));
-    set(out, ControlId::FlipRight, place(s, tablet, right - in, fy, fw, fh, 108.0F, 66.0F, -34.0F));
-    set(out, ControlId::NudgeLeft,
-        place(s, tablet, u.x + u.w * 0.272F, ny, nudge, nudge, 46.0F, 46.0F, 0.0F));
-    set(out, ControlId::NudgeRight,
-        place(s, tablet, right - u.w * 0.272F, ny, nudge, nudge, 46.0F, 46.0F, 0.0F));
-    set(out, ControlId::Launch,
-        place(s, tablet, middle, dy + dh * 0.54F, launch, launch, 62.0F, 62.0F, 0.0F));
-    return;
-  }
-
-  out.mode = ScreenMode::Overlay;
-  const float fw = std::max(108.0F, u.w * 0.295F);
-  const float fh = fw * art.flipper;
-  const float launch = std::max(54.0F, u.w * 0.145F);
-  const float nudge = std::max(44.0F, u.w * 0.118F);
-  const float fy = bottom - fh * 0.5F - 4.0F;
-  const float ny = fy - fh * 0.5F - nudge * 0.5F - 8.0F;
-  pauseIn(46.0F);
-  set(out, ControlId::FlipLeft,
-      place(s, tablet, u.x + fw * 0.5F + 6.0F, fy, fw, fh, 118.0F, 68.0F, 18.0F));
-  set(out, ControlId::FlipRight,
-      place(s, tablet, right - fw * 0.5F - 6.0F, fy, fw, fh, 118.0F, 68.0F, -18.0F));
-  set(out, ControlId::NudgeLeft,
-      place(s, tablet, u.x + nudge * 0.5F + 6.0F, ny, nudge, nudge, 48.0F, 48.0F, 0.0F));
-  set(out, ControlId::NudgeRight,
-      place(s, tablet, right - nudge * 0.5F - 6.0F, ny, nudge, nudge, 48.0F, 48.0F, 0.0F));
-  set(out, ControlId::Launch, place(s, tablet, middle, bottom - launch * 0.5F - 4.0F, launch,
-                                    launch, 58.0F, 58.0F, 0.0F));
+  DesignControl stop = place(s, tablet, px, std::min(strip.y + sh - 22.0F, py), 46.0F, 44.0F, 0.0F,
+                             0.0F, 0.0F);
+  stop.art = {px - pause * 0.5F, py - pause * 0.5F, pause, pause};
+  set(out, ControlId::Pause, stop);
 }
 
 }  // namespace

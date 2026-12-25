@@ -234,8 +234,9 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
       saveStore_(options.dataDirectory),
       // A timed automated run leaves the player's score file alone: it is
       // neither read (which can also set a bad file aside) nor written.
-      highScores_(options.frameLimit || options.scene || !options.keepScores ? HighScores{}
-                                                                             : scoreStore_.load()),
+      highScores_(options.frameLimit || options.scene || !options.keepScores || !options.flightAcademy
+                      ? HighScores{}
+                      : scoreStore_.load()),
       aboutEvent_(SDL_RegisterEvents(1)),
       settingsStore_(options.dataDirectory) {
   const bool routed = routeAboutMenu(aboutEvent_);
@@ -296,13 +297,14 @@ App::App(const AppOptions& options, const screen::Layout& layout, SDL_Window* wi
   }
   front_.configure(frontConfig());
   titleRun_ = options.showTitle && !options.frameLimit && !options.scene;
-  if (titleRun_) {
-    openFront();
-  }
   packs_ = PackShell::create(window_.get(), renderer_.get(), layout_.idiom,
-                             options.dataDirectory, keepFiles_);
-  if (packs_ && titleRun_ && options.startOnTables) {
-    openTables();
+                             options.dataDirectory, keepFiles_, options.flightAcademy);
+  designedFront_ = packs_ && titleRun_ && (options.startOnTables || !options.flightAcademy);
+  if (designedFront_) {
+    frontOpen_ = true;  // Nothing is in play behind it.
+    openMainPage(true);
+  } else if (titleRun_) {
+    openFront();
   }
   audioRouteChangesSeen_ = ios::audioRouteChanges();
   if (options_.backgroundAudioOpen) {
@@ -347,7 +349,9 @@ int App::run() {
     // It sleeps anyway after a while, in case the audio device has stopped
     // taking sound and a tail can never finish.
     // With the tables up it is their game that moves or stands still.
-    const bool standing = tablesOpen() ? packs_->still() : halted();
+    const bool standing = tablesOpen() ? packs_->still()
+                                       : halted() && !(packs_ && packs_->overClassic() &&
+                                                       !packs_->menusStill());
     haltedFrames_ = standing ? haltedFrames_ + 1 : 0;
     SDL_Event event;
     if (sleepsWhileHalted(standing, options_.frameLimit.has_value(), soundAudible(),
@@ -390,6 +394,7 @@ FrameResult App::iterate(bool restWhenStill) {
   if (tablesOpen()) {
     const PackShell::Cues cues =
         backgrounded_ ? PackShell::Cues{} : packs_->frame(frameSeconds, reduceMotion_);
+    followTables();
     packs_->setVolumes(settings_.sound, musicOn_);
     mixer_.trigger(cues.synth);
     playHaptics(cues.felt);
@@ -467,6 +472,7 @@ FrameResult App::iterate(bool restWhenStill) {
 
   // The initials prompt may have opened under the player's fingers.
   syncScreen();
+  followClassicPause(frameSeconds);
 
   // A finished game left standing goes back to the title and attract mode.
   if (gameOverStanding()) {
@@ -482,7 +488,14 @@ FrameResult App::iterate(bool restWhenStill) {
   // the game stands still.
   mixer_.setMusicPlaying(musicOn_ && (!isHalted || (frontOpen_ && !backgrounded_)));
   if (audio_) {
-    audio_->pump(mixer_);
+    if (packs_ && packs_->overClassic()) {
+      audio_->pump([this](std::span<float> out) {
+        AudioOutput::spread(mixer_, out);
+        packs_->addAudio(out);
+      });
+    } else {
+      audio_->pump(mixer_);
+    }
   }
   updateIdleTimer();
 
@@ -492,7 +505,8 @@ FrameResult App::iterate(bool restWhenStill) {
   // system forbids it.
   const bool cursorLit = (nowMs() / kCursorBlinkMs) % 2U == 0U;
   const bool blinked = entry_ && !aboutOpen_ && cursorLit != cursorWasLit_;
-  const bool still = isHalted && halted() && redrawsDue_ == 0 && !blinked && !frontAnimates();
+  const bool still = isHalted && halted() && redrawsDue_ == 0 && !blinked && !frontAnimates() &&
+                     !(packs_ && packs_->overClassic() && !packs_->menusStill());
   if (!backgrounded_ && (!restWhenStill || options_.frameLimit || !still)) {
     // The accumulator is frozen while halted, so alpha is stable and nothing snaps.
     render(timestep_.alpha(), cursorLit);
@@ -541,12 +555,17 @@ void App::handleEvent(const SDL_Event& event) {
     // the App's; the rest belongs to the tables.
     if (accessibilityEvent_ != 0 && event.type == accessibilityEvent_) {
       packs_->activate(event.user.code);
+      followTables();
       if (!packs_->open()) {
         leaveTables();  // The classic table was chosen.
       }
       return;
     }
+    if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F4) {
+      toggleFullscreen();
+    }
     packs_->handleEvent(event);
+    followTables();
     if (!packs_->open()) {
       leaveTables();  // The classic table was chosen.
     }
@@ -567,7 +586,8 @@ void App::handleEvent(const SDL_Event& event) {
       default:
         return;
     }
-  } else if (openedFromTables(event)) {
+  }
+  if (pauseTook(event)) {
     return;
   }
   switch (event.type) {
@@ -586,6 +606,10 @@ void App::handleEvent(const SDL_Event& event) {
       // into the render targets did, and the playfield may be one (it is
       // drawn into a texture when there is no art for it).
       reloadTextures();
+      // The tables keep their menus' pictures between visits.
+      if (packs_ && !packs_->open()) {
+        packs_->reloadTextures();
+      }
       break;
     case SDL_EVENT_RENDER_DEVICE_LOST:
       // Nothing can be drawn again. Leave through the normal exit, so a score
@@ -956,9 +980,6 @@ void App::render(double alpha, bool cursorLit) {
     if (aboutOpen_) {
       drawAbout(r, highScores_, layout_, aboutPage_, art);
     }
-    if (tablesButtonShown()) {
-      drawTablesButton();
-    }
     drawFrameStats();
     presented_ = SDL_RenderPresent(r);
     if (!presented_) {
@@ -981,10 +1002,13 @@ void App::render(double alpha, bool cursorLit) {
     table_->drawTouchOverlay(r, layout_, touch_.view(touchContext()));
   }
   const OverlayArt art = table_->overlayArt();
-  if (guideOpen_) {
+  if (guideOpen_ && !designedFront_) {
     drawTouchGuide(r, layout_, true, art);
   }
-  if (showPaused && !aboutOpen_ && !entry_ && !guideOpen_) {
+  if (packs_ && packs_->overClassic()) {
+    packs_->classicRender();
+    restorePresentation();
+  } else if (showPaused && !aboutOpen_ && !entry_ && !guideOpen_) {
     drawPauseMenu(r, layout_,
                   MenuState{.muted = mixer_.muted(),
                             .musicOn = musicOn_,
