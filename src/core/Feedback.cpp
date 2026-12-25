@@ -1,5 +1,6 @@
 #include "core/Feedback.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <utility>
 
@@ -36,6 +37,28 @@ std::span<const HapticPulse> hapticPattern(Haptic kind) noexcept {
       return kJackpot;
   }
   return {};
+}
+
+HapticPulse flipPulse(float strength) noexcept {
+  struct Tier {
+    float from, to, intensity0, intensity1, sharpness0, sharpness1, seconds0, seconds1;
+  };
+  static constexpr Tier kTiers[] = {
+      {0.0F, 0.34F, 0.16F, 0.34F, 0.42F, 0.58F, 0.014F, 0.020F},
+      {0.35F, 0.74F, 0.40F, 0.70F, 0.68F, 0.84F, 0.022F, 0.030F},
+      {0.75F, 1.0F, 0.78F, 1.0F, 0.88F, 0.98F, 0.034F, 0.048F},
+  };
+  const float s = std::clamp(strength, 0.0F, 1.0F);
+  const Tier& t = kTiers[s >= kTiers[2].from ? 2 : s >= kTiers[1].from ? 1 : 0];
+  const float part = std::clamp((s - t.from) / (t.to - t.from), 0.0F, 1.0F);
+  const auto mix = [part](float a, float b) { return a + (b - a) * part; };
+  return {0.0F, mix(t.intensity0, t.intensity1), mix(t.sharpness0, t.sharpness1),
+          mix(t.seconds0, t.seconds1)};
+}
+
+HapticPulse ballHitPulse(float speed) noexcept {
+  const float share = std::clamp(speed / 2400.0F, 0.0F, 1.0F);
+  return {0.0F, 0.20F + 0.68F * share, 0.9F, 0.018F};
 }
 
 void HapticTest::start(std::uint64_t nowMs) noexcept {

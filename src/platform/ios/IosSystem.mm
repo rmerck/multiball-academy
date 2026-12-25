@@ -9,13 +9,17 @@
 
 #import <AVFAudio/AVFAudio.h>
 #import <CoreHaptics/CoreHaptics.h>
+#import <CoreMotion/CoreMotion.h>
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <os/log.h>
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <array>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -380,7 +384,131 @@ void playOnGenerators(Haptic kind) {
   }
 }
 
+// --- Motion ------------------------------------------------------------------
+//
+// Device motion at 100 readings a second, on a queue of its own, into a ring
+// that the game's loop empties. Used for one thing: how hard a tap jolted the
+// device (core/Press.cpp). Nothing is kept or sent.
+CMMotionManager* gMotion = nil;  // One for the application.
+NSOperationQueue* gMotionQueue = nil;
+NSLock* gMotionLock = nil;
+std::array<press::MotionSample, 64> gReadings{};
+std::size_t gReadingCount = 0;
+
+void takeReading(CMDeviceMotion* motion) {
+  const CMAcceleration a = motion.userAcceleration;
+  const CMRotationRate r = motion.rotationRate;
+  // From the clock of the reading (seconds since the device started) to the
+  // game's.
+  const double age = std::max(0.0, NSProcessInfo.processInfo.systemUptime - motion.timestamp);
+  const std::uint64_t now = SDL_GetTicksNS();
+  const auto ago = static_cast<std::uint64_t>(age * 1.0e9);
+  press::MotionSample sample;
+  sample.ns = now > ago ? now - ago : 0;
+  sample.joltG = static_cast<float>(std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z));
+  sample.gyro = static_cast<float>(std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z));
+  sample.tiltDeg = static_cast<float>(std::acos(std::min(1.0, std::abs(motion.gravity.z))) *
+                                      180.0 / 3.14159265358979323846);
+  [gMotionLock lock];
+  if (gReadingCount == gReadings.size()) {
+    std::move(gReadings.begin() + 1, gReadings.end(), gReadings.begin());
+    --gReadingCount;
+  }
+  gReadings[gReadingCount++] = sample;
+  [gMotionLock unlock];
+}
+
+void playPulseOnEngine(const HapticPulse& pulse) {
+  if (!startEngine("pulse")) {
+    return;
+  }
+  NSArray<CHHapticEventParameter*>* const parameters = @[
+    [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity
+                                                  value:pulse.intensity],
+    [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness
+                                                  value:pulse.sharpness],
+  ];
+  CHHapticEvent* const event = [[CHHapticEvent alloc]
+      initWithEventType:CHHapticEventTypeHapticContinuous
+             parameters:parameters
+           relativeTime:0
+               duration:static_cast<NSTimeInterval>(pulse.durationSeconds)];
+  NSError* error = nil;
+  CHHapticPattern* const pattern = [[CHHapticPattern alloc] initWithEvents:@[ event ]
+                                                                parameters:@[]
+                                                                     error:&error];
+  id<CHHapticPatternPlayer> const player =
+      pattern != nil ? [gEngine createPlayerWithPattern:pattern error:&error] : nil;
+  if (player == nil || ![player startAtTime:CHHapticTimeImmediate error:&error]) {
+    if (gPlayErrorsLogged < kMaxPlayErrorsLogged) {
+      ++gPlayErrorsLogged;
+      os_log_error(hapticsLog(), "Haptic pulse not played: %{public}@", error.localizedDescription);
+    }
+    gEngineRunning.store(false);
+  }
+}
+
 }  // namespace
+
+bool setMotion(bool on) noexcept {
+  @autoreleasepool {
+    if (!on) {
+      if (gMotion.deviceMotionActive) {
+        [gMotion stopDeviceMotionUpdates];
+      }
+      return false;
+    }
+    if (gMotion == nil) {
+      gMotion = [[CMMotionManager alloc] init];
+      gMotionQueue = [[NSOperationQueue alloc] init];
+      gMotionQueue.maxConcurrentOperationCount = 1;
+      gMotionLock = [[NSLock alloc] init];
+    }
+    if (!gMotion.deviceMotionAvailable) {
+      return false;
+    }
+    if (!gMotion.deviceMotionActive) {
+      [gMotionLock lock];
+      gReadingCount = 0;
+      [gMotionLock unlock];
+      gMotion.deviceMotionUpdateInterval = 1.0 / 100.0;
+      [gMotion startDeviceMotionUpdatesToQueue:gMotionQueue
+                                   withHandler:^(CMDeviceMotion* motion, NSError*) {
+                                     if (motion != nil) {
+                                       takeReading(motion);
+                                     }
+                                   }];
+    }
+    return true;
+  }
+}
+
+std::size_t takeMotion(std::span<press::MotionSample> out) noexcept {
+  [gMotionLock lock];
+  const std::size_t count = std::min(out.size(), gReadingCount);
+  std::copy_n(gReadings.begin(), count, out.begin());
+  std::move(gReadings.begin() + static_cast<std::ptrdiff_t>(count),
+            gReadings.begin() + static_cast<std::ptrdiff_t>(gReadingCount), gReadings.begin());
+  gReadingCount -= count;
+  [gMotionLock unlock];
+  return count;
+}
+
+void hapticPulse(const HapticPulse& pulse) noexcept {
+  if (![NSThread isMainThread]) {
+    return;
+  }
+  @autoreleasepool {
+    setUpHaptics();
+    if (gPath == HapticPath::Engine) {
+      playPulseOnEngine(pulse);
+    } else if (gPath == HapticPath::Generators) {
+      makeGenerators();
+      [gFlipperGenerator impactOccurredWithIntensity:static_cast<CGFloat>(pulse.intensity)];
+      [gFlipperGenerator prepare];
+    }
+  }
+}
 
 void attachWindow(SDL_Window* window) noexcept {
   @autoreleasepool {

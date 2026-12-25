@@ -11,7 +11,9 @@
 #include <vector>
 
 #include "core/FixedTimestep.hpp"
+#include "core/Feedback.hpp"
 #include "core/Input.hpp"
+#include "core/Press.hpp"
 #include "core/LoopPolicy.hpp"
 #include "core/ScreenLayout.hpp"
 #include "core/Sound.hpp"
@@ -49,6 +51,11 @@ class PackShell {
   struct Cues {
     SoundSet synth = 0;
     SoundSet felt = 0;
+    // A flipper went up, pressed this hard (by side, left first); below zero:
+    // it did not.
+    std::array<float, 2> flipped{-1.0F, -1.0F};
+    float ballHit = -1.0F;  // A ball met a flipper, at this speed.
+    bool riserHit = false;
   };
 
   [[nodiscard]] static std::unique_ptr<PackShell> create(SDL_Window* window, SDL_Renderer* renderer,
@@ -210,7 +217,9 @@ class PackShell {
   bool saveGame();
   void forgetSavedGame();
   void loadTextures();
-  void press(SDL_FingerID finger, float x, float y);
+  void press(SDL_FingerID finger, float x, float y, std::uint64_t ns = 0);
+  // The motion sensor's readings, and the presses they settle.
+  void sensePresses();
   void release(SDL_FingerID finger, float x, float y, bool cancelled);
   void key(const SDL_KeyboardEvent& key);
   void releaseControls() noexcept;
@@ -312,6 +321,8 @@ class PackShell {
   std::vector<pack::SpriteState> previousSprites_;
   std::uint64_t previousStep_ = 0;  // The step count they were taken at.
   std::vector<Touch> touches_;
+  press::PressSense sense_;
+  std::array<bool, 2> flipWaiting_{};  // A flipper went up, not yet felt.
   InputState keys_;
   InputState latched_;  // Presses the game has not stepped on yet.
   int activationDraw_ = 0;  // Steps left of an accessibility activation's draw.

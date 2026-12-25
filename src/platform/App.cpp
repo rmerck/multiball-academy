@@ -407,6 +407,7 @@ FrameResult App::iterate(bool restWhenStill) {
     packs_->setVolumes(settings_.sound, musicOn_);
     mixer_.trigger(cues.synth);
     playHaptics(cues.felt);
+    playPulses(cues);
     if (!packs_->open()) {
       leaveTables();  // The classic table was chosen.
     } else {

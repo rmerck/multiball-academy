@@ -101,7 +101,7 @@ endif()
 # taken from LICENSE so that a change of licence is a change to that file:
 # each "Required Notice:" copyright above the licence's title, less its
 # address, then the title (the first "# " heading). tools/check_notices.py
-# builds the About screen's line the same way. The SPDX id of the game's own
+# builds the About screen's line from the same copyrights, without the title. The SPDX id of the game's own
 # licence is PolyForm-Noncommercial-1.0.0; Box2D and SDL keep theirs
 # (THIRD_PARTY_NOTICES.md).
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" pinball_license_lines
@@ -368,6 +368,7 @@ set(PINBALL_CORE_SOURCES
   src/core/Courses.cpp
   src/core/LightShow.cpp
   src/core/Polygon.cpp
+  src/core/Press.cpp
   src/core/OverlayLayout.cpp
   src/core/pack/BallPath.cpp
   src/core/pack/ClipMixer.cpp
@@ -500,7 +501,7 @@ elseif(PINBALL_IOS)
   # Named here, not left to SDL's own list, which follows SDL's options.
   target_link_libraries(pinball_platform PRIVATE
     "-framework Foundation" "-framework UIKit" "-framework AVFoundation"
-    "-framework StoreKit" "-framework CoreHaptics")
+    "-framework StoreKit" "-framework CoreHaptics" "-framework CoreMotion")
 endif()
 
 if(PINBALL_MACOS)
@@ -778,6 +779,7 @@ if(BUILD_TESTING)
     tests/PlungerTest.cpp
     tests/PolygonTest.cpp
     tests/PngHeaderTest.cpp
+    tests/PressTest.cpp
     tests/RuleFuzzTest.cpp
     tests/RulesTest.cpp
     tests/SaveGameTest.cpp

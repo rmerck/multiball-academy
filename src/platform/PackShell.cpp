@@ -16,6 +16,7 @@
 #include "platform/DeckLight.hpp"
 #include "platform/EmbeddedManifest.hpp"
 #include "platform/Reduced.hpp"
+#include "platform/ios/IosSystem.hpp"
 #include "platform/Text.hpp"
 
 namespace pinball {
@@ -726,6 +727,7 @@ void PackShell::showPause(bool asked) {
 
 void PackShell::pause(bool asked) {
   releaseControls();
+  (void)ios::setMotion(false);
   pauseOnArrival_ = pauseOnArrival_ || screen_ == Screen::Loading;
   if (screen_ == Screen::Playing) {
     screen_ = Screen::Paused;
@@ -745,6 +747,9 @@ void PackShell::releaseControls() noexcept {
   touches_.clear();
   keys_ = {};
   latched_ = {};
+  sense_.release();
+  sound_.dropWaiting();
+  flipWaiting_ = {};
 }
 
 void PackShell::setVolumes(bool sound, bool music) noexcept {
@@ -1061,7 +1066,7 @@ void PackShell::activate(int index) {
   }
 }
 
-void PackShell::press(SDL_FingerID finger, float x, float y) {
+void PackShell::press(SDL_FingerID finger, float x, float y, std::uint64_t ns) {
   if (screen_ == Screen::Loading || wiping_ != MenuCommand::None) {
     return;
   }
@@ -1086,6 +1091,7 @@ void PackShell::press(SDL_FingerID finger, float x, float y) {
         const bool left = inside(where.flipperLeft, x, y);
         touch.hold = left ? Hold::Left : Hold::Right;
         (left ? latched_.leftFlipper : latched_.rightFlipper) = true;
+        sense_.touch(!left, ns);
         flipped_ = true;
       }
     }
@@ -1119,6 +1125,11 @@ void PackShell::release(SDL_FingerID finger, float x, float y, bool cancelled) {
 
 void PackShell::key(const SDL_KeyboardEvent& event) {
   const bool down = event.down;
+  const auto pressed = [this, down, &event](bool right) {
+    if (down && !event.repeat) {
+      sense_.key(right);
+    }
+  };
   const auto held = [down](bool& value, bool& latch) {
     value = down;
     latch = latch || down;
@@ -1128,11 +1139,13 @@ void PackShell::key(const SDL_KeyboardEvent& event) {
       case SDL_SCANCODE_Z:
       case SDL_SCANCODE_LSHIFT:
         held(keys_.leftFlipper, latched_.leftFlipper);
+        pressed(false);
         flipped_ = true;
         return;
       case SDL_SCANCODE_SLASH:
       case SDL_SCANCODE_RSHIFT:
         held(keys_.rightFlipper, latched_.rightFlipper);
+        pressed(true);
         flipped_ = true;
         return;
       case SDL_SCANCODE_SPACE:
@@ -1169,7 +1182,8 @@ void PackShell::handleEvent(const SDL_Event& event) {
       key(event.key);
       break;
     case SDL_EVENT_FINGER_DOWN:
-      press(event.tfinger.fingerID, event.tfinger.x * s.width, event.tfinger.y * s.height);
+      press(event.tfinger.fingerID, event.tfinger.x * s.width, event.tfinger.y * s.height,
+            event.tfinger.timestamp);
       break;
     case SDL_EVENT_FINGER_UP:
     case SDL_EVENT_FINGER_CANCELED:
@@ -1233,6 +1247,8 @@ InputState PackShell::input() const noexcept {
   in.nudgeLeft = in.nudgeLeft || latched_.nudgeLeft;
   in.nudgeRight = in.nudgeRight || latched_.nudgeRight;
   in.nudgeUp = in.nudgeUp || latched_.nudgeUp;
+  in.leftStrength = sense_.strength(false);
+  in.rightStrength = sense_.strength(true);
   return in;
 }
 
@@ -1296,6 +1312,22 @@ void PackShell::finish(MenuCommand command) {
   }
 }
 
+void PackShell::sensePresses() {
+  // Running while a game is on a touch screen, so that how the device is held
+  // is known before the first tap.
+  const bool wanted = press::kTouchStrengthFromMotion && idiom_ == screen::Idiom::Touch &&
+                      screen_ == Screen::Playing;
+  sense_.setSensor(ios::setMotion(wanted));
+  std::array<press::MotionSample, 32> samples{};
+  const std::size_t count = ios::takeMotion(samples);
+  for (std::size_t i = 0; i < count; ++i) {
+    sense_.add(samples[i]);
+  }
+  sense_.settle(SDL_GetTicksNS());
+  sound_.setPresses({sense_.strength(false), sense_.pending(false)},
+                    {sense_.strength(true), sense_.pending(true)});
+}
+
 PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
   Cues cues;
   lights_.setReduceMotion(reduceMotion);
@@ -1328,9 +1360,11 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
                       screen_ == Screen::Loading || menus_->leaving() || wipe_.active();
   const double simulated = clock_.simulated(seconds, halted);
   if (halted) {
+    (void)ios::setMotion(false);
     return cues;
   }
   const int count = timestep_.advance(simulated);
+  sensePresses();
   shows_.setAttract(screen_ == Screen::Over);
   // A callout holds longer on the upright bar.
   shows_.setStrip(skin_ && designed().strip.w > 0.0F);
@@ -1338,8 +1372,10 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     if (i + 1 == count) {
       keepPrevious();
     }
-    game_->step(screen_ == Screen::Playing ? input() : InputState{});
+    const InputState in = screen_ == Screen::Playing ? input() : InputState{};
+    game_->step(in);
     latched_ = {};
+    cues.ballHit = std::max(cues.ballHit, game_->flipperHit());
     if (activationDraw_ > 0 && screen_ == Screen::Playing) {
       --activationDraw_;
     }
@@ -1355,7 +1391,20 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
       // "kind:element" plays the element's own sound and feels like its kind.
       const std::size_t colon = cue.find(':');
       const std::string_view kind = std::string_view(cue).substr(0, colon);
-      cues.felt |= soundBit(synthFor(kind));
+      cues.riserHit = cues.riserHit || kind == "riser";
+      // A flipper's vibration is its own, by how hard it was pressed.
+      if (kind == "flipper") {
+        const std::string_view id = game_->soundElement(k);
+        const int element = game_->spec().findElement(id);
+        if (element >= 0) {
+          flipWaiting_[game_->spec().elements[static_cast<std::size_t>(element)].rightSide] = true;
+        } else {
+          flipWaiting_[0] = flipWaiting_[0] || in.leftFlipper;
+          flipWaiting_[1] = flipWaiting_[1] || in.rightFlipper;
+        }
+      } else {
+        cues.felt |= soundBit(synthFor(kind));
+      }
       // The game's synthesised sounds stand in only for a table with no
       // effects of its own: they are never mixed in with a table's.
       if (!sound_.hasEffects() && !shows_.replaces(*game_, k)) {
@@ -1380,6 +1429,14 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
       sound_.music(music_);
     }
     stepShows();
+  }
+  // Heard and felt once the press has been measured.
+  sound_.playWaiting();
+  for (std::size_t side = 0; side < flipWaiting_.size(); ++side) {
+    if (flipWaiting_[side] && !sense_.pending(side != 0)) {
+      flipWaiting_[side] = false;
+      cues.flipped[side] = sense_.strength(side != 0);
+    }
   }
   statusBoard_.advance(*game_, shows_, simulated, reduceMotion);
   if (count > 0) {

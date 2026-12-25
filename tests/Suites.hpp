@@ -29,6 +29,7 @@ void testPhysics();
 void testPlunger();
 void testPolygon();
 void testPngHeader();
+void testPress();
 void testRuleFuzz();
 void testRules();
 void testSaveGame();

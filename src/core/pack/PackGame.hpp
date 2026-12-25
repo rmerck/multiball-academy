@@ -249,6 +249,10 @@ class PackGame {
   // What the rolling ball sounds follow.
   [[nodiscard]] Rolling rolling() const noexcept;
 
+  // A ball met a flipper in the latest step: its speed as it left, table
+  // units a second; below zero when none did. For the hand to feel.
+  [[nodiscard]] float flipperHit() const noexcept { return flipperHit_; }
+
   // How far a spinner has turned, radians.
   [[nodiscard]] float spinnerAngle(std::size_t element) const noexcept;
   [[nodiscard]] double seconds() const noexcept {
@@ -579,6 +583,7 @@ class PackGame {
   std::vector<std::uint64_t> played_;  // Per sprite: one more than the step Play started it.
   std::map<std::string, std::int64_t> counts_;
   std::vector<std::string> sounds_;
+  float flipperHit_ = -1.0F;
   std::vector<CueAt> cuesAt_;
   std::vector<Burst> bursts_;
   std::vector<Pulse> pulses_;

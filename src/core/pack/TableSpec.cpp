@@ -113,6 +113,8 @@ SoundFile readSound(Reader& r, const Json& v) {
   for (const Json& b : v["strength"].items()) {
     s.bands.push_back({r.optional(b["from"], "from", 0.0, 0.0, 100000.0),
                        r.optional(b["gain"], "gain", 1.0, 0.0, 4.0), readTakes(r, b)});
+    s.bands.back().gainRange = readCurve(r, b["gainRange"], "gain", 0.0, 4.0);
+    s.bands.back().pitchRange = readCurve(r, b["pitchRange"], "pitch", 0.25, 4.0);
     if (s.bands.back().takes.empty()) {
       r.fail("sound '" + s.name + "': a strength band has no file");
     }
@@ -130,6 +132,7 @@ SoundFile readSound(Reader& r, const Json& v) {
   if (s.bands.size() > 8 || s.layers.size() > 4) {
     r.fail("sound '" + s.name + "': too many bands or layers");
   }
+  s.byPress = v["strengthInput"].string() == "pressStrength01";
   s.gainByStrength = readCurve(r, v["gainByStrength"], "gain", 0.0, 4.0);
   s.gainBySpeed = readCurve(r, v["gainBySpeed"], "gain", 0.0, 4.0);
   s.pitchBySpeed = readCurve(r, v["pitchBySpeed"], "pitch", 0.25, 4.0);

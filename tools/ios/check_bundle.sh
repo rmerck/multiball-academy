@@ -186,10 +186,14 @@ for key in UIRequiresFullScreen UIApplicationSceneManifest UIBackgroundModes \
     fail "Info.plist has $key"
   fi
 done
-# No permission is asked for.
-if grep -E '<key>NS[A-Za-z]*UsageDescription</key>' <<<"$plist_xml"; then
+# No permission is asked for. The one usage description is motion's, for how
+# hard a tap is (src/platform/ios/IosSystem.mm), which prompts nobody.
+if grep -E '<key>NS[A-Za-z]*UsageDescription</key>' <<<"$plist_xml" \
+    | grep -v -F '<key>NSMotionUsageDescription</key>'; then
   fail "Info.plist has a usage description"
 fi
+grep -q -F '<key>NSMotionUsageDescription</key>' <<<"$plist_xml" \
+  || fail "Info.plist has no motion usage description"
 
 check_privacy "$repo" "$app"
 count=$(check_assets "$repo" "$app")
@@ -214,8 +218,9 @@ if grep -v -E '^[[:space:]]+(/System/Library/|/usr/lib/)' <<<"$libraries"; then
 fi
 # SDL is built without its camera, sensor, joystick, HIDAPI and OpenGL ES
 # code (cmake/PinnedDeps.cmake), so the frameworks behind them, and the
-# classes that would make the App Store ask for a camera, motion or Bluetooth
-# purpose string, are not referred to at all.
+# classes that would make the App Store ask for a camera or Bluetooth
+# purpose string, are not referred to at all. CoreMotion is the game's own,
+# for device motion alone: no pedometer, activity or altimeter.
 # The Swift runtime and its overlays (/usr/lib/swift/libswift*.dylib): the
 # review request's Swift (src/platform/ios/Review.swift) links the runtime,
 # and auto-links, weakly, the overlay of every module UIKit and StoreKit
@@ -236,10 +241,11 @@ done < <(grep -E '^[[:space:]]+/usr/lib/swift/' <<<"$libraries" || true)
 frameworks=$(grep -v -E '^[[:space:]]+/usr/lib/swift/' <<<"$libraries" || true)
 # CoreHaptics is the game's own (src/platform/ios/IosSystem.mm, the phone's
 # haptics), and needs no purpose string.
-if grep -E 'CoreBluetooth|CoreMotion|OpenGLES|CoreLocation|Vulkan' <<<"$frameworks"; then
+if grep -E 'CoreBluetooth|OpenGLES|CoreLocation|Vulkan' <<<"$frameworks"; then
   fail "a framework the game has no use for is linked"
 fi
 grep -q 'CoreHaptics.framework' <<<"$frameworks" || fail "CoreHaptics, for the haptics, is not linked"
+grep -q 'CoreMotion.framework' <<<"$frameworks" || fail "CoreMotion, for the tap's strength, is not linked"
 undefined=$(nm -u "$exe")
 [ -n "$undefined" ] || fail "nm lists no undefined symbol for the executable"
 all_strings=$(strings -a "$exe")
@@ -248,10 +254,10 @@ all_strings=$(strings -a "$exe")
 # name a module and use nothing in it: any real use of a location API, in
 # C, Objective-C or Swift's mangled names, is what is looked for.
 api_undefined=$(grep -v -E '^__swift_FORCE_LOAD_\$_swift' <<<"$undefined" || true)
-if grep -E 'AVCapture|CMMotionManager|CBCentralManager|CBPeripheral|CLLocation|CoreLocation' <<<"$api_undefined"; then
-  fail "the executable refers to a camera, motion, Bluetooth or location class"
+if grep -E 'AVCapture|CMMotionActivityManager|CMPedometer|CMSensorRecorder|CMAltimeter|CBCentralManager|CBPeripheral|CLLocation|CoreLocation' <<<"$api_undefined"; then
+  fail "the executable refers to a camera, motion history, Bluetooth or location class"
 fi
-if grep -E '^(AVCaptureDevice|CMMotionManager|CBCentralManager)$' <<<"$all_strings"; then
+if grep -E '^(AVCaptureDevice|CMPedometer|CMMotionActivityManager|CBCentralManager)$' <<<"$all_strings"; then
   fail "the executable names a camera, motion or Bluetooth class"
 fi
 

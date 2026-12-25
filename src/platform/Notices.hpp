@@ -2,22 +2,18 @@
 
 #include <string_view>
 
-// The notices shown on the About screen, in sections: this game's copyright
-// and licence, then the licences of the code built into it: Box2D, SDL, and
+// The notices shown on the About screen, in sections: this game's copyright,
+// then the licences of the code built into it: Box2D, SDL, and
 // yuv2rgb, which SDL carries under its own licence. Each paragraph is one
 // line here and is wrapped to the dialog when drawn; the display's font is
-// upper case only, so the text is shown in capitals. The game's notice names
-// the licence in LICENSE and gives its address, as that licence asks; the
-// full terms are in LICENSE. The library notices are the words of
+// upper case only, so the text is shown in capitals. The game's notice is its
+// copyright alone, as LICENSE gives it; its licence is in LICENSE. The library notices are the words of
 // THIRD_PARTY_NOTICES.md and of the licence files of the pinned Box2D and
 // SDL sources. tools/check_notices.py checks all of it, sections and order.
 namespace pinball::notices {
 
 inline constexpr std::string_view kText =
-    "MULTIBALL ACADEMY: Copyright (c) 2026 Ryan Merck. Licensed under the PolyForm "
-    "Noncommercial License 1.0.0.\n"
-    "\n"
-    "https://polyformproject.org/licenses/noncommercial/1.0.0\n"
+    "MULTIBALL ACADEMY: Copyright (c) 2026 Ryan Merck.\n"
     "\n"
     "BOX2D: MIT LICENSE\n"
     "\n"

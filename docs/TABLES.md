@@ -191,6 +191,7 @@ All of these are optional. The format is new and may change.
 | `takes` | Files instead of `file`; one is chosen at random, never the one just played. (`file`, if also given, is the name light shows know it by) |
 | `strength` | Bands by the ball's speed, table units a second, slowest first: `[{"from": 0, "takes": [...]}, {"from": 500, "takes": [...]}]`. These decide the take; `takes` beside them only lists the files. With no speed known, the last |
 | `gainByStrength` | `[at a standstill, at full speed]`, in place of `gain`, when the speed is known. Full speed is the plunger's `maxSpeed` |
+| `strengthInput` | `"pressStrength01"`, for a flipper's sound: each band's `from` is then how hard the flipper was pressed, 0 to 1, not the ball's speed, and a band's `gainRange` and `pitchRange` (`[at its start, at its end]`) set the loudness and pitch. Only that band's takes are played |
 | `pitchJitter` | Up to this much faster or slower each time, 0 to 0.5 |
 | `pan` | -1 (left) to 1 (right), or `"element"`: where the part that sounded is across the table |
 | `layers` | Up to four sounds that go with it: `[{"file", "delayMs", "gain"}]` |
