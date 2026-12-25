@@ -24,7 +24,7 @@ constexpr float kGravity = 9.5F;
 constexpr float kMaxSpeed = 30.0F;
 constexpr int kSlices = 4;
 constexpr int kSubSteps = 2;
-constexpr float kFlipperUp = 13.5F;
+constexpr float kFlipperUp = 24.0F;  // A real flipper's stroke is some 35 ms.
 constexpr float kFlipperDown = 12.0F;
 constexpr float kRadians = 3.14159265358979F / 180.0F;
 
