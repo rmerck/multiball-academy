@@ -38,10 +38,10 @@ LIT_GLOW = 0.28
 RAMP_SHOT = 620.0
 # Speed the plunger gives at full draw.
 PLUNGER_SPEED = 1750.0
-# And at a tap, measured in the game for each table. Abyss Carnival's pops up
-# the lane and rolls back, as a real machine's does; the others' only just
-# leave it.
-PLUNGER_TAP = {"abyss_carnival": 600.0, "molten_sugar_kingdom": 910.0,
+# And at a tap, measured in the game for each table. Abyss Carnival's is just
+# short of leaving the lane, so that nearly the whole draw aims and only a very
+# quick tap rolls back; the others' only just leave it.
+PLUNGER_TAP = {"abyss_carnival": 1100.0, "molten_sugar_kingdom": 910.0,
                "neon_monster_jam": 630.0}
 # Sides of the polygon that stands for a round opening.
 OPENING_SIDES = 16
