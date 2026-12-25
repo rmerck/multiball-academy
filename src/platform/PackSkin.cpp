@@ -777,7 +777,10 @@ const PackSkin::Callout& PackSkin::callout(std::size_t which, const pack::BoardI
                                  : badge  ? std::string_view()
                                  : ticker ? first(item.stripSubtitle, item.subtitle)
                                           : bays.right;
-    const pack::Tone one = ticker ? rules.ticker : second ? rules.subtitle : rules.title;
+    const pack::Tone one = badge    ? rules.badge
+                           : ticker ? rules.ticker
+                           : second ? rules.subtitle
+                                    : rules.title;
     const pack::Tone two = ticker ? rules.ticker : rules.subtitle;
     callout_ = {item.serial,           strip,
                 second,                phrase(fontOf(one), title),
@@ -1241,6 +1244,15 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const float smallTall = tall(where.status);
   // The idle hint takes both bays from a passing message.
   const bool hinting = !now.stripHint[0].empty() && (item == nullptr || item->priority <= 1);
+  if (letters.stripRest) {
+    pack::LetterRules rest = letters;
+    rest.restFill = letters.stripRestFill;
+    rest.restAlpha = letters.stripRestAlpha;
+    rest.restStep = letters.stripRestStep;
+    rest.restDarkening = letters.stripRestDarkening;
+    restGlass(renderer, where.score, rest, where.corner);
+    restGlass(renderer, where.status, rest, where.corner);
+  }
   const auto takesScore = [](Told& t) { t.covers = t.item != nullptr && t.item->replacesScore; };
   takesScore(said);
   takesScore(from);
@@ -1327,8 +1339,11 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         // The ticker: its title, the score untouched.
         const Line& line = who.words->title.whole.count > 0 ? who.words->title.whole
                                                             : who.words->sub.whole;
+        const bool badge =
+            who.item->mode == pack::BoardMode::MessageBay && who.item->stripBadge[0] != '\0';
         oneLine(line, smallText, smallTall * letters.stripSmallFill * look.scale, smallTall,
-                {&fontOf(now.rules->ticker), halo(who.item->tube)}, look.alpha,
+                {&fontOf(badge ? now.rules->badge : now.rules->ticker), halo(who.item->tube)},
+                look.alpha,
                 look.squash, who.age);
       });
 }

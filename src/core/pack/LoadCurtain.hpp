@@ -37,6 +37,7 @@ class LoadCurtain {
   };
 
   static constexpr double kActuate = 0.14;
+  static constexpr double kRing = 0.30;  // button_actuate.ringFx, from the press.
   static constexpr double kClose = 0.36;
   static constexpr double kMinHold = 0.28;
   static constexpr double kLabelAfter = 0.35;

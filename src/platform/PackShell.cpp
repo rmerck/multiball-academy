@@ -201,7 +201,7 @@ void PackShell::stepMenus(double seconds, bool reduceMotion) {
     (void)art.upload(renderer_, kUploadNs);  // A damaged picture is left out.
     if (art.done()) {
       menuJob_.reset();
-      launchArt_.reset();
+      menus_->fadeFrom(std::move(launchArt_));
       menus_->ready();
     }
   }

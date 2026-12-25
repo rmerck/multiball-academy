@@ -95,9 +95,6 @@ constexpr double kTickFrom = 0.30;
 constexpr double kTickUntil = 1.58;
 constexpr double kTickEvery = 0.085;
 constexpr float kTickGain = 0.30F;
-// menuAnimations initials_active_slot_pulse.
-constexpr double kSlotOn = 0.40;
-constexpr double kSlotPulse = 0.80;
 // audioMixPolicy.pauseDuckDb, as a gain.
 constexpr float kPauseDuck = 0.398F;
 constexpr float kMusicCrossfade = 0.45F;
@@ -1213,10 +1210,10 @@ std::string Menus::stateOf(const View& view, const pack::MenuElement& e, int ind
     return active ? "active_normal" : "inactive_normal";
   }
   if (e.kind == "initials_slot") {
-    // The letter being chosen blinks.
+    // The letter being chosen keeps its lit plate; the glow behind it
+    // breathes (initials_active_slot_pulse).
     const bool active = static_cast<std::size_t>(ordinal(e.id)) == entry_.cursor();
-    const bool lit = reduceMotion_ || std::fmod(time_ - view.shownAt, kSlotPulse) < kSlotOn;
-    return active && lit ? "selected" : "normal";
+    return active ? "selected" : "normal";
   }
   // The dialog's CONFIRM is drawn armed.
   return e.state == "confirm" ? "confirm" : "normal";
@@ -1949,6 +1946,14 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     if (e.veil > 0.0F) {
       veil(renderer, 5, 8, 24, e.veil * alpha * 255.0F);
     }
+    // launchScreenFadeOut: the still launch picture goes off the backdrop.
+    if (building && launchArt_) {
+      const float gone = easeOutCubic(part(0.0, reduceMotion_ ? 0.20 : 0.28));
+      if (gone < 1.0F) {
+        cover(renderer, launchArt_.get(), {0.0F, 0.0F, surface_.width, surface_.height},
+              (reduceMotion_ ? 1.0F : 0.52F) * (1.0F - gone), 1.0F);
+      }
+    }
     if (mainPage(view.name)) {
       if (const pack::MenuPage* const p = page(view.name)) {
         drawHalo(renderer, *p, building ? alpha * part(0.08, 0.45) : alpha);
@@ -2246,7 +2251,19 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     }
   }
 
+  // headerFadeIn, subtitleFadeIn and hintFadeIn (ui.json motion.celebrations).
+  const auto fades = [this, onScreen](double from) {
+    return easeOutCubic(ease::share(onScreen, reduceMotion_ ? 0.0 : from, 0.20));
+  };
   for (std::size_t i = 0; i < e.texts.size(); ++i) {
+    float shownAlpha = alpha;
+    if (view.name == "game_over_pack" && e.id == "gameover_header" && i != 2) {
+      shownAlpha *= fades(i < 2 ? 0.10 : 0.34);
+    } else if (view.name == "initials" && e.id == "initials_header" && i == 0) {
+      shownAlpha *= fades(0.14);
+    } else if (view.name == "initials" && e.id == "initials_hint") {
+      shownAlpha *= fades(0.62);
+    }
     screen::Rect slot = e.texts[i].rect;
     // ui.json rankFreeLayoutRule: with no rank under it, the score stands in
     // the middle of its row.
@@ -2295,7 +2312,7 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
     if (!e.sayOn.empty() && enabled(view, e)) {
       words_.colour = e.colourOn;
     }
-    write(renderer, words(view, e, i), words_, at, scale * grow, alpha);
+    write(renderer, words(view, e, i), words_, at, scale * grow, shownAlpha);
   }
   if (e.id == "title_logo") {
     drawLogoLights(renderer, to, alpha);
@@ -2508,19 +2525,17 @@ void Menus::render(SDL_Renderer* renderer) const {
     drawView(renderer, leaving_.back(), out, false);
   } else if (change_ == Change::Tab && t < 1.0F && !leaving_.empty()) {
     const float eased = easeOutCubic(t);
+    // The old content goes as the new one comes, both the way the tabs lie.
+    const float way = reduceMotion_ ? 0.0F : static_cast<float>(tabWay_) * kTabSlide;
     Xform in;
     in.contentAlpha = eased;
-    if (reduceMotion_) {
-      // The old content goes as the new one comes.
-      Xform out;
-      out.contentAlpha = 1.0F - eased;
-      out.contentOnly = true;
-      whole(stack_, in, true);
-      drawView(renderer, leaving_.back(), out, false);
-    } else {
-      in.contentDx = kTabSlide * (1.0F - eased);
-      whole(stack_, in, true);
-    }
+    in.contentDx = way * (1.0F - eased);
+    Xform out;
+    out.contentAlpha = 1.0F - eased;
+    out.contentDx = -way * eased;
+    out.contentOnly = true;
+    whole(stack_, in, true);
+    drawView(renderer, leaving_.back(), out, false);
   } else {
     Xform in;
     if (t < 1.0F) {
@@ -3038,6 +3053,7 @@ void Menus::tab(int index) {
   }
   if (const int which = ((index % n) + n) % n; which != stack_.back().table) {
     leaving_ = stack_;
+    tabWay_ = which > stack_.back().table ? 1 : -1;
     stack_.back().table = which;
     stack_.back().page = 0;
     change_ = Change::Tab;
@@ -3197,6 +3213,11 @@ MenuResult Menus::pressed(int index) {
   } else if (a.type == "switch_about_tab") {
     if (a.target != view.name) {
       sound("page_turn");
+      // The tabs stand in the page's order.
+      const auto shown = std::ranges::find_if(p->elements, [&view](const pack::MenuElement& t) {
+        return t.action.type == "switch_about_tab" && t.action.target == view.name;
+      });
+      tabWay_ = shown - p->elements.begin() < index ? 1 : -1;
       replace({a.target, view.table, 0}, Change::Tab);
       tabAt_ = time_;
     }
@@ -3599,8 +3620,8 @@ bool Menus::animating() const noexcept {
       time_ - settledAt_ < kSettle || time_ - changed_ < 0.4 ||
       time_ - turnedAt_ < kCrossfade || time_ - pressedAt_ < 0.25 ||
       time_ - toastAt_ < kToastIn + kToastHold + kToastOut || time_ - tabAt_ < 0.3 ||
-      time_ - flourishAt_ < 0.4 || time_ - volumeAt_ < 0.25 || time_ - toggledAt_[0] < 0.25 ||
-      time_ - toggledAt_[1] < 0.25 || time_ - toggledAt_[2] < 0.25 ||
+      time_ - flourishAt_ < 0.4 || time_ - volumeAt_ < 0.25 || time_ - toggledAt_[0] < 0.35 ||
+      time_ - toggledAt_[1] < 0.35 || time_ - toggledAt_[2] < 0.35 ||
       (!stack_.empty() && top().name == "game_over_pack" && shownFor() < 1.4)) {
     return true;
   }

@@ -169,14 +169,14 @@ void LoadCurtain::look() noexcept {
     if (phase_ == Phase::Closing || shut) {
       v.punch = share(time_ - kPunchFrom, kPunchFor);
     }
+    if (time_ < kRing) {
+      v.ring = share(time_, kRing);
+    }
     if (phase_ == Phase::Closing) {
       const float u = easeInOutCubic(share(time_ - kActuate, kClose));
       v.leftX = -0.55F + 0.55F * u;
       v.rightX = 1.05F - 0.55F * u;
       v.wings = time_ > kActuate;
-      if (time_ < kActuate) {
-        v.ring = share(time_, kActuate);
-      }
     } else if (shut) {
       v.leftX = 0.0F;
       v.rightX = 0.5F;

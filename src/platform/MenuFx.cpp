@@ -221,8 +221,9 @@ void Menus::drawToggle(SDL_Renderer* renderer, int which, bool on, bool usable,
                       0.3048F * to.w, 0.6667F * to.h};
   drawPicture(renderer, "toggle_knob_off.png", on_, alpha);
   drawPicture(renderer, "toggle_knob_on.png", on_, alpha * u);
-  const float spark = ease::share(since, 0.0, 0.2);
-  if (!reduceMotion_ && spark < 1.0F) {
+  // sparkFx: it starts as the knob comes home.
+  const float spark = ease::share(since, 0.12, 0.2);
+  if (!reduceMotion_ && since >= 0.12 && spark < 1.0F) {
     static constexpr Rgb kOn{90, 248, 255};
     static constexpr Rgb kOff{210, 225, 240};
     const float side = to.h * 1.35F * std::lerp(0.22F, 0.85F, ease::outCubic(spark));

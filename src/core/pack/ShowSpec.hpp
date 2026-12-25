@@ -178,6 +178,12 @@ struct LetterRules {
   std::uint8_t restAlpha = 184;
   float restStep = 4.0F;  // Points from one scanline to the next; 0: none.
   float restDarkening = 0.14F;
+  // The same in a phone bar's two windows (phoneStripWindowsAtRest).
+  bool stripRest = false;
+  Tone stripRestFill{3, 6, 16};
+  std::uint8_t stripRestAlpha = 184;
+  float stripRestStep = 4.0F;
+  float stripRestDarkening = 0.14F;
 };
 
 struct BoardRules {
@@ -209,6 +215,8 @@ struct BoardRules {
   Tone title{255, 253, 245};
   Tone subtitle{255, 244, 166};
   Tone ticker{214, 252, 255};
+  // A badge alone beside a phone's score (soloRightBayBadgeColorHex).
+  Tone badge{214, 252, 255};
   Tone glass{3, 6, 16};
   std::uint8_t glassAlpha = 217;
   StatusStyle status;

@@ -1104,6 +1104,8 @@ struct ShowReader {
     hexColour(contrast["titleCoreColor"], b.title, unused);
     hexColour(contrast["subtitleCoreColor"], b.subtitle, unused);
     hexColour(contrast["tickerCoreColor"], b.ticker, unused);
+    b.badge = b.ticker;
+    hexColour(contrast["soloRightBayBadgeColorHex"], b.badge, unused);
     hexColour(contrast["backdropFill"], b.glass, b.glassAlpha);
     lettering(v, b.letters);
   }
@@ -1180,6 +1182,15 @@ struct ShowReader {
     take(lines, "darkeningAlpha", t.restDarkening, 1.0);
     if (!lines["enabled"].isNull() && !lines["enabled"].boolean()) {
       t.restStep = 0.0F;
+    }
+    const Json& phone = v["phoneStripWindowsAtRest"];
+    t.stripRest = phone.isObject() && (phone["enabled"].isNull() || phone["enabled"].boolean());
+    hexColour(phone["fillHex"], t.stripRestFill, t.stripRestAlpha);
+    const Json& dark = phone["scanlines"];
+    take(dark, "stepPx", t.stripRestStep, 64.0);
+    take(dark, "darkeningAlpha", t.stripRestDarkening, 1.0);
+    if (!dark["enabled"].isNull() && !dark["enabled"].boolean()) {
+      t.stripRestStep = 0.0F;
     }
   }
 

@@ -105,7 +105,13 @@ class Menus {
   // The job is done and its pictures uploaded: the menus may be drawn and
   // heard. unready() before decoding again (the graphics device came back).
   void ready();
-  void unready() noexcept { heard_ = false; }
+  void unready() noexcept {
+    heard_ = false;
+    launchArt_.reset();
+  }
+  // The picture that stood there while the menus were read: it fades out as
+  // the main page builds itself.
+  void fadeFrom(TexturePtr launch) noexcept { launchArt_ = std::move(launch); }
   // The loading loop, while the curtain's label is up.
   void loading(bool on) noexcept;
   // Where the last button pressed was, for the curtain's ring.
@@ -491,6 +497,8 @@ class Menus {
   float punch_ = 0.0F;
   float actuate_ = -1.0F;
   double tabAt_ = -10.0;       // A tab was chosen.
+  int tabWay_ = 1;             // 1: to a later tab; -1: to an earlier one.
+  TexturePtr launchArt_;
   int pageWay_ = 0;            // Which way the page turned.
   double flourishAt_ = -10.0;  // The carousel stepped, and which way.
   int flourishWay_ = 0;
