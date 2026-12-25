@@ -750,8 +750,10 @@ void PackGame::viewOver(const Slot& ball, Ball& out) const {
         out.shown = wayPoint(h->way, eased(h->ease, t) * wayLength(h->way));
       }
       laid(*h, t, out);
-      if (ball.age < ball.delay) {
-        out.alpha = 0.0F;  // Still in the trough.
+      // Still in the trough. A new game stands before its first step until
+      // the player taps.
+      if (ball.age < ball.delay || steps_ == 0) {
+        out.alpha = 0.0F;
       }
       return;
     }

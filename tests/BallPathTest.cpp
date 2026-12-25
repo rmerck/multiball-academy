@@ -707,8 +707,8 @@ void wellCheck() {
   const std::string json = changed(
       {{R"("elements": [)", R"("sheets": {"w": {"image": "w.png", "columns": 4,
           "rows": 1, "cell": [10, 10], "frames": ["closed", "opening_1", "opening_2", "open"]}},
-        "ballPath": {"ballServe": {"ball_serve_roll": {"durationSec": 0.24,
-            "waypoints": [[590,1340],[570,1300]]},
+        "ballPath": {"ballServe": {"postDrainDelaySec": 0.18, "ball_serve_roll": {
+            "durationSec": 0.24, "waypoints": [[590,1340],[570,1300]]},
           "wellAnimation": {"toyId": "well", "sheet": "well", "defaultFrame": "closed",
             "onServeStart": [{"tSec": 0, "frame": "opening_1"}, {"tSec": 0.06, "frame": "open"}],
             "onBallOnRod": [{"tSec": 0, "frame": "opening_2"}, {"tSec": 0.1, "frame": "closed"}],
@@ -717,8 +717,13 @@ void wellCheck() {
        {R"("sprites": [)", R"("sprites": [{"id": "well", "image": "w.png", "columns": 4,
           "x": 0, "y": 0, "w": 10, "h": 10, "frame": 0},)"}});
   pack::PackGame game(load(json));
+  // A new game stands here until the first tap: shut, and no ball to be seen.
+  CHECK(game.sprite(0).frame == 0);
+  CHECK(game.ballAt(0)->alpha <= 0.0F);
+  run(game, 1);
   CHECK(game.sprite(0).frame == 1);
-  run(game, 10);
+  CHECK(game.ballAt(0)->alpha > 0.0F);
+  run(game, 9);
   CHECK(game.sprite(0).frame == 3);
   run(game, 20);  // In by 29 steps.
   CHECK(game.sprite(0).frame == 2);
@@ -729,6 +734,19 @@ void wellCheck() {
   run(early, 6, true);
   run(early, 40);
   CHECK(early.sprite(0).frame == 0);
+  // The next ball: shut until the very step it is first to be seen.
+  early.placeBall(0, {280, 1345}, {0, 600});
+  int gone = 0;
+  while (early.ball() < 2 && ++gone < 400) {
+    early.step({});
+  }
+  int waited = 0;
+  while (early.ballAt(0)->alpha <= 0.0F && ++waited < 100) {
+    CHECK(early.sprite(0).frame == 0);
+    early.step({});
+  }
+  CHECK(waited > 10 && waited < 100);
+  CHECK(early.sprite(0).frame == 1);
 }
 
 }  // namespace

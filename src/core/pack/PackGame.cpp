@@ -679,8 +679,11 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
     state.visible = false;
   }
   if (static_cast<int>(index) == spec_.serve.well.sprite) {
-    state.frame = spec_.serve.well.frameAt(static_cast<ServeWell::Moment>(wellList_),
-                                           static_cast<double>(steps_ - wellSince_) * kStepSeconds);
+    // A new game stands before its first step until the player taps: shut.
+    const auto moment =
+        steps_ == 0 ? ServeWell::None : static_cast<ServeWell::Moment>(wellList_);
+    state.frame = spec_.serve.well.frameAt(
+        moment, static_cast<double>(steps_ - wellSince_) * kStepSeconds);
   }
   if (look.frame >= 0) {
     state.frame = look.frame % s.frames;
