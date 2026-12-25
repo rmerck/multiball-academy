@@ -100,10 +100,11 @@ struct ShowReader {
     if (v.isNull()) {
       return fallback;
     }
+    // In enum Ease's own order.
     static constexpr std::array<std::string_view, 14> kNames{
-        "linear",         "step",        "in",           "out",           "inout",
-        "easeInOutSine",  "easeOutQuad", "easeOutCubic", "easeOutBack",   "easeInOutQuad",
-        "easeInCubic",    "easeInOutCubic", "easeOutQuart", "easeOutElastic"};
+        "linear",        "step",        "in",           "out",           "inout",
+        "easeInOutSine", "easeOutQuad", "easeOutCubic", "easeInOutQuad", "easeInCubic",
+        "easeInOutCubic", "easeOutQuart", "easeOutElastic", "easeOutBack"};
     if (v.string() == "easeInQuad") {
       return Ease::In;
     }

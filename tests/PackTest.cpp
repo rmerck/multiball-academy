@@ -2850,6 +2850,36 @@ void stepShows(pack::PackGame& game, pack::PackShows& shows, const char* moment 
   shows.observe(game);
 }
 
+// Every name of an ease is the curve of that name.
+void packCheckShowEaseNames() {
+  constexpr std::array<std::pair<std::string_view, pack::Ease>, 15> kEases{{
+      {"linear", pack::Ease::Linear},
+      {"step", pack::Ease::Step},
+      {"in", pack::Ease::In},
+      {"easeInQuad", pack::Ease::In},
+      {"out", pack::Ease::Out},
+      {"inout", pack::Ease::InOut},
+      {"easeInOutSine", pack::Ease::InOutSine},
+      {"easeOutQuad", pack::Ease::OutQuad},
+      {"easeOutCubic", pack::Ease::OutCubic},
+      {"easeInOutQuad", pack::Ease::InOutQuad},
+      {"easeInCubic", pack::Ease::InCubic},
+      {"easeInOutCubic", pack::Ease::InOutCubic},
+      {"easeOutQuart", pack::Ease::OutQuart},
+      {"easeOutElastic", pack::Ease::Elastic},
+      {"easeOutBack", pack::Ease::OutBack},
+  }};
+  for (const auto& [name, want] : kEases) {
+    std::string show = R"({"id": "e", "trigger": "x", "seconds": 1,
+                           "tracks": [{"gi": [[0, 0], [1, 1]], "ease": ")";
+    show += name;
+    show += R"("}]})";
+    const pack::TableSpec spec = showSpec(show);
+    CHECK(!spec.shows.empty() && !spec.shows[0].tracks.empty() &&
+          spec.shows[0].tracks[0].ease == want);
+  }
+}
+
 void packCheckShowNamesAndTime() {
   pack::PackGame game(showSpec(kShows));
   pack::PackShows shows;
@@ -3825,6 +3855,7 @@ void testPack() {
   packCheckAbyssDesignerAnswers();
   packCheckSavedGames();
   packCheckShowLoading();
+  packCheckShowEaseNames();
   packCheckShowNamesAndTime();
   packCheckShowsTwice();
   packCheckShowFlashLimit();
