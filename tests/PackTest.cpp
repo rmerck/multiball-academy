@@ -784,6 +784,24 @@ void packCheckRails() {
   run(game, 0.55);
   CHECK(game.balls().at(0).position.x > 300.0F);
   CHECK(game.balls().at(0).position.y > 380.0F);
+
+  // One coming up a ramp knocks one rolling back down it; they never overlap.
+  pack::PackGame two(mechanisms());
+  two.placeBall(0, {100, 625}, {0, -350});
+  run(two, 0.45);
+  two.placeBall(1, {100, 625}, {0, -900});
+  float nearest = 1000.0F;
+  for (int i = 0; i < 90; ++i) {
+    two.step({});
+    const auto first = two.ballAt(0);
+    const auto second = two.ballAt(1);
+    if (first && second && first->rail >= 0 && second->rail >= 0) {
+      nearest = std::min(nearest, std::hypot(first->position.x - second->position.x,
+                                             first->position.y - second->position.y));
+    }
+  }
+  CHECK(nearest < 1000.0F);  // They did meet on it.
+  CHECK(nearest >= two.spec().ballRadius * 2.0F - 1.0F);
 }
 
 void packCheckMechanisms() {

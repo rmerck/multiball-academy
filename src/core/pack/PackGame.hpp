@@ -489,6 +489,8 @@ class PackGame {
   [[nodiscard]] bool hasSound(std::string_view name) const noexcept;
   void setBallDown(std::size_t element, bool down);
   void driveRails();
+  // Two balls on one rail knock each other on, as they do on the deck.
+  void partRailBalls();
   // PackPath.cpp.
   struct HoldPlan {
     std::uint32_t total = 0;

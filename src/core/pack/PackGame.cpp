@@ -872,6 +872,7 @@ void PackGame::step(const InputState& input) {
   }
   driveOvers();
   driveRails();
+  partRailBalls();
   driveRisers();
   driveBalls();
   driveCaptives();
@@ -1618,6 +1619,35 @@ void PackGame::driveRisers() {
         part.lift = Lift::Down;
         fire("sunk:" + e.id);
       }
+    }
+  }
+}
+
+void PackGame::partRailBalls() {
+  constexpr float kBounce = 0.3F;  // A ball's own, as on the deck.
+  const float apart = spec_.ballRadius * 2.0F;
+  for (std::size_t i = 0; i < slots_.size(); ++i) {
+    for (std::size_t j = i + 1; j < slots_.size(); ++j) {
+      Slot& a = slots_[i];
+      Slot& b = slots_[j];
+      if (!a.active || !b.active || a.rail < 0 || a.rail != b.rail || a.diverted != b.diverted ||
+          std::abs(a.along - b.along) >= apart) {
+        continue;
+      }
+      Slot& behind = a.along < b.along ? a : b;
+      Slot& ahead = &behind == &a ? b : a;
+      // Only the one behind is moved, so no crossing ahead is skipped.
+      behind.along = std::max(0.0F, ahead.along - apart);
+      if (behind.speed > ahead.speed) {
+        const float first = behind.speed;
+        behind.speed = 0.5F * ((1.0F - kBounce) * first + (1.0F + kBounce) * ahead.speed);
+        ahead.speed = 0.5F * ((1.0F + kBounce) * first + (1.0F - kBounce) * ahead.speed);
+      }
+      const Element& e = spec_.elements[static_cast<std::size_t>(behind.rail)];
+      const PathPoint here =
+          along(behind.diverted ? e.altPoints : e.points, behind.along);
+      b2Body_SetTransform(behind.body, b2ToPos(b2Vec2{metres(here.at.x), metres(here.at.y)}),
+                          b2Rot{1.0F, 0.0F});
     }
   }
 }
