@@ -628,14 +628,14 @@
       "bank": "amp",
       "letter": "A",
       "center": [
-        129.5,
-        254.0
+        122.0,
+        265.5
       ],
       "size": [
         14.0,
         22.0
       ],
-      "angleDeg": 20.0,
+      "angleDeg": 22.0,
       "art": "export/standup_amp_a.png",
       "sheet": "standup_amp_a",
       "layer": "ball_plane",
@@ -645,7 +645,7 @@
           0.0,
           0.0
         ],
-        "angle": 20.0
+        "angle": 22.0
       }
     },
     {
@@ -654,14 +654,14 @@
       "bank": "amp",
       "letter": "M",
       "center": [
-        115.0,
-        283.0
+        112.5,
+        291.5
       ],
       "size": [
         14.0,
         22.0
       ],
-      "angleDeg": 24.0,
+      "angleDeg": 22.0,
       "art": "export/standup_amp_m.png",
       "sheet": "standup_amp_m",
       "layer": "ball_plane",
@@ -671,7 +671,7 @@
           0.0,
           0.0
         ],
-        "angle": 24.0
+        "angle": 22.0
       }
     },
     {
@@ -681,7 +681,7 @@
       "letter": "P",
       "center": [
         101.0,
-        314.0
+        317.5
       ],
       "size": [
         14.0,
@@ -3270,7 +3270,7 @@
           },
           "idleTableTelemetry": {
             "line1": "BAND {band}/4  GROOVE {mult}X",
-            "line2": "1ST: A-M-P -> BASS"
+            "line2": "BUILD THE BAND!"
           }
         },
         "portraitStripDefault": "Left Bay = live rolling comma-grouped score; Right Bay = compact status tag (<= 9 chars) following baselineStatusPriority.",
@@ -3637,6 +3637,8 @@
       "alsoAdvancedBy": [
         "backstage_shield_groove_perk"
       ],
+      "maxCombinedPlayfieldMultiplier": 16,
+      "combinedMultiplierCapRule": "Stacked single-shot playfield multipliers (Groove 1X..8X x 3X Active-Station Spotlight x 2X Amp Strobe) are strictly capped at 16X (e.g. a fully stacked 200,000 ramp pays at most 3,200,000) so Band Solos (5M/6.5M/8M/10M) and Band Jam Super (20M+) ALWAYS dominate every single playfield shot under ALL stacks.",
       "resetsOnNewBall": true,
       "multiplies": [
         "individual_base_switches",
@@ -3686,6 +3688,7 @@
         "end_of_ball_bonus"
       ],
       "maxBankBonusWithStrobe": 1400000,
+      "maxCombinedPlayfieldMultiplier": 16,
       "hudCountdown": "Displays live remaining seconds on baselineStatusDisplay ('AMP STROBE 2X {seconds}S' wide / '{seconds}S 2X' portrait strip) while pulsing lamp_mode_amp_overload at 2.0 Hz.",
       "resetsOnDrainOrTilt": true
     },
@@ -3829,6 +3832,7 @@
         "alsoRotatedBy": "Completing both DJ Speakers (target_speaker_hi + target_speaker_sub)",
         "speakerPairOrder": "score_before_rotate \u2014 completing both DJ Speakers scores its 700,000 pair bonus first (not tripled by Spotlight), then rotates the 3X Spotlight clockwise to the next station.",
         "triplesOnlyActiveStation": true,
+        "maxCombinedPlayfieldMultiplier": 16,
         "doesNotTriple": [
           "bank_completion_bonuses",
           "band_solo_jackpots",
@@ -4188,7 +4192,7 @@
     "hype": "live Crowd Hype Meter percentage (0 to 100)",
     "perk": "name of the shuffled Backstage Rider perk awarded",
     "station": "lit Spotlight or Bandmate Solo station name (DRUMS, BASS RAMP, GUITAR RAMP, KAIJU+VINYL, PICK)",
-    "station_short": "compact <= 9 char portrait-strip tag for the active Spotlight or Solo station (DRUMS, BASS, GUITAR, VOCALS, PICK)"
+    "station_short": "compact <= 9 char portrait-strip tag for the active Spotlight station (DRUMS, BASS, GUITR, KAIJU)"
   },
   "moments": [
     {
@@ -4861,7 +4865,7 @@
     "bank:amp": {
       "trigger": "bank:amp",
       "line1": "A-M-P BLASTED!",
-      "line2": "+{points} BASS UP",
+      "line2": "+{points} PYRO UP!",
       "seconds": 1.35,
       "priority": 5,
       "color": "yellow"
@@ -7935,14 +7939,18 @@
               "gold"
             ],
             [
-              0.16,
-              0.9,
+              0.1,
+              0.86,
               "gold"
             ],
             [
-              1.22,
-              0.85,
+              0.22,
+              0.76,
               "gold"
+            ],
+            [
+              0.38,
+              0.54
             ],
             [
               1.89,
@@ -7966,9 +7974,9 @@
             450
           ],
           "t": 0.0,
-          "step": 0.015,
-          "hold": 0.62,
-          "fadeOut": 0.3,
+          "step": 0.014,
+          "hold": 0.34,
+          "fadeOut": 0.24,
           "palette": [
             "gold",
             "orange",
@@ -7984,9 +7992,9 @@
             "flasher_sling_r"
           ],
           "order": "simultaneous",
-          "t": 0.08,
-          "hold": 0.34,
-          "fadeOut": 0.34,
+          "t": 0.06,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "palette": [
             "gold",
             "orange",
@@ -8003,7 +8011,7 @@
             450
           ],
           "t": 0.06,
-          "seconds": 0.68,
+          "seconds": 0.48,
           "color": "gold",
           "scale": [
             0.4,
@@ -8065,8 +8073,8 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.85,
-          "fadeOut": 0.32,
+          "hold": 0.45,
+          "fadeOut": 0.24,
           "color": "gold"
         },
         {
@@ -8115,14 +8123,18 @@
               "magenta"
             ],
             [
-              0.16,
-              1.0,
+              0.1,
+              0.86,
               "magenta"
             ],
             [
-              1.22,
-              0.94,
+              0.22,
+              0.76,
               "magenta"
+            ],
+            [
+              0.38,
+              0.54
             ],
             [
               1.89,
@@ -8146,9 +8158,9 @@
             366
           ],
           "t": 0.0,
-          "step": 0.015,
-          "hold": 0.62,
-          "fadeOut": 0.3,
+          "step": 0.014,
+          "hold": 0.34,
+          "fadeOut": 0.24,
           "palette": [
             "magenta",
             "pink",
@@ -8160,16 +8172,16 @@
           "flashers": [
             "flasher_amp_left",
             "flasher_roof_left",
-            "flasher_solo_left",
             "flasher_kaiju_top",
             "flasher_vinyl_top",
             "flasher_vuk_right",
+            "flasher_scoop_r",
             "flasher_sling_r"
           ],
           "order": "simultaneous",
-          "t": 0.08,
-          "hold": 0.34,
-          "fadeOut": 0.34,
+          "t": 0.06,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "palette": [
             "magenta",
             "pink",
@@ -8177,7 +8189,7 @@
             "gold"
           ],
           "intensity": 1.0,
-          "bloomRadius": 162.0
+          "bloomRadius": 160.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8186,7 +8198,7 @@
             366
           ],
           "t": 0.06,
-          "seconds": 0.68,
+          "seconds": 0.48,
           "color": "magenta",
           "scale": [
             0.4,
@@ -8227,8 +8239,8 @@
             115,
             283
           ],
-          "t": 0.14,
-          "seconds": 0.66,
+          "t": 0.12,
+          "seconds": 0.46,
           "color": "pink",
           "scale": [
             0.4,
@@ -8281,14 +8293,18 @@
               "cyan"
             ],
             [
-              0.16,
-              1.0,
+              0.1,
+              0.86,
               "cyan"
             ],
             [
-              1.22,
-              0.94,
+              0.22,
+              0.76,
               "cyan"
+            ],
+            [
+              0.38,
+              0.54
             ],
             [
               1.89,
@@ -8312,9 +8328,9 @@
             360
           ],
           "t": 0.0,
-          "step": 0.015,
-          "hold": 0.62,
-          "fadeOut": 0.3,
+          "step": 0.014,
+          "hold": 0.34,
+          "fadeOut": 0.24,
           "palette": [
             "cyan",
             "blue",
@@ -8332,9 +8348,9 @@
             "flasher_scoop_r"
           ],
           "order": "simultaneous",
-          "t": 0.08,
-          "hold": 0.34,
-          "fadeOut": 0.34,
+          "t": 0.06,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "palette": [
             "cyan",
             "blue",
@@ -8351,7 +8367,7 @@
             360
           ],
           "t": 0.06,
-          "seconds": 0.68,
+          "seconds": 0.48,
           "color": "cyan",
           "scale": [
             0.4,
@@ -8432,14 +8448,18 @@
               "red"
             ],
             [
-              0.16,
-              1.0,
+              0.1,
+              0.86,
               "red"
             ],
             [
-              1.22,
-              0.94,
+              0.22,
+              0.76,
               "red"
+            ],
+            [
+              0.38,
+              0.54
             ],
             [
               1.89,
@@ -8463,9 +8483,9 @@
             224
           ],
           "t": 0.0,
-          "step": 0.015,
-          "hold": 0.62,
-          "fadeOut": 0.3,
+          "step": 0.014,
+          "hold": 0.34,
+          "fadeOut": 0.24,
           "palette": [
             "red",
             "gold",
@@ -8480,14 +8500,13 @@
             "flasher_vinyl_top",
             "flasher_amp_left",
             "flasher_vuk_right",
-            "flasher_solo_left",
             "flasher_scoop_r",
             "flasher_sling_r"
           ],
           "order": "simultaneous",
-          "t": 0.08,
-          "hold": 0.34,
-          "fadeOut": 0.34,
+          "t": 0.06,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "palette": [
             "red",
             "gold",
@@ -8504,7 +8523,7 @@
             224
           ],
           "t": 0.06,
-          "seconds": 0.68,
+          "seconds": 0.48,
           "color": "red",
           "scale": [
             0.4,
@@ -8545,8 +8564,8 @@
             264,
             312
           ],
-          "t": 0.12,
-          "seconds": 0.7,
+          "t": 0.1,
+          "seconds": 0.48,
           "color": "gold",
           "scale": [
             0.4,
@@ -10415,12 +10434,12 @@
           "hud": {
             "t": 0.0,
             "seconds": 1.35,
-            "ballText": "AMP FULL",
+            "ballText": "PYRO UP!",
             "title": "A-M-P BLASTED!",
-            "subtitle": "+{points} BASS UP",
+            "subtitle": "+{points} PYRO UP!",
             "stripTitle": "A-M-P BLASTED!",
-            "stripSubtitle": "+{points}",
-            "stripBadge": "AMP FULL",
+            "stripSubtitle": "+{points} PYRO UP",
+            "stripBadge": "PYRO UP!",
             "boardMode": "strip_banner",
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
@@ -13267,8 +13286,8 @@
         {
           "fx": "fx_spark_1",
           "at": [
-            129.5,
-            254
+            122.0,
+            265.5
           ],
           "t": 0.0,
           "seconds": 0.22,
@@ -13341,8 +13360,8 @@
         {
           "fx": "fx_spark_1",
           "at": [
-            115,
-            283
+            112.5,
+            291.5
           ],
           "t": 0.0,
           "seconds": 0.22,
@@ -13415,8 +13434,8 @@
         {
           "fx": "fx_spark_1",
           "at": [
-            101,
-            314
+            101.0,
+            317.5
           ],
           "t": 0.0,
           "seconds": 0.22,

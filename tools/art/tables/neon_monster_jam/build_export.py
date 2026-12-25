@@ -787,8 +787,8 @@ def _stamp_playfield_bank_stencils(im: Image.Image) -> Image.Image:
         out.alpha_composite(badge, (int(round(cx_u * sx - badge.width / 2)), int(round(cy_u * sy - badge.height / 2))))
 
     # A - M - P right inside dark amp grille beside target_amp_a/m/p (clear of wall edges & sockets!)
-    for ch, x, y, ang in [("A", 99.0, 246.0, 24.0), ("M", 88.0, 274.0, 24.0), ("P", 77.0, 303.0, 24.0)]:
-        stamp_glyph(ch, x, y, 16.5, (255, 232, 42), angle_deg=ang)
+    for ch, x, y, ang in [("A", 96.5, 255.0, 22.0), ("M", 86.5, 283.0, 22.0), ("P", 76.5, 310.0, 20.0)]:
+        stamp_glyph(ch, x, y, 16.0, (255, 232, 42), angle_deg=ang)
     # S - O - L - O vertically inside dark speaker mesh of wall_panel_solo_left
     for ch, x, y in [("S", 93.0, 426.0), ("O", 95.0, 442.0), ("L", 97.0, 458.0), ("O", 99.0, 474.0)]:
         stamp_glyph(ch, x, y, 12.5, (42, 224, 255), angle_deg=-6.0)

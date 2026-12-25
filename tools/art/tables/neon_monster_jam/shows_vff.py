@@ -189,7 +189,7 @@ def build_presentation() -> dict:
                     "ampStrobeActive":    {"line1": "AMP STROBE 2X {seconds}S",    "line2": "{mode_goal}"},
                     "bandProgressActive": {"line1": "BAND {band}/4  {mult}X",      "line2": "{mode_goal}"},
                     "risingPyroActive":   {"line1": "PYRO BANK {points}",          "line2": "HIT RIG ONCE TO BLOW"},
-                    "idleTableTelemetry": {"line1": "BAND {band}/4  GROOVE {mult}X", "line2": "1ST: A-M-P -> BASS"},
+                    "idleTableTelemetry": {"line1": "BAND {band}/4  GROOVE {mult}X", "line2": "BUILD THE BAND!"},
                 },
                 "portraitStripDefault": "Left Bay = live rolling comma-grouped score; Right Bay = compact status tag (<= 9 chars) following baselineStatusPriority.",
                 "portraitStripTemplates": {
@@ -419,6 +419,8 @@ def build_rules() -> dict:
             "drumHitsPerStep": 4,
             "drumHitThresholds": {"2X": 4, "4X": 8, "6X": 12, "8X": 16},
             "alsoAdvancedBy": ["backstage_shield_groove_perk"],
+            "maxCombinedPlayfieldMultiplier": 16,
+            "combinedMultiplierCapRule": "Stacked single-shot playfield multipliers (Groove 1X..8X x 3X Active-Station Spotlight x 2X Amp Strobe) are strictly capped at 16X (e.g. a fully stacked 200,000 ramp pays at most 3,200,000) so Band Solos (5M/6.5M/8M/10M) and Band Jam Super (20M+) ALWAYS dominate every single playfield shot under ALL stacks.",
             "resetsOnNewBall": True,
             "multiplies": [
                 "individual_base_switches", "bumpers", "slingshot", "rollovers", "spinners",
@@ -446,6 +448,7 @@ def build_rules() -> dict:
                 "pyro_detonation_bank", "standing_ovation_bonus", "end_of_ball_bonus",
             ],
             "maxBankBonusWithStrobe": 1400000,
+            "maxCombinedPlayfieldMultiplier": 16,
             "hudCountdown": "Displays live remaining seconds on baselineStatusDisplay ('AMP STROBE 2X {seconds}S' wide / '{seconds}S 2X' portrait strip) while pulsing lamp_mode_amp_overload at 2.0 Hz.",
             "resetsOnDrainOrTilt": True,
         },
@@ -541,6 +544,7 @@ def build_rules() -> dict:
                 "alsoRotatedBy": "Completing both DJ Speakers (target_speaker_hi + target_speaker_sub)",
                 "speakerPairOrder": "score_before_rotate — completing both DJ Speakers scores its 700,000 pair bonus first (not tripled by Spotlight), then rotates the 3X Spotlight clockwise to the next station.",
                 "triplesOnlyActiveStation": True,
+                "maxCombinedPlayfieldMultiplier": 16,
                 "doesNotTriple": ["bank_completion_bonuses", "band_solo_jackpots", "band_jam_super", "riff_combos", "pyro_detonation_bank", "end_of_ball_bonus"],
                 "stations": [
                     {"id": "drums",       "label": "DRUMS",       "short": "3X DRUMS",  "triples": ["bumper_drum_snare", "bumper_drum_tom_l", "bumper_drum_cymbal", "target_speaker_hi", "target_speaker_sub"]},
@@ -757,7 +761,7 @@ def build_moment_values() -> dict:
         "hype": "live Crowd Hype Meter percentage (0 to 100)",
         "perk": "name of the shuffled Backstage Rider perk awarded",
         "station": "lit Spotlight or Bandmate Solo station name (DRUMS, BASS RAMP, GUITAR RAMP, KAIJU+VINYL, PICK)",
-        "station_short": "compact <= 9 char portrait-strip tag for the active Spotlight or Solo station (DRUMS, BASS, GUITAR, VOCALS, PICK)",
+        "station_short": "compact <= 9 char portrait-strip tag for the active Spotlight station (DRUMS, BASS, GUITR, KAIJU)",
     }
 
 
@@ -1521,7 +1525,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     ))
     reg_msg("multiball_start:full_band", "FULL BAND LIVE!", "{balls} BALLS SOLO RELAY", 3.24, 8, "yellow")
 
-    # 4 Sequential Band Solo Relay Jackpots (5M / 6.5M / 8M / 10M — true sfx_jackpot! Rising crescendo: Drums < Bass < Guitar < Vocals!)
+    # 4 Sequential Band Solo Relay Jackpots (5M / 6.5M / 8M / 10M — true sfx_jackpot! Crisp 0.36s burst, flasher_solo_left omitted so (80,560) stays 100% ball-clear!)
     for sid, ev, title, sub, st_t, st_s, badge, col, fx_at, snd, banim, dval, zone_fls, fl_pal, gi_pk, bloom_r, extra_tracks in [
         (
             "jackpot_solo_drums", "jackpot:solo_drums", "DRUM SOLO!", "+{points} GO BASS", "DRUM SOLO!", "+{points} BASS", "SOLO 1/4", "gold", [416, 450], "sfx_drum_cymbal", "band_drums_thunder", "5,000,000",
@@ -1531,14 +1535,14 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
                 {"sprite": "bumper_drum_snare",  "frame": "red_hit",    "t": 0.0, "seconds": 0.55},
                 {"sprite": "bumper_drum_tom_l",  "frame": "blue_hit",   "t": 0.15, "seconds": 0.55},
                 {"sprite": "bumper_drum_cymbal", "frame": "yellow_hit", "t": 0.30, "seconds": 0.55},
-                {"lamps": ["lamp_vinyl_boost", "lamp_roll_stage_3", "lamp_target_speaker_hi", "lamp_target_speaker_sub"], "order": "simultaneous", "t": 0.0, "hold": 0.85, "fadeOut": 0.32, "color": "gold"},
+                {"lamps": ["lamp_vinyl_boost", "lamp_roll_stage_3", "lamp_target_speaker_hi", "lamp_target_speaker_sub"], "order": "simultaneous", "t": 0.0, "hold": 0.45, "fadeOut": 0.24, "color": "gold"},
             ],
         ),
         (
             "jackpot_solo_bass", "jackpot:solo_bass", "BASS SOLO!", "+{points} GO GUITAR", "BASS SOLO!", "+{points} GUITAR", "SOLO 2/4", "magenta", [184, 366], "sfx_ramp_crowd_surf", "band_bass_groove", "6,500,000",
-            ["flasher_amp_left", "flasher_roof_left", "flasher_solo_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_vuk_right", "flasher_sling_r"],
-            ["magenta", "pink", "yellow", "gold"], 1.00, 162.0,
-            [{"fx": "fx_jackpot_ring", "at": [115, 283], "t": 0.14, "seconds": 0.66, "color": "pink", "scale": [0.4, 2.2]}],
+            ["flasher_amp_left", "flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_vuk_right", "flasher_scoop_r", "flasher_sling_r"],
+            ["magenta", "pink", "yellow", "gold"], 1.00, 160.0,
+            [{"fx": "fx_jackpot_ring", "at": [115, 283], "t": 0.12, "seconds": 0.46, "color": "pink", "scale": [0.4, 2.2]}],
         ),
         (
             "jackpot_solo_guitar", "jackpot:solo_guitar", "GUITAR SOLO!", "+{points} GO VOCAL", "GUITAR SOLO!", "+{points} VOCAL", "SOLO 3/4", "cyan", [322, 360], "sfx_ramp_guitar", "band_guitar_shred", "8,000,000",
@@ -1547,18 +1551,18 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
         ),
         (
             "jackpot_solo_vocals", "jackpot:solo_vocals", "VOCAL SOLO!", "+{points} SUPER ON", "VOCAL SOLO!", "+{points} SUPER!", "SOLO 4/4", "red", [264, 224], "sfx_kaiju_lock", "band_vocals_kaiju", "10,000,000",
-            ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_amp_left", "flasher_vuk_right", "flasher_solo_left", "flasher_scoop_r", "flasher_sling_r"],
+            ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_amp_left", "flasher_vuk_right", "flasher_scoop_r", "flasher_sling_r"],
             ["red", "gold", "orange", "yellow"], 1.00, 166.0,
-            [{"fx": "fx_jackpot_ring", "at": [264, 312], "t": 0.12, "seconds": 0.70, "color": "gold", "scale": [0.4, 2.3]}],
+            [{"fx": "fx_jackpot_ring", "at": [264, 312], "t": 0.10, "seconds": 0.48, "color": "gold", "scale": [0.4, 2.3]}],
         ),
     ]:
         shows.append(_show(
             sid, ev, 1.89, 7, demo_values={"points": dval},
             tracks=[
-                {"gi": [[0.0, 0.44, col], [0.16, gi_pk, col], [1.22, round(gi_pk * 0.94, 2), col], [1.89, 0.52]], "easing": "easeOutQuart"},
-                {"lamps": STAGE_PERIMETER_LAMPS, "order": "radial", "origin": fx_at, "t": 0.0, "step": 0.015, "hold": 0.62, "fadeOut": 0.30, "palette": fl_pal},
-                {"flashers": zone_fls, "order": "simultaneous", "t": 0.08, "hold": 0.34, "fadeOut": 0.34, "palette": fl_pal, "intensity": 1.00, "bloomRadius": bloom_r},
-                {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.68, "color": col, "scale": [0.4, 2.2]},
+                {"gi": [[0.0, 0.44, col], [0.10, round(min(gi_pk, 0.86), 2), col], [0.22, 0.76, col], [0.38, 0.54], [1.89, 0.52]], "easing": "easeOutQuart"},
+                {"lamps": STAGE_PERIMETER_LAMPS, "order": "radial", "origin": fx_at, "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.24, "palette": fl_pal},
+                {"flashers": zone_fls, "order": "simultaneous", "t": 0.06, "hold": 0.16, "fadeOut": 0.20, "palette": fl_pal, "intensity": 1.00, "bloomRadius": bloom_r},
+                {"fx": "fx_jackpot_ring", "at": fx_at, "t": 0.06, "seconds": 0.48, "color": col, "scale": [0.4, 2.2]},
                 {"sprite": "char_blue_guitarist", "frame": "encore_cheer", "t": 0.0, "seconds": 1.6},
                 {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.6},
                 {"shake": {"t": 0.06, "seconds": 0.34, "amp": 6.4, "freq": 28.0}},
@@ -1878,7 +1882,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
     # Banks (Compact local Tier 5 cues — strictly smaller than Band Recruit!)
     for sid, ev, title, sub, st_t, st_s, badge, col, order_k, lgrp, fls, snd, dvals in [
         ("bank_rok_clear",      "bank:rok",          "R-O-K CLEARED!",  "+{points} {bonus_x}X",  "R-O-K CLEARED!",  "+{points} {bonus_x}X", "{bonus_x}X BON", "red",     "bottom_up",     "group:bank_rok",     ["flasher_solo_left"],     "sfx_drop_jam_rok",     {"points": "500,000", "bonus_x": "4"}),
-        ("bank_amp_clear",      "bank:amp",          "A-M-P BLASTED!",  "+{points} BASS UP",     "A-M-P BLASTED!",  "+{points}",            "AMP FULL",       "yellow",  "top_down",      "group:bank_amp",     ["flasher_amp_left"],      "sfx_amp_standup",      {"points": "600,000"}),
+        ("bank_amp_clear",      "bank:amp",          "A-M-P BLASTED!",  "+{points} PYRO UP!",    "A-M-P BLASTED!",  "+{points} PYRO UP",    "PYRO UP!",       "yellow",  "top_down",      "group:bank_amp",     ["flasher_amp_left"],      "sfx_amp_standup",      {"points": "600,000"}),
         ("bank_solo_clear",     "bank:solo",         "SOLO BANK HIT!",  "+{points} ARMED",       "SOLO BANK HIT!",  "+{points} ARMED",      "KICK LIT",       "cyan",    "bottom_up",     "group:bank_solo",    ["flasher_solo_left"],     "sfx_amp_standup",      {"points": "650,000"}),
         ("bank_speakers_clear", "bank:speakers",     "SPEAKER BLAST!",  "+{points} {hype}%!",    "SPEAKER BLAST!",  "+{points} {hype}%",    "{hype}% HYPE",   "magenta", "right_left",    "group:bank_speaker", ["flasher_scoop_r"],       "sfx_turntable_whirl",  {"points": "700,000", "hype": "65"}),
         ("bank_stage_clear",    "bank:stage_lights", "STAGE LIT!",      "+{points} {bonus_x}X",  "STAGE LIT!",      "+{points} {bonus_x}X", "{bonus_x}X BON", "purple",  "left_to_right", "group:stage_lights", ["flasher_kaiju_top"],     "sfx_rollover_amp",     {"points": "400,000", "bonus_x": "3"}),
@@ -2308,9 +2312,9 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
 
     # 8 Standup Targets (A-M-P, 3-Stage Solo, DJ Speakers — Tier 4)
     for tid, col, x, y, fl in [
-        ("target_amp_a",       "yellow", 129.5, 254, "flasher_amp_left"),
-        ("target_amp_m",       "yellow", 115,   283, "flasher_amp_left"),
-        ("target_amp_p",       "yellow", 101,   314, "flasher_amp_left"),
+        ("target_amp_a",       "yellow", 122.0, 265.5, "flasher_amp_left"),
+        ("target_amp_m",       "yellow", 112.5, 291.5, "flasher_amp_left"),
+        ("target_amp_p",       "yellow", 101.0, 317.5, "flasher_amp_left"),
         ("target_solo_1",      "blue",   114, 418, "flasher_solo_left"),
         ("target_solo_2",      "blue",   119, 448, "flasher_solo_left"),
         ("target_solo_3",      "blue",   124, 478, "flasher_solo_left"),
