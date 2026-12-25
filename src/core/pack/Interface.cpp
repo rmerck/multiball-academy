@@ -350,9 +350,9 @@ void solveUpright(DesignScreen& out, bool tablet, float aspect, const ArtShape& 
     out.deck = {u.x, end, u.w, std::min(s.height - end, dock.h + std::min(22.0F, inset))};
   }
 
-  const float pause = std::min(42.0F, std::max(36.0F, sh * 0.78F));
-  const float px = strip.x + sw * 0.905F;
-  const float py = strip.y + sh * 0.585F;
+  const float pause = sh * 0.68F;
+  const float px = strip.x + sw * 0.924F;
+  const float py = strip.y + sh * 0.5984F;
   DesignControl stop = place(s, tablet, px, std::min(strip.y + sh - 22.0F, py), 46.0F, 44.0F, 0.0F,
                              0.0F, 0.0F);
   stop.art = {px - pause * 0.5F, py - pause * 0.5F, pause, pause};

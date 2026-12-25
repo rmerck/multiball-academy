@@ -740,7 +740,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   const Style gold{&gold_, {255, 200, 50, 255}};
   const Style magenta{&magenta_, {255, 30, 175, 255}};
   const screen::Rect& r = where.strip;
-  const float y = r.y + r.h * 0.585F;
+  const float y = r.y + r.h * 0.598F;
   const pack::BoardItem* const item = now.board.item;
   const bool both = item != nullptr && item->replacesScore;
   const bool takeover = item != nullptr && item->mode == pack::BoardMode::Takeover;
@@ -751,7 +751,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   window(
       renderer, now, where.score, both,
       [&](float alpha, float squash) {
-        text(renderer, grouped(now.score), r.x + r.w * 0.328F, y, r.h * 0.42F * now.scoreScale,
+        text(renderer, grouped(now.score), r.x + r.w * 0.3193F, y, r.h * 0.34F * now.scoreScale,
              r.w * 0.46F, gold, alpha, squash);
       },
       [&](const Look& look) {
@@ -772,7 +772,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         // A plain message (a hint, a rule's word) takes this window.
         if (now.message.empty()) {
           const float share = statusShare(now);
-          text(renderer, now.status, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta,
+          text(renderer, now.status, r.x + r.w * 0.7445F, y, r.h * 0.24F, r.w * 0.195F, magenta,
                alpha * (1.0F - share), squash);
           if (share <= 0.0F) {
             return;
@@ -784,7 +784,7 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
             const pack::Tone tone = layer->words.state == "hurryUpActive" ? style.hurry
                                     : layer->words.state == "idleTableTelemetry" ? style.idle
                                                                                  : style.strip;
-            text(renderer, layer->words.strip, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F,
+            text(renderer, layer->words.strip, r.x + r.w * 0.7445F, y, r.h * 0.24F, r.w * 0.195F,
                  {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
           }
           return;
@@ -1027,8 +1027,8 @@ void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where
     if (const screen::Rect& r = where.strip; id == pack::ControlId::Pause && r.w > 0.0F) {
       // In the bar's socket, as large as the design's previews draw it; what
       // a finger can hit is larger.
-      const float side = r.h * 0.64F;
-      to = {r.x + r.w * 0.905F - side * 0.5F, r.y + r.h * 0.585F - side * 0.5F, side, side};
+      const float side = r.h * 0.68F;
+      to = {r.x + r.w * 0.924F - side * 0.5F, r.y + r.h * 0.5984F - side * 0.5F, side, side};
       raised = false;
     }
     if (const Shadow& shadow = shadows_[i]; raised) {
