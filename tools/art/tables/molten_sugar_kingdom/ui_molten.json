@@ -1,7 +1,14 @@
 {
   "schemaVersion": "4.0",
+  "showOverlapPolicyVersion": "2.4",
   "tableId": "molten_sugar_kingdom",
   "tableAspect": "3:4",
+  "widePanelPlacement": {
+    "line1YNorm": 0.578,
+    "line2YNorm": 0.687,
+    "hasStatusBulbs": false,
+    "statusBulbsYNorm": null
+  },
   "tableSkin": {
     "hudStrip": "export/molten_sugar_kingdom/hud_strip.png",
     "hudDeck": "export/molten_sugar_kingdom/hud_deck.png",

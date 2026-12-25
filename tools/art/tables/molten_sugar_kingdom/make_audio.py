@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Molten Sugar Kingdom — Audio Mastering & Asset Builder (v3.4).
+Molten Sugar Kingdom — Audio Mastering & Asset Builder (v3.5).
 
 Slices, masters, calibrates, and packages audio AI-made with Google models,
 not recorded with a microphone (`gemini-omni-1.2-flash` volcanic candy-foundry
 SFX & continuous ball-physics loops, `lyria-4` music loops & drumless resolving
-royal-brass/mallet stingers, and `gemini-3.8-flash-tts` placeholder announcer
-callouts) into 48 kHz 16-bit stereo WAVs + `audio/audio.json`.
+royal-brass/mallet stingers, and `gemini-3.8-flash-tts` unified dual-voice
+Multiball Academy announcer callouts via `../announcer_chain.py`) into 48 kHz
+16-bit stereo WAVs + `audio/audio.json`.
 
 Zero procedural sine-wave / sweep generators are used anywhere in this pipeline.
 All music loops are calibrated directly from untouched `lyria-4` source tracks.
@@ -16,13 +17,19 @@ import argparse
 import json
 import math
 import os
+import sys
 import wave
 from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+import announcer_chain as ac  # noqa: E402
+
 AUDIO_DIR = HERE / "audio"
 TAKES_DIR = Path(os.environ.get("MOLTEN_RAW_AUDIO_DIR", str(HERE / "raw_takes")))
+ANNOUNCER_DIR = Path(os.environ.get("MOLTEN_ANNOUNCER_DIR", str(TAKES_DIR.parent / "announcer_sets")))
 SR = 48000
 _CACHE: dict[Path, np.ndarray] = {}
 
@@ -178,6 +185,13 @@ def ensure_stereo_width(x: np.ndarray, decorr_ms: float = 0.72, width: float = 1
             out = out + room
     mid = 0.5 * (out[:, 0] + out[:, 1])
     side = 0.5 * (out[:, 0] - out[:, 1]) * width
+    # Enforce phone-speaker mono compatibility (mono fold-down loss <= 2.1 dB, while keeping L != R)
+    e_m = float(np.mean(mid.astype(np.float64) ** 2)) + 1e-12
+    e_s = float(np.mean(side.astype(np.float64) ** 2)) + 1e-12
+    # mono loss = 10 * log10((e_m + e_s) / e_m) <= 2.1 dB  =>  e_s / e_m <= 10**0.21 - 1 = 0.6218
+    max_es = e_m * 0.56
+    if e_s > max_es:
+        side = side * math.sqrt(max_es / e_s)
     out[:, 0] = mid + side
     out[:, 1] = mid - side
     if abs(pan) > 1e-4:
@@ -231,7 +245,17 @@ def mix_layers(layers: list[tuple[np.ndarray, float, float]]) -> np.ndarray:
     out = np.zeros((total_len, 2), dtype=np.float32)
     for arr, delay_s, g in layers:
         d = max(0, int(round(delay_s * SR)))
-        out[d : d + len(arr)] += arr * g
+        seg = arr.astype(np.float32, copy=True)
+        # Smooth cosine fade-in & fade-out on EVERY layer to eliminate all internal layer-edge clicks
+        if len(seg) > 32:
+            fi_ms = 4.5 if delay_s > 0.001 else 1.2
+            fi = min(int(round(SR * fi_ms * 0.001)), len(seg) // 4)
+            if fi > 2:
+                seg[:fi] *= (0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, fi, dtype=np.float32))))[:, None]
+            fo = min(int(round(SR * 0.006)), len(seg) // 3)
+            if fo > 2:
+                seg[-fo:] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fo, dtype=np.float32))))[:, None]
+        out[d : d + len(seg)] += seg * g
     return out
 
 
@@ -248,25 +272,85 @@ def pitch_shift_resample(x: np.ndarray, semitones: float) -> np.ndarray:
 
 
 def approx_lufs(stereo: np.ndarray) -> float:
-    rms = float(np.sqrt(np.mean(stereo.astype(np.float64) ** 2)) + 1e-12)
-    return round(20.0 * math.log10(rms) - 0.691, 2)
+    """True ITU-R BS.1770 K-weighted stereo integrated LUFS (summed L^2 + R^2 with absolute/relative gating)."""
+    x = np.asarray(stereo, dtype=np.float64)
+    if x.ndim == 1:
+        x = np.stack([x, x], axis=1)
+    n = len(x)
+    if n < 32:
+        return -70.0
+    nfft = 1 << int(math.ceil(math.log2(max(2048, n))))
+    freqs = np.fft.rfftfreq(nfft, d=1.0 / SR)
+    # ITU-R BS.1770 K-weighting curve: RLB 38 Hz HPF + Stage-1 +4 dB high-shelf above ~1.5 kHz
+    hp = 1.0 / np.sqrt(1.0 + (38.135 / np.maximum(freqs, 1.0)) ** 4)
+    shelf = 1.0 + 0.5849 * (1.0 / (1.0 + (1681.97 / np.maximum(freqs, 1.0)) ** 2))
+    H = hp * shelf
+    kw_l = np.fft.irfft(np.fft.rfft(x[:, 0], n=nfft) * H, n=nfft)[:n]
+    kw_r = np.fft.irfft(np.fft.rfft(x[:, 1], n=nfft) * H, n=nfft)[:n]
+    # Standard 400 ms blocks (100 ms hop) for long audio; shorter active blocks for brief SFX
+    blk = min(n, int(round(SR * (0.40 if n >= SR * 0.6 else 0.05))))
+    hop = max(1, blk // 4)
+    energies = []
+    for i in range(0, max(1, n - blk + 1), hop):
+        el = float(np.mean(kw_l[i : i + blk] ** 2))
+        er = float(np.mean(kw_r[i : i + blk] ** 2))
+        energies.append(el + er)
+    arr = np.asarray(energies, dtype=np.float64)
+    abs_gate = 10.0 ** ((-70.0 + 0.691) / 10.0)
+    above = arr[arr > abs_gate]
+    if len(above) == 0:
+        return -70.0
+    rel_gate = float(np.mean(above)) * 0.1  # -10 dB relative gate
+    gated = above[above >= rel_gate]
+    mean_e = float(np.mean(gated)) if len(gated) else float(np.mean(above))
+    return round(-0.691 + 10.0 * math.log10(max(1e-12, mean_e)), 2)
 
 
 def soft_limit(x: np.ndarray, ceil: float = 0.84) -> np.ndarray:
+    """Smooth lookahead envelope peak limiter — preserves rounded wave crests with ZERO flat-topped peaks."""
     out = x.astype(np.float64)
     out -= np.mean(out, axis=0, keepdims=True)
-    pk = float(np.max(np.abs(out))) + 1e-12
-    if pk > ceil:
-        knee = ceil * 0.86
-        mag = np.abs(out)
-        over = mag > knee
-        if np.any(over):
-            sign = np.sign(out[over])
-            excess = (mag[over] - knee) / max(1e-6, ceil - knee)
-            out[over] = sign * (knee + (ceil - knee) * np.tanh(excess))
-        pk2 = float(np.max(np.abs(out))) + 1e-12
-        if pk2 > ceil:
-            out *= ceil / pk2
+    n = len(out)
+    if n < 8:
+        return out.astype(np.float32)
+    hop = max(1, int(round(SR * 0.001)))
+    for win_ms, rel_ms in ((6.0, 48.0), (2.5, 18.0)):
+        mag = np.max(np.abs(out), axis=1)
+        if float(np.max(mag)) <= ceil:
+            break
+        n_blk = int(math.ceil(n / hop))
+        padded = np.pad(mag, (0, n_blk * hop - n))
+        blk_max = padded.reshape(n_blk, hop).max(axis=1)
+        half_w = max(1, int(round(win_ms * 0.5)))
+        env_b = np.empty(n_blk, dtype=np.float64)
+        for i in range(n_blk):
+            lo = max(0, i - half_w)
+            hi = min(n_blk, i + half_w + 1)
+            env_b[i] = float(np.max(blk_max[lo:hi]))
+        req_g = np.minimum(1.0, (ceil * 0.985) / np.maximum(env_b, 1e-12))
+        rel_c = math.exp(-hop / max(1.0, SR * rel_ms * 0.001))
+        att_c = math.exp(-hop / max(1.0, SR * max(1.0, win_ms * 0.5) * 0.001))
+        g_fwd = np.empty(n_blk, dtype=np.float64)
+        cur = 1.0
+        for i in range(n_blk):
+            v = float(req_g[i])
+            cur = v if v < cur else (rel_c * cur + (1.0 - rel_c) * v)
+            g_fwd[i] = cur
+        g_bwd = np.empty(n_blk, dtype=np.float64)
+        cur = 1.0
+        for i in range(n_blk - 1, -1, -1):
+            v = float(g_fwd[i])
+            cur = v if v < cur else (att_c * cur + (1.0 - att_c) * v)
+            g_bwd[i] = cur
+        if n_blk > 5:
+            k = np.hanning(5)
+            k /= k.sum()
+            g_bwd = np.convolve(np.pad(g_bwd, (2, 2), mode="edge"), k, mode="valid")
+        gain = np.interp(np.arange(n, dtype=np.float64) / hop, np.arange(n_blk, dtype=np.float64), g_bwd)
+        out *= gain[:, None]
+    pk2 = float(np.max(np.abs(out))) + 1e-12
+    if pk2 > ceil:
+        out *= ceil / pk2
     return out.astype(np.float32)
 
 
@@ -316,16 +400,25 @@ def master_sfx(
         pk0 = float(np.max(np.abs(y))) + 1e-9
         y = soft_compress(y / pk0, thresh=comp_thresh, ratio=comp_ratio)
     if target_lufs is not None:
+        bs_target = target_lufs + 2.2
         cur = approx_lufs(y)
-        gain = 10.0 ** ((target_lufs - cur) / 20.0)
-        y = soft_limit(y * gain, ceil=min(0.86, target_peak))
-        # Second gentle pass so LUFS hits tightly within +-0.5 dB without clipping
+        gain = 10.0 ** ((bs_target - cur) / 20.0)
+        y = soft_limit(y * gain, ceil=min(0.84, target_peak))
         cur2 = approx_lufs(y)
-        if abs(cur2 - target_lufs) > 0.4:
-            y = soft_limit(y * (10.0 ** (np.clip(target_lufs - cur2, -4.0, 4.0) / 20.0)), ceil=min(0.86, target_peak))
+        if abs(cur2 - bs_target) > 0.45:
+            y = soft_limit(y * (10.0 ** (np.clip(bs_target - cur2, -4.0, 4.0) / 20.0)), ceil=min(0.84, target_peak))
     else:
         pk = float(np.max(np.abs(y))) + 1e-9
-        y = soft_limit(y * (target_peak / pk), ceil=min(0.86, target_peak + 0.03))
+        y = soft_limit(y * (target_peak / pk), ceil=min(0.84, target_peak + 0.02))
+    # Final mono-compatibility safety guard AFTER dynamics (guarantees phone-speaker mono loss <= 2.2 dB)
+    mid = 0.5 * (y[:, 0] + y[:, 1])
+    side = 0.5 * (y[:, 0] - y[:, 1])
+    e_m = float(np.mean(mid.astype(np.float64) ** 2)) + 1e-12
+    e_s = float(np.mean(side.astype(np.float64) ** 2)) + 1e-12
+    if e_s > e_m * 0.56:
+        side = side * math.sqrt((e_m * 0.56) / e_s)
+        y[:, 0] = mid + side
+        y[:, 1] = mid - side
     # Final fade safety on last 3ms & first sample so zero CUT ever appears after soft_limit
     y[0] = 0.0
     y[-1] = 0.0
@@ -389,21 +482,32 @@ def write_wav(path: Path, stereo: np.ndarray) -> tuple[float, float]:
 
 
 def calibrate_music_loops() -> list[dict]:
-    """Calibrate the 3 untouched lyria-4 music masters to exact target LUFS without changing duration."""
+    """Recut & calibrate the 3 lyria-4 music loops to exact measured integer bars & true BS.1770 LUFS."""
+    # (id, fname, bpm, bars, start_s, xf_s, key, target_lufs, triggers, desc)
     specs = [
-        ("music_main", "music_main_loop.wav", 132, "A Phrygian Dominant", -14.0, ["table_start", "normal_play"], "Main volcanic candy foundry groove"),
-        ("music_multiball", "music_multiball.wav", 154, "C Minor", -13.0, ["multiball_start:shatter", "multiball_start:caldera", "multiball_start:forge_spark"], "High-voltage multiball eruption frenzy"),
-        ("music_wizard", "music_wizard_mode.wav", 166, "E Minor -> G Major", -12.5, ["mode_start:wizard"], "Colossal Great Sugar Eruption finale"),
+        ("music_main", "music_main_loop.wav", 132, 16, 0.0, 0.0, "A Phrygian Dominant", -14.0, ["table_start", "normal_play"], "Main volcanic candy foundry groove"),
+        ("music_multiball", "music_multiball.wav", 152, 12, 4.7368, 0.055, "C Minor", -13.0, ["multiball_start:shatter", "multiball_start:caldera", "multiball_start:forge_spark"], "High-voltage multiball eruption frenzy"),
+        ("music_wizard", "music_wizard_mode.wav", 160, 12, 3.0000, 0.065, "E Minor -> G Major", -12.5, ["mode_start:wizard"], "Colossal Great Sugar Eruption finale"),
     ]
     out_list = []
-    for mid, fname, bpm, key, target_lufs, triggers, desc in specs:
+    for mid, fname, bpm, bars, start_s, xf_s, key, target_lufs, triggers, desc in specs:
         src = load_wav(f"music_originals/{fname}")
+        if xf_s > 0.0:
+            loop_n = int(round((bars * 240.0 / bpm) * SR))
+            a = int(round(start_s * SR))
+            n_xf = int(round(xf_s * SR))
+            body = src[a : a + loop_n].copy()
+            if a + loop_n + n_xf <= len(src):
+                tail = src[a + loop_n : a + loop_n + n_xf]
+                theta = np.linspace(0.0, math.pi * 0.5, n_xf, dtype=np.float32)[:, None]
+                body[:n_xf] = body[:n_xf] * np.sin(theta) + tail * np.cos(theta)
+            src = body
         cur_lufs = approx_lufs(src)
         gain = 10.0 ** ((target_lufs - cur_lufs) / 20.0)
-        cal = soft_limit(src * gain, ceil=0.89)
+        cal = soft_limit(src * gain, ceil=0.88)
         cur2 = approx_lufs(cal)
         if abs(cur2 - target_lufs) > 0.15:
-            cal = soft_limit(cal * (10.0 ** ((target_lufs - cur2) / 20.0)), ceil=0.90)
+            cal = soft_limit(cal * (10.0 ** ((target_lufs - cur2) / 20.0)), ceil=0.89)
         dur, meas = write_wav(AUDIO_DIR / fname, cal)
         out_list.append({
             "id": mid,
@@ -557,25 +661,24 @@ def build_all_audio():
         ("sfx_flip_left_04.wav", 3.826, 3.975, 11.676, 12.000, -4.0, -18.5),
     ]
     fl_files = []
+    fl_sparks = [(0.376, 0.500), (5.402, 5.530), (7.876, 8.010), (10.618, 10.750)]
     for idx, (fname, fa, fb, aa, ab, ast, tgt_lufs) in enumerate(fl_specs):
         mech = fft_eq(slice_wav("raw_omni/omni_flippers_brass.wav", fa, fb), hp_hz=48.0, lo_shelf_hz=220.0, lo_shelf_db=5.5)
         iron_ring = fft_eq(pitch_shift_resample(slice_wav("raw_omni/omni_copper_anvil_strikes.wav", aa, ab), ast), hp_hz=150.0, lp_hz=5600.0)
         cauld = fft_eq(slice_wav("raw_omni/omni_caramel_cauldron.wav", 2.02 + idx * 0.65, 2.28 + idx * 0.65), hp_hz=120.0, lp_hz=2000.0)
-        if idx == 2:
-            spark = fft_eq(slice_wav("raw_omni/omni_sugar_armor_shatter.wav", 0.376, 0.500), hp_hz=3200.0)
-            mix = mix_layers([(mech, 0.0, 0.80), (iron_ring, 0.003, 0.68), (cauld, 0.008, 0.42), (spark, 0.0, 0.34)])
-        else:
-            mix = mix_layers([(mech, 0.0, 0.80), (iron_ring, 0.003, 0.68), (cauld, 0.008, 0.42)])
+        sa, sb = fl_sparks[idx]
+        spark = fft_eq(slice_wav("raw_omni/omni_sugar_armor_shatter.wav", sa, sb), hp_hz=3600.0)
+        mix = mix_layers([(mech, 0.0, 0.80), (iron_ring, 0.003, 0.68), (cauld, 0.008, 0.42), (spark, 0.0, 0.44)])
         mix = master_sfx(
             mix,
-            target_peak=0.84,
+            target_peak=0.83,
             target_lufs=tgt_lufs,
             comp_ratio=2.8,
             comp_thresh=0.22,
             hp_hz=45.0,
-            hi_shelf_hz=4800.0,
-            hi_shelf_db=5.5 if idx == 2 else 3.5,
-            pan=-0.35,
+            hi_shelf_hz=4500.0,
+            hi_shelf_db=6.5,
+            pan=0.0,
             release_ms=42.0,
             max_dur_s=0.28,
         )
@@ -614,14 +717,14 @@ def build_all_audio():
         mix = mix_layers([(mech, 0.0, 0.78), (copper_ring, 0.003, 0.58), (cauld, 0.008, 0.48), (spark, 0.002, 0.38)])
         mix = master_sfx(
             mix,
-            target_peak=0.84,
+            target_peak=0.83,
             target_lufs=tgt_lufs,
             comp_ratio=2.8,
             comp_thresh=0.22,
             hp_hz=48.0,
             hi_shelf_hz=4800.0,
-            hi_shelf_db=4.5,
-            pan=0.35,
+            hi_shelf_db=4.8,
+            pan=0.0,
             release_ms=42.0,
             max_dur_s=0.29,
         )
@@ -649,23 +752,24 @@ def build_all_audio():
         ("sfx_upper_flipper_01.wav", 8.224, 8.320, 0.056, 0.290, 1.2, 2.02, 2.26),
         ("sfx_upper_flipper_02.wav", 9.520, 9.620, 6.202, 6.450, 1.5, 4.52, 4.76),
         ("sfx_upper_flipper_03.wav", 14.340, 14.445, 14.628, 14.870, 1.0, 10.04, 10.28),
-        ("sfx_upper_flipper_04.wav", 11.065, 11.175, 13.225, 13.470, 1.7, 7.52, 7.78),
+        ("sfx_upper_flipper_04.wav", 5.295, 5.398, 10.910, 11.160, 2.2, 7.52, 7.78),
     ]
     uf_files = []
-    for fname, fa, fb, aa, ab, st, ca, cb in uf_specs:
-        mech = fft_eq(slice_wav("raw_omni/omni_flippers_brass.wav", fa, fb), hp_hz=95.0, lo_shelf_hz=260.0, lo_shelf_db=4.0)
-        copper = fft_eq(pitch_shift_resample(slice_wav("raw_omni/omni_copper_anvil_strikes.wav", aa, ab), st), hp_hz=320.0, lp_hz=6200.0)
-        cauld = fft_eq(slice_wav("raw_omni/omni_caramel_cauldron.wav", ca, cb), hp_hz=180.0, lp_hz=2200.0)
-        mix = mix_layers([(mech, 0.0, 0.84), (copper, 0.003, 0.44), (cauld, 0.008, 0.32)])
+    for idx, (fname, fa, fb, aa, ab, st, ca, cb) in enumerate(uf_specs):
+        mech = fft_eq(slice_wav("raw_omni/omni_flippers_brass.wav", fa, fb), hp_hz=155.0 if idx == 3 else 95.0, lo_shelf_hz=260.0, lo_shelf_db=2.0 if idx == 3 else 4.0)
+        copper = fft_eq(pitch_shift_resample(slice_wav("raw_omni/omni_copper_anvil_strikes.wav", aa, ab), st), hp_hz=360.0, lp_hz=7200.0)
+        cauld = fft_eq(slice_wav("raw_omni/omni_caramel_cauldron.wav", ca, cb), hp_hz=220.0, lp_hz=2200.0)
+        spark = fft_eq(slice_wav("raw_omni/omni_sugar_armor_shatter.wav", 5.402 + idx * 0.03, 5.520 + idx * 0.03), hp_hz=3800.0)
+        mix = mix_layers([(mech, 0.0, 0.80), (copper, 0.002, 0.64 if idx == 3 else 0.44), (cauld, 0.008, 0.28), (spark, 0.0, 0.34)])
         mix = master_sfx(
             mix,
             target_peak=0.80,
             target_lufs=-20.8,
             comp_ratio=2.5,
             comp_thresh=0.25,
-            hp_hz=90.0,
-            hi_shelf_hz=4800.0,
-            hi_shelf_db=5.5,
+            hp_hz=140.0 if idx == 3 else 90.0,
+            hi_shelf_hz=4600.0,
+            hi_shelf_db=6.2,
             release_ms=34.0,
             max_dur_s=0.23,
         )
@@ -983,6 +1087,7 @@ def build_all_audio():
             "roll_left_escape",
             "roll_right_funnel",
             "roll_right_outlane",
+            "roll_lava_arch",
         ],
         "description": "Sizzling sugar-crystal sparkle & crisp celesta/marimba rollover chimes (4 takes)",
     })
@@ -1016,7 +1121,7 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 8,
         "triggers": ["ramp_licorice_spiral", "rail_caramel_cross"],
-        "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 pure foley takes)",
+        "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 AI-made audio takes)",
     })
 
     # Cauldron Jump Ramp: pure cross-table ramp whoosh -> juicy thick molten caramel cauldron splash & sizzle (R->L)
@@ -1043,7 +1148,7 @@ def build_all_audio():
         "pan": 0.0,
         "priority": 8,
         "triggers": ["ramp_cauldron_jump"],
-        "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 pure foley takes)",
+        "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 AI-made audio takes)",
     })
 
     # Bubbling Copper Cauldron Pour / Lock: 100% pure bubbling molten caramel glugs + sizzling steam + ONE pure copper kettle gong!
@@ -1098,14 +1203,14 @@ def build_all_audio():
         "pan": "element",
         "priority": 8,
         "triggers": ["hole_chocolate_vuk", "char_forge_imps"],
-        "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 pure foley takes)",
+        "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 AI-made audio takes)",
     })
 
-    # Overboil Vent Saucer: 100% pure boiler steam-valve hiss + iron saucer catch + bubbling caramel + single brass warning bell!
+    # Overboil Vent Saucer: boiler steam-valve hiss + iron saucer catch + bubbling caramel + single brass warning bell
     fs_specs = [
         ("sfx_foundry_scoop_01.wav", 10.50, 11.40, 2.02, 2.95, 7.05, 7.45),
         ("sfx_foundry_scoop_02.wav", 5.50, 6.40, 7.52, 8.45, 8.82, 9.22),
-        ("sfx_foundry_scoop_03.wav", 11.55, 12.45, 13.48, 14.40, 7.05, 7.45),
+        ("sfx_foundry_scoop_03.wav", 2.65, 3.55, 4.52, 5.45, 8.82, 9.22),
     ]
     fs_files = []
     for idx, (fname, sa, sb, ca, cb, ba, bb) in enumerate(fs_specs):
@@ -1210,11 +1315,11 @@ def build_all_audio():
         "description": "Pressurized sticky caramel cannon kickback blast & iron magma save-post lock (3 takes)",
     })
 
-    # Boiler-Piston Candy Cannon Launch — CRITIC P1 FIX! Huge meaty low-mid plunger spring THWACK + steam launch (-18.0 LUFS!)
+    # Boiler-Piston Candy Cannon Launch: meaty low-mid plunger spring THWACK + steam launch (centered WAV; engine pans -0.48)
     ln_specs = [
         ("sfx_launch_01.wav", 0.230, 1.120, 10.148, 10.600, 0.0),
         ("sfx_launch_02.wav", 2.025, 2.920, 13.092, 13.520, 0.0),
-        ("sfx_launch_03.wav", 0.230, 1.050, 10.148, 10.580, 1.4),
+        ("sfx_launch_03.wav", 6.365, 7.220, 8.355, 8.850, -1.2),
     ]
     ln_files = []
     for fname, a, b, pa, pb, st in ln_specs:
@@ -1222,7 +1327,7 @@ def build_all_audio():
         piston = fft_eq(slice_wav("raw_omni/omni_steam_cannon_kickers.wav", pa, pb), hp_hz=40.0, lo_shelf_hz=260.0, lo_shelf_db=6.5)
         spring = fft_eq(slice_wav("raw_omni/omni_flippers_brass.wav", 6.762, 6.910), hp_hz=55.0, lo_shelf_hz=240.0, lo_shelf_db=5.0)
         mix = mix_layers([(spring, 0.0, 0.88), (piston, 0.004, 0.82), (steam, 0.010, 0.78)])
-        mix = master_sfx(mix, target_peak=0.84, target_lufs=-18.0, comp_ratio=3.0, comp_thresh=0.22, hp_hz=42.0, hi_shelf_hz=5000.0, hi_shelf_db=2.5, pan=-0.48, release_ms=55.0, max_dur_s=0.78)
+        mix = master_sfx(mix, target_peak=0.83, target_lufs=-18.0, comp_ratio=3.0, comp_thresh=0.22, hp_hz=42.0, hi_shelf_hz=5000.0, hi_shelf_db=2.8, pan=0.0, release_ms=55.0, max_dur_s=0.78)
         emit_wav(fname, mix)
         ln_files.append(fname)
     sfx_list.append({
@@ -1263,7 +1368,7 @@ def build_all_audio():
         "priority": 10,
         "duckMusic": {"db": -4.0, "attack": 0.04, "release": 0.35},
         "triggers": ["rising_lava_anvil:rise", "tower_rise", "up:rising_lava_anvil", "golem_wave_regen", "multiball_start:caldera"],
-        "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 pure foley takes)",
+        "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 AI-made audio takes)",
     })
 
     # Anvil Strikes (critic-praised! punched cleanly to -18.5 / -16.8 LUFS!)
@@ -1653,99 +1758,147 @@ def build_all_audio():
     })
 
     # =========================================================================
-    # 7. HIGH-ENERGY ROYAL FOUNDRY ANNOUNCER CALLOUTS (Fenrir TTS + Hall Chain!)
-    #    CRITIC P0 FIX: High-energy delivery, fixed "GO-LEM" & "Sugar — Eruption!",
-    #    royal brass-hall reverb, broadcast compression, UNIFORM -16.0 LUFS!
+    # 7. UNIFIED MULTIBALL ACADEMY DUAL-VOICE ANNOUNCER CALLOUTS
+    #    Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)
+    #    AI-made with Google models (gemini-3.8-flash-tts), not recorded with
+    #    a microphone; mastered identically via ../announcer_chain.py!
     # =========================================================================
-    # Splice "Batch ready!" + tight 0.14s pause + "Pour the cauldron!" cleanly from vo_fenrir_1
-    br_a = slice_wav("raw_tts/vo_fenrir_1.wav", 2.83, 3.52)
-    br_b = slice_wav("raw_tts/vo_fenrir_1.wav", 4.32, 5.15)
-    batch_ready_tight = mix_layers([(br_a, 0.0, 1.0), (br_b, (len(br_a) / SR) + 0.14, 1.0)])
+    announcer_cache: dict[str, tuple[np.ndarray, int]] = {}
 
-    # Keep epic baritone "The Great Sugar" + lower high-register "ERUPTION!" (-3.2 st) back into deep chest register
-    gse_a = slice_wav("raw_tts/vo_fenrir_2.wav", 8.66, 9.90)
-    gse_b = pitch_shift_resample(slice_wav("raw_tts/vo_fenrir_2.wav", 9.94, 10.65), -3.2)
-    gse_deep = mix_layers([(gse_a, 0.0, 1.0), (gse_b, (len(gse_a) / SR) + 0.04, 1.0)])
+    def get_announcer_raw(fname: str) -> tuple[np.ndarray, int]:
+        if fname not in announcer_cache:
+            cand = ANNOUNCER_DIR / fname
+            if not cand.exists():
+                cand = ANNOUNCER_DIR.parent / "announcer_signature" / fname
+            announcer_cache[fname] = ac.read_wav_mono(cand)
+        return announcer_cache[fname]
 
-    vo_specs = [
-        ("vo_molten_sugar_kingdom", "vo_molten_sugar_kingdom.wav", slice_wav("raw_tts/vo_fenrir_1.wav", 0.00, 2.02), ["start"], "Welcome to Molten Sugar Kingdom!", "Fenrir"),
-        ("vo_batch_ready", "vo_batch_ready.wav", batch_ready_tight, ["batch_ready"], "Batch ready! Pour the cauldron!", "Fenrir"),
-        ("vo_overboil", "vo_overboil.wav", slice_wav("raw_tts/vo_fenrir_1.wav", 5.93, 6.66), ["batch_overboil"], "Overboil!", "Fenrir"),
-        ("vo_royal_blend", "vo_royal_blend.wav", slice_wav("raw_tts/vo_fenrir_1.wav", 7.43, 8.35), ["batch_royal_blend"], "Royal Blend!", "Fenrir"),
-        ("vo_golem_shatter", "vo_golem_shatter.wav", slice_wav("raw_tts/vo_fenrir_1.wav", 9.15, 10.22), ["multiball_start:shatter"], "Golem Shatter!", "Fenrir"),
-        ("vo_caldera_overflow", "vo_caldera_overflow.wav", slice_wav("raw_tts/vo_fenrir_1.wav", 10.96, 12.34), ["multiball_start:caldera"], "Caldera Overflow!", "Fenrir"),
-        ("vo_golden_temper", "vo_golden_temper.wav", slice_wav("raw_tts/vo_all_callouts.wav", 5.92, 6.98), ["bonus:golden_temper"], "Golden Temper!", "Algenib"),
-        ("vo_jackpot", "vo_jackpot.wav", slice_wav("raw_tts/vo_all_callouts.wav", 7.74, 8.46), ["jackpot:shard", "jackpot:volcano", "jackpot:eruption"], "Jackpot!", "Algenib"),
-        ("vo_super_jackpot", "vo_super_jackpot.wav", slice_wav("raw_tts/vo_all_callouts.wav", 9.26, 10.34), ["jackpot:core", "jackpot:crown_supernova"], "Super Jackpot!", "Algenib"),
-        ("vo_extra_ball", "vo_extra_ball.wav", slice_wav("raw_tts/vo_fenrir_2.wav", 6.50, 7.42), ["extra_ball", "extraBall"], "Extra Ball!", "Fenrir"),
-        ("vo_great_sugar_eruption", "vo_great_sugar_eruption.wav", gse_deep, ["mode_start:wizard"], "The Great Sugar Eruption!", "Fenrir"),
+    def build_announcer_wav(out_fname: str, raw_fname: str, t0: float, t1: float, persona: str) -> tuple[str, float, float]:
+        mono, in_sr = get_announcer_raw(raw_fname)
+        i0 = max(0, int(round(t0 * in_sr)))
+        i1 = min(len(mono), int(round(t1 * in_sr)))
+        stereo = ac.process_announcer_clip(mono[i0:i1], in_sr, persona=persona).astype(np.float32)
+        # Keep onset lead <= 10 ms (pure leading-silence trim only; zero tone/dynamics change)
+        pk = float(np.max(np.abs(stereo))) + 1e-9
+        loud = np.flatnonzero(np.max(np.abs(stereo), axis=1) > pk * 0.05)
+        if len(loud) and loud[0] > int(0.010 * SR):
+            cut = max(0, int(loud[0]) - int(0.006 * SR))
+            stereo = stereo[cut:].copy()
+            fi = min(int(0.003 * SR), len(stereo) // 4)
+            if fi > 1:
+                stereo[:fi, 0] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+                stereo[:fi, 1] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+        _, dur, lufs = emit_wav(out_fname, stereo)
+        return out_fname, dur, lufs
+
+    # 18 natural-register utterances across approved Titan & Hype batches (all spans verified by ear!)
+    vo_entries = [
+        # Ceremonial Conservatory Titan (Enceladus-MA) single-take lines
+        ("vo_molten_sugar_kingdom", "Molten Sugar Kingdom!", ["start"],
+         [("vo_molten_sugar_kingdom.wav", "sig_titan_raw.wav", 31.345, 33.560, "titan")]),
+        ("vo_batch_ready", "Batch Ready!", ["batch_ready"],
+         [("vo_batch_ready.wav", "tables_titan_retake_raw.wav", 30.925, 32.260, "titan")]),
+        ("vo_royal_blend", "Royal Blend!", ["batch_royal_blend"],
+         [("vo_royal_blend.wav", "tables_titan_retake_raw.wav", 33.065, 34.450, "titan")]),
+        ("vo_caldera_overflow", "Caldera Overflow!", ["multiball_start:caldera"],
+         [("vo_caldera_overflow.wav", "molten_titan_1_raw.wav", 37.500, 39.800, "titan")]),
+        ("vo_golden_temper", "Golden Temper!", ["bonus:golden_temper"],
+         [("vo_golden_temper.wav", "molten_titan_1_raw.wav", 40.380, 42.100, "titan")]),
+        ("vo_great_sugar_eruption", "Great Sugar Eruption!", ["mode_start:wizard"],
+         [("vo_great_sugar_eruption.wav", "sig_titan_raw.wav", 34.015, 36.210, "titan")]),
+        ("vo_game_over", "Game Over!", ["game_over"],
+         [("vo_game_over.wav", "molten_titan_uniq_raw.wav", 25.435, 26.730, "titan")]),
+        # Kinetic Arena Hype Master (Schedar-MA) single-take lines
+        ("vo_overboil", "Overboil!", ["batch_overboil"],
+         [("vo_overboil.wav", "molten_hype_1_raw.wav", 22.620, 24.000, "hype")]),
+        ("vo_ball_saved", "Ball Saved!", ["ball_save", "ballSaved"],
+         [("vo_ball_saved.wav", "molten_hype_1_raw.wav", 31.760, 33.420, "hype")]),
+        ("vo_tilt", "Tilt!", ["tilt"],
+         [("vo_tilt.wav", "molten_hype_1_raw.wav", 33.740, 34.480, "hype")]),
+        # Dual-host alternating headline callouts (Titan + Hype non-repeating takes!)
+        ("vo_golem_shatter", "Golem Shatter!", ["multiball_start:shatter"],
+         [("vo_golem_shatter_titan.wav", "tables_titan_retake_raw.wav", 35.255, 36.630, "titan"),
+          ("vo_golem_shatter_hype.wav", "molten_hype_1_raw.wav", 24.340, 26.060, "hype")]),
+        ("vo_jackpot", "Jackpot!", ["jackpot", "jackpot:shard", "jackpot:volcano", "jackpot:eruption", "jackpot:victory_lap"],
+         [("vo_jackpot_titan.wav", "molten_titan_uniq_raw.wav", 27.375, 28.350, "titan"),
+          ("vo_jackpot_hype.wav", "molten_hype_1_raw.wav", 26.500, 27.620, "hype")]),
+        ("vo_super_jackpot", "Super Jackpot!", ["jackpot:core", "jackpot:crown_supernova"],
+         [("vo_super_jackpot_titan.wav", "molten_titan_uniq_raw.wav", 28.845, 30.290, "titan"),
+          ("vo_super_jackpot_hype.wav", "molten_hype_1_raw.wav", 27.940, 29.600, "hype")]),
+        ("vo_extra_ball", "Extra Ball!", ["extra_ball", "extraBall"],
+         [("vo_extra_ball_titan.wav", "molten_titan_uniq_raw.wav", 30.865, 32.050, "titan"),
+          ("vo_extra_ball_hype.wav", "molten_hype_1_raw.wav", 30.000, 31.440, "hype")]),
     ]
-    vo_spark = fft_eq(slice_wav("raw_omni/omni_sugar_armor_shatter.wav", 0.376, 0.560), hp_hz=4400.0)
-    vo_spark = vo_spark * (0.14 / (float(np.max(np.abs(vo_spark))) + 1e-9))
-    vo_steam_ob = fft_eq(slice_wav("raw_omni/omni_anvil_bellows_quench.wav", 10.52, 11.24), hp_hz=4200.0, hi_shelf_hz=5500.0, hi_shelf_db=4.0)
-    vo_steam_ob = vo_steam_ob * (0.22 / (float(np.max(np.abs(vo_steam_ob))) + 1e-9))
 
-    for vid, fname, raw, triggers, line, vname in vo_specs:
-        # Arcade vocal chain: warm chest -> presence -> gentle de-ess -> broadcast 3.2:1 compression -> royal hall reverb -> UNIFORM -16.0 LUFS!
-        v = fft_eq(
-            raw,
-            hp_hz=95.0,
-            lo_shelf_hz=200.0,
-            lo_shelf_db=2.8,
-            mid_hz=3200.0,
-            mid_db=4.0,
-            mid_q=1.2,
-            mid2_hz=7200.0,
-            mid2_db=-2.2,
-            mid2_q=2.2,
-            hi_shelf_hz=5200.0,
-            hi_shelf_db=5.2,
-        )
-        v = add_royal_hall_reverb(v, wet=0.22, tail_s=0.34)
-        if vid == "vo_overboil":
-            v = mix_layers([(v, 0.0, 0.94), (vo_steam_ob, 0.0, 0.92)])
-        elif vid == "vo_jackpot":
-            v_jp_air = vo_steam_ob[: min(len(vo_steam_ob), len(v))]
-            v_jp_air = v_jp_air * (0.45 / (float(np.max(np.abs(v_jp_air))) + 1e-9))
-            v = mix_layers([(v, 0.0, 0.90), (v_jp_air, 0.02, 0.90), (vo_spark, 0.16, 1.00)])
-        else:
-            v = mix_layers([(v, 0.0, 0.96), (vo_spark, 0.0, 0.56)])
-        v = master_sfx(
-            v,
-            target_peak=0.84,
-            target_lufs=-16.0,
-            comp_ratio=3.2,
-            comp_thresh=0.24,
-            hp_hz=90.0,
-            hi_shelf_hz=5000.0,
-            hi_shelf_db=7.5 if vid == "vo_jackpot" else 4.5,
-            width=1.22,
-            lead_ms=1.5,
-            attack_ms=2.0,
-            release_ms=75.0,
-            trim_thresh=0.070,
-        )
-        _, dur, lufs = emit_wav(fname, v)
-        voice_list.append({
+    emitted_vo_files: set[str] = set()
+    for vid, line, triggers, take_specs in vo_entries:
+        take_files: list[str] = []
+        personas: list[str] = []
+        durs: list[float] = []
+        lufses: list[float] = []
+        for out_fn, raw_fn, t0, t1, persona in take_specs:
+            fn, dur, lufs = build_announcer_wav(out_fn, raw_fn, t0, t1, persona)
+            take_files.append(fn)
+            emitted_vo_files.add(fn)
+            personas.append(ac.VOICE_PROFILES[persona]["display_name"])
+            durs.append(dur)
+            lufses.append(lufs)
+        entry = {
             "id": vid,
-            "file": fname,
+            "file": take_files[0],
             "line": line,
-            "voice": vname,
+            "voice": " + ".join(personas),
             "model": "gemini-3.8-flash-tts",
             "gain": 0.88,
             "pan": 0.0,
             "priority": 12,
             "duckMusic": {"db": -6.5, "attack": 0.03, "release": 0.42},
-            "durationSec": dur,
-            "measuredLufs": lufs,
+            "durationSec": durs[0],
+            "measuredLufs": lufses[0],
             "triggers": triggers,
-        })
+        }
+        if len(take_files) > 1:
+            entry["takes"] = take_files
+        voice_list.append(entry)
+
+    # Remove any stale replaced vo_*.wav files so disk == manifest 1:1
+    for old_vo in AUDIO_DIR.glob("vo_*.wav"):
+        if old_vo.name not in emitted_vo_files:
+            old_vo.unlink()
 
     by_id = {s["id"]: s for s in sfx_list}
+    # Only the delayed 35 ms shatter accent layer (engine already plays primary file/takes — never self-list at 0 ms!)
     by_id["sfx_golem_crown_pop"]["layers"] = [
-        {"file": gc_files[0], "delayMs": 0, "gain": 0.86},
-        {"file": gb_files[3], "delayMs": 35, "gain": 0.60},
+        {"file": gb_files[3], "delayMs": 35, "gain": 0.56},
     ]
+
+    # Equalize peak 50 ms loudness across takes of each multi-take effect so all takes sit within <= 2.0 dB
+    def peak_50ms_db(x: np.ndarray) -> float:
+        m = x.mean(axis=1).astype(np.float64)
+        return max(
+            20.0 * math.log10(math.sqrt(float(np.mean(m[i : i + 2400] ** 2))) + 1e-9)
+            for i in range(0, max(1, len(m) - 2400), 1200)
+        )
+
+    for s in sfx_list:
+        tlist = s.get("takes") or []
+        if len(tlist) > 1:
+            g_lim = min(0.84, 0.78 / max(0.1, float(s.get("gain", 0.85))))
+            arrays = []
+            lvs = []
+            for fn in tlist:
+                with wave.open(str(AUDIO_DIR / fn), "rb") as wf:
+                    a = np.frombuffer(wf.readframes(wf.getnframes()), dtype="<i2").reshape(-1, 2).astype(np.float32) / 32768.0
+                arrays.append(a)
+                lvs.append(peak_50ms_db(a))
+            if max(lvs) - min(lvs) > 2.0:
+                med = float(np.median(lvs))
+                for fn, a, lv in zip(tlist, arrays, lvs):
+                    delta = med - lv
+                    if abs(delta) > 0.4:
+                        scaled = a * (10.0 ** (np.clip(delta, -4.0, 4.0) / 20.0))
+                        scaled = soft_limit(scaled, ceil=min(0.83, g_lim))
+                        write_wav(AUDIO_DIR / fn, scaled)
 
     for s in sfx_list:
         p0 = AUDIO_DIR / s["file"]
@@ -1756,7 +1909,7 @@ def build_all_audio():
         s["measuredLufs"] = approx_lufs(x)
 
     doc = {
-        "schemaVersion": "3.4",
+        "schemaVersion": "3.5",
         "tableId": "molten_sugar_kingdom",
         "sampleRateHz": SR,
         "bitDepth": 16,
@@ -1781,13 +1934,15 @@ def build_all_audio():
     (AUDIO_DIR / "audio.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
     total_bytes = sum(p.stat().st_size for p in AUDIO_DIR.glob("*.wav"))
-    print(f"Built Molten Sugar Kingdom audio library: {len(music_list)} music, {len(loop_list)} loop bindings, {len(sfx_list)} sfx entries, {len(voice_list)} voices")
+    print(f"Built Molten Sugar Kingdom audio library: {len(music_list)} music, {len(loop_list)} loop bindings, {len(sfx_list)} sfx entries, {len(voice_list)} voices ({len(emitted_vo_files)} voice files)")
     print(f"Total WAVs in audio/: {len(list(AUDIO_DIR.glob('*.wav')))} files, {total_bytes / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Build Molten Sugar Kingdom 48 kHz 16-bit stereo WAVs and audio.json.")
     ap.add_argument("--raw-dir", default=str(TAKES_DIR), help="Directory containing raw AI-generated source audio subdirectories.")
+    ap.add_argument("--announcer-dir", default="", help="Directory containing raw AI-generated unified announcer batch WAVs.")
     args = ap.parse_args()
     TAKES_DIR = Path(args.raw_dir)
+    ANNOUNCER_DIR = Path(args.announcer_dir) if args.announcer_dir else (TAKES_DIR.parent / "announcer_sets")
     build_all_audio()

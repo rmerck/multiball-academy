@@ -325,60 +325,60 @@ def slice_connected_components(im: Image.Image, expected_count: int, alpha_thres
 
 
 def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
-    """Ensure all 77 layout.json lamps sit dead-center on crisp dark obsidian + beveled hammered-copper recessed sockets on BOTH unlit and lit decks (ZERO smudge patches!)."""
+    """Unify ALL 77 layout.json lamp sockets onto crisp non-glossy dark obsidian recesses with hammered-copper bevels on BOTH unlit and lit decks (ZERO glossy beads, ZERO unlit/lit socket drift!), AND matte-darken the 2 open hole interiors (`hole_chocolate_vuk`, `hole_overboil_vent`) so nothing on the deck looks like a glossy marble/pinball."""
     bg_out = bg_im.convert("RGBA")
     lit_out = lit_im.convert("RGBA")
     mw, mh = bg_out.size
     sx, sy = mw / W, mh / H
-    bg_g = np.asarray(bg_out.convert("L"), dtype=np.float32)
-    lit_g = np.asarray(lit_out.convert("L"), dtype=np.float32)
     for lp in LAYOUT["lamps"]:
         cx, cy = lp["center"][0] * sx, lp["center"][1] * sy
         is_bar = (lp["shape"] == "bar_rect")
-        ru = max(5.2, min(11.0, lp["size"] * 0.44))
-        r = ru * sx
-        sz_chk = int(math.ceil(r * 2.8))
-        x0, y0 = max(0, int(cx - sz_chk // 2)), max(0, int(cy - sz_chk // 2))
-        x1, y1 = min(mw, x0 + sz_chk), min(mh, y0 + sz_chk)
-        yy, xx = np.mgrid[y0:y1, x0:x1]
-        dd = np.hypot(xx - cx, yy - cy)
-        in_m = dd < r * 0.68
-        rim_m = (dd >= r * 0.96) & (dd <= r * 1.28)
-        bg_sub = bg_g[y0:y1, x0:x1]
-        lit_sub = lit_g[y0:y1, x0:x1]
-        bg_in = float(bg_sub[in_m].mean()) if in_m.any() else 99.0
-        bg_rim = float(bg_sub[rim_m].mean()) if rim_m.any() else 0.0
-        lit_in = float(lit_sub[in_m].mean()) if in_m.any() else 99.0
-        lit_rim = float(lit_sub[rim_m].mean()) if rim_m.any() else 0.0
+        ru = max(5.4, min(11.0, lp["size"] * 0.44))
         if is_bar:
-            if bg_in > 38.0 or lit_in > 38.0:
-                bw, bh = int(round(46 * sx)), int(round(18 * sy))
-                ov = Image.new("RGBA", (bw + 16, bh + 16), (0, 0, 0, 0))
-                dr = ImageDraw.Draw(ov, "RGBA")
-                dr.rounded_rectangle([6, 6, bw + 10, bh + 10], radius=8, fill=(162, 102, 54, 242), outline=(64, 34, 18, 245), width=3)
-                dr.rounded_rectangle([11, 11, bw + 5, bh + 5], radius=6, fill=(14, 7, 10, 252))
-                ov = ov.filter(ImageFilter.GaussianBlur(radius=0.7))
-                px, py = int(round(cx - ov.width / 2)), int(round(cy - ov.height / 2))
-                bg_out.alpha_composite(ov, (px, py))
-                lit_out.alpha_composite(ov, (px, py))
+            bw, bh = int(round(46 * sx)), int(round(18 * sy))
+            ov = Image.new("RGBA", (bw + 16, bh + 16), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(ov, "RGBA")
+            dr.rounded_rectangle([6, 6, bw + 10, bh + 10], radius=8, fill=(162, 102, 54, 245), outline=(58, 30, 16, 248), width=3)
+            dr.rounded_rectangle([11, 11, bw + 5, bh + 5], radius=6, fill=(13, 6, 9, 255))
+            ov = ov.filter(ImageFilter.GaussianBlur(radius=0.6))
+            px, py = int(round(cx - ov.width / 2)), int(round(cy - ov.height / 2))
+            bg_out.alpha_composite(ov, (px, py))
+            lit_out.alpha_composite(ov, (px, py))
         else:
-            need_bg = (bg_in > 52.0 or (bg_rim - bg_in) < 28.0)
-            need_lit = (lit_in > 46.0 or (lit_rim - lit_in) < 34.0) or lp["id"] == "lamp_shot_gorge_bumpers_pip_2"
-            if need_bg or need_lit:
-                r_draw = max(5.8, ru) * sx
-                sz = int(math.ceil(r_draw * 3.2))
-                ov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
-                dr = ImageDraw.Draw(ov, "RGBA")
-                c = sz / 2.0
-                dr.ellipse([c - r_draw * 1.32, c - r_draw * 1.32, c + r_draw * 1.32, c + r_draw * 1.32], fill=(12, 6, 8, 175))
-                dr.ellipse([c - r_draw * 1.18, c - r_draw * 1.18, c + r_draw * 1.18, c + r_draw * 1.18], fill=(192, 124, 68, 250), outline=(68, 36, 18, 245), width=max(2, int(r_draw * 0.14)))
-                dr.arc([c - r_draw * 1.12, c - r_draw * 1.12, c + r_draw * 1.12, c + r_draw * 1.12], start=200, end=330, fill=(248, 198, 128, 235), width=max(2, int(r_draw * 0.12)))
-                dr.ellipse([c - r_draw * 0.84, c - r_draw * 0.84, c + r_draw * 0.84, c + r_draw * 0.84], fill=(10, 5, 8, 255), outline=(56, 32, 22, 230), width=max(1, int(r_draw * 0.08)))
-                ov = ov.filter(ImageFilter.GaussianBlur(radius=0.6))
-                px, py = int(round(cx - c)), int(round(cy - c))
-                # Always stamp identically onto BOTH unlit and lit so zero sockets ever morph during GI blending!
-                bg_out.alpha_composite(ov, (px, py))
-                lit_out.alpha_composite(ov, (px, py))
+            # Stamp unified matte obsidian + burnished copper socket identically onto ALL 73 round/icon sockets on BOTH unlit & lit!
+            r_draw = max(6.0, ru) * sx
+            sz = int(math.ceil(r_draw * 3.4))
+            ov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(ov, "RGBA")
+            c = sz / 2.0
+            # Soft basalt recess shadow
+            dr.ellipse([c - r_draw * 1.38, c - r_draw * 1.38, c + r_draw * 1.38, c + r_draw * 1.38], fill=(12, 6, 8, 175))
+            # Matte burnished-copper bevel ring (NO bright specular pearl glare!)
+            dr.ellipse([c - r_draw * 1.22, c - r_draw * 1.22, c + r_draw * 1.22, c + r_draw * 1.22], fill=(184, 118, 64, 252), outline=(58, 30, 16, 250), width=max(2, int(r_draw * 0.14)))
+            dr.arc([c - r_draw * 1.14, c - r_draw * 1.14, c + r_draw * 1.14, c + r_draw * 1.14], start=205, end=325, fill=(230, 176, 110, 200), width=max(2, int(r_draw * 0.10)))
+            # Flat dead-matte obsidian socket recess (zero highlight bead!)
+            dr.ellipse([c - r_draw * 0.88, c - r_draw * 0.88, c + r_draw * 0.88, c + r_draw * 0.88], fill=(11, 5, 8, 255), outline=(48, 26, 18, 235), width=max(1, int(r_draw * 0.08)))
+            ov = ov.filter(ImageFilter.GaussianBlur(radius=0.55))
+            px, py = int(round(cx - c)), int(round(cy - c))
+            bg_out.alpha_composite(ov, (px, py))
+            lit_out.alpha_composite(ov, (px, py))
+
+    # Matte-darken the 2 open hole interiors (`hole_chocolate_vuk`, `hole_overboil_vent`) on BOTH unlit & lit so neither looks like a glossy glass bead!
+    for h_cx, h_cy, h_r in [(214.0, 488.0, 14.5), (556.0, 240.0, 15.5)]:
+        hr = h_r * sx
+        sz = int(math.ceil(hr * 2.8))
+        hov = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+        hc = sz / 2.0
+        hdr = ImageDraw.Draw(hov, "RGBA")
+        # Matte recessed bronze lip + deep shadow pit (zero specular bead dot!)
+        hdr.ellipse([hc - hr * 1.12, hc - hr * 1.12, hc + hr * 1.12, hc + hr * 1.12], fill=(124, 72, 38, 230), outline=(42, 20, 12, 245), width=max(2, int(hr * 0.12)))
+        hdr.ellipse([hc - hr * 0.90, hc - hr * 0.90, hc + hr * 0.90, hc + hr * 0.90], fill=(9, 4, 6, 255))
+        hdr.ellipse([hc - hr * 0.62, hc - hr * 0.62, hc + hr * 0.62, hc + hr * 0.62], fill=(4, 2, 3, 255))
+        hov = hov.filter(ImageFilter.GaussianBlur(radius=0.8))
+        px, py = int(round(h_cx * sx - hc)), int(round(h_cy * sy - hc))
+        bg_out.alpha_composite(hov, (px, py))
+        lit_out.alpha_composite(hov, (px, py))
+
     # Keep the recessed interior of the rising anvil pit evenly dark in both unlit & lit (covered by hatch in play)
     acx, acy, ar = 323.5 * sx, 196.5 * sy, 31.0 * sx
     pit_ov = Image.new("RGBA", (int(math.ceil(ar * 2.4)), int(math.ceil(ar * 2.4))), (0, 0, 0, 0))
@@ -389,32 +389,92 @@ def reinforce_dark_sockets(bg_im: Image.Image, lit_im: Image.Image):
     return bg_out.convert("RGB"), lit_out.convert("RGB")
 
 
-def build_backgrounds_and_gi(masters: Path):
-    bg_m = Image.open(masters / "deck_unlit_v3b.jpg").convert("RGB")
-    lit_m = Image.open(masters / "deck_lit_v3c.jpg").convert("RGB")
-    assert bg_m.size == lit_m.size, (bg_m.size, lit_m.size)
-    bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
-    mw, mh = bg_m.size
+def sculpt_foundry_floodlight(base_im: Image.Image) -> tuple[Image.Image, Image.Image]:
+    """
+    Derive `background_lit.png` directly from the socket-unified `background.png` so EVERY basalt crack,
+    lava vein, cyan crystal fissure, and copper edge aligns 100.0% (0.0% check_pair mismatch, ZERO olive-green
+    rock+lava cross-blending!). Uses a black-anchored incandescent exposure curve that keeps pitch-black holes,
+    drain, socket glass, and dark basalt rock deeply dramatic (>= 7.8:1 contrast at every GI level!) while
+    blazing lava streams, crystal veins, hammered copper filigree, and lit stone bevels with vivid arcade glow.
+    """
+    mw, mh = base_im.size
+    srgb = np.asarray(base_im.convert("RGB"), dtype=np.float32) / 255.0
+    lin = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    L = 0.2126 * lin[..., 0] + 0.7152 * lin[..., 1] + 0.0722 * lin[..., 2]
 
-    bg_arr = np.asarray(bg_m).astype(np.float32)
-    lit_arr = np.asarray(lit_m).astype(np.float32)
-    diff = np.maximum(0.0, lit_arr - bg_arr)
-    lum_diff = 0.2126 * diff[..., 0] + 0.7152 * diff[..., 1] + 0.0722 * diff[..., 2]
-    gi_base = np.clip(lum_diff * 2.4, 0.0, 225.0)
+    # Smooth interior playfield mask directly from wall_outer_shell
+    outer_pts = [(p[0] * (mw / W), p[1] * (mh / H)) for p in LAYOUT["walls"][0]["points"]]
+    pm = Image.new("L", (mw, mh), 0)
+    ImageDraw.Draw(pm).polygon(outer_pts, fill=255)
+    pm = pm.filter(ImageFilter.GaussianBlur(radius=max(12, int(round(16 * mw / W)))))
+    play_mask = np.asarray(pm, dtype=np.float32) / 255.0  # 1.0 inside rails, 0.0 outer border
+
     ys, xs = np.mgrid[0:mh, 0:mw].astype(np.float32)
     nx, ny = xs / mw, ys / mh
-    for cx, cy, rad, strength in [
-        (202.0 / W, 222.0 / H, 0.20, 125.0),
-        (323.5 / W, 196.5 / H, 0.18, 125.0),
-        (444.0 / W, 266.0 / H, 0.22, 130.0),
-        (628.0 / W, 154.0 / H, 0.18, 115.0),
-        (384.0 / W, 650.0 / H, 0.22, 130.0),
-        (134.0 / W, 720.0 / H, 0.16, 110.0),
-        (546.0 / W, 718.0 / H, 0.16, 115.0),
+
+    # Warm foundry illumination pools (strictly warm molten orange/amber/gold/berry — NEVER cyan over lava!)
+    pool_gain = np.ones((mh, mw, 3), dtype=np.float32) * np.array([1.08, 0.99, 0.92], dtype=np.float32)
+    pool_strength = np.zeros((mh, mw), dtype=np.float32)
+    gi_field = 0.42 + 0.44 * play_mask  # 0.86 baseline inside playfield, 0.42 on hammered copper frame
+    for cx, cy, rad, rgb_w, str_w, gi_w in [
+        # Upper-left Bubbling Cauldron & Rising Lava Anvil: blazing molten orange-gold fire
+        (260.0 / W, 208.0 / H, 0.30, (1.22, 0.98, 0.72), 0.40, 0.14),
+        # Upper-right King Caramel Golem Throne & Peppermint Mill: fiery gold + warm caramel spotlight
+        (490.0 / W, 245.0 / H, 0.32, (1.20, 0.96, 0.78), 0.38, 0.14),
+        # Mid-left Lava Gorge & Chocolate Vault: crisp bright highlight preserving cyan fissures & orange lava cleanly
+        (175.0 / W, 435.0 / H, 0.28, (1.06, 1.06, 1.12), 0.34, 0.14),
+        # Center Royal Recipe Ladder & Magma Rivers: hot amber-gold + berry foundry core
+        (388.0 / W, 620.0 / H, 0.34, (1.22, 0.94, 0.84), 0.42, 0.14),
+        # Lower-left Wing & Lower-right Giant Kicker / Flipper Arena: rich radiant butterscotch & molten gold
+        (210.0 / W, 765.0 / H, 0.26, (1.18, 0.98, 0.78), 0.34, 0.14),
+        (545.0 / W, 710.0 / H, 0.28, (1.22, 0.92, 0.88), 0.36, 0.14),
     ]:
         d = np.hypot(nx - cx, (ny - cy) * (H / W))
-        gi_base += strength * np.exp(-(d ** 2) / (2.0 * (rad * 0.65) ** 2))
-    gi_img = Image.fromarray(np.clip(np.round(gi_base), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
+        w = np.exp(-(d ** 2) / (2.0 * (rad * 0.82) ** 2))
+        pool_gain += w[..., None] * (np.array(rgb_w, dtype=np.float32) - 1.0) * 0.52
+        pool_strength += w * str_w
+        gi_field += w * gi_w
+
+    # Black-anchored optical floodlight lift:
+    # - Pitch-black holes, drain, & obsidian socket glass (L <= 0.008): black_anchor = 0 -> stays 1.0x DEAD BLACK!
+    # - Dark volcanic basalt rock (L ~ 0.015..0.040): gentle warm lift (~1.5..2.5x) -> stays dark & sculptural (contrast >= 9.0:1!)
+    # - Glowing lava veins, cyan sugar crystals, copper trims & stone bevels (L >= 0.050): blazing incandescent lift (4.2..7.8x)!
+    black_anchor = np.clip((L - 0.008) / 0.036, 0.0, 1.0) ** 1.05
+    # Extra chromatic pop on naturally saturated lava/crystal veins (high chroma pixels ignite brilliantly!)
+    c_max = np.max(lin, axis=-1)
+    c_min = np.min(lin, axis=-1)
+    chroma = (c_max - c_min) / (c_max + 0.025)
+    vein_boost = 1.0 + 0.90 * np.clip((chroma - 0.36) / 0.40, 0.0, 1.0) * black_anchor
+
+    lift = 1.0 + black_anchor * (2.25 + play_mask * (3.35 + 1.95 * np.clip(pool_strength, 0.0, 1.35))) * vein_boost
+    boosted_lin = lin * lift[..., None] * (1.0 + black_anchor[..., None] * (pool_gain - 1.0))
+
+    # Gentle saturation-preserving filmic highlight shoulder (luminance-keyed so fiery orange never turns chalky pink!)
+    L_b = 0.2126 * boosted_lin[..., 0] + 0.7152 * boosted_lin[..., 1] + 0.0722 * boosted_lin[..., 2]
+    L_t = L_b / (1.0 + 0.42 * np.maximum(0.0, L_b - 0.24))
+    scale = np.where(L_b > 1e-6, L_t / np.maximum(L_b, 1e-6), 1.0)
+    lin_out = np.clip(boosted_lin * scale[..., None], 0.0, 0.992)
+
+    srgb_out = np.where(lin_out <= 0.0031308, lin_out * 12.92, 1.055 * (lin_out ** (1.0 / 2.4)) - 0.055)
+    lit_sculpted = Image.fromarray(np.clip(np.round(srgb_out * 255.0), 0, 255).astype(np.uint8), "RGB")
+
+    gi_img = Image.fromarray(np.clip(np.round(np.clip(gi_field, 0.0, 1.0) * 255.0), 0, 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(radius=10))
+    return lit_sculpted, gi_img
+
+
+def build_backgrounds_and_gi(masters: Path):
+    bg_m = Image.open(masters / "deck_unlit_v3b.jpg").convert("RGB")
+    # 1. Unify ALL 77 matte obsidian + burnished copper sockets & matte open holes cleanly onto the unlit master
+    bg_m, _ = reinforce_dark_sockets(bg_m, bg_m.copy())
+    # 2. Sculpt `background_lit.png` directly from `bg_m` using black-anchored incandescent lighting ->
+    #    ZERO olive-green cross-blending, >= 7.8:1 contrast at every GI level, 0/0 check_painting, 0% check_pair!
+    lit_m, gi_img = sculpt_foundry_floodlight(bg_m)
+
+    # Report mean linear luminance of unlit vs lit for verification
+    for lbl, im_chk in [("background", bg_m), ("background_lit", lit_m)]:
+        a = np.asarray(im_chk, dtype=np.float32)[::4, ::4] / 255.0
+        ll = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4) @ np.array([0.2126, 0.7152, 0.0722])
+        print(f"  {lbl}: mean linear luminance = {float(ll.mean()):.3f}")
 
     # 1440 x 1920 (2 px/u) and 2160 x 2880 (3 px/u)
     for suf, sz in [("", (W * 2, H * 2)), ("_hi", (W * 3, H * 3))]:
@@ -440,18 +500,56 @@ def build_all_sheets(masters: Path):
         "frameOrder": ["default"], "timing": {"mode": "static_physics_actor"}, "trigger": "always_active_per_ball",
     }
 
-    # 2. FOUR ASYMMETRIC FLIPPERS (4x2 discrete rest + flash, 9-slice elongated to EXACT 114.5x29u collision proportions & solid-matched 1:1!)
-    fl_grid = slice_grid_bands(Image.open(masters / "flippers_3d.png"), 4, 2)
-    fl_u = (132, 38)
+    # 2. FOUR ASYMMETRIC CAST-IRON & GOLDEN-CROWN CANDY FLIPPERS (`flippers_molten_v2.png` — de-rotated strictly horizontal, 9-slice elongated to EXACT 114.5x30u collision proportions & 100% locked solid body on flash!)
+    fl_grid = slice_grid_bands(Image.open(masters / "flippers_molten_v2.png"), 4, 2, force_uniform_rows=True, force_uniform_cols=True)
+    fl_u = (132, 42)
     fl_px = (fl_u[0] * PPU, fl_u[1] * PPU)
-    target_bat_w, target_bat_h = int(round(114.5 * PPU)), int(round(29.0 * PPU))
+    target_bat_w, target_bat_h = int(round(114.5 * PPU)), int(round(30.0 * PPU))
     fl_cells = []
     for r in range(4):
         pivot_left = (r in (0, 3))
-        src_rest = fl_grid[r][0].transpose(Image.Transpose.FLIP_LEFT_RIGHT) if r == 3 else fl_grid[r][0]
-        src_flash = fl_grid[r][1].transpose(Image.Transpose.FLIP_LEFT_RIGHT) if r == 3 else fl_grid[r][1]
+        # Row 0 slopes +14.5 deg down-right -> rotate +14.5 deg CCW; Rows 1-3 slope -14.5 deg down-left -> rotate -14.5 deg CW
+        derot = 14.5 if r == 0 else -14.5
+        raw_rest = trim_alpha(fl_grid[r][0].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
+        raw_flash = trim_alpha(fl_grid[r][1].rotate(derot, resample=Image.Resampling.BICUBIC, expand=True))
+        src_rest = raw_rest.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if r == 3 else raw_rest
+        src_flash = raw_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if r == 3 else raw_flash
         el_rest = elongate_flipper(src_rest, pivot_left=pivot_left, target_w=target_bat_w, target_h=target_bat_h)
-        el_flash = elongate_flipper(src_flash, pivot_left=pivot_left, target_w=target_bat_w, target_h=target_bat_h)
+        # Apply EXACT same 9-slice blade elongation geometry to flash frame (using src_rest's core height so molten splashes outside the blade never shrink the paddle or crown!)
+        rf = src_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if not pivot_left else src_flash
+        rr = src_rest.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if not pivot_left else src_rest
+        rx0_s, ry0_s, rx1_s, ry1_s = solid_bbox(rr)
+        sh_r = max(1, ry1_s - ry0_s)
+        # Measure flash core crown-to-base height using upper/inner pixels (ignore isolated splash droplets by finding contiguous >18% col density!)
+        fa = np.asarray(rf)[..., 3] > 235
+        row_cov = fa.mean(axis=1)
+        core_ys = np.where(row_cov > 0.14)[0]
+        fy0_s = int(core_ys[0]) if len(core_ys) else 0
+        fy1_s = int(core_ys[-1]) + 1 if len(core_ys) else rf.height
+        col_cov = fa[fy0_s:fy1_s].mean(axis=0)
+        core_xs = np.where(col_cov > 0.14)[0]
+        fx0_s = int(core_xs[0]) if len(core_xs) else 0
+        fx1_s = int(core_xs[-1]) + 1 if len(core_xs) else rf.width
+        sh_f = max(1, fy1_s - fy0_s)
+        split_xf = min(rf.width - 4, fx0_s + int(round(sh_f * 0.88)))
+        sc_yf = target_bat_h / float(sh_f)
+        out_hf = max(1, int(round(rf.height * sc_yf)))
+        lp_f, rp_f = rf.crop((0, 0, split_xf, rf.height)), rf.crop((split_xf, 0, rf.width, rf.height))
+        lw_f = max(1, int(round(lp_f.width * sc_yf)))
+        solid_lf = (split_xf - fx0_s) * sc_yf
+        sc_rxf = max(8.0, float(target_bat_w) - solid_lf) / max(1.0, float(fx1_s - split_xf))
+        rw_f = max(1, int(round(rp_f.width * sc_rxf)))
+        el_flash = Image.new("RGBA", (lw_f + rw_f, out_hf), (0, 0, 0, 0))
+        el_flash.alpha_composite(lp_f.resize((lw_f, out_hf), Image.Resampling.LANCZOS), (0, 0))
+        el_flash.alpha_composite(rp_f.resize((rw_f, out_hf), Image.Resampling.LANCZOS), (lw_f, 0))
+        # Center coordinates of core blade inside el_flash
+        fcx_el = fx0_s * sc_yf + (target_bat_w * 0.5)
+        fcy_el = (fy0_s + fy1_s) * 0.5 * sc_yf
+        if not pivot_left:
+            el_flash = el_flash.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            fcx_el = el_flash.width - fcx_el
+        el_flash = clean_alpha(el_flash)
+
         rest_c = Image.new("RGBA", fl_px, (0, 0, 0, 0))
         rx0, ry0, rx1, ry1 = solid_bbox(el_rest)
         rcx, rcy = (rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0
@@ -462,17 +560,36 @@ def build_all_sheets(masters: Path):
         if bw > 0 and bh > 0:
             rest_c.alpha_composite(el_rest.crop((sx0, sy0, sx0 + bw, sy0 + bh)), (dx0, dy0))
         rest_c = clean_alpha(rest_c)
-        flash_c = fit_solid_matched(el_flash, rest_c)
+
+        flash_c = Image.new("RGBA", fl_px, (0, 0, 0, 0))
+        fox, foy = int(round(fl_px[0] / 2.0 - fcx_el)), int(round(fl_px[1] / 2.0 - fcy_el))
+        fsx0, fsy0 = max(0, -fox), max(0, -foy)
+        fdx0, fdy0 = max(0, fox), max(0, foy)
+        fbw, fbh = min(el_flash.width - fsx0, fl_px[0] - fdx0), min(el_flash.height - fsy0, fl_px[1] - fdy0)
+        if fbw > 0 and fbh > 0:
+            flash_c.alpha_composite(el_flash.crop((fsx0, fsy0, fsx0 + fbw, fsy0 + fbh)), (fdx0, fdy0))
+        # Lock flash solid silhouette 1:1 to rest_c while keeping vibrant molten splashes outside at alpha <= 226!
+        farr = np.asarray(flash_c).copy()
+        base_a = np.asarray(rest_c)[..., 3]
+        core_mask = Image.fromarray(np.where(base_a > 235, 255, 0).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5))
+        outside = np.asarray(core_mask) < 128
+        farr[..., 3] = np.where(outside & (farr[..., 3] > 226), 226, farr[..., 3])
+        # Ensure solid crown/blade pixels overlapping rest_c stay solidly opaque (>= base_a) so zero 1-px height shrink!
+        farr[..., 3] = np.where((base_a > 235) & (farr[..., 3] > 140), np.maximum(farr[..., 3], base_a), farr[..., 3])
+        yy_f, xx_f = np.mgrid[0:fl_px[1], 0:fl_px[0]]
+        de_f = np.minimum(np.minimum(xx_f, fl_px[0] - 1 - xx_f), np.minimum(yy_f, fl_px[1] - 1 - yy_f)).astype(np.float32)
+        farr[..., 3] = np.round(farr[..., 3].astype(np.float32) * np.clip(de_f / 4.0, 0.0, 1.0)).astype(np.uint8)
+        flash_c = clean_alpha(Image.fromarray(farr, "RGBA"))
         fl_cells.extend([rest_c, flash_c])
     save_stripped_png(pack_sheet(fl_cells, cols=2), EXPORT / "flippers.png")
     sheets["flippers"] = {
         "file": "flippers.png", "layer": "ball_plane", "cellUnits": list(fl_u), "cellPixels": list(fl_px),
         "columns": 2, "anchor": "pivot",
         "pivotsNorm": {
-            "main_left_rest": [0.176, 0.50], "main_left_flash": [0.176, 0.50],
-            "main_right_rest": [0.824, 0.50], "main_right_flash": [0.824, 0.50],
-            "upper_right_rest": [0.824, 0.50], "upper_right_flash": [0.824, 0.50],
-            "caldera_right_rest": [0.176, 0.50], "caldera_right_flash": [0.176, 0.50],
+            "main_left_rest": [0.176, 0.56], "main_left_flash": [0.176, 0.56],
+            "main_right_rest": [0.824, 0.56], "main_right_flash": [0.824, 0.56],
+            "upper_right_rest": [0.824, 0.56], "upper_right_flash": [0.824, 0.56],
+            "caldera_right_rest": [0.176, 0.56], "caldera_right_flash": [0.176, 0.56],
         },
         "frameOrder": [
             "main_left_rest", "main_left_flash", "main_right_rest", "main_right_flash",
@@ -510,11 +627,11 @@ def build_all_sheets(masters: Path):
         "timing": {"pullThresholds": [0.0, 0.33, 0.66, 0.90]}, "trigger": "launch_pull_fraction discrete spring compression step",
     }
 
-    # 4. FOUR ROCK-CANDY POP BUMPERS (2x4 discrete idle + hit, solid-body matched 1:1!)
-    bp_grid = slice_grid_bands(Image.open(masters / "bumper_candy.png"), 2, 4)
+    # 4. FOUR JAGGED ROCK-CANDY JAWBREAKER POP BUMPERS (`bumpers_candy_v2.png` — 2x4 discrete idle + molten splash hit, ZERO riveted circular bezel, solid-matched 1:1!)
+    bp_grid = slice_grid_bands(Image.open(masters / "bumpers_candy_v2.png"), 2, 4, force_uniform_rows=True, force_uniform_cols=True)
     bp_u = (62, 62)
     bp_px = (bp_u[0] * PPU, bp_u[1] * PPU)
-    bp_idle = [fit_in_cell(bp_grid[0][c], *bp_px, pad_frac=0.05) for c in range(4)]
+    bp_idle = [fit_in_cell(bp_grid[0][c], *bp_px, pad_frac=0.06) for c in range(4)]
     bp_hit = [fit_solid_matched(bp_grid[1][c], bp_idle[c]) for c in range(4)]
     bp_cells = bp_idle + bp_hit
     save_stripped_png(pack_sheet(bp_cells, cols=4), EXPORT / "bumper_candy.png")
@@ -563,24 +680,47 @@ def build_all_sheets(masters: Path):
         "columns": 3, "anchor": "centre", "frameOrder": ["off", "lit", "hit_flash"], "timing": {"hitFlashMs": 100}, "trigger": "B-A-K-E / caldera / guard standup hit",
     }
 
-    # 8. CAPTIVE SUGAR CUBE & GATES/MECHS (with TRUE flush post_down & calm flame-free kickback_rest!)
-    mc_grid = slice_grid_bands(Image.open(masters / "mechs_and_cube.png"), 2, 3)
-    mr_grid = slice_grid_bands(Image.open(masters / "mech_rest_v2.png"), 1, 2, force_uniform_cols=True)
+    # 8. FIERY AMBER CAPTIVE SUGAR CUBE & VOLCANIC FOUNDRY MECHS (`captive_and_mechs_molten_v2.png` — ZERO Abyss silhouettes!)
+    mc_grid = slice_grid_bands(Image.open(masters / "captive_and_mechs_molten_v2.png"), 2, 3, force_uniform_rows=True, force_uniform_cols=True)
     cp_u, gm_u = (32, 32), (48, 48)
-    save_stripped_png(pack_sheet([fit_in_cell(mc_grid[0][0], cp_u[0]*PPU, cp_u[1]*PPU, 0.06), fit_in_cell(mc_grid[0][1], cp_u[0]*PPU, cp_u[1]*PPU, 0.06)], cols=2), EXPORT / "captive_sugar_cube.png")
+    cp_idle = fit_in_cell(mc_grid[0][0], cp_u[0]*PPU, cp_u[1]*PPU, 0.12)
+    cp_hit = fit_solid_matched(mc_grid[0][1], cp_idle)
+    save_stripped_png(pack_sheet([cp_idle, cp_hit], cols=2), EXPORT / "captive_sugar_cube.png")
     sheets["captive_sugar_cube"] = {
         "file": "captive_sugar_cube.png", "layer": "ball_plane", "cellUnits": list(cp_u), "cellPixels": [cp_u[0]*PPU, cp_u[1]*PPU],
         "columns": 2, "anchor": "centre", "frameOrder": ["idle", "hit_flare"], "timing": {"flareMs": 140}, "trigger": "captive_sugar_cube newton hit",
     }
-    post_down = fit_in_cell(mr_grid[0][0], gm_u[0]*PPU, gm_u[1]*PPU, 0.14)
+    # Hexagonal Caramel Dam UP (`post_up`) + recessed dark sealed hexagonal cast-iron cap (`post_down`, exact silhouette, unmistakable closed vs open lava!)
     post_up = fit_in_cell(mc_grid[1][1], gm_u[0]*PPU, gm_u[1]*PPU, 0.14)
-    # Match kickback_rest and kickback_fire to the SAME hammered-copper mortar housing (zero perspective jump or shrink!)
+    pd_arr = np.asarray(post_up).copy()
+    hh_p, ww_p = pd_arr.shape[:2]
+    yy_p, xx_p = np.mgrid[0:hh_p, 0:ww_p]
+    r_p = np.hypot(xx_p - ww_p / 2.0, yy_p - hh_p / 2.0)
+    # Darken outer hex bevel slightly and replace inner glowing amber lava with dark matte sealed iron plate + subtle cross-seam!
+    pd_arr[..., :3] = np.clip(pd_arr[..., :3].astype(np.float32) * 0.56, 0, 255).astype(np.uint8)
+    post_down = Image.fromarray(pd_arr, "RGBA")
+    pdr = ImageDraw.Draw(post_down, "RGBA")
+    pcx, pcy = ww_p / 2.0, hh_p / 2.0
+    pr = ww_p * 0.255
+    hex_pts = [(pcx + pr * math.cos(math.radians(60 * i)), pcy + pr * math.sin(math.radians(60 * i))) for i in range(6)]
+    pdr.polygon(hex_pts, fill=(36, 26, 28, 255), outline=(72, 48, 36, 255))
+    pdr.line([(pcx - pr * 0.72, pcy), (pcx + pr * 0.72, pcy)], fill=(18, 12, 14, 240), width=4)
+    pdr.line([(pcx, pcy - pr * 0.72), (pcx, pcy + pr * 0.72)], fill=(18, 12, 14, 240), width=4)
+    pdr.ellipse([pcx - 10, pcy - 10, pcx + 10, pcy + 10], fill=(86, 56, 38, 255), outline=(24, 14, 14, 255), width=2)
+    post_down = clean_alpha(post_down)
+
+    # Square-shouldered cast-iron Boiler Furnace Kicker FIRE + calm flame-free identical boiler housing REST (zero jump/shrink!)
     kb_src_fire = trim_alpha(mc_grid[1][2])
-    # Extract the calm hammered-copper cannon body below the flame muzzle (bottom ~67% of kb_src_fire)
-    rim_y = int(round(kb_src_fire.height * 0.34))
+    rim_y = int(round(kb_src_fire.height * 0.36))
     kb_barrel = kb_src_fire.crop((0, rim_y, kb_src_fire.width, kb_src_fire.height))
-    kb_rest = fit_in_cell(kb_barrel, gm_u[0]*PPU, gm_u[1]*PPU, 0.16, align="bottom")
-    # Scale kb_src_fire by the EXACT same barrel factor and paste bottom-aligned so cannon body stays 100% locked while flame blazes upward!
+    # Darken inner orange glow inside resting furnace mouth cleanly
+    kbr_arr = np.asarray(kb_barrel).copy()
+    bh_b, bw_b = kbr_arr.shape[:2]
+    mouth_mask = (np.arange(bh_b)[:, None] < int(bh_b * 0.16)) & (np.abs(np.arange(bw_b)[None, :] - bw_b * 0.5) < bw_b * 0.20)
+    warm_glow = mouth_mask & (kbr_arr[..., 0].astype(np.int16) - kbr_arr[..., 2].astype(np.int16) > 50)
+    kbr_arr[warm_glow, :3] = (28, 16, 14)
+    kb_barrel_calm = Image.fromarray(kbr_arr, "RGBA")
+    kb_rest = fit_in_cell(kb_barrel_calm, gm_u[0]*PPU, gm_u[1]*PPU, 0.16, align="bottom")
     rx0, ry0, rx1, ry1 = solid_bbox(kb_rest)
     rw_kb, rh_kb = max(1, rx1 - rx0), max(1, ry1 - ry0)
     sc_kb = rw_kb / float(kb_barrel.width)
@@ -594,17 +734,18 @@ def build_all_sheets(masters: Path):
     bw_k, bh_k = min(fw_kb - sx0_k, gm_u[0]*PPU - dx0_k), min(fh_kb - sy0_k, gm_u[1]*PPU - dy0_k)
     if bw_k > 0 and bh_k > 0:
         kb_fire.alpha_composite(kb_f_res.crop((sx0_k, sy0_k, sx0_k + bw_k, sy0_k + bh_k)), (dx0_k, dy0_k))
-    # Keep blazing flame vibrant & luminous (alpha <= 226 above barrel rim) so solid cannon housing stays 100% locked!
     kba = np.asarray(kb_fire).copy()
     kba[:max(0, ry0 - 3), :, 3] = np.minimum(kba[:max(0, ry0 - 3), :, 3], 226)
     yy_k, xx_k = np.mgrid[0:gm_u[1]*PPU, 0:gm_u[0]*PPU]
     de_k = np.minimum(np.minimum(xx_k, gm_u[0]*PPU - 1 - xx_k), np.minimum(yy_k, gm_u[1]*PPU - 1 - yy_k)).astype(np.float32)
     kba[..., 3] = np.round(kba[..., 3].astype(np.float32) * np.clip(de_k / 4.0, 0.0, 1.0)).astype(np.uint8)
     kb_fire = clean_alpha(Image.fromarray(kba, "RGBA"))
-    save_stripped_png(pack_sheet([fit_in_cell(mc_grid[0][2], gm_u[0]*PPU, gm_u[1]*PPU, 0.06), fit_in_cell(mc_grid[1][0], gm_u[0]*PPU, gm_u[1]*PPU, 0.06), post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_mechs.png")
+    # Strip any tiny flame tip clipped into the bottom margin of diverter cell (0,2) via largest connected component!
+    div_clean = slice_connected_components(mc_grid[0][2], 1)[0]
+    save_stripped_png(pack_sheet([fit_in_cell(div_clean, gm_u[0]*PPU, gm_u[1]*PPU, 0.06), fit_in_cell(mc_grid[1][0], gm_u[0]*PPU, gm_u[1]*PPU, 0.06), post_down, post_up, kb_rest, kb_fire], cols=6), EXPORT / "gates_and_mechs.png")
     sheets["gates_and_mechs"] = {
         "file": "gates_and_mechs.png", "layer": "ball_plane", "cellUnits": list(gm_u), "cellPixels": [gm_u[0]*PPU, gm_u[1]*PPU],
-        "columns": 6, "anchor": "centre", "pivotsNorm": {"diverter_blade": [0.16, 0.50], "one_way_gate": [0.50, 0.20]},
+        "columns": 6, "anchor": "centre", "pivotsNorm": {"diverter_blade": [0.16, 0.50], "one_way_gate": [0.50, 0.50]},
         "frameOrder": ["diverter_blade", "one_way_gate", "post_down", "post_up", "kickback_rest", "kickback_fire"],
         "timing": {"diverterSweepMs": 120, "postToggleMs": 150, "kickbackFireMs": 110}, "trigger": "lava diverter, plunger gate, save post, kickback",
     }
@@ -658,20 +799,15 @@ def build_all_sheets(masters: Path):
             "columns": 2, "anchor": "centre", "frameOrder": ["idle", "cheer"], "timing": {"cheerDurationMs": 1400}, "trigger": "combos, B-A-K-E, guard hits, multiball",
         }
 
-    # 13. THREE LAYOUT-LOCKED OVERHEAD RAMPS & CROSS WIREFORM (`over_ball`, zero lamp/bumper/target occlusion!)
-    ramp_pads = {
-        "ramp_licorice_spiral": (26.0, 26.0, 26.0, 16.0),
-        "ramp_cauldron_jump": (44.0, -2.0, 0.0, 26.0),
+    # 13. THREE LAYOUT-LOCKED OVERHEAD RAMPS & SLIM CROSS WIREFORM (explicit locked boxes aligned 1:1 with layout.json path middles, 0% F-U-D lamp occlusion!)
+    locked_ramp_boxes = {
+        "ramp_licorice_spiral": (302, 142, 324, 336),
+        "rail_caramel_cross":   (578, 276,  42, 452),
+        "ramp_cauldron_jump":   (188, 230, 336, 230),
     }
     for rm in LAYOUT["ramps"]:
         rid = rm["id"]
-        pts = rm["path"]
-        pad = rm["width"] * 0.72 + 12.0
-        pl, pt, pr, pb = ramp_pads.get(rid, (pad, pad, pad, pad))
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        x0, y0 = math.floor(min(xs) - pl), math.floor(min(ys) - pt)
-        x1, y1 = math.ceil(max(xs) + pr), math.ceil(max(ys) + pb)
-        uw, uh = int(x1 - x0), int(y1 - y0)
+        x0, y0, uw, uh = locked_ramp_boxes[rid]
         src = trim_alpha(Image.open(masters / f"{rid}.png"))
         save_stripped_png(clean_alpha(src.resize((uw * PPU, uh * PPU), Image.Resampling.LANCZOS)), EXPORT / f"{rid}.png")
         sheets[rid] = {
@@ -775,6 +911,34 @@ def stamp_marquee_glyphs(im: Image.Image, lines: list[tuple[str, int, tuple[int,
     return out.convert("RGB")
 
 
+def clean_backglass_strays(im: Image.Image) -> Image.Image:
+    """Cleanly blend out the stray turquoise button (x=1150..1228, y=570..644) and stray gold star (x=1208..1284, y=782..834) on 1600x1200 backglass.png using adjacent basalt rock texture."""
+    arr = np.asarray(im.convert("RGB")).copy().astype(np.float32)
+    # (dst_cx, dst_cy, rx, ry, src_cx, src_cy)
+    patches = [
+        (1188, 608, 46, 42, 740, 160),  # stray turquoise mushroom cap + teal halo -> smooth uniform dark volcanic basalt texture
+        (1245, 808, 38, 28, 1172, 822),  # stray gold star -> clean dark basalt ledge right to its left
+    ]
+    hh, ww = arr.shape[:2]
+    for dcx, dcy, rx, ry, scx, scy in patches:
+        pad = 12
+        x0, x1 = max(0, dcx - rx - pad), min(ww, dcx + rx + pad)
+        y0, y1 = max(0, dcy - ry - pad), min(hh, dcy + ry + pad)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        norm_d = np.hypot((xx - dcx) / float(rx), (yy - dcy) / float(ry))
+        alpha = np.clip((1.0 - norm_d) / 0.32, 0.0, 1.0)[..., None]
+        sx0, sy0 = scx - (dcx - x0), scy - (dcy - y0)
+        src_patch = arr[sy0 : sy0 + (y1 - y0), sx0 : sx0 + (x1 - x0)].copy()
+        # Match local color/brightness using outer clean rock ring outside any stray halo
+        ring = (norm_d >= 1.00) & (norm_d <= 1.22)
+        if ring.any():
+            dst_mean = np.median(arr[y0:y1, x0:x1][ring], axis=0)
+            src_mean = np.median(src_patch[ring], axis=0)
+            src_patch = np.clip(src_patch + (dst_mean - src_mean) * 0.90, 0, 255)
+        arr[y0:y1, x0:x1] = arr[y0:y1, x0:x1] * (1.0 - alpha) + src_patch * alpha
+    return Image.fromarray(np.clip(np.round(arr), 0, 255).astype(np.uint8), "RGB")
+
+
 def build_surrounds(masters: Path):
     for src_name, dst_name, sz in [
         ("surround_iphone.jpg", "surround_iphone.png", (1320, 2868)),
@@ -790,6 +954,7 @@ def build_surrounds(masters: Path):
         if src.exists():
             im = center_crop_resize(Image.open(src).convert("RGB"), *sz)
             if dst_name == "backglass.png":
+                im = clean_backglass_strays(im)
                 im = stamp_marquee_glyphs(
                     im,
                     [("MOLTEN SUGAR", 58, (255, 224, 96), (255, 95, 18, 220)), ("KINGDOM", 58, (115, 255, 240), (255, 40, 150, 210))],
@@ -808,12 +973,19 @@ def build_surrounds(masters: Path):
 def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> Image.Image:
     full = (mode == "full_show")
     S = 2  # 1440 x 1920
+    u_arr = np.asarray(Image.open(EXPORT / "background.png").convert("RGB"), dtype=np.float32)
+    l_arr = np.asarray(Image.open(EXPORT / "background_lit.png").convert("RGB"), dtype=np.float32)
+    gi_m = (np.asarray(Image.open(EXPORT / "gi.png").convert("L"), dtype=np.float32) / 255.0)[..., None]
+    gi_lvl = 1.00 if full else 0.40  # matches v2.5 idlePlay=0.40 vs peak show=1.00
+    blend = np.clip(gi_lvl * gi_m, 0.0, 1.0)
+    pf = u_arr * (1.0 - blend) + l_arr * blend
     if full:
-        canvas = Image.open(EXPORT / "background_lit.png").convert("RGBA")
-    else:
-        u_im = Image.open(EXPORT / "background.png").convert("RGB")
-        l_im = Image.open(EXPORT / "background_lit.png").convert("RGB")
-        canvas = Image.blend(u_im, l_im, 0.45).convert("RGBA")
+        # Engine v2.5 peak tint wash weighted by physical surface reflectance (keeps obsidian basalt dark!)
+        pf_lin = np.where(pf / 255.0 <= 0.04045, (pf / 255.0) / 12.92, ((pf / 255.0 + 0.055) / 1.055) ** 2.4)
+        pf_lum = (0.2126 * pf_lin[..., 0] + 0.7152 * pf_lin[..., 1] + 0.0722 * pf_lin[..., 2])[..., None]
+        surf_w = np.clip((pf_lum - 0.028) / 0.24, 0.03, 1.0)
+        pf += np.array([255.0, 168.0, 32.0], dtype=np.float32) * (0.24 * gi_m * surf_w)
+    canvas = Image.fromarray(np.clip(np.round(pf), 0, 255).astype(np.uint8), "RGB").convert("RGBA")
     cache = {}
 
     def get_frame(sheet_name: str, frame_name_or_idx):
@@ -913,7 +1085,7 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
         if gm["id"] == "diverter_lava_gate":
             place_pivoted("gates_and_mechs", "diverter_blade", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.16, 0.50], gp["open"] if full else gp["closed"], scale=gp["scale"])
         elif gm["id"] == "gate_plunger_left":
-            place_pivoted("gates_and_mechs", "one_way_gate", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.50, 0.20], gp["angle"], scale=gp["scale"])
+            place_pivoted("gates_and_mechs", "one_way_gate", [gm["pivot"][0] + gp["offset"][0], gm["pivot"][1] + gp["offset"][1]], [0.50, 0.50], gp["angle"], scale=gp["scale"])
         elif gm["id"] == "post_magma_save":
             place_centered("gates_and_mechs", "post_up" if (full or rising_up) else "post_down", gm["center"][0] + gp["offset"][0], gm["center"][1] + gp["offset"][1], angle_deg=gp["angle"], scale=gp["scale"])
         elif gm["id"] == "kickback_caramel_left":

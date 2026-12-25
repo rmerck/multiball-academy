@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.4",
+  "schemaVersion": "3.5",
   "tableId": "molten_sugar_kingdom",
   "sampleRateHz": 48000,
   "bitDepth": 16,
@@ -46,14 +46,14 @@
       "id": "music_multiball",
       "file": "music_multiball.wav",
       "format": "48kHz 16-bit stereo WAV",
-      "bpm": 154,
+      "bpm": 152,
       "key": "C Minor",
       "loop": true,
       "loopStartSec": 0.0,
-      "loopEndSec": 24.9351,
-      "durationSec": 24.9351,
+      "loopEndSec": 18.9474,
+      "durationSec": 18.9474,
       "targetLufs": -13.0,
-      "measuredLufs": -13.03,
+      "measuredLufs": -13.13,
       "triggers": [
         "multiball_start:shatter",
         "multiball_start:caldera",
@@ -66,14 +66,14 @@
       "id": "music_wizard",
       "file": "music_wizard_mode.wav",
       "format": "48kHz 16-bit stereo WAV",
-      "bpm": 166,
+      "bpm": 160,
       "key": "E Minor -> G Major",
       "loop": true,
       "loopStartSec": 0.0,
-      "loopEndSec": 23.1325,
-      "durationSec": 23.1325,
+      "loopEndSec": 18.0,
+      "durationSec": 18.0,
       "targetLufs": -12.5,
-      "measuredLufs": -12.56,
+      "measuredLufs": -12.6,
       "triggers": [
         "mode_start:wizard"
       ],
@@ -100,7 +100,7 @@
       ],
       "pan": "element",
       "durationSec": 2.25,
-      "measuredLufs": -21.14,
+      "measuredLufs": -17.69,
       "description": "Smooth steel pinball rolling continuously over dark polished obsidian slate deck (2 seamless takes)"
     },
     {
@@ -121,7 +121,7 @@
       ],
       "pan": "element",
       "durationSec": 2.2,
-      "measuredLufs": -20.27,
+      "measuredLufs": -15.24,
       "description": "Silky continuous steel ball gliding through glossy spun-sugar candy ramp chute (2 seamless takes)"
     },
     {
@@ -142,7 +142,7 @@
       ],
       "pan": "element",
       "durationSec": 2.2,
-      "measuredLufs": -20.27,
+      "measuredLufs": -15.24,
       "description": "Silky continuous steel ball gliding through glossy spun-sugar candy ramp chute (2 seamless takes)"
     },
     {
@@ -163,7 +163,7 @@
       ],
       "pan": "element",
       "durationSec": 2.2,
-      "measuredLufs": -20.27,
+      "measuredLufs": -15.24,
       "description": "Silky continuous steel ball gliding through glossy spun-sugar candy ramp chute (2 seamless takes)"
     },
     {
@@ -184,7 +184,7 @@
       ],
       "pan": "element",
       "durationSec": 2.25,
-      "measuredLufs": -20.27,
+      "measuredLufs": -16.67,
       "description": "Smooth singing twin-copper wireform rail hum & glide (2 seamless takes)"
     }
   ],
@@ -228,7 +228,7 @@
       ],
       "description": "Heavy forged-brass & cast-iron left foundry flipper with warm copper solenoid punch (4 takes)",
       "durationSec": 0.28,
-      "measuredLufs": -20.41
+      "measuredLufs": -17.36
     },
     {
       "id": "sfx_flip_right",
@@ -269,7 +269,7 @@
       ],
       "description": "Hammered-copper right foundry flipper with bright resonant brass-spring punch (4 takes)",
       "durationSec": 0.29,
-      "measuredLufs": -20.29
+      "measuredLufs": -16.09
     },
     {
       "id": "sfx_upper_flipper",
@@ -290,7 +290,7 @@
       ],
       "description": "Tight compact brass-solenoid cross-fire wing & mid-right flippers (4 physical takes)",
       "durationSec": 0.23,
-      "measuredLufs": -20.92
+      "measuredLufs": -18.99
     },
     {
       "id": "sfx_bumper_candy",
@@ -334,7 +334,7 @@
       ],
       "description": "Punchy solenoid-driven glazed porcelain & rock-candy crystal pop bumpers (4 soft/hard takes)",
       "durationSec": 0.3306,
-      "measuredLufs": -19.32
+      "measuredLufs": -19.45
     },
     {
       "id": "sfx_golem_bash",
@@ -378,7 +378,7 @@
       ],
       "description": "Brittle amber spun-sugar glass armor shatter & scattering crystal shards (4 soft/hard takes)",
       "durationSec": 0.45,
-      "measuredLufs": -18.84
+      "measuredLufs": -17.49
     },
     {
       "id": "sfx_melt_drop",
@@ -420,7 +420,7 @@
       ],
       "description": "Heavy sizzling copper drop-target plate clanks with volcanic skillet steam sizzle (4 takes)",
       "durationSec": 0.4,
-      "measuredLufs": -19.23
+      "measuredLufs": -16.91
     },
     {
       "id": "sfx_bake_standup",
@@ -465,7 +465,7 @@
       ],
       "description": "Glazed chocolate-vault ceramic tile knock with bright candy-crystal sparkle (4 takes)",
       "durationSec": 0.3004,
-      "measuredLufs": -19.26
+      "measuredLufs": -17.79
     },
     {
       "id": "sfx_spinner_peppermint",
@@ -486,7 +486,7 @@
       ],
       "description": "Tight 110 ms crystalline peppermint-glass & copper candy-mill blade flick (4 rapid-fire takes)",
       "durationSec": 0.0776,
-      "measuredLufs": -20.51
+      "measuredLufs": -18.3
     },
     {
       "id": "sfx_peppermint_gear",
@@ -505,7 +505,7 @@
       ],
       "description": "Pure clockwork hardwood-and-copper candy-mill gear ratchet whirr (3 physical takes)",
       "durationSec": 0.56,
-      "measuredLufs": -19.78
+      "measuredLufs": -20.02
     },
     {
       "id": "sfx_captive_cube",
@@ -546,7 +546,7 @@
       ],
       "description": "Faceted turquoise glass sugar cube slammed on brass rail with dulcimer crystal ring (4 takes)",
       "durationSec": 0.3296,
-      "measuredLufs": -18.6
+      "measuredLufs": -19.47
     },
     {
       "id": "sfx_rollover_hot",
@@ -571,11 +571,12 @@
         "roll_left_wing_feed",
         "roll_left_escape",
         "roll_right_funnel",
-        "roll_right_outlane"
+        "roll_right_outlane",
+        "roll_lava_arch"
       ],
       "description": "Sizzling sugar-crystal sparkle & crisp celesta/marimba rollover chimes (4 takes)",
       "durationSec": 0.28,
-      "measuredLufs": -21.8
+      "measuredLufs": -21.05
     },
     {
       "id": "sfx_ramp_licorice",
@@ -593,9 +594,9 @@
         "ramp_licorice_spiral",
         "rail_caramel_cross"
       ],
-      "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 pure foley takes)",
+      "description": "Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (3 AI-made audio takes)",
       "durationSec": 0.9,
-      "measuredLufs": -18.61
+      "measuredLufs": -16.9
     },
     {
       "id": "sfx_ramp_cauldron_jump",
@@ -612,9 +613,9 @@
       "triggers": [
         "ramp_cauldron_jump"
       ],
-      "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 pure foley takes)",
+      "description": "Cross-table ramp launch whoosh splashing into hot bubbling caramel cauldron (3 AI-made audio takes)",
       "durationSec": 0.88,
-      "measuredLufs": -18.4
+      "measuredLufs": -17.2
     },
     {
       "id": "sfx_cauldron_lock",
@@ -639,7 +640,7 @@
       ],
       "description": "Thick bubbling molten caramel cauldron pour, steam sizzle & single resonant copper kettle gong (3 takes)",
       "durationSec": 1.12,
-      "measuredLufs": -17.7
+      "measuredLufs": -15.68
     },
     {
       "id": "sfx_chocolate_vuk",
@@ -657,9 +658,9 @@
         "hole_chocolate_vuk",
         "char_forge_imps"
       ],
-      "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 pure foley takes)",
+      "description": "Punchy pressurized brass steam-piston VUK launch & chocolate-vault pop (3 AI-made audio takes)",
       "durationSec": 0.56,
-      "measuredLufs": -18.03
+      "measuredLufs": -17.22
     },
     {
       "id": "sfx_foundry_scoop",
@@ -686,7 +687,7 @@
       ],
       "description": "Iron saucer catch, pressurized boiler steam vent hiss, bubbling kettle & copper warning bell (3 takes)",
       "durationSec": 0.88,
-      "measuredLufs": -18.08
+      "measuredLufs": -15.9
     },
     {
       "id": "sfx_hole_out",
@@ -705,7 +706,7 @@
       ],
       "description": "Forged-brass solenoid saucer eject pop with sticky caramel glug & copper ring (3 takes)",
       "durationSec": 0.4,
-      "measuredLufs": -18.6
+      "measuredLufs": -16.74
     },
     {
       "id": "sfx_lava_diverter",
@@ -727,7 +728,7 @@
       ],
       "description": "Forged-iron volcanic foundry diverter gate clang & pressurized steam vent (3 takes)",
       "durationSec": 0.58,
-      "measuredLufs": -18.09
+      "measuredLufs": -16.08
     },
     {
       "id": "sfx_kickback_magma",
@@ -750,7 +751,7 @@
       ],
       "description": "Pressurized sticky caramel cannon kickback blast & iron magma save-post lock (3 takes)",
       "durationSec": 0.58,
-      "measuredLufs": -17.51
+      "measuredLufs": -15.42
     },
     {
       "id": "sfx_launch",
@@ -771,7 +772,7 @@
       ],
       "description": "Meaty coiled-brass boiler-piston plunger THWACK & pressurized candy-cannon steam launch (3 takes)",
       "durationSec": 0.78,
-      "measuredLufs": -18.03
+      "measuredLufs": -15.88
     },
     {
       "id": "sfx_lava_anvil_rise",
@@ -795,9 +796,9 @@
         "golem_wave_regen",
         "multiball_start:caldera"
       ],
-      "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 pure foley takes)",
+      "description": "Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (2 AI-made audio takes)",
       "durationSec": 1.22,
-      "measuredLufs": -17.5
+      "measuredLufs": -15.3
     },
     {
       "id": "sfx_lava_anvil_hit",
@@ -843,7 +844,7 @@
       ],
       "description": "Blacksmith hammered-copper anvil ringing strikes with molten sparks & sizzle (4 takes)",
       "durationSec": 0.6656,
-      "measuredLufs": -19.15
+      "measuredLufs": -16.38
     },
     {
       "id": "sfx_lava_anvil_lower",
@@ -862,7 +863,7 @@
       ],
       "description": "Hot forged anvil steam-quench plunge hiss & hydraulic copper hatch lock descent (2 takes)",
       "durationSec": 1.02,
-      "measuredLufs": -18.07
+      "measuredLufs": -18.4
     },
     {
       "id": "sfx_nudge",
@@ -881,7 +882,7 @@
       ],
       "description": "Heavy cast-iron furnace cabinet shake with bubbling caramel cauldron slosh & steam puff (3 takes)",
       "durationSec": 0.42,
-      "measuredLufs": -18.8
+      "measuredLufs": -16.6
     },
     {
       "id": "sfx_tilt_warn",
@@ -904,7 +905,7 @@
       ],
       "description": "Urgent double-strike overheating copper boiler pressure-bell tilt warning & steam hiss (2 takes)",
       "durationSec": 0.52,
-      "measuredLufs": -18.22
+      "measuredLufs": -16.0
     },
     {
       "id": "sfx_tilt",
@@ -922,7 +923,7 @@
       ],
       "description": "Heavy cast-iron furnace gate shutoff, power-relay drop & dying boiler steam blowdown blackout",
       "durationSec": 1.95,
-      "measuredLufs": -16.86
+      "measuredLufs": -14.85
     },
     {
       "id": "sfx_golem_crown_pop",
@@ -950,18 +951,13 @@
       "description": "Forged gold crown POP-PING, spun-sugar glass shatter & resolved drumless royal brass burst (2 takes)",
       "layers": [
         {
-          "file": "sfx_golem_crown_pop_01.wav",
-          "delayMs": 0,
-          "gain": 0.86
-        },
-        {
           "file": "sfx_golem_bash_04.wav",
           "delayMs": 35,
-          "gain": 0.6
+          "gain": 0.56
         }
       ],
       "durationSec": 2.25,
-      "measuredLufs": -16.51
+      "measuredLufs": -14.41
     },
     {
       "id": "sfx_skill_shot",
@@ -984,8 +980,8 @@
         "skill_shot:forge_snap"
       ],
       "description": "Sparkling celesta, harp & hammered-dulcimer skill-shot flourish resolving cleanly (2 takes)",
-      "durationSec": 1.3,
-      "measuredLufs": -17.28
+      "durationSec": 1.2965,
+      "measuredLufs": -15.14
     },
     {
       "id": "sfx_combo_chime",
@@ -1010,7 +1006,7 @@
       ],
       "description": "Crisp rosewood marimba, hammered-dulcimer & sugar-crystal combo accent (3 takes)",
       "durationSec": 0.44,
-      "measuredLufs": -19.5
+      "measuredLufs": -17.3
     },
     {
       "id": "sfx_mode_complete",
@@ -1039,7 +1035,7 @@
       ],
       "description": "Naturally resolved solo xylophone/celesta & drumless royal brass completion cadence (2 takes)",
       "durationSec": 2.45,
-      "measuredLufs": -16.83
+      "measuredLufs": -16.23
     },
     {
       "id": "sfx_ball_saved",
@@ -1062,7 +1058,7 @@
       ],
       "description": "Sparkling turquoise celesta & concert harp sugar-crystal ball rescue swirl (2 takes)",
       "durationSec": 1.05,
-      "measuredLufs": -17.8
+      "measuredLufs": -14.17
     },
     {
       "id": "sfx_extra_ball",
@@ -1086,7 +1082,7 @@
       ],
       "description": "Majestic resolved royal palace trumpet, glockenspiel & tubular bell Extra Ball herald (2 takes)",
       "durationSec": 2.75,
-      "measuredLufs": -16.0
+      "measuredLufs": -13.8
     },
     {
       "id": "sfx_jackpot",
@@ -1118,7 +1114,7 @@
       ],
       "description": "Hammered-copper anvil downbeat into naturally resolved royal brass & bell Jackpot fanfare (3 takes)",
       "durationSec": 2.85,
-      "measuredLufs": -16.0
+      "measuredLufs": -11.79
     },
     {
       "id": "sfx_drain",
@@ -1141,7 +1137,7 @@
       ],
       "description": "Playful descending marimba/bassoon sigh with cooling molten-lava steam hiss (2 takes)",
       "durationSec": 1.35,
-      "measuredLufs": -18.4
+      "measuredLufs": -17.3
     },
     {
       "id": "sfx_game_over",
@@ -1159,15 +1155,15 @@
       ],
       "description": "Whimsical royal candy foundry closing orchestral cadence, copper bell & soft boiler sigh",
       "durationSec": 2.72,
-      "measuredLufs": -16.81
+      "measuredLufs": -14.63
     }
   ],
   "voices": [
     {
       "id": "vo_molten_sugar_kingdom",
       "file": "vo_molten_sugar_kingdom.wav",
-      "line": "Welcome to Molten Sugar Kingdom!",
-      "voice": "Fenrir",
+      "line": "Molten Sugar Kingdom!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1177,8 +1173,8 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 2.3516,
-      "measuredLufs": -16.02,
+      "durationSec": 2.5758,
+      "measuredLufs": -10.96,
       "triggers": [
         "start"
       ]
@@ -1186,8 +1182,8 @@
     {
       "id": "vo_batch_ready",
       "file": "vo_batch_ready.wav",
-      "line": "Batch ready! Pour the cauldron!",
-      "voice": "Fenrir",
+      "line": "Batch Ready!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1197,37 +1193,17 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.9915,
-      "measuredLufs": -16.03,
+      "durationSec": 1.7571,
+      "measuredLufs": -12.02,
       "triggers": [
         "batch_ready"
-      ]
-    },
-    {
-      "id": "vo_overboil",
-      "file": "vo_overboil.wav",
-      "line": "Overboil!",
-      "voice": "Fenrir",
-      "model": "gemini-3.8-flash-tts",
-      "gain": 0.88,
-      "pan": 0.0,
-      "priority": 12,
-      "duckMusic": {
-        "db": -6.5,
-        "attack": 0.03,
-        "release": 0.42
-      },
-      "durationSec": 1.0422,
-      "measuredLufs": -16.01,
-      "triggers": [
-        "batch_overboil"
       ]
     },
     {
       "id": "vo_royal_blend",
       "file": "vo_royal_blend.wav",
       "line": "Royal Blend!",
-      "voice": "Fenrir",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1237,37 +1213,17 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.2516,
-      "measuredLufs": -16.05,
+      "durationSec": 1.8705,
+      "measuredLufs": -10.29,
       "triggers": [
         "batch_royal_blend"
-      ]
-    },
-    {
-      "id": "vo_golem_shatter",
-      "file": "vo_golem_shatter.wav",
-      "line": "Golem Shatter!",
-      "voice": "Fenrir",
-      "model": "gemini-3.8-flash-tts",
-      "gain": 0.88,
-      "pan": 0.0,
-      "priority": 12,
-      "duckMusic": {
-        "db": -6.5,
-        "attack": 0.03,
-        "release": 0.42
-      },
-      "durationSec": 1.4015,
-      "measuredLufs": -16.04,
-      "triggers": [
-        "multiball_start:shatter"
       ]
     },
     {
       "id": "vo_caldera_overflow",
       "file": "vo_caldera_overflow.wav",
       "line": "Caldera Overflow!",
-      "voice": "Fenrir",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1277,8 +1233,8 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.7115,
-      "measuredLufs": -16.01,
+      "durationSec": 2.5656,
+      "measuredLufs": -11.86,
       "triggers": [
         "multiball_start:caldera"
       ]
@@ -1287,7 +1243,7 @@
       "id": "vo_golden_temper",
       "file": "vo_golden_temper.wav",
       "line": "Golden Temper!",
-      "voice": "Algenib",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1297,17 +1253,17 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.3915,
-      "measuredLufs": -16.04,
+      "durationSec": 1.9596,
+      "measuredLufs": -13.46,
       "triggers": [
         "bonus:golden_temper"
       ]
     },
     {
-      "id": "vo_jackpot",
-      "file": "vo_jackpot.wav",
-      "line": "Jackpot!",
-      "voice": "Algenib",
+      "id": "vo_great_sugar_eruption",
+      "file": "vo_great_sugar_eruption.wav",
+      "line": "Great Sugar Eruption!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1317,19 +1273,150 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.0203,
-      "measuredLufs": -16.15,
+      "durationSec": 2.5293,
+      "measuredLufs": -11.09,
       "triggers": [
+        "mode_start:wizard"
+      ]
+    },
+    {
+      "id": "vo_game_over",
+      "file": "vo_game_over.wav",
+      "line": "Game Over!",
+      "voice": "Conservatory Titan (Enceladus-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 12,
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.42
+      },
+      "durationSec": 1.8342,
+      "measuredLufs": -10.76,
+      "triggers": [
+        "game_over"
+      ]
+    },
+    {
+      "id": "vo_overboil",
+      "file": "vo_overboil.wav",
+      "line": "Overboil!",
+      "voice": "Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 12,
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.42
+      },
+      "durationSec": 1.3573,
+      "measuredLufs": -11.58,
+      "triggers": [
+        "batch_overboil"
+      ]
+    },
+    {
+      "id": "vo_ball_saved",
+      "file": "vo_ball_saved.wav",
+      "line": "Ball Saved!",
+      "voice": "Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 12,
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.42
+      },
+      "durationSec": 1.6218,
+      "measuredLufs": -10.28,
+      "triggers": [
+        "ball_save",
+        "ballSaved"
+      ]
+    },
+    {
+      "id": "vo_tilt",
+      "file": "vo_tilt.wav",
+      "line": "Tilt!",
+      "voice": "Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 12,
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.42
+      },
+      "durationSec": 0.9124,
+      "measuredLufs": -15.55,
+      "triggers": [
+        "tilt"
+      ]
+    },
+    {
+      "id": "vo_golem_shatter",
+      "file": "vo_golem_shatter_titan.wav",
+      "line": "Golem Shatter!",
+      "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 12,
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.42
+      },
+      "durationSec": 1.7416,
+      "measuredLufs": -10.53,
+      "triggers": [
+        "multiball_start:shatter"
+      ],
+      "takes": [
+        "vo_golem_shatter_titan.wav",
+        "vo_golem_shatter_hype.wav"
+      ]
+    },
+    {
+      "id": "vo_jackpot",
+      "file": "vo_jackpot_titan.wav",
+      "line": "Jackpot!",
+      "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
+      "model": "gemini-3.8-flash-tts",
+      "gain": 0.88,
+      "pan": 0.0,
+      "priority": 12,
+      "duckMusic": {
+        "db": -6.5,
+        "attack": 0.03,
+        "release": 0.42
+      },
+      "durationSec": 1.0988,
+      "measuredLufs": -12.31,
+      "triggers": [
+        "jackpot",
         "jackpot:shard",
         "jackpot:volcano",
-        "jackpot:eruption"
+        "jackpot:eruption",
+        "jackpot:victory_lap"
+      ],
+      "takes": [
+        "vo_jackpot_titan.wav",
+        "vo_jackpot_hype.wav"
       ]
     },
     {
       "id": "vo_super_jackpot",
-      "file": "vo_super_jackpot.wav",
+      "file": "vo_super_jackpot_titan.wav",
       "line": "Super Jackpot!",
-      "voice": "Algenib",
+      "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1339,18 +1426,22 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.4115,
-      "measuredLufs": -16.05,
+      "durationSec": 1.7214,
+      "measuredLufs": -11.97,
       "triggers": [
         "jackpot:core",
         "jackpot:crown_supernova"
+      ],
+      "takes": [
+        "vo_super_jackpot_titan.wav",
+        "vo_super_jackpot_hype.wav"
       ]
     },
     {
       "id": "vo_extra_ball",
-      "file": "vo_extra_ball.wav",
+      "file": "vo_extra_ball_titan.wav",
       "line": "Extra Ball!",
-      "voice": "Fenrir",
+      "voice": "Conservatory Titan (Enceladus-MA) + Arena Hype Master (Schedar-MA)",
       "model": "gemini-3.8-flash-tts",
       "gain": 0.88,
       "pan": 0.0,
@@ -1360,31 +1451,15 @@
         "attack": 0.03,
         "release": 0.42
       },
-      "durationSec": 1.2515,
-      "measuredLufs": -16.01,
+      "durationSec": 1.5994,
+      "measuredLufs": -10.86,
       "triggers": [
         "extra_ball",
         "extraBall"
-      ]
-    },
-    {
-      "id": "vo_great_sugar_eruption",
-      "file": "vo_great_sugar_eruption.wav",
-      "line": "The Great Sugar Eruption!",
-      "voice": "Fenrir",
-      "model": "gemini-3.8-flash-tts",
-      "gain": 0.88,
-      "pan": 0.0,
-      "priority": 12,
-      "duckMusic": {
-        "db": -6.5,
-        "attack": 0.03,
-        "release": 0.42
-      },
-      "durationSec": 2.4416,
-      "measuredLufs": -16.01,
-      "triggers": [
-        "mode_start:wizard"
+      ],
+      "takes": [
+        "vo_extra_ball_titan.wav",
+        "vo_extra_ball_hype.wav"
       ]
     }
   ]
