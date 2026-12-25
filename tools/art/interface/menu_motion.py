@@ -275,25 +275,14 @@ def build_table_themes_motion_and_shows() -> tuple[dict[str, Any], dict[str, Any
         },
         "screen_transitions": {
             "title_to_table_select": {
-                "durationSec": 0.30, "easing": "easeOutCubic",
-                "outgoing": {"offsetXPt": [0.0, -52.0], "alpha": [1.0, 0.0]},
-                "incoming": {"offsetXPt": [52.0, 0.0], "alpha": [0.0, 1.0]},
-                "neonWipe": {"sprite": "fx_comet_trail", "t0": 0.02, "t1": 0.26, "normX": [1.05, -0.05], "alpha": 0.55, "additive": True},
-                "sound": "sfx_button_confirm.wav",
-                "voice": "vo_select_table",
-                "musicCrossfadeSec": 0.45,
-                "musicIncoming": "music_table_select.wav",
-                "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
+                "deprecatedAlias": True, "durationSec": 0.0, "sound": None, "voice": None, "musicIncoming": None,
+                "note": "Unified into Main Page carousel; zero-duration no-op alias.",
+                "reduceMotion": {"durationSec": 0.0, "mode": "noop"},
             },
             "table_select_to_title": {
-                "durationSec": 0.26, "easing": "easeOutCubic",
-                "outgoing": {"offsetXPt": [0.0, 52.0], "alpha": [1.0, 0.0]},
-                "incoming": {"offsetXPt": [-52.0, 0.0], "alpha": [0.0, 1.0]},
-                "neonWipe": {"sprite": "fx_comet_trail", "t0": 0.02, "t1": 0.24, "normX": [-0.05, 1.05], "alpha": 0.48, "additive": True},
-                "sound": "sfx_back_close.wav",
-                "musicCrossfadeSec": 0.45,
-                "musicIncoming": "music_menu_theme.wav",
-                "reduceMotion": {"durationSec": 0.16, "mode": "alpha_crossfade"},
+                "deprecatedAlias": True, "durationSec": 0.0, "sound": None, "voice": None, "musicIncoming": None,
+                "note": "Unified into Main Page carousel; zero-duration no-op alias.",
+                "reduceMotion": {"durationSec": 0.0, "mode": "noop"},
             },
             "push_subpage": {
                 "durationSec": 0.26, "easing": "easeOutCubic",
@@ -1338,7 +1327,9 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                  "marqueeTextTouch": "TAP ANYWHERE TO PLAY",
                  "marqueeTextDesktop": "PRESS ANY KEY OR CLICK TO PLAY"},
                 {"t0": 8.0,  "t1": 16.0, "mode": "high_scores_carousel",
-                 "autoTabSec": 4.0, "tables": ["flight_academy", "abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"]},
+                 "autoTabSec": 4.0, "dynamicFromBundledTables": True,
+                 "singleTableBehavior": "stay_on_bundled_table_without_switching_tabs",
+                 "tables": ["abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"]},
                 {"t0": 16.0, "t1": 24.0, "mode": "featured_table_spotlight",
                  "usesAmbientShow": "title_ambient"},
             ],
@@ -1477,6 +1468,14 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
             "priorityScaleRef": "audioMixPolicy.voicePriorityScale",
             "equalOrLowerPriorityDuringActive": "drop",
             "samePriorityInterrupts": False,
+            "tableBrowseReplaceCategory": {
+                "category": "table_browse",
+                "priority": 72,
+                "allowSamePriorityInterrupt": True,
+                "replaceOwnCategory": True,
+                "interruptFadeSec": 0.040,
+                "note": "Allows rapid carousel swiping/stepping between tables (vo_table_*, priority 72) to immediately crossfade straight to the newly focused table name rather than dropping it.",
+            },
             "higherPriorityInterrupts": True,
             "interruptFadeSec": 0.040,
             "recentTableSelectDedupSec": 6.0,
@@ -1486,9 +1485,9 @@ def build_decided_in_code_specs() -> tuple[dict[str, Any], dict[str, Any], dict[
                 "vo_new_high_score (priority 98) sits strictly above both."
             ),
             "nonInterruptingRule": (
-                "Matches show_overlap_policy.json voiceArbitrationRule verbatim: only one announcer line speaks at a time; "
-                "a new line interrupts ONLY when new.priority > current.priority (strictly higher, 40 ms fade-out); "
-                "equal or lower priority lines are dropped."
+                "Matches show_overlap_policy.json voiceArbitrationRule with explicit table_browse exception: only one "
+                "announcer line speaks at a time; a new line interrupts when new.priority > current.priority (40 ms fade) "
+                "OR within replaceCategory 'table_browse' (priority 72) during rapid carousel browsing; all other equal or lower lines drop."
             ),
         },
     }
@@ -2559,7 +2558,6 @@ def render_motion_sequences(ui_doc: dict[str, Any], out_dir: Path, loaded_fonts:
     for bid, asset_rel, lbl, tint, foc in [
         ("btn_play_again",  "export/btn_play_focused.png",     "PLAY AGAIN",  (255, 246, 180), True),
         ("btn_high_scores", "export/btn_menu_normal.png",      "HIGH SCORES", (210, 250, 255), False),
-        ("btn_tables",      "export/btn_menu_normal.png",      "TABLES",      (210, 250, 255), False),
         ("btn_main_menu",   "export/btn_secondary_normal.png", "MAIN MENU",   (255, 208, 244), False),
     ]:
         bcx, bcy, bw, bh = _rect_center_size(dt_go_els[bid])

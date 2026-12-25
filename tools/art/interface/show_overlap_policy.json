@@ -93,18 +93,56 @@
       },
       "baselineStatusDisplay": {
         "enabled": true,
-        "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
+        "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
         "widePanelLines": {
           "modeActive": ["{mode} {seconds}S", "{mode_goal}"],
           "hurryUpActive": ["{mode} {seconds}S", "VALUE {hurry_value}"],
           "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
-          "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"]
+          "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
+          "risingObstacleActive": ["{obstacle_name}", "{obstacle_goal}"],
+          "idleTableTelemetry": ["BALL {ball}  BONUS {bonus_x}X", "MULT {mult}X"]
         },
         "portraitStripRightBay": {
           "modeActive": "{mode_short} {seconds}S",
           "hurryUpActive": "{hurry_value_short}",
           "multiballActive": "{balls}B {multiball_short}",
-          "wizardActive": "FINL {seconds}S"
+          "wizardActive": "FINAL {seconds}S",
+          "risingObstacleActive": "{obstacle_short}",
+          "idleTableTelemetry": "B{ball} {bonus_x}X"
+        },
+        "style": {
+          "font": "arcade_cyan",
+          "widePanel": {
+            "line1Color": "#D6FCFF",
+            "line2Color": "#FFF4A6",
+            "hurryUpValueColor": "#B8FF00",
+            "line1HeightPt": 13.0,
+            "line2HeightPt": 11.5,
+            "align": "center",
+            "backdropFill": "#030610B8",
+            "verticalPlacementSource": "widePanelPlacementByTable.<tableId>"
+          },
+          "portraitStripRightBay": {
+            "textColor": "#FFF4A6",
+            "hurryUpColor": "#B8FF00",
+            "idleTelemetryColor": "#D6FCFF",
+            "heightPt": 11.0,
+            "minHeightPt": 10.0,
+            "align": "center",
+            "backdropFill": "#030610CC"
+          },
+          "transitions": {
+            "appear": { "kind": "fade", "seconds": 0.18, "easing": "easeOutQuad" },
+            "stateChange": { "kind": "crossfade", "seconds": 0.14, "easing": "easeOutQuad" },
+            "liveValueTick": "immediate_in_place",
+            "leave": { "kind": "fade", "seconds": 0.16, "easing": "easeOutQuad" },
+            "reduceMotion": { "kind": "fade", "seconds": 0.08, "easing": "linear" }
+          }
+        },
+        "shotArrowLitHaloDefaults": {
+          "darkCollarPx": 2.5,
+          "darkCollarColor": "#030714",
+          "darkCollarOpacity": 0.78
         }
       },
       "phoneStripActionHintRule": {

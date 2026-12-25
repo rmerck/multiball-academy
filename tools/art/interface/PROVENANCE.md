@@ -1,4 +1,4 @@
-# Multiball Academy — Shared Menus & Interface Provenance (v5.2)
+# Multiball Academy — Shared Menus & Interface Provenance (v5.8)
 
 All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, and menu audio were made for this game — generated on **2026-12-24** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents), `gemini-omni-1.2-flash` (tactile menu effects), and `gemini-3.8-flash-tts` (unified dual-voice announcer callouts via `../tables/announcer_chain.py`), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
@@ -83,6 +83,14 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 | `anim_celebration_burst.png` | `gemini-nano-banana-3` | `2048x2048` | RGBA | `dd08c957fe68648f` | **Used** — Rotating Art Deco prismatic celebration starburst halo. |
 | `rank_medals_sheet_v2.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `a961c4f2551dcfba` | **Used** — 2×4 original Art Deco crystal-prism & pinball-flipper rank crests (`ROOKIE`..`CHANCELLOR`) + Grand Champion Trophy (ZERO aviator wings or military badges). |
 | `menu_fx_sheet.png` | `gemini-nano-banana-3` | `2496x1664` | RGBA | `f211bba1af051825` | **Used** — 2×3 additive VFX atlas (`fx_comet_trail`, `fx_spark_burst`, `fx_confetti_spritz`, `fx_glint_flare`, `fx_neon_ring`, `fx_bloom_orb`) exported as `export/menu_fx.png` (`768x512`). |
+
+### Static iOS Launch Screen Art (v5.7 / v5.8)
+
+| Exported Asset (`tools/art/interface/export/`) | Source Composition | Date | Size | Mode | SHA-256 | Status / Notes |
+|---|---|---|---|---|---|---|
+| `launch_screen_crest.png` | Composited from `title_logo.png` + `anim_pinball_spin.png` (frame 0) + `menu_fx.png` (`fx_bloom_orb`) | 2026-12-25 | `1800x720` | RGBA | `ee37ef8091ce893e368c52fb9f4438edc0b5d6daf48f3dc3bca562797dc8e840` | **Used** — Standalone transparent launch crest & chrome pinball emblem over `#070B1E`. |
+| `launch_screen_portrait.png` | Composited from `title_backdrop_portrait.png` + `title_logo.png` + `anim_pinball_spin.png` (frame 0) + `menu_fx.png` | 2026-12-25 | `1290x2796` | RGB | `68172a7d1b012f50fe2f3e53a8627f55add8f68ab17265dc2a60f6abd60b7ca3` | **Used** — iPhone static full-bleed Conservatory launch screen (`iphoneAsset`, `#070B1E` edge framing). |
+| `launch_screen_landscape.png` | Composited from `title_backdrop.png` + `title_logo.png` (`0.48x` width) + `anim_pinball_spin.png` (frame 0) + `menu_fx.png` | 2026-12-25 | `2732x2048` | RGB | `97ff6cc584721502a6823aa757c56bd06671feb831255f5f27762654707f9456` | **Used** — iPad static full-bleed Conservatory launch screen (`ipadAsset`, centered `[0.5, 0.5]`, star-safe on upright 11-inch iPad). |
 
 ### Flight Academy Sculpted Gameplay HUD & `BUMP` Control (`interface/menus/flight_academy/`)
 
