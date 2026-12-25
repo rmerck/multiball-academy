@@ -64,8 +64,8 @@ VOICE_PROFILES: Dict[str, dict] = {
             (340.0, -3.2, 1.15),  # carve out wool/boxiness
             (1500.0, 2.6, 1.05),  # authoritative velvet projection
             (3250.0, 5.0, 0.95),  # razor articulation over dense brass & guitars
-            (7200.0, -1.6, 1.40), # gentle sibilance polish (exact Ryan-approved EQ!)
-            (10500.0, 1.6, 0.70), # silky condenser air (exact Ryan-approved EQ!)
+            (7200.0, -1.6, 1.40), # gentle sibilance polish (approved studio EQ)
+            (10500.0, 1.6, 0.70), # silky condenser air (approved studio EQ)
         ],
         "target_f0_range_hz": (87.0, 114.0),
         "target_f0_center_hz": 101.0,
@@ -97,8 +97,8 @@ VOICE_PROFILES: Dict[str, dict] = {
             (360.0, -2.8, 1.15),  # clean chest separation
             (2100.0, 1.6, 1.10),  # commanding projection without harshness
             (4300.0, 1.8, 1.15),  # crisp arcade consonant snap
-            (7600.0, -1.4, 1.40), # smooth de-ess control (exact Ryan-approved EQ!)
-            (10200.0, 1.2, 0.70), # classic broadcast ribbon air (exact Ryan-approved EQ!)
+            (7600.0, -1.4, 1.40), # smooth de-ess control (approved studio EQ)
+            (10200.0, 1.2, 0.70), # classic broadcast ribbon air (approved studio EQ)
         ],
         "target_f0_range_hz": (136.0, 185.0),
         "target_f0_center_hz": 152.0,
@@ -564,7 +564,7 @@ def process_announcer_clip(
         raise ValueError(f"Unknown persona {persona!r}; expected one of {list(VOICE_PROFILES)}")
     p = VOICE_PROFILES[persona]
 
-    # 1. Measure raw voiced median F0; clips already landing inside the Ryan-approved persona band
+    # 1. Measure raw voiced median F0; clips already landing inside the approved persona band
     #    use the exact default signature shift (-1.30 / -1.05 st) unchanged. Out-of-band takes get
     #    at most a gentle +/-2.0 st nudge so pace and vocal-tract size always stay 100% natural!
     shift_st = float(p["semitones"])

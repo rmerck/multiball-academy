@@ -740,6 +740,25 @@
         "flasherBurstMs": 120
       },
       "trigger": "impacts, flasher shows, jackpots, eruptions"
+    },
+    "toy_serve_well": {
+      "file": "toy_serve_well.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        32,
+        32
+      ],
+      "cellPixels": [
+        128,
+        128
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle"
+      ],
+      "timing": {},
+      "trigger": "shooter lane hammered-copper ball-elevator serve well (zLayer 10)"
     }
   }
 }

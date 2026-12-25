@@ -855,3 +855,15 @@ Synthesized via original Python/NumPy physical-modeling DSP (inharmonic tubular 
 | `sfx_ball_land_02.wav` | SFX (`wire_ball_land`) | Python/NumPy physical-modeling DSP (seed 41402) | 2026-12-25 | 0.212 s | `6fdf44a4fa8ea27b8c434445d38abbe264a251d080eabc8fa7300ada335e973e` |
 | `sfx_ball_land_03.wav` | SFX (`wire_ball_land`) | Python/NumPy physical-modeling DSP (seed 41403) | 2026-12-25 | 0.207 s | `db1cb7d62674d09f6982816d8f8c58fba733e889273e2f324a7e147181481999` |
 | `sfx_subway_rumble.wav` | SFX (`subway_travel`) | Python/NumPy physical-modeling DSP (sub-bass backstage amp-cabinet drone & roadcase steel-chute rumble, seed 41501) | 2026-12-25 | 0.300 s | `043c2efe62c37b498a3893e1413d9368a84454430ffd0ae19cd100286704091e` |
+
+---
+
+## 4. Round 28 (v4.12) Ball Path Refinement Artwork Addendum (2026-12-25)
+
+| Export Sheet | Derivation / Process | Date | Pixels | SHA-256 |
+| :--- | :--- | :--- | :--- | :--- |
+| `toy_serve_well.png` | Deterministic PIL/NumPy brushed-chrome & electric-cyan recessed ball-elevator well (`zLayer: 10`, centered at `[473.0, 779.0]` clear of `lamp_plunger_pip_1`, amp knobs, and blue plunger tip for 100%-solid-steel `alpha = 1.0` serves), `alpha < 8` scrubbed | 2026-12-25 | 104x104 | `78f043683a30af0bfc8acd1344ed8fa3b8a6dcfc630826127718b1f52720ed92` |
+| `rail_truss_left.png` | Surgical bevel trim of bottom open chrome tips (`y <= 807.5`, 10.5 u above `path[-1] (100, 818)`) so strands never cross the ball during deck hand-off; `alpha < 8` scrubbed | 2026-12-25 | 456x2656 | `ac7a3775a1b191cf8f66e93d4350d1ffca48d20a4790f4711bafd17626a83e57` |
+| `toy_rising_pyro_over.png` | Refined pixel-registered 6-frame overhang (`zLayer: 26`, `py <= 146` upper golden plasma crown only) paired with centered `solid [182.0, 520.0] r=20.5` and `scale: 0.90` tower (`74%..96%` seen all 8 sides); `alpha < 8` scrubbed | 2026-12-25 | 2064x344 | `fc98aa34483915ae00397a0115a71251c511d43fc3407e6c25545bf5691e6acb` |
+
+*(Removed redundant `export/rail_truss_right_over.png` so both chrome truss wireforms ride cleanly as open 4-rod cradles at `zLayer 30` with balls visibly atop both rails and crossbars at `zLayer 35`.)*

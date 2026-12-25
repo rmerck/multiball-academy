@@ -825,31 +825,6 @@
       },
       "trigger": "always_visible_over_playfield_balls_under_elevated_balls"
     },
-    "rail_truss_right_over": {
-      "file": "rail_truss_right_over.png",
-      "layer": "over_ball",
-      "zLayer": 40,
-      "cellUnits": [
-        162,
-        680
-      ],
-      "cellPixels": [
-        648,
-        2720
-      ],
-      "columns": 1,
-      "anchor": [
-        400,
-        140
-      ],
-      "frameOrder": [
-        "default"
-      ],
-      "timing": {
-        "mode": "static_overhead_track"
-      },
-      "trigger": "upper front retaining crossbar & catcher collar at ramp_crowd_surf hand-over"
-    },
     "ramp_guitar_fretboard": {
       "file": "ramp_guitar_fretboard.png",
       "layer": "over_ball",
@@ -989,6 +964,25 @@
         "jackpotRingExpandMs": 420
       },
       "trigger": "bumper/target/slingshot impacts, ramp speed streaks, strobe shows & jackpots"
+    },
+    "toy_serve_well": {
+      "file": "toy_serve_well.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        26,
+        26
+      ],
+      "cellPixels": [
+        104,
+        104
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle"
+      ],
+      "timing": {},
+      "trigger": "shooter lane brushed-chrome ball-elevator serve well (zLayer 10)"
     }
   }
 }

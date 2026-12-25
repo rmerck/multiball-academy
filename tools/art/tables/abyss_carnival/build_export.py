@@ -459,7 +459,7 @@ def build_backgrounds_and_gi(masters: Path):
     bg_m, lit_m = reinforce_dark_sockets(bg_m, lit_m)
     mw, mh = bg_m.size
 
-    # 9:40 PM Dramatic Light Pass: Keep `background.png` 100% untouched (Ryan LOVES it!), and sculpt
+    # 9:40 PM Dramatic Light Pass: Keep `background.png` 100% untouched (approved art), and sculpt
     # `background_lit.png` into a vivid theatrical neon-floodlit version of the EXACT same geometry
     # (zero object diffs in check_pair.py, dark lamp socket centers strictly protected so check_painting
     # stays 74/74 0/0 and check_pair stays 0/74 sockets!).

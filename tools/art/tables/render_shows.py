@@ -1191,7 +1191,7 @@ class ShowRenderer:
             else:
                 alpha_blend_rgba(pf, base_im, cx, cy, alpha_mul=fx["alpha"])
 
-        # Floating playfield popups DISABLED per Ryan's 5:25 PM directive (show_overlap_policy.json v2.0):
+        # Floating playfield popups DISABLED per show_overlap_policy.json v2.0+:
         # 100% of scoring, awards, modes, jackpots, and big moments live on the LED Status Board!
         demo_vals = {
             "points": "3,000,000", "base": "450,000", "bonus_x": "5", "total": "2,250,000",

@@ -1895,8 +1895,8 @@
               "alpha": 1.0
             },
             {
-              "t": 0.65,
-              "alpha": 0.65
+              "t": 0.78,
+              "alpha": 1.0
             },
             {
               "t": 1.0,
@@ -1906,13 +1906,23 @@
           "tintCurve": [
             {
               "t": 0.0,
-              "color": "#FFFFFF",
+              "color": "#050718",
               "mix": 0.0
             },
             {
+              "t": 0.52,
+              "color": "#050718",
+              "mix": 0.45
+            },
+            {
+              "t": 0.84,
+              "color": "#050718",
+              "mix": 0.85
+            },
+            {
               "t": 1.0,
-              "color": "#0A2A4A",
-              "mix": 0.65
+              "color": "#050718",
+              "mix": 0.96
             }
           ],
           "clipCircle": {
@@ -2073,8 +2083,8 @@
               "alpha": 1.0
             },
             {
-              "t": 0.65,
-              "alpha": 0.6
+              "t": 0.78,
+              "alpha": 1.0
             },
             {
               "t": 1.0,
@@ -2084,13 +2094,23 @@
           "tintCurve": [
             {
               "t": 0.0,
-              "color": "#FFFFFF",
+              "color": "#040B1A",
               "mix": 0.0
             },
             {
+              "t": 0.55,
+              "color": "#040B1A",
+              "mix": 0.55
+            },
+            {
+              "t": 0.85,
+              "color": "#040B1A",
+              "mix": 0.88
+            },
+            {
               "t": 1.0,
-              "color": "#0A2A4A",
-              "mix": 0.6
+              "color": "#040B1A",
+              "mix": 0.96
             }
           ],
           "clipCircle": {
@@ -2449,7 +2469,8 @@
             ]
           }
         }
-      }
+      },
+      "ejectDelayMs": 350
     },
     {
       "id": "hole_ticket_booth",
@@ -2564,15 +2585,15 @@
           "zCurve": [
             {
               "t": 0.0,
-              "z": -0.26
+              "z": -0.22
             },
             {
-              "t": 0.2,
+              "t": 0.16,
               "z": 0.0
             },
             {
               "t": 0.55,
-              "z": 0.14
+              "z": 0.12
             },
             {
               "t": 1.0,
@@ -2585,17 +2606,17 @@
               "zLayer": 15
             },
             {
-              "t": 0.18,
+              "t": 0.14,
               "zLayer": 20
             }
           ],
           "scaleCurve": [
             {
               "t": 0.0,
-              "scale": 0.62
+              "scale": 0.72
             },
             {
-              "t": 0.22,
+              "t": 0.2,
               "scale": 1.0
             },
             {
@@ -2609,7 +2630,7 @@
               "alpha": 0.0
             },
             {
-              "t": 0.1,
+              "t": 0.08,
               "alpha": 1.0
             },
             {
@@ -2620,11 +2641,16 @@
           "tintCurve": [
             {
               "t": 0.0,
-              "color": "#FF44D8",
-              "mix": 0.25
+              "color": "#0A071A",
+              "mix": 0.65
             },
             {
-              "t": 0.5,
+              "t": 0.22,
+              "color": "#FF44D8",
+              "mix": 0.15
+            },
+            {
+              "t": 0.45,
               "color": "#FFFFFF",
               "mix": 0.0
             },
@@ -2658,9 +2684,14 @@
                 "zLayer": 90
               }
             }
+          ],
+          "ejectStartPoint": [
+            145.0,
+            566.5
           ]
         }
-      }
+      },
+      "ejectDelayMs": 900
     }
   ],
   "ramps": [
@@ -3605,7 +3636,39 @@
             ],
             "angle": 0.0
           },
-          "zLayer": 65
+          "zLayer": 12,
+          "renderLayers": [
+            {
+              "id": "back_jamb_and_flange",
+              "sheet": "toy_ticket_booth",
+              "zLayer": 12,
+              "opacity": 1.0,
+              "blend": "normal",
+              "placement": {
+                "scale": 0.92,
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "angle": 0.0
+              }
+            },
+            {
+              "id": "canopy_and_arch_over",
+              "sheet": "toy_ticket_booth_over",
+              "zLayer": 65,
+              "opacity": 1.0,
+              "blend": "normal",
+              "placement": {
+                "scale": 0.92,
+                "offset": [
+                  0.0,
+                  0.0
+                ],
+                "angle": 0.0
+              }
+            }
+          ]
         }
       }
     },
@@ -3631,6 +3694,33 @@
         "angle": 0.0
       },
       "zLayer": 10
+    },
+    {
+      "id": "toy_serve_well",
+      "type": "static_hardware",
+      "center": [
+        609.0,
+        790.0
+      ],
+      "size": [
+        32.0,
+        32.0
+      ],
+      "layers": {
+        "well": {
+          "sheet": "toy_serve_well",
+          "layer": "under_ball",
+          "zLayer": 10,
+          "placement": {
+            "scale": 1.0,
+            "offset": [
+              0.0,
+              0.0
+            ],
+            "angle": 0.0
+          }
+        }
+      }
     }
   ],
   "risingObstacles": [
@@ -16487,8 +16577,74 @@
       ]
     },
     {
-      "id": "geyser_vuk_launch",
+      "id": "geyser_vuk_capture",
       "trigger": "enter:hole_geyser_vuk",
+      "seconds": 0.35,
+      "loop": false,
+      "priority": 4,
+      "tracks": [
+        {
+          "gi": [
+            [
+              0.0,
+              0.4
+            ],
+            [
+              0.22,
+              0.52
+            ],
+            [
+              0.35,
+              0.46
+            ]
+          ],
+          "ease": "easeOutQuad",
+          "tint": "aqua",
+          "releaseToBaseline": true
+        },
+        {
+          "lamps": [
+            "lamp_geyser_ready"
+          ],
+          "keys": [
+            [
+              0.0,
+              0.45,
+              "cyan"
+            ],
+            [
+              0.35,
+              1.0,
+              "aqua"
+            ]
+          ],
+          "ease": "easeInQuad"
+        },
+        {
+          "fx": "fx_ripple",
+          "sheet": "flashers_and_fx",
+          "at": [
+            134,
+            396
+          ],
+          "t": 0.06,
+          "seconds": 0.26,
+          "scale": [
+            0.28,
+            0.62
+          ],
+          "alpha": [
+            0.65,
+            0.0
+          ],
+          "color": "cyan",
+          "additive": true
+        }
+      ]
+    },
+    {
+      "id": "geyser_vuk_launch",
+      "trigger": "out:hole_geyser_vuk",
       "seconds": 0.95,
       "loop": false,
       "priority": 4,
@@ -24373,11 +24529,11 @@
       "waypoints": [
         [
           609.0,
-          822.0
+          790.0
         ],
         [
           609.0,
-          811.0
+          795.0
         ],
         [
           609.0,
@@ -24388,11 +24544,11 @@
       "zCurve": [
         {
           "t": 0.0,
-          "z": -0.36
+          "z": -0.42
         },
         {
-          "t": 0.55,
-          "z": 0.03
+          "t": 0.45,
+          "z": 0.0
         },
         {
           "t": 1.0,
@@ -24405,7 +24561,7 @@
           "zLayer": 15
         },
         {
-          "t": 0.35,
+          "t": 0.42,
           "zLayer": 20
         }
       ],
@@ -24415,8 +24571,8 @@
           "scale": 1.0
         },
         {
-          "t": 0.75,
-          "scale": 1.02
+          "t": 0.85,
+          "scale": 1.01
         },
         {
           "t": 1.0,
@@ -24426,10 +24582,6 @@
       "alphaCurve": [
         {
           "t": 0.0,
-          "alpha": 0.0
-        },
-        {
-          "t": 0.35,
           "alpha": 1.0
         },
         {
@@ -24440,11 +24592,16 @@
       "tintCurve": [
         {
           "t": 0.0,
-          "color": "#0A2844",
-          "mix": 0.45
+          "color": "#040712",
+          "mix": 0.94
         },
         {
-          "t": 0.5,
+          "t": 0.25,
+          "color": "#040712",
+          "mix": 0.52
+        },
+        {
+          "t": 0.48,
           "color": "#FFFFFF",
           "mix": 0.0
         },

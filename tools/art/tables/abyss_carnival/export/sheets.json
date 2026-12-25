@@ -471,7 +471,7 @@
     },
     "toy_ticket_booth": {
       "file": "toy_ticket_booth.png",
-      "layer": "over_ball",
+      "layer": "under_ball",
       "cellUnits": [
         86,
         86
@@ -799,6 +799,47 @@
         "jackpotRingExpandMs": 420
       },
       "trigger": "bumper/target/slingshot impacts, ramp speed streaks, flasher shows, and jackpots"
+    },
+    "toy_ticket_booth_over": {
+      "file": "toy_ticket_booth_over.png",
+      "layer": "over_ball",
+      "cellUnits": [
+        86,
+        86
+      ],
+      "cellPixels": [
+        344,
+        344
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "canopy_over"
+      ],
+      "timing": {
+        "scoopFlashScale": 1.04,
+        "scoopFlashMs": 220
+      },
+      "trigger": "hole_ticket_booth front canopy & archway lintel (zLayer 65 over exiting ball)"
+    },
+    "toy_serve_well": {
+      "file": "toy_serve_well.png",
+      "layer": "under_ball",
+      "cellUnits": [
+        32,
+        32
+      ],
+      "cellPixels": [
+        128,
+        128
+      ],
+      "columns": 1,
+      "anchor": "centre",
+      "frameOrder": [
+        "idle"
+      ],
+      "timing": {},
+      "trigger": "shooter lane ball-elevator serve well (zLayer 10)"
     }
   }
 }

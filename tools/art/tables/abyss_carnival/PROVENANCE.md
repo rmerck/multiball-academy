@@ -673,3 +673,13 @@ Nine of the 12 new 48 kHz 16-bit stereo WAV files (`sfx_plunger_strike`, `sfx_fu
 | `sfx_ball_land_02.wav` | SFX | `gemini-omni-1.2-flash` | 2026-12-25 | `omni_nudge_tilt_drain.wav`, `omni_mech_fix_v3.wav`, `omni_jelly_bumpers.wav` | 0.20 s | `0530a67debf6d81a9633b20bb4d11d7afa5ced5df513b5a4e27b7470bbf32995` |
 | `sfx_ball_land_03.wav` | SFX | `gemini-omni-1.2-flash` | 2026-12-25 | `omni_nudge_tilt_drain.wav`, `omni_mech_fix_v3.wav`, `omni_jelly_bumpers.wav` | 0.20 s | `2b77519f288cb071937c0407c93df3ba6bb90573c44b13dd4d5f778e816f10fe` |
 | `sfx_subway_rumble.wav` | SFX | `gemini-omni-1.2-flash` | 2026-12-25 | `omni_anglerfish_maw.wav`, `omni_maw_vuk_v4.wav`, `omni_smooth_roll_v3.wav`, `omni_mech_fix_v3.wav` | 0.44 s | `9cdf4d7ca5687c38b1315aa04e5f91e1d02615aa6d79af923044a0fdbc43d8a8` |
+
+---
+
+## 10. Abyss Carnival v6.16 (Round 28 — Recessed Brass Serve Elevator Well & Lossless Ticket Booth 3D Depth Split)
+
+| Export Asset | Role & Derivation | Spec | Pixels | Date (Local) | Status | SHA-256 |
+|---|---|---|---|---|---|---|
+| `export/toy_serve_well.png` | Riveted antique-brass recessed submarine ball-elevator well (`zLayer: 10`, placed at `[609.0, 790.0]` cleanly clear of gold plunger plate for 100%-solid-steel `alpha = 1.0` serves); deterministic PIL/NumPy 3D metallic collar shader, `alpha < 8` scrubbed | RGBA PNG | 128x128 | 2026-12-25 | **used** | `1a53f16d8114b6b348e2b107b765007f1afde526f79c7b8667932c6069152623` |
+| `export/toy_ticket_booth.png` | Lossless complementary back depth layer (`zLayer: 12`, far-right doorway jamb & floor-level brass mounting flange split from original `toy_ticket_booth.png`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **used** | `e35326cd7935e0d6f2e3aee1c6a5d855b233472abd2d1aec9624ec82b15a980e` |
+| `export/toy_ticket_booth_over.png` | Lossless complementary front depth layer (`zLayer: 65`, dome, awning, marquee, left wall & curved cyan archway lintel over emerging ball; pixel-registered `344x344`, `anchor: "centre"`), `alpha < 8` scrubbed | RGBA PNG | 344x344 | 2026-12-25 | **used** | `92c347d0eef15630d4a991c3284ccaa23d7d6ea830c8cc8141a6e4cb266b5206` |

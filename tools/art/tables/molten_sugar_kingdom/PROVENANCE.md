@@ -248,3 +248,11 @@ All **148 active audio files** in `tools/art/tables/molten_sugar_kingdom/audio/`
 - **`gemini-3.8-flash-tts` (AI-made with Google models, 2026-12-24; mastered via `tools/art/tables/announcer_chain.py`):** `molten_hype_1_raw.wav`, `molten_titan_1_raw.wav`, `molten_titan_uniq_raw.wav`, `sig_titan_raw.wav`, `tables_titan_retake_raw.wav`
 
 *(All retired legacy DSP WAVs, temporary placeholder voice files, and unused candidate takes have been omitted — every row above corresponds 1:1 to an active WAV in `audio/`.)*
+
+---
+
+## 3. Molten Sugar Kingdom v3.16 (Round 28 — Recessed Copper Serve Elevator Well)
+
+| Export Asset | Role & Derivation | Spec | Pixels | Date (Local) | Status | SHA-256 |
+|---|---|---|---|---|---|---|
+| `export/toy_serve_well.png` | Riveted hammered-copper & ember-rim recessed ball-elevator well (`zLayer: 10`, placed at `[53.0, 631.0]` strictly above orange plunger tip for 100%-solid-steel `alpha = 1.0` serves); deterministic PIL/NumPy 3D metallic collar shader, `alpha < 8` scrubbed | RGBA PNG | 128x128 | 2026-12-25 | **used** | `8624c28a473dc41a725d4e5db209475bda0f0fbee6ba12119b1f84d7a121d7a2` |
