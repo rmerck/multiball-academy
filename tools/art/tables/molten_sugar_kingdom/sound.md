@@ -1,32 +1,130 @@
-# Molten Sugar Kingdom — Soundtrack, Audio & SFX Design (v2)
+# Molten Sugar Kingdom — Soundtrack, Audio & SFX Design (v3.4)
 
-Original high-energy **volcanic industrial-candy foundry** audio palette — completely distinct from Abyss Carnival's aquatic calliope: driving hammered-copper anvil percussion, bubbling molten-caramel analog basslines, sparkling glass rock-candy marimba/celesta arpeggios, sizzling steam hiss, and heroic brass fanfares. All WAVs are 48 kHz 16-bit stereo with equal-power crossfaded loop seams (`< 0.3 dB` seam step).
+## 1. Sonic Identity: Volcanic Royal Candy Foundry
+**Molten Sugar Kingdom** uses a **Volcanic Royal Candy Foundry** audio library **AI-made with Google models, not recorded with a microphone** (`lyria-4`, `gemini-omni-1.2-flash`, and `gemini-3.8-flash-tts`) — zero procedural sine-wave synths, and acoustically separated from every other table in the collection:
 
-## 1. Original Music Loops (`lyria-4`, 48 kHz 16-bit Stereo WAV, Seamless Crossfade)
-1. **`audio/music_main_loop.wav` (132 BPM, A Phrygian Dominant / Harmonic Minor):** Swaggering industrial candy-foundry groove — crunchy hammered-copper anvil syncopation, warm distorted funky synth bass, mischievous crystalline glockenspiel/marimba melody, crisp steam-valve hi-hats, and exuberant brass hits.
-2. **`audio/music_multiball.wav` (154 BPM, C Minor -> D Minor):** Explosive volcanic eruption frenzy — thunderous taiko/anvil double-time drums, blistering bubbling acid-caramel synth leads, swirling peppermint organ riffs, and triumphant horn stabs.
-3. **`audio/music_wizard_mode.wav` (166 BPM, E Minor -> G Major):** Colossal heroic boss-finale — roaring brass & orchestral rock-foundry percussion, soaring crystal bell arpeggios, shimmering volcanic tremors, and euphoric victory cadence.
+- **Physical Mechanicals (`gemini-omni-1.2-flash`, AI-made with Google models):** Heavy forged-brass & cast-iron cabinet flippers with warm copper solenoid heft, glazed porcelain and rock-candy crystal pop bumpers, brittle amber spun-sugar glass armor shatters, thick bubbling molten-caramel cauldron pours and splashes, pressurized boiler-piston plunger & kickback blasts, crystalline peppermint-glass spinner clicks, and a signature **blacksmith hammered-copper Rising Lava Anvil** (hydraulic bellows rise, resonant forged-anvil strikes, and hot steam-quench descent).
+- **Musical Accents & Fanfares (`lyria-4`, AI-made with Google models):** Warm rosewood marimba, xylophone, celesta, concert harp, hammered dulcimer, tubular bells, and drumless royal palace brass fanfares resolving onto clean sustained button chords with natural reverberant decay — completely distinct from aquatic calliope or arena rock guitar.
+- **Continuous Rolling Physics (`gemini-omni-1.2-flash`, AI-made with Google models):** Three distinct surface-specific seamless rolling loops — dark obsidian slate deck, glossy spun-sugar candy ramp chute, and singing twin-copper wireform rail.
 
-## 2. Synthesized Sound Effects (`make_audio.py`, 48 kHz 16-bit Stereo WAV)
-All 34 SFX files map 1:1 to every Molten Sugar Kingdom v2 hardware & rule ID in `audio/audio.json`:
-- `sfx_bumper_candy.wav`: Crisp crystalline rock-candy crunch + warm copper-kettle pop (`bumper_lava_orange`, `bumper_berry_pink`, `bumper_mint_turq`, `bumper_lemon_rogue`, `bumper_lower_kicker`).
-- `sfx_spinner_peppermint.wav`: Bright glassy peppermint-disc whiz click (`spinner_peppermint_gorge`).
-- `sfx_ramp_licorice.wav`: Rising spiral candy-whistle glissando + sweet crystalline shimmer (`ramp_licorice_spiral`, `rail_caramel_cross`).
-- `sfx_ramp_cauldron_jump.wav`: Whooshing upward lava jet launch + heavy liquid caramel splash (`ramp_cauldron_jump`).
-- `sfx_cauldron_lock.wav`: Deep bubbling lava boil + triumphant triple-bell foundry lock chime (`hole_cauldron_lock`).
-- `sfx_golem_bash.wav`: Heavy crystalline boulder crack + electric turquoise sugar-arc zap (`toy_sugar_golem`).
-- `sfx_golem_crown_pop.wav`: Metallic gold crown clatter + sparkling harmonic explosion (`toy_sugar_golem.crown`).
-- `sfx_melt_drop.wav`: Crisp sizzling drop-plate clank + rising heat-step tone (`drop_melt_m/e/l/t`, `drop_fud_f/u/d`).
-- `sfx_bake_standup.wav`: Crunchy chocolate-vault knock + mischievous imp chime (`target_bake_b/a/k/e`, `target_caldera_1/2`).
-- `sfx_chocolate_vuk.wav`: Pressurized steam-piston thump + upward cocoa-chute pop (`hole_chocolate_vuk`).
-- `sfx_foundry_scoop.wav`: Swirling peppermint gear wind-up + warm bell award (`hole_foundry_scoop`).
-- `sfx_captive_cube.wav`: Solid faceted-crystal clack + rising boiler-pressure pitch (`captive_sugar_cube`).
-- `sfx_peppermint_gear.wav`: Crisp clockwork copper ratchet spin (`toy_peppermint_gear`).
-- `sfx_lava_diverter.wav`: Heavy iron-gate clang + brief steam hiss (`diverter_lava_gate`, `gate_plunger_left`).
-- `sfx_upper_flipper.wav`: Tight snappy dual-solenoid foundry thwack (`flip_left_wing`, `flip_mid_right`).
-- `sfx_kickback_magma.wav`: Explosive volcanic cannon blast + rising lava roar (`kickback_lava_left`, `post_magma_save`).
-- `sfx_rollover_hot.wav`: Bright sizzling sugar-sparkle chime (`roll_hot_*`, `roll_skill_*`, `roll_left_wing_feed`, `roll_left_escape`, `roll_right_funnel`, `roll_right_outlane`).
-- `sfx_skill_shot.wav`, `sfx_combo_chime.wav`, `sfx_mode_complete.wav`: Skill shot volcanic fanfare, wing/flow combo accent, mode completion & `H-O-T` multiplier advance chime.
-- `sfx_lava_anvil_rise.wav`, `sfx_lava_anvil_hit.wav`, `sfx_lava_anvil_lower.wav`: Rising upper-caldera volcanic anvil rumble, heavy copper anvil clang, and hydraulic hatch cool-down lock.
-- `sfx_flip_left.wav`, `sfx_flip_right.wav`, `sfx_launch.wav`, `sfx_hole_out.wav`, `sfx_nudge.wav`, `sfx_tilt.wav`, `sfx_ball_saved.wav`, `sfx_extra_ball.wav`: Full foundry-custom core pinball sound set.
-- `sfx_jackpot.wav`, `sfx_drain.wav`, `sfx_game_over.wav`: Heroic foundry fanfare, cooling-lava hiss descend, and playful steam-vent shutdown cadence.
+---
+
+## 2. Format, Engine Schema & Headroom Architecture
+All **123 WAV files** inside `audio/` (`36.1 MB` total, safely under the `40 MB` playback ceiling) are mastered to **48 kHz, 16-bit true stereo WAV** with all room tone, EQ, compression, stereo width, fade tails, and loop seams baked directly into the audio files.
+
+`audio/audio.json` (`schemaVersion: "3.4"`) drives the stereo multi-take playback engine with:
+- **Bus Balance (`mix`):** `sfxGain: 0.88`, `musicGain: 0.54`, `voiceGain: 0.90`, `crossfade: 0.45 s`, `duckMusicDbOnCallout: -6.5 dB` (`0.03 s` attack / `0.40 s` release), `pauseFadeSec: 0.06 s`, `maxVoices: 24`, priority order `callout > mechanical > stinger > loop > music`.
+- **Headroom & Loudness Hierarchy:**
+  - Every SFX obeys `peak * gain <= 0.80` to preserve clean polyphonic headroom during chaotic multiball play.
+  - Core mechanicals (flippers, bumpers, plunger, anvil hits, armor shatters) sit around `-20.9` to `-16.8 LUFS` so they punch cleanly above the `-14.0` to `-12.5 LUFS` music bed (`musicGain: 0.54`).
+  - Flagship fanfares and callouts sit at `-16.8` to `-16.0 LUFS` and dynamically duck the music bus by `-4.0` to `-12.0 dB`.
+- **Anti-Fatigue & Spatial Realism:**
+  - **Multi-take rotation (`takes`):** 3–4 distinct AI-generated takes on every frequent playfield event and 2 seamless takes on every continuous loop.
+  - **Velocity dynamics (`strength` + `gainByStrength`):** Soft takes (`from: 0`) and hard takes (`from: 550` table units/s) on main flippers, bumpers, golem armor bashes, drop targets, standups, captive sugar cube, and lava anvil strikes.
+  - **Spatial stereo panning (`pan`):** Fixed left/right cabinet placement (`-0.35` / `+0.35` on main flippers, `-0.48` on left plunger cannon) and dynamic `"pan": "element"` on playfield toys, targets, rollovers, and rolling loops.
+  - **Layered accents (`layers`):** `sfx_golem_crown_pop` triggers a delayed (`35 ms`) heavy crystal shatter layer beneath the forged gold crown pop-ping and royal brass burst.
+
+---
+
+## 3. Music Loops (`lyria-4`, AI-Made with Google Models)
+All three seamless crossfaded music loops are preserved from their `lyria-4` source tracks and calibrated to exact loudness targets:
+
+| ID | File | BPM / Key | Duration | Target / Measured LUFS | Triggers |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `music_main` | `music_main_loop.wav` | 132 BPM, A Phrygian Dominant | 29.09 s | -14.0 / -14.01 LUFS | `table_start`, `normal_play` |
+| `music_multiball` | `music_multiball.wav` | 154 BPM, C Minor | 24.94 s | -13.0 / -13.03 LUFS | `multiball_start:shatter`, `multiball_start:caldera`, `multiball_start:forge_spark` |
+| `music_wizard` | `music_wizard_mode.wav` | 166 BPM, E Minor -> G Major | 23.13 s | -12.5 / -12.56 LUFS | `mode_start:wizard` |
+
+---
+
+## 4. Seamless Continuous Physics Loops (`audio.json -> loops`)
+Each rolling surface provides **2 distinct phase-matched seamless loop takes** modulated in real time by ball velocity (`gainBySpeed`, `pitchBySpeed`) and horizontal position (`pan: "element"`):
+
+| Loop ID | Files (2 takes) | `while` Condition | Speed Gain / Pitch | Surface Texture |
+| :--- | :--- | :--- | :---: | :--- |
+| `loop_ball_rolling` | `loop_ball_rolling_01..02.wav` | `ball_rolling` | `0.05..0.28` / `0.88..1.22` | Smooth steel ball rolling on polished dark obsidian slate deck (`-21.1 LUFS`) |
+| `loop_ramp_licorice` | `loop_ramp_ride_01..02.wav` | `rail_rolling:ramp_licorice_spiral` | `0.12..0.36` / `0.90..1.25` | Silky hollow glide through glossy spun-sugar licorice ramp chute (`-20.3 LUFS`) |
+| `loop_ramp_cauldron` | `loop_ramp_ride_01..02.wav` | `rail_rolling:ramp_cauldron_jump` | `0.12..0.36` / `0.90..1.25` | Silky hollow glide up the cauldron jump ramp chute (`-20.3 LUFS`) |
+| `loop_ramp_fallback` | `loop_ramp_ride_01..02.wav` | `rail_rolling` | `0.12..0.36` / `0.90..1.25` | Default candy chute glide fallback for any unnamed elevated rail (`-20.3 LUFS`) |
+| `loop_wireform_roll` | `loop_wireform_roll_01..02.wav` | `rail_rolling:rail_caramel_cross` | `0.12..0.34` / `0.92..1.24` | Smooth singing twin-copper wireform rail hum and glide (`-20.3 LUFS`) |
+
+---
+
+## 5. Sound Effects Catalog (35 SFX IDs, AI-Made with Google Models)
+
+### Core Mechanicals & Cabinet Hardware
+- **`sfx_flip_left` (4 soft/hard takes, pan `-0.35`):** Heavy forged-brass & cast-iron left foundry flipper with warm copper solenoid punch (`flip_left`, `flip:left`).
+- **`sfx_flip_right` (4 soft/hard takes, pan `+0.35`):** Hammered-copper right foundry flipper with bright brass-spring snap (`flip_right`, `flip:right`).
+- **`sfx_upper_flipper` (4 takes, `pan: "element"`):** Tight compact brass-solenoid snap for upper cross-fire flippers (`flip_left_wing`, `flip_mid_right`).
+- **`sfx_launch` (3 takes, pan `-0.48`):** Meaty coiled-brass boiler-piston plunger thwack & pressurized candy-cannon steam launch (`launch`, `caldera_escalate`, `multiball_start:forge_spark`).
+- **`sfx_nudge` (3 takes):** Heavy cast-iron furnace cabinet shake with bubbling caramel cauldron slosh & steam puff (`nudge`).
+- **`sfx_tilt_warn` (2 takes, ducks music `-4 dB`):** Urgent double-strike overheating copper boiler pressure-bell warning & steam hiss (`tilt:warn_1`, `tilt:warn_2`).
+- **`sfx_tilt` (1 blackout take, ducks music `-12 dB`):** Heavy cast-iron furnace gate shutoff, power-relay drop & dying boiler steam blowdown (`tilt`).
+
+### Playfield Targets, Bumpers, Spinner & Toys
+- **`sfx_bumper_candy` (4 soft/hard takes, `pan: "element"`):** Solenoid-driven glazed porcelain & rock-candy crystal pop bumpers (`bumper_lava_orange`, `bumper_berry_pink`, `bumper_mint_turq`, `bumper_lemon_rogue`, `bumper_lower_kicker`).
+- **`sfx_golem_bash` (4 soft/hard takes, `pan: "element"`):** Brittle amber spun-sugar glass armor shatter & scattering crystal shards (`target_golem_left_fist`, `target_golem_chest_core`, `target_golem_right_fist`, `toy_sugar_golem`, `golem_armor_crack`).
+- **`sfx_melt_drop` (4 soft/hard takes, `pan: "element"`):** Sizzling copper drop-target plate clanks with hot volcanic skillet steam (`drop_fud_f`, `drop_fud_u`, `drop_fud_d`).
+- **`sfx_bake_standup` (4 soft/hard takes, `pan: "element"`):** Glazed chocolate-vault ceramic tile knocks with candy-crystal sparkle (`target_bake_b/a/k/e`, `target_caldera_1/2`).
+- **`sfx_spinner_peppermint` (4 rapid-fire 78–112 ms takes, `pan: "element"`):** Crisp crystalline peppermint-glass & copper candy-mill blade flicks (`spinner_peppermint_gorge`, `spin:spinner_peppermint_gorge`).
+- **`sfx_peppermint_gear` (3 pure foley takes, `pan: "element"`):** Clockwork hardwood-and-copper candy-mill gear ratchet whirr (`toy_peppermint_gear`).
+- **`sfx_captive_cube` (4 soft/hard takes, `pan: "element"`):** Faceted turquoise glass sugar cube slammed on brass rail with crystal ring (`captive_sugar_cube`, `forge_pot_feed`).
+- **`sfx_rollover_hot` (4 takes, `pan: "element"`):** Sizzling sugar-crystal sparkle & delicate celesta/marimba rollover chimes (`roll_hot_h/o/t`, `roll_gauge_low/mid/high`, `roll_left_wing_feed`, `roll_left_escape`, `roll_right_funnel`, `roll_right_outlane`).
+
+### Ramps, Cauldron, VUK, Scoops, Gates & Rising Lava Anvil
+- **`sfx_ramp_licorice` (3 pure foley takes):** Glossy spun-sugar licorice spiral ramp whoosh with glittering crystal glide (`ramp_licorice_spiral`, `rail_caramel_cross`).
+- **`sfx_ramp_cauldron_jump` (3 pure foley takes):** Cross-table ramp launch whoosh splashing into the hot bubbling caramel cauldron (`ramp_cauldron_jump`).
+- **`sfx_cauldron_lock` (3 pure foley takes, ducks music `-3.5 dB`):** Thick bubbling molten caramel pour, steam sizzle & single resonant copper kettle gong (`hole_cauldron_pour`, `toy_cauldron`).
+- **`sfx_chocolate_vuk` (3 pure foley takes):** Pressurized brass steam-piston VUK launch & chocolate-vault pop (`hole_chocolate_vuk`, `char_forge_imps`).
+- **`sfx_foundry_scoop` (3 pure foley takes, ducks music `-3.5 dB`):** Iron saucer catch, boiler steam vent hiss, bubbling kettle & copper warning bell (`hole_overboil_vent`, `char_gingerbread_guard`, `batch_overboil`, `batch_boilover_warn`).
+- **`sfx_hole_out` (3 takes):** Forged-brass solenoid saucer eject pop with caramel glug & copper ring (`holeOut`).
+- **`sfx_lava_diverter` (3 takes):** Forged-iron volcanic foundry diverter gate clang & pressurized steam vent (`diverter_lava_gate`, `gate_plunger_left`, `diverter_open`, `caldera_primed`).
+- **`sfx_kickback_magma` (3 takes):** Pressurized caramel cannon kickback blast & iron magma save-post lock (`kickback_caramel_left`, `enter:kickback_caramel_left`, `post_magma_save`, `post_up`, `bank:fud`).
+- **`sfx_lava_anvil_rise` (2 pure foley takes, ducks music `-4 dB`):** Stone caldera hatch grinding open with rising bellows roar, steam burst & heavy iron lock (`rising_lava_anvil:rise`, `tower_rise`, `up:rising_lava_anvil`, `golem_wave_regen`, `multiball_start:caldera`).
+- **`sfx_lava_anvil_hit` (4 soft/hard takes, ducks music `-3 dB`):** Blacksmith hammered-copper anvil ringing strikes with molten sparks & sizzle (`rising_lava_anvil:hit`, `hit:rising_lava_anvil`).
+- **`sfx_lava_anvil_lower` (2 pure foley takes):** Hot forged anvil steam-quench plunge hiss & hydraulic copper hatch lock descent (`rising_lava_anvil:lower`, `sunk:rising_lava_anvil`, `post_down`).
+
+### Naturally Resolved Stingers & Royal Fanfares
+- **`sfx_golem_crown_pop` (2 takes + `35 ms` shatter layer, ducks music `-5 dB`):** Forged gold crown pop-ping, spun-sugar glass shatter & resolved drumless royal brass burst (`toy_sugar_golem.crown`, `multiball_start:shatter`, `jackpot:core`, `wizard_lit`, `mode_start:wizard`, `jackpot:crown_supernova`).
+- **`sfx_skill_shot` (2 takes, ducks music `-4.5 dB`):** Sparkling celesta, concert harp & hammered-dulcimer skill-shot flourish (`skill_shot`, `skill_shot:sweet_spot`, `skill_shot:forge_snap`).
+- **`sfx_combo_chime` (3 takes):** Crisp rosewood marimba, hammered-dulcimer & sugar-crystal combo accent (`combo`, `combo:chain_2x/3x/5x`, `kickback_lit`, `thermometer_step`, `batch_progress`).
+- **`sfx_mode_complete` (2 takes, ducks music `-5 dB`):** Resolved solo xylophone/celesta & drumless royal brass completion cadence (`mode_complete`, `batch_ready`, `bank:bake`, `bank:hot`, `start`, `mode_complete:eruption_victory`, `wizard_end`, `bonus`).
+- **`sfx_ball_saved` (2 takes, ducks music `-4 dB`):** Sparkling turquoise celesta & concert harp sugar-crystal ball rescue swirl (`ballSaved`, `ball_save`).
+- **`sfx_extra_ball` (2 takes, ducks music `-6 dB`):** Majestic resolved royal palace trumpet, glockenspiel & tubular bell Extra Ball herald (`extraBall`, `extra_ball`, `shoot_again`).
+- **`sfx_jackpot` (3 takes, ducks music `-6 dB`):** Signature hammered-copper anvil downbeat into naturally resolved royal brass & bell Jackpot fanfares (`jackpot`, `jackpot:shard`, `jackpot:volcano`, `jackpot:eruption`, `jackpot:victory_lap`, `batch_poured`, `batch_royal_blend`, `bonus:golden_temper`, `combo:chain_8x`, `extra_ball:reserve_points`).
+- **`sfx_drain` (2 takes, ducks music `-4.5 dB`):** Playful descending marimba/bassoon sigh with cooling molten-lava steam hiss (`drain`, `batch_boilover`).
+- **`sfx_game_over` (1 take, ducks music `-8 dB`):** Whimsical royal candy foundry closing orchestral cadence, copper bell & soft boiler sigh (`game_over`).
+
+---
+
+## 6. Announcer Callouts (Temporary Placeholders)
+All 11 callouts (`vo_molten_sugar_kingdom.wav`, `vo_batch_ready.wav`, `vo_overboil.wav`, `vo_royal_blend.wav`, `vo_golem_shatter.wav`, `vo_caldera_overflow.wav`, `vo_golden_temper.wav`, `vo_jackpot.wav`, `vo_super_jackpot.wav`, `vo_extra_ball.wav`, `vo_great_sugar_eruption.wav`) are broadcast-compressed, dressed with a `0.34 s` royal brass-hall reverb, and leveled uniformly to **`-16.0 LUFS`** (`duckMusic: -6.5 dB`).
+
+> **Note:** These `gemini-3.8-flash-tts` (`Fenrir` / `Algenib`) voice files (AI-made with Google models) serve as clean, verified **temporary placeholders** so `audio.json` and gameplay previews remain fully functional until the single unified deep thunderous announcer voice is finalized and generated across all tables.
+
+---
+
+## 7. Independent Audio Critic Verification (Second Pair of Ears)
+An independent audio critic who did not create the files auditioned individual WAVs, cross-table counterparts, and a 28-second full-gameplay mix across two full review rounds:
+
+- **Round 1 Findings (8 P0/P1 points):**
+  1. `sfx_spinner_peppermint` used a 250 ms xylophone chord that smeared on rapid spins.
+  2. Seven hardware SFX (`sfx_lava_anvil_rise`, `sfx_cauldron_lock`, `sfx_ramp_cauldron_jump`, `sfx_ramp_licorice`, `sfx_foundry_scoop`, `sfx_chocolate_vuk`, `sfx_peppermint_gear`) carried harmonic music bleed that clashed with the active soundtrack.
+  3. Continuous rolling loops had rough surf/scrape/wooden-bump artifacts.
+  4. Initial `Algenib` callouts were dry, uneven in loudness, and mispronounced `"Golem"` / ran `"Sugar Eruption"` together.
+  5. Several flagship fanfares faded out mid-phrase or carried competing drum beats.
+  6. `sfx_upper_flipper` sounded slightly chirp-like compared to main flippers.
+  7. Core mechanicals (flippers, soft bumpers, plunger) sat too quietly under `musicGain: 0.72` while rollovers/drain were slightly loud.
+  8. `sfx_tilt` contained a distracting brass groan and `sfx_tilt_warn` lacked warning urgency.
+- **Concrete Settlement (v3.4, Rounds 2 & 2b):**
+  - Replaced spinner with crisp `78–112 ms` pure crystalline peppermint-glass & copper blade flicks; purified all 7 hardware SFX to 100% tactile foundry foley; rebuilt all 3 rolling loop pairs from silky continuous AI-generated tracks with RMS-matched phase crossfades; rebuilt all flagship fanfares with drumless resolved sustained chords (including hammering a signature copper anvil downbeat into `sfx_jackpot` and tightening the `sfx_golem_crown_pop_01` / `sfx_mode_complete_02` button endings); gave flippers, soft/hard bumpers, and plunger authoritative low-mid solenoid punch with `mix.musicGain: 0.54` / `mix.sfxGain: 0.88`; rebuilt `sfx_tilt` (pure cast-iron gate slam, relay drop & boiler blowdown) and `sfx_tilt_warn` (double-strike copper pressure bell); and fixed announcer loudness uniformity (`-16.0 LUFS`), hall reverb, pronunciations, and falsetto pitch-breaks pending the unified cross-table voice pass.
+- **Independent Audio Critic Sign-Off (v3.4, Round 2b):**
+  > **PASS (Ship-Ready)** for all SFX, physics loops, fanfares, music, and mix balance (all Round 1–2 P0/P1 findings settled by ear; unmistakably distinct from Abyss Carnival and Voltage Fang Festival). Current mixed `Fenrir`/`Algenib` VOs **PASS as temporary placeholders** (uniform `-16.0 LUFS`, falsetto cracks removed, pronunciations fixed) pending final unified cross-table announcer generation.
+
+---
+
+## 8. Validation & Rebuild
+- **Audio verification (`check_sounds.py`):** 125 referenced audio takes across 35 SFX + 3 music loops + 5 continuous loop bindings + 11 voice callouts (`36.1 MB`), **0 MISSING, 0 NOT USED, 0 FORMAT, 0 CLIPPED, 0 CUT, 0 LATE, 0 SEAM, 0 KEY, 0 LOUD, 0 SAME SIDES, 0 ONE TAKE, 0 TONE, 0 DULL**.
+- **Show verification (`check_shows.py`):** 82 shows, **0 points**.
+- **Cross-table uniqueness (`check_unique.py`):** **0 collisions** (`none` at `>= 0.6` hash and `none` at `>= 0.85` acoustic spectrogram similarity across all tables and menus).
+- **Rebuild command:** `python make_audio.py --raw-dir <path_to_raw_ai_audio_takes>`
