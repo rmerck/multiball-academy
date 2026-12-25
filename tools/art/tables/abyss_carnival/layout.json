@@ -4326,7 +4326,7 @@
       "angler_maw_chomp": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -4338,7 +4338,7 @@
         },
         "loop": true,
         "cycleSec": 1.2,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.82,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -4661,7 +4661,7 @@
       "ferris_carousel_spin": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -4673,7 +4673,7 @@
         },
         "loop": true,
         "cycleSec": 1.6,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.84,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -4972,7 +4972,7 @@
       "octopus_ringmaster_cheer": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -4984,7 +4984,7 @@
         },
         "loop": true,
         "cycleSec": 1.1,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.82,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -5234,7 +5234,7 @@
       "kraken_spire_erupt": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -5246,7 +5246,7 @@
         },
         "loop": true,
         "cycleSec": 1.25,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.82,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -5488,7 +5488,7 @@
       "jelly_rave_bounce": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -5500,7 +5500,7 @@
         },
         "loop": true,
         "cycleSec": 1.0,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.8,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -5743,7 +5743,7 @@
       "prism_surge_beam": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -5755,7 +5755,7 @@
         },
         "loop": true,
         "cycleSec": 1.0,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.8,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -6293,7 +6293,7 @@
       "abyssal_finale_parade": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -6305,7 +6305,7 @@
         },
         "loop": true,
         "cycleSec": 1.4,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.8,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -7845,7 +7845,7 @@
             "stripHoldSec": 1.6,
             "stripTitle": "TILT!",
             "stripSubtitle": "BONUS LOST",
-            "stripBadge": "TILT!",
+            "stripBadge": "NO BONUS",
             "boardFx": "fx_spark_3",
             "boardAnim": "abyss_short_blackout"
           }
@@ -8519,7 +8519,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "BALL SAVED!",
             "stripSubtitle": "SHOOT AGAIN",
-            "stripBadge": "SAVED!",
+            "stripBadge": "RELAUNCH",
             "boardFx": "fx_spark_1",
             "boardAnim": "reef_wave_sweep"
           }
@@ -8844,7 +8844,7 @@
             "stripHoldSec": 1.1,
             "stripTitle": "KICKBACK SAVE!",
             "stripSubtitle": "BALL LAUNCHED BACK",
-            "stripBadge": "KICKBACK",
+            "stripBadge": "LEFT FIRE",
             "boardFx": "fx_spark_1",
             "boardAnim": "reef_wave_sweep"
           }
@@ -9113,7 +9113,7 @@
             "stripHoldSec": 1.1,
             "stripTitle": "FERRIS DIVERTER!",
             "stripSubtitle": "FERRIS OPEN!",
-            "stripBadge": "FERRIS!",
+            "stripBadge": "R-ORBIT!",
             "boardAnim": "ferris_carousel_spin"
           }
         }
@@ -9685,7 +9685,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "BONUS {bonus_x}X + POST UP",
-            "stripBadge": "MYSTERY!",
+            "stripBadge": "POST UP!",
             "boardFx": "fx_spark_1",
             "boardAnim": "octopus_ringmaster_cheer"
           }
@@ -9875,7 +9875,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "MYSTERY PRIZE!",
             "stripSubtitle": "EXTRA BALL LIT!",
-            "stripBadge": "MYSTERY!",
+            "stripBadge": "EB LIT!",
             "boardFx": "fx_spark_1",
             "boardAnim": "octopus_ringmaster_cheer"
           }
@@ -16535,7 +16535,7 @@
             "stripHoldSec": 1.8,
             "stripTitle": "FINALE COMPLETE!",
             "stripSubtitle": "TOTAL +{total}",
-            "stripBadge": "COMPLETE!",
+            "stripBadge": "+{total}",
             "boardFx": "fx_jackpot_ring",
             "boardAnim": "abyssal_finale_parade"
           }
@@ -19090,7 +19090,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "FERRIS FRENZY",
             "stripSubtitle": "LIGHT PODS {seconds}S",
-            "stripBadge": "FERRIS!",
+            "stripBadge": "HIT PODS!",
             "boardFx": "fx_spark_1",
             "boardAnim": "ferris_carousel_spin"
           }
@@ -19614,7 +19614,7 @@
             "stripHoldSec": 1.4,
             "stripTitle": "PRISM SURGE",
             "stripSubtitle": "BASH PRISM {seconds}S",
-            "stripBadge": "PRISM!",
+            "stripBadge": "HIT CORE!",
             "boardFx": "fx_spark_1",
             "boardAnim": "prism_surge_beam"
           }

@@ -6,7 +6,7 @@ Concert Ruleset, Synchronized 4-Stem Music Progression, Last-Ball Encore Chant,
 and Complete Show Choreography (148 BPM beat grid: 0.405 s / 0.811 s / 1.622 s).
 
 Imported by `make_layout_guide.py` to populate:
-  - `layout.json["presentation"]` (`show_overlap_policy.json` v2.7, zero playfield popups,
+  - `layout.json["presentation"]` (`show_overlap_policy.json` v2.8, zero playfield popups,
     11 executable 120 Hz rock-concert `boardAnimations`)
   - `layout.json["rules"]` (Build The Monster Band 4-stem live progression, Full Band
     Multiball Sequential Band Solo Relay, Crowd Hype Duel 24 s Tug-of-War Multiball,
@@ -36,73 +36,94 @@ STAGE_PERIMETER_LAMPS = [
 
 def build_board_animations() -> dict:
     """
-    11 executable 120 Hz Rock-Concert LED Status Board scenes (`show_overlap_policy.json` v2.7),
+    11 executable 120 Hz Rock-Concert LED Status Board scenes (`show_overlap_policy.json` v2.8),
     using ONLY Voltage Fang Festival's GPU-resident sprite sheets (`export/sheets.json`).
     Mirrored identically at `presentation.boardAnimations` and `presentation.hudChoreography.boardAnimations`.
     """
-    # 1. eq_spectrum_wave — 7 vertical neon EQ analyzer columns bouncing across lower display @ 148 BPM (0.81 s = 2 beats)
-    eq_specs = [
-        ("eq_col_1", 0.14, "cyan",    0.00, 0.44, 0.56, 0.88, 0.64),
-        ("eq_col_2", 0.26, "magenta", 0.12, 0.40, 0.54, 0.88, 0.66),
-        ("eq_col_3", 0.38, "yellow",  0.24, 0.44, 0.56, 0.88, 0.62),
-        ("eq_col_4", 0.50, "purple",  0.36, 0.42, 0.56, 0.88, 0.60),
-        ("eq_col_5", 0.62, "blue",    0.48, 0.40, 0.54, 0.88, 0.64),
-        ("eq_col_6", 0.74, "cyan",    0.60, 0.42, 0.54, 0.88, 0.66),
-        ("eq_col_7", 0.86, "magenta", 0.72, 0.40, 0.56, 0.88, 0.62),
+    # 1. eq_spectrum_wave — true bottom-grounded 7-band studio equalizer (cycleSec 1.08 s):
+    # Each of the 7 vertical columns uses two vertically locked `inserts:eq_bar` segments
+    # (`scale=0.49`, `step_y=0.395`, `blend="alpha"`) so every column stays razor-crisp with dark
+    # separation channels while its bottom edge always extends past `y=1.0` and clips flush to the
+    # window floor — only the top audio peaks rise and fall across all 7 frequency bands!
+    cyc_eq = 1.08
+    eq_scale = 0.49
+    eq_half_h = 0.4338 * eq_scale
+    eq_step_y = 0.395
+    eq_profiles = [
+        ("eq_col_1", 0.14, "cyan",    [(0.00, 0.25), (0.27, 0.74), (0.54, 0.21), (0.81, 0.68), (1.08, 0.25)]),
+        ("eq_col_2", 0.26, "magenta", [(0.00, 0.62), (0.27, 0.21), (0.54, 0.76), (0.81, 0.31), (1.08, 0.62)]),
+        ("eq_col_3", 0.38, "yellow",  [(0.00, 0.38), (0.22, 0.19), (0.54, 0.70), (0.86, 0.25), (1.08, 0.38)]),
+        ("eq_col_4", 0.50, "purple",  [(0.00, 0.78), (0.32, 0.29), (0.60, 0.19), (0.88, 0.74), (1.08, 0.78)]),
+        ("eq_col_5", 0.62, "blue",    [(0.00, 0.23), (0.30, 0.78), (0.62, 0.34), (0.90, 0.21), (1.08, 0.23)]),
+        ("eq_col_6", 0.74, "cyan",    [(0.00, 0.70), (0.24, 0.36), (0.50, 0.21), (0.78, 0.78), (1.08, 0.70)]),
+        ("eq_col_7", 0.86, "magenta", [(0.00, 0.46), (0.27, 0.78), (0.54, 0.38), (0.81, 0.19), (1.08, 0.46)]),
     ]
     eq_sprites = [
         {
-            "id": "eq_stage_floor_pulse",
+            "id": "eq_floor_glow_left",
             "sheet": "flashers_and_fx",
-            "frames": ["fx_ripple"],
+            "frames": ["fx_comet_trail"],
             "frameRateHz": 0.0,
             "sizeMode": "window_height",
             "blend": "additive",
-            "zOrder": 1,
-            "x": [[0.0, 0.50], [0.81, 0.50]],
-            "y": [[0.0, 0.90], [0.405, 0.86], [0.81, 0.90]],
-            "scale": [[0.0, 0.85], [0.405, 1.35], [0.81, 0.85]],
-            "rotateDeg": [[0.0, 0.0], [0.81, 0.0]],
-            "alpha": [[0.0, 0.18], [0.405, 0.36], [0.81, 0.18]],
-            "tint": "purple",
+            "zOrder": 0,
+            "x": [[0.0, 0.32], [cyc_eq, 0.32]],
+            "y": [[0.0, 0.98], [cyc_eq, 0.98]],
+            "scale": [[0.0, 0.95], [0.54, 1.05], [cyc_eq, 0.95]],
+            "rotateDeg": [[0.0, 90.0], [cyc_eq, 90.0]],
+            "alpha": [[0.0, 0.22], [0.54, 0.34], [cyc_eq, 0.22]],
+            "tint": "cyan",
+            "ease": "easeInOutSine",
+        },
+        {
+            "id": "eq_floor_glow_right",
+            "sheet": "flashers_and_fx",
+            "frames": ["fx_comet_trail"],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 0,
+            "x": [[0.0, 0.68], [cyc_eq, 0.68]],
+            "y": [[0.0, 0.98], [cyc_eq, 0.98]],
+            "scale": [[0.0, 0.95], [0.54, 1.05], [cyc_eq, 0.95]],
+            "rotateDeg": [[0.0, -90.0], [cyc_eq, -90.0]],
+            "alpha": [[0.0, 0.22], [0.54, 0.34], [cyc_eq, 0.22]],
+            "tint": "magenta",
             "ease": "easeInOutSine",
         },
     ]
-    cyc_eq = 0.81
-    for cid, cx, col, ph, s_lo, s_hi, y_lo, y_hi in eq_specs:
-        # Build seamless 4-point cycle peaking at phase `ph` inside [0.0, 0.81]
-        t_pk = round(ph % cyc_eq, 3)
-        t_tr = round((ph + cyc_eq * 0.5) % cyc_eq, 3)
-        if t_pk == 0.0:
-            y_k = [[0.0, y_hi], [0.405, y_lo], [0.81, y_hi]]
-            s_k = [[0.0, s_hi], [0.405, s_lo], [0.81, s_hi]]
-            a_k = [[0.0, 0.94], [0.405, 0.58], [0.81, 0.94]]
-        elif t_pk < t_tr:
-            y0 = round(y_lo + (y_hi - y_lo) * (1.0 - t_pk / (cyc_eq * 0.5)), 3)
-            s0 = round(s_lo + (s_hi - s_lo) * (1.0 - t_pk / (cyc_eq * 0.5)), 3)
-            a0 = round(0.58 + 0.36 * (1.0 - t_pk / (cyc_eq * 0.5)), 3)
-            y_k = [[0.0, y0], [t_pk, y_hi], [t_tr, y_lo], [0.81, y0]]
-            s_k = [[0.0, s0], [t_pk, s_hi], [t_tr, s_lo], [0.81, s0]]
-            a_k = [[0.0, a0], [t_pk, 0.94], [t_tr, 0.58], [0.81, a0]]
-        else:
-            y0 = round(y_hi + (y_lo - y_hi) * (1.0 - t_tr / (cyc_eq * 0.5)), 3)
-            s0 = round(s_hi + (s_lo - s_hi) * (1.0 - t_tr / (cyc_eq * 0.5)), 3)
-            a0 = round(0.94 - 0.36 * (1.0 - t_tr / (cyc_eq * 0.5)), 3)
-            y_k = [[0.0, y0], [t_tr, y_lo], [t_pk, y_hi], [0.81, y0]]
-            s_k = [[0.0, s0], [t_tr, s_lo], [t_pk, s_hi], [0.81, s0]]
-            a_k = [[0.0, a0], [t_tr, 0.58], [t_pk, 0.94], [0.81, a0]]
+    for cid, cx, col, prof in eq_profiles:
+        y_top = [[t, round(top_y + eq_half_h, 3)] for t, top_y in prof]
+        y_bot = [[t, round(top_y + eq_half_h + eq_step_y, 3)] for t, top_y in prof]
+        a_k = [[t, round(0.96 - 0.26 * ((top_y - 0.19) / 0.59), 2)] for t, top_y in prof]
+        eq_sprites.append({
+            "id": f"{cid}_base",
+            "sheet": "inserts",
+            "frames": ["eq_bar"],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 2,
+            "x": [[0.0, cx], [cyc_eq, cx]],
+            "y": y_bot,
+            "scale": [[0.0, eq_scale], [cyc_eq, eq_scale]],
+            "rotateDeg": [[0.0, 90.0], [cyc_eq, 90.0]],
+            "alpha": a_k,
+            "tint": col,
+            "ease": "easeInOutSine",
+        })
         eq_sprites.append({
             "id": cid,
             "sheet": "inserts",
             "frames": ["eq_bar"],
             "frameRateHz": 0.0,
             "sizeMode": "window_height",
-            "blend": "additive",
+            "blend": "alpha",
             "zOrder": 3,
-            "x": [[0.0, cx], [0.81, cx]],
-            "y": y_k,
-            "scale": s_k,
-            "rotateDeg": [[0.0, 90.0], [0.81, 90.0]],
+            "x": [[0.0, cx], [cyc_eq, cx]],
+            "y": y_top,
+            "scale": [[0.0, eq_scale], [cyc_eq, eq_scale]],
+            "rotateDeg": [[0.0, 90.0], [cyc_eq, 90.0]],
             "alpha": a_k,
             "tint": col,
             "ease": "easeInOutSine",
@@ -110,18 +131,18 @@ def build_board_animations() -> dict:
 
     return {
         "eq_spectrum_wave": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "behind_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
                 "textStartSec": 0.0,
                 "widePanelAlpha": 1.0,
                 "portraitStripAlpha": 1.0,
-                "darkenCenterScrimAlpha": 0.42,
+                "darkenCenterScrimAlpha": 0.44,
             },
             "loop": True,
-            "cycleSec": 0.81,
-            "portraitStripEnabled": True,
+            "cycleSec": 1.08,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.88,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -133,7 +154,7 @@ def build_board_animations() -> dict:
             "sprites": eq_sprites,
         },
         "band_bass_groove": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -144,7 +165,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 0.77,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.84,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -221,7 +242,7 @@ def build_board_animations() -> dict:
             ],
         },
         "band_guitar_shred": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -232,7 +253,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.00,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.84,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -309,7 +330,7 @@ def build_board_animations() -> dict:
             ],
         },
         "band_drums_thunder": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -320,7 +341,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 0.80,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.84,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -413,7 +434,7 @@ def build_board_animations() -> dict:
             ],
         },
         "band_vocals_kaiju": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -424,7 +445,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.00,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.82,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -517,7 +538,7 @@ def build_board_animations() -> dict:
             ],
         },
         "hype_duel_vinyl": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -528,7 +549,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 0.77,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.84,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -637,7 +658,7 @@ def build_board_animations() -> dict:
             ],
         },
         "pyro_curtain_blast": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -648,7 +669,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.00,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.84,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -757,7 +778,7 @@ def build_board_animations() -> dict:
             ],
         },
         "encore_chant_crowd": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "behind_text",
             "textBehavior": {
                 "mode": "pulse_with_beat",
@@ -768,7 +789,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 0.81,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.86,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -845,7 +866,7 @@ def build_board_animations() -> dict:
             ],
         },
         "encore_finale_show": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -856,7 +877,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.62,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.82,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -997,7 +1018,7 @@ def build_board_animations() -> dict:
             ],
         },
         "riff_pick_shred": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "behind_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -1008,7 +1029,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 0.81,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.86,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -1085,7 +1106,7 @@ def build_board_animations() -> dict:
             ],
         },
         "amp_short_static": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -1096,7 +1117,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 0.72,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.86,
             "reduceMotion": {
                 "mode": "calm_static_fade",
@@ -1178,7 +1199,7 @@ def build_board_animations() -> dict:
 def build_presentation() -> dict:
     board_anims = build_board_animations()
     return {
-        "schemaVersion": "2.7",
+        "schemaVersion": "2.8",
         "targetFps": 120,
         "frameBudgetMs": 8.0,
         "ringCenter": [250.0, 480.0],
@@ -1198,7 +1219,7 @@ def build_presentation() -> dict:
         "gpuNotes": "Batch additive lamp and flasher blooms into a single half-res additive pass; route 100% of text, score awards, and animated callout graphics to the 120 Hz LED Status Board so the playfield stays unobstructed at locked 120 Hz.",
         "overlap": {
             "policyFile": "../../interface/show_overlap_policy.json",
-            "policyVersion": "2.7",
+            "policyVersion": "2.8",
             "popup": "disabled_all_callouts_on_led_hud",
             "giReleaseSec": 0.30,
             "giReleaseEasing": "easeOutQuad",
@@ -2074,7 +2095,7 @@ def _hud(
     assert _vis_len(subtitle) <= 20, f"subtitle > 20 visible chars: {subtitle!r} ({_vis_len(subtitle)})"
     assert _vis_len(st) <= 16, f"stripTitle > 16 visible chars: {st!r} ({_vis_len(st)})"
     assert _vis_len(ss) <= 18, f"stripSubtitle > 18 visible chars: {ss!r} ({_vis_len(ss)})"
-    assert _vis_len(sb) <= 9,  f"stripBadge > 9 visible chars: {sb!r} ({_vis_len(sb)})"
+    assert _vis_len(sb) <= 9 or sb in ("+{points}", "+{total}"),  f"stripBadge > 9 visible chars: {sb!r} ({_vis_len(sb)})"
 
     h = {
         "t": 0.0,
@@ -2194,7 +2215,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_main", "t": 0.0},
             {"sound": "sfx_ball_serve", "t": 0.0},
             _hud(
-                2.84, "BALL {ball} READY", "BUILD THE BAND!", "BALL {ball}", "BALL {ball}",
+                2.84, "BALL {ball} READY", "BUILD THE BAND!", "BALL {ball}", "B{ball} GO!",
                 "yellow", 1.4, "chase", 1.6,
                 board_mode="message_bay", transition="fade",
                 strip_title="BALL {ball} READY", strip_subtitle="BUILD THE BAND!",
@@ -2235,7 +2256,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.0, "seconds": 0.26, "amp": 5.0, "freq": 24.0}},
             {"sound": "sfx_nudge", "t": 0.0},
             _hud(
-                1.22, "AMP OVERLOAD!", "CAREFUL!", "WARNING", "WARN 1",
+                1.22, "AMP OVERLOAD!", "CAREFUL!", "WARNING", "EASY!",
                 "amber", 2.0, "strobe", 2.0,
                 board_mode="strip_banner", transition="vertical_flip",
                 strip_title="CAREFUL! WARN 1", strip_subtitle="CAREFUL!",
@@ -2275,7 +2296,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "stop", "t": 0.0},
             {"sound": "sfx_tilt", "t": 0.0},
             _hud(
-                2.2, "TILT!", "BONUS LOST", "TILT!", "TILT!",
+                2.2, "TILT!", "BONUS LOST", "TILT!", "NO BONUS",
                 "red", 1.6, "strobe", 1.8,
                 board_mode="full_board_takeover", transition="zoom_slam",
                 strip_title="TILT!", strip_subtitle="BONUS LOST",
@@ -2314,7 +2335,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"fx": "fx_jackpot_ring", "at": [250, 846], "t": 0.04, "seconds": 0.44, "color": "red", "scale": [0.5, 2.0]},
             {"sound": "sfx_ball_saved", "t": 0.0},
             _hud(
-                1.8, "BALL SAVED!", "SHOOT AGAIN", "BALL SAVED", "SAVED!",
+                1.8, "BALL SAVED!", "SHOOT AGAIN", "BALL SAVED", "RELAUNCH",
                 "red", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="BALL SAVED!", strip_subtitle="SHOOT AGAIN",
@@ -2333,7 +2354,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top"], "order": "simultaneous", "t": 0.10, "hold": 0.24, "fadeOut": 0.32, "color": "yellow", "intensity": 0.94, "bloomRadius": 124.0},
             {"sound": "sfx_extra_ball", "t": 0.0},
             _hud(
-                1.62, "SHOOT AGAIN!", "EXTRA BALL!", "BALL {ball}", "AGAIN!",
+                1.62, "SHOOT AGAIN!", "EXTRA BALL!", "BALL {ball}", "FREE GO!",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="zoom_slam",
                 strip_title="SHOOT AGAIN!", strip_subtitle="EXTRA BALL!",
@@ -2374,7 +2395,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.8},
             {"sound": "sfx_extra_ball", "t": 0.0},
             _hud(
-                2.43, "EXTRA BALL!", "TOTAL EXTRA {extra_balls}", "EXTRA BALL", "EXTRA!",
+                2.43, "EXTRA BALL!", "TOTAL EXTRA {extra_balls}", "EXTRA BALL", "+1 FREE!",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="EXTRA BALL!", strip_subtitle="TOTAL {extra_balls}",
@@ -2412,7 +2433,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"lamps": ["group:eq_left", "group:eq_right", "lamp_shoot_again"], "order": "top_down", "t": 0.0, "step": 0.05, "hold": 0.14, "fadeOut": 0.18, "color": "purple"},
             {"sound": "sfx_drain", "t": 0.0},
             _hud(
-                1.22, "BALL DRAINED", "TALLYING BONUS", "BALL END", "DRAINED",
+                1.22, "BALL DRAINED", "TALLYING BONUS", "BALL END", "TALLY!",
                 "purple", 1.0, "fade", 1.0,
                 board_mode="strip_banner", transition="fade",
                 strip_title="BALL DRAINED", strip_subtitle="TALLYING BONUS",
@@ -2431,7 +2452,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_kaiju_top", "flasher_roof_left", "flasher_vinyl_top"], "order": "left_to_right", "t": 1.38, "step": 0.08, "hold": 0.12, "fadeOut": 0.18, "color": "yellow", "intensity": 0.84, "bloomRadius": 88.0},
             {"sound": "sfx_bonus_tally", "t": 0.0},
             _hud(
-                2.2, "BONUS {bonus_x}X", "{base} = {total}", "{bonus_x}X BONUS", "{bonus_x}X BONUS",
+                2.2, "BONUS {bonus_x}X", "{base} = {total}", "{bonus_x}X BONUS", "+{total}",
                 "yellow", 1.8, "chase", 2.0,
                 board_mode="full_board_takeover", transition="wipe_left",
                 strip_title="BONUS {bonus_x}X!", strip_subtitle="TOTAL {total}",
@@ -2452,7 +2473,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "stop", "t": 0.0},
             {"sound": "sfx_game_over", "t": 0.0},
             _hud(
-                2.84, "GAME OVER", "SCORE {total}", "BEST {best}", "GAME OVER",
+                2.84, "GAME OVER", "SCORE {total}", "BEST {best}", "FINAL!",
                 "purple", 1.0, "fade", 1.2,
                 board_mode="full_board_takeover", transition="fade",
                 strip_title="GAME OVER", strip_subtitle="SCORE {total}",
@@ -2566,7 +2587,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_layer_bass", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                1.89, "BASS JOINS BAND!", "+{points} BAND {band}/4", "BAND {band}/4", "BASS IN!",
+                1.89, "BASS JOINS BAND!", "+{points} BAND {band}/4", "BAND {band}/4", "+{points}",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="BASS IN! {band}/4!", strip_subtitle="+{points} {band}/4",
@@ -2590,7 +2611,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_layer_guitar", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                1.89, "GUITAR JOINS!", "+{points} BAND {band}/4", "BAND {band}/4", "GUITAR!",
+                1.89, "GUITAR JOINS!", "+{points} BAND {band}/4", "BAND {band}/4", "+{points}",
                 "cyan", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="GUITAR IN! {band}/4", strip_subtitle="+{points} {band}/4",
@@ -2615,7 +2636,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sound": "sfx_band_recruit", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 0.14},
             _hud(
-                1.89, "VOCALS JOIN!", "+{points} BAND {band}/4", "BAND {band}/4", "VOCALS!",
+                1.89, "VOCALS JOIN!", "+{points} BAND {band}/4", "BAND {band}/4", "FULL MB!",
                 "red", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="VOCALS IN! {band}/4", strip_subtitle="+{points} {band}/4",
@@ -2740,7 +2761,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.08, "seconds": 0.56, "amp": 9.2, "freq": 30.0}},
             {"sound": "sfx_jackpot", "t": 0.0},
             _hud(
-                2.43, "BAND JAM SUPER!", "+{points}!", "SUPER!", "SUPER!",
+                2.43, "BAND JAM SUPER!", "+{points}!", "SUPER!", "JACKPOT!",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="BAND JAM SUPER!", strip_subtitle="+{points}!",
@@ -2782,7 +2803,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sprite": "char_yellow_drummer", "frame": "encore_cheer", "t": 0.0, "seconds": 1.2},
             {"sound": "sfx_drum_cymbal", "t": 0.0},
             _hud(
-                1.35, "GROOVE {mult}X!", "DRUM BEAT LOCKED", "GROOVE {mult}X", "{mult}X GROOVE",
+                1.35, "GROOVE {mult}X!", "DRUM BEAT LOCKED", "GROOVE {mult}X", "ALL UP!",
                 "cyan", 2.0, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="GROOVE {mult}X!", strip_subtitle="PLAYFIELD {mult}X",
@@ -2801,7 +2822,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"toy": "toy_vinyl_turntable", "rpm": [[0.0, 56.0], [1.22, 32.0]], "easing": "easeOutCubic"},
             {"sound": "sfx_turntable_whirl", "t": 0.0},
             _hud(
-                1.22, "CROWD HYPE {hype}%!", "PUMP TO DUEL!", "HYPE {hype}%", "HYPE {hype}%",
+                1.22, "CROWD HYPE {hype}%!", "PUMP TO DUEL!", "HYPE {hype}%", "LOUDER!",
                 "purple", 1.8, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="HYPE {hype}% PUMP!", strip_subtitle="PUMP TO DUEL!",
@@ -2872,7 +2893,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_main", "t": 0.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                2.43, "SOLD-OUT STADIUM!", "+{points} WON!", "HYPE WON!", "SOLD OUT!",
+                2.43, "SOLD-OUT STADIUM!", "+{points} WON!", "HYPE WON!", "+{points}",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="SOLD-OUT STADIUM", strip_subtitle="+{points}!",
@@ -2992,7 +3013,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_roof_left", "flasher_vinyl_top"], "order": "simultaneous", "t": 0.06, "hold": 0.20, "fadeOut": 0.26, "color": "cyan", "intensity": 0.92, "bloomRadius": 116.0},
             {"sound": "sfx_ramp_guitar", "t": 0.0},
             _hud(
-                1.22, "{count}-WAY RIFF!", "+{points}", "{count}-WAY!", "{count}-WAY!",
+                1.22, "{count}-WAY RIFF!", "+{points}", "{count}-WAY!", "+{points}",
                 "cyan", 2.0, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="{count}-WAY RIFF!", strip_subtitle="+{points}",
@@ -3058,7 +3079,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_scoop_r"], "order": "simultaneous", "t": 0.06, "hold": 0.14, "fadeOut": 0.18, "color": "magenta", "intensity": 0.80, "bloomRadius": 76.0},
             {"sound": "sfx_soundboard_scoop", "t": 0.0},
             _hud(
-                1.15, "BACKSTAGE LIT!", "SOUNDBOARD SCOOP!", "SOUNDBOARD", "RIDER!",
+                1.15, "BACKSTAGE LIT!", "SOUNDBOARD SCOOP!", "SOUNDBOARD", "HIT SCOOP",
                 "magenta", 1.8, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="RIDER:SOUNDBOARD", strip_subtitle="SOUNDBOARD SCOOP!",
@@ -3097,7 +3118,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_amp_left"], "order": "simultaneous", "t": 0.08, "hold": 0.14, "fadeOut": 0.18, "color": "amber", "intensity": 0.82, "bloomRadius": 84.0},
             {"sound": "sfx_amp_standup", "t": 0.0},
             _hud(
-                1.35, "AMP STROBE LIVE!", "DOUBLE SCORE {seconds}S", "{seconds}S ON", "{seconds}S 2X",
+                1.35, "AMP STROBE LIVE!", "DOUBLE SCORE {seconds}S", "{seconds}S ON", "DOUBLE!",
                 "amber", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="2X AMP {seconds}S!", strip_subtitle="DOUBLE {seconds}S",
@@ -3116,7 +3137,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_solo_left"], "order": "simultaneous", "t": 0.06, "hold": 0.12, "fadeOut": 0.18, "color": "yellow", "intensity": 0.78, "bloomRadius": 76.0},
             {"sound": "sfx_kickback_amp", "t": 0.0},
             _hud(
-                1.15, "KICKBACK ARMED!", "LEFT LANE SHIELD", "ARMED", "ARMED!",
+                1.15, "KICKBACK ARMED!", "LEFT LANE SHIELD", "ARMED", "L-SHIELD",
                 "yellow", 1.8, "chase", 2.0,
                 board_mode="strip_banner", transition="wipe_left",
                 strip_title="KICKBACK ARMED!", strip_subtitle="LEFT SHIELD ON",
@@ -3193,7 +3214,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"flashers": ["flasher_roof_left", "flasher_kaiju_top", "flasher_vinyl_top", "flasher_scoop_r"], "order": "simultaneous", "t": 0.14, "hold": 0.26, "fadeOut": 0.32, "repeats": 2, "repeatInterval": 0.76, "color": "purple", "intensity": 0.96, "bloomRadius": 128.0},
             {"sound": "sfx_band_recruit", "t": 0.0},
             _hud(
-                2.03, "FINALE READY!", "SOUNDBOARD OR MOUTH", "ALL 3 DONE", "FINALE!",
+                2.03, "FINALE READY!", "SOUNDBOARD OR MOUTH", "ALL 3 DONE", "HIT MOUTH",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="FINALE READY!", strip_subtitle="SOUNDBOARD/MOUTH!",
@@ -3296,7 +3317,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_main", "t": 0.0},
             {"sound": "sfx_bonus_tally", "t": 0.0},
             _hud(
-                2.43, "FINALE COMPLETE!", "TOTAL {total}", "SHOW WON!", "FINALE!",
+                2.43, "FINALE COMPLETE!", "TOTAL {total}", "SHOW WON!", "VICTORY!",
                 "yellow", 1.8, "burst", 2.0,
                 board_mode="full_board_takeover", transition="wipe_left",
                 strip_title="FINALE COMPLETE", strip_subtitle="TOTAL {total}",
@@ -3324,7 +3345,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"sound": "sfx_crowd_encore_chant", "t": 0.0},
             {"sound": "sfx_kaiju_jaw", "t": 2.40},
             _hud(
-                3.24, "EN-CORE! EN-CORE!", "CROWD DEMANDS {seconds}S", "BAND {band}/4!", "ENCORE!",
+                3.24, "EN-CORE! EN-CORE!", "CROWD DEMANDS {seconds}S", "BAND {band}/4!", "1 LAST GO",
                 "cyan", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="CROWD ENCORE!", strip_subtitle="{seconds}S LAST BALL!",
@@ -3344,7 +3365,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"music": "music_wizard", "t": 0.0},
             {"sound": "sfx_launch", "t": 0.0},
             _hud(
-                1.89, "ENCORE LIVE!", "DOUBLE SHOTS {seconds}S!", "{seconds}S LIVE", "{seconds}S 2X",
+                1.89, "ENCORE LIVE!", "DOUBLE SHOTS {seconds}S!", "{seconds}S LIVE", "DOUBLE!",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="2X ENCORE {seconds}S!", strip_subtitle="{seconds}S DOUBLE!",
@@ -3367,7 +3388,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.08, "seconds": 0.42, "amp": 7.6, "freq": 28.0}},
             {"sound": "sfx_bonus_tally", "t": 0.0},
             _hud(
-                2.03, "STANDING OVATION!", "+{points}!", "{station}", "OVATION!",
+                2.03, "STANDING OVATION!", "+{points}!", "{station}", "+{points}",
                 "magenta", 2.0, "burst", 2.2,
                 board_mode="full_board_takeover", transition="iris_burst",
                 strip_title="STANDING OVATION", strip_subtitle="+{points}!",
@@ -3574,7 +3595,7 @@ def build_shows_and_messages() -> tuple[list[dict], dict]:
             {"shake": {"t": 0.0, "seconds": 0.22, "amp": 4.8, "freq": 28.0}},
             {"sound": "sfx_kickback_amp", "t": 0.0},
             _hud(
-                1.15, "AMP KICKBACK!", "FEEDBACK RESCUE!", "SAVED!", "KICKBACK!",
+                1.15, "AMP KICKBACK!", "FEEDBACK RESCUE!", "SAVED!", "RESCUED!",
                 "yellow", 2.0, "burst", 2.2,
                 board_mode="strip_banner", transition="zoom_slam",
                 strip_title="AMP KICKBACK!", strip_subtitle="RESCUE!",

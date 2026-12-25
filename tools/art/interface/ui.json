@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.19",
+  "schemaVersion": "5.20",
   "artDirection": "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)",
   "glyphMetrics": "export/glyphs_metrics.json",
   "responsiveRules": {
@@ -438,7 +438,59 @@
         "voiceOverLabel": "NUDGE UP. NUDGE TABLE UPWARD."
       }
     },
-    "titleBackdropPortrait": "export/title_backdrop_portrait.png"
+    "titleBackdropPortrait": "export/title_backdrop_portrait.png",
+    "toggles": {
+      "on_normal": "export/toggle_on_normal.png",
+      "on_focused": "export/toggle_on_focused.png",
+      "on_pressed": "export/toggle_on_pressed.png",
+      "off_normal": "export/toggle_off_normal.png",
+      "off_focused": "export/toggle_off_focused.png",
+      "off_pressed": "export/toggle_off_pressed.png",
+      "disabled": "export/toggle_disabled.png",
+      "fitMode": "aspect_fit",
+      "naturalSizePx": [
+        420,
+        192
+      ],
+      "slidingParts": {
+        "trackOffAsset": "export/toggle_track_off.png",
+        "trackOnAsset": "export/toggle_track_on.png",
+        "knobOffAsset": "export/toggle_knob_off.png",
+        "knobOnAsset": "export/toggle_knob_on.png",
+        "disabledStaticAsset": "export/toggle_disabled.png",
+        "trackNaturalSizePx": [
+          420,
+          192
+        ],
+        "knobNaturalSizePx": [
+          128,
+          128
+        ],
+        "knobSizeNormOfTrack": [
+          0.3048,
+          0.6667
+        ],
+        "knobOffCenterNorm": [
+          0.2548,
+          0.5
+        ],
+        "knobOnCenterNorm": [
+          0.7452,
+          0.5
+        ],
+        "tubeRevealFollowsKnob": true,
+        "tubeRevealFeatherWidthNorm": 0.07,
+        "knobCrossfadeWithProgress": true,
+        "pressedScale": 0.96,
+        "focusedDrawFocusCorners": true,
+        "drawOrder": [
+          "1. Draw trackOffAsset filling the toggle drawRect.",
+          "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+          "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+          "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+        ]
+      }
+    }
   },
   "tableSkins": {
     "abyss_carnival": {
@@ -764,6 +816,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -1445,6 +1509,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -2126,6 +2202,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -2807,6 +2895,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -3488,6 +3588,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -4169,6 +4281,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -4844,6 +4968,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -5552,6 +5688,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -6227,6 +6375,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -6935,6 +7095,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -7610,6 +7782,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -13330,6 +13514,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -14011,6 +14207,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -14692,6 +14900,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -15373,6 +15593,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -16054,6 +16286,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -16735,6 +16979,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -17410,6 +17666,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -18118,6 +18386,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -18793,6 +19073,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -19501,6 +19793,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -20176,6 +20480,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -25784,6 +26100,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -26465,6 +26793,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -27146,6 +27486,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -27827,6 +28179,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -28508,6 +28872,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -29189,6 +29565,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -29864,6 +30252,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -30572,6 +30972,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -31247,6 +31659,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -31955,6 +32379,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -32630,6 +33066,18 @@
             "flipper_zones"
           ],
           "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+          "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [
+              5,
+              8,
+              22,
+              160
+            ]
+          },
           "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
           "elements": [
             {
@@ -38167,7 +38615,45 @@
       "naturalSizePx": [
         420,
         192
-      ]
+      ],
+      "slidingParts": {
+        "trackOffAsset": "export/toggle_track_off.png",
+        "trackOnAsset": "export/toggle_track_on.png",
+        "knobOffAsset": "export/toggle_knob_off.png",
+        "knobOnAsset": "export/toggle_knob_on.png",
+        "disabledStaticAsset": "export/toggle_disabled.png",
+        "trackNaturalSizePx": [
+          420,
+          192
+        ],
+        "knobNaturalSizePx": [
+          128,
+          128
+        ],
+        "knobSizeNormOfTrack": [
+          0.3048,
+          0.6667
+        ],
+        "knobOffCenterNorm": [
+          0.2548,
+          0.5
+        ],
+        "knobOnCenterNorm": [
+          0.7452,
+          0.5
+        ],
+        "tubeRevealFollowsKnob": true,
+        "tubeRevealFeatherWidthNorm": 0.07,
+        "knobCrossfadeWithProgress": true,
+        "pressedScale": 0.96,
+        "focusedDrawFocusCorners": true,
+        "drawOrder": [
+          "1. Draw trackOffAsset filling the toggle drawRect.",
+          "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+          "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+          "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+        ]
+      }
     },
     "tabs": {
       "inactive_normal": "export/tab_inactive_normal.png",
@@ -38563,6 +39049,7 @@
         3
       ],
       "blendMode": "additive",
+      "scaleReferenceRule": "Whenever a motion specifies an explicit relative base size (`sizeNormOfElementMinDim`, `sizeNormOfCanvasMinDim`, `baseSizeNormOfElementWidth`, `baseSizeNormOfElementHeight`, `widthNormOfElement`, or `sizePt`), `scale = 1.0` means `drawnSize = baseSize` (so `drawnSize = baseSize * scale`). When a legacy rule gives `scale` alone without a relative base size, `scale = 1.0` equals `128 pt` (256 px cell at 2 px/pt).",
       "sprites": {
         "fx_comet_trail": {
           "row": 0,
@@ -38678,7 +39165,6 @@
         ],
         "triggers": [
           "dialog_loading",
-          "title_intro_trail",
           "desktop_focus_marker"
         ],
         "placementAndMotion": {
@@ -38689,24 +39175,6 @@
               72
             ],
             "motion": "in_place_frame_spin"
-          },
-          "title_intro_trail": {
-            "sizePt": [
-              28,
-              28
-            ],
-            "fromNormInLogo": [
-              0.06,
-              0.74
-            ],
-            "toNormInLogo": [
-              0.94,
-              0.22
-            ],
-            "startSec": 0.18,
-            "durationSec": 0.56,
-            "easing": "easeOutCubic",
-            "reduceMotion": "disabled"
           },
           "desktop_focus_marker": {
             "sizePt": [
@@ -38913,8 +39381,9 @@
           0.5
         ],
         "triggers": [
-          "transition_menu_to_table",
-          "transition_table_to_menu"
+          "menu_to_playfield",
+          "table_to_menu",
+          "pause_new_game"
         ],
         "reduceMotion": {
           "mode": "crossfade_veil",
@@ -39204,9 +39673,133 @@
         1.0,
         0.0
       ],
+      "physicsFrozenDuringExit": true,
+      "physicsResumesAt": "transition_complete",
       "reduceMotion": {
         "durationSec": 0.1,
-        "mode": "alpha_fade"
+        "mode": "alpha_fade",
+        "physicsFrozenDuringExit": true
+      }
+    },
+    {
+      "id": "table_to_menu",
+      "from": [
+        "pause_menu",
+        "pause_interrupted",
+        "game_over",
+        "game_over_pack"
+      ],
+      "to": [
+        "title",
+        "title_continue"
+      ],
+      "skippable": false,
+      "durationSec": 0.72,
+      "closeDurationSec": 0.28,
+      "holdSec": 0.12,
+      "openDurationSec": 0.32,
+      "easingClose": "easeInOutCubic",
+      "easingOpen": "easeOutCubic",
+      "soundClose": "sfx_transition_wings_close.wav",
+      "soundOpen": "sfx_transition_wings_open.wav",
+      "musicIncoming": "music_menu_theme.wav",
+      "musicCrossfadeSec": 0.6,
+      "curtainAssets": [
+        "export/anim_transition_wing_left.png",
+        "export/anim_transition_wing_right.png"
+      ],
+      "leftWingNormX": [
+        -0.55,
+        0.0,
+        -0.56
+      ],
+      "rightWingNormX": [
+        1.05,
+        0.5,
+        1.06
+      ],
+      "showLoadingSpinner": false,
+      "motionRef": "motion.screen_transitions.table_to_menu",
+      "reduceMotion": {
+        "fadeToVeilSec": 0.12,
+        "holdSec": 0.04,
+        "fadeToMenuSec": 0.12,
+        "mode": "midnight_veil_crossfade"
+      }
+    },
+    {
+      "id": "pause_new_game",
+      "from": [
+        "pause_menu",
+        "pause_interrupted"
+      ],
+      "to": "gameplay",
+      "triggerAction": "restart_active_table_from_pause",
+      "skippable": false,
+      "durationSec": 0.68,
+      "closeDurationSec": 0.26,
+      "holdSec": 0.1,
+      "openDurationSec": 0.32,
+      "easingClose": "easeInOutCubic",
+      "easingOpen": "easeOutCubic",
+      "soundClose": "sfx_transition_wings_close.wav",
+      "soundOpen": "sfx_transition_wings_open.wav",
+      "curtainAssets": [
+        "export/anim_transition_wing_left.png",
+        "export/anim_transition_wing_right.png"
+      ],
+      "leftWingNormX": [
+        -0.55,
+        0.0,
+        -0.56
+      ],
+      "rightWingNormX": [
+        1.05,
+        0.5,
+        1.06
+      ],
+      "pauseCabinetFadeOutSec": 0.16,
+      "showLoadingSpinner": false,
+      "motionRef": "motion.screen_transitions.pause_new_game",
+      "reduceMotion": {
+        "fadeToVeilSec": 0.11,
+        "holdSec": 0.04,
+        "fadeToPlayfieldSec": 0.11,
+        "mode": "midnight_veil_crossfade"
+      }
+    },
+    {
+      "id": "touch_guide_dismiss",
+      "from": "touch_guide",
+      "to": [
+        "gameplay",
+        "caller_screen"
+      ],
+      "durationSec": 0.22,
+      "easing": "easeOutCubic",
+      "veilAlpha": [
+        0.59,
+        0.0
+      ],
+      "overlayAlpha": [
+        1.0,
+        0.0
+      ],
+      "overlayScale": [
+        1.0,
+        1.03
+      ],
+      "gameplayStartsAfterDismissComplete": true,
+      "soundGameplay": "sfx_pause_resume.wav",
+      "soundBack": "sfx_back_close.wav",
+      "motionRef": "motion.screen_transitions.touch_guide_dismiss",
+      "reduceMotion": {
+        "durationSec": 0.14,
+        "mode": "alpha_fade",
+        "overlayScale": [
+          1.0,
+          1.0
+        ]
       }
     },
     {
@@ -39217,8 +39810,9 @@
         "game_over",
         "game_over_pack"
       ],
-      "durationSec": 0.32,
-      "easing": "easeOutCubic",
+      "durationSec": 0.3,
+      "easing": "easeOutBack",
+      "easingOvershoot": 1.15,
       "initialsInputGuardSec": 0.9,
       "gameOverInputGuardSec": 1.12,
       "veilAlpha": [
@@ -39226,8 +39820,12 @@
         0.72
       ],
       "cabinetOffsetYPt": [
-        28,
-        0
+        24.0,
+        0.0
+      ],
+      "cabinetScale": [
+        0.94,
+        1.0
       ],
       "cabinetAlpha": [
         0.0,
@@ -39236,16 +39834,136 @@
       "reduceMotion": {
         "durationSec": 0.18,
         "mode": "alpha_fade",
+        "cabinetOffsetYPt": [
+          0.0,
+          0.0
+        ],
+        "cabinetScale": [
+          1.0,
+          1.0
+        ],
         "initialsInputGuardSec": 0.3,
         "gameOverInputGuardSec": 0.3
+      }
+    },
+    {
+      "id": "initials_to_game_over",
+      "from": "initials",
+      "to": [
+        "game_over",
+        "game_over_pack"
+      ],
+      "durationSec": 0.22,
+      "easing": "easeOutCubic",
+      "keepCabinetAndVeilContinuous": true,
+      "veilAlpha": [
+        0.72,
+        0.72
+      ],
+      "outgoingInterior": {
+        "durSec": 0.16,
+        "offsetXPt": [
+          0.0,
+          -24.0
+        ],
+        "alpha": [
+          1.0,
+          0.0
+        ]
+      },
+      "incomingInterior": {
+        "startSec": 0.04,
+        "durSec": 0.18,
+        "offsetXPt": [
+          24.0,
+          0.0
+        ],
+        "alpha": [
+          0.0,
+          1.0
+        ]
+      },
+      "sound": "sfx_initials_lock.wav",
+      "motionRef": "motion.screen_transitions.initials_to_game_over",
+      "reduceMotion": {
+        "durationSec": 0.14,
+        "mode": "interior_alpha_crossfade",
+        "keepCabinetAndVeilContinuous": true
+      }
+    },
+    {
+      "id": "tab_switch",
+      "from": [
+        "high_scores",
+        "how_to_play",
+        "about_scores",
+        "about_info",
+        "about_licences"
+      ],
+      "to": [
+        "high_scores",
+        "how_to_play",
+        "about_scores",
+        "about_info",
+        "about_licences"
+      ],
+      "actions": [
+        "select_scores_table",
+        "select_howto_table",
+        "select_about_tab"
+      ],
+      "durationSec": 0.18,
+      "easing": "easeOutCubic",
+      "contentSlideXPt": [
+        18.0,
+        0.0
+      ],
+      "contentAlpha": [
+        0.0,
+        1.0
+      ],
+      "sound": "sfx_page_turn.wav",
+      "motionRef": "motion.screen_transitions.tab_switch",
+      "reduceMotion": {
+        "durationSec": 0.1,
+        "mode": "alpha_crossfade"
+      }
+    },
+    {
+      "id": "page_turn",
+      "from": [
+        "how_to_play",
+        "about_licences"
+      ],
+      "to": [
+        "how_to_play",
+        "about_licences"
+      ],
+      "actions": [
+        "howto_page_step",
+        "licence_page_step"
+      ],
+      "durationSec": 0.16,
+      "easing": "easeOutCubic",
+      "contentSlideXPt": [
+        24.0,
+        0.0
+      ],
+      "contentAlpha": [
+        0.0,
+        1.0
+      ],
+      "sound": "sfx_page_turn.wav",
+      "motionRef": "motion.screen_transitions.page_turn",
+      "reduceMotion": {
+        "durationSec": 0.1,
+        "mode": "alpha_crossfade"
       }
     },
     {
       "id": "modal_dialog_open_close",
       "from": "any",
       "to": [
-        "about_scores",
-        "about_info",
         "dialog_confirm",
         "dialog_error",
         "dialog_loading"
@@ -39253,6 +39971,7 @@
       "openSec": 0.2,
       "closeSec": 0.14,
       "easing": "easeOutBack",
+      "note": "Centered modal dialogs ONLY; full-cabinet about_scores / about_info / about_licences use push_subpage / pop_to_caller.",
       "soundOpen": "sfx_pause_open.wav",
       "soundErrorOpen": "sfx_error_alert.wav",
       "soundClose": "sfx_back_close.wav",
@@ -45197,6 +45916,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -46012,6 +46743,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               217.72,
@@ -46246,6 +47015,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               217.72,
@@ -46331,6 +47138,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "off_normal",
             "drawRectPt": [
@@ -50034,7 +50879,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -50453,7 +51298,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -57345,6 +58190,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -58160,6 +59017,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               228.42,
@@ -58394,6 +59289,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               228.42,
@@ -58479,6 +59412,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "off_normal",
             "drawRectPt": [
@@ -62225,7 +63196,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -62644,7 +63615,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -69536,6 +70507,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -70351,6 +71334,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               235.95,
@@ -70585,6 +71606,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               235.95,
@@ -70670,6 +71729,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "off_normal",
             "drawRectPt": [
@@ -74416,7 +75513,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -74835,7 +75932,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -81727,6 +82824,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -82542,6 +83651,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               267.77,
@@ -82776,6 +83923,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               267.77,
@@ -82861,6 +84046,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "off_normal",
             "drawRectPt": [
@@ -86607,7 +87830,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -87026,7 +88249,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -93918,6 +95141,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -94733,6 +95968,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               223.58,
@@ -94967,6 +96240,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               223.58,
@@ -95052,6 +96363,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "off_normal",
             "drawRectPt": [
@@ -98755,7 +100104,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -99174,7 +100523,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -106098,6 +107447,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -106907,6 +108268,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               780.87,
@@ -107141,6 +108540,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               780.87,
@@ -107226,6 +108663,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "off_normal",
             "drawRectPt": [
@@ -111008,7 +112483,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -111427,7 +112902,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -118242,6 +119717,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -119084,6 +120571,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               550.1,
@@ -119317,6 +120842,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "on_normal",
             "drawRectPt": [
@@ -123079,7 +124642,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -123498,7 +125061,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -130313,6 +131876,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -131122,6 +132697,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               838.08,
@@ -131355,6 +132968,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "on_normal",
             "drawRectPt": [
@@ -135074,7 +136725,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -135493,7 +137144,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -142308,6 +143959,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -143150,6 +144813,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               645.1,
@@ -143383,6 +145084,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "on_normal",
             "drawRectPt": [
@@ -147145,7 +148884,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -147564,7 +149303,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -154379,6 +156118,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -155188,6 +156939,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               924.08,
@@ -155421,6 +157210,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "on_normal",
             "drawRectPt": [
@@ -159183,7 +161010,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -159602,7 +161429,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -166494,6 +168321,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -167309,6 +169148,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_normal",
             "drawRectPt": [
               323.87,
@@ -167542,6 +169419,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "on_normal",
             "drawRectPt": [
@@ -171189,7 +173104,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -171608,7 +173523,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -178438,6 +180353,18 @@
           "flipper_zones"
         ],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+          "mode": "render_selected_table_static_gameplay_snapshot",
+          "appliesWhen": "no_live_gameplay_session_running",
+          "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+          "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+          "veilRgba": [
+            5,
+            8,
+            22,
+            160
+          ]
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": [
           {
@@ -179281,6 +181208,44 @@
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
             },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
+            },
             "defaultState": "on_focused",
             "drawRectPt": [
               881.08,
@@ -179514,6 +181479,44 @@
               "off_focused": "export/toggle_off_focused.png",
               "off_pressed": "export/toggle_off_pressed.png",
               "disabled": "export/toggle_disabled.png"
+            },
+            "slidingParts": {
+              "trackOffAsset": "export/toggle_track_off.png",
+              "trackOnAsset": "export/toggle_track_on.png",
+              "knobOffAsset": "export/toggle_knob_off.png",
+              "knobOnAsset": "export/toggle_knob_on.png",
+              "disabledStaticAsset": "export/toggle_disabled.png",
+              "trackNaturalSizePx": [
+                420,
+                192
+              ],
+              "knobNaturalSizePx": [
+                128,
+                128
+              ],
+              "knobSizeNormOfTrack": [
+                0.3048,
+                0.6667
+              ],
+              "knobOffCenterNorm": [
+                0.2548,
+                0.5
+              ],
+              "knobOnCenterNorm": [
+                0.7452,
+                0.5
+              ],
+              "tubeRevealFollowsKnob": true,
+              "tubeRevealFeatherWidthNorm": 0.07,
+              "knobCrossfadeWithProgress": true,
+              "pressedScale": 0.96,
+              "focusedDrawFocusCorners": true,
+              "drawOrder": [
+                "1. Draw trackOffAsset filling the toggle drawRect.",
+                "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+                "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+                "4. When state == 'disabled', draw disabledStaticAsset alone without sliding."
+              ]
             },
             "defaultState": "on_normal",
             "drawRectPt": [
@@ -183276,7 +185279,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -183695,7 +185698,7 @@
               0.5,
               0.5
             ],
-            "rotationDegPerSec": 12.0,
+            "rotationDegPerSec": 14.0,
             "visibleWhen": "isNewBest"
           },
           {
@@ -184951,7 +186954,10 @@
     }
   },
   "motion": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "2.0",
+    "authoritativeMenuMotionSource": "motion_and_menuTransitions",
+    "menuShowsAreMirroredSummaryOnly": true,
+    "fxScaleReferenceRule": "Every v5.20 effect defines an explicit relative base size (`sizeNormOfElementMinDim`, `sizeNormOfCanvasMinDim`, `baseSizeNormOfElementWidth`, `baseSizeNormOfElementHeight`, `widthNormOfElement`, or `sizePt`): `scale = 1.0` means `drawnSize = baseSize` (`drawnSize = baseSize * scale`). Any legacy effect omitting a relative base size uses `128 pt` as `scale = 1.0` (256 px cell / 2 px-per-pt).",
     "overlap": {
       "policyFile": "show_overlap_policy.json"
     },
@@ -185024,6 +187030,7 @@
           "t1": 0.4,
           "easing": "easeOutCubic",
           "fromLaunchCrestCenterY": true,
+          "launchCrestNormY": 0.44,
           "scale": [
             1.08,
             1.0
@@ -185037,11 +187044,15 @@
           "t0": 0.3,
           "t1": 1.05,
           "easing": "easeInOutSine",
+          "anchorElement": "title_logo",
           "asset": "export/anim_logo_sheen.png",
+          "widthNormOfElementHeight": 1.35,
+          "heightNormOfElementHeight": 1.15,
           "normX": [
             -0.35,
             1.35
           ],
+          "normY": 0.5,
           "alpha": [
             0.0,
             0.88,
@@ -185108,8 +187119,7 @@
       },
       "reduceMotion": {
         "durationSec": 0.2,
-        "mode": "all_alpha_fade",
-        "skipIntroTrail": true
+        "mode": "all_alpha_fade"
       }
     },
     "title_ambient": {
@@ -185118,68 +187128,233 @@
       "maxFlashHz": 2.0,
       "tracks": {
         "marquee_perimeter_bulbs": {
+          "anchorElement": "card_hero",
           "asset": "export/anim_bulb_glow.png",
+          "bulbCentersRef": "menuAnimations.items[id=marquee_bulb_chase].bulbCentersNormInTableCardFrame",
           "bulbCount": 13,
+          "bulbSizeNormOfCardWidth": [
+            0.066,
+            0.094
+          ],
           "chaseStepHz": 2.0,
           "phaseOffsetSec": 0.077,
           "smoothFrameCrossfade120Hz": true,
           "alphaRange": [
             0.35,
             1.0
+          ],
+          "colorRefs": [
+            "tableThemes.<activeTableId>.bulbChaseRgbA",
+            "tableThemes.<activeTableId>.bulbChaseRgbB"
           ]
         },
         "neon_tube_breath": {
           "sprite": "fx_bloom_orb",
           "cycleSec": 3.0,
-          "hz": 0.33,
+          "hz": 0.333,
           "easing": "easeInOutSine",
           "alphaRange": [
             0.14,
             0.3
           ],
-          "additive": true
+          "additive": true,
+          "anchors": [
+            {
+              "id": "logo_neon_halo",
+              "anchorElement": "title_logo",
+              "normCenterInElement": [
+                0.5,
+                0.5
+              ],
+              "widthNormOfElement": 1.32,
+              "heightNormOfElement": 1.85,
+              "colorRgb": [
+                46,
+                195,
+                255
+              ],
+              "alphaRange": [
+                0.12,
+                0.26
+              ],
+              "phaseOffsetSec": 0.0
+            },
+            {
+              "id": "hero_card_tube_halo",
+              "anchorElement": "card_hero",
+              "normCenterInElement": [
+                0.5,
+                0.48
+              ],
+              "widthNormOfElement": 1.55,
+              "heightNormOfElement": 1.55,
+              "colorRef": "tableThemes.<activeTableId>.ambientWashRgb",
+              "alphaRange": [
+                0.18,
+                0.34
+              ],
+              "phaseOffsetSec": 0.75
+            }
+          ]
         },
         "ambient_sparkle_motes": {
           "sprite": "fx_spark_burst",
+          "anchorSpace": "usableRect",
           "count": 8,
-          "driftSpeedPtPerSec": 18.0,
-          "scaleRange": [
-            0.09,
-            0.2
-          ],
-          "alphaRange": [
-            0.0,
-            0.55
-          ],
-          "cycleSec": 3.0,
-          "additive": true
+          "cycleSec": 3.2,
+          "driftYNormPerCycle": -0.095,
+          "swayAmpXNorm": 0.012,
+          "swayCyclesPerCycle": 1.0,
+          "alphaCurve": "peakAlpha * sin(pi * phase)",
+          "additive": true,
+          "motes": [
+            {
+              "id": 0,
+              "startNorm": [
+                0.1,
+                0.28
+              ],
+              "phaseOffsetNorm": 0.0,
+              "sizeNormOfUsableMinDim": 0.036,
+              "peakAlpha": 0.46,
+              "tintRef": "tableThemes.<activeTableId>.primaryRgb"
+            },
+            {
+              "id": 1,
+              "startNorm": [
+                0.9,
+                0.3
+              ],
+              "phaseOffsetNorm": 0.125,
+              "sizeNormOfUsableMinDim": 0.042,
+              "peakAlpha": 0.5,
+              "tintRef": "tableThemes.<activeTableId>.secondaryRgb"
+            },
+            {
+              "id": 2,
+              "startNorm": [
+                0.14,
+                0.52
+              ],
+              "phaseOffsetNorm": 0.25,
+              "sizeNormOfUsableMinDim": 0.034,
+              "peakAlpha": 0.42,
+              "tintRef": "tableThemes.<activeTableId>.accentRgb"
+            },
+            {
+              "id": 3,
+              "startNorm": [
+                0.86,
+                0.54
+              ],
+              "phaseOffsetNorm": 0.375,
+              "sizeNormOfUsableMinDim": 0.048,
+              "peakAlpha": 0.52,
+              "tintRef": "tableThemes.<activeTableId>.primaryRgb"
+            },
+            {
+              "id": 4,
+              "startNorm": [
+                0.09,
+                0.72
+              ],
+              "phaseOffsetNorm": 0.5,
+              "sizeNormOfUsableMinDim": 0.04,
+              "peakAlpha": 0.44,
+              "tintRef": "tableThemes.<activeTableId>.secondaryRgb"
+            },
+            {
+              "id": 5,
+              "startNorm": [
+                0.91,
+                0.7
+              ],
+              "phaseOffsetNorm": 0.625,
+              "sizeNormOfUsableMinDim": 0.035,
+              "peakAlpha": 0.48,
+              "tintRef": "tableThemes.<activeTableId>.accentRgb"
+            },
+            {
+              "id": 6,
+              "startNorm": [
+                0.22,
+                0.2
+              ],
+              "phaseOffsetNorm": 0.75,
+              "sizeNormOfUsableMinDim": 0.032,
+              "peakAlpha": 0.4,
+              "tintRef": "tableThemes.<activeTableId>.primaryRgb"
+            },
+            {
+              "id": 7,
+              "startNorm": [
+                0.78,
+                0.22
+              ],
+              "phaseOffsetNorm": 0.875,
+              "sizeNormOfUsableMinDim": 0.044,
+              "peakAlpha": 0.54,
+              "tintRef": "tableThemes.<activeTableId>.secondaryRgb"
+            }
+          ]
         },
         "periodic_logo_sheen": {
+          "anchorElement": "title_logo",
           "asset": "export/anim_logo_sheen.png",
           "triggerSec": 4.6,
           "durSec": 0.85,
+          "widthNormOfElementHeight": 1.35,
+          "heightNormOfElementHeight": 1.15,
           "normX": [
             -0.35,
             1.35
+          ],
+          "normY": 0.5,
+          "alpha": [
+            0.0,
+            0.82,
+            0.0
           ],
           "easing": "easeInOutSine",
           "additive": true
         },
         "crest_glint_twinkle": {
+          "anchorElement": "title_logo",
           "sprite": "fx_glint_flare",
           "triggerTimesSec": [
             1.8,
             4.95
           ],
+          "anchorsNormInElement": [
+            [
+              0.82,
+              0.24
+            ],
+            [
+              0.18,
+              0.72
+            ]
+          ],
           "durSec": 0.55,
+          "baseSizeNormOfElementHeight": 0.62,
           "scale": [
             0.15,
-            0.65,
+            0.68,
+            0.0
+          ],
+          "alpha": [
+            0.0,
+            0.92,
             0.0
           ],
           "angleDeg": [
             0.0,
             35.0
+          ],
+          "tintRgb": [
+            255,
+            245,
+            190
           ],
           "additive": true
         }
@@ -185189,6 +187364,8 @@
         "bulbAlpha": 0.65,
         "motesCount": 0,
         "sheenEnabled": false,
+        "crestGlintEnabled": false,
+        "neonBreathHz": 0.0,
         "neonBreathAlpha": 0.2
       }
     },
@@ -185289,10 +187466,17 @@
           "minClosedHoldSec": 0.28,
           "antiFlickerNote": "Even when a table finishes loading faster than wingCloseSec (0.36 s), the closed curtains ALWAYS hold for at least minClosedHoldSec (0.28 s) so fast loads never flicker.",
           "closedHoldVisual": {
+            "anchorSpace": "canvas",
+            "normPos": [
+              0.5,
+              0.5
+            ],
             "pinballAsset": "export/anim_pinball_spin.png",
             "pinballSizePt": 72.0,
             "continuousSpinDegPerSec": 360.0,
             "seamAuraSprite": "fx_bloom_orb",
+            "seamAuraSizeNormOfCanvasMinDim": 0.9,
+            "seamAuraColorRef": "tableThemes.<launchingTableId>.primaryRgb",
             "seamAuraPulseHz": 0.8,
             "seamAuraAlphaRange": [
               0.22,
@@ -185319,7 +187503,13 @@
             "t1": 0.14,
             "buttonState": "pressed",
             "ringFx": {
+              "anchorElement": "<pressedLaunchButton>",
+              "normCenterInElement": [
+                0.5,
+                0.5
+              ],
               "sprite": "fx_neon_ring",
+              "baseSizeNormOfElementHeight": 2.2,
               "scale": [
                 0.45,
                 1.85
@@ -185328,6 +187518,7 @@
                 0.95,
                 0.0
               ],
+              "tintRef": "tableThemes.<launchingTableId>.primaryRgb",
               "easing": "easeOutExpo",
               "additive": true
             },
@@ -185343,14 +187534,41 @@
               1.0,
               1.15
             ],
+            "chromeFadeAlpha": [
+              1.0,
+              0.0
+            ],
             "themeBloomAlpha": [
               0.35,
               0.8
             ],
-            "chromeFadeAlpha": [
-              1.0,
-              0.0
-            ]
+            "bloomAnchorElement": "card_hero",
+            "bloomNormCenterInElement": [
+              0.5,
+              0.5
+            ],
+            "bloomSprite": "fx_bloom_orb",
+            "bloomSizeNormOfElementMaxDim": [
+              1.8,
+              2.35
+            ],
+            "bloomColorRef": "tableThemes.<launchingTableId>.ambientWashRgb",
+            "bloomAdditive": true,
+            "secondaryBloom": {
+              "anchorElement": "card_hero",
+              "normCenterInElement": [
+                0.5,
+                0.5
+              ],
+              "sprite": "fx_bloom_orb",
+              "sizeNormOfElementMaxDim": 1.15,
+              "alphaRange": [
+                0.16,
+                0.34
+              ],
+              "colorRef": "tableThemes.<launchingTableId>.secondaryRgb",
+              "additive": true
+            }
           },
           {
             "name": "curtain_close_and_seam_flare",
@@ -185369,8 +187587,35 @@
             "seamImpactAtSec": 0.48,
             "seamFx": [
               {
+                "anchorSpace": "canvas",
+                "normPos": [
+                  0.5,
+                  0.5
+                ],
+                "sprite": "fx_bloom_orb",
+                "durSec": 0.38,
+                "sizeNormOfCanvasMinDim": 0.95,
+                "scale": [
+                  0.75,
+                  1.1
+                ],
+                "alpha": [
+                  0.0,
+                  0.48,
+                  0.0
+                ],
+                "colorRef": "tableThemes.<launchingTableId>.primaryRgb",
+                "additive": true
+              },
+              {
+                "anchorSpace": "canvas",
+                "normPos": [
+                  0.5,
+                  0.5
+                ],
                 "sprite": "fx_glint_flare",
                 "durSec": 0.34,
+                "sizeNormOfCanvasMinDim": 0.44,
                 "scale": [
                   0.4,
                   1.55,
@@ -185380,11 +187625,22 @@
                   0.85,
                   0.0
                 ],
+                "tintRgb": [
+                  255,
+                  248,
+                  210
+                ],
                 "additive": true
               },
               {
+                "anchorSpace": "canvas",
+                "normPos": [
+                  0.5,
+                  0.5
+                ],
                 "sprite": "fx_spark_burst",
                 "durSec": 0.36,
+                "sizeNormOfCanvasMinDim": 0.36,
                 "scale": [
                   0.4,
                   1.25
@@ -185393,6 +187649,7 @@
                   0.72,
                   0.0
                 ],
+                "tintRef": "tableThemes.<launchingTableId>.secondaryRgb",
                 "additive": true
               }
             ]
@@ -185402,7 +187659,13 @@
             "minHoldSec": 0.28,
             "showLabelAfterSec": 0.35,
             "minLabelVisibleSec": 0.4,
+            "anchorSpace": "canvas",
+            "normPos": [
+              0.5,
+              0.5
+            ],
             "spinnerAsset": "export/anim_pinball_spin.png",
+            "pinballSizePt": 72.0,
             "continuousSpinDegPerSec": 360.0,
             "loopSound": "sfx_loading_spin.wav"
           },
@@ -185451,19 +187714,42 @@
           1.0
         ],
         "edgeFlare": {
+          "anchorElement": "dialog_frame",
+          "fallbackAnchorElement": "console_cabinet",
+          "normPosInElement": [
+            0.5,
+            0.14
+          ],
           "sprite": "fx_glint_flare",
           "t0": 0.08,
           "durSec": 0.24,
-          "normPos": [
-            0.5,
-            0.14
+          "sizeNormOfElementMinDim": 0.36,
+          "scale": [
+            0.25,
+            1.15,
+            0.0
+          ],
+          "alpha": [
+            0.0,
+            0.88,
+            0.0
+          ],
+          "angleDeg": [
+            -18.0,
+            22.0
+          ],
+          "tintRgb": [
+            255,
+            240,
+            170
           ],
           "additive": true
         },
         "sound": "sfx_pause_open.wav",
         "reduceMotion": {
           "durationSec": 0.12,
-          "mode": "alpha_fade"
+          "mode": "alpha_fade",
+          "edgeFlareEnabled": false
         }
       },
       "dialog_close": {
@@ -185488,6 +187774,17 @@
         }
       },
       "tab_switch": {
+        "appliesTo": [
+          "high_scores_table_tabs",
+          "how_to_play_table_tabs",
+          "about_section_tabs"
+        ],
+        "actions": [
+          "select_scores_table",
+          "select_howto_table",
+          "select_about_tab"
+        ],
+        "countsPageTurnsAsTabSwitch": false,
         "durationSec": 0.18,
         "easing": "easeOutCubic",
         "contentSlideXPt": [
@@ -185499,19 +187796,119 @@
           1.0
         ],
         "tabHighlightGlow": {
+          "anchorElement": "<newlySelectedTab>",
+          "normPosInElement": [
+            0.5,
+            0.5
+          ],
           "sprite": "fx_glint_flare",
-          "durSec": 0.2,
+          "durSec": 0.22,
+          "sizeNormOfElementHeight": 2.1,
           "scale": [
-            0.2,
-            0.7,
+            0.25,
+            1.0,
             0.0
+          ],
+          "alpha": [
+            0.0,
+            0.9,
+            0.0
+          ],
+          "angleDeg": [
+            -10.0,
+            20.0
+          ],
+          "tintRgb": [
+            160,
+            248,
+            255
           ],
           "additive": true
         },
         "sound": "sfx_page_turn.wav",
         "reduceMotion": {
           "durationSec": 0.1,
-          "mode": "alpha_crossfade"
+          "mode": "alpha_crossfade",
+          "tabHighlightGlowEnabled": false
+        }
+      },
+      "page_turn": {
+        "appliesTo": [
+          "how_to_play_pages",
+          "about_licences_pages"
+        ],
+        "actions": [
+          "howto_page_step",
+          "licence_page_step"
+        ],
+        "countsAsTabSwitch": false,
+        "durationSec": 0.16,
+        "easing": "easeOutCubic",
+        "directionRule": "next slides incoming content from +24 pt to 0 pt (outgoing 0 to -24 pt); prev mirrors (-24 pt to 0 pt, outgoing 0 to +24 pt).",
+        "outgoing": {
+          "offsetXPtByDir": {
+            "next": [
+              0.0,
+              -24.0
+            ],
+            "prev": [
+              0.0,
+              24.0
+            ]
+          },
+          "alpha": [
+            1.0,
+            0.0
+          ]
+        },
+        "incoming": {
+          "offsetXPtByDir": {
+            "next": [
+              24.0,
+              0.0
+            ],
+            "prev": [
+              -24.0,
+              0.0
+            ]
+          },
+          "alpha": [
+            0.0,
+            1.0
+          ]
+        },
+        "activePipGlint": {
+          "appliesTo": "how_to_play_pages",
+          "anchorElement": "howto_pip_<newPageIndex>",
+          "normPosInElement": [
+            0.5,
+            0.5
+          ],
+          "sprite": "fx_glint_flare",
+          "sizeNormOfElementWidth": 2.6,
+          "durSec": 0.2,
+          "scale": [
+            0.25,
+            0.95,
+            0.0
+          ],
+          "alpha": [
+            0.0,
+            0.88,
+            0.0
+          ],
+          "tintRgb": [
+            160,
+            248,
+            255
+          ],
+          "additive": true
+        },
+        "sound": "sfx_page_turn.wav",
+        "reduceMotion": {
+          "durationSec": 0.1,
+          "mode": "alpha_crossfade",
+          "activePipGlintEnabled": false
         }
       },
       "pause_enter": {
@@ -185550,10 +187947,155 @@
           1.0,
           0.0
         ],
+        "physicsFrozenDuringExit": true,
+        "physicsResumesAt": "transition_complete",
         "sound": "sfx_pause_resume.wav",
         "reduceMotion": {
           "durationSec": 0.1,
-          "mode": "alpha_fade"
+          "mode": "alpha_fade",
+          "physicsFrozenDuringExit": true
+        }
+      },
+      "table_to_menu": {
+        "appliesTo": [
+          "pause_menu_main_menu",
+          "pause_interrupted_main_menu",
+          "game_over_main_menu",
+          "game_over_pack_main_menu"
+        ],
+        "skippable": false,
+        "durationSec": 0.72,
+        "closeDurationSec": 0.28,
+        "holdSec": 0.12,
+        "openDurationSec": 0.32,
+        "easingClose": "easeInOutCubic",
+        "easingOpen": "easeOutCubic",
+        "leftWingNormX": [
+          -0.55,
+          0.0,
+          -0.56
+        ],
+        "rightWingNormX": [
+          1.05,
+          0.5,
+          1.06
+        ],
+        "showLoadingSpinner": false,
+        "soundClose": "sfx_transition_wings_close.wav",
+        "soundOpen": "sfx_transition_wings_open.wav",
+        "musicIncoming": "music_menu_theme.wav",
+        "musicCrossfadeSec": 0.6,
+        "reduceMotion": {
+          "fadeToVeilSec": 0.12,
+          "holdSec": 0.04,
+          "fadeToMenuSec": 0.12,
+          "mode": "midnight_veil_crossfade"
+        }
+      },
+      "pause_new_game": {
+        "appliesTo": [
+          "pause_menu_new_game",
+          "pause_interrupted_new_game"
+        ],
+        "skippable": false,
+        "durationSec": 0.68,
+        "closeDurationSec": 0.26,
+        "holdSec": 0.1,
+        "openDurationSec": 0.32,
+        "easingClose": "easeInOutCubic",
+        "easingOpen": "easeOutCubic",
+        "leftWingNormX": [
+          -0.55,
+          0.0,
+          -0.56
+        ],
+        "rightWingNormX": [
+          1.05,
+          0.5,
+          1.06
+        ],
+        "pauseCabinetFadeOutSec": 0.16,
+        "showLoadingSpinner": false,
+        "soundClose": "sfx_transition_wings_close.wav",
+        "soundOpen": "sfx_transition_wings_open.wav",
+        "reduceMotion": {
+          "fadeToVeilSec": 0.11,
+          "holdSec": 0.04,
+          "fadeToPlayfieldSec": 0.11,
+          "mode": "midnight_veil_crossfade"
+        }
+      },
+      "touch_guide_dismiss": {
+        "appliesTo": [
+          "touch_guide_to_gameplay",
+          "touch_guide_to_caller"
+        ],
+        "durationSec": 0.22,
+        "easing": "easeOutCubic",
+        "veilAlpha": [
+          0.59,
+          0.0
+        ],
+        "overlayAlpha": [
+          1.0,
+          0.0
+        ],
+        "overlayScale": [
+          1.0,
+          1.03
+        ],
+        "gameplayStartsAfterDismissComplete": true,
+        "soundGameplay": "sfx_pause_resume.wav",
+        "soundBack": "sfx_back_close.wav",
+        "reduceMotion": {
+          "durationSec": 0.14,
+          "mode": "alpha_fade",
+          "overlayScale": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "initials_to_game_over": {
+        "appliesTo": [
+          "initials_ok_to_game_over",
+          "initials_ok_to_game_over_pack"
+        ],
+        "durationSec": 0.22,
+        "easing": "easeOutCubic",
+        "keepCabinetAndVeilContinuous": true,
+        "veilAlpha": [
+          0.72,
+          0.72
+        ],
+        "outgoingInterior": {
+          "durSec": 0.16,
+          "offsetXPt": [
+            0.0,
+            -24.0
+          ],
+          "alpha": [
+            1.0,
+            0.0
+          ]
+        },
+        "incomingInterior": {
+          "startSec": 0.04,
+          "durSec": 0.18,
+          "offsetXPt": [
+            24.0,
+            0.0
+          ],
+          "alpha": [
+            0.0,
+            1.0
+          ]
+        },
+        "sound": "sfx_initials_lock.wav",
+        "reduceMotion": {
+          "durationSec": 0.14,
+          "mode": "interior_alpha_crossfade",
+          "keepCabinetAndVeilContinuous": true
         }
       },
       "dialog_error_open": {
@@ -185624,8 +188166,14 @@
         "cardArtParallax": 0.18
       },
       "themeHaloWash": {
+        "anchorElement": "card_hero",
+        "normCenterInElement": [
+          0.5,
+          0.5
+        ],
         "sprite": "fx_bloom_orb",
         "crossfadeSec": 0.36,
+        "sizeNormOfElementMaxDim": 1.85,
         "radiusFracOfCanvasW": 0.52,
         "baseAlpha": 0.48,
         "pulseRange": [
@@ -185637,21 +188185,59 @@
         "perTablePaletteRef": "tableThemes.<tableId>.ambientWashRgb"
       },
       "pinballFlourish": {
+        "anchorElement": "table_meta_bar",
+        "fallbackAnchorElement": "card_hero",
         "pinballAsset": "export/anim_pinball_spin.png",
         "cometSprite": "fx_comet_trail",
         "durSec": 0.34,
         "easing": "easeOutCubic",
-        "arcOverMetaBar": true,
-        "continuousSpinDegPerSec": 540.0
+        "directionRule": "stepping NEXT (+1) arcs left-to-right (startNormInElement -> endNormInElement); stepping PREV (-1) mirrors right-to-left.",
+        "startNormInElement": [
+          0.06,
+          0.5
+        ],
+        "endNormInElement": [
+          0.94,
+          0.5
+        ],
+        "arcPeakOffsetYNormOfElementHeight": -1.35,
+        "arcFormula": "y(u) = baseY + (arcPeakOffsetYNormOfElementHeight * elementHeight) * sin(pi * u)",
+        "pinballSizeNormOfElementHeight": 1.1,
+        "pinballSizeClampPt": [
+          22.0,
+          40.0
+        ],
+        "pinballAlphaFormula": "min(1.0, 1.6 * sin(pi * u))",
+        "continuousSpinDegPerSec": 540.0,
+        "cometTrail": {
+          "sprite": "fx_comet_trail",
+          "sizeNormOfPinball": 2.4,
+          "tailLagNormOfPinball": 0.95,
+          "alphaFormula": "0.90 * sin(pi * u)",
+          "tintRef": "tableThemes.<incomingTableId>.secondaryRgb",
+          "additive": true
+        }
       },
       "pipGlint": {
+        "anchorElement": "table_pip_<activeIndex>",
+        "normPosInElement": [
+          0.5,
+          0.5
+        ],
         "sprite": "fx_glint_flare",
         "durSec": 0.28,
+        "baseSizeNormOfElementWidth": 2.8,
         "scale": [
           0.25,
-          0.85,
+          0.9,
           0.0
         ],
+        "alpha": [
+          0.0,
+          0.95,
+          0.0
+        ],
+        "tintRef": "tableThemes.<incomingTableId>.accentRgb",
         "additive": true
       },
       "sound": "sfx_table_switch.wav",
@@ -185662,14 +188248,21 @@
         "neon_monster_jam": "vo_table_voltage_fang_festival"
       },
       "reduceMotion": {
-        "stepDurationSec": 0.16,
+        "stepDurationSec": 0.18,
         "mode": "crossfade_card_and_wash",
-        "pinballFlourish": false
+        "pinballFlourish": false,
+        "pipGlint": false
       }
     },
     "control_feedback": {
       "focus_hover": {
         "cornersAsset": "export/anim_focus_corners.png",
+        "cornerInsetExpandPt": 6.0,
+        "cornerSizeNormOfControlHeight": [
+          0.38,
+          16.0,
+          28.0
+        ],
         "glideDurationSec": 0.14,
         "glideEasing": "easeOutCubic",
         "breathAlphaRange": [
@@ -185678,6 +188271,11 @@
         ],
         "breathHz": 0.8,
         "desktopFocusMarker": {
+          "anchorElement": "<focusedControl>",
+          "anchorNormInElement": [
+            0.0,
+            0.5
+          ],
           "asset": "export/anim_pinball_spin.png",
           "sizePt": [
             20.0,
@@ -185688,13 +188286,50 @@
           "orbitalBobHz": 1.2,
           "continuousSpinDegPerSec": 180.0,
           "glintSprite": "fx_glint_flare",
-          "glintIntervalSec": 2.4
+          "glintIntervalSec": 2.4,
+          "periodicGlint": {
+            "sprite": "fx_glint_flare",
+            "intervalSec": 2.4,
+            "durSec": 0.38,
+            "offsetNormInMarker": [
+              0.24,
+              -0.24
+            ],
+            "sizePt": [
+              28.0,
+              28.0
+            ],
+            "sizeNormOfMarker": 1.4,
+            "scale": [
+              0.2,
+              1.0,
+              0.0
+            ],
+            "alpha": [
+              0.0,
+              0.92,
+              0.0
+            ],
+            "angleDeg": [
+              -15.0,
+              25.0
+            ],
+            "tintRgb": [
+              220,
+              252,
+              255
+            ],
+            "additive": true
+          }
         },
         "sound": "sfx_focus_move.wav",
         "reduceMotion": {
           "glideDurationSec": 0.0,
           "orbitalBobAmpPt": 0.0,
-          "breathHz": 0.0
+          "breathHz": 0.0,
+          "continuousSpinDegPerSec": 0.0,
+          "glintEnabled": false,
+          "staticFrame": 0
         }
       },
       "button_press": {
@@ -185706,8 +188341,14 @@
           1.0
         ],
         "ringFx": {
+          "anchorElement": "<pressedControl>",
+          "normPosInElement": [
+            0.5,
+            0.5
+          ],
           "sprite": "fx_neon_ring",
           "durSec": 0.22,
+          "baseSizeNormOfElementHeight": 1.65,
           "scale": [
             0.4,
             1.3
@@ -185715,6 +188356,11 @@
           "alpha": [
             0.8,
             0.0
+          ],
+          "tintRgb": [
+            110,
+            245,
+            255
           ],
           "easing": "easeOutExpo",
           "additive": true
@@ -185731,9 +188377,13 @@
         }
       },
       "danger_armed_pulse": {
+        "anchorElement": "<armedDangerButton>",
         "stateAsset": "export/btn_danger_confirm.png",
         "pulseHz": 1.5,
         "easing": "easeInOutSine",
+        "glowSprite": "fx_bloom_orb",
+        "glowWidthNormOfElement": 1.24,
+        "glowHeightNormOfElement": 1.6,
         "glowColorRgb": [
           255,
           140,
@@ -185743,6 +188393,7 @@
           0.3,
           0.85
         ],
+        "additive": true,
         "soundOnArm": "sfx_warning_arm.wav",
         "soundOnConfirmReset": "sfx_reset_confirmed.wav",
         "reduceMotion": {
@@ -185753,16 +188404,50 @@
       "toggle_switch": {
         "slideDurationSec": 0.14,
         "easing": "easeOutBack",
+        "slidingPartsRef": "menuAssets.toggleSwitch.slidingParts",
+        "trackOffAsset": "export/toggle_track_off.png",
+        "trackOnAsset": "export/toggle_track_on.png",
+        "knobOffAsset": "export/toggle_knob_off.png",
+        "knobOnAsset": "export/toggle_knob_on.png",
+        "disabledStaticAsset": "export/toggle_disabled.png",
+        "knobSizeNormOfTrack": [
+          0.3048,
+          0.6667
+        ],
+        "knobOffCenterNorm": [
+          0.2548,
+          0.5
+        ],
+        "knobOnCenterNorm": [
+          0.7452,
+          0.5
+        ],
+        "tubeRevealFollowsKnob": true,
+        "tubeRevealFeatherWidthNorm": 0.07,
+        "knobCrossfadeWithProgress": true,
         "sparkFx": {
+          "anchorElement": "<toggledSwitch>",
+          "normPosInElement": "landingKnobCenterNorm",
           "sprite": "fx_spark_burst",
           "durSec": 0.2,
+          "baseSizeNormOfElementHeight": 1.35,
           "scale": [
-            0.18,
-            0.55
+            0.22,
+            0.85
           ],
           "alpha": [
             0.9,
             0.0
+          ],
+          "tintRgbOn": [
+            90,
+            248,
+            255
+          ],
+          "tintRgbOff": [
+            210,
+            225,
+            240
           ],
           "additive": true
         },
@@ -185770,15 +188455,80 @@
         "soundOff": "sfx_toggle_off.wav",
         "reduceMotion": {
           "slideDurationSec": 0.08,
+          "easing": "linear",
           "sparkFxEnabled": false
         }
       },
       "volume_slider": {
+        "anchorElement": "volume_vu_bar",
+        "innerNormRef": "menuAssets.volumeMeter.innerNorm",
+        "lampCount": 10,
         "lampFlareSec": 0.16,
         "easing": "easeOutCubic",
+        "newlyChangedLampFlare": {
+          "lampPopScale": [
+            1.0,
+            1.22,
+            1.0
+          ],
+          "sprite": "fx_glint_flare",
+          "anchorCell": "changedLampCenter",
+          "sizeNormOfLampHeight": 1.85,
+          "scale": [
+            0.35,
+            1.0,
+            0.0
+          ],
+          "alpha": [
+            0.9,
+            0.0
+          ],
+          "tintRgbCyan": [
+            70,
+            238,
+            255
+          ],
+          "tintRgbGold": [
+            255,
+            224,
+            110
+          ],
+          "tintRgbStepDown": [
+            140,
+            200,
+            245
+          ],
+          "stepDownAlphaScale": 0.5,
+          "additive": true
+        },
+        "trailGlow": {
+          "sprite": "fx_bloom_orb",
+          "startCenter": "prevActiveLampCenter",
+          "endCenter": "newActiveLampCenter",
+          "reachCells": "spanFromPrevToNewLamp",
+          "durSec": 0.18,
+          "easing": "easeOutCubic",
+          "widthNormOfLampHeight": 2.6,
+          "heightNormOfLampHeight": 2.2,
+          "alpha": [
+            0.72,
+            0.0
+          ],
+          "tintRgbCyan": [
+            70,
+            238,
+            255
+          ],
+          "tintRgbGold": [
+            255,
+            210,
+            80
+          ],
+          "additive": true
+        },
         "trailGlowSprite": "fx_bloom_orb",
         "trailAlpha": [
-          0.75,
+          0.72,
           0.0
         ],
         "additive": true,
@@ -185789,6 +188539,11 @@
         ],
         "reduceMotion": {
           "lampFlareSec": 0.06,
+          "lampPopScale": [
+            1.0,
+            1.0
+          ],
+          "glintEnabled": false,
           "trailGlowEnabled": false
         }
       },
@@ -185819,6 +188574,28 @@
       "new_high_score": {
         "durationSec": 3.0,
         "inputGuardSec": 0.9,
+        "cabinetEnter": {
+          "t0": 0.0,
+          "t1": 0.3,
+          "easing": "easeOutBack",
+          "easingOvershoot": 1.15,
+          "veilAlpha": [
+            0.0,
+            0.72
+          ],
+          "offsetYPt": [
+            24.0,
+            0.0
+          ],
+          "scale": [
+            0.94,
+            1.0
+          ],
+          "alpha": [
+            0.0,
+            1.0
+          ]
+        },
         "soundTriggers": [
           {
             "t": 0.0,
@@ -185845,6 +188622,8 @@
           }
         ],
         "starburst": {
+          "anchorElement": "celebration_burst",
+          "omitWhenElementAbsent": true,
           "asset": "export/anim_celebration_burst.png",
           "t0": 0.12,
           "t1": 0.56,
@@ -185855,9 +188634,63 @@
           ],
           "alpha": [
             0.0,
-            0.95
+            0.92
           ],
-          "continuousRotationDegPerSec": 18.0
+          "continuousRotationDegPerSec": 14.0
+        },
+        "starburstRing": {
+          "anchorElement": "celebration_burst",
+          "omitWhenElementAbsent": true,
+          "normPosInElement": [
+            0.5,
+            0.5
+          ],
+          "sprite": "fx_neon_ring",
+          "t0": 0.18,
+          "t1": 0.62,
+          "easing": "easeOutExpo",
+          "baseSizeNormOfElementWidth": 1.35,
+          "scale": [
+            0.28,
+            1.25
+          ],
+          "alpha": [
+            0.88,
+            0.0
+          ],
+          "tintRgb": [
+            255,
+            224,
+            90
+          ],
+          "additive": true
+        },
+        "activeSlotGlow": {
+          "anchorElement": "initials_slot_<activeIndex>",
+          "normPosInElement": [
+            0.5,
+            0.5
+          ],
+          "sprite": "fx_bloom_orb",
+          "startAfterSec": 0.9,
+          "pulseHz": 1.25,
+          "easing": "easeInOutSine",
+          "widthNormOfElement": 1.85,
+          "heightNormOfElement": 1.65,
+          "alphaRange": [
+            0.22,
+            0.46
+          ],
+          "tintRgb": [
+            255,
+            215,
+            85
+          ],
+          "additive": true,
+          "reduceMotion": {
+            "pulseHz": 0.0,
+            "steadyAlpha": 0.3
+          }
         },
         "scoreCountUp": {
           "t0": 0.22,
@@ -185871,41 +188704,201 @@
           "finalPunchAtSec": 1.65,
           "finalPunchScale": [
             1.0,
-            1.18,
+            1.16,
             1.0
           ],
-          "finalPunchDurSec": 0.24,
+          "finalPunchDurSec": 0.26,
           "finalGlint": {
+            "anchorElement": "initials_header",
+            "normPosInElement": [
+              0.5,
+              0.72
+            ],
             "sprite": "fx_glint_flare",
+            "t0": 1.63,
+            "durSec": 0.46,
+            "baseSizeNormOfElementHeight": 1.95,
             "scale": [
-              0.3,
-              1.4,
+              0.28,
+              1.15,
               0.0
             ],
-            "durSec": 0.4,
+            "alpha": [
+              0.0,
+              0.85,
+              0.0
+            ],
+            "angleDeg": [
+              -15.0,
+              25.0
+            ],
+            "tintRgb": [
+              255,
+              240,
+              165
+            ],
             "additive": true
           }
         },
         "confettiWaves": [
           {
+            "id": "wave_1_left",
             "t": 0.34,
+            "durSec": 1.4,
             "sprite": "fx_confetti_spritz",
-            "durSec": 1.45,
-            "gravityPtPerSec2": 110.0,
+            "anchorElement": "console_cabinet",
+            "startNormInElement": [
+              0.29,
+              0.3
+            ],
+            "driftNormInElement": [
+              -0.04,
+              0.22
+            ],
+            "gravityNormPerSec2": 0.14,
+            "sizeNormOfElementMinDim": 0.28,
+            "scale": [
+              0.45,
+              1.35
+            ],
+            "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
+            "angleDeg": [
+              -18.0,
+              26.0
+            ],
+            "tintRgb": [
+              255,
+              220,
+              95
+            ],
             "additive": true
           },
           {
+            "id": "wave_1_right",
+            "t": 0.38,
+            "durSec": 1.4,
+            "sprite": "fx_confetti_spritz",
+            "anchorElement": "console_cabinet",
+            "startNormInElement": [
+              0.71,
+              0.3
+            ],
+            "driftNormInElement": [
+              0.04,
+              0.22
+            ],
+            "gravityNormPerSec2": 0.14,
+            "sizeNormOfElementMinDim": 0.28,
+            "scale": [
+              0.45,
+              1.35
+            ],
+            "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
+            "angleDeg": [
+              18.0,
+              -26.0
+            ],
+            "tintRgb": [
+              0,
+              240,
+              255
+            ],
+            "additive": true
+          },
+          {
+            "id": "wave_2_center",
             "t": 0.96,
-            "sprite": "fx_spark_burst",
             "durSec": 1.25,
-            "gravityPtPerSec2": 65.0,
+            "sprite": "fx_spark_burst",
+            "anchorElement": "console_cabinet",
+            "startNormInElement": [
+              0.5,
+              0.27
+            ],
+            "driftNormInElement": [
+              0.0,
+              0.15
+            ],
+            "gravityNormPerSec2": 0.08,
+            "sizeNormOfElementMinDim": 0.26,
+            "scale": [
+              0.4,
+              1.3
+            ],
+            "alphaFormula": "sin(pi * u) * (1.0 - 0.30 * u)",
+            "angleDeg": [
+              0.0,
+              32.0
+            ],
+            "tintRgb": [
+              255,
+              115,
+              225
+            ],
             "additive": true
           },
           {
+            "id": "wave_3_left",
             "t": 1.65,
-            "sprite": "fx_confetti_spritz",
             "durSec": 1.3,
-            "gravityPtPerSec2": 120.0,
+            "sprite": "fx_confetti_spritz",
+            "anchorElement": "console_cabinet",
+            "startNormInElement": [
+              0.34,
+              0.32
+            ],
+            "driftNormInElement": [
+              -0.05,
+              0.2
+            ],
+            "gravityNormPerSec2": 0.15,
+            "sizeNormOfElementMinDim": 0.3,
+            "scale": [
+              0.5,
+              1.42
+            ],
+            "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
+            "angleDeg": [
+              -22.0,
+              24.0
+            ],
+            "tintRgb": [
+              255,
+              235,
+              120
+            ],
+            "additive": true
+          },
+          {
+            "id": "wave_3_right",
+            "t": 1.69,
+            "durSec": 1.3,
+            "sprite": "fx_confetti_spritz",
+            "anchorElement": "console_cabinet",
+            "startNormInElement": [
+              0.66,
+              0.32
+            ],
+            "driftNormInElement": [
+              0.05,
+              0.2
+            ],
+            "gravityNormPerSec2": 0.15,
+            "sizeNormOfElementMinDim": 0.3,
+            "scale": [
+              0.5,
+              1.42
+            ],
+            "alphaFormula": "sin(pi * u) * (1.0 - 0.35 * u)",
+            "angleDeg": [
+              22.0,
+              -24.0
+            ],
+            "tintRgb": [
+              120,
+              255,
+              210
+            ],
             "additive": true
           }
         ],
@@ -185923,7 +188916,235 @@
         },
         "reduceMotion": {
           "starburstAngleDeg": 0.0,
+          "starburstAlpha": 0.65,
+          "starburstRingEnabled": false,
           "confettiEnabled": false,
+          "scoreInstant": true,
+          "finalGlintEnabled": false,
+          "fadeSec": 0.2,
+          "inputGuardSec": 0.3
+        }
+      },
+      "game_over_pack": {
+        "screenId": "game_over_pack",
+        "durationSec": 2.2,
+        "inputGuardSec": 1.12,
+        "appliesTo": [
+          "abyss_carnival",
+          "molten_sugar_kingdom",
+          "neon_monster_jam"
+        ],
+        "supportsRanks": false,
+        "soundTriggers": [
+          {
+            "t": 0.0,
+            "sound": "sfx_game_over_curtain.wav",
+            "gain": 0.85
+          },
+          {
+            "t": 0.64,
+            "sound": "sfx_initials_lock.wav",
+            "gain": 0.72,
+            "condition": "isNewBest"
+          },
+          {
+            "t": 0.72,
+            "sound": "sfx_page_turn.wav",
+            "gain": 0.45
+          }
+        ],
+        "voiceTriggers": [
+          {
+            "t": 0.05,
+            "voice": "vo_game_over"
+          }
+        ],
+        "cabinetEnter": {
+          "t0": 0.0,
+          "t1": 0.3,
+          "easing": "easeOutBack",
+          "veilAlpha": [
+            0.0,
+            0.72
+          ],
+          "offsetYPt": [
+            24.0,
+            0.0
+          ],
+          "scale": [
+            0.94,
+            1.0
+          ],
+          "alpha": [
+            0.0,
+            1.0
+          ]
+        },
+        "scoreCountUp": {
+          "t0": 0.12,
+          "t1": 0.72,
+          "easing": "easeOutQuart",
+          "finalPunchScale": [
+            1.0,
+            1.12,
+            1.0
+          ],
+          "finalPunchDurSec": 0.22,
+          "conditionForPunch": "isNewBest"
+        },
+        "starburst": {
+          "visibleWhen": "isNewBest",
+          "anchorElement": "celebration_burst",
+          "asset": "export/anim_celebration_burst.png",
+          "t0": 0.24,
+          "t1": 0.64,
+          "easing": "easeOutBack",
+          "scale": [
+            0.22,
+            1.0
+          ],
+          "alpha": [
+            0.0,
+            0.92
+          ],
+          "continuousRotationDegPerSec": 14.0
+        },
+        "trophyDrop": {
+          "visibleWhen": "isNewBest",
+          "anchorElement": "rank_medal",
+          "asset": "export/rank_medals.png",
+          "frameIndex": 7,
+          "t0": 0.34,
+          "t1": 0.68,
+          "easing": "easeOutBack",
+          "offsetYPt": [
+            -64.0,
+            0.0
+          ],
+          "scale": [
+            1.38,
+            1.0
+          ],
+          "alpha": [
+            0.0,
+            1.0
+          ],
+          "touchdownAtSec": 0.64,
+          "touchdownRing": {
+            "anchorElement": "rank_medal",
+            "normPosInElement": [
+              0.5,
+              0.5
+            ],
+            "sprite": "fx_neon_ring",
+            "durSec": 0.4,
+            "baseSizeNormOfElementWidth": 1.65,
+            "scale": [
+              0.42,
+              1.55
+            ],
+            "alpha": [
+              0.92,
+              0.0
+            ],
+            "tintRgb": [
+              255,
+              224,
+              90
+            ],
+            "additive": true
+          }
+        },
+        "trophyGlintSweep": {
+          "visibleWhen": "isNewBest",
+          "anchorElement": "rank_medal",
+          "t0": 0.76,
+          "t1": 1.3,
+          "easing": "easeInOutSine",
+          "sprite": "fx_glint_flare",
+          "normPathInElement": [
+            [
+              0.18,
+              0.82
+            ],
+            [
+              0.82,
+              0.18
+            ]
+          ],
+          "baseSizeNormOfElementWidth": 0.95,
+          "scale": [
+            0.25,
+            0.95,
+            0.0
+          ],
+          "alpha": [
+            0.0,
+            0.92,
+            0.0
+          ],
+          "angleDeg": [
+            -18.0,
+            26.0
+          ],
+          "tintRgb": [
+            255,
+            246,
+            190
+          ],
+          "additive": true
+        },
+        "whenNotNewBest": {
+          "hideElements": [
+            "celebration_burst",
+            "rank_medal"
+          ],
+          "scoreGlowPulse": {
+            "anchorElement": "gameover_header",
+            "normPosInElement": [
+              0.5,
+              0.64
+            ],
+            "sprite": "fx_bloom_orb",
+            "t0": 0.6,
+            "durSec": 0.55,
+            "widthNormOfElement": 0.85,
+            "heightNormOfElement": 0.9,
+            "alpha": [
+              0.0,
+              0.32,
+              0.0
+            ],
+            "colorRef": "tableThemes.<activeTableId>.primaryRgb",
+            "additive": true
+          }
+        },
+        "buttonsStagger": {
+          "order": [
+            "btn_play_again",
+            "btn_high_scores",
+            "btn_main_menu"
+          ],
+          "startSec": 0.7,
+          "staggerSec": 0.06,
+          "durSec": 0.24,
+          "allCompleteSec": 1.06,
+          "easing": "easeOutBack",
+          "offsetYPt": [
+            22.0,
+            0.0
+          ],
+          "alpha": [
+            0.0,
+            1.0
+          ]
+        },
+        "reduceMotion": {
+          "starburstAngleDeg": 0.0,
+          "starburstAlpha": 0.65,
+          "trophyDropOffsetYPt": 0.0,
+          "glintEnabled": false,
+          "touchdownRingEnabled": false,
           "scoreInstant": true,
           "fadeSec": 0.2,
           "inputGuardSec": 0.3
@@ -185935,11 +189156,7 @@
         "appliesTo": [
           "flight_academy"
         ],
-        "rankFreeVariantAppliesTo": [
-          "abyss_carnival",
-          "molten_sugar_kingdom",
-          "neon_monster_jam"
-        ],
+        "rankFreeVariantRef": "motion.celebrations.game_over_pack",
         "soundTriggers": [
           {
             "t": 0.0,
@@ -185975,7 +189192,25 @@
           "t1": 0.72,
           "easing": "easeOutQuart"
         },
+        "starburst": {
+          "visibleWhen": "isNewBest",
+          "anchorElement": "celebration_burst",
+          "asset": "export/anim_celebration_burst.png",
+          "t0": 0.38,
+          "t1": 0.76,
+          "easing": "easeOutBack",
+          "scale": [
+            0.22,
+            1.0
+          ],
+          "alpha": [
+            0.0,
+            0.92
+          ],
+          "continuousRotationDegPerSec": 14.0
+        },
         "medalDrop": {
+          "anchorElement": "rank_medal",
           "asset": "export/rank_medals.png",
           "t0": 0.36,
           "t1": 0.72,
@@ -185994,8 +189229,14 @@
           ],
           "touchdownAtSec": 0.66,
           "touchdownRing": {
+            "anchorElement": "rank_medal",
+            "normPosInElement": [
+              0.5,
+              0.5
+            ],
             "sprite": "fx_neon_ring",
             "durSec": 0.42,
+            "baseSizeNormOfElementWidth": 1.65,
             "scale": [
               0.45,
               1.65
@@ -186008,6 +189249,7 @@
           }
         },
         "metallicGlintSweep": {
+          "anchorElement": "rank_medal",
           "t0": 0.78,
           "t1": 1.34,
           "easing": "easeInOutSine",
@@ -186022,6 +189264,7 @@
               0.18
             ]
           ],
+          "baseSizeNormOfElementWidth": 0.95,
           "scale": [
             0.25,
             0.95,
@@ -186033,13 +189276,12 @@
           "order": [
             "btn_play_again",
             "btn_high_scores",
-            "btn_tables",
             "btn_main_menu"
           ],
           "startSec": 0.7,
-          "staggerSec": 0.055,
+          "staggerSec": 0.06,
           "durSec": 0.24,
-          "allCompleteSec": 1.105,
+          "allCompleteSec": 1.06,
           "easing": "easeOutBack",
           "offsetYPt": [
             22.0,
@@ -186051,6 +189293,7 @@
           ]
         },
         "reduceMotion": {
+          "starburstAngleDeg": 0.0,
           "medalDropOffsetY": 0.0,
           "glintEnabled": false,
           "fadeSec": 0.2,
@@ -186280,17 +189523,32 @@
       "priority": 10,
       "maxFlashHz": 2.0,
       "reduceMotion": {
-        "seconds": 0.22,
-        "mode": "alpha_fade"
+        "seconds": 0.2,
+        "mode": "all_alpha_fade"
       },
       "tracks": [
         {
           "target": "backdrop",
-          "prop": "alpha",
+          "prop": "scale",
           "keys": [
             [
               0.0,
-              0.0
+              1.02
+            ],
+            [
+              0.45,
+              1.0
+            ]
+          ],
+          "easing": "easeOutCubic"
+        },
+        {
+          "target": "title_logo",
+          "prop": "scale",
+          "keys": [
+            [
+              0.0,
+              1.08
             ],
             [
               0.4,
@@ -186300,97 +189558,30 @@
           "easing": "easeOutCubic"
         },
         {
-          "target": "title_logo",
+          "target": "carousel_stage",
           "prop": "offsetYPt",
           "keys": [
             [
-              0.14,
-              -52.0
+              0.08,
+              26.0
             ],
             [
-              0.72,
+              0.45,
               0.0
             ]
           ],
           "easing": "easeOutBack"
         },
         {
-          "target": "title_logo",
-          "prop": "scale",
-          "keys": [
-            [
-              0.14,
-              0.84
-            ],
-            [
-              0.72,
-              1.0
-            ]
-          ],
-          "easing": "easeOutBack"
-        },
-        {
-          "fx": "fx_comet_trail",
-          "sheet": "export/menu_fx.png",
-          "t": 0.3,
-          "seconds": 0.62,
-          "additive": true,
-          "pathNormInLogo": [
-            [
-              0.02,
-              0.8
-            ],
-            [
-              0.5,
-              0.3
-            ],
-            [
-              0.98,
-              0.16
-            ]
-          ],
-          "pinballAsset": "export/anim_pinball_spin.png"
-        },
-        {
-          "fx": "fx_spark_burst",
-          "sheet": "export/menu_fx.png",
-          "t": 0.62,
-          "seconds": 0.48,
-          "scale": [
-            0.35,
-            1.35
-          ],
-          "alpha": [
-            0.95,
-            0.0
-          ],
-          "additive": true
-        },
-        {
-          "fx": "fx_glint_flare",
-          "sheet": "export/menu_fx.png",
-          "t": 0.62,
-          "seconds": 0.42,
-          "scale": [
-            0.25,
-            1.15
-          ],
-          "alpha": [
-            1.0,
-            0.0
-          ],
-          "additive": true
-        },
-        {
           "target": "title_logo_sheen",
           "prop": "normX",
           "keys": [
             [
-              0.56,
+              0.3,
               -0.35
             ],
             [
-              1.36,
+              1.05,
               1.35
             ]
           ],
@@ -186399,10 +189590,10 @@
         {
           "target": "buttons_stagger",
           "prop": "offsetYPt",
-          "start": 0.86,
-          "stagger": 0.065,
-          "dur": 0.34,
-          "from": 24.0,
+          "start": 0.14,
+          "stagger": 0.045,
+          "dur": 0.28,
+          "from": 18.0,
           "to": 0.0,
           "easing": "easeOutBack"
         },
@@ -186412,15 +189603,7 @@
         },
         {
           "voice": "vo_multiball_academy",
-          "t": 0.45
-        },
-        {
-          "sound": "sfx_page_turn.wav",
-          "t": 0.62
-        },
-        {
-          "sound": "sfx_focus_move.wav",
-          "t": 0.92
+          "t": 0.3
         }
       ]
     },
@@ -186450,7 +189633,19 @@
           "alphaWave": [
             0.14,
             0.3,
-            0.33
+            0.333
+          ],
+          "additive": true
+        },
+        {
+          "fx": "fx_glint_flare",
+          "sheet": "export/menu_fx.png",
+          "t": 1.8,
+          "seconds": 0.55,
+          "anchorElement": "title_logo",
+          "normPosInElement": [
+            0.82,
+            0.24
           ],
           "additive": true
         },
@@ -186468,18 +189663,30 @@
             ]
           ],
           "easing": "easeInOutSine"
+        },
+        {
+          "fx": "fx_glint_flare",
+          "sheet": "export/menu_fx.png",
+          "t": 4.95,
+          "seconds": 0.55,
+          "anchorElement": "title_logo",
+          "normPosInElement": [
+            0.18,
+            0.72
+          ],
+          "additive": true
         }
       ]
     },
     {
       "id": "menu_table_select_switch",
       "trigger": "table_select_switch",
-      "seconds": 0.38,
+      "seconds": 0.34,
       "loop": false,
       "priority": 6,
       "maxFlashHz": 1.5,
       "reduceMotion": {
-        "seconds": 0.16,
+        "seconds": 0.18,
         "mode": "crossfade"
       },
       "tracks": [
@@ -186492,11 +189699,11 @@
               0.0
             ],
             [
-              0.38,
+              0.28,
               1.0
             ]
           ],
-          "easing": "easeOutBack"
+          "easing": "springCrisp"
         },
         {
           "target": "theme_ambient_wash",
@@ -186516,19 +189723,21 @@
         {
           "fx": "fx_comet_trail",
           "sheet": "export/menu_fx.png",
-          "t": 0.02,
-          "seconds": 0.32,
+          "t": 0.0,
+          "seconds": 0.34,
+          "anchorElement": "table_meta_bar",
           "additive": true,
           "pinballAsset": "export/anim_pinball_spin.png"
         },
         {
           "fx": "fx_glint_flare",
           "sheet": "export/menu_fx.png",
-          "t": 0.18,
-          "seconds": 0.22,
+          "t": 0.16,
+          "seconds": 0.28,
+          "anchorElement": "table_pip_<activeIndex>",
           "scale": [
             0.25,
-            0.85
+            0.9
           ],
           "alpha": [
             1.0,
@@ -186574,11 +189783,11 @@
           "prop": "scale",
           "keys": [
             [
-              0.1,
+              0.08,
               1.0
             ],
             [
-              0.56,
+              0.48,
               1.15
             ]
           ],
@@ -186589,15 +189798,15 @@
           "prop": "normX",
           "keys": [
             [
-              0.44,
+              0.14,
               -0.55
             ],
             [
-              0.8,
+              0.5,
               0.0
             ],
             [
-              1.06,
+              1.16,
               0.0
             ],
             [
@@ -186612,15 +189821,15 @@
           "prop": "normX",
           "keys": [
             [
-              0.44,
+              0.14,
               1.05
             ],
             [
-              0.8,
+              0.5,
               0.5
             ],
             [
-              1.06,
+              1.16,
               0.5
             ],
             [
@@ -186633,14 +189842,14 @@
         {
           "fx": "fx_glint_flare",
           "sheet": "export/menu_fx.png",
-          "t": 0.74,
+          "t": 0.48,
           "seconds": 0.34,
           "scale": [
             0.4,
-            2.2
+            1.55
           ],
           "alpha": [
-            1.0,
+            0.85,
             0.0
           ],
           "additive": true
@@ -186648,14 +189857,14 @@
         {
           "fx": "fx_spark_burst",
           "sheet": "export/menu_fx.png",
-          "t": 0.74,
+          "t": 0.48,
           "seconds": 0.36,
           "scale": [
-            0.5,
-            1.6
+            0.4,
+            1.25
           ],
           "alpha": [
-            0.95,
+            0.72,
             0.0
           ],
           "additive": true
@@ -186670,16 +189879,16 @@
         },
         {
           "sound": "sfx_transition_wings_close.wav",
-          "t": 0.44
+          "t": 0.14
         },
         {
           "loopSound": "sfx_loading_spin.wav",
-          "t": 0.8,
-          "stopAtSec": 1.06
+          "t": 0.5,
+          "stopAtSec": 1.16
         },
         {
           "sound": "sfx_transition_wings_open.wav",
-          "t": 1.06
+          "t": 1.16
         }
       ]
     },
@@ -186720,10 +189929,26 @@
             ],
             [
               3.0,
-              51.8
+              40.32
             ]
           ],
           "easing": "linear"
+        },
+        {
+          "fx": "fx_neon_ring",
+          "sheet": "export/menu_fx.png",
+          "t": 0.18,
+          "seconds": 0.44,
+          "anchorElement": "celebration_burst",
+          "scale": [
+            0.28,
+            1.25
+          ],
+          "alpha": [
+            0.88,
+            0.0
+          ],
+          "additive": true
         },
         {
           "target": "score_value",
@@ -186744,7 +189969,24 @@
           "fx": "fx_confetti_spritz",
           "sheet": "export/menu_fx.png",
           "t": 0.34,
-          "seconds": 1.45,
+          "seconds": 1.4,
+          "anchorElement": "console_cabinet",
+          "startNormInElement": [
+            0.29,
+            0.3
+          ],
+          "additive": true
+        },
+        {
+          "fx": "fx_confetti_spritz",
+          "sheet": "export/menu_fx.png",
+          "t": 0.38,
+          "seconds": 1.4,
+          "anchorElement": "console_cabinet",
+          "startNormInElement": [
+            0.71,
+            0.3
+          ],
           "additive": true
         },
         {
@@ -186752,6 +189994,11 @@
           "sheet": "export/menu_fx.png",
           "t": 0.96,
           "seconds": 1.25,
+          "anchorElement": "console_cabinet",
+          "startNormInElement": [
+            0.5,
+            0.27
+          ],
           "additive": true
         },
         {
@@ -186759,19 +190006,37 @@
           "sheet": "export/menu_fx.png",
           "t": 1.65,
           "seconds": 1.3,
+          "anchorElement": "console_cabinet",
+          "startNormInElement": [
+            0.34,
+            0.32
+          ],
+          "additive": true
+        },
+        {
+          "fx": "fx_confetti_spritz",
+          "sheet": "export/menu_fx.png",
+          "t": 1.69,
+          "seconds": 1.3,
+          "anchorElement": "console_cabinet",
+          "startNormInElement": [
+            0.66,
+            0.32
+          ],
           "additive": true
         },
         {
           "fx": "fx_glint_flare",
           "sheet": "export/menu_fx.png",
-          "t": 1.65,
-          "seconds": 0.4,
+          "t": 1.63,
+          "seconds": 0.46,
+          "anchorElement": "initials_header",
           "scale": [
-            0.3,
-            1.4
+            0.28,
+            1.15
           ],
           "alpha": [
-            1.0,
+            0.85,
             0.0
           ],
           "additive": true
@@ -186787,6 +190052,160 @@
         {
           "sound": "sfx_initials_lock.wav",
           "t": 1.65
+        }
+      ]
+    },
+    {
+      "id": "menu_game_over_pack",
+      "trigger": "game_over_pack",
+      "seconds": 2.2,
+      "loop": false,
+      "priority": 14,
+      "maxFlashHz": 1.0,
+      "reduceMotion": {
+        "seconds": 0.2,
+        "mode": "alpha_fade_static_trophy"
+      },
+      "tracks": [
+        {
+          "target": "score_value",
+          "prop": "rollFraction",
+          "keys": [
+            [
+              0.12,
+              0.0
+            ],
+            [
+              0.72,
+              1.0
+            ]
+          ],
+          "easing": "easeOutQuart"
+        },
+        {
+          "target": "celebration_burst",
+          "prop": "scale",
+          "keys": [
+            [
+              0.24,
+              0.22
+            ],
+            [
+              0.64,
+              1.0
+            ]
+          ],
+          "easing": "easeOutBack",
+          "condition": "isNewBest"
+        },
+        {
+          "target": "celebration_burst",
+          "prop": "angleDeg",
+          "keys": [
+            [
+              0.24,
+              0.0
+            ],
+            [
+              2.2,
+              27.44
+            ]
+          ],
+          "easing": "linear",
+          "condition": "isNewBest"
+        },
+        {
+          "target": "rank_medal",
+          "prop": "offsetYPt",
+          "keys": [
+            [
+              0.34,
+              -64.0
+            ],
+            [
+              0.68,
+              0.0
+            ]
+          ],
+          "easing": "easeOutBack",
+          "condition": "isNewBest"
+        },
+        {
+          "target": "rank_medal",
+          "prop": "scale",
+          "keys": [
+            [
+              0.34,
+              1.38
+            ],
+            [
+              0.68,
+              1.0
+            ]
+          ],
+          "easing": "easeOutBack",
+          "condition": "isNewBest"
+        },
+        {
+          "fx": "fx_neon_ring",
+          "sheet": "export/menu_fx.png",
+          "t": 0.64,
+          "seconds": 0.4,
+          "anchorElement": "rank_medal",
+          "scale": [
+            0.42,
+            1.55
+          ],
+          "alpha": [
+            0.92,
+            0.0
+          ],
+          "additive": true,
+          "condition": "isNewBest"
+        },
+        {
+          "fx": "fx_glint_flare",
+          "sheet": "export/menu_fx.png",
+          "t": 0.76,
+          "seconds": 0.54,
+          "anchorElement": "rank_medal",
+          "scale": [
+            0.25,
+            0.95
+          ],
+          "alpha": [
+            0.92,
+            0.0
+          ],
+          "additive": true,
+          "condition": "isNewBest"
+        },
+        {
+          "target": "buttons_stagger",
+          "prop": "offsetYPt",
+          "start": 0.7,
+          "stagger": 0.06,
+          "dur": 0.24,
+          "from": 22.0,
+          "to": 0.0,
+          "easing": "easeOutBack"
+        },
+        {
+          "sound": "sfx_game_over_curtain.wav",
+          "t": 0.0
+        },
+        {
+          "voice": "vo_game_over",
+          "t": 0.05
+        },
+        {
+          "sound": "sfx_initials_lock.wav",
+          "t": 0.64,
+          "condition": "isNewBest"
+        },
+        {
+          "sound": "sfx_page_turn.wav",
+          "t": 0.72
         }
       ]
     },
@@ -186816,6 +190235,22 @@
             ]
           ],
           "easing": "easeOutQuart"
+        },
+        {
+          "target": "celebration_burst",
+          "prop": "angleDeg",
+          "keys": [
+            [
+              0.38,
+              0.0
+            ],
+            [
+              2.5,
+              29.68
+            ]
+          ],
+          "easing": "linear",
+          "condition": "isNewBest"
         },
         {
           "target": "rank_medal",
@@ -186881,7 +190316,7 @@
           "target": "buttons_stagger",
           "prop": "offsetYPt",
           "start": 0.7,
-          "stagger": 0.055,
+          "stagger": 0.06,
           "dur": 0.24,
           "from": 22.0,
           "to": 0.0,
@@ -187088,8 +190523,8 @@
     }
   ],
   "hudBehavior": {
-    "schemaVersion": "2.7",
-    "policyVersion": "2.7",
+    "schemaVersion": "2.8",
+    "policyVersion": "2.8",
     "overlapPolicyFile": "show_overlap_policy.json",
     "playfieldPopupsEnabled": false,
     "giDefaults": {
@@ -187116,7 +190551,7 @@
       "policy": "exact_event_beats_wildcard",
       "description": "When resolving an event's priority tier, an exact event string match (e.g. 'mystery:lit' in Tier 5, 'combo:grand' in Tier 8, 'jackpot:super' / 'jackpot:wizard_super' / 'mode_start:wizard' in Tier 9) ALWAYS takes precedence over a prefix wildcard match (e.g. 'mystery:*' in Tier 6, 'combo:*' in Tier 5, 'jackpot:*' in Tier 7, 'mode_start:*' in Tier 6). No event belongs to two tiers."
     },
-    "ledStatusBoardRole": "Per show_overlap_policy.json v2.7, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
+    "ledStatusBoardRole": "Per show_overlap_policy.json v2.8, playfield scoring/banner popups are DISABLED. The LED Status Board (both 3-window Wide Panel and 2-bay Portrait Strip) is the sole home of ALL live scoring, awards, modes, jackpots, multiballs, warnings, and 120 Hz DMD-style graphics.",
     "baselineStatusDisplay": {
       "enabled": true,
       "description": "Between timed HUD messages (whenever an attraction mode, timed hurry-up, rising obstacle, or multiball is running), Wide Panel Window 3 and Portrait Strip Right Bay render a live persistent status readout so the player always sees active mode, time left, live falling hurry-up value (e.g. Prism Surge {hurry_value}), and what to shoot.",
@@ -187482,19 +190917,32 @@
       },
       "boardAnimations": {
         "description": "Executable 120 Hz multi-sprite LED Status Board scenes defined in each table's layout.json under presentation.boardAnimations[animId] (and mirrored in presentation.hudChoreography.boardAnimations where present) and referenced by HUD track field 'boardAnim'.",
-        "coordinateSpace": "Normalized [0..1, 0..1] inside the target LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt / hudStrip.bayCornerRadiusPt).",
+        "coordinateSpace": "Normalized [0..1, 0..1] inside the active LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt).",
+        "windowRoutingRule": {
+          "full_board_takeover": "Render in anim.target.widePanel (typically 'window1', or 'window2'/'window3'/'all_windows' when specified).",
+          "strip_banner": "Always render inside 'window3' (the active message bay \u2014 split into w3_hi_box and w3_lo_box when ornamentalDividerKeepoutYNorm is present, otherwise full w3_box) while Window 1 holds SCORE.",
+          "message_bay": "Always render inside 'window3' (the active message bay) while Window 1 holds SCORE."
+        },
+        "portraitStripPolicy": {
+          "enabled": false,
+          "reason": "Portrait phone score-bar bays are only ~20-26 pt tall and single-line text fills the window width; disabling sprite scenes on portrait strips keeps digits and words 100% free of clipped sprite fragments while the tall cabinets showcase all 30 multi-sprite scenes."
+        },
+        "compositingFormula": {
+          "windowBlend": "Accumulate sprites in window-local premultiplied RGB (winRGB) and coverage alpha (winAlpha) clipped to rounded-rect mask `mask` (inset 2 px, radius = bayCornerRadius - 1), then composite over obsidian dark glass `glassRGB`: outRGB = clamp(glassRGB * (1.0 - 0.72 * clamp(winAlpha * mask, 0.0, 1.0)) + winRGB * mask, 0.0, 255.0).",
+          "centerTextScrim": "Whenever textBehavior.darkenCenterScrimAlpha > 0, composite a centered obsidian (#030610) cushion between the sprites and the text layer using normalized window coordinates nx, ny in [-1.0, 1.0]: scrimAlpha(nx, ny) = darkenCenterScrimAlpha * exp(-((nx / 0.68)^4) - ((ny / 0.88)^4)) * mask."
+        },
         "requiredFields": {
-          "target": "{ widePanel: 'window1'|'window2'|'window3'|'all_windows', portraitStrip: 'left_bay'|'right_bay'|'both_bays'|'none' }",
+          "target": "{ widePanel: 'window1'|'window2'|'window3'|'all_windows', portraitStrip: 'none' }",
           "layering": "'behind_text' | 'flanking_text'",
           "textBehavior": "{ mode: 'stay_readable_above'|'delay_reveal'|'pulse_with_beat', textStartSec: number, widePanelAlpha: number, portraitStripAlpha: number, darkenCenterScrimAlpha: number }",
           "loop": "boolean (wraps local animation clock modulo cycleSec while HUD message is active when true, clamps to cycleSec when false)",
           "cycleSec": "positive duration in seconds of one animation cycle",
-          "portraitStripEnabled": "boolean (when false or target.portraitStrip == 'none', omitted cleanly on phone strips)",
-          "portraitStripScaleMul": "number scaling sprite size on phone strips while preserving flank margins",
+          "portraitStripEnabled": "boolean (false across all 30 scenes per portraitStripPolicy)",
+          "portraitStripScaleMul": "number (retained for schema compatibility; unused while portraitStripEnabled is false)",
           "reduceMotion": "{ mode: 'calm_static_fade', sampleAtSec: number, alphaScale: number, fadeInSec: number, fadeOutSec: number }",
           "sprites": "Ordered array of sprite tracks: { id, sheet, frames: [frameName, ...], frameRateHz, sizeMode: 'window_height'|'window_width'|'window_min', blend: 'alpha'|'additive', zOrder, x: [[t, v], ...], y: [[t, v], ...], scale: [[t, v], ...], rotateDeg: [[t, v], ...], alpha: [[t, v], ...], tint: colorName|rgb|null, ease: easingName }"
         },
-        "centerTextContrastProtection": "Whenever darkenCenterScrimAlpha > 0, composite a soft centered obsidian radial/horizontal scrim (#030610 at darkenCenterScrimAlpha over the inner 62% of window width) between sprites and text so #FFFDF5/#FFF4A6 letters always maintain >= 12:1 contrast."
+        "centerTextContrastProtection": "Uses exact compositingFormula.centerTextScrim (#030610 at darkenCenterScrimAlpha * exp(-((nx/0.68)^4) - ((ny/0.88)^4))) between sprites and text so #FFFDF5/#FFF4A6 letters always maintain >= 12:1 contrast."
       }
     },
     "boardModes": {
@@ -188061,6 +191509,8 @@
     },
     "resume": {
       "exitSec": 0.16,
+      "physicsFrozenDuringExit": true,
+      "physicsResumesAt": "transition_complete",
       "fromInterruptedGraceSec": 0.6,
       "fromInterruptedGraceCue": "subtle READY ring glow on ball position so player tracks ball immediately",
       "musicRestoreSec": 0.18
@@ -188721,6 +192171,25 @@
       }
     },
     "replayableFrom": "how_to_play.btn_touch_guide (Page 1 on all bundled table tabs on touch devices)",
+    "backdropWhenNoLiveTable": {
+      "mode": "render_selected_table_static_gameplay_snapshot",
+      "appliesWhen": "no_live_gameplay_session_running",
+      "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+      "veilRgba": [
+        5,
+        8,
+        22,
+        160
+      ],
+      "drawOrder": [
+        "1. Selected table surround image (`tableSkins.<tableId>.surroundPortrait` in upright layouts, `surroundLandscape` in sideways layouts), aspect_fill across full canvasPx bleeding under safe areas.",
+        "2. Selected table static unlit playfield (`../tables/<tableId>/export/background.png`) scaled to the active layout's `playfieldRectPx`.",
+        "3. Selected table HUD chrome (`hudStrip`, `hudPanel`, `hudDeck`, `hudDeckRight` wherever present in the active layout) from `tableSkins.<tableId>`.",
+        "4. Selected table touch controls (`flip_left`, `flip_right`, `nudge_left`, `nudge_right`, `launch`, `pause`) drawn in their `normal` state from `tableSkins.<tableId>.controls.<control>.normal` at exact `artCenterPx`, `artSizePt`, and `angleDeg`.",
+        "5. Touch Guide overlay (`dim_veil` rgba [5, 8, 22, 160], `zone_left`, `zone_right`, warm-gold `buttonHighlightFramesPt`, callout plaques, `guide_header`, and `dismiss_prompt` labeled 'TAP ANYWHERE TO GO BACK')."
+      ],
+      "guarantee": "Opening Touch Controls from How To Play on the Main Page ALWAYS renders the selected table's real playfield, HUD bar/deck, and visible control buttons underneath the translucent guide so every arrow, frame, and plaque points directly at real visible controls."
+    },
     "controlAnchoredLayoutRule": {
       "mode": "control_anchored_dynamic",
       "summary": "NEVER scale a fixed Abyss Carnival touch guide onto other tables or unlisted screens. Instead, compute the Touch Guide frames and callout plaques directly from the active table's live gameplay controls (`flip_left`, `flip_right`, `nudge_left`, `nudge_right`, `launch`, `pause`), active gameplay `mode`, and `usableRectPt` (`[ux0, uy0, ux1, uy1]`) using the exact deterministic formulas below (precomputed per-table reference evaluations for all 11 listed touch devices are also stored in `tableSkins.<tableId>.touchGuide.<device>` and `menuScreens.<device>.touch_guide`).",

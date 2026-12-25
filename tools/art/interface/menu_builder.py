@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 EXPORT = HERE / "export"
@@ -352,13 +352,84 @@ def export_all_menu_assets(masters_root: Path, helpers: dict) -> dict[str, Any]:
             save_stripped_png(res, EXPORT / f"{prefix}_{st}.png", verify_corners=True)
             exported[f"{prefix}_{st}"] = res
 
-    # 3. Tactile Illuminated Toggle Switch (all 7 pixel-locked states!)
+    # 3. Tactile Illuminated Toggle Switch (all 7 pixel-locked states + 4 sliding track/knob layers!)
     tog_states = ["on_normal", "on_focused", "on_pressed", "off_normal", "off_focused", "off_pressed", "disabled"]
     tog_locked = _trim_group_centered([Image.open(masters_m / f"toggle_{st}.png") for st in tog_states], clean_alpha, solid_thresh=90, pad_frac=0.04)
     for st, im in zip(tog_states, tog_locked):
         res = _pad_corners_transparent(_resize_by_width(im, 420), pad=2)
         save_stripped_png(res, EXPORT / f"toggle_{st}.png", verify_corners=True)
         exported[f"toggle_{st}"] = res
+
+    # Deterministic separated sliding-toggle parts (track_off, unbroken cyan-tube track_on, octagonal knob_off & knob_on)
+    def _build_sliding_toggle_parts(off_src: Image.Image, on_src: Image.Image) -> dict[str, Image.Image]:
+        off_a = np.asarray(off_src.convert("RGBA"), dtype=np.float32)
+        on_a = np.asarray(on_src.convert("RGBA"), dtype=np.float32)
+        th_p, tw_p = off_a.shape[:2]
+        mid_x = tw_p // 2
+
+        # Track OFF: mirror clean right empty dark channel onto left half + 4-px seam feather
+        t_off = off_a.copy()
+        t_off[:, :mid_x] = off_a[:, tw_p - 1:mid_x - 1:-1]
+        for dx in range(-2, 3):
+            u = (dx + 2) / 4.0
+            t_off[:, mid_x + dx] = (1.0 - u) * t_off[:, mid_x - 3] + u * t_off[:, mid_x + 3]
+        track_off_im = Image.fromarray(np.clip(t_off, 0, 255).astype(np.uint8), "RGBA")
+
+        # Track ON: continue clean glowing horizontal cyan plasma tube cleanly to midline, then mirror symmetrically
+        left_on = on_a[:, :mid_x].copy()
+        for x_i in range(186, mid_x):
+            sx = 146 + ((x_i - 186) % 34)
+            w_tile = min(1.0, (x_i - 185) / 8.0)
+            left_on[:, x_i] = (1.0 - w_tile) * left_on[:, x_i] + w_tile * on_a[:, sx]
+        t_on = np.zeros_like(on_a)
+        t_on[:, :mid_x] = left_on
+        t_on[:, mid_x:] = left_on[:, ::-1]
+        for dx in range(-2, 3):
+            u = (dx + 2) / 4.0
+            t_on[:, mid_x + dx] = (1.0 - u) * t_on[:, mid_x - 3] + u * t_on[:, mid_x + 3]
+        track_on_im = Image.fromarray(np.clip(t_on, 0, 255).astype(np.uint8), "RGBA")
+
+        # Tight supersampled beveled octagonal crystal knobs centered at exact (107, 96) and (313, 96)
+        def _cut_octagon_knob(src_im: Image.Image, kcx: float, kcy: float, out_sz: int = 128) -> Image.Image:
+            ss = 4
+            S = out_sz * ss
+            half = out_sz // 2
+            x0, y0 = int(round(kcx - half)), int(round(kcy - half))
+            crop = Image.new("RGBA", (out_sz, out_sz), (0, 0, 0, 0))
+            crop.paste(src_im.crop((x0, y0, x0 + out_sz, y0 + out_sz)), (0, 0))
+            rx, ry, fx, fy = 43.0, 48.0, 19.5, 22.0
+            cs = S / 2.0
+            pts = [
+                (cs - fx * ss, cs - ry * ss), (cs + fx * ss, cs - ry * ss),
+                (cs + rx * ss, cs - fy * ss), (cs + rx * ss, cs + fy * ss),
+                (cs + fx * ss, cs + ry * ss), (cs - fx * ss, cs + ry * ss),
+                (cs - rx * ss, cs + fy * ss), (cs - rx * ss, cs - fy * ss),
+            ]
+            m_hi = Image.new("L", (S, S), 0)
+            ImageDraw.Draw(m_hi).polygon(pts, fill=255)
+            mask = m_hi.resize((out_sz, out_sz), Image.Resampling.LANCZOS)
+            sh = mask.filter(ImageFilter.GaussianBlur(radius=3.0))
+            sh_a = np.zeros((out_sz, out_sz, 4), dtype=np.uint8)
+            sh_a[..., 3] = np.clip(np.asarray(sh, dtype=np.float32) * 0.55, 0, 255).astype(np.uint8)
+            k_a = np.asarray(crop).copy()
+            k_a[..., 3] = np.minimum(k_a[..., 3], np.asarray(mask))
+            out_im = Image.new("RGBA", (out_sz, out_sz), (0, 0, 0, 0))
+            out_im.alpha_composite(Image.fromarray(sh_a, "RGBA"), (0, 1))
+            out_im.alpha_composite(Image.fromarray(k_a, "RGBA"), (0, 0))
+            oa = np.asarray(out_im).copy()
+            oa[0, 0, 3] = oa[0, -1, 3] = oa[-1, 0, 3] = oa[-1, -1, 3] = 0
+            return Image.fromarray(oa, "RGBA")
+
+        return {
+            "toggle_track_off": track_off_im,
+            "toggle_track_on": track_on_im,
+            "toggle_knob_off": _cut_octagon_knob(off_src, 107.0, 96.0, 128),
+            "toggle_knob_on": _cut_octagon_knob(on_src, 313.0, 96.0, 128),
+        }
+
+    for sk, sim in _build_sliding_toggle_parts(exported["toggle_off_normal"], exported["toggle_on_normal"]).items():
+        save_stripped_png(sim, EXPORT / f"{sk}.png", verify_corners=True)
+        exported[sk] = sim
 
     # 4. Console Tab Buttons (all 4 pixel-locked states!)
     tab_states = ["inactive_normal", "active_normal", "focused", "pressed"]
@@ -798,6 +869,32 @@ def _toggle_states() -> dict[str, str]:
     return {
         st: f"export/toggle_{st}.png"
         for st in ("on_normal", "on_focused", "on_pressed", "off_normal", "off_focused", "off_pressed", "disabled")
+    }
+
+
+def _toggle_sliding_parts() -> dict[str, Any]:
+    return {
+        "trackOffAsset": "export/toggle_track_off.png",
+        "trackOnAsset": "export/toggle_track_on.png",
+        "knobOffAsset": "export/toggle_knob_off.png",
+        "knobOnAsset": "export/toggle_knob_on.png",
+        "disabledStaticAsset": "export/toggle_disabled.png",
+        "trackNaturalSizePx": [420, 192],
+        "knobNaturalSizePx": [128, 128],
+        "knobSizeNormOfTrack": [0.3048, 0.6667],
+        "knobOffCenterNorm": [0.2548, 0.5000],
+        "knobOnCenterNorm": [0.7452, 0.5000],
+        "tubeRevealFollowsKnob": True,
+        "tubeRevealFeatherWidthNorm": 0.070,
+        "knobCrossfadeWithProgress": True,
+        "pressedScale": 0.96,
+        "focusedDrawFocusCorners": True,
+        "drawOrder": [
+            "1. Draw trackOffAsset filling the toggle drawRect.",
+            "2. When slideProgress u > 0.001, draw trackOnAsset over trackOffAsset masked on the left up to knobX = lerp(knobOffCenterNorm[0], knobOnCenterNorm[0], u) with a smoothstep horizontal alpha feather of width tubeRevealFeatherWidthNorm (0.070 * width) centered at knobX.",
+            "3. Draw knobOffAsset at alpha (1 - u) and knobOnAsset at alpha u centered at (knobX * width, knobY * height) at size knobSizeNormOfTrack * [width, height].",
+            "4. When state == 'disabled', draw disabledStaticAsset alone without sliding.",
+        ],
     }
 
 
@@ -1283,6 +1380,13 @@ def build_touch_guide_for_layout(W: float, H: float, sc: int, safe: dict[str, An
         "layoutMode": "control_anchored_dynamic",
         "touchPriorityOrder": ["pause", "nudge_and_launch_buttons", "flipper_zones"],
         "touchPriorityRule": "Dedicated buttons (pause, nudge_left, nudge_right, launch) ALWAYS win touch hit-testing over the flipper zones whenever their touch rects intersect. Flipper zone frames terminate cleanly 3-4 pt clear of NUDGE buttons and both NUDGE buttons carry symmetric warm-gold highlight frames (`buttonHighlightFramesPt`).",
+        "standaloneBackdropSpec": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "policyRef": "touchGuidePolicy.backdropWhenNoLiveTable",
+            "veilRgba": [5, 8, 22, 160],
+        },
         "voiceOverAnnouncement": "TOUCH CONTROLS GUIDE OPENED. TAP ANYWHERE TO DISMISS.",
         "elements": tg_els,
     }
@@ -2396,7 +2500,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         ]))
         st_els.append({
             "id": rid, "kind": "toggle_switch", "fitMode": "aspect_fit",
-            "states": _toggle_states(), "defaultState": state,
+            "states": _toggle_states(), "slidingParts": _toggle_sliding_parts(), "defaultState": state,
             "drawRectPt": dpt, "drawRectPx": dpx, "touchRectPt": tpt,
             "keyboardOrder": kb_ord, "textSlots": [],
             "voiceOverLabel": f"{vo_name}. {{ON_OR_OFF}}.",
@@ -2939,7 +3043,7 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             _mk_static_el("console_cabinet", "cabinet", cab_asset, *cab_r, sc),
             _mk_static_el("celebration_burst", "animation_layer", "export/anim_celebration_burst.png",
                           ix + (iw - go_burst_sz) / 2.0, rm_y + rm_d / 2.0 - go_burst_sz / 2.0, go_burst_sz, go_burst_sz, sc,
-                          extra={"pivotNorm": [0.5, 0.5], "rotationDegPerSec": 12.0, "visibleWhen": "isNewBest"}),
+                          extra={"pivotNorm": [0.5, 0.5], "rotationDegPerSec": 14.0, "visibleWhen": "isNewBest"}),
             _mk_static_el("rank_medal", "rank_medal", "export/rank_medals.png",
                           ix + (iw - rm_d) / 2.0, rm_y, rm_d, rm_d, sc,
                           extra={"frameIndex": medal_idx, "visibleWhen": "always" if with_rank else "isNewBest"}),
@@ -3597,7 +3701,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.19"
+    ui_doc["schemaVersion"] = "5.20"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Unified Per-Table Gameplay Layouts, Score Panels, Mac Key Plates & Well-Free Matte Control Trays (120 Hz)"
@@ -3760,6 +3864,12 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                    **_ns_meta("btn_danger_normal.png", [230, 160, 230, 160])},
         "secondary": {**_button_states("btn_secondary"), "labelBayNorm": [0.17, 0.24, 0.66, 0.52], "font": "arcade_cyan",
                       **_ns_meta("btn_secondary_normal.png", [230, 160, 230, 160])},
+    }
+    ui_doc["sharedLayers"]["toggles"] = {
+        **_toggle_states(),
+        "fitMode": "aspect_fit",
+        "naturalSizePx": [420, 192],
+        "slidingParts": _toggle_sliding_parts(),
     }
     if (EXPORT / "ctrl_bump_normal.png").exists():
         ui_doc["sharedLayers"]["controls"] = {
@@ -4003,6 +4113,20 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "from_how_to_play": {"label": "TAP ANYWHERE TO GO BACK", "action": "pop_to_caller"},
         },
         "replayableFrom": "how_to_play.btn_touch_guide (Page 1 on all bundled table tabs on touch devices)",
+        "backdropWhenNoLiveTable": {
+            "mode": "render_selected_table_static_gameplay_snapshot",
+            "appliesWhen": "no_live_gameplay_session_running",
+            "tableSource": "active_how_to_play_tab_table_else_centered_carousel_table",
+            "veilRgba": [5, 8, 22, 160],
+            "drawOrder": [
+                "1. Selected table surround image (`tableSkins.<tableId>.surroundPortrait` in upright layouts, `surroundLandscape` in sideways layouts), aspect_fill across full canvasPx bleeding under safe areas.",
+                "2. Selected table static unlit playfield (`../tables/<tableId>/export/background.png`) scaled to the active layout's `playfieldRectPx`.",
+                "3. Selected table HUD chrome (`hudStrip`, `hudPanel`, `hudDeck`, `hudDeckRight` wherever present in the active layout) from `tableSkins.<tableId>`.",
+                "4. Selected table touch controls (`flip_left`, `flip_right`, `nudge_left`, `nudge_right`, `launch`, `pause`) drawn in their `normal` state from `tableSkins.<tableId>.controls.<control>.normal` at exact `artCenterPx`, `artSizePt`, and `angleDeg`.",
+                "5. Touch Guide overlay (`dim_veil` rgba [5, 8, 22, 160], `zone_left`, `zone_right`, warm-gold `buttonHighlightFramesPt`, callout plaques, `guide_header`, and `dismiss_prompt` labeled 'TAP ANYWHERE TO GO BACK').",
+            ],
+            "guarantee": "Opening Touch Controls from How To Play on the Main Page ALWAYS renders the selected table's real playfield, HUD bar/deck, and visible control buttons underneath the translucent guide so every arrow, frame, and plaque points directly at real visible controls.",
+        },
         "controlAnchoredLayoutRule": {
             "mode": "control_anchored_dynamic",
             "summary": (
@@ -4523,7 +4647,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
 
     ui_doc["menuAssets"] = {
         "buttons": ui_doc["sharedLayers"]["buttons"],
-        "toggleSwitch": {**_toggle_states(), "fitMode": "aspect_fit", "naturalSizePx": [420, 192]},
+        "toggleSwitch": {**_toggle_states(), "fitMode": "aspect_fit", "naturalSizePx": [420, 192], "slidingParts": _toggle_sliding_parts()},
         "tabs": {**_tab_states(), "labelBayNorm": [0.08, 0.24, 0.84, 0.52],
                  **_ns_meta("tab_active_normal.png", [96, 60, 96, 60])},
         "iconButtons": {nm: _icon_states(nm) for nm in ("prev", "next", "minus", "plus", "up", "down", "close")},
@@ -4574,6 +4698,13 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "cellPx": [256, 256],
             "grid": [2, 3],
             "blendMode": "additive",
+            "scaleReferenceRule": (
+                "Whenever a motion specifies an explicit relative base size (`sizeNormOfElementMinDim`, "
+                "`sizeNormOfCanvasMinDim`, `baseSizeNormOfElementWidth`, `baseSizeNormOfElementHeight`, "
+                "`widthNormOfElement`, or `sizePt`), `scale = 1.0` means `drawnSize = baseSize` (so `drawnSize = baseSize * scale`). "
+                "When a legacy rule gives `scale` alone without a relative base size, `scale = 1.0` equals `128 pt` "
+                "(256 px cell at 2 px/pt)."
+            ),
             "sprites": {
                 "fx_comet_trail":     {"row": 0, "col": 0, "rectPx": [0,   0, 256, 256], "pivotNorm": [0.78, 0.35]},
                 "fx_spark_burst":     {"row": 0, "col": 1, "rectPx": [256, 0, 256, 256], "pivotNorm": [0.50, 0.50]},
@@ -4599,18 +4730,9 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "flashHz": 0.0,
                 "loop": True,
                 "anchorNorm": [0.5, 0.5],
-                "triggers": ["dialog_loading", "title_intro_trail", "desktop_focus_marker"],
+                "triggers": ["dialog_loading", "desktop_focus_marker"],
                 "placementAndMotion": {
                     "dialog_loading": {"centerInDialog": True, "sizePt": [72, 72], "motion": "in_place_frame_spin"},
-                    "title_intro_trail": {
-                        "sizePt": [28, 28],
-                        "fromNormInLogo": [0.06, 0.74],
-                        "toNormInLogo": [0.94, 0.22],
-                        "startSec": 0.18,
-                        "durationSec": 0.56,
-                        "easing": "easeOutCubic",
-                        "reduceMotion": "disabled",
-                    },
                     "desktop_focus_marker": {
                         "sizePt": [20, 20],
                         "offsetLeftOfFocusedControlPt": -26.0,
@@ -4684,7 +4806,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "outerEdgeBleedPx": 2,
                 "leftAnchorNorm": [0.0, 0.5],
                 "rightAnchorNorm": [1.0, 0.5],
-                "triggers": ["transition_menu_to_table", "transition_table_to_menu"],
+                "triggers": ["menu_to_playfield", "table_to_menu", "pause_new_game"],
                 "reduceMotion": {"mode": "crossfade_veil", "durationSec": 0.22},
             },
             {
@@ -4780,20 +4902,105 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "from": ["pause_menu", "pause_interrupted"], "to": "gameplay",
             "durationSec": 0.16, "easing": "easeInCubic", "sound": "sfx_pause_resume.wav",
             "veilAlpha": [0.69, 0.0], "cabinetScale": [1.00, 0.95], "cabinetAlpha": [1.0, 0.0],
-            "reduceMotion": {"durationSec": 0.10, "mode": "alpha_fade"},
+            "physicsFrozenDuringExit": True,
+            "physicsResumesAt": "transition_complete",
+            "reduceMotion": {"durationSec": 0.10, "mode": "alpha_fade", "physicsFrozenDuringExit": True},
+        },
+        {
+            "id": "table_to_menu",
+            "from": ["pause_menu", "pause_interrupted", "game_over", "game_over_pack"],
+            "to": ["title", "title_continue"],
+            "skippable": False,
+            "durationSec": 0.72,
+            "closeDurationSec": 0.28, "holdSec": 0.12, "openDurationSec": 0.32,
+            "easingClose": "easeInOutCubic", "easingOpen": "easeOutCubic",
+            "soundClose": "sfx_transition_wings_close.wav",
+            "soundOpen": "sfx_transition_wings_open.wav",
+            "musicIncoming": "music_menu_theme.wav", "musicCrossfadeSec": 0.60,
+            "curtainAssets": ["export/anim_transition_wing_left.png", "export/anim_transition_wing_right.png"],
+            "leftWingNormX": [-0.55, 0.0, -0.56],
+            "rightWingNormX": [1.05, 0.50, 1.06],
+            "showLoadingSpinner": False,
+            "motionRef": "motion.screen_transitions.table_to_menu",
+            "reduceMotion": {"fadeToVeilSec": 0.12, "holdSec": 0.04, "fadeToMenuSec": 0.12, "mode": "midnight_veil_crossfade"},
+        },
+        {
+            "id": "pause_new_game",
+            "from": ["pause_menu", "pause_interrupted"],
+            "to": "gameplay",
+            "triggerAction": "restart_active_table_from_pause",
+            "skippable": False,
+            "durationSec": 0.68,
+            "closeDurationSec": 0.26, "holdSec": 0.10, "openDurationSec": 0.32,
+            "easingClose": "easeInOutCubic", "easingOpen": "easeOutCubic",
+            "soundClose": "sfx_transition_wings_close.wav",
+            "soundOpen": "sfx_transition_wings_open.wav",
+            "curtainAssets": ["export/anim_transition_wing_left.png", "export/anim_transition_wing_right.png"],
+            "leftWingNormX": [-0.55, 0.0, -0.56],
+            "rightWingNormX": [1.05, 0.50, 1.06],
+            "pauseCabinetFadeOutSec": 0.16,
+            "showLoadingSpinner": False,
+            "motionRef": "motion.screen_transitions.pause_new_game",
+            "reduceMotion": {"fadeToVeilSec": 0.11, "holdSec": 0.04, "fadeToPlayfieldSec": 0.11, "mode": "midnight_veil_crossfade"},
+        },
+        {
+            "id": "touch_guide_dismiss",
+            "from": "touch_guide",
+            "to": ["gameplay", "caller_screen"],
+            "durationSec": 0.22, "easing": "easeOutCubic",
+            "veilAlpha": [0.59, 0.0], "overlayAlpha": [1.0, 0.0], "overlayScale": [1.00, 1.03],
+            "gameplayStartsAfterDismissComplete": True,
+            "soundGameplay": "sfx_pause_resume.wav",
+            "soundBack": "sfx_back_close.wav",
+            "motionRef": "motion.screen_transitions.touch_guide_dismiss",
+            "reduceMotion": {"durationSec": 0.14, "mode": "alpha_fade", "overlayScale": [1.00, 1.00]},
         },
         {
             "id": "playfield_to_endgame",
             "from": "gameplay", "to": ["initials", "game_over", "game_over_pack"],
-            "durationSec": 0.32, "easing": "easeOutCubic",
+            "durationSec": 0.30, "easing": "easeOutBack", "easingOvershoot": 1.15,
             "initialsInputGuardSec": 0.90, "gameOverInputGuardSec": 1.12,
-            "veilAlpha": [0.0, 0.72], "cabinetOffsetYPt": [28, 0], "cabinetAlpha": [0.0, 1.0],
-            "reduceMotion": {"durationSec": 0.18, "mode": "alpha_fade", "initialsInputGuardSec": 0.30, "gameOverInputGuardSec": 0.30},
+            "veilAlpha": [0.0, 0.72], "cabinetOffsetYPt": [24.0, 0.0], "cabinetScale": [0.94, 1.00], "cabinetAlpha": [0.0, 1.0],
+            "reduceMotion": {"durationSec": 0.18, "mode": "alpha_fade", "cabinetOffsetYPt": [0.0, 0.0], "cabinetScale": [1.00, 1.00], "initialsInputGuardSec": 0.30, "gameOverInputGuardSec": 0.30},
+        },
+        {
+            "id": "initials_to_game_over",
+            "from": "initials", "to": ["game_over", "game_over_pack"],
+            "durationSec": 0.22, "easing": "easeOutCubic",
+            "keepCabinetAndVeilContinuous": True, "veilAlpha": [0.72, 0.72],
+            "outgoingInterior": {"durSec": 0.16, "offsetXPt": [0.0, -24.0], "alpha": [1.0, 0.0]},
+            "incomingInterior": {"startSec": 0.04, "durSec": 0.18, "offsetXPt": [24.0, 0.0], "alpha": [0.0, 1.0]},
+            "sound": "sfx_initials_lock.wav",
+            "motionRef": "motion.screen_transitions.initials_to_game_over",
+            "reduceMotion": {"durationSec": 0.14, "mode": "interior_alpha_crossfade", "keepCabinetAndVeilContinuous": True},
+        },
+        {
+            "id": "tab_switch",
+            "from": ["high_scores", "how_to_play", "about_scores", "about_info", "about_licences"],
+            "to": ["high_scores", "how_to_play", "about_scores", "about_info", "about_licences"],
+            "actions": ["select_scores_table", "select_howto_table", "select_about_tab"],
+            "durationSec": 0.18, "easing": "easeOutCubic",
+            "contentSlideXPt": [18.0, 0.0], "contentAlpha": [0.0, 1.0],
+            "sound": "sfx_page_turn.wav",
+            "motionRef": "motion.screen_transitions.tab_switch",
+            "reduceMotion": {"durationSec": 0.10, "mode": "alpha_crossfade"},
+        },
+        {
+            "id": "page_turn",
+            "from": ["how_to_play", "about_licences"],
+            "to": ["how_to_play", "about_licences"],
+            "actions": ["howto_page_step", "licence_page_step"],
+            "durationSec": 0.16, "easing": "easeOutCubic",
+            "contentSlideXPt": [24.0, 0.0], "contentAlpha": [0.0, 1.0],
+            "sound": "sfx_page_turn.wav",
+            "motionRef": "motion.screen_transitions.page_turn",
+            "reduceMotion": {"durationSec": 0.10, "mode": "alpha_crossfade"},
         },
         {
             "id": "modal_dialog_open_close",
-            "from": "any", "to": ["about_scores", "about_info", "dialog_confirm", "dialog_error", "dialog_loading"],
+            "from": "any", "to": ["dialog_confirm", "dialog_error", "dialog_loading"],
             "openSec": 0.20, "closeSec": 0.14, "easing": "easeOutBack",
+            "note": "Centered modal dialogs ONLY; full-cabinet about_scores / about_info / about_licences use push_subpage / pop_to_caller.",
             "soundOpen": "sfx_pause_open.wav",
             "soundErrorOpen": "sfx_error_alert.wav",
             "soundClose": "sfx_back_close.wav",
@@ -5100,7 +5307,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.19 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
+    print(f"Validated & wrote ui.json v5.20 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 36 zero-overlap gameplay layouts + 33 per-table touch guides!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!

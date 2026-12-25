@@ -238,12 +238,12 @@ def build_presentation() -> dict:
         },
         "boardAnimations": {
             "angler_maw_chomp": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
                 "loop": True,
                 "cycleSec": 1.20,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.82,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.30, "alphaScale": 0.50, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -258,12 +258,12 @@ def build_presentation() -> dict:
                 ],
             },
             "ferris_carousel_spin": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.44},
                 "loop": True,
                 "cycleSec": 1.60,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.84,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.40, "alphaScale": 0.50, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -278,12 +278,12 @@ def build_presentation() -> dict:
                 ],
             },
             "octopus_ringmaster_cheer": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
                 "loop": True,
                 "cycleSec": 1.10,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.82,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.25, "alphaScale": 0.50, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -296,12 +296,12 @@ def build_presentation() -> dict:
                 ],
             },
             "kraken_spire_erupt": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
                 "loop": True,
                 "cycleSec": 1.25,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.82,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.50, "alphaScale": 0.52, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -314,12 +314,12 @@ def build_presentation() -> dict:
                 ],
             },
             "jelly_rave_bounce": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.44},
                 "loop": True,
                 "cycleSec": 1.00,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.80,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.25, "alphaScale": 0.48, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -332,12 +332,12 @@ def build_presentation() -> dict:
                 ],
             },
             "prism_surge_beam": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.46},
                 "loop": True,
                 "cycleSec": 1.00,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.80,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.30, "alphaScale": 0.48, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -370,12 +370,12 @@ def build_presentation() -> dict:
                 ],
             },
             "abyssal_finale_parade": {
-                "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+                "target": {"widePanel": "window1", "portraitStrip": "none"},
                 "layering": "flanking_text",
                 "textBehavior": {"mode": "stay_readable_above", "textStartSec": 0.0, "widePanelAlpha": 1.0, "portraitStripAlpha": 1.0, "darkenCenterScrimAlpha": 0.50},
                 "loop": True,
                 "cycleSec": 1.40,
-                "portraitStripEnabled": True,
+                "portraitStripEnabled": False,
                 "portraitStripScaleMul": 0.80,
                 "reduceMotion": {"mode": "calm_static_fade", "sampleAtSec": 0.45, "alphaScale": 0.52, "fadeInSec": 0.22, "fadeOutSec": 0.22},
                 "sprites": [
@@ -768,8 +768,8 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
     action_badge_by_show = {
         "mode_start_jelly_rave": "BUMPERS!",
         "mode_start_coral_rush": "RAMPS!",
-        "mode_start_ferris_frenzy": "FERRIS!",
-        "mode_start_prism_surge": "PRISM!",
+        "mode_start_ferris_frenzy": "HIT PODS!",
+        "mode_start_prism_surge": "HIT CORE!",
         "mode_start_ticket_blitz": "SPIN+TGT",
         "mode_start_abyss_dive": "ARROWS!",
         "mode_lit_jelly_rave": "ABYSS RMP",
@@ -797,7 +797,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "showdown_lit": "-> BOOTH!",
         "wizard_lit": "-> BOOTH!",
         "wizard_victory_laps": "ALL JP!",
-        "wizard_end_summary": "COMPLETE!",
+        "wizard_end_summary": "+{total}",
         "add_ball_burst": "+1 BALL!",
         "tower_rise": "6 HITS!",
         "tower_ending_warning": "HURRY!",
@@ -812,12 +812,12 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "ball_drain": "TALLYING",
         "bonus_tally": "TALLYING",
         "table_start": "BALL {ball}",
-        "ball_save": "SAVED!",
-        "kickback_blast": "KICKBACK",
-        "ferris_diverter_open": "FERRIS!",
+        "ball_save": "RELAUNCH",
+        "kickback_blast": "LEFT FIRE",
+        "ferris_diverter_open": "R-ORBIT!",
         "mystery_lit": "-> BOOTH!",
-        "mystery_step_2": "MYSTERY!",
-        "mystery_step_4": "MYSTERY!",
+        "mystery_step_2": "POST UP!",
+        "mystery_step_4": "EB LIT!",
         "mode_ready_beacon": "-> BOOTH!",
         "pod_lit_step": "{left} LEFT",
         "skill_shot_super_armed": "RAMP {seconds}S",
@@ -830,6 +830,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "voltage_end": "SURGE END",
         "tilt_warning_1": "1ST WARN",
         "tilt_warning_2": "NO NUDGE!",
+        "tilt_blackout": "NO BONUS",
         "lanes_reef_surge": "2X NEXT!",
         "lanes_trench_sweep": "+1 BONUS",
         "combo_grand_midway": "+{points}",
@@ -974,7 +975,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
                 elif "EXTRA BALL" in t_raw:
                     m["stripBadge"] = "+1 BALL!"
                 elif "TILT" in t_raw:
-                    m["stripBadge"] = "TILT!"
+                    m["stripBadge"] = "NO BONUS"
                 elif prio >= 5:
                     m["stripBadge"] = "GO!"
                 if bfx:

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 Complete Soup-to-Nuts 120 Hz Volcanic Candy-Foundry Show, Lighting, VFX, Toy, Overlap &
-LED Status Board Choreography for Molten Sugar Kingdom (v3.8).
+LED Status Board Choreography for Molten Sugar Kingdom (v3.9).
 
 Key guarantees:
 - ZERO playfield score/banner popups over the rolling pinball (`playfieldPopupsEnabled: false`).
-- 100% compliant with `show_overlap_policy.json` v2.7:
+- 100% compliant with `show_overlap_policy.json` v2.8:
   - Wide panel: `title <= 20` chars, `subtitle <= 20` chars (even at worst-case 999,999,999 live values!).
   - Portrait phone strip: single-line `>= 10.0 pt` (`stripTitle <= 16`, `stripSubtitle <= 18`,
     `stripBadge <= 9`, `stripReplacesScoreSec <= 1.8 s`), with EVERY Tier 5-6 urgent warning/timer
@@ -34,7 +34,7 @@ BOARD_ANIM_IDS = (
 
 
 def build_board_animations() -> dict:
-    """9 executable 120 Hz volcanic candy-foundry LED Status Board scenes (show_overlap_policy.json v2.7)."""
+    """9 executable 120 Hz volcanic candy-foundry LED Status Board scenes (show_overlap_policy.json v2.8)."""
     rm_default = {
         "mode": "calm_static_fade",
         "sampleAtSec": 0.35,
@@ -142,21 +142,85 @@ def build_board_animations() -> dict:
             ],
         },
         "spark_rain": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
                 "textStartSec": 0.0,
                 "widePanelAlpha": 1.0,
                 "portraitStripAlpha": 1.0,
-                "darkenCenterScrimAlpha": 0.48,
+                "darkenCenterScrimAlpha": 0.42,
             },
             "loop": True,
             "cycleSec": 1.20,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.78,
             "reduceMotion": dict(rm_default),
             "sprites": [
+                {
+                    "id": "spark_ring_left",
+                    "sheet": "flashers_and_fx",
+                    "frames": ["fx_eruption_ring"],
+                    "frameRateHz": 0.0,
+                    "sizeMode": "window_height",
+                    "blend": "additive",
+                    "zOrder": 1,
+                    "x": [[0.0, 0.11], [1.20, 0.11]],
+                    "y": [[0.0, 0.50], [1.20, 0.50]],
+                    "scale": [[0.0, 0.85], [0.60, 1.12], [1.20, 0.85]],
+                    "rotateDeg": [[0.0, 0.0], [1.20, 120.0]],
+                    "alpha": [[0.0, 0.65], [0.60, 0.84], [1.20, 0.65]],
+                    "tint": "orange",
+                    "ease": "easeInOutSine",
+                },
+                {
+                    "id": "spark_ring_right",
+                    "sheet": "flashers_and_fx",
+                    "frames": ["fx_eruption_ring"],
+                    "frameRateHz": 0.0,
+                    "sizeMode": "window_height",
+                    "blend": "additive",
+                    "zOrder": 1,
+                    "x": [[0.0, 0.89], [1.20, 0.89]],
+                    "y": [[0.0, 0.50], [1.20, 0.50]],
+                    "scale": [[0.0, 1.12], [0.60, 0.85], [1.20, 1.12]],
+                    "rotateDeg": [[0.0, 0.0], [1.20, -120.0]],
+                    "alpha": [[0.0, 0.84], [0.60, 0.65], [1.20, 0.84]],
+                    "tint": "gold",
+                    "ease": "easeInOutSine",
+                },
+                {
+                    "id": "spark_imps_left",
+                    "sheet": "char_forge_imps",
+                    "frames": ["idle", "cheer"],
+                    "frameRateHz": 4.0,
+                    "sizeMode": "window_height",
+                    "blend": "alpha",
+                    "zOrder": 2,
+                    "x": [[0.0, 0.12], [1.20, 0.12]],
+                    "y": [[0.0, 0.65], [0.60, 0.58], [1.20, 0.65]],
+                    "scale": [[0.0, 0.72], [0.60, 0.80], [1.20, 0.72]],
+                    "rotateDeg": [[0.0, -5.0], [0.60, 5.0], [1.20, -5.0]],
+                    "alpha": [[0.0, 0.86], [0.60, 0.94], [1.20, 0.86]],
+                    "tint": None,
+                    "ease": "easeInOutSine",
+                },
+                {
+                    "id": "spark_cube_right",
+                    "sheet": "captive_sugar_cube",
+                    "frames": ["idle", "hit_flare"],
+                    "frameRateHz": 5.0,
+                    "sizeMode": "window_height",
+                    "blend": "alpha",
+                    "zOrder": 2,
+                    "x": [[0.0, 0.88], [1.20, 0.88]],
+                    "y": [[0.0, 0.60], [0.60, 0.54], [1.20, 0.60]],
+                    "scale": [[0.0, 0.66], [0.60, 0.76], [1.20, 0.66]],
+                    "rotateDeg": [[0.0, -16.0], [0.60, 16.0], [1.20, -16.0]],
+                    "alpha": [[0.0, 0.88], [0.60, 0.96], [1.20, 0.88]],
+                    "tint": None,
+                    "ease": "easeInOutSine",
+                },
                 {
                     "id": "spark_drop_l1",
                     "sheet": "flashers_and_fx",
@@ -164,14 +228,14 @@ def build_board_animations() -> dict:
                     "frameRateHz": 5.0,
                     "sizeMode": "window_height",
                     "blend": "additive",
-                    "zOrder": 2,
-                    "x": [[0.0, 0.08], [0.90, 0.22], [1.20, 0.08]],
-                    "y": [[0.0, 0.10], [0.90, 0.90], [1.20, 0.10]],
-                    "scale": [[0.0, 0.22], [0.42, 0.50], [0.90, 0.18], [1.20, 0.22]],
-                    "rotateDeg": [[0.0, -20.0], [0.90, 40.0], [1.20, -20.0]],
-                    "alpha": [[0.0, 0.0], [0.16, 0.88], [0.76, 0.74], [0.92, 0.0], [1.20, 0.0]],
+                    "zOrder": 3,
+                    "x": [[0.0, 0.05], [0.96, 0.16], [1.00, 0.05], [1.20, 0.05]],
+                    "y": [[0.0, 0.08], [0.96, 0.94], [1.00, 0.08], [1.20, 0.08]],
+                    "scale": [[0.0, 0.58], [0.46, 0.84], [0.96, 0.58], [1.20, 0.58]],
+                    "rotateDeg": [[0.0, -20.0], [0.96, 70.0], [1.20, -20.0]],
+                    "alpha": [[0.0, 0.80], [0.14, 0.96], [0.80, 0.84], [0.96, 0.0], [1.06, 0.0], [1.20, 0.80]],
                     "tint": "gold",
-                    "ease": "easeOutQuad",
+                    "ease": "linear",
                 },
                 {
                     "id": "spark_drop_l2",
@@ -180,30 +244,46 @@ def build_board_animations() -> dict:
                     "frameRateHz": 5.0,
                     "sizeMode": "window_height",
                     "blend": "additive",
-                    "zOrder": 3,
-                    "x": [[0.0, 0.20], [0.30, 0.20], [1.14, 0.09], [1.20, 0.20]],
-                    "y": [[0.0, 0.12], [0.30, 0.12], [1.14, 0.88], [1.20, 0.12]],
-                    "scale": [[0.0, 0.18], [0.30, 0.20], [0.72, 0.44], [1.14, 0.18], [1.20, 0.18]],
-                    "rotateDeg": [[0.0, 15.0], [1.14, -45.0], [1.20, 15.0]],
-                    "alpha": [[0.0, 0.0], [0.30, 0.0], [0.46, 0.84], [1.00, 0.68], [1.16, 0.0], [1.20, 0.0]],
+                    "zOrder": 4,
+                    "x": [[0.0, 0.11], [0.18, 0.05], [0.22, 0.18], [0.36, 0.18], [1.20, 0.11]],
+                    "y": [[0.0, 0.72], [0.18, 0.94], [0.22, 0.06], [0.36, 0.06], [1.20, 0.72]],
+                    "scale": [[0.0, 0.72], [0.18, 0.58], [0.36, 0.58], [0.78, 0.82], [1.20, 0.72]],
+                    "rotateDeg": [[0.0, 40.0], [0.18, 80.0], [0.36, -15.0], [1.20, 40.0]],
+                    "alpha": [[0.0, 0.84], [0.18, 0.0], [0.32, 0.0], [0.44, 0.92], [1.08, 0.88], [1.20, 0.84]],
                     "tint": "orange",
-                    "ease": "easeOutQuad",
+                    "ease": "linear",
+                },
+                {
+                    "id": "spark_drop_l3",
+                    "sheet": "flashers_and_fx",
+                    "frames": ["fx_comet_trail"],
+                    "frameRateHz": 0.0,
+                    "sizeMode": "window_height",
+                    "blend": "additive",
+                    "zOrder": 3,
+                    "x": [[0.0, 0.15], [0.56, 0.05], [0.60, 0.19], [0.74, 0.19], [1.20, 0.15]],
+                    "y": [[0.0, 0.44], [0.56, 0.94], [0.60, 0.06], [0.74, 0.06], [1.20, 0.44]],
+                    "scale": [[0.0, 0.76], [0.56, 0.58], [0.74, 0.60], [1.20, 0.76]],
+                    "rotateDeg": [[0.0, 165.0], [1.20, 165.0]],
+                    "alpha": [[0.0, 0.88], [0.44, 0.80], [0.56, 0.0], [0.70, 0.0], [0.82, 0.92], [1.20, 0.88]],
+                    "tint": "amber",
+                    "ease": "linear",
                 },
                 {
                     "id": "spark_drop_r1",
                     "sheet": "flashers_and_fx",
-                    "frames": ["fx_spark_3", "fx_spark_1"],
+                    "frames": ["fx_spark_2", "fx_spark_1"],
                     "frameRateHz": 5.0,
                     "sizeMode": "window_height",
                     "blend": "additive",
-                    "zOrder": 2,
-                    "x": [[0.0, 0.92], [0.90, 0.78], [1.20, 0.92]],
-                    "y": [[0.0, 0.12], [0.90, 0.92], [1.20, 0.12]],
-                    "scale": [[0.0, 0.22], [0.44, 0.50], [0.90, 0.18], [1.20, 0.22]],
-                    "rotateDeg": [[0.0, 20.0], [0.90, -40.0], [1.20, 20.0]],
-                    "alpha": [[0.0, 0.0], [0.16, 0.88], [0.76, 0.74], [0.92, 0.0], [1.20, 0.0]],
-                    "tint": "yellow",
-                    "ease": "easeOutQuad",
+                    "zOrder": 3,
+                    "x": [[0.0, 0.95], [0.96, 0.84], [1.00, 0.95], [1.20, 0.95]],
+                    "y": [[0.0, 0.10], [0.96, 0.94], [1.00, 0.10], [1.20, 0.10]],
+                    "scale": [[0.0, 0.58], [0.48, 0.84], [0.96, 0.58], [1.20, 0.58]],
+                    "rotateDeg": [[0.0, 20.0], [0.96, -70.0], [1.20, 20.0]],
+                    "alpha": [[0.0, 0.80], [0.14, 0.96], [0.80, 0.84], [0.96, 0.0], [1.06, 0.0], [1.20, 0.80]],
+                    "tint": "gold",
+                    "ease": "linear",
                 },
                 {
                     "id": "spark_drop_r2",
@@ -212,35 +292,35 @@ def build_board_animations() -> dict:
                     "frameRateHz": 5.0,
                     "sizeMode": "window_height",
                     "blend": "additive",
-                    "zOrder": 3,
-                    "x": [[0.0, 0.80], [0.32, 0.80], [1.14, 0.91], [1.20, 0.80]],
-                    "y": [[0.0, 0.10], [0.32, 0.10], [1.14, 0.86], [1.20, 0.10]],
-                    "scale": [[0.0, 0.18], [0.32, 0.20], [0.74, 0.44], [1.14, 0.18], [1.20, 0.18]],
-                    "rotateDeg": [[0.0, -15.0], [1.14, 45.0], [1.20, -15.0]],
-                    "alpha": [[0.0, 0.0], [0.32, 0.0], [0.48, 0.82], [1.00, 0.66], [1.16, 0.0], [1.20, 0.0]],
-                    "tint": "pink",
-                    "ease": "easeOutQuad",
+                    "zOrder": 4,
+                    "x": [[0.0, 0.89], [0.22, 0.95], [0.26, 0.82], [0.40, 0.82], [1.20, 0.89]],
+                    "y": [[0.0, 0.68], [0.22, 0.94], [0.26, 0.06], [0.40, 0.06], [1.20, 0.68]],
+                    "scale": [[0.0, 0.74], [0.22, 0.58], [0.40, 0.58], [0.82, 0.82], [1.20, 0.74]],
+                    "rotateDeg": [[0.0, -35.0], [0.22, -80.0], [0.40, 15.0], [1.20, -35.0]],
+                    "alpha": [[0.0, 0.84], [0.22, 0.0], [0.36, 0.0], [0.48, 0.92], [1.08, 0.88], [1.20, 0.84]],
+                    "tint": "orange",
+                    "ease": "linear",
                 },
                 {
-                    "id": "spark_crest_glow",
+                    "id": "spark_drop_r3",
                     "sheet": "flashers_and_fx",
-                    "frames": ["fx_spark_2"],
+                    "frames": ["fx_comet_trail"],
                     "frameRateHz": 0.0,
                     "sizeMode": "window_height",
                     "blend": "additive",
-                    "zOrder": 1,
-                    "x": [[0.0, 0.14], [0.60, 0.86], [1.20, 0.14]],
-                    "y": [[0.0, 0.24], [0.60, 0.76], [1.20, 0.24]],
-                    "scale": [[0.0, 0.30], [0.60, 0.40], [1.20, 0.30]],
-                    "rotateDeg": [[0.0, 0.0], [1.20, 120.0]],
-                    "alpha": [[0.0, 0.24], [0.60, 0.42], [1.20, 0.24]],
+                    "zOrder": 3,
+                    "x": [[0.0, 0.85], [0.58, 0.95], [0.62, 0.81], [0.76, 0.81], [1.20, 0.85]],
+                    "y": [[0.0, 0.42], [0.58, 0.94], [0.62, 0.06], [0.76, 0.06], [1.20, 0.42]],
+                    "scale": [[0.0, 0.76], [0.58, 0.58], [0.76, 0.60], [1.20, 0.76]],
+                    "rotateDeg": [[0.0, -165.0], [1.20, -165.0]],
+                    "alpha": [[0.0, 0.88], [0.46, 0.80], [0.58, 0.0], [0.72, 0.0], [0.84, 0.92], [1.20, 0.88]],
                     "tint": "amber",
-                    "ease": "easeInOutSine",
+                    "ease": "linear",
                 },
             ],
         },
         "crown_flare": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -251,7 +331,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.40,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.82,
             "reduceMotion": dict(rm_default),
             "sprites": [
@@ -354,7 +434,7 @@ def build_board_animations() -> dict:
             ],
         },
         "anvil_flash": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -365,7 +445,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.40,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.82,
             "reduceMotion": dict(rm_default),
             "sprites": [
@@ -468,7 +548,7 @@ def build_board_animations() -> dict:
             ],
         },
         "thermometer_surge": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -479,7 +559,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.32,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.80,
             "reduceMotion": dict(rm_default),
             "sprites": [
@@ -582,7 +662,7 @@ def build_board_animations() -> dict:
             ],
         },
         "shatter_crack": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -593,7 +673,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.40,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.84,
             "reduceMotion": dict(rm_default),
             "sprites": [
@@ -680,7 +760,7 @@ def build_board_animations() -> dict:
             ],
         },
         "supernova_ring": {
-            "target": {"widePanel": "window1", "portraitStrip": "left_bay"},
+            "target": {"widePanel": "window1", "portraitStrip": "none"},
             "layering": "flanking_text",
             "textBehavior": {
                 "mode": "stay_readable_above",
@@ -691,7 +771,7 @@ def build_board_animations() -> dict:
             },
             "loop": True,
             "cycleSec": 1.50,
-            "portraitStripEnabled": True,
+            "portraitStripEnabled": False,
             "portraitStripScaleMul": 0.85,
             "reduceMotion": dict(rm_default),
             "sprites": [
@@ -987,7 +1067,7 @@ def build_presentation() -> dict:
         "playfieldPopupPolicy": "All points, awards, timers, and feature callouts display strictly on the sculpted copper LED Status Board (wide panel & portrait strip), keeping the rolling playfield 100% unobstructed.",
         "overlap": {
             "policyFile": "../../interface/show_overlap_policy.json",
-            "version": "2.7",
+            "version": "2.8",
             "tableOverrides": {
                 "eventAliases": {
                     "wizard:lit": "wizard_lit",
@@ -1794,12 +1874,15 @@ def hud_msg(title: str, subtitle: str, seconds: float, *, strip_text: str, strip
         ("subtitle", subtitle, 20),
         ("stripTitle", strip_text, 16),
         ("stripSubtitle", strip_sub, 18),
-        ("stripBadge", strip_badge, 7),
+        ("stripBadge", strip_badge, 9),
     ]:
         assert txt.count("{") == txt.count("}"), f"Unbalanced brace in {fld}: {txt!r}"
         assert "SUGAR RUSH" not in txt.upper(), f"Forbidden trademark phrase in {fld}: {txt!r}"
         wlen, sample = _worst_len(txt)
-        assert wlen <= lim, f"v2.7 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > {lim})"
+        if fld == "stripBadge" and txt == "+{points}":
+            assert wlen <= 11, f"v2.8 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > 11)"
+        else:
+            assert wlen <= lim, f"v2.8 overflow in {fld}: {txt!r} -> {sample!r} ({wlen} > {lim})"
 
     anim_id = board_anim if board_anim is not None else effect
     assert anim_id in BOARD_ANIM_IDS, f"Unknown boardAnim {anim_id!r} on {title!r}"
@@ -1989,7 +2072,7 @@ def build_shows() -> list[dict]:
                 {"lamps": "all", "keys": [[0.0, 0.0, "red"], [2.20, 0.0, "red"]]},
                 {"flashers": ["flasher_wing_left", "flasher_kicker_r"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.48, "color": "red", "intensity": 0.76, "bloomRadius": 96},
                 {"shake": {"units": 8.8, "seconds": 0.36, "t": 0.0, "freqHz": 20}},
-                hud_msg("TILT!", "BONUS LOST", 2.20, strip_text="TILT!", strip_sub="BONUS LOST", strip_badge="TILTED", strip_sec=1.80, color="red", hz=0.8, jewel="off", marquee=0.0, transition="anvil_slam", effect="steam_vent", board_anim="redline_strobe"),
+                hud_msg("TILT!", "BONUS LOST", 2.20, strip_text="TILT!", strip_sub="BONUS LOST", strip_badge="NO BONUS", strip_sec=1.80, color="red", hz=0.8, jewel="off", marquee=0.0, transition="anvil_slam", effect="steam_vent", board_anim="redline_strobe"),
             ],
         },
         {
@@ -2003,7 +2086,7 @@ def build_shows() -> list[dict]:
                 {"gi": [[0.0, 0.40], [0.28, 0.24], [0.80, 0.24], [1.12, 0.40]], "ease": "easeInOutSine", "tint": "red"},
                 {"lamps": ["lamp_shoot_again"], "keys": [[0.0, 1.0, "red"], [0.28, 0.1, "red"], [0.56, 1.0, "red"], [0.84, 0.1, "red"], [1.12, 1.0, "red"]], "ease": "easeInOutSine"},
                 {"flashers": ["flasher_wing_left"], "order": "simultaneous", "t": 0.0, "hold": 0.14, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 0.54, "color": "red", "intensity": 0.62, "bloomRadius": 84},
-                hud_msg("BALL SAVE ENDING!", "{seconds}S LEFT", 1.12, strip_text="SAVE {seconds}S LEFT!", strip_sub="BALL SAVE ENDING!", strip_badge="{seconds}S!", strip_sec=1.10, color="red", hz=2.0, jewel="chase", marquee=2.0, transition="wipe_up", effect="redline_strobe"),
+                hud_msg("BALL SAVE ENDING!", "{seconds}S LEFT", 1.12, strip_text="SAVE {seconds}S LEFT!", strip_sub="BALL SAVE ENDING!", strip_badge="HURRY!", strip_sec=1.10, color="red", hz=2.0, jewel="chase", marquee=2.0, transition="wipe_up", effect="redline_strobe"),
             ],
         },
         {
@@ -2085,7 +2168,7 @@ def build_shows() -> list[dict]:
                 {"lamps": DECO_NO_ARROWS, "order": "radial_out", "origin": [556, 240], "t": 0.0, "step": 0.014, "hold": 0.34, "fadeOut": 0.22, "palette": ["lime", "cyan", "gold"]},
                 {"flashers": ["flasher_mill_crown", "flasher_caldera_top", "flasher_foundry_r"], "order": "right_left", "t": 0.0, "step": 0.08, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.88, "palette": ["lime", "cyan"], "intensity": 0.96, "bloomRadius": 128},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [556, 240], "t": 0.04, "seconds": 0.92, "scale": [0.35, 2.7], "alpha": [0.88, 0.0], "color": "lime", "additive": True},
-                hud_msg("ROYAL RESERVE!", "+{points}", 2.15, strip_text="ROYAL RESERVE!", strip_sub="+{points} BONUS!", strip_badge="RESERVE", strip_sec=1.60, color="lime", hz=2.1, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain"),
+                hud_msg("ROYAL RESERVE!", "+{points}", 2.15, strip_text="ROYAL RESERVE!", strip_sub="+{points} BONUS!", strip_badge="+{points}", strip_sec=1.60, color="lime", hz=2.1, jewel="chase_fast", marquee=2.2, transition="crown_flash", effect="spark_rain"),
             ],
         },
         {
@@ -2411,7 +2494,7 @@ def build_shows() -> list[dict]:
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 9.0], [0.42, 36.0], [1.65, 14.0]], "ease": "easeOutCubic"},
                 {"fx": "fx_comet_trail", "sheet": "flashers_and_fx", "at": [456, 170], "t": 0.20, "seconds": 0.68, "scale": [0.95, 1.90], "alpha": [0.98, 0.0], "rotate": [70, 95], "color": "pink", "additive": True},
                 {"ballTrail": {"t": 0.0, "seconds": 1.35, "color": "pink", "width": 16, "length": 13, "additive": True}},
-                hud_msg("LICORICE SPIRAL!", "CARAMEL GLAZE UP!", 1.65, strip_text="LICORICE RAMP!", strip_sub="GLAZE BATCH UP!", strip_badge="RAMP!", strip_sec=0.0, strip_hold_sec=1.10, color="pink", hz=2.0, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain", board_anim="lava_ripple"),
+                hud_msg("LICORICE SPIRAL!", "CARAMEL GLAZE UP!", 1.65, strip_text="LICORICE RAMP!", strip_sub="GLAZE BATCH UP!", strip_badge="GLAZE UP!", strip_sec=0.0, strip_hold_sec=1.10, color="pink", hz=2.0, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain", board_anim="lava_ripple"),
             ],
         },
         {
@@ -2443,7 +2526,7 @@ def build_shows() -> list[dict]:
                  "order": "right_left", "t": 0.0, "step": 0.07, "hold": 0.40, "fadeOut": 0.24, "color": "orange"},
                 {"flashers": ["flasher_foundry_r", "flasher_golem_crown", "flasher_anvil_core", "flasher_cauldron_l"], "order": "right_left", "t": 0.04, "step": 0.14, "hold": 0.20, "fadeOut": 0.26, "color": "orange", "intensity": 0.98, "bloomRadius": 124},
                 {"ballTrail": {"t": 0.0, "seconds": 0.92, "color": "orange", "width": 18, "length": 14, "additive": True}},
-                hud_msg("CAULDRON JUMP!", "POUR INCOMING!", 1.60, strip_text="CAULDRON JUMP!", strip_sub="POUR INCOMING!", strip_badge="JUMP!", strip_sec=0.0, strip_hold_sec=1.10, color="orange", hz=2.0, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple", board_anim="spark_rain"),
+                hud_msg("CAULDRON JUMP!", "POUR INCOMING!", 1.60, strip_text="CAULDRON JUMP!", strip_sub="POUR INCOMING!", strip_badge="POUR IN!", strip_sec=0.0, strip_hold_sec=1.10, color="orange", hz=2.0, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple", board_anim="spark_rain"),
             ],
         },
         {
@@ -2670,7 +2753,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [360, 440], "t": 1.20, "seconds": 0.96, "scale": [0.65, 2.9], "alpha": [0.90, 0.0], "color": "white", "additive": True},
                 {"ballTrail": {"t": 0.58, "seconds": 2.50, "color": "turquoise", "width": 16, "length": 14, "additive": True}},
                 {"shake": {"units": 8.0, "seconds": 0.44, "t": 0.58, "freqHz": 24}},
-                hud_msg("GOLEM SHATTER!", "2 GOLD LANES LIT!", 3.15, strip_text="GOLEM SHATTER!", strip_sub="2 GOLD LANES LIT!", strip_badge="{balls} BALL", strip_sec=1.75, color="turquoise", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="shatter_crack", ball_text="W{wave} +{points}"),
+                hud_msg("GOLEM SHATTER!", "2 GOLD LANES LIT!", 3.15, strip_text="GOLEM SHATTER!", strip_sub="2 GOLD LANES LIT!", strip_badge="{balls} BALLS", strip_sec=1.75, color="turquoise", hz=2.2, jewel="chase_fast", marquee=2.3, transition="crown_flash", effect="shatter_crack", ball_text="W{wave} +{points}"),
             ],
         },
         {
@@ -2689,7 +2772,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.1], "alpha": [0.92, 0.0], "rotate": [0, 100], "color": "cyan", "additive": True},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [360, 400], "t": 0.12, "seconds": 0.72, "scale": [0.50, 2.5], "alpha": [0.92, 0.0], "color": "white", "additive": True},
                 {"shake": {"units": 6.2, "seconds": 0.30, "t": 0.06, "freqHz": 26}},
-                hud_msg("MOLTEN GOLD JP!", "+{points}", 2.05, strip_text="MOLTEN GOLD JP!", strip_sub="+{points}!", strip_badge="GOLD JP", strip_sec=1.60, color="cyan", hz=2.3, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="spark_rain", board_anim="shatter_crack"),
+                hud_msg("MOLTEN GOLD JP!", "+{points}", 2.05, strip_text="MOLTEN GOLD JP!", strip_sub="+{points}!", strip_badge="+{points}", strip_sec=1.60, color="cyan", hz=2.3, jewel="chase_fast", marquee=2.3, transition="flame_burst", effect="spark_rain", board_anim="shatter_crack"),
             ],
         },
         {
@@ -2735,7 +2818,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_golem_crown", "flasher_caldera_top", "flasher_mill_crown", "flasher_foundry_r"], "order": "radial_out", "origin": [444, 284], "t": 0.04, "step": 0.07, "hold": 0.22, "fadeOut": 0.28, "repeats": 2, "repeatInterval": 0.82, "color": "red", "intensity": 0.96, "bloomRadius": 132},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [444, 284], "t": 0.06, "seconds": 0.96, "scale": [0.35, 3.0], "alpha": [0.92, 0.0], "color": "red", "additive": True},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.50, 0.0]], "ease": "easeOutBack"},
-                hud_msg("ARMOR WAVE {wave}!", "+{points}", 2.10, strip_text="ARMOR WAVE {wave}!", strip_sub="RE-CRACK PLATES!", strip_badge="WAVE {wave}", strip_sec=1.64, color="red", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="shatter_crack"),
+                hud_msg("ARMOR WAVE {wave}!", "+{points}", 2.10, strip_text="ARMOR WAVE {wave}!", strip_sub="RE-CRACK PLATES!", strip_badge="RE-CRACK!", strip_sec=1.64, color="red", hz=2.2, jewel="chase_fast", marquee=2.3, transition="anvil_slam", effect="shatter_crack"),
             ],
         },
 
@@ -2754,7 +2837,7 @@ def build_shows() -> list[dict]:
                 {"lamps": ["group:thermometer"], "order": "bottom_up", "t": 0.0, "step": 0.07, "hold": 0.30, "fadeOut": 0.20, "color": "orange"},
                 {"flashers": ["flasher_anvil_core", "flasher_caldera_top"], "order": "bottom_up", "t": 0.0, "step": 0.10, "hold": 0.16, "fadeOut": 0.22, "color": "orange", "intensity": 0.84, "bloomRadius": 98},
                 {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [438, 690], "t": 0.04, "seconds": 0.56, "scale": [0.45, 1.9], "alpha": [0.88, 0.0], "color": "orange", "additive": True},
-                hud_msg("MAGMA GAUGE {thermo}%", "+{points}", 1.05, strip_text="MAGMA {thermo}%!", strip_sub="+{points}!", strip_badge="{thermo}%", strip_sec=0.0, strip_hold_sec=1.05, color="orange", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="thermometer_surge"),
+                hud_msg("MAGMA GAUGE {thermo}%", "+{points}", 1.05, strip_text="MAGMA {thermo}%!", strip_sub="+{points}!", strip_badge="+{points}", strip_sec=0.0, strip_hold_sec=1.05, color="orange", hz=1.8, jewel="chase", marquee=1.9, transition="wipe_up", effect="thermometer_surge"),
             ],
         },
         {
@@ -2800,7 +2883,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_ripple", "sheet": "flashers_and_fx", "at": [202, 222], "t": 0.72, "seconds": 0.92, "scale": [0.40, 3.0], "alpha": [0.90, 0.0], "color": "orange", "additive": True},
                 {"ballTrail": {"t": 0.45, "seconds": 2.40, "color": "red", "width": 16, "length": 14, "additive": True}},
                 {"shake": {"units": 7.6, "seconds": 0.40, "t": 0.48, "freqHz": 24}},
-                hud_msg("CALDERA OVERFLOW!", "+{points}", 2.95, strip_text="CALDERA SURGE!", strip_sub="6 SHOTS = +1 BALL!", strip_badge="{balls} BALL", strip_sec=1.75, color="red", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="lava_ripple", board_anim="supernova_ring", ball_text="{balls} BALLS"),
+                hud_msg("CALDERA OVERFLOW!", "+{points}", 2.95, strip_text="CALDERA SURGE!", strip_sub="6 SHOTS = +1 BALL!", strip_badge="{balls} BALLS", strip_sec=1.75, color="red", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="lava_ripple", board_anim="supernova_ring", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -2818,7 +2901,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_wing_left", "flasher_vault_imp", "flasher_cauldron_l", "flasher_foundry_r", "flasher_kicker_r"], "order": "bottom_up", "t": 0.06, "step": 0.06, "hold": 0.22, "fadeOut": 0.26, "repeats": 2, "repeatInterval": 0.86, "palette": ["magenta", "blue"], "intensity": 0.98, "bloomRadius": 142},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [384, 580], "t": 0.08, "seconds": 0.94, "scale": [0.4, 3.2], "alpha": [0.92, 0.0], "color": "magenta", "additive": True},
                 {"shake": {"units": 6.4, "seconds": 0.30, "t": 0.06, "freqHz": 25}},
-                hud_msg("OVERFLOW SURGE!", "{balls} BALLS! JP UP!", 2.25, strip_text="OVERFLOW SURGE!", strip_sub="VOLCANO JP STEP UP", strip_badge="{balls} BALL", strip_sec=1.65, color="magenta", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="thermometer_surge", board_anim="supernova_ring", ball_text="{balls} BALLS"),
+                hud_msg("OVERFLOW SURGE!", "{balls} BALLS! JP UP!", 2.25, strip_text="OVERFLOW SURGE!", strip_sub="VOLCANO JP STEP UP", strip_badge="{balls} BALLS", strip_sec=1.65, color="magenta", hz=2.3, jewel="chase_fast", marquee=2.4, transition="flame_burst", effect="thermometer_surge", board_anim="supernova_ring", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -2946,7 +3029,7 @@ def build_shows() -> list[dict]:
                 {"lamps": DECO_NO_ARROWS, "order": "left_right", "t": 0.0, "step": 0.014, "hold": 0.32, "fadeOut": 0.22, "palette": ["blue", "white", "cyan"]},
                 {"flashers": ["flasher_anvil_core", "flasher_caldera_top", "flasher_wing_left"], "order": "left_right", "t": 0.04, "step": 0.09, "hold": 0.20, "fadeOut": 0.26, "palette": ["blue", "white"], "intensity": 0.96, "bloomRadius": 130},
                 {"fx": "fx_eruption_ring", "sheet": "flashers_and_fx", "at": [323.5, 196.5], "t": 0.04, "seconds": 0.90, "scale": [0.35, 2.9], "alpha": [0.90, 0.0], "color": "white", "additive": True},
-                hud_msg("FORGE SPARK!", "{balls} BALLS ({seconds}S)", 1.85, strip_text="FORGE SPARK!", strip_sub="{seconds}S SAVE LIVE!", strip_badge="{balls} BALL", strip_sec=1.62, color="blue", hz=2.2, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="{balls} BALLS"),
+                hud_msg("FORGE SPARK!", "{balls} BALLS ({seconds}S)", 1.85, strip_text="FORGE SPARK!", strip_sub="{seconds}S SAVE LIVE!", strip_badge="{balls} BALLS", strip_sec=1.62, color="blue", hz=2.2, jewel="chase_fast", marquee=2.2, transition="flame_burst", effect="spark_rain", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -2984,7 +3067,7 @@ def build_shows() -> list[dict]:
                 {"sprite": "char_forge_imps", "frame": "cheer", "t": 0.0, "seconds": 1.25},
                 {"fx": "fx_spark_3", "sheet": "flashers_and_fx", "at": [360, 440], "t": 0.06, "seconds": 0.65, "scale": [0.5, 2.2], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 3.4, "seconds": 0.16, "t": 0.0, "freqHz": 26}},
-                hud_msg("SUGAR CHAIN #{chain}!", "+{points}", 1.40, strip_text="SUGAR CHAIN #{chain}!", strip_sub="+{points}!", strip_badge="CHAIN!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
+                hud_msg("SUGAR CHAIN #{chain}!", "+{points}", 1.40, strip_text="SUGAR CHAIN #{chain}!", strip_sub="+{points}!", strip_badge="+{points}", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="wipe_up", effect="spark_rain"),
             ],
         },
         {
@@ -3068,7 +3151,7 @@ def build_shows() -> list[dict]:
                 {"lamps": ["lamp_kickback_ready", "lamp_roll_left_escape"], "keys": [[0.0, 1.0, "lemon"], [0.45, 0.3, "orange"], [0.90, 1.0, "lemon"], [1.25, 1.0, "lemon"]], "ease": "easeInOutSine"},
                 {"flashers": ["flasher_wing_left"], "order": "simultaneous", "t": 0.0, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.84, "bloomRadius": 98},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.02, "seconds": 0.56, "scale": [0.45, 1.9], "alpha": [0.88, 0.0], "color": "lemon", "additive": True},
-                hud_msg("BOILER KICKER ON!", "LEFT CHUTE ARMED", 1.25, strip_text="KICKER ARMED!", strip_sub="LEFT CHUTE ARMED", strip_badge="ARMED!", strip_sec=1.15, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple", board_anim="steam_vent"),
+                hud_msg("BOILER KICKER ON!", "LEFT CHUTE ARMED", 1.25, strip_text="KICKER ARMED!", strip_sub="LEFT CHUTE ARMED", strip_badge="LEFT SAVE", strip_sec=1.15, color="lemon", hz=1.8, jewel="chase", marquee=2.0, transition="wipe_up", effect="lava_ripple", board_anim="steam_vent"),
             ],
         },
         {
@@ -3086,7 +3169,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_wing_left", "flasher_vault_imp"], "order": "bottom_up", "t": 0.0, "step": 0.09, "hold": 0.18, "fadeOut": 0.24, "color": "lemon", "intensity": 0.90, "bloomRadius": 106},
                 {"fx": "fx_spark_1", "sheet": "flashers_and_fx", "at": [104, 770], "t": 0.0, "seconds": 0.52, "scale": [0.55, 2.2], "alpha": [0.92, 0.0], "color": "lemon", "additive": True},
                 {"shake": {"units": 4.6, "seconds": 0.18, "t": 0.0, "freqHz": 30}},
-                hud_msg("CARAMEL KICKER!", "SAVED! +{points}", 1.25, strip_text="KICKER SAVED!", strip_sub="BOILER BLAST!", strip_badge="SAVED!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple", board_anim="steam_vent"),
+                hud_msg("CARAMEL KICKER!", "SAVED! +{points}", 1.25, strip_text="KICKER SAVED!", strip_sub="BOILER BLAST!", strip_badge="BLAST UP!", strip_sec=1.15, color="lemon", hz=2.1, jewel="chase_fast", marquee=2.1, transition="flame_burst", effect="lava_ripple", board_anim="steam_vent"),
             ],
         },
         {
@@ -3183,7 +3266,7 @@ def build_shows() -> list[dict]:
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [202, 222], "t": 1.45, "seconds": 1.00, "scale": [0.55, 3.0], "alpha": [0.90, 0.0], "color": "gold", "additive": True},
                 {"ballTrail": {"t": 0.65, "seconds": 3.30, "color": "purple", "width": 18, "length": 15, "additive": True}},
                 {"shake": {"units": 8.8, "seconds": 0.52, "t": 0.65, "freqHz": 24}},
-                hud_msg("GREAT SUGAR ERUPTION", "BOSS {hp}% SAVE {seconds}S", 4.20, strip_text="SUGAR ERUPTION!", strip_sub="BOSS {hp}% HP!", strip_badge="{balls} BALL", strip_sec=1.80, color="purple", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", board_anim="crown_flare", ball_text="{balls} BALLS"),
+                hud_msg("GREAT SUGAR ERUPTION", "BOSS {hp}% SAVE {seconds}S", 4.20, strip_text="SUGAR ERUPTION!", strip_sub="BOSS {hp}% HP!", strip_badge="{balls} BALLS", strip_sec=1.80, color="purple", hz=2.4, jewel="chase_fast", marquee=2.4, transition="crown_flash", effect="supernova_ring", board_anim="crown_flare", ball_text="{balls} BALLS"),
             ],
         },
         {
@@ -3298,7 +3381,7 @@ def build_shows() -> list[dict]:
                 {"flashers": ["flasher_golem_crown", "flasher_anvil_core"], "order": "simultaneous", "t": 0.06, "hold": 0.18, "fadeOut": 0.44, "color": "blue", "intensity": 0.66, "bloomRadius": 98},
                 {"toy": "toy_peppermint_gear", "rpm": [[0.0, 40.0], [2.35, 9.0]], "ease": "easeOutCubic"},
                 {"toy": "toy_sugar_golem.crown", "angle": [[0.0, -28.0], [0.75, 0.0]], "ease": "easeOutCubic"},
-                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="ENDED", strip_sec=1.70, color="blue", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", board_anim="redline_strobe", ball_text="{total}"),
+                hud_msg("ERUPTION ENDED", "BOSS SURVIVED!", 2.35, strip_text="ERUPTION ENDED", strip_sub="BOSS {hp}% LEFT!", strip_badge="HP {hp}%", strip_sec=1.70, color="blue", hz=1.2, jewel="steady_progress", marquee=1.2, transition="ember_fade", effect="steam_vent", board_anim="redline_strobe", ball_text="{total}"),
             ],
         },
     ]

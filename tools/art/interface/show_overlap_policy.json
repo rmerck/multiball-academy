@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.7",
+  "schemaVersion": "2.8",
   "id": "multiball_academy_show_overlap_policy",
   "appliesTo": [
     "abyss_carnival",
@@ -283,19 +283,32 @@
         },
         "boardAnimations": {
           "description": "Executable 120 Hz multi-sprite LED Status Board scenes defined in each table's layout.json under presentation.boardAnimations[animId] (and mirrored in presentation.hudChoreography.boardAnimations where present) and referenced by HUD track field 'boardAnim'.",
-          "coordinateSpace": "Normalized [0..1, 0..1] inside the target LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt / hudStrip.bayCornerRadiusPt).",
+          "coordinateSpace": "Normalized [0..1, 0..1] inside the active LED glass window rect, strictly clipped to that window's rounded dark-glass bounds (hudPanel.bayCornerRadiusPt).",
+          "windowRoutingRule": {
+            "full_board_takeover": "Render in anim.target.widePanel (typically 'window1', or 'window2'/'window3'/'all_windows' when specified).",
+            "strip_banner": "Always render inside 'window3' (the active message bay — split into w3_hi_box and w3_lo_box when ornamentalDividerKeepoutYNorm is present, otherwise full w3_box) while Window 1 holds SCORE.",
+            "message_bay": "Always render inside 'window3' (the active message bay) while Window 1 holds SCORE."
+          },
+          "portraitStripPolicy": {
+            "enabled": false,
+            "reason": "Portrait phone score-bar bays are only ~20-26 pt tall and single-line text fills the window width; disabling sprite scenes on portrait strips keeps digits and words 100% free of clipped sprite fragments while the tall cabinets showcase all 30 multi-sprite scenes."
+          },
+          "compositingFormula": {
+            "windowBlend": "Accumulate sprites in window-local premultiplied RGB (winRGB) and coverage alpha (winAlpha) clipped to rounded-rect mask `mask` (inset 2 px, radius = bayCornerRadius - 1), then composite over obsidian dark glass `glassRGB`: outRGB = clamp(glassRGB * (1.0 - 0.72 * clamp(winAlpha * mask, 0.0, 1.0)) + winRGB * mask, 0.0, 255.0).",
+            "centerTextScrim": "Whenever textBehavior.darkenCenterScrimAlpha > 0, composite a centered obsidian (#030610) cushion between the sprites and the text layer using normalized window coordinates nx, ny in [-1.0, 1.0]: scrimAlpha(nx, ny) = darkenCenterScrimAlpha * exp(-((nx / 0.68)^4) - ((ny / 0.88)^4)) * mask."
+          },
           "requiredFields": {
-            "target": "{ widePanel: 'window1'|'window2'|'window3'|'all_windows', portraitStrip: 'left_bay'|'right_bay'|'both_bays'|'none' }",
+            "target": "{ widePanel: 'window1'|'window2'|'window3'|'all_windows', portraitStrip: 'none' }",
             "layering": "'behind_text' | 'flanking_text'",
             "textBehavior": "{ mode: 'stay_readable_above'|'delay_reveal'|'pulse_with_beat', textStartSec: number, widePanelAlpha: number, portraitStripAlpha: number, darkenCenterScrimAlpha: number }",
             "loop": "boolean (wraps local animation clock modulo cycleSec while HUD message is active when true, clamps to cycleSec when false)",
             "cycleSec": "positive duration in seconds of one animation cycle",
-            "portraitStripEnabled": "boolean (when false or target.portraitStrip == 'none', omitted cleanly on phone strips)",
-            "portraitStripScaleMul": "number scaling sprite size on phone strips while preserving flank margins",
+            "portraitStripEnabled": "boolean (false across all 30 scenes per portraitStripPolicy)",
+            "portraitStripScaleMul": "number (retained for schema compatibility; unused while portraitStripEnabled is false)",
             "reduceMotion": "{ mode: 'calm_static_fade', sampleAtSec: number, alphaScale: number, fadeInSec: number, fadeOutSec: number }",
             "sprites": "Ordered array of sprite tracks: { id, sheet, frames: [frameName, ...], frameRateHz, sizeMode: 'window_height'|'window_width'|'window_min', blend: 'alpha'|'additive', zOrder, x: [[t, v], ...], y: [[t, v], ...], scale: [[t, v], ...], rotateDeg: [[t, v], ...], alpha: [[t, v], ...], tint: colorName|rgb|null, ease: easingName }"
           },
-          "centerTextContrastProtection": "Whenever darkenCenterScrimAlpha > 0, composite a soft centered obsidian radial/horizontal scrim (#030610 at darkenCenterScrimAlpha over the inner 62% of window width) between sprites and text so #FFFDF5/#FFF4A6 letters always maintain >= 12:1 contrast."
+          "centerTextContrastProtection": "Uses exact compositingFormula.centerTextScrim (#030610 at darkenCenterScrimAlpha * exp(-((nx/0.68)^4) - ((ny/0.88)^4))) between sprites and text so #FFFDF5/#FFF4A6 letters always maintain >= 12:1 contrast."
         }
       },
       "contrastRule": {

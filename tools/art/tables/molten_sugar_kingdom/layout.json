@@ -4599,7 +4599,7 @@
     "playfieldPopupPolicy": "All points, awards, timers, and feature callouts display strictly on the sculpted copper LED Status Board (wide panel & portrait strip), keeping the rolling playfield 100% unobstructed.",
     "overlap": {
       "policyFile": "../../interface/show_overlap_policy.json",
-      "version": "2.7",
+      "version": "2.8",
       "tableOverrides": {
         "eventAliases": {
           "wizard:lit": "wizard_lit",
@@ -5411,7 +5411,7 @@
       "spark_rain": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -5419,11 +5419,11 @@
           "textStartSec": 0.0,
           "widePanelAlpha": 1.0,
           "portraitStripAlpha": 1.0,
-          "darkenCenterScrimAlpha": 0.48
+          "darkenCenterScrimAlpha": 0.42
         },
         "loop": true,
         "cycleSec": 1.2,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.78,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -5434,426 +5434,10 @@
         },
         "sprites": [
           {
-            "id": "spark_drop_l1",
+            "id": "spark_ring_left",
             "sheet": "flashers_and_fx",
             "frames": [
-              "fx_spark_1",
-              "fx_spark_2"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 2,
-            "x": [
-              [
-                0.0,
-                0.08
-              ],
-              [
-                0.9,
-                0.22
-              ],
-              [
-                1.2,
-                0.08
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.1
-              ],
-              [
-                0.9,
-                0.9
-              ],
-              [
-                1.2,
-                0.1
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.22
-              ],
-              [
-                0.42,
-                0.5
-              ],
-              [
-                0.9,
-                0.18
-              ],
-              [
-                1.2,
-                0.22
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                -20.0
-              ],
-              [
-                0.9,
-                40.0
-              ],
-              [
-                1.2,
-                -20.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.16,
-                0.88
-              ],
-              [
-                0.76,
-                0.74
-              ],
-              [
-                0.92,
-                0.0
-              ],
-              [
-                1.2,
-                0.0
-              ]
-            ],
-            "tint": "gold",
-            "ease": "easeOutQuad"
-          },
-          {
-            "id": "spark_drop_l2",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_spark_2",
-              "fx_spark_3"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 3,
-            "x": [
-              [
-                0.0,
-                0.2
-              ],
-              [
-                0.3,
-                0.2
-              ],
-              [
-                1.14,
-                0.09
-              ],
-              [
-                1.2,
-                0.2
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.12
-              ],
-              [
-                0.3,
-                0.12
-              ],
-              [
-                1.14,
-                0.88
-              ],
-              [
-                1.2,
-                0.12
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.18
-              ],
-              [
-                0.3,
-                0.2
-              ],
-              [
-                0.72,
-                0.44
-              ],
-              [
-                1.14,
-                0.18
-              ],
-              [
-                1.2,
-                0.18
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                15.0
-              ],
-              [
-                1.14,
-                -45.0
-              ],
-              [
-                1.2,
-                15.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.3,
-                0.0
-              ],
-              [
-                0.46,
-                0.84
-              ],
-              [
-                1.0,
-                0.68
-              ],
-              [
-                1.16,
-                0.0
-              ],
-              [
-                1.2,
-                0.0
-              ]
-            ],
-            "tint": "orange",
-            "ease": "easeOutQuad"
-          },
-          {
-            "id": "spark_drop_r1",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_spark_3",
-              "fx_spark_1"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 2,
-            "x": [
-              [
-                0.0,
-                0.92
-              ],
-              [
-                0.9,
-                0.78
-              ],
-              [
-                1.2,
-                0.92
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.12
-              ],
-              [
-                0.9,
-                0.92
-              ],
-              [
-                1.2,
-                0.12
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.22
-              ],
-              [
-                0.44,
-                0.5
-              ],
-              [
-                0.9,
-                0.18
-              ],
-              [
-                1.2,
-                0.22
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                20.0
-              ],
-              [
-                0.9,
-                -40.0
-              ],
-              [
-                1.2,
-                20.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.16,
-                0.88
-              ],
-              [
-                0.76,
-                0.74
-              ],
-              [
-                0.92,
-                0.0
-              ],
-              [
-                1.2,
-                0.0
-              ]
-            ],
-            "tint": "yellow",
-            "ease": "easeOutQuad"
-          },
-          {
-            "id": "spark_drop_r2",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_spark_1",
-              "fx_spark_3"
-            ],
-            "frameRateHz": 5.0,
-            "sizeMode": "window_height",
-            "blend": "additive",
-            "zOrder": 3,
-            "x": [
-              [
-                0.0,
-                0.8
-              ],
-              [
-                0.32,
-                0.8
-              ],
-              [
-                1.14,
-                0.91
-              ],
-              [
-                1.2,
-                0.8
-              ]
-            ],
-            "y": [
-              [
-                0.0,
-                0.1
-              ],
-              [
-                0.32,
-                0.1
-              ],
-              [
-                1.14,
-                0.86
-              ],
-              [
-                1.2,
-                0.1
-              ]
-            ],
-            "scale": [
-              [
-                0.0,
-                0.18
-              ],
-              [
-                0.32,
-                0.2
-              ],
-              [
-                0.74,
-                0.44
-              ],
-              [
-                1.14,
-                0.18
-              ],
-              [
-                1.2,
-                0.18
-              ]
-            ],
-            "rotateDeg": [
-              [
-                0.0,
-                -15.0
-              ],
-              [
-                1.14,
-                45.0
-              ],
-              [
-                1.2,
-                -15.0
-              ]
-            ],
-            "alpha": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.32,
-                0.0
-              ],
-              [
-                0.48,
-                0.82
-              ],
-              [
-                1.0,
-                0.66
-              ],
-              [
-                1.16,
-                0.0
-              ],
-              [
-                1.2,
-                0.0
-              ]
-            ],
-            "tint": "pink",
-            "ease": "easeOutQuad"
-          },
-          {
-            "id": "spark_crest_glow",
-            "sheet": "flashers_and_fx",
-            "frames": [
-              "fx_spark_2"
+              "fx_eruption_ring"
             ],
             "frameRateHz": 0.0,
             "sizeMode": "window_height",
@@ -5862,43 +5446,35 @@
             "x": [
               [
                 0.0,
-                0.14
-              ],
-              [
-                0.6,
-                0.86
+                0.11
               ],
               [
                 1.2,
-                0.14
+                0.11
               ]
             ],
             "y": [
               [
                 0.0,
-                0.24
-              ],
-              [
-                0.6,
-                0.76
+                0.5
               ],
               [
                 1.2,
-                0.24
+                0.5
               ]
             ],
             "scale": [
               [
                 0.0,
-                0.3
+                0.85
               ],
               [
                 0.6,
-                0.4
+                1.12
               ],
               [
                 1.2,
-                0.3
+                0.85
               ]
             ],
             "rotateDeg": [
@@ -5914,26 +5490,943 @@
             "alpha": [
               [
                 0.0,
-                0.24
+                0.65
               ],
               [
                 0.6,
-                0.42
+                0.84
               ],
               [
                 1.2,
-                0.24
+                0.65
+              ]
+            ],
+            "tint": "orange",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "spark_ring_right",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_eruption_ring"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 1,
+            "x": [
+              [
+                0.0,
+                0.89
+              ],
+              [
+                1.2,
+                0.89
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                1.2,
+                0.5
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                1.12
+              ],
+              [
+                0.6,
+                0.85
+              ],
+              [
+                1.2,
+                1.12
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.2,
+                -120.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                0.6,
+                0.65
+              ],
+              [
+                1.2,
+                0.84
+              ]
+            ],
+            "tint": "gold",
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "spark_imps_left",
+            "sheet": "char_forge_imps",
+            "frames": [
+              "idle",
+              "cheer"
+            ],
+            "frameRateHz": 4.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.12
+              ],
+              [
+                1.2,
+                0.12
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.65
+              ],
+              [
+                0.6,
+                0.58
+              ],
+              [
+                1.2,
+                0.65
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.72
+              ],
+              [
+                0.6,
+                0.8
+              ],
+              [
+                1.2,
+                0.72
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -5.0
+              ],
+              [
+                0.6,
+                5.0
+              ],
+              [
+                1.2,
+                -5.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.86
+              ],
+              [
+                0.6,
+                0.94
+              ],
+              [
+                1.2,
+                0.86
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "spark_cube_right",
+            "sheet": "captive_sugar_cube",
+            "frames": [
+              "idle",
+              "hit_flare"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "alpha",
+            "zOrder": 2,
+            "x": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                1.2,
+                0.88
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.6
+              ],
+              [
+                0.6,
+                0.54
+              ],
+              [
+                1.2,
+                0.6
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.66
+              ],
+              [
+                0.6,
+                0.76
+              ],
+              [
+                1.2,
+                0.66
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -16.0
+              ],
+              [
+                0.6,
+                16.0
+              ],
+              [
+                1.2,
+                -16.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                0.6,
+                0.96
+              ],
+              [
+                1.2,
+                0.88
+              ]
+            ],
+            "tint": null,
+            "ease": "easeInOutSine"
+          },
+          {
+            "id": "spark_drop_l1",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1",
+              "fx_spark_2"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.05
+              ],
+              [
+                0.96,
+                0.16
+              ],
+              [
+                1.0,
+                0.05
+              ],
+              [
+                1.2,
+                0.05
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.08
+              ],
+              [
+                0.96,
+                0.94
+              ],
+              [
+                1.0,
+                0.08
+              ],
+              [
+                1.2,
+                0.08
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.58
+              ],
+              [
+                0.46,
+                0.84
+              ],
+              [
+                0.96,
+                0.58
+              ],
+              [
+                1.2,
+                0.58
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -20.0
+              ],
+              [
+                0.96,
+                70.0
+              ],
+              [
+                1.2,
+                -20.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.8
+              ],
+              [
+                0.14,
+                0.96
+              ],
+              [
+                0.8,
+                0.84
+              ],
+              [
+                0.96,
+                0.0
+              ],
+              [
+                1.06,
+                0.0
+              ],
+              [
+                1.2,
+                0.8
+              ]
+            ],
+            "tint": "gold",
+            "ease": "linear"
+          },
+          {
+            "id": "spark_drop_l2",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_2",
+              "fx_spark_3"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.11
+              ],
+              [
+                0.18,
+                0.05
+              ],
+              [
+                0.22,
+                0.18
+              ],
+              [
+                0.36,
+                0.18
+              ],
+              [
+                1.2,
+                0.11
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.72
+              ],
+              [
+                0.18,
+                0.94
+              ],
+              [
+                0.22,
+                0.06
+              ],
+              [
+                0.36,
+                0.06
+              ],
+              [
+                1.2,
+                0.72
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.72
+              ],
+              [
+                0.18,
+                0.58
+              ],
+              [
+                0.36,
+                0.58
+              ],
+              [
+                0.78,
+                0.82
+              ],
+              [
+                1.2,
+                0.72
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                40.0
+              ],
+              [
+                0.18,
+                80.0
+              ],
+              [
+                0.36,
+                -15.0
+              ],
+              [
+                1.2,
+                40.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                0.18,
+                0.0
+              ],
+              [
+                0.32,
+                0.0
+              ],
+              [
+                0.44,
+                0.92
+              ],
+              [
+                1.08,
+                0.88
+              ],
+              [
+                1.2,
+                0.84
+              ]
+            ],
+            "tint": "orange",
+            "ease": "linear"
+          },
+          {
+            "id": "spark_drop_l3",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_comet_trail"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.15
+              ],
+              [
+                0.56,
+                0.05
+              ],
+              [
+                0.6,
+                0.19
+              ],
+              [
+                0.74,
+                0.19
+              ],
+              [
+                1.2,
+                0.15
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.44
+              ],
+              [
+                0.56,
+                0.94
+              ],
+              [
+                0.6,
+                0.06
+              ],
+              [
+                0.74,
+                0.06
+              ],
+              [
+                1.2,
+                0.44
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.76
+              ],
+              [
+                0.56,
+                0.58
+              ],
+              [
+                0.74,
+                0.6
+              ],
+              [
+                1.2,
+                0.76
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                165.0
+              ],
+              [
+                1.2,
+                165.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                0.44,
+                0.8
+              ],
+              [
+                0.56,
+                0.0
+              ],
+              [
+                0.7,
+                0.0
+              ],
+              [
+                0.82,
+                0.92
+              ],
+              [
+                1.2,
+                0.88
               ]
             ],
             "tint": "amber",
-            "ease": "easeInOutSine"
+            "ease": "linear"
+          },
+          {
+            "id": "spark_drop_r1",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_2",
+              "fx_spark_1"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.95
+              ],
+              [
+                0.96,
+                0.84
+              ],
+              [
+                1.0,
+                0.95
+              ],
+              [
+                1.2,
+                0.95
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.1
+              ],
+              [
+                0.96,
+                0.94
+              ],
+              [
+                1.0,
+                0.1
+              ],
+              [
+                1.2,
+                0.1
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.58
+              ],
+              [
+                0.48,
+                0.84
+              ],
+              [
+                0.96,
+                0.58
+              ],
+              [
+                1.2,
+                0.58
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                20.0
+              ],
+              [
+                0.96,
+                -70.0
+              ],
+              [
+                1.2,
+                20.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.8
+              ],
+              [
+                0.14,
+                0.96
+              ],
+              [
+                0.8,
+                0.84
+              ],
+              [
+                0.96,
+                0.0
+              ],
+              [
+                1.06,
+                0.0
+              ],
+              [
+                1.2,
+                0.8
+              ]
+            ],
+            "tint": "gold",
+            "ease": "linear"
+          },
+          {
+            "id": "spark_drop_r2",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_spark_1",
+              "fx_spark_3"
+            ],
+            "frameRateHz": 5.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 4,
+            "x": [
+              [
+                0.0,
+                0.89
+              ],
+              [
+                0.22,
+                0.95
+              ],
+              [
+                0.26,
+                0.82
+              ],
+              [
+                0.4,
+                0.82
+              ],
+              [
+                1.2,
+                0.89
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.68
+              ],
+              [
+                0.22,
+                0.94
+              ],
+              [
+                0.26,
+                0.06
+              ],
+              [
+                0.4,
+                0.06
+              ],
+              [
+                1.2,
+                0.68
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.74
+              ],
+              [
+                0.22,
+                0.58
+              ],
+              [
+                0.4,
+                0.58
+              ],
+              [
+                0.82,
+                0.82
+              ],
+              [
+                1.2,
+                0.74
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -35.0
+              ],
+              [
+                0.22,
+                -80.0
+              ],
+              [
+                0.4,
+                15.0
+              ],
+              [
+                1.2,
+                -35.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.84
+              ],
+              [
+                0.22,
+                0.0
+              ],
+              [
+                0.36,
+                0.0
+              ],
+              [
+                0.48,
+                0.92
+              ],
+              [
+                1.08,
+                0.88
+              ],
+              [
+                1.2,
+                0.84
+              ]
+            ],
+            "tint": "orange",
+            "ease": "linear"
+          },
+          {
+            "id": "spark_drop_r3",
+            "sheet": "flashers_and_fx",
+            "frames": [
+              "fx_comet_trail"
+            ],
+            "frameRateHz": 0.0,
+            "sizeMode": "window_height",
+            "blend": "additive",
+            "zOrder": 3,
+            "x": [
+              [
+                0.0,
+                0.85
+              ],
+              [
+                0.58,
+                0.95
+              ],
+              [
+                0.62,
+                0.81
+              ],
+              [
+                0.76,
+                0.81
+              ],
+              [
+                1.2,
+                0.85
+              ]
+            ],
+            "y": [
+              [
+                0.0,
+                0.42
+              ],
+              [
+                0.58,
+                0.94
+              ],
+              [
+                0.62,
+                0.06
+              ],
+              [
+                0.76,
+                0.06
+              ],
+              [
+                1.2,
+                0.42
+              ]
+            ],
+            "scale": [
+              [
+                0.0,
+                0.76
+              ],
+              [
+                0.58,
+                0.58
+              ],
+              [
+                0.76,
+                0.6
+              ],
+              [
+                1.2,
+                0.76
+              ]
+            ],
+            "rotateDeg": [
+              [
+                0.0,
+                -165.0
+              ],
+              [
+                1.2,
+                -165.0
+              ]
+            ],
+            "alpha": [
+              [
+                0.0,
+                0.88
+              ],
+              [
+                0.46,
+                0.8
+              ],
+              [
+                0.58,
+                0.0
+              ],
+              [
+                0.72,
+                0.0
+              ],
+              [
+                0.84,
+                0.92
+              ],
+              [
+                1.2,
+                0.88
+              ]
+            ],
+            "tint": "amber",
+            "ease": "linear"
           }
         ]
       },
       "crown_flare": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -5945,7 +6438,7 @@
         },
         "loop": true,
         "cycleSec": 1.4,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.82,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -6420,7 +6913,7 @@
       "anvil_flash": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -6432,7 +6925,7 @@
         },
         "loop": true,
         "cycleSec": 1.4,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.82,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -6983,7 +7476,7 @@
       "thermometer_surge": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -6995,7 +7488,7 @@
         },
         "loop": true,
         "cycleSec": 1.32,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.8,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -7460,7 +7953,7 @@
       "shatter_crack": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -7472,7 +7965,7 @@
         },
         "loop": true,
         "cycleSec": 1.4,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.84,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -7914,7 +8407,7 @@
       "supernova_ring": {
         "target": {
           "widePanel": "window1",
-          "portraitStrip": "left_bay"
+          "portraitStrip": "none"
         },
         "layering": "flanking_text",
         "textBehavior": {
@@ -7926,7 +8419,7 @@
         },
         "loop": true,
         "cycleSec": 1.5,
-        "portraitStripEnabled": true,
+        "portraitStripEnabled": false,
         "portraitStripScaleMul": 0.85,
         "reduceMotion": {
           "mode": "calm_static_fade",
@@ -10047,7 +10540,7 @@
             "subtitle": "BONUS LOST",
             "stripTitle": "TILT!",
             "stripSubtitle": "BONUS LOST",
-            "stripBadge": "TILTED",
+            "stripBadge": "NO BONUS",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -10150,7 +10643,7 @@
             "subtitle": "{seconds}S LEFT",
             "stripTitle": "SAVE {seconds}S LEFT!",
             "stripSubtitle": "BALL SAVE ENDING!",
-            "stripBadge": "{seconds}S!",
+            "stripBadge": "HURRY!",
             "boardMode": "strip_banner",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
@@ -10847,7 +11340,7 @@
             "subtitle": "+{points}",
             "stripTitle": "ROYAL RESERVE!",
             "stripSubtitle": "+{points} BONUS!",
-            "stripBadge": "RESERVE",
+            "stripBadge": "+{points}",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -12736,7 +13229,7 @@
             "subtitle": "CARAMEL GLAZE UP!",
             "stripTitle": "LICORICE RAMP!",
             "stripSubtitle": "GLAZE BATCH UP!",
-            "stripBadge": "RAMP!",
+            "stripBadge": "GLAZE UP!",
             "boardMode": "message_bay",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
@@ -12986,7 +13479,7 @@
             "subtitle": "POUR INCOMING!",
             "stripTitle": "CAULDRON JUMP!",
             "stripSubtitle": "POUR INCOMING!",
-            "stripBadge": "JUMP!",
+            "stripBadge": "POUR IN!",
             "boardMode": "message_bay",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
@@ -14686,7 +15179,7 @@
             "subtitle": "2 GOLD LANES LIT!",
             "stripTitle": "GOLEM SHATTER!",
             "stripSubtitle": "2 GOLD LANES LIT!",
-            "stripBadge": "{balls} BALL",
+            "stripBadge": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -14851,7 +15344,7 @@
             "subtitle": "+{points}",
             "stripTitle": "MOLTEN GOLD JP!",
             "stripSubtitle": "+{points}!",
-            "stripBadge": "GOLD JP",
+            "stripBadge": "+{points}",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -15255,7 +15748,7 @@
             "subtitle": "+{points}",
             "stripTitle": "ARMOR WAVE {wave}!",
             "stripSubtitle": "RE-CRACK PLATES!",
-            "stripBadge": "WAVE {wave}",
+            "stripBadge": "RE-CRACK!",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -15361,7 +15854,7 @@
             "subtitle": "+{points}",
             "stripTitle": "MAGMA {thermo}%!",
             "stripSubtitle": "+{points}!",
-            "stripBadge": "{thermo}%",
+            "stripBadge": "+{points}",
             "boardMode": "message_bay",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": false,
@@ -15771,7 +16264,7 @@
             "subtitle": "+{points}",
             "stripTitle": "CALDERA SURGE!",
             "stripSubtitle": "6 SHOTS = +1 BALL!",
-            "stripBadge": "{balls} BALL",
+            "stripBadge": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -15917,7 +16410,7 @@
             "subtitle": "{balls} BALLS! JP UP!",
             "stripTitle": "OVERFLOW SURGE!",
             "stripSubtitle": "VOLCANO JP STEP UP",
-            "stripBadge": "{balls} BALL",
+            "stripBadge": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -16906,7 +17399,7 @@
             "subtitle": "{balls} BALLS ({seconds}S)",
             "stripTitle": "FORGE SPARK!",
             "stripSubtitle": "{seconds}S SAVE LIVE!",
-            "stripBadge": "{balls} BALL",
+            "stripBadge": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -17142,7 +17635,7 @@
             "subtitle": "+{points}",
             "stripTitle": "SUGAR CHAIN #{chain}!",
             "stripSubtitle": "+{points}!",
-            "stripBadge": "CHAIN!",
+            "stripBadge": "+{points}",
             "boardMode": "strip_banner",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
@@ -17771,7 +18264,7 @@
             "subtitle": "LEFT CHUTE ARMED",
             "stripTitle": "KICKER ARMED!",
             "stripSubtitle": "LEFT CHUTE ARMED",
-            "stripBadge": "ARMED!",
+            "stripBadge": "LEFT SAVE",
             "boardMode": "strip_banner",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
@@ -17901,7 +18394,7 @@
             "subtitle": "SAVED! +{points}",
             "stripTitle": "KICKER SAVED!",
             "stripSubtitle": "BOILER BLAST!",
-            "stripBadge": "SAVED!",
+            "stripBadge": "BLAST UP!",
             "boardMode": "strip_banner",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
@@ -18619,7 +19112,7 @@
             "subtitle": "BOSS {hp}% SAVE {seconds}S",
             "stripTitle": "SUGAR ERUPTION!",
             "stripSubtitle": "BOSS {hp}% HP!",
-            "stripBadge": "{balls} BALL",
+            "stripBadge": "{balls} BALLS",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,
@@ -19601,7 +20094,7 @@
             "subtitle": "BOSS SURVIVED!",
             "stripTitle": "ERUPTION ENDED",
             "stripSubtitle": "BOSS {hp}% LEFT!",
-            "stripBadge": "ENDED",
+            "stripBadge": "HP {hp}%",
             "boardMode": "full_board_takeover",
             "replacesScoreOnWidePanel": true,
             "replacesScoreOnPortraitStrip": true,

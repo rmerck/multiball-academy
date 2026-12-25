@@ -1,4 +1,4 @@
-# Multiball Academy — Shared Menus & Interface Provenance (v5.13)
+# Multiball Academy — Shared Menus & Interface Provenance (v5.20)
 
 All shared menu artwork, display lettering, body lettering, animations, rank medallions, Flight Academy key-art card, flat matte control trays, and menu audio were made for this game — generated on **2026-12-24** and **2026-12-25** via Google's `gemini-nano-banana-3` (`thinkingLevel=HIGH`, 2K/4K native 8-bit transparent RGBA for cutouts/controls/fonts/animations/trays, 2K opaque for Flight Academy card art) and Google's `lyria-4` (menu music loops and musical accents), `gemini-omni-1.2-flash` (tactile menu effects), and `gemini-3.8-flash-tts` (unified dual-voice announcer callouts via `../tables/announcer_chain.py`), mastered by `make_menu_audio.py`. The sounds are AI-made, not recorded with a microphone. Zero third-party assets, zero brands/IP, zero stock libraries, zero system fonts, and zero audio shared with any table or the classic game.
 
@@ -42,6 +42,10 @@ All shared menu artwork, display lettering, body lettering, animations, rank med
 | `toggle_off_focused.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `7822445f6dfa8906` | **Used** — OFF + golden keyboard-focus halo. |
 | `toggle_off_pressed.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `1219a60b454313c8` | **Used** — OFF + depressed slider state. |
 | `toggle_disabled.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `8ef143122f07d4ad` | **Used** — Unlit matte pewter disabled toggle. |
+| `export/toggle_track_off.png` | Deterministic from `toggle_off_normal.png` (`menu_builder.py`) | `420x192` | RGBA | `9a68b21cf7b0aeef` | **Used (v5.20)** — Separated knobless dark grooved brass toggle track (`0.00%` offset, `99.99%` IoU vs `toggle_track_on.png`). |
+| `export/toggle_track_on.png` | Deterministic from `toggle_on_normal.png` (`menu_builder.py`) | `420x192` | RGBA | `807eca1c17c838ac` | **Used (v5.20)** — Separated knobless continuous glowing cyan plasma tube track revealed progressively behind sliding knob. |
+| `export/toggle_knob_off.png` | Deterministic from `toggle_off_normal.png` (`menu_builder.py`) | `128x128` | RGBA | `a349996d7055ac68` | **Used (v5.20)** — Separated beveled octagonal silver+crystal OFF slider knob (`0.00%` offset, `100.00%` IoU vs `toggle_knob_on.png`). |
+| `export/toggle_knob_on.png` | Deterministic from `toggle_on_normal.png` (`menu_builder.py`) | `128x128` | RGBA | `79742cbb213e3cb5` | **Used (v5.20)** — Separated beveled octagonal silver+cyan-gold ON slider knob crossfaded during the `0.14 s` slide. |
 | `tab_inactive_normal.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `0bb81912fe810e87` | **Used** — Console tab (inactive). |
 | `tab_active_normal.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `6fb21a181da8836a` | **Used** — Console tab (lit cyan-gold active). |
 | `tab_focused.png` | `gemini-nano-banana-3` | `2720x1530` | RGBA | `d9ec61d70d13e7c1` | **Used** — Console tab (golden keyboard-focus halo). |
