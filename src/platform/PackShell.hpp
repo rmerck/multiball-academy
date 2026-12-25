@@ -180,6 +180,7 @@ class PackShell {
   // The textures and the curtain's next moment.
   void stepLoading(double seconds);
   void arrive();
+  void firstLook();
   void loadFailed();
   void unload() noexcept;
   // Keeps the score of a game being given up or finished.

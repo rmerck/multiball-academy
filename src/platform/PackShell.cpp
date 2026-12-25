@@ -542,6 +542,7 @@ void PackShell::arrive() {
   newBest_ = false;
   screen_ = Screen::Playing;
   // An unfinished game comes back paused, once: the file goes as it is read.
+  bool unreadable = false;
   if (keepScores_) {
     SaveStore store = savedGame(entry.id);
     const std::vector<std::uint8_t> bytes = store.readBytes();
@@ -550,8 +551,27 @@ void PackShell::arrive() {
       flipped_ = true;
     } else if (!bytes.empty()) {
       (void)store.remove();
+      unreadable = true;
     }
   }
+  if (unreadable) {
+    // Said over the table, which waits; then on as usual.
+    screen_ = Screen::Paused;
+    menus_->model().active = entry.id;
+    menus_->show("dialog_error");
+  } else {
+    firstLook();
+  }
+  shows_.observe(*game_);
+  lights_.observe(*game_, &shows_);
+  shownScore_ = static_cast<double>(game_->score());
+  rolledFrom_ = game_->score();
+  sound_.load(game_->spec(), clips_);
+}
+
+// How a table that has just arrived is first seen: paused if it was left so,
+// else under the touch guide the first time, else in play.
+void PackShell::firstLook() {
   if (pauseOnArrival_) {
     screen_ = Screen::Paused;
   }
@@ -566,11 +586,6 @@ void PackShell::arrive() {
   } else {
     menus_->hide();
   }
-  shows_.observe(*game_);
-  lights_.observe(*game_, &shows_);
-  shownScore_ = static_cast<double>(game_->score());
-  rolledFrom_ = game_->score();
-  sound_.load(game_->spec(), clips_);
 }
 
 // All at once, for a game already on the table.
@@ -906,6 +921,10 @@ void PackShell::act(const MenuResult& result) {
     case MenuCommand::TestHaptics:
       // The App's to do. The menu stays open.
       request_ = result.command;
+      break;
+    case MenuCommand::NoticeSeen:
+      screen_ = Screen::Playing;
+      firstLook();
       break;
     case MenuCommand::GuideSeen:
       guideSeen_ = true;

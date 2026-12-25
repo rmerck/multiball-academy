@@ -24,7 +24,8 @@ SCALE = 2 / 3
 # "table_select" is the same page as "title" (ui.json: unifiedWith) and is not kept twice.
 SCREENS = ["title", "title_continue", "table_select_error", "touch_guide", "high_scores", "how_to_play",
            "settings", "pause_menu", "pause_interrupted", "about_scores",
-           "about_info", "about_licences", "initials", "game_over_pack", "dialog_confirm"]
+           "about_info", "about_licences", "initials", "game_over_pack", "dialog_confirm",
+           "dialog_error", "toast_banner"]
 SHEETS = ["hud_jewels", "rank_medals", "anim_focus_corners", "anim_celebration_burst",
           "anim_bulb_glow", "anim_pinball_spin", "menu_fx", "volume_lamps"]
 MUSIC = ["menu_theme_main", "menu_theme_table_select"]
@@ -89,6 +90,7 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
                        ("frameIndex", "f"), ("fitMode", "fit"), ("tableId", "table"),
                        ("dimFactor", "dim"), ("artSlotNorm", "slot"), ("rgba", "rgba"),
                        ("dimAlpha", "veil"), ("voiceOverLabel", "say"), ("stateLabels", "labels"),
+                       ("clipRectPt", "clip"),
                        ("xByPageCountPt", "xs"), ("rotationDegPerSec", "spin"),
                        ("innerNorm", "inner"), ("hasBakedBackglassTitle", "baked"),
                        ("depthShadeRgb", "shade"), ("textTemplateSingle", "one"), ("zoneCutoutRectsPt", "cut")):
@@ -136,6 +138,15 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
         out["two"] = [e["textLine2MultiTable"], e["textLine2FromPauseSingle"],
                       e["textLine2FromPauseMulti"]]
     return out
+
+
+def saved_game_words(screen: dict, elements: list) -> None:
+    """The error dialog says what the game raises it for: a saved game that
+    cannot be read (tableLoadErrorPolicy.fromGameOverOrUnavailableSave)."""
+    for out, e in zip(elements, screen["elements"]):
+        if e["id"] == "dialog_copy":
+            out["t"][0][-2] = e["textSlots"][0]["longestText"]
+            out["t"][1][-2] = screen["savedUnavailableBodyMultiTable"]
 
 
 def one_table(ui: dict, device: str, pages: dict) -> None:
@@ -210,6 +221,8 @@ def main() -> int:
         for name in SCREENS:
             screen = screens[name]
             elements = [element(e, pictures, cards) for e in screen["elements"]]
+            if name == "dialog_error":
+                saved_game_words(screen, elements)
             compact[name] = {"music": screen.get("music", "none"),
                              "elements": [e for e in elements if e]}
             if "carouselStageRectPt" in screen:

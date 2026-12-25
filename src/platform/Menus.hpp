@@ -79,6 +79,7 @@ enum class MenuCommand : std::uint8_t {
   TestHaptics,
   ResetScores,
   Initials,  // The initials screen is done: take initials().
+  NoticeSeen,  // The notice that a saved game could not be read was dismissed.
 };
 
 struct MenuResult {
@@ -151,17 +152,24 @@ class Menus {
 
  private:
   struct Font {
-    std::array<TexturePtr, 3> atlas;  // The atlas, halved, halved again.
+    // The design tints a letter's brightness with the text's colour and leaves
+    // its highlights (tint_rgba): the part that takes the colour and the part
+    // added over it, each whole, halved and halved again.
+    std::array<TexturePtr, 3> atlas;
+    std::array<TexturePtr, 3> hot;
+    // A soft light round each letter, at a quarter of the atlas's size; null
+    // for the small type, which has none.
+    TexturePtr glow;
     struct Glyph {
       SDL_FRect from{};
       float drop = 0.0F;
       float advance = 0.0F;
+      SDL_FRect glow{};
     };
     std::map<char, Glyph> glyphs;
     float lineHeight = 1.0F;
     float space = 0.0F;
     float tracking = 0.0F;
-    bool tinted = true;
   };
   struct Sfx {
     std::vector<pack::Clip> takes;
@@ -232,6 +240,9 @@ class Menus {
   void drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, float alpha, float side,
                 float pan) const;
   void drawHalo(SDL_Renderer* renderer, float alpha) const;
+  void drawToast(SDL_Renderer* renderer) const;
+  // The glow atlas of a font whose glyphs are read, from its picture.
+  [[nodiscard]] static SurfacePtr bakeGlow(const SDL_Surface& atlas, Font& font);
   void drawDots(SDL_Renderer* renderer, const View& view, float alpha) const;
   void cardArt(const SurfacePtr& frame);  // The shadow and tint of a card.
   // How far the cards are from their places, in the window's points.
@@ -347,6 +358,7 @@ class Menus {
   std::string armed_;      // A button that waits for a second press.
   double time_ = 0.0;
   double problemAt_ = 0.0;  // When the load error came up.
+  double toastAt_ = -10.0;  // RESET HIGH SCORES was done.
   double shownAt_ = 0.0;   // When the top screen came up.
   double pressedAt_ = -10.0;
   int squashed_ = -1;

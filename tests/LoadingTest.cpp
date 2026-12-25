@@ -396,6 +396,27 @@ void testQuitDuringTheLastCount(const Screen& on) {
   fs::remove_all(data);
 }
 
+// A saved game that cannot be read is said to be so over the table, which
+// waits for OK; the file is gone, so it is said once.
+void testUnreadableSave(const Screen& on) {
+  const fs::path data = fs::current_path() / "data";
+  fs::remove_all(data);
+  fs::create_directories(data);
+  const std::string directory = data.string() + "/";
+  pinball::SaveStore saved(directory, "savedgame-abyss_carnival.bin");
+  CHECK(saved.writeBytes("not a saved game"));
+  const auto s = shell(on, directory);
+  choose(*s);
+  (void)settle(*s);
+  CHECK(!s->playing());
+  CHECK(control(*s, "OK. DISMISS NOTICE.") >= 0);
+  CHECK(!saved.present());
+  press(*s, "OK. DISMISS NOTICE.");
+  frame(*s);
+  CHECK(s->playing());
+  fs::remove_all(data);
+}
+
 // A table game played to its end counts for the store review, and the main
 // page afterwards is where it may be asked for.
 // Every switch and button of the settings and of the pause menu leaves the
@@ -769,6 +790,7 @@ int main() {
     testTouchAreas(on);
     testSavedGame(on);
     testQuitDuringTheLastCount(on);
+    testUnreadableSave(on);
   testFinishedTableGame(on);
   testInitials(on);
     for (const char* table : {"abyss_carnival", "molten_sugar_kingdom", "neon_monster_jam"}) {
