@@ -160,6 +160,10 @@ way in for a ball that rolled in over the deck (height up to 0.20) where that
 differs from one a ramp brings. With `shadowZLayerOffset` in `ballVisuals`, a
 shadow lies behind its ball and is gone by height -0.04.
 
+A rail with a wire may give `joinZ`, the ramp's own height at the point the two
+share (`pathZ` holds the wire's there). A hole with `ballHandling` does not let
+a ball out while another lies where it would come out.
+
 A saved game keeps a hand-over that is under way. Bursts and lamp pulses are
 not kept.
 

@@ -108,6 +108,9 @@ struct Element {
   int joinBallZLayer = -1;
   // Rail. The height at each of `points`, 1 the highest, or none.
   std::vector<float> pathZ;
+  // Rail. The ramp's own height at the point it shares with its wire; pathZ
+  // has the wire's there.
+  std::optional<float> joinZ;
   std::vector<Covered> covered;
   // Rail. The hand-over where it runs on (over the way from joinAt to joinTo),
   // the one at its far end, and how a ball comes back out of its mouth.

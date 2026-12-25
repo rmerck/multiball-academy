@@ -59,6 +59,9 @@ BallVisuals readVisuals(Reader& r, const Json& v) {
 }
 
 void readRail(Reader& r, const Json& v, Element& e) {
+  if (const Json& z = v["joinZ"]; !z.isNull()) {
+    e.joinZ = r.number(z, "rail.joinZ", -0.45, 1.0);
+  }
   if (const Json& z = v["pathZ"]; !z.isNull()) {
     for (const Json& each : z.items()) {
       e.pathZ.push_back(r.number(each, "rail.pathZ", -0.45, 1.0));

@@ -1632,6 +1632,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
     balls[i]->zLayer = was->zLayer;
     balls[i]->shadowLayer = was->shadowLayer;
   }
+  // A ribbon starts where its ball is drawn, not at the newest step.
+  std::vector<pack::PackTrail::Streak> ribbons(trail_.ribbons().begin(), trail_.ribbons().end());
+  for (pack::PackTrail::Streak& streak : ribbons) {
+    if (const auto& ball = balls[streak.slot]; ball && between) {
+      streak.startAt(ball->shown,
+                     (1.0F - alpha) * static_cast<float>(pack::PackGame::kStepSeconds));
+    }
+  }
   // Flashers are drawn after both levels, over ramps and toys.
   constexpr int kOverAll = 2;
   const auto drawLamp = [&](std::size_t i) {
@@ -2066,7 +2074,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
         drawDot(dot);
       }
     }
-    for (const pack::PackTrail::Streak& streak : trail_.ribbons()) {
+    for (const pack::PackTrail::Streak& streak : ribbons) {
       if (streak.level == level) {
         drawStreak(streak);
       }
@@ -2089,7 +2097,7 @@ void PackShell::drawTable(const SDL_FRect& where) {
       items.push_back({Kind::Trail, dots[i].zLayer - 1, static_cast<int>(i), -1,
                        static_cast<int>(i)});
     }
-    const auto streaks = trail_.ribbons();
+    const auto& streaks = ribbons;
     for (std::size_t i = 0; i < streaks.size(); ++i) {
       items.push_back({Kind::Trail, streaks[i].zLayer, static_cast<int>(i), -1,
                        static_cast<int>(i)});

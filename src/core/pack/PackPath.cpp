@@ -237,6 +237,10 @@ void PackGame::overInto(Slot& ball, std::size_t rail) {
   const Element& e = spec_.elements[rail];
   const float seconds = secondsFor(e.endOver, std::abs(ball.speed), wayLength(e.endOver.way));
   startOver(ball, Over::Into, static_cast<int>(rail), std::max(1U, stepsOf(static_cast<double>(seconds))));
+  // What this step ran past where the last stretch begins is not lost.
+  const float last = wayLength(e.points) - apart(e.points[e.points.size() - 2], e.points.back());
+  ball.lead = std::clamp(ball.along - last, 0.0F,
+                         std::abs(ball.speed) * static_cast<float>(kStepSeconds));
 }
 
 PackGame::HoldPlan PackGame::holdPlan(const Slot& ball) const noexcept {
@@ -348,8 +352,21 @@ void PackGame::released(Slot& ball, std::size_t hole, bool arrival, bool seen) {
 
 bool PackGame::mustWait(std::size_t hole) const noexcept {
   const Element& e = spec_.elements[hole];
-  return e.handling.present && (e.exitVelocity.x != 0.0F || e.exitVelocity.y != 0.0F) &&
-         parts_[hole].lastOut > 0 && steps_ - parts_[hole].lastOut < kEjectStagger;
+  if (!e.handling.present || (e.exitVelocity.x == 0.0F && e.exitVelocity.y == 0.0F)) {
+    return false;
+  }
+  if (parts_[hole].lastOut > 0 && steps_ - parts_[hole].lastOut < kEjectStagger) {
+    return true;
+  }
+  // Never into a ball that lies where this one would come out.
+  const int level = e.toLevel.value_or(e.level);
+  return std::ranges::any_of(slots_, [&](const Slot& ball) {
+    if (!ball.active || blocked(ball) || ball.hole >= 0 || ball.rail >= 0 || ball.level != level) {
+      return false;
+    }
+    const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
+    return apart({p.x * unitsPerMetre_, p.y * unitsPerMetre_}, e.exit) < 2.0F * spec_.ballRadius;
+  });
 }
 
 bool PackGame::laneClear() const noexcept {
@@ -570,7 +587,13 @@ void PackGame::viewOnRail(const Slot& ball, Ball& out) const noexcept {
   }
   const float u = length > 0.0F ? std::clamp(part / length, 0.0F, 1.0F) : 0.0F;
   if (!e.pathZ.empty()) {
-    out.z = std::lerp(e.pathZ[i], e.pathZ[i + 1], u);
+    // Short of the join, the point there is the ramp's own.
+    float to = e.pathZ[i + 1];
+    if (!wire && !e.join.empty() && e.joinZ &&
+        std::abs(ball.along - part + length - e.joinAt) <= 0.5F) {
+      to = *e.joinZ;
+    }
+    out.z = std::lerp(e.pathZ[i], to, u);
   }
   const float at = static_cast<float>(i) + u;
   for (const Covered& c : e.covered) {
@@ -641,7 +664,9 @@ void PackGame::viewOver(const Slot& ball, Ball& out) const {
       }
       const float t = share(ball.age, ball.total);
       if (!h->way.empty()) {
-        out.shown = wayPoint(h->way, eased(h->ease, t) * wayLength(h->way));
+        const float length = wayLength(h->way);
+        const float lead = std::min(ball.lead, length);
+        out.shown = wayPoint(h->way, lead + eased(h->ease, t) * (length - lead));
       }
       out.alpha = 1.0F;
       laid(*h, t, out);

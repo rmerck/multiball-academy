@@ -1323,6 +1323,17 @@ void PackShows::banner(const PackGame& game) {
   }
 }
 
+void PackTrail::Streak::startAt(Vec2 front, float behind) {
+  if (points.empty() || (points.front().at.x == front.x && points.front().at.y == front.y)) {
+    return;
+  }
+  RibbonPoint tip = points.front();
+  tip.at = front;
+  tip.age = behind;
+  std::erase_if(points, [behind](const RibbonPoint& p) { return p.age <= behind; });
+  points.insert(points.begin(), tip);
+}
+
 void PackTrail::ribbon(const PackGame& game, const Track* show) {
   const TableSpec& spec = game.spec();
   const Ribbon& r = spec.presentation.ribbon;
@@ -1387,6 +1398,7 @@ void PackTrail::ribbon(const PackGame& game, const Track* show) {
       tone.outer = show->colour;
     }
     Streak& streak = streaks_[streakCount_++];
+    streak.slot = slot;
     streak.core = tone.core;
     streak.outer = tone.outer;
     streak.alpha = std::clamp(tone.alpha * seen * strength * ball->alpha, 0.0F, 1.0F);
@@ -1396,7 +1408,7 @@ void PackTrail::ribbon(const PackGame& game, const Track* show) {
     streak.points.clear();
     const auto add = [&](Vec2 at, float age) {
       const float thin = std::pow(std::max(0.0F, 1.0F - age / seconds), r.taper) * ball->scale;
-      streak.points.push_back({at, r.coreWidth * 0.5F * thin, r.outerWidth * 0.5F * thin});
+      streak.points.push_back({at, r.coreWidth * 0.5F * thin, r.outerWidth * 0.5F * thin, age});
     };
     // Back through the steps remembered, between them where a moment falls,
     // and filled in so that no two points lie further apart than the data says.

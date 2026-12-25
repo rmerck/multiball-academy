@@ -52,7 +52,7 @@ def main() -> int:
          "ballZLayer": 35, "exitTransition": {"durationSec": 0.1},
          "coveredSegments": [{"fromIndex": 0, "toIndex": 1}]})
     assert rail == {"zLayer": 50, "ballZLayer": 55, "joinZLayer": 30, "joinBallZLayer": 35,
-                    "pathZ": [0, 1, 0.5, 0], "joinTransition": over, "joinTo": 150.0,
+                    "joinZ": 1, "pathZ": [0, 1, 0.5, 0], "joinTransition": over, "joinTo": 150.0,
                     "endTransition": {"durationSec": 0.1},
                     "coveredSegments": [{"fromIndex": 1, "toIndex": 2}]}
     assert b.rail_path({"path": [[0, 0], [0, 1]]}, None) == {}

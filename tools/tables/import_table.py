@@ -840,7 +840,9 @@ class Builder:
                 if key in wire:
                     out["join" + key[0].upper() + key[1:]] = wire[key]
             if rises and wire.get("pathZ"):
-                # The shared point takes the wire's height, where the hand-over ends.
+                # The shared point has a height on each: the ramp's up to
+                # the join (joinZ) and the wire's from it.
+                out["joinZ"] = rises[-1]
                 rises = rises[:-1] + wire["pathZ"]
             else:
                 rises = None

@@ -552,6 +552,14 @@ void ribbonCheck() {
                      streak.points[i].at.y - streak.points[i - 1].at.y) <= 4.01F);
   }
   CHECK(calm.ribbons()[0].alpha < 0.41F && calm.ribbons()[0].points.size() <= streak.points.size());
+  // Drawn half a step back, the ball has nothing of its ribbon ahead of it.
+  pack::PackTrail::Streak drawn = streak;
+  const Vec2 front{streak.points[0].at.x, streak.points[0].at.y + 5.0F};
+  drawn.startAt(front, 0.5F / 120.0F);
+  CHECK(drawn.points[0].at.y == front.y && drawn.points.size() > 8);
+  for (std::size_t i = 1; i < drawn.points.size(); ++i) {
+    CHECK(drawn.points[i].at.y >= front.y - 0.01F);
+  }
   game.placeBall(0, {300, 900}, {0, -100});
   for (int i = 0; i < 3; ++i) {
     game.step({});
@@ -614,9 +622,63 @@ void strikeCheck() {
   CHECK(rolling.plungerPull() == 0.0F && rolling.ballAt(0)->position.y < 1288.0F);
 }
 
+// A ramp's height and its wire's are each their own at the join; no step is
+// lost on the way into a hole; a hole does not put a ball into another.
+void joinAndScoopCheck() {
+  const std::string rail = withRail(R"("pathZ": [0, 0.5, 0.2], "joinZ": 1.0)");
+  pack::PackGame riding(load(changed({{R"({"type": "drain")", rail}})));
+  riding.placeBall(0, {200, 900}, {0, -900});
+  float before = 0.0F;  // The last height short of the join,
+  float from = -1.0F;   // and the first from it.
+  for (int i = 0; i < 100 && from < 0.0F; ++i) {
+    riding.step({});
+    const pack::Ball ball = *riding.ballAt(0);
+    if (ball.rail >= 0 && !ball.joined) {
+      before = ball.z;
+    } else if (ball.joined) {
+      from = ball.z;
+    }
+  }
+  CHECK(before > 0.9F && from > 0.45F && from < 0.55F);
+
+  std::string into = changed({{R"({"type": "drain")", withRail(R"("into": "saucer",
+    "endTransition": {"durationSec": 0.2, "easing": "easeOutQuad",
+      "waypoints": [[200,700],[200,500],[450,200]]})")}});
+  const std::string_view join = R"("join": "wire", "joinAt": 200,)";
+  into.erase(into.find(join), join.size());
+  pack::PackGame falling(load(into));
+  falling.placeBall(0, {200, 900}, {0, -900});
+  Vec2 was{200, 900};
+  float least = 1000.0F;
+  for (int i = 0; i < 100 && falling.ballAt(0)->shown.y > 650.0F; ++i) {
+    falling.step({});
+    const Vec2 at = falling.ballAt(0)->shown;
+    if (i > 2) {
+      least = std::min(least, std::hypot(at.x - was.x, at.y - was.y));
+    }
+    was = at;
+  }
+  CHECK(least > 3.0F);
+
+  const std::string handled = changed({{R"("exit": [450,260], "exitVelocity": [0,300]})",
+      R"("exit": [450,260], "exitVelocity": [0,300], "ballHandling": {}})"}});
+  pack::PackGame scoop(load(handled));
+  scoop.placeBall(0, {450, 200}, {0, 0});
+  scoop.placeBall(1, {450, 260}, {0, 0});
+  for (int i = 0; i < 100; ++i) {
+    scoop.placeBall(1, {450, 262}, {0, 0});
+    scoop.step({});
+    CHECK(scoop.ballAt(0)->position.y == 200.0F);
+  }
+  scoop.placeBall(1, {300, 900}, {0, 0});
+  scoop.step({});
+  CHECK(near(scoop.ballAt(0)->position.x, 450.0F) && scoop.ballAt(0)->position.y > 250.0F);
+}
+
 }  // namespace
 
 void testBallPath() {
+  joinAndScoopCheck();
   strikeCheck();
   outAndDeckCheck();
   slopeCheck();

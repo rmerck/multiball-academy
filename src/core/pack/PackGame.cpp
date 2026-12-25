@@ -2124,6 +2124,12 @@ void PackGame::driveBalls() {
     if (ball.hole >= 0) {
       const Element& hole = spec_.elements[static_cast<std::size_t>(ball.hole)];
       if (ball.held > 0) {
+        // A lift does not begin toward a ball that is in the way.
+        const HoldPlan now = holdPlan(ball);
+        if (now.eject > 0 && ball.held == now.eject + 1 &&
+            mustWait(static_cast<std::size_t>(ball.hole))) {
+          continue;
+        }
         --ball.held;
         holdEvents(ball, holdPlan(ball).total - std::min(ball.held, holdPlan(ball).total));
         continue;

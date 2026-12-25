@@ -305,8 +305,13 @@ class PackTrail {
     Vec2 at{};
     float core = 0.0F;  // Half widths here.
     float outer = 0.0F;
+    float age = 0.0F;  // Seconds behind the newest step.
   };
   struct Streak {
+    // Starts it at the ball as drawn, `behind` seconds short of the newest
+    // step: what lies ahead of there is dropped.
+    void startAt(Vec2 front, float behind);
+    std::size_t slot = 0;  // Its ball's.
     std::vector<RibbonPoint> points;
     Tone core{};
     Tone outer{};
