@@ -612,11 +612,12 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         }
 
     def mk_single_row_controls(dock_x_pt: float, dock_y_pt: float, dock_w_pt: float, dock_h_pt: float,
-                               fl_w: float, nd_d: float, ln_d: float, fl_tw: float, nd_tw: float, ln_tw: float, gap_x: float):
+                               fl_w: float, nd_d: float, ln_d: float, fl_tw: float, nd_tw: float, ln_tw: float, gap_x: float,
+                               nd_th_override: float | None = None, ln_th_override: float | None = None):
         """Sleek single-row ergonomic bottom control bar (`[FLIP L] [NUDGE L] [LAUNCH] [NUDGE R] [FLIP R]`)
-        for height-constrained portrait screens (`iphone_se`, `iphone_duo_outer`, `ipad_11_portrait`,
-        `ipad_13_portrait`) — reclaims maximum playfield width while keeping BIG comfortable controls,
-        ZERO bare empty wells, ZERO playfield coverage, and ZERO overlap!"""
+        used across ALL portrait devices — keeps huge comfortable controls with >= 56-67 pt thumb clearance
+        from flipper center to nudge edge (ZERO blade overlap!), 100% of every dedicated button's art strictly
+        inside its own touchRectPt, ZERO playfield coverage, and ZERO overlap!"""
         fl_h = fl_w * flip_ar
         row_w = fl_tw + gap_x + nd_tw + gap_x + ln_tw + gap_x + nd_tw + gap_x + fl_tw
         x0 = dock_x_pt + (dock_w_pt - row_w) / 2.0
@@ -627,14 +628,16 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
         fr_cx = round((dock_x_pt + dock_w_pt - (x0 - dock_x_pt) - fl_tw / 2.0) * scale) / scale
         cy = round((dock_y_pt + dock_h_pt / 2.0) * scale) / scale
         th = max(44.0, dock_h_pt)
+        nd_th = max(44.0, nd_th_override) if nd_th_override is not None else th
+        ln_th = max(44.0, ln_th_override) if ln_th_override is not None else th
         pa_tcy = min(strip_y_pt + strip_h_pt - 22.0, pa_cy_pt)
         return {
             "pause":       mk_ctrl(pa_cx_pt, pa_cy_pt, pa_d_pt, pa_d_pt, 0.0, 0.0, touch_override=(pa_cx_pt, pa_tcy, 46.0, 44.0)),
             "flip_left":   mk_ctrl(fl_cx,    cy,       fl_w,    fl_h,    0.0, 0.0, angle_deg=14.0,  touch_override=(fl_cx, cy, fl_tw, th)),
             "flip_right":  mk_ctrl(fr_cx,    cy,       fl_w,    fl_h,    0.0, 0.0, angle_deg=-14.0, touch_override=(fr_cx, cy, fl_tw, th)),
-            "nudge_left":  mk_ctrl(nl_cx,    cy,       nd_d,    nd_d,    0.0, 0.0, touch_override=(nl_cx, cy, nd_tw, th)),
-            "nudge_right": mk_ctrl(nr_cx,    cy,       nd_d,    nd_d,    0.0, 0.0, touch_override=(nr_cx, cy, nd_tw, th)),
-            "launch":      mk_ctrl(ln_cx,    cy,       ln_d,    ln_d,    0.0, 0.0, touch_override=(ln_cx, cy, ln_tw, th)),
+            "nudge_left":  mk_ctrl(nl_cx,    cy,       nd_d,    nd_d,    0.0, 0.0, touch_override=(nl_cx, cy, nd_tw, nd_th)),
+            "nudge_right": mk_ctrl(nr_cx,    cy,       nd_d,    nd_d,    0.0, 0.0, touch_override=(nr_cx, cy, nd_tw, nd_th)),
+            "launch":      mk_ctrl(ln_cx,    cy,       ln_d,    ln_d,    0.0, 0.0, touch_override=(ln_cx, cy, ln_tw, ln_th)),
         }
 
     # -------------------------------------------------------------------------
@@ -826,18 +829,47 @@ def compute_maximized_layout(name: str, w_pt: int, h_pt: int, scale: int, safe: 
     spare_h_pt = uy1_pt - (pf_y_pt + pf_h_pt)
 
     if spare_h_pt >= 104.0:
+        # Tall-spare portrait (`iphone_15`, `iphone_16_pro`, `iphone_16_pro_max`, `ipad_split_view`):
+        # Clean, uncluttered single-row floating control dock centered vertically in the generous spare
+        # band below the 100%-width playfield — gives 58-67 pt thumb clearance from flipper center to
+        # nudge edge (0.0 pt flipper blade overlap!) while holding 100% of every dedicated button's
+        # visible artwork inside its own touchRectPt!
         dock_x_pt = ux0_pt + (34.0 if is_ipad else 0.0)
         dock_w_pt = uw_pt - (68.0 if is_ipad else 0.0)
-        dock_h_pt = min(spare_h_pt - 2.0, 148.0)
+        if dock_w_pt >= 430.0:
+            fl_w_d, fl_tw_d = 118.0, 125.0
+            nd_d_d, nd_tw_d = 50.0, 52.0
+            ln_d_d, ln_tw_d = 66.0, 68.0
+            gap_d = 4.0
+            dock_h_pref = 84.0 if is_ipad else 82.0
+        elif dock_w_pt >= 398.0:
+            fl_w_d, fl_tw_d = 106.0, 113.0
+            nd_d_d, nd_tw_d = 46.0, 48.0
+            ln_d_d, ln_tw_d = 60.0, 62.0
+            gap_d = 3.0
+            dock_h_pref = 74.0
+        else:
+            fl_w_d, fl_tw_d = 104.0, 111.0
+            nd_d_d, nd_tw_d = 45.0, 46.5
+            ln_d_d, ln_tw_d = 58.0, 60.0
+            gap_d = 3.0
+            dock_h_pref = 72.0
+        dock_h_pt = min(spare_h_pt - 4.0, dock_h_pref)
         dock_y_pt = pf_y_pt + pf_h_pt + (spare_h_pt - dock_h_pt) / 2.0
+        ctrls = mk_single_row_controls(
+            dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt,
+            fl_w=fl_w_d, nd_d=nd_d_d, ln_d=ln_d_d,
+            fl_tw=fl_tw_d, nd_tw=nd_tw_d, ln_tw=ln_tw_d, gap_x=gap_d,
+            nd_th_override=nd_tw_d, ln_th_override=ln_tw_d,
+        )
         return {
             "mode": "portrait_docked",
+            "singleRowControls": True,
             "canvasPt": [w_pt, h_pt], "canvasPx": [W_px, H_px], "scaleFactor": scale, "safeInsetsPt": safe,
             "playfieldRectPx": [int(round(pf_x_pt * scale)), int(round(pf_y_pt * scale)), int(round(pf_w_pt * scale)), int(round(pf_h_pt * scale))],
             "playfieldRectPt": [round(pf_x_pt, 2), round(pf_y_pt, 2), round(pf_w_pt, 2), round(pf_h_pt, 2)],
             "hudStrip": mk_strip_meta(),
-            "hudDeck": {"rectPx": [int(round(dock_x_pt * scale)), int(round(dock_y_pt * scale)), int(round(dock_w_pt * scale)), int(round(dock_h_pt * scale))]},
-            "controls": mk_deck_controls(dock_x_pt, dock_y_pt, dock_w_pt, dock_h_pt),
+            "controls": ctrls,
         }
     else:
         # Tight portrait (iPhone SE, Duo Outer): sleek 54pt single-row floating control bar strictly BELOW maximized playfield!
@@ -1083,7 +1115,7 @@ def build_all_screens_and_ui_json(masters_root: Path, assets: dict, fonts: dict)
                 "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + side backbox, keyboard controls).",
                 "2. Else if usableWidth / usableHeight >= 1.05: use `landscape_side_panel` (table = 98% usable height, left thumb wing + right backbox/controls, ZERO playfield overlap).",
                 "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46-64 pt, table ~87-89% usable height strictly above clean single-row bottom dock clear of 32pt corners, ZERO playfield overlap).",
-                "4. Else if spareHeight below 100%-width table >= 108 pt: use `portrait_docked` (slim top bar + 100%-width table + clean 2-row non-overlapping dock below table, ZERO playfield/control overlap).",
+                "4. Else if spareHeight below 100%-width table >= 104 pt: use `portrait_docked` (slim top bar + 100%-width table + clean single-row floating control dock centered below table with >= 58 pt flipper-to-nudge thumb clearance, ZERO playfield/control overlap).",
                 "5. Else: use `portrait_compact_docked` (slim top bar + huge ~81% height table strictly above sleek 66pt single-row bottom dock, ZERO ball/plunger/flipper coverage on any table).",
             ],
             "tableScaling": "Scale each table evenly by its own layout.json units.width / units.height inside playfieldRectPt.",
@@ -1175,7 +1207,7 @@ def solve_validated_gameplay_layouts() -> tuple[dict, list[str]]:
         "1. If desktop (Mac/Linux): use `desktop_keyboard` (table = 98% usable height + side backbox, keyboard controls).",
         "2. Else if usableWidth / usableHeight >= 1.05: use `landscape_side_panel` (table = 98% usable height, left thumb wing + right backbox/controls, ZERO playfield overlap).",
         "3. Else if usableWidth / usableHeight >= 0.62: use `ipad_portrait_docked` (slim top bar 46-64 pt, table ~87-89% usable height strictly above clean single-row bottom dock clear of 32pt corners, ZERO playfield overlap).",
-        "4. Else if spareHeight below 100%-width table >= 108 pt: use `portrait_docked` (slim top bar + 100%-width table + clean 2-row non-overlapping dock below table, ZERO playfield/control overlap).",
+        "4. Else if spareHeight below 100%-width table >= 104 pt: use `portrait_docked` (slim top bar + 100%-width table + clean single-row floating control dock centered below table with >= 58 pt flipper-to-nudge thumb clearance, ZERO playfield/control overlap).",
         "5. Else: use `portrait_compact_docked` (slim top bar + huge ~81% height table strictly above sleek 66pt single-row bottom dock, ZERO ball/plunger/flipper coverage on any table).",
     ]
     return layouts, mode_selection

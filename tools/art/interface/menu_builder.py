@@ -103,7 +103,6 @@ HOW_TO_WORST_369 = (
 )  # Exactly 364 chars (~369 max) used to validate worst-case multi-table How To Play wrapping!
 
 PRIVACY_URL_CANONICAL = "https://github.com/rmerck/multiball-academy/blob/main/docs/PRIVACY.md"
-PRIVACY_URL_DESKTOP_SAFE_LABEL = "GITHUB.COM/RMERCK/MULTIBALL-ACADEMY  (USE BUTTON BELOW)"
 
 PRIVACY_TEXT = (
     "THIS GAME COLLECTS NOTHING AND SENDS NOTHING. IT HAS NO ACCOUNTS, NO ADS AND NO ANALYTICS, "
@@ -1626,17 +1625,17 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
         ("4.", "JET", "11,250,000", "PILOT",      3),
         ("5.", "WNG", "5,410,600",  "WINGMATE",   2),
     ]
-    med_sz = min(48.0 if is_ipad_tall else 34.0, row_pitch * 0.62)
+    med_sz = min(44.0 if is_ipad_tall else 34.0, row_pitch * 0.62)
     narrow_rows = (iw < 430.0)
     for ri, (rk, ini, sc_s, rname, med_i) in enumerate(sample_scores):
         ry = rows_y0 + ri * row_pitch
         cy_row = ry + row_pitch / 2.0
-        hs_els.append(_mk_static_el(f"score_medal_{ri}", "rank_medal", "export/rank_medals.png",
-                                    ix + 2, cy_row - med_sz / 2.0, med_sz, med_sz, sc,
-                                    extra={"frameIndex": med_i, "visibleWhen": "table.supportsRanks == true",
-                                           "rankFreeAlternative": "Hide rank medallions on pack tables (show Grand Champion Trophy frame 7 on row 0 only when scoreCount > 0)."}))
-        x_ini = ix + med_sz + 8
         if narrow_rows:
+            hs_els.append(_mk_static_el(f"score_medal_{ri}", "rank_medal", "export/rank_medals.png",
+                                        ix + 2, cy_row - med_sz / 2.0, med_sz, med_sz, sc,
+                                        extra={"frameIndex": med_i, "visibleWhen": "table.supportsRanks == true",
+                                               "rankFreeAlternative": "Hide rank medallions on pack tables (show Grand Champion Trophy frame 7 on row 0 only when scoreCount > 0)."}))
+            x_ini = ix + med_sz + 8
             w_ini = iw * 0.28
             x_sc = x_ini + w_ini + 4
             w_sc = (ix + iw) - x_sc - 2
@@ -1648,18 +1647,32 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                 r_slot,
             ], extra={"voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
         else:
-            w_ini = iw * 0.20
-            x_sc = x_ini + w_ini + 6
-            w_rn = 148.0 if is_ipad_tall else 124.0
-            w_sc = (ix + iw) - x_sc - w_rn - 8
-            x_rn = x_sc + w_sc + 6
-            r_slot = _mk_text([x_rn, cy_row - 11, w_rn, 22], sc, "body_ice", 15.0 if is_ipad_tall else 12.0, rname, "CHANCELLOR", "right", (255, 175, 235))
-            r_slot["visibleWhen"] = "table.supportsRanks == true"
-            hs_els.append(_mk_static_el(f"score_row_{ri}", "score_row", "", x_ini, ry, (ix + iw) - x_ini, row_pitch, sc, [
+            # Wide cabinets (iPad Portrait, iPad Landscape, Mac/Linux): center the active rank-free
+            # score block symmetrically inside `ix..ix+iw` (0.0 pt off-center!) instead of leaving
+            # an empty 148 pt rank column on the right! Optional Flight Academy rank labels live on
+            # separate conditional `score_rank_i` elements shown only when `table.supportsRanks == true`.
+            blk_w = 388.0 if is_ipad_tall else 460.0
+            x_bl = ix + (iw - blk_w) / 2.0
+            x_br = x_bl + blk_w
+            x_med = max(ix + 6.0, x_bl - med_sz - 10.0)
+            hs_els.append(_mk_static_el(f"score_medal_{ri}", "rank_medal", "export/rank_medals.png",
+                                        x_med, cy_row - med_sz / 2.0, med_sz, med_sz, sc,
+                                        extra={"frameIndex": med_i, "visibleWhen": "table.supportsRanks == true",
+                                               "rankFreeAlternative": "Hide rank medallions on pack tables (show Grand Champion Trophy frame 7 on row 0 only when scoreCount > 0)."}))
+            w_ini = 128.0 if is_ipad_tall else 118.0
+            x_ini = x_bl
+            x_sc = x_ini + w_ini + 10.0
+            w_sc = x_br - x_sc
+            hs_els.append(_mk_static_el(f"score_row_{ri}", "score_row", "", x_bl, ry, blk_w, row_pitch, sc, [
                 _mk_text([x_ini, cy_row - 12, w_ini, 24], sc, "arcade_cyan", 20.0 if is_ipad_tall else 16.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
                 _mk_text([x_sc,  cy_row - 14, w_sc,  28], sc, "score_gold",  23.0 if is_ipad_tall else 18.0, sc_s, "999,999,999,999", "right", (255, 232, 130)),
-                r_slot,
-            ], extra={"voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
+            ], extra={"centeredRankFreeBlockPt": [_r2(x_bl), _r2(x_br)],
+                      "voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
+            w_rn = 148.0 if is_ipad_tall else 124.0
+            x_rn = (ix + iw) - w_rn - 4.0
+            hs_els.append(_mk_static_el(f"score_rank_{ri}", "conditional_label", "", x_rn, cy_row - 11, w_rn, 22, sc, [
+                _mk_text([x_rn, cy_row - 11, w_rn, 22], sc, "body_ice", 15.0 if is_ipad_tall else 12.0, rname, "CHANCELLOR", "right", (255, 175, 235))
+            ], extra={"visibleWhen": "table.supportsRanks == true"}))
     # Empty state text slot (shown when 0 games finished)
     hs_els.append(_mk_static_el("empty_state_label", "conditional_label", "", ix, rows_y0 + rows_h * 0.4, iw, 34, sc, [
         _mk_text([ix, rows_y0 + rows_h * 0.4, iw, 34], sc, "arcade_cyan", 14.0 if is_compact else 18.0,
@@ -2146,25 +2159,32 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
             fc_y = zl_y - fc_h - 6.0
             nc_y = min(nl_r[1], nr_r[1]) - nc_h - 6.0
             lc_y = ln_r[1] - lc_h - 6.0
-        elif gp_mode == "portrait_compact_docked":
-            # Compact single-row phones (`iphone_se`, `iphone_duo_outer`):
+        elif gp_mode == "portrait_compact_docked" or (gameplay_layout or {}).get("singleRowControls"):
+            # Single-row floating control bar phones & iPad Split View (`iphone_se`, `iphone_duo_outer`,
+            # `iphone_15`, `iphone_16_pro`, `iphone_16_pro_max`, `ipad_split_view`):
             # Center NUDGE plates DEAD-ON `nudge_left`/`nudge_right` (0.0 pt offset, NEVER over flippers!),
-            # stack HOLD LAUNCH centered directly above them (d = 40 pt <= 44 pt to launch, with vertical
-            # luminous stem straight through the 17 pt center gap!), and place FLIPPER plates right above!
+            # stack HOLD LAUNCH centered directly above them (<= 40 pt to launch, with vertical luminous
+            # gold pointer stem straight through the center gap!), and place FLIPPER plates right above!
             dock_top_y = min(nl_r[1], nr_r[1])
-            nc_w, nc_h, nc_fs = 88.0, 36.0, 11.4
+            is_tall_sr = (gp_mode == "portrait_docked")
+            nc_w = 94.0 if (is_tall_sr and uw >= 430.0) else (90.0 if is_tall_sr else 88.0)
+            nc_h = 38.0 if is_tall_sr else 36.0
+            nc_fs = 12.0 if (is_tall_sr and uw >= 430.0) else (11.6 if is_tall_sr else 11.4)
             nl_x = nl_btn_cx - nc_w / 2.0
             nr_x = nr_btn_cx - nc_w / 2.0
-            nc_y = dock_top_y - nc_h - 2.0
+            nc_y = dock_top_y - nc_h - (3.0 if is_tall_sr else 2.0)
 
-            lc_w, lc_h, lc_fs, lc_txt = 166.0, 36.0, 11.4, "HOLD LAUNCH"
+            lc_w = 188.0 if (is_tall_sr and uw >= 430.0) else (174.0 if is_tall_sr else 166.0)
+            lc_h = 38.0 if is_tall_sr else 36.0
+            lc_fs = 12.0 if (is_tall_sr and uw >= 430.0) else (11.6 if is_tall_sr else 11.4)
+            lc_txt = "HOLD TO LAUNCH" if lc_w >= 184.0 else "HOLD LAUNCH"
             lc_x = ln_btn_cx - lc_w / 2.0
-            lc_y = nc_y - lc_h - 2.0
+            lc_y = nc_y - lc_h - (2.5 if is_tall_sr else 2.0)
             draw_launch_stem = True
 
-            fc_w = (uw - 14.0) / 2.0
-            fc_h = 74.0
-            flip_fs = 10.6
+            fc_w = min((uw - 14.0) / 2.0, 224.0 if is_ipad else 208.0)
+            fc_h = 88.0 if is_ipad else (84.0 if (is_tall_sr and uw >= 400.0) else (80.0 if is_tall_sr else 74.0))
+            flip_fs = 12.2 if is_ipad else (11.4 if fc_w >= 190.0 else 10.6)
             fl_px = ux0 + 4.0
             fr_px = ux1 - fc_w - 4.0
             fc_y = lc_y - fc_h - 3.0
@@ -2539,24 +2559,28 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                                        (255, 242, 165) if ti == active_tab else (185, 225, 248))],
             })
 
-        bot_y = iy + ih - (64.0 if is_ipad_tall and active_tab == 1 else sec_h)
+        bot_y = iy + ih - (64.0 if is_ipad_tall and active_tab in (0, 1) else sec_h)
         c_y0 = iy + at_h + (20.0 if is_ipad_tall else 12.0)
 
         if active_tab == 0:
-            # SCORES tab — explicitly shows which table the scores belong to + rank-free rule + empty state!
-            cl_w = min(iw * 0.56, 220.0)
-            els.append(_mk_button_el("btn_close", "btn_secondary", ix + (iw - cl_w) / 2.0, bot_y, cl_w, sec_h, sc,
+            # SCORES tab — explicitly shows which table the scores belong to + centered rank-free layout + empty state!
+            ab_sc_btn_h = 64.0 if is_ipad_tall else sec_h
+            cl_w = min(iw * 0.62, 340.0) if is_ipad_tall else min(iw * 0.56, 220.0)
+            els.append(_mk_button_el("btn_close", "btn_secondary", ix + (iw - cl_w) / 2.0, bot_y, cl_w, ab_sc_btn_h, sc,
                                      "CLOSE", "CLOSE", ux0, uy0, ux1, uy1, W, H, is_ipad, 3, "focused" if kb else "normal", (255, 205, 242),
+                                     font_size_pt=18.0 if is_ipad_tall else None,
                                      voiceover="CLOSE ABOUT.", action={"type": "pop_to_caller"}))
-            els.append(_mk_static_el("about_scores_table_label", "label_only", "", ix, c_y0, iw, 20, sc, [
-                _mk_text([ix, c_y0, iw, 20], sc, "arcade_cyan", 12.0 if is_compact else 14.5,
+            els.append(_mk_static_el("about_scores_table_label", "label_only", "", ix, c_y0, iw, 24 if is_ipad_tall else 20, sc, [
+                _mk_text([ix, c_y0, iw, 24 if is_ipad_tall else 20], sc, "arcade_cyan",
+                         17.0 if is_ipad_tall else (12.0 if is_compact else 14.5),
                          "ABYSS CARNIVAL", "VOLTAGE FANG FESTIVAL", "center", (150, 242, 255))
             ]))
-            sc_y0 = c_y0 + 24.0
-            rh = (bot_y - sc_y0 - 8.0) / 5.0
+            sc_y0 = c_y0 + (30.0 if is_ipad_tall else 24.0)
+            rh = (bot_y - sc_y0 - (12.0 if is_ipad_tall else 8.0)) / 5.0
             narrow_ab = (iw < 430.0)
             for ri, (rk, ini, sc_s, rname, med_i) in enumerate(sample_scores):
                 ry = sc_y0 + ri * rh
+                cy_ab = ry + rh / 2.0
                 if narrow_ab:
                     r_slot_ab = _mk_text([ix + iw * 0.32, ry + rh * 0.54, iw * 0.66, rh * 0.36], sc, "body_ice", 9.6 if is_compact else 10.5, rname, "CHANCELLOR", "right", (255, 175, 235))
                     r_slot_ab["visibleWhen"] = "table.supportsRanks == true"
@@ -2567,14 +2591,25 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                     ], extra={"showRankSlotWhen": "table.supportsRanks == true", "scoreCenterYWhenRankHidden": True,
                               "voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
                 else:
-                    r_slot_ab = _mk_text([ix + iw * 0.74, ry + rh * 0.32, iw * 0.24, 18], sc, "body_ice", 12.0, rname, "CHANCELLOR", "right", (255, 175, 235))
-                    r_slot_ab["visibleWhen"] = "table.supportsRanks == true"
-                    els.append(_mk_static_el(f"about_score_{ri}", "score_row", "", ix + 6, ry, iw - 12, rh, sc, [
-                        _mk_text([ix + 6, ry + rh * 0.30, iw * 0.22, 20], sc, "arcade_cyan", 15.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
-                        _mk_text([ix + iw * 0.24, ry + rh * 0.26, iw * 0.48, 24], sc, "score_gold", 17.0, sc_s, "999,999,999,999", "right", (255, 232, 130)),
-                        r_slot_ab,
-                    ], extra={"showRankSlotWhen": "table.supportsRanks == true", "scoreCenterYWhenRankHidden": True,
+                    # Wide cabinets (iPad Portrait, iPad Landscape, Mac/Linux): center the active rank-free
+                    # score block symmetrically inside `ix..ix+iw` (0.0 pt off-center!)
+                    blk_w_ab = 388.0 if is_ipad_tall else 460.0
+                    x_bl_ab = ix + (iw - blk_w_ab) / 2.0
+                    x_br_ab = x_bl_ab + blk_w_ab
+                    w_ini_ab = 128.0 if is_ipad_tall else 118.0
+                    x_sc_ab = x_bl_ab + w_ini_ab + 10.0
+                    w_sc_ab = x_br_ab - x_sc_ab
+                    els.append(_mk_static_el(f"about_score_{ri}", "score_row", "", x_bl_ab, ry, blk_w_ab, rh, sc, [
+                        _mk_text([x_bl_ab, cy_ab - 12, w_ini_ab, 24], sc, "arcade_cyan", 20.0 if is_ipad_tall else 16.0, f"{rk} {ini}", "5. WWW", "left", (225, 250, 255)),
+                        _mk_text([x_sc_ab, cy_ab - 14, w_sc_ab,  28], sc, "score_gold",  23.0 if is_ipad_tall else 18.0, sc_s, "999,999,999,999", "right", (255, 232, 130)),
+                    ], extra={"centeredRankFreeBlockPt": [_r2(x_bl_ab), _r2(x_br_ab)],
+                              "showRankSlotWhen": "table.supportsRanks == true", "scoreCenterYWhenRankHidden": True,
                               "voiceOverLabel": f"RANK {ri + 1}: {{initials}}, {{score}} POINTS{{optionalRank}}."}))
+                    w_rn_ab = 148.0 if is_ipad_tall else 124.0
+                    x_rn_ab = (ix + iw) - w_rn_ab - 4.0
+                    els.append(_mk_static_el(f"about_score_rank_{ri}", "conditional_label", "", x_rn_ab, cy_ab - 11, w_rn_ab, 22, sc, [
+                        _mk_text([x_rn_ab, cy_ab - 11, w_rn_ab, 22], sc, "body_ice", 15.0 if is_ipad_tall else 12.0, rname, "CHANCELLOR", "right", (255, 175, 235))
+                    ], extra={"visibleWhen": "table.supportsRanks == true"}))
             els.append(_mk_static_el("empty_state_label", "conditional_label", "", ix, sc_y0 + (bot_y - sc_y0) * 0.38, iw, 32, sc, [
                 _mk_text([ix, sc_y0 + (bot_y - sc_y0) * 0.38, iw, 32], sc, "arcade_cyan", 13.5 if is_compact else 17.0,
                          "NO GAMES FINISHED YET", "NO GAMES FINISHED YET", "center", (175, 210, 240))
@@ -2618,31 +2653,44 @@ def solve_all_menu_screens_for_device(sname: str, W: int, H: int, sc: int, safe:
                              PRIVACY_TEXT, PRIVACY_TEXT, "center", (228, 245, 255), 1.44, True),
                 ]
             else:
-                bfs = 10.2 if is_compact else (12.2 if is_wide else 11.2)
-                info_slots = [
-                    _mk_text([ix + 6, c_y0, iw - 12, 22], sc, "arcade_cyan", 14.0 if is_compact else 18.0,
-                             "MULTIBALL ACADEMY", "MULTIBALL ACADEMY", "center", (255, 238, 150)),
-                    _mk_text([ix + 6, c_y0 + 24, iw - 12, 18], sc, "body_ice", bfs,
-                             "VERSION 2.1.0   -   BUILD 20261224", "VERSION 2.1.0   -   BUILD 999999999", "center", (150, 242, 255)),
-                    _mk_text([ix + 6, c_y0 + 48, iw - 12, 56], sc, "body_ice", bfs,
-                             "INTERNET SPACEJUNK\nRYAN MERCK",
-                             "INTERNET SPACEJUNK\nRYAN MERCK", "center", (236, 248, 255), 1.32, True),
-                    _mk_text([ix + 6, c_y0 + 110, iw - 12, 18], sc, "arcade_cyan", 11.8 if is_compact else 14.0,
-                             "YOUR PRIVACY", "YOUR PRIVACY", "center", (255, 190, 240)),
-                ]
-                if kb:
-                    # Never print an all-caps case-sensitive GitHub file path (which would 404 if typed); show case-insensitive repo host + button cue while btn_privacy_policy opens the exact canonical URL!
-                    priv_h = max(62.0, info_h - 178.0)
-                    info_slots.append(_mk_text([ix + 6, c_y0 + 136, iw - 12, priv_h], sc, "body_ice", bfs,
-                                               PRIVACY_TEXT, PRIVACY_TEXT, "left", (228, 245, 255), 1.30, True))
-                    info_slots.append(_mk_text([ix + 6, c_y0 + 136 + priv_h + 4, iw - 12, 34], sc, "body_ice", 11.0,
-                                               PRIVACY_URL_DESKTOP_SAFE_LABEL, PRIVACY_URL_DESKTOP_SAFE_LABEL, "center", (255, 222, 130), 1.24, True))
+                wide_full = is_wide and (not is_duo_inner)
+                bfs = 10.2 if is_compact else (13.2 if wide_full else 11.0)
+                tfs_a = 14.0 if is_compact else (20.0 if wide_full else 18.0)
+                hfs_a = 11.8 if is_compact else (15.5 if wide_full else 14.0)
+                if wide_full and info_h >= 240.0:
+                    # Centered balanced vertical rhythm on Mac/Linux & landscape iPads (matching upright iPads!)
+                    blk_h_w = 236.0
+                    ay_w = c_y0 + max(8.0, (info_h - blk_h_w) * 0.44)
+                    info_slots = [
+                        _mk_text([ix + 10, ay_w, iw - 20, 28], sc, "arcade_cyan", tfs_a,
+                                 "MULTIBALL ACADEMY", "MULTIBALL ACADEMY", "center", (255, 238, 150)),
+                        _mk_text([ix + 10, ay_w + 32, iw - 20, 22], sc, "body_ice", bfs,
+                                 "VERSION 2.1.0   -   BUILD 20261224", "VERSION 2.1.0   -   BUILD 999999999", "center", (150, 242, 255)),
+                        _mk_text([ix + 10, ay_w + 64, iw - 20, 56], sc, "body_ice", bfs,
+                                 "INTERNET SPACEJUNK\nRYAN MERCK",
+                                 "INTERNET SPACEJUNK\nRYAN MERCK", "center", (236, 248, 255), 1.36, True),
+                        _mk_text([ix + 10, ay_w + 130, iw - 20, 24], sc, "arcade_cyan", hfs_a,
+                                 "YOUR PRIVACY", "YOUR PRIVACY", "center", (255, 190, 240)),
+                        _mk_text([ix + 22, ay_w + 162, iw - 44, max(82.0, (c_y0 + info_h) - (ay_w + 162))], sc, "body_ice", bfs,
+                                 PRIVACY_TEXT, PRIVACY_TEXT, "center", (228, 245, 255), 1.38, True),
+                    ]
                 else:
-                    info_slots.append(_mk_text([ix + 6, c_y0 + 136, iw - 12, max(92.0, info_h - 138.0)], sc, "body_ice", bfs,
-                                               PRIVACY_TEXT, PRIVACY_TEXT, "left", (228, 245, 255), 1.30, True))
+                    info_slots = [
+                        _mk_text([ix + 6, c_y0, iw - 12, 22], sc, "arcade_cyan", tfs_a,
+                                 "MULTIBALL ACADEMY", "MULTIBALL ACADEMY", "center", (255, 238, 150)),
+                        _mk_text([ix + 6, c_y0 + 24, iw - 12, 18], sc, "body_ice", bfs,
+                                 "VERSION 2.1.0   -   BUILD 20261224", "VERSION 2.1.0   -   BUILD 999999999", "center", (150, 242, 255)),
+                        _mk_text([ix + 6, c_y0 + 48, iw - 12, 56], sc, "body_ice", bfs,
+                                 "INTERNET SPACEJUNK\nRYAN MERCK",
+                                 "INTERNET SPACEJUNK\nRYAN MERCK", "center", (236, 248, 255), 1.32, True),
+                        _mk_text([ix + 6, c_y0 + 110, iw - 12, 18], sc, "arcade_cyan", hfs_a,
+                                 "YOUR PRIVACY", "YOUR PRIVACY", "center", (255, 190, 240)),
+                        _mk_text([ix + 10, c_y0 + 136, iw - 20, max(92.0, info_h - 138.0)], sc, "body_ice", bfs,
+                                 PRIVACY_TEXT, PRIVACY_TEXT, "center", (228, 245, 255), 1.30, True),
+                    ]
             els.append(_mk_static_el("about_info_block", "paragraph_bay", "", ix + 6, c_y0, iw - 12, info_h, sc, info_slots,
                                      extra={"privacyUrl": PRIVACY_URL_CANONICAL, "privacyUrlSource": "CMakeLists.txt",
-                                            "caseSensitiveUrlRule": "GitHub paths are case-sensitive; bitmap text directs to btn_privacy_policy which opens exact mixed-case privacyUrl in the browser (platform text may optionally render privacyUrl verbatim in mixed case)."}))
+                                            "caseSensitiveUrlRule": "btn_privacy_policy opens the exact canonical mixed-case privacyUrl in the browser on all platforms."}))
             sid = "about_info"
         else:
             # LICENCES tab (paginates full verbatim Notices.hpp across N pages!)
@@ -3406,7 +3454,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     # Load existing ui.json verbatim and refresh validated gameplay layouts (ZERO overlap, ZERO playfield coverage!)
     ui_path = HERE / "ui.json"
     ui_doc = json.loads(ui_path.read_text(encoding="utf-8"))
-    ui_doc["schemaVersion"] = "5.10"
+    ui_doc["schemaVersion"] = "5.11"
     ui_doc["artDirection"] = (
         "Unified Main Carousel Conservatory Landing Page + Solo 1-Table Hero Mode & Modular N-Table Scaling + "
         "Static iOS Launch Screens + Maximized-Playfield LED Status Board HUD (120 Hz)"
@@ -4542,11 +4590,12 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
         back_y_d = back_el["drawRectPt"][1]
         rows_h_s = back_y_d - rows_y0_s - (12.0 if is_ipad_tall_d else 6.0)
         row_pitch_s = rows_h_s / 5.0
-        med_sz_s = min(48.0 if is_ipad_tall_d else 34.0, row_pitch_s * 0.62)
+        med_sz_s = min(44.0 if is_ipad_tall_d else 34.0, row_pitch_s * 0.62)
         reclaimed_h = _r2(tn_el["drawRectPt"][1] - tn_y_new)
 
         medals_out = {}
         rows_out = {}
+        ranks_out = {}
         for ri in range(5):
             ry_s = rows_y0_s + ri * row_pitch_s
             cy_s = ry_s + row_pitch_s / 2.0
@@ -4577,6 +4626,12 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
                 "textSlotRectsPt": slot_rects_pt,
                 "textSlotRectsPx": slot_rects_px,
             }
+            rk_id = f"score_rank_{ri}"
+            if rk_id in els_m:
+                rk_el = els_m[rk_id]
+                rk_h = rk_el["drawRectPt"][3]
+                rk_pt, rk_px = _rect_pt_px(rk_el["drawRectPt"][0], cy_s - rk_h / 2.0, rk_el["drawRectPt"][2], rk_h, sc_d)
+                ranks_out[rk_id] = {"drawRectPt": rk_pt, "drawRectPx": rk_px}
 
         emp_el = els_m["empty_state_label"]
         emp_h = emp_el["drawRectPt"][3]
@@ -4593,6 +4648,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
             "medalSizePt": _r2(med_sz_s),
             "scoreMedals": medals_out,
             "scoreRows": rows_out,
+            "scoreRanks": ranks_out,
             "emptyStateLabelRectPt": emp_pt,
             "emptyStateLabelRectPx": emp_px,
         }
@@ -4669,7 +4725,7 @@ def build_menus_package(masters_root: Path, loaded_fonts: dict, helpers: dict):
     ui_doc["menuScreens"] = menu_screens
     ui_path.write_text(json.dumps(ui_doc, indent=2) + "\n", encoding="utf-8")
     n_scr = len(next(iter(menu_screens.values())))
-    print(f"Validated & wrote ui.json v5.10 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 12 zero-overlap gameplay layouts!)")
+    print(f"Validated & wrote ui.json v5.11 ({len(SCREEN_DEFS)} devices x {n_scr} menu screens = {len(SCREEN_DEFS)*n_scr} screen specs + {len(shows_spec)} 120Hz motion shows + 12 zero-overlap gameplay layouts!)")
 
     # =========================================================================
     # COMPOSITE COMPLETE GALLERY OF MENU PREVIEWS STRICTLY FROM ui.json!
