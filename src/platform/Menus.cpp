@@ -500,6 +500,10 @@ bool Menus::visible(const View& view, const pack::MenuElement& e) const {
       return static_cast<std::size_t>(ordinal(id)) < count &&
              (e.kind == "score_row" || (i != nullptr && !i->ranks.empty()) || ordinal(id) == 0);
     }
+    if (e.kind == "rank_label") {
+      const Info* const i = info(which);
+      return i != nullptr && !i->ranks.empty() && static_cast<std::size_t>(ordinal(id)) < count;
+    }
     if (e.kind == "conditional_label") {
       return count == 0;
     }
@@ -797,6 +801,14 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
     const std::string& which = tableId(view.table);
     if (id == "high_scores_table_name" || id == "about_scores_table_label") {
       return title(which);
+    }
+    if (e.kind == "rank_label") {
+      const auto row = static_cast<std::size_t>(ordinal(id));
+      const MenuTable* const t = table(which);
+      const Info* const i = info(which);
+      return t != nullptr && i != nullptr && !i->ranks.empty() && row < t->scores.size()
+                 ? i->ranks[std::min<std::size_t>(t->scores[row].rank, i->ranks.size() - 1)]
+                 : std::string();
     }
     if (e.kind == "score_row") {
       const auto row = static_cast<std::size_t>(ordinal(id));

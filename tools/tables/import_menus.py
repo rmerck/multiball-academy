@@ -74,7 +74,8 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
     table = e.get("tableId")
     if e["kind"] == "tab" and table and table not in cards:
         return None
-    out: dict = {"i": e["id"], "k": e["kind"], "r": rounded(e["drawRectPt"])}
+    kind = "rank_label" if "score_rank_" in e["id"] else e["kind"]
+    out: dict = {"i": e["id"], "k": kind, "r": rounded(e["drawRectPt"])}
     if "states" in e:
         out["s"] = {state: pictures.add(path) for state, path in e["states"].items()}
     elif e.get("asset") and e["kind"] != "table_card_preview":
@@ -141,6 +142,8 @@ def one_table(ui: dict, device: str, pages: dict) -> None:
                     e["w"] = rounded(scores["highScoresTableNameRectPt"])
                 elif i == "empty_state_label":
                     e["w"] = rounded(scores["emptyStateLabelRectPt"])
+                elif i in scores.get("scoreRanks", {}):
+                    e["w"] = rounded(scores["scoreRanks"][i]["drawRectPt"])
                 elif i in scores["scoreMedals"]:
                     e["w"] = rounded(scores["scoreMedals"][i]["drawRectPt"])
                 elif i in scores["scoreRows"]:

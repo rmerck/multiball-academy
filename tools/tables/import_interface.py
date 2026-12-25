@@ -8,13 +8,14 @@ each table folder is tools/art/tables/<id>, whose export/ holds the pictures
 that surround the table. Only what the game draws is copied, and the
 surrounds, mostly hidden behind the table, at a smaller size (macOS sips).
 """
+import json
 import shutil
 import struct
 import subprocess
 import sys
 from pathlib import Path
 
-SHARED = ["ui.json", "export/glyphs_metrics.json", "export/glyphs_score.png",
+SHARED = ["export/glyphs_metrics.json", "export/glyphs_score.png",
           "export/glyphs_arcade.png", "export/hud_jewels.png",
           # The way from the menu to a table: the loading curtain.
           "export/glyphs_body.png", "export/anim_transition_wing_left.png",
@@ -58,6 +59,12 @@ def main() -> int:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    # Of ui.json the game reads the screen layouts (and no more than a
+    # megabyte of anything).
+    ui = json.loads((interface / "ui.json").read_text())
+    (out / "ui.json").write_text(json.dumps(
+        {key: ui[key] for key in ("schemaVersion", "layouts", "tableSkins")},
+        separators=(",", ":")))
     for name in SHARED:
         shutil.copyfile(interface / name, out / Path(name).name)
     for table in map(Path, sys.argv[2:]):
