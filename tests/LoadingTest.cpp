@@ -425,6 +425,95 @@ void testFinishedTableGame(const Screen& on) {
   fs::remove_all(data);
 }
 
+// Plays the last ball of a game continued from `data` to its end.
+std::unique_ptr<PackShell> gameEnded(const Screen& on, const fs::path& data) {
+  const std::string directory = data.string() + "/";
+  const std::vector<std::uint8_t> bytes = lastBallAtTheDrain();
+  CHECK(pinball::SaveStore(directory, "savedgame-abyss_carnival.bin")
+            .writeBytes(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size())));
+  auto s = shell(on, directory);
+  choose(*s);
+  (void)settle(*s);
+  s->activate(0);
+  for (int i = 0; i < 6000 && s->finishedGames() == 0; ++i) {
+    frame(*s);
+  }
+  CHECK(s->finishedGames() == 1);
+  return s;
+}
+
+// Three letters for each of a table's five best (ui.json moments.game_over),
+// by keyboard or by the arrows, under the labels the design gives.
+void testInitials(const Screen& on) {
+  const fs::path data = fs::current_path() / "data";
+  const std::string directory = data.string() + "/";
+  pinball::ScoreStore scores(directory, "scores-abyss_carnival.txt");
+  const auto named = [&scores](std::size_t at) {
+    const pinball::Initials n = scores.load().at(at).initials;
+    return std::string(n.begin(), n.end());
+  };
+  const auto old = [&data](const std::string& text) {
+    fs::remove_all(data);
+    fs::create_directories(data);
+    std::ofstream(data / "scores-abyss_carnival.txt") << "PINBALL-SCORES 3\n" << text;
+  };
+
+  // A file from before there were names keeps its entry under its dashes.
+  old("1000 0 ---\n");
+  auto s = gameEnded(on, data);
+  CHECK(control(*s, "INITIAL 1: A") >= 0 && control(*s, "INITIAL 3: A") >= 0);
+  CHECK(control(*s, "LETTER 3 DOWN") >= 0);
+  CHECK(control(*s, "SAVE INITIALS AND CONTINUE TO GAME OVER.") >= 0);
+  CHECK(scores.load().size() == 2 && named(0) == "---");  // Kept already.
+  // Keys and taps still coming from play do nothing.
+  key(*s, SDLK_Q, SDL_SCANCODE_Q);
+  key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  press(*s, "LETTER 2 UP");
+  CHECK(control(*s, "INITIAL 1: A") >= 0 && control(*s, "INITIAL 2: A") >= 0);
+  for (int i = 0; i < 120; ++i) {
+    frame(*s);
+  }
+  // M and N are letters here, not the sound and the music.
+  (void)s->takeRequest();  // Of turning the list to the table.
+  key(*s, SDLK_M, SDL_SCANCODE_M);
+  key(*s, SDLK_N, SDL_SCANCODE_N);
+  CHECK(s->takeRequest() == pinball::MenuCommand::None);
+  key(*s, SDLK_UP, SDL_SCANCODE_UP);  // The third: A to B.
+  key(*s, SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE);
+  key(*s, SDLK_DOWN, SDL_SCANCODE_DOWN);  // The second: N to M.
+  CHECK(control(*s, "INITIAL 2: M") >= 0 && control(*s, "INITIAL 3: B") >= 0);
+  press(*s, "LETTER 1 DOWN");  // M to L.
+  press(*s, "LETTER 3 UP");    // B to C.
+  CHECK(control(*s, "INITIAL 1: L") >= 0);
+  key(*s, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  frame(*s);
+  CHECK(control(*s, "INITIAL 1") < 0 && !s->controls().empty());
+  CHECK(named(0) == "LMC" && named(1) == "---");
+
+  // Left at the screen, the score keeps the letters shown; Escape takes them.
+  s.reset();
+  old("");
+  s = gameEnded(on, data);
+  for (int i = 0; i < 120; ++i) {
+    frame(*s);
+  }
+  key(*s, SDLK_Z, SDL_SCANCODE_Z);
+  s->suspend();
+  CHECK(named(0) == "ZAA");
+  key(*s, SDLK_Y, SDL_SCANCODE_Y);
+  key(*s, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(named(0) == "ZYA" && control(*s, "INITIAL 1") < 0);
+
+  // Below the five best, the game is simply over.
+  s.reset();
+  old("900000000 0 AAA\n800000000 0 BBB\n700000000 0 CCC\n600000000 0 DDD\n"
+      "500000000 0 EEE\n");
+  s = gameEnded(on, data);
+  CHECK(control(*s, "INITIAL 1") < 0 && scores.load().size() == 5);
+  s.reset();
+  fs::remove_all(data);
+}
+
 // A phone's narrow bay during a takeover: the badge alone, and with no badge
 // what it had before.
 void testNarrowBay() {
@@ -556,6 +645,7 @@ int main() {
     testSavedGame(on);
     testQuitDuringTheLastCount(on);
   testFinishedTableGame(on);
+  testInitials(on);
     testCurtainGoesOnPastDamage(on);
     testNarrowBay();
     testLoadError(on);

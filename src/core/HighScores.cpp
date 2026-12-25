@@ -71,6 +71,14 @@ std::size_t HighScores::submit(HighScore entry) noexcept {
   return position;
 }
 
+bool HighScores::name(std::size_t position, Initials initials) noexcept {
+  if (position >= count_ || !std::ranges::all_of(initials, isInitialsChar)) {
+    return false;
+  }
+  entries_[position].initials = initials;
+  return true;
+}
+
 std::string HighScores::serialize() const {
   std::string text(kHeader);
   text.push_back('\n');

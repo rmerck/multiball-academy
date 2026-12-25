@@ -41,6 +41,11 @@ class HighScores {
   // position, or kCapacity if it did not make the table. Zero never does.
   std::size_t submit(HighScore entry) noexcept;
 
+  // Puts initials to the entry at position, as typed after it was entered.
+  // False, and nothing changed, if there is no such entry or they are not
+  // initials.
+  bool name(std::size_t position, Initials initials) noexcept;
+
   // Text form: a header line then one "score rank initials" line per entry.
   [[nodiscard]] std::string serialize() const;
   // Replaces the table with what text describes. Anything malformed, out of

@@ -164,9 +164,9 @@ A table that is built but not offered yet lives in `assets_off/` (the same layou
 
 `import_table.py` rebuilds a table where it lies. `import_interface.py` writes only `assets/tables/interface/`, after clearing it, so a switched-off table's skin is imported elsewhere and moved.
 
-## Not yet supported
+## High scores and initials
 
-Entering initials is the classic table's only. A table keeps its five best scores in `scores-<id>.txt`.
+A table keeps its five best scores in `scores-<id>.txt`. A game that makes them asks for three initials on the design's initials screen before the end of the game: type letters, or use the arrows or Up and Down to change one, Left, Right or Backspace to move, Enter or Escape to finish. The score is saved as soon as it is made; quitting at the screen keeps it under the letters shown. The letters are offered again for the next new score until the application closes.
 
 ## Light shows
 

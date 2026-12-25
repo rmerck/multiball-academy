@@ -30,6 +30,25 @@ constexpr double kEndgame = 0.32;
 constexpr double kPressSeconds = 0.14;
 constexpr double kGameOverGuard = 1.12;
 constexpr double kGameOverGuardCalm = 0.30;
+// moments.initialsInputGuardSec, and motion.celebrations.new_high_score.
+constexpr double kInitialsGuard = 0.90;
+constexpr double kInitialsGuardCalm = 0.30;
+constexpr double kDrumsFrom = 0.42;
+constexpr double kDrumStagger = 0.06;
+constexpr double kDrumSeconds = 0.26;
+constexpr double kOkFrom = 0.62;
+constexpr float kDrumRise = 26.0F;
+constexpr double kCountFrom = 0.22;
+constexpr double kCountUntil = 1.65;
+constexpr double kPunchSeconds = 0.24;
+constexpr float kPunch = 0.18F;
+constexpr double kTickFrom = 0.30;
+constexpr double kTickUntil = 1.58;
+constexpr double kTickEvery = 0.085;
+constexpr float kTickGain = 0.30F;
+// menuAnimations initials_active_slot_pulse.
+constexpr double kSlotOn = 0.40;
+constexpr double kSlotPulse = 0.80;
 // audioMixPolicy.pauseDuckDb, as a gain.
 constexpr float kPauseDuck = 0.398F;
 constexpr float kMusicCrossfade = 0.45F;
@@ -865,6 +884,21 @@ std::string Menus::words(const View& view, const pack::MenuElement& e, std::size
       return pages[static_cast<std::size_t>(at)];
     }
   }
+  if (view.name == "initials") {
+    if (e.kind == "initials_slot") {
+      return std::string(1, entry_.letters()[static_cast<std::size_t>(ordinal(id))]);
+    }
+    if (id == "initials_header" && slot == 1) {
+      // The score counts up to itself.
+      const double u = std::clamp((time_ - shownAt_ - kCountFrom) / (kCountUntil - kCountFrom),
+                                  0.0, 1.0);
+      const double left = (1.0 - u) * (1.0 - u) * (1.0 - u) * (1.0 - u);
+      return grouped(reduceMotion_ || u >= 1.0
+                         ? model_.score
+                         : static_cast<std::uint64_t>(static_cast<double>(model_.score) *
+                                                      (1.0 - left)));
+    }
+  }
   if (view.name == "game_over_pack" && id == "gameover_header") {
     if (slot == 1) {
       return title(model_.active);
@@ -910,6 +944,12 @@ std::string Menus::stateOf(const View& view, const pack::MenuElement& e, int ind
     const bool active = e.action.type == "switch_about_tab" ? e.action.target == view.name
                                                             : e.action.table == tableId(view.table);
     return active ? "active_normal" : "inactive_normal";
+  }
+  if (e.kind == "initials_slot") {
+    // The letter being chosen blinks.
+    const bool active = static_cast<std::size_t>(ordinal(e.id)) == entry_.cursor();
+    const bool lit = reduceMotion_ || std::fmod(time_ - shownAt_, kSlotPulse) < kSlotOn;
+    return active && lit ? "selected" : "normal";
   }
   // The dialog's CONFIRM is drawn armed.
   return e.state == "confirm" ? "confirm" : "normal";
@@ -1479,6 +1519,18 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       scale *= size;
     }
   }
+  // motion.new_high_score: the letter drums, then OK, spring up in turn.
+  const double onScreen = time_ - shownAt_;
+  if (view.name == "initials" && !reduceMotion_) {
+    const bool drum = e.kind == "initials_slot" || e.id.starts_with("btn_letter_");
+    if (drum || e.id == "btn_ok") {
+      const double from = drum ? kDrumsFrom + kDrumStagger * ordinal(e.id) : kOkFrom;
+      const float u = std::clamp(static_cast<float>((onScreen - from) / kDrumSeconds), 0.0F, 1.0F);
+      alpha *= u;
+      rise = kDrumRise * (1.0F - easeOutBack(u));
+      to.y += rise * scale;
+    }
+  }
   if (card) {
     drawCards(renderer, alpha, rise, size, isTop);
     return;
@@ -1528,6 +1580,16 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
   } else if (e.kind == "animation_layer") {
     if (SDL_Texture* const art = picture(e.picture)) {
       const double turn = reduceMotion_ ? 0.0 : time_ * static_cast<double>(e.spin);
+      if (view.name == "initials") {
+        // The starburst opens behind the trophy.
+        if (reduceMotion_) {
+          alpha *= 0.65F;
+        } else {
+          const float u = std::clamp(static_cast<float>((onScreen - 0.12) / 0.44), 0.0F, 1.0F);
+          alpha *= 0.95F * u;
+          to = shrunk(to, 0.2F + 0.8F * easeOutBack(u));
+        }
+      }
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
       SDL_SetTextureAlphaModFloat(art, alpha);
       SDL_RenderTextureRotated(renderer, art, nullptr, &to, turn, nullptr, SDL_FLIP_NONE);
@@ -1627,7 +1689,26 @@ void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::Me
       at = {to.x + (r.x - e.rect.x) / e.rect.w * to.w, to.y + (r.y - e.rect.y) / e.rect.h * to.h,
             r.w / e.rect.w * to.w, r.h / e.rect.h * to.h};
     }
-    write(renderer, words(view, e, i), e.texts[i], at, scale, alpha);
+    pack::MenuText words_ = e.texts[i];
+    float grow = 1.0F;
+    if (e.kind == "initials_slot") {
+      // The design's colours: its first slot's for the letter being chosen,
+      // the others' for the rest.
+      const bool active = static_cast<std::size_t>(ordinal(e.id)) == entry_.cursor();
+      if (const pack::MenuElement* const like =
+              element(active ? "initials_slot_0" : "initials_slot_1");
+          like != nullptr && !like->texts.empty()) {
+        words_.colour = like->texts.front().colour;
+      }
+    } else if (e.id == "initials_header" && i == 1 && !reduceMotion_) {
+      // The count lands with a punch.
+      const double u = (onScreen - kCountUntil) / kPunchSeconds;
+      if (u > 0.0 && u < 1.0) {
+        grow = 1.0F + kPunch * std::sin(static_cast<float>(u) * std::numbers::pi_v<float>);
+        at = shrunk(at, grow);
+      }
+    }
+    write(renderer, words(view, e, i), words_, at, scale * grow, alpha);
   }
   if (pressedNow && !reduceMotion_) {
     const float u = static_cast<float>((time_ - pressedAt_) / 0.22);
@@ -1771,6 +1852,8 @@ void Menus::begin(Change change) {
   change_ = change;
   changed_ = time_;
   shownAt_ = time_;
+  cheered_ = 0;
+  tickAt_ = kTickFrom;
   pressed_ = -1;
   hover_ = -1;
   squashed_ = -1;
@@ -1793,9 +1876,12 @@ void Menus::show(std::string_view name) {
   problemAt_ = time_;
   leaving_ = stack_;
   stack_.assign(1, View{mainPage(name) ? mainName() : std::string(name), 0, 0});
-  begin(pausing(name)              ? Change::Pause
-        : name == "game_over_pack" ? Change::Endgame
-                                   : Change::Fade);
+  if (name == "initials") {
+    entry_ = InitialsEntry(model_.initials);
+  }
+  begin(pausing(name)                                    ? Change::Pause
+        : name == "game_over_pack" || name == "initials" ? Change::Endgame
+                                                         : Change::Fade);
   if (name == "table_select") {
     selectDue_ = !heard_;
     if (tableCount() > 1) {
@@ -1884,7 +1970,90 @@ std::vector<int> Menus::focusable() const {
 
 void Menus::focusFirst() {
   const std::vector<int> all = focusable();
-  focus_ = all.empty() ? -1 : all.front();
+  focus_ = naming()        ? indexOf("btn_ok")
+           : all.empty()   ? -1
+                           : all.front();
+}
+
+int Menus::indexOf(std::string_view id) const {
+  const pack::MenuElement* const e = element(id);
+  return e == nullptr ? -1 : static_cast<int>(e - page(top().name)->elements.data());
+}
+
+bool Menus::naming() const noexcept { return !stack_.empty() && top().name == "initials"; }
+
+// The initials screen's keys (menuKeyboardMap, and its own hint): letters
+// type themselves, Left and Right move between them, Up and Down step one,
+// Enter and Escape are done.
+MenuResult Menus::typed(const SDL_KeyboardEvent& event) {
+  const SDL_Keycode k = event.key;
+  // The last ball drains with fingers still on the keys.
+  if (guarded() || (event.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI | SDL_KMOD_ALT)) != 0) {
+    return {};
+  }
+  hover_ = -1;
+  if (k == SDLK_TAB) {
+    keyboard_ = true;
+    moveFocus((event.mod & SDL_KMOD_SHIFT) != 0 ? -1 : 1);
+    const pack::MenuElement& e = page(top().name)->elements[static_cast<std::size_t>(focus_)];
+    if (e.kind == "initials_slot") {
+      entry_.select(static_cast<std::size_t>(ordinal(e.id)));
+    }
+    return {};
+  }
+  if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_ESCAPE) {
+    if (event.repeat) {
+      return {};
+    }
+    // Enter on an arrow the player tabbed to presses it.
+    if (k != SDLK_ESCAPE && keyboard_ && focus_ >= 0 &&
+        page(top().name)->elements[static_cast<std::size_t>(focus_)].id.starts_with(
+            "btn_letter_")) {
+      return press(focus_);
+    }
+    return press(indexOf("btn_ok"));
+  }
+  // Letters are matched by what the key types, so they follow the layout.
+  if (k >= SDLK_A && k <= SDLK_Z) {
+    if (event.repeat) {
+      return {};
+    }
+    entry_.type(static_cast<char>('A' + static_cast<int>(k - SDLK_A)));
+  } else if (k == SDLK_UP) {
+    entry_.next();
+  } else if (k == SDLK_DOWN) {
+    entry_.previous();
+  } else if (k == SDLK_LEFT || k == SDLK_BACKSPACE) {
+    entry_.left();
+  } else if (k == SDLK_RIGHT) {
+    entry_.right();
+  } else {
+    return {};
+  }
+  keyboard_ = true;
+  focus_ = indexOf("btn_ok");
+  sound("initials_step");
+  return {};
+}
+
+void Menus::celebrate() {
+  const double since = time_ - shownAt_;
+  if (cheered_ == 0) {
+    cheered_ = 1;
+    sound("new_high_score");
+  }
+  if (cheered_ == 1 && since >= 0.18) {
+    cheered_ = 2;
+    speak("vo_new_high_score");
+  }
+  while (!reduceMotion_ && tickAt_ <= since && tickAt_ < kTickUntil) {
+    sound("initials_step", 1.0F, kTickGain);
+    tickAt_ += kTickEvery;
+  }
+  if (cheered_ == 2 && since >= kCountUntil) {
+    cheered_ = 3;
+    sound("initials_lock");
+  }
 }
 
 void Menus::moveFocus(int by) {
@@ -1971,6 +2140,9 @@ void Menus::tab(int index) {
 
 // Taps still coming from play do not dismiss the end of a game.
 bool Menus::guarded() const noexcept {
+  if (naming()) {
+    return time_ - shownAt_ < (reduceMotion_ ? kInitialsGuardCalm : kInitialsGuard);
+  }
   return !stack_.empty() && top().name == "game_over_pack" &&
          time_ - shownAt_ < (reduceMotion_ ? kGameOverGuardCalm : kGameOverGuard);
 }
@@ -2002,7 +2174,8 @@ MenuResult Menus::back() {
 int Menus::current() const {
   // The table of the game behind, else the one the list is turned to.
   if (!stack_.empty() &&
-      (pausing(stack_.front().name) || stack_.front().name == "game_over_pack")) {
+      (pausing(stack_.front().name) || stack_.front().name == "game_over_pack" ||
+       stack_.front().name == "initials")) {
     for (int i = 0; i < tableCount(); ++i) {
       if (tableId(i) == model_.active) {
         return i;
@@ -2054,6 +2227,20 @@ MenuResult Menus::press(int index) {
     return {e.id == "btn_tables" ? MenuCommand::Tables : MenuCommand::MainMenu, {}};
   }
   armed_.clear();
+  if (a.type == "initials_slot" || a.type == "initials_letter") {
+    entry_.select(static_cast<std::size_t>(ordinal(e.id)));
+    if (a.delta > 0) {
+      entry_.next();
+    } else if (a.delta < 0) {
+      entry_.previous();
+    }
+    sound("initials_step");
+    return {};
+  }
+  if (a.type == "commit_initials_and_open_game_over") {
+    sound("initials_lock");
+    return {MenuCommand::Initials, {}};
+  }
   if (mainPage(view.name)) {
     // PLAY, CONTINUE and NEW GAME act on the table in the middle.
     const MenuTable* const t = table(selected());
@@ -2269,6 +2456,9 @@ MenuResult Menus::key(const SDL_KeyboardEvent& event) {
     return {};
   }
   const std::string name = top().name;
+  if (naming()) {
+    return typed(event);
+  }
   const bool confirm = k == SDLK_RETURN || k == SDLK_KP_ENTER;
   const bool pauseKey = k == SDLK_F3 || event.scancode == SDL_SCANCODE_P;
   if (name == "pause_interrupted") {
@@ -2374,7 +2564,8 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
       label.replace(at, key.size(), value);
     }
   };
-  const std::string& which = pausing(stack_.front().name) || stack_.front().name == "game_over_pack"
+  const std::string& which = pausing(stack_.front().name) ||
+                                     stack_.front().name == "game_over_pack" || naming()
                                  ? model_.active
                                  : selected();
   const Info* const i = info(which);
@@ -2413,6 +2604,11 @@ std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
     fill("{nextTableTitle}", named(beside));
   }
   fill("{ON_OR_OFF}", on ? "ON" : "OFF");
+  static constexpr std::array<std::string_view, 3> kLetters{"{letter_1}", "{letter_2}",
+                                                            "{letter_3}"};
+  for (std::size_t n = 0; n < kLetters.size(); ++n) {
+    fill(kLetters[n], std::string(1, entry_.letters()[n]));
+  }
   fill("{volume}", std::to_string(model_.volume));
   return label.empty() && !e.texts.empty() ? words(view, e, 0) : label;
 }
@@ -2450,7 +2646,8 @@ bool Menus::animating() const noexcept {
   if (stack_.empty()) {
     return false;
   }
-  if (swiping_ || time_ - settledAt_ < kSettle || time_ - changed_ < 0.4 ||
+  if (swiping_ || (naming() && time_ - shownAt_ < kCountUntil + kPunchSeconds) ||
+      time_ - settledAt_ < kSettle || time_ - changed_ < 0.4 ||
       time_ - turnedAt_ < kCrossfade || time_ - pressedAt_ < 0.25) {
     return true;
   }
@@ -2460,10 +2657,10 @@ bool Menus::animating() const noexcept {
   }
   // The bulbs, the armed glow, the starburst and the focus.
   return !reduceMotion_ &&
-         (name == "game_over_pack" || !armed_.empty() || (keyboard_ && focus_ >= 0));
+         (name == "game_over_pack" || name == "initials" || !armed_.empty() || (keyboard_ && focus_ >= 0));
 }
 
-void Menus::sound(const std::string& name, float rate) {
+void Menus::sound(const std::string& name, float rate, float level) {
   const auto it = sounds_.find(name);
   if (!heard_ || !model_.sound || it == sounds_.end() || it->second.takes.empty()) {
     return;
@@ -2478,7 +2675,7 @@ void Menus::sound(const std::string& name, float rate) {
   const std::size_t n = s.takes.size();
   s.last = n < 2 ? 0 : (s.last + 1 + (random_ >> 16U) % (n - 1)) % n;
   const float spread = static_cast<float>((random_ >> 8U) % 2001U) / 1000.0F - 1.0F;
-  (void)mixer_.play(s.takes[s.last], {.gain = s.gain,
+  (void)mixer_.play(s.takes[s.last], {.gain = s.gain * level,
                                       .pan = s.pan,
                                       .rate = rate * (1.0F + spread * s.jitter),
                                       .priority = s.priority,
@@ -2569,6 +2766,9 @@ void Menus::update(double seconds, bool reduceMotion, const screen::Surface& sur
   arrange();
   mixer_.setVolumes(model_.sound ? 1.0F : 0.0F, model_.music ? 1.0F : 0.0F);
   playMusic();
+  if (naming()) {
+    celebrate();
+  }
   // The sounds of the launch, at their moments.
   if (heard_ && !stack_.empty() && mainPage(top().name) && introTime() < 1.0) {
     struct Cue {

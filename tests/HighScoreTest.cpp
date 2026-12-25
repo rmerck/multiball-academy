@@ -10,6 +10,15 @@
 #include "core/Rules.hpp"
 
 void testHighScores() {
+  {
+    // Initials put to an entry afterwards, as a table that asks does.
+    pinball::HighScores late;
+    CHECK(late.submit({200, 0}) == 0);
+    CHECK(late.name(0, {'R', 'Y', 'N'}));
+    CHECK(!late.name(1, {'A', 'B', 'C'}));
+    CHECK(!late.name(0, {'r', 'y', 'n'}));
+    CHECK(late.at(0).initials == (pinball::Initials{'R', 'Y', 'N'}));
+  }
   using pinball::HighScore;
   using pinball::HighScores;
   const std::string header = "PINBALL-SCORES 3\n";

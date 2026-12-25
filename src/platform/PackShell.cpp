@@ -331,6 +331,7 @@ bool PackShell::resumable(const std::string& id) const {
 void PackShell::resetScores() {
   scores_ = {};
   newBest_ = false;
+  naming_ = false;
   if (keepScores_) {
     for (const Entry& entry : entries_) {
       (void)ScoreStore(dataDirectory_, "scores-" + entry.id + ".txt").save(HighScores{});
@@ -397,12 +398,15 @@ void PackShell::forgetSavedGame() {
 }
 
 void PackShell::suspend() {
+  keepInitials();
   if (!saveGame()) {
     keepScore();
   }
 }
 
 void PackShell::unload() noexcept {
+  keepInitials();  // Left unconfirmed: under the letters shown.
+  naming_ = false;
   keepScore();  // Of a game given up: one that was saved is gone already.
   releaseControls();
   sound_.unload();  // Before the clips it points into.
@@ -609,9 +613,22 @@ void PackShell::keepScore() {
   }
   scoreKept_ = true;
   newBest_ = game_->score() > scores_.best();
-  if (scores_.submit({game_->score(), 0, kNoInitials}) < HighScores::kCapacity && scoreStore_) {
+  place_ = scores_.submit({game_->score(), 0, kNoInitials});
+  if (place_ < HighScores::kCapacity && scoreStore_) {
     (void)scoreStore_->save(scores_);
   }
+}
+
+// The score is in the table from the moment it was made; only its name waits.
+void PackShell::keepInitials() {
+  if (naming_ && scores_.name(place_, menus_->initials()) && scoreStore_) {
+    (void)scoreStore_->save(scores_);
+  }
+}
+
+void PackShell::showGameOver() {
+  refreshTables();
+  menus_->show("game_over_pack");
 }
 
 void PackShell::showPause(bool asked) {
@@ -851,6 +868,13 @@ void PackShell::act(const MenuResult& result) {
     case MenuCommand::PlayAgain:
       again();
       break;
+    case MenuCommand::Initials:
+      keepInitials();
+      naming_ = false;
+      // The next new score starts from these letters.
+      menus_->model().initials = menus_->initials();
+      showGameOver();
+      break;
     case MenuCommand::Tables:
     case MenuCommand::MainMenu:
       // The game waits for the next visit.
@@ -1075,6 +1099,8 @@ void PackShell::handleEvent(const SDL_Event& event) {
     case SDL_EVENT_WINDOW_MINIMIZED:
     case SDL_EVENT_WILL_ENTER_BACKGROUND:
     case SDL_EVENT_TERMINATING:
+      // The system may end the application without another word.
+      keepInitials();
       pause();
       if (event.type == SDL_EVENT_TERMINATING) {
         suspend();
@@ -1203,7 +1229,13 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     model.score = game_->score();
     model.best = scores_.best();
     model.newBest = newBest_;
-    menus_->show("game_over_pack");
+    // ui.json moments: the five best of every table are asked for initials.
+    naming_ = keepScores_ && place_ < HighScores::kCapacity;
+    if (naming_) {
+      menus_->show("initials");
+    } else {
+      showGameOver();
+    }
   }
   return cues;
 }

@@ -24,14 +24,14 @@ SCALE = 2 / 3
 # "table_select" is the same page as "title" (ui.json: unifiedWith) and is not kept twice.
 SCREENS = ["title", "title_continue", "table_select_error", "touch_guide", "high_scores", "how_to_play",
            "settings", "pause_menu", "pause_interrupted", "about_scores",
-           "about_info", "about_licences", "game_over_pack", "dialog_confirm"]
+           "about_info", "about_licences", "initials", "game_over_pack", "dialog_confirm"]
 SHEETS = ["hud_jewels", "rank_medals", "anim_focus_corners", "anim_celebration_burst",
           "anim_bulb_glow", "anim_pinball_spin", "menu_fx", "volume_lamps"]
 MUSIC = ["menu_theme_main", "menu_theme_table_select"]
 SOUNDS = ["focus_move", "page_turn", "table_switch", "button_confirm", "back_close",
           "toggle_on", "toggle_off", "volume_step", "disabled_bump", "warning_arm",
           "reset_confirmed", "pause_open", "pause_resume", "new_high_score",
-          "game_over_curtain", "title_intro"]
+          "game_over_curtain", "title_intro", "initials_step", "initials_lock"]
 VOICES = ["vo_multiball_academy", "vo_select_table", "vo_play_ball", "vo_new_high_score", "vo_game_over"]
 NINE = {"buttons": ["play", "menu", "secondary", "danger"]}
 
@@ -101,6 +101,10 @@ def element(e: dict, pictures: Pictures, cards: set[str]) -> dict | None:
         # The main card: its words go by whether a game is saved, not the page.
         out["say1"] = f'{e["voiceOverLabelSingleFresh"]} {e["voiceOverHintSingleFresh"]}'
         out["saysaved"] = f'{e["voiceOverLabelSingleSaved"]} {e["voiceOverHintSingleSaved"]}'
+    if "action" not in e and e["id"].startswith(("initials_slot_", "btn_letter_")):
+        # ui.json gives the letter slots and their arrows no action of their own.
+        way = {"btn_letter_up_": 1, "btn_letter_down_": -1}.get(e["id"].rstrip("012"), 0)
+        out["x"] = {"type": "initials_letter" if way else "initials_slot", "delta": way}
     if "action" in e:
         a = e["action"]
         out["x"] = {k: a[k] for k in ("type", "target", "tableId", "delta", "key", "command",

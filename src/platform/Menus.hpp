@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/HighScores.hpp"
+#include "core/InitialsEntry.hpp"
 #include "core/ScreenLayout.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/MenuDesign.hpp"
@@ -54,6 +55,7 @@ struct MenuModel {
   std::uint64_t best = 0;
   bool newBest = false;
   std::string problem;  // Why the last table chosen did not load.
+  Initials initials{'A', 'A', 'A'};  // Where the initials screen starts.
 };
 
 enum class MenuCommand : std::uint8_t {
@@ -76,6 +78,7 @@ enum class MenuCommand : std::uint8_t {
   Haptics,
   TestHaptics,
   ResetScores,
+  Initials,  // The initials screen is done: take initials().
 };
 
 struct MenuResult {
@@ -104,7 +107,7 @@ class Menus {
   [[nodiscard]] screen::Rect pressedFrame() const noexcept { return pressedFrame_; }
 
   // Shows a screen of the design as the root: "table_select", "pause_menu",
-  // "pause_interrupted" or "game_over_pack".
+  // "pause_interrupted", "initials" or "game_over_pack".
   void show(std::string_view screen);
   // The main page: "title", or "title_continue" while a game is saved.
   // `launch`: the application has just opened, and the page builds itself
@@ -117,6 +120,8 @@ class Menus {
   [[nodiscard]] bool shown() const noexcept { return !stack_.empty(); }
   [[nodiscard]] std::string_view screen() const noexcept;
   [[nodiscard]] MenuModel& model() noexcept { return model_; }
+  // The letters of the initials screen, as they stand.
+  [[nodiscard]] const Initials& initials() const noexcept { return entry_.letters(); }
 
   void update(double seconds, bool reduceMotion, const screen::Surface& surface);
   void render(SDL_Renderer* renderer) const;
@@ -258,6 +263,12 @@ class Menus {
   [[nodiscard]] int current() const;
   [[nodiscard]] MenuResult press(int index);
   [[nodiscard]] bool guarded() const noexcept;
+  [[nodiscard]] bool naming() const noexcept;  // The initials screen is up.
+  [[nodiscard]] MenuResult typed(const SDL_KeyboardEvent& key);
+  // The index of the element so named on the top screen, or -1.
+  [[nodiscard]] int indexOf(std::string_view id) const;
+  // The sounds of a new high score, at their moments.
+  void celebrate();
   [[nodiscard]] MenuResult back();
   // How long the main page has been building; past the design's length
   // when it is built.
@@ -277,7 +288,7 @@ class Menus {
   void turn(int delta);      // A page.
   void tab(int index);       // A table's tab.
 
-  void sound(const std::string& name, float rate = 1.0F);
+  void sound(const std::string& name, float rate = 1.0F, float level = 1.0F);
   void speak(const std::string& name);
   void playMusic();
 
@@ -331,6 +342,9 @@ class Menus {
   double pressedAt_ = -10.0;
   int squashed_ = -1;
   bool reduceMotion_ = false;
+  InitialsEntry entry_;
+  int cheered_ = 0;         // How many of the new score's cues have been made.
+  double tickAt_ = 0.0;     // The next tick of the score counting up.
   double introAt_ = -10.0;  // When the main page began to build.
   bool introDue_ = false;   // It waits for the pictures.
   int introCues_ = 0;       // How many of its sounds have been made.

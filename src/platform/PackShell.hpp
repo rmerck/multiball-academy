@@ -222,6 +222,9 @@ class PackShell {
   bool keepScores_;
   // Whether this file is a game of the table's that would be resumed.
   [[nodiscard]] bool resumable(const std::string& id) const;
+  // Puts the initials screen's letters to the score waiting for them.
+  void keepInitials();
+  void showGameOver();
   bool classic_ = kFlightAcademy;  // Flight Academy is offered.
   // What resumable() last read of each table, and what it found.
   mutable std::map<std::string, std::pair<std::vector<std::uint8_t>, bool>> resumable_;
@@ -291,6 +294,9 @@ class PackShell {
   float shownHeight_ = 0.0F;
   bool scoreKept_ = false;
   bool newBest_ = false;
+  // The last score's place in the table, and whether it waits for a name.
+  std::size_t place_ = HighScores::kCapacity;
+  bool naming_ = false;
   bool flipped_ = false;  // The player has found the flippers.
 };
 

@@ -44,6 +44,11 @@ class InitialsEntry {
     right();
   }
 
+  // Moves the cursor to a letter; anything past the last is the last.
+  constexpr void select(std::size_t at) noexcept {
+    cursor_ = at < letters_.size() ? at : letters_.size() - 1;
+  }
+
   constexpr void left() noexcept {
     if (cursor_ > 0) {
       --cursor_;
