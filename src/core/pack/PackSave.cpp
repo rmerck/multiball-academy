@@ -282,6 +282,14 @@ void PackGame::archive(Archive& a) {
   a(strike_.from);
   a(strike_.pulled);
   a(strike_.speed);
+  if (spec_.serve.well.sprite >= 0) {
+    a(wellList_);
+    a(wellSince_);
+    if (wellList_ > ServeWell::Launch || wellSince_ > steps_) {
+      a.fail();
+      return;
+    }
+  }
   if (strike_.age > 36000U || strike_.tap > 36000U || strike_.blow > 36000U ||
       strike_.back > 36000U) {
     a.fail();

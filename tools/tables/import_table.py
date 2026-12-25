@@ -723,7 +723,9 @@ class Builder:
                  else {"center": solid["center"], "radius": solid["radius"]})
         self.element(type="riser", id=r["id"], **shape,
                      opening=ring, seconds=r["seconds"], hold=r["hold"],
-                     kick=r["reboundImpulse"])
+                     kick=r["reboundImpulse"],
+                     **{key: r[key] for key in ("solidUntilLowerHeightFrac",
+                                                "hatchCloseAtLowerHeightFrac") if key in r})
         for name, layer in r["layers"].items():
             sheet = layer["sheet"]
             up = layer["placement"]["up"]

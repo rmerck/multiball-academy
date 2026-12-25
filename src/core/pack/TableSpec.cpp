@@ -334,6 +334,12 @@ Element readElement(Reader& r, const Json& v) {
       e.riseSeconds = r.optional(v["seconds"], "riser.seconds", 0.6, 0.05, 10.0);
       e.holdSeconds = r.optional(v["hold"], "riser.hold", 0.0, 0.0, 600.0);
       e.kick = r.optional(v["kick"], "riser.kick", 0.0, 0.0, 10000.0);
+      e.solidUntil = r.optional(v["solidUntilLowerHeightFrac"], "solidUntilLowerHeightFrac",
+                                1.0, 0.0, 1.0);
+      if (!v["hatchCloseAtLowerHeightFrac"].isNull()) {
+        e.hatchClose = r.number(v["hatchCloseAtLowerHeightFrac"], "hatchCloseAtLowerHeightFrac",
+                                0.0, 1.0);
+      }
       if (!v["rise"].isNull()) {
         e.rise = r.point(v["rise"], "riser.rise");
       }

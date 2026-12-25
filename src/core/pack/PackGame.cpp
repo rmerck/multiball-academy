@@ -381,6 +381,8 @@ void PackGame::newGame() {
   pending_speed_ = 0.0F;
   pendingPull_ = 0.0F;
   strike_ = {};
+  wellList_ = ServeWell::None;
+  wellSince_ = 0;
   for (Slot& ball : slots_) {
     ball.over = Over::None;
     ball.subway = false;
@@ -590,6 +592,21 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
       if (part.height <= 0.0F && s.downFrame >= 0) {
         shown = s.downFrame;
       }
+      if (part.lift == Lift::Lowering && e.hatchClose >= 0.0F) {
+        // The hatch stands open until the obstacle is nearly home, then all
+        // of its pictures are those of it down.
+        const auto own = std::ranges::find(spec_.sheets, s.image, &Sheet::image);
+        const bool hatch =
+            s.downFrame >= 0 && own != spec_.sheets.end() &&
+            s.downFrame < static_cast<int>(own->frames.size()) &&
+            own->frames[static_cast<std::size_t>(s.downFrame)].starts_with("hatch_");
+        if (part.height <= e.hatchClose) {
+          shown = s.downFrame >= 0 ? s.downFrame : shown;
+          state.visible = s.downFrame >= 0;
+        } else if (hatch) {
+          shown = s.frame + last;
+        }
+      }
     }
     if (e.kind == Element::Kind::Spinner) {
       const float turned = part.spin / kTurn;
@@ -660,6 +677,10 @@ SpriteState PackGame::sprite(std::size_t index) const noexcept {
   } else if (s.hiddenUntilPlayed && started != 0 && !s.loop &&
              steps_ - (started - 1) > steps(0.25)) {
     state.visible = false;
+  }
+  if (static_cast<int>(index) == spec_.serve.well.sprite) {
+    state.frame = spec_.serve.well.frameAt(static_cast<ServeWell::Moment>(wellList_),
+                                           static_cast<double>(steps_ - wellSince_) * kStepSeconds);
   }
   if (look.frame >= 0) {
     state.frame = look.frame % s.frames;
@@ -1153,6 +1174,7 @@ void PackGame::launch(float speed) {
       b2Body_SetLinearVelocity(ball.body,
                                {spec_.launchDirection.x * speed, spec_.launchDirection.y * speed});
       cue("launch", speed * unitsPerMetre_, spec_.ballStart.x);
+      wellPlay(ServeWell::Launch);
       fire("launch");
     }
   }
@@ -1507,8 +1529,11 @@ void PackGame::lower(std::string_view id) {
   const bool moved = part.lift != Lift::Waiting || part.height > 0.0F;
   part.lift = moved ? Lift::Lowering : Lift::Down;
   if (moved) {
-    // Out of the way at once: a ball against it rolls on over the lid.
-    setBallDown(i, true);
+    // Out of the way once low enough (at once, unless the table says): a ball
+    // against it then rolls on over the lid.
+    if (part.height <= spec_.elements[i].solidUntil) {
+      setBallDown(i, true);
+    }
     cueRiser("riserDown", spec_.elements[i].id, "lower");
   }
 }
@@ -1622,6 +1647,9 @@ void PackGame::driveRisers() {
       lower(e.id);
     } else if (part.lift == Lift::Lowering) {
       part.height = std::max(0.0F, part.height - by);
+      if (part.height <= e.solidUntil) {
+        setBallDown(i, true);
+      }
       if (part.height <= 0.0F) {
         part.lift = Lift::Down;
         fire("sunk:" + e.id);

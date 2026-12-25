@@ -675,9 +675,67 @@ void joinAndScoopCheck() {
   CHECK(near(scoop.ballAt(0)->position.x, 450.0F) && scoop.ballAt(0)->position.y > 250.0F);
 }
 
+// A sinking riser stays solid to its height, then shows its hatch shut.
+void riserCheck() {
+  const std::string json = changed(
+      {{R"("elements": [)", R"("sheets": {"t": {"image": "t.png", "columns": 3,
+          "rows": 1, "cell": [10, 10], "frames": ["hatch_closed", "hatch_open", "tower_up"]}},
+        "elements": [{"type": "riser", "id": "tower", "center": [300, 600], "radius": 25,
+          "seconds": 0.5, "solidUntilLowerHeightFrac": 0.2,
+          "hatchCloseAtLowerHeightFrac": 0.18},)"},
+       {R"("sprites": [)", R"("sprites": [{"id": "hatch", "image": "t.png", "columns": 3,
+          "x": 0, "y": 0, "w": 10, "h": 10, "frame": 0, "frames": 2, "follow": "tower",
+          "downFrame": 0},)"}});
+  pack::PackGame game(load(json));
+  const std::size_t tower = static_cast<std::size_t>(game.spec().findElement("tower"));
+  game.raise("tower");
+  run(game, 70);
+  CHECK(game.riserHeight(tower) == 1.0F && !game.isDown("tower"));
+  game.lower("tower");
+  while (game.riserHeight(tower) > 0.22F) {
+    game.step({});
+  }
+  CHECK(!game.isDown("tower") && game.sprite(0).frame == 1);
+  while (game.riserHeight(tower) > 0.18F) {
+    game.step({});
+  }
+  CHECK(game.isDown("tower") && game.sprite(0).frame == 0);
+}
+
+// The serve's hatch follows the serve, the ball on the rod and the launch.
+void wellCheck() {
+  const std::string json = changed(
+      {{R"("elements": [)", R"("sheets": {"w": {"image": "w.png", "columns": 4,
+          "rows": 1, "cell": [10, 10], "frames": ["closed", "opening_1", "opening_2", "open"]}},
+        "ballPath": {"ballServe": {"ball_serve_roll": {"durationSec": 0.24,
+            "waypoints": [[590,1340],[570,1300]]},
+          "wellAnimation": {"toyId": "well", "sheet": "well", "defaultFrame": "closed",
+            "onServeStart": [{"tSec": 0, "frame": "opening_1"}, {"tSec": 0.06, "frame": "open"}],
+            "onBallOnRod": [{"tSec": 0, "frame": "opening_2"}, {"tSec": 0.1, "frame": "closed"}],
+            "onLaunch": [{"tSec": 0, "frame": "closed"}]}}},
+        "elements": [)"},
+       {R"("sprites": [)", R"("sprites": [{"id": "well", "image": "w.png", "columns": 4,
+          "x": 0, "y": 0, "w": 10, "h": 10, "frame": 0},)"}});
+  pack::PackGame game(load(json));
+  CHECK(game.sprite(0).frame == 1);
+  run(game, 10);
+  CHECK(game.sprite(0).frame == 3);
+  run(game, 20);  // In by 29 steps.
+  CHECK(game.sprite(0).frame == 2);
+  run(game, 20);
+  CHECK(game.sprite(0).frame == 0);
+  // Let go while the next is still coming: its launch shuts the hatch.
+  pack::PackGame early(load(json));
+  run(early, 6, true);
+  run(early, 40);
+  CHECK(early.sprite(0).frame == 0);
+}
+
 }  // namespace
 
 void testBallPath() {
+  riserCheck();
+  wellCheck();
   joinAndScoopCheck();
   strikeCheck();
   outAndDeckCheck();

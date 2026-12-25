@@ -164,6 +164,11 @@ A rail with a wire may give `joinZ`, the ramp's own height at the point the two
 share (`pathZ` holds the wire's there). A hole with `ballHandling` does not let
 a ball out while another lies where it would come out.
 
+A riser may give `solidUntilLowerHeightFrac` (solid on the way down while higher
+than this) and `hatchCloseAtLowerHeightFrac` (from there down it shows its closed
+hatch). `ballServe.wellAnimation` turns the pictures of one toy at each serve,
+when the ball lies on the rod, and at the launch.
+
 A saved game keeps a hand-over that is under way. Bursts and lamp pulses are
 not kept.
 

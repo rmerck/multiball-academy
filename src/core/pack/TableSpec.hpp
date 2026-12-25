@@ -92,6 +92,10 @@ struct Element {
   float crest = 0.0F;
   float climb = 0.0F;
   float maxSpeed = 0.0F;
+  // Riser, on its way down: solid while higher than this (1: not at all) and,
+  // if not negative, showing its closed hatch from this height on.
+  float solidUntil = 1.0F;
+  float hatchClose = -1.0F;
   // Riser. Solid is the closed outline `points`, or the circle of `radius` at
   // `center`. It waits to rise until no ball is over `opening` (the same
   // outline if none is given), takes `riseSeconds`, and sinks again after

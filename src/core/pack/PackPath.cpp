@@ -383,10 +383,18 @@ bool PackGame::laneClear() const noexcept {
 }
 
 // A ball for the plunger: rolled in from the trough, if the table says how.
+void PackGame::wellPlay(ServeWell::Moment moment) noexcept {
+  if (spec_.serve.well.sprite >= 0) {
+    wellList_ = moment;
+    wellSince_ = steps_;
+  }
+}
+
 void PackGame::serveInto(std::size_t slot, bool drained, bool automatic) {
   placeBall(slot, spec_.ballStart, {}, 0);
   const BallServe& s = spec_.serve;
   if (!s.present || (automatic ? !s.autoLaunch : !s.roll.present)) {
+    wellPlay(ServeWell::OnRod);  // No way in: it lies there already.
     return;
   }
   Slot& ball = slots_[slot];
@@ -394,6 +402,7 @@ void PackGame::serveInto(std::size_t slot, bool drained, bool automatic) {
   const std::uint32_t delay = drained ? stepsOf(static_cast<double>(s.delaySeconds)) : 0U;
   if (automatic) {
     ball.delay = 0;
+    wellPlay(ServeWell::ServeStart);
     startOver(ball, Over::Auto, -1,
               std::max(1U, stepsOf(static_cast<double>(s.autoServeSeconds)) +
                                stepsOf(static_cast<double>(s.autoPullSeconds))));
@@ -405,6 +414,7 @@ void PackGame::serveInto(std::size_t slot, bool drained, bool automatic) {
   ball.age = 0;
   ball.total = delay + std::max(1U, stepsOf(static_cast<double>(s.roll.seconds)));
   if (delay == 0) {
+    wellPlay(ServeWell::ServeStart);
     pathEvents(s.roll.events, -1.0F, 0.0F, spec_.ballStart);
   }
 }
@@ -415,6 +425,9 @@ void PackGame::arrived(std::size_t slot) {
   const bool automatic = ball.over == Over::Auto;
   ball.over = Over::None;
   placeBall(slot, spec_.ballStart, {}, 0);
+  if (!automatic) {
+    wellPlay(ServeWell::OnRod);
+  }
   if (automatic) {
     fireAuto(slot);
   } else if (pending_speed_ > 0.0F) {
@@ -444,6 +457,12 @@ void PackGame::driveOvers() {
       continue;
     }
     ++ball.age;
+    if (ball.over == Over::Serve && ball.delay > 0 && ball.age == ball.delay) {
+      wellPlay(ServeWell::ServeStart);
+    } else if (ball.over == Over::Auto &&
+               ball.age == std::max(1U, stepsOf(static_cast<double>(spec_.serve.autoServeSeconds)))) {
+      wellPlay(ServeWell::OnRod);
+    }
     const b2Vec2 p = b2ToVec2(b2Body_GetPosition(ball.body));
     const Vec2 at{p.x * unitsPerMetre_, p.y * unitsPerMetre_};
     const Handover& h = *overOf(ball);

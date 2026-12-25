@@ -536,6 +536,7 @@ class PackGame {
   void viewOver(const Slot& ball, Ball& out) const;
   void rolledBack(std::size_t rail, float part);
   void holdBall(std::size_t slot, std::size_t hole, float arrived, bool fromRamp = false);
+  void wellPlay(ServeWell::Moment moment) noexcept;
   void driveRisers();
   [[nodiscard]] bool ballOver(const Element& riser) const noexcept;
   // Whether a ball in a hole or on a rail is going to come out on it.
@@ -576,6 +577,8 @@ class PackGame {
   std::vector<Pulse> pulses_;
   float pending_speed_ = 0.0F;  // A launch waiting for the ball to arrive,
   float pendingPull_ = 0.0F;    // and how far the rod was drawn for it.
+  std::uint8_t wellList_ = 0;  // ServeWell::Moment, and the step it came.
+  std::uint64_t wellSince_ = 0;
   // The rod let go, on a table with PlungerWays.
   struct Strike {
     bool on = false;

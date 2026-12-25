@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -168,8 +170,23 @@ struct HoleHandling {
   bool dedupeWithRamp = false;  // The ramp's hand-over was the capture.
 };
 
+// The hatch the served ball comes up through: a list of frames for each of
+// three moments, each holding its last until the next moment.
+struct ServeWell {
+  enum Moment : std::uint8_t { None, ServeStart, OnRod, Launch };
+  struct Key {
+    float seconds = 0.0F;
+    int frame = 0;
+  };
+  int sprite = -1;  // -1: the table has none.
+  int rest = 0;     // Its frame when no list says otherwise.
+  std::array<std::vector<Key>, 3> lists;
+  [[nodiscard]] int frameAt(Moment moment, double since) const noexcept;
+};
+
 struct BallServe {
   bool present = false;
+  ServeWell well;
   float delaySeconds = 0.0F;  // After a drain.
   Handover roll;
   bool autoLaunch = false;  // A ball the game launches by itself:

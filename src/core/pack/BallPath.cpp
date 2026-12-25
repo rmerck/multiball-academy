@@ -348,12 +348,49 @@ HoleHandling readHole(Reader& r, const Json& v, TableSpec& spec) {
   return out;
 }
 
+ServeWell readWell(Reader& r, const Json& v, const TableSpec& spec) {
+  ServeWell well;
+  if (v.isNull()) {
+    return well;
+  }
+  // The importer names a toy's layer's sprite after its sheet.
+  auto sprite = std::ranges::find(spec.sprites, r.text(v["sheet"], "sheet"), &Sprite::id);
+  if (sprite == spec.sprites.end()) {
+    sprite = std::ranges::find(spec.sprites, r.text(v["toyId"], "toyId"), &Sprite::id);
+  }
+  const auto sheet = sprite == spec.sprites.end()
+                         ? spec.sheets.end()
+                         : std::ranges::find(spec.sheets, sprite->image, &Sheet::image);
+  if (sheet == spec.sheets.end()) {
+    r.fail("wellAnimation: no toy with that sheet");
+    return well;
+  }
+  const auto frame = [&](const Json& name) {
+    const auto it = std::ranges::find(sheet->frames, r.text(name, "wellAnimation frame"));
+    if (it == sheet->frames.end()) {
+      r.fail("wellAnimation: no picture of that name");
+      return 0;
+    }
+    return static_cast<int>(it - sheet->frames.begin());
+  };
+  well.sprite = static_cast<int>(sprite - spec.sprites.begin());
+  well.rest = frame(v["defaultFrame"]);
+  constexpr std::array<const char*, 3> kMoments{"onServeStart", "onBallOnRod", "onLaunch"};
+  for (std::size_t i = 0; i < kMoments.size(); ++i) {
+    for (const Json& key : v[kMoments[i]].items()) {
+      well.lists[i].push_back({number(r, key, "tSec", 0.0, 0.0, 60.0), frame(key["frame"])});
+    }
+  }
+  return well;
+}
+
 BallServe readServe(Reader& r, const Json& v, TableSpec& spec) {
   BallServe out;
   if (v.isNull()) {
     return out;
   }
   out.present = true;
+  out.well = readWell(r, v["wellAnimation"], spec);
   out.delaySeconds = number(r, v, "postDrainDelaySec", 0.0, 0.0, 10.0);
   // The way in from the trough is the part that is a hand-over, whatever it
   // is called; or the whole.
@@ -622,6 +659,18 @@ void readBallPath(const Json& doc, TableSpec& spec, std::string& error) {
   spec.serve = readServe(r, path["ballServe"], spec);
   spec.plunger = readPlunger(r, path["plunger"], spec);
   spec.pathState |= spec.drainOver.present || spec.serve.present || spec.plunger.present;
+}
+
+int ServeWell::frameAt(Moment moment, double since) const noexcept {
+  int frame = rest;
+  if (moment != None) {
+    for (const Key& key : lists[static_cast<std::size_t>(moment) - 1U]) {
+      if (static_cast<double>(key.seconds) <= since + 1e-4) {
+        frame = key.frame;
+      }
+    }
+  }
+  return frame;
 }
 
 }  // namespace pinball::pack
