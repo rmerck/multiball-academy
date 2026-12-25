@@ -713,6 +713,38 @@ void statusWording() {
   CHECK(said.top == "BAND 1/4 1X");
   CHECK(said.bottom == "BUILD BAND!");
   CHECK(said.strip == "B1 1X");
+
+  // The riser's "rising" show: the hatch opens, then the body comes up.
+  const int hatch = game.spec().findSprite("rising_pyro_riser_hatch");
+  const int tower = game.spec().findSprite("rising_pyro_riser_tower");
+  CHECK(hatch >= 0 && tower >= 0);
+  const auto frame = [&shows](int sprite) {
+    return shows.spriteFrame(static_cast<std::size_t>(sprite));
+  };
+  game.step({});
+  game.raiseMoment("tower_rise");
+  shows.observe(game);
+  CHECK(frame(hatch) == 1 && frame(tower) == 2);  // Open; the body still hidden.
+  const auto run = [&](int steps) {
+    for (int i = 0; i < steps; ++i) {
+      game.step({});
+      shows.observe(game);
+    }
+  };
+  run(20);
+  CHECK(frame(tower) == 3);  // "pyro_emerging", from 0.14 s.
+  run(30);
+  CHECK(frame(hatch) == 1 && frame(tower) == 4);  // "pyro_up_idle", from 0.36 s.
+
+  // While the board tells the ball's end there is no status under it.
+  run(600);
+  CHECK(shows.status(game, said));
+  game.step({});
+  game.raiseMoment("drain");
+  shows.observe(game);
+  CHECK(shows.board().item != nullptr && !shows.status(game, said));
+  run(600);
+  CHECK(shows.status(game, said));
 }
 
 // The design's priority, the first that holds, and the values its words ask.

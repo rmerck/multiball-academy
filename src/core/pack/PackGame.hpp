@@ -110,7 +110,8 @@ struct Rolling {
   float x = -1.0F;
   float railSpeed = -1.0F;  // The fastest ball on a rail.
   float railX = -1.0F;
-  int rail = -1;  // Its element.
+  int rail = -1;  // Its element,
+  bool onJoin = false;  // and on the part it runs on into.
 };
 
 // Something that happened, for the light shows: an event of the game, or a

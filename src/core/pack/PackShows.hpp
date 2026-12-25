@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/Vec2.hpp"
+#include "core/pack/FlashPlaces.hpp"
 #include "core/pack/LedBoard.hpp"
 #include "core/pack/PackGame.hpp"
 #include "core/pack/ShowSpec.hpp"
@@ -45,6 +46,7 @@ class PackShows {
     Tone colour{};
     bool additive = false;
     bool underBalls = false;
+    bool coloured = false;  // The track names `colour` (tintedFx); else as it is.
   };
   struct PopupView {
     std::string_view text;
@@ -77,6 +79,10 @@ class PackShows {
   // For another game or table.
   void reset() noexcept;
   void observe(const PackGame& game);
+  // Without reduce motion the step's large effects wait here to be let: a
+  // rise begins only where its places allow (PackLights calls this once it
+  // has let the lights). `apart` as FlashPlaces::allows.
+  void limitFlashes(FlashPlaces& places, std::uint64_t step, std::uint64_t apart) noexcept;
 
   // One per lamp of the table.
   [[nodiscard]] std::span<const LampOverride> lamps() const noexcept { return lamps_; }
@@ -205,6 +211,16 @@ class PackShows {
   std::vector<LampOverride> lamps_;
   std::vector<SpriteOverride> sprites_;
   std::array<FxView, kMaxFxViews> fx_{};
+  // The large ones of this step, waiting to be let.
+  struct LargeFx {
+    std::size_t view = 0;  // Into fx_.
+    std::size_t running = 0;
+    std::size_t track = 0;
+    FlashPlaces::Mask at;
+    float wanted = 0.0F;
+  };
+  std::array<LargeFx, kMaxFxViews> large_{};
+  std::size_t largeCount_ = 0;
   std::array<PopupView, kMaxPlaying * kMaxPopupTracks> popups_{};
   std::array<int, kMaxShowSounds> sounds_{};
   std::array<float, kMaxShowSounds> soundX_{};  // Beside sounds_.

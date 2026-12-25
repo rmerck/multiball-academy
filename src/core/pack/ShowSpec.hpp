@@ -30,6 +30,11 @@ struct Tone {
   friend bool operator==(const Tone&, const Tone&) = default;
 };
 
+// A pixel of an effect's picture in a track's colour, as the design's renderer
+// has it: as bright as the pixel was (and a third more) in that colour, its
+// near-white middle kept toward white.
+[[nodiscard]] Tone tintedFx(Tone colour, Tone pixel) noexcept;
+
 // How a value goes from one key to the next.
 enum class Ease : std::uint8_t {
   Linear,
@@ -307,6 +312,7 @@ struct Track {
     Gi,
     Fx,
     Sprite,
+    Rising,  // A riser's pictures, one state after another.
     Toy,
     Shake,
     Popup,
@@ -351,7 +357,8 @@ struct Track {
   bool underBalls = false;
   bool large = false;  // Big enough to count as a flash (LightShow.hpp).
 
-  // Sprite and Toy.
+  // Sprite and Toy. Rising: each entry puts one sprite on one frame from
+  // `offsets`' time (from the show's start) on.
   std::vector<SpriteFrames> sprites;
   std::vector<Key> angle;  // Degrees.
   std::vector<Key> rpm;

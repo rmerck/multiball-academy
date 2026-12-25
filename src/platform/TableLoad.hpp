@@ -16,6 +16,18 @@
 // the shell, so all of it may run off the main thread.
 namespace pinball {
 
+// One frame of a sheet in one colour, baked for effects that name a colour.
+struct FxTint {
+  int sheet = 0;
+  int frame = 0;
+  std::uint32_t colour = 0;
+  friend auto operator<=>(const FxTint&, const FxTint&) = default;
+};
+[[nodiscard]] inline std::uint32_t packedTone(pack::Tone tone) noexcept {
+  return (static_cast<std::uint32_t>(tone.red) << 16) |
+         (static_cast<std::uint32_t>(tone.green) << 8) | tone.blue;
+}
+
 // What a table is made of. The textures are null until `uploads` has been
 // emptied, on the main thread.
 struct TableParts {
@@ -25,6 +37,8 @@ struct TableParts {
   std::unique_ptr<PackSkin> skin;              // Null: the plain display and buttons.
   TexturePtr softGlow;
   TexturePtr starGlow;
+  TexturePtr flashCore;  // The white-hot middle of a lit flasher.
+  std::map<FxTint, TexturePtr> fxTints;
   Uploads uploads;
   bool ok = false;
 };

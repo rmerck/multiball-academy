@@ -35,12 +35,12 @@ Each has a `type`, and an `id` unless it is a wall or a drain. `level` is 0 (pla
 | `hole` | `center`, `radius`, `hold` (seconds), `exit`, `exitVelocity`, `toLevel` |
 | `flipper` | `button` (left or right), `pivot`, `length`, `baseRadius`, `tipRadius`, `restDeg`, `activeDeg` |
 | `drain` | `center`, `size` of a rectangle that ends the ball |
-| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` or `into` |
+| `rail` | A ramp or wire. `points` (the path), `radius` of its mouth, `minSpeed`, `crest`, `climb`, `maxSpeed`, optional `altPoints` or `into`, optional `join` with `joinAt` |
 | `spinner` | `center`, `radius`. A passing ball turns it; each turn is `spin:<id>` |
 | `oneway` | two `points`, `pass` [x, y]: a wall the ball goes through in that direction only |
 | `captive` | two `points` (home and far end), `radius`: a target that slides when struck |
 
-A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. Rules written in code may divert it to `altPoints`. A rail with `into` (the id of a `hole`; not with `altPoints`) ends in that hole: after `rail:<id>` the hole takes the ball as if it had rolled in (`enter:<hole>`) and lets it out by its own `hold`, `exit` and `exitVelocity`. The converter writes it for a ramp whose `exitTo` is a hole, and runs the path on to the hole's middle.
+A rail takes a level 0 ball that enters its mouth moving along its first stretch, and carries it on level 1. The ball slows by `climb` (units a second, each second) for the first `crest` units and rolls back out of the mouth if it stops; past the crest it gathers speed up to `maxSpeed`. Reaching the far end is `rail:<id>`. A rail with `join` (a second part's name, a ramp's wire) and `joinAt` (how far along `points` it begins) says `rail:<id>` as the ball passes `joinAt` and `rail:<join>` at the far end, and `rail_rolling:<join>` is that part's loop; the converter writes them for a ramp whose `exitTo` is a ramp. Rules written in code may divert it to `altPoints`. A rail with `into` (the id of a `hole`; not with `altPoints`) ends in that hole: after `rail:<id>` the hole takes the ball as if it had rolled in (`enter:<hole>`) and lets it out by its own `hold`, `exit` and `exitVelocity`. The converter writes it for a ramp whose `exitTo` is a hole, and runs the path on to the hole's middle.
 
 Any element but a drain may start out of play with `"down": true`, for rules to raise (a save post, a kickback).
 
@@ -224,12 +224,14 @@ Times are seconds from the show's start. `t` is when a track begins and `seconds
 
 | Track | Fields, with what is taken when one is left out |
 |---|---|
+| Any | `easing` is read as `ease` |
 | Lamp keys | `lamps` (or `flashers`), `keys` [[t, level 0-1, colour?]], `ease`. Nothing before the first key; the last holds. No colour: the one before, else the lamp's tint. `bloomRadius` (88) for flashers |
 | Lamp wave | `lamps`, `order` (`clockwise`), `t`, `step` (0.05), `hold` (0.22), `fadeOut` (0.14), `repeats` (1), `repeatInterval` (lamps x step + hold/2), `color` or `palette` (tint), `level` (1), `origin` [x,y] (half the width, 0.52 of the height) |
 | Flasher wave | `flashers`, the same with `order` `simultaneous`, `step` 0.08 (0 if together), `hold` 0.14, `fadeOut` 0.16, `repeatInterval` max(0.42, n x step + hold + fadeOut), `intensity` (1), `bloomRadius` (the presentation's, else 88) |
-| Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. A key's own colour before the track's |
-| Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, 1, 0), `ease` for scale (`easeOutQuad`), `color` (multiplies the picture), `additive` (false), `layer` 0 for under the balls |
+| Light | `gi` [[t, level, colour?]], `ease`, `tint` colour. The track's `tint` before a key's own colour. A key's colour runs into the next key's; a key without one lets the colour go |
+| Effect | `fx` frame name (or `frames` + `fps`), `sheet`, `at`, `t`, `seconds`, `scale` and `alpha` and `rotate` (a number or [from, to]; 1, [1, 0], 0), `ease` for scale (`easeOutQuad`), `color` (the picture's brightness in that colour, its near-white kept white: the design's `tint_fx_rgba`), `additive` (true: its light is added; false: it is laid over), `layer` 0 for under the balls |
 | Sprite | `sprite` (a sprite, sheet or alias), `frame` or `frames` + `fps`, `t`, `seconds` |
+| Rising | `rising` (a riser), `sequence` [{`t`, `state`}]: from each `t` (from the show's start) the riser's pictures show that state, a frame of its sheet. The hatch is open for every state but `hatch_closed`, `down` and `..._hidden`; the body is hidden while the state is the hatch's |
 | Toy | `toy` (the same names), `angle` [[t, degrees]] held in place of the sprite's own, `rpm` [[t, rpm]] in place of its spin, `ease` |
 | Shake | `shake` {`units`, `seconds`, `t`, `freqHz` 26} |
 | Popup | `popup` (text, `score` or `message`), `subtext`, `at`, `t`, `seconds`, `style` (`score_pop` or `banner_slam`), `size` (the style's), `color` (gold), `accentColor` (cyan), `riseUnits` (0), `ease` (the pop in), or `keys` [[t, dx, dy, alpha, scale]] in place of the style's movement. Text beginning with a digit or + is in the gold lettering. At most 4 a show, 47 characters |
@@ -298,7 +300,8 @@ A looping show's line stays up while the show goes round. With reduce motion eve
 
 ### Limits that hold whatever the file says
 
-- A lamp a show drives begins a rise no oftener than a blink (60 steps; a flasher 90). Rises covering more than `kSmallAreaShare` of the table, blooms counted, are no oftener than once a second. The table's light and large additive effects (`core/LightShow.hpp`) keep the same once a second.
+- No place of the table brightens more than twice a second (`core/pack/FlashPlaces.hpp`; WCAG 2.3.1 allows three). The table is 12 x 16 places; the room's light counts for all of them, a flasher for those under its glow, and a large lamp or additive effect for those under its picture. A table's `maxLargeFlashHz` also keeps large ones that far apart where they overlap. Any other lamp a show drives begins a rise no oftener than a blink (60 steps).
+- With reduce motion large lights rise no oftener than once in 150 steps, for the whole table.
 - With reduce motion lamps and lights fade instead of switching; there is no shake, no ball trail, and no popup that moves (with a show policy they fade in place); effects neither grow nor turn and fade in and out; toys do not spin faster; the score does not roll or swell; a slide is a fade.
 
 ## The menus

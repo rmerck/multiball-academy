@@ -416,6 +416,8 @@ void PackShell::unload() noexcept {
   skin_.reset();
   softGlow_.reset();
   starGlow_.reset();
+  flashCore_.reset();
+  fxTints_.clear();
   transition_ = nullptr;  // It points into the table.
   shows_.reset();
   covered_.clear();
@@ -518,6 +520,8 @@ void PackShell::arrive() {
   skin_ = std::move(parts->skin);
   softGlow_ = std::move(parts->softGlow);
   starGlow_ = std::move(parts->starGlow);
+  flashCore_ = std::move(parts->flashCore);
+  fxTints_ = std::move(parts->fxTints);
   game_ = std::make_unique<pack::PackGame>(std::move(*parts->spec));
   lights_.reset();
   shows_.reset();
@@ -588,6 +592,8 @@ void PackShell::loadTextures() {
   skin_ = std::move(parts.skin);
   softGlow_ = std::move(parts.softGlow);
   starGlow_ = std::move(parts.starGlow);
+  flashCore_ = std::move(parts.flashCore);
+  fxTints_ = std::move(parts.fxTints);
 }
 
 void PackShell::reloadTextures() {
@@ -1325,21 +1331,27 @@ void PackShell::drawFx(const SDL_FRect& area, bool underBalls) {
       continue;
     }
     const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(fx.sheet)];
-    SDL_Texture* const art = texture(sheet.image);
+    // A coloured effect's frame is baked in its colour.
+    const auto baked = fx.coloured ? fxTints_.find({fx.sheet, fx.frame, packedTone(fx.colour)})
+                                   : fxTints_.end();
+    const bool tinted = baked != fxTints_.end() && baked->second;
+    SDL_Texture* const art = tinted ? baked->second.get() : texture(sheet.image);
     float w = 0.0F;
     float h = 0.0F;
     if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
       continue;
     }
-    const float cellW = w / static_cast<float>(sheet.columns);
-    const float cellH = h / static_cast<float>(sheet.rows);
-    const SDL_FRect from{cellW * static_cast<float>(fx.frame % sheet.columns),
-                         cellH * static_cast<float>(fx.frame / sheet.columns), cellW, cellH};
+    const float cellW = tinted ? w : w / static_cast<float>(sheet.columns);
+    const float cellH = tinted ? h : h / static_cast<float>(sheet.rows);
+    const SDL_FRect from{tinted ? 0.0F : cellW * static_cast<float>(fx.frame % sheet.columns),
+                         tinted ? 0.0F : cellH * static_cast<float>(fx.frame / sheet.columns),
+                         cellW, cellH};
     const SDL_FRect to{area.x + (fx.at.x + shake.x - fx.width * 0.5F) * scale,
                        area.y + (fx.at.y + shake.y - fx.height * 0.5F) * scale, fx.width * scale,
                        fx.height * scale};
     SDL_SetTextureBlendMode(art, fx.additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
-    SDL_SetTextureColorMod(art, fx.colour.red, fx.colour.green, fx.colour.blue);
+    const pack::Tone mod = tinted ? pack::Tone{} : fx.colour;
+    SDL_SetTextureColorMod(art, mod.red, mod.green, mod.blue);
     SDL_SetTextureAlphaModFloat(art, fx.alpha);
     renderPictureRotated(renderer_, art, &from, &to, static_cast<double>(fx.angle), nullptr,
                              SDL_FLIP_NONE);
@@ -1477,7 +1489,9 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const auto shaded = [shade](std::uint8_t c) {
       return static_cast<std::uint8_t>(static_cast<float>(c) * shade + 0.5F);
     };
-    SDL_SetTextureColorMod(art, shaded(look.red), shaded(look.green), shaded(look.blue));
+    // A flasher's dome keeps its own colours; its light's colour is the flare's.
+    const pack::Tone over = flasher ? pack::Tone{} : tone;
+    SDL_SetTextureColorMod(art, shaded(over.red), shaded(over.green), shaded(over.blue));
     SDL_SetTextureAlphaModFloat(art, offAlpha + (onAlpha - offAlpha) * look.level);
     renderPictureRotated(renderer_, art, &from, &to, static_cast<double>(lamp.angle),
                              nullptr, SDL_FLIP_NONE);
@@ -1497,6 +1511,14 @@ void PackShell::drawTable(const SDL_FRect& where) {
     if (flasher) {
       const float bloom = look.bloom > 0.0F ? look.bloom : pres.bloomRadius;
       glow(cx, cy, bloom * scale, tone, pres.bloomAlpha * look.level, pres.bloomRays);
+      if (flashCore_ && bloom > 0.0F) {
+        // As the design adds it: 140 of 255 by the flare's 0.78 and gain 1.08.
+        const float radius = bloom * scale;
+        const SDL_FRect middle{cx - radius, cy - radius, 2.0F * radius, 2.0F * radius};
+        SDL_SetTextureBlendMode(flashCore_.get(), SDL_BLENDMODE_ADD);
+        SDL_SetTextureAlphaModFloat(flashCore_.get(), std::min(1.0F, 0.4626F * look.level));
+        SDL_RenderTexture(renderer_, flashCore_.get(), nullptr, &middle);
+      }
     } else if (arrow) {
       if (!collared) {
         arrowHalo();

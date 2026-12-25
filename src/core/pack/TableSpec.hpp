@@ -81,6 +81,11 @@ struct Element {
   // stops; past the crest it gathers speed again up to `maxSpeed`.
   std::vector<Vec2> altPoints;
   std::string into;  // The hole that takes the ball at the far end, if any.
+  // Rail. A second part the path runs on into, a ramp's wire: its name, and
+  // how far along `points` it begins. Passing there is "rail:<id>", the far
+  // end "rail:<join>".
+  std::string join;
+  float joinAt = 0.0F;
   float minSpeed = 0.0F;  // Slower balls are not taken.
   float crest = 0.0F;
   float climb = 0.0F;
@@ -315,6 +320,9 @@ struct TableSpec {
   std::vector<std::string> warnings;
 
   [[nodiscard]] int findElement(std::string_view elementId) const noexcept;
+  // The element an event "<prefix><name>" is of: its id, or for "rail:" also
+  // the part a rail runs on into.
+  [[nodiscard]] int findSource(std::string_view event, std::string_view prefix) const noexcept;
   [[nodiscard]] int findLamp(std::string_view lampId) const noexcept;
   [[nodiscard]] int findSprite(std::string_view spriteId) const noexcept;
   // A colour by its name in the table's "colors", or null.

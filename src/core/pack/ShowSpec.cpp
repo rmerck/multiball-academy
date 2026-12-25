@@ -13,6 +13,20 @@
 
 namespace pinball::pack {
 
+Tone tintedFx(Tone colour, Tone pixel) noexcept {
+  const float light = (0.299F * static_cast<float>(pixel.red) +
+                       0.587F * static_cast<float>(pixel.green) +
+                       0.114F * static_cast<float>(pixel.blue)) /
+                      255.0F;
+  const float hot = std::clamp((light - 0.72F) / 0.28F, 0.0F, 1.0F);
+  const auto one = [&](std::uint8_t c) {
+    const float v = light * static_cast<float>(c) * 1.35F * (1.0F - hot * 0.65F) +
+                    255.0F * hot * 0.65F;
+    return static_cast<std::uint8_t>(std::clamp(v, 0.0F, 255.0F));
+  };
+  return {one(colour.red), one(colour.green), one(colour.blue)};
+}
+
 float eased(Ease ease, float u) noexcept {
   u = std::clamp(u, 0.0F, 1.0F);
   const float left = 1.0F - u;
@@ -100,10 +114,11 @@ struct ShowReader {
     if (v.isNull()) {
       return fallback;
     }
+    // In enum Ease's own order.
     static constexpr std::array<std::string_view, 14> kNames{
-        "linear",         "step",        "in",           "out",           "inout",
-        "easeInOutSine",  "easeOutQuad", "easeOutCubic", "easeOutBack",   "easeInOutQuad",
-        "easeInCubic",    "easeInOutCubic", "easeOutQuart", "easeOutElastic"};
+        "linear",        "step",        "in",           "out",           "inout",
+        "easeInOutSine", "easeOutQuad", "easeOutCubic", "easeInOutQuad", "easeInCubic",
+        "easeInOutCubic", "easeOutQuart", "easeOutElastic", "easeOutBack"};
     if (v.string() == "easeInQuad") {
       return Ease::In;
     }
@@ -233,7 +248,9 @@ struct ShowReader {
     return out;
   }
 
-  std::vector<LampKey> lampKeys(const Json& v, float length, bool withColour) {
+  // `carries`: a lamp keeps a key's colour until another is named; the room's
+  // light lets it go, as the design has it.
+  std::vector<LampKey> lampKeys(const Json& v, float length, bool withColour, bool carries) {
     std::vector<LampKey> out;
     if (!v.isArray() || v.items().empty() || v.items().size() > kMaxKeys) {
       r.fail("keys: not a list of [time, level]");
@@ -252,7 +269,7 @@ struct ShowReader {
       if (n == 3) {
         key.coloured = true;
         key.colour = colour(k.items()[2], "key colour");
-      } else if (!out.empty()) {
+      } else if (carries && !out.empty()) {
         key.coloured = out.back().coloured;  // A colour carries on.
         key.colour = out.back().colour;
       }
@@ -435,10 +452,13 @@ struct ShowReader {
       return false;
     }
     track.scale = range(v["scale"], "scale", 1.0, 0.0, 100.0);
-    track.alpha = range(v["alpha"], "alpha", 1.0, 0.0, 1.0);
+    // Unless it says otherwise it fades out and adds its light, as the design's
+    // renderer has it.
+    track.alpha = v["alpha"].isNull() ? Key{1.0F, 0.0F}
+                                      : range(v["alpha"], "alpha", 1.0, 0.0, 1.0);
     track.rotate = range(v["rotate"].isNull() ? v["angle"] : v["rotate"], "rotate", 0.0, -3600.0,
                          3600.0);
-    track.additive = v["additive"].boolean();
+    track.additive = v["additive"].isNull() || v["additive"].boolean();
     track.underBalls = !v["layer"].isNull() && r.integer(v["layer"], "layer", 1, 0, 1) == 0;
     if (!v["color"].isNull()) {
       track.coloured = true;
@@ -508,6 +528,62 @@ struct ShowReader {
       r.fail("sprite " + name + ": none of its pictures has those frames");
       return false;
     }
+    return true;
+  }
+
+  // {"rising": riser, "sequence": [{"t", "state"}]}: a state is a picture of
+  // the riser's sheet. As the design draws them: the hatch stands open for
+  // every state but the closed and hidden ones, and the body is not seen
+  // while the state is the hatch's own.
+  bool rising(const Json& v, Track& track, float length) {
+    track.kind = Track::Kind::Rising;
+    const std::string name = r.text(v["rising"], "rising");
+    const std::vector<std::uint16_t> parts = spritesCalled(name);
+    const Json& sequence = v["sequence"];
+    if (!sequence.isArray() || sequence.items().empty() || sequence.items().size() > kMaxKeys) {
+      r.fail("rising " + name + ": not a sequence of states");
+      return false;
+    }
+    float last = 0.0F;
+    for (const Json& step : sequence.items()) {
+      const float at = time(step["t"], "rising " + name, length, last);
+      const std::string state = r.text(step["state"], "state");
+      const bool hatchState = state.starts_with("hatch_");
+      const bool hidden = state == "down" || state.ends_with("_hidden");
+      for (const std::uint16_t i : parts) {
+        const Sprite& s = spec.sprites[i];
+        const auto own = std::ranges::find(spec.sheets, s.image, &Sheet::image);
+        if (own == spec.sheets.end() || s.frame >= static_cast<int>(own->frames.size())) {
+          continue;
+        }
+        const std::vector<std::string>& names = own->frames;
+        int frame = -1;
+        if (names[static_cast<std::size_t>(s.frame)].starts_with("hatch_")) {
+          frame = hidden || state == "hatch_closed" ? s.frame : s.frame + 1;
+        } else {
+          const auto it = hatchState || hidden
+                              ? std::ranges::find_if(
+                                    names, [](const std::string& n) { return n.ends_with("_hidden"); })
+                              : std::ranges::find(names, state);
+          if (it == names.end()) {
+            if (!hatchState && !hidden) {
+              r.fail("rising " + name + ": no picture called " + state);
+              return false;
+            }
+            continue;
+          }
+          frame = static_cast<int>(it - names.begin());
+        }
+        track.sprites.push_back({i, {static_cast<std::uint16_t>(frame)}});
+        track.offsets.push_back(at);
+      }
+    }
+    if (track.sprites.empty()) {
+      warn("rising " + name + " has no pictures, so it is not drawn");
+      return false;
+    }
+    track.t = track.offsets.front();
+    track.seconds = std::max(0.0F, length - track.t);
     return true;
   }
 
@@ -699,8 +775,9 @@ struct ShowReader {
     t.t = r.optional(v["t"], "t", 0.0, 0.0, kLongest);
     t.seconds = r.optional(v["seconds"], "track seconds",
                            static_cast<double>(std::max(0.0F, show.seconds - t.t)), 0.0, kLongest);
-    t.eases = !v["ease"].isNull();
-    t.ease = ease(v["ease"], Ease::Linear);
+    const Json& curveName = v["ease"].isNull() ? v["easing"] : v["ease"];
+    t.eases = !curveName.isNull();
+    t.ease = ease(curveName, Ease::Linear);
     const auto has = [&v](std::string_view key) { return !v[key].isNull(); };
     bool keep = true;
     if (has("lamps") || has("flashers") || has("flasher")) {
@@ -709,14 +786,14 @@ struct ShowReader {
       t.lamps = lamps(who, flashers);
       if (has("keys")) {
         t.kind = Track::Kind::Lamps;
-        t.keys = lampKeys(v["keys"], show.seconds, true);
+        t.keys = lampKeys(v["keys"], show.seconds, true, true);
         t.bloom = flashers ? r.optional(v["bloomRadius"], "bloomRadius", 88.0, 0.0, 1000.0) : 0.0F;
       } else {
         wave(v, t, flashers);
       }
     } else if (has("gi")) {
       t.kind = Track::Kind::Gi;
-      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, true);
+      t.keys = lampKeys(v["gi"].isArray() ? v["gi"] : v["keys"], show.seconds, true, false);
       if (has("tint")) {
         t.tinted = true;
         t.colour = colour(v["tint"], "tint");
@@ -725,6 +802,8 @@ struct ShowReader {
       keep = fx(v, t);
     } else if (has("sprite")) {
       keep = sprite(v, t);
+    } else if (has("rising")) {
+      keep = rising(v, t, show.seconds);
     } else if (has("toy")) {
       keep = toy(v, t, show.seconds);
     } else if (has("shake")) {
@@ -789,8 +868,7 @@ struct ShowReader {
     }
     for (const std::string& trigger : s.triggers) {
       for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
-        if (trigger.starts_with(prefix) &&
-            spec.findElement(std::string_view(trigger).substr(prefix.size())) < 0) {
+        if (trigger.starts_with(prefix) && spec.findSource(trigger, prefix) < 0) {
           warn(s.id + ": " + trigger + " names no element, so it never happens");
         }
       }

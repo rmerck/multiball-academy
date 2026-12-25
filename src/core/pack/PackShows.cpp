@@ -74,7 +74,8 @@ std::optional<Vec2> placeOf(const TableSpec& spec, std::string_view name) noexce
   if (colon == std::string_view::npos) {
     return std::nullopt;
   }
-  const int found = spec.findElement(name.substr(colon + 1));
+  const std::string_view what = name.substr(colon + 1);
+  const int found = spec.findSource(name, name.substr(0, colon + 1));
   if (found < 0) {
     return std::nullopt;
   }
@@ -82,11 +83,24 @@ std::optional<Vec2> placeOf(const TableSpec& spec, std::string_view name) noexce
   if (e.points.empty()) {
     return e.center;
   }
-  Vec2 sum{};
-  for (const Vec2& p : e.points) {
-    sum = {sum.x + p.x, sum.y + p.y};
+  // A ramp that runs on into a wire is two places.
+  std::size_t first = 0;
+  std::size_t end = e.points.size();
+  if (!e.join.empty()) {
+    float along = 0.0F;
+    std::size_t turn = 0;
+    while (turn + 1 < e.points.size() && along < e.joinAt - 0.5F) {
+      along += std::hypot(e.points[turn + 1].x - e.points[turn].x,
+                          e.points[turn + 1].y - e.points[turn].y);
+      ++turn;
+    }
+    (what == e.join ? first : end) = what == e.join ? turn : turn + 1;
   }
-  const auto n = static_cast<float>(e.points.size());
+  Vec2 sum{};
+  for (std::size_t i = first; i < end; ++i) {
+    sum = {sum.x + e.points[i].x, sum.y + e.points[i].y};
+  }
+  const auto n = static_cast<float>(end - first);
   return Vec2{sum.x / n, sum.y / n};
 }
 
@@ -120,6 +134,7 @@ void PackShows::reset() noexcept {
   }
   spec_ = nullptr;
   fxCount_ = popupCount_ = soundCount_ = 0;
+  largeCount_ = 0;
   music_.reset();
   tint_.reset();
   message_ = nullptr;
@@ -199,6 +214,11 @@ void PackShows::fill(const PackGame& game, const Running& running, std::string_v
 }
 
 bool PackShows::status(const PackGame& game, StatusWords& into) const {
+  // While the board is telling the ball's end the table has no status, or the
+  // next ball's shows through between the drain's line and the bonus.
+  if (board_.holds("drain") || board_.holds("bonus")) {
+    return false;
+  }
   Running now;
   const std::string_view state = game.status(now.values);
   // The table's own words for the state, else the shared policy's.
@@ -548,6 +568,7 @@ void PackShows::observe(const PackGame& game) {
     s.share = 1.0F;
   }
   fxCount_ = popupCount_ = soundCount_ = 0;
+  largeCount_ = 0;
   music_.reset();
   tint_.reset();
   message_ = nullptr;
@@ -606,6 +627,33 @@ void PackShows::observe(const PackGame& game) {
   board_.step(step, policy.board, reduceMotion_);
 }
 
+void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step,
+                             std::uint64_t apart) noexcept {
+  for (std::size_t i = 0; i < largeCount_; ++i) {
+    const LargeFx& large = large_[i];
+    float& shown = running_[large.running].alpha[large.track];
+    bool& rising = running_[large.running].rising[large.track];
+    float alpha = large.wanted;
+    if (alpha > shown + 1.0e-4F && !rising) {
+      if (places.allows(large.at, step, apart)) {
+        places.note(large.at, step, true);
+        rising = true;
+      } else {
+        alpha = shown;
+      }
+    } else if (alpha < shown - 1.0e-4F) {
+      rising = false;
+    }
+    shown = alpha;
+    fx_[large.view].alpha = alpha;
+  }
+  largeCount_ = 0;
+  // What was not let is not drawn.
+  const auto end = std::remove_if(fx_.begin(), fx_.begin() + static_cast<std::ptrdiff_t>(fxCount_),
+                                  [](const FxView& view) { return view.alpha <= 0.0F; });
+  fxCount_ = static_cast<std::size_t>(end - fx_.begin());
+}
+
 // Within a show the brighter wins; a show that matters more wins outright.
 void PackShows::light(std::size_t lamp, std::uint32_t by, float level, Tone colour,
                       float bloom) noexcept {
@@ -656,10 +704,17 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
         const float level = std::clamp(a.level + (b.level - a.level) * u, 0.0F, 1.0F);
         if (t.kind == Track::Kind::Gi) {
           gi_ = level;
-          // A key's own colour before the track's.
-          tint_ = a.coloured   ? std::optional(a.colour)
-                  : t.tinted   ? std::optional(t.colour)
-                               : std::nullopt;
+          // The track's own colour before a key's; a key's runs into the
+          // next one's.
+          if (t.tinted) {
+            tint_ = t.colour;
+          } else if (a.coloured) {
+            const Tone onto = b.coloured ? b.colour : a.colour;
+            tint_ = Tone{between(a.colour.red, onto.red, u), between(a.colour.green, onto.green, u),
+                         between(a.colour.blue, onto.blue, u)};
+          } else {
+            tint_.reset();
+          }
           break;
         }
         for (const std::uint16_t lamp : t.lamps) {
@@ -710,6 +765,15 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
           }
         }
         break;
+      case Track::Kind::Rising:
+        if (within) {
+          for (std::size_t i = 0; i < t.sprites.size(); ++i) {
+            if (stepsOf(t.offsets[i]) <= age) {
+              sprites_[t.sprites[i].sprite].frame = t.sprites[i].frames.front();
+            }
+          }
+        }
+        break;
       case Track::Kind::Toy:
         if (!within) {
           break;
@@ -739,26 +803,44 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
           const float out = static_cast<float>(to - age) * kSoftRise;
           alpha = std::min({alpha, in, out});
         }
-        // A large one is a flash of the table: no oftener than the limit.
+        // A large one is a flash: with less motion no oftener than the limit
+        // for the whole table, and otherwise as its places allow
+        // (limitFlashes, which keeps `shown` and `rising` then).
         float& shown = running.alpha[n];
-        if (alpha > shown + 1.0e-4F && !running.rising[n]) {
-          if (t.large && step_ < nextLargeFx_ && largeFxAt_ != step_ + 1) {
+        const bool waits = t.large && !reduceMotion_;
+        if (waits) {
+        } else if (alpha > shown + 1.0e-4F && !running.rising[n]) {
+          if (t.large && reduceMotion_ && step_ < nextLargeFx_ && largeFxAt_ != step_ + 1) {
             alpha = shown;
           } else {
             running.rising[n] = true;
-            if (t.large) {
+            if (t.large && reduceMotion_) {
               largeFxAt_ = step_ + 1;
-              nextLargeFx_ = step_ + (reduceMotion_ ? fx::kMinLargeFadeSteps
-                                                    : fx::kMinLargeFlashSteps);
+              nextLargeFx_ = step_ + fx::kMinLargeFadeSteps;
             }
           }
         } else if (alpha < shown - 1.0e-4F) {
           running.rising[n] = false;
         }
-        shown = alpha;
+        if (!waits) {
+          shown = alpha;
+        }
         const int most = spec.presentation.policy.particles;
+        if (alpha <= 0.0F && waits) {
+          shown = 0.0F;
+          running.rising[n] = false;
+        }
         if (alpha > 0.0F && fxCount_ < fx_.size() &&
             (most <= 0 || fxCount_ < static_cast<std::size_t>(most))) {
+          if (waits && largeCount_ < large_.size()) {
+            const float widest = std::max(t.scale.t, t.scale.v);
+            large_[largeCount_++] = {
+                fxCount_, index, n,
+                FlashPlaces::box(t.atEvent ? *running.at : t.at,
+                                 {sheet.cellWidth * widest * 0.5F, sheet.cellHeight * widest * 0.5F},
+                                 spec.width, spec.height),
+                alpha};
+          }
           // With reduce motion it neither grows nor turns.
           const float at = reduceMotion_ ? 1.0F : share;
           const float scale = mix(t.scale, eased(t.eases ? t.ease : Ease::OutQuad, at));
@@ -771,7 +853,8 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
                              mix(t.rotate, at),
                              t.coloured ? t.colour : Tone{},
                              t.additive,
-                             t.underBalls};
+                             t.underBalls,
+                             t.coloured};
         }
         break;
       }

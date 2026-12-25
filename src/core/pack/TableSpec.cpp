@@ -1,6 +1,7 @@
 #include "core/pack/TableSpec.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <utility>
 
@@ -256,10 +257,21 @@ Element readElement(Reader& r, const Json& v) {
       path(v["points"], e.points);
       path(v["altPoints"], e.altPoints);
       e.into = r.text(v["into"], "rail.into", false);
+      e.join = r.text(v["join"], "rail.join", false);
       if (e.points.size() < 2 || e.points.size() > 1024 || e.altPoints.size() == 1 ||
           e.altPoints.size() > 1024) {
         r.fail("rail '" + e.id + "': wrong number of points");
         e.points.resize(2);
+      }
+      if (!e.join.empty()) {
+        float length = 0.0F;
+        for (std::size_t i = 1; i < e.points.size(); ++i) {
+          length += std::hypot(e.points[i].x - e.points[i - 1].x, e.points[i].y - e.points[i - 1].y);
+        }
+        e.joinAt = r.number(v["joinAt"], "rail.joinAt", 1.0, static_cast<double>(length));
+        if (!e.into.empty()) {
+          r.fail("rail '" + e.id + "': ends in a hole or runs on, not both");
+        }
       }
       e.center = e.points.front();
       e.radius = r.number(v["radius"], "rail.radius", 0.5, 2000.0);
@@ -427,6 +439,19 @@ int indexOf(const std::vector<T>& items, std::string_view id) noexcept {
 int TableSpec::findElement(std::string_view elementId) const noexcept {
   return elementId.empty() ? -1 : indexOf(elements, elementId);
 }
+int TableSpec::findSource(std::string_view event, std::string_view prefix) const noexcept {
+  const std::string_view name = event.substr(prefix.size());
+  if (const int found = findElement(name); found >= 0 || prefix != "rail:" || name.empty()) {
+    return found;
+  }
+  for (std::size_t i = 0; i < elements.size(); ++i) {
+    if (elements[i].join == name) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
 const Tone* TableSpec::findColour(std::string_view name) const noexcept {
   for (const auto& [key, tone] : colours) {
     if (key == name) {
@@ -501,6 +526,11 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   }
   // Once all are read: a rail may be listed before the hole it ends in.
   for (const Element& e : t.elements) {
+    if (!e.join.empty() &&
+        (t.findElement(e.join) >= 0 ||
+         std::ranges::count(t.elements, e.join, &Element::join) != 1)) {
+      r.fail("rail '" + e.id + "': the part it runs on into has a name already used");
+    }
     if (e.into.empty()) {
       continue;
     }
@@ -641,8 +671,7 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
       r.fail("rule waits for a score that is not a number: " + rule.event);
     }
     for (const std::string_view prefix : {"hit:", "enter:", "rail:", "spin:", "up:", "sunk:"}) {
-      if (rule.event.starts_with(prefix) &&
-          t.findElement(std::string_view(rule.event).substr(prefix.size())) < 0) {
+      if (rule.event.starts_with(prefix) && t.findSource(rule.event, prefix) < 0) {
         r.fail("rule waits for an element that is not there: " + rule.event);
       }
     }

@@ -36,7 +36,9 @@ SurfacePtr glowOf(bool star) {
       const float dx = (static_cast<float>(x) - half) / half;
       const float dy = (static_cast<float>(y) - half) / half;
       const float d = std::hypot(dx, dy);
-      float g = std::exp(-d * d / 0.22F) * 0.72F + std::exp(-d * d / 0.045F) * 0.45F;
+      // A flasher's middle is hotter.
+      float g = std::exp(-d * d / 0.22F) * 0.72F +
+                std::exp(-d * d / 0.045F) * (star ? 0.78F : 0.45F);
       if (star) {
         const float a = std::atan2(dy, dx);
         g += (std::pow(std::abs(std::cos(a * 2.0F)), 14.0F) +
@@ -49,6 +51,84 @@ SurfacePtr glowOf(bool star) {
     }
   }
   return out;
+}
+
+// The white that the design lays over a flare's middle (make_radial_glow).
+SurfacePtr flashCoreOf() {
+  constexpr int kSide = 128;
+  SurfacePtr out(SDL_CreateSurface(kSide, kSide, SDL_PIXELFORMAT_RGBA32));
+  if (!out) {
+    return nullptr;
+  }
+  for (int y = 0; y < kSide; ++y) {
+    auto* p = static_cast<Uint8*>(out->pixels) + static_cast<std::ptrdiff_t>(y) * out->pitch;
+    for (int x = 0; x < kSide; ++x, p += 4) {
+      const float half = (kSide - 1) * 0.5F;
+      const float d2 = ((static_cast<float>(x) - half) * (static_cast<float>(x) - half) +
+                        (static_cast<float>(y) - half) * (static_cast<float>(y) - half)) /
+                       (half * half);
+      p[0] = p[1] = p[2] = 255;
+      p[3] = static_cast<Uint8>(std::exp(-d2 / 0.025F) * 255.0F);
+    }
+  }
+  return out;
+}
+
+// Every frame that a coloured effect shows, in its colour, so that nothing is
+// worked out pixel by pixel while the table plays.
+void decodeFxTints(const AssetLoader& assets, const std::string& folder,
+                   const pack::TableSpec& spec, TableParts& out,
+                   const std::atomic<bool>& cancelled) {
+  std::map<int, SurfacePtr> sheets;
+  for (const pack::Show& show : spec.shows) {
+    for (const pack::Track& track : show.tracks) {
+      if (track.kind != pack::Track::Kind::Fx || !track.coloured) {
+        continue;
+      }
+      const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(track.sheet)];
+      for (const std::uint16_t frame : track.frames) {
+        if (cancelled.load(std::memory_order_relaxed)) {
+          return;
+        }
+        const FxTint key{track.sheet, frame, packedTone(track.colour)};
+        if (out.fxTints.contains(key)) {
+          continue;
+        }
+        SurfacePtr& whole = sheets[track.sheet];
+        if (!whole) {
+          SurfacePtr in = assets.loadSurface(folder + sheet.image);
+          whole.reset(in ? SDL_ConvertSurface(in.get(), SDL_PIXELFORMAT_RGBA32) : nullptr);
+          if (!whole) {
+            out.uploads.add(out.fxTints[key], nullptr);  // Counts as a failure.
+            continue;
+          }
+        }
+        const int w = whole->w / sheet.columns;
+        const int h = whole->h / sheet.rows;
+        SurfacePtr cell(SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32));
+        if (cell) {
+          const int left = w * (frame % sheet.columns);
+          const int top = h * (frame / sheet.columns);
+          for (int y = 0; y < h && top + y < whole->h; ++y) {
+            const auto* from = static_cast<const Uint8*>(whole->pixels) +
+                               static_cast<std::ptrdiff_t>(top + y) * whole->pitch +
+                               static_cast<std::ptrdiff_t>(left) * 4;
+            auto* to = static_cast<Uint8*>(cell->pixels) +
+                       static_cast<std::ptrdiff_t>(y) * cell->pitch;
+            for (int x = 0; x < w; ++x, from += 4, to += 4) {
+              const pack::Tone tone =
+                  pack::tintedFx(track.colour, {from[0], from[1], from[2]});
+              to[0] = tone.red;
+              to[1] = tone.green;
+              to[2] = tone.blue;
+              to[3] = from[3];
+            }
+          }
+        }
+        out.uploads.add(out.fxTints[key], std::move(cell));
+      }
+    }
+  }
 }
 
 // The two pictures of the table and the tint's maps: see DeckLight.hpp. A
@@ -126,7 +206,9 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
   out.skin = PackSkin::load(assets, id, tints, on, out.uploads);
   out.uploads.add(out.softGlow, glowOf(false));
   out.uploads.add(out.starGlow, glowOf(true));
+  out.uploads.add(out.flashCore, flashCoreOf());
   const std::string folder = std::string(kRoot) + id + "/";
+  decodeFxTints(assets, folder, spec, out, cancelled);
   const bool masked = deck::masked(spec);
   for (const std::string& file : pack::tableFiles(spec)) {
     if (cancelled.load(std::memory_order_relaxed)) {

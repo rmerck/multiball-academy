@@ -1152,8 +1152,6 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     ++ramps_;
     charge(game);
     hit(game, kRamp, guitar ? GuitarRamp : BassRamp, guitar ? SpotGuitar : SpotCrowd);
-    // The truss return is the far end of the same path.
-    game.raiseMoment(guitar ? "rail:rail_truss_left" : "rail:rail_truss_right");
     station(game, guitar ? 2 : 1);
     progress(game, guitar ? Guitar : Bass);
     pump(game, 10.0, 10.0);

@@ -1183,7 +1183,7 @@ void AbyssCarnival::listen(PackGame& game, std::string_view name) {
       std::ranges::rotate(tick_, tick_.end() - 1);
       std::ranges::rotate(lower_, lower_.end() - 1);
     }
-  } else if (verb == "rail") {
+  } else if (verb == "rail" && id.starts_with("ramp_")) {  // Not the wire home.
     skillLive_ = skillLive_ && name == "rail:ramp_tidal_coaster";
     shot(game, id == "ramp_tidal_coaster" ? Tidal : Abyss);
   } else if (name == "enter:loop_left_orbit") {
