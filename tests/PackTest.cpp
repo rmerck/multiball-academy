@@ -1149,6 +1149,14 @@ struct Scripted {
     tell("ball");
   }
   // What the event scored.
+  // How often a moment has been named for the shows since the last step.
+  [[nodiscard]] int told(std::string_view moment) const {
+    int count = 0;
+    for (const auto& m : game.moments()) {
+      count += m.name == moment ? 1 : 0;
+    }
+    return count;
+  }
   std::uint64_t tell(std::string_view event) {
     const std::uint64_t before = game.score();
     script->event(game, event);
@@ -1236,7 +1244,7 @@ void packCheckAbyssCombos() {
   for (int i = 0; i < 3; ++i) {
     t.tell("enter:spinner_ferris_orbit");
   }
-  CHECK(t.game.message() == "FERRIS WHEEL MULTIBALL");
+  CHECK(t.told("multiball_start:ferris") > 0);
 }
 
 void packCheckAbyssVoltageAndSkill() {
@@ -1260,7 +1268,8 @@ void packCheckAbyssTicketsAndMystery() {
   t.tell("hit:target_booth_right");
   CHECK(t.on("lamp_mystery_lit"));  // Prize ready.
   t.tell("hit:target_booth_left");  // The third hit: a ticket step.
-  CHECK(t.game.message() == "TICKET BOOTH IS OPEN");
+  CHECK(t.told("mode_ready") > 0);
+  CHECK(t.game.message().empty());  // The shows say it.
   // One visit collects both.
   CHECK(t.tell("enter:hole_ticket_booth") == 50'000 + 500'000);
   CHECK(t.on("lamp_mode_jelly_rave") && !t.on("lamp_mystery_lit"));
@@ -1276,7 +1285,7 @@ void packCheckAbyssKickback() {
     }
     t.game.placeBall(0, {35, y}, {0, 300});
     t.tell("enter:kickback_left");
-    CHECK(t.game.message() == "KICKBACK");
+    CHECK(t.game.message().empty());
     t.game.step({});
     CHECK(t.game.balls().front().position.y < y - 5.0F);
   }
@@ -1285,17 +1294,16 @@ void packCheckAbyssKickback() {
 // The bonus multiplier climbs to 10X and stays there.
 void packCheckAbyssBonusCap() {
   Scripted t;
-  std::string last;
   for (int round = 0; round < 8; ++round) {
     for (const char* lane : {"enter:roll_tick_t", "enter:roll_tick_i", "enter:roll_tick_c",
                              "enter:roll_tick_k"}) {
       t.tell(lane);
-      if (t.game.message().starts_with("BONUS X")) {
-        last = t.game.message();
-      }
     }
   }
-  CHECK(last == "BONUS X10");
+  pack::LiveValues values;
+  (void)t.script->status(t.game, values);
+  const pack::LiveValue* const times = values.find("bonus_x");
+  CHECK(times != nullptr && times->number == 10);
 }
 
 // The design's base points and its end-of-ball bonus.
@@ -1345,7 +1353,7 @@ void startModes(Scripted& t, int count) {
 void packCheckAbyssPrismSurge() {
   Scripted t;
   startModes(t, 4);  // Prism Surge is the fourth.
-  CHECK(t.game.message() == "PRISM SURGE");
+  CHECK(t.told("mode_start:prism_surge") > 0);
   t.wait(10.0);
   // 100,000 a second off 4,000,000; the step of the start counts too.
   CHECK(t.tell("hit:captive_prism") == 50'000 + 2'999'167);
@@ -1641,19 +1649,19 @@ void packCheckAbyssWizardAndCheer() {
   for (int i = 0; i < 4; ++i) {
     t.tell("enter:loop_ferris");
   }
-  CHECK(t.game.message() == "FERRIS WHEEL MULTIBALL");
+  CHECK(t.told("multiball_start:ferris") > 0);
   t.tell("rail:ramp_tidal_coaster");
   CHECK(t.game.sprite(0).frame == 1);  // A Sky-Wheel Jackpot.
   t.wait(1.6);
   CHECK(t.game.sprite(0).frame == 0);
   endMultiball(t);
   t.tell("enter:hole_ticket_booth");
-  CHECK(t.game.message() == "GRAND ABYSSAL CARNIVAL FINALE");
+  CHECK(t.told("mode_start:wizard") > 0);
   t.wait(3.0);
   CHECK(t.game.sprite(0).frame == 1);  // Held for the whole Finale.
   CHECK(t.on("lamp_shot_maw_lock_arrow"));
   CHECK(t.tell("enter:hole_maw_lock") >= 250'000 + 2'500'000);
-  CHECK(t.game.message() == "CARNIVAL JACKPOT 2,500,000");
+  CHECK(t.told("jackpot:wizard") > 0);
   // Two Grand Super Jackpots stop the clock: the laps outlast the minute and
   // end with the last ball.
   for (const int ramps : {2, 3}) {
@@ -1661,7 +1669,7 @@ void packCheckAbyssWizardAndCheer() {
       t.tell("rail:ramp_tidal_coaster");
     }
     t.tell("enter:hole_maw_lock");
-    CHECK(t.game.message() == "GRAND CARNIVAL SUPER 10,000,000");
+    CHECK(t.told("jackpot:wizard_super") > 0);
   }
   t.wait(70.0);
   CHECK(t.game.sprite(0).frame == 1);
@@ -1788,7 +1796,7 @@ void packCheckAbyssTiltWarning() {
   nudge.nudgeUp = true;
   t.game.step(nudge);
   t.script->step(t.game);
-  CHECK(t.game.message() == "DANGER!");
+  CHECK(t.game.message().empty());  // The warning is the shows' to say.
 }
 
 void packCheckSpireLamps() {
@@ -2049,9 +2057,9 @@ void packCheckAbyssRuleAnswers() {
   // The shows' names.
   Scripted names;
   startModes(names, 1);
-  CHECK(names.game.message() == "JELLY RAVE");
+  CHECK(names.told("mode_start:jelly_rave") > 0);
   startModes(names, 1);
-  CHECK(names.game.message() == "CORAL RUSH");
+  CHECK(names.told("mode_start:coral_rush") > 0);
 
   // The sixth slam of the tower is the super bonus's to announce.
   Scripted tower;
