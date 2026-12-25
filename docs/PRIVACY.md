@@ -4,7 +4,7 @@ Multiball Academy collects no data.
 
 - The game has no accounts, no advertising, no analytics and no third-party services.
 - It makes no network connections. The one exception is a link: if you tap the privacy policy link on the About screen, the game asks the system to open this page in your web browser. The browser makes that connection, not the game, and the game sends nothing with it.
-- It asks for no permissions: no camera, microphone, location, motion, Bluetooth, contacts or photos.
+- It asks for no permissions: no camera, microphone, location, Bluetooth, contacts or photos.
 - While you play on a touch screen it reads the device's motion sensor, only to feel how hard you tap a flipper. The readings are used at once on the device; none is stored or sent.
 - It does not track you and contains no tracking code.
 
