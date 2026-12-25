@@ -735,6 +735,16 @@ void statusWording() {
   CHECK(frame(tower) == 3);  // "pyro_emerging", from 0.14 s.
   run(30);
   CHECK(frame(hatch) == 1 && frame(tower) == 4);  // "pyro_up_idle", from 0.36 s.
+
+  // While the board tells the ball's end there is no status under it.
+  run(600);
+  CHECK(shows.status(game, said));
+  game.step({});
+  game.raiseMoment("drain");
+  shows.observe(game);
+  CHECK(shows.board().item != nullptr && !shows.status(game, said));
+  run(600);
+  CHECK(shows.status(game, said));
 }
 
 // The design's priority, the first that holds, and the values its words ask.

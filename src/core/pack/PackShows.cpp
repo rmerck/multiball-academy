@@ -214,6 +214,11 @@ void PackShows::fill(const PackGame& game, const Running& running, std::string_v
 }
 
 bool PackShows::status(const PackGame& game, StatusWords& into) const {
+  // While the board is telling the ball's end the table has no status, or the
+  // next ball's shows through between the drain's line and the bonus.
+  if (board_.holds("drain") || board_.holds("bonus")) {
+    return false;
+  }
   Running now;
   const std::string_view state = game.status(now.values);
   // The table's own words for the state, else the shared policy's.
