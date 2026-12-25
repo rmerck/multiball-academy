@@ -1115,6 +1115,8 @@ void packCheckAbyssToldAmounts() {
   for (int i = 0; i < 3; ++i) {
     wizard.tell("rail:ramp_tidal_coaster");
   }
+  // A lap pays 5,000,000, not the super just collected.
+  CHECK(told(wizard, "enter:hole_maw_lock", "wizard:victory") == 5'000'000);
 }
 
 void packCheckAbyssWizardAndCheer() {

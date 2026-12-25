@@ -1025,10 +1025,9 @@ void AbyssCarnival::lockBall(PackGame& game) {
   if (wizard_ && wizardMawLit_) {
     wizardMawLit_ = false;
     ++wizardSupers_;
-    const std::uint64_t before = game.score();
     jackpot(game, 10'000'000, "GRAND CARNIVAL SUPER 10,000,000", "jackpot:wizard_super");
     if (wizardSupers_ == 2) {
-      tell(game, "wizard:victory", game.score() - before);
+      tell(game, "wizard:victory", worth(game, 5'000'000));  // What each lap now pays.
     }
     return;
   }
