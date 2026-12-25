@@ -2568,8 +2568,8 @@ void packCheckStripPhasesAndPlacement() {
   CHECK(says("jackpot:maw", 0.7F) == Bays("KEEP SHOOTING!", "+1,500,000"));
   CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT THE MAW!", "SHOOT MAW"));
   // Tiers 5 and 6: one phrase and its badge, throughout.
-  CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", "BONUS!"));
-  CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", "BONUS!"));
+  CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", "TALLYING"));
+  CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", "TALLYING"));
 
   const pack::BoardRules& abyss = t.game.spec().presentation.policy.board;
   CHECK(abyss.line1Y == 0.566F && abyss.line2Y == 0.680F && abyss.bulbsY == 0.736F);
