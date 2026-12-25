@@ -187,24 +187,24 @@ def build_layout():
     # 7. EXPOSED LOWER-LEFT `R-O-K` 3-DROP BANK & CLEAR STAGE STANDUPS (0% RAIL OCCLUSION, 100% DIRECT SHOTS!)
     # =========================================================================
     drop_targets = [
-        # Exposed Mid-Lower-Left `R-O-K` 3-Drop Bank cleanly clear of `rail_truss_left` AND kickback lane!
-        {"id": "drop_rok_r", "type": "drop_target", "bank": "rok", "letter": "R", "a": [113.0, 566.0], "b": [116.0, 586.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
-        {"id": "drop_rok_o", "type": "drop_target", "bank": "rok", "letter": "O", "a": [114.0, 592.0], "b": [117.0, 612.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
-        {"id": "drop_rok_k", "type": "drop_target", "bank": "rok", "letter": "K", "a": [118.0, 618.0], "b": [121.0, 638.0], "art": "export/drop_targets.png", "sheet": "drop_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
+        # Exposed Mid-Lower-Left `R-O-K` 3-Drop Bank — each drop carries its own bold painted letter sprite (`R`, `O`, `K`)!
+        {"id": "drop_rok_r", "type": "drop_target", "bank": "rok", "letter": "R", "a": [113.0, 566.0], "b": [116.0, 586.0], "art": "export/drop_rok_r.png", "sheet": "drop_rok_r", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
+        {"id": "drop_rok_o", "type": "drop_target", "bank": "rok", "letter": "O", "a": [114.0, 592.0], "b": [117.0, 612.0], "art": "export/drop_rok_o.png", "sheet": "drop_rok_o", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
+        {"id": "drop_rok_k", "type": "drop_target", "bank": "rok", "letter": "K", "a": [118.0, 618.0], "b": [121.0, 638.0], "art": "export/drop_rok_k.png", "sheet": "drop_rok_k", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 82.0}},
     ]
 
     standup_targets = [
-        # Upper-Left `A-M-P` Amplifier Standups fanned cleanly clear of `ramp_crowd_surf` across distinct flipper rays!
-        {"id": "target_amp_a", "type": "standup_target", "bank": "amp", "letter": "A", "center": [125.0, 254.0], "size": [14.0, 22.0], "angleDeg": 28.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 28.0}},
-        {"id": "target_amp_m", "type": "standup_target", "bank": "amp", "letter": "M", "center": [114.0, 282.0], "size": [14.0, 22.0], "angleDeg": 22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 22.0}},
-        {"id": "target_amp_p", "type": "standup_target", "bank": "amp", "letter": "P", "center": [102.0, 312.0], "size": [14.0, 22.0], "angleDeg": 22.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 22.0}},
-        # Mid-Left 3-Stage Solo Standups flush below `panel_solo_left` top slope (`0/2000` stuck, open to `flip_right`!)
-        {"id": "target_solo_1", "type": "standup_target", "bank": "solo", "center": [114.5, 425.0], "size": [14.0, 22.0], "angleDeg": -8.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -8.0}},
-        {"id": "target_solo_2", "type": "standup_target", "bank": "solo", "center": [118.5, 452.0], "size": [14.0, 22.0], "angleDeg": -8.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -8.0}},
-        {"id": "target_solo_3", "type": "standup_target", "bank": "solo", "center": [122.5, 479.0], "size": [14.0, 22.0], "angleDeg": -8.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -8.0}},
-        # Mid-Right Stage Monitor Speaker Standups angled steeply (-34 deg) facing `flip_left` (ZERO stuck shelf, 100% clear of cymbal & launch!)
-        {"id": "target_speaker_hi",  "type": "standup_target", "bank": "speaker", "center": [394.0, 548.0], "size": [14.0, 22.0], "angleDeg": -34.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -34.0}},
-        {"id": "target_speaker_sub", "type": "standup_target", "bank": "speaker", "center": [414.0, 576.0], "size": [14.0, 22.0], "angleDeg": -34.0, "art": "export/standup_targets.png", "sheet": "standup_targets", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -34.0}},
+        # Upper-Left `A-M-P` Amplifier Standups — bold yellow lettered `A`, `M`, `P` pads fanned across distinct flipper rays!
+        {"id": "target_amp_a", "type": "standup_target", "bank": "amp", "letter": "A", "center": [126.0, 254.0], "size": [14.0, 22.0], "angleDeg": 34.0, "art": "export/standup_amp_a.png", "sheet": "standup_amp_a", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 34.0}},
+        {"id": "target_amp_m", "type": "standup_target", "bank": "amp", "letter": "M", "center": [115.0, 283.0], "size": [14.0, 22.0], "angleDeg": 28.0, "art": "export/standup_amp_m.png", "sheet": "standup_amp_m", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 28.0}},
+        {"id": "target_amp_p", "type": "standup_target", "bank": "amp", "letter": "P", "center": [101.0, 314.0], "size": [14.0, 22.0], "angleDeg": 18.0, "art": "export/standup_amp_p.png", "sheet": "standup_amp_p", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": 18.0}},
+        # Mid-Left 3-Stage Solo Standups — distinct electric-cyan lightning pads flush below `panel_solo_left` (`0/2000` stuck!)
+        {"id": "target_solo_1", "type": "standup_target", "bank": "solo", "center": [114.5, 425.0], "size": [14.0, 22.0], "angleDeg": -8.0, "art": "export/standup_solo.png", "sheet": "standup_solo", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -8.0}},
+        {"id": "target_solo_2", "type": "standup_target", "bank": "solo", "center": [118.5, 452.0], "size": [14.0, 22.0], "angleDeg": -8.0, "art": "export/standup_solo.png", "sheet": "standup_solo", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -8.0}},
+        {"id": "target_solo_3", "type": "standup_target", "bank": "solo", "center": [122.5, 479.0], "size": [14.0, 22.0], "angleDeg": -8.0, "art": "export/standup_solo.png", "sheet": "standup_solo", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -8.0}},
+        # Mid-Right Stage Monitor Speaker Standups — distinct hot-magenta speaker pads angled steeply facing `flip_left`!
+        {"id": "target_speaker_hi",  "type": "standup_target", "bank": "speaker", "center": [394.0, 548.0], "size": [14.0, 22.0], "angleDeg": -34.0, "art": "export/standup_speaker.png", "sheet": "standup_speaker", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -34.0}},
+        {"id": "target_speaker_sub", "type": "standup_target", "bank": "speaker", "center": [414.0, 576.0], "size": [14.0, 22.0], "angleDeg": -34.0, "art": "export/standup_speaker.png", "sheet": "standup_speaker", "layer": "ball_plane", "placement": {"scale": 1.0, "offset": [0.0, 0.0], "angle": -34.0}},
     ]
 
     # =========================================================================
@@ -267,8 +267,8 @@ def build_layout():
     # =========================================================================
     ramps = [
         {
-            # LEFT-CENTER ENTRY (`flip_left` primary, also shootable from `flip_right`!) -> CROSSES LEFT-to-RIGHT -> `rail_truss_right` -> `flip_right`!
-            "id": "ramp_crowd_surf", "type": "elevated_ramp", "layer": "over_ball", "width": 36.0,
+            # LEFT-CENTER ENTRY (wide 40 u flare shootable slow+fast from BOTH flippers!) -> CROSSES LEFT-to-RIGHT -> `rail_truss_right` -> `flip_right`!
+            "id": "ramp_crowd_surf", "type": "elevated_ramp", "layer": "over_ball", "width": 40.0,
             "entryFlipper": "flip_left", "exitTo": "rail_truss_right",
             "path": [[176.0, 324.0], [148.0, 240.0], [140.0, 174.0], [174.0, 150.0], [260.0, 162.0], [364.0, 148.0], [434.0, 122.0], [482.0, 134.0], [506.0, 168.0]],
             "art": "export/ramp_crowd_surf.png", "sheet": "ramp_crowd_surf",
@@ -311,8 +311,8 @@ def build_layout():
             "id": "toy_vinyl_turntable", "type": "spinning_friction_disc", "center": [422.0, 226.0], "radius": 44.0, "size": [96.0, 96.0],
             "spinRpmIdle": 14.0, "spinRpmMultiball": 48.0,
             "layers": {
-                "platter": {"sheet": "toy_vinyl_platter", "layer": "under_ball", "pivot": [422.0, 226.0], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
-                "tonearm": {"sheet": "toy_vinyl_tonearm", "layer": "over_ball", "pivot": [460.0, 188.0], "placement": {"scale": 0.86, "offset": [36.0, -36.0], "angle": 0.0, "closed": 0.0, "open": 22.0}},
+                "platter": {"sheet": "toy_vinyl_platter", "layer": "under_ball", "pivot": [422.0, 226.0], "pivotNorm": [0.50, 0.50], "placement": {"scale": 0.96, "offset": [0.0, 0.0], "angle": 0.0}},
+                "tonearm": {"sheet": "toy_vinyl_tonearm", "layer": "over_ball", "pivot": [460.0, 188.0], "pivotNorm": [0.78, 0.22], "placement": {"scale": 0.86, "offset": [0.0, 0.0], "angle": 0.0, "closed": 0.0, "open": 22.0}},
             },
         },
         {

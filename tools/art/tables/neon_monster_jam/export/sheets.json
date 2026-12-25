@@ -230,8 +230,8 @@
       },
       "trigger": "ball crossing rollover sensor radius"
     },
-    "drop_targets": {
-      "file": "drop_targets.png",
+    "drop_rok_r": {
+      "file": "drop_rok_r.png",
       "layer": "ball_plane",
       "cellUnits": [
         30,
@@ -252,10 +252,58 @@
         "hitFlashMs": 75,
         "dropTransitionMs": 60
       },
-      "trigger": "exposed drop_rok_r/o/k circuit-breaker ball strike and bank reset solenoid"
+      "trigger": "exposed drop_rok_r circuit-breaker ball strike and bank reset solenoid"
     },
-    "standup_targets": {
-      "file": "standup_targets.png",
+    "drop_rok_o": {
+      "file": "drop_rok_o.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        30,
+        18
+      ],
+      "cellPixels": [
+        120,
+        72
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "up",
+        "hit",
+        "down"
+      ],
+      "timing": {
+        "hitFlashMs": 75,
+        "dropTransitionMs": 60
+      },
+      "trigger": "exposed drop_rok_o circuit-breaker ball strike and bank reset solenoid"
+    },
+    "drop_rok_k": {
+      "file": "drop_rok_k.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        30,
+        18
+      ],
+      "cellPixels": [
+        120,
+        72
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "up",
+        "hit",
+        "down"
+      ],
+      "timing": {
+        "hitFlashMs": 75,
+        "dropTransitionMs": 60
+      },
+      "trigger": "exposed drop_rok_k circuit-breaker ball strike and bank reset solenoid"
+    },
+    "standup_amp_a": {
+      "file": "standup_amp_a.png",
       "layer": "ball_plane",
       "cellUnits": [
         20,
@@ -275,7 +323,99 @@
       "timing": {
         "hitFlashMs": 100
       },
-      "trigger": "target_amp_*/solo_*/speaker_* impact"
+      "trigger": "target_amp_a impact"
+    },
+    "standup_amp_m": {
+      "file": "standup_amp_m.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_amp_m impact"
+    },
+    "standup_amp_p": {
+      "file": "standup_amp_p.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_amp_p impact"
+    },
+    "standup_solo": {
+      "file": "standup_solo.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_solo_1..3 impact"
+    },
+    "standup_speaker": {
+      "file": "standup_speaker.png",
+      "layer": "ball_plane",
+      "cellUnits": [
+        20,
+        28
+      ],
+      "cellPixels": [
+        80,
+        112
+      ],
+      "columns": 3,
+      "anchor": "centre",
+      "frameOrder": [
+        "off",
+        "lit",
+        "hit_flash"
+      ],
+      "timing": {
+        "hitFlashMs": 100
+      },
+      "trigger": "target_speaker_hi/sub impact"
     },
     "captive_guitar_pick": {
       "file": "captive_guitar_pick.png",

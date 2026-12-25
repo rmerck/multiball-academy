@@ -2536,16 +2536,18 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     ], 1):
         sn = shape_env(slice_raw(f_snare, t_sn, 0.18), decay_start_frac=0.45)
         rf = shape_env(slice_raw(src_r, t_r, 1.08), decay_start_frac=0.70)
-        cy = eq_sculpt(shape_env(slice_raw(f_cym, t_cy, 0.78), decay_start_frac=0.58), hp_hz=2800)
-        cr = eq_sculpt(shape_env(slice_raw(f_crowd, t_cr, 0.95, trim_lead=False), decay_start_frac=0.62), hp_hz=260)
-        sig = layer_mix([(sn, 0.82, 0.0), (rf, 1.0, 35.0), (cy, 0.56, 45.0), (cr, 0.52, 65.0)], max_dur_s=1.12)
-        sig = eq_sculpt(sig, hp_hz=72, peak_hz=2150, peak_db=-4.0, peak_q=0.75, shelf_hz=5200, shelf_db=5.5)
-        sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
+        cy = eq_sculpt(shape_env(slice_raw(f_cym, t_cy, 0.78), decay_start_frac=0.58), hp_hz=3600)
+        cr = eq_sculpt(shape_env(slice_raw(f_crowd, t_cr, 0.95, trim_lead=False), decay_start_frac=0.62), hp_hz=260, peak_hz=2400, peak_db=-5.0, peak_q=0.70)
+        sig = layer_mix([(sn, 0.80, 0.0), (rf, 1.0, 35.0), (cy, 0.50, 45.0), (cr, 0.36, 65.0)], max_dur_s=1.12)
+        # Deep dual-band vocal presence pocket (700-3500 Hz) so deep Titan "Vocals Join!" and "Bass Drop!" cut cleanly over both takes
+        sig = eq_sculpt(sig, hp_hz=72, low_shelf_hz=150, low_shelf_db=1.8, peak_hz=2400, peak_db=-6.4, peak_q=0.68, shelf_hz=5600, shelf_db=5.8)
+        sig = eq_sculpt(sig, peak_hz=850, peak_db=-2.8, peak_q=0.90)
+        sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.20)
         br_takes.append(emit(
             f"sfx_band_recruit_0{idx}.wav", sig, "music+sfx",
             f"drum_snare_toms.wav, {src_r.name}, drum_cymbals.wav, crowd_trough.wav",
-            f"soaring rock-band ensemble recruit fanfare@{t_r}s + stadium cheer",
-            peak_dbfs=-2.3, target_peak_rms_db=-13.6, fade_out_ms=48.0,
+            f"soaring rock-band ensemble recruit fanfare@{t_r}s + stadium cheer (vocal-pocketed)",
+            peak_dbfs=-2.5, target_peak_rms_db=-14.2, fade_out_ms=48.0,
         ))
     sfx_entries.append({
         "id": "sfx_band_recruit",
@@ -2555,7 +2557,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "mode_start", "mode_start:band_bass", "mode_start:band_guitar", "mode_start:band_vocals",
             "multiball_start:full_band", "multiball_start:hype_duel", "mode_start:encore_finale",
         ],
-        "gain": 0.78,
+        "gain": 0.74,
         "pan": 0.0,
         "pitchJitter": 0.015,
         "priority": 3,

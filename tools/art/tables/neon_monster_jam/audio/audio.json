@@ -1332,7 +1332,7 @@
         "multiball_start:hype_duel",
         "mode_start:encore_finale"
       ],
-      "gain": 0.78,
+      "gain": 0.74,
       "pan": 0.0,
       "pitchJitter": 0.015,
       "priority": 3,

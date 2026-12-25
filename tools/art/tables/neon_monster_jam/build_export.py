@@ -735,6 +735,69 @@ def _sync_sockets_unlit_and_lit(bg_m: Image.Image, lit_m: Image.Image) -> tuple[
     )
 
 
+def _stamp_playfield_bank_stencils(im: Image.Image) -> Image.Image:
+    """
+    Paint razor-crisp concert-cabinet stencil letters (`A`, `M`, `P` in hazard yellow on the dark
+    amp speaker grille beside `target_amp_a/m/p`; `SOLO` in electric cyan inside `wall_panel_solo_left`;
+    `R`, `O`, `K` in blazing crimson-white inside `wall_panel_rok_left`) cleanly onto BOTH unlit and
+    GI-lit decks (strictly inside dark speaker grilles, ZERO overlap with lamp sockets or outer walls)
+    so even at iPhone SE size a brand-new player immediately spots `A-M-P`, `SOLO`, and `R-O-K`!
+    """
+    iface_export = HERE.parent.parent / "interface" / "export"
+    m_path = iface_export / "glyphs_metrics.json"
+    if not m_path.exists():
+        return im
+    meta = json.loads(m_path.read_text(encoding="utf-8"))["fonts"]["arcade_cyan"]
+    atlas = Image.open(iface_export / meta["file"]).convert("RGBA")
+    gmap, lh = meta["glyphs"], meta["lineHeight"]
+    mw, mh = im.size
+    sx, sy = mw / float(W), mh / float(H)
+    out = im.convert("RGBA")
+
+    def stamp_glyph(ch: str, cx_u: float, cy_u: float, h_u: float, rgb, angle_deg: float = 0.0):
+        gm = gmap.get(ch.upper())
+        if not gm:
+            return
+        crop = atlas.crop((gm["x"], gm["y"], gm["x"] + gm["w"], gm["y"] + gm["h"]))
+        arr = np.asarray(crop, dtype=np.float32)
+        lum = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]) / 255.0
+        tr, tg, tb = rgb
+        tinted = np.stack([
+            np.clip(tr * (0.42 + 0.72 * lum), 0, 255),
+            np.clip(tg * (0.42 + 0.72 * lum), 0, 255),
+            np.clip(tb * (0.42 + 0.72 * lum), 0, 255),
+            arr[..., 3],
+        ], axis=-1).astype(np.uint8)
+        g_im = Image.fromarray(tinted, "RGBA")
+        sc = (h_u * sy) / float(lh)
+        nw, nh = max(4, int(round(gm["w"] * sc))), max(4, int(round(gm["h"] * sc)))
+        g_res = g_im.resize((nw, nh), Image.Resampling.LANCZOS)
+        # Bold dark outline pad for instant readability over speaker grille mesh
+        pad = max(3, int(round(2.4 * sx)))
+        badge = Image.new("RGBA", (nw + pad * 2, nh + pad * 2), (0, 0, 0, 0))
+        am = g_res.split()[3]
+        sh = Image.new("RGBA", badge.size, (6, 4, 14, 245))
+        sa = Image.new("L", badge.size, 0)
+        sa.paste(am, (pad, pad))
+        sh.putalpha(sa.filter(ImageFilter.MaxFilter(5 if sx >= 3.0 else 3)))
+        badge.alpha_composite(sh, (0, 0))
+        badge.alpha_composite(g_res, (pad, pad))
+        if abs(angle_deg) > 0.2:
+            badge = badge.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, expand=True)
+        out.alpha_composite(badge, (int(round(cx_u * sx - badge.width / 2)), int(round(cy_u * sy - badge.height / 2))))
+
+    # A - M - P right inside dark amp grille beside target_amp_a/m/p (clear of wall edges & sockets!)
+    for ch, x, y, ang in [("A", 99.0, 246.0, 24.0), ("M", 88.0, 274.0, 24.0), ("P", 77.0, 303.0, 24.0)]:
+        stamp_glyph(ch, x, y, 16.5, (255, 232, 42), angle_deg=ang)
+    # S - O - L - O vertically inside dark speaker mesh of wall_panel_solo_left
+    for ch, x, y in [("S", 93.0, 426.0), ("O", 95.0, 442.0), ("L", 97.0, 458.0), ("O", 99.0, 474.0)]:
+        stamp_glyph(ch, x, y, 12.5, (42, 224, 255), angle_deg=-6.0)
+    # R - O - K cleanly inside the open right strip of wall_panel_rok_left (clear of rail_truss_left wires!)
+    for ch, x, y in [("R", 101.5, 576.0), ("O", 103.5, 599.0), ("K", 105.5, 622.0)]:
+        stamp_glyph(ch, x, y, 12.0, (255, 78, 108), angle_deg=-7.0)
+    return out.convert("RGB")
+
+
 def build_backgrounds_and_gi(masters: Path):
     unlit_path = next((masters / fn for fn in ("deck_v3_unlit.jpg", "deck_v2c_unlit.jpg", "deck_v2b_unlit.jpg", "deck_v2_unlit.jpg", "deck_unlit_final.jpg", "deck_unlit.jpg") if (masters / fn).exists()), masters / "deck_unlit.jpg")
     lit_path = next((masters / fn for fn in ("deck_v3_lit.jpg", "deck_v2c_lit.jpg", "deck_v2b_lit.jpg", "deck_v2_lit.jpg", "deck_lit_final.jpg", "deck_lit.jpg") if (masters / fn).exists()), masters / "deck_lit.jpg")
@@ -756,6 +819,9 @@ def build_backgrounds_and_gi(masters: Path):
         lit_m = _boost_lit_concert_contrast(bg_m, lit_m)
         # Synchronize all 63 sockets pixel-for-pixel inside their dark glass (0 mismatched sockets, ZERO smudge!)
         bg_m, lit_m = _sync_sockets_unlit_and_lit(bg_m, lit_m)
+        # Stencil crisp A-M-P / SOLO / R-O-K concert-cabinet letters on dark speaker mesh (both unlit & lit!)
+        bg_m = _stamp_playfield_bank_stencils(bg_m)
+        lit_m = _stamp_playfield_bank_stencils(lit_m)
     elif unlit_path.name.startswith("deck_v2b_"):
         bg_m = _clean_amp_panel_text(bg_m)
         lit_m = _clean_amp_panel_text(lit_m)
@@ -1015,36 +1081,104 @@ def build_all_sheets(masters: Path):
         "timing": {"pressedHoldMs": 120}, "trigger": "ball crossing rollover sensor radius",
     }
 
+    # Helper to tint target housing + stamp crisp arcade letter/emblem so A-M-P, R-O-K, SOLO & SPEAKERS
+    # are unmistakably distinct and legible right on the physical target sprites!
+    iface_export = HERE.parent.parent / "interface" / "export"
+    g_meta = json.loads((iface_export / "glyphs_metrics.json").read_text(encoding="utf-8"))["fonts"]["arcade_cyan"]
+    g_atlas = Image.open(iface_export / g_meta["file"]).convert("RGBA")
+
+    def _tint_target_pad(im: Image.Image, hue_rgb: tuple[float, float, float]) -> Image.Image:
+        arr = np.asarray(im.convert("RGBA"), dtype=np.float32)
+        r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+        lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+        # Keep metallic dark bevels crisp while tinting colorful pad body cleanly
+        sat = (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)) / 255.0
+        w = np.clip((sat - 0.08) / 0.25 + (lum - 0.35) * 0.65, 0.25, 0.85)
+        tr, tg, tb = hue_rgb
+        nr = r * (1.0 - w) + np.clip(tr * (0.28 + 1.05 * lum), 0, 255) * w
+        ng = g * (1.0 - w) + np.clip(tg * (0.28 + 1.05 * lum), 0, 255) * w
+        nb = b * (1.0 - w) + np.clip(tb * (0.28 + 1.05 * lum), 0, 255) * w
+        return clean_alpha(Image.fromarray(np.stack([np.clip(nr, 0, 255), np.clip(ng, 0, 255), np.clip(nb, 0, 255), a], axis=-1).astype(np.uint8), "RGBA"))
+
+    def _stamp_sprite_letter(im: Image.Image, ch: str, letter_rgb, box_h_frac: float = 0.54, rot_deg: float = 0.0) -> Image.Image:
+        gm = g_meta["glyphs"].get(ch.upper())
+        if not gm:
+            return im
+        out = im.convert("RGBA").copy()
+        cw, ch_px = out.size
+        # Sleek dark center emblem backing so bold glowing letter pops with >= 10:1 contrast!
+        dr = ImageDraw.Draw(out, "RGBA")
+        bw = int(round(cw * 0.44))
+        bh = int(round(ch_px * 0.56))
+        dr.rounded_rectangle([(cw - bw) // 2, (ch_px - bh) // 2, (cw + bw) // 2, (ch_px + bh) // 2], radius=max(4, bw // 5), fill=(8, 6, 18, 228), outline=(*letter_rgb, 215), width=2)
+        crop = g_atlas.crop((gm["x"], gm["y"], gm["x"] + gm["w"], gm["y"] + gm["h"]))
+        arr = np.asarray(crop, dtype=np.float32)
+        lum = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]) / 255.0
+        tr, tg, tb = letter_rgb
+        gl = Image.fromarray(np.stack([
+            np.clip(tr * (0.45 + 0.72 * lum), 0, 255),
+            np.clip(tg * (0.45 + 0.72 * lum), 0, 255),
+            np.clip(tb * (0.45 + 0.72 * lum), 0, 255),
+            arr[..., 3],
+        ], axis=-1).astype(np.uint8), "RGBA")
+        th = max(8, int(round(ch_px * box_h_frac)))
+        sc = th / float(g_meta["lineHeight"])
+        nw, nh = max(6, int(round(gm["w"] * sc))), max(6, int(round(gm["h"] * sc)))
+        gl = gl.resize((nw, nh), Image.Resampling.LANCZOS)
+        if abs(rot_deg) > 0.2:
+            gl = gl.rotate(-rot_deg, resample=Image.Resampling.BICUBIC, expand=True)
+        out.alpha_composite(gl, ((cw - gl.width) // 2, (ch_px - gl.height) // 2))
+        return clean_alpha(out)
+
     dt_u = (30, 18)
     dt_px = (dt_u[0] * PPU, dt_u[1] * PPU)
-    dt_cells = [
-        fit_by_solid_core(rt_grid[0][2], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235),
-        fit_by_solid_core(rt_grid[1][0], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235, cap_outer_halo_alpha=215),
-        fit_by_solid_core(rt_grid[1][1], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235),
-    ]
-    save_stripped_png(pack_sheet(dt_cells, cols=3), EXPORT / "drop_targets.png", verify_corners=True)
-    sheets["drop_targets"] = {
-        "file": "drop_targets.png", "layer": "ball_plane",
-        "cellUnits": list(dt_u), "cellPixels": list(dt_px),
-        "columns": 3, "anchor": "centre", "frameOrder": ["up", "hit", "down"],
-        "timing": {"hitFlashMs": 75, "dropTransitionMs": 60},
-        "trigger": "exposed drop_rok_r/o/k circuit-breaker ball strike and bank reset solenoid",
-    }
+    dt_base_up   = _tint_target_pad(fit_by_solid_core(rt_grid[0][2], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235), (255, 56, 86))
+    dt_base_hit  = _tint_target_pad(fit_by_solid_core(rt_grid[1][0], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235, cap_outer_halo_alpha=215), (255, 110, 128))
+    dt_base_down = fit_by_solid_core(rt_grid[1][1], 22.0 * PPU, 12.0 * PPU, *dt_px, solid_thresh=235)
+    # Build individual bold lettered R, O, K drop-target sheets (rotated -82 deg inside sprite so letter reads upright on board!)
+    for letter in ("R", "O", "K"):
+        sname = f"drop_rok_{letter.lower()}"
+        c_up  = _stamp_sprite_letter(dt_base_up,  letter, (255, 245, 160), box_h_frac=0.52, rot_deg=-82.0)
+        c_hit = _stamp_sprite_letter(dt_base_hit, letter, (255, 255, 255), box_h_frac=0.52, rot_deg=-82.0)
+        save_stripped_png(pack_sheet([c_up, c_hit, dt_base_down], cols=3), EXPORT / f"{sname}.png", verify_corners=True)
+        sheets[sname] = {
+            "file": f"{sname}.png", "layer": "ball_plane",
+            "cellUnits": list(dt_u), "cellPixels": list(dt_px),
+            "columns": 3, "anchor": "centre", "frameOrder": ["up", "hit", "down"],
+            "timing": {"hitFlashMs": 75, "dropTransitionMs": 60},
+            "trigger": f"exposed drop_rok_{letter.lower()} circuit-breaker ball strike and bank reset solenoid",
+        }
+    # Remove superseded unlettered drop_targets.png if present
+    if (EXPORT / "drop_targets.png").exists():
+        (EXPORT / "drop_targets.png").unlink()
 
     # Rotate horizontal speaker standup pad 90 deg so it stands UPRIGHT matching `size: [14.0, 22.0]` 1:1!
+    # Build distinct color-coded & lettered standup sheets: A-M-P (gold/yellow lettered), SOLO (electric cyan), SPEAKER (hot magenta)!
     st_u = (20, 28)
     st_px = (st_u[0] * PPU, st_u[1] * PPU)
     st_upright = trim_alpha(rt_grid[1][2]).transpose(Image.Transpose.ROTATE_90)
-    st_lit = fit_by_solid_core(st_upright, 16.0 * PPU, 22.0 * PPU, *st_px, solid_thresh=235)
-    st_off = ImageEnhance.Brightness(st_lit).enhance(0.55)
-    st_flash = ImageEnhance.Brightness(ImageEnhance.Contrast(st_lit).enhance(1.18)).enhance(1.45)
-    save_stripped_png(pack_sheet([st_off, st_lit, st_flash], cols=3), EXPORT / "standup_targets.png", verify_corners=True)
-    sheets["standup_targets"] = {
-        "file": "standup_targets.png", "layer": "ball_plane",
-        "cellUnits": list(st_u), "cellPixels": list(st_px),
-        "columns": 3, "anchor": "centre", "frameOrder": ["off", "lit", "hit_flash"],
-        "timing": {"hitFlashMs": 100}, "trigger": "target_amp_*/solo_*/speaker_* impact",
-    }
+    st_core = fit_by_solid_core(st_upright, 16.0 * PPU, 22.0 * PPU, *st_px, solid_thresh=235)
+
+    def _export_standup_sheet(sname: str, hue_rgb, letter: str | None, letter_rgb, trig: str):
+        lit = _tint_target_pad(st_core, hue_rgb)
+        if letter:
+            lit = _stamp_sprite_letter(lit, letter, letter_rgb, box_h_frac=0.46, rot_deg=0.0)
+        off = ImageEnhance.Brightness(lit).enhance(0.68)
+        flash = ImageEnhance.Brightness(ImageEnhance.Contrast(lit).enhance(1.18)).enhance(1.42)
+        save_stripped_png(pack_sheet([off, lit, flash], cols=3), EXPORT / f"{sname}.png", verify_corners=True)
+        sheets[sname] = {
+            "file": f"{sname}.png", "layer": "ball_plane",
+            "cellUnits": list(st_u), "cellPixels": list(st_px),
+            "columns": 3, "anchor": "centre", "frameOrder": ["off", "lit", "hit_flash"],
+            "timing": {"hitFlashMs": 100}, "trigger": trig,
+        }
+
+    for ch in ("A", "M", "P"):
+        _export_standup_sheet(f"standup_amp_{ch.lower()}", (255, 214, 24), ch, (255, 244, 110), f"target_amp_{ch.lower()} impact")
+    _export_standup_sheet("standup_solo", (24, 208, 255), "S", (140, 248, 255), "target_solo_1..3 impact")
+    _export_standup_sheet("standup_speaker", (255, 42, 168), None, (255, 190, 235), "target_speaker_hi/sub impact")
+    if (EXPORT / "standup_targets.png").exists():
+        (EXPORT / "standup_targets.png").unlink()
 
     # 8. CAPTIVE TRIANGULAR CRYSTAL GUITAR PICK & GATES/MECHS
     mp_grid = slice_grid_bands(Image.open(masters / "mechs_and_pick.png"), 2, 3)
@@ -1244,9 +1378,11 @@ def build_all_sheets(masters: Path):
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         x0, y0 = math.floor(min(xs) - pad), math.floor(min(ys) - pad)
         x1, y1 = math.ceil(max(xs) + pad), math.ceil(max(ys) + pad)
-        # Lock rail_truss_left sprite box to its original painted guide box (22, 180, 136, 844) so tightening the exit waypoint never squishes the wireform!
+        # Lock rail_truss_left & ramp_crowd_surf sprite boxes to their exact painted guide boxes!
         if rid == "rail_truss_left":
             x0, y0, x1, y1 = 22, 180, 136, 844
+        elif rid == "ramp_crowd_surf":
+            x0, y0, x1, y1 = 102, 84, 544, 362
         uw, uh = int(x1 - x0), int(y1 - y0)
         src_p = masters / f"{rid}_v2.png" if (masters / f"{rid}_v2.png").exists() else masters / f"{rid}.png"
         src = Image.open(src_p).convert("RGBA")
@@ -1400,9 +1536,10 @@ def render_marquee_text(text: str, target_h: int, max_w: int, tint_rgb, glow_rgb
 def build_surrounds(masters: Path):
     bg_src = "backglass_master_v4.jpg" if (masters / "backglass_master_v4.jpg").exists() else "backglass_master.jpg"
     ti_src = "title_master_v4.jpg" if (masters / "title_master_v4.jpg").exists() else "title_master.jpg"
+    ipad_src = "surround_ipad_v41.jpg" if (masters / "surround_ipad_v41.jpg").exists() else "surround_ipad.jpg"
     sur_specs = [
         ("surround_iphone.jpg",    "surround_iphone.png",         (1320, 2868)),
-        ("surround_ipad.jpg",      "surround_ipad.png",           (2064, 2752)),
+        (ipad_src,                 "surround_ipad.png",           (2064, 2752)),
         ("surround_ipad_land.jpg", "surround_ipad_landscape.png", (2752, 2064)),
         ("surround_mac.jpg",       "surround_mac.png",            (2880, 1800)),
         (bg_src,                   "backglass.png",               (1600, 1200)),
@@ -1579,12 +1716,12 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
         mx = (dt["a"][0] + dt["b"][0]) * 0.5 + dp["offset"][0]
         my = (dt["a"][1] + dt["b"][1]) * 0.5 + dp["offset"][1]
         st_f = "down" if full else ("down" if dt["id"] == "drop_rok_r" else "up")
-        place_centered("drop_targets", st_f, mx, my, angle_deg=dp["angle"], scale=dp["scale"])
+        place_centered(dt["sheet"], st_f, mx, my, angle_deg=dp["angle"], scale=dp["scale"])
 
     for st in LAYOUT["standupTargets"]:
         sp = st["placement"]
-        st_on = full or st["id"] in ("target_amp_a", "target_solo_1")
-        place_centered("standup_targets", "lit" if st_on else "off", st["center"][0] + sp["offset"][0], st["center"][1] + sp["offset"][1], angle_deg=sp["angle"], scale=sp["scale"])
+        st_on = full or st["id"] in ("target_amp_a", "target_amp_m", "target_amp_p", "target_solo_1")
+        place_centered(st["sheet"], "lit" if st_on else "off", st["center"][0] + sp["offset"][0], st["center"][1] + sp["offset"][1], angle_deg=sp["angle"], scale=sp["scale"])
 
     cp = LAYOUT["captivePrism"]
     cpp = cp["placement"]
@@ -1665,7 +1802,7 @@ def composite_engine_accurate(mode: str, rising_up: bool, sheets_doc: dict) -> I
         canvas.alpha_composite(cell.resize((tw, th), Image.Resampling.LANCZOS), (int(round(ax * S)), int(round(ay * S))))
 
     tt_ap = tt["layers"]["tonearm"]["placement"]
-    place_pivoted("toy_vinyl_tonearm", "tonearm", tt["layers"]["tonearm"]["pivot"], [0.78, 0.22], tt_ap["open"] if full else tt_ap["closed"], scale=tt_ap["scale"])
+    place_pivoted("toy_vinyl_tonearm", "tonearm", [tt["layers"]["tonearm"]["pivot"][0] + tt_ap["offset"][0], tt["layers"]["tonearm"]["pivot"][1] + tt_ap["offset"][1]], tt["layers"]["tonearm"]["pivotNorm"], tt_ap["open"] if full else tt_ap["closed"], scale=tt_ap["scale"])
 
     kj_hp = kj["layers"]["head"]["placement"]
     place_centered("toy_kaiju_head", "head_canopy", kj["center"][0] + kj_hp["offset"][0], kj["center"][1] + kj_hp["offset"][1], angle_deg=kj_hp["angle"], scale=kj_hp["scale"])
