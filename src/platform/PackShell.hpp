@@ -298,9 +298,8 @@ class PackShell {
   float tintAlpha_ = 0.0F;  // A show's wash over the table, eased.
   pack::Tone tint_{};
   bool showMusic_ = false;  // A show has set the music.
-  double shownScore_ = 0.0;
-  std::uint64_t rolledFrom_ = 0;  // The score last looked at.           // The message a board callout replaced.
-  float scorePop_ = 0.0F;         // Seconds left of the score's swell.
+  pack::ScoreRoll roll_;
+  bool scoreAtOnce_ = false;  // A step since the last frame ended the count.
   bool reduceMotion_ = false;
   Screen drawnScreen_ = Screen::Closed;
   const pack::Transition* transition_ = nullptr;

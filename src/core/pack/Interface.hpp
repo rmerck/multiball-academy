@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -156,7 +157,46 @@ struct IdleHints {
   Tone stripBadgeColour{255, 232, 128};
 };
 
+// How the score shown catches up with the score (hudBehavior.scoreCountUp):
+// by how far behind it is, so long, and swelling so much as it starts.
+struct CountUp {
+  struct Tier {
+    double most = 0.0;  // Points behind, at the most.
+    float seconds = 0.0F;
+    float peak = 1.0F;
+  };
+  bool enabled = true;
+  std::array<Tier, 3> tiers{{{99'999.0, 0.18F, 1.07F},
+                             {999'999.0, 0.34F, 1.17F},
+                             {1.0e18, 0.52F, 1.26F}}};
+};
+
+// The score as the display shows it, counting up to the score as it is.
+class ScoreRoll {
+ public:
+  // Shows a score, with no count.
+  void reset(std::uint64_t score) noexcept;
+  // atOnce: a ball drained, its bonus, a tilt or the game's end. still: with
+  // reduced motion.
+  void advance(std::uint64_t score, double seconds, bool atOnce, bool still,
+               const CountUp& how) noexcept;
+  [[nodiscard]] std::uint64_t shown() const noexcept {
+    return static_cast<std::uint64_t>(shown_);
+  }
+  [[nodiscard]] float scale() const noexcept { return scale_; }
+
+ private:
+  double shown_ = 0.0;
+  double from_ = 0.0;
+  double to_ = 0.0;
+  double age_ = 0.0;
+  double lasts_ = 0.0;
+  float peak_ = 1.0F;
+  float scale_ = 1.0F;
+};
+
 struct InterfaceDesign {
+  CountUp countUp;
   IdleHints idle;
   std::vector<DesignScreen> screens;
   SkinMetrics skin;

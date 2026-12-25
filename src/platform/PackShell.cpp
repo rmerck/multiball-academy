@@ -584,7 +584,6 @@ void PackShell::arrive() {
   shows_.reset();
   trail_.reset();
   tintAlpha_ = 0.0F;
-  scorePop_ = 0.0F;
   for (const std::string& warning : game_->spec().warnings) {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Table %s: %s", entry.id.c_str(), warning.c_str());
   }
@@ -620,8 +619,8 @@ void PackShell::arrive() {
   }
   shows_.observe(*game_);
   lights_.observe(*game_, &shows_);
-  shownScore_ = static_cast<double>(game_->score());
-  rolledFrom_ = game_->score();
+  roll_.reset(game_->score());
+  scoreAtOnce_ = false;
   sound_.load(game_->spec(), clips_);
 }
 
@@ -807,13 +806,8 @@ pack::DesignScreen PackShell::designed() const noexcept {
 
 PackSkin::Readout PackShell::readout() const {
   PackSkin::Readout now;
-  now.score = static_cast<std::uint64_t>(shownScore_);
-  const pack::Presentation& pres = game_->spec().presentation;
-  if (scorePop_ > 0.0F && pres.scorePopSeconds > 0.0F) {
-    const float u = 1.0F - scorePop_ / pres.scorePopSeconds;
-    now.scoreScale =
-        1.0F + (pres.scorePopPeak - 1.0F) * (1.0F - pack::eased(pres.scorePopEase, u));
-  }
+  now.score = roll_.shown();
+  now.scoreScale = roll_.scale();
   now.best = std::max(scores_.best(), game_->score());
   now.status = "BALL " + std::to_string(game_->ball());
   if (game_->multiplier() > 1) {
@@ -1365,6 +1359,10 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
       }
     }
     sound_.step(*game_, &shows_);
+    scoreAtOnce_ = scoreAtOnce_ || std::ranges::any_of(game_->moments(), [](const auto& m) {
+                     return m.name == "drain" || m.name == "bonus" || m.name == "tilt" ||
+                            m.name == "game_over";
+                   });
     // Before any change of music, so that a new song starts as asked.
     sound_.tracks(game_->tracks());
     // A show's "stop" or own music lasts until the table's changes, or the
@@ -1448,22 +1446,10 @@ void PackShell::stepShows() {
 }
 
 void PackShell::rollScore(double seconds) {
-  const pack::Presentation& pres = game_->spec().presentation;
-  const std::uint64_t score = game_->score();
-  const auto target = static_cast<double>(score);
-  if (!reduceMotion_ && pres.scorePopSeconds > 0.0F && score > rolledFrom_ &&
-      static_cast<float>(score - rolledFrom_) >= pres.scorePopMinAward) {
-    scorePop_ = pres.scorePopSeconds;
-  } else {
-    scorePop_ = std::max(0.0F, scorePop_ - static_cast<float>(seconds));
-  }
-  rolledFrom_ = score;
-  if (reduceMotion_ || pres.scoreRollSpeed <= 0.0F || target < shownScore_) {
-    shownScore_ = target;
-  } else {
-    shownScore_ = std::min(
-        target, shownScore_ + static_cast<double>(pres.scoreRollSpeed) * std::clamp(seconds, 0.0, 0.1));
-  }
+  roll_.advance(game_->score(), seconds,
+                scoreAtOnce_ || game_->countingOut() || game_->gameOver(), reduceMotion_,
+                skin_ ? skin_->countUp() : pack::CountUp{});
+  scoreAtOnce_ = false;
 }
 
 void PackShell::glow(float x, float y, float radius, pack::Tone colour, float alpha, bool rays,

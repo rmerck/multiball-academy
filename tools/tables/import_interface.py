@@ -55,7 +55,8 @@ def layouts(ui: dict, tables: list[str]) -> dict:
         skins[table] = {k: v for k, v in skin.items()
                         if k.endswith("Norm") or k in ("layouts", "playfieldAspectRatio")}
     return {"schemaVersion": ui["schemaVersion"], "layouts": ui["layouts"], "tableSkins": skins,
-            "idleHints": ui["hudBehavior"]["idleHints"]}
+            "idleHints": ui["hudBehavior"]["idleHints"],
+            "scoreCountUp": ui["hudBehavior"]["scoreCountUp"]}
 
 
 def shrink(source: Path, target: Path) -> None:

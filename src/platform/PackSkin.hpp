@@ -90,6 +90,7 @@ class PackSkin {
                                                       const Screen& on, Uploads& uploads,
                                                       const pack::LetterRules& letters = {});
   [[nodiscard]] const pack::IdleHints& idleHints() const noexcept { return design_.idle; }
+  [[nodiscard]] const pack::CountUp& countUp() const noexcept { return design_.countUp; }
 
   [[nodiscard]] pack::DesignScreen arrange(const screen::Surface& surface, screen::Idiom idiom,
                                            float tableWidth, float tableHeight,

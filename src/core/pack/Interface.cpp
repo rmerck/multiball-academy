@@ -822,7 +822,61 @@ void idleOf(const Json& v, IdleHints& hints) {
   colour(strip["rightBayColorRgb"], hints.stripBadgeColour);
 }
 
+void countUpOf(const Json& v, CountUp& into) {
+  into.enabled = v["enabled"].isNull() || v["enabled"].boolean();
+  const auto& tiers = v["tiers"].items();
+  for (std::size_t i = 0; i < into.tiers.size() && i < tiers.size(); ++i) {
+    CountUp::Tier& tier = into.tiers[i];
+    tier.most = tiers[i]["maxDelta"].number(1.0e18);  // null: any more.
+    tier.seconds = std::clamp(
+        static_cast<float>(tiers[i]["durationSec"].number(static_cast<double>(tier.seconds))), 0.0F,
+        5.0F);
+    tier.peak = std::clamp(
+        static_cast<float>(tiers[i]["scalePeak"].number(static_cast<double>(tier.peak))), 1.0F,
+        3.0F);
+  }
+}
+
 }  // namespace
+
+void ScoreRoll::reset(std::uint64_t score) noexcept {
+  shown_ = from_ = to_ = static_cast<double>(score);
+  age_ = lasts_ = 0.0;
+  scale_ = 1.0F;
+}
+
+void ScoreRoll::advance(std::uint64_t score, double seconds, bool atOnce, bool still,
+                        const CountUp& how) noexcept {
+  const auto target = static_cast<double>(score);
+  if (atOnce || still || !how.enabled || target < shown_) {
+    reset(score);
+    return;
+  }
+  // A new award is counted to from the number shown now.
+  if (target != to_) {
+    const CountUp::Tier* tier = &how.tiers.back();
+    for (const CountUp::Tier& t : how.tiers) {
+      if (target - shown_ <= t.most) {
+        tier = &t;
+        break;
+      }
+    }
+    from_ = shown_;
+    to_ = target;
+    age_ = 0.0;
+    lasts_ = static_cast<double>(tier->seconds);
+    peak_ = tier->peak;
+  }
+  age_ += std::clamp(seconds, 0.0, 0.1);
+  if (age_ >= lasts_) {
+    shown_ = target;
+    scale_ = 1.0F;
+    return;
+  }
+  const float u = eased(Ease::OutQuart, static_cast<float>(age_ / lasts_));
+  shown_ = std::floor(from_ + (target - from_) * static_cast<double>(u));
+  scale_ = 1.0F + (peak_ - 1.0F) * (1.0F - u);
+}
 
 std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string_view table) {
   const auto root = Json::parse(json);
@@ -846,6 +900,7 @@ std::optional<InterfaceDesign> parseInterface(std::string_view json, std::string
     }
   }
   idleOf((*root)["idleHints"], design.idle);
+  countUpOf((*root)["scoreCountUp"], design.countUp);
   if (design.screens.empty()) {
     return std::nullopt;
   }

@@ -1717,6 +1717,50 @@ void packCheckAbyssArrowCollar() {
 
 // A ball falling anywhere across the opening under the flippers is noticed at
 // once, on every table (the sensor spans the whole opening).
+// ui.json hudBehavior.scoreCountUp: the time and the swell by how far behind
+// the number shown is, from that number, and at once when the ball's count ends.
+void packCheckScoreCountUp() {
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/interface/ui.json");
+  const std::string ui{std::istreambuf_iterator<char>(file), {}};
+  const auto design = pack::parseInterface(ui, "");
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  const pack::CountUp& how = design->countUp;
+  constexpr double kFrame = 1.0 / 60.0;
+  const std::array<std::pair<std::uint64_t, int>, 3> sizes{
+      {{99'999, 11}, {999'999, 21}, {5'000'000, 32}}};
+  const std::array<float, 3> peaks{1.07F, 1.17F, 1.26F};
+  for (std::size_t i = 0; i < sizes.size(); ++i) {
+    const auto [points, frames] = sizes[i];
+    pack::ScoreRoll roll;
+    roll.advance(points, kFrame, false, false, how);
+    CHECK(roll.shown() > 0 && roll.shown() < points);
+    CHECK(roll.scale() > 1.0F && roll.scale() <= peaks[i]);
+    CHECK(roll.scale() > peaks[i] - (peaks[i] - 1.0F) * 0.4F);
+    int taken = 1;
+    while (roll.shown() != points && taken < 100) {
+      roll.advance(points, kFrame, false, false, how);
+      ++taken;
+    }
+    CHECK(taken <= frames && taken >= frames - 4);
+    CHECK(roll.scale() == 1.0F);
+  }
+  // A second award counts on from the number shown.
+  pack::ScoreRoll roll;
+  roll.advance(2'000'000, kFrame, false, false, how);
+  const std::uint64_t seen = roll.shown();
+  roll.advance(2'000'100, kFrame, false, false, how);
+  CHECK(roll.shown() >= seen && roll.shown() < 2'000'100);
+  roll.advance(2'000'100, kFrame, true, false, how);
+  CHECK(roll.shown() == 2'000'100 && roll.scale() == 1.0F);
+  roll.advance(3'000'000, kFrame, false, true, how);
+  CHECK(roll.shown() == 3'000'000 && roll.scale() == 1.0F);
+  roll.advance(0, kFrame, false, false, how);
+  CHECK(roll.shown() == 0);
+}
+
 void packCheckDrainSpansTheOpening() {
   struct Opening {
     const char* table;
@@ -4634,6 +4678,7 @@ void testPack() {
   packCheckAbyssArrowCollar();
   packCheckAbyssChimeAndAttract();
   packCheckDrainSpansTheOpening();
+  packCheckScoreCountUp();
   packCheckAbyssLampStyles();
   packCheckStyledLampLooks();
   packCheckAbyssDesignerAnswers();

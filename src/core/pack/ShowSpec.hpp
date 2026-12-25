@@ -383,11 +383,6 @@ struct Presentation {
   float shakeRate = 1.17F;    // and how much quicker that is.
   PopupStyle scorePop{};
   PopupStyle banner{38.0F, 0.48F, true};
-  float scoreRollSpeed = 0.0F;  // Points a second; 0: at once.
-  float scorePopMinAward = 0.0F;
-  float scorePopPeak = 1.0F;
-  float scorePopSeconds = 0.0F;
-  Ease scorePopEase = Ease::OutBack;
   float marqueeHz = 2.0F;  // The panel's arch bulbs at rest.
   std::vector<BoardScene> scenes;
   Trail trail;

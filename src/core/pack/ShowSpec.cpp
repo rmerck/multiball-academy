@@ -1361,11 +1361,6 @@ struct ShowReader {
     style(v["popupStyles"]["score_pop"], p.scorePop);
     style(v["popupStyles"]["banner_slam"], p.banner);
     const Json& hud = v["hudMotion"];
-    p.scoreRollSpeed = field(hud, "scoreRollSpeedPerSec", 0.0F, 0.0, 1.0e12);
-    p.scorePopMinAward = field(hud, "scorePopMinAward", 0.0F, 0.0, 1.0e12);
-    p.scorePopPeak = field(hud, "scorePopPeakScale", 1.0F, 1.0, 3.0);
-    p.scorePopSeconds = field(hud, "scorePopSeconds", 0.0F, 0.0, 10.0);
-    p.scorePopEase = ease(hud["scorePopEase"], p.scorePopEase);
     p.marqueeHz = field(hud, "marqueeBulbsHz", p.marqueeHz, 0.0, 30.0);
     scenes(v["boardAnimations"]);
     trail(v["ballTrail"]);
