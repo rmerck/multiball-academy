@@ -250,6 +250,7 @@ def main() -> int:
         art = pictures.add(t["cardArt"], f"card_{t['id']}.png", 1)
         catalog.append({"id": t["id"], "title": t["title"], "tagline": t["tagline"], "art": art,
                         "wash": ui["tableThemes"][t["id"]]["ambientWashRgb"],
+                        "bulbs": [ui["tableThemes"][t["id"]][f"bulbChaseRgb{n}"] for n in "AB"],
                         "ranks": t.get("ranks", [])})
 
     howto = {}
