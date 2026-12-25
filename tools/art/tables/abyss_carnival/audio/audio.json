@@ -1224,7 +1224,7 @@
       "priority": 30,
       "targetLufs": -15.2,
       "triggers": [
-        "attract"
+        "start"
       ]
     }
   ],

@@ -1346,9 +1346,8 @@ def build_all(write_provenance_path: Path | None = None) -> None:
     at_prism = peak_norm(fft_eq(slice_raw("omni_captive_prism.wav", 6.120, 0.42), hp_hz=350.0, shelf_db=6.0), 0.45)
     emit("sfx_attract_chime_01.wav", mix_layers([(at_prism, 0.0, 1.0), (at_harp, 0.02, 1.0)]),
          -15.2, hp_hz=180.0, shelf_db=5.0, fade_out_ms=85.0, peak_ceiling=0.68)
-    add_sfx("sfx_attract_chime", "sfx_attract_chime_01.wav", ["attract"],
-            gain=0.52, pitch_jitter=0.01, pan=0.0, priority=30, target_lufs=-15.2,
-            source="lyria-4 + gemini-omni-1.2-flash")
+    add_sfx("sfx_attract_chime", "sfx_attract_chime_01.wav", ["start"],
+            gain=0.52, pitch_jitter=0.01, pan=0.0, priority=30, target_lufs=-15.2)
 
     # Fine-tune loudness consistency across every multi-take sibling band (<= 0.35 dB spread!)
     for group_files, ceil_g in take_groups_to_match:

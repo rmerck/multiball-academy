@@ -158,7 +158,7 @@ def main():
         canvas = center_crop_resize(surs[sk], W_px, H_px).convert("RGBA")
         px, py, pw, ph = spec["playfieldRectPx"]
         canvas.alpha_composite(table_mid.resize((pw, ph), Image.Resampling.LANCZOS).convert("RGBA"), (px, py))
-        if spec["mode"] in ("portrait_docked", "portrait_compact_overlay", "ipad_portrait_flanked"):
+        if "hudStrip" in spec:
             sx, sy, sw, sh = spec["hudStrip"]["rectPx"]
             strip = assets["hud_strip"].resize((sw, sh), Image.Resampling.LANCZOS).copy()
             paste_centered(strip, render_glyphs(fonts, "score_gold", "48,925,400", int(round(sh*0.42)), int(round(sw*0.46)), glow_rgba=(255, 200, 50, 120)), sw*0.328, sh*0.585)

@@ -3780,13 +3780,14 @@
     },
     "showdownStartAwardNotDoubled": true,
     "showdownStartAwardRule": "Ringmaster Showdown pays 1,000,000 flat on start; the 2X All-Shots playfield multiplier activates immediately AFTER the start award so every subsequent shot during Showdown pays 2X.",
+    "showdownQualificationRule": "Playing 3 Attraction Modes + 1 Multiball qualifies Octopus Ringmaster Showdown at hole_ticket_booth (fires moment 'multiball:showdown_lit' and blinks lamp_mystery_lit 2.0 Hz gold alongside Grand Abyssal Finale / Extra Ball / Grand Midway Combo; shooting hole_ticket_booth launches Showdown).",
     "modeStepPoints": {
       "abyss_dive": 350000
     },
     "abyssDiveStepRule": "Each of the 4 flashing cyan shot arrows during Abyssal Dive awards 350,000 base points (multiplied by active playfield multiplier), followed by the 5,000,000 depth completion bonus on step 4.",
     "reefSurge2xRule": "consumed_only_by_scoring_shot_gt_0",
     "reefSurge2xDetail": "Reef Surge's 2X Next Shot (8.0 s) is ONLY consumed by a shot that awards > 0 points; an unlit 0-point loop_ferris outside Ferris Frenzy/Multiball does NOT consume Reef Surge's 2X.",
-    "multiballLampFocusRule": "During any active Multiball or Grand Abyssal Finale, dim all non-jackpot ambient/progress dots (group:tick, group:bank_ride, group:jaw_bank, group:combos, group:voltage, group:multipliers, group:lower_lanes, group:plunger_chase, group:modes, group:shot_pips) to 15% steady glow while blazing ONLY the active 32u Jackpot shot arrows (group:shot_arrows), lamp_super_jackpot, and 28u Ticket Booth arrow (lamp_mystery_lit when lit) at 100% brightness (2.0 Hz) so phone players spot shots immediately.",
+    "multiballLampFocusRule": "During any active Multiball or Grand Abyssal Finale, dim all non-jackpot ambient/progress dots (group:tick, group:bank_ride, group:jaw_bank, group:combos, group:voltage, group:multipliers, group:lower_lanes, group:plunger_chase, group:modes, group:shot_pips) to 15% steady glow while blazing ONLY the active 32u Jackpot shot arrows (group:shot_arrows), lamp_super_jackpot, and 28u Ticket Booth arrow (lamp_mystery_lit \u2014 always lit 2.0 Hz gold during Ringmaster Showdown because hole_ticket_booth pays 3,000,000 Showtime Jackpots, and whenever qualified for Finale/Showdown/Extra Ball/Grand Midway) at 100% brightness (2.0 Hz). For group:locks and group:ferris_pods: during Maw Multiball, group:locks stays bright (100% solid) while group:ferris_pods dims to 15% (unless Ferris Multiball is stacked); during Ferris Multiball, group:ferris_pods stays bright (100%, 2.0 Hz gold) while group:locks dims to 15% (unless Maw Multiball is stacked); during Ringmaster Showdown or Grand Abyssal Finale alone, both group:locks and group:ferris_pods dim to 15% unless stacked with Maw or Ferris Multiball.",
     "jawResetRule": "Drop bank J-A-W stays DOWN while hole_maw_lock is open for a Lock or Super Jackpot. Pops back UP after Lock 1 and Lock 2 are captured; stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP when single-ball play resumes or on a new ball if no lock is open.",
     "voltageTimersSec": {
       "2x": 20.0,
@@ -3919,7 +3920,7 @@
         "blink_fast": "2.0 Hz lime: Live countdown active \u2014 bash captive_prism to collect."
       },
       "lamp_mystery_lit": {
-        "off": "No mode, mystery, extra ball, Grand Midway finale, or wizard ready at hole_ticket_booth.",
+        "off": "No mode, mystery, extra ball, Grand Midway finale, Ringmaster Showdown qualification/jackpot, or wizard ready at hole_ticket_booth.",
         "shapeNote": "28u directional arrow at [164, 520] aimed -154 deg straight into hole_ticket_booth.",
         "priorityOrder": [
           "gold",
@@ -3928,7 +3929,7 @@
         ],
         "blink_slow": "1.2 Hz uv: Qualified Attraction Mode ready at hole_ticket_booth (lowest priority).",
         "pulse_smooth": "1.2 Hz magenta: Mystery Carnival Prize ready at hole_ticket_booth (overrides uv).",
-        "blink_fast": "2.0 Hz gold: Grand Abyssal Finale, Extra Ball, or Grand Midway Combo final leg ready at hole_ticket_booth (highest priority, overrides magenta and uv)."
+        "blink_fast": "2.0 Hz gold: Active Ringmaster Showdown 3,000,000 Showtime Jackpot at hole_ticket_booth, OR Grand Abyssal Finale / Ringmaster Showdown / Extra Ball / Grand Midway Combo final leg ready at hole_ticket_booth (highest priority, overrides magenta and uv)."
       },
       "lamp_geyser_ready": {
         "off": "Maw subway idle.",
@@ -3969,8 +3970,13 @@
       ]
     },
     {
+      "event": "multiball:showdown_lit",
+      "when": "3 Attraction Modes + 1 Multiball completed; Ringmaster Showdown qualified at hole_ticket_booth",
+      "values": []
+    },
+    {
       "event": "multiball_start:showdown",
-      "when": "Octopus Ringmaster Showdown starts (+1,000,000 start award, 3 balls)",
+      "when": "Octopus Ringmaster Showdown starts at hole_ticket_booth (+1,000,000 start award, 3 balls)",
       "values": [
         "balls",
         "points"
@@ -3987,12 +3993,12 @@
     }
   ],
   "momentValues": {
-    "mode_short": "Abbreviated active mode label (<= 5 chars) for portrait strip Right Bay: JELLY, CORAL, FERRS, PRISM, BLITZ, DIVE.",
+    "mode_short": "Readable active mode label (<= 5 chars) for portrait strip Right Bay: JELLY, CORAL, WHEEL, PRISM, BLITZ, DIVE.",
     "mode_goal": "Concise next-shot instruction (<= 20 chars) from presentation.baselineStatusDisplay.modeGoals.",
     "hurry_value": "Comma-formatted live Prism Surge hurry-up countdown value (e.g. 3,400,000).",
     "hurry_value_short": "Compact live Prism Surge value (<= 7 chars, e.g. 3.4M!) for portrait strip Right Bay.",
     "multiball_name": "Short multiball display name (<= 14 chars so '{multiball_name} {balls}B' stays <= 20 chars): MAW MB, FERRIS MB, SHOWDOWN.",
-    "multiball_short": "Abbreviated multiball label (<= 6 chars so '{balls}B {multiball_short}' stays <= 9 chars): MAW, FERRIS, SHOWDN.",
+    "multiball_short": "Readable multiball label (<= 6 chars so '{balls}B {multiball_short}' stays <= 9 chars): MAW, FERRIS, SHOW.",
     "wizard_name": "Compact wizard mode header (<= 14 chars so '{wizard_name} {seconds}S' stays <= 20 chars): GRAND FINALE."
   },
   "howToPlay": [
@@ -4014,7 +4020,7 @@
     },
     {
       "title": "5/5  COMBOS & GRAND FINALE",
-      "text": "CHAIN ABYSS DROP -> TIDAL COASTER -> TICKET BOOTH FOR GRAND MIDWAY COMBO.\n\nPLAY 3 MODES + 1 MULTIBALL FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL).\n\nPLAY ALL 6 MODES + BOTH MULTIBALLS FOR THE 60S GRAND ABYSSAL CARNIVAL FINALE PLUS UNTIMED VICTORY LAPS."
+      "text": "CHAIN ABYSS DROP -> TIDAL COASTER -> TICKET BOOTH FOR GRAND MIDWAY COMBO.\n\nPLAY 3 MODES + 1 MULTIBALL, THEN SHOOT TICKET BOOTH FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL).\n\nPLAY ALL 6 MODES + BOTH MULTIBALLS, THEN SHOOT TICKET BOOTH FOR THE 60S GRAND FINALE PLUS UNTIMED VICTORY LAPS."
     }
   ],
   "presentation": {
@@ -4114,19 +4120,29 @@
         "wizardActive": [
           "{wizard_name} {seconds}S",
           "{mode_goal}"
+        ],
+        "risingSpireActive": [
+          "KRAKEN TOWER UP!",
+          "BASH {left}X FOR SUPER"
+        ],
+        "idleTableTelemetry": [
+          "BALL {ball}  BONUS {bonus_x}X",
+          "BIO-SURGE {mult}X"
         ]
       },
       "portraitStripRightBay": {
         "modeActive": "{mode_short} {seconds}S",
         "hurryUpActive": "{hurry_value_short}",
         "multiballActive": "{balls}B {multiball_short}",
-        "wizardActive": "FINL {seconds}S"
+        "wizardActive": "FINAL {seconds}S",
+        "risingSpireActive": "TOWER {left}X",
+        "idleTableTelemetry": "B{ball} {bonus_x}X"
       },
       "shortNames": {
         "modes": {
           "jelly_rave": "JELLY",
           "coral_rush": "CORAL",
-          "ferris_frenzy": "FERRS",
+          "ferris_frenzy": "WHEEL",
           "prism_surge": "PRISM",
           "ticket_blitz": "BLITZ",
           "abyss_dive": "DIVE"
@@ -4139,7 +4155,7 @@
         "multiballsStrip": {
           "maw": "MAW",
           "ferris": "FERRIS",
-          "showdown": "SHOWDN"
+          "showdown": "SHOW"
         },
         "wizardWide": "GRAND FINALE"
       },
@@ -4156,6 +4172,51 @@
         "showdown_multiball": "ALL SHOTS 2X!",
         "wizard_finale": "ARROWS -> MAW!",
         "wizard_victory": "ALL JACKPOTS!"
+      },
+      "style": {
+        "font": "arcade_cyan",
+        "widePanel": {
+          "line1Color": "#D6FCFF",
+          "line2Color": "#FFF4A6",
+          "hurryUpValueColor": "#B8FF00",
+          "line1HeightPt": 13.0,
+          "line2HeightPt": 11.5,
+          "align": "center",
+          "backdropFill": "#030610B8",
+          "verticalPlacementSource": "widePanelPlacementByTable.abyss_carnival"
+        },
+        "portraitStripRightBay": {
+          "textColor": "#FFF4A6",
+          "hurryUpColor": "#B8FF00",
+          "idleTelemetryColor": "#D6FCFF",
+          "heightPt": 11.0,
+          "minHeightPt": 10.0,
+          "align": "center",
+          "backdropFill": "#030610CC"
+        },
+        "transitions": {
+          "appear": {
+            "kind": "fade",
+            "seconds": 0.18,
+            "easing": "easeOutQuad"
+          },
+          "stateChange": {
+            "kind": "crossfade",
+            "seconds": 0.14,
+            "easing": "easeOutQuad"
+          },
+          "liveValueTick": "immediate_in_place",
+          "leave": {
+            "kind": "fade",
+            "seconds": 0.16,
+            "easing": "easeOutQuad"
+          },
+          "reduceMotion": {
+            "kind": "fade",
+            "seconds": 0.08,
+            "easing": "linear"
+          }
+        }
       }
     },
     "lampRendering": {
@@ -4171,7 +4232,9 @@
       "shotArrowLitHalo": {
         "radiusMultiplier": 2.35,
         "alpha": 0.88,
-        "darkCollarPx": 2.5
+        "darkCollarPx": 2.5,
+        "darkCollarColor": "#030714",
+        "darkCollarOpacity": 0.78
       },
       "multiballNonTargetDotScale": 0.15,
       "pulseHzDefault": 1.6
@@ -4179,10 +4242,10 @@
     "flasherRendering": {
       "drawLayer": "fx_over_all",
       "offScale": 0.85,
-      "litScale": 1.18,
+      "litScale": 1.22,
       "litAdditiveBloom": {
-        "radiusUnits": 68.0,
-        "alpha": 0.66,
+        "radiusUnits": 88.0,
+        "alpha": 0.8,
         "starburstRays": true
       }
     },
@@ -4266,11 +4329,8 @@
       "demoValues": {
         "best": "48,925,400"
       },
+      "silentOnGameOver": true,
       "tracks": [
-        {
-          "sound": "sfx_attract_chime",
-          "t": 0.4
-        },
         {
           "gi": [
             [
@@ -4454,6 +4514,10 @@
       },
       "tracks": [
         {
+          "sound": "sfx_attract_chime",
+          "t": 0.0
+        },
+        {
           "music": "music_main",
           "t": 0.0
         },
@@ -4465,7 +4529,7 @@
             ],
             [
               0.45,
-              0.74
+              0.82
             ],
             [
               1.25,
@@ -4498,10 +4562,10 @@
           "order": "bottom_up",
           "t": 0.15,
           "step": 0.07,
-          "hold": 0.11,
-          "fadeOut": 0.15,
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "hold": 0.12,
+          "fadeOut": 0.16,
+          "intensity": 0.84,
+          "bloomRadius": 84.0
         },
         {
           "fx": "fx_ripple",
@@ -4669,7 +4733,7 @@
           "fadeOut": 0.14,
           "color": "cyan",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_comet_trail",
@@ -4783,11 +4847,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "amber",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 84.0
         },
         {
           "shake": {
@@ -4868,13 +4932,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.52,
           "color": "red",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "shake": {
@@ -5043,7 +5107,7 @@
             ],
             [
               0.18,
-              0.74
+              0.82
             ],
             [
               1.6,
@@ -5085,13 +5149,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_spark_1",
@@ -5160,7 +5224,7 @@
             ],
             [
               0.16,
-              0.74
+              0.82
             ],
             [
               1.75,
@@ -5193,13 +5257,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_ripple",
@@ -5271,15 +5335,15 @@
             ],
             [
               0.18,
-              0.74
+              0.82
             ],
             [
               0.68,
-              0.64
+              0.71
             ],
             [
               1.44,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -5329,11 +5393,11 @@
           "order": "left_right",
           "t": 0.0,
           "step": 0.12,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "message": {
@@ -5349,8 +5413,8 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.2,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.5,
             "stripTitle": "SUPER SKILL!",
             "stripSubtitle": "HIT RAMP IN {seconds}S!",
             "stripBadge": "{seconds}S!",
@@ -5381,7 +5445,7 @@
             ],
             [
               0.16,
-              0.78
+              0.9
             ],
             [
               1.1,
@@ -5414,13 +5478,13 @@
           "order": "top_down",
           "t": 0.04,
           "step": 0.05,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 2,
           "repeatInterval": 0.9,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 98.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -5581,7 +5645,7 @@
             ],
             [
               0.2,
-              0.74
+              0.82
             ],
             [
               1.55,
@@ -5635,13 +5699,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_ripple",
@@ -5710,7 +5774,7 @@
             ],
             [
               0.24,
-              0.78
+              0.9
             ],
             [
               1.8,
@@ -5744,11 +5808,11 @@
           "order": "bottom_up",
           "t": 0.05,
           "step": 0.12,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 96.0
         },
         {
           "sprite": "char_octopus_ringmaster",
@@ -5797,15 +5861,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.61,
-              0.57
+              0.64
             ],
             [
               1.29,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -5851,11 +5915,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 84.0
         },
         {
           "fx": "fx_spark_1",
@@ -5915,15 +5979,15 @@
             ],
             [
               0.18,
-              0.74
+              0.82
             ],
             [
               0.56,
-              0.64
+              0.71
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -5948,11 +6012,11 @@
           "order": "bottom_up",
           "t": 0.0,
           "step": 0.1,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_comet_trail",
@@ -6028,15 +6092,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.61,
-              0.57
+              0.64
             ],
             [
               1.29,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -6194,15 +6258,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -6246,11 +6310,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 86.0
         },
         {
           "message": {
@@ -6290,15 +6354,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.83,
-              0.57
+              0.64
             ],
             [
               1.79,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -6350,13 +6414,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_spark_3",
@@ -6392,11 +6456,11 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.4,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.7,
             "stripTitle": "EXTRA BALL LIT!",
             "stripSubtitle": "SHOOT BOOTH NOW!",
-            "stripBadge": "BOOTH!"
+            "stripBadge": "-> BOOTH!"
           }
         }
       ]
@@ -6423,7 +6487,7 @@
             ],
             [
               0.2,
-              0.78
+              0.92
             ],
             [
               1.2,
@@ -6458,17 +6522,25 @@
             "flasher_top_left",
             "flasher_top_right",
             "flasher_ticket_booth",
-            "flasher_ferris_crown"
+            "flasher_ferris_crown",
+            "flasher_sling_left",
+            "flasher_sling_right",
+            "flasher_reef_center",
+            "flasher_coaster_entry"
           ],
           "order": "alternating",
           "t": 0.05,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "repeats": 3,
           "repeatInterval": 0.58,
           "color": "gold",
-          "intensity": 0.8,
-          "bloomRadius": 66.0
+          "intensity": 0.9,
+          "bloomRadius": 114.0,
+          "palette": [
+            "gold",
+            "cyan"
+          ]
         },
         {
           "fx": "fx_jackpot_ring",
@@ -6548,15 +6620,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.63,
-              0.57
+              0.64
             ],
             [
               1.34,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -6601,11 +6673,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "uv",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -6641,11 +6713,11 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.12,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.5,
             "stripTitle": "MYSTERY READY!",
             "stripSubtitle": "SHOOT TICKET BOOTH",
-            "stripBadge": "MYSTERY!"
+            "stripBadge": "-> BOOTH!"
           }
         }
       ]
@@ -6672,7 +6744,7 @@
             ],
             [
               0.2,
-              0.74
+              0.82
             ],
             [
               1.7,
@@ -6714,13 +6786,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "message": {
@@ -6768,7 +6840,7 @@
             ],
             [
               0.2,
-              0.74
+              0.82
             ],
             [
               1.7,
@@ -6803,13 +6875,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "message": {
@@ -6858,7 +6930,7 @@
             ],
             [
               0.2,
-              0.74
+              0.82
             ],
             [
               1.8,
@@ -6887,13 +6959,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "message": {
@@ -6938,7 +7010,7 @@
             ],
             [
               0.2,
-              0.74
+              0.82
             ],
             [
               1.8,
@@ -6991,13 +7063,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "message": {
@@ -7045,7 +7117,7 @@
             ],
             [
               0.2,
-              0.74
+              0.82
             ],
             [
               1.8,
@@ -7064,13 +7136,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -7169,7 +7241,7 @@
           "fadeOut": 0.15,
           "color": "cyan",
           "intensity": 0.74,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_1",
@@ -7248,7 +7320,7 @@
           "fadeOut": 0.15,
           "color": "magenta",
           "intensity": 0.74,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_2",
@@ -7327,7 +7399,7 @@
           "fadeOut": 0.15,
           "color": "lime",
           "intensity": 0.72,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_1",
@@ -7406,7 +7478,7 @@
           "fadeOut": 0.15,
           "color": "uv",
           "intensity": 0.74,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_2",
@@ -7482,7 +7554,7 @@
           "hold": 0.07,
           "fadeOut": 0.14,
           "intensity": 0.72,
-          "bloomRadius": 62.0
+          "bloomRadius": 72.0
         },
         {
           "fx": "fx_spark_2",
@@ -7557,7 +7629,7 @@
           "fadeOut": 0.15,
           "color": "lime",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "toy": "toy_anglerfish.jaw",
@@ -7645,15 +7717,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.74,
-              0.57
+              0.64
             ],
             [
               1.59,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -7714,13 +7786,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.52,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_ripple",
@@ -7764,11 +7836,11 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.32,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.52,
             "stripTitle": "THE MAW OPENS!",
             "stripSubtitle": "SHOOT THE MAW!",
-            "stripBadge": "+{points}"
+            "stripBadge": "SHOOT MAW"
           }
         }
       ]
@@ -7819,7 +7891,7 @@
           "fadeOut": 0.14,
           "color": "magenta",
           "intensity": 0.7,
-          "bloomRadius": 62.0
+          "bloomRadius": 70.0
         },
         {
           "fx": "fx_spark_3",
@@ -7898,7 +7970,7 @@
           "fadeOut": 0.14,
           "color": "uv",
           "intensity": 0.74,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_spark_3",
@@ -7975,7 +8047,7 @@
           "fadeOut": 0.15,
           "color": "gold",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -8040,15 +8112,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.72,
-              0.57
+              0.64
             ],
             [
               1.54,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -8083,11 +8155,11 @@
           "order": "left_right",
           "t": 0.0,
           "step": 0.1,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "message": {
@@ -8134,7 +8206,7 @@
             ],
             [
               0.16,
-              0.66
+              0.74
             ],
             [
               0.95,
@@ -8165,11 +8237,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
-          "intensity": 0.78,
+          "hold": 0.13,
+          "fadeOut": 0.17,
+          "intensity": 0.84,
           "color": "aqua",
-          "bloomRadius": 62.0
+          "bloomRadius": 84.0
         },
         {
           "fx": "fx_spark_1",
@@ -8237,7 +8309,7 @@
             ],
             [
               0.18,
-              0.74
+              0.82
             ],
             [
               1.15,
@@ -8280,11 +8352,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
-          "intensity": 0.78,
+          "hold": 0.13,
+          "fadeOut": 0.17,
+          "intensity": 0.84,
           "color": "gold",
-          "bloomRadius": 62.0
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -8348,15 +8420,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.74,
-              0.57
+              0.64
             ],
             [
               1.59,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -8391,11 +8463,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "message": {
@@ -8411,11 +8483,11 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.32,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.52,
             "stripTitle": "R-I-D-E DONE!",
-            "stripSubtitle": "SHOOT BOOTH!",
-            "stripBadge": "MODE LIT!"
+            "stripSubtitle": "SHOOT TICKET BOOTH",
+            "stripBadge": "-> BOOTH!"
           }
         }
       ]
@@ -8423,7 +8495,7 @@
     {
       "id": "mode_ready_beacon",
       "trigger": "mode_ready",
-      "seconds": 1.45,
+      "seconds": 1.65,
       "loop": false,
       "priority": 5,
       "demoValues": {
@@ -8438,15 +8510,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
-              0.65,
-              0.57
+              0.74,
+              0.64
             ],
             [
-              1.39,
-              0.42
+              1.59,
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -8475,18 +8547,18 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "uv",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "message": {
-            "title": "ATTRACTION READY",
-            "subtitle": "{mode}",
+            "title": "{mode} READY!",
+            "subtitle": "SHOOT TICKET BOOTH",
             "t": 0.0,
-            "seconds": 1.45,
+            "seconds": 1.65,
             "tubePulseColor": "uv",
             "tubePulseHz": 1.8,
             "jewelPattern": "chase",
@@ -8495,11 +8567,11 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.16,
-            "stripTitle": "ATTRACTION READY",
-            "stripSubtitle": "{mode}",
-            "stripBadge": "MODE LIT"
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.52,
+            "stripTitle": "{mode} READY!",
+            "stripSubtitle": "SHOOT BOOTH NOW!",
+            "stripBadge": "-> BOOTH!"
           }
         }
       ]
@@ -8554,11 +8626,11 @@
             ],
             [
               0.16,
-              0.58
+              0.62
             ],
             [
               0.37,
-              0.51
+              0.55
             ],
             [
               0.79,
@@ -8598,7 +8670,7 @@
           "fadeOut": 0.15,
           "color": "cyan",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_comet_trail",
@@ -8659,7 +8731,7 @@
           "fadeOut": 0.15,
           "color": "gold",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -8696,15 +8768,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.59,
-              0.57
+              0.64
             ],
             [
               1.24,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -8731,11 +8803,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -8765,8 +8837,8 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.1,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.5,
             "stripTitle": "FERRIS POD {count}!",
             "stripSubtitle": "{left} TO MULTIBALL",
             "stripBadge": "POD LIT"
@@ -8936,7 +9008,7 @@
           "fadeOut": 0.15,
           "color": "lime",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_ripple",
@@ -8986,15 +9058,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.41,
-              0.57
+              0.64
             ],
             [
               0.84,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -9036,11 +9108,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 84.0
         },
         {
           "fx": "fx_ripple",
@@ -9112,15 +9184,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.7,
-              0.57
+              0.64
             ],
             [
               1.49,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -9153,11 +9225,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_spark_1",
@@ -9221,15 +9293,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.74,
-              0.57
+              0.64
             ],
             [
               1.59,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -9265,11 +9337,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -9337,7 +9409,7 @@
             ],
             [
               0.16,
-              0.74
+              0.82
             ],
             [
               1.55,
@@ -9379,13 +9451,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -9454,14 +9526,18 @@
           "gi": [
             [
               0.0,
-              0.44
+              0.54
             ],
             [
-              0.46,
-              0.24
+              0.22,
+              0.76
             ],
             [
-              1.02,
+              0.7,
+              0.28
+            ],
+            [
+              1.06,
               0.4
             ]
           ],
@@ -9510,6 +9586,21 @@
             "stripSubtitle": "BASH PRISM!",
             "stripBadge": "SURGE END"
           }
+        },
+        {
+          "flashers": [
+            "flasher_reef_center",
+            "flasher_abyss_ramp",
+            "flasher_ticket_booth"
+          ],
+          "order": "top_down",
+          "t": 0.04,
+          "step": 0.1,
+          "hold": 0.12,
+          "fadeOut": 0.22,
+          "color": "cyan",
+          "intensity": 0.74,
+          "bloomRadius": 82.0
         }
       ]
     },
@@ -9580,7 +9671,7 @@
             ],
             [
               0.22,
-              0.58
+              0.62
             ],
             [
               1.1,
@@ -9621,7 +9712,7 @@
           "fadeOut": 0.15,
           "color": "cyan",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_comet_trail",
@@ -9805,7 +9896,7 @@
             ],
             [
               0.24,
-              0.58
+              0.62
             ],
             [
               1.15,
@@ -9844,7 +9935,7 @@
           "fadeOut": 0.15,
           "color": "magenta",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "toy": "toy_ferris_wheel",
@@ -9975,15 +10066,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.61,
-              0.57
+              0.64
             ],
             [
               1.29,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -10013,11 +10104,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 84.0
         },
         {
           "message": {
@@ -10060,15 +10151,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.65,
-              0.57
+              0.64
             ],
             [
               1.39,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -10102,11 +10193,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "message": {
@@ -10153,7 +10244,7 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               1.35,
@@ -10188,11 +10279,11 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_spark_3",
@@ -10259,7 +10350,7 @@
             ],
             [
               0.18,
-              0.84
+              0.95
             ],
             [
               1.1,
@@ -10295,13 +10386,13 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "repeats": 3,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.94,
+          "bloomRadius": 114.0
         },
         {
           "sprite": "char_octopus_ringmaster",
@@ -10363,6 +10454,20 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.04,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "cyan",
+            "magenta"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 124.0
         }
       ]
     },
@@ -10381,11 +10486,11 @@
             ],
             [
               0.16,
-              0.58
+              0.62
             ],
             [
               0.42,
-              0.51
+              0.55
             ],
             [
               0.89,
@@ -10434,7 +10539,7 @@
           "fadeOut": 0.15,
           "color": "aqua",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_ripple",
@@ -10504,11 +10609,11 @@
             ],
             [
               0.16,
-              0.58
+              0.62
             ],
             [
               0.42,
-              0.51
+              0.55
             ],
             [
               0.89,
@@ -10533,7 +10638,7 @@
           "fadeOut": 0.15,
           "color": "uv",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         },
         {
           "fx": "fx_ripple",
@@ -10632,7 +10737,7 @@
           "fadeOut": 0.15,
           "color": "magenta",
           "intensity": 0.78,
-          "bloomRadius": 62.0
+          "bloomRadius": 74.0
         }
       ]
     },
@@ -10662,7 +10767,7 @@
             ],
             [
               0.5,
-              0.74
+              0.82
             ],
             [
               1.65,
@@ -10738,13 +10843,13 @@
           ],
           "order": "simultaneous",
           "t": 0.32,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.52,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -10792,11 +10897,11 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.4,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.7,
             "stripTitle": "BALL {locks} LOCKED!",
-            "stripSubtitle": "FEED THE MAW AGAIN",
-            "stripBadge": "LOCK 1/3",
+            "stripSubtitle": "SHOOT MAW AGAIN!",
+            "stripBadge": "-> MAW!",
             "boardFx": "fx_spark_1"
           }
         }
@@ -10828,7 +10933,7 @@
             ],
             [
               0.5,
-              0.74
+              0.82
             ],
             [
               1.7,
@@ -10908,13 +11013,13 @@
           ],
           "order": "simultaneous",
           "t": 0.32,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -10962,11 +11067,11 @@
             "transition": "wipe_left",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.4,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.79,
             "stripTitle": "BALL {locks} LOCKED!",
-            "stripSubtitle": "ONE MORE = MAW MB!",
-            "stripBadge": "LOCK 2/3",
+            "stripSubtitle": "1 MORE -> MAW MB!",
+            "stripBadge": "1->MAW MB",
             "boardFx": "fx_spark_1"
           }
         }
@@ -11071,49 +11176,45 @@
         },
         {
           "sound": "sfx_maw_jaw_open",
-          "t": 0.22
+          "t": 0.18
         },
         {
           "sound": "sfx_jackpot",
-          "t": 0.68
+          "t": 0.42
         },
         {
           "music": "music_multiball",
-          "t": 0.65
+          "t": 0.4
         },
         {
           "gi": [
             [
               0.0,
-              0.48
+              0.56
             ],
             [
-              0.22,
-              0.06
+              0.18,
+              0.24
             ],
             [
-              0.64,
-              0.08
+              0.4,
+              0.95
             ],
             [
-              0.76,
+              1.15,
+              0.78
+            ],
+            [
+              1.75,
+              0.95
+            ],
+            [
+              2.45,
               0.84
-            ],
-            [
-              1.3,
-              0.68
-            ],
-            [
-              1.8,
-              0.84
-            ],
-            [
-              2.4,
-              0.76
             ],
             [
               3.3,
-              0.54
+              0.76
             ]
           ],
           "ease": "easeOutCubic",
@@ -11128,7 +11229,7 @@
               -22
             ],
             [
-              0.35,
+              0.3,
               -64
             ],
             [
@@ -11146,7 +11247,7 @@
               6.0
             ],
             [
-              0.75,
+              0.6,
               28.0
             ],
             [
@@ -11163,12 +11264,12 @@
             404,
             376
           ],
-          "t": 0.7,
+          "t": 0.42,
           "step": 0.011,
-          "hold": 0.26,
-          "fadeOut": 0.18,
+          "hold": 0.28,
+          "fadeOut": 0.2,
           "repeats": 2,
-          "repeatInterval": 1.25,
+          "repeatInterval": 1.3,
           "palette": [
             "magenta",
             "cyan",
@@ -11178,18 +11279,18 @@
         {
           "flashers": "all",
           "order": "alternating",
-          "t": 0.72,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "t": 0.44,
+          "hold": 0.16,
+          "fadeOut": 0.19,
           "repeats": 4,
-          "repeatInterval": 0.56,
+          "repeatInterval": 0.58,
           "palette": [
             "magenta",
             "cyan",
             "gold"
           ],
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.94,
+          "bloomRadius": 114.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11282,6 +11383,20 @@
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.44,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "magenta",
+            "cyan",
+            "gold"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 124.0
         }
       ]
     },
@@ -11302,37 +11417,37 @@
         },
         {
           "sound": "sfx_jackpot",
-          "t": 0.55
+          "t": 0.42
         },
         {
           "music": "music_multiball",
-          "t": 0.52
+          "t": 0.4
         },
         {
           "gi": [
             [
               0.0,
-              0.5
+              0.56
             ],
             [
-              0.22,
-              0.12
+              0.18,
+              0.26
             ],
             [
-              0.62,
-              0.84
+              0.42,
+              0.95
             ],
             [
-              1.45,
-              0.72
+              1.25,
+              0.82
             ],
             [
-              2.1,
-              0.84
+              1.95,
+              0.95
             ],
             [
               3.1,
-              0.54
+              0.8
             ]
           ],
           "ease": "easeOutCubic",
@@ -11347,7 +11462,7 @@
               8.0
             ],
             [
-              0.55,
+              0.45,
               32.0
             ],
             [
@@ -11364,12 +11479,12 @@
             484,
             206
           ],
-          "t": 0.55,
+          "t": 0.42,
           "step": 0.011,
-          "hold": 0.26,
-          "fadeOut": 0.18,
+          "hold": 0.28,
+          "fadeOut": 0.2,
           "repeats": 2,
-          "repeatInterval": 1.2,
+          "repeatInterval": 1.25,
           "palette": [
             "gold",
             "magenta",
@@ -11383,15 +11498,15 @@
             484,
             206
           ],
-          "t": 0.58,
+          "t": 0.44,
           "step": 0.06,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.15,
+          "fadeOut": 0.19,
           "repeats": 2,
           "repeatInterval": 1.15,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.94,
+          "bloomRadius": 114.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11464,6 +11579,143 @@
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.44,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "magenta",
+            "cyan"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 124.0
+        }
+      ]
+    },
+    {
+      "id": "showdown_lit",
+      "trigger": "multiball:showdown_lit",
+      "seconds": 2.1,
+      "loop": false,
+      "priority": 7,
+      "tracks": [
+        {
+          "sound": "sfx_mode_complete",
+          "t": 0.0
+        },
+        {
+          "gi": [
+            [
+              0.0,
+              0.54
+            ],
+            [
+              0.2,
+              0.9
+            ],
+            [
+              1.2,
+              0.76
+            ],
+            [
+              2.0,
+              0.54
+            ]
+          ],
+          "ease": "easeOutCubic",
+          "tint": "uv",
+          "releaseToBaseline": true
+        },
+        {
+          "lamps": [
+            "lamp_mystery_lit",
+            "group:modes"
+          ],
+          "order": "clockwise",
+          "t": 0.0,
+          "step": 0.055,
+          "hold": 0.28,
+          "fadeOut": 0.18,
+          "repeats": 2,
+          "repeatInterval": 0.82,
+          "palette": [
+            "gold",
+            "uv",
+            "magenta"
+          ]
+        },
+        {
+          "flashers": [
+            "flasher_ticket_booth",
+            "flasher_reef_center",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "alternating",
+          "t": 0.06,
+          "hold": 0.14,
+          "fadeOut": 0.18,
+          "repeats": 3,
+          "repeatInterval": 0.56,
+          "palette": [
+            "uv",
+            "gold"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 96.0
+        },
+        {
+          "fx": "fx_jackpot_ring",
+          "sheet": "flashers_and_fx",
+          "at": [
+            146,
+            558
+          ],
+          "t": 0.08,
+          "seconds": 0.9,
+          "scale": [
+            0.35,
+            2.7
+          ],
+          "alpha": [
+            1.0,
+            0.0
+          ],
+          "color": "gold",
+          "additive": true
+        },
+        {
+          "sprite": "char_octopus_ringmaster",
+          "frame": "jackpot_cheer",
+          "t": 0.0,
+          "seconds": 1.5
+        },
+        {
+          "message": {
+            "title": "SHOWDOWN READY!",
+            "subtitle": "SHOOT TICKET BOOTH",
+            "t": 0.0,
+            "seconds": 2.1,
+            "tubePulseColor": "gold",
+            "tubePulseHz": 2.2,
+            "jewelPattern": "chase_fast",
+            "marqueeHz": 2.4,
+            "boardMode": "full_board_takeover",
+            "transition": "iris_burst",
+            "replacesScoreOnWidePanel": true,
+            "widePanelTakeoverHoldSec": 2.1,
+            "replacesScoreOnPortraitStrip": true,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.6,
+            "stripTitle": "SHOWDOWN READY!",
+            "stripSubtitle": "SHOOT BOOTH NOW!",
+            "stripBadge": "-> BOOTH!",
+            "boardFx": "fx_jackpot_ring"
+          }
         }
       ]
     },
@@ -11484,37 +11736,41 @@
         },
         {
           "sound": "sfx_jackpot",
-          "t": 0.62
+          "t": 0.42
         },
         {
           "music": "music_multiball",
-          "t": 0.6
+          "t": 0.4
         },
         {
           "gi": [
             [
               0.0,
-              0.5
+              0.58
             ],
             [
-              0.22,
-              0.08
+              0.18,
+              0.26
             ],
             [
-              0.66,
-              0.84
+              0.42,
+              0.95
             ],
             [
-              1.5,
-              0.74
+              1.2,
+              0.82
             ],
             [
-              2.2,
-              0.84
+              1.85,
+              0.95
+            ],
+            [
+              2.55,
+              0.86
             ],
             [
               3.3,
-              0.54
+              0.78
             ]
           ],
           "ease": "easeOutCubic",
@@ -11524,8 +11780,8 @@
         {
           "sprite": "post_reef_save",
           "frame": "post_up",
-          "t": 0.45,
-          "seconds": 2.95
+          "t": 0.35,
+          "seconds": 3.05
         },
         {
           "sprite": "char_octopus_ringmaster",
@@ -11540,12 +11796,12 @@
             299,
             734
           ],
-          "t": 0.62,
+          "t": 0.42,
           "step": 0.011,
-          "hold": 0.26,
-          "fadeOut": 0.18,
+          "hold": 0.28,
+          "fadeOut": 0.2,
           "repeats": 2,
-          "repeatInterval": 1.25,
+          "repeatInterval": 1.3,
           "palette": [
             "uv",
             "gold",
@@ -11556,17 +11812,17 @@
         {
           "flashers": "all",
           "order": "alternating",
-          "t": 0.64,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "t": 0.44,
+          "hold": 0.16,
+          "fadeOut": 0.19,
           "repeats": 4,
-          "repeatInterval": 0.56,
+          "repeatInterval": 0.58,
           "palette": [
             "uv",
             "gold"
           ],
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.94,
+          "bloomRadius": 114.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11575,7 +11831,7 @@
             299,
             734
           ],
-          "t": 0.62,
+          "t": 0.44,
           "seconds": 1.0,
           "scale": [
             0.4,
@@ -11596,14 +11852,14 @@
           "shake": {
             "units": 7.5,
             "seconds": 0.44,
-            "t": 0.62,
+            "t": 0.42,
             "freqHz": 24
           }
         },
         {
           "ballTrail": {
-            "t": 0.62,
-            "seconds": 2.75,
+            "t": 0.42,
+            "seconds": 2.95,
             "color": "cyan",
             "width": 16,
             "length": 12,
@@ -11633,6 +11889,20 @@
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.44,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "uv",
+            "gold",
+            "magenta"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 124.0
         }
       ]
     },
@@ -11654,19 +11924,19 @@
           "gi": [
             [
               0.0,
-              0.78
+              0.8
             ],
             [
               0.16,
-              0.78
+              0.9
             ],
             [
               1.65,
-              0.54
+              0.56
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "uv",
+          "tint": "cyan",
           "releaseToBaseline": true
         },
         {
@@ -11688,13 +11958,13 @@
           ],
           "order": "simultaneous",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 96.0
         },
         {
           "message": {
@@ -11742,11 +12012,11 @@
           "gi": [
             [
               0.0,
-              0.78
+              0.82
             ],
             [
               0.12,
-              0.78
+              0.9
             ],
             [
               0.42,
@@ -11754,11 +12024,11 @@
             ],
             [
               0.76,
-              0.78
+              0.9
             ],
             [
               1.8,
-              0.54
+              0.56
             ]
           ],
           "ease": "easeOutCubic",
@@ -11786,13 +12056,13 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 102.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -11875,15 +12145,15 @@
             ],
             [
               0.18,
-              0.78
+              0.9
             ],
             [
               0.77,
-              0.67
+              0.77
             ],
             [
               1.64,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -11949,13 +12219,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 96.0
         },
         {
           "message": {
@@ -12008,7 +12278,7 @@
             ],
             [
               0.36,
-              0.88
+              0.98
             ],
             [
               1.1,
@@ -12016,11 +12286,11 @@
             ],
             [
               1.65,
-              0.88
+              0.98
             ],
             [
               2.45,
-              0.54
+              0.82
             ]
           ],
           "ease": "easeOutCubic",
@@ -12050,13 +12320,13 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.18,
           "repeats": 4,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.86,
-          "bloomRadius": 74.0
+          "intensity": 0.96,
+          "bloomRadius": 120.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12118,6 +12388,20 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.04,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "magenta",
+            "cyan"
+          ],
+          "intensity": 0.94,
+          "bloomRadius": 134.0
         }
       ]
     },
@@ -12139,15 +12423,15 @@
           "gi": [
             [
               0.0,
-              0.78
+              0.82
             ],
             [
               0.14,
-              0.78
+              0.9
             ],
             [
               1.75,
-              0.54
+              0.56
             ]
           ],
           "ease": "easeOutCubic",
@@ -12195,13 +12479,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 3,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 100.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12284,15 +12568,15 @@
           "gi": [
             [
               0.0,
-              0.78
+              0.84
             ],
             [
               0.14,
-              0.78
+              0.9
             ],
             [
               1.8,
-              0.54
+              0.56
             ]
           ],
           "ease": "easeOutCubic",
@@ -12326,13 +12610,13 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.02,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 3,
           "repeatInterval": 0.56,
           "color": "uv",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 100.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12414,11 +12698,11 @@
             ],
             [
               0.65,
-              0.84
+              0.95
             ],
             [
               1.95,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeOutCubic",
@@ -12448,13 +12732,13 @@
           ],
           "order": "simultaneous",
           "t": 0.08,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "repeats": 3,
           "repeatInterval": 0.58,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.94,
+          "bloomRadius": 114.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12495,9 +12779,23 @@
             "stripHoldSec": 1.6,
             "stripTitle": "FINALE LIT!",
             "stripSubtitle": "SHOOT BOOTH NOW!",
-            "stripBadge": "BOOTH!",
+            "stripBadge": "-> BOOTH!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.08,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "uv",
+            "cyan"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 124.0
         }
       ]
     },
@@ -12522,41 +12820,41 @@
         },
         {
           "sound": "sfx_jackpot",
-          "t": 0.82
+          "t": 0.46
         },
         {
           "music": "music_wizard",
-          "t": 0.78
+          "t": 0.44
         },
         {
           "gi": [
             [
               0.0,
-              0.5
+              0.58
             ],
             [
-              0.22,
-              0.05
+              0.18,
+              0.24
             ],
             [
-              0.76,
-              0.05
+              0.46,
+              0.98
             ],
             [
-              0.9,
-              0.92
+              1.25,
+              0.84
             ],
             [
-              1.6,
-              0.76
+              1.95,
+              0.98
             ],
             [
-              2.25,
-              0.92
+              2.65,
+              0.88
             ],
             [
               3.4,
-              0.54
+              0.86
             ]
           ],
           "ease": "easeOutCubic",
@@ -12571,7 +12869,7 @@
               -22
             ],
             [
-              0.42,
+              0.32,
               -64
             ],
             [
@@ -12589,7 +12887,7 @@
               8.0
             ],
             [
-              0.85,
+              0.55,
               34.0
             ],
             [
@@ -12606,12 +12904,12 @@
             299,
             530
           ],
-          "t": 0.82,
+          "t": 0.46,
           "step": 0.011,
           "hold": 0.28,
-          "fadeOut": 0.18,
+          "fadeOut": 0.2,
           "repeats": 2,
-          "repeatInterval": 1.25,
+          "repeatInterval": 1.3,
           "palette": [
             "gold",
             "cyan",
@@ -12623,18 +12921,18 @@
         {
           "flashers": "all",
           "order": "alternating",
-          "t": 0.85,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "t": 0.48,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "repeats": 4,
-          "repeatInterval": 0.56,
+          "repeatInterval": 0.58,
           "palette": [
             "gold",
             "cyan",
             "magenta"
           ],
-          "intensity": 0.86,
-          "bloomRadius": 74.0
+          "intensity": 0.94,
+          "bloomRadius": 120.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12707,6 +13005,20 @@
             "stripBadge": "{balls} BALLS!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.48,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "cyan",
+            "magenta"
+          ],
+          "intensity": 0.94,
+          "bloomRadius": 134.0
         }
       ]
     },
@@ -12728,15 +13040,15 @@
           "gi": [
             [
               0.0,
-              0.78
+              0.9
             ],
             [
               0.14,
-              0.78
+              0.9
             ],
             [
               1.8,
-              0.54
+              0.56
             ]
           ],
           "ease": "easeOutCubic",
@@ -12763,13 +13075,13 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 3,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 104.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -12846,15 +13158,15 @@
             ],
             [
               0.18,
-              0.78
+              0.9
             ],
             [
               0.81,
-              0.67
+              0.77
             ],
             [
               1.74,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -12922,13 +13234,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 2,
           "repeatInterval": 0.56,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 100.0
         },
         {
           "message": {
@@ -12973,7 +13285,7 @@
           "gi": [
             [
               0.0,
-              0.88
+              0.94
             ],
             [
               0.12,
@@ -12981,7 +13293,7 @@
             ],
             [
               0.36,
-              0.88
+              0.98
             ],
             [
               1.2,
@@ -12989,11 +13301,11 @@
             ],
             [
               1.75,
-              0.88
+              0.98
             ],
             [
               2.65,
-              0.54
+              0.94
             ]
           ],
           "ease": "easeOutCubic",
@@ -13023,16 +13335,16 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.18,
           "repeats": 4,
           "repeatInterval": 0.58,
           "palette": [
             "gold",
             "cyan"
           ],
-          "intensity": 0.86,
-          "bloomRadius": 74.0
+          "intensity": 0.96,
+          "bloomRadius": 120.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -13094,6 +13406,20 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.04,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "cyan",
+            "magenta"
+          ],
+          "intensity": 0.94,
+          "bloomRadius": 134.0
         }
       ]
     },
@@ -13115,15 +13441,19 @@
           "gi": [
             [
               0.0,
-              0.84
+              0.72
             ],
             [
               0.2,
-              0.84
+              0.96
+            ],
+            [
+              1.2,
+              0.9
             ],
             [
               2.2,
-              0.54
+              0.84
             ]
           ],
           "ease": "easeOutCubic",
@@ -13131,17 +13461,13 @@
           "releaseToBaseline": true
         },
         {
-          "lamps": [
-            "group:shot_arrows",
-            "group:modes"
-          ],
+          "lamps": "all",
           "order": "clockwise",
           "t": 0.0,
-          "step": 0.05,
+          "step": 0.011,
           "hold": 0.28,
           "fadeOut": 0.18,
-          "repeats": 2,
-          "repeatInterval": 0.95,
+          "repeats": 1,
           "palette": [
             "gold",
             "magenta",
@@ -13152,13 +13478,18 @@
           "flashers": "all",
           "order": "alternating",
           "t": 0.04,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.18,
           "repeats": 3,
           "repeatInterval": 0.58,
-          "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "color": "cyan",
+          "intensity": 0.92,
+          "bloomRadius": 122.0,
+          "palette": [
+            "gold",
+            "magenta",
+            "cyan"
+          ]
         },
         {
           "message": {
@@ -13182,6 +13513,20 @@
             "stripBadge": "ALL JP!",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.04,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "magenta",
+            "cyan"
+          ],
+          "intensity": 0.92,
+          "bloomRadius": 122.0
         }
       ]
     },
@@ -13203,15 +13548,15 @@
             ],
             [
               0.18,
-              0.78
+              0.9
             ],
             [
               0.85,
-              0.67
+              0.77
             ],
             [
               1.84,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -13231,13 +13576,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 100.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -13314,11 +13659,11 @@
           "gi": [
             [
               0.0,
-              0.88
+              0.94
             ],
             [
               0.4,
-              0.88
+              0.98
             ],
             [
               2.3,
@@ -13377,11 +13722,11 @@
           ],
           "order": "alternating",
           "t": 0.06,
-          "hold": 0.1,
-          "fadeOut": 0.14,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 64.0
+          "intensity": 0.82,
+          "bloomRadius": 76.0
         }
       ]
     },
@@ -13448,7 +13793,7 @@
             ],
             [
               0.9,
-              0.78
+              0.9
             ],
             [
               1.8,
@@ -13518,13 +13863,13 @@
           ],
           "t": 0.74,
           "step": 0.05,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "repeats": 2,
           "repeatInterval": 0.9,
           "color": "cyan",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.9,
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_ripple",
@@ -13668,13 +14013,13 @@
           ],
           "order": "alternating",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.16,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "amber",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 84.0
         },
         {
           "message": {
@@ -13738,7 +14083,7 @@
             ],
             [
               0.1,
-              0.62
+              0.72
             ],
             [
               0.75,
@@ -13785,8 +14130,8 @@
           "hold": 0.11,
           "fadeOut": 0.15,
           "color": "gold",
-          "intensity": 0.74,
-          "bloomRadius": 58.0
+          "intensity": 0.78,
+          "bloomRadius": 68.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -13910,7 +14255,7 @@
             ],
             [
               0.12,
-              0.84
+              0.95
             ],
             [
               0.6,
@@ -13918,7 +14263,7 @@
             ],
             [
               1.05,
-              0.84
+              0.95
             ],
             [
               2.1,
@@ -13956,13 +14301,13 @@
           ],
           "t": 0.0,
           "step": 0.05,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.16,
+          "fadeOut": 0.2,
           "repeats": 2,
           "repeatInterval": 0.95,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.94,
+          "bloomRadius": 114.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -14064,6 +14409,20 @@
             "stripBadge": "+{points}",
             "boardFx": "fx_jackpot_ring"
           }
+        },
+        {
+          "flashers": "all",
+          "order": "simultaneous",
+          "t": 0.0,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "palette": [
+            "gold",
+            "aqua",
+            "magenta"
+          ],
+          "intensity": 0.9,
+          "bloomRadius": 124.0
         }
       ]
     },
@@ -14169,15 +14528,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.74,
-              0.57
+              0.64
             ],
             [
               1.59,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -14229,13 +14588,13 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.54,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 90.0
         },
         {
           "message": {
@@ -14251,8 +14610,8 @@
             "transition": "vertical_flip",
             "replacesScoreOnWidePanel": false,
             "replacesScoreOnPortraitStrip": true,
-            "stripPhaseMode": "single_phase_only",
-            "stripHoldSec": 1.32,
+            "stripPhaseMode": "even_50_50_two_phase_split",
+            "stripHoldSec": 1.52,
             "stripTitle": "RAVE FINALE LIT!",
             "stripSubtitle": "SHOOT ABYSS RAMP!",
             "stripBadge": "ABYSS RMP"
@@ -14344,18 +14703,22 @@
           "gi": [
             [
               0.0,
-              0.44
+              0.68
             ],
             [
-              0.63,
-              0.24
+              0.24,
+              0.82
             ],
             [
-              1.42,
-              0.4
+              0.88,
+              0.3
+            ],
+            [
+              1.45,
+              0.42
             ]
           ],
-          "ease": "easeOutQuad",
+          "ease": "easeInOutSine",
           "tint": "uv",
           "releaseToBaseline": true
         },
@@ -14411,6 +14774,23 @@
             "stripBadge": "1 BALL",
             "boardFx": "fx_spark_1"
           }
+        },
+        {
+          "flashers": [
+            "flasher_top_left",
+            "flasher_top_right",
+            "flasher_reef_center",
+            "flasher_sling_left",
+            "flasher_sling_right"
+          ],
+          "order": "top_down",
+          "t": 0.04,
+          "step": 0.12,
+          "hold": 0.14,
+          "fadeOut": 0.24,
+          "color": "uv",
+          "intensity": 0.78,
+          "bloomRadius": 88.0
         }
       ]
     },
@@ -14504,15 +14884,15 @@
             ],
             [
               0.18,
-              0.78
+              0.9
             ],
             [
               0.99,
-              0.67
+              0.77
             ],
             [
               2.14,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -14543,11 +14923,11 @@
           "order": "bottom_up",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.14,
+          "fadeOut": 0.18,
           "color": "gold",
-          "intensity": 0.82,
-          "bloomRadius": 68.0
+          "intensity": 0.88,
+          "bloomRadius": 96.0
         },
         {
           "message": {
@@ -14698,11 +15078,11 @@
             ],
             [
               0.72,
-              0.74
+              0.82
             ],
             [
               1.9,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeInOutSine",
@@ -14767,13 +15147,13 @@
           "order": "left_right",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -14855,15 +15235,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -14905,11 +15285,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "cyan",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 82.0
         },
         {
           "fx": "fx_spark_1",
@@ -14977,7 +15357,7 @@
             ],
             [
               0.18,
-              0.78
+              0.86
             ],
             [
               0.9,
@@ -14985,7 +15365,7 @@
             ],
             [
               1.45,
-              0.78
+              0.82
             ],
             [
               2.15,
@@ -14993,7 +15373,7 @@
             ]
           ],
           "ease": "easeOutCubic",
-          "tint": "uv",
+          "tint": "cyan",
           "releaseToBaseline": true
         },
         {
@@ -15028,7 +15408,7 @@
           "repeatInterval": 0.62,
           "color": "cyan",
           "intensity": 0.82,
-          "bloomRadius": 66.0
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -15219,11 +15599,11 @@
             ],
             [
               0.72,
-              0.74
+              0.82
             ],
             [
               1.9,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeInOutSine",
@@ -15287,13 +15667,13 @@
           "order": "left_right",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -15375,15 +15755,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -15425,11 +15805,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "magenta",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 82.0
         },
         {
           "fx": "fx_spark_1",
@@ -15497,7 +15877,7 @@
             ],
             [
               0.18,
-              0.78
+              0.86
             ],
             [
               0.9,
@@ -15505,7 +15885,7 @@
             ],
             [
               1.45,
-              0.78
+              0.82
             ],
             [
               2.15,
@@ -15549,7 +15929,7 @@
           "repeatInterval": 0.62,
           "color": "magenta",
           "intensity": 0.82,
-          "bloomRadius": 66.0
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -15740,11 +16120,11 @@
             ],
             [
               0.72,
-              0.74
+              0.82
             ],
             [
               1.9,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeInOutSine",
@@ -15808,13 +16188,13 @@
           "order": "left_right",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -15896,15 +16276,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -15946,11 +16326,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "gold",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 82.0
         },
         {
           "fx": "fx_spark_1",
@@ -16018,7 +16398,7 @@
             ],
             [
               0.18,
-              0.78
+              0.86
             ],
             [
               0.9,
@@ -16026,7 +16406,7 @@
             ],
             [
               1.45,
-              0.78
+              0.82
             ],
             [
               2.15,
@@ -16069,7 +16449,7 @@
           "repeatInterval": 0.62,
           "color": "gold",
           "intensity": 0.82,
-          "bloomRadius": 66.0
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -16260,11 +16640,11 @@
             ],
             [
               0.72,
-              0.74
+              0.82
             ],
             [
               1.9,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeInOutSine",
@@ -16328,13 +16708,13 @@
           "order": "left_right",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -16416,15 +16796,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -16466,11 +16846,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "lime",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 82.0
         },
         {
           "fx": "fx_spark_1",
@@ -16538,7 +16918,7 @@
             ],
             [
               0.18,
-              0.78
+              0.86
             ],
             [
               0.9,
@@ -16546,7 +16926,7 @@
             ],
             [
               1.45,
-              0.78
+              0.82
             ],
             [
               2.15,
@@ -16589,7 +16969,7 @@
           "repeatInterval": 0.62,
           "color": "lime",
           "intensity": 0.82,
-          "bloomRadius": 66.0
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -16780,11 +17160,11 @@
             ],
             [
               0.72,
-              0.74
+              0.82
             ],
             [
               1.9,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeInOutSine",
@@ -16848,13 +17228,13 @@
           "order": "left_right",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "uv",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -16936,15 +17316,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -16986,11 +17366,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "uv",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 82.0
         },
         {
           "fx": "fx_spark_1",
@@ -17058,7 +17438,7 @@
             ],
             [
               0.18,
-              0.78
+              0.86
             ],
             [
               0.9,
@@ -17066,7 +17446,7 @@
             ],
             [
               1.45,
-              0.78
+              0.82
             ],
             [
               2.15,
@@ -17109,7 +17489,7 @@
           "repeatInterval": 0.62,
           "color": "uv",
           "intensity": 0.82,
-          "bloomRadius": 66.0
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_jackpot_ring",
@@ -17300,11 +17680,11 @@
             ],
             [
               0.72,
-              0.74
+              0.82
             ],
             [
               1.9,
-              0.54
+              0.62
             ]
           ],
           "ease": "easeInOutSine",
@@ -17369,13 +17749,13 @@
           "order": "left_right",
           "t": 0.15,
           "step": 0.14,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.13,
+          "fadeOut": 0.17,
           "repeats": 2,
           "repeatInterval": 0.78,
           "color": "aqua",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 88.0
         },
         {
           "fx": "fx_ripple",
@@ -17457,15 +17837,15 @@
             ],
             [
               0.18,
-              0.66
+              0.74
             ],
             [
               0.56,
-              0.57
+              0.64
             ],
             [
               1.19,
-              0.42
+              0.44
             ]
           ],
           "ease": "easeOutQuad",
@@ -17507,11 +17887,11 @@
           ],
           "order": "simultaneous",
           "t": 0.0,
-          "hold": 0.11,
-          "fadeOut": 0.15,
+          "hold": 0.12,
+          "fadeOut": 0.17,
           "color": "aqua",
-          "intensity": 0.78,
-          "bloomRadius": 62.0
+          "intensity": 0.84,
+          "bloomRadius": 82.0
         },
         {
           "fx": "fx_spark_1",
@@ -17579,7 +17959,7 @@
             ],
             [
               0.18,
-              0.78
+              0.86
             ],
             [
               0.9,
@@ -17587,7 +17967,7 @@
             ],
             [
               1.45,
-              0.78
+              0.82
             ],
             [
               2.15,
@@ -17631,7 +18011,7 @@
           "repeatInterval": 0.62,
           "color": "aqua",
           "intensity": 0.82,
-          "bloomRadius": 66.0
+          "bloomRadius": 96.0
         },
         {
           "fx": "fx_jackpot_ring",

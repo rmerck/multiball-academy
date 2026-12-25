@@ -95,17 +95,21 @@ def build_presentation() -> dict:
                 "hurryUpActive": ["PRISM SURGE {seconds}S", "VALUE {hurry_value}"],
                 "multiballActive": ["{multiball_name} {balls}B", "{mode_goal}"],
                 "wizardActive": ["{wizard_name} {seconds}S", "{mode_goal}"],
+                "risingSpireActive": ["KRAKEN TOWER UP!", "BASH {left}X FOR SUPER"],
+                "idleTableTelemetry": ["BALL {ball}  BONUS {bonus_x}X", "BIO-SURGE {mult}X"],
             },
             "portraitStripRightBay": {
                 "modeActive": "{mode_short} {seconds}S",
                 "hurryUpActive": "{hurry_value_short}",
                 "multiballActive": "{balls}B {multiball_short}",
-                "wizardActive": "FINL {seconds}S",
+                "wizardActive": "FINAL {seconds}S",
+                "risingSpireActive": "TOWER {left}X",
+                "idleTableTelemetry": "B{ball} {bonus_x}X",
             },
             "shortNames": {
-                "modes": {"jelly_rave": "JELLY", "coral_rush": "CORAL", "ferris_frenzy": "FERRS", "prism_surge": "PRISM", "ticket_blitz": "BLITZ", "abyss_dive": "DIVE"},
+                "modes": {"jelly_rave": "JELLY", "coral_rush": "CORAL", "ferris_frenzy": "WHEEL", "prism_surge": "PRISM", "ticket_blitz": "BLITZ", "abyss_dive": "DIVE"},
                 "multiballsWide": {"maw": "MAW MB", "ferris": "FERRIS MB", "showdown": "SHOWDOWN"},
-                "multiballsStrip": {"maw": "MAW", "ferris": "FERRIS", "showdown": "SHOWDN"},
+                "multiballsStrip": {"maw": "MAW", "ferris": "FERRIS", "showdown": "SHOW"},
                 "wizardWide": "GRAND FINALE",
             },
             "modeGoals": {
@@ -122,6 +126,35 @@ def build_presentation() -> dict:
                 "wizard_finale": "ARROWS -> MAW!",
                 "wizard_victory": "ALL JACKPOTS!",
             },
+            "style": {
+                "font": "arcade_cyan",
+                "widePanel": {
+                    "line1Color": "#D6FCFF",
+                    "line2Color": "#FFF4A6",
+                    "hurryUpValueColor": "#B8FF00",
+                    "line1HeightPt": 13.0,
+                    "line2HeightPt": 11.5,
+                    "align": "center",
+                    "backdropFill": "#030610B8",
+                    "verticalPlacementSource": "widePanelPlacementByTable.abyss_carnival",
+                },
+                "portraitStripRightBay": {
+                    "textColor": "#FFF4A6",
+                    "hurryUpColor": "#B8FF00",
+                    "idleTelemetryColor": "#D6FCFF",
+                    "heightPt": 11.0,
+                    "minHeightPt": 10.0,
+                    "align": "center",
+                    "backdropFill": "#030610CC",
+                },
+                "transitions": {
+                    "appear": {"kind": "fade", "seconds": 0.18, "easing": "easeOutQuad"},
+                    "stateChange": {"kind": "crossfade", "seconds": 0.14, "easing": "easeOutQuad"},
+                    "liveValueTick": "immediate_in_place",
+                    "leave": {"kind": "fade", "seconds": 0.16, "easing": "easeOutQuad"},
+                    "reduceMotion": {"kind": "fade", "seconds": 0.08, "easing": "linear"},
+                },
+            },
         },
         "lampRendering": {
             "unlitAlpha": 0.38,
@@ -129,15 +162,21 @@ def build_presentation() -> dict:
             "litAlpha": 0.98,
             "litBrightness": 1.38,
             "litAdditiveHalo": {"enabled": True, "radiusMultiplier": 1.85, "alpha": 0.65},
-            "shotArrowLitHalo": {"radiusMultiplier": 2.35, "alpha": 0.88, "darkCollarPx": 2.5},
+            "shotArrowLitHalo": {
+                "radiusMultiplier": 2.35,
+                "alpha": 0.88,
+                "darkCollarPx": 2.5,
+                "darkCollarColor": "#030714",
+                "darkCollarOpacity": 0.78,
+            },
             "multiballNonTargetDotScale": 0.15,
             "pulseHzDefault": 1.6,
         },
         "flasherRendering": {
             "drawLayer": "fx_over_all",
             "offScale": 0.85,
-            "litScale": 1.18,
-            "litAdditiveBloom": {"radiusUnits": 68.0, "alpha": 0.66, "starburstRays": True},
+            "litScale": 1.22,
+            "litAdditiveBloom": {"radiusUnits": 88.0, "alpha": 0.80, "starburstRays": True},
         },
         "ballTrail": {
             "normalMinSpeedUnitsPerSec": 500.0,
@@ -208,11 +247,12 @@ def build_rules() -> dict:
         "multiballStartAwardPoints": {"maw": 500000, "ferris": 500000, "showdown": 1000000, "wizard": 1000000},
         "showdownStartAwardNotDoubled": True,
         "showdownStartAwardRule": "Ringmaster Showdown pays 1,000,000 flat on start; the 2X All-Shots playfield multiplier activates immediately AFTER the start award so every subsequent shot during Showdown pays 2X.",
+        "showdownQualificationRule": "Playing 3 Attraction Modes + 1 Multiball qualifies Octopus Ringmaster Showdown at hole_ticket_booth (fires moment 'multiball:showdown_lit' and blinks lamp_mystery_lit 2.0 Hz gold alongside Grand Abyssal Finale / Extra Ball / Grand Midway Combo; shooting hole_ticket_booth launches Showdown).",
         "modeStepPoints": {"abyss_dive": 350000},
         "abyssDiveStepRule": "Each of the 4 flashing cyan shot arrows during Abyssal Dive awards 350,000 base points (multiplied by active playfield multiplier), followed by the 5,000,000 depth completion bonus on step 4.",
         "reefSurge2xRule": "consumed_only_by_scoring_shot_gt_0",
         "reefSurge2xDetail": "Reef Surge's 2X Next Shot (8.0 s) is ONLY consumed by a shot that awards > 0 points; an unlit 0-point loop_ferris outside Ferris Frenzy/Multiball does NOT consume Reef Surge's 2X.",
-        "multiballLampFocusRule": "During any active Multiball or Grand Abyssal Finale, dim all non-jackpot ambient/progress dots (group:tick, group:bank_ride, group:jaw_bank, group:combos, group:voltage, group:multipliers, group:lower_lanes, group:plunger_chase, group:modes, group:shot_pips) to 15% steady glow while blazing ONLY the active 32u Jackpot shot arrows (group:shot_arrows), lamp_super_jackpot, and 28u Ticket Booth arrow (lamp_mystery_lit when lit) at 100% brightness (2.0 Hz) so phone players spot shots immediately.",
+        "multiballLampFocusRule": "During any active Multiball or Grand Abyssal Finale, dim all non-jackpot ambient/progress dots (group:tick, group:bank_ride, group:jaw_bank, group:combos, group:voltage, group:multipliers, group:lower_lanes, group:plunger_chase, group:modes, group:shot_pips) to 15% steady glow while blazing ONLY the active 32u Jackpot shot arrows (group:shot_arrows), lamp_super_jackpot, and 28u Ticket Booth arrow (lamp_mystery_lit — always lit 2.0 Hz gold during Ringmaster Showdown because hole_ticket_booth pays 3,000,000 Showtime Jackpots, and whenever qualified for Finale/Showdown/Extra Ball/Grand Midway) at 100% brightness (2.0 Hz). For group:locks and group:ferris_pods: during Maw Multiball, group:locks stays bright (100% solid) while group:ferris_pods dims to 15% (unless Ferris Multiball is stacked); during Ferris Multiball, group:ferris_pods stays bright (100%, 2.0 Hz gold) while group:locks dims to 15% (unless Maw Multiball is stacked); during Ringmaster Showdown or Grand Abyssal Finale alone, both group:locks and group:ferris_pods dim to 15% unless stacked with Maw or Ferris Multiball.",
         "jawResetRule": "Drop bank J-A-W stays DOWN while hole_maw_lock is open for a Lock or Super Jackpot. Pops back UP after Lock 1 and Lock 2 are captured; stays DOWN through Maw Multiball and Grand Abyssal Finale, resetting UP when single-ball play resumes or on a new ball if no lock is open.",
         "voltageTimersSec": {"2x": 20.0, "3x": 20.0, "5x": 20.0, "maxRefreshAddSec": 8.0},
         "lowerLaneRule": "Flippers lane-change the 5 lower-lane lamps. Lighting all 3 inlanes (roll_left_combo, roll_left_safe, roll_right_inlane) triggers moment 'lanes:reef_surge' (+100,000 pts + 2X next shot for 8.0 s) and resets the 3 inlane lamps. Lighting all 5 lower lanes triggers moment 'lanes:trench_sweep' (+250,000 pts + 1 Bonus X step) and resets all 5 lower-lane lamps.",
@@ -329,12 +369,12 @@ def build_rules() -> dict:
                 "blink_fast": "2.0 Hz lime: Live countdown active — bash captive_prism to collect.",
             },
             "lamp_mystery_lit": {
-                "off": "No mode, mystery, extra ball, Grand Midway finale, or wizard ready at hole_ticket_booth.",
+                "off": "No mode, mystery, extra ball, Grand Midway finale, Ringmaster Showdown qualification/jackpot, or wizard ready at hole_ticket_booth.",
                 "shapeNote": "28u directional arrow at [164, 520] aimed -154 deg straight into hole_ticket_booth.",
                 "priorityOrder": ["gold", "magenta", "uv"],
                 "blink_slow": "1.2 Hz uv: Qualified Attraction Mode ready at hole_ticket_booth (lowest priority).",
                 "pulse_smooth": "1.2 Hz magenta: Mystery Carnival Prize ready at hole_ticket_booth (overrides uv).",
-                "blink_fast": "2.0 Hz gold: Grand Abyssal Finale, Extra Ball, or Grand Midway Combo final leg ready at hole_ticket_booth (highest priority, overrides magenta and uv).",
+                "blink_fast": "2.0 Hz gold: Active Ringmaster Showdown 3,000,000 Showtime Jackpot at hole_ticket_booth, OR Grand Abyssal Finale / Ringmaster Showdown / Extra Ball / Grand Midway Combo final leg ready at hole_ticket_booth (highest priority, overrides magenta and uv).",
             },
             "lamp_geyser_ready": {
                 "off": "Maw subway idle.",
@@ -365,7 +405,7 @@ def build_how_to_play() -> list[dict]:
         },
         {
             "title": "5/5  COMBOS & GRAND FINALE",
-            "text": "CHAIN ABYSS DROP -> TIDAL COASTER -> TICKET BOOTH FOR GRAND MIDWAY COMBO.\n\nPLAY 3 MODES + 1 MULTIBALL FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL).\n\nPLAY ALL 6 MODES + BOTH MULTIBALLS FOR THE 60S GRAND ABYSSAL CARNIVAL FINALE PLUS UNTIMED VICTORY LAPS.",
+            "text": "CHAIN ABYSS DROP -> TIDAL COASTER -> TICKET BOOTH FOR GRAND MIDWAY COMBO.\n\nPLAY 3 MODES + 1 MULTIBALL, THEN SHOOT TICKET BOOTH FOR RINGMASTER SHOWDOWN (+1M START, DOUBLE ALL).\n\nPLAY ALL 6 MODES + BOTH MULTIBALLS, THEN SHOOT TICKET BOOTH FOR THE 60S GRAND FINALE PLUS UNTIMED VICTORY LAPS.",
         },
     ]
 
@@ -539,17 +579,18 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "mode_lit_jelly_rave": "ABYSS RMP",
         "mode_ready_booth": "BOOTH!",
         "jaw_bank_complete": "SHOOT MAW",
-        "lock_1_captured": "LOCK 1/3",
-        "lock_2_captured": "LOCK 2/3",
+        "bank_jaw_complete": "SHOOT MAW",
+        "lock_1_captured": "-> MAW!",
+        "lock_2_captured": "1->MAW MB",
         "ferris_pod_lit": "POD LIT!",
         "kickback_lit": "LEFT SAVE",
         "kickback_saved": "SAVED!",
         "ball_save_active": "SAVED!",
         "ball_save_ending": "HURRY!",
         "shoot_again_serve": "FREE BALL",
-        "extra_ball_lit": "BOOTH!",
+        "extra_ball_lit": "-> BOOTH!",
         "extra_ball_award": "+1 BALL!",
-        "mystery_lit_ready": "BOOTH!",
+        "mystery_lit_ready": "-> BOOTH!",
         "mystery_step_1_kickback": "KICKBACK",
         "mystery_step_2_voltage": "SURGE UP!",
         "mystery_step_3_lock": "LOCK LIT!",
@@ -557,7 +598,8 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "mystery_step_5_extra_ball": "EB LIT!",
         "super_lit_maw": "SHOOT MAW",
         "super_lit_wizard": "SHOOT MAW",
-        "wizard_lit": "BOOTH!",
+        "showdown_lit": "-> BOOTH!",
+        "wizard_lit": "-> BOOTH!",
         "wizard_victory_laps": "ALL JP!",
         "wizard_end_summary": "COMPLETE!",
         "add_ball_burst": "+1 BALL!",
@@ -577,10 +619,10 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "ball_save": "SAVED!",
         "kickback_blast": "KICKBACK",
         "ferris_diverter_open": "FERRIS!",
-        "mystery_lit": "MYSTERY!",
+        "mystery_lit": "-> BOOTH!",
         "mystery_step_2": "MYSTERY!",
         "mystery_step_4": "MYSTERY!",
-        "mode_ready_beacon": "MODE LIT",
+        "mode_ready_beacon": "-> BOOTH!",
         "pod_lit_step": "POD LIT",
         "voltage_end": "SURGE END",
         "tilt_warning_1": "1ST WARN",
@@ -592,7 +634,7 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "voltage_tier_3x": "3X 20S!",
         "voltage_tier_5x": "5X 20S!",
         "bank_tick_complete": "BONUS {bonus_x}X",
-        "bank_ride_complete": "MODE LIT!",
+        "bank_ride_complete": "-> BOOTH!",
         "skill_shot_soft": "2X COSTR",
         "skill_shot_mid": "+{points}",
         "skill_shot_blast": "+{points}",
@@ -609,7 +651,15 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "mode_lit_jelly_rave": "SHOOT ABYSS RAMP!",
         "super_lit_maw": "SHOOT THE MAW!",
         "super_lit_wizard": "SHOOT THE MAW!",
+        "showdown_lit": "SHOOT BOOTH NOW!",
         "wizard_lit": "SHOOT BOOTH NOW!",
+        "mystery_lit": "SHOOT TICKET BOOTH",
+        "mode_ready_beacon": "SHOOT BOOTH NOW!",
+        "bank_ride_complete": "SHOOT TICKET BOOTH",
+        "lock_1_captured": "SHOOT MAW AGAIN!",
+        "lock_2_captured": "1 MORE -> MAW MB!",
+        "bank_jaw_complete": "SHOOT THE MAW!",
+        "skill_shot_super_armed": "HIT RAMP IN {seconds}S!",
         "extra_ball_lit": "SHOOT BOOTH NOW!",
         "extra_ball_award": "SHOOT AGAIN LIT!",
         "multiball_start_maw": "SHOOT ARROWS!",
@@ -631,6 +681,12 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
         "game_over_curtain": "SCORE {total}",
         "tilt_blackout": "BONUS LOST",
     }
+    directional_two_phase_ids = {
+        "mystery_lit", "mode_ready_beacon", "bank_ride_complete",
+        "lock_1_captured", "lock_2_captured", "extra_ball_lit",
+        "bank_jaw_complete", "pod_lit_step", "mode_lit_jelly_rave",
+        "skill_shot_super_armed",
+    }
     for sh in shows:
         prio = int(sh.get("priority", 4))
         sid = sh["id"]
@@ -641,14 +697,18 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
             wide_hold = min(2.4, float(sh["seconds"]))
             strip_hold = min(1.8, max(1.6, float(sh["seconds"]) * 0.72))
             phase_mode = "even_50_50_two_phase_split"
-            bfx = "fx_jackpot_ring" if any(k in sid for k in ("jackpot", "multiball", "wizard", "super", "grand", "tower_rise", "extra_ball")) else "fx_spark_3"
+            bfx = "fx_jackpot_ring" if any(k in sid for k in ("jackpot", "multiball", "wizard", "super", "grand", "tower_rise", "extra_ball", "showdown_lit")) else "fx_spark_3"
         elif prio >= 5:
             bmode = "strip_banner"
             trans = "wipe_left" if prio == 6 else "vertical_flip"
             rep_score = True
             wide_hold = min(1.6, max(1.15, float(sh["seconds"]) * 0.85))
-            strip_hold = min(1.4, max(1.1, float(sh["seconds"]) * 0.80))
-            phase_mode = "single_phase_only"
+            if sid in directional_two_phase_ids:
+                strip_hold = min(1.8, max(1.5, float(sh["seconds"]) * 0.92))
+                phase_mode = "even_50_50_two_phase_split"
+            else:
+                strip_hold = min(1.4, max(1.1, float(sh["seconds"]) * 0.80))
+                phase_mode = "single_phase_only"
             bfx = "fx_spark_1" if prio == 6 else None
         else:
             bmode = "message_bay"
@@ -704,13 +764,14 @@ def _enrich_led_board(shows: list[dict]) -> list[dict]:
 
 
 def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
-    """Ball-safe 4-tier dramatic lighting pass (10:50 PM Critic refinement):
-    - Keeps rich, vivid, full-table theatrical lighting while eliminating whiteout bursts over balls
-      (compact 62-74 u jewel-colored blooms, <= 0.11 s punch hold, <= 0.84 intensity, <= 2.0 Hz).
-    - Losses & cool-downs (`voltage_end`, `multiball_end`, `mode_timeout_*`, `ball_drain`) DIM cleanly
-      instead of flashing bright.
-    - Enforces clean importance hierarchy: `wizard_finale_start` > `jackpot_*_super` / `multiball_start_*`
-      > `extra_ball_award` > `lock_*` > `combo_3` / `kraken_tower_hit`."""
+    """Ball-safe 4-tier dramatic arcade lighting pass (v6.7 sweet spot):
+    - Restores dazzling full-table theatrical excitement (~60-72% P8/P9 active board glow)
+      while keeping saturated jewel-colored blooms (ZERO pure-white blowout over the chrome ball
+      or shot arrows, strictly <= 2.0 Hz flash rate).
+    - Cool-downs (`voltage_end`, `multiball_end`) play an unmistakable cool UV/aqua sweep
+      (~25-40% board transition) rather than going flat (1%) or firing gold win strobes.
+    - Clean importance hierarchy: `wizard_finale_start` / `jackpot_*_super` > `multiball_start_*` /
+      `wizard_victory_laps` > `extra_ball_award` > `jackpot_*` / `tower_rise` > `lock_*` > switches."""
     loss_or_cooldown = {"attract", "ball_serve", "tilt_blackout", "game_over_curtain", "ball_drain", "voltage_end", "multiball_end"}
     for sh in shows:
         sid = sh["id"]
@@ -718,18 +779,35 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
         sec = float(sh["seconds"])
         tracks = sh.setdefault("tracks", [])
 
-        # Losses & cool-downs: gentle theatrical dim-down, NEVER bright celebration flashes!
-        if sid in ("voltage_end", "multiball_end"):
+        # Cool-down transitions: unmistakable sweeping UV/aqua curtain (distinct from gold celebrations, never flat!)
+        if sid == "multiball_end":
             tracks[:] = [tr for tr in tracks if "flashers" not in tr and "flasher" not in tr and "gi" not in tr]
             tracks.insert(0, {
-                "gi": [[0.0, 0.44], [round(sec * 0.42, 2), 0.24], [round(sec - 0.08, 2), 0.40]],
+                "gi": [[0.0, 0.68], [0.24, 0.82], [0.88, 0.30], [round(sec - 0.05, 2), 0.42]],
+                "ease": "easeInOutSine", "tint": "uv", "releaseToBaseline": True,
+            })
+            tracks.append({
+                "flashers": ["flasher_top_left", "flasher_top_right", "flasher_reef_center", "flasher_sling_left", "flasher_sling_right"],
+                "order": "top_down", "t": 0.04, "step": 0.12, "hold": 0.14, "fadeOut": 0.24,
+                "color": "uv", "intensity": 0.78, "bloomRadius": 88.0,
+            })
+            continue
+        if sid == "voltage_end":
+            tracks[:] = [tr for tr in tracks if "flashers" not in tr and "flasher" not in tr and "gi" not in tr]
+            tracks.insert(0, {
+                "gi": [[0.0, 0.54], [0.22, 0.76], [0.70, 0.28], [round(sec - 0.04, 2), 0.40]],
                 "ease": "easeOutQuad", "tint": "uv", "releaseToBaseline": True,
+            })
+            tracks.append({
+                "flashers": ["flasher_reef_center", "flasher_abyss_ramp", "flasher_ticket_booth"],
+                "order": "top_down", "t": 0.04, "step": 0.10, "hold": 0.12, "fadeOut": 0.22,
+                "color": "cyan", "intensity": 0.74, "bloomRadius": 82.0,
             })
             continue
         if sid in loss_or_cooldown or "timeout" in sid:
             continue
 
-        # Pick show's signature color, avoiding bleached cyan wash over left water stream
+        # Pick show's signature color, using deep UV/aqua instead of bleached cyan on huge P8+ peaks
         theme_col = "gold"
         for tr in tracks:
             if "message" in tr and isinstance(tr["message"], dict) and tr["message"].get("tubePulseColor"):
@@ -737,68 +815,120 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
                 break
             if "flashers" in tr and tr.get("color"):
                 theme_col = str(tr["color"])
-        gi_tint_col = "uv" if theme_col == "cyan" and prio >= 7 else theme_col
+        gi_tint_col = "uv" if theme_col == "cyan" and prio >= 8 else theme_col
 
-        # 1. Keep EVERY flasher crisp, colorful, and ball-safe (ZERO 148u whiteout blankets!)
+        # 1. Vivid, jewel-saturated flasher blooms with strong visual hierarchy (ZERO pure-white blowout!)
         has_flashers = False
+        first_fl_t = None
         for tr in tracks:
             if "flashers" in tr or "flasher" in tr:
                 has_flashers = True
+                if first_fl_t is None:
+                    first_fl_t = float(tr.get("t", 0.04))
                 if prio >= 9 or sid == "wizard_finale_start":
-                    tr["bloomRadius"] = min(float(tr.get("bloomRadius", 72.0)), 74.0)
-                    tr["intensity"] = min(float(tr.get("intensity", 0.84)), 0.86)
-                elif prio >= 7:
-                    tr["bloomRadius"] = min(float(tr.get("bloomRadius", 68.0)), 68.0)
-                    tr["intensity"] = min(float(tr.get("intensity", 0.80)), 0.82)
+                    tr["bloomRadius"] = max(min(float(tr.get("bloomRadius", 128.0)), 134.0), 120.0)
+                    tr["intensity"] = min(float(tr.get("intensity", 0.96)), 0.96)
+                    if "hold" in tr:
+                        tr["hold"] = min(float(tr["hold"]), 0.16)
+                    if "fadeOut" in tr:
+                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.22)
+                elif prio == 8:
+                    tr["bloomRadius"] = max(min(float(tr.get("bloomRadius", 122.0)), 128.0), 114.0)
+                    tr["intensity"] = min(float(tr.get("intensity", 0.94)), 0.94)
+                    if "hold" in tr:
+                        tr["hold"] = min(float(tr["hold"]), 0.16)
+                    if "fadeOut" in tr:
+                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.20)
+                elif prio == 7:
+                    tr["bloomRadius"] = max(min(float(tr.get("bloomRadius", 104.0)), 110.0), 96.0)
+                    tr["intensity"] = min(float(tr.get("intensity", 0.90)), 0.90)
+                    if "hold" in tr:
+                        tr["hold"] = min(float(tr["hold"]), 0.14)
+                    if "fadeOut" in tr:
+                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.18)
+                elif prio >= 5:
+                    tr["bloomRadius"] = max(min(float(tr.get("bloomRadius", 86.0)), 90.0), 76.0)
+                    tr["intensity"] = min(float(tr.get("intensity", 0.84)), 0.84)
+                    if "hold" in tr:
+                        tr["hold"] = min(float(tr["hold"]), 0.13)
+                    if "fadeOut" in tr:
+                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.17)
                 else:
-                    tr["bloomRadius"] = min(float(tr.get("bloomRadius", 62.0)), 62.0)
-                    tr["intensity"] = min(float(tr.get("intensity", 0.76)), 0.78)
-                # Fast, punchy flash envelopes with clear dark recovery gaps so ball stays visible!
-                if "hold" in tr:
-                    tr["hold"] = min(float(tr["hold"]), 0.11)
-                if "fadeOut" in tr:
-                    tr["fadeOut"] = min(float(tr["fadeOut"]), 0.15)
+                    tr["bloomRadius"] = min(float(tr.get("bloomRadius", 70.0)), 74.0)
+                    tr["intensity"] = min(float(tr.get("intensity", 0.78)), 0.78)
+                    if "hold" in tr:
+                        tr["hold"] = min(float(tr["hold"]), 0.11)
+                    if "fadeOut" in tr:
+                        tr["fadeOut"] = min(float(tr["fadeOut"]), 0.15)
                 if tr.get("color") == "white":
                     tr["color"] = theme_col
 
-        # 2. Clean importance-ranked GI hierarchy (no whiteout tails, quick release to baseline)
+        # Give P8/P9 headline moments ONE dramatic opening full-board colored starburst crest
+        # (non-white saturated jewel palette, <= 2.0 Hz safe) so multiball & wizard launches truly POP!
+        if prio >= 8 and sid not in ("wizard_end_summary", "extra_ball_award"):
+            burst_pal_map = {
+                "multiball_start_maw": ["magenta", "cyan", "gold"],
+                "multiball_start_ferris": ["gold", "magenta", "cyan"],
+                "multiball_start_showdown": ["uv", "gold", "magenta"],
+                "wizard_finale_start": ["gold", "cyan", "magenta"],
+                "wizard_victory_laps": ["gold", "magenta", "cyan"],
+                "jackpot_wizard_super": ["gold", "cyan", "magenta"],
+                "jackpot_maw_super": ["gold", "magenta", "cyan"],
+                "wizard_lit": ["gold", "uv", "cyan"],
+                "combo_grand_midway": ["gold", "cyan", "magenta"],
+                "kraken_super_bonus": ["gold", "aqua", "magenta"],
+            }
+            bt = first_fl_t if first_fl_t is not None else 0.04
+            bpal = burst_pal_map.get(sid, [theme_col, "gold"])
+            tracks.append({
+                "flashers": "all",
+                "order": "simultaneous",
+                "t": bt,
+                "hold": 0.14,
+                "fadeOut": 0.24,
+                "palette": bpal,
+                "intensity": 0.94 if prio >= 9 else 0.90,
+                "bloomRadius": 134.0 if prio >= 9 else 124.0,
+            })
+
+        # 2. High-energy importance-ranked GI curves (blazing P8/P9 surges, crisp recovery)
         gi_tracks = [tr for tr in tracks if "gi" in tr]
         if sid == "wizard_finale_start":
-            gi_peak = 0.92
+            gi_peak = 0.98
         elif sid == "extra_ball_award":
-            gi_peak = 0.78
+            gi_peak = 0.92
         elif sid in ("kraken_tower_hit", "combo_3"):
-            gi_peak = 0.62
+            gi_peak = 0.72
         elif prio >= 9:
-            gi_peak = 0.88
+            gi_peak = 0.98
         elif prio == 8:
-            gi_peak = 0.84
+            gi_peak = 0.95
         elif prio == 7:
-            gi_peak = 0.78
+            gi_peak = 0.90
         elif prio == 6:
-            gi_peak = 0.74
+            gi_peak = 0.82
         elif prio == 5:
-            gi_peak = 0.66
+            gi_peak = 0.74
         else:
-            gi_peak = 0.58
+            gi_peak = 0.62
 
         if gi_tracks:
             g = gi_tracks[0]
-            if g.get("tint") == "cyan" and prio >= 7:
+            if g.get("tint") == "cyan" and prio >= 8:
                 g["tint"] = "uv"
             else:
                 g["tint"] = g.get("tint") or gi_tint_col
             for k in g["gi"]:
                 if k[1] > gi_peak:
                     k[1] = gi_peak
-            # Prevent long bleached post-flash tail: ensure final key returns smoothly to baseline
-            if len(g["gi"]) >= 2 and g["gi"][-1][1] > 0.60:
-                g["gi"][-1][1] = 0.54
+            # Keep sustained excitement on P8+ multiball/wizard shows while releasing smoothly at tail
+            if prio < 8 and len(g["gi"]) >= 2 and g["gi"][-1][1] > 0.64:
+                g["gi"][-1][1] = 0.56
         elif prio >= 5 and "tilt_warning" not in sid and "ending" not in sid and "down" not in sid and "submerge" not in sid:
             t_pk = round(min(0.18, sec * 0.22), 2)
             t_h = round(min(sec - 0.24, max(t_pk + 0.22, sec * 0.45)), 2)
             tracks.insert(0, {
-                "gi": [[0.0, 0.40], [t_pk, gi_peak], [t_h, round(gi_peak * 0.86, 2)], [round(sec - 0.06, 2), 0.42]],
+                "gi": [[0.0, 0.40], [t_pk, gi_peak], [t_h, round(gi_peak * 0.86, 2)], [round(sec - 0.06, 2), 0.44]],
                 "ease": "easeOutQuad", "tint": gi_tint_col, "releaseToBaseline": True,
             })
         elif prio == 4 and any(k in sid for k in ("ramp_", "orbit_", "booth_", "geyser_")) and sec >= 0.60:
@@ -809,37 +939,46 @@ def _boost_dramatic_lighting(shows: list[dict]) -> list[dict]:
                 "ease": "easeOutQuad", "tint": gi_tint_col, "releaseToBaseline": True,
             })
 
-        # Keep subtle, distinct flasher accent only when a >=6 non-ending show has none
+        # Keep distinct flasher accent when a >=6 non-ending show has none
         if not has_flashers and prio >= 6 and "tilt_warning" not in sid and "ending" not in sid:
             tracks.append({
                 "flashers": ["flasher_reef_center", "flasher_maw_crown"],
                 "order": "alternating", "t": 0.06,
-                "hold": 0.10, "fadeOut": 0.14, "color": theme_col, "intensity": 0.78, "bloomRadius": 64.0,
+                "hold": 0.12, "fadeOut": 0.16, "color": theme_col, "intensity": 0.82, "bloomRadius": 76.0,
             })
 
-        # Cap kraken_tower_hit & extra_ball_award flasher count so importance hierarchy stays crystal-clear
+        # Keep clean hierarchy & rich color separation on flagship shows (ZERO pure-white clip!)
         if sid == "kraken_tower_hit":
             for tr in tracks:
                 if "flashers" in tr:
                     tr["flashers"] = ["flasher_ticket_booth", "flasher_coaster_entry"]
-                    tr["bloomRadius"] = 58.0
-                    tr["intensity"] = 0.74
+                    tr["bloomRadius"] = 68.0
+                    tr["intensity"] = 0.78
         elif sid == "extra_ball_award":
             for tr in tracks:
                 if "flashers" in tr:
-                    tr["flashers"] = ["flasher_top_left", "flasher_top_right", "flasher_ticket_booth", "flasher_ferris_crown"]
-                    tr["bloomRadius"] = 66.0
-                    tr["intensity"] = 0.80
+                    tr["flashers"] = ["flasher_top_left", "flasher_top_right", "flasher_ticket_booth", "flasher_ferris_crown", "flasher_sling_left", "flasher_sling_right", "flasher_reef_center", "flasher_coaster_entry"]
+                    tr["order"] = "alternating"
+                    tr["palette"] = ["gold", "cyan"]
+                    tr["bloomRadius"] = 114.0
+                    tr["intensity"] = 0.90
         elif sid == "wizard_victory_laps":
-            # Ensure left cyan arrow (148,444) contrasts vividly in gold over deep UV ocean!
             for tr in tracks:
                 if "gi" in tr:
                     tr["tint"] = "uv"
+                    tr["gi"] = [[0.0, 0.72], [0.20, 0.96], [1.20, 0.90], [2.20, 0.84]]
                 if "lamps" in tr:
-                    tr["lamps"] = ["group:shot_arrows", "group:modes"]
+                    tr["lamps"] = "all"
+                    tr["order"] = "clockwise"
+                    tr["step"] = 0.011
+                    tr["repeats"] = 1
+                    tr.pop("repeatInterval", None)
                     tr["palette"] = ["gold", "magenta", "amber"]
                 if "flashers" in tr:
-                    tr["color"] = "gold"
+                    tr["flashers"] = "all"
+                    tr["palette"] = ["gold", "magenta", "cyan"]
+                    tr["bloomRadius"] = 122.0
+                    tr["intensity"] = 0.92
     return shows
 
 
@@ -859,8 +998,8 @@ def build_shows() -> list[dict]:
             "demoScoreEnd": 48925400,
             "demoRisingState": "down",
             "demoValues": {"best": "48,925,400"},
+            "silentOnGameOver": True,
             "tracks": [
-                {"sound": "sfx_attract_chime", "t": 0.4},
                 {"gi": [[0.0, 0.22], [1.5, 0.58], [3.0, 0.22], [4.5, 0.62], [6.0, 0.22]], "ease": "easeInOutSine", "tint": "cyan"},
                 {"lamps": "all", "order": "bottom_up", "t": 0.0, "step": 0.022, "hold": 0.30, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 2.9, "palette": ["cyan", "aqua", "magenta", "uv", "gold"]},
                 {"lamps": "group:modes", "order": "clockwise", "t": 0.2, "step": 0.14, "hold": 0.28, "fadeOut": 0.16, "repeats": 5, "repeatInterval": 0.96, "color": "gold"},
@@ -884,6 +1023,7 @@ def build_shows() -> list[dict]:
             "demoScoreEnd": 0,
             "demoValues": {"ball": "1"},
             "tracks": [
+                {"sound": "sfx_attract_chime", "t": 0.0},
                 {"music": "music_main", "t": 0.0},
                 {"gi": [[0.0, 0.14], [0.45, 0.90], [1.25, 0.56], [2.10, 0.48]], "ease": "easeOutCubic", "tint": "cyan", "releaseToBaseline": True},
                 {"lamps": "all", "order": "bottom_up", "t": 0.05, "step": 0.014, "hold": 0.28, "fadeOut": 0.22, "palette": ["cyan", "aqua", "gold"]},
@@ -1528,7 +1668,7 @@ def build_shows() -> list[dict]:
         {
             "id": "mode_ready_beacon",
             "trigger": "mode_ready",
-            "seconds": 1.45,
+            "seconds": 1.65,
             "loop": False,
             "priority": 5,
             "demoValues": {"mode": "CORAL RUSH"},
@@ -1536,7 +1676,7 @@ def build_shows() -> list[dict]:
                 {"sound": "sfx_ticket_booth", "t": 0.0},
                 {"lamps": ["lamp_mystery_lit", "group:modes"], "order": "clockwise", "t": 0.0, "step": 0.06, "hold": 0.24, "fadeOut": 0.16, "color": "uv"},
                 {"flashers": ["flasher_ticket_booth"], "order": "simultaneous", "t": 0.04, "hold": 0.16, "fadeOut": 0.22, "color": "uv", "intensity": 0.90, "bloomRadius": 88},
-                _hud("ATTRACTION READY", "{mode}", 1.45, "uv", 1.8, "chase", 2.0),
+                _hud("{mode} READY!", "SHOOT TICKET BOOTH", 1.65, "uv", 1.8, "chase", 2.0),
             ],
         },
         {
@@ -1949,15 +2089,15 @@ def build_shows() -> list[dict]:
             ],
             "tracks": [
                 {"sound": "sfx_ball_lock", "t": 0.0},
-                {"sound": "sfx_maw_jaw_open", "t": 0.22},
-                {"sound": "sfx_jackpot", "t": 0.68},
-                {"music": "music_multiball", "t": 0.65},
-                {"gi": [[0.0, 0.48], [0.22, 0.06], [0.64, 0.08], [0.76, 1.0], [1.30, 0.68], [1.80, 1.0], [2.40, 0.76], [3.30, 0.82]], "ease": "easeOutCubic", "tint": "magenta", "releaseToBaseline": True},
+                {"sound": "sfx_maw_jaw_open", "t": 0.18},
+                {"sound": "sfx_jackpot", "t": 0.42},
+                {"music": "music_multiball", "t": 0.40},
+                {"gi": [[0.0, 0.56], [0.18, 0.24], [0.40, 0.96], [1.15, 0.78], [1.75, 0.96], [2.45, 0.84], [3.30, 0.76]], "ease": "easeOutCubic", "tint": "magenta", "releaseToBaseline": True},
                 # Jaw stays wide OPEN (-64 deg) ready for Maw Super Jackpot!
-                {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -22], [0.35, -64], [3.4, -64]], "ease": "easeOutBack"},
-                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 6.0], [0.75, 28.0], [3.4, 26.0]], "ease": "easeOutCubic"},
-                {"lamps": "all", "order": "radial_out", "origin": [404, 376], "t": 0.70, "step": 0.011, "hold": 0.26, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 1.25, "palette": ["magenta", "cyan", "gold"]},
-                {"flashers": "all", "order": "alternating", "t": 0.72, "hold": 0.16, "fadeOut": 0.18, "repeats": 4, "repeatInterval": 0.56, "palette": ["magenta", "cyan", "gold"], "intensity": 1.0, "bloomRadius": 102},
+                {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -22], [0.30, -64], [3.4, -64]], "ease": "easeOutBack"},
+                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 6.0], [0.60, 28.0], [3.4, 26.0]], "ease": "easeOutCubic"},
+                {"lamps": "all", "order": "radial_out", "origin": [404, 376], "t": 0.42, "step": 0.011, "hold": 0.28, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 1.30, "palette": ["magenta", "cyan", "gold"]},
+                {"flashers": "all", "order": "alternating", "t": 0.44, "hold": 0.16, "fadeOut": 0.19, "repeats": 4, "repeatInterval": 0.58, "palette": ["magenta", "cyan", "gold"], "intensity": 0.94, "bloomRadius": 104},
                 {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [404, 376], "t": 0.70, "seconds": 1.0, "scale": [0.4, 3.2], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "magenta", "additive": True},
                 {"fx": "fx_spark_2", "sheet": "flashers_and_fx", "at": [299, 584], "t": 0.95, "seconds": 0.85, "scale": [0.6, 2.5], "alpha": [1.0, 0.0], "color": "cyan", "additive": True},
                 {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.70, "seconds": 1.50},
@@ -1976,17 +2116,33 @@ def build_shows() -> list[dict]:
             "demoValues": {"balls": "2", "points": "500,000"},
             "tracks": [
                 {"sound": "sfx_ferris_diverter", "t": 0.0},
-                {"sound": "sfx_jackpot", "t": 0.55},
-                {"music": "music_multiball", "t": 0.52},
-                {"gi": [[0.0, 0.50], [0.22, 0.12], [0.62, 1.0], [1.45, 0.72], [2.10, 0.96], [3.10, 0.82]], "ease": "easeOutCubic", "tint": "gold", "releaseToBaseline": True},
-                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 8.0], [0.55, 32.0], [3.2, 26.0]], "ease": "easeOutCubic"},
-                {"lamps": "all", "order": "radial_out", "origin": [484, 206], "t": 0.55, "step": 0.011, "hold": 0.26, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 1.20, "palette": ["gold", "magenta", "cyan"]},
-                {"flashers": "all", "order": "clockwise", "origin": [484, 206], "t": 0.58, "step": 0.06, "hold": 0.16, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 1.15, "color": "gold", "intensity": 1.0, "bloomRadius": 98},
+                {"sound": "sfx_jackpot", "t": 0.42},
+                {"music": "music_multiball", "t": 0.40},
+                {"gi": [[0.0, 0.56], [0.18, 0.26], [0.42, 0.96], [1.25, 0.82], [1.95, 0.96], [3.10, 0.80]], "ease": "easeOutCubic", "tint": "gold", "releaseToBaseline": True},
+                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 8.0], [0.45, 32.0], [3.2, 26.0]], "ease": "easeOutCubic"},
+                {"lamps": "all", "order": "radial_out", "origin": [484, 206], "t": 0.42, "step": 0.011, "hold": 0.28, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 1.25, "palette": ["gold", "magenta", "cyan"]},
+                {"flashers": "all", "order": "clockwise", "origin": [484, 206], "t": 0.44, "step": 0.06, "hold": 0.15, "fadeOut": 0.19, "repeats": 2, "repeatInterval": 1.15, "color": "gold", "intensity": 0.94, "bloomRadius": 102},
                 {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [484, 206], "t": 0.55, "seconds": 0.95, "scale": [0.4, 3.0], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "gold", "additive": True},
                 {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.55, "seconds": 1.50},
                 {"shake": {"units": 6.8, "seconds": 0.40, "t": 0.55, "freqHz": 24}},
                 {"ballTrail": {"t": 0.55, "seconds": 2.60, "color": "gold", "width": 16, "length": 12, "additive": True}},
                 _hud("FERRIS MULTIBALL!", "+{points} COASTER!", 3.2, "gold", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
+            ],
+        },
+        {
+            "id": "showdown_lit",
+            "trigger": "multiball:showdown_lit",
+            "seconds": 2.1,
+            "loop": False,
+            "priority": 7,
+            "tracks": [
+                {"sound": "sfx_mode_complete", "t": 0.0},
+                {"gi": [[0.0, 0.54], [0.20, 0.90], [1.20, 0.76], [2.00, 0.54]], "ease": "easeOutCubic", "tint": "uv", "releaseToBaseline": True},
+                {"lamps": ["lamp_mystery_lit", "group:modes"], "order": "clockwise", "t": 0.0, "step": 0.055, "hold": 0.28, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 0.82, "palette": ["gold", "uv", "magenta"]},
+                {"flashers": ["flasher_ticket_booth", "flasher_reef_center", "flasher_sling_left", "flasher_sling_right"], "order": "alternating", "t": 0.06, "hold": 0.14, "fadeOut": 0.18, "repeats": 3, "repeatInterval": 0.56, "palette": ["uv", "gold"], "intensity": 0.90, "bloomRadius": 94},
+                {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [146, 558], "t": 0.08, "seconds": 0.90, "scale": [0.35, 2.7], "alpha": [1.0, 0.0], "color": "gold", "additive": True},
+                {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.0, "seconds": 1.50},
+                _hud("SHOWDOWN READY!", "SHOOT TICKET BOOTH", 2.1, "gold", 2.2, "chase_fast", 2.4),
             ],
         },
         {
@@ -1998,16 +2154,16 @@ def build_shows() -> list[dict]:
             "demoValues": {"balls": "3", "points": "1,000,000"},
             "tracks": [
                 {"sound": "sfx_mode_complete", "t": 0.0},
-                {"sound": "sfx_jackpot", "t": 0.62},
-                {"music": "music_multiball", "t": 0.60},
-                {"gi": [[0.0, 0.50], [0.22, 0.08], [0.66, 1.0], [1.50, 0.74], [2.20, 1.0], [3.30, 0.84]], "ease": "easeOutCubic", "tint": "uv", "releaseToBaseline": True},
-                {"sprite": "post_reef_save", "frame": "post_up", "t": 0.45, "seconds": 2.95},
+                {"sound": "sfx_jackpot", "t": 0.42},
+                {"music": "music_multiball", "t": 0.40},
+                {"gi": [[0.0, 0.58], [0.18, 0.26], [0.42, 0.96], [1.20, 0.82], [1.85, 0.96], [2.55, 0.86], [3.30, 0.78]], "ease": "easeOutCubic", "tint": "uv", "releaseToBaseline": True},
+                {"sprite": "post_reef_save", "frame": "post_up", "t": 0.35, "seconds": 3.05},
                 {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.0, "seconds": 3.4},
-                {"lamps": "all", "order": "radial_out", "origin": [299, 734], "t": 0.62, "step": 0.011, "hold": 0.26, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 1.25, "palette": ["uv", "gold", "cyan", "magenta"]},
-                {"flashers": "all", "order": "alternating", "t": 0.64, "hold": 0.16, "fadeOut": 0.18, "repeats": 4, "repeatInterval": 0.56, "palette": ["uv", "gold"], "intensity": 1.0, "bloomRadius": 104},
-                {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [299, 734], "t": 0.62, "seconds": 1.0, "scale": [0.4, 3.2], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "uv", "additive": True},
-                {"shake": {"units": 7.5, "seconds": 0.44, "t": 0.62, "freqHz": 24}},
-                {"ballTrail": {"t": 0.62, "seconds": 2.75, "color": "cyan", "width": 16, "length": 12, "additive": True}},
+                {"lamps": "all", "order": "radial_out", "origin": [299, 734], "t": 0.42, "step": 0.011, "hold": 0.28, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 1.30, "palette": ["uv", "gold", "cyan", "magenta"]},
+                {"flashers": "all", "order": "alternating", "t": 0.44, "hold": 0.16, "fadeOut": 0.19, "repeats": 4, "repeatInterval": 0.58, "palette": ["uv", "gold"], "intensity": 0.94, "bloomRadius": 104},
+                {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [299, 734], "t": 0.44, "seconds": 1.0, "scale": [0.4, 3.2], "alpha": [1.0, 0.0], "rotate": [0, 120], "color": "uv", "additive": True},
+                {"shake": {"units": 7.5, "seconds": 0.44, "t": 0.42, "freqHz": 24}},
+                {"ballTrail": {"t": 0.42, "seconds": 2.95, "color": "cyan", "width": 16, "length": 12, "additive": True}},
                 _hud("RINGMASTER SHOWDOWN", "+{points} DOUBLE!", 3.4, "uv", 2.2, "chase_fast", 2.4, ball_text="{balls} BALLS"),
             ],
         },
@@ -2144,13 +2300,13 @@ def build_shows() -> list[dict]:
             "demoValues": {"balls": "3", "seconds": "60", "points": "1,000,000"},
             "tracks": [
                 {"sound": "sfx_mode_start", "t": 0.0},
-                {"sound": "sfx_jackpot", "t": 0.82},
-                {"music": "music_wizard", "t": 0.78},
-                {"gi": [[0.0, 0.50], [0.22, 0.05], [0.76, 0.05], [0.90, 1.0], [1.60, 0.76], [2.25, 1.0], [3.40, 0.94]], "ease": "easeOutCubic", "tint": "gold", "releaseToBaseline": True},
-                {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -22], [0.42, -64], [3.5, -64]], "ease": "easeOutBack"},
-                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 8.0], [0.85, 34.0], [3.5, 30.0]], "ease": "easeOutCubic"},
-                {"lamps": "all", "order": "radial_out", "origin": [299, 530], "t": 0.82, "step": 0.011, "hold": 0.28, "fadeOut": 0.18, "repeats": 2, "repeatInterval": 1.25, "palette": ["gold", "cyan", "magenta", "lime", "uv"]},
-                {"flashers": "all", "order": "alternating", "t": 0.85, "hold": 0.16, "fadeOut": 0.18, "repeats": 4, "repeatInterval": 0.56, "palette": ["gold", "cyan", "magenta"], "intensity": 1.0, "bloomRadius": 108},
+                {"sound": "sfx_jackpot", "t": 0.46},
+                {"music": "music_wizard", "t": 0.44},
+                {"gi": [[0.0, 0.58], [0.18, 0.24], [0.46, 0.98], [1.25, 0.84], [1.95, 0.98], [2.65, 0.88], [3.40, 0.86]], "ease": "easeOutCubic", "tint": "gold", "releaseToBaseline": True},
+                {"toy": "toy_anglerfish.jaw", "angle": [[0.0, -22], [0.32, -64], [3.5, -64]], "ease": "easeOutBack"},
+                {"toy": "toy_ferris_wheel", "rpm": [[0.0, 8.0], [0.55, 34.0], [3.5, 30.0]], "ease": "easeOutCubic"},
+                {"lamps": "all", "order": "radial_out", "origin": [299, 530], "t": 0.46, "step": 0.011, "hold": 0.28, "fadeOut": 0.20, "repeats": 2, "repeatInterval": 1.30, "palette": ["gold", "cyan", "magenta", "lime", "uv"]},
+                {"flashers": "all", "order": "alternating", "t": 0.48, "hold": 0.16, "fadeOut": 0.20, "repeats": 4, "repeatInterval": 0.58, "palette": ["gold", "cyan", "magenta"], "intensity": 0.94, "bloomRadius": 110},
                 {"fx": "fx_jackpot_ring", "sheet": "flashers_and_fx", "at": [299, 530], "t": 0.84, "seconds": 1.10, "scale": [0.4, 3.6], "alpha": [1.0, 0.0], "rotate": [0, 180], "color": "gold", "additive": True},
                 {"sprite": "char_octopus_ringmaster", "frame": "jackpot_cheer", "t": 0.82, "seconds": 2.68},
                 {"shake": {"units": 9.0, "seconds": 0.52, "t": 0.82, "freqHz": 22}},
