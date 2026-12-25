@@ -30,16 +30,16 @@ if(PINBALL_IOS_TEST_EXIT)
   target_compile_definitions(pinball_platform PRIVATE PINBALL_IOS_TEST_EXIT=1)
 endif()
 
-# The icon in the asset catalog must be the real one. A placeholder (marked
+# The icon must be the real one. A placeholder (marked
 # by packaging/ios/ICON_IS_A_PLACEHOLDER, or one whose hash is known) stops
 # a build that could be shipped. tests/CheckIosIconGuard.cmake tests this.
 include(${CMAKE_SOURCE_DIR}/cmake/IosIconCheck.cmake)
 pinball_ios_icon_is_placeholder(pinball_ios_icon_placeholder
-  ICON ${CMAKE_SOURCE_DIR}/packaging/ios/Assets.xcassets/AppIcon.appiconset/icon_1024.png
+  ICON ${CMAKE_SOURCE_DIR}/packaging/AppIcon.icon/icon.json
   MARKER ${CMAKE_SOURCE_DIR}/packaging/ios/ICON_IS_A_PLACEHOLDER)
 if(pinball_ios_icon_placeholder)
   message(${pinball_ios_standin}
-    "The iOS icon is a placeholder (packaging/ios/Assets.xcassets). It must not be "
+    "The iOS icon is a placeholder (packaging/AppIcon.icon). It must not be "
     "shipped, so a build with PINBALL_IOS_TEAM_ID is refused. Put the real icon in place "
     "and delete packaging/ios/ICON_IS_A_PLACEHOLDER")
 endif()
@@ -54,17 +54,23 @@ endif()
 # here: for iOS the bundle's path holds a build setting, written
 # ${EFFECTIVE_PLATFORM_NAME}, that only Xcode can fill in.
 #
-# The asset catalog holds the icon and the launch screen's colour. The
+# AppIcon.icon is the icon, the same file as the Mac's, and Xcode compiles it
+# with the asset catalog, which holds the launch picture. The
 # privacy manifest declares what the game and the statically linked SDL and
 # Box2D use of the APIs Apple wants a reason for; it must be re-read whenever
 # either pin moves.
 set(pinball_ios_resources
   ${CMAKE_SOURCE_DIR}/assets
   ${CMAKE_SOURCE_DIR}/packaging/ios/Assets.xcassets
+  ${CMAKE_SOURCE_DIR}/packaging/AppIcon.icon
+  ${CMAKE_SOURCE_DIR}/packaging/ios/LaunchScreen.storyboard
   ${CMAKE_SOURCE_DIR}/packaging/ios/PrivacyInfo.xcprivacy)
 target_sources(pinball PRIVATE ${pinball_ios_resources})
 set_source_files_properties(${pinball_ios_resources} PROPERTIES
   MACOSX_PACKAGE_LOCATION Resources)
+# Said outright: CMake does not know the kind and Xcode would only copy it.
+set_source_files_properties(${CMAKE_SOURCE_DIR}/packaging/AppIcon.icon PROPERTIES
+  XCODE_EXPLICIT_FILE_TYPE folder.iconcomposer.icon)
 
 set_target_properties(pinball PROPERTIES
   OUTPUT_NAME "${PINBALL_APP_NAME}"

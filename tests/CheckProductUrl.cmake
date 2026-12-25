@@ -9,6 +9,7 @@ include("${SOURCE_DIR}/cmake/ProductUrl.cmake")
 
 set(good
   "https://github.com/rmerck/multiball-academy/blob/main/docs/PRIVACY.md"
+  "https://hangar.internetspacejunk.com/multiball-academy/privacy/"
   "https://github.com/rmerck/multiball-academy/blob/main/docs/SUPPORT.md"
   "https://github.com/rmerck/multiball-academy/a-b_c.d~e/f%20g")
 set(bad
@@ -28,6 +29,8 @@ set(bad
   "https://example.org/"
   "https://127.0.0.1/rmerck/multiball-academy/"
   "https://github.com/other/multiball-academy/blob/main/docs/PRIVACY.md"
+  "https://hangar.internetspacejunk.com.example.org/multiball-academy/privacy/"
+  "http://hangar.internetspacejunk.com/multiball-academy/privacy/"
   "https://github.com/rmerck/other/blob/main/docs/PRIVACY.md"
   "https://github.com/rmerck/multiball-academy"
   "https://github.com.evil.example/rmerck/multiball-academy/x"

@@ -12,6 +12,8 @@
 #                          or an iOS build directory made before
 #   --build-number <n>     bundle version (default: 1); must be higher than
 #                          the last upload's for the same version
+#   --frame-stats          show the frame rate on screen: internal test builds
+#                          only, never one for App Review
 #   --allow-dirty          build even if the working tree has changes or
 #                          untracked files (a trial only: no upload options
 #                          are written and no upload command is printed)
@@ -60,12 +62,14 @@ build="build-ios-release"
 source_dir=
 build_number=1
 allow_dirty=no
+frame_stats=OFF
 while [ "$#" -gt 0 ]; do
   case $1 in
     --build) [ "$#" -ge 2 ] || fail "--build needs a directory"; build=$2; shift 2 ;;
     --source) [ "$#" -ge 2 ] || fail "--source needs a directory"; source_dir=$2; shift 2 ;;
     --build-number) [ "$#" -ge 2 ] || fail "--build-number needs a number"; build_number=$2; shift 2 ;;
     --allow-dirty) allow_dirty=yes; shift ;;
+    --frame-stats) frame_stats=ON; shift ;;
     *) fail "unknown argument: $1 (see the usage at the top of $0)" ;;
   esac
 done
@@ -166,7 +170,7 @@ step "1/7 configure"
 cmake -S "$repo" -B "$build" -G Xcode -DCMAKE_SYSTEM_NAME=iOS -C "$repo/cmake/IosPreseed.cmake" \
   -DPINBALL_FETCH_DEPS=ON -DPINBALL_WERROR=ON \
   -DPINBALL_IOS_TEAM_ID="$team" -DPINBALL_BUILD_NUMBER="$build_number" \
-  -DPINBALL_IOS_TEST_EXIT=OFF > "$log_dir/configure.log" 2>&1 \
+  -DPINBALL_IOS_TEST_EXIT=OFF -DPINBALL_FRAME_STATS="$frame_stats" > "$log_dir/configure.log" 2>&1 \
   || { tail -n 30 "$log_dir/configure.log" >&2; fail "configure failed (log: $log_dir/configure.log)"; }
 product=$build/product.env
 [ -f "$product" ] || fail "configure wrote no $product"

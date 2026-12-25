@@ -8,6 +8,7 @@
 namespace {
 
 void runSuites() {
+  testMenuDesign();
   testAcceptance();
   testArgs();
   testAssetName();
@@ -22,9 +23,11 @@ void runSuites() {
   testLightShow();
   testLaunch();
   testCourses();
+  testMolten();
   testMultiball();
   testNudge();
   testPack();
+  testLoadCurtain();
   testPhysics();
   testPlunger();
   testPolygon();
@@ -36,6 +39,7 @@ void runSuites() {
   testSha256();
   testMusic();
   testSound();
+  testStems();
   testTableGeometry();
   testTargets();
   testTouchControls();

@@ -120,16 +120,28 @@ void TouchControls::handle(const TouchEvent& event, const screen::Layout& layout
       break;
     case TouchPhase::Cancel:
       if (slot != nullptr) {
+        const bool launching = slot->role == Role::Launch;
         slot->role = Role::Free;
+        if (launching && !any(Role::Launch)) {
+          pressed_.plunger = false;
+          launchAbandoned_ = true;
+        }
       }
       break;
   }
 }
 
 void TouchControls::cancelAll() noexcept {
+  launchAbandoned_ = launchAbandoned_ || any(Role::Launch);
   slots_ = {};
   pressed_ = InputState{};
   pauseRequested_ = false;
+}
+
+bool TouchControls::takeLaunchAbandoned() noexcept {
+  const bool abandoned = launchAbandoned_;
+  launchAbandoned_ = false;
+  return abandoned;
 }
 
 InputState TouchControls::held() const noexcept {

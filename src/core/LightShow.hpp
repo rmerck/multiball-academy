@@ -144,6 +144,10 @@ enum class Flasher : std::uint8_t {
 // A lamp in this state at this step, 0 to 1. Blinks are square with a short
 // rise and fall, as a bulb warms and cools; with reduce motion they breathe.
 [[nodiscard]] float lampLevel(LampState state, std::uint64_t step, bool reduceMotion) noexcept;
+// A blink at a rate of its own (hz > 0), never more often than every
+// kBlinkSteps: square as lampLevel's, or a smooth swell from a breath's low
+// to full. Without reduce motion only.
+[[nodiscard]] float blinkLevel(std::uint64_t step, double hz, bool smooth) noexcept;
 
 // The big moments, each with its own show.
 enum class Show : std::uint8_t {

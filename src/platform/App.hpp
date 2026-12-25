@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 
+#if defined(PINBALL_FRAME_STATS)
+#include "platform/FrameStats.hpp"
+#endif
 #include "core/AboutPages.hpp"
 #include "core/FixedTimestep.hpp"
 #include "core/Game.hpp"
@@ -39,6 +42,10 @@
 namespace pinball {
 
 struct AppOptions {
+  // Hands a web address to the system's browser. Empty, nothing is ever
+  // opened: only the game's own entry points set it, so that no test can put
+  // a page on the screen of the person whose machine runs it.
+  std::function<bool(const char*)> openLink;
   // Exit after this many rendered frames. Used by automated smoke tests.
   std::optional<std::uint32_t> frameLimit;
   // Keyboard and a fixed canvas, or touch controls and a canvas that
@@ -74,6 +81,13 @@ struct AppOptions {
   // does. Never for a timed run or a staged scene, which go straight to
   // the game. Off for tests that start with the game itself.
   bool showTitle = true;
+  // A build with tables from files opens on the list of them. Tests of the
+  // classic table's title turn that off.
+  bool startOnTables = true;
+  // Offer Flight Academy. Off, the player's run always opens on the tables
+  // from files, and the classic table's files are neither read as a saved
+  // game nor written.
+  bool flightAcademy = kFlightAcademy;
   // For tests: attract mode's game takes this many steps every frame,
   // whatever the clock, so that a test can see attract games end. 1 to
   // kMaxAttractStepsPerFrame.
@@ -185,6 +199,8 @@ class App {
     // The device is open and stopped, as it must be while the application
     // is not in front.
     bool audioSuspended;
+    // Something is still playing through the open device.
+    bool soundAudible;
     bool gameOver;
     AboutState about;
     // The letters and cursor of the initials prompt; AAA and 0 without one.
@@ -294,6 +310,12 @@ class App {
   bool frontAnimates() const noexcept {
     return frontOpen_ && (front_.state().page == FrontPage::Title || !reduceMotion_);
   }
+  // Sound still to be rendered, by the classic mixer or a file table's. With
+  // no audio device nothing drains them, so their voices never end and do not
+  // count.
+  bool soundAudible() const noexcept {
+    return audio_ != nullptr && (mixer_.busy() || (packs_ && packs_->sounding()));
+  }
   // Halted, yet not to be napped through: something in front of the game
   // moves, or its tune is playing.
   bool needsFrames() const noexcept {
@@ -324,6 +346,8 @@ class App {
   // In AppFront.cpp: the front screens. Opens the title, attract mode
   // behind it, from the start or from the pause menu.
   void openFront();
+  // The designed main page stands in for the classic title.
+  bool designedFront_ = false;
   // From the title: a new game, after the touch guide if it is the
   // player's first.
   void startGame();
@@ -355,6 +379,9 @@ class App {
   void playHaptic(Haptic kind);
   // At the title, after a game, now and then: the system's review prompt.
   void maybeRequestReview();
+  // A player's game, on any table, has been played to its end.
+  void countFinishedGame();
+  std::uint32_t tableGamesCounted_ = 0;
   // What VoiceOver finds on the screen, when that has changed.
   void refreshAccessibility();
   // An accessibility element was activated.
@@ -429,15 +456,21 @@ class App {
   std::unique_ptr<PackShell> packs_;
   // Gives the window to the table list and the tables on it, or takes it back.
   void openTables();
+  [[nodiscard]] bool designedPause() const noexcept;
+  void followClassicPause(double seconds);
+  bool pauseTook(const SDL_Event& event);
+  // The designed main page; `launch` when the application has just opened.
+  void openMainPage(bool launch);
+  void clearForTables();
+  void playClassic(bool fresh);
   void leaveTables();
+  [[nodiscard]] PackShell::Preferences tablePreferences() const;
+  // Makes the changes the tables' menus have asked for.
+  void followTables();
   void restorePresentation();
   void refreshTablesAccessibility();
   std::string tablesAccessibility_;  // What VoiceOver was last told of them.
-  void drawTablesButton();
   [[nodiscard]] bool tablesOpen() const noexcept { return packs_ && packs_->open(); }
-  [[nodiscard]] SDL_FRect tablesButton() const noexcept;
-  [[nodiscard]] bool tablesButtonShown() const noexcept;
-  bool openedFromTables(const SDL_Event& event);
   FixedTimestep timestep_{Game::kStepSeconds, 8};
   // Keeps time spent standing still out of the simulation (see frame()).
   PauseClock clock_;
@@ -465,6 +498,10 @@ class App {
   // The last frame was presented. When it was not, presenting did not wait
   // for the display either.
   bool presented_ = true;
+#if defined(PINBALL_FRAME_STATS)
+  FrameStats frameStats_;
+#endif
+  void drawFrameStats();
   bool renderFailureLogged_ = false;
   // The graphics device is gone for good; the loop ends with an error.
   bool deviceLost_ = false;

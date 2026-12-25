@@ -86,14 +86,15 @@ set(PINBALL_BUNDLE_ID "io.github.rmerck.${pinball_name_joined}")
 # its scores in a directory of its own. That one is never read or removed.)
 set(PINBALL_DATA_ORG "")
 set(PINBALL_DATA_DIR "${pinball_name_hyphens}")
-# Where the privacy policy is published: docs/PRIVACY.md, as GitHub shows it.
-set(PINBALL_PRIVACY_URL "https://github.com/rmerck/multiball-academy/blob/main/docs/PRIVACY.md")
+# Where the privacy policy is published: the game's page at Spacejunk Hangar.
+# (Version 2.0.0 points at docs/PRIVACY.md on GitHub, which stays.)
+set(PINBALL_PRIVACY_URL "https://hangar.internetspacejunk.com/multiball-academy/privacy/")
 # It goes into the source as a string and, on a touch screen, to the system's
-# browser: a plain page of this repository on GitHub (cmake/ProductUrl.cmake).
+# browser: a plain page of the game's own (cmake/ProductUrl.cmake).
 include(cmake/ProductUrl.cmake)
 pinball_check_url("${PINBALL_PRIVACY_URL}" pinball_privacy_url_ok)
 if(NOT pinball_privacy_url_ok)
-  message(FATAL_ERROR "PINBALL_PRIVACY_URL must be a page of https://github.com/rmerck/multiball-academy/ "
+  message(FATAL_ERROR "PINBALL_PRIVACY_URL must be a page of the game at hangar.internetspacejunk.com or GitHub "
                       "with a plain path (no .., query or fragment). It is '${PINBALL_PRIVACY_URL}'")
 endif()
 # The copyright line of the application bundles (NSHumanReadableCopyright),
@@ -134,7 +135,7 @@ if(PINBALL_COPYRIGHT STREQUAL "" OR pinball_license_title STREQUAL "")
                       "then the licence's '# <title>' heading")
 endif()
 string(APPEND PINBALL_COPYRIGHT "Licensed under the ${pinball_license_title}.")
-project(MultiballAcademy VERSION 2.0.0 LANGUAGES CXX)
+project(MultiballAcademy VERSION 2.1.0 LANGUAGES CXX)
 # The bundle version (CFBundleVersion) on iOS and macOS, also shown beside
 # the version. A whole number with no leading zero.
 set(PINBALL_BUILD_NUMBER "1" CACHE STRING "Build number: must rise with every upload to the App Store")
@@ -246,6 +247,13 @@ endif()
 option(PINBALL_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 option(PINBALL_WERROR "Treat warnings as errors" OFF)
 option(PINBALL_FETCH_DEPS "Build pinned SDL3 and Box2D from source and link them statically" OFF)
+option(PINBALL_FRAME_STATS "Show the frame rate and slowest frames (test builds only)" OFF)
+if(PINBALL_FRAME_STATS)
+  add_compile_definitions(PINBALL_FRAME_STATS=1)
+endif()
+# Flight Academy, the first table, is left out of the game. ON brings it back;
+# its code, art and the player's files are kept either way.
+option(PINBALL_FLIGHT_ACADEMY "Offer the Flight Academy table" OFF)
 option(PINBALL_FUZZ "Build only the parser fuzzer (clang with libFuzzer)" OFF)
 option(PINBALL_REQUIRE_ALL_TESTS
   "Stop the configuration if a test cannot be registered (no Python 3, or the tools left out)"
@@ -363,8 +371,21 @@ set(PINBALL_CORE_SOURCES
   src/core/OverlayLayout.cpp
   src/core/pack/ClipMixer.cpp
   src/core/pack/Json.cpp
+  src/core/pack/LedBoard.cpp
   src/core/pack/PackGame.cpp
   src/core/pack/PackLayout.cpp
+  src/core/pack/PackLights.cpp
+  src/core/pack/PackShows.cpp
+  src/core/pack/ShowSpec.cpp
+  src/core/pack/TableScript.cpp
+  src/core/pack/Interface.cpp
+  src/core/pack/MenuDesign.cpp
+  src/core/pack/LoadCurtain.cpp
+  src/core/pack/PackSave.cpp
+  src/core/pack/SoundBoard.cpp
+  src/core/pack/scripts/AbyssCarnival.cpp
+  src/core/pack/scripts/MoltenSugar.cpp
+  src/core/pack/scripts/VoltageFang.cpp
   src/core/pack/TableSpec.cpp
   src/core/pack/Wav.cpp
   src/core/Physics.cpp
@@ -415,21 +436,29 @@ add_library(pinball_platform STATIC
   src/platform/AppTouch.cpp
   src/platform/Assets.cpp
   src/platform/AudioOutput.cpp
+  src/platform/Curtain.cpp
+  src/platform/DeckLight.cpp
   src/platform/EmbeddedManifest.cpp
+  src/platform/Menus.cpp
   src/platform/FrontScreens.cpp
   src/platform/Hud.cpp
   src/platform/InitialsScreen.cpp
   src/platform/PackShell.cpp
+  src/platform/PackSkin.cpp
   src/platform/PauseMenu.cpp
   src/platform/SafeFile.cpp
   src/platform/SaveStore.cpp
   src/platform/ScoreStore.cpp
   src/platform/SettingsStore.cpp
+  src/platform/TableLoad.cpp
   src/platform/TableEffects.cpp
   src/platform/TableRenderer.cpp
   src/platform/Text.cpp
   src/platform/TouchOverlay.cpp
+  src/platform/Uploads.cpp
 )
+target_compile_definitions(pinball_platform PUBLIC
+  PINBALL_FLIGHT_ACADEMY=$<BOOL:${PINBALL_FLIGHT_ACADEMY}>)
 target_link_libraries(pinball_platform PUBLIC pinball_core SDL3::SDL3)
 if(PINBALL_MACOS)
   # The menu bar's About item is routed to the game's own About screen.
@@ -470,7 +499,9 @@ if(PINBALL_MACOS)
   # with the executable inside under the same name: the Dock, the menu bar
   # and Activity Monitor all take their label from one or the other. The
   # CMake target is still called pinball.
-  set(PINBALL_ICON ${CMAKE_SOURCE_DIR}/packaging/macos/AppIcon.icns)
+  # Both compiled from packaging/AppIcon.icon (tools/make_icns.sh).
+  set(PINBALL_ICON ${CMAKE_SOURCE_DIR}/packaging/macos/AppIcon.icns
+      ${CMAKE_SOURCE_DIR}/packaging/macos/Assets.car)
   add_executable(pinball MACOSX_BUNDLE src/main.cpp ${PINBALL_ICON})
   set_source_files_properties(${PINBALL_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
   # LSMinimumSystemVersion: the deployment target, or with none set the
@@ -726,7 +757,10 @@ if(BUILD_TESTING)
     tests/HoleTest.cpp
     tests/LightShowTest.cpp
     tests/LaunchTest.cpp
+    tests/LoadCurtainTest.cpp
+    tests/MenuDesignTest.cpp
     tests/CourseTest.cpp
+    tests/MoltenTest.cpp
     tests/MultiballTest.cpp
     tests/NudgeTest.cpp
     tests/PackTest.cpp
@@ -741,6 +775,7 @@ if(BUILD_TESTING)
     tests/Sha256Test.cpp
     tests/MusicTest.cpp
     tests/SoundTest.cpp
+    tests/StemsTest.cpp
     tests/TableGeometryTest.cpp
     tests/TargetTest.cpp
     tests/TouchControlsTest.cpp
@@ -748,6 +783,10 @@ if(BUILD_TESTING)
     tests/bots/TableHarness.cpp
   )
   target_include_directories(core_tests PRIVATE tests)
+  # The designed interface is checked against the file the game ships.
+  target_compile_definitions(core_tests PRIVATE
+    PINBALL_UI_JSON="${CMAKE_SOURCE_DIR}/assets/tables/interface/ui.json"
+    PINBALL_TABLES_DIR="${CMAKE_SOURCE_DIR}/assets/tables")
   target_link_libraries(core_tests PRIVATE pinball_core)
   # (No test is registered for iOS: see below, where an iOS build stops.)
   if(NOT PINBALL_IOS)
@@ -815,6 +854,17 @@ if(BUILD_TESTING)
     return()
   endif()
 
+  # The table's light by the design's rule, drawn in memory and compared
+  # with the formula pixel by pixel.
+  if(NOT PINBALL_IOS)
+    add_executable(deck_light_tests tests/DeckLightTest.cpp)
+    target_include_directories(deck_light_tests PRIVATE tests)
+    target_link_libraries(deck_light_tests PRIVATE pinball_platform)
+    add_test(NAME deck_light COMMAND deck_light_tests ${CMAKE_SOURCE_DIR}/assets/tables)
+    set_tests_properties(deck_light PROPERTIES
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 600)
+  endif()
+
   # The application's event handling (keys, touches, window changes, the
   # mobile life cycle): the real App on SDL's dummy drivers, with no score
   # file. It reads the assets beside itself, as the tools do, so it is built
@@ -842,6 +892,23 @@ if(BUILD_TESTING)
     add_test(NAME app_saved_game COMMAND app_tests saved-game)
     set_tests_properties(app_saved_game PROPERTIES
       ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 300 LABELS slow)
+
+    # A table read in the background behind the loading curtain. It takes an
+    # asset away to see a load fail, so it has a copy of the assets to itself.
+    add_executable(loading_tests tests/LoadingTest.cpp)
+    target_include_directories(loading_tests PRIVATE tests)
+    target_link_libraries(loading_tests PRIVATE pinball_platform)
+    set(pinball_loading_dir ${PINBALL_BESIDE_DIR}/loading_test)
+    set_target_properties(loading_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${pinball_loading_dir})
+    add_custom_target(loading_test_assets
+      COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+              ${CMAKE_SOURCE_DIR}/assets ${pinball_loading_dir}/assets
+      COMMENT "Copying assets for the loading tests"
+      VERBATIM)
+    add_dependencies(loading_tests loading_test_assets)
+    add_test(NAME loading COMMAND loading_tests WORKING_DIRECTORY ${pinball_loading_dir})
+    set_tests_properties(loading PROPERTIES
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 600 LABELS slow)
   endif()
 
   # Python runs isolated (-I): no user site directory, no PYTHON* variables
@@ -864,14 +931,22 @@ if(BUILD_TESTING)
     add_test(NAME art_sums
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/art/check_sums.py ${CMAKE_SOURCE_DIR})
 
+    # The table converter refuses what the game would get wrong.
+    add_test(NAME import_table
+      COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tests/test_import_table.py)
+    # The table converter, on made-up sheets.
+    add_test(NAME import_table_mechanisms
+      COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/tables/test_import_table.py)
+
     # The built game must refuse to start if any asset is altered.
     add_test(NAME asset_integrity
       COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/test_asset_integrity.py
               $<TARGET_FILE:pinball> ${PINBALL_TEST_DIR}/asset_integrity_scratch)
     # (One start of the game per asset, 2 to 3 s each under the sanitizers:
-    # table revision 3's sprites took it past two minutes on two cores.)
+    # table revision 3's sprites took it past two minutes on two cores, and
+    # Abyss Carnival's 155 files past five.)
     set_tests_properties(asset_integrity PROPERTIES
-      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 300)
+      ENVIRONMENT "${PINBALL_HEADLESS_ENV}" TIMEOUT 2400)
 
     # The check a signed iOS build gets before upload refuses every
     # signature, entitlement and provisioning profile it should, tried

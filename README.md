@@ -15,7 +15,7 @@ Multiball Academy 2.0 is [on the App Store](https://apps.apple.com/app/id6834599
 
 Release 1.0.0 for macOS was published as Space Cadet Pinball, with a different table. The Download, Controls, Development approach and Known limitations sections below describe that release.
 
-The purpose of this project was to take a piece of software from an empty repository to a signed, notarized release using AI-assisted development, with secure coding and secure design as the first priority. The game is the deliverable. The process behind it is the point.
+The purpose of this project was to take a piece of software from an empty repository to a signed, notarized release, with secure coding and secure design as the first priority. The game is the deliverable. The process behind it is the point.
 
 ## Download
 

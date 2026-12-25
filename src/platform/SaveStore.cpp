@@ -19,13 +19,14 @@ namespace pinball {
 
 namespace {
 
-constexpr const char* kFileName = "savedgame.bin";
+// Far above any table's saved game.
+constexpr std::size_t kMostPackBytes = 64 * 1024;
 
 }  // namespace
 
 std::string SaveStore::path() const {
   if (!directory_.empty()) {
-    return directory_ + kFileName;
+    return directory_ + file_;
   }
   const std::unique_ptr<char, decltype([](char* text) { SDL_free(text); })> directory(
       SDL_GetPrefPath(kDataOrganisation, kDataDirectory));
@@ -33,7 +34,7 @@ std::string SaveStore::path() const {
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "No preferences directory: %s", SDL_GetError());
     return {};
   }
-  return std::string(directory.get()) + kFileName;
+  return std::string(directory.get()) + file_;
 }
 
 std::optional<save::Snapshot> SaveStore::load() {
@@ -82,6 +83,35 @@ bool SaveStore::write(const save::Snapshot& snapshot) {
     return false;
   }
   return true;
+}
+
+std::vector<std::uint8_t> SaveStore::readBytes() {
+  const std::string file = path();
+  std::vector<std::uint8_t> bytes;
+  if (file.empty()) {
+    return bytes;
+  }
+  removeStaleTemporaries(file);
+  if (readRegularFile(file, kMostPackBytes, bytes) != ReadResult::Ok) {
+    bytes.clear();
+  }
+  return bytes;
+}
+
+bool SaveStore::writeBytes(const std::string& bytes) {
+  const std::string file = path();
+  if (file.empty() || bytes.empty() ||
+      !replaceFile(file, bytes, FileAccess::OwnerOnly, Durability::System)) {
+    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Could not save the game in progress");
+    return false;
+  }
+  return true;
+}
+
+bool SaveStore::present() const {
+  const std::string file = path();
+  SDL_PathInfo info{};
+  return !file.empty() && SDL_GetPathInfo(file.c_str(), &info) && info.type == SDL_PATHTYPE_FILE;
 }
 
 bool SaveStore::take() {

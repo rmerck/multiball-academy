@@ -332,6 +332,34 @@ Vec2 flasherPosition(Flasher flasher) noexcept {
   return {table::kWidth * 0.5F, table::kHeight * 0.5F};
 }
 
+namespace {
+
+// A square blink, `t` steps into its period.
+float squareLevel(float t, float half) noexcept {
+  if (t < half) {
+    // A bulb warming: full within three steps.
+    return std::min(1.0F, (t + 1.0F) / 3.0F);
+  }
+  // And cooling, a little slower.
+  return std::max(0.0F, 1.0F - (t - half + 1.0F) / 4.0F);
+}
+
+constexpr float kBlinkLow = 0.45F;  // The bottom of a blink's breath.
+
+}  // namespace
+
+float blinkLevel(std::uint64_t step, double hz, bool smooth) noexcept {
+  constexpr double kSecond = 120.0;  // Steps.
+  const double rate = std::min(hz, kSecond / static_cast<double>(kBlinkSteps));
+  const auto phase =
+      static_cast<float>(std::fmod(static_cast<double>(step) * rate, kSecond) / kSecond);
+  if (smooth) {
+    return kBlinkLow + (1.0F - kBlinkLow) * (0.5F - 0.5F * std::cos(kTau * phase));
+  }
+  const auto period = static_cast<float>(kSecond / rate);
+  return squareLevel(phase * period, period / 2.0F);
+}
+
 float lampLevel(LampState state, std::uint64_t step, bool reduceMotion) noexcept {
   const auto blink = [step, reduceMotion](std::uint64_t period, float low, float breathSteps) {
     if (reduceMotion) {
@@ -340,20 +368,13 @@ float lampLevel(LampState state, std::uint64_t step, bool reduceMotion) noexcept
                           breathSteps;
       return low + (1.0F - low) * (0.5F + 0.5F * std::cos(kTau * phase));
     }
-    const std::uint64_t t = step % period;
-    const std::uint64_t half = period / 2;
-    if (t < half) {
-      // A bulb warming: full within three steps.
-      return std::min(1.0F, static_cast<float>(t + 1) / 3.0F);
-    }
-    // And cooling, a little slower.
-    return std::max(0.0F, 1.0F - static_cast<float>(t - half + 1) / 4.0F);
+    return squareLevel(static_cast<float>(step % period), static_cast<float>(period / 2));
   };
   switch (state) {
     case LampState::On:
       return 1.0F;
     case LampState::Blink:
-      return blink(kBlinkSteps, 0.45F, 180.0F);
+      return blink(kBlinkSteps, kBlinkLow, 180.0F);
     case LampState::FastBlink:
       return blink(kFastBlinkSteps, 0.70F, 90.0F);
     case LampState::Off:

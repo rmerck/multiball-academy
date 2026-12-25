@@ -61,6 +61,25 @@ bool App::introDone() const noexcept {
 void App::skipIntro() { introSeconds_ = std::max(introSeconds_, kTitleIntroSeconds); }
 
 void App::openFront() {
+  if (designedFront_) {
+    // A game left unfinished waits to be continued from the main page.
+    saveGameInProgress();
+    if (wroteSave_) {
+      savedGame_ = saveStore_.load();
+      wroteSave_ = false;
+    }
+    frontOpen_ = true;
+    gameOverIdle_ = 0.0;
+    frontFinger_.reset();
+    aboutOpen_ = false;
+    paused_ = false;
+    touch_.cancelAll();
+    overlayTaps_.cancel();
+    maybeRequestReview();
+    redrawsDue_ = kRedrawsAfterEvent;
+    openMainPage(false);
+    return;
+  }
   frontOpen_ = true;
   gameOverIdle_ = 0.0;
   front_.configure(frontConfig());
@@ -292,7 +311,12 @@ void App::handleFrontKey(const SDL_KeyboardEvent& key) {
       aboutPage_ = AboutState{};
       return;
     case SDLK_F2:
-      startGame();
+      // A saved game is continued, never written over by a key.
+      if (hasSavedGame()) {
+        continueSavedGame();
+      } else {
+        startGame();
+      }
       return;
     case SDLK_F4:
       toggleFullscreen();
@@ -443,7 +467,10 @@ void App::maybeRequestReview() {
   // Only from the title, only after a game of this run has ended and with
   // no game going on behind it, and only in a run that keeps the player's
   // files (it is they that remember the version asked).
-  if (!keepFiles_ || !game_.gameOver() || !reviewDue(settings_, kGameVersion, gameEndedThisRun_)) {
+  // With the tables' main page up there is no game behind it; otherwise the
+  // classic table's must be over.
+  const bool idle = tablesOpen() ? packs_->onMainPage() : game_.gameOver();
+  if (!keepFiles_ || !idle || !reviewDue(settings_, kGameVersion, gameEndedThisRun_)) {
     return;
   }
   settings_.reviewAskedVersion = kGameVersion;

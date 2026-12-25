@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "core/Snapshot.hpp"
 #include "platform/SafeFile.hpp"
@@ -17,8 +19,8 @@ class SaveStore {
   // directory: where the file is kept, ending in a separator; empty (the
   // default) for the per-user preferences directory. Only tests give one.
   // A separator is added if it is missing.
-  explicit SaveStore(std::string directory = {})
-      : directory_(withTrailingSeparator(std::move(directory))) {}
+  explicit SaveStore(std::string directory = {}, std::string file = "savedgame.bin")
+      : directory_(withTrailingSeparator(std::move(directory))), file_(std::move(file)) {}
 
   // Reads the file and checks every byte of it (save::decode). A file that
   // is there and is not a game this build can resume (damaged, cut short,
@@ -31,6 +33,13 @@ class SaveStore {
   // of one. Returns false, after logging, if it could not be saved.
   bool write(const save::Snapshot& snapshot);
 
+  // The same file, unread: for a table from a file, whose game checks its
+  // own bytes (pack::PackGame::load). Empty if there is none or it cannot be
+  // read.
+  [[nodiscard]] std::vector<std::uint8_t> readBytes();
+  bool writeBytes(const std::string& bytes);
+  [[nodiscard]] bool present() const;
+
   // Deletes the file. True once there is no file (also when there was none).
   bool remove();
   // Deletes the file, and is true only if this call deleted it: false if it
@@ -42,6 +51,7 @@ class SaveStore {
   // The file's full path, or empty with no preferences directory.
   [[nodiscard]] std::string path() const;
   std::string directory_;
+  std::string file_;
 };
 
 }  // namespace pinball

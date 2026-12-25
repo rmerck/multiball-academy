@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Checks import_table.py on the two ways a design may name what it draws."""
+import math
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent))
+import import_table  # noqa: E402
+
+
+def builder(sheets):
+    b = import_table.Builder.__new__(import_table.Builder)
+    b.sheets, b.elements, b.sprites = sheets, [], []
+    b.files, b.drawn = set(), {}
+    b.layout = {"tableId": "abyss_carnival"}
+    return b
+
+
+def sheet(*frames):
+    return {"file": "s.png", "frameOrder": list(frames), "columns": len(frames),
+            "cellUnits": [10, 10], "pivotsNorm": {}}
+
+
+def main() -> int:
+    for frames in (("drop_up", "drop_hit", "drop_down"), ("up", "hit", "down"),
+                   ("melt_up", "melt_hit", "melt_down")):
+        b = builder({"drops": sheet(*frames)})
+        assert [b.ending("drops", end) for end in ("_up", "_hit", "_down")] == [0, 1, 2]
+
+    # Mechanisms are told apart by "type", and drawn from the sheet and frame
+    # they name, whatever their ids.
+    b = builder({"mechs": sheet("blade", "flap", "low_down", "low_up", "rest", "fire")})
+    place = {"scale": 1.0, "offset": [0, 0], "angle": 0, "closed": 90}
+    common = {"sheet": "mechs", "placement": place}
+    b.gate({"id": "a", "pivot": [0, 0], "tip": [-10, 5], "frame": "flap", **common})
+    b.diverter({"id": "b", "pivot": [0, 0], "length": 30, "activeAngleDeg": 0,
+                "frame": "blade", **common})
+    b.post({"id": "c", "center": [0, 0], "radius": 5, "frames": ["low_down", "low_up"],
+            **common})
+    b.kickback({"id": "d", "center": [0, 0], "frames": ["rest", "fire"], **common})
+    assert [e["type"] for e in b.elements] == ["oneway", "wall", "post", "sensor"]
+    assert [s["frame"] for s in b.sprites] == [1, 0, 3, 4]
+    assert b.sprites[1]["angle"] == 90 and b.sprites[2]["downFrame"] == 2
+    # How a sound was made is not copied into the table, at any depth.
+    b = builder({})
+    made = {"source": "s", "model": "m", "description": "d", "provenanceNote": "p"}
+    out = b.sounds({
+        "sfx": [{"id": "a", "file": "a.wav", "triggers": ["x"], "gain": 0.5, **made,
+                 "layers": [{"file": "b.wav", **made}],
+                 "strength": [{"file": "c.wav", **made}]}],
+        "voices": [{"id": "v", "file": "v.wav", "triggers": ["y"], **made}],
+        "loops": [{"id": "l", "loop": "l.wav", "while": "ball_rolling", **made}],
+        "music": [{"id": ident, "file": ident + ".wav", "bpm": 120, **made,
+                   "stems": [{"file": ident + "_s.wav", **made}]}
+                  for ident in import_table.MUSIC.values()]})
+
+    def keys(value):
+        if isinstance(value, dict):
+            return set(value).union(*map(keys, value.values()))
+        return set().union(*map(keys, value)) if isinstance(value, list) else set()
+
+    assert not keys(out) & set(made)
+    assert {"file", "gain", "layers", "strength", "stems", "bpm"} <= keys(out)
+    assert ("audio/b.wav", "b.wav") in b.files
+    # A ramp may let out on a wire, or into a hole, which the ball drops into
+    # where the path ends.
+    ramp = {"sheet": "r", "width": 20, "path": [[0, 100], [0, 50]]}
+    b = builder({"r": {**sheet("r"), "anchor": [0, 0]}})
+    b.layout.update(holes=[{"id": "cup", "center": [10, 20]}], ramps=[
+        {"id": "up", "exitTo": "wire", **ramp}, {"id": "jump", "exitTo": "cup", **ramp},
+        {"id": "wire", **ramp, "path": [[0, 50], [30, 80]]}])
+    b.ramps()
+    assert [e["points"] for e in b.elements] == [
+        [[0, 100], [0, 50], [30, 80]], [[0, 100], [0, 50], [10, 20]]]
+    assert [e.get("into") for e in b.elements] == [None, "cup"]
+    assert [e["crest"] for e in b.elements] == [50.0, 50.0]
+    # A layer with a pivot of its own stands there, offset and all, by the
+    # point of its picture that the layer or else the sheet names; it turns
+    # about it from its closed angle. A layer without one stays on the toy.
+    place = {"scale": 1.0, "offset": [6, -6], "angle": 0, "closed": 0, "open": 22}
+    b = builder({"arm": {**sheet("a"), "pivotNorm": [0.8, 0.2]},
+                 "disc": sheet("a"), "own": {**sheet("a"), "pivotNorm": [0.8, 0.2]}})
+    common = {"layer": "over_ball", "placement": place}
+    b.layout.update(toys=[{"id": "t", "center": [100, 200], "layers": {
+        "arm": {"sheet": "arm", "pivot": [140, 160], **common},
+        "own": {"sheet": "own", "pivot": [140, 160], "pivotNorm": [0.1, 0.9], **common},
+        "disc": {"sheet": "disc", **common}}}])
+    b.toys("over_ball")
+    assert [(s["pivot"], s["x"], s["y"]) for s in b.sprites] == [
+        ([146, 154], 138, 152), ([146, 154], 145, 145), ([106, 194], 101, 189)]
+    assert not any("angle" in s for s in b.sprites)
+    line = {"title": "A", "replacesScore": True}
+    for table in ("abyss_carnival", "neon_monster_jam"):
+        try:
+            kept = import_table.message_line(table, "s", line)
+        except SystemExit:
+            assert table == "abyss_carnival"
+        else:
+            assert table == "neon_monster_jam" and kept == {"title": "A"}
+    # A blade that bars the way at rest is there until the rules open it; the
+    # others' blades stay away until wanted.
+    blade = {"id": "diverter_lava_gate", "pivot": [100, 244], "length": 34.0,
+             "restAngleDeg": 32.0, "activeAngleDeg": 108.0, "sheet": "m", "frame": "b",
+             "placement": {"closed": 32.0, "open": 108.0, "offset": [0, 0], "scale": 1.0}}
+    for ident, angle, down in (("diverter_lava_gate", 32.0, False), ("diverter_other", 108.0, True)):
+        b = builder({"m": sheet("b")})
+        b.diverter({**blade, "id": ident})
+        wall = b.elements[0]
+        assert wall["down"] is down, wall
+        assert wall["points"][1] == [round(100 + 34 * math.cos(math.radians(angle)), 2),
+                                     round(244 + 34 * math.sin(math.radians(angle)), 2)], wall
+
+    # A table's own overlap rules and event names are added to the shared
+    # policy, for the tables that ask; the shared one is not changed.
+    layout = {"presentation": {"overlap": {"tableOverrides": {
+        "eventAliases": {"wizard:lit": "wizard_lit"},
+        "sameFrameCoalescingTableOverrides": [
+            {"winner": "wizard:lit", "suppresses": ["batch_poured"]}]}}}}
+    shared = {"sameFrameCoalescing": {"windowSec": 0.1, "rules": [
+        {"winner": "tilt", "suppresses": ["nudge"]}]}}
+    shows = [{"trigger": "wizard:lit", "until": ["wizard:lit"]}, {"triggers": ["wizard:lit", "a"]}]
+    policy, renamed = import_table.table_overrides(layout, shared, shows)
+    assert policy["sameFrameCoalescing"]["rules"][1] == {
+        "winner": "wizard_lit", "suppresses": ["batch_poured"]}
+    assert len(shared["sameFrameCoalescing"]["rules"]) == 1
+    assert renamed == [{"trigger": "wizard_lit", "until": ["wizard_lit"]},
+                       {"triggers": ["wizard_lit", "a"]}]
+    print("import_table: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

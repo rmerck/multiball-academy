@@ -18,6 +18,20 @@ Rect fit(Rect area, float width, float height) noexcept {
 
 }  // namespace
 
+Rect flipperArea(const Rect& button, const screen::Surface& s, bool left) noexcept {
+  if (button.w <= 0.0F || button.h <= 0.0F) {
+    return {};
+  }
+  const float middle = s.width * 0.5F;
+  const float top = std::max(0.0F, button.y - kFlipperSlack);
+  const float height = std::max(0.0F, s.height - s.safeBottom - top);
+  if (left) {
+    return {0.0F, top, std::min(middle, button.x + button.w + kFlipperSlack), height};
+  }
+  const float from = std::max(middle, button.x - kFlipperSlack);
+  return {from, top, std::max(0.0F, s.width - from), height};
+}
+
 PackLayout computePackLayout(const screen::Surface& s, screen::Idiom idiom, float tableWidth,
                              float tableHeight) noexcept {
   const Rect safe{s.safeLeft, s.safeTop, std::max(1.0F, s.width - s.safeLeft - s.safeRight),
@@ -60,6 +74,13 @@ PackLayout computePackLayout(const screen::Surface& s, screen::Idiom idiom, floa
       out.nudge = {safe.x + kPadding, row, kButton, kButton};
       out.launch = {right - kButton - kPadding, row, kButton, kButton};
     }
+  }
+  // No flippers are drawn here: each half of the screen, above the band
+  // below the safe area.
+  if (touch) {
+    const float half = s.width * 0.5F;
+    out.flipperLeft = {0.0F, 0.0F, half, bottom};
+    out.flipperRight = {half, 0.0F, s.width - half, bottom};
   }
   return out;
 }

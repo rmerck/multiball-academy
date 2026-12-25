@@ -131,7 +131,8 @@ void App::handleLifecycle(Uint32 type) {
 // back to (docs/RESUME.md).
 
 bool App::keepsSavedGame() const noexcept {
-  return options_.keepScores && !options_.frameLimit && !options_.scene;
+  return options_.flightAcademy && options_.keepScores && !options_.frameLimit &&
+         !options_.scene;
 }
 
 void App::saveGameInProgress() {

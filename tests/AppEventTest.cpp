@@ -2,6 +2,8 @@
 // fingers, window changes and the life cycle of a mobile application. Runs
 // the real App on SDL's dummy video and audio drivers, with no window on
 // any screen, no sound and no score file.
+#include <iterator>
+#include <fstream>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -66,9 +68,17 @@ std::uint64_t gClockMs = 1'000'000;
 // As if ms had passed, for those guards and repeats.
 void advanceClock(std::uint64_t ms) { gClockMs += ms; }
 
+// Stands in for the system's browser: nothing opens, the address is kept.
+std::vector<std::string> gOpened;
+
 AppOptions playerOptions(pinball::screen::Idiom idiom) {
   AppOptions options;
+  options.openLink = [](const char* url) {
+    gOpened.emplace_back(url);
+    return true;
+  };
   options.idiom = idiom;
+  options.flightAcademy = true;  // Most of these tests are its own.
   options.clockMs = [] { return gClockMs; };
   options.keepScores = false;
   options.fixedFrameSeconds = kFastFrame;
@@ -83,6 +93,7 @@ AppOptions playerOptions(pinball::screen::Idiom idiom) {
 AppOptions titleOptions(pinball::screen::Idiom idiom) {
   AppOptions options = playerOptions(idiom);
   options.showTitle = true;
+  options.startOnTables = false;
   return options;
 }
 
@@ -212,9 +223,14 @@ void testDesktopKeys() {
   key(*app, SDLK_N, SDL_SCANCODE_N);
   CHECK(app->status().musicOn);
   // A control pressed during the pause does not reach the game after it.
-  key(*app, SDLK_F2, SDL_SCANCODE_F2);
   key(*app, SDLK_F3, SDL_SCANCODE_F3);
   CHECK(!app->status().paused);
+  // F2 over a game in progress only asks; F3 takes the question back.
+  CHECK(frames(*app, 3));
+  key(*app, SDLK_F2, SDL_SCANCODE_F2);
+  CHECK(app->status().paused && app->status().confirmNewGame);
+  key(*app, SDLK_F3, SDL_SCANCODE_F3);
+  CHECK(!app->status().paused && !app->status().confirmNewGame);
   CHECK(frames(*app, 3));
   status = app->status();
   CHECK(status.steps > stepsAtPause);
@@ -618,6 +634,10 @@ void testSavedGame() {
     }
     CHECK(frames(*app, 2));
     CHECK(exists(file));
+    // F2 over it only asks; a second press starts another.
+    key(*app, SDLK_F2, SDL_SCANCODE_F2);
+    CHECK(app->status().paused && app->status().confirmNewGame);
+    CHECK(exists(file));
     key(*app, SDLK_F2, SDL_SCANCODE_F2);
     CHECK(frames(*app, 3));
     CHECK(!app->hasSavedGame());
@@ -952,6 +972,37 @@ void testSystemCornerTouches() {
   }
 }
 
+// A swipe up to leave the app begins in the band under the safe area: it
+// works nothing. And a plunger whose finger the system takes, or the
+// application leaves, is not fired: the ball still waits.
+void testSystemSwipeAndAbandonedLaunch() {
+  const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Touch));
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  CHECK(frames(*app, 3));
+  const pinball::screen::Layout layout = app->status().layout;
+  using Centre = pinball::TouchControls::View::Centre;
+  // The hidden window has no safe area, so the band is only there when the
+  // system reports one.
+  if (layout.safe.y + layout.safe.h < layout.canvasHeight - 2.0F) {
+    const Point low{layout.canvasWidth * 0.25F, layout.canvasHeight - 1.0F};
+    finger(*app, SDL_EVENT_FINGER_DOWN, 1, low);
+    finger(*app, SDL_EVENT_FINGER_MOTION, 1, {low.x, layout.canvasHeight * 0.5F});
+    CHECK(frames(*app, 2));
+    CHECK(!app->status().input.leftFlipper && !app->status().touch.left);
+    finger(*app, SDL_EVENT_FINGER_CANCELED, 1, low);
+  }
+  CHECK(app->status().touch.centreRole == Centre::Launch);
+  finger(*app, SDL_EVENT_FINGER_DOWN, 2, centreOf(layout.centreButton));
+  CHECK(frames(*app, 60));
+  finger(*app, SDL_EVENT_FINGER_CANCELED, 2, centreOf(layout.centreButton));
+  CHECK(frames(*app, 120));
+  CHECK(!app->status().input.plunger);
+  CHECK(app->status().touch.centreRole == Centre::Launch);
+}
+
 void testTouchPlayAndMenus() {
   const std::unique_ptr<App> app = App::create(playerOptions(pinball::screen::Idiom::Touch));
   CHECK(app != nullptr);
@@ -1074,10 +1125,15 @@ void testTouchPlayAndMenus() {
   CHECK(app->status().about.licencePage == 0);
   tap(*app, centreOf(about.tabs[1]));
   CHECK(app->status().about.page == pinball::AboutPage::About);
-  // The privacy button with no address published opens nothing, and the
-  // screen stays.
+  // The privacy button hands the published address to the opener, once, and
+  // the screen stays.
+  gOpened.clear();
   tap(*app, centreOf(about.privacyLink));
   CHECK(app->status().aboutOpen);
+  CHECK(gOpened.size() == 1);
+  for (const std::string& url : gOpened) {
+    CHECK(url.starts_with("https://"));
+  }
   tap(*app, centreOf(about.tabs[0]));
   CHECK(app->status().about.page == pinball::AboutPage::Scores);
   tap(*app, centreOf(about.close));
@@ -1789,12 +1845,12 @@ void testAboutAccessibility() {
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, "HIGH SCORES", Role::Header) != nullptr);
   CHECK(findItem(items, "NO GAMES FINISHED YET", Role::Text) != nullptr);
-  CHECK(findItem(items, "AN ORIGINAL GAME BY RYAN MERCK", Role::Text) != nullptr);
+  CHECK(findItem(items, "INTERNET SPACEJUNK\nRYAN MERCK", Role::Text) != nullptr);
   CHECK(findItem(items, "PRIVACY POLICY", Role::Button) == nullptr);
   CHECK(findItem(items, "LICENCE PAGE", Role::Button) == nullptr);
 
   // ABOUT: the version, the build, the privacy statement and the button to
-  // the policy, where the button is drawn. No contact address is shown.
+  // the policy, where the button is drawn, and the address to write to.
   tap(*app, centreOf(about.tabs[1]));
   CHECK(frames(*app, 1));
   CHECK(app->status().about.page == AboutPage::About);
@@ -1805,8 +1861,8 @@ void testAboutAccessibility() {
   common(items);
   CHECK(findItem(items, version, Role::Header) != nullptr);
   CHECK(findItem(items, std::string("BUILD ") + pinball::kBuildNumber, Role::Text) != nullptr);
+  CHECK(findItem(items, "HANGAR@INTERNETSPACEJUNK.COM", Role::Text) != nullptr);
   for (const App::AccessItem& item : items) {
-    CHECK(item.label.find('@') == std::string::npos);
     CHECK(item.label.find("SUPPORT") == std::string::npos);
   }
   CHECK(findItem(items, "YOUR PRIVACY", Role::Header) != nullptr);
@@ -2467,7 +2523,116 @@ void testLoopRate() {
   setAudioDriver("dummy");
 }
 
+// As the game is built: the designed main page, Flight Academy started from
+// it, and the designed pause over that table.
+void testDesignedFront() {
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.startOnTables = true;
+  const std::unique_ptr<App> app = App::create(options);
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  // The menus' pictures are read on a thread of their own.
+  const auto settle = [&app] {
+    for (int i = 0; i < 300; ++i) {
+      if (!frames(*app, 1)) {
+        return;
+      }
+      SDL_Delay(10);
+    }
+  };
+  settle();
+  CHECK(app->status().steps == 0);
+  // Return on the main page is PLAY: Flight Academy begins.
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  CHECK(frames(*app, 30));
+  CHECK(!app->status().frontOpen && app->status().steps > 0);
+  key(*app, SDLK_F3, SDL_SCANCODE_F3);
+  CHECK(app->status().paused);
+  CHECK(frames(*app, 30));
+  // Escape on the designed pause goes back to the game. (The classic one
+  // would have asked about the main menu and stayed.)
+  key(*app, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(frames(*app, 3));
+  CHECK(!app->status().paused);
+}
+
+// The build without Flight Academy: the tables from files only, and the
+// classic table's saved game and scores left on the disk as they were.
+void testWithoutFlightAcademy() {
+  const ScratchDir scratch("pinball-app-no-flight");
+  CHECK(scratch.usable());
+  if (!scratch.usable()) {
+    return;
+  }
+  const auto read = [](const std::string& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  };
+  const std::string game = scratch.file("savedgame.bin");
+  const std::string scores = scratch.file("highscores.txt");
+  const std::string kept = "not a game this build could read";
+  std::ofstream(game, std::ios::binary) << kept;
+  std::ofstream(scores, std::ios::binary) << kept;
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.flightAcademy = false;
+  options.keepScores = true;
+  options.dataDirectory = scratch.directory();
+  {
+    const std::unique_ptr<App> app = App::create(options);
+    CHECK(app != nullptr);
+    if (!app) {
+      return;
+    }
+    for (int i = 0; i < 300 && app->frame() == FrameResult::Continue; ++i) {
+      SDL_Delay(10);
+    }
+    // F2 and Return start the one table there is, never the classic one.
+    key(*app, SDLK_F2, SDL_SCANCODE_F2);
+    key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+    CHECK(frames(*app, 60));
+    CHECK(app->status().steps == 0);
+  }
+  CHECK(read(game) == kept);
+  CHECK(read(scores) == kept);
+}
+
+// Pausing a file table: its sound still has its fade to render, so the loop
+// must not nap over it.
+void testPausedTableFinishesItsSound() {
+  AppOptions options = titleOptions(pinball::screen::Idiom::Desktop);
+  options.startOnTables = true;
+  const std::unique_ptr<App> app = App::create(options);
+  CHECK(app != nullptr);
+  if (!app) {
+    return;
+  }
+  const auto run = [&app](int count) {
+    for (int i = 0; i < count; ++i) {
+      CHECK(app->frame() == FrameResult::Continue);
+      SDL_Delay(5);  // The loading thread's turn.
+    }
+  };
+  run(60);  // The main page's pictures.
+  key(*app, SDLK_RIGHT, SDL_SCANCODE_RIGHT);  // To the table from a file.
+  key(*app, SDLK_RETURN, SDL_SCANCODE_RETURN);
+  run(800);  // Read behind the curtain, then on the table with its music.
+  CHECK(app->status().soundAudible);
+  CHECK(app->status().steps == 0);  // The classic table's: never begun.
+  key(*app, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+  CHECK(app->status().soundAudible);
+  // The designed pause plays a tune of its own, so it stays audible: the
+  // loop does not nap over it.
+  run(100);
+  CHECK(app->status().soundAudible);
+}
+
 void runFront() {
+  testWithoutFlightAcademy();
+  testPausedTableFinishesItsSound();
+  testDesignedFront();
   testLoopRate();
   testTitleReduceMotion();
   testTitleKeys();
@@ -2488,6 +2653,7 @@ void runAll() {
   testLifecycle();
   testBackgroundKeepsAScoreAtThePrompt();
   testSystemCornerTouches();
+  testSystemSwipeAndAbandonedLaunch();
   testTouchPlayAndMenus();
   testTouchInitials();
   testWindowChanges();

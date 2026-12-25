@@ -1,0 +1,1109 @@
+#include "core/pack/PackShows.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+#include "core/LightShow.hpp"
+
+namespace pinball::pack {
+
+namespace {
+
+// Reduce motion: how fast a picture comes and goes, a step.
+constexpr float kSoftRise = 1.0F / 24.0F;
+constexpr float kTau = 6.28318531F;
+
+std::uint64_t stepsOf(float seconds) noexcept {
+  return static_cast<std::uint64_t>(static_cast<double>(seconds) / PackGame::kStepSeconds + 0.5);
+}
+
+// The value of a run of keys at a time; the first and last hold outside them.
+float valueAt(const std::vector<Key>& keys, float t, Ease ease) noexcept {
+  std::size_t next = 0;
+  while (next < keys.size() && keys[next].t <= t) {
+    ++next;
+  }
+  if (next == 0) {
+    return keys.front().v;
+  }
+  if (next == keys.size()) {
+    return keys.back().v;
+  }
+  const Key& a = keys[next - 1];
+  const Key& b = keys[next];
+  return a.v + (b.v - a.v) * eased(ease, (t - a.t) / (b.t - a.t));
+}
+
+float mix(Key range, float u) noexcept { return range.t + (range.v - range.t) * u; }
+
+std::uint8_t between(std::uint8_t a, std::uint8_t b, float u) noexcept {
+  return static_cast<std::uint8_t>(std::clamp(
+      static_cast<float>(a) + (static_cast<float>(b) - static_cast<float>(a)) * u + 0.5F, 0.0F,
+      255.0F));
+}
+
+// Which of the frames, `since` seconds after the track began.
+std::uint16_t frameAt(const std::vector<std::uint16_t>& frames, float fps, float since) noexcept {
+  const auto n = static_cast<std::size_t>(std::max(0.0F, since * fps));
+  return frames[n % frames.size()];
+}
+
+using Words = std::array<char, kMaxPopupText + 1>;
+
+// Appends a number, with commas if asked.
+void number(std::uint64_t value, bool commas, std::string& into) {
+  std::array<char, 32> reversed{};
+  std::size_t n = 0;
+  std::size_t digits = 0;
+  do {
+    if (commas && digits != 0 && digits % 3 == 0) {
+      reversed[n++] = ',';
+    }
+    reversed[n++] = static_cast<char>('0' + value % 10);
+    value /= 10;
+    ++digits;
+  } while (value != 0);
+  while (n > 0) {
+    into += reversed[--n];
+  }
+}
+
+// Where "<event>:<part>" happened: the middle of the part.
+std::optional<Vec2> placeOf(const TableSpec& spec, std::string_view name) noexcept {
+  const std::size_t colon = name.find(':');
+  if (colon == std::string_view::npos) {
+    return std::nullopt;
+  }
+  const int found = spec.findElement(name.substr(colon + 1));
+  if (found < 0) {
+    return std::nullopt;
+  }
+  const Element& e = spec.elements[static_cast<std::size_t>(found)];
+  if (e.points.empty()) {
+    return e.center;
+  }
+  Vec2 sum{};
+  for (const Vec2& p : e.points) {
+    sum = {sum.x + p.x, sum.y + p.y};
+  }
+  const auto n = static_cast<float>(e.points.size());
+  return Vec2{sum.x / n, sum.y / n};
+}
+
+// '*' stands for any run of characters.
+bool matches(std::string_view pattern, std::string_view name) noexcept {
+  const std::size_t star = pattern.find('*');
+  if (star == std::string_view::npos) {
+    return pattern == name;
+  }
+  return name.size() + 1 >= pattern.size() && name.starts_with(pattern.substr(0, star)) &&
+         name.ends_with(pattern.substr(star + 1));
+}
+
+void keep(std::string_view from, std::array<char, 48>& into) noexcept {
+  const std::size_t n = std::min(from.size(), into.size() - 1);
+  std::copy_n(from.begin(), n, into.begin());
+  into[n] = '\0';
+}
+
+void copy(std::string_view from, Words& into) noexcept {
+  const std::size_t n = std::min(from.size(), kMaxPopupText);
+  std::copy_n(from.begin(), n, into.begin());
+  into[n] = '\0';
+}
+
+}  // namespace
+
+void PackShows::reset() noexcept {
+  for (Running& r : running_) {
+    r.used = false;
+  }
+  spec_ = nullptr;
+  fxCount_ = popupCount_ = soundCount_ = 0;
+  music_.reset();
+  tint_.reset();
+  message_ = nullptr;
+  trail_ = nullptr;
+  gi_ = -1.0F;
+  shake_ = {};
+  step_ = 0;
+  active_ = {};
+  waiting_.fill({});
+  bannerFree_ = 0;
+  ducked_ = 0.0F;
+  winners_.fill({});
+  nextWinner_ = 0;
+  board_.reset();
+  boarded_ = false;
+  tilted_ = wasTilted_ = false;
+  nextLargeFx_ = 0;
+  largeFxAt_ = 0;
+}
+
+bool PackShows::playing(std::string_view id) const noexcept {
+  return std::ranges::any_of(running_, [&](const Running& r) {
+    return r.used && spec_ != nullptr && spec_->shows[r.show].id == id;
+  });
+}
+
+void PackShows::fill(const PackGame& game, const Running& running, std::string_view text,
+                     std::string& into) const {
+  into.clear();
+  while (!text.empty()) {
+    const std::size_t open = text.find('{');
+    const std::size_t close = open == std::string_view::npos ? open : text.find('}', open);
+    if (close == std::string_view::npos) {
+      into += text;
+      return;
+    }
+    into += text.substr(0, open);
+    const std::string_view key = text.substr(open + 1, close - open - 1);
+    text.remove_prefix(close + 1);
+    const bool sum = key == "points" || key == "base" || key == "total" || key == "best" ||
+                     key == "pot" || key == "hurry_value";
+    if (const LiveValue* value = running.values.find(key)) {
+      if (!value->text.empty()) {
+        into += value->text;
+      } else {
+        number(static_cast<std::uint64_t>(std::max<std::int64_t>(0, value->number)), sum, into);
+      }
+    } else if (key == "hurry_value_short") {
+      // Seven characters at most: 3.4M! or 800K!
+      if (const LiveValue* full = running.values.find("hurry_value")) {
+        const std::int64_t v = std::max<std::int64_t>(0, full->number);
+        if (v >= 1'000'000) {
+          number(static_cast<std::uint64_t>(v / 1'000'000), false, into);
+          into += '.';
+          number(static_cast<std::uint64_t>(v / 100'000 % 10), false, into);
+          into += "M!";
+        } else {
+          number(static_cast<std::uint64_t>(v / 1000), false, into);
+          into += "K!";
+        }
+      }
+    } else if (key == "points") {
+      number(running.points, true, into);
+    } else if (key == "best") {
+      number(best_, true, into);
+    } else if (key == "total") {
+      number(game.score(), true, into);
+    } else if (key == "ball") {
+      number(static_cast<std::uint64_t>(game.ball()), false, into);
+    } else if (key == "balls") {
+      number(game.ballCount(), false, into);
+    } else if (key == "extra_balls") {
+      number(static_cast<std::uint64_t>(game.extraBalls()), false, into);
+    }
+    // Anything else no one has said: nothing stands there.
+  }
+}
+
+bool PackShows::status(const PackGame& game, StatusWords& into) const {
+  Running now;
+  const std::string_view state = game.status(now.values);
+  // The table's own words for the state, else the shared policy's.
+  for (const auto* from :
+       {&game.spec().presentation.status, &game.spec().presentation.policy.status}) {
+    for (const StatusLines& lines : *from) {
+      if (lines.state == state) {
+        fill(game, now, lines.top, into.top);
+        fill(game, now, lines.bottom, into.bottom);
+        fill(game, now, lines.strip, into.strip);
+        into.state = lines.state;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void StatusBoard::advance(const PackGame& game, const PackShows& shows, double seconds,
+                          bool reduceMotion) {
+  const StatusStyle& style = game.spec().presentation.policy.board.status;
+  if (!shows.status(game, next_)) {
+    next_.state.clear();
+    next_.top.clear();
+    next_.bottom.clear();
+    next_.strip.clear();
+  }
+  if (next_.state != now_.words.state) {
+    // What stood goes out as the new comes in.
+    const bool had = !now_.words.state.empty();
+    const bool has = !next_.state.empty();
+    std::swap(was_.words, now_.words);
+    was_.alpha = had ? now_.alpha : 0.0F;
+    now_.alpha = 0.0F;
+    seconds_ = reduceMotion ? style.reduced
+               : !had      ? style.appear
+               : !has      ? style.leave
+                           : style.change;
+    from_ = was_.alpha;
+    time_ = 0.0;
+  }
+  std::swap(now_.words, next_);
+  time_ += std::max(0.0, seconds);
+  const float u = seconds_ > 0.0F
+                      ? std::clamp(static_cast<float>(time_) / seconds_, 0.0F, 1.0F)
+                      : 1.0F;
+  const float in = u * (2.0F - u);  // easeOutQuad.
+  now_.alpha = now_.words.state.empty() ? 0.0F : in;
+  was_.alpha = from_ * (1.0F - in);
+}
+
+bool PackShows::replaces(const PackGame& game, std::size_t cue) const noexcept {
+  if (voiced_ == 0 || cue >= game.sounds().size()) {
+    return false;
+  }
+  const std::string_view name = game.sounds()[cue];
+  const std::string_view kind = name.substr(0, name.find(':'));
+  // The cues the engine names otherwise than the moment.
+  const std::string_view moment = kind == "ballSaved"   ? std::string_view("ball_save")
+                                  : kind == "extraBall" ? std::string_view("extra_ball")
+                                  : kind == "gameOver"  ? std::string_view("game_over")
+                                                        : kind;
+  const std::string_view element = game.soundElement(cue);
+  const std::span<const Moment> moments = game.moments();
+  for (std::size_t i = 0; i < moments.size() && i < 64; ++i) {
+    if ((voiced_ >> i & 1U) == 0) {
+      continue;
+    }
+    const std::string_view full = moments[i].name;
+    const std::size_t colon = full.find(':');
+    const std::string_view detail =
+        colon == std::string_view::npos ? std::string_view() : full.substr(colon + 1);
+    if (game.soundMoment(cue) == static_cast<int>(i) || full.substr(0, colon) == moment ||
+        (!element.empty() && element == detail)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PackShows::silences(const Policy& policy, std::string_view winner,
+                         std::string_view other) noexcept {
+  if (winner == other) {
+    return false;
+  }
+  return std::ranges::any_of(policy.rules, [&](const Policy::Rule& rule) {
+    return matches(rule.winner, winner) &&
+           std::ranges::any_of(rule.suppresses,
+                               [&](const std::string& s) { return matches(s, other); });
+  });
+}
+
+// Notes this step's winners, and silences what they speak over.
+void PackShows::coalesce(const PackGame& game) {
+  const Policy& policy = game.spec().presentation.policy;
+  const std::uint64_t window = stepsOf(policy.window);
+  for (const Moment& m : game.moments()) {
+    const std::string_view name = m.name;
+    if (std::ranges::none_of(policy.rules, [name](const Policy::Rule& rule) {
+          return matches(rule.winner, name);
+        })) {
+      continue;
+    }
+    Winner& winner = winners_[nextWinner_++ % winners_.size()];
+    keep(name, winner.name);
+    winner.step = game.stepCount() + 1;
+    for (Running& r : running_) {
+      if (r.used && game.stepCount() - r.start <= window &&
+          silences(policy, name, r.name.data())) {
+        r.muted = true;
+      }
+    }
+    for (Banner& b : waiting_) {
+      b.used = b.used && !silences(policy, name, b.name.data());
+    }
+    if (active_.used && game.stepCount() + 1 - active_.began <= window &&
+        silences(policy, name, active_.name.data())) {
+      active_.used = false;
+    }
+    board_.drop([&](const BoardItem& item) { return silences(policy, name, item.name.data()); },
+                game.stepCount() > window ? game.stepCount() - window : 0);
+  }
+}
+
+// One place: what matters more takes it, the rest wait in turn.
+void PackShows::queue(const Banner& banner, const Policy& policy) noexcept {
+  const auto room = std::min(static_cast<std::size_t>(std::max(0, policy.queue)), waiting_.size());
+  Banner* into = nullptr;
+  for (std::size_t i = 0; i < room; ++i) {
+    Banner& slot = waiting_[i];
+    if (!slot.used) {
+      into = &slot;
+      break;
+    }
+    if (into == nullptr || slot.priority < into->priority) {
+      into = &slot;
+    }
+  }
+  if (into != nullptr && (!into->used || into->priority < banner.priority)) {
+    *into = banner;
+  }
+}
+
+bool PackShows::start(const PackGame& game, std::size_t show, const Moment* moment, bool attract,
+                      std::optional<Vec2> at) {
+  const Show& s = game.spec().shows[show];
+  Running* into = nullptr;
+  for (Running& r : running_) {
+    if (r.used && r.show == show) {
+      if (!s.restart) {
+        return false;
+      }
+      into = &r;
+      break;
+    }
+    if (!r.used && into == nullptr) {
+      into = &r;
+    }
+  }
+  if (into == nullptr) {
+    // Full: the least important, oldest first, makes way unless it matters more.
+    for (Running& r : running_) {
+      const int priority = game.spec().shows[r.show].priority;
+      if (into == nullptr || priority < game.spec().shows[into->show].priority ||
+          (priority == game.spec().shows[into->show].priority && r.serial < into->serial)) {
+        into = &r;
+      }
+    }
+    if (game.spec().shows[into->show].priority > s.priority) {
+      return false;
+    }
+  }
+  const Policy& policy = game.spec().presentation.policy;
+  // The most important takes over everything.
+  if (policy.present && s.priority >= 10) {
+    for (Running& r : running_) {
+      r.used = r.used && game.spec().shows[r.show].priority >= 10;
+    }
+    waiting_.fill({});
+    active_.used = false;
+  }
+  *into = {};
+  into->used = true;
+  into->attract = attract;
+  into->show = static_cast<std::uint16_t>(show);
+  into->serial = ++serial_;
+  into->start = game.stepCount();
+  into->at = at;
+  if (moment != nullptr) {
+    keep(moment->name, into->name);
+    for (const Winner& w : winners_) {
+      into->muted = into->muted ||
+                    (w.step != 0 && game.stepCount() + 1 - w.step <= stepsOf(policy.window) &&
+                     silences(policy, w.name.data(), moment->name));
+    }
+    into->points = moment->points;
+    into->values = moment->values;
+  }
+  std::size_t popup = 0;
+  for (const Track& t : s.tracks) {
+    if (t.kind != Track::Kind::Popup) {
+      continue;
+    }
+    Words& words = into->words[popup++];
+    if (t.text == PopupText::Literal) {
+      fill(game, *into, t.words, filled_);
+      copy(filled_, words);
+    } else if (t.text == PopupText::Message) {
+      copy(game.message(), words);
+    } else if (into->points > 0) {
+      filled_.clear();
+      number(into->points, true, filled_);
+      copy(filled_, words);
+    }
+    fill(game, *into, t.subwords, filled_);
+    copy(filled_, into->subwords[popup - 1]);
+    if (t.banner && policy.banners && !policy.popupsOff && !into->muted && words[0] != '\0') {
+      Banner next;
+      next.used = true;
+      next.track = &t;
+      next.words = words;
+      next.subwords = into->subwords[popup - 1];
+      next.name = into->name;
+      next.at = into->at;
+      next.priority = s.priority;
+      next.ready = game.stepCount() + stepsOf(t.t);
+      next.serial = ++serial_;
+      queue(next, policy);
+    }
+  }
+  return true;
+}
+
+// name:detail plays the shows made for exactly that; with none, the name's.
+bool PackShows::trigger(const PackGame& game, const Moment& moment) {
+  std::string_view name = moment.name;
+  const std::optional<Vec2> at = placeOf(game.spec(), name);
+  const std::vector<Show>& shows = game.spec().shows;
+  const auto answers = [](const Show& s, std::string_view what) {
+    return std::ranges::find(s.triggers, what) != s.triggers.end();
+  };
+  if (std::ranges::none_of(shows, [&](const Show& s) { return answers(s, name); })) {
+    name = name.substr(0, name.find(':'));
+  }
+  // "attract" is the shell's to say (setAttract).
+  if (name == "attract") {
+    return false;
+  }
+  bool voiced = false;
+  for (std::size_t i = 0; i < shows.size(); ++i) {
+    if (answers(shows[i], name) && !(shows[i].notWhileTilted && (tilted_ || wasTilted_)) &&
+        start(game, i, &moment, false, at)) {
+      voiced = voiced || std::ranges::any_of(shows[i].tracks, [](const Track& t) {
+                 return t.kind == Track::Kind::Sound;
+               });
+    }
+  }
+  return voiced;
+}
+
+void PackShows::observe(const PackGame& game) {
+  const TableSpec& spec = game.spec();
+  const std::uint64_t step = game.stepCount();
+  if (spec_ != &spec || step < step_) {
+    reset();
+    spec_ = &spec;
+    for (std::string* text : {&said_.title, &said_.subtitle, &said_.ballText, &filled_}) {
+      text->reserve(256);
+    }
+    lamps_.assign(spec.lamps.size(), {});
+    boarded_ = std::ranges::any_of(spec.messages,
+                                   [](const Message& m) { return m.board != BoardMode::None; });
+    sprites_.assign(spec.sprites.size(), {});
+  }
+  step_ = step;
+  wasTilted_ = tilted_;
+  tilted_ = game.tilted();
+
+  for (Running& r : running_) {
+    if (!r.used) {
+      continue;
+    }
+    const Show& s = spec.shows[r.show];
+    const bool over = !r.attract && !s.loop && step - r.start >= stepsOf(s.seconds);
+    const bool told = std::ranges::any_of(game.moments(), [&](const Moment& m) {
+      const std::string_view name = m.name;
+      return std::ranges::find(s.until, name) != s.until.end() ||
+             std::ranges::find(s.until, name.substr(0, name.find(':'))) != s.until.end();
+    });
+    if (over || told || (r.attract && !attract_)) {
+      r.used = false;
+    }
+  }
+  if (attract_) {
+    for (std::size_t i = 0; i < spec.shows.size(); ++i) {
+      const Show& s = spec.shows[i];
+      if (std::ranges::find(s.triggers, "attract") != s.triggers.end() &&
+          std::ranges::none_of(running_,
+                               [i](const Running& r) { return r.used && r.show == i; })) {
+        start(game, i, nullptr, true);
+      }
+    }
+  }
+  // A callout goes with the state it speaks of ("until"), and attract's with
+  // attract mode.
+  board_.drop([&](const BoardItem& item) {
+    const Show& s = spec.shows[item.show];
+    return (!attract_ && std::ranges::find(s.triggers, "attract") != s.triggers.end()) ||
+           std::ranges::any_of(game.moments(), [&](const Moment& m) {
+             const std::string_view name = m.name;
+             return std::ranges::find(s.until, name) != s.until.end() ||
+                    std::ranges::find(s.until, name.substr(0, name.find(':'))) != s.until.end();
+           });
+  });
+  // Either flipper dismisses a ball's bonus count, with the line that
+  // announces it (rules.bonusSkipRule). After the last ball the game does.
+  const bool flipped = std::ranges::any_of(game.moments(), [](const Moment& m) {
+    const std::string_view name = m.name;
+    return name == "flip:left" || name == "flip:right";
+  });
+  if (flipped && board_.holds("bonus")) {
+    board_.drop([](const BoardItem& item) {
+      const std::string_view name = item.name.data();
+      return name == "bonus" || name == "drain";
+    });
+    for (Running& r : running_) {
+      const std::string_view name = r.name.data();
+      r.used = r.used && name != "bonus" && name != "drain";
+    }
+  }
+  voiced_ = 0;
+  coalesce(game);
+  for (std::size_t i = 0; i < game.moments().size(); ++i) {
+    if (trigger(game, game.moments()[i]) && i < 64) {
+      voiced_ |= std::uint64_t{1} << i;
+    }
+  }
+
+  std::ranges::fill(lamps_, LampOverride{});
+  for (SpriteOverride& s : sprites_) {
+    s.frame = -1;
+    if (s.angle && s.share >= 1.0F) {
+      s.held = *s.angle;
+      s.released = 0;
+    }
+    s.angle.reset();
+    s.share = 1.0F;
+  }
+  fxCount_ = popupCount_ = soundCount_ = 0;
+  music_.reset();
+  tint_.reset();
+  message_ = nullptr;
+  trail_ = nullptr;
+  gi_ = -1.0F;
+  shake_ = {};
+  shakeReach_ = 0.0F;
+  // The least important first, so that what matters more is laid over it.
+  std::array<std::size_t, kMaxPlaying> order{};
+  std::size_t count = 0;
+  for (std::size_t i = 0; i < running_.size(); ++i) {
+    if (running_[i].used) {
+      order[count++] = i;
+    }
+  }
+  std::sort(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(count),
+            [&](std::size_t a, std::size_t b) {
+              const int pa = spec.shows[running_[a].show].priority;
+              const int pb = spec.shows[running_[b].show].priority;
+              return pa != pb ? pa < pb : running_[a].serial < running_[b].serial;
+            });
+  for (std::size_t k = 0; k < count; ++k) {
+    play(game, running_[order[k]], order[k]);
+  }
+  const Policy& policy = spec.presentation.policy;
+  // Reduce motion: what a toy goes round of itself is drawn that much slower,
+  // by taking back the rest of each step's turn.
+  for (std::size_t i = 0; i < sprites_.size(); ++i) {
+    SpriteOverride& s = sprites_[i];
+    const float turned = game.spriteTurned(i);
+    if (reduceMotion_) {
+      const float by = std::remainder(turned - s.turned, 360.0F);
+      s.spin = std::fmod(s.spin - by * (1.0F - spec.presentation.toySpinScale), 360.0F);
+    }
+    s.turned = turned;
+  }
+  // A toy a show has let go of eases back to where the game has it.
+  const std::uint64_t release = stepsOf(policy.toyRelease);
+  for (SpriteOverride& s : sprites_) {
+    if (s.angle) {
+      s.released = -1;  // A show holds it.
+      continue;
+    }
+    if (s.released < 0) {
+      continue;
+    }
+    if (static_cast<std::uint64_t>(++s.released) >= release) {
+      s.released = -1;
+      continue;
+    }
+    s.share = 1.0F - eased(policy.toyEase, static_cast<float>(s.released) /
+                                               static_cast<float>(release));
+    s.angle = s.held;
+  }
+  banner(game);
+  board_.step(step, policy.board, reduceMotion_);
+}
+
+// Within a show the brighter wins; a show that matters more wins outright.
+void PackShows::light(std::size_t lamp, std::uint32_t by, float level, Tone colour,
+                      float bloom) noexcept {
+  LampOverride& out = lamps_[lamp];
+  if (!out.on || out.by != by || level >= out.level) {
+    out = {true, level, bloom, colour, by};
+  }
+}
+
+void PackShows::play(const PackGame& game, Running& running, std::size_t index) {
+  const TableSpec& spec = game.spec();
+  const Show& show = spec.shows[running.show];
+  const std::uint64_t length = std::max<std::uint64_t>(1, stepsOf(show.seconds));
+  const std::uint64_t age = (game.stepCount() - running.start) % length;
+  const float now = static_cast<float>(static_cast<double>(age) * PackGame::kStepSeconds);
+  if (age == 0) {  // Each time round a loop starts clean.
+    running.alpha.fill(0.0F);
+    running.rising.fill(false);
+  }
+  Vec2 shake{};
+  bool shaking = false;
+  std::size_t popup = 0;
+  for (std::size_t n = 0; n < show.tracks.size(); ++n) {
+    const Track& t = show.tracks[n];
+    const std::uint64_t from = stepsOf(t.t);
+    const std::uint64_t to = from + stepsOf(t.seconds);
+    const bool within = age >= from && age < to;
+    const float since = now - t.t;
+    const float share = t.seconds > 0.0F ? std::clamp(since / t.seconds, 0.0F, 1.0F) : 1.0F;
+    // A thing that happens at a time happens even at the very end.
+    const bool begins = age == std::min(from, length - 1);
+    switch (t.kind) {
+      case Track::Kind::Lamps:
+      case Track::Kind::Gi: {
+        if (t.kind == Track::Kind::Gi && running.muted) {
+          break;
+        }
+        std::size_t next = 0;
+        while (next < t.keys.size() && stepsOf(t.keys[next].t) <= age) {
+          ++next;
+        }
+        if (next == 0) {
+          break;  // Not until its first key.
+        }
+        const LampKey& a = t.keys[next - 1];
+        const LampKey& b = t.keys[std::min(next, t.keys.size() - 1)];
+        const float u = b.t > a.t ? eased(t.ease, (now - a.t) / (b.t - a.t)) : 0.0F;
+        const float level = std::clamp(a.level + (b.level - a.level) * u, 0.0F, 1.0F);
+        if (t.kind == Track::Kind::Gi) {
+          gi_ = level;
+          // A key's own colour before the track's.
+          tint_ = a.coloured   ? std::optional(a.colour)
+                  : t.tinted   ? std::optional(t.colour)
+                               : std::nullopt;
+          break;
+        }
+        for (const std::uint16_t lamp : t.lamps) {
+          const Lamp& own = spec.lamps[lamp];
+          const Tone tint{own.red, own.green, own.blue};
+          const Tone first = a.coloured ? a.colour : tint;
+          const Tone second = b.coloured ? b.colour : tint;
+          light(lamp, running.serial, level,
+                {between(first.red, second.red, u), between(first.green, second.green, u),
+                 between(first.blue, second.blue, u)},
+                t.bloom);
+        }
+        break;
+      }
+      case Track::Kind::Wave:
+        for (int repeat = 0; repeat < t.repeats; ++repeat) {
+          const float base = t.t + static_cast<float>(repeat) * t.interval;
+          if (now < base) {
+            break;
+          }
+          for (std::size_t i = 0; i < t.lamps.size(); ++i) {
+            const auto turn = static_cast<std::size_t>(repeat) + t.ranks[i];
+            if (t.alternating && turn % 2 != 0) {
+              continue;
+            }
+            const std::uint64_t lit = stepsOf(base + t.offsets[i]);
+            const std::uint64_t full = lit + stepsOf(t.hold);
+            const std::uint64_t gone = full + stepsOf(t.fadeOut);
+            if (age < lit || age >= std::max(gone, lit + 1)) {
+              continue;
+            }
+            const float level =
+                age < full || gone == full
+                    ? 1.0F
+                    : 1.0F - static_cast<float>(age - full) / static_cast<float>(gone - full);
+            const Lamp& own = spec.lamps[t.lamps[i]];
+            const Tone colour = t.palette.empty() ? Tone{own.red, own.green, own.blue}
+                                                  : t.palette[turn % t.palette.size()];
+            light(t.lamps[i], running.serial, level * t.level, colour, t.bloom);
+          }
+        }
+        break;
+      case Track::Kind::Sprite:
+        if (within) {
+          for (const SpriteFrames& s : t.sprites) {
+            sprites_[s.sprite].frame = s.frames.empty() ? spec.sprites[s.sprite].frame
+                                                        : frameAt(s.frames, t.fps, since);
+          }
+        }
+        break;
+      case Track::Kind::Toy:
+        if (!within) {
+          break;
+        }
+        for (const SpriteFrames& s : t.sprites) {
+          SpriteOverride& out = sprites_[s.sprite];
+          if (!t.angle.empty()) {
+            out.angle = valueAt(t.angle, now, t.ease);
+          }
+          if (!t.rpm.empty() && !reduceMotion_) {
+            // In place of the sprite's own spin, so that nothing jumps when
+            // the show ends.
+            const float more = valueAt(t.rpm, now, t.ease) - game.spriteRpm(s.sprite);
+            out.spin = std::fmod(
+                out.spin + more * 6.0F * static_cast<float>(PackGame::kStepSeconds), 360.0F);
+          }
+        }
+        break;
+      case Track::Kind::Fx: {
+        if (!within || (t.atEvent && !running.at)) {
+          break;
+        }
+        const Sheet& sheet = spec.sheets[static_cast<std::size_t>(t.sheet)];
+        float alpha = mix(t.alpha, share);
+        if (reduceMotion_) {
+          const float in = static_cast<float>(age - from + 1) * kSoftRise;
+          const float out = static_cast<float>(to - age) * kSoftRise;
+          alpha = std::min({alpha, in, out});
+        }
+        // A large one is a flash of the table: no oftener than the limit.
+        float& shown = running.alpha[n];
+        if (alpha > shown + 1.0e-4F && !running.rising[n]) {
+          if (t.large && step_ < nextLargeFx_ && largeFxAt_ != step_ + 1) {
+            alpha = shown;
+          } else {
+            running.rising[n] = true;
+            if (t.large) {
+              largeFxAt_ = step_ + 1;
+              nextLargeFx_ = step_ + (reduceMotion_ ? fx::kMinLargeFadeSteps
+                                                    : fx::kMinLargeFlashSteps);
+            }
+          }
+        } else if (alpha < shown - 1.0e-4F) {
+          running.rising[n] = false;
+        }
+        shown = alpha;
+        const int most = spec.presentation.policy.particles;
+        if (alpha > 0.0F && fxCount_ < fx_.size() &&
+            (most <= 0 || fxCount_ < static_cast<std::size_t>(most))) {
+          // With reduce motion it neither grows nor turns.
+          const float at = reduceMotion_ ? 1.0F : share;
+          const float scale = mix(t.scale, eased(t.eases ? t.ease : Ease::OutQuad, at));
+          fx_[fxCount_++] = {t.sheet,
+                             frameAt(t.frames, t.fps, since),
+                             t.atEvent ? *running.at : t.at,
+                             sheet.cellWidth * scale,
+                             sheet.cellHeight * scale,
+                             alpha,
+                             mix(t.rotate, at),
+                             t.coloured ? t.colour : Tone{},
+                             t.additive,
+                             t.underBalls};
+        }
+        break;
+      }
+      case Track::Kind::Shake: {
+        if (!within || reduceMotion_) {
+          break;
+        }
+        const Presentation& p = spec.presentation;
+        const float reach = t.units * std::exp(-p.shakeDecay * share);
+        const Vec2 own{reach * std::sin(kTau * t.hz * since),
+                       reach * p.shakeAcross * std::cos(kTau * t.hz * p.shakeRate * since)};
+        if (p.policy.present) {
+          // The strongest shake wins: they do not add up.
+          if (reach > shakeReach_) {
+            shakeReach_ = reach;
+            shake = own;
+          }
+        } else {
+          shake = {shake.x + own.x, shake.y + own.y};
+        }
+        shaking = true;
+        break;
+      }
+      case Track::Kind::Popup: {
+        const std::size_t which = popup++;
+        const char* const words = running.words[which].data();
+        const Policy& rules = spec.presentation.policy;
+        const bool still = reduceMotion_ && t.moving;
+        if (rules.popupsOff || !within || *words == '\0' || (still && !rules.popupFade) ||
+            (t.atEvent && !running.at) || running.muted || (t.banner && rules.banners)) {
+          break;
+        }
+        // Small ones keep out of a great banner's way.
+        if (rules.banners && active_.used && active_.priority >= 7 && show.priority <= 4) {
+          break;
+        }
+        const PopupStyle& style = t.banner ? spec.presentation.banner : spec.presentation.scorePop;
+        Vec2 at = t.atEvent ? *running.at : t.at;
+        float scale = 1.0F;
+        float alpha = 1.0F;
+        if (!t.moves.empty() && !still) {
+          std::size_t next = 0;
+          while (next < t.moves.size() && t.moves[next][0] <= now) {
+            ++next;
+          }
+          const auto& a = t.moves[next == 0 ? 0 : next - 1];
+          const auto& b = t.moves[std::min(next, t.moves.size() - 1)];
+          const float u = b[0] > a[0] ? eased(t.ease, (now - a[0]) / (b[0] - a[0])) : 0.0F;
+          at = {at.x + a[1] + (b[1] - a[1]) * u, at.y + a[2] + (b[2] - a[2]) * u};
+          alpha = a[3] + (b[3] - a[3]) * u;
+          scale = a[4] + (b[4] - a[4]) * u;
+        } else if (!still) {
+          // The style's own arrival: grow, settle, rise and fade.
+          if (t.eases && share < style.settle) {
+            scale = style.startScale +
+                    (1.0F - style.startScale) * eased(t.ease, share / style.settle);
+          } else if (share < style.popIn) {
+            scale = style.startScale + (style.overshoot - style.startScale) *
+                                           eased(Ease::OutCubic, share / style.popIn);
+          } else if (share < style.settle) {
+            scale = style.overshoot + (1.0F - style.overshoot) * (share - style.popIn) /
+                                          (style.settle - style.popIn);
+          }
+          if (share > style.fadeFrom) {
+            alpha = (1.0F - share) / (1.0F - style.fadeFrom);
+          }
+          at.y -= t.rise * eased(Ease::OutQuad, share);
+        }
+        if (reduceMotion_) {
+          scale = 1.0F;
+          alpha = std::min({alpha, static_cast<float>(age - from + 1) * kSoftRise,
+                            static_cast<float>(to - age) * kSoftRise});
+        }
+        if (alpha > 0.0F && scale > 0.0F && popupCount_ < popups_.size()) {
+          popups_[popupCount_++] = {words,
+                                    running.subwords[which].data(),
+                                    at,
+                                    t.size * scale,
+                                    t.size * scale * style.subSize,
+                                    std::min(1.0F, alpha),
+                                    t.colour,
+                                    t.accent,
+                                    style.pill,
+                                    index * kMaxPopupTracks + which,
+                                    running.serial};
+        }
+        break;
+      }
+      case Track::Kind::Message:
+        if (within) {
+          const Message& written = spec.messages[static_cast<std::size_t>(t.message)];
+          fill(game, running, written.title, said_.title);
+          fill(game, running, written.subtitle, said_.subtitle);
+          fill(game, running, written.ballText, said_.ballText);
+          said_.jewels = written.jewels;
+          message_ = &said_;
+          if (begins && written.board != BoardMode::None && !running.muted) {
+            post(game, running, written);
+          }
+        }
+        break;
+      case Track::Kind::Music:
+        if (begins) {
+          music_ = t.sound;
+        }
+        break;
+      case Track::Kind::Sound:
+        if (begins && soundCount_ < sounds_.size()) {
+          soundX_[soundCount_] = running.at ? running.at->x : -1.0F;
+          sounds_[soundCount_++] = t.sound;
+        }
+        break;
+      case Track::Kind::Trail:
+        if (within) {
+          trail_ = &t;
+        }
+        break;
+    }
+  }
+  if (shaking && (!spec.presentation.policy.present || shakeReach_ > 0.0F) &&
+      (shake.x != 0.0F || shake.y != 0.0F)) {
+    shake_ = shake;
+  }
+}
+
+void PackShows::post(const PackGame& game, const Running& running, const Message& written) {
+  BoardItem item;
+  item.priority = game.spec().shows[running.show].priority;
+  item.mode = written.board;
+  item.transition = written.transition;
+  item.stripTwoPhase = written.stripTwoPhase;
+  item.replacesScore = written.replacesScore;
+  item.replacesWide = written.replacesWide;
+  item.stripHold = written.stripHold;
+  item.tube = written.tube;
+  item.tubeHz = written.tubeHz;
+  item.fxSheet = written.fxSheet;
+  item.fxFrame = written.fxFrame;
+  item.name = running.name;
+  item.show = running.show;
+  item.serial = ++serial_;
+  for (const Track& t : game.spec().shows[running.show].tracks) {
+    if (t.kind == Track::Kind::Message) {
+      item.seconds = t.seconds;
+      break;
+    }
+  }
+  const auto say = [&](const std::string& words, BoardWords& into) {
+    fill(game, running, words, filled_);
+    copy(filled_, into);
+  };
+  if (written.replacesWide && written.wideHold > 0.0F) {
+    item.seconds = written.wideHold;
+  }
+  // A looping show's line stays up for as long as it goes round: a little
+  // over one round, so that the next one finds it still there.
+  if (const Show& s = game.spec().shows[running.show]; s.loop) {
+    item.seconds = std::max(item.seconds, s.seconds + 0.25F);
+    item.stripHold = std::max(item.stripHold, s.seconds + 0.25F);
+  }
+  say(written.title, item.title);
+  say(written.subtitle, item.subtitle);
+  say(written.ballText, item.ballText);
+  say(written.stripTitle, item.stripTitle);
+  say(written.stripSubtitle, item.stripSubtitle);
+  say(written.stripBadge, item.stripBadge);
+  board_.post(item);
+}
+
+void PackShows::banner(const PackGame& game) {
+  const TableSpec& spec = game.spec();
+  const Policy& policy = spec.presentation.policy;
+  if (!policy.banners) {
+    return;
+  }
+  const std::uint64_t step = game.stepCount();
+  const auto lasts = [&](const Banner& b) {
+    return std::max<std::uint64_t>(1, stepsOf(std::max(b.track->seconds, policy.minHold)));
+  };
+  if (active_.used && step + 1 - active_.began >= lasts(active_)) {
+    active_.used = false;
+    bannerFree_ = step + stepsOf(policy.gap);
+  }
+  // The one waiting that matters most, and has not gone stale.
+  Banner* next = nullptr;
+  for (Banner& b : waiting_) {
+    b.used = b.used && step <= b.ready + stepsOf(policy.stale);
+    if (b.used && b.ready <= step &&
+        (next == nullptr || b.priority > next->priority ||
+         (b.priority == next->priority && b.serial < next->serial))) {
+      next = &b;
+    }
+  }
+  if (next != nullptr &&
+      ((!active_.used && step >= bannerFree_) || (active_.used && next->priority > active_.priority))) {
+    active_ = *next;
+    active_.began = step + 1;
+    next->used = false;
+  }
+  if (!active_.used || popupCount_ >= popups_.size()) {
+    ducked_ = 0.0F;
+    return;
+  }
+  const Track& t = *active_.track;
+  const PopupStyle& style = spec.presentation.banner;
+  const std::uint64_t age = step + 1 - active_.began;
+  const float share =
+      std::clamp(static_cast<float>(age) / static_cast<float>(lasts(active_)), 0.0F, 1.0F);
+  Vec2 at = t.atEvent && active_.at ? *active_.at : t.at;
+  float scale = 1.0F;
+  float alpha = 1.0F;
+  const bool still = reduceMotion_;
+  if (!still) {
+    if (share < style.popIn) {
+      scale = style.startScale +
+              (style.overshoot - style.startScale) * eased(Ease::OutCubic, share / style.popIn);
+    } else if (share < style.settle) {
+      scale = style.overshoot + (1.0F - style.overshoot) * (share - style.popIn) /
+                                    (style.settle - style.popIn);
+    }
+    at.y -= t.rise * eased(Ease::OutQuad, share);
+  } else {
+    alpha = std::min(alpha, static_cast<float>(age) * kSoftRise);
+  }
+  if (share > style.fadeFrom) {
+    alpha = std::min(alpha, (1.0F - share) / (1.0F - style.fadeFrom));
+  }
+  // A ball near the words is to be seen through them.
+  const float letters = static_cast<float>(std::string_view(active_.words.data()).size());
+  const float half = std::min(spec.width - 2.0F * policy.margin, letters * t.size * 0.62F) * 0.5F;
+  const float top = at.y - t.size * 0.65F;
+  const float bottom =
+      at.y + t.size * 0.65F + (active_.subwords[0] != '\0' ? t.size * style.subSize * 1.2F : 0.0F);
+  bool near = false;
+  for (std::size_t slot = 0; slot < kMaxBalls; ++slot) {
+    if (const auto ball = game.ballAt(slot)) {
+      const float dx = std::max(0.0F, std::abs(ball->position.x - at.x) - half);
+      const float dy =
+          std::max({0.0F, top - ball->position.y, ball->position.y - bottom});
+      near = near || std::hypot(dx, dy) <= policy.near;
+    }
+  }
+  const float over = near ? policy.duckIn : policy.duckOut;
+  const float by =
+      over > 0.0F ? static_cast<float>(PackGame::kStepSeconds) / over : 1.0F;
+  ducked_ = std::clamp(ducked_ + (near ? by : -by), 0.0F, 1.0F);
+  alpha = std::min(alpha, policy.opacity + (policy.duck - policy.opacity) * ducked_);
+  if (alpha > 0.0F && scale > 0.0F) {
+    popups_[popupCount_++] = {active_.words.data(),
+                              active_.subwords.data(),
+                              at,
+                              t.size * scale,
+                              t.size * scale * style.subSize,
+                              alpha,
+                              t.colour,
+                              t.accent,
+                              style.pill,
+                              popups_.size() - 1,
+                              active_.serial};
+  }
+}
+
+void PackTrail::observe(const PackGame& game, const Track* show) {
+  const TableSpec& spec = game.spec();
+  const Trail& trail = spec.presentation.trail;
+  count_ = 0;
+  if (reduceMotion_) {
+    reset();
+    return;
+  }
+  // Farther in a step than any ball rolls: it has been put somewhere else.
+  const float jump = spec.ballRadius * 3.0F;
+  const std::size_t stride = static_cast<std::size_t>(std::max<std::uint64_t>(
+      1, stepsOf(trail.sampleSeconds)));
+  for (std::size_t slot = 0; slot < kMaxBalls; ++slot) {
+    const std::optional<Ball> ball = game.ballAt(slot);
+    std::size_t& count = counts_[slot];
+    if (!ball) {
+      count = 0;
+      continue;
+    }
+    std::size_t& head = heads_[slot];
+    auto& history = history_[slot];
+    float moved = 0.0F;
+    if (count > 0) {
+      moved = std::hypot(ball->position.x - history[head].x, ball->position.y - history[head].y);
+      if (moved > jump) {
+        count = 0;
+      }
+    }
+    head = (head + 1) % kHistory;
+    history[head] = ball->position;
+    count = std::min(count + 1, kHistory);
+
+    Tone colour = trail.colour;
+    int samples = trail.samples;
+    float width = trail.width;
+    bool additive = trail.additive;
+    bool drawn = trail.present &&
+                 moved >= trail.minSpeed * static_cast<float>(PackGame::kStepSeconds);
+    if (trail.present && ball->level > 0) {
+      colour = trail.rampColour;
+      drawn = true;
+    }
+    if (trail.present && game.multiball() && !trail.multiball.empty()) {
+      colour = trail.multiball[slot % trail.multiball.size()];
+      drawn = true;
+    }
+    if (show != nullptr) {
+      colour = show->colour;
+      samples = show->length;
+      width = show->width;
+      additive = show->additive;
+      drawn = true;
+    }
+    if (!drawn) {
+      continue;
+    }
+    for (int k = samples; k >= 1; --k) {
+      const std::size_t back = static_cast<std::size_t>(k) * stride;
+      if (back >= count) {
+        continue;
+      }
+      const float near = 1.0F - static_cast<float>(k) / static_cast<float>(samples + 1);
+      dots_[count_++] = {history[(head + kHistory - back) % kHistory],
+                         width * (0.3F + 0.75F * near),
+                         trail.alpha * near,
+                         colour,
+                         additive,
+                         ball->level};
+    }
+  }
+}
+
+}  // namespace pinball::pack

@@ -1,0 +1,182 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.04200,0.06800,0.28500,1.00000",
+          "display-p3:0.12500,0.04800,0.28000,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1.0
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.02000,0.03600,0.15500,1.00000",
+          "display-p3:0.06800,0.02400,0.17500,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "multiballs",
+      "lighting": "individual",
+      "specular": true,
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": false,
+            "value": 0.0
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.08
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.65
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.68,
+        "strength": 0.58
+      },
+      "layers": [
+        {
+          "name": "chrome_multiballs",
+          "image-name-specializations": [
+            {
+              "value": "1_multiballs.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "1_multiballs_tinted.png"
+            }
+          ],
+          "glass": true
+        }
+      ]
+    },
+    {
+      "name": "flippers",
+      "lighting": "individual",
+      "specular": true,
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": true,
+            "value": 0.12
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.14
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.56
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.52,
+        "strength": 0.48
+      },
+      "layers": [
+        {
+          "name": "arcade_flippers",
+          "image-name-specializations": [
+            {
+              "value": "2_flippers.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "2_flippers_tinted.png"
+            }
+          ],
+          "glass": true
+        }
+      ]
+    },
+    {
+      "name": "comet_trails",
+      "lighting": "combined",
+      "specular": false,
+      "opacity-specializations": [
+        {
+          "value": 0.96
+        },
+        {
+          "appearance": "tinted",
+          "value": 0.34
+        }
+      ],
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": false,
+            "value": 0.0
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.48
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.0
+      },
+      "layers": [
+        {
+          "name": "launch_comet_trails",
+          "image-name-specializations": [
+            {
+              "value": "3_comet_trails.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "3_comet_trails_tinted.png"
+            }
+          ],
+          "glass": false
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

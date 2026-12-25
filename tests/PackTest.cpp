@@ -3,6 +3,12 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <numbers>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -11,10 +17,17 @@
 #include "Check.hpp"
 #include "PackFixture.hpp"
 #include "Suites.hpp"
+#include "core/pack/Archive.hpp"
+#include "core/pack/Interface.hpp"
+#include "core/pack/MenuDesign.hpp"
 #include "core/pack/ClipMixer.hpp"
 #include "core/pack/Json.hpp"
 #include "core/pack/PackGame.hpp"
 #include "core/pack/PackLayout.hpp"
+#include "core/pack/PackLights.hpp"
+#include "core/pack/PackShows.hpp"
+#include "core/pack/SoundBoard.hpp"
+#include "core/pack/TableScript.hpp"
 #include "core/pack/Wav.hpp"
 
 namespace {
@@ -89,6 +102,28 @@ void packCheckLoading() {
     CHECK(!pack::loadTable(bad, error));
     CHECK(!error.empty());
   }
+}
+
+void packCheckFlipperArea() {
+  // Around the drawn button, out to the edge, and never into the band under
+  // the safe area.
+  const pinball::screen::Surface s{393.0F, 852.0F, 59.0F, 34.0F, 0.0F, 0.0F};
+  const pinball::screen::Rect button{20.0F, 730.0F, 120.0F, 70.0F};
+  const auto left = pack::flipperArea(button, s, true);
+  CHECK(left.x == 0.0F && left.y == 706.0F && left.w == 164.0F && left.y + left.h == 818.0F);
+  const auto right = pack::flipperArea({253.0F, 730.0F, 120.0F, 70.0F}, s, false);
+  CHECK(right.x == 229.0F && right.x + right.w == 393.0F && right.y + right.h == 818.0F);
+  CHECK(pack::flipperArea({}, s, true).w == 0.0F);
+}
+
+void packCheckAbandonedLaunch() {
+  pack::PackGame game(fixture());
+  run(game, 1.0);
+  run(game, 1.2, {.plunger = true});
+  game.abandonPlunger();
+  CHECK(game.plungerPull() == 0.0F);
+  run(game, 0.5);
+  CHECK(game.ballAwaitingLaunch());
 }
 
 void packCheckServeAndLaunch() {
@@ -167,6 +202,199 @@ void packCheckTiltAndSprites() {
   CHECK(game.elementPose(11).offset.x > 0.0F);
 }
 
+// A tilt with the ball still on the plunger: it can be launched, so that it
+// drains and the game goes on.
+void packCheckTiltAtThePlunger() {
+  pack::PackGame game(fixture());
+  run(game, 0.5);
+  CHECK(game.ballAwaitingLaunch());
+  for (int i = 0; i < 3; ++i) {
+    game.step({.nudgeUp = true});
+    game.step({});
+  }
+  CHECK(game.tilted());
+  run(game, 0.5);
+  run(game, 1.0, {.plunger = true});
+  run(game, 0.2);
+  CHECK(!game.ballAwaitingLaunch());
+  game.placeBall(0, {280, 1320}, {0, 100});
+  run(game, 0.5);
+  CHECK(game.ball() == 2);
+  CHECK(!game.tilted());
+}
+
+// Every shipped table's plunger: the hold sets the launch, a full draw is the
+// table's top speed, and no hold leaves the ball anywhere but in play or back
+// on the plunger.
+pack::TableSpec shippedTable(const std::filesystem::path& file) {
+  std::ifstream in(file);
+  return load({std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
+}
+
+// Draws the waiting ball back for this many steps and lets go.
+void plunge(pack::PackGame& game, int held) {
+  for (int i = 0; i < held; ++i) {
+    game.step({.plunger = true});
+  }
+  game.step({});
+}
+
+bool raised(const pack::PackGame& game, std::string_view name) {
+  return std::ranges::any_of(game.moments(), [&](const pack::Moment& m) { return m.name == name; });
+}
+
+// Whether the launched ball came back to the plunger before it touched a thing.
+bool rollsBack(pack::PackGame& game) {
+  for (int i = 0; i < 3600 && game.score() == 0; ++i) {
+    game.step({});
+    if (i > 30 && game.ballAwaitingLaunch()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void packCheckShippedPlungers() {
+  int tables = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(PINBALL_TABLES_DIR)) {
+    const std::filesystem::path file = entry.path() / "table.json";
+    if (!std::filesystem::exists(file)) {
+      continue;
+    }
+    ++tables;
+    const pack::TableSpec spec = shippedTable(file);
+    // Softer than a table that does not say.
+    CHECK(spec.plungerMinSpeed < 0.75F * spec.plungerMaxSpeed);
+    std::array<float, 3> early{};
+    std::array<Vec2, 3> later{};
+    const std::array<int, 3> holds{1, 60, 120};
+    for (std::size_t i = 0; i < holds.size(); ++i) {
+      pack::PackGame game{pack::TableSpec(spec)};
+      run(game, 1.5);
+      const float rest = game.balls()[0].position.y;
+      plunge(game, holds[i]);
+      run(game, 0.1);
+      early[i] = rest - game.balls()[0].position.y;
+      run(game, 1.4);
+      later[i] = game.balls()[0].position;
+    }
+    CHECK(early[0] + 10.0F < early[1]);
+    CHECK(early[1] + 10.0F < early[2]);
+    for (std::size_t i = 0; i < holds.size(); ++i) {
+      const Vec2 a = later[i];
+      const Vec2 b = later[(i + 1) % holds.size()];
+      CHECK(std::hypot(a.x - b.x, a.y - b.y) > spec.ballRadius);
+    }
+    for (int held = 1; held <= 120; ++held) {
+      pack::PackGame game{pack::TableSpec(spec)};
+      run(game, 1.5);
+      plunge(game, held);
+      const bool back = rollsBack(game);
+      // In play, or waiting again with nothing used up: never caught between.
+      CHECK(back || game.score() > 0);
+      if (back) {
+        CHECK(game.ball() == 1 && game.ballCount() == 1);
+        CHECK(held < 120);
+        plunge(game, 120);
+        CHECK(!rollsBack(game));
+        CHECK(game.score() > 0);
+      }
+    }
+  }
+  CHECK(tables > 0);
+}
+
+// Abyss Carnival's soft launches pop up the lane and roll back, as on a real
+// machine: nothing is used up or scored, and the ball can be launched again,
+// any number of times, with its skill shots still to be had.
+void packCheckWeakLaunchReturns() {
+  const pack::TableSpec spec =
+      shippedTable(std::filesystem::path(PINBALL_TABLES_DIR) / "abyss_carnival/table.json");
+  const double save = static_cast<double>(spec.ballSaveSeconds);
+  const int skillLamp = spec.findLamp("lamp_roll_skill_soft");
+  CHECK(skillLamp >= 0);
+  const auto lit = static_cast<std::size_t>(std::max(skillLamp, 0));
+  pack::PackGame game{pack::TableSpec(spec)};
+  run(game, 1.5);
+  const auto waitsUntouched = [&] {
+    CHECK(game.ballAwaitingLaunch());
+    CHECK(game.score() == 0);
+    CHECK(game.ball() == 1);
+    CHECK(game.ballCount() == 1);
+    CHECK(game.ballsInPlay() == 1);
+    CHECK(game.ballSaveLit());
+    CHECK(game.lampState(lit) != 0);
+  };
+  for (const int held : {1, 2, 6, 12, 20, 30, 45, 1, 1, 1}) {
+    plunge(game, held);
+    CHECK(game.ballSaveSecondsLeft() >= save - 0.02);
+    run(game, 0.3);
+    CHECK(!game.ballAwaitingLaunch());
+    CHECK(rollsBack(game));
+    // Left alone for half a minute, nothing takes it over.
+    run(game, 2.0);
+    const Vec2 at = game.balls()[0].position;
+    const double left = game.ballSaveSecondsLeft();
+    run(game, 30.0);
+    waitsUntouched();
+    CHECK(std::abs(game.balls()[0].position.x - at.x) < 2.0F);
+    CHECK(std::abs(game.balls()[0].position.y - at.y) < 2.0F);
+    CHECK(game.ballSaveSecondsLeft() == left);
+  }
+  // Tapping while it is still in the lane does no harm.
+  for (int i = 0; i < 80; ++i) {
+    plunge(game, 1);
+    run(game, 0.15);
+    CHECK(game.score() == 0);
+  }
+  run(game, 30.0);
+  waitsUntouched();
+  // And the soft skill shot is still paid on a later launch.
+  bool paid = false;
+  for (int held = 45; held <= 120 && !paid; ++held) {
+    pack::PackGame again{pack::TableSpec(spec)};
+    run(again, 1.5);
+    plunge(again, 1);
+    CHECK(rollsBack(again));
+    run(again, 2.0);
+    plunge(again, held);
+    CHECK(again.ballSaveSecondsLeft() >= save - 0.02);
+    for (int i = 0; i < 480 && !paid; ++i) {
+      again.step({});
+      paid = raised(again, "skill_shot:soft");
+    }
+  }
+  CHECK(paid);
+}
+
+// The balls the game launches by itself are not the player's soft ones: a
+// saved ball always leaves the lane.
+void packCheckSavedBallLeaves() {
+  pack::PackGame game(
+      shippedTable(std::filesystem::path(PINBALL_TABLES_DIR) / "abyss_carnival/table.json"));
+  run(game, 1.5);
+  plunge(game, 120);
+  run(game, 1.0);
+  const auto& spec = game.spec();
+  const auto drain = std::ranges::find_if(spec.elements, [](const pack::Element& e) {
+    return e.kind == pack::Element::Kind::Drain;
+  });
+  CHECK(drain != spec.elements.end());
+  game.placeBall(0, drain->center, {});
+  bool saved = false;
+  for (int i = 0; i < 6; ++i) {
+    game.step({});
+    saved = saved || raised(game, "ball_save");
+  }
+  CHECK(saved);
+  for (int i = 0; i < 600; ++i) {
+    game.step({});
+    CHECK(i < 240 || !game.ballAwaitingLaunch());
+  }
+  CHECK(game.ball() == 1);
+  CHECK(game.ballsInPlay() == 1);
+}
+
 void packCheckSameGameTwice() {
   pack::PackGame a(fixture());
   pack::PackGame b(fixture());
@@ -239,6 +467,194 @@ void packCheckPlungerLevel() {
 }
 
 // A swing from 90 degrees to 90 degrees holds a part turned about its pivot.
+// A table the game ships must load: a show naming a lamp that is not there
+// would otherwise leave the picker's table unplayable.
+void packCheckShippedTables() {
+  for (const char* id : {"abyss_carnival"}) {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + id + "/table.json");
+    const std::string json{std::istreambuf_iterator<char>(file), {}};
+    std::string error;
+    const auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
+    CHECK(error.empty());
+    // Every file it names is there.
+    for (const std::string& name : spec ? pack::tableFiles(*spec) : std::vector<std::string>{}) {
+      CHECK(std::ifstream(std::string(PINBALL_TABLES_DIR) + "/" + id + "/" + name).good());
+    }
+  }
+}
+
+// The shipped Abyss Carnival table with its board, for how a ball ends.
+struct EndOfBall {
+  EndOfBall() : game(shipped()) { step(); }
+
+  static pack::TableSpec shipped() {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+    const std::string json{std::istreambuf_iterator<char>(file), {}};
+    std::string error;
+    auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
+    return spec ? std::move(*spec) : pack::TableSpec{};
+  }
+  void step(const pinball::InputState& input = {}) {
+    game.step(input);
+    shows.observe(game);
+    const pack::BoardItem* item = shows.board().item;
+    if (item != nullptr && item->serial != serial) {
+      serial = item->serial;
+      // The serve's looping line is of no interest here.
+      if (std::string_view(item->name.data()) != "ball") {
+        said.emplace_back(item->title.data());
+      }
+    }
+  }
+  [[nodiscard]] bool drained() const {
+    return std::ranges::any_of(game.moments(),
+                               [](const pack::Moment& m) { return m.name == "drain"; });
+  }
+  // Waits out the ball save and loses the ball; stops at the drain's own step.
+  void lose(const pinball::InputState& before = {}, const char* raised = nullptr) {
+    const auto& elements = game.spec().elements;
+    const auto drain = std::ranges::find(elements, pack::Element::Kind::Drain,
+                                         &pack::Element::kind);
+    for (int i = 0; i < static_cast<int>(25.0 / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {610, 900}, {});
+      step();
+    }
+    step(before);
+    if (raised != nullptr) {
+      game.step(before);
+      game.raiseMoment(raised, 1'000'000);
+      shows.observe(game);
+    }
+    said.clear();
+    for (int i = 0; i < 600; ++i) {
+      game.placeBall(0, drain->center, {0, 100});
+      step(before);
+      if (drained()) {
+        return;
+      }
+    }
+    CHECK(false);
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      step();
+    }
+  }
+  pack::PackGame game;
+  pack::PackShows shows;
+  std::vector<std::string> said;  // The callouts' titles since the drain began.
+  std::uint32_t serial = 0;
+};
+
+void packCheckAbyssEndOfBall() {
+  EndOfBall t;
+  for (const int ball : {1, 2}) {
+    t.lose();
+    t.wait(5.0);
+    // The ball that drained, and its bonus after the line that announces it.
+    CHECK(t.said.size() >= 2);
+    CHECK(t.said.size() >= 2 && t.said[0] == "BALL " + std::to_string(ball) + " DRAINED");
+    CHECK(t.said.size() >= 2 && t.said[1].starts_with("BONUS"));
+  }
+  // The last ball: its bonus runs to the end, and only then is the game over.
+  t.lose();
+  CHECK(!t.game.gameOver());
+  t.wait(3.3);
+  CHECK(!t.game.gameOver());
+  CHECK(t.said.size() == 2 && t.said[1].starts_with("BONUS"));
+  t.wait(0.4);
+  CHECK(t.game.gameOver());
+  CHECK(t.said.size() == 3 && t.said[2] == "GAME OVER");
+
+  // A super jackpot still up as the last ball drains: the bonus is shown all
+  // the same, before the game is over.
+  EndOfBall grand;
+  for (int ball = 1; ball < 3; ++ball) {
+    grand.lose();
+    grand.wait(5.0);
+  }
+  grand.lose({}, "jackpot:super");
+  grand.wait(3.7);
+  CHECK(grand.game.gameOver());
+  CHECK(std::ranges::any_of(grand.said,
+                            [](const std::string& s) { return s.starts_with("BONUS"); }));
+
+  // A flipper pressed during it skips the rest; one already held does not.
+  EndOfBall skip;
+  skip.lose();
+  skip.wait(5.0);
+  skip.lose();
+  skip.wait(5.0);
+  skip.lose({.leftFlipper = true});
+  skip.step({.leftFlipper = true});
+  CHECK(!skip.game.gameOver());
+  skip.step({});
+  skip.step({.rightFlipper = true});
+  CHECK(skip.game.gameOver());
+
+  // Saved in the middle of the count, it is finished after loading.
+  EndOfBall saved;
+  saved.lose();
+  saved.wait(5.0);
+  saved.lose();
+  saved.wait(5.0);
+  saved.lose();
+  saved.wait(1.0);
+  pack::PackGame loaded(EndOfBall::shipped());
+  CHECK(loaded.load(saved.game.save()));
+  run(loaded, 2.4);
+  CHECK(!loaded.gameOver());
+  run(loaded, 0.4);
+  CHECK(loaded.gameOver());
+
+  // A tilted last ball forfeits its bonus: the game is over at once.
+  EndOfBall tilt;
+  tilt.lose();
+  tilt.wait(5.0);
+  tilt.lose();
+  tilt.wait(5.0);
+  for (int i = 0; i < 3; ++i) {
+    tilt.step({.nudgeUp = true});
+    tilt.step({});
+  }
+  CHECK(tilt.game.tilted());
+  for (int i = 0; i < 600 && !tilt.game.gameOver(); ++i) {
+    const auto& elements = tilt.game.spec().elements;
+    tilt.game.placeBall(0, std::ranges::find(elements, pack::Element::Kind::Drain,
+                                             &pack::Element::kind)->center, {0, 100});
+    tilt.said.clear();
+    tilt.step();
+  }
+  CHECK(tilt.game.gameOver());
+  CHECK(std::ranges::none_of(tilt.said,
+                             [](const std::string& s) { return s.starts_with("BONUS"); }));
+}
+
+// Reduce motion turns the Ferris wheel at the design's continuousToySpinScale.
+void packCheckReducedToySpin() {
+  for (const bool reduce : {false, true}) {
+    EndOfBall t;
+    t.shows.setReduceMotion(reduce);
+    const int wheel = t.game.spec().findSprite("ferris_wheel");
+    CHECK(wheel >= 0);
+    if (wheel < 0) {
+      return;
+    }
+    const auto at = static_cast<std::size_t>(wheel);
+    // Degrees turned, as drawn.
+    const auto drawn = [&] {
+      return t.game.sprite(at).pose.angle * 180.0F / 3.14159265F + t.shows.spriteSpin(at);
+    };
+    t.wait(0.1);
+    const float from = drawn();
+    t.wait(5.0);  // At 6 rpm, half a turn.
+    const float turned = std::fmod(drawn() - from + 720.0F, 360.0F);
+    CHECK(std::abs(turned - (reduce ? 63.0F : 180.0F)) < 1.0F);
+  }
+}
+
 void packCheckMovedBumperKick() {
   pack::PackGame game(load(changed(R"("center": [300,400], "radius": 40)",
                                    R"("center": [300,400], "radius": 40,
@@ -266,8 +682,9 @@ void packCheckMovedKickerKick() {
   CHECK(!balls.empty() && balls[0].position.y < 1020.0F);
 }
 
-// A mono 16 bit file at 24 kHz holding these samples.
-std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
+// A 16 bit file holding these samples; mono at 24 kHz unless said.
+std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples, std::uint32_t channels = 1,
+                              std::uint32_t rate = 24000) {
   std::vector<std::uint8_t> out;
   const auto put = [&out](std::uint32_t v, int bytes) {
     for (int i = 0; i < bytes; ++i) {
@@ -287,10 +704,10 @@ std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
   name("fmt ");
   put(16, 4);
   put(1, 2);
-  put(1, 2);
-  put(24000, 4);
-  put(48000, 4);
-  put(2, 2);
+  put(channels, 2);
+  put(rate, 4);
+  put(rate * channels * 2, 4);
+  put(channels * 2, 2);
   put(16, 2);
   name("data");
   put(data, 4);
@@ -298,6 +715,1614 @@ std::vector<std::uint8_t> wav(std::span<const std::int16_t> samples) {
     put(static_cast<std::uint16_t>(s), 2);
   }
   return out;
+}
+
+constexpr std::string_view kMechTable = R"json({
+"format": 1, "id": "mech", "title": "Mechanisms",
+"width": 600, "height": 1000, "ballDiameter": 22,
+"plunger": {"ball": [570, 940]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[5,5],[595,5],[595,995],[5,995]]},
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,900], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,980], "size": [560,20]},
+ {"type": "rail", "id": "ramp", "radius": 20, "crest": 200, "climb": 900, "maxSpeed": 1200,
+  "points": [[100,600],[100,400],[100,200],[300,200]], "altPoints": [[100,600],[100,400],[400,400]]},
+ {"type": "spinner", "id": "spin", "center": [500,500], "radius": 20},
+ {"type": "oneway", "id": "gate", "points": [[360,700],[440,700]], "pass": [0,-1]},
+ {"type": "post", "id": "post", "center": [300,850], "radius": 10, "down": true},
+ {"type": "captive", "id": "prism", "radius": 12, "points": [[250,400],[250,340]]},
+ {"type": "riser", "id": "wreck", "seconds": 0.5, "points": [[150,650],[250,650],[200,700]]}
+],
+"sprites": [
+ {"id": "bat", "image": "bat.png", "columns": 2, "follow": "left", "pressedFrame": 1,
+  "x": 180, "y": 890, "w": 80, "h": 20, "pivot": [180,900], "angle": 30}
+],
+"rules": [
+ {"on": "rail:ramp", "do": [{"score": 100}]},
+ {"on": "spin:spin", "do": [{"score": 1}]},
+ {"on": "hit:prism", "do": [{"score": 5000}]},
+ {"on": "score:6000", "do": [{"raise": "wreck"}]},
+ {"on": "up:wreck", "do": [{"score": 7}]}
+]
+})json";
+
+pack::TableSpec mechanisms() {
+  std::string error;
+  auto spec = pack::loadTable(kMechTable, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+void packCheckRails() {
+  pack::PackGame game(mechanisms());
+  // A strong shot climbs the ramp and comes off the far end.
+  game.placeBall(0, {100, 625}, {0, -900});
+  run(game, 0.1);
+  CHECK(game.balls().at(0).level == 1);
+  run(game, 0.75);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.x > 250.0F);
+  CHECK(game.score() == 100);
+  // A weak one rolls back out of the mouth and scores nothing.
+  game.placeBall(0, {100, 625}, {0, -350});
+  run(game, 0.1);
+  CHECK(game.balls().at(0).level == 1);
+  run(game, 0.9);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.y > 580.0F);
+  CHECK(game.score() == 100);
+  // Diverted, the same shot goes the other way.
+  game.setDiverted("ramp", true);
+  game.placeBall(0, {100, 625}, {0, -900});
+  run(game, 0.55);
+  CHECK(game.balls().at(0).position.x > 300.0F);
+  CHECK(game.balls().at(0).position.y > 380.0F);
+}
+
+void packCheckMechanisms() {
+  pack::PackGame game(mechanisms());
+  game.placeBall(0, {500, 540}, {0, -700});
+  run(game, 1.5);
+  const std::uint64_t spun = game.score();
+  CHECK(spun >= 2);
+  CHECK(game.spinnerAngle(4) > 6.0F);
+  // Up through the gate, but not back down through it.
+  game.placeBall(0, {400, 760}, {0, -600});
+  run(game, 0.12);
+  CHECK(game.balls().at(0).position.y < 700.0F);
+  run(game, 1.5);
+  CHECK(game.balls().at(0).position.y < 700.0F);
+  // The post is out of the way until it is raised.
+  CHECK(game.isDown("post"));
+  game.setDown("post", false);
+  game.placeBall(0, {300, 800}, {0, 100});
+  run(game, 0.8);
+  CHECK(game.balls().at(0).position.y < 850.0F);
+  // The prism jumps when struck, scores once, and falls home.
+  run(game, 2.0);
+  const std::uint64_t before = game.score();
+  game.placeBall(0, {250, 440}, {0, -700});
+  run(game, 0.12);
+  CHECK(game.elementPose(7).offset.y < -5.0F);
+  CHECK(game.score() == before + 5000);
+  run(game, 1.0);
+  CHECK(game.elementPose(7).offset.y > -3.0F);
+  // A flipper's picture changes while its button is held.
+  CHECK(game.sprite(0).frame == 0);
+  InputState held;
+  held.leftFlipper = true;
+  run(game, 0.2, held);
+  CHECK(game.sprite(0).frame == 1);
+  CHECK(game.sprite(0).pose.angle < -0.4F);
+}
+
+void packCheckStuckBall() {
+  pack::PackGame game(mechanisms());
+  game.setDown("post", false);
+  // Balanced on top of the post: it cannot leave by itself.
+  game.placeBall(0, {300, 828.5F}, {});
+  run(game, 3.0);
+  CHECK(game.balls().at(0).position.y > 820.0F);
+  run(game, 4.0);
+  CHECK(std::abs(game.balls().at(0).position.x - 300.0F) > 15.0F);
+}
+
+void packCheckInterface() {
+  // One reference phone, as tools/art/interface/ui.json lays it out.
+  const auto design = pack::parseInterface(R"json({"layouts": {"phone": {
+    "mode": "portrait_docked", "canvasPt": [402, 874], "scaleFactor": 3,
+    "safeInsetsPt": {"top": 62, "bottom": 34, "left": 0, "right": 0},
+    "playfieldRectPt": [0, 117, 402, 603],
+    "hudStrip": {"rectPx": [0, 186, 1206, 154]},
+    "controls": {
+      "pause": {"artCenterPx": [1091, 276], "artSizePt": [42, 42], "touchRectPt": [341, 69, 46, 46]},
+      "flip_left": {"artCenterPx": [234, 2362], "artSizePt": [118, 66], "angleDeg": 34,
+                    "touchRectPt": [19, 754, 118, 66]},
+      "launch": {"artCenterPx": [603, 2354], "artSizePt": [66, 66], "touchRectPt": [168, 752, 66, 66]}
+    }}}})json");
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  const screen::Surface reference{402, 874, 62, 34, 0, 0};
+  const auto same = pack::arrange(*design, reference, screen::Idiom::Touch, 640, 960);
+  CHECK(std::abs(same.table.w - 402.0F) < 1.0F && std::abs(same.table.h - 603.0F) < 1.0F);
+  CHECK(std::abs(same.control(pack::ControlId::FlipLeft).art.x - 19.0F) < 1.0F);
+  // Every other size keeps the table and the controls on the screen.
+  for (const screen::Surface s : {screen::Surface{375, 667, 20, 0, 0, 0},
+                                  screen::Surface{440, 956, 62, 34, 0, 0},
+                                  screen::Surface{507, 1024, 24, 20, 0, 0},
+                                  screen::Surface{375, 812, 50, 34, 0, 0},
+                                  screen::Surface{390, 844, 47, 34, 0, 0},
+                                  screen::Surface{420, 912, 62, 34, 0, 0},
+                                  screen::Surface{900, 700, 0, 0, 0, 0}}) {
+    for (const float height : {960.0F, 1000.0F, 700.0F}) {
+      const auto out = pack::arrange(*design, s, screen::Idiom::Touch, 640, height);
+      CHECK(out.table.w > 0.0F && out.table.x >= -0.5F && out.table.y >= -0.5F);
+      CHECK(out.table.x + out.table.w <= s.width + 0.5F);
+      CHECK(out.table.y + out.table.h <= s.height + 0.5F);
+      CHECK(std::abs(out.table.h / out.table.w - height / 640.0F) < 0.01F);
+      for (const auto& c : out.controls) {
+        if (c.art.w > 0.0F) {
+          CHECK(c.touch.w >= 44.0F && c.touch.h >= 44.0F);
+          CHECK(c.art.x >= -1.0F && c.art.x + c.art.w <= s.width + 1.0F);
+          // The design's flipper picture stands 2 points below an SE's screen.
+          CHECK(c.art.y >= -1.0F && c.art.y + c.art.h <= s.height + 2.0F);
+        }
+      }
+    }
+  }
+  CHECK(!pack::parseInterface("{}").has_value());
+}
+
+void packCheckRisers() {
+  pack::PackGame game(mechanisms());
+  const std::size_t wreck = 8;
+  CHECK(game.spec().elements.at(wreck).id == "wreck");
+  CHECK(!game.isRaised("wreck"));
+  // It waits for a ball resting on its opening, then comes up.
+  game.placeBall(0, {200, 665}, {});
+  game.raise("wreck");
+  game.step({});
+  CHECK(game.isRaised("wreck"));
+  CHECK(game.riserHeight(wreck) == 0.0F);
+  game.placeBall(0, {450, 300}, {});
+  run(game, 0.3);
+  CHECK(game.riserHeight(wreck) > 0.3F);
+  run(game, 0.3);
+  CHECK(game.riserHeight(wreck) == 1.0F);
+  CHECK(game.score() == 7);
+  // Up, it turns a ball away.
+  game.placeBall(0, {200, 600}, {0, 600});
+  run(game, 0.15);
+  CHECK(game.balls().at(0).position.y < 645.0F);
+  // Down, the ball rolls over it.
+  game.lower("wreck");
+  game.placeBall(0, {200, 600}, {0, 600});
+  run(game, 0.15);
+  CHECK(game.balls().at(0).position.y > 665.0F);
+  run(game, 0.6);
+  CHECK(game.riserHeight(wreck) == 0.0F);
+  // A score reached raises it.
+  game.addScore(6000);
+  game.placeBall(0, {450, 300}, {});
+  run(game, 0.1);
+  CHECK(game.isRaised("wreck"));
+  game.newGame();
+  CHECK(!game.isRaised("wreck"));
+}
+
+// A hole that lets out, and a rail that ends, where a riser comes up.
+constexpr std::string_view kExitTable = R"json({
+"format": 1, "id": "exits", "title": "Exits",
+"width": 600, "height": 1000, "ballDiameter": 22,
+"plunger": {"ball": [570, 940]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[5,5],[595,5],[595,995],[5,995]]},
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,900], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,980], "size": [560,20]},
+ {"type": "hole", "id": "cup", "center": [100,200], "radius": 20, "hold": 0.3,
+  "exit": [300,500], "exitVelocity": [0,400]},
+ {"type": "rail", "id": "ramp", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
+  "points": [[500,700],[500,500],[300,500]]},
+ {"type": "riser", "id": "wreck", "center": [300,500], "radius": 25, "seconds": 0.5},
+ {"type": "rail", "id": "jump", "radius": 20, "crest": 100, "climb": 100, "maxSpeed": 600,
+  "points": [[60,700],[60,300],[100,200]], "into": "cup"}
+],
+"rules": [
+ {"on": "rail:jump", "do": [{"score": 100}]},
+ {"on": "enter:cup", "do": [{"score": 10}]}
+]
+})json";
+
+// A rail may end in a hole, which takes the ball and lets it out as its own.
+void packCheckRailIntoHole() {
+  std::string error;
+  const auto spec = pack::loadTable(kExitTable, error);
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  pack::PackGame game(*spec);
+  game.placeBall(0, {60, 710}, {0, -600});
+  game.step({});
+  CHECK(game.balls().at(0).level == 1);
+  game.raise("wreck");
+  bool taken = false;
+  for (int i = 0; i < 400 && !taken; ++i) {
+    game.step({});
+    taken = std::ranges::any_of(game.sounds(), [](const std::string& cue) {
+      return cue.find("holeIn") != std::string::npos;
+    });
+  }
+  CHECK(taken);
+  game.step({});
+  // Held in the cup, on its level, and both the rail and the hole have scored.
+  CHECK(game.score() == 110);
+  CHECK(game.balls().at(0).level == 0);
+  CHECK(game.balls().at(0).position.x == 100.0F && game.balls().at(0).position.y == 200.0F);
+  // What comes up where the cup lets out waits for the ball, on the rail too.
+  CHECK(game.riserHeight(5) == 0.0F);
+  run(game, 0.35);
+  CHECK(game.balls().at(0).position.x > 290.0F && game.balls().at(0).position.y > 500.0F);
+  CHECK(game.score() == 110);
+  // Only a hole will do, named once, and not for a rail that can be diverted.
+  const auto refused = [](std::string_view from, std::string_view to) {
+    std::string text(kExitTable);
+    text.replace(text.find(from), from.size(), to);
+    std::string why;
+    return !pack::loadTable(text, why) && !why.empty();
+  };
+  CHECK(refused(R"("into": "cup")", R"("into": "nowhere")"));
+  CHECK(refused(R"("into": "cup")", R"("into": "wreck")"));
+  CHECK(refused(R"("into": "cup")", R"("into": "cup", "altPoints": [[60,700],[60,300]])"));
+}
+
+void packCheckRiserExits() {
+  std::string error;
+  const auto spec = pack::loadTable(kExitTable, error);
+  CHECK(error.empty());
+  if (!spec) {
+    return;
+  }
+  constexpr std::size_t kWreck = 5;
+  // Held in the cup or carried on the rail, the ball is waited for.
+  for (const auto& [from, velocity] : {std::pair{Vec2{100, 200}, Vec2{0, 0}},
+                                       std::pair{Vec2{500, 710}, Vec2{0, -500}}}) {
+    pack::PackGame game(*spec);
+    game.placeBall(0, from, velocity);
+    run(game, 0.05);
+    game.raise("wreck");
+    run(game, 0.2);
+    CHECK(game.isRaised("wreck"));
+    CHECK(game.riserHeight(kWreck) == 0.0F);
+    run(game, 1.6);
+    CHECK(game.riserHeight(kWreck) == 1.0F);
+  }
+  // Already on its way up when the ball drops in: it gives way, and is not
+  // there when the ball comes out.
+  pack::PackGame game(*spec);
+  game.placeBall(0, {450, 300}, {});
+  game.raise("wreck");
+  run(game, 0.1);
+  const float partly = game.riserHeight(kWreck);
+  CHECK(partly > 0.0F && partly < 1.0F);
+  game.placeBall(0, {100, 200}, {});
+  run(game, 0.3);
+  CHECK(game.riserHeight(kWreck) < partly + 0.05F);
+  run(game, 0.05);
+  // Out at the exit speed, straight through where the riser would be.
+  CHECK(game.balls().at(0).position.y > 505.0F);
+  CHECK(std::abs(game.balls().at(0).position.x - 300.0F) < 1.0F);
+  run(game, 0.8);
+  CHECK(game.riserHeight(kWreck) == 1.0F);
+}
+
+void packCheckSavedGames() {
+  // Saved in the middle of things and read into another game, it goes on
+  // the same way.
+  pack::PackGame first(mechanisms());
+  first.addScore(6000);
+  run(first, 0.6);
+  first.placeBall(0, {450, 300}, {-40, -200});
+  run(first, 0.1);
+  CHECK(first.ballCount() == 1);
+  const std::vector<std::uint8_t> saved = first.save();
+  pack::PackGame second(mechanisms());
+  CHECK(second.load(saved));
+  CHECK(second.score() == first.score());
+  CHECK(second.ball() == first.ball());
+  CHECK(second.isRaised("wreck") == first.isRaised("wreck"));
+  CHECK(second.riserHeight(8) == first.riserHeight(8));
+  CHECK(second.save() == saved);
+  run(first, 0.5);
+  run(second, 0.5);
+  CHECK(first.ballCount() == second.ballCount());
+  CHECK(std::abs(first.balls().at(0).position.x - second.balls().at(0).position.x) < 2.0F);
+  CHECK(std::abs(first.balls().at(0).position.y - second.balls().at(0).position.y) < 2.0F);
+  // Anything cut short or altered is refused, and leaves a new game.
+  for (std::size_t n = 0; n < saved.size(); n += 7) {
+    CHECK(!second.load(std::span(saved).first(n)));
+  }
+  for (std::size_t n = 0; n < saved.size(); n += 11) {
+    std::vector<std::uint8_t> altered = saved;
+    altered[n] ^= 0x41U;
+    CHECK(!second.load(altered));
+  }
+  CHECK(second.load(saved));
+}
+
+constexpr std::string_view kSpireTable = R"json({
+"format": 1, "id": "spire", "title": "Spire", "script": "abyss_carnival",
+"width": 640, "height": 960, "ballDiameter": 22,
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[5,5],[635,5],[635,955],[5,955]]},
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "hole", "id": "hole_maw_lock", "center": [100,200], "radius": 20, "hold": 0.2,
+  "exit": [100,300], "exitVelocity": [0,100]},
+ {"type": "riser", "id": "rising_kraken_spire", "center": [299,584], "radius": 28,
+  "opening": [[341,584],[320,620],[278,620],[257,584],[278,548],[320,548]],
+  "seconds": 0.48, "hold": 35, "kick": 620}
+],
+"sprites": [
+ {"id": "spire", "image": "s.png", "columns": 5, "frames": 5, "follow": "rising_kraken_spire",
+  "downFrame": 0, "hitFrame": 4, "x": 257, "y": 542, "w": 84, "h": 84}
+],
+"sounds": [
+ {"name": "rising_kraken_spire:rise", "file": "r.wav"},
+ {"name": "rising_kraken_spire:hit", "file": "h.wav"},
+ {"name": "rising_kraken_spire:lower", "file": "l.wav"},
+ {"name": "rising_kraken_spire:super_bonus", "file": "b.wav"}
+]
+})json";
+
+constexpr std::size_t kSpire = 4;
+
+pack::TableSpec spireTable() {
+  std::string error;
+  auto spec = pack::loadTable(kSpireTable, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+bool heard(const pack::PackGame& game, std::string_view cue) {
+  return std::ranges::find(game.sounds(), cue) != game.sounds().end();
+}
+
+// Runs until the cue is heard, for no longer than `most` seconds.
+bool hears(pack::PackGame& game, std::string_view cue, double most) {
+  for (int i = 0; i < static_cast<int>(most / pack::PackGame::kStepSeconds); ++i) {
+    game.step({});
+    if (heard(game, cue)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// One strike on the spire from above; the points it gave.
+std::uint64_t slam(pack::PackGame& game) {
+  run(game, 0.2);
+  const std::uint64_t before = game.score();
+  game.placeBall(0, {299, 535}, {0, 500});
+  CHECK(hears(game, "bumper:rising_kraken_spire:hit", 0.2));
+  return game.score() - before;
+}
+
+// The ball is left resting clear of the spire, where nothing scores.
+void park(pack::PackGame& game) { game.placeBall(0, {500, 300}, {}); }
+
+void packCheckSpireScore() {
+  pack::PackGame game(spireTable());
+  run(game, 0.1);
+  game.addScore(1'499'999);
+  run(game, 0.1);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  CHECK(game.sprite(0).visible && game.sprite(0).frame == 0);  // The shut hatch.
+  game.addScore(1);
+  CHECK(hears(game, "riserUp:rising_kraken_spire:rise", 0.1));
+  park(game);
+  run(game, 0.6);
+  CHECK(game.riserHeight(kSpire) == 1.0F);
+  CHECK(game.sprite(0).frame == 3);  // Up and idle, not the hit picture.
+
+  // Thrown back up at the kick's speed, for 500,000 and then +1X.
+  CHECK(slam(game) == 500'000);
+  CHECK(game.sprite(0).frame == 4);
+  const float y = game.balls().at(0).position.y;
+  run(game, 0.05);
+  CHECK(game.balls().at(0).position.y < y - 20.0F);
+  park(game);
+  CHECK(slam(game) == 1'000'000);
+  park(game);
+  run(game, 10.0);  // The +1X runs out.
+  CHECK(slam(game) == 500'000);
+  for (int i = 0; i < 2; ++i) {
+    park(game);
+    CHECK(slam(game) == 1'000'000);
+  }
+  // The sixth: the bonus, and down it goes.
+  park(game);
+  run(game, 0.2);
+  const std::uint64_t before = game.score();
+  game.placeBall(0, {299, 535}, {0, 500});
+  CHECK(hears(game, "sound:rising_kraken_spire:super_bonus", 0.2));
+  CHECK(heard(game, "riserDown:rising_kraken_spire:lower"));
+  CHECK(!heard(game, "jackpot"));
+  CHECK(game.score() - before == 1'000'000 + 10'000'000);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  // Its own points passed 4,500,000 and more without bringing it back.
+  park(game);
+  run(game, 1.0);
+  CHECK(game.riserHeight(kSpire) == 0.0F);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  // The next mark does: 1,500,000 and then every 3,000,000.
+  const std::uint64_t mark = 1'500'000 + ((game.score() - 1'500'000) / 3'000'000 + 1) * 3'000'000;
+  game.addScore(mark - game.score() - 1);
+  run(game, 0.1);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  game.addScore(1);
+  run(game, 0.1);
+  CHECK(game.isRaised("rising_kraken_spire"));
+}
+
+void packCheckSpireTimeAndMultiball() {
+  pack::PackGame game(spireTable());
+  run(game, 0.1);
+  // A ball just clear of the opening does not hold it down.
+  game.placeBall(0, {243, 584}, {});
+  game.addScore(1'500'000);
+  CHECK(hears(game, "riserUp:rising_kraken_spire:rise", 0.02));
+  park(game);
+  run(game, 0.6);
+  CHECK(game.riserHeight(kSpire) == 1.0F);
+  run(game, 34.0);
+  CHECK(game.isRaised("rising_kraken_spire"));
+  run(game, 1.1);
+  CHECK(!game.isRaised("rising_kraken_spire"));
+  run(game, 1.0);
+
+  // The third lock starts the Maw multiball, which raises it.
+  for (int i = 0; i < 3; ++i) {
+    CHECK(!game.isRaised("rising_kraken_spire"));
+    game.placeBall(0, {100, 200}, {});
+    run(game, 0.1);
+    if (i < 2) {
+      run(game, 0.3);
+      park(game);
+    }
+  }
+  CHECK(game.multiball());
+  CHECK(game.isRaised("rising_kraken_spire"));
+  // Its time stands still while the multiball lasts.
+  game.startMultiball(2);
+  for (int i = 0; i < 80 && game.multiball(); ++i) {
+    game.saveBall(10.0);
+    run(game, 0.5);
+  }
+  CHECK(game.multiball());
+  CHECK(game.isRaised("rising_kraken_spire"));
+}
+
+void packCheckSpireSaved() {
+  pack::PackGame first(spireTable());
+  run(first, 0.1);
+  first.addScore(1'500'000);
+  park(first);
+  run(first, 0.6);
+  for (int i = 0; i < 5; ++i) {
+    CHECK(slam(first) > 0);
+    park(first);
+  }
+  const std::vector<std::uint8_t> saved = first.save();
+  pack::PackGame second(spireTable());
+  CHECK(second.load(saved));
+  CHECK(second.save() == saved);
+  // The sixth hit is still the sixth.
+  CHECK(slam(second) > 10'000'000);
+  CHECK(!second.isRaised("rising_kraken_spire"));
+}
+
+// The script's rules, told of events directly, on a table with its lamps.
+pack::TableSpec rulesTable(bool lamps) {
+  std::string text = R"json({"format": 1, "id": "rules", "title": "Rules",
+"width": 640, "height": 960, "ballDiameter": 22,
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"colors": {"gold": [255,212,50], "cyan": [0,245,255], "lime": [184,255,10],
+ "magenta": [255,30,185], "uv": [168,60,255]},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "sensor", "id": "loop_ferris", "center": [500,200], "radius": 10},
+ {"type": "riser", "id": "rising_kraken_spire", "center": [299,584], "radius": 32,
+  "seconds": 0.48, "hold": 35, "kick": 620},
+ {"type": "spinner", "id": "spinner_starfish", "center": [194,386], "radius": 22}
+],
+"sprites": [
+ {"id": "octopus", "image": "o.png", "columns": 2, "frames": 2, "fps": 0, "x": 0, "y": 0, "w": 20, "h": 20}
+],
+"lamps": [)json";
+  if (lamps) {
+    for (const char* id :
+         {"lamp_wizard_carnival", "lamp_mode_jelly_rave", "lamp_mode_coral_rush",
+          "lamp_mode_ferris_frenzy", "lamp_mode_prism_surge", "lamp_mode_ticket_blitz",
+          "lamp_mode_abyss_dive", "lamp_combo_1", "lamp_combo_2", "lamp_combo_3",
+          "lamp_voltage_1", "lamp_voltage_2", "lamp_voltage_3", "lamp_ferris_pod_1",
+          "lamp_ferris_pod_4", "lamp_mystery_lit", "flasher_top_left", "lamp_roll_left_safe",
+          "lamp_shot_maw_lock_arrow", "lamp_drop_jaw_j", "lamp_lock_1", "lamp_shoot_again",
+          "lamp_target_ride_r", "lamp_roll_left_combo", "lamp_roll_right_inlane",
+          "lamp_roll_left_outlane", "lamp_roll_right_outlane", "lamp_roll_skill_soft",
+          "lamp_shot_abyss_ramp_arrow", "lamp_shot_abyss_ramp_pip_1",
+          "lamp_shot_abyss_ramp_pip_2", "lamp_shot_ferris_loop_pip_1",
+          "lamp_shot_maw_lock_pip_2", "lamp_kickback_ready", "lamp_upper_flip_lit"}) {
+      text += std::string(R"({"id": ")") + id +
+              R"(", "image": "a.png", "x": 0, "y": 0, "w": 20, "h": 20, "tint": [1,2,3]},)";
+    }
+    text.pop_back();
+  }
+  text += "]}";
+  std::string error;
+  auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+struct Scripted {
+  explicit Scripted(bool lamps = true)
+      : game(rulesTable(lamps)), script(pack::makeScript("abyss_carnival")) {
+    tell("start");
+    tell("ball");
+  }
+  // What the event scored.
+  std::uint64_t tell(std::string_view event) {
+    const std::uint64_t before = game.score();
+    script->event(game, event);
+    script->step(game);
+    return game.score() - before;
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {610, 900}, {});
+      game.step({});
+      script->step(game);
+    }
+  }
+  [[nodiscard]] bool on(std::string_view lamp) const { return game.lampOn(lamp); }
+  pack::PackGame game;
+  std::unique_ptr<pack::TableScript> script;
+};
+
+// What the board reads between callouts: the script's state and the values its
+// words ask for.
+void packCheckAbyssStatus() {
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+  std::string error;
+  auto spec = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return;
+  }
+  spec->script.clear();  // The test tells the script itself.
+  struct {
+    pack::PackGame game;
+    std::unique_ptr<pack::TableScript> script;
+    void tell(std::string_view event) {
+      script->event(game, event);
+      script->step(game);
+    }
+  } t{pack::PackGame(std::move(*spec)), pack::makeScript("abyss_carnival")};
+  t.tell("start");
+  t.tell("ball");
+  pack::LiveValues values;
+  const auto said = [&values](std::string_view key) {
+    const pack::LiveValue* v = values.find(key);
+    return v != nullptr ? v->text : std::string_view();
+  };
+  CHECK(t.script->status(t.game, values) == "idleTableTelemetry");
+  for (int i = 0; i < 3; ++i) {
+    t.tell("enter:loop_ferris");
+    t.tell("enter:spinner_ferris_orbit");
+  }
+  values = {};
+  CHECK(t.script->status(t.game, values) == "multiballActive");
+  CHECK(said("multiball_name") == "FERRIS MB");
+  CHECK(said("multiball_short") == "FERRIS");
+  CHECK(said("mode_goal") == "FERRIS + RAMPS");
+  // The table's words, else the policy's.
+  const auto& pres = t.game.spec().presentation;
+  CHECK(!pres.status.empty());
+  CHECK(std::ranges::any_of(pres.policy.status, [](const pack::StatusLines& l) {
+    return l.state == "idleTableTelemetry";
+  }));
+}
+
+void packCheckAbyssCombos() {
+  Scripted t;
+  CHECK(t.tell("rail:ramp_abyss_drop") == 100'000);
+  CHECK(!t.on("lamp_combo_1"));
+  CHECK(t.tell("rail:ramp_tidal_coaster") == 125'000 + 200'000);
+  // With the Grand Midway Combo's last shot armed, all three blink.
+  CHECK(t.on("lamp_combo_1") && t.on("lamp_combo_2") && t.on("lamp_combo_3"));
+  // The third shot of the Grand Midway Combo, into the booth.
+  CHECK(t.tell("enter:hole_ticket_booth") == 50'000 + 2'500'000);
+  CHECK(t.on("lamp_combo_3"));
+  t.wait(6.0);
+  CHECK(!t.on("lamp_combo_1"));
+  // The starfish spinner is no longer the orbit; the orbit's own loop is, and
+  // it opens the combo window.
+  CHECK(t.tell("enter:spinner_starfish") == 0);
+  CHECK(t.tell("enter:loop_left_orbit") == 25'000);
+  CHECK(!t.on("lamp_combo_1"));
+  CHECK(t.tell("rail:ramp_abyss_drop") == 100'000 + 200'000);
+  t.wait(6.0);
+  CHECK(t.tell("enter:loop_ferris") >= 0);
+  CHECK(!t.on("lamp_combo_1"));
+  CHECK(t.on("lamp_ferris_pod_1") && !t.on("lamp_ferris_pod_4"));
+  for (int i = 0; i < 3; ++i) {
+    t.tell("enter:spinner_ferris_orbit");
+  }
+  CHECK(t.game.message() == "FERRIS WHEEL MULTIBALL");
+}
+
+void packCheckAbyssVoltageAndSkill() {
+  Scripted t;
+  for (int i = 0; i < 6; ++i) {
+    t.tell("hit:captive_prism");
+  }
+  CHECK(t.on("lamp_voltage_3"));
+  CHECK(t.tell("rail:ramp_abyss_drop") == 500'000);  // At 5X.
+  Scripted skill;
+  skill.tell("launch");
+  skill.tell("enter:roll_skill_blast");
+  skill.wait(4.5);
+  CHECK(skill.tell("rail:ramp_abyss_drop") == 100'000 + 1'500'000);
+}
+
+void packCheckAbyssTicketsAndMystery() {
+  Scripted t;
+  t.tell("hit:target_booth_left");
+  CHECK(!t.on("lamp_mystery_lit"));
+  t.tell("hit:target_booth_right");
+  CHECK(t.on("lamp_mystery_lit"));  // Prize ready.
+  t.tell("hit:target_booth_left");  // The third hit: a ticket step.
+  CHECK(t.game.message() == "TICKET BOOTH IS OPEN");
+  // One visit collects both.
+  CHECK(t.tell("enter:hole_ticket_booth") == 50'000 + 500'000);
+  CHECK(t.on("lamp_mode_jelly_rave") && !t.on("lamp_mystery_lit"));
+}
+
+// A ball resting anywhere on the kickback's sensor is thrown back up.
+void packCheckAbyssKickback() {
+  for (const float y : {788.0F, 800.0F, 812.0F}) {
+    Scripted t;
+    for (const char* target : {"hit:target_ride_r", "hit:target_ride_i", "hit:target_ride_d",
+                               "hit:target_ride_e"}) {
+      t.tell(target);
+    }
+    t.game.placeBall(0, {35, y}, {0, 300});
+    t.tell("enter:kickback_left");
+    CHECK(t.game.message() == "KICKBACK");
+    t.game.step({});
+    CHECK(t.game.balls().front().position.y < y - 5.0F);
+  }
+}
+
+// The bonus multiplier climbs to 10X and stays there.
+void packCheckAbyssBonusCap() {
+  Scripted t;
+  std::string last;
+  for (int round = 0; round < 8; ++round) {
+    for (const char* lane : {"enter:roll_tick_t", "enter:roll_tick_i", "enter:roll_tick_c",
+                             "enter:roll_tick_k"}) {
+      t.tell(lane);
+      if (t.game.message().starts_with("BONUS X")) {
+        last = t.game.message();
+      }
+    }
+  }
+  CHECK(last == "BONUS X10");
+}
+
+// The design's base points and its end-of-ball bonus.
+void packCheckAbyssPoints() {
+  Scripted t;
+  CHECK(t.tell("hit:sling_left") == 5'000);
+  CHECK(t.tell("hit:bumper_jelly_uv") == 25'000);
+  CHECK(t.tell("hit:drop_jaw_j") == 30'000);
+  CHECK(t.tell("hit:target_ride_r") == 15'000);
+  CHECK(t.tell("hit:target_ride_i") == 15'000);
+  CHECK(t.tell("hit:target_ride_d") == 15'000);
+  CHECK(t.tell("hit:target_ride_e") == 15'000 + 250'000);
+  CHECK(t.tell("hit:captive_prism") == 50'000);
+  CHECK(!t.on("lamp_roll_left_safe"));
+  CHECK(t.tell("enter:roll_left_safe") == 5'000);
+  CHECK(t.on("lamp_roll_left_safe"));
+  for (const char* lane : {"enter:roll_tick_t", "enter:roll_tick_i", "enter:roll_tick_c"}) {
+    CHECK(t.tell(lane) == 5'000);
+  }
+  CHECK(t.tell("enter:roll_tick_k") == 5'000 + 150'000);
+  CHECK(heard(t.game, "multiplier_advance"));
+  t.tell("ball");
+  CHECK(!t.on("lamp_roll_left_safe"));
+
+  Scripted b;
+  b.tell("rail:ramp_abyss_drop");   // A shot: 25,000.
+  b.tell("enter:roll_left_safe");   // A rollover: 2,500.
+  b.tell("hit:target_booth_left");  // A standup: 5,000.
+  b.tell("hit:drop_jaw_j");         // 10,000.
+  b.tell("hit:bumper_jelly_uv");    // 1,500.
+  b.tell("enter:hole_maw_lock");    // A shot and a lock: 75,000.
+  b.tell("hit:rising_kraken_spire");  // 50,000.
+  CHECK(b.tell("drain") == 169'000);
+}
+
+// Ticket steps and visits to the booth, to start so many modes.
+void startModes(Scripted& t, int count) {
+  for (int i = 0; i < count; ++i) {
+    for (const char* target : {"hit:target_ride_r", "hit:target_ride_i", "hit:target_ride_d",
+                               "hit:target_ride_e"}) {
+      t.tell(target);
+    }
+    t.tell("enter:hole_ticket_booth");
+  }
+}
+
+void packCheckAbyssPrismSurge() {
+  Scripted t;
+  startModes(t, 4);  // Prism Surge is the fourth.
+  CHECK(t.game.message() == "PRISM SURGE");
+  t.wait(10.0);
+  // 100,000 a second off 4,000,000; the step of the start counts too.
+  CHECK(t.tell("hit:captive_prism") == 50'000 + 2'999'167);
+  t.wait(5.0);  // Again from 5,500,000, not from what was collected.
+  CHECK(t.tell("hit:captive_prism") == 50'000 + 4'999'167);
+  t.wait(5.0);  // From 7,000,000, at the 2X of two bashes.
+  CHECK(t.tell("hit:captive_prism") == 2U * (50'000 + 6'499'167));
+
+  // With its arrow lit the prism is a combo shot, and not otherwise.
+  Scripted unlit;
+  unlit.tell("rail:ramp_abyss_drop");
+  unlit.tell("hit:captive_prism");
+  CHECK(!unlit.on("lamp_combo_1"));
+  Scripted lit;
+  startModes(lit, 4);
+  lit.wait(6.0);
+  lit.tell("rail:ramp_abyss_drop");
+  lit.tell("hit:captive_prism");
+  CHECK(lit.on("lamp_combo_1"));
+}
+
+void packCheckAbyssMawJackpots() {
+  Scripted t;
+  CHECK(t.tell("enter:hole_maw_lock") == 250'000);
+  t.tell("enter:hole_maw_lock");
+  CHECK(t.tell("enter:hole_maw_lock") == 250'000 + 500'000);
+  // The Maw's own arrow pays, climbs and counts towards the super.
+  CHECK(t.tell("enter:hole_maw_lock") == 250'000 + 1'500'000);
+  CHECK(t.tell("enter:hole_maw_lock") == 250'000 + 2'000'000);
+  CHECK(t.tell("enter:hole_maw_lock") == 250'000 + 2'500'000);
+  CHECK(t.tell("enter:hole_maw_lock") == 250'000 + 5'000'000);
+}
+
+// Plays on, draining every ball but one, until the multiball is over.
+void endMultiball(Scripted& t) {
+  for (int i = 0; i < static_cast<int>(30.0 / pack::PackGame::kStepSeconds); ++i) {
+    t.game.placeBall(0, {500, 300}, {});
+    for (std::size_t slot = 1; slot < pack::kMaxBalls; ++slot) {
+      if (t.game.ballAt(slot)) {
+        t.game.placeBall(slot, {300, 940}, {});
+      }
+    }
+    t.game.step({});
+    t.script->step(t.game);
+  }
+  CHECK(!t.game.multiball());
+  t.tell("multiballEnd");
+}
+
+// What the moment of that name told for `event` says it paid; -1 if it was not
+// told.
+std::int64_t told(Scripted& t, std::string_view event, std::string_view moment) {
+  t.game.placeBall(0, {610, 900}, {});
+  t.game.step({});  // Forgets the moments before.
+  t.tell(event);
+  for (const pack::Moment& m : t.game.moments()) {
+    if (m.name == moment) {
+      return static_cast<std::int64_t>(m.points);
+    }
+  }
+  return -1;
+}
+
+// Three modes and a multiball qualify the Showdown, which the booth starts.
+void packCheckAbyssShowdownLit() {
+  for (const bool multiballFirst : {false, true}) {
+    Scripted t;
+    int lit = 0;
+    const auto run = [&t, &lit](double seconds) {
+      for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+        t.game.placeBall(0, {500, 300}, {});
+        for (std::size_t slot = 1; slot < pack::kMaxBalls; ++slot) {
+          if (t.game.ballAt(slot)) {
+            t.game.placeBall(slot, {300, 940}, {});
+          }
+        }
+        t.game.step({});
+        t.script->step(t.game);
+        lit += static_cast<int>(std::ranges::count_if(t.game.moments(), [](const pack::Moment& m) {
+          return m.name == "multiball:showdown_lit";
+        }));
+      }
+    };
+    const auto lamp = static_cast<std::size_t>(t.game.spec().findLamp("lamp_mystery_lit"));
+    const auto gold = [&t, lamp] {
+      const pack::LampStyle s = t.game.lampStyle(lamp);
+      return t.game.lampState(lamp) == 2 && s.hz == 2.0 && s.coloured && s.colour.red == 255 &&
+             s.colour.green == 212 && s.colour.blue == 50;
+    };
+    const auto multiball = [&t, &run] {
+      for (int i = 0; i < 3; ++i) {
+        t.tell("enter:hole_maw_lock");
+      }
+      CHECK(t.game.multiball());
+      run(30.0);
+      CHECK(!t.game.multiball());
+      t.tell("multiballEnd");
+      run(0.1);
+    };
+    if (multiballFirst) {
+      multiball();
+      startModes(t, 2);
+      run(0.1);
+      CHECK(lit == 0);
+      startModes(t, 1);
+      // Told between the game's own steps: still among its moments.
+      lit += static_cast<int>(std::ranges::count_if(t.game.moments(), [](const pack::Moment& m) {
+        return m.name == "multiball:showdown_lit";
+      }));
+    } else {
+      startModes(t, 3);
+      run(0.1);
+      CHECK(lit == 0);
+      multiball();
+    }
+    run(60.0);  // The modes run out; nothing starts by itself.
+    CHECK(lit == 1);
+    CHECK(!t.game.multiball());
+    CHECK(gold());
+
+    // A game saved now still has it lit, and does not say so again.
+    pack::Archive written;
+    t.script->archive(written);
+    t.script = pack::makeScript("abyss_carnival");
+    pack::Archive read(written.bytes());
+    t.script->archive(read);
+    CHECK(read.finished());
+    run(1.0);
+    CHECK(lit == 1);
+    CHECK(gold());
+
+    t.tell("enter:hole_ticket_booth");
+    CHECK(t.game.multiball());
+    run(1.0);
+    CHECK(gold());  // All through it.
+    CHECK(t.game.lampStyle(lamp).level == 1.0F);
+    run(30.0);
+    t.tell("multiballEnd");
+    run(5.0);
+    CHECK(!gold());
+    CHECK(lit == 1);
+  }
+}
+
+// A multiball keeps its own lock and pod lamps bright and dims the other's.
+void packCheckAbyssLockAndPodFocus() {
+  const auto level = [](Scripted& t, std::string_view id) {
+    return t.game.lampStyle(static_cast<std::size_t>(t.game.spec().findLamp(id))).level;
+  };
+  Scripted maw;
+  for (int i = 0; i < 3; ++i) {
+    maw.tell("enter:hole_maw_lock");
+  }
+  CHECK(maw.game.multiball());
+  CHECK(maw.on("lamp_lock_1") && level(maw, "lamp_lock_1") == 1.0F);
+  CHECK(level(maw, "lamp_ferris_pod_1") == 0.15F);
+
+  Scripted ferris;
+  for (int i = 0; i < 4; ++i) {
+    ferris.tell("enter:loop_ferris");
+  }
+  CHECK(ferris.game.multiball());
+  CHECK(level(ferris, "lamp_lock_1") == 0.15F);
+  CHECK(level(ferris, "lamp_ferris_pod_1") == 1.0F);
+
+  Scripted show;
+  startModes(show, 3);
+  for (int i = 0; i < 3; ++i) {
+    show.tell("enter:hole_maw_lock");
+  }
+  endMultiball(show);
+  show.tell("enter:hole_ticket_booth");
+  CHECK(show.game.multiball());
+  CHECK(level(show, "lamp_lock_1") == 0.15F);
+  CHECK(level(show, "lamp_ferris_pod_1") == 0.15F);
+}
+
+// The dark collar round a lit shot arrow (presentation.lampRendering).
+void packCheckAbyssArrowCollar() {
+  const pack::TableSpec spec = EndOfBall::shipped();
+  const pack::Presentation& p = spec.presentation;
+  CHECK(p.arrowCollarPx == 2.5F);
+  CHECK(p.arrowCollar.red == 3 && p.arrowCollar.green == 7 && p.arrowCollar.blue == 20);
+  CHECK(p.arrowCollarAlpha == 0.78F);
+}
+
+// The chime greets a new table, once; the attract show on Game Over is silent.
+void packCheckAbyssChimeAndAttract() {
+  pack::PackGame game(EndOfBall::shipped());
+  pack::PackShows shows;
+  game.step({});
+  shows.observe(game);
+  const auto chimes = [&game, &shows] {
+    return std::ranges::count_if(shows.sounds(), [&game](int sound) {
+      return game.spec().sounds[static_cast<std::size_t>(sound)].file.starts_with(
+          "sfx_attract_chime");
+    });
+  };
+  CHECK(chimes() == 1);
+  for (const pack::Show& show : game.spec().shows) {
+    if (std::ranges::find(show.triggers, "attract") != show.triggers.end()) {
+      CHECK(std::ranges::none_of(show.tracks, [](const pack::Track& t) {
+        return t.kind == pack::Track::Kind::Sound;
+      }));
+    }
+  }
+}
+
+// Every moment whose text shows {points} is told an amount.
+void packCheckAbyssToldAmounts() {
+  Scripted maw;
+  maw.tell("enter:hole_maw_lock");
+  maw.tell("enter:hole_maw_lock");
+  CHECK(told(maw, "enter:hole_maw_lock", "multiball_start:maw") == 500'000);
+  maw.tell("enter:hole_maw_lock");
+  maw.tell("enter:hole_maw_lock");
+  CHECK(told(maw, "enter:hole_maw_lock", "super_lit:maw") == 5'000'000);
+
+  Scripted ferris;
+  ferris.tell("enter:loop_ferris");
+  ferris.tell("enter:loop_ferris");
+  ferris.tell("enter:loop_ferris");
+  CHECK(told(ferris, "enter:loop_ferris", "multiball_start:ferris") == 500'000);
+
+  Scripted rave;
+  startModes(rave, 1);
+  CHECK(told(rave, "hit:bumper_jelly_uv", "mode_step:jelly_rave") == 125'000);
+  for (int i = 0; i < 16; ++i) {
+    rave.tell("hit:bumper_jelly_uv");
+  }
+  CHECK(told(rave, "hit:bumper_jelly_uv", "mode_lit:jelly_rave") == 3'000'000);
+
+  Scripted blitz;
+  startModes(blitz, 6);  // One visit goes on the extra ball of the fourth mode.
+  CHECK(told(blitz, "hit:target_ride_r", "mode_step:ticket_blitz") == 15'000);
+
+  Scripted dive;
+  startModes(dive, 7);
+  CHECK(told(dive, "rail:ramp_abyss_drop", "mode_step:abyss_dive") == 350'000);
+  CHECK(told(dive, "enter:hole_maw_lock", "mode_step:abyss_dive") == 350'000);
+  CHECK(told(dive, "rail:ramp_tidal_coaster", "mode_step:abyss_dive") == 350'000);
+
+  Scripted show;
+  startModes(show, 3);
+  for (int i = 0; i < 3; ++i) {
+    show.tell("enter:hole_maw_lock");
+  }
+  endMultiball(show);
+  // The Showdown's start is paid flat; it doubles what follows.
+  const std::uint64_t before = show.game.score();
+  CHECK(told(show, "enter:hole_ticket_booth", "multiball_start:showdown") == 1'000'000);
+  CHECK(show.game.score() - before == 50'000 + 1'000'000);
+  CHECK(show.tell("rail:ramp_tidal_coaster") >= 2U * (125'000 + 3'000'000));
+
+  Scripted wizard;
+  startModes(wizard, 7);
+  for (int i = 0; i < 3; ++i) {
+    wizard.tell("enter:hole_maw_lock");
+  }
+  endMultiball(wizard);
+  wizard.wait(45.0);
+  for (int i = 0; i < 4; ++i) {
+    wizard.tell("enter:loop_ferris");
+  }
+  endMultiball(wizard);
+  CHECK(told(wizard, "enter:hole_ticket_booth", "mode_start:wizard") == 1'000'000);
+  wizard.tell("enter:hole_maw_lock");
+  wizard.tell("enter:hole_maw_lock");
+  CHECK(told(wizard, "enter:hole_maw_lock", "super_lit:wizard") == 10'000'000);
+  wizard.tell("enter:hole_maw_lock");  // The first super.
+  for (int i = 0; i < 3; ++i) {
+    wizard.tell("rail:ramp_tidal_coaster");
+  }
+  // A lap pays 5,000,000, not the super just collected.
+  CHECK(told(wizard, "enter:hole_maw_lock", "wizard:victory") == 5'000'000);
+  // The board's readout has a state of its own for the untimed laps.
+  pack::LiveValues values;
+  CHECK(wizard.script->status(wizard.game, values) == "wizardVictoryActive");
+  CHECK(values.find("seconds") == nullptr);
+}
+
+void packCheckAbyssWizardAndCheer() {
+  Scripted t;
+  t.tell("enter:roll_tick_t");
+  startModes(t, 7);  // One visit goes on the extra ball of the fourth mode.
+  for (int i = 0; i < 3; ++i) {
+    t.tell("enter:hole_maw_lock");
+  }
+  // A multiball's start award is no jackpot: the Ringmaster stays idle.
+  CHECK(t.game.sprite(0).frame == 0);
+  endMultiball(t);
+  t.wait(45.0);  // Ferris Frenzy ends, so the loop lights pods again.
+  for (int i = 0; i < 4; ++i) {
+    t.tell("enter:loop_ferris");
+  }
+  CHECK(t.game.message() == "FERRIS WHEEL MULTIBALL");
+  t.tell("rail:ramp_tidal_coaster");
+  CHECK(t.game.sprite(0).frame == 1);  // A Sky-Wheel Jackpot.
+  t.wait(1.6);
+  CHECK(t.game.sprite(0).frame == 0);
+  endMultiball(t);
+  t.tell("enter:hole_ticket_booth");
+  CHECK(t.game.message() == "GRAND ABYSSAL CARNIVAL FINALE");
+  t.wait(3.0);
+  CHECK(t.game.sprite(0).frame == 1);  // Held for the whole Finale.
+  CHECK(t.on("lamp_shot_maw_lock_arrow"));
+  CHECK(t.tell("enter:hole_maw_lock") >= 250'000 + 2'500'000);
+  CHECK(t.game.message() == "CARNIVAL JACKPOT 2,500,000");
+  // Two Grand Super Jackpots stop the clock: the laps outlast the minute and
+  // end with the last ball.
+  for (const int ramps : {2, 3}) {
+    for (int i = 0; i < ramps; ++i) {
+      t.tell("rail:ramp_tidal_coaster");
+    }
+    t.tell("enter:hole_maw_lock");
+    CHECK(t.game.message() == "GRAND CARNIVAL SUPER 10,000,000");
+  }
+  t.wait(70.0);
+  CHECK(t.game.sprite(0).frame == 1);
+  endMultiball(t);
+  t.wait(2.0);
+  CHECK(t.game.sprite(0).frame == 0);
+}
+
+void packCheckAbyssLowerLanes() {
+  Scripted t;
+  t.tell("enter:roll_left_combo");
+  t.tell("enter:roll_left_safe");
+  CHECK(t.tell("enter:roll_right_inlane") == 5'000 + 100'000);  // Reef Surge.
+  CHECK(!t.on("lamp_roll_left_combo") && !t.on("lamp_roll_right_inlane"));
+  CHECK(t.tell("rail:ramp_abyss_drop") == 200'000);  // The next shot, doubled,
+  t.wait(6.0);
+  CHECK(t.tell("rail:ramp_abyss_drop") == 100'000);  // and only that one.
+
+  // The Ferris loop is one of the six: its Frenzy pod is doubled, and the
+  // surge does not carry to the shot after.
+  Scripted ferris;
+  startModes(ferris, 3);  // Ferris Frenzy.
+  ferris.wait(6.0);
+  const auto surge = [&ferris] {
+    for (const char* lane : {"enter:roll_left_combo", "enter:roll_left_safe",
+                             "enter:roll_right_inlane"}) {
+      ferris.tell(lane);
+    }
+  };
+  surge();
+  CHECK(ferris.tell("enter:loop_ferris") == 1'200'000);
+  ferris.wait(6.0);
+  // As much as with no surge at all (Coral Rush, still running, pays too).
+  Scripted even;
+  startModes(even, 3);
+  even.wait(6.0);
+  even.tell("enter:loop_ferris");
+  even.wait(6.0);
+  CHECK(ferris.tell("rail:ramp_abyss_drop") == even.tell("rail:ramp_abyss_drop"));
+  // With no pod to pay, the Ferris shot is still the next shot.
+  Scripted plain;
+  for (const char* lane : {"enter:roll_left_combo", "enter:roll_left_safe",
+                           "enter:roll_right_inlane"}) {
+    plain.tell(lane);
+  }
+  plain.tell("enter:loop_ferris");
+  plain.wait(6.0);
+  // A loop that pays nothing leaves the Surge for a shot that does.
+  CHECK(plain.tell("rail:ramp_abyss_drop") == 200'000);
+
+  // A lit lane moves with the flippers.
+  t.tell("enter:roll_left_outlane");
+  t.tell("flip:right");
+  CHECK(!t.on("lamp_roll_left_outlane") && t.on("lamp_roll_left_combo"));
+  t.tell("flip:left");
+  CHECK(t.on("lamp_roll_left_outlane"));
+
+  // All five: the outlanes, then the inlanes.
+  t.tell("enter:roll_right_outlane");
+  t.tell("enter:roll_left_combo");
+  t.tell("enter:roll_left_safe");
+  CHECK(t.tell("enter:roll_right_inlane") == 5'000 + 100'000 + 250'000);
+  CHECK(!t.on("lamp_roll_left_outlane") && !t.on("lamp_roll_right_outlane"));
+}
+
+void packCheckAbyssVoltageTimeAndJaw() {
+  Scripted t;
+  for (int i = 0; i < 6; ++i) {
+    t.tell("hit:captive_prism");
+  }
+  t.wait(15.0);
+  t.tell("hit:captive_prism");  // 5 s left, and 8 more.
+  t.wait(12.0);
+  CHECK(t.on("lamp_voltage_3"));
+  t.wait(2.0);
+  CHECK(!t.on("lamp_voltage_1"));
+  for (int i = 0; i < 6; ++i) {
+    t.tell("hit:captive_prism");
+  }
+  t.tell("hit:captive_prism");  // Never past 20 s.
+  t.wait(20.5);
+  CHECK(!t.on("lamp_voltage_1"));
+
+  // The bank's lamps: standing, then open; up again after a lock, and down
+  // through the Maw multiball.
+  Scripted jaw;
+  CHECK(jaw.on("lamp_drop_jaw_j") && !jaw.on("lamp_lock_1"));
+  jaw.tell("enter:hole_maw_lock");
+  CHECK(jaw.on("lamp_lock_1"));
+  jaw.tell("enter:hole_maw_lock");
+  jaw.tell("enter:hole_maw_lock");
+  CHECK(jaw.game.multiball());
+  const auto drop = static_cast<std::size_t>(jaw.game.spec().findLamp("lamp_drop_jaw_j"));
+  // Down through the multiball: a dot the lamp focus holds steady and dim.
+  CHECK(jaw.game.lampState(drop) == 1 && jaw.game.lampStyle(drop).level == 0.15F);
+  jaw.tell("enter:hole_maw_lock");
+  CHECK(jaw.game.lampState(drop) == 1);
+}
+
+// A half turn of a spinner is 5,000.
+void packCheckAbyssSpinner() {
+  Scripted t;
+  t.game.placeBall(0, {194, 430}, {0, -1500});
+  const std::uint64_t before = t.game.score();
+  for (int i = 0; i < 600; ++i) {
+    t.game.step({});
+    int turns = 0;
+    for (const pack::Moment& moment : t.game.moments()) {
+      turns += moment.name == "spin:spinner_starfish" ? 1 : 0;
+    }
+    for (; turns > 0; --turns) {
+      t.script->event(t.game, "spin:spinner_starfish");
+    }
+    t.script->step(t.game);
+  }
+  const float angle = t.game.spinnerAngle(4);
+  CHECK(angle > 3.2F);  // At least one half turn.
+  CHECK(t.game.score() - before == 5'000U * static_cast<std::uint64_t>(angle / 3.14159265F));
+}
+
+void packCheckAbyssTiltWarning() {
+  Scripted t;
+  InputState nudge;
+  nudge.nudgeUp = true;
+  t.game.step(nudge);
+  t.script->step(t.game);
+  CHECK(t.game.message() == "DANGER!");
+}
+
+void packCheckSpireLamps() {
+  Scripted t;
+  pack::PackLights lights;
+  lights.observe(t.game);
+  const auto wait = [&](double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      t.wait(pack::PackGame::kStepSeconds * 1.5);
+      lights.observe(t.game);
+    }
+  };
+  constexpr std::size_t kWizard = 0;
+  constexpr std::size_t kFirstMode = 1;
+  t.game.addScore(1'500'000);
+  t.wait(0.6);
+  lights.observe(t.game);
+  CHECK(t.game.lampRun(kFirstMode).on && !t.game.lampRun(kWizard).on);
+  CHECK(!t.game.lampRun(kFirstMode).urgent);
+  // No lamp of the chase comes on more than the chase limit allows.
+  const auto onsets = [&](std::size_t lamp, double seconds) {
+    int count = 0;
+    bool was = lights.look(lamp).level > 0.5F;
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      wait(pack::PackGame::kStepSeconds);
+      const bool now = lights.look(lamp).level > 0.5F;
+      count += now && !was ? 1 : 0;
+      was = now;
+    }
+    return count;
+  };
+  CHECK(onsets(kFirstMode, 4.0) <= 10);
+  // A hit flashes all seven white, and a second one soon after does not.
+  t.tell("hit:rising_kraken_spire");
+  t.game.step({});
+  t.script->step(t.game);
+  lights.observe(t.game);
+  for (std::size_t i = kWizard; i <= 6; ++i) {
+    CHECK(lights.look(i).level == 1.0F && lights.look(i).blue == 255 && lights.look(i).red == 255);
+  }
+  wait(0.3);
+  t.tell("hit:rising_kraken_spire");
+  wait(pack::PackGame::kStepSeconds);
+  CHECK(lights.look(kWizard).red != 255);
+  // Its time running out.
+  wait(29.0);
+  CHECK(t.game.lampRun(kFirstMode).urgent);
+  CHECK(onsets(kFirstMode, 2.0) <= 5);
+  // Down again: the lamps' own states.
+  wait(8.0);
+  CHECK(!t.game.lampRun(kFirstMode).on);
+  CHECK(lights.look(kFirstMode).level == 0.0F && lights.look(kFirstMode).red == 1);
+}
+
+void packCheckReducedMotionLamps() {
+  Scripted t;
+  pack::PackLights lights;
+  lights.setReduceMotion(true);
+  lights.observe(t.game);
+  t.game.addScore(1'500'000);
+  t.wait(0.6);  // The script starts the chase; after this the test has the lamps.
+  t.game.setLamp("lamp_combo_1", 2);
+  constexpr std::size_t kFirstMode = 1;
+  constexpr std::size_t kCombo = 7;
+  constexpr std::size_t kFlasher = 16;
+  float most = 0.0F;  // The largest change of any lamp in a step.
+  std::array<float, 17> last{};  // The lamps up to the flasher.
+  int flashes = 0;  // Times the flasher starts to light.
+  bool rising = false;
+  for (int i = 0; i < 600; ++i) {
+    // A flasher and a lamp switched on and off five times a second.
+    if (i % 12 == 0) {
+      const int on = (i / 12) % 2;
+      t.game.setLamp("flasher_top_left", on);
+      t.game.setLamp("lamp_mystery_lit", on);
+    }
+    if (i == 300) {
+      t.game.flashLamp("lamp_mode_jelly_rave");
+    }
+    t.game.step({});
+    lights.observe(t.game);
+    for (std::size_t lamp = 0; lamp < last.size(); ++lamp) {
+      const float level = lights.look(lamp).level;
+      most = std::max(most, std::abs(level - last[lamp]));
+      last[lamp] = level;
+    }
+    const bool up = lights.look(kFlasher).level > 0.05F;
+    flashes += up && !rising ? 1 : 0;
+    rising = up;
+    // The toggled lamp holds steady once it is up.
+    CHECK(i < 60 || lights.look(15).level == 1.0F);
+  }
+  CHECK(most <= 1.0F / 20.0F);
+  CHECK(lights.look(kCombo).level > 0.4F);
+  CHECK(flashes >= 1 && flashes <= 5);  // Once in 150 steps at the most.
+  CHECK(lights.look(kFirstMode).level == 1.0F);  // The chase, held.
+}
+
+// Blinks at the design's rates and in its colours.
+void packCheckAbyssLampStyles() {
+  Scripted t;
+  const auto style = [&t](std::string_view id) {
+    return t.game.lampStyle(static_cast<std::size_t>(t.game.spec().findLamp(id)));
+  };
+  const auto gold = [](const pack::LampStyle& s) {
+    return s.coloured && s.colour.red == 255 && s.colour.green == 212 && s.colour.blue == 50;
+  };
+  const pack::LampStyle guide = style("lamp_roll_skill_soft");
+  CHECK(guide.hz == 1.2 && guide.smooth && gold(guide));
+  // A mode ready is slow and uv; running, its lamp is fast.
+  for (const char* letter : {"r", "i", "d", "e"}) {
+    t.tell(std::string("hit:target_ride_") + letter);
+  }
+  CHECK(style("lamp_mystery_lit").hz == 1.2 && style("lamp_mystery_lit").colour.red == 168);
+  CHECK(style("lamp_mode_jelly_rave").hz == 1.2);
+  // A prize as well: a magenta pulse.
+  t.tell("hit:target_booth_left");
+  t.tell("hit:target_booth_right");
+  const pack::LampStyle prize = style("lamp_mystery_lit");
+  CHECK(prize.hz == 1.2 && prize.smooth && prize.colour.green == 30);
+  t.tell("enter:hole_ticket_booth");
+  CHECK(style("lamp_mode_jelly_rave").hz == 2.0);
+  // Solid lamps are left as they are.
+  CHECK(style("lamp_mystery_lit").hz == 0.0 && !style("lamp_mystery_lit").coloured);
+}
+
+// The relit kickback's blink, the upper flipper's hold, the pips and the
+// lower lanes' moments.
+void packCheckAbyssDesignerAnswers() {
+  Scripted t;
+  const auto lamp = [&t](std::string_view id) {
+    return static_cast<std::size_t>(t.game.spec().findLamp(id));
+  };
+  const auto state = [&](std::string_view id) { return t.game.lampState(lamp(id)); };
+  CHECK(state("lamp_kickback_ready") == 1);
+  t.tell("enter:kickback_left");
+  for (const char* letter : {"r", "i", "d", "e"}) {
+    t.tell(std::string("hit:target_ride_") + letter);
+  }
+  CHECK(state("lamp_kickback_ready") == 2);
+  CHECK(t.game.lampStyle(lamp("lamp_kickback_ready")).hz == 1.2);
+  t.wait(4.1);
+  CHECK(state("lamp_kickback_ready") == 1);
+
+  CHECK(state("lamp_upper_flip_lit") == 0);
+  t.tell("enter:hole_geyser_vuk");
+  t.wait(3.4);
+  CHECK(state("lamp_upper_flip_lit") == 1);
+  t.wait(0.2);
+  CHECK(state("lamp_upper_flip_lit") == 0);
+
+  // Two locks: the next one starts the multiball.
+  CHECK(state("lamp_shot_maw_lock_pip_2") == 0);
+  t.tell("enter:hole_maw_lock");
+  t.tell("enter:hole_maw_lock");
+  CHECK(state("lamp_shot_maw_lock_pip_2") == 2);
+
+  Scripted lanes;
+  CHECK(lanes.game.lampState(static_cast<std::size_t>(
+            lanes.game.spec().findLamp("lamp_shot_abyss_ramp_pip_1"))) == 0);
+  const auto pip = [&lanes](std::string_view id) {
+    return lanes.game.lampState(static_cast<std::size_t>(lanes.game.spec().findLamp(id)));
+  };
+  const auto moment = [&lanes](std::string_view name) {
+    return std::ranges::any_of(lanes.game.moments(),
+                               [name](const pack::Moment& m) { return m.name == name; });
+  };
+  lanes.game.step({});
+  lanes.tell("enter:roll_left_combo");
+  lanes.tell("enter:roll_left_safe");
+  lanes.tell("enter:roll_right_inlane");
+  CHECK(moment("lanes:reef_surge"));
+  // Reef Surge doubles the next shot on all six pip lanes.
+  CHECK(pip("lamp_shot_abyss_ramp_pip_1") == 1 && pip("lamp_shot_ferris_loop_pip_1") == 1);
+  for (const char* id : {"left_outlane", "right_outlane", "left_combo", "left_safe",
+                         "right_inlane"}) {
+    lanes.tell(std::string("enter:roll_") + id);
+  }
+  CHECK(moment("lanes:trench_sweep"));
+}
+
+// A styled lamp is drawn so: the rate, the swell, the colour, and no faster
+// than the blink limit.
+void packCheckStyledLampLooks() {
+  Scripted t;
+  pack::PackGame game(rulesTable(true));
+  constexpr std::size_t kCombo = 7;
+  const auto rises = [&game](const pack::LampStyle& style, bool soft) {
+    game.setLamp("lamp_combo_1", 2);
+    game.styleLamp("lamp_combo_1", style);
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    int count = 0;
+    bool was = false;
+    float most = 0.0F;
+    float last = 0.0F;
+    for (int i = 0; i < 1200; ++i) {  // Ten seconds.
+      game.step({});
+      lights.observe(game);
+      const float level = lights.look(kCombo).level;
+      const bool now = level > 0.7F;
+      count += now && !was ? 1 : 0;
+      was = now;
+      most = i > 0 ? std::max(most, std::abs(level - last)) : 0.0F;
+      last = level;
+    }
+    CHECK(lights.look(kCombo).red == (style.coloured ? style.colour.red : 1));
+    CHECK(!(soft || style.smooth) || most < 0.05F);
+    return count;
+  };
+  const auto near = [](int count, int want) { return count >= want - 1 && count <= want + 1; };
+  CHECK(near(rises({1.2, false, false, {}}, false), 12));
+  CHECK(near(rises({1.4, true, false, {}}, false), 14));
+  CHECK(near(rises({2.0, false, true, {200, 1, 1}}, false), 20));
+  CHECK(near(rises({9.0, false, false, {}}, false), 20));  // Held to the limit.
+  CHECK(rises({2.0, false, false, {}}, true) <= 9);        // Breathes.
+}
+
+// The design's answers: what Abyssal Dive and Reef Surge pay, the booth's
+// gold, the short names, and nothing said of nothing left.
+void packCheckAbyssRuleAnswers() {
+  // Each of the four Dive arrows pays 350,000 besides the shot itself.
+  Scripted dive;
+  startModes(dive, 7);
+  dive.wait(36.0);  // The others run out.
+  for (const auto& [event, shot] :
+       {std::pair<const char*, std::uint64_t>{"rail:ramp_abyss_drop", 100'000},
+        {"enter:hole_maw_lock", 250'000},
+        {"rail:ramp_tidal_coaster", 125'000}}) {
+    dive.wait(0.1);
+    const std::uint64_t paid = dive.tell(event);
+    CHECK(paid >= shot + 350'000);
+  }
+  CHECK(dive.tell("enter:loop_ferris") >= 350'000 + 5'000'000);
+
+  // A Ferris loop that pays nothing leaves Reef Surge for the next shot.
+  Scripted reef;
+  reef.tell("enter:roll_left_combo");
+  reef.tell("enter:roll_left_safe");
+  reef.tell("enter:roll_right_inlane");
+  CHECK(reef.tell("enter:loop_ferris") == 0);
+  CHECK(reef.tell("rail:ramp_abyss_drop") == 200'000 + 200'000);  // Doubled, and a combo.
+
+  // The booth's arrow is gold while it would finish the Grand Midway Combo.
+  Scripted grand;
+  const auto booth = [&grand] {
+    return grand.game.lampStyle(
+        static_cast<std::size_t>(grand.game.spec().findLamp("lamp_mystery_lit")));
+  };
+  grand.tell("rail:ramp_abyss_drop");
+  CHECK(!grand.on("lamp_mystery_lit"));
+  grand.tell("rail:ramp_tidal_coaster");
+  CHECK(grand.on("lamp_mystery_lit"));
+  CHECK(booth().colour.red == 255 && booth().colour.green == 212 && booth().hz == 2.0);
+  grand.wait(6.0);
+  CHECK(!grand.on("lamp_mystery_lit"));
+
+  // The shows' names.
+  Scripted names;
+  startModes(names, 1);
+  CHECK(names.game.message() == "JELLY RAVE");
+  startModes(names, 1);
+  CHECK(names.game.message() == "CORAL RUSH");
+
+  // The sixth slam of the tower is the super bonus's to announce.
+  Scripted tower;
+  tower.game.addScore(1'500'000);
+  tower.wait(1.0);
+  for (int i = 1; i <= 6; ++i) {
+    tower.tell("hit:rising_kraken_spire");
+    CHECK(tower.game.eventMuted() == (i == 6));
+    tower.game.step({});
+    tower.wait(0.1);
+  }
+  // And the fourth pod the multiball's.
+  Scripted pods;
+  for (int i = 0; i < 3; ++i) {
+    CHECK(told(pods, "enter:loop_ferris", "pod:lit") >= 0);
+  }
+  CHECK(told(pods, "enter:loop_ferris", "pod:lit") == -1);
+}
+
+// In a multiball the lamps that are no jackpot's glow steadily at 15%.
+void packCheckAbyssLampFocus() {
+  for (const bool soft : {false, true}) {
+    Scripted t;
+    for (int i = 0; i < 3; ++i) {
+      t.tell("enter:hole_maw_lock");
+    }
+    CHECK(t.game.multiball());
+    t.tell("hit:target_ride_r");
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    const auto lamp = [&t](std::string_view id) {
+      return static_cast<std::size_t>(t.game.spec().findLamp(id));
+    };
+    float least = 1.0F;
+    float most = 0.0F;
+    for (int i = 0; i < 360; ++i) {
+      t.wait(pack::PackGame::kStepSeconds * 1.5);
+      lights.observe(t.game);
+      if (i >= 120) {
+        const float level = lights.look(lamp("lamp_drop_jaw_j")).level;
+        least = std::min(least, level);
+        most = std::max(most, level);
+      }
+    }
+    CHECK(std::abs(least - 0.15F) < 0.001F && std::abs(most - 0.15F) < 0.001F);
+    CHECK(std::abs(lights.look(lamp("lamp_target_ride_r")).level - 0.15F) < 0.001F);
+    CHECK(!t.game.lampRun(lamp("lamp_mode_jelly_rave")).on);  // No chase.
+    // The jackpot arrow keeps its blink.
+    CHECK(t.game.lampState(lamp("lamp_shot_maw_lock_arrow")) == 2);
+    CHECK(t.game.lampStyle(lamp("lamp_shot_maw_lock_arrow")).level == 1.0F);
+  }
+  // An arrow lit only for a combo is no jackpot's.
+  Scripted ferris;
+  for (int i = 0; i < 4; ++i) {
+    ferris.tell("enter:loop_ferris");
+  }
+  CHECK(ferris.game.multiball());
+  const auto style = [&ferris](std::string_view id) {
+    return ferris.game.lampStyle(static_cast<std::size_t>(ferris.game.spec().findLamp(id)));
+  };
+  CHECK(ferris.on("lamp_shot_abyss_ramp_arrow"));
+  CHECK(style("lamp_shot_abyss_ramp_arrow").level == 0.15F);
+}
+
+// Either flipper dismisses a ball's bonus count; the post speaks only of time
+// it has, and not on a tilted ball.
+void packCheckAbyssBonusSkipAndPost() {
+  for (const bool left : {true, false}) {
+    EndOfBall t;
+    t.lose();
+    t.wait(0.3);
+    pinball::InputState press;
+    (left ? press.leftFlipper : press.rightFlipper) = true;
+    t.said.clear();
+    t.step(press);
+    for (int i = 0; i < 600; ++i) {
+      t.step();
+      const pack::BoardItem* item = t.shows.board().item;
+      CHECK(item == nullptr || (std::string_view(item->name.data()) != "bonus" &&
+                                std::string_view(item->name.data()) != "drain"));
+    }
+    CHECK(std::ranges::none_of(t.said, [](const std::string& s) { return s.starts_with("BONUS"); }));
+  }
+  for (const bool tilted : {false, true}) {
+    EndOfBall t;
+    const auto& elements = t.game.spec().elements;
+    const auto drain = std::ranges::find(elements, pack::Element::Kind::Drain,
+                                         &pack::Element::kind);
+    bool none = false;
+    bool posted = false;
+    const auto step = [&](const pinball::InputState& input) {
+      t.step(input);
+      if (const pack::BoardItem* item = t.shows.board().item) {
+        const std::string_view said = item->subtitle.data();
+        none = none || said == "CENTER SAVE 0S";
+        posted = posted || said.starts_with("CENTER SAVE");
+      }
+    };
+    for (int i = 0; i < 3000; ++i) {  // Past the ball save.
+      t.game.placeBall(0, {610, 900}, {});
+      step({});
+    }
+    posted = false;
+    if (tilted) {
+      for (int i = 0; i < 6; ++i) {
+        pinball::InputState nudge;
+        nudge.nudgeUp = i % 2 == 0;
+        t.game.placeBall(0, {610, 900}, {});
+        step(nudge);
+      }
+      CHECK(t.game.tilted());
+      for (int i = 0; i < 960; ++i) {  // The tilt's own line runs out.
+        t.game.placeBall(0, {610, 900}, {});
+        step({});
+      }
+    }
+    for (int i = 0; i < 200 && !t.drained(); ++i) {
+      t.game.placeBall(0, drain->center, {0, 100});
+      step({});
+    }
+    for (int i = 0; i < 1200; ++i) {
+      step({});
+    }
+    CHECK(!none);
+    // After a tilt nothing else is on the board, so the next ball's post shows.
+    CHECK(!tilted || posted);
+  }
+}
+
+void packCheckAbyssWithoutLamps() {
+  Scripted t(false);
+  t.tell("rail:ramp_abyss_drop");
+  t.tell("rail:ramp_tidal_coaster");
+  t.tell("hit:captive_prism");
+  t.tell("hit:rising_kraken_spire");
+  CHECK(t.game.score() > 0);
 }
 
 void packCheckCuesWithoutFiles() {
@@ -309,32 +2334,320 @@ void packCheckCuesWithoutFiles() {
   CHECK(std::ranges::find(game.sounds(), std::string("flipper")) != game.sounds().end());
 }
 
+// A clip of one value throughout, mono.
+pack::Clip level(float value, std::size_t frames) {
+  pack::Clip clip;
+  clip.samples.assign(frames, value);
+  clip.sourceRate = pack::kClipRate;
+  return clip;
+}
+
+std::vector<float> render(pack::ClipMixer& mixer, std::size_t frames) {
+  std::vector<float> out(frames * 2, 0.0F);
+  mixer.render(out);
+  return out;
+}
+
+// The largest change from one frame to the next on the left.
+float biggestStep(const std::vector<float>& out) {
+  float most = 0.0F;
+  for (std::size_t i = 2; i < out.size(); i += 2) {
+    most = std::max(most, std::abs(out[i] - out[i - 2]));
+  }
+  return most;
+}
+
 void packCheckAudio() {
   const std::array<std::int16_t, 4> raw{16384, 16384, -16384, -16384};
   std::vector<std::uint8_t> file = wav(raw);
   const auto clip = pack::decodeWav(file);
   CHECK(clip.has_value());
-  CHECK(clip->samples.size() == 8);
+  CHECK(clip->channels == 1);
+  CHECK(clip->frames() == 8);
   CHECK(clip->samples[0] == 0.5F);
-  CHECK(clip->samples[7] == -0.5F);
+  CHECK(std::abs(clip->samples[7] + 0.5F) < 0.12F);
   file.resize(file.size() - 2);  // The data chunk now runs past the end.
   CHECK(!pack::decodeWav(file));
   CHECK(!pack::decodeWav({}));
 
+  // Stereo stays stereo, sample for sample at the game's rate.
+  const std::array<std::int16_t, 4> sides{16384, -8192, 8192, 0};
+  const auto wide = pack::decodeWav(wav(sides, 2, 48000));
+  CHECK(wide && wide->channels == 2 && wide->frames() == 2);
+  CHECK(wide->samples[0] == 0.5F && wide->samples[1] == -0.25F && wide->samples[2] == 0.25F);
+
+  // A tone at another rate comes out close to the same tone.
+  const double turn = 2.0 * std::numbers::pi * 10000.0;
+  std::vector<std::int16_t> tone(4410);
+  for (std::size_t i = 0; i < tone.size(); ++i) {
+    tone[i] = static_cast<std::int16_t>(16000.0 * std::sin(static_cast<double>(i) * turn / 44100.0));
+  }  // 10 kHz at 44.1 kHz.
+  const auto moved = pack::decodeWav(wav(tone, 1, 44100));
+  CHECK(moved.has_value());
+  float worst = 0.0F;
+  for (std::size_t i = 100; i + 100 < moved->frames(); ++i) {
+    const double wanted = 16000.0 / 32768.0 * std::sin(static_cast<double>(i) * turn / 48000.0);
+    worst = std::max(worst, std::abs(moved->samples[i] - static_cast<float>(wanted)));
+  }
+  CHECK(worst < 0.01F);
+
   pack::ClipMixer mixer;
-  mixer.play(*clip, 1.0F);
-  std::array<float, 16> out{};
-  mixer.render(out);
-  CHECK(out[0] == 0.5F);
-  CHECK(out[8] == 0.0F);
+  mixer.play(*wide, 1.0F);
+  auto out = render(mixer, 4);
+  CHECK(out[0] == 0.5F && out[1] == -0.25F && out[2] == 0.25F && out[4] == 0.0F);
   CHECK(mixer.activeVoices() == 0);
-  mixer.setMusic(&*clip, 1.0F);
-  std::vector<float> half(static_cast<std::size_t>(pack::kClipRate), 0.0F);
-  mixer.render(half);
-  CHECK(std::ranges::any_of(half, [](float v) { return v > 0.4F; }));  // Looping.
-  mixer.setPaused(true);
-  mixer.render(half);
-  CHECK(half.back() == 0.0F);
+  // To one side, the other is turned down.
+  mixer.play(*wide, pack::Play{.pan = 1.0F});
+  out = render(mixer, 4);
+  CHECK(out[0] == 0.0F && out[1] == -0.25F);
+
+  // It adds to what is there, and nothing leaves above the ceiling, nor flat.
+  const pack::Clip loud = level(0.9F, 4800);
+  mixer.play(loud, 1.0F);
+  mixer.play(loud, 1.0F);
+  std::vector<float> sum(9600, 0.3F);
+  mixer.render(sum);
+  CHECK(std::ranges::all_of(
+      sum, [](float v) { return std::abs(v) <= pack::ClipMixer::kCeiling + 1.0e-5F; }));
+  CHECK(render(mixer, 48000).back() == 0.0F);
+  mixer.play(level(0.5F, 1), 1.0F);
+
+  pack::ClipMixer paused;
+  const pack::Clip music = level(0.4F, 100);
+  paused.setMusic(&music, 1.0F);
+  out = render(paused, 48000);
+  CHECK(std::abs(out.back() - 0.4F) < 1.0e-4F);  // Looping.
+  paused.setPaused(true);
+  CHECK(render(paused, 48000).back() == 0.0F);
+}
+
+void packCheckMixerJoins() {
+  // A voice taken from a sound does not leave a step.
+  const pack::Clip soft = level(0.03F, 48000);
+  const pack::Clip nothing = level(0.0F, 48000);
+  pack::ClipMixer full;
+  for (std::size_t i = 0; i < pack::ClipMixer::kVoices; ++i) {
+    full.play(soft, pack::Play{.priority = 1});
+  }
+  auto before = render(full, 100);
+  full.play(nothing, pack::Play{});  // Less important than all of them: dropped.
+  CHECK(std::abs(render(full, 1)[0] - before.back()) < 1.0e-5F);
+  full.play(nothing, pack::Play{.priority = 1});
+  CHECK(std::abs(render(full, 1)[0] - before.back()) < 0.001F);
+
+  // Nor does letting everything go.
+  full.stop();
+  before = render(full, 2000);
+  CHECK(full.activeVoices() == 0);
+  CHECK(biggestStep(before) < 0.01F);
+  CHECK(std::abs(before.back()) < 1.0e-5F);
+
+  // Music changed again in the middle of a crossfade.
+  const pack::Clip high = level(0.5F, 480000);
+  const pack::Clip low = level(0.0F, 480000);
+  const pack::Clip other = level(0.2F, 480000);
+  pack::ClipMixer music;
+  music.setMusic(&high, 1.0F);
+  auto last = render(music, 48000).back();
+  for (const pack::Clip* next : {&low, &other, &high, &low, &other}) {
+    music.setMusic(next, 1.0F);
+    const auto out = render(music, 2400);
+    CHECK(std::abs(out.front() - last) < 0.006F);
+    CHECK(biggestStep(out) < 0.006F);
+    last = out.back();
+  }
+
+  // The music dips for a sound that asks, and comes back.
+  pack::ClipMixer ducked;
+  ducked.setMusic(&high, 1.0F);
+  (void)render(ducked, 48000);
+  const pack::Clip call = level(0.0F, 24000);
+  ducked.play(call, pack::Play{.duck = {-6.0206F, 0.04F, 0.35F}});
+  CHECK(std::abs(render(ducked, 4800).back() - 0.25F) < 0.001F);
+  CHECK(std::abs(render(ducked, 48000).back() - 0.5F) < 0.001F);
+
+  // A delayed sound waits; a faster one ends sooner.
+  pack::ClipMixer late;
+  const pack::Clip blip = level(0.5F, 100);
+  late.play(blip, pack::Play{.delaySeconds = 0.01F});
+  auto out = render(late, 600);
+  CHECK(out[2 * 479] == 0.0F && out[2 * 481] == 0.5F);
+  late.play(blip, pack::Play{.rate = 2.0F});
+  out = render(late, 100);
+  CHECK(out[2 * 49] == 0.5F && out[2 * 50] == 0.0F);
+
+  // A loop holds until it is let go, then fades.
+  late.setLoop(0, &blip, 1.0F);
+  CHECK(std::abs(render(late, 4800).back() - 0.5F) < 1.0e-4F);
+  late.setLoop(0, nullptr);
+  out = render(late, 4800);
+  CHECK(out.back() == 0.0F);
+  CHECK(biggestStep(out) < 0.002F);
+}
+
+// "masterGain" is over everything the table plays.
+void packCheckMasterGain() {
+  const pack::SoundMix mix =
+      load(changed(R"("sounds": [)", R"("mix": {"masterGain": 0.5, "sfxGain": 0.8,
+                                            "voiceGain": 1.5}, "sounds": [)"))
+          .mix;
+  CHECK(mix.sfxGain == 0.4F);
+  CHECK(mix.voiceGain == 0.75F);
+  CHECK(mix.musicGain == 0.5F);
+  CHECK(mix.loopGain == 0.5F);
+}
+
+void packCheckSoundBoard() {
+  const pack::TableSpec spec = load(changed(
+      R"("sounds": [{"name": "bumper", "file": "bumper.wav"},)",
+      R"("mix": {"musicCrossfadeSec": 0.45, "sfxGain": 0.5, "loopGain": 0.5, "voiceGain": 1.0,
+                 "maxVoices": 8, "maxConcurrentCallouts": 1, "pauseFadeSec": 0.06,
+                 "priorityOrder": ["callout", "mechanical", "loops", "music"]},
+         "sounds": [
+          {"name": "bumper", "takes": ["a.wav", "b.wav", "c.wav"], "pan": "element",
+           "gain": 2.0, "gainByStrength": [0.0, 2.0]},
+          {"name": "sling", "file": "a.wav", "gain": 2.0, "takes": ["b.wav", "c.wav"],
+           "strength": [{"from": 0, "takes": ["b.wav"]}, {"from": 500, "takes": ["c.wav"]}],
+           "layers": [{"file": "a.wav", "delayMs": 10, "gain": 0.5}]},
+          {"name": "ball_rolling", "file": "a.wav", "loop": true,
+           "gainBySpeed": [0.0, 2.0], "pitchBySpeed": [0.5, 1.5]},
+          {"name": "tilt", "file": "a.wav", "callout": true, "priority": 9, "cooldownSec": 1.0},
+          {"name": "nudge", "file": "b.wav", "callout": true, "priority": 5},
+          {"name": "start", "file": "c.wav", "callout": true, "priority": 7},)"));
+  CHECK(spec.mix.crossfadeSeconds == 0.45F);
+  CHECK(spec.mix.calloutRank > spec.mix.effectRank);
+  const std::vector<std::string> files = pack::tableFiles(spec);
+  for (const char* file : {"a.wav", "b.wav", "c.wav"}) {
+    CHECK(std::ranges::find(files, std::string(file)) != files.end());
+  }
+  std::map<std::string, pack::Clip> clips;
+  clips["a.wav"] = level(0.1F, 10);
+  clips["b.wav"] = level(0.2F, 10);
+  clips["c.wav"] = level(0.3F, 10);
+  clips["main.wav"] = level(0.0F, 10);
+  pack::SoundBoard board;
+  board.load(spec, clips);
+  CHECK(board.hasEffects());
+  CHECK(!board.play("kicker"));
+  const float full = spec.plungerMaxSpeed;
+  const float middle = spec.width / 2.0F;
+
+  // Takes: never the same one twice running, and all of them in time.
+  float last = 0.0F;
+  std::set<float> heard;
+  for (int i = 0; i < 200; ++i) {
+    CHECK(board.play("bumper", full / 2.0F, middle));
+    const float now = render(board.mixer(), 20).front();
+    CHECK(now != last);
+    heard.insert(now);
+    last = now;
+  }
+  CHECK(heard.size() == 3);
+  // Far left, nothing on the right.
+  CHECK(board.play("bumper", full / 2.0F, 0.0F));
+  auto out = render(board.mixer(), 20);
+  CHECK(out[0] > 0.0F && out[1] == 0.0F);
+
+  // Bands by speed, and a layer after its delay. The table's effects gain.
+  CHECK(board.play("sling", 400.0F, middle));
+  out = render(board.mixer(), 1000);
+  CHECK(out[0] == 0.2F && out[2 * 481] == 0.05F);
+  CHECK(board.play("sling", 900.0F, middle));
+  CHECK(render(board.mixer(), 1000)[0] == 0.3F);
+
+  board.roll({.speed = full});
+  CHECK(std::abs(render(board.mixer(), 4800).back() - 0.1F) < 1.0e-4F);
+  board.roll({});
+  CHECK(render(board.mixer(), 4800).back() == 0.0F);
+
+  // One line at a time: a lesser one is dropped, a greater one takes over,
+  // and one just said waits.
+  clips["a.wav"] = level(0.1F, 48000);
+  clips["b.wav"] = level(0.2F, 48000);
+  clips["c.wav"] = level(0.3F, 48000);
+  CHECK(board.speak("start"));
+  CHECK(std::abs(render(board.mixer(), 100).back() - 0.3F) < 1.0e-4F);
+  CHECK(board.speak("nudge"));
+  CHECK(std::abs(render(board.mixer(), 2000).back() - 0.3F) < 1.0e-4F);
+  CHECK(board.speak("tilt"));
+  CHECK(std::abs(render(board.mixer(), 4800).back() - 0.1F) < 1.0e-4F);
+  CHECK(board.mixer().activeVoices() == 1);
+  (void)render(board.mixer(), 48000);
+  CHECK(board.speak("tilt"));  // Cooled: 1 s has gone by.
+  (void)render(board.mixer(), 100);
+  CHECK(board.mixer().activeVoices() == 1);
+  board.mixer().stop();
+  CHECK(board.speak("tilt"));  // Still cooling.
+  CHECK(board.mixer().activeVoices() == 0);
+
+  for (const char* bad :
+       {R"("pan": 2)", R"("takes": [])", R"("gainByStrength": [1])",
+        R"("duckMusic": {"db": -4.5})", R"("strength": [{"from": 5}])",
+        R"("file": "a.wav", "strength": [{"from": 5, "file": "a.wav"}, {"from": 0, "file": "a.wav"}])"}) {
+    std::string error;
+    CHECK(!pack::loadTable(
+        changed(R"({"name": "bumper", "file": "bumper.wav"})",
+                std::string(R"({"name": "bumper", )") + bad + "}"),
+        error));
+  }
+}
+
+// A moment sounds under its full name, or else its short one, once, and in
+// place of the sound a script falls back on.
+void packCheckSoundMoments() {
+  const pack::TableSpec spec = load(changed(
+      R"("sounds": [{"name": "bumper", "file": "bumper.wav"},)",
+      R"("sounds": [
+          {"name": "tilt:warn_1", "file": "a.wav"},
+          {"name": "tilt", "file": "b.wav"},
+          {"name": "nudge", "file": "c.wav"},)"));
+  std::map<std::string, pack::Clip> clips;
+  clips["a.wav"] = level(0.1F, 100);
+  clips["b.wav"] = level(0.2F, 100);
+  clips["c.wav"] = level(0.4F, 100);
+  clips["main.wav"] = level(0.0F, 10);
+  pack::SoundBoard board;
+  // A sound already going (the loading curtain's) is not cut off as the
+  // table arrives.
+  board.mixer().play(clips["a.wav"], 1.0F);
+  board.load(spec, clips);
+  CHECK(board.mixer().activeVoices() == 1);
+  board.mixer().stop();
+  (void)render(board.mixer(), 48000);
+  pack::PackGame game(spec);
+  std::vector<float> levels;
+  for (int i = 0; i < 4; ++i) {
+    InputState nudge;
+    nudge.nudgeUp = true;
+    game.step(nudge);
+    board.step(game, nullptr);
+    levels.push_back(render(board.mixer(), 200).front());
+    game.step({});
+  }
+  // The nudge (once, though both a cue and a moment) with the first warning's
+  // own sound; the second warning has none and is not a tilt.
+  CHECK(std::abs(levels[0] - 0.5F) < 1.0e-4F);
+  CHECK(std::abs(levels[1] - 0.4F) < 1.0e-4F);
+  CHECK(std::abs(levels[2] - 0.6F) < 1.0e-4F);  // Tilt: cue and moment, once.
+}
+
+// A strike reports how fast the ball was and where.
+void packCheckCueStrength() {
+  pack::PackGame game(fixture());
+  game.placeBall(0, {300, 300}, {0, 600});
+  bool struck = false;
+  for (int i = 0; i < 240 && !struck; ++i) {
+    game.step({});
+    for (std::size_t c = 0; c < game.sounds().size(); ++c) {
+      if (game.sounds()[c].starts_with("bumper")) {
+        struck = true;
+        CHECK(game.cuesAt()[c].speed > 400.0F);
+        CHECK(game.cuesAt()[c].x == 300.0F);
+      }
+    }
+  }
+  CHECK(struck);
+  CHECK(game.rolling().speed > 0.0F);
 }
 
 // The table stays whole and clear of the bar and buttons on every screen.
@@ -362,20 +2675,1365 @@ void packCheckLayout() {
   }
 }
 
+// The solver makes each of the design's own screens, so that a screen the
+// design did not list is arranged as the design would have arranged it.
+void packCheckSolver() {
+  std::ifstream file(PINBALL_UI_JSON, std::ios::binary);
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  const auto design = pack::parseInterface(json);
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  CHECK(design->screens.size() == 12);
+  const auto near = [](const screen::Rect& a, const screen::Rect& b) {
+    return std::abs(a.x - b.x) <= 1.0F && std::abs(a.y - b.y) <= 1.0F &&
+           std::abs(a.w - b.w) <= 1.0F && std::abs(a.h - b.h) <= 1.0F;
+  };
+  // In play, every listed device has its controls exactly where the design
+  // puts them.
+  for (const pack::DesignScreen& want : design->screens) {
+    const bool keys = want.mode == pack::ScreenMode::Desktop;
+    const auto got = pack::arrange(*design, want.surface,
+                                   keys ? screen::Idiom::Desktop : screen::Idiom::Touch, 640, 960,
+                                   want.tablet);
+    CHECK(near(got.table, want.table));
+    CHECK(near(got.strip, want.strip));
+    for (std::size_t i = 0; i < pack::kControls; ++i) {
+      CHECK(near(got.controls[i].art, want.controls[i].art));
+      CHECK(near(got.controls[i].touch, want.controls[i].touch));
+    }
+  }
+  for (const pack::DesignScreen& want : design->screens) {
+    const bool keys = want.mode == pack::ScreenMode::Desktop;
+    // Unlisted sizes: the computed layout follows the design's. The side
+    // panel's formulas are still the older design's.
+    if (want.mode == pack::ScreenMode::Landscape) {
+      continue;
+    }
+    const auto got =
+        pack::solve(want.surface, keys ? screen::Idiom::Desktop : screen::Idiom::Touch, want.tablet,
+                    640, 960);
+    CHECK(got.mode == want.mode);
+    CHECK(near(got.table, want.table));
+    CHECK(near(got.strip, want.strip));
+    CHECK(near(got.deck, want.deck));
+    CHECK(near(got.panel, want.panel));
+    CHECK(near(got.score, want.score));
+    CHECK(near(got.status, want.status));
+    CHECK(near(got.message, want.message));
+    for (std::size_t i = 0; i < pack::kControls; ++i) {
+      CHECK(near(got.controls[i].art, want.controls[i].art));
+      CHECK(near(got.controls[i].touch, want.controls[i].touch));
+      CHECK(got.controls[i].angle == want.controls[i].angle);
+    }
+  }
+}
+
+// On phones the design does not list, the touch guide's NUDGE and LAUNCH
+// plates still stand over their own buttons.
+void packCheckGuideOnUnlistedPhones() {
+  std::ifstream file(PINBALL_UI_JSON, std::ios::binary);
+  const std::string json{std::istreambuf_iterator<char>(file), {}};
+  const auto design = pack::parseInterface(json);
+  CHECK(design.has_value());
+  if (!design) {
+    return;
+  }
+  const std::array<std::array<float, 2>, 6> sizes{{{390, 844}, {414, 896}, {420, 912},
+                                                   {428, 926}, {430, 932}, {375, 812}}};
+  for (const auto& size : sizes) {
+    screen::Surface surface{};
+    for (const pack::DesignScreen& d : design->screens) {
+      if (std::abs(d.surface.width - 393.0F) < 1.0F) {
+        surface = d.surface;  // A listed phone's safe areas.
+      }
+    }
+    surface.width = size[0];
+    surface.height = size[1];
+    const auto got = pack::arrange(*design, surface, screen::Idiom::Touch, 640, 960, false);
+    const auto on = pack::menuReference(surface, screen::Idiom::Touch);
+    const auto fit = pack::menuFit(surface, on);
+    std::string path = PINBALL_UI_JSON;
+    path = path.substr(0, path.rfind("/interface/")) + "/menu/" + std::string(on.name) + ".json";
+    std::ifstream device(path, std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(device), {}};
+    const auto pages = pack::parseMenuDevice(text);
+    CHECK(pages.has_value());
+    if (!pages) {
+      continue;
+    }
+    const auto computed = pages->pages.find(std::string_view("touch_guide_computed"));
+    const auto& guide = computed != pages->pages.end()
+                            ? computed->second
+                            : pages->pages.at("touch_guide");
+    const std::array<std::pair<const char*, pack::ControlId>, 3> plates{
+        {{"callout_nudge_l", pack::ControlId::NudgeLeft},
+         {"callout_nudge_r", pack::ControlId::NudgeRight},
+         {"callout_launch", pack::ControlId::Launch}}};
+    for (const auto& [id, control] : plates) {
+      const auto& art = got.controls[static_cast<std::size_t>(control)].art;
+      bool found = false;
+      for (const auto& e : guide.elements) {
+        if (e.id != id) {
+          continue;
+        }
+        found = true;
+        const float x = fit.x + (e.rect.x + e.rect.w * 0.5F) * fit.scale;
+        const float off = std::abs(x - (art.x + art.w * 0.5F));
+        std::printf("guide %.0fx%.0f %s off %.1f\n", static_cast<double>(size[0]),
+                    static_cast<double>(size[1]), id, static_cast<double>(off));
+        CHECK(off <= 12.0F);
+      }
+      CHECK(found);
+    }
+  }
+}
+
+// The test table with light shows in it.
+std::string showTable(std::string_view shows, std::string_view more = {}) {
+  std::string extra = R"("colors": {"gold": [255,212,50], "cyan": [0,245,255]},
+"lampGroups": {"words": ["word_a", "word_b"]},
+"shows": [)";
+  extra += shows;
+  extra += "],\n";
+  extra += more;
+  extra += "\"rules\": [";
+  return changed("\"rules\": [", extra);
+}
+
+pack::TableSpec showSpec(std::string_view shows, std::string_view more = {}) {
+  std::string error;
+  auto spec = pack::loadTable(showTable(shows, more), error);
+  if (!error.empty()) {
+    std::fprintf(stderr, "show table: %s\n", error.c_str());
+  }
+  CHECK(spec.has_value());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+constexpr std::string_view kShows = R"(
+{"id": "any", "trigger": "jackpot", "seconds": 1, "priority": 1,
+ "tracks": [{"lamps": "group:words", "keys": [[0, 1, "gold"], [1, 0]]}]},
+{"id": "maw", "triggers": ["jackpot:maw"], "seconds": 1, "priority": 1,
+ "tracks": [{"gi": [[0, 0.2], [0.5, 1.0]], "ease": "easeInOutSine", "tint": "cyan"},
+            {"shake": {"units": 6, "seconds": 0.25, "freqHz": 24}},
+            {"popup": "score", "at": [300, 400], "riseUnits": 30, "color": "gold"},
+            {"popup": "STILL", "at": [300, 500], "keys": [[0, 0, 0, 1, 1], [1, 0, 0, 0, 1]]},
+            {"sound": "bumper", "t": 0.1},
+            {"music": "stop", "t": 0.2},
+            {"ballTrail": {"color": "gold", "width": 16, "length": 5, "seconds": 1}},
+            {"message": {"title": "MAW", "jewelPattern": "chase"}},
+            {"hologram": true}]},
+{"id": "strobe", "trigger": "strobe", "seconds": 4, "loop": true, "priority": 5,
+ "tracks": [{"lamps": "all", "order": "simultaneous", "t": 0, "hold": 0.02, "fadeOut": 0,
+             "repeats": 100, "repeatInterval": 0.05}]})";
+
+void packCheckShowLoading() {
+  const pack::TableSpec spec = showSpec(kShows);
+  CHECK(spec.shows.size() == 3);
+  CHECK(spec.shows[1].tracks.size() == 8);  // The unknown kind is left out,
+  CHECK(!spec.warnings.empty());            // and said so.
+  std::string error;
+  for (const char* bad : {
+           R"({"id": "a", "seconds": 1, "tracks": []})",
+           R"({"id": "a", "trigger": "x", "tracks": []})",
+           R"({"id": "a", "trigger": "x", "seconds": 0, "tracks": []})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "gone", "keys": [[0,1]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "keys": [[2,1]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "keys": [[0,2]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "keys": [[0,1,"mauve"]]}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"gi": [[0,1]], "ease": "bounce"}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"lamps": "all", "order": "spiral"}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"sound": "gone"}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": [{"sprite": "gone", "frame": 0}]})",
+           R"({"id": "a", "trigger": "x", "seconds": 1, "tracks": []},
+              {"id": "a", "trigger": "y", "seconds": 1, "tracks": []})"}) {
+    error.clear();
+    CHECK(!pack::loadTable(showTable(bad), error));
+    CHECK(!error.empty());
+  }
+}
+
+// A step, with a moment of the test's own naming put into it.
+void stepShows(pack::PackGame& game, pack::PackShows& shows, const char* moment = nullptr) {
+  game.step({});
+  if (moment != nullptr) {
+    game.raiseMoment(moment, 1'234'000);
+  }
+  shows.observe(game);
+}
+
+void packCheckShowNamesAndTime() {
+  pack::PackGame game(showSpec(kShows));
+  pack::PackShows shows;
+  stepShows(game, shows);
+  stepShows(game, shows, "jackpot:other");  // No show of its own: the name's.
+  CHECK(shows.playing("any"));
+  CHECK(!shows.playing("maw"));
+  CHECK(shows.lamps()[0].on && shows.lamps()[1].on);
+  CHECK(shows.lamps()[0].colour.blue == 50);
+  shows.reset();
+  stepShows(game, shows, "jackpot:maw");
+  CHECK(shows.playing("maw"));
+  CHECK(!shows.playing("any"));
+  CHECK(shows.gi() > 0.19F && shows.gi() < 0.21F);
+  CHECK(shows.tint().has_value());
+  CHECK(shows.popups().size() == 2);
+  CHECK(shows.popups()[0].text == "1,234,000");
+  CHECK(shows.message() != nullptr && shows.message()->title == "MAW");
+  CHECK(shows.trail() != nullptr);
+  bool shaken = false;
+  int sounds = 0;
+  bool stopped = false;
+  for (int i = 0; i < 130; ++i) {
+    stepShows(game, shows);
+    shaken = shaken || shows.shake().x != 0.0F;
+    sounds += static_cast<int>(shows.sounds().size());
+    stopped = stopped || (shows.music() && *shows.music() == -1);
+  }
+  CHECK(shaken);
+  CHECK(sounds == 1);
+  CHECK(stopped);
+  CHECK(!shows.playing("maw"));  // Over after its second.
+  CHECK(shows.gi() < 0.0F);
+  CHECK(shows.popups().empty());
+}
+
+void packCheckShowsTwice() {
+  pack::PackGame a(showSpec(kShows));
+  pack::PackGame b(showSpec(kShows));
+  pack::PackShows showsA;
+  pack::PackShows showsB;
+  pack::PackLights lightsA;
+  pack::PackLights lightsB;
+  bool same = true;
+  for (int i = 0; i < 600; ++i) {
+    const char* moment = i == 5 ? "jackpot:maw" : i == 40 ? "strobe" : nullptr;
+    stepShows(a, showsA, moment);
+    stepShows(b, showsB, moment);
+    lightsA.observe(a, &showsA);
+    lightsB.observe(b, &showsB);
+    same = same && showsA.gi() == showsB.gi() && showsA.shake().x == showsB.shake().x &&
+           lightsA.deck() == lightsB.deck() &&
+           lightsA.look(0).level == lightsB.look(0).level &&
+           showsA.popups().size() == showsB.popups().size();
+  }
+  CHECK(same);
+}
+
+// A show that asks for twenty flashes a second gets no more than the limit.
+void packCheckShowFlashLimit() {
+  for (const bool soft : {false, true}) {
+    pack::PackGame game(showSpec(kShows));
+    pack::PackShows shows;
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    shows.setReduceMotion(soft);
+    std::vector<int> rises;
+    float before = 0.0F;
+    bool rising = false;
+    float steepest = 0.0F;
+    for (int i = 0; i < 480; ++i) {
+      stepShows(game, shows, i == 1 ? "strobe" : nullptr);
+      lights.observe(game, &shows);
+      const float level = lights.look(0).level;
+      if (level > before && !rising) {
+        rises.push_back(i);
+      }
+      rising = level > before || (rising && level == before);
+      steepest = std::max(steepest, level - before);
+      before = level;
+    }
+    CHECK(!rises.empty());
+    bool within = true;
+    for (std::size_t k = 1; k < rises.size(); ++k) {
+      within = within && rises[k] - rises[k - 1] >= (soft ? 90 : 60);
+    }
+    CHECK(within);
+    CHECK(!soft || steepest <= 1.0F / 24.0F + 0.001F);
+  }
+}
+
+void packCheckShowReducedMotion() {
+  pack::PackGame game(showSpec(kShows));
+  pack::PackShows shows;
+  shows.setReduceMotion(true);
+  pack::PackTrail trail;
+  trail.setReduceMotion(true);
+  stepShows(game, shows);
+  stepShows(game, shows, "jackpot:maw");
+  bool still = true;
+  bool onlyStill = false;
+  for (int i = 0; i < 60; ++i) {
+    stepShows(game, shows);
+    trail.observe(game, shows.trail());
+    still = still && shows.shake().x == 0.0F && shows.shake().y == 0.0F && trail.dots().empty();
+    onlyStill = shows.popups().size() == 1 && shows.popups()[0].text == "STILL";
+  }
+  CHECK(still);
+  CHECK(onlyStill);  // The rising one is left out.
+}
+
+void packCheckShowLightAndTrail() {
+  const pack::TableSpec spec = showSpec("", R"("presentation": {
+    "giBaseline": {"idlePlay": 0.5, "multiballActive": 0.8},
+    "ballTrail": {"normalMinSpeedUnitsPerSec": 500, "normalColor": "cyan", "normalSamples": 4,
+                  "normalAlpha": 0.4}},
+  )");
+  pack::PackGame game(spec);
+  pack::PackLights lights;
+  pack::PackTrail trail;
+  game.step({});
+  lights.observe(game);
+  CHECK(lights.deck() == 0.5F);
+  CHECK(game.lightState() == pack::LightState::Play);
+  game.startMultiball(2, "x");
+  CHECK(!game.moments().empty() && game.moments().back().name == "multiball_start:x");
+  CHECK(game.lightState() == pack::LightState::Multiball);
+  game.placeBall(0, {300.0F, 700.0F}, {0.0F, -900.0F});
+  for (int i = 0; i < 20; ++i) {
+    game.step({});
+    trail.observe(game);
+  }
+  CHECK(!trail.dots().empty());
+}
+
+void packCheckShowValuesAndCues() {
+  constexpr std::string_view kSaid = R"(
+{"id": "said", "trigger": "mode_start", "seconds": 1,
+ "tracks": [{"popup": "{mode} {seconds}", "subtext": "{points} AT {ball}{nothing}", "at": [300, 400]},
+            {"message": {"title": "{left} LEFT"}},
+            {"sound": "bumper"}]},
+{"id": "pop", "trigger": "hit:bumper", "seconds": 1, "tracks": [{"sound": "bumper"}]})";
+  pack::PackGame game(showSpec(kSaid));
+  pack::PackShows shows;
+  stepShows(game, shows);
+  game.step({});
+  game.setWords("mode", "RAVE");
+  game.setValue("seconds", std::int64_t{35});
+  game.setValue("left", std::int64_t{4});
+  game.raiseMoment("mode_start:rave", 12'000);
+  shows.observe(game);
+  CHECK(shows.popups().size() == 1);
+  CHECK(!shows.popups().empty() && shows.popups()[0].text == "RAVE 35");
+  CHECK(!shows.popups().empty() && shows.popups()[0].subtext == "12,000 AT 1");
+  CHECK(shows.message() != nullptr && shows.message()->title == "4 LEFT");
+  // The values went with that step.
+  game.step({});
+  CHECK(game.moments().empty());
+  game.raiseMoment("x");
+  CHECK(game.moments()[0].values.count == 0);
+  // The game's own sound gives way to the show's, for that event only.
+  shows.observe(game);
+  bool replaced = false;
+  game.placeBall(0, {300.0F, 320.0F}, {0.0F, 900.0F});
+  for (int i = 0; i < 60 && !replaced; ++i) {
+    game.step({});
+    shows.observe(game);
+    for (std::size_t k = 0; k < game.sounds().size(); ++k) {
+      replaced = replaced || (game.sounds()[k].starts_with("bumper") && shows.replaces(game, k));
+    }
+  }
+  CHECK(replaced);
+}
+
+void packCheckShowPolicy() {
+  constexpr std::string_view kBanners = R"(
+{"id": "low", "trigger": "jackpot", "seconds": 2, "priority": 7,
+ "tracks": [{"popup": "LOW", "style": "banner_slam", "at": [300, 400]},
+            {"gi": [[0, 1]]}]},
+{"id": "high", "trigger": "multiball_start", "seconds": 1, "priority": 8,
+ "tracks": [{"popup": "HIGH", "style": "banner_slam", "at": [300, 400]},
+            {"shake": {"units": 4, "seconds": 0.5}}]},
+{"id": "over", "trigger": "tilt", "seconds": 1, "priority": 10, "tracks": [{"gi": [[0, 0.1]]}]})";
+  const pack::TableSpec spec = showSpec(kBanners, R"("showPolicy": {
+    "channels": {"gi": {"releaseSec": 0.3},
+      "popup": {"maxBannerSlots": 1, "maxQueueDepth": 2, "staleDropAfterSec": 3,
+                "betweenQueuedGapSec": 0.1,
+                "ballVisibilityProtection": {"maxBannerOpacity": 0.7,
+                  "ballProximityRadiusUnits": 44, "ballProximityDuckOpacity": 0.2,
+                  "duckFadeInSec": 0.05, "duckRecoverSec": 0.1}}},
+    "sameFrameCoalescing": {"windowSec": 0.12,
+      "rules": [{"winner": "multiball_start:*", "suppresses": ["lock:*", "jackpot:*"]}]}},
+  )");
+  CHECK(spec.presentation.policy.present);
+  pack::PackGame game(spec);
+  pack::PackShows shows;
+  pack::PackLights lights;
+  const auto run = [&](int steps, const char* moment = nullptr) {
+    for (int i = 0; i < steps; ++i) {
+      stepShows(game, shows, i == 0 ? moment : nullptr);
+      lights.observe(game, &shows);
+    }
+  };
+  run(1);
+  run(60, "jackpot");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].text == "LOW");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].alpha <= 0.7F);
+  CHECK(lights.deck() == 1.0F);
+  // The greater takes the one place; the lesser does not come back over it.
+  run(1, "multiball_start:maw");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].text == "HIGH");
+  // A ball by the words fades them.
+  game.placeBall(0, {300.0F, 400.0F}, {});
+  run(10);
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].alpha <= 0.21F);
+  // Silenced by what has just happened: no light or words of its own.
+  run(1, "jackpot:maw");
+  CHECK(shows.popups().size() == 1 && shows.popups()[0].text == "HIGH");
+  // The most important ends the others, and the light eases back after.
+  run(1, "tilt");
+  CHECK(!shows.playing("high") && !shows.playing("low") && shows.playing("over"));
+  CHECK(shows.popups().empty());
+  run(122);
+  const float base = 0.0F;
+  CHECK(lights.deck() > base && lights.deck() <= 0.1F);
+  run(60);
+  CHECK(lights.deck() < 0.05F);
+}
+
+// The LED board's queue, as the design's channels.hud gives it.
+void packCheckLedBoard() {
+  constexpr std::string_view kCallouts = R"(
+{"id": "low", "trigger": "low", "seconds": 1, "priority": 5, "tracks": [
+  {"message": {"title": "LOW {points}", "boardMode": "strip_banner", "transition": "vertical_flip",
+               "seconds": 1, "stripHoldSec": 0.5, "stripBadge": "+{points}",
+               "replacesScoreOnPortraitStrip": true}},
+  {"popup": "NO", "style": "banner_slam", "at": [300, 400]}]},
+{"id": "mid", "trigger": "mid", "seconds": 1, "priority": 6, "tracks": [
+  {"message": {"title": "MID", "boardMode": "strip_banner", "seconds": 1}}]},
+{"id": "big", "trigger": "big", "seconds": 1, "priority": 8, "tracks": [
+  {"message": {"title": "BIG", "boardMode": "full_board_takeover", "transition": "zoom_slam",
+               "seconds": 2, "widePanelTakeoverHoldSec": 1.5,
+               "replacesScoreOnWidePanel": true}}]},
+{"id": "bonus", "trigger": "bonus", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"title": "BONUS", "boardMode": "full_board_takeover", "seconds": 1}}]},
+{"id": "again", "trigger": "shoot_again", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"title": "AGAIN", "boardMode": "full_board_takeover", "seconds": 1}}]},
+{"id": "tilt", "trigger": "tilt", "seconds": 1, "priority": 10, "tracks": [
+  {"message": {"title": "TILT", "boardMode": "full_board_takeover", "seconds": 1}}]},
+{"id": "wait", "trigger": "wait", "seconds": 1.6, "loop": true, "priority": 1,
+ "cancelOnEvents": ["launch"], "tracks": [
+  {"message": {"title": "READY", "boardMode": "message_bay", "seconds": 1.6,
+               "stripHoldSec": 1.2}}]})";
+  const pack::TableSpec spec = showSpec(kCallouts, R"("showPolicy": {
+    "playfieldPopupsEnabled": false,
+    "channels": {"popup": {"enabled": false}, "hud": {"maxQueueDepth": 3,
+      "minHoldBeforeInterruptSec": 0.45,
+      "contrastRule": {"backdropFill": "#030610D9", "titleCoreColor": "#FFFDF5"},
+      "transitions": {"zoom_slam": {"enterSec": 0.22, "exitSec": 0.16, "scalePeak": 1.18,
+                                    "easing": "easeOutBack"},
+                      "fade": {"enterSec": 0.16, "exitSec": 0.14}}}}},
+  )");
+  const pack::BoardRules& rules = spec.presentation.policy.board;
+  CHECK(spec.presentation.policy.popupsOff);
+  CHECK(rules.glassAlpha == 0xD9 && rules.glass.blue == 16 && rules.title.blue == 245);
+  pack::PackGame game(spec);
+  pack::PackShows shows;
+  const auto run = [&](double seconds, const char* moment = nullptr) {
+    const int steps = std::max(1, static_cast<int>(seconds / pack::PackGame::kStepSeconds));
+    for (int i = 0; i < steps; ++i) {
+      stepShows(game, shows, i == 0 ? moment : nullptr);
+    }
+  };
+  const auto up = [&shows]() -> std::string_view {
+    const pack::BoardItem* item = shows.board().item;
+    return item != nullptr ? std::string_view(item->title.data()) : std::string_view();
+  };
+  run(0.1);
+  CHECK(shows.boarded() && up().empty());
+  run(0.01, "low");
+  CHECK(up() == "LOW 1,234,000");
+  CHECK(std::string_view(shows.board().item->stripBadge.data()) == "+1,234,000");
+  CHECK(shows.popups().empty());  // Nothing over the playfield.
+  // A greater one waits for the least hold, then takes over.
+  run(0.2, "mid");
+  CHECK(up() == "LOW 1,234,000");
+  run(0.3);
+  CHECK(up() == "MID");
+  // A lesser one is not heard of again.
+  run(0.01, "low");
+  run(1.5);
+  CHECK(up().empty());
+  // Ten ends everything, at once.
+  run(0.01, "big");
+  run(0.1, "mid");
+  run(0.01, "tilt");
+  CHECK(up() == "TILT");
+  run(1.5);
+  CHECK(up().empty());
+  // The bonus is told before the next ball.
+  run(0.01, "shoot_again");
+  run(0.01, "bonus");
+  run(1.3);
+  CHECK(up() == "AGAIN" || up() == "BONUS");
+  shows.reset();
+  run(0.1);
+  game.step({});
+  game.raiseMoment("shoot_again");
+  game.raiseMoment("bonus");
+  shows.observe(game);
+  CHECK(up() == "BONUS");
+  run(1.3);
+  CHECK(up() == "AGAIN");
+  // A wide takeover holds for its own time, the strip for the strip's.
+  run(2.0);
+  run(1.6, "big");
+  CHECK(up() == "BIG" && shows.board().phase == pack::LedBoard::Phase::Exit);
+  run(1.0);
+  shows.setStrip(true);
+  run(0.7, "low");
+  CHECK(up().empty());  // 0.5 s and the way out.
+  shows.setStrip(false);
+  run(0.7, "low");
+  CHECK(!up().empty());
+  run(1.0);
+  // A looping line stays through its rounds, and goes when it is told.
+  shows.setStrip(true);
+  run(0.01, "wait");
+  const std::uint32_t first = shows.board().item->serial;
+  for (int i = 0; i < 4; ++i) {
+    run(1.6);
+    CHECK(up() == "READY");
+    run(0.01, "wait");
+    CHECK(up() == "READY" && shows.board().item->serial == first);
+  }
+  run(0.01, "launch");
+  CHECK(up().empty());
+  // Reduce motion: every way in is a fade.
+  shows.setReduceMotion(true);
+  run(0.05, "big");
+  CHECK(shows.board().transition == pack::BoardTransition::Fade);
+}
+
+// The ball's end on the board: the lost-ball line takes over, then the bonus,
+// and what had been earned follows them (show_overlap_policy.json: the bonus
+// is protected, and lower awards queue behind).
+void packCheckLedBallEnd() {
+  constexpr std::string_view kCallouts = R"(
+{"id": "readout", "trigger": "readout", "seconds": 1, "priority": 5, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "READOUT", "seconds": 1}}]},
+{"id": "drain", "trigger": "drain", "seconds": 1, "priority": 6, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "DRAINED", "seconds": 1}}]},
+{"id": "bonus", "trigger": "bonus", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "BONUS", "seconds": 1}}]},
+{"id": "again", "trigger": "shoot_again", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "AGAIN", "seconds": 1}}]},
+{"id": "tower", "trigger": "tower", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "TOWER", "seconds": 1}}]},
+{"id": "jackpot", "trigger": "jackpot", "seconds": 1, "priority": 7, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "JACKPOT", "seconds": 1}}]},
+{"id": "extra", "trigger": "extra", "seconds": 1, "priority": 8, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "EXTRA", "seconds": 1}}]},
+{"id": "super", "trigger": "super", "seconds": 2, "priority": 9, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "SUPER", "seconds": 2}}]},
+{"id": "over", "trigger": "game_over", "seconds": 1, "priority": 11, "tracks": [
+  {"message": {"boardMode": "full_board_takeover", "title": "OVER", "seconds": 1}}]})";
+  const pack::TableSpec spec = showSpec(kCallouts, R"("showPolicy": {
+    "channels": {"hud": {"maxQueueDepth": 3, "minHoldBeforeInterruptSec": 0.45}}},
+  )");
+  // The titles shown, in order, when `before` is up or waiting and then the
+  // moments of one step `at` the drain arrive.
+  const auto shown = [&spec](std::initializer_list<const char*> before,
+                             std::initializer_list<const char*> at, double played = 0.1) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    std::vector<std::string> said;
+    std::uint32_t serial = 0;
+    const auto step = [&](std::initializer_list<const char*> moments) {
+      game.step({});
+      for (const char* m : moments) {
+        game.raiseMoment(m);
+      }
+      shows.observe(game);
+    };
+    const auto steps = [](double s) { return static_cast<int>(s / pack::PackGame::kStepSeconds); };
+    step(before);
+    for (int i = 0; i < steps(played); ++i) {
+      step({});
+    }
+    step(at);
+    for (int i = 0; i < steps(12.0); ++i) {
+      const pack::BoardItem* item = shows.board().item;
+      if (item != nullptr && item->serial != serial) {
+        serial = item->serial;
+        said.emplace_back(item->title.data());
+      }
+      step({});
+    }
+    return said;
+  };
+  using Said = std::vector<std::string>;
+  // A passing readout goes; the lost-ball line does not wait for it.
+  CHECK(shown({"readout"}, {"drain", "bonus"}) == Said({"DRAINED", "BONUS"}));
+  // Earned on the step the ball drained: the bonus raising the tower.
+  CHECK(shown({}, {"drain", "bonus", "tower"}) == Said({"DRAINED", "BONUS", "TOWER"}));
+  // A jackpot still up, and an extra ball still waiting.
+  CHECK(shown({"jackpot"}, {"drain", "bonus"}) == Said({"DRAINED", "BONUS", "JACKPOT"}));
+  CHECK(shown({"extra", "jackpot"}, {"drain", "bonus", "shoot_again"}) ==
+        Said({"DRAINED", "BONUS", "AGAIN", "EXTRA", "JACKPOT"}));
+  // One that has had all its time is not said twice.
+  CHECK(shown({"jackpot"}, {"drain", "bonus"}, 1.05) == Said({"DRAINED", "BONUS"}));
+  // A priority 9 line up: the ball's end does not wait for it.
+  CHECK(shown({"super"}, {"drain", "bonus"}) == Said({"DRAINED", "BONUS", "SUPER"}));
+  // A full queue never loses the bonus.
+  const Said full = shown({}, {"drain", "bonus", "super", "extra", "extra", "jackpot", "tower"});
+  CHECK(full.size() >= 2 && full[0] == "DRAINED" && full[1] == "BONUS");
+  // Game over ends what was still to come.
+  pack::PackGame game(spec);
+  pack::PackShows shows;
+  stepShows(game, shows, "jackpot");
+  game.step({});
+  game.raiseMoment("drain");
+  game.raiseMoment("bonus");
+  shows.observe(game);
+  stepShows(game, shows, "game_over");
+  for (int i = 0; i < 600; ++i) {
+    stepShows(game, shows);
+    const pack::BoardItem* item = shows.board().item;
+    CHECK(item == nullptr || std::string_view(item->title.data()) == "OVER");
+  }
+}
+
+// A light show sounds a part's noise at the hit's own strength and from the
+// part that was hit, not from the first part that shares the sound.
+void packCheckShowSoundsWhereHit() {
+  const pack::TableSpec spec = EndOfBall::shipped();
+  std::map<std::string, pack::Clip> clips;
+  for (const pack::SoundFile& s : spec.sounds) {
+    for (const std::string& file : s.takes) {
+      clips[file] = level(file.starts_with("sfx_slingshot_s")   ? 0.1F
+                          : file.starts_with("sfx_slingshot_h") ? 0.9F
+                          : file.starts_with("sfx_spinner")     ? 0.5F
+                                                                : 0.0F,
+                          4000);
+    }
+  }
+  // What is first heard after the ball is set down so: left, right.
+  const auto strike = [&](Vec2 at, Vec2 velocity) {
+    pack::PackGame game(spec);
+    pack::PackShows shows;
+    pack::SoundBoard board;
+    board.load(spec, clips);
+    game.step({});
+    shows.observe(game);
+    game.placeBall(0, at, velocity);
+    for (int i = 0; i < 240; ++i) {
+      game.step({});
+      shows.observe(game);
+      board.step(game, &shows);
+      for (std::size_t k = 0; k < shows.sounds().size(); ++k) {
+        board.showSound(shows.sounds()[k], shows.soundX(k));
+      }
+      const auto out = render(board.mixer(), 200);
+      if (out[0] != 0.0F || out[1] != 0.0F) {
+        return std::pair{out[0], out[1]};
+      }
+    }
+    CHECK(false);
+    return std::pair{0.0F, 0.0F};
+  };
+
+  // A soft touch on the right slingshot's face, from up and to its left.
+  const pack::Element& sling = spec.elements[static_cast<std::size_t>(spec.findElement("sling_right"))];
+  const Vec2 a = sling.points.front();
+  const Vec2 b = sling.points.back();
+  const float length = std::hypot(b.x - a.x, b.y - a.y);
+  Vec2 out{-(b.y - a.y) / length, (b.x - a.x) / length};
+  if (out.x > 0.0F) {
+    out = {-out.x, -out.y};
+  }
+  const float away = spec.ballRadius + sling.radius + 3.0F;
+  const auto soft = strike({(a.x + b.x) * 0.5F + out.x * away,
+                                           (a.y + b.y) * 0.5F + out.y * away},
+                           {-out.x * 150.0F, -out.y * 150.0F});
+  CHECK(soft.second > 0.0F && soft.second < 0.1F);  // The soft take,
+  CHECK(soft.second > soft.first);                  // from the right.
+
+  const pack::Element& spinner =
+      spec.elements[static_cast<std::size_t>(spec.findElement("spinner_ferris_orbit"))];
+  // Going into a spinner there is no cue, only the show's sound.
+  const auto spun = strike({spinner.center.x, spinner.center.y + spinner.radius + 15.0F},
+                           {0.0F, -700.0F});
+  CHECK(spinner.center.x > spec.width * 0.5F && spun.second > spun.first);
+}
+
+// What a saved game brings back: nothing said twice, and the serve's show.
+void packCheckAbyssAfterLoading() {
+  pack::PackGame game(EndOfBall::shipped());
+  const auto told = [](const pack::PackGame& g, std::string_view name) {
+    return std::ranges::any_of(g.moments(),
+                               [name](const pack::Moment& m) { return m.name == name; });
+  };
+  run(game, 0.1);
+  game.addScore(1'500'000);  // Raises the tower.
+  bool warned = false;
+  for (int i = 0; i < static_cast<int>(40.0 / pack::PackGame::kStepSeconds) && !warned; ++i) {
+    game.step({});
+    warned = told(game, "tower_ending");
+  }
+  CHECK(warned);
+  CHECK(game.ballAwaitingLaunch());
+
+  pack::PackGame loaded(EndOfBall::shipped());
+  CHECK(loaded.load(game.save()));
+  pack::PackShows shows;
+  shows.observe(loaded);  // As the shell does on loading.
+  CHECK(shows.playing("ball_serve"));
+  CHECK(shows.board().item != nullptr &&
+        std::string_view(shows.board().item->subtitle.data()) == "BONUS 1X  SURGE 1X");
+  bool again = false;
+  for (int i = 0; i < 240; ++i) {
+    loaded.step({});
+    again = again || told(loaded, "tower_ending");
+  }
+  CHECK(!again);
+}
+
+// The phone strip's two phases, and the tall board's lines per table.
+void packCheckStripPhasesAndPlacement() {
+  EndOfBall t;
+  // What the strip's two bays say for `moment`, at `share` of its hold.
+  const auto says = [&t](const char* moment, float share) {
+    t.game.step({});  // Forgets the moment asked about before,
+    t.shows.reset();   // and what the board still had of it.
+    t.game.raiseMoment(moment, 1'500'000);
+    t.shows.observe(t.game);
+    const pack::BoardItem* item = t.shows.board().item;
+    CHECK(item != nullptr);
+    if (item == nullptr) {
+      return std::pair<std::string, std::string>();
+    }
+    const pack::StripWords words = pack::stripWords(*item, item->stripHold * share);
+    return std::pair{std::string(words.left), std::string(words.right)};
+  };
+  using Bays = std::pair<std::string, std::string>;
+  // Tiers 7 to 11: the title, then the second phrase, half the time each.
+  CHECK(says("jackpot:maw", 0.2F) == Bays("MAW JACKPOT!", "+1,500,000"));
+  CHECK(says("jackpot:maw", 0.7F) == Bays("KEEP SHOOTING!", "+1,500,000"));
+  CHECK(says("super_lit:maw", 0.7F) == Bays("SHOOT THE MAW!", "SHOOT MAW"));
+  // Tiers 5 and 6: one phrase and its badge, throughout.
+  CHECK(says("drain", 0.2F) == Bays("BALL 1 DRAINED", "TALLYING"));
+  CHECK(says("drain", 0.9F) == Bays("BALL 1 DRAINED", "TALLYING"));
+
+  const pack::BoardRules& abyss = t.game.spec().presentation.policy.board;
+  CHECK(abyss.line1Y == 0.566F && abyss.line2Y == 0.680F && abyss.bulbsY == 0.736F);
+  // A table of its own placement, without ornament; and one without bulbs.
+  const auto placed = [](const char* bulbs) {
+    const std::string policy =
+        std::string(R"("showPolicy": {"channels": {"hud": {
+          "widePanelPlacement": {"line1YNorm": 0.566, "line2YNorm": 0.680,
+                                 "ornamentalDividerKeepoutYNorm": [0.604, 0.638]},
+          "widePanelPlacementByTable": {"test": {"line1YNorm": 0.597, "line2YNorm": 0.670,
+            "ornamentalDividerKeepoutYNorm": null, )") +
+        bulbs + "}}}}},";
+    return showSpec(R"({"id": "a", "trigger": "a", "seconds": 1, "tracks": []})", policy)
+        .presentation.policy.board;
+  };
+  const pack::BoardRules neon = placed(R"("hasStatusBulbs": true, "statusBulbsYNorm": 0.720)");
+  CHECK(neon.line1Y == 0.597F && neon.line2Y == 0.670F && neon.bulbsY == 0.720F);
+  CHECK(neon.hasBulbs);
+  CHECK(!placed(R"("hasStatusBulbs": false, "statusBulbsYNorm": null)").hasBulbs);
+
+  pack::DesignScreen where;
+  where.panel = {100.0F, 0.0F, 500.0F, 1000.0F};
+  where.message = {200.0F, 529.0F, 255.0F, 77.0F};
+  where.detail = {200.0F, 638.0F, 255.0F, 89.0F};
+  where.jewels[0] = {250.0F, 727.0F, 30.0F, 30.0F};
+  const auto middle = [](const screen::Rect& r) { return r.y + r.h * 0.5F; };
+  for (const pack::BoardRules& rules : {abyss, neon}) {
+    const pack::PanelBays bays = pack::panelBays(where, rules);
+    CHECK(std::abs(middle(bays.upper) - rules.line1Y * 1000.0F) < 0.01F);
+    CHECK(std::abs(middle(bays.lower) - rules.line2Y * 1000.0F) < 0.01F);
+    CHECK(bays.upper.y + bays.upper.h <= bays.lower.y + 0.01F);
+    CHECK(std::abs(middle(pack::jewelAt(where, rules, 0)) - rules.bulbsY * 1000.0F) < 0.01F);
+  }
+  CHECK(pack::jewelAt(where, placed(R"("hasStatusBulbs": false)"), 0).w == 0.0F);
+  where.panel = {};  // The phone's strip keeps its own jewels.
+  CHECK(pack::jewelAt(where, neon, 0).y == 727.0F);
+}
+
+// Whether the frame loop must go on feeding the device: the fade into a pause
+// has to be rendered, and after it nothing of a paused table sounds.
+void packCheckMixerBusy() {
+  const pack::Clip tone = level(0.5F, 48000);
+  pack::ClipMixer mixer;
+  CHECK(!mixer.busy());
+  mixer.play(tone, 1.0F);
+  CHECK(mixer.busy());
+  (void)render(mixer, 100);
+  mixer.setPaused(true);
+  CHECK(mixer.busy());
+  (void)render(mixer, 4800);  // Twice the fade.
+  CHECK(!mixer.busy());
+  mixer.setPaused(false);
+  CHECK(mixer.busy());
+  (void)render(mixer, 96000);
+  CHECK(!mixer.busy());
+  mixer.setMusic(&tone, 1.0F);
+  CHECK(mixer.busy());
+}
+
+// What a table with four flippers, a plunger on the left, no slingshots and a
+// rising obstacle its rules time needs of the engine.
+constexpr std::string_view kLeftTable = R"json({
+"format": 1, "id": "left", "title": "Left",
+"width": 720, "height": 960, "ballDiameter": 22,
+"plunger": {"ball": [53, 645]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "wall", "closed": true, "points": [[30,20],[690,20],[690,955],[30,955]]},
+ {"type": "wall", "points": [[76,955],[76,326]]},
+ {"type": "wall", "points": [[31,657],[75,657]]},
+ {"type": "flipper", "id": "low_left", "button": "left", "pivot": [274,868], "length": 93,
+  "baseRadius": 14, "tipRadius": 7, "restDeg": 24, "activeDeg": -32},
+ {"type": "flipper", "id": "low_right", "button": "right", "pivot": [508,844], "length": 95,
+  "baseRadius": 14, "tipRadius": 7, "restDeg": 152, "activeDeg": 208},
+ {"type": "flipper", "id": "wing", "button": "left", "pivot": [134,720], "length": 66,
+  "baseRadius": 11, "tipRadius": 6, "restDeg": 36, "activeDeg": -22},
+ {"type": "flipper", "id": "mid", "button": "right", "pivot": [628,496], "length": 66,
+  "baseRadius": 11, "tipRadius": 6, "restDeg": 140, "activeDeg": 198},
+ {"type": "drain", "center": [387,944], "size": [150,20]},
+ {"type": "riser", "id": "anvil", "center": [323,196], "radius": 27, "seconds": 0.62, "hold": 0}
+],
+"sprites": [
+ {"id": "gear", "image": "g.png", "x": 580, "y": 100, "w": 96, "h": 96, "pivot": [628,148]},
+ {"id": "crown", "image": "c.png", "x": 400, "y": 200, "w": 80, "h": 60, "pivot": [440,230]}
+],
+"shows": [
+ {"id": "turn", "trigger": "turn", "seconds": 1, "priority": 1, "tracks": [
+  {"toy": "crown", "angle": [[0, 0], [0.5, -28], [1, -28]]},
+  {"toy": "gear", "rpm": [[0, 36], [1, 36]]}]}
+],
+"rules": []
+})json";
+
+void packCheckLeftTable() {
+  pack::PackGame game(load(std::string(kLeftTable)));
+  const auto part = [&game](std::string_view id) {
+    return static_cast<std::size_t>(game.spec().findElement(id));
+  };
+  run(game, 0.5);
+  // Each button moves both of its flippers and neither of the other's.
+  run(game, 0.2, {.leftFlipper = true});
+  CHECK(game.elementPose(part("low_left")).angle != 0.0F);
+  CHECK(game.elementPose(part("wing")).angle != 0.0F);
+  CHECK(game.elementPose(part("low_right")).angle == 0.0F);
+  CHECK(game.elementPose(part("mid")).angle == 0.0F);
+  run(game, 0.2);
+  run(game, 0.2, {.rightFlipper = true});
+  CHECK(game.elementPose(part("low_right")).angle != 0.0F);
+  CHECK(game.elementPose(part("mid")).angle != 0.0F);
+  CHECK(game.elementPose(part("wing")).angle == 0.0F);
+  // The plunger on the left sends the ball up its own lane.
+  CHECK(game.ballAwaitingLaunch());
+  run(game, 1.2, {.plunger = true});
+  run(game, 0.3);
+  CHECK(!game.ballAwaitingLaunch());
+  CHECK(game.balls().at(0).position.x < 76.0F);
+  CHECK(game.balls().at(0).position.y < 400.0F);
+
+  // With no hold of its own it stays up, through a multiball and after,
+  // until it is told to go down.
+  game.raise("anvil");
+  run(game, 1.0);
+  CHECK(game.riserHeight(part("anvil")) == 1.0F);
+  CHECK(game.riserSecondsLeft("anvil") == 0.0);
+  game.startMultiball(2);
+  run(game, 1.0);
+  CHECK(game.isRaised("anvil"));
+  game.lower("anvil");
+  CHECK(!game.isRaised("anvil"));
+  run(game, 1.0);
+  CHECK(game.riserHeight(part("anvil")) == 0.0F);
+}
+
+void packCheckToyTracks() {
+  pack::PackGame game(load(std::string(kLeftTable)));
+  pack::PackShows shows;
+  const auto gear = static_cast<std::size_t>(game.spec().findSprite("gear"));
+  const auto crown = static_cast<std::size_t>(game.spec().findSprite("crown"));
+  stepShows(game, shows);
+  CHECK(!shows.spriteAngle(crown));
+  stepShows(game, shows, "turn");
+  for (int i = 0; i < 90; ++i) {
+    stepShows(game, shows);
+  }
+  CHECK(shows.spriteAngle(crown) && *shows.spriteAngle(crown) < -27.9F);
+  CHECK(shows.spriteSpin(gear) != 0.0F);
+  CHECK(shows.spriteSpin(crown) == 0.0F);
+}
+
 }  // namespace
+
+// Voltage Fang Festival's script on a table of the test's own, with only the
+// elements the test shoots at: its design is not shipped yet.
+pack::TableSpec voltageTable(bool scripted) {
+  const std::string text = std::string(R"json({"format": 1, "id": "voltage", "title": "Voltage",
+"width": 640, "height": 960, "ballDiameter": 22,
+)json") + (scripted ? R"("script": "voltage_fang_festival",)" : "") + R"json(
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "hole", "id": "hole_kaiju_mouth", "center": [300,200], "radius": 20, "hold": 0.3,
+  "exit": [300,400], "exitVelocity": [0,200]},
+ {"type": "target", "id": "target_amp_a", "points": [[100,230],[100,270]]},
+ {"type": "target", "id": "target_amp_m", "points": [[100,330],[100,370]]},
+ {"type": "target", "id": "target_amp_p", "points": [[100,430],[100,470]]}
+]})json";
+  std::string error;
+  auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+// The rules, told what happened by hand.
+struct Voltage {
+  Voltage() : game(voltageTable(false)), script(pack::makeScript("voltage_fang_festival")) {
+    tell("start");
+    tell("ball");
+  }
+  void tell(std::string_view event) {
+    script->event(game, event);
+    script->step(game);
+    note();
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {450, 600}, {});
+      game.step({});
+      script->step(game);
+      note();
+    }
+  }
+  void note() {
+    for (const pack::Moment& m : game.moments()) {
+      seen.emplace(m.name);
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  pack::PackGame game;
+  std::unique_ptr<pack::TableScript> script;
+  std::set<std::string, std::less<>> seen;
+};
+
+void packCheckVoltageBand() {
+  Voltage t;
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(!t.saw("mode_start:band_bass"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("mode_start:band_bass"));
+  // One guitar ramp is not enough: two, or the R-O-K bank.
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(!t.saw("mode_start:band_guitar"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("mode_start:band_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("mode_start:band_vocals"));
+  t.wait(2.0);
+  CHECK(t.saw("multiball_start:full_band"));
+  CHECK(t.game.multiball());
+  // The solo relay, in its order, then the band's super.
+  for (int i = 0; i < 4; ++i) {
+    t.tell("hit:bumper_drum_snare");
+  }
+  CHECK(t.saw("jackpot:solo_drums"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("jackpot:solo_bass"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("jackpot:solo_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("jackpot:solo_vocals"));
+  CHECK(!t.saw("jackpot:band_super"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("jackpot:band_super"));
+}
+
+// The script running as the table's own, the ball put where it has to go.
+struct VoltageGame {
+  VoltageGame() : game(voltageTable(true)) { step(); }
+  void step() {
+    game.step({});
+    for (const pack::Moment& m : game.moments()) {
+      seen.emplace(m.name);
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  void shoot(pinball::Vec2 from, pinball::Vec2 velocity) {
+    game.placeBall(0, from, velocity);
+    for (int i = 0; i < 60; ++i) {
+      step();
+    }
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {450, 600}, {});
+      step();
+    }
+  }
+  void lose() {
+    wait(25.0);  // Past any ball save.
+    seen.erase("drain");
+    for (int i = 0; i < 600 && !saw("drain"); ++i) {
+      game.placeBall(0, {300, 940}, {0, 100});
+      step();
+    }
+    CHECK(saw("drain"));
+  }
+  pack::PackGame game;
+  std::set<std::string, std::less<>> seen;
+};
+
+// The script's last ball encore: the game waits, serves one more, and ends.
+void packCheckVoltageEncore() {
+  VoltageGame t;
+  t.lose();
+  t.wait(6.0);
+  t.lose();
+  t.wait(6.0);
+  // Two bandmates, and the last ball lost: the crowd calls them back.
+  for (const float y : {250.0F, 350.0F, 450.0F}) {
+    t.shoot({120, y}, {-600, 0});
+  }
+  CHECK(t.saw("mode_start:band_bass"));
+  t.shoot({300, 215}, {0, -200});
+  CHECK(t.saw("mode_start:band_vocals"));
+  t.lose();
+  t.wait(12.0);
+  CHECK(t.saw("multiball_start:encore_chant"));
+  CHECK(t.saw("mode_start:encore_ball"));
+  CHECK(!t.game.gameOver());
+  t.lose();
+  t.wait(8.0);
+  CHECK(t.game.gameOver());
+}
+
+// A game saved part-way goes on as the one it was saved from.
+void packCheckVoltageSaved() {
+  pack::PackGame game(voltageTable(true));
+  const auto play = [](pack::PackGame& g, int from, int to) {
+    for (int i = from; i < to; ++i) {
+      pinball::InputState in;
+      in.plunger = i % 600 < 90;
+      in.leftFlipper = i % 170 < 20;
+      g.step(in);
+    }
+  };
+  play(game, 0, 6000);
+  const auto bytes = game.save();
+  CHECK(!bytes.empty());
+  pack::PackGame again(voltageTable(true));
+  CHECK(again.load(bytes));
+  CHECK(again.score() == game.score());
+  play(game, 6000, 7200);
+  play(again, 6000, 7200);
+  CHECK(again.score() == game.score());
+  CHECK(again.ball() == game.ball());
+}
+
+// A riser drawn by points sounds from their middle, a gi key may carry its own
+// colour, and a clear background keeps a wash to what is painted.
+void packCheckPointsRiserAndWash() {
+  std::string error;
+  const auto spec = pack::loadTable(R"json({"format": 1, "id": "r", "title": "R",
+"width": 640, "height": 960, "ballDiameter": 22, "plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [300,940], "size": [560,20]},
+ {"type": "riser", "id": "lift", "points": [[100,100],[140,100],[140,140],[100,140]],
+  "seconds": 0.5}]})json",
+                                    error);
+  CHECK(error.empty() && spec);
+  if (spec) {
+    const auto& lift = spec->elements.at(2);
+    CHECK(lift.center.x == 120.0F && lift.center.y == 120.0F);
+  }
+  const pack::TableSpec lit = showSpec(
+      R"({"id": "g", "trigger": "x", "seconds": 1,
+          "tracks": [{"gi": [[0, 1, "cyan"], [1, 0]]}]})",
+      R"("presentation": {"backgroundTransparency": {"enabled": true}},)");
+  CHECK(lit.presentation.washInShape);
+  CHECK(!lit.shows.empty() && !lit.shows[0].tracks.empty() &&
+        lit.shows[0].tracks[0].keys.at(0).coloured);
+}
+
+// The show table with a flasher, a lamp big enough that its lighting is a
+// flash of the table, and whatever `more` adds.
+pack::TableSpec limiterSpec(std::string_view shows, std::string_view more = {}) {
+  std::string json = showTable(shows, more);
+  const std::size_t at = json.find(R"({"id": "word_a")");
+  CHECK(at != std::string::npos);
+  json.insert(at, R"({"id": "flasher_a", "image": "a.png", "x": 0, "y": 40, "w": 20, "h": 20},
+ {"id": "great", "image": "a.png", "x": 0, "y": 100, "w": 600, "h": 600},
+ )");
+  std::string error;
+  auto spec = pack::loadTable(json, error);
+  if (!error.empty()) {
+    std::fprintf(stderr, "limiter table: %s\n", error.c_str());
+  }
+  CHECK(spec.has_value());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+// The steps between one rise and the next, at its least, and the largest
+// change in one step either way.
+struct Rises {
+  int count = 0;
+  int apart = 1'000'000;
+  float up = 0.0F;
+  float down = 0.0F;
+  float before = 0.0F;
+  bool rising = false;
+  int last = -1;
+  void see(int step, float level) {
+    if (level > before + 1.0e-4F && !rising) {
+      if (last >= 0) {
+        apart = std::min(apart, step - last);
+      }
+      last = step;
+      ++count;
+    }
+    rising = level > before + 1.0e-4F || (rising && level >= before - 1.0e-4F);
+    up = std::max(up, level - before);
+    down = std::max(down, before - level);
+    before = level;
+  }
+};
+
+// Each of the flash limits, and each of Reduce Motion's, on its own: the deck,
+// a flasher, a great lamp, and a great burst.
+void packCheckFlashLimits() {
+  constexpr std::string_view kFlashing = R"(
+{"id": "deck", "trigger": "deck", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"gi": [[0, 0], [0.02, 1], [0.05, 1], [0.07, 0]]}]},
+{"id": "lamps", "trigger": "lamps", "seconds": 4, "loop": true, "priority": 5,
+ "tracks": [{"lamps": "all", "order": "simultaneous", "t": 0, "hold": 0.02, "fadeOut": 0,
+             "repeats": 100, "repeatInterval": 0.05}]},
+{"id": "burst", "trigger": "burst", "seconds": 0.1, "loop": true, "priority": 5,
+ "tracks": [{"fx": "boom", "at": [300, 700], "additive": true, "scale": [1, 2]}]})";
+  constexpr std::string_view kBoom = R"("sheets": {"boom": {"image": "boom.png",
+    "columns": 1, "rows": 1, "cell": [600, 600], "frames": ["boom"]}},)";
+  const std::string slow =
+      std::string(kBoom) + R"("presentation": {"reduceMotion": {"replaceStrobesWithFadeSec": 0.5}},)";
+  constexpr int kSteps = 960;
+  for (const bool soft : {false, true}) {
+    const int large = soft ? 150 : 120;
+    const auto play = [soft](const pack::TableSpec& spec, const char* moment, auto&& each) {
+      pack::PackGame game(spec);
+      pack::PackShows shows;
+      pack::PackLights lights;
+      shows.setReduceMotion(soft);
+      lights.setReduceMotion(soft);
+      for (int i = 0; i < kSteps; ++i) {
+        game.step({});
+        if (i == 1 && moment != nullptr) {
+          game.raiseMoment(moment);
+        }
+        shows.observe(game);
+        lights.observe(game, &shows);
+        each(i, game, shows, lights);
+      }
+    };
+
+    // The deck, under a show that strobes it.
+    Rises deck;
+    play(limiterSpec(kFlashing, kBoom), "deck",
+         [&](int i, auto&, auto&, pack::PackLights& lights) { deck.see(i, lights.deck()); });
+    CHECK(deck.count > 1 && deck.apart >= large);
+    CHECK(!soft || (deck.up <= 1.0F / 24.0F + 0.001F && deck.down <= 1.0F / 60.0F + 0.001F));
+    // A table that asks for a slower fade with less motion gets it.
+    Rises faded;
+    play(limiterSpec(kFlashing, slow), "deck",
+         [&](int i, auto&, auto&, pack::PackLights& lights) { faded.see(i, lights.deck()); });
+    CHECK(faded.count > 0);
+    CHECK(!soft || faded.up <= 1.0F / 60.0F + 0.001F);
+
+    // A lamp that covers much of the table, under a show's strobe.
+    Rises great;
+    const pack::TableSpec lamps = limiterSpec(kFlashing, kBoom);
+    const auto big = static_cast<std::size_t>(lamps.findLamp("great"));
+    play(lamps, "lamps", [&](int i, auto&, auto&, pack::PackLights& lights) {
+      great.see(i, lights.look(big).level);
+    });
+    CHECK(great.count > 1 && great.apart >= large);
+
+    // A flasher the rules switch far too often.
+    Rises flasher;
+    const auto dome = static_cast<std::size_t>(lamps.findLamp("flasher_a"));
+    pack::PackGame game(lamps);
+    pack::PackLights lights;
+    lights.setReduceMotion(soft);
+    for (int i = 0; i < kSteps; ++i) {
+      // On for a tenth of a step's hundred, so that a soft one goes right out.
+      const int period = soft ? 100 : 24;
+      game.setLamp("flasher_a", i % period < 12 ? 1 : 0);
+      game.step({});
+      lights.observe(game);
+      flasher.see(i, lights.look(dome).level);
+    }
+    CHECK(flasher.count > 1 && flasher.apart >= (soft ? 150 : 90));
+
+    // A burst that covers much of the table, asked for twelve times a second.
+    Rises burst;
+    float firstAlpha = -1.0F;
+    float narrowest = 1.0e9F;
+    float widest = 0.0F;
+    play(limiterSpec(kFlashing, kBoom), "burst",
+         [&](int i, auto&, pack::PackShows& shows, auto&) {
+           float alpha = 0.0F;
+           for (const auto& fx : shows.fx()) {
+             alpha = std::max(alpha, fx.alpha);
+             narrowest = std::min(narrowest, fx.width);
+             widest = std::max(widest, fx.width);
+           }
+           if (firstAlpha < 0.0F && alpha > 0.0F) {
+             firstAlpha = alpha;
+           }
+           burst.see(i, alpha > 0.0F ? 1.0F : 0.0F);
+         });
+    CHECK(burst.count > 1 && burst.apart >= large);
+    // With less motion it fades in, and neither grows nor shrinks.
+    CHECK(soft ? firstAlpha <= 1.0F / 24.0F + 0.001F : firstAlpha == 1.0F);
+    CHECK(soft ? widest == narrowest : widest > narrowest);
+  }
+
+  // The base game's deck, once up, is held up before it may fall.
+  pack::PackGame game(limiterSpec(kFlashing, kBoom));
+  pack::PackLights lights;
+  const auto observe = [&](float level, int steps) {
+    for (int i = 0; i < steps; ++i) {
+      game.setDeckLight(level);
+      game.step({});
+      lights.observe(game);
+    }
+  };
+  observe(0.0F, 2);
+  observe(1.0F, 40);
+  CHECK(lights.deck() == 1.0F);
+  observe(0.0F, 60);
+  CHECK(lights.deck() == 1.0F);
+}
+
+// A tilt forfeits the ball's bonus: nothing is added and nothing is said.
+void packCheckTiltForfeitsBonus() {
+  for (const bool tilted : {false, true}) {
+    Scripted t;
+    t.tell("rail:ramp_abyss_drop");
+    if (tilted) {
+      t.tell("tilt");
+    }
+    const std::uint64_t bonus = t.tell("drain");
+    CHECK(tilted ? bonus == 0 : bonus > 0);
+    CHECK(std::ranges::any_of(t.game.moments(), [](const pack::Moment& m) {
+            return m.name == "bonus";
+          }) != tilted);
+  }
+}
+
+void packCheckArrowHalo() {
+  const pack::TableSpec spec = showSpec("", R"("presentation": {"lampRendering": {
+    "litAdditiveHalo": {"enabled": true, "radiusMultiplier": 1.85, "alpha": 0.65},
+    "shotArrowLitHalo": {"radiusMultiplier": 2.35, "alpha": 0.88}}},)");
+  CHECK(spec.presentation.haloRadius == 1.85F);
+  CHECK(spec.presentation.arrowHaloRadius == 2.35F && spec.presentation.arrowHaloAlpha == 0.88F);
+}
 
 void testPack() {
   packCheckAudio();
+  packCheckMixerJoins();
+  packCheckMixerBusy();
+  packCheckMasterGain();
+  packCheckSoundBoard();
+  packCheckSoundMoments();
+  packCheckCueStrength();
   packCheckLayout();
   packCheckJson();
   packCheckLoading();
   packCheckServeAndLaunch();
+  packCheckFlipperArea();
+  packCheckAbandonedLaunch();
   packCheckElements();
   packCheckDrops();
   packCheckFlippersAndDrains();
   packCheckTiltAndSprites();
+  packCheckTiltAtThePlunger();
+  packCheckShippedPlungers();
+  packCheckWeakLaunchReturns();
+  packCheckSavedBallLeaves();
   packCheckSameGameTwice();
+  packCheckRails();
+  packCheckRailIntoHole();
+  packCheckMechanisms();
+  packCheckStuckBall();
   packCheckCuesWithoutFiles();
+  packCheckInterface();
+  packCheckSolver();
+  packCheckGuideOnUnlistedPhones();
+  packCheckRisers();
+  packCheckRiserExits();
+  packCheckSpireScore();
+  packCheckSpireTimeAndMultiball();
+  packCheckSpireSaved();
+  packCheckAbyssStatus();
+  packCheckAbyssCombos();
+  packCheckAbyssVoltageAndSkill();
+  packCheckAbyssTicketsAndMystery();
+  packCheckSpireLamps();
+  packCheckAbyssKickback();
+  packCheckAbyssBonusCap();
+  packCheckAbyssPoints();
+  packCheckAbyssPrismSurge();
+  packCheckAbyssMawJackpots();
+  packCheckAbyssWizardAndCheer();
+  packCheckAbyssToldAmounts();
+  packCheckAbyssSpinner();
+  packCheckAbyssLowerLanes();
+  packCheckAbyssVoltageTimeAndJaw();
+  packCheckAbyssTiltWarning();
+  packCheckReducedMotionLamps();
+  packCheckAbyssWithoutLamps();
+  packCheckAbyssRuleAnswers();
+  packCheckAbyssLampFocus();
+  packCheckAbyssShowdownLit();
+  packCheckAbyssLockAndPodFocus();
+  packCheckAbyssArrowCollar();
+  packCheckAbyssChimeAndAttract();
+  packCheckAbyssLampStyles();
+  packCheckStyledLampLooks();
+  packCheckAbyssDesignerAnswers();
+  packCheckSavedGames();
+  packCheckShowLoading();
+  packCheckShowNamesAndTime();
+  packCheckShowsTwice();
+  packCheckShowFlashLimit();
+  packCheckShowReducedMotion();
+  packCheckShowLightAndTrail();
+  packCheckShowValuesAndCues();
+  packCheckShowPolicy();
+  packCheckLedBoard();
+  packCheckLedBallEnd();
+  packCheckFlashLimits();
+  packCheckArrowHalo();
+  packCheckTiltForfeitsBonus();
+  packCheckShippedTables();
+  packCheckVoltageBand();
+  packCheckVoltageEncore();
+  packCheckVoltageSaved();
+  packCheckPointsRiserAndWash();
+  packCheckAbyssEndOfBall();
+  packCheckAbyssBonusSkipAndPost();
+  packCheckReducedToySpin();
+  packCheckShowSoundsWhereHit();
+  packCheckAbyssAfterLoading();
+  packCheckStripPhasesAndPlacement();
+  packCheckLeftTable();
+  packCheckToyTracks();
   packCheckDrainLevels();
   packCheckBallsOnDifferentLevels();
   packCheckPlungerLevel();

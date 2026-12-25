@@ -32,11 +32,9 @@ constexpr SDL_Color kViolet = sdl(art::kViolet);
 constexpr SDL_Color kTeal = sdl(art::kTeal);
 constexpr SDL_Color kGreyed{70, 56, 104, 255};
 
-constexpr std::string_view kCredit =
-    "AN ORIGINAL GAME BY RYAN MERCK. ALL ART AND SOUND ARE ORIGINAL.";
-// The same in two lines, for the narrow dialog.
-constexpr std::string_view kCreditLines =
-    "AN ORIGINAL GAME BY RYAN MERCK.\nALL ART AND SOUND ARE ORIGINAL.";
+constexpr std::string_view kPublisher = "INTERNET SPACEJUNK";
+constexpr std::string_view kCreator = "RYAN MERCK";
+constexpr std::string_view kCredit = "INTERNET SPACEJUNK\nRYAN MERCK";
 // What the game does with the player's data.
 constexpr std::string_view kPrivacy =
     "THIS GAME COLLECTS NOTHING AND SENDS NOTHING. IT HAS NO ACCOUNTS, NO ADS AND NO "
@@ -166,18 +164,19 @@ constexpr float kScoreRowStep = 36.0F;
 // Lettering of size 3, the size of the page titles and the score rows.
 constexpr float kLargeTextHeight = 21.0F;
 
-// Where drawFacts puts its parts from y down: the build line, the privacy
-// title and the statement. The game shows no contact address; help is on
-// the support page, which the privacy policy links to.
+// Where drawFacts puts its parts from y down: the build line, the contact
+// address, the privacy title and the statement.
 struct FactsPlace {
   float build;
+  float contact;
   float privacyTitle;
   float statement;
 };
 
 FactsPlace factsPlace(const Body& body, float y) noexcept {
-  const float title = y + 7.0F * body.size + 20.0F;
-  return {y, title, title + kScoreTitleGap};
+  const float contact = y + body.step;
+  const float title = contact + 7.0F * body.size + 20.0F;
+  return {y, contact, title, title + kScoreTitleGap};
 }
 
 // The title, the version, and a rule under them. Returns the y below the
@@ -234,6 +233,7 @@ void drawFacts(SDL_Renderer* r, const Body& body, float middle, float y, float w
   std::array<char, 48> build{};
   drawText(r, formatText(build.data(), build.size(), "BUILD %s", kBuildNumber), middle,
            place.build, body.size, kDim, TextAlign::Center);
+  drawText(r, kContactAddress, middle, place.contact, body.size, kAmber, TextAlign::Center);
   drawNeonText(r, "YOUR PRIVACY", middle, place.privacyTitle, 3.0F, kWhite, kCyan, kViolet,
                TextAlign::Center);
   y = drawParagraph(r, body, kPrivacy, middle, place.statement, width, kWhite) + 14.0F;
@@ -300,7 +300,8 @@ void drawDesktop(SDL_Renderer* r, const HighScores& scores, const screen::Layout
   }
 
   drawDialogRule(r, art, middle, box.y + box.h - 124.0F, 300.0F);
-  drawText(r, kCredit, middle, box.y + box.h - 100.0F, 2.0F, kDim, TextAlign::Center);
+  drawText(r, kPublisher, middle, box.y + box.h - 114.0F, 2.0F, kDim, TextAlign::Center);
+  drawText(r, kCreator, middle, box.y + box.h - 97.0F, 2.0F, kDim, TextAlign::Center);
   std::array<char, 64> pages{};
   drawText(r,
            formatText(pages.data(), pages.size(), "LEFT AND RIGHT ARROWS: PAGE %u OF %u",
@@ -323,12 +324,10 @@ void drawTurnButton(SDL_Renderer* r, const ButtonArt& art, const screen::Rect& f
   }
 }
 
-// The credit as the touch dialog sets it: on one line if it fits the width,
-// else on two; and where.
-std::string_view creditFor(const Body& body, float width) noexcept {
-  return textWidth(kCredit, body.size) <= width ? kCredit : kCreditLines;
+// Where the touch dialog's credit goes: its second line clears CLOSE.
+float creditTop(const screen::AboutLayout& about, const Body& body) noexcept {
+  return about.privacyLink.y + 24.0F - body.step;
 }
-float creditTop(const screen::AboutLayout& about) noexcept { return about.privacyLink.y + 24.0F; }
 
 // The dialog with the controls a touch screen needs.
 void drawTouch(SDL_Renderer* r, const HighScores& scores, const screen::Layout& layout,
@@ -351,7 +350,7 @@ void drawTouch(SDL_Renderer* r, const HighScores& scores, const screen::Layout& 
     case AboutPage::Scores: {
       const float y = drawHeading(r, art, text, middle, body.y + 8.0F, body.w, 6.0F);
       drawScoreTable(r, text, scores, middle, y, body.w < 700.0F);
-      drawParagraph(r, text, creditFor(text, body.w), middle, creditTop(about), body.w, kDim);
+      drawParagraph(r, text, kCredit, middle, creditTop(about, text), body.w, kDim);
       break;
     }
     case AboutPage::About: {
@@ -445,7 +444,7 @@ std::vector<AboutReadout> aboutReadout(const HighScores& scores, const screen::L
         out.push_back({Kind::Text, std::move(list), block(rows, height)});
       }
       out.push_back({Kind::Text, std::string(kCredit),
-                     block(creditTop(about), lines(creditFor(text, body.w)) * text.step)});
+                     block(creditTop(about, text), lines(kCredit) * text.step)});
       break;
     }
     case AboutPage::About: {
@@ -454,6 +453,7 @@ std::vector<AboutReadout> aboutReadout(const HighScores& scores, const screen::L
       std::string facts = "BUILD ";
       facts += kBuildNumber;
       out.push_back({Kind::Text, std::move(facts), block(place.build, 7.0F * text.size)});
+      out.push_back({Kind::Text, kContactAddress, block(place.contact, 7.0F * text.size)});
       out.push_back({Kind::Title, "YOUR PRIVACY", block(place.privacyTitle, kLargeTextHeight)});
       out.push_back({Kind::Text, std::string(kPrivacy),
                      block(place.statement, lines(kPrivacy) * text.step)});

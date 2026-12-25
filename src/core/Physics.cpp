@@ -1191,6 +1191,11 @@ void PhysicsWorld::guideIntoCups(float seconds) {
 
 void PhysicsWorld::setPlunger(bool held) noexcept { plungerHeld_ = held; }
 
+void PhysicsWorld::abandonPlunger() noexcept {
+  plungerHeld_ = false;
+  plungerReleaseSpeed_ = toPixels(kPlungerEaseSpeed);
+}
+
 void PhysicsWorld::drivePlunger(float stepSeconds) {
   if (plungerHeld_) {
     // Drawing back. The release speed tracks how far it has been drawn.

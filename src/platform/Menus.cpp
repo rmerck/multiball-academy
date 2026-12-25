@@ -1,0 +1,2582 @@
+#include "platform/Menus.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <utility>
+
+#include "core/Version.hpp"
+#include "core/pack/Json.hpp"
+#include "core/pack/Wav.hpp"
+#include "platform/About.hpp"
+#include "platform/PackSkin.hpp"
+
+namespace pinball {
+
+namespace {
+
+constexpr std::string_view kShared = "tables/menu/";
+constexpr std::string_view kFonts = "tables/interface/";
+constexpr std::string_view kClassic = "flight_academy";
+constexpr std::string_view kDialog = "dialog_confirm";
+constexpr float kTau = 2.0F * std::numbers::pi_v<float>;
+
+// Durations from ui.json: menuTransitions and motion.
+constexpr double kPush = 0.26;
+constexpr double kPop = 0.24;
+constexpr double kDialogOpen = 0.20;
+constexpr double kPauseOpen = 0.20;
+constexpr double kEndgame = 0.32;
+constexpr double kPressSeconds = 0.14;
+constexpr double kGameOverGuard = 1.12;
+constexpr double kGameOverGuardCalm = 0.30;
+// audioMixPolicy.pauseDuckDb, as a gain.
+constexpr float kPauseDuck = 0.398F;
+constexpr float kMusicCrossfade = 0.45F;
+constexpr float kVoiceFade = 0.035F;
+
+bool pausing(std::string_view name) { return name.starts_with("pause_"); }
+
+// The main page, under each of its names (ui.json: table_select is unifiedWith
+// title).
+bool mainPage(std::string_view name) {
+  return name.starts_with("title") || name.starts_with("table_select");
+}
+// carouselGesture: what commits a swipe, and how long the cards settle.
+constexpr float kSwipeSlop = 8.0F;
+constexpr float kSwipeShare = 0.22F;  // Of the card's width.
+constexpr float kFlick = 420.0F;      // Points a second.
+constexpr double kSettle = 0.28;
+// menuTransitions.app_launch_to_title and motion.title_intro: ready for taps,
+// the last of the buttons in place, and the whole with reduced motion.
+constexpr double kIntroReady = 0.36;
+constexpr double kIntroWhole = 0.70;
+constexpr double kIntroCalm = 0.20;
+// carouselGesture: the axis lock, the ends of a list of two, and the spring.
+constexpr float kAxisRatio = 1.25F;
+constexpr int kTrophyFrame = 7;  // rank_medals.png
+// ui.json: one table's halo is stronger; how long a load error stays.
+constexpr float kSoloHalo = 0.1F;
+constexpr double kErrorSeconds = 4.5;
+constexpr float kRubber = 0.32F;
+constexpr float kOverscroll = 56.0F;
+constexpr float kSpringStiffness = 340.0F;
+constexpr double kCrossfade = 0.18;
+constexpr float kParallax = 0.18F;
+// Where the launch picture has the crest, as a part of its height (ui.json
+// iosLaunchScreen's pictures).
+constexpr float kLaunchCrest = 0.42F;
+
+float easeOutCubic(float t) { return 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t); }
+
+float easeOutBack(float t) {
+  constexpr float c = 1.70158F;
+  const float u = t - 1.0F;
+  return 1.0F + (c + 1.0F) * u * u * u + c * u * u;
+}
+
+std::string grouped(std::uint64_t value) {
+  std::string digits = std::to_string(value);
+  for (int at = static_cast<int>(digits.size()) - 3; at > 0; at -= 3) {
+    digits.insert(static_cast<std::size_t>(at), 1, ',');
+  }
+  return digits;
+}
+
+// The number an id ends in, as in "score_row_3".
+int ordinal(const std::string& id) { return id.empty() ? 0 : id.back() - '0'; }
+
+bool inside(const screen::Rect& r, float x, float y) {
+  return r.w > 0.0F && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+SDL_FRect shrunk(const SDL_FRect& r, float by) {
+  return {r.x + r.w * (1.0F - by) * 0.5F, r.y + r.h * (1.0F - by) * 0.5F, r.w * by, r.h * by};
+}
+
+// The largest rectangle of the picture's own shape in the middle of `in`.
+SDL_FRect fitted(SDL_Texture* art, const SDL_FRect& in) {
+  float w = 0.0F;
+  float h = 0.0F;
+  if (art == nullptr || !SDL_GetTextureSize(art, &w, &h) || w <= 0.0F || h <= 0.0F) {
+    return in;
+  }
+  const float s = std::min(in.w / w, in.h / h);
+  return {in.x + (in.w - w * s) * 0.5F, in.y + (in.h - h * s) * 0.5F, w * s, h * s};
+}
+
+// Fills `to` with the picture, cutting off what does not fit.
+void cover(SDL_Renderer* renderer, SDL_Texture* art, const SDL_FRect& to, float alpha,
+           float bright) {
+  float w = 0.0F;
+  float h = 0.0F;
+  if (art == nullptr || !SDL_GetTextureSize(art, &w, &h) || w <= 0.0F || h <= 0.0F) {
+    return;
+  }
+  const float s = std::max(to.w / w, to.h / h);
+  const SDL_FRect from{(w - to.w / s) * 0.5F, (h - to.h / s) * 0.5F, to.w / s, to.h / s};
+  const auto shade = static_cast<Uint8>(std::clamp(bright, 0.0F, 1.0F) * 255.0F);
+  SDL_SetTextureColorMod(art, shade, shade, shade);
+  SDL_SetTextureAlphaModFloat(art, std::clamp(alpha, 0.0F, 1.0F));
+  SDL_RenderTexture(renderer, art, &from, &to);
+  SDL_SetTextureColorMod(art, 255, 255, 255);
+  SDL_SetTextureAlphaModFloat(art, 1.0F);
+}
+
+void veil(SDL_Renderer* renderer, Uint8 red, Uint8 green, Uint8 blue, float alpha) {
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, red, green, blue,
+                         static_cast<Uint8>(std::clamp(alpha, 0.0F, 255.0F)));
+  SDL_RenderFillRect(renderer, nullptr);
+}
+
+// Keeps the chrome of the lettering as grey, so that a colour can be laid
+// over it as it is drawn.
+void toGrey(SDL_Surface& s) {
+  for (int y = 0; y < s.h; ++y) {
+    auto* p = static_cast<Uint8*>(s.pixels) + static_cast<std::ptrdiff_t>(y) * s.pitch;
+    for (int x = 0; x < s.w; ++x, p += 4) {
+      const float light = 0.299F * p[0] + 0.587F * p[1] + 0.114F * p[2];
+      p[0] = p[1] = p[2] = static_cast<Uint8>(std::min(255.0F, light * 255.0F / 220.0F));
+    }
+  }
+}
+
+pack::Json parseAsset(const AssetLoader& assets, const std::string& name, bool& ok) {
+  const std::vector<std::uint8_t> bytes = assets.loadBytes(name);
+  auto parsed = pack::Json::parse(
+      std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+  ok = parsed.has_value();
+  return ok ? std::move(*parsed) : pack::Json{};
+}
+
+std::optional<pack::MenuDevice> readDevice(const AssetLoader& assets, std::string_view name) {
+  const std::vector<std::uint8_t> bytes =
+      assets.loadBytes(std::string(kShared) + std::string(name) + ".json");
+  return pack::parseMenuDevice(
+      std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+}
+
+}  // namespace
+
+std::unique_ptr<Menus> Menus::create(const AssetLoader& assets, screen::Idiom idiom,
+                                     const screen::Surface& surface) {
+  std::unique_ptr<Menus> out(new Menus());
+  out->idiom_ = idiom;
+  out->assets_ = &assets;
+  out->surface_ = surface;
+  out->reference_ = pack::menuReference(surface, idiom);
+  out->fit_ = pack::menuFit(surface, out->reference_);
+  auto device = readDevice(assets, out->reference_.name);
+  bool ok = false;
+  const pack::Json shared = parseAsset(assets, std::string(kShared) + "menu.json", ok);
+  if (!device || !ok) {
+    return nullptr;
+  }
+  out->device_ = std::move(*device);
+  for (const pack::Json& t : shared["tables"].items()) {
+    Info info{std::string(t["id"].string()), std::string(t["title"].string()),
+              std::string(t["tagline"].string()), std::string(t["art"].string()), {}};
+    for (const pack::Json& rank : t["ranks"].items()) {
+      info.ranks.emplace_back(rank.string());
+    }
+    for (std::size_t i = 0; i < 3 && i < t["wash"].items().size(); ++i) {
+      info.wash[i] = static_cast<std::uint8_t>(t["wash"].items()[i].number());
+    }
+    out->catalog_.push_back(std::move(info));
+  }
+  for (const auto& [id, pages] : shared["howTo"].members()) {
+    for (const pack::Json& p : pages.items()) {
+      if (p.items().size() >= 3) {
+        out->howTo_[id].push_back({std::string(p.items()[0].string()),
+                                   std::string(p.items()[1].string()),
+                                   std::string(p.items()[2].string())});
+      }
+    }
+  }
+  for (const auto& [name, v] : shared["slices"].members()) {
+    for (std::size_t i = 0; i < 4 && i < v.items().size(); ++i) {
+      out->slices_[name][i] = static_cast<float>(v.items()[i].number());
+    }
+  }
+  for (const auto& [name, s] : shared["sounds"].members()) {
+    Sfx& into = out->sounds_[name];
+    into.gain = static_cast<float>(s["gain"].number(1.0));
+    into.pan = static_cast<float>(s["pan"].number());
+    into.jitter = static_cast<float>(s["pitchJitter"].number());
+    into.priority = static_cast<int>(s["priority"].number(3.0));
+    into.minInterval = s["minIntervalSec"].number(0.045);
+    const pack::Json& duck = s["duck"];
+    into.duck = {static_cast<float>(duck["db"].number()),
+                 static_cast<float>(duck["attack"].number()),
+                 static_cast<float>(duck["release"].number())};
+    if (s["loop"].items().size() >= 2) {
+      into.loopStart = static_cast<std::size_t>(s["loop"].items()[0].number());
+      into.loopEnd = static_cast<std::size_t>(s["loop"].items()[1].number());
+    }
+  }
+  out->mixer_.setCrossfade(kMusicCrossfade);
+  out->mixer_.setLimits(24, 1, kVoiceFade);
+  return out;
+}
+
+void Menus::decode(const AssetLoader& assets, const std::atomic<bool>& cancelled) {
+  // Every picture the screens of this reference name, and the sheets.
+  std::vector<std::string> wanted{"hud_jewels.png",         "rank_medals.png",
+                                  "anim_focus_corners.png", "anim_celebration_burst.png",
+                                  "anim_bulb_glow.png",     "anim_pinball_spin.png",
+                                  "menu_fx.png",            "volume_lamps.png",
+                                  "anim_logo_sheen.png"};
+  // Of every reference screen: a fold or a turn changes which is in use.
+  for (const std::string_view screen : pack::kMenuReferences) {
+    if (const auto device = readDevice(assets, screen)) {
+      for (const auto& [name, p] : device->pages) {
+        for (const pack::MenuElement& e : p.elements) {
+          if (!e.picture.empty()) {
+            wanted.push_back(e.picture);
+          }
+          for (const auto& [state, file] : e.states) {
+            wanted.push_back(file);
+          }
+        }
+      }
+    }
+  }
+  for (const Info& t : catalog_) {
+    wanted.push_back(t.art);
+  }
+  std::ranges::sort(wanted);
+  const auto repeats = std::ranges::unique(wanted);
+  wanted.erase(repeats.begin(), repeats.end());
+  for (const std::string& name : wanted) {
+    if (cancelled.load(std::memory_order_relaxed)) {
+      return;
+    }
+    SurfacePtr loaded = assets.loadSurface(std::string(kShared) + name);
+    if (name == "table_card_frame.png") {
+      cardArt(loaded);
+    }
+    uploads_.add(pictures_[name], std::move(loaded));
+  }
+  // The theme's glow behind the hero card, as the design's renderer mixes it:
+  // the soft light of menu_fx.png, coloured by each table.
+  SurfacePtr fx = assets.loadSurface(std::string(kShared) + "menu_fx.png");
+  if (fx && fx->format != SDL_PIXELFORMAT_RGBA32) {
+    fx.reset(SDL_ConvertSurface(fx.get(), SDL_PIXELFORMAT_RGBA32));
+  }
+  for (const Info& t : catalog_) {
+    if (!fx || cancelled.load(std::memory_order_relaxed)) {
+      break;
+    }
+    const int cell = fx->w / 3;
+    const int down = fx->h / 2;
+    SurfacePtr glow(SDL_CreateSurface(cell, down, SDL_PIXELFORMAT_RGBA32));
+    for (int y = 0; glow && y < down; ++y) {
+      const auto* from = static_cast<const Uint8*>(fx->pixels) +
+                         static_cast<std::ptrdiff_t>(y + down) * fx->pitch +
+                         static_cast<std::ptrdiff_t>(2 * cell) * 4;
+      auto* to = static_cast<Uint8*>(glow->pixels) + static_cast<std::ptrdiff_t>(y) * glow->pitch;
+      for (int x = 0; x < cell; ++x, from += 4, to += 4) {
+        for (std::size_t c = 0; c < 3; ++c) {
+          to[c] = static_cast<Uint8>(std::min(255.0F, static_cast<float>(from[c]) * 0.40F +
+                                                          static_cast<float>(t.wash[c]) * 0.65F));
+        }
+        to[3] = static_cast<Uint8>(static_cast<float>(from[3]) * 0.36F);
+      }
+    }
+    uploads_.add(pictures_["halo_" + t.id], std::move(glow));
+  }
+
+  bool ok = false;
+  const pack::Json metrics =
+      parseAsset(assets, std::string(kFonts) + "glyphs_metrics.json", ok);
+  for (const char* name : {"arcade_cyan", "body_ice", "score_gold"}) {
+    if (!ok || cancelled.load(std::memory_order_relaxed)) {
+      break;
+    }
+    const pack::Json& f = metrics["fonts"][name];
+    Font& font = fonts_[name];
+    font.tinted = std::string_view(name) != "score_gold";
+    font.glyphs.clear();
+    font.lineHeight = std::max(1.0F, static_cast<float>(f["lineHeight"].number()));
+    font.space = static_cast<float>(f["spaceAdvance"].number());
+    font.tracking = static_cast<float>(f["tracking"].number());
+    for (const auto& [key, g] : f["glyphs"].members()) {
+      if (key.size() == 1) {
+        const auto value = [&g](const char* k) { return static_cast<float>(g[k].number()); };
+        font.glyphs[key.front()] = {{value("x"), value("y"), value("w"), value("h")},
+                                    value("yOffset"), value("advance")};
+      }
+    }
+    SurfacePtr s = assets.loadSurface(std::string(kFonts) + std::string(f["file"].string()));
+    if (s && s->format != SDL_PIXELFORMAT_RGBA32) {
+      s.reset(SDL_ConvertSurface(s.get(), SDL_PIXELFORMAT_RGBA32));
+    }
+    if (s && font.tinted) {
+      toGrey(*s);
+    }
+    for (TexturePtr& level : font.atlas) {
+      SurfacePtr smaller = s ? halveSurface(*s) : nullptr;
+      uploads_.add(level, std::move(s));
+      s = std::move(smaller);
+    }
+  }
+
+  const pack::Json shared = parseAsset(assets, std::string(kShared) + "menu.json", ok);
+  for (auto& [name, sfx] : sounds_) {
+    // Once: a clip may be sounding when the pictures are read again.
+    if (!sfx.takes.empty()) {
+      continue;
+    }
+    for (const pack::Json& file : shared["sounds"][name]["files"].items()) {
+      if (cancelled.load(std::memory_order_relaxed)) {
+        return;
+      }
+      if (auto clip =
+              pack::decodeWav(assets.loadBytes(std::string(kShared) + std::string(file.string())))) {
+        sfx.takes.push_back(std::move(*clip));
+      }
+    }
+  }
+}
+
+void Menus::ready() {
+  heard_ = true;
+  song_.clear();
+  if (introDue_) {
+    introDue_ = false;
+    introAt_ = time_;
+    introCues_ = 0;
+  }
+  if (std::exchange(selectDue_, false)) {
+    if (tableCount() > 1) {
+      speak("vo_select_table");
+    }
+  }
+  playMusic();
+}
+
+void Menus::loading(bool on) noexcept {
+  const auto it = sounds_.find(std::string_view("loading_spin"));
+  if (!heard_ || it == sounds_.end() || it->second.takes.empty()) {
+    return;
+  }
+  mixer_.setLoop(0, on && model_.sound ? &it->second.takes.front() : nullptr, it->second.gain);
+}
+
+const pack::MenuPage* Menus::page(std::string_view name) const {
+  const auto it = device_.pages.find(name);
+  return it == device_.pages.end() ? nullptr : &it->second;
+}
+
+const Menus::Info* Menus::info(std::string_view id) const {
+  const auto it = std::ranges::find(catalog_, id, &Info::id);
+  return it == catalog_.end() ? nullptr : &*it;
+}
+
+const MenuTable* Menus::table(std::string_view id) const {
+  const auto it = std::ranges::find(model_.tables, id, &MenuTable::id);
+  return it == model_.tables.end() ? nullptr : &*it;
+}
+
+const std::string& Menus::tableId(int index) const {
+  static const std::string none;
+  const int n = tableCount();
+  return n == 0 ? none : model_.tables[static_cast<std::size_t>(((index % n) + n) % n)].id;
+}
+
+const std::string& Menus::selected() const noexcept { return tableId(carousel_); }
+
+void Menus::select(std::string_view id) {
+  for (int i = 0; i < tableCount(); ++i) {
+    if (tableId(i) == id) {
+      carousel_ = i;
+    }
+  }
+}
+
+std::string_view Menus::screen() const noexcept {
+  return stack_.empty() ? std::string_view{} : std::string_view(stack_.back().name);
+}
+
+int Menus::pageCount(const View& view) const {
+  if (view.name == "how_to_play") {
+    const auto it = howTo_.find(tableId(view.table));
+    return it == howTo_.end() ? 0 : static_cast<int>(it->second.size());
+  }
+  if (view.name == "about_licences") {
+    return static_cast<int>(licencePages().size());
+  }
+  return 0;
+}
+
+const std::vector<std::string>& Menus::licencePages() const {
+  const pack::MenuPage* const p = page("about_licences");
+  const auto font = fonts_.find(std::string_view("body_ice"));
+  if (p == nullptr || font == fonts_.end()) {
+    static const std::vector<std::string> blank(1);
+    return blank;
+  }
+  for (const pack::MenuElement& e : p->elements) {
+    if (e.id != "licence_body" || e.texts.empty()) {
+      continue;
+    }
+    const pack::MenuText& slot = e.texts.front();
+    // Made again only when the bay changes.
+    if (!licences_.empty() && licenceWidth_ == slot.rect.w) {
+      break;
+    }
+    licenceWidth_ = slot.rect.w;
+    licences_.assign(1, {});
+    const float scale = slot.size / font->second.lineHeight;
+    float used = 0.0F;
+    for (const std::string& line : wrap(font->second, licenceText(), slot.rect.w / scale)) {
+      const float tall = slot.lineHeight * (line.empty() ? 0.65F : 1.0F);
+      if (used + tall > slot.rect.h && !licences_.back().empty()) {
+        licences_.emplace_back();
+        used = 0.0F;
+      }
+      licences_.back() += line + '\n';
+      used += tall;
+    }
+    break;
+  }
+  if (licences_.empty()) {
+    licences_.assign(1, {});
+  }
+  return licences_;
+}
+
+bool Menus::visible(const View& view, const pack::MenuElement& e) const {
+  const std::string& id = e.id;
+  if (e.kind == "tab" && !e.action.table.empty()) {
+    return tableCount() > 1 && table(e.action.table) != nullptr;
+  }
+  if (mainPage(view.name)) {
+    if (e.visibleWhen == "selectedTable.hasSavedGame") {
+      const MenuTable* const t = table(selected());
+      return t != nullptr && t->saved;
+    }
+    if (id.starts_with("table_pip_")) {
+      // One element stands for the row, or the counter; one table has neither.
+      return ordinal(id) == 0 && tableCount() > 1;
+    }
+    if (id == "card_prev" || id == "card_next" || e.action.type == "carousel_step") {
+      if (tableCount() == 2 && e.kind == "table_card_preview") {
+        // Two tables: the neighbour is on its real side only.
+        return id == "card_prev" ? carousel_ == 1 : carousel_ == 0;
+      }
+      return tableCount() > 1;
+    }
+    if (id == "error_banner") {
+      return !model_.problem.empty();
+    }
+  }
+  if (e.action.type == "tab_strip_step") {
+    return tableCount() >= 5;
+  }
+  if (view.name == "how_to_play") {
+    if (id == "btn_touch_guide") {
+      return idiom_ == screen::Idiom::Touch && view.page == 0;
+    }
+    if (id.starts_with("howto_pip_")) {
+      return ordinal(id) < pageCount(view);
+    }
+  }
+  if (view.name == "settings" && !model_.hapticsAvailable &&
+      (id == "lbl_toggle_haptics" || id == "toggle_haptics" || id == "btn_test_haptics")) {
+    return false;
+  }
+  if (view.name == "about_info" && id == "btn_privacy_policy") {
+    return !std::string_view(kPrivacyUrl).empty();
+  }
+  if (view.name == "high_scores" || view.name == "about_scores") {
+    const std::string& which = tableId(view.table);
+    const MenuTable* const t = table(which);
+    const std::size_t count = t != nullptr ? t->scores.size() : 0;
+    if (e.kind == "score_row" || e.kind == "rank_medal") {
+      const Info* const i = info(which);
+      // A table without ranks has the champion's trophy on its top row only.
+      return static_cast<std::size_t>(ordinal(id)) < count &&
+             (e.kind == "score_row" || (i != nullptr && !i->ranks.empty()) || ordinal(id) == 0);
+    }
+    if (e.kind == "rank_label") {
+      const Info* const i = info(which);
+      return i != nullptr && !i->ranks.empty() && static_cast<std::size_t>(ordinal(id)) < count;
+    }
+    if (e.kind == "conditional_label") {
+      return count == 0;
+    }
+  }
+  if (view.name == "game_over_pack" && e.visibleWhen == "isNewBest") {
+    return model_.newBest;
+  }
+  return true;
+}
+
+bool Menus::enabled(const View& view, const pack::MenuElement& e) const {
+  if (e.action.type == "carousel_step" && tableCount() == 2) {
+    // No wrapping with two.
+    const int next = carousel_ + e.action.delta;
+    return next >= 0 && next < 2;
+  }
+  if (e.id == "btn_vol_minus") {
+    return model_.volume > 0;
+  }
+  if (e.id == "btn_vol_plus") {
+    return model_.volume < 10;
+  }
+  if (e.id == "btn_test_haptics") {
+    return model_.haptics;
+  }
+  if (e.action.type == "howto_page_step" || e.action.type == "licence_page_step") {
+    const int next = view.page + e.action.delta;
+    return next >= 0 && next < pageCount(view);
+  }
+  return true;
+}
+
+bool Menus::pressable(const View& view, const pack::MenuElement& e) const {
+  // The veil already takes every tap meant for the words over it.
+  const bool covered = e.kind == "label_only" && e.action.type == "resume_gameplay";
+  return e.pressable() && !covered && visible(view, e);
+}
+
+// What VoiceOver finds: the buttons, and the main page's middle card.
+bool Menus::listed(const View& view, const pack::MenuElement& e) const {
+  return pressable(view, e) || (mainPage(view.name) && e.id == "card_hero");
+}
+
+// The strip of tabs keeps the active one in its middle.
+float Menus::tabScroll(const View& view) const {
+  const pack::MenuPage* const p = page(view.name);
+  const int n = tableCount();
+  if (p == nullptr || n < 5) {
+    return 0.0F;
+  }
+  const float wide = p->tabs.minWidth;
+  const float all = static_cast<float>(n) * (wide + p->tabs.gap) - p->tabs.gap;
+  const float middle =
+      static_cast<float>(((view.table % n) + n) % n) * (wide + p->tabs.gap) + wide * 0.5F;
+  return std::clamp(middle - p->tabs.window.w * 0.5F, 0.0F,
+                    std::max(0.0F, all - p->tabs.window.w));
+}
+
+screen::Rect Menus::place(const View& view, const pack::MenuElement& e,
+                          const screen::Rect& r) const {
+  screen::Rect out = r;
+  const pack::MenuPage* const p = page(view.name);
+  if (p != nullptr && p->tabs.bar.w > 0.0F && e.kind == "tab" && !e.action.table.empty()) {
+    int at = 0;
+    while (at + 1 < tableCount() && tableId(at) != e.action.table) {
+      ++at;
+    }
+    // Up to four tables share the bar; from five they scroll between arrows.
+    const bool strip = tableCount() >= 5;
+    const float n = static_cast<float>(std::max(1, tableCount()));
+    const float wide =
+        strip ? p->tabs.minWidth : (p->tabs.bar.w - p->tabs.gap * (n - 1.0F)) / n;
+    const float left = strip ? p->tabs.window.x - tabScroll(view) : p->tabs.bar.x;
+    const float k = wide / e.rect.w;
+    out.x = left + static_cast<float>(at) * (wide + p->tabs.gap) + (r.x - e.rect.x) * k;
+    out.w = r.w * k;
+  }
+  if (e.id.starts_with("howto_pip_")) {
+    if (const auto it = e.xByCount.find(std::to_string(pageCount(view))); it != e.xByCount.end()) {
+      out.x = it->second;
+    }
+  }
+  return out;
+}
+
+// ui.json modularTableScaling: with one table the main card and what hangs
+// under it, and the two pages without tabs, stand elsewhere. Done once;
+// harmless again.
+void Menus::placeSolo() {
+  if (tableCount() != 1) {
+    return;
+  }
+  for (auto& [name, p] : device_.pages) {
+    for (pack::MenuElement& e : p.elements) {
+      const screen::Rect to = e.alone;
+      const screen::Rect from = e.rect;
+      if (to.w <= 0.0F || from.w <= 0.0F || from.h <= 0.0F ||
+          (to.x == from.x && to.y == from.y && to.w == from.w && to.h == from.h)) {
+        continue;
+      }
+      for (std::size_t n = 0; n < e.texts.size(); ++n) {
+        screen::Rect& t = e.texts[n].rect;
+        t = n < e.aloneTexts.size()
+                ? e.aloneTexts[n]
+                : screen::Rect{to.x + (t.x - from.x) * to.w / from.w,
+                               to.y + (t.y - from.y) * to.h / from.h, t.w * to.w / from.w,
+                               t.h * to.h / from.h};
+      }
+      e.rect = e.touch = to;
+    }
+  }
+}
+
+void Menus::fitTabs() {
+  for (const std::string_view name : {"high_scores", "how_to_play"}) {
+    const auto found = device_.pages.find(name);
+    if (found == device_.pages.end() || found->second.tabs.bar.w <= 0.0F) {
+      continue;
+    }
+    std::vector<pack::MenuElement>& all = found->second.elements;
+    const auto tabbed = std::ranges::find_if(all, [](const pack::MenuElement& e) {
+      return e.kind == "tab" && !e.action.table.empty();
+    });
+    if (tabbed == all.end()) {
+      continue;
+    }
+    const pack::MenuElement like = *tabbed;
+    for (const MenuTable& t : model_.tables) {
+      // A table the design drew no tab for.
+      if (std::ranges::none_of(all, [&t](const pack::MenuElement& e) {
+            return e.kind == "tab" && e.action.table == t.id;
+          })) {
+        pack::MenuElement tab = like;
+        tab.id = "tab_" + t.id;
+        tab.action.table = t.id;
+        tab.order = -1;
+        tab.say = t.title + " TAB.";
+        if (!tab.texts.empty()) {
+          tab.texts.front().words = t.title.substr(0, t.title.find(' '));
+        }
+        all.push_back(std::move(tab));
+      }
+    }
+    if (tableCount() >= 5 && std::ranges::none_of(all, [](const pack::MenuElement& e) {
+          return e.action.type == "tab_strip_step";
+        })) {
+      for (std::size_t way = 0; way < 2; ++way) {
+        const std::string side = way == 0 ? "prev" : "next";
+        pack::MenuElement arrow;
+        arrow.id = (name == "high_scores" ? "btn_scores_tab_" : "btn_howto_tab_") + side;
+        arrow.kind = "icon_button";
+        arrow.rect = arrow.touch =
+            way == 0 ? found->second.tabs.previous : found->second.tabs.next;
+        for (const char* state : {"normal", "focused", "pressed", "disabled"}) {
+          arrow.states.emplace(state, "btn_icon_" + side + "_" + state + ".png");
+        }
+        arrow.say = found->second.tabs.say[way];
+        arrow.action.type = "tab_strip_step";
+        arrow.action.delta = way == 0 ? -1 : 1;
+        all.push_back(std::move(arrow));
+      }
+    }
+  }
+}
+
+std::string Menus::mainName() const {
+  if (!model_.problem.empty()) {
+    return "table_select_error";
+  }
+  const MenuTable* const t = table(selected());
+  return t != nullptr && t->saved ? "title_continue" : "title";
+}
+
+void Menus::arrange() {
+  if (stack_.empty() || !mainPage(stack_.front().name)) {
+    return;
+  }
+  const std::string name = mainName();
+  if (stack_.front().name == name) {
+    return;
+  }
+  // The same button keeps the focus, if the new layout has it.
+  const pack::MenuPage* const was = page(stack_.front().name);
+  const std::string held = stack_.size() == 1 && was != nullptr && focus_ >= 0 &&
+                                   focus_ < static_cast<int>(was->elements.size())
+                               ? was->elements[static_cast<std::size_t>(focus_)].id
+                               : std::string();
+  stack_.front().name = name;
+  if (stack_.size() > 1) {
+    return;
+  }
+  pressed_ = -1;
+  hover_ = -1;
+  squashed_ = -1;
+  focusFirst();
+  if (const pack::MenuPage* const now = page(name); now != nullptr && !held.empty()) {
+    for (std::size_t i = 0; i < now->elements.size(); ++i) {
+      if (now->elements[i].id == held) {
+        focus_ = static_cast<int>(i);
+      }
+    }
+  }
+}
+
+std::string Menus::words(const View& view, const pack::MenuElement& e, std::size_t slot) const {
+  const std::string& id = e.id;
+  std::string own = e.texts[slot].words;
+  // The design's templates: what it counts, filled in.
+  const auto put = [&own](std::string_view key, const std::string& value) {
+    if (const auto at = own.find(key); at != std::string::npos) {
+      own.replace(at, key.size(), value);
+    }
+  };
+  if (tableCount() == 1 && slot == 0 && !e.one.empty()) {
+    own = e.one;
+  }
+  // How to Play from the pause says Escape goes back, and F2 does nothing.
+  if (slot == 1 && e.two.size() == 3) {
+    const bool paused = !stack_.empty() && pausing(stack_.front().name);
+    if (paused) {
+      own = e.two[tableCount() > 1 ? 2 : 1];
+    } else if (tableCount() > 1) {
+      own = e.two[0];
+    }
+  }
+  put("{appVersion}", kGameVersion);
+  put("{tableCountSuffix}",
+      tableCount() == 1 ? std::string() : "  -  " + std::to_string(tableCount()) + " TABLES");
+  put("{tableCount}", std::to_string(tableCount()));
+  const auto title = [this](std::string_view which) -> std::string {
+    const Info* const i = info(which);
+    if (i != nullptr) {
+      return i->title;
+    }
+    const MenuTable* const t = table(which);
+    return t != nullptr ? t->title : std::string(which);
+  };
+  if (const auto armed = e.labels.find(std::string_view("confirm"));
+      armed != e.labels.end() && armed_ == id) {
+    return armed->second;
+  }
+  if (mainPage(view.name)) {
+    const std::string& chosen = selected();
+    const MenuTable* const t = table(chosen);
+    if (id == "btn_play" && slot == 1) {
+      return title(chosen);
+    }
+    if (id == "btn_continue" && slot == 1) {
+      return t != nullptr && t->ball > 0 ? "BALL " + std::to_string(t->ball) : title(chosen);
+    }
+    if (id == "saved_game_badge") {
+      return t != nullptr && t->ball > 0 ? "SAVED - BALL " + std::to_string(t->ball) : "SAVED";
+    }
+    const std::string best = t != nullptr && !t->scores.empty()
+                                 ? "BEST: " + grouped(t->scores.front().score)
+                                 : "NO HIGH SCORE YET";
+    if (id == "table_meta_bar") {
+      const Info* const i = info(chosen);
+      std::string line = i != nullptr ? i->tagline : std::string();
+      // Where the design has no line of its own for the best score, it
+      // shares the bar.
+      const pack::MenuPage* const p = page(view.name);
+      if (p != nullptr && std::ranges::find(p->elements, "table_best_score",
+                                            &pack::MenuElement::id) == p->elements.end()) {
+        line += "  -  " + best;
+      }
+      return line;
+    }
+    if (id == "table_best_score") {
+      return best;
+    }
+    if (id == "error_banner") {
+      return model_.problem;
+    }
+  }
+  if (view.name == "touch_guide" && id == "dismiss_prompt" && stack_.size() > 1) {
+    return "TAP ANYWHERE TO GO BACK";
+  }
+  if (view.name == "how_to_play") {
+    if (id == "howto_table_name") {
+      return title(tableId(view.table));
+    }
+    const auto it = howTo_.find(tableId(view.table));
+    if (it != howTo_.end() && view.page < static_cast<int>(it->second.size())) {
+      const auto& p = it->second[static_cast<std::size_t>(view.page)];
+      if (id == "page_subtitle") {
+        return p[0];
+      }
+      if (id == "howto_body") {
+        return p[idiom_ == screen::Idiom::Desktop ? 2 : 1];
+      }
+    }
+  }
+  if (view.name == "high_scores" || view.name == "about_scores") {
+    const std::string& which = tableId(view.table);
+    if (id == "high_scores_table_name" || id == "about_scores_table_label") {
+      return title(which);
+    }
+    if (e.kind == "rank_label") {
+      const auto row = static_cast<std::size_t>(ordinal(id));
+      const MenuTable* const t = table(which);
+      const Info* const i = info(which);
+      return t != nullptr && i != nullptr && !i->ranks.empty() && row < t->scores.size()
+                 ? i->ranks[std::min<std::size_t>(t->scores[row].rank, i->ranks.size() - 1)]
+                 : std::string();
+    }
+    if (e.kind == "score_row") {
+      const auto row = static_cast<std::size_t>(ordinal(id));
+      const MenuTable* const t = table(which);
+      if (t == nullptr || row >= t->scores.size()) {
+        return {};
+      }
+      const HighScore& s = t->scores[row];
+      if (slot == 0) {
+        return std::to_string(row + 1) + ". " + std::string(s.initials.begin(), s.initials.end());
+      }
+      if (slot == 1) {
+        return grouped(s.score);
+      }
+      const Info* const i = info(which);
+      return i != nullptr && !i->ranks.empty()
+                 ? i->ranks[std::min<std::size_t>(s.rank, i->ranks.size() - 1)]
+                 : std::string();
+    }
+  }
+  if (view.name == "settings" || view.name == "pause_menu") {
+    const auto onOff = [](bool on) { return on ? "ON" : "OFF"; };
+    if (id == "lbl_toggle_sound" || id == "btn_quick_sound") {
+      return std::string("SOUND: ") + onOff(model_.sound);
+    }
+    if (id == "lbl_toggle_music" || id == "btn_quick_music") {
+      return std::string("MUSIC: ") + onOff(model_.music);
+    }
+    if (id == "lbl_toggle_haptics") {
+      return std::string("HAPTICS: ") + onOff(model_.haptics);
+    }
+    if (id == "lbl_volume") {
+      return "VOL " + std::to_string(model_.volume);
+    }
+    if (id == "pause_table_name") {
+      return title(model_.active) + "  -  BALL " + std::to_string(model_.ball);
+    }
+  }
+  if (view.name == "about_info" && id == "about_info_block" && slot == 1) {
+    return std::string("VERSION ") + kGameVersion + "   -   BUILD " + std::string(kBuildNumber);
+  }
+  if (view.name == "about_licences") {
+    const std::vector<std::string>& pages = licencePages();
+    const int at = std::clamp(view.page, 0, static_cast<int>(pages.size()) - 1);
+    if (id == "licence_page_num") {
+      return "PAGE " + std::to_string(at + 1) + " OF " + std::to_string(pages.size());
+    }
+    if (id == "licence_body") {
+      return pages[static_cast<std::size_t>(at)];
+    }
+  }
+  if (view.name == "game_over_pack" && id == "gameover_header") {
+    if (slot == 1) {
+      return title(model_.active);
+    }
+    if (slot == 2) {
+      return grouped(model_.score);
+    }
+    if (slot == 3) {
+      return model_.newBest ? "NEW BEST SCORE!" : "BEST " + grouped(model_.best);
+    }
+  }
+  if (view.name == kDialog && id == "dialog_copy" && slot == 1) {
+    return "STARTING A NEW GAME WILL CLEAR YOUR SAVED BALL ON " + title(selected()) + ".";
+  }
+  return own;
+}
+
+std::string Menus::stateOf(const View& view, const pack::MenuElement& e, int index) const {
+  const bool isTop = !stack_.empty() && &view == &stack_.back();
+  const bool down = isTop && pressed_ == index;
+  const bool focused = isTop && ((keyboard_ && focus_ == index) || hover_ == index);
+  if (!enabled(view, e)) {
+    return "disabled";
+  }
+  if (e.kind == "toggle_switch") {
+    const bool on = e.id == "toggle_sound"   ? model_.sound
+                    : e.id == "toggle_music" ? model_.music
+                                             : model_.haptics;
+    return std::string(on ? "on_" : "off_") + (down      ? "pressed"
+                                               : focused ? "focused"
+                                                         : "normal");
+  }
+  if (armed_ == e.id && e.states.contains(std::string_view("confirm"))) {
+    return focused ? "confirm_focused" : "confirm";
+  }
+  if (down) {
+    return "pressed";
+  }
+  if (focused) {
+    return "focused";
+  }
+  if (e.kind == "tab") {
+    const bool active = e.action.type == "switch_about_tab" ? e.action.target == view.name
+                                                            : e.action.table == tableId(view.table);
+    return active ? "active_normal" : "inactive_normal";
+  }
+  // The dialog's CONFIRM is drawn armed.
+  return e.state == "confirm" ? "confirm" : "normal";
+}
+
+float Menus::measure(const Font& font, std::string_view text) {
+  float width = 0.0F;
+  for (char c : text) {
+    c = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+    if (c == ' ') {
+      width += font.space;
+    } else if (const auto it = font.glyphs.find(c); it != font.glyphs.end()) {
+      width += it->second.advance + font.tracking;
+    }
+  }
+  return width;
+}
+
+std::vector<std::string> Menus::wrap(const Font& font, std::string_view text, float width) {
+  std::vector<std::string> lines;
+  std::size_t start = 0;
+  while (start <= text.size()) {
+    const std::size_t end = std::min(text.find('\n', start), text.size());
+    std::string_view paragraph = text.substr(start, end - start);
+    std::string line;
+    while (!paragraph.empty()) {
+      const std::size_t space = std::min(paragraph.find(' '), paragraph.size());
+      const std::string_view word = paragraph.substr(0, space);
+      paragraph.remove_prefix(std::min(paragraph.size(), space + 1));
+      std::string longer = line.empty() ? std::string(word) : line + ' ' + std::string(word);
+      if (!line.empty() && measure(font, longer) > width) {
+        lines.push_back(std::move(line));
+        line = word;
+      } else {
+        line = std::move(longer);
+      }
+      // A word wider than the bay (a web address) goes over to the next line.
+      while (line.size() > 1 && measure(font, line) > width) {
+        std::size_t fits = line.size() - 1;
+        while (fits > 1 && measure(font, std::string_view(line).substr(0, fits)) > width) {
+          --fits;
+        }
+        lines.push_back(line.substr(0, fits));
+        line.erase(0, fits);
+      }
+    }
+    lines.push_back(std::move(line));
+    start = end + 1;
+  }
+  return lines;
+}
+
+void Menus::write(SDL_Renderer* renderer, std::string_view text, const pack::MenuText& slot,
+                  const SDL_FRect& to, float scale, float alpha) const {
+  const auto found = fonts_.find(slot.font);
+  if (found == fonts_.end() || text.empty() || alpha <= 0.0F) {
+    return;
+  }
+  const Font& font = found->second;
+  const float size = slot.size * scale / font.lineHeight;
+  float dx = 1.0F;
+  float dy = 1.0F;
+  SDL_GetRenderScale(renderer, &dx, &dy);
+  const auto line = [&](std::string_view words, float middle, float s) {
+    const std::size_t level = s * dx <= 0.25F ? 2 : s * dx <= 0.5F ? 1 : 0;
+    SDL_Texture* const atlas = font.atlas[level].get();
+    if (atlas == nullptr) {
+      return;
+    }
+    const float shrink = 1.0F / static_cast<float>(1 << level);
+    const float natural = measure(font, words) * s;
+    const float left = slot.align == 0   ? to.x
+                       : slot.align == 2 ? to.x + to.w - natural
+                                         : to.x + (to.w - natural) * 0.5F;
+    const auto run = [&](float down) {
+      float at = left;
+      const float top = middle - font.lineHeight * s * 0.5F + down;
+      for (char c : words) {
+        c = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+        if (c == ' ') {
+          at += font.space * s;
+        } else if (const auto it = font.glyphs.find(c); it != font.glyphs.end()) {
+          const Font::Glyph& g = it->second;
+          const SDL_FRect from{g.from.x * shrink, g.from.y * shrink, g.from.w * shrink,
+                               g.from.h * shrink};
+          const SDL_FRect into{at, top + g.drop * s, g.from.w * s, g.from.h * s};
+          SDL_RenderTexture(renderer, atlas, &from, &into);
+          at += (g.advance + font.tracking) * s;
+        }
+      }
+    };
+    SDL_SetTextureColorMod(atlas, 3, 5, 18);
+    SDL_SetTextureAlphaModFloat(atlas, 0.86F * alpha);
+    run(std::max(1.0F, slot.size * scale / 18.0F));
+    if (font.tinted) {
+      SDL_SetTextureColorMod(atlas, slot.colour[0], slot.colour[1], slot.colour[2]);
+    } else {
+      SDL_SetTextureColorMod(atlas, 255, 255, 255);
+    }
+    SDL_SetTextureAlphaModFloat(atlas, alpha);
+    run(0.0F);
+  };
+  if (!slot.wrap) {
+    const float natural = measure(font, text);
+    line(text, to.y + to.h * 0.5F, natural > 0.0F ? std::min(size, to.w / natural) : size);
+    return;
+  }
+  float y = to.y;
+  for (const std::string& words : wrap(font, text, to.w / size)) {
+    if (!words.empty() && y + slot.size * scale > to.y + to.h + 4.0F) {
+      break;
+    }
+    line(words, y + slot.size * scale * 0.5F, size);
+    y += slot.lineHeight * scale * (words.empty() ? 0.65F : 1.0F);
+  }
+}
+
+SDL_Texture* Menus::picture(std::string_view name) const {
+  const auto it = pictures_.find(name);
+  return it == pictures_.end() ? nullptr : it->second.get();
+}
+
+void Menus::drawPicture(SDL_Renderer* renderer, const std::string& name, const SDL_FRect& to,
+                        float alpha, float bright) const {
+  SDL_Texture* const art = picture(name);
+  if (art == nullptr || alpha <= 0.0F) {
+    return;
+  }
+  const auto shade = static_cast<Uint8>(std::clamp(bright, 0.0F, 1.0F) * 255.0F);
+  SDL_SetTextureColorMod(art, shade, shade, shade);
+  SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
+  if (const auto cut = slices_.find(name); cut != slices_.end()) {
+    float w = 0.0F;
+    float h = 0.0F;
+    SDL_GetTextureSize(art, &w, &h);
+    // ui.json nineSlicePolicy: the corners keep their shape.
+    const float border = std::min(to.w / std::max(1.0F, w), to.h / std::max(1.0F, h));
+    SDL_RenderTexture9Grid(renderer, art, nullptr, cut->second[0], cut->second[2], cut->second[1],
+                           cut->second[3], border, &to);
+  } else {
+    SDL_RenderTexture(renderer, art, nullptr, &to);
+  }
+  SDL_SetTextureColorMod(art, 255, 255, 255);
+  SDL_SetTextureAlphaModFloat(art, 1.0F);
+}
+
+void Menus::drawCell(SDL_Renderer* renderer, std::string_view sheet, int column, int columns,
+                     int row, int rows, const SDL_FRect& to, float alpha, bool additive) const {
+  SDL_Texture* const art = picture(sheet);
+  float w = 0.0F;
+  float h = 0.0F;
+  if (art == nullptr || alpha <= 0.0F || !SDL_GetTextureSize(art, &w, &h)) {
+    return;
+  }
+  const float cw = w / static_cast<float>(columns);
+  const float ch = h / static_cast<float>(rows);
+  const SDL_FRect from{cw * static_cast<float>(column), ch * static_cast<float>(row), cw, ch};
+  SDL_SetTextureBlendMode(art, additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
+  SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha));
+  SDL_RenderTexture(renderer, art, &from, &to);
+  SDL_SetTextureAlphaModFloat(art, 1.0F);
+  SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+}
+
+// From the card's frame: a white shape of the whole card, to tint it with,
+// and the soft shadow under it (menu_builder.py's recipe).
+void Menus::cardArt(const SurfacePtr& frame) {
+  SurfacePtr art(frame ? SDL_ConvertSurface(frame.get(), SDL_PIXELFORMAT_RGBA32) : nullptr);
+  if (!art) {
+    return;
+  }
+  const int w = art->w;
+  const int h = art->h;
+  const int pad = std::max(4, w * 45 / 1000);
+  const int wide = w + pad * 2;
+  const int tall = h + pad * 2;
+  std::vector<float> soft(static_cast<std::size_t>(wide) * static_cast<std::size_t>(tall));
+  const auto at = [&soft, wide](int x, int y) -> float& {
+    return soft[static_cast<std::size_t>(y) * static_cast<std::size_t>(wide) +
+                static_cast<std::size_t>(x)];
+  };
+  SurfacePtr white(SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32));
+  SurfacePtr shadow(SDL_CreateSurface(wide, tall, SDL_PIXELFORMAT_RGBA32));
+  if (!white || !shadow) {
+    return;
+  }
+  for (int y = 0; y < h; ++y) {
+    const auto* from = static_cast<const Uint8*>(art->pixels) +
+                       static_cast<std::ptrdiff_t>(y) * art->pitch;
+    auto* to = static_cast<Uint8*>(white->pixels) + static_cast<std::ptrdiff_t>(y) * white->pitch;
+    for (int x = 0; x < w; ++x, from += 4, to += 4) {
+      // The frame, and the art in its window.
+      const bool window =
+          x >= w * 16 / 100 && x < w * 84 / 100 && y >= h * 28 / 100 && y < h * 84 / 100;
+      const Uint8 a = window ? 255 : from[3];
+      to[0] = to[1] = to[2] = 255;
+      to[3] = a;
+      if (y + pad + pad / 3 < tall) {
+        at(x + pad, y + pad + pad / 3) = static_cast<float>(a) * 0.68F;
+      }
+    }
+  }
+  // Three passes of a box, across and down: near enough a Gaussian.
+  const int reach = std::max(2, pad / 2);
+  std::vector<float> line;
+  const auto blur = [&](int count, int length, bool down) {
+    line.resize(static_cast<std::size_t>(length));
+    for (int n = 0; n < count; ++n) {
+      const auto cell = [&](int i) -> float& { return down ? at(n, i) : at(i, n); };
+      for (int i = 0; i < length; ++i) {
+        line[static_cast<std::size_t>(i)] = cell(i);
+      }
+      float sum = 0.0F;
+      for (int i = -reach; i < length; ++i) {
+        if (i + reach < length) {
+          sum += line[static_cast<std::size_t>(i + reach)];
+        }
+        if (i - reach - 1 >= 0) {
+          sum -= line[static_cast<std::size_t>(i - reach - 1)];
+        }
+        if (i >= 0) {
+          cell(i) = sum / static_cast<float>(2 * reach + 1);
+        }
+      }
+    }
+  };
+  for (int pass = 0; pass < 3; ++pass) {
+    blur(tall, wide, false);
+    blur(wide, tall, true);
+  }
+  for (int y = 0; y < tall; ++y) {
+    auto* to = static_cast<Uint8*>(shadow->pixels) + static_cast<std::ptrdiff_t>(y) * shadow->pitch;
+    for (int x = 0; x < wide; ++x, to += 4) {
+      to[0] = 4;
+      to[1] = 6;
+      to[2] = 18;
+      to[3] = static_cast<Uint8>(std::clamp(at(x, y), 0.0F, 255.0F));
+    }
+  }
+  uploads_.add(pictures_["card_shape"], std::move(white));
+  uploads_.add(pictures_["card_shadow"], std::move(shadow));
+}
+
+float Menus::carouselOffset() const noexcept {
+  if (swiping_) {
+    return drag_;
+  }
+  const double s = time_ - settledAt_;
+  if (reduceMotion_ || s >= kSettle) {
+    return 0.0F;
+  }
+  // A critically damped spring.
+  const float w = std::sqrt(kSpringStiffness) * static_cast<float>(s);
+  return settleFrom_ * (1.0F + w) * std::exp(-w);
+}
+
+float Menus::carouselSpacing() const noexcept {
+  const pack::MenuElement* const hero = element("card_hero");
+  const pack::MenuElement* const next = element("card_next");
+  if (hero == nullptr || next == nullptr) {
+    return std::max(1.0F, surface_.width);
+  }
+  return std::max(1.0F, (next->rect.x + next->rect.w * 0.5F - hero->rect.x - hero->rect.w * 0.5F) *
+                            fit_.scale);
+}
+
+void Menus::drawCard(SDL_Renderer* renderer, int which, const SDL_FRect& to, float alpha,
+                     float side, float pan) const {
+  const pack::MenuElement* const hero = element("card_hero");
+  const pack::MenuElement* const next = element("card_next");
+  if (hero == nullptr || next == nullptr) {
+    return;
+  }
+  const Info* const i = info(tableId(which));
+  float w = 0.0F;
+  float h = 0.0F;
+  SDL_Texture* const frame = picture(hero->picture);
+  SDL_Texture* const shadow = picture("card_shadow");
+  if (shadow != nullptr && frame != nullptr && SDL_GetTextureSize(frame, &w, &h)) {
+    float sw = 0.0F;
+    float sh = 0.0F;
+    SDL_GetTextureSize(shadow, &sw, &sh);
+    const float px = (sw - w) * 0.5F * to.w / w;
+    const float py = (sh - h) * 0.5F * to.h / h;
+    const SDL_FRect under{to.x - px, to.y - py, to.w + px * 2.0F, to.h + py * 2.0F};
+    SDL_SetTextureAlphaModFloat(shadow, std::min(1.0F, alpha));
+    SDL_RenderTexture(renderer, shadow, nullptr, &under);
+  }
+  // Darker at the side, then a little of the design's indigo over that.
+  const float shade = (1.0F + (next->dim - 1.0F) * side) * (1.0F - 0.16F * side);
+  const SDL_FRect slot{to.x + hero->slot[0] * to.w, to.y + hero->slot[1] * to.h,
+                       hero->slot[2] * to.w, hero->slot[3] * to.h};
+  if (i != nullptr) {
+    // The art drifts a little behind its frame as the card is moved.
+    const float drift = pan * kParallax;
+    const SDL_Rect clip{static_cast<int>(slot.x), static_cast<int>(slot.y),
+                        static_cast<int>(std::ceil(slot.w)), static_cast<int>(std::ceil(slot.h))};
+    SDL_SetRenderClipRect(renderer, &clip);
+    cover(renderer, picture(i->art),
+          {slot.x - std::abs(drift) - drift, slot.y, slot.w + 2.0F * std::abs(drift), slot.h},
+          alpha, shade);
+    SDL_SetRenderClipRect(renderer, nullptr);
+  }
+  drawPicture(renderer, hero->picture, to, alpha, shade);
+  if (SDL_Texture* const shape = picture("card_shape"); shape != nullptr && side > 0.0F) {
+    const auto tint = [&](std::size_t c) {
+      return static_cast<Uint8>(static_cast<float>(next->shade[c]) * 0.16F * side);
+    };
+    SDL_SetTextureColorMod(shape, tint(0), tint(1), tint(2));
+    SDL_SetTextureBlendMode(shape, SDL_BLENDMODE_ADD);
+    SDL_SetTextureAlphaModFloat(shape, std::min(1.0F, alpha));
+    SDL_RenderTexture(renderer, shape, nullptr, &to);
+  }
+}
+
+void Menus::drawCards(SDL_Renderer* renderer, float alpha, float rise, float size,
+                      bool isTop) const {
+  const pack::MenuElement* const hero = element("card_hero");
+  const pack::MenuElement* const previous = element("card_prev");
+  const pack::MenuElement* const next = element("card_next");
+  if (hero == nullptr || previous == nullptr || next == nullptr) {
+    return;
+  }
+  const float offset = isTop ? carouselOffset() : 0.0F;
+  const float shift = offset / carouselSpacing();
+  if (isTop && reduceMotion_ && time_ - turnedAt_ < kCrossfade) {
+    alpha *= static_cast<float>((time_ - turnedAt_) / kCrossfade);
+  }
+  // Farthest first, so that the middle card lies over its neighbours.
+  std::array<int, 5> places{-2, 2, -1, 1, 0};
+  std::ranges::stable_sort(places, std::greater{},
+                           [shift](int r) { return std::abs(static_cast<float>(r) + shift); });
+  const int n = tableCount();
+  for (const int r : places) {
+    const int which = carousel_ + r;
+    // One table has no neighbours; two have one each, on its own side.
+    if (r != 0 && (n < 2 || (n == 2 && (which < 0 || which > 1)))) {
+      continue;
+    }
+    // The ones beyond the neighbours only come in while the cards move.
+    if (std::abs(r) == 2 && offset == 0.0F) {
+      continue;
+    }
+    const float u = static_cast<float>(r) + shift;
+    const screen::Rect& edge = (u < 0.0F ? previous : next)->rect;
+    const float side = std::min(1.0F, std::abs(u));
+    const float past = std::max(0.0F, std::abs(u) - 1.0F) * (u < 0.0F ? -1.0F : 1.0F);
+    const auto between = [side](float a, float b) { return a + (b - a) * side; };
+    const screen::Rect m = fit_.map({between(hero->rect.x, edge.x), between(hero->rect.y, edge.y),
+                                     between(hero->rect.w, edge.w), between(hero->rect.h, edge.h)});
+    const SDL_FRect to =
+        shrunk({m.x + past * carouselSpacing(), m.y + rise * fit_.scale, m.w, m.h}, size);
+    drawCard(renderer, which, to, alpha, side, offset);
+    if (const MenuTable* const t = table(tableId(which));
+        std::abs(r) == 1 && offset == 0.0F && t != nullptr && t->saved) {
+      const SDL_FRect pill{to.x + 0.24F * to.w, to.y + 0.08F * to.h, 0.52F * to.w, 0.14F * to.h};
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColorFloat(renderer, 0.02F, 0.06F, 0.08F, 0.88F * alpha);
+      SDL_RenderFillRect(renderer, &pill);
+      SDL_SetRenderDrawColorFloat(renderer, 96.0F / 255.0F, 1.0F, 168.0F / 255.0F, alpha);
+      SDL_RenderRect(renderer, &pill);
+      pack::MenuText slot;
+      slot.font = "body_ice";
+      slot.size = pill.h * 0.62F / fit_.scale;
+      slot.colour = {96, 255, 168};
+      write(renderer, "SAVED", slot, pill, fit_.scale, alpha);
+    }
+    // Art that does not carry its title has it written on the card.
+    if (const Info* const i = info(tableId(which)); tableId(which) == kClassic &&
+                                                    i != nullptr && !hero->texts.empty()) {
+      const screen::Rect t = hero->texts.front().rect;
+      write(renderer, i->title, hero->texts.front(),
+            {to.x + (t.x - hero->rect.x) / hero->rect.w * to.w,
+             to.y + (t.y - hero->rect.y) / hero->rect.h * to.h, t.w / hero->rect.w * to.w,
+             t.h / hero->rect.h * to.h},
+            to.w / hero->rect.w, alpha * (1.0F + (next->dim - 1.0F) * side));
+    }
+    if (r != 0 || offset != 0.0F) {
+      continue;
+    }
+    // The marquee's bulbs, chasing round the frame at 2 steps a second.
+    static constexpr std::array<std::array<float, 2>, 13> kBulbs{
+        {{0.24F, 0.14F}, {0.33F, 0.10F}, {0.42F, 0.08F}, {0.50F, 0.07F}, {0.58F, 0.08F},
+         {0.67F, 0.10F}, {0.76F, 0.14F}, {0.10F, 0.36F}, {0.10F, 0.56F}, {0.10F, 0.76F},
+         {0.90F, 0.36F}, {0.90F, 0.56F}, {0.90F, 0.76F}}};
+    constexpr std::array<int, 4> kOrder{0, 1, 2, 1};
+    const float bulb = to.w * 0.07F;
+    for (std::size_t b = 0; b < kBulbs.size(); ++b) {
+      const auto step = static_cast<std::size_t>(time_ * 2.0) + b;
+      drawCell(renderer, "anim_bulb_glow.png", reduceMotion_ ? 1 : kOrder[step % 4], 3, 0, 1,
+               {to.x + kBulbs[b][0] * to.w - bulb * 0.5F, to.y + kBulbs[b][1] * to.h - bulb * 0.5F,
+                bulb, bulb},
+               alpha * (reduceMotion_ ? 0.65F : 0.8F), true);
+    }
+  }
+}
+
+void Menus::drawHalo(SDL_Renderer* renderer, float alpha) const {
+  const pack::MenuElement* const hero = element("card_hero");
+  if (hero == nullptr) {
+    return;
+  }
+  const screen::Rect m = fit_.map(hero->rect);
+  const float side = std::max(m.w, m.h) * 1.85F;
+  const SDL_FRect to{m.x + (m.w - side) * 0.5F, m.y + (m.h - side) * 0.5F, side, side};
+  // themeHaloWash: a slow pulse, and one theme's light turning into the next's.
+  const float pulse =
+      reduceMotion_ ? 1.0F
+                    : (0.49F + 0.07F * std::sin(static_cast<float>(time_) * kTau * 0.45F)) / 0.48F;
+  const float shift = std::clamp(carouselOffset() / carouselSpacing(), -1.0F, 1.0F);
+  const auto one = [&](int which, float strength) {
+    SDL_Texture* const art = picture("halo_" + tableId(which));
+    if (art != nullptr && strength > 0.0F) {
+      SDL_SetTextureAlphaModFloat(art, std::min(1.0F, alpha * strength * pulse));
+      SDL_RenderTexture(renderer, art, nullptr, &to);
+    }
+  };
+  one(carousel_, 1.0F - std::abs(shift));
+  if (tableCount() == 1) {
+    one(carousel_, kSoloHalo);  // Added light: the one table has the hall.
+  }
+  one(carousel_ + (shift < 0.0F ? 1 : -1), std::abs(shift));
+}
+
+// The saved game's emerald ring (#60FFA8) round a jewel.
+void Menus::ring(SDL_Renderer* renderer, const SDL_FRect& jewel, float stroke, float alpha) {
+  constexpr int kSides = 24;
+  std::array<SDL_FPoint, kSides + 1> points{};
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColorFloat(renderer, 96.0F / 255.0F, 1.0F, 168.0F / 255.0F, alpha);
+  for (float wider = 0.0F; wider < stroke; wider += 0.5F) {
+    const float radius = jewel.w * 0.5F + 1.0F + wider;
+    for (int i = 0; i <= kSides; ++i) {
+      const float a = kTau * static_cast<float>(i) / kSides;
+      points[static_cast<std::size_t>(i)] = {jewel.x + jewel.w * 0.5F + radius * std::cos(a),
+                                             jewel.y + jewel.h * 0.5F + radius * std::sin(a)};
+    }
+    SDL_RenderLines(renderer, points.data(), static_cast<int>(points.size()));
+  }
+}
+
+void Menus::drawDots(SDL_Renderer* renderer, const View& view, float alpha) const {
+  const pack::MenuPage* const p = page(view.name);
+  const int n = tableCount();
+  if (p == nullptr || n < 2) {
+    return;
+  }
+  const int at = ((carousel_ % n) + n) % n;
+  if (n >= 8) {
+    const screen::Rect m = fit_.map(p->dots.counter);
+    const SDL_FRect to{m.x, m.y, m.w, m.h};
+    drawPicture(renderer, "marquee_bar.png", to, alpha);
+    pack::MenuText slot;
+    slot.font = "body_ice";
+    slot.size = p->dots.counterSize;
+    write(renderer, std::to_string(at + 1) + " / " + std::to_string(n), slot, to, fit_.scale, alpha);
+    return;
+  }
+  const float row = static_cast<float>(n) * p->dots.size + static_cast<float>(n - 1) * p->dots.gap;
+  for (int i = 0; i < n; ++i) {
+    const screen::Rect m =
+        fit_.map({p->dots.centre - row * 0.5F + static_cast<float>(i) * (p->dots.size + p->dots.gap),
+                  p->dots.y, p->dots.size, p->dots.size});
+    drawCell(renderer, "hud_jewels.png", i == at ? 4 : 0, 6, 0, 1, {m.x, m.y, m.w, m.h}, alpha);
+    if (const MenuTable* const t = table(tableId(i)); t != nullptr && t->saved) {
+      ring(renderer, {m.x, m.y, m.w, m.h}, 2.0F * fit_.scale, alpha);
+    }
+  }
+}
+
+void Menus::drawFocus(SDL_Renderer* renderer, const SDL_FRect& to, float alpha) const {
+  const float pulse =
+      reduceMotion_
+          ? 1.0F
+          : 0.925F + 0.075F * std::sin(static_cast<float>(time_) * kTau * 0.8F);
+  constexpr float kCorner = 22.0F;
+  for (int corner = 0; corner < 4; ++corner) {
+    const float x = corner % 2 == 0 ? to.x : to.x + to.w;
+    const float y = corner < 2 ? to.y : to.y + to.h;
+    drawCell(renderer, "anim_focus_corners.png", corner % 2, 2, corner / 2, 2,
+             {x - kCorner * 0.5F, y - kCorner * 0.5F, kCorner, kCorner}, pulse * alpha);
+  }
+  if (idiom_ == screen::Idiom::Desktop) {
+    // The spinning ball that marks the keyboard's place.
+    const float bob =
+        reduceMotion_ ? 0.0F : 2.2F * std::sin(static_cast<float>(time_) * kTau * 1.2F);
+    const float side = 20.0F * fit_.scale;
+    drawCell(renderer, "anim_pinball_spin.png",
+             reduceMotion_ ? 0 : static_cast<int>(time_ * 8.0) % 4, 4, 0, 1,
+             {to.x - 26.0F * fit_.scale, to.y + (to.h - side) * 0.5F + bob, side, side}, alpha);
+  }
+}
+
+void Menus::drawElement(SDL_Renderer* renderer, const View& view, const pack::MenuElement& e,
+                        int index, const Xform& how, bool isTop) const {
+  const bool card = e.kind == "table_card_preview";
+  // The three cards are drawn as one, at the middle one's turn.
+  if (card ? e.id != "card_hero" : !visible(view, e)) {
+    return;
+  }
+  float alpha = how.alpha;
+  const bool building = isTop && mainPage(view.name) && introTime() < kIntroWhole;
+  const auto part = [this](double from, double until) {
+    return std::clamp(static_cast<float>((introTime() - from) / (until - from)), 0.0F, 1.0F);
+  };
+  if (e.kind == "backdrop") {
+    // The whole window, filled: it does not slide with its screen.
+    SDL_FRect all{0.0F, 0.0F, surface_.width, surface_.height};
+    if (building && !reduceMotion_) {
+      all = shrunk(all, 1.02F - 0.02F * easeOutCubic(part(0.0, 0.45)));
+    }
+    cover(renderer, picture(e.picture), all, alpha, 1.0F);
+    if (e.veil > 0.0F) {
+      veil(renderer, 5, 8, 24, e.veil * alpha * 255.0F);
+    }
+    if (mainPage(view.name)) {
+      drawHalo(renderer, building ? alpha * part(0.08, 0.45) : alpha);
+    }
+    return;
+  }
+  if (e.kind == "dim_veil") {
+    veil(renderer, e.rgba[0], e.rgba[1], e.rgba[2], static_cast<float>(e.rgba[3]) * alpha);
+    return;
+  }
+  const float cx = surface_.width * 0.5F;
+  const float cy = surface_.height * 0.5F;
+  const auto moved = [&](const screen::Rect& r) {
+    const screen::Rect m = fit_.map(place(view, e, r));
+    return SDL_FRect{cx + (m.x - cx) * how.grow + how.dx * fit_.scale, cy + (m.y - cy) * how.grow,
+                     m.w * how.grow, m.h * how.grow};
+  };
+  SDL_FRect to = moved(e.rect);
+  float scale = fit_.scale * how.grow;
+  float rise = 0.0F;  // Still to come up, in the design's points.
+  float size = 1.0F;
+  if (building) {
+    // motion.title_intro: each part in its turn.
+    if (reduceMotion_) {
+      alpha *= part(0.0, kIntroCalm);
+    } else if (e.id == "title_logo") {
+      // It comes from where the launch picture has the crest.
+      const float u = easeOutCubic(part(0.0, 0.40));
+      const bool phone = idiom_ == screen::Idiom::Touch &&
+                         std::min(surface_.width, surface_.height) < 700.0F;
+      const float wide = phone ? 1290.0F : 2732.0F;
+      const float tall = phone ? 2796.0F : 2048.0F;
+      const float k = std::max(surface_.width / wide, surface_.height / tall);
+      const float crest = surface_.height * 0.5F + (kLaunchCrest - 0.5F) * tall * k;
+      to.y += (crest - (to.y + to.h * 0.5F)) * (1.0F - u);
+      to = shrunk(to, 1.08F - 0.08F * u);
+    } else {
+      static constexpr std::array<std::string_view, 7> kOrder{
+          "btn_continue", "btn_new_game",  "btn_play", "btn_scores",
+          "btn_howto",    "btn_settings", "btn_about"};
+      const auto at = std::ranges::find(kOrder, std::string_view(e.id)) - kOrder.begin();
+      const bool button = at < static_cast<std::ptrdiff_t>(kOrder.size());
+      // The buttons one after another; the cards and what goes with them.
+      const double from = button ? 0.14 + 0.045 * static_cast<double>(at) : 0.08;
+      const float u = part(from, button ? from + 0.28 : 0.45);
+      const float over = easeOutBack(u);
+      alpha *= u;
+      rise = (button ? 18.0F : 26.0F) * (1.0F - over);
+      const float small = button ? 0.95F : 0.92F;
+      size = small + (1.0F - small) * over;
+      to.y += rise * scale;
+      to = shrunk(to, size);
+      scale *= size;
+    }
+  }
+  if (card) {
+    drawCards(renderer, alpha, rise, size, isTop);
+    return;
+  }
+  if (e.id == "table_pip_0") {
+    drawDots(renderer, view, alpha);
+    return;
+  }
+  const bool pressedNow = isTop && squashed_ == index && time_ - pressedAt_ < kPressSeconds;
+  if (pressedNow) {
+    const float u = static_cast<float>((time_ - pressedAt_) / kPressSeconds);
+    to = shrunk(to, 1.0F - (reduceMotion_ ? 0.015F : 0.045F) * std::sin(u * std::numbers::pi_v<float>));
+  }
+
+  if (!e.states.empty()) {
+    auto it = e.states.find(stateOf(view, e, index));
+    if (it == e.states.end()) {
+      it = e.states.find(std::string_view("normal"));
+    }
+    if (armed_ == e.id) {
+      // The armed button's glow, 1.5 times a second.
+      const float wave = reduceMotion_
+                             ? 0.65F
+                             : 0.575F + 0.275F * std::sin(static_cast<float>(time_) * kTau * 1.5F);
+      drawCell(renderer, "menu_fx.png", 2, 3, 1, 2,
+               {to.x - to.w * 0.1F, to.y - to.h * 0.6F, to.w * 1.2F, to.h * 2.2F}, alpha * wave,
+               true);
+    }
+    if (it != e.states.end()) {
+      drawPicture(renderer, it->second,
+                  e.kind == "toggle_switch" ? fitted(picture(it->second), to) : to, alpha);
+    }
+  } else if (e.kind == "jewel_indicator") {
+    const bool lit = ordinal(e.id) == view.page;
+    drawCell(renderer, e.picture, lit ? 4 : 0, 6, 0, 1, to, alpha);
+  } else if (e.kind == "rank_medal") {
+    int frame = e.frame;
+    if (view.name == "high_scores") {
+      const MenuTable* const t = table(tableId(view.table));
+      const auto row = static_cast<std::size_t>(ordinal(e.id));
+      const Info* const i = info(tableId(view.table));
+      frame = i == nullptr || i->ranks.empty()            ? kTrophyFrame
+              : t != nullptr && row < t->scores.size() ? std::min<int>(t->scores[row].rank, 6)
+                                                       : 0;
+    }
+    drawCell(renderer, e.picture, frame, 8, 0, 1, to, alpha);
+  } else if (e.kind == "animation_layer") {
+    if (SDL_Texture* const art = picture(e.picture)) {
+      const double turn = reduceMotion_ ? 0.0 : time_ * static_cast<double>(e.spin);
+      SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
+      SDL_SetTextureAlphaModFloat(art, alpha);
+      SDL_RenderTextureRotated(renderer, art, nullptr, &to, turn, nullptr, SDL_FLIP_NONE);
+      SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+      SDL_SetTextureAlphaModFloat(art, 1.0F);
+    }
+  } else if (e.stem[3] > 0.0F) {
+    // The pointer from a callout's plate down to its button, then the plate.
+    const screen::Rect designed = fit_.map(e.rect);
+    const float point = designed.w / std::max(1.0F, e.rect.w);
+    const float x = to.x + to.w * 0.5F;
+    const float from = to.y + to.h - 2.0F * point;
+    const float end = fit_.map(screen::Rect{0.0F, e.stem[3], 0.0F, 0.0F}).y - 2.0F * point +
+                      to.y - designed.y;
+    if (end > from + 4.0F * point) {
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(renderer, static_cast<Uint8>(e.stem[0]),
+                             static_cast<Uint8>(e.stem[1]), static_cast<Uint8>(e.stem[2]),
+                             static_cast<Uint8>(std::clamp(alpha, 0.0F, 1.0F) * 235.0F));
+      const SDL_FRect line{x - 1.1F * point, from, 2.2F * point, end - from};
+      SDL_RenderFillRect(renderer, &line);
+      const float head = 4.5F * point;
+      const int rows = std::max(1, static_cast<int>(head * 1.5F));
+      for (int row = 0; row < rows; ++row) {
+        const float half = head * (1.0F - static_cast<float>(row) / static_cast<float>(rows));
+        const SDL_FRect slice{x - half, end - head + static_cast<float>(row), half * 2.0F, 1.0F};
+        SDL_RenderFillRect(renderer, &slice);
+      }
+    }
+    drawPicture(renderer, e.picture,
+                slices_.contains(e.picture) ? to : fitted(picture(e.picture), to), alpha);
+  } else if (!e.cut.empty()) {
+    // A flipper zone's glow, left out where a button of its own wins the
+    // touch (ui.json zoneCutoutRectsPt).
+    std::vector<SDL_FRect> pieces{to};
+    const screen::Rect designed = fit_.map(e.rect);
+    for (const screen::Rect& r : e.cut) {
+      const screen::Rect m = fit_.map(r);
+      const SDL_FRect hole{m.x + to.x - designed.x, m.y + to.y - designed.y, m.w, m.h};
+      std::vector<SDL_FRect> rest;
+      for (const SDL_FRect& a : pieces) {
+        const float left = std::max(a.x, hole.x);
+        const float right = std::min(a.x + a.w, hole.x + hole.w);
+        const float top = std::max(a.y, hole.y);
+        const float bottom = std::min(a.y + a.h, hole.y + hole.h);
+        if (left >= right || top >= bottom) {
+          rest.push_back(a);
+          continue;
+        }
+        for (const SDL_FRect& piece : {SDL_FRect{a.x, a.y, a.w, top - a.y},
+                                      SDL_FRect{a.x, bottom, a.w, a.y + a.h - bottom},
+                                      SDL_FRect{a.x, top, left - a.x, bottom - top},
+                                      SDL_FRect{right, top, a.x + a.w - right, bottom - top}}) {
+          if (piece.w > 0.0F && piece.h > 0.0F) {
+            rest.push_back(piece);
+          }
+        }
+      }
+      pieces = std::move(rest);
+    }
+    for (const SDL_FRect& a : pieces) {
+      const SDL_Rect clip{static_cast<int>(std::lround(a.x)), static_cast<int>(std::lround(a.y)),
+                          static_cast<int>(std::lround(a.x + a.w) - std::lround(a.x)),
+                          static_cast<int>(std::lround(a.y + a.h) - std::lround(a.y))};
+      SDL_SetRenderClipRect(renderer, &clip);
+      drawPicture(renderer, e.picture,
+                  slices_.contains(e.picture) ? to : fitted(picture(e.picture), to), alpha);
+    }
+    SDL_SetRenderClipRect(renderer, nullptr);
+  } else if (e.kind == "volume_meter") {
+    drawPicture(renderer, e.picture, to, alpha);
+    const float wide = e.inner[2] * to.w / 10.0F;
+    for (int lamp = 0; lamp < 10; ++lamp) {
+      const int frame = lamp >= model_.volume ? 0 : lamp >= 7 ? 2 : 1;
+      drawCell(renderer, "volume_lamps.png", frame, 3, 0, 1,
+               {to.x + e.inner[0] * to.w + (static_cast<float>(lamp) + 0.11F) * wide,
+                to.y + e.inner[1] * to.h, wide * 0.78F, e.inner[3] * to.h},
+               alpha);
+    }
+  } else if (!e.picture.empty()) {
+    // Framed pictures stretch; the others keep their shape.
+    drawPicture(renderer, e.picture,
+                slices_.contains(e.picture) ? to : fitted(picture(e.picture), to), alpha);
+  }
+
+  for (std::size_t i = 0; i < e.texts.size(); ++i) {
+    SDL_FRect at = moved(e.texts[i].rect);
+    if (rise != 0.0F || size != 1.0F || (building && e.id == "title_logo")) {
+      // Moving with its element.
+      const screen::Rect r = e.texts[i].rect;
+      at = {to.x + (r.x - e.rect.x) / e.rect.w * to.w, to.y + (r.y - e.rect.y) / e.rect.h * to.h,
+            r.w / e.rect.w * to.w, r.h / e.rect.h * to.h};
+    }
+    write(renderer, words(view, e, i), e.texts[i], at, scale, alpha);
+  }
+  if (pressedNow && !reduceMotion_) {
+    const float u = static_cast<float>((time_ - pressedAt_) / 0.22);
+    const float side = std::max(to.w, to.h) * (0.4F + 0.9F * u);
+    drawCell(renderer, "menu_fx.png", 1, 3, 1, 2,
+             {to.x + (to.w - side) * 0.5F, to.y + (to.h - side) * 0.5F, side, side},
+             0.8F * (1.0F - u) * alpha, true);
+  }
+  if (e.id == "title_logo" && !reduceMotion_) {
+    // The sheen: across the logo as it lands, then once in each 6 seconds.
+    const double since = introTime();
+    const bool landing = since >= 0.30 && since < 1.05;
+    const double loop = std::fmod(std::max(0.0, since - 0.45), 6.0);
+    if (landing || (loop >= 4.6 && loop < 5.45)) {
+      const float u = static_cast<float>(landing ? (since - 0.30) / 0.75 : (loop - 4.6) / 0.85);
+      const float eased = 0.5F - 0.5F * std::cos(u * std::numbers::pi_v<float>);
+      const float x = to.x + to.w * (-0.35F + 1.7F * eased);
+      const SDL_Rect clip{static_cast<int>(to.x), static_cast<int>(to.y), static_cast<int>(to.w),
+                          static_cast<int>(to.h)};
+      SDL_SetRenderClipRect(renderer, &clip);
+      drawCell(renderer, "anim_logo_sheen.png", 0, 1, 0, 1,
+               {x - to.w * 0.25F, to.y, to.w * 0.5F, to.h},
+               0.88F * std::sin(u * std::numbers::pi_v<float>) * alpha, true);
+      SDL_SetRenderClipRect(renderer, nullptr);
+    }
+  }
+  if (isTop && keyboard_ && focus_ == index) {
+    drawFocus(renderer, to, alpha);
+  }
+}
+
+void Menus::drawView(SDL_Renderer* renderer, const View& view, const Xform& how,
+                     bool isTop) const {
+  const pack::MenuPage* const p = page(view.name);
+  if (p == nullptr) {
+    return;
+  }
+  const bool strip = tableCount() >= 5 && p->tabs.window.w > 0.0F;
+  const auto draw = [&](bool tabs, const Xform& as) {
+    for (std::size_t i = 0; i < p->elements.size(); ++i) {
+      const pack::MenuElement& e = p->elements[i];
+      if ((strip && e.kind == "tab" && !e.action.table.empty()) == tabs) {
+        drawElement(renderer, view, e, static_cast<int>(i), as, isTop);
+      }
+    }
+  };
+  draw(false, how);
+  if (!strip) {
+    return;
+  }
+  // The window the tabs scroll in, fading over its 18 points at each end, in
+  // six steps.
+  constexpr int kSteps = 6;
+  const screen::Rect w = fit_.map(p->tabs.window);
+  const float fade = p->tabs.fade * fit_.scale;
+  const float step = fade / kSteps;
+  for (int band = -kSteps; band <= kSteps; ++band) {
+    float left = w.x + fade;
+    float wide = w.w - 2.0F * fade;
+    Xform faded = how;
+    if (band != 0) {
+      const int k = std::abs(band) - 1;  // From the outer edge.
+      left = band < 0 ? w.x + static_cast<float>(k) * step
+                      : w.x + w.w - static_cast<float>(k + 1) * step;
+      wide = step;
+      faded.alpha *= (static_cast<float>(k) + 0.5F) / kSteps;
+    }
+    const int from = static_cast<int>(std::lround(left));
+    const SDL_Rect clip{from, static_cast<int>(w.y),
+                        static_cast<int>(std::lround(left + wide)) - from,
+                        static_cast<int>(std::ceil(w.h))};
+    SDL_SetRenderClipRect(renderer, &clip);
+    draw(true, faded);
+    SDL_SetRenderClipRect(renderer, nullptr);
+  }
+}
+
+void Menus::render(SDL_Renderer* renderer) const {
+  if (stack_.empty()) {
+    return;
+  }
+  // A dialog is drawn over the screen that opened it.
+  const auto base = [](const std::vector<View>& s) {
+    return s.size() > 1 && s.back().name == kDialog ? s.size() - 2 : s.size() - 1;
+  };
+  double seconds = 0.0;
+  switch (change_) {
+    case Change::Push:
+      seconds = reduceMotion_ ? 0.15 : kPush;
+      break;
+    case Change::Pop:
+    case Change::Fade:
+      seconds = reduceMotion_ ? 0.15 : kPop;
+      break;
+    case Change::Dialog:
+      seconds = reduceMotion_ ? 0.12 : kDialogOpen;
+      break;
+    case Change::Pause:
+      seconds = reduceMotion_ ? 0.12 : kPauseOpen;
+      break;
+    case Change::Endgame:
+      seconds = reduceMotion_ ? 0.18 : kEndgame;
+      break;
+    case Change::None:
+      break;
+  }
+  const float t = seconds > 0.0
+                      ? std::clamp(static_cast<float>((time_ - changed_) / seconds), 0.0F, 1.0F)
+                      : 1.0F;
+  Xform in;
+  if (t < 1.0F) {
+    const float eased = easeOutCubic(t);
+    in.alpha = eased;
+    Xform out;
+    out.alpha = 1.0F - eased;
+    if (!reduceMotion_) {
+      if (change_ == Change::Push || change_ == Change::Pop) {
+        const float way = change_ == Change::Push ? 1.0F : -1.0F;
+        in.dx = 36.0F * way * (1.0F - eased);
+        out.dx = -36.0F * way * eased;
+      } else if (change_ == Change::Dialog) {
+        in.grow = 0.92F + 0.08F * easeOutBack(t);
+      } else if (change_ == Change::Pause) {
+        in.grow = 0.95F + 0.05F * easeOutBack(t);
+      }
+    }
+    if (!leaving_.empty() && change_ != Change::Dialog) {
+      for (std::size_t i = base(leaving_); i < leaving_.size(); ++i) {
+        drawView(renderer, leaving_[i], out, false);
+      }
+    }
+  }
+  for (std::size_t i = base(stack_); i < stack_.size(); ++i) {
+    const bool top = i + 1 == stack_.size();
+    const bool held = change_ == Change::Dialog && !top;
+    drawView(renderer, stack_[i], held ? Xform{} : in, top);
+  }
+}
+
+void Menus::begin(Change change) {
+  change_ = change;
+  changed_ = time_;
+  shownAt_ = time_;
+  pressed_ = -1;
+  hover_ = -1;
+  squashed_ = -1;
+  armed_.clear();
+  focusFirst();
+  playMusic();
+}
+
+// True if there was a banner to take down.
+bool Menus::dismissError() {
+  if (model_.problem.empty()) {
+    return false;
+  }
+  model_.problem.clear();
+  arrange();
+  return true;
+}
+
+void Menus::show(std::string_view name) {
+  problemAt_ = time_;
+  leaving_ = stack_;
+  stack_.assign(1, View{mainPage(name) ? mainName() : std::string(name), 0, 0});
+  begin(pausing(name)              ? Change::Pause
+        : name == "game_over_pack" ? Change::Endgame
+                                   : Change::Fade);
+  if (name == "table_select") {
+    selectDue_ = !heard_;
+    if (tableCount() > 1) {
+      speak("vo_select_table");
+    }
+  } else if (pausing(name)) {
+    sound("pause_open");
+  } else if (name == "game_over_pack") {
+    sound("game_over_curtain");
+    speak("vo_game_over");
+  }
+}
+
+void Menus::showTitle(bool launch) {
+  leaving_ = stack_;
+  select(model_.lastPlayed);
+  stack_.assign(1, View{mainName(), 0, 0});
+  begin(Change::Fade);
+  if (launch) {
+    leaving_.clear();
+    changed_ = -10.0;
+    introCues_ = 0;
+    introAt_ = time_;
+    introDue_ = !heard_;
+  }
+}
+
+double Menus::introTime() const noexcept {
+  return introDue_ ? 0.0 : time_ - introAt_;
+}
+
+bool Menus::introducing() const noexcept {
+  return !stack_.empty() && mainPage(top().name) &&
+         introTime() < (reduceMotion_ ? kIntroCalm : kIntroReady);
+}
+
+void Menus::hide() {
+  stack_.clear();
+  leaving_.clear();
+  armed_.clear();
+  pressed_ = -1;
+  hover_ = -1;
+  playMusic();
+}
+
+void Menus::playBall() { speak("vo_play_ball"); }
+
+void Menus::push(View view, Change change) {
+  leaving_ = stack_;
+  stack_.push_back(std::move(view));
+  begin(change);
+}
+
+void Menus::pop(Change change) {
+  if (stack_.size() < 2) {
+    return;
+  }
+  leaving_ = stack_;
+  stack_.pop_back();
+  begin(change);
+}
+
+void Menus::replace(View view, Change change) {
+  leaving_ = stack_;
+  stack_.back() = std::move(view);
+  begin(change);
+}
+
+std::vector<int> Menus::focusable() const {
+  std::vector<int> out;
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return out;
+  }
+  for (std::size_t i = 0; i < p->elements.size(); ++i) {
+    const pack::MenuElement& e = p->elements[i];
+    if (e.order >= 0 && pressable(top(), e)) {
+      out.push_back(static_cast<int>(i));
+    }
+  }
+  std::ranges::stable_sort(out, {}, [p](int i) {
+    return p->elements[static_cast<std::size_t>(i)].order;
+  });
+  return out;
+}
+
+void Menus::focusFirst() {
+  const std::vector<int> all = focusable();
+  focus_ = all.empty() ? -1 : all.front();
+}
+
+void Menus::moveFocus(int by) {
+  const std::vector<int> all = focusable();
+  if (all.empty()) {
+    return;
+  }
+  const auto at = std::ranges::find(all, focus_);
+  const int n = static_cast<int>(all.size());
+  const int now = at == all.end() ? 0 : static_cast<int>(at - all.begin());
+  focus_ = all[static_cast<std::size_t>((now + by + n) % n)];
+  armed_.clear();
+  sound("focus_move");
+}
+
+bool Menus::step(int delta) {
+  const int next = carousel_ + delta;
+  if (tableCount() < 2 || (tableCount() == 2 && (next < 0 || next > 1))) {
+    sound("disabled_bump");
+    return false;
+  }
+  // From wherever the cards are, the spring takes them to their new places.
+  settleFrom_ = carouselOffset() + static_cast<float>(delta) * carouselSpacing();
+  settledAt_ = time_;
+  swiping_ = false;
+  carousel_ = (carousel_ + delta + tableCount()) % tableCount();
+  turnedAt_ = time_;
+  armed_.clear();
+  model_.problem.clear();
+  arrange();
+  sound("table_switch");
+  speak("vo_table_" + selected());
+  return true;
+}
+
+const pack::MenuElement* Menus::element(std::string_view id) const {
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return nullptr;
+  }
+  const auto it = std::ranges::find(p->elements, id, &pack::MenuElement::id);
+  return it == p->elements.end() ? nullptr : &*it;
+}
+
+MenuResult Menus::endSwipe(float x) {
+  const pack::MenuElement* const hero = element("card_hero");
+  const double took = time_ - lastAt_;
+  const float speed =
+      took > 0.0 ? (x - lastX_) / static_cast<float>(took) / fit_.scale : 0.0F;
+  settleFrom_ = drag_;
+  settledAt_ = time_;
+  swiping_ = false;
+  if (hero == nullptr) {
+    return {};
+  }
+  const bool far = std::abs(drag_) >= hero->rect.w * fit_.scale * kSwipeShare;
+  const bool flicked = std::abs(speed) >= kFlick && speed * drag_ > 0.0F;
+  if ((!far && !flicked) || !step(drag_ < 0.0F ? 1 : -1)) {
+    return {};
+  }
+  return {MenuCommand::Tick, {}};
+}
+
+void Menus::turn(int delta) {
+  View& view = stack_.back();
+  const int next = view.page + delta;
+  if (next < 0 || next >= pageCount(view)) {
+    sound("disabled_bump");
+    return;
+  }
+  view.page = next;
+  sound("page_turn");
+}
+
+void Menus::tab(int index) {
+  const int n = tableCount();
+  if (n == 0) {
+    return;
+  }
+  stack_.back().table = ((index % n) + n) % n;
+  stack_.back().page = 0;
+  sound("page_turn");
+}
+
+// Taps still coming from play do not dismiss the end of a game.
+bool Menus::guarded() const noexcept {
+  return !stack_.empty() && top().name == "game_over_pack" &&
+         time_ - shownAt_ < (reduceMotion_ ? kGameOverGuardCalm : kGameOverGuard);
+}
+
+MenuResult Menus::back() {
+  if (stack_.empty() || guarded()) {
+    return {};
+  }
+  const std::string name = top().name;
+  if (stack_.size() > 1) {
+    sound("back_close");
+    pop(name == kDialog ? Change::Dialog : Change::Pop);
+    return {};
+  }
+  if (pausing(name)) {
+    sound("pause_resume");
+    return {MenuCommand::Resume, {}};
+  }
+  if (name == "game_over_pack") {
+    return {MenuCommand::Tables, {}};
+  }
+  if (name == "touch_guide") {
+    sound("button_confirm");
+    return {MenuCommand::GuideSeen, {}};
+  }
+  return {};
+}
+
+int Menus::current() const {
+  // The table of the game behind, else the one the list is turned to.
+  if (!stack_.empty() &&
+      (pausing(stack_.front().name) || stack_.front().name == "game_over_pack")) {
+    for (int i = 0; i < tableCount(); ++i) {
+      if (tableId(i) == model_.active) {
+        return i;
+      }
+    }
+  }
+  return carousel_;
+}
+
+MenuResult Menus::press(int index) {
+  if (stack_.empty() || index < 0) {
+    return {};
+  }
+  const View view = top();
+  const pack::MenuPage* const p = page(view.name);
+  if (p == nullptr || index >= static_cast<int>(p->elements.size())) {
+    return {};
+  }
+  if (guarded()) {
+    return {};
+  }
+  const pack::MenuElement& e = p->elements[static_cast<std::size_t>(index)];
+  if (!pressable(view, e)) {
+    return {};
+  }
+  if (!enabled(view, e)) {
+    sound("disabled_bump");
+    return {};
+  }
+  const pack::MenuAction& a = e.action;
+  pressedFrame_ = fit_.map(place(view, e, e.rect));
+  squashed_ = index;
+  pressedAt_ = time_;
+  if (a.type == "confirm_two_step") {
+    if (armed_ != e.id) {
+      armed_ = e.id;
+      sound("warning_arm");
+      return {};
+    }
+    armed_.clear();
+    if (a.command == "reset_enabled_table_high_scores") {
+      sound("reset_confirmed");
+      return {MenuCommand::ResetScores, {}};
+    }
+    sound("button_confirm");
+    if (e.id == "btn_new_game") {
+      return {MenuCommand::NewGame, {}};
+    }
+    return {e.id == "btn_tables" ? MenuCommand::Tables : MenuCommand::MainMenu, {}};
+  }
+  armed_.clear();
+  if (mainPage(view.name)) {
+    // PLAY, CONTINUE and NEW GAME act on the table in the middle.
+    const MenuTable* const t = table(selected());
+    if (a.type == "resume_saved_table" || a.type == "start_table" ||
+        (a.type == "confirm_replace_save_then_start" && (t == nullptr || !t->saved))) {
+      sound("button_confirm");
+      model_.problem.clear();
+      return {MenuCommand::PlayTable, selected()};
+    }
+  }
+  if (a.type == "dismiss_touch_guide_by_context") {
+    return back();
+  }
+  if (a.type == "push_screen") {
+    if (page(a.target) != nullptr) {
+      sound("button_confirm");
+      push({a.target, current(), 0}, Change::Push);
+    }
+  } else if (a.type == "pop_to_caller" || a.type == "pop_to_caller_or_fallback") {
+    return back();
+  } else if (a.type == "switch_about_tab") {
+    if (a.target != view.name) {
+      sound("page_turn");
+      replace({a.target, view.table, 0}, Change::Fade);
+    }
+  } else if (a.type == "select_scores_table" || a.type == "select_howto_table") {
+    for (int i = 0; i < tableCount(); ++i) {
+      if (tableId(i) == a.table) {
+        tab(i);
+      }
+    }
+  } else if (a.type == "howto_page_step" || a.type == "licence_page_step") {
+    turn(a.delta);
+  } else if (a.type == "carousel_step") {
+    return {step(a.delta) ? MenuCommand::Tick : MenuCommand::None, {}};
+  } else if (a.type == "tab_strip_step") {
+    tab(view.table + a.delta);
+  } else if (a.type == "play_or_resume_selected_table") {
+    model_.problem.clear();
+    return {MenuCommand::PlayTable, selected()};
+  } else if (a.type == "confirm_replace_save_then_start") {
+    sound("pause_open");
+    push({std::string(kDialog), view.table, 0}, Change::Dialog);
+  } else if (a.type == "dismiss_dialog") {
+    const bool confirmed = a.result == "confirm";
+    sound(confirmed ? "button_confirm" : "back_close");
+    pop(Change::Dialog);
+    if (confirmed) {
+      return {MenuCommand::NewTable, selected()};
+    }
+  } else if (a.type == "toggle_setting") {
+    const bool sounds = a.key == "soundEnabled";
+    const bool tune = a.key == "musicEnabled";
+    const bool now = sounds ? model_.sound : tune ? model_.music : model_.haptics;
+    sound(now ? "toggle_off" : "toggle_on");
+    return {sounds ? MenuCommand::Sound : tune ? MenuCommand::Music : MenuCommand::Haptics, {}};
+  } else if (a.type == "adjust_volume") {
+    // motion.control_feedback.volume_slider: the tick rises with the level.
+    sound("volume_step", 0.88F + 0.28F * static_cast<float>(model_.volume + a.delta) / 10.0F);
+    return {a.delta > 0 ? MenuCommand::VolumeUp : MenuCommand::VolumeDown, {}};
+  } else if (a.type == "trigger_test_haptic") {
+    return {MenuCommand::TestHaptics, {}};
+  } else if (a.type == "resume_gameplay") {
+    sound("pause_resume");
+    return {MenuCommand::Resume, {}};
+  } else if (a.type == "start_table") {
+    return {MenuCommand::PlayAgain, {}};
+  } else if (a.type == "navigate_root") {
+    sound("button_confirm");
+    return {a.target == "table_select" ? MenuCommand::Tables : MenuCommand::MainMenu, {}};
+  } else if (a.type == "open_url") {
+    sound("button_confirm");
+    // The App has the only way out of the game (AppOptions::openLink).
+    return {MenuCommand::PrivacyPolicy, {}};
+  }
+  return {};
+}
+
+int Menus::elementAt(float x, float y) const {
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return -1;
+  }
+  const bool strip = tableCount() >= 5 && p->tabs.window.w > 0.0F;
+  for (int i = static_cast<int>(p->elements.size()) - 1; i >= 0; --i) {
+    const pack::MenuElement& e = p->elements[static_cast<std::size_t>(i)];
+    // A tab scrolled out of the window is not there to be pressed.
+    if (strip && e.kind == "tab" && !e.action.table.empty() &&
+        !inside(fit_.map(p->tabs.window), x, y)) {
+      continue;
+    }
+    // A veil that takes a tap takes it anywhere; so does the guide's prompt.
+    if (pressable(top(), e) &&
+        (e.kind == "dim_veil" || e.action.type == "dismiss_touch_guide_by_context" ||
+         inside(fit_.map(place(top(), e, e.touch)), x, y))) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+void Menus::pointerDown(float x, float y) {
+  keyboard_ = false;
+  (void)dismissError();
+  if (introducing()) {
+    skipIntro();
+    pressed_ = -1;
+    return;
+  }
+  pressed_ = elementAt(x, y);
+  swiping_ = false;
+  swipeable_ = false;
+  downX_ = lastX_ = x;
+  downY_ = y;
+  lastAt_ = time_;
+  drag_ = 0.0F;
+  const pack::MenuElement* const hero = element("card_hero");
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (hero != nullptr && p != nullptr && mainPage(top().name) && tableCount() > 1) {
+    const screen::Rect band = fit_.map(p->stage.h > 0.0F ? p->stage : hero->rect);
+    // The arrows keep their own touches.
+    const bool arrow =
+        pressed_ >= 0 &&
+        p->elements[static_cast<std::size_t>(pressed_)].action.type == "carousel_step";
+    swipeable_ = !arrow && y >= band.y && y < band.y + band.h;
+  }
+}
+
+void Menus::pointerMove(float x, float y) {
+  if (swipeable_) {
+    const float dx = x - downX_;
+    const float dy = y - downY_;
+    const float slop = kSwipeSlop * fit_.scale;
+    if (!swiping_) {
+      if (std::abs(dx) >= slop && std::abs(dx) > kAxisRatio * std::abs(dy)) {
+        swiping_ = true;
+        pressed_ = -1;
+      } else if (std::abs(dy) >= slop && std::abs(dx) <= kAxisRatio * std::abs(dy)) {
+        swipeable_ = false;  // Up or down first: not the carousel's to take.
+      }
+    }
+    if (swiping_) {
+      // Past the end of a list of two it gives only a little.
+      const bool end = tableCount() == 2 && (carousel_ == 0 ? dx > 0.0F : dx < 0.0F);
+      drag_ = end ? std::clamp(dx * kRubber, -kOverscroll * fit_.scale, kOverscroll * fit_.scale)
+                  : dx;
+      if (time_ - lastAt_ > 0.08) {
+        lastX_ = x;
+        lastAt_ = time_;
+      }
+    }
+  }
+  if (idiom_ == screen::Idiom::Desktop) {
+    const int over = elementAt(x, y);
+    if (over >= 0) {
+      keyboard_ = false;
+    }
+    hover_ = over;
+  }
+}
+
+MenuResult Menus::pointerUp(float x, float y, bool cancelled) {
+  const int was = std::exchange(pressed_, -1);
+  swipeable_ = false;
+  if (swiping_) {
+    if (cancelled) {
+      settleFrom_ = drag_;
+      settledAt_ = time_;
+      swiping_ = false;
+      return {};
+    }
+    return endSwipe(x);
+  }
+  if (cancelled || stack_.empty()) {
+    return {};
+  }
+  const int now = elementAt(x, y);
+  if (was >= 0) {
+    return now == was ? press(now) : MenuResult{};
+  }
+  // A tap on a card at the side brings it to the middle.
+  if (now < 0 && mainPage(top().name)) {
+    for (const auto& [id, way] : {std::pair{"card_prev", -1}, std::pair{"card_next", 1}}) {
+      const pack::MenuElement* const c = element(id);
+      const bool there = tableCount() > 2 ||
+                         (tableCount() == 2 && carousel_ == (way < 0 ? 1 : 0));
+      if (c != nullptr && there && inside(fit_.map(c->rect), x, y) &&
+          inside(fit_.map(c->rect), downX_, downY_)) {
+        return {step(way) ? MenuCommand::Tick : MenuCommand::None, {}};
+      }
+    }
+  }
+  // A tap beside the pause console goes back to the game.
+  if (now < 0 && top().name == "pause_menu") {
+    if (const pack::MenuPage* const p = page("pause_menu")) {
+      for (const pack::MenuElement& e : p->elements) {
+        if (e.kind == "cabinet" && !inside(fit_.map(e.rect), x, y)) {
+          return back();
+        }
+      }
+    }
+  }
+  return {};
+}
+
+MenuResult Menus::key(const SDL_KeyboardEvent& event) {
+  if (!event.down || stack_.empty()) {
+    return {};
+  }
+  const SDL_Keycode k = event.key;
+  if (introducing()) {
+    skipIntro();
+    return {};
+  }
+  const std::string name = top().name;
+  const bool confirm = k == SDLK_RETURN || k == SDLK_KP_ENTER;
+  const bool pauseKey = k == SDLK_F3 || event.scancode == SDL_SCANCODE_P;
+  if (name == "pause_interrupted") {
+    return !event.repeat && (k == SDLK_ESCAPE || pauseKey || confirm) ? back() : MenuResult{};
+  }
+  // Nothing on the guide takes the focus: any of these dismisses it.
+  if (name == "touch_guide") {
+    return !event.repeat && (k == SDLK_ESCAPE || confirm || k == SDLK_SPACE) ? back()
+                                                                             : MenuResult{};
+  }
+  // Escape only takes the error's banner down; any other key does that and
+  // then what it does.
+  if (dismissError() && k == SDLK_ESCAPE) {
+    return {};
+  }
+  if (mainPage(name) && !event.repeat) {
+    if (event.scancode == SDL_SCANCODE_T && tableCount() > 1) {
+      // Round again from the last of two.
+      const int way = tableCount() == 2 && carousel_ == 1 ? -1 : 1;
+      return {step(way) ? MenuCommand::Tick : MenuCommand::None, {}};
+    }
+    if (k == SDLK_F2) {
+      // CONTINUE where there is a saved game, PLAY where there is none.
+      sound("button_confirm");
+      return {MenuCommand::PlayTable, selected()};
+    }
+    if (k == SDLK_F1) {
+      if (const pack::MenuPage* const p = page(name)) {
+        const auto about = std::ranges::find(p->elements, "btn_about", &pack::MenuElement::id);
+        if (about != p->elements.end()) {
+          return press(static_cast<int>(about - p->elements.begin()));
+        }
+      }
+    }
+  }
+  if (event.scancode == SDL_SCANCODE_M && !event.repeat) {
+    return {MenuCommand::Sound, {}};
+  }
+  if (event.scancode == SDL_SCANCODE_N && !event.repeat) {
+    return {MenuCommand::Music, {}};
+  }
+  if (!event.repeat &&
+      (k == SDLK_ESCAPE || k == SDLK_BACKSPACE || (name == "pause_menu" && pauseKey))) {
+    return back();
+  }
+  const bool sideways = k == SDLK_LEFT || k == SDLK_RIGHT;
+  const bool arrow = sideways || k == SDLK_UP || k == SDLK_DOWN || k == SDLK_TAB;
+  const bool select = confirm || k == SDLK_SPACE;
+  const bool fresh = !keyboard_;
+  if (arrow || select) {
+    keyboard_ = true;
+    hover_ = -1;
+  }
+  const int way = k == SDLK_LEFT ? -1 : 1;
+  if (sideways && mainPage(name)) {
+    return {step(way) ? MenuCommand::Tick : MenuCommand::None, {}};
+  } else if (sideways && (name == "how_to_play" || name == "about_licences")) {
+    turn(way);
+  } else if (sideways && name == "settings") {
+    const pack::MenuPage* const p = page(name);
+    if (p != nullptr && focus_ >= 0) {
+      const pack::MenuElement& e = p->elements[static_cast<std::size_t>(focus_)];
+      if (e.kind == "toggle_switch" && !event.repeat) {
+        const bool on = e.id == "toggle_sound"   ? model_.sound
+                        : e.id == "toggle_music" ? model_.music
+                                                 : model_.haptics;
+        return on == (way > 0) ? MenuResult{} : press(focus_);
+      }
+      if (e.action.type == "adjust_volume") {
+        for (std::size_t i = 0; i < p->elements.size(); ++i) {
+          if (p->elements[i].action.type == "adjust_volume" && p->elements[i].action.delta == way) {
+            return press(static_cast<int>(i));
+          }
+        }
+      }
+    }
+    moveFocus(way);
+  } else if ((k == SDLK_LEFTBRACKET || k == SDLK_RIGHTBRACKET) &&
+             (name == "how_to_play" || name == "high_scores")) {
+    tab(top().table + (k == SDLK_LEFTBRACKET ? -1 : 1));
+  } else if (arrow) {
+    // The first press only shows where the focus is.
+    if (!fresh) {
+      const bool back_ = k == SDLK_UP || k == SDLK_LEFT ||
+                         (k == SDLK_TAB && (event.mod & SDL_KMOD_SHIFT) != 0);
+      moveFocus(back_ ? -1 : 1);
+    }
+  } else if (select && !event.repeat) {
+    return press(focus_);
+  }
+  return {};
+}
+
+// What VoiceOver says of a button: the design's words for it, filled in.
+std::string Menus::spoken(const View& view, const pack::MenuElement& e) const {
+  if (const auto armed = e.labels.find(std::string_view("confirm"));
+      armed != e.labels.end() && armed_ == e.id) {
+    return armed->second;
+  }
+  std::string label = tableCount() == 1 && !e.sayOne.empty() ? e.sayOne : e.say;
+  const auto fill = [&label](std::string_view key, const std::string& value) {
+    if (const auto at = label.find(key); at != std::string::npos) {
+      label.replace(at, key.size(), value);
+    }
+  };
+  const std::string& which = pausing(stack_.front().name) || stack_.front().name == "game_over_pack"
+                                 ? model_.active
+                                 : selected();
+  const Info* const i = info(which);
+  const bool on = e.id.ends_with("sound")   ? model_.sound
+                  : e.id.ends_with("music") ? model_.music
+                                            : model_.haptics;
+  const auto named = [this](const std::string& id) {
+    const Info* const found = info(id);
+    return found != nullptr ? found->title : id;
+  };
+  const MenuTable* const saved = table(model_.continued);
+  fill("{lastPlayedTableTitle}", named(model_.lastPlayed));
+  fill("{savedTableTitle}", named(model_.continued));
+  fill("{savedBall}", std::to_string(saved != nullptr ? saved->ball : 0));
+  fill("{tableTitle}", i != nullptr ? i->title : which);
+  fill("{selectedTableTitle}", i != nullptr ? i->title : which);
+  fill("{appVersion}", kGameVersion);
+  const MenuTable* const shown = table(which);
+  if (tableCount() == 1 && !e.saySaved.empty() && shown != nullptr && shown->saved) {
+    label = e.saySaved;
+    fill("{tableTitle}", i != nullptr ? i->title : which);
+    fill("{savedBall}", std::to_string(shown->ball));
+  }
+  fill("{tagline}", i != nullptr ? i->tagline : std::string());
+  fill("{bestScoreOrNoScore}", shown != nullptr && !shown->scores.empty()
+                                   ? "BEST: " + grouped(shown->scores.front().score)
+                                   : "NO HIGH SCORE YET");
+  fill("{savedBallIfAny}", shown != nullptr && shown->saved
+                               ? "SAVED GAME, BALL " + std::to_string(shown->ball)
+                               : std::string("NO SAVED GAME"));
+  fill("{activeIndex1Based}", std::to_string(current() + 1));
+  fill("{tableCount}", std::to_string(tableCount()));
+  if (e.id == "card_prev" || e.id == "card_next") {
+    const std::string& beside = tableId(carousel_ + (e.id == "card_prev" ? -1 : 1));
+    fill("{prevTableTitle}", named(beside));
+    fill("{nextTableTitle}", named(beside));
+  }
+  fill("{ON_OR_OFF}", on ? "ON" : "OFF");
+  fill("{volume}", std::to_string(model_.volume));
+  return label.empty() && !e.texts.empty() ? words(view, e, 0) : label;
+}
+
+std::vector<Menus::Control> Menus::controls() const {
+  std::vector<Control> out;
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return out;
+  }
+  for (const pack::MenuElement& e : p->elements) {
+    if (!listed(top(), e)) {
+      continue;
+    }
+    out.push_back({spoken(top(), e), fit_.map(place(top(), e, e.touch))});
+  }
+  return out;
+}
+
+MenuResult Menus::activate(int index) {
+  const pack::MenuPage* const p = stack_.empty() ? nullptr : page(top().name);
+  if (p == nullptr) {
+    return {};
+  }
+  int at = 0;
+  for (std::size_t i = 0; i < p->elements.size(); ++i) {
+    if (listed(top(), p->elements[i]) && at++ == index) {
+      return press(static_cast<int>(i));
+    }
+  }
+  return {};
+}
+
+bool Menus::animating() const noexcept {
+  if (stack_.empty()) {
+    return false;
+  }
+  if (swiping_ || time_ - settledAt_ < kSettle || time_ - changed_ < 0.4 ||
+      time_ - turnedAt_ < kCrossfade || time_ - pressedAt_ < 0.25) {
+    return true;
+  }
+  const std::string& name = stack_.back().name;
+  if (mainPage(name) && (introTime() < kIntroWhole || !reduceMotion_)) {
+    return true;
+  }
+  // The bulbs, the armed glow, the starburst and the focus.
+  return !reduceMotion_ &&
+         (name == "game_over_pack" || !armed_.empty() || (keyboard_ && focus_ >= 0));
+}
+
+void Menus::sound(const std::string& name, float rate) {
+  const auto it = sounds_.find(name);
+  if (!heard_ || !model_.sound || it == sounds_.end() || it->second.takes.empty()) {
+    return;
+  }
+  Sfx& s = it->second;
+  if (time_ - s.played < s.minInterval) {
+    return;
+  }
+  s.played = time_;
+  random_ = random_ * 1664525U + 1013904223U;
+  // Never the take just played.
+  const std::size_t n = s.takes.size();
+  s.last = n < 2 ? 0 : (s.last + 1 + (random_ >> 16U) % (n - 1)) % n;
+  const float spread = static_cast<float>((random_ >> 8U) % 2001U) / 1000.0F - 1.0F;
+  (void)mixer_.play(s.takes[s.last], {.gain = s.gain,
+                                      .pan = s.pan,
+                                      .rate = rate * (1.0F + spread * s.jitter),
+                                      .priority = s.priority,
+                                      .duck = s.duck});
+}
+
+void Menus::speak(const std::string& name) {
+  const auto it = sounds_.find(name);
+  if (!heard_ || !model_.sound || it == sounds_.end() || it->second.takes.empty()) {
+    return;
+  }
+  const Sfx& s = it->second;
+  // One voice: the mixer gives it only to a greater number. A table's name
+  // counts up, so the newest takes over from the one before; any other line
+  // sits above every name of its priority, so that an equal one is dropped.
+  const bool browsing = name.starts_with("vo_table_");
+  spoken_ = (spoken_ + 1) % 900000;
+  (void)mixer_.play(s.takes.front(), {.gain = s.gain,
+                                      .priority = s.priority * 1000000 +
+                                                  (browsing ? spoken_ : 999999),
+                                      .callout = true,
+                                      .duck = s.duck});
+}
+
+void Menus::playMusic() {
+  if (!heard_) {
+    return;
+  }
+  std::string want;
+  for (auto it = stack_.rbegin(); it != stack_.rend(); ++it) {
+    const pack::MenuPage* const p = page(it->name);
+    if (p != nullptr && p->music != "inherit") {
+      want = p->music == "none" ? std::string() : p->music;
+      break;
+    }
+  }
+  // The guide over a table is as quiet as the game it waits on; the music of
+  // the launch comes in a quarter of a second after it.
+  if (!stack_.empty() && stack_.front().name == "touch_guide") {
+    want.clear();
+  }
+  if (!stack_.empty() && mainPage(stack_.front().name) && introTime() < 0.25) {
+    return;
+  }
+  const bool quiet = !stack_.empty() && pausing(stack_.front().name);
+  const std::string key = want + (quiet ? "/quiet" : "");
+  if (key == song_) {
+    return;
+  }
+  song_ = key;
+  const auto it = sounds_.find(want);
+  if (it == sounds_.end() || it->second.takes.empty()) {
+    mixer_.setMusic(nullptr, 0.0F);
+    return;
+  }
+  const Sfx& s = it->second;
+  mixer_.setMusic(&s.takes.front(), s.gain * (quiet ? kPauseDuck : 1.0F), s.loopStart, s.loopEnd);
+}
+
+void Menus::update(double seconds, bool reduceMotion, const screen::Surface& surface) {
+  time_ += std::clamp(seconds, 0.0, 0.1);
+  if (time_ - problemAt_ >= kErrorSeconds) {
+    (void)dismissError();
+  }
+  reduceMotion_ = reduceMotion;
+  if (surface.width != surface_.width || surface.height != surface_.height) {
+    surface_ = surface;
+    // A fold or a turn may suit another reference screen better. Its pictures
+    // are the same files.
+    const pack::MenuReference next = pack::menuReference(surface, idiom_);
+    if (next.name != reference_.name) {
+      if (auto device = readDevice(*assets_, next.name)) {
+        device_ = std::move(*device);
+        reference_ = next;
+        armed_.clear();
+        pressed_ = -1;
+        hover_ = -1;
+        leaving_.clear();
+        fitTabs();
+        placeSolo();
+        focusFirst();
+      }
+    }
+    fit_ = pack::menuFit(surface_, reference_);
+  }
+  fitTabs();
+  placeSolo();
+  arrange();
+  mixer_.setVolumes(model_.sound ? 1.0F : 0.0F, model_.music ? 1.0F : 0.0F);
+  playMusic();
+  // The sounds of the launch, at their moments.
+  if (heard_ && !stack_.empty() && mainPage(top().name) && introTime() < 1.0) {
+    struct Cue {
+      double at;
+      const char* name;
+      bool voice;
+    };
+    static constexpr std::array<Cue, 2> kCues{
+        {{0.0, "title_intro", false}, {0.30, "vo_multiball_academy", true}}};
+    while (introCues_ < static_cast<int>(kCues.size()) &&
+           introTime() >= kCues[static_cast<std::size_t>(introCues_)].at) {
+      const Cue& cue = kCues[static_cast<std::size_t>(introCues_++)];
+      if (cue.voice) {
+        speak(cue.name);
+      } else if (!reduceMotion_) {
+        sound(cue.name);
+      }
+    }
+  }
+}
+
+}  // namespace pinball
