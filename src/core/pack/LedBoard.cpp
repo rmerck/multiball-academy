@@ -28,8 +28,8 @@ bool isBallEnd(const BoardItem& i) noexcept {
 }
 // The design's tiers from 7 up: what queues behind a greater one.
 constexpr int kEarned = 7;
-// The design's phoneStripScoreVisibilityRule: after this long with the score
-// hidden, it shows for this long before the next message hides it again.
+// The design's phoneStripScoreVisibilityRule: a message that would keep the
+// score hidden past this waits until the score has shown for this long.
 constexpr float kMostHidden = 3.6F;
 constexpr float kBreath = 1.2F;
 
@@ -58,7 +58,7 @@ void LedBoard::reset() noexcept {
   up_ = false;
   handed_ = false;
   hidden_ = false;
-  breathUntil_ = 0;
+  showing_ = false;
   view_ = {};
 }
 
@@ -208,19 +208,8 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
   const auto aged = [&] {
     return static_cast<float>(static_cast<double>(step - began_) * PackGame::kStepSeconds);
   };
-  // With another waiting, what has had its time goes straight to it, with no
-  // way out to the score between; but a phone's score must show now and then.
-  const bool breathe = strip_ && hidden_ && current_.replacesScore &&
-                       step - hiddenSince_ >= steps(kMostHidden);
-  const bool done = up_ && aged() >= hold() && (waitingCount_ == 0 || breathe);
-  if (done && aged() >= hold() + spec(current_).exit) {
-    up_ = false;
-    if (breathe) {
-      breathUntil_ = step + steps(kBreath);
-    }
-  }
-
-  if (waitingCount_ > 0) {
+  // Which of those waiting is next.
+  const auto foremost = [this, &rules] {
     // What was carried over the ball's end waits for all that was not.
     const auto before = [](const BoardItem& a, const BoardItem& b) {
       return a.carried != b.carried ? b.carried : a.priority > b.priority;
@@ -239,6 +228,25 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
         }
       }
     }
+    return next;
+  };
+  // Whether beginning this would keep a phone's score hidden too long.
+  const auto tooLong = [this, step](const BoardItem& item) {
+    return strip_ && hidden_ && item.replacesScore &&
+           (showing_ ? shownFrom_ : step) - hiddenSince_ + steps(item.stripHold) >
+               steps(kMostHidden);
+  };
+  // With another waiting, what has had its time goes straight to it, with no
+  // way out to the score between; but a phone's score must show now and then.
+  const bool breathe = up_ && current_.replacesScore && waitingCount_ > 0 && aged() >= hold() &&
+                       tooLong(waiting_[foremost()]);
+  const bool done = up_ && aged() >= hold() && (waitingCount_ == 0 || breathe);
+  if (done && aged() >= hold() + spec(current_).exit) {
+    up_ = false;
+  }
+
+  if (waitingCount_ > 0) {
+    std::size_t next = foremost();
     // Below 6 the newest takes over from an equal; from 6 up only a greater
     // one interrupts. Either way what is up has had its least time. Nothing
     // of the ball's end cuts the drain's own line short.
@@ -249,7 +257,8 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
         (waiting_[next].priority > current_.priority ||
          (waiting_[next].priority <= 5 && waiting_[next].priority == current_.priority));
     const bool advances = up_ && aged() >= hold() && !breathe;
-    const bool wait = !up_ && strip_ && step < breathUntil_ && waiting_[next].replacesScore;
+    // While the score shows, what would hide it too long waits.
+    const bool wait = !(up_ && current_.replacesScore) && tooLong(waiting_[next]);
     if (!wait && (!up_ || interrupts || advances)) {
       // The bonus is announced before it is counted.
       for (std::size_t i = 0; ends && i < waitingCount_; ++i) {
@@ -266,9 +275,19 @@ void LedBoard::step(std::uint64_t step, const BoardRules& rules, bool reduceMoti
     if (!hidden_) {
       hidden_ = true;
       hiddenSince_ = step;
+    } else if (showing_) {
+      // Too short a look to count: the hiding goes on where it left off.
+      hiddenSince_ += step - shownFrom_;
     }
-  } else {
-    hidden_ = false;
+    showing_ = false;
+  } else if (hidden_) {
+    if (!showing_) {
+      showing_ = true;
+      shownFrom_ = step;
+    }
+    if (step - shownFrom_ >= steps(kBreath)) {
+      hidden_ = showing_ = false;
+    }
   }
 
   view_ = {};

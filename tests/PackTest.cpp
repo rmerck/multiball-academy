@@ -4315,6 +4315,47 @@ void packCheckBoardScenes() {
     CHECK(handed > 0);
     CHECK(strip ? bare >= 144 : bare == 0);
   }
+
+  // The breather comes before the message that would pass 3.6 s, and a gap
+  // of a few steps between messages does not start the count again.
+  for (const int gap : {0, 2, 60}) {
+    pack::LedBoard board;
+    board.setStrip(true);
+    const auto item = [](const char* title) {
+      pack::BoardItem i;
+      i.priority = 7;
+      i.seconds = i.stripHold = 1.5F;
+      i.replacesScore = true;
+      (void)std::snprintf(i.title.data(), i.title.size(), "%s", title);
+      return i;
+    };
+    const std::array<const char*, 4> titles{"one", "two", "three", "four"};
+    std::size_t posted = 0;
+    int hidden = 0;
+    int longest = 0;
+    int shown = 0;
+    int idle = gap;
+    std::string last;
+    for (std::uint64_t step = 0; step < 1800; ++step) {
+      // Each is posted once the one before has left, `gap` steps later.
+      if (posted < titles.size() && board.view().item == nullptr && idle++ >= gap) {
+        board.post(item(titles[posted++]));
+        idle = 0;
+      }
+      board.step(step, rules, false);
+      if (const auto* up = board.view().item) {
+        ++hidden;
+        shown = 0;
+        last = up->title.data();
+      } else if (++shown >= 144) {
+        hidden = 0;
+      }
+      longest = std::max(longest, hidden);
+    }
+    CHECK(last == "four");
+    // 3.6 s, and the last one's way out.
+    CHECK(longest <= 432 + 24);
+  }
 }
 
 // Balanced lines: no more of them than filling each would make, and none

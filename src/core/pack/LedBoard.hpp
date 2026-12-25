@@ -130,10 +130,12 @@ class LedBoard {
   float fromShown_ = 0.0F;
   std::uint64_t shownSince_ = 0;
   // A phone's score is not hidden for longer than the design allows: since
-  // when it has been, and until when it must be left to show.
+  // when it has been, and, once it is back, since when it has been showing.
+  // Only a whole breather of showing starts the count again.
   std::uint64_t hiddenSince_ = 0;
+  std::uint64_t shownFrom_ = 0;
   bool hidden_ = false;
-  std::uint64_t breathUntil_ = 0;
+  bool showing_ = false;
   bool up_ = false;
   std::uint64_t began_ = 0;
   bool strip_ = false;
