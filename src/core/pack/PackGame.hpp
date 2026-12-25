@@ -223,6 +223,10 @@ class PackGame {
   // What the hand-overs have set off and is still showing.
   [[nodiscard]] std::span<const Burst> bursts() const noexcept { return bursts_; }
   [[nodiscard]] std::span<const Pulse> pulses() const noexcept { return pulses_; }
+  // How long ago a burst or a pulse began.
+  [[nodiscard]] float secondsSince(std::uint64_t born) const noexcept {
+    return static_cast<float>(static_cast<double>(steps_ - born) * kStepSeconds);
+  }
   // What the rolling ball sounds follow.
   [[nodiscard]] Rolling rolling() const noexcept;
 

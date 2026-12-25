@@ -65,6 +65,7 @@ void sortDrawItems(std::vector<DrawItem>& items) {
            : k == DrawItem::Kind::FxUnder                                    ? 2
            : k == DrawItem::Kind::Trail                                      ? 3
            : k == DrawItem::Kind::Ball                                       ? 4
+           : k == DrawItem::Kind::Burst                                      ? 5
                                                                              : 1;
   };
   std::ranges::stable_sort(items, [&kind](const DrawItem& a, const DrawItem& b) {

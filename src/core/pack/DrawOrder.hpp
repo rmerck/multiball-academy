@@ -24,7 +24,7 @@ inline constexpr int kLayerFxOver = 90;
 
 struct DrawItem {
   // In the order they come within one zLayer.
-  enum class Kind : std::uint8_t { Shadow, Sprite, Lamp, Overlay, FxUnder, Trail, Ball };
+  enum class Kind : std::uint8_t { Shadow, Sprite, Lamp, Overlay, FxUnder, Trail, Ball, Burst };
   Kind kind = Kind::Sprite;
   int zLayer = 0;
   int index = 0;  // Of the sprite, lamp, dot, or the ball's place.

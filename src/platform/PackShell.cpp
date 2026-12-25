@@ -1633,7 +1633,18 @@ void PackShell::drawTable(const SDL_FRect& where) {
   constexpr int kOverAll = 2;
   const auto drawLamp = [&](std::size_t i) {
     const pack::Lamp& lamp = spec.lamps[i];
-    const pack::LampLook look = lights_.look(i);
+    pack::LampLook look = lights_.look(i);
+    // A hand-over's pulse lights it for its time.
+    for (const pack::Pulse& pulse : game_->pulses()) {
+      const pack::LampPulse& p = *pulse.pulse;
+      if (std::ranges::find(p.lamps, static_cast<int>(i)) != p.lamps.end() &&
+          game_->secondsSince(pulse.born) < p.seconds && p.peak >= look.level) {
+        look.level = p.peak;
+        look.red = p.colour.red;
+        look.green = p.colour.green;
+        look.blue = p.colour.blue;
+      }
+    }
     const bool flasher = lamp.id.starts_with("flasher_");
     // How the table's presentation draws a lamp, over the lamp's own values.
     const bool own = pres.lamps && !flasher;
@@ -1832,38 +1843,123 @@ void PackShell::drawTable(const SDL_FRect& where) {
              area.y + (ball.shown.y + shadow.offset.y) * scale,
              std::max(0.0F, r - shadow.blur) * scale, (r + shadow.blur) * scale, alpha);
   };
+  // The ball's picture, or the part of it inside the circle that clips it.
+  const auto ballPicture = [&](SDL_Texture* art, const SDL_FRect& to, const pack::Ball& ball,
+                               SDL_FColor colour) {
+    if (ball.clipRadius <= 0.0F) {
+      SDL_SetTextureColorModFloat(art, colour.r, colour.g, colour.b);
+      SDL_SetTextureAlphaModFloat(art, colour.a);
+      renderPicture(renderer_, art, nullptr, &to);
+      SDL_SetTextureColorMod(art, 255, 255, 255);
+      SDL_SetTextureAlphaModFloat(art, 1.0F);
+      return;
+    }
+    // The circle, cut to the picture's own square.
+    constexpr int kSides = 48;
+    const float cx = area.x + ball.clipAt.x * scale;
+    const float cy = area.y + ball.clipAt.y * scale;
+    std::vector<SDL_FPoint> shape;
+    for (int i = 0; i < kSides; ++i) {
+      const float turn = 6.2831853F * static_cast<float>(i) / kSides;
+      shape.push_back({cx + std::cos(turn) * ball.clipRadius * scale,
+                       cy + std::sin(turn) * ball.clipRadius * scale});
+    }
+    const auto cut = [&shape](auto inside) {
+      std::vector<SDL_FPoint> kept;
+      for (std::size_t i = 0; i < shape.size(); ++i) {
+        const SDL_FPoint a = shape[i];
+        const SDL_FPoint b = shape[(i + 1) % shape.size()];
+        const float in = inside(a);
+        const float on = inside(b);
+        if (in >= 0.0F) {
+          kept.push_back(a);
+        }
+        if ((in >= 0.0F) != (on >= 0.0F)) {
+          const float u = in / (in - on);
+          kept.push_back({a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u});
+        }
+      }
+      shape = std::move(kept);
+    };
+    cut([&to](SDL_FPoint p) { return p.x - to.x; });
+    cut([&to](SDL_FPoint p) { return to.x + to.w - p.x; });
+    cut([&to](SDL_FPoint p) { return p.y - to.y; });
+    cut([&to](SDL_FPoint p) { return to.y + to.h - p.y; });
+    if (shape.size() < 3) {
+      return;
+    }
+    std::vector<SDL_Vertex> at;
+    std::vector<int> order;
+    for (const SDL_FPoint p : shape) {
+      at.push_back({p, colour, {(p.x - to.x) / to.w, (p.y - to.y) / to.h}});
+    }
+    for (int i = 1; i + 1 < static_cast<int>(at.size()); ++i) {
+      order.insert(order.end(), {0, i, i + 1});
+    }
+    SDL_RenderGeometry(renderer_, art, at.data(), static_cast<int>(at.size()), order.data(),
+                       static_cast<int>(order.size()));
+  };
+  // A burst a hand-over set off.
+  const auto drawBurst = [&](const pack::Burst& burst) {
+    const pack::PathFx& fx = *burst.fx;
+    const float seconds = fx.seconds * (reduceMotion_ ? 0.75F : 1.0F);
+    const float u = game_->secondsSince(burst.born) / seconds;
+    if (u >= 1.0F) {
+      return;
+    }
+    const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(fx.sheet)];
+    SDL_Texture* const art = texture(sheet.image);
+    float w = 0.0F;
+    float h = 0.0F;
+    if (art == nullptr || !SDL_GetTextureSize(art, &w, &h)) {
+      return;
+    }
+    const int frame = fx.frames[std::min(
+        fx.frames.size() - 1, static_cast<std::size_t>(u * static_cast<float>(fx.frames.size())))];
+    const float cellW = w / static_cast<float>(sheet.columns);
+    const float cellH = h / static_cast<float>(sheet.rows);
+    const SDL_FRect from{cellW * static_cast<float>(frame % sheet.columns),
+                         cellH * static_cast<float>(frame / sheet.columns), cellW, cellH};
+    const float size = std::lerp(fx.scaleStart, fx.scaleEnd, u);
+    const SDL_FRect to = place(burst.at.x - sheet.cellWidth * size * 0.5F,
+                               burst.at.y - sheet.cellHeight * size * 0.5F, sheet.cellWidth * size,
+                               sheet.cellHeight * size);
+    SDL_SetTextureBlendMode(art, fx.additive ? SDL_BLENDMODE_ADD : SDL_BLENDMODE_BLEND);
+    SDL_SetTextureColorMod(art, fx.colour.red, fx.colour.green, fx.colour.blue);
+    SDL_SetTextureAlphaModFloat(
+        art, std::lerp(fx.alphaStart, fx.alphaEnd, u) * (reduceMotion_ ? 0.5F : 1.0F));
+    renderPicture(renderer_, art, &from, &to);
+    SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureColorMod(art, 255, 255, 255);
+    SDL_SetTextureAlphaModFloat(art, 1.0F);
+  };
   const auto drawBall = [&](const pack::Ball& ball) {
     if (ball.alpha <= 0.0F) {
       return;
     }
     SDL_Texture* const art = texture(spec.ballImage);
-    const float r = spec.ballImageSize * 0.5F * ball.scale;
+    const float r = spec.ballImageSize * 0.5F * ball.scale * (reduceMotion_ ? 1.0F : ball.bounce);
     const SDL_FRect to = place(ball.shown.x - r, ball.shown.y - r, 2 * r, 2 * r);
     if (visuals.present && visuals.contrastRim > 0.0F) {
       // Its own shape in black, wider all round.
       const float rim = visuals.contrastRim * scale;
       const SDL_FRect wider{to.x - rim, to.y - rim, to.w + 2.0F * rim, to.h + 2.0F * rim};
-      SDL_SetTextureColorMod(art, 0, 0, 0);
-      SDL_SetTextureAlphaModFloat(art, ball.alpha);
-      renderPicture(renderer_, art, nullptr, &wider);
+      ballPicture(art, wider, ball, {0.0F, 0.0F, 0.0F, ball.alpha});
     }
     const auto channel = [&ball](std::uint8_t c) {
       const float mixed = std::lerp(255.0F, static_cast<float>(c), ball.tintMix) * ball.light;
       return static_cast<Uint8>(std::clamp(mixed, 0.0F, 255.0F) + 0.5F);
     };
-    SDL_SetTextureColorMod(art, channel(ball.tint.red), channel(ball.tint.green),
-                           channel(ball.tint.blue));
-    SDL_SetTextureAlphaModFloat(art, ball.alpha);
-    renderPicture(renderer_, art, nullptr, &to);
+    const auto share = [&channel](std::uint8_t c) { return static_cast<float>(channel(c)) / 255.0F; };
+    const SDL_FColor own{share(ball.tint.red), share(ball.tint.green), share(ball.tint.blue),
+                         ball.alpha};
+    ballPicture(art, to, ball, own);
     const float lift = visuals.present ? pack::highlightAt(visuals, ball.z) : 0.0F;
     if (lift > 0.0F) {
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_ADD);
-      SDL_SetTextureAlphaModFloat(art, lift * ball.alpha);
-      renderPicture(renderer_, art, nullptr, &to);
+      ballPicture(art, to, ball, {own.r, own.g, own.b, lift * ball.alpha});
       SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
     }
-    SDL_SetTextureColorMod(art, 255, 255, 255);
-    SDL_SetTextureAlphaModFloat(art, 1.0F);
   };
   const auto layer = [&](int level) {
     // Sprites with a negative order lie under the lamps.
@@ -1913,6 +2009,10 @@ void PackShell::drawTable(const SDL_FRect& where) {
         }
       }
     }
+    for (std::size_t i = 0; i < game_->bursts().size(); ++i) {
+      items.push_back({Kind::Burst, game_->bursts()[i].fx->zLayer, static_cast<int>(i), -1,
+                       static_cast<int>(i)});
+    }
     pack::sortDrawItems(items);
     for (const pack::DrawItem& item : items) {
       const auto index = static_cast<std::size_t>(item.index);
@@ -1937,6 +2037,9 @@ void PackShell::drawTable(const SDL_FRect& where) {
           break;
         case Kind::Shadow:
           drawShadow(*balls[index]);
+          break;
+        case Kind::Burst:
+          drawBurst(game_->bursts()[index]);
           break;
       }
     }
@@ -2010,6 +2113,9 @@ void PackShell::drawTable(const SDL_FRect& where) {
     }
     layer(1);
     lamps(kOverAll);
+    for (const pack::Burst& burst : game_->bursts()) {
+      drawBurst(burst);
+    }
   }
   drawFx(where, false);
   drawPopups(where);
