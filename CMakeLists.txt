@@ -779,6 +779,7 @@ if(BUILD_TESTING)
     tests/TableGeometryTest.cpp
     tests/TargetTest.cpp
     tests/TouchControlsTest.cpp
+    tests/VoltageTest.cpp
     tests/bots/Acceptance.cpp
     tests/bots/TableHarness.cpp
   )

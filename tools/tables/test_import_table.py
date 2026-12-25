@@ -43,6 +43,7 @@ def main() -> int:
     assert b.sprites[1]["angle"] == 90 and b.sprites[2]["downFrame"] == 2
     # How a sound was made is not copied into the table, at any depth.
     b = builder({})
+    b.layout = {"tableId": "a"}
     made = {"source": "s", "model": "m", "description": "d", "provenanceNote": "p"}
     out = b.sounds({
         "sfx": [{"id": "a", "file": "a.wav", "triggers": ["x"], "gain": 0.5, **made,

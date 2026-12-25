@@ -147,7 +147,7 @@ Actions: `{"score": n}`, `{"lamp": id, "state": "on" | "off" | "blink"}`, `{"cou
 
 Modes, countdowns, combo windows and the like are beyond the list above. A table may name a script (`src/core/pack/TableScript.hpp`), which hears every event and acts through the game's public functions. It runs alongside `rules`.
 
-A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's table is not shipped yet: its script is tested on a table of the test's own, and marks with `GAP:` what its design leaves open.
+A script may hold back the end of the last ball (`lastBallDrained`, `bonusCountSeconds`, `deferEnd`), serve one more (`serveLastBall`) and end the game itself (`finishGame`), as Voltage Fang Festival's last-ball encore does. Voltage's table is not shipped yet: its script is tested on a table of the test's own (tests/VoltageTest.cpp). It saves only the fields its design lists, and works out the rest from the balls in play when a game is loaded.
 
 Abyss Carnival's script takes its points, timers, lamp states and bonus from the design's `design.md` and `layout.json["rules"]`. It needs a sensor `loop_left_orbit` for the left orbit.
 

@@ -1,7 +1,5 @@
-// Voltage Fang Festival, "Build the Monster Band". The numbers are the
-// design's (layout.json "rules", design.md). Where the design does not settle
-// something it is marked "GAP" for its designer and, where the rules can run
-// without it, left out.
+// Voltage Fang Festival, "Build the Monster Band". The rules and numbers are
+// the design's, version 4.3 (layout.json "rules", design.md).
 #include "core/pack/scripts/VoltageFang.hpp"
 
 #include <algorithm>
@@ -25,18 +23,25 @@ enum Mate : std::size_t { Bass, Guitar, Vocals, kMates };
 constexpr std::array<const char*, kMates> kStems{"bass", "guitar", "lead"};
 constexpr std::array<const char*, kMates> kRecruitMoments{
     "mode_start:band_bass", "mode_start:band_guitar", "mode_start:band_vocals"};
+constexpr std::array<const char*, kMates> kMateNames{"BASS", "GUITAR", "VOCALS"};
 constexpr const char* kSong = "main";
 constexpr float kStemFade = 0.22F;  // rules.musicLayers.beatQuantizedFadeMs
 // Two beats at 148 a minute: audio.json fadeOutBeats.
 constexpr float kStemFadeOut = 0.81F;
+constexpr std::int64_t kRecruitPoints = 1'000'000;
+// The longest of the recruits' and the skill shot's spoken lines, so that the
+// next one does not cut it off.
+constexpr double kLineSeconds = 2.0;
 
-// Stations of the band, in the order the spotlight goes round them.
-enum Station : int { Drums = 0, BassMan, GuitarMan, Singer, kStations };
-constexpr std::array<const char*, kStations> kStationNames{"DRUMS", "BASS", "GUITAR", "VOCALS"};
+// The 3X spotlight's stations, in the order it goes round them.
+enum Station : int { NoStation = -1, Drums = 0, BassRamp, GuitarRamp, KaijuVinyl, kStations };
+constexpr std::array<const char*, kStations> kStationNames{"DRUMS", "BASS RAMP", "GUITAR RAMP",
+                                                           "KAIJU+VINYL"};
+constexpr std::array<const char*, kStations> kStationShort{"DRUMS", "BASS", "GUITR", "KAIJU"};
 // The finale's spotlight goes round these.
-enum Spot : int { GuitarRamp = 0, CrowdRamp, Kaiju, Snare, Pick, kSpots };
-constexpr std::array<const char*, kSpots> kSpotNames{"GUITAR RAMP", "CROWD RAMP", "REX",
-                                                     "DRUMS", "GUITAR PICK"};
+enum Spot : int { NoSpot = -1, SpotGuitar = 0, SpotCrowd, SpotKaiju, SpotSnare, SpotPick, kSpots };
+constexpr std::array<const char*, kSpots> kSpotNames{"GUITAR RAMP", "CROWD RAMP", "KAIJU", "DRUMS",
+                                                     "PICK"};
 
 enum Shot : int { NoShot = -1, ShotCrowd, ShotGuitar, ShotKaiju, ShotLeftSpin, ShotVinyl, ShotVuk };
 
@@ -56,41 +61,81 @@ constexpr const char* kPyro = "rising_pyro_riser";
 constexpr const char* kPost = "post_encore_save";
 constexpr const char* kDiverter = "diverter_stage_right";
 constexpr const char* kKickback = "kickback_amp_left";
+constexpr const char* kMouth = "hole_kaiju_mouth";
+constexpr const char* kVuk = "hole_stage_vuk";
 constexpr Vec2 kKickbackAt{64.0F, 848.0F};
-constexpr float kKickbackSpeed = 1380.0F;
+constexpr float kKickbackSpeed = 1160.0F;
+
+// rules.points
+constexpr std::int64_t kBumper = 50'000;
+constexpr std::int64_t kSling = 18'000;
+constexpr std::int64_t kDrop = 60'000;
+constexpr std::int64_t kRokBank = 500'000;
+constexpr std::int64_t kAmpEach = 35'000;
+constexpr std::int64_t kAmpBank = 600'000;
+constexpr std::int64_t kSoloEach = 35'000;
+constexpr std::int64_t kSoloBank = 650'000;
+constexpr std::int64_t kSpeakerEach = 40'000;
+constexpr std::int64_t kSpeakerPair = 700'000;
+constexpr std::int64_t kRollover = 25'000;
+constexpr std::int64_t kStageSet = 400'000;
+constexpr std::int64_t kHalfTurn = 6'000;
+constexpr std::int64_t kCaptive = 125'000;
+constexpr std::int64_t kRamp = 200'000;
+constexpr std::int64_t kMouthShot = 180'000;
+constexpr std::int64_t kVukShot = 120'000;
+constexpr std::int64_t kScoop = 150'000;
 
 constexpr std::array<int, 5> kGroove{1, 2, 4, 6, 8};
-constexpr int kDrumHitsPerStep = 10;
+constexpr int kDrumHitsPerStep = 4;
+constexpr std::int64_t kSpotTimes = 3;
+constexpr std::int64_t kCombinedCap = 16;  // maxCombinedPlayfieldMultiplier
 constexpr std::array<int, 6> kBonusTimes{1, 2, 3, 4, 6, 8};
-constexpr std::array<std::int64_t, 3> kCombo{300'000, 750'000, 1'800'000};
+constexpr std::array<std::int64_t, 4> kCombo{400'000, 900'000, 1'800'000, 3'000'000};
 constexpr double kComboSeconds = 3.6;
-constexpr std::array<std::int64_t, 4> kSoloPoints{1'400'000, 1'800'000, 2'200'000, 2'600'000};
+constexpr double kSubwaySeconds = 2.5;
+constexpr std::array<std::int64_t, 4> kSoloPoints{5'000'000, 6'500'000, 8'000'000, 10'000'000};
 constexpr std::array<const char*, 4> kSoloMoments{"jackpot:solo_drums", "jackpot:solo_bass",
                                                   "jackpot:solo_guitar", "jackpot:solo_vocals"};
 constexpr int kDrumSoloHits = 4;
-constexpr std::int64_t kBandSuper = 6'000'000;
-constexpr std::int64_t kBandSuperStep = 1'500'000;
-constexpr std::array<std::int64_t, 3> kPyroHits{550'000, 1'100'000, 3'400'000};
-constexpr double kPyroSeconds = 18.0;
-constexpr double kPyroEnding = 5.0;
-constexpr std::array<std::int64_t, 4> kFinaleJackpots{2'000'000, 3'500'000, 5'000'000,
-                                                      7'500'000};
+constexpr std::int64_t kBandSuper = 20'000'000;
+constexpr std::int64_t kBandSuperStep = 5'000'000;
+constexpr std::int64_t kPyroBase = 1'500'000;
+constexpr std::int64_t kPyroCharge = 300'000;
+constexpr std::int64_t kPyroMax = 15'000'000;
+constexpr std::int64_t kPyroAlert = 3'000'000;  // Five shots' charge.
+constexpr double kPyroSave = 10.0;
+constexpr std::array<std::int64_t, 4> kFinaleJackpots{6'000'000, 10'000'000, 16'000'000,
+                                                      25'000'000};
+constexpr std::int64_t kFinaleSwitch = 150'000;
 constexpr double kFinaleSeconds = 45.0;
 constexpr double kSpotSeconds = 8.0;
 constexpr double kDuelSeconds = 24.0;
+constexpr double kDuelDrain = 6.0;
+constexpr std::int64_t kDuelWin = 5'000'000;
+constexpr std::int64_t kDuelSurvive = 3'000'000;
 constexpr double kChantSeconds = 3.24;
 constexpr double kEncoreSeconds = 15.0;
-constexpr std::int64_t kOvation = 3'000'000;
+constexpr double kEncoreSave = 8.0;
+constexpr std::int64_t kOvation = 4'500'000;
+constexpr std::int64_t kReserve = 3'500'000;
 constexpr double kSkillSeconds = 6.0;
+constexpr std::int64_t kGold = 950'000;
+constexpr std::int64_t kOverdrive = 1'750'000;
+constexpr std::int64_t kOverdriveFull = 2'500'000;
+constexpr std::int64_t kChord = 550'000;
 constexpr double kArchHz = 1.15;
 constexpr double kHypeIdle = 5.0;
 constexpr double kHypeDecay = 2.0;
+constexpr double kStrobeSkill = 15.0;
+constexpr double kStrobeRider = 18.0;
+constexpr double kStrobeMax = 24.0;
 
 enum Perk : int { InstantBandmate, AmpStrobe, PyroRig, ShieldGroove, CrowdSurf, kPerks };
 constexpr std::array<const char*, kPerks> kPerkNames{
-    "INSTANT BANDMATE", "AMP STROBE 2X", "PYRO RIG LIVE", "SHIELD + GROOVE", "CROWD SURF 1.5M"};
-constexpr std::array<std::int64_t, kPerks> kPerkPoints{750'000, 500'000, 450'000, 550'000,
-                                                       1'500'000};
+    "INSTANT BANDMATE", "AMP STROBE 2X", "PYRO BANK +1.5M", "SHIELD + GROOVE", "CROWD SURF 2.0M"};
+constexpr std::array<std::int64_t, kPerks> kPerkPoints{1'000'000, 750'000, 600'000, 750'000,
+                                                       2'000'000};
 
 // Where a name is among others, or -1.
 template <std::size_t N>
@@ -116,26 +161,30 @@ class VoltageFang final : public TableScript {
   void resumed(PackGame& game) override { common(game); }
 
  private:
-  // What a switch is worth with the groove and the 2X timers in it.
-  [[nodiscard]] std::int64_t twice(const PackGame& game) const {
-    // The encore's 2X is "all shots". GAP: what the Amp Strobe's "2X scoring"
-    // covers; it doubles the same shots here, and no jackpot or flat award.
-    return (game.seconds() < strobeUntil_ ? 2 : 1) * (encore_ ? 2 : 1);
+  // The encore's ball has 2X on everything for its first seconds, and the
+  // finale and the encore switch other features off.
+  [[nodiscard]] int twice() const { return (strobe_ > 0.0 ? 2 : 1) * (encore_ ? 2 : 1); }
+  [[nodiscard]] bool spotting(Station station) const {
+    return station != NoStation && station == spotlight_ && !finale_ && !encoreBall_;
   }
-  void base(PackGame& game, std::int64_t points) const {
-    game.addScore(static_cast<std::uint64_t>(
-        points * kGroove[static_cast<std::size_t>(groove_)] * twice(game)));
+  // A single shot: the groove, the spotlight and the 2X together, up to the cap.
+  [[nodiscard]] std::int64_t times(Station station) const {
+    const std::int64_t all = std::int64_t{kGroove[static_cast<std::size_t>(groove_)]} * twice() *
+                             (spotting(station) ? kSpotTimes : 1);
+    return std::min(all, kCombinedCap);
   }
   static void flat(PackGame& game, std::int64_t points) {
     game.addScore(static_cast<std::uint64_t>(points));
   }
   [[nodiscard]] int band() const { return 1 + count(recruited_); }
+  [[nodiscard]] int everCount() const {
+    return std::popcount(static_cast<unsigned>(recruitedEver_));
+  }
   void common(PackGame& game) const {
     game.setValue("band", std::int64_t{band()});
     game.setValue("hype", static_cast<std::int64_t>(hype_));
     game.setValue("mult", std::int64_t{kGroove[static_cast<std::size_t>(groove_)]});
     game.setValue("bonus_x", std::int64_t{kBonusTimes[static_cast<std::size_t>(bonusStep_)]});
-    game.setValue("canisters", std::int64_t{pyroHits_});
   }
   void tell(PackGame& game, std::string_view moment, std::uint64_t points = 0) const {
     common(game);
@@ -147,30 +196,45 @@ class VoltageFang final : public TableScript {
     game.setValue("points", points);
     tell(game, moment, static_cast<std::uint64_t>(points));
   }
+  // A bank's bonus: the 2X timers double it, the groove and spotlight do not.
+  void bank(PackGame& game, std::string_view moment, std::int64_t points) const {
+    award(game, moment, points * twice());
+  }
   void tellSeconds(PackGame& game, std::string_view moment, double seconds) const {
     game.setValue("seconds", static_cast<std::int64_t>(std::ceil(std::max(0.0, seconds))));
     tell(game, moment);
   }
 
+  void restore(PackGame& game);
   void newBall(PackGame& game);
   void drained(PackGame& game);
   void tilted(PackGame& game);
-  // A switch scored: the finale pays it its own way. `spot` is its place in
-  // the finale's round, or -1.
-  void hit(PackGame& game, std::int64_t points, int spot = -1);
+  void multiballOver(PackGame& game);
+  // A switch scored. `station` is the spotlight's station it belongs to and
+  // `spot` its place in the finale's round, which pays its own way.
+  void hit(PackGame& game, std::int64_t points, Station station = NoStation, Spot spot = NoSpot);
   // Hype from a shot: `normal` in single play, `duel` while the duel runs.
-  void pump(PackGame& game, double normal, double duel);
+  void pump(PackGame& game, double normal, double duel = 2.0);
   void combo(PackGame& game, Shot shot);
-  void station(PackGame& game, Station which);
+  // A shot at one of the band: its solo, the super, or the encore's ovation.
+  void station(PackGame& game, int which);
+  void charge(PackGame& game);
   void progress(PackGame& game, Mate mate);
   void recruit(PackGame& game, Mate mate, bool paid = true);
+  void recruitNext(PackGame& game);
   void resetBand(PackGame& game);
   void milestone(PackGame& game, int which);
+  void reserve(PackGame& game);
   void addGroove(PackGame& game);
-  void addBonusX() { bonusStep_ = std::min(bonusStep_ + 1, static_cast<int>(kBonusTimes.size()) - 1); }
+  void addBonusX() {
+    bonusStep_ = std::min(bonusStep_ + 1, static_cast<int>(kBonusTimes.size()) - 1);
+  }
+  void strobe(PackGame& game, double seconds);
   void lightRider(PackGame& game) {
-    riderLit_ = true;
-    tell(game, "mode:backstage_lit");
+    if (!encoreBall_) {
+      riderLit_ = true;
+      tell(game, "mode:backstage_lit");
+    }
   }
   void armKickback(PackGame& game) {
     if (!kickback_) {
@@ -180,25 +244,25 @@ class VoltageFang final : public TableScript {
   }
   void raisePyro(PackGame& game);
   void lowerPyro(PackGame& game);
-  void pyroHit(PackGame& game);
-  void rokDrop(PackGame& game, std::size_t which);
+  void detonate(PackGame& game);
+  void rokDrop(PackGame& game);
   void ampTarget(PackGame& game, std::size_t which);
   void soloTarget(PackGame& game, std::size_t which);
   void speaker(PackGame& game, std::size_t which);
-  void rok(PackGame& game);
-  void amp(PackGame& game);
   void rotateSpotlight(PackGame& game);
   void post(PackGame& game, double seconds);
   void postDown(PackGame& game);
   void divert(PackGame& game, bool open);
+  void mouth(PackGame& game);
   void scoop(PackGame& game);
   void backstage(PackGame& game);
   void startFullBand(PackGame& game);
   void endFullBand(PackGame& game, bool finished);
   void startDuel(PackGame& game);
-  void endDuel(PackGame& game, bool won);
+  void endDuel(PackGame& game, std::int64_t won);
   void startFinale(PackGame& game);
   void endFinale(PackGame& game, bool finished);
+  void skill(PackGame& game, bool overdrive);
   void spinners(PackGame& game);
   void timers(PackGame& game);
   void toys(PackGame& game);
@@ -206,24 +270,34 @@ class VoltageFang final : public TableScript {
 
   // The band.
   std::array<bool, kMates> recruited_{};
-  std::array<int, kMates> progress_{};
+  std::array<int, 2> rampCounts_{};  // Crowd surf, then fretboard.
+  int ampHits_ = 0;                  // Any of A, M or P.
+  int kaijuHits_ = 0;
   int recruitedEver_ = 0;  // A bit per bandmate recruited this game.
   int bandCycle_ = 0;      // Full Band Multiballs started this game.
   bool fullBandDue_ = false;
+  double fullBandWait_ = 0.0;
+  bool afterDuel_ = false;  // The duel is over: the band need not wait.
   bool fullBand_ = false;
-  int solo_ = 0;  // Steps of the relay done; 4: the super is lit; 5: had.
+  int solo_ = 0;  // Steps of the relay done; 4: the super is lit.
   int drumSolo_ = 0;
+  int supers_ = 0;  // Had in this multiball.
+  bool soloDone_ = false;
   std::uint64_t fullBandFrom_ = 0;
+  double recruitIn_ = 0.0;  // The overdrive's bandmate, after its line.
 
   // Multipliers, bonus and combos.
   int groove_ = 0;  // Into kGroove.
   int drumHits_ = 0;
   int bonusStep_ = 0;  // Into kBonusTimes.
-  double strobeUntil_ = 0.0;
+  double strobe_ = 0.0;  // Seconds left.
   int combo_ = 0;
   int lastShot_ = NoShot;
   double comboUntil_ = 0.0;
-  int ramps_ = 0;  // This ball, for the bonus:
+  double subwayUntil_ = 0.0;  // The vinyl spinner is not a shot until then.
+  // This ball, for the bonus.
+  int ramps_ = 0;
+  int mates_ = 0;
   int drops_ = 0;
   int standups_ = 0;
   int rollovers_ = 0;
@@ -234,21 +308,21 @@ class VoltageFang final : public TableScript {
   // Hype and the spotlight.
   double hype_ = 0.0;
   double hypeIdle_ = 0.0;  // Since it was last pumped.
+  bool hypeHeld_ = false;  // At nothing, after a win, until one ball.
   bool duel_ = false;
   double duelUntil_ = 0.0;
   std::uint64_t duelFrom_ = 0;
-  int spotlight_ = -1;  // A Station; -1 until it first turns.
-  int turns_ = 0;       // Spinner turns towards the next rotation.
+  int spotlight_ = Drums;
+  int turns_ = 0;  // Half turns towards the next rotation.
 
   // The pyro rig, post, diverter and kickback.
-  int pyroHits_ = 0;
-  double pyroUntil_ = 0.0;  // 0 until it is up.
-  bool pyroWarned_ = false;
   bool pyroLive_ = false;
+  std::int64_t pyroBank_ = 0;
   double postUntil_ = 0.0;
   bool diverterOpen_ = false;
   bool kickback_ = true;
   double kickedAt_ = -10.0;
+  std::array<bool, 3> rokDown_{};
   std::array<bool, 3> ampHit_{};
   std::array<bool, 3> soloHit_{};
   std::array<bool, 2> speakerHit_{};
@@ -258,10 +332,10 @@ class VoltageFang final : public TableScript {
 
   // Backstage, extra ball, milestones and the finale.
   bool riderLit_ = false;
-  int bag_ = 0;  // A bit per perk already dealt from this bag.
+  int bag_ = 0;         // A bit per perk already dealt from this bag.
   int milestones_ = 0;  // A bit each: full band, sold out, pyro.
   bool extraLit_ = false;
-  bool extraDone_ = false;
+  int extraBallsAwarded_ = 0;
   bool finaleLit_ = false;
   bool finale_ = false;
   double finaleUntil_ = 0.0;
@@ -273,14 +347,14 @@ class VoltageFang final : public TableScript {
   // The skill shot.
   bool skillArmed_ = false;
   double skillUntil_ = 0.0;
-  int skillTurns_ = 0;
+  int skillSpins_ = 0;
 
   // The last ball's encore.
   bool chantUsed_ = false;
-  double chantAt_ = 0.0;    // When the chant begins, or 0.
-  double launchAt_ = 0.0;   // When the encore ball is launched, or 0.
-  bool encore_ = false;     // The 2X timer is running.
-  bool encoreBall_ = false; // The ball in play is the encore's.
+  double chantAt_ = 0.0;     // When the chant begins, or 0.
+  double launchAt_ = 0.0;    // When the encore ball is launched, or 0.
+  bool encore_ = false;      // The 2X timer is running.
+  bool encoreBall_ = false;  // The ball in play is the encore's.
   double encoreUntil_ = 0.0;
   int ovations_ = 0;  // A bit per station paid.
 
@@ -289,87 +363,87 @@ class VoltageFang final : public TableScript {
   bool fed_ = false;  // The kaiju swallowed it: the VUK is not a shot.
   bool gateArmed_ = false;
   bool cheering_ = false;
+  bool loaded_ = false;  // A saved game was just read: see restore().
 };
 
+// The design's rules.saveAndResume.savedFields, and nothing else. The score
+// and the ball are the game's own to keep.
 void VoltageFang::archive(Archive& a) {
-  a(recruited_);
-  a(progress_);
-  a(recruitedEver_);
-  a(bandCycle_);
-  a(fullBandDue_);
-  a(fullBand_);
-  a(solo_);
-  a(drumSolo_);
-  a(fullBandFrom_);
+  a(extraBallsAwarded_);
+  a(bonusStep_);
   a(groove_);
   a(drumHits_);
-  a(bonusStep_);
-  a(strobeUntil_);
-  a(combo_);
-  a(lastShot_);
-  a(comboUntil_);
-  a(ramps_);
+  a(recruitedEver_);
+  a(recruited_);  // currentBandRoster
+  a(bandCycle_);
+  a(fullBandDue_);
+  a(milestones_);
+  a(hype_);
+  a(spotlight_);
+  a(turns_);
+  a(strobe_);
+  a(rampCounts_);
+  a(ampHits_);
+  a(kaijuHits_);
+  a(rokDown_);  // dropBankStates
+  a(ampHit_);   // standupBankStates, three banks of them
+  a(soloHit_);
+  a(speakerHit_);
+  a(extraLit_);  // litAwards, three
+  a(riderLit_);
+  a(finaleLit_);
+  a(bag_);
+  a(kickback_);
+  a(pyroLive_);
+  a(pyroBank_);
+  a(chantUsed_);
+  a(ramps_);  // endOfBallBonusCounts
+  a(mates_);
   a(drops_);
   a(standups_);
   a(rollovers_);
   a(drums_);
   a(slams_);
-  a(bonusLost_);
-  a(hype_);
-  a(hypeIdle_);
-  a(duel_);
-  a(duelUntil_);
-  a(duelFrom_);
-  a(spotlight_);
-  a(turns_);
-  a(pyroHits_);
-  a(pyroUntil_);
-  a(pyroWarned_);
-  a(pyroLive_);
-  a(postUntil_);
-  a(diverterOpen_);
-  a(kickback_);
-  a(kickedAt_);
-  a(ampHit_);
-  a(soloHit_);
-  a(speakerHit_);
-  a(stageHit_);
-  a(laneFlash_);
-  a(rokResetAt_);
-  a(riderLit_);
-  a(bag_);
-  a(milestones_);
-  a(extraLit_);
-  a(extraDone_);
-  a(finaleLit_);
-  a(finale_);
-  a(finaleUntil_);
-  a(finaleFrom_);
-  a(spot_);
-  a(spotUntil_);
-  a(finaleHits_);
-  a(skillArmed_);
-  a(skillUntil_);
-  a(skillTurns_);
-  a(chantUsed_);
-  a(chantAt_);
-  a(launchAt_);
-  a(encore_);
-  a(encoreBall_);
-  a(encoreUntil_);
-  a(ovations_);
-  a(halfTurns_);
-  a(fed_);
-  a(gateArmed_);
-  a(cheering_);
   // Numbers that are used to look things up.
   if (groove_ < 0 || groove_ >= static_cast<int>(kGroove.size()) || bonusStep_ < 0 ||
-      bonusStep_ >= static_cast<int>(kBonusTimes.size()) || combo_ < 0 || combo_ > 3 ||
-      solo_ < 0 || solo_ > 5 || spotlight_ < -1 || spotlight_ >= kStations || spot_ < 0 ||
-      spot_ >= kSpots || pyroHits_ < 0 || pyroHits_ >= static_cast<int>(kPyroHits.size()) ||
-      finaleHits_ < 0 || bag_ < 0 || bag_ >= (1 << kPerks) || drumHits_ < 0 || turns_ < 0 ||
-      bandCycle_ < 0 || !(hype_ >= 0.0 && hype_ <= 100.0)) {
+      bonusStep_ >= static_cast<int>(kBonusTimes.size()) || spotlight_ < 0 ||
+      spotlight_ >= kStations || bag_ < 0 || bag_ >= (1 << kPerks) || drumHits_ < 0 || turns_ < 0 ||
+      bandCycle_ < 0 || !(hype_ >= 0.0 && hype_ <= 100.0) ||
+      !(strobe_ >= 0.0 && strobe_ <= kStrobeMax) || pyroBank_ < 0 || pyroBank_ > kPyroMax) {
     a.fail();
+  }
+  loaded_ = loaded_ || a.reading();
+}
+
+// What is not saved follows from what is, and from the balls the game put
+// back. (The duel's clock and the solo relay's place are not among the saved
+// fields: the duel is not taken up again, and the relay starts at the drums.)
+void VoltageFang::restore(PackGame& game) {
+  loaded_ = false;
+  for (std::size_t i = 0; i < kSpinners.size(); ++i) {
+    const int element = game.spec().findElement(kSpinners[i]);
+    if (element >= 0) {
+      halfTurns_[i] = static_cast<int>(game.spinnerAngle(static_cast<std::size_t>(element)) /
+                                       3.14159265F);
+    }
+  }
+  skillArmed_ = game.ballAwaitingLaunch();
+  // The crowd only calls once, so a ball after that is the encore's, and with
+  // no ball at all it was still calling.
+  if (chantUsed_ && game.ballCount() == 0 && game.ballsQueued() == 0 && !game.gameOver()) {
+    chantAt_ = game.seconds();
+  } else {
+    encoreBall_ = chantUsed_;
+  }
+  // All three milestones and the finale no longer lit: it is being played.
+  if (milestones_ == 7 && !finaleLit_ && game.multiball()) {
+    finale_ = true;
+    finaleUntil_ = game.seconds() + kFinaleSeconds;
+    spotUntil_ = game.seconds() + kSpotSeconds;
+    finaleFrom_ = game.score();
+  } else if (count(recruited_) == 3 && !fullBandDue_ && game.multiball()) {
+    fullBand_ = true;
+    fullBandFrom_ = game.score();
   }
 }
 
@@ -377,20 +451,24 @@ void VoltageFang::newBall(PackGame& game) {
   for (std::size_t i = 0; i < kRok.size(); ++i) {
     game.setDown(kRok[i], false);
   }
+  rokDown_.fill(false);
   rokResetAt_ = 0.0;
+  spotlight_ = Drums;
   skillArmed_ = true;
   skillUntil_ = 0.0;
-  skillTurns_ = 0;
+  skillSpins_ = 0;
   fed_ = false;
+  // Music stopped by a tilt starts again, with the band as it stands.
+  game.playMusic(kSong);
 }
 
-void VoltageFang::hit(PackGame& game, std::int64_t points, int spot) {
+void VoltageFang::hit(PackGame& game, std::int64_t points, Station station, Spot spot) {
   if (!finale_) {
-    base(game, points);
+    flat(game, points * times(station));
     return;
   }
-  if (spot != spot_) {
-    flat(game, 50'000);
+  if (spot == NoSpot || spot != spot_) {
+    flat(game, kFinaleSwitch);
     return;
   }
   const auto top = static_cast<int>(kFinaleJackpots.size()) - 1;
@@ -404,21 +482,24 @@ void VoltageFang::hit(PackGame& game, std::int64_t points, int spot) {
 }
 
 void VoltageFang::pump(PackGame& game, double normal, double duel) {
+  if (encoreBall_) {
+    return;  // The meter is frozen.
+  }
   hypeIdle_ = 0.0;
   if (duel_) {
     hype_ = std::min(100.0, hype_ + duel);
     if (hype_ >= 100.0) {
-      endDuel(game, true);
+      endDuel(game, kDuelWin);
     }
     return;
   }
-  if (normal <= 0.0) {
+  if (normal <= 0.0 || hypeHeld_) {
     return;
   }
   const double before = hype_;
   hype_ = std::min(100.0, hype_ + normal);
   // Only one multiball at a time: it waits one short of full.
-  if (hype_ >= 100.0 && (game.multiball() || finale_ || fullBandDue_ || encoreBall_)) {
+  if (hype_ >= 100.0 && (game.multiball() || finale_ || fullBandDue_)) {
     hype_ = 99.0;
   }
   if (hype_ >= 100.0) {
@@ -430,15 +511,13 @@ void VoltageFang::pump(PackGame& game, double normal, double duel) {
 
 void VoltageFang::combo(PackGame& game, Shot shot) {
   const double now = game.seconds();
-  // GAP: whether one shot twice running chains. It does not here.
+  // The same shot again starts over.
   if (combo_ > 0 && now < comboUntil_ && shot != lastShot_) {
     ++combo_;
-    const std::uint64_t before = game.score();
-    base(game, kCombo[static_cast<std::size_t>(combo_ - 2)]);
     game.setValue("count", std::int64_t{combo_});
-    game.setValue("points", static_cast<std::int64_t>(game.score() - before));
-    const bool grand = combo_ == 4;
-    tell(game, grand ? "combo:grand" : "combo:step", game.score() - before);
+    const bool grand = combo_ == static_cast<int>(kCombo.size()) + 1;
+    award(game, grand ? "combo:grand" : "combo:step",
+          kCombo[static_cast<std::size_t>(combo_ - 2)]);
     if (grand) {
       combo_ = 0;
     }
@@ -449,9 +528,10 @@ void VoltageFang::combo(PackGame& game, Shot shot) {
   comboUntil_ = now + kComboSeconds;
 }
 
-// A shot at one of the band: its solo, the super, or the encore's ovation.
-void VoltageFang::station(PackGame& game, Station which) {
-  game.setWords("station", kStationNames[static_cast<std::size_t>(which)]);
+void VoltageFang::station(PackGame& game, int which) {
+  // Stations here are the band: drums, then the bandmates.
+  static constexpr std::array<const char*, 4> kNames{"DRUMS", "BASS", "GUITAR", "VOCALS"};
+  game.setWords("station", kNames[static_cast<std::size_t>(which)]);
   if (encore_ && (ovations_ >> which & 1) == 0) {
     ovations_ |= 1 << which;
     award(game, "bonus:standing_ovation", kOvation);
@@ -460,57 +540,78 @@ void VoltageFang::station(PackGame& game, Station which) {
     return;
   }
   if (solo_ == 4) {
-    // GAP: whether and when the relay starts again after the super; nothing
-    // more is lit. GAP: what "each cycle" counts; multiballs started here.
-    award(game, "jackpot:band_super", kBandSuper + kBandSuperStep * (bandCycle_ - 1));
-    solo_ = 5;
+    award(game, "jackpot:band_super", kBandSuper + kBandSuperStep * supers_);
+    ++supers_;
+    solo_ = 0;
+    drumSolo_ = 0;
   } else if (which == solo_) {
-    if (which == Drums && ++drumSolo_ < kDrumSoloHits) {
+    if (which == 0 && ++drumSolo_ < kDrumSoloHits) {
       return;
     }
     award(game, kSoloMoments[static_cast<std::size_t>(solo_)],
           kSoloPoints[static_cast<std::size_t>(solo_)]);
     ++solo_;
+    soloDone_ = true;
+  }
+}
+
+// The pyro rig's passive charge, a shot at a time.
+void VoltageFang::charge(PackGame& game) {
+  if (!pyroLive_ || pyroBank_ >= kPyroMax) {
+    return;
+  }
+  const std::int64_t before = pyroBank_;
+  pyroBank_ = std::min(kPyroMax, pyroBank_ + kPyroCharge);
+  if (before < kPyroAlert && pyroBank_ >= kPyroAlert) {
+    game.setValue("points", pyroBank_);
+    tell(game, "tower_ending");
   }
 }
 
 void VoltageFang::progress(PackGame& game, Mate mate) {
-  // GAP: whether shots recruit during the encore; they do not.
-  if (recruited_[mate] || encoreBall_ || chantAt_ > 0.0) {
+  // Recruiting is paused in the finale and on the encore's ball.
+  if (recruited_[mate] || encoreBall_ || finale_ || chantAt_ > 0.0) {
     return;
   }
   const bool later = bandCycle_ > 0;
-  const int needed = mate == Vocals ? (later ? 2 : 1) : (later ? 3 : 2);
+  int& had = mate == Vocals ? kaijuHits_ : rampCounts_[mate];
+  const int needed = later ? 3 : 2;
   if (mate == Vocals) {
     game.raiseMoment("lock:kaiju_charge");
   }
-  if (++progress_[mate] >= needed) {
+  if (++had >= needed) {
     recruit(game, mate);
     return;
   }
-  game.setWords("station", kStationNames[mate + 1]);
-  game.setValue("left", std::int64_t{needed - progress_[mate]});
+  game.setWords("station", kMateNames[mate]);
+  game.setValue("left", std::int64_t{needed - had});
   tell(game, "mode:band_progress");
 }
 
 void VoltageFang::recruit(PackGame& game, Mate mate, bool paid) {
-  if (recruited_[mate]) {
+  if (recruited_[mate] || encoreBall_ || finale_) {
     return;
   }
   recruited_[mate] = true;
-  progress_[mate] = 0;
   recruitedEver_ |= 1 << mate;
+  ++mates_;
   game.setTrack(kSong, kStems[mate], true, At::Beat, kStemFade);
   if (paid) {
-    flat(game, 750'000);
+    flat(game, kRecruitPoints);
+    game.setValue("points", kRecruitPoints);
   }
-  tell(game, kRecruitMoments[mate], paid ? 750'000 : 0);
-  const int mates = count(recruited_);
-  if (mates == 3) {
+  tell(game, kRecruitMoments[mate], paid ? kRecruitPoints : 0);
+  if (count(recruited_) == 3) {
     fullBandDue_ = true;
+    fullBandWait_ = kLineSeconds;
   }
-  if (mates == 2) {
-    raisePyro(game);
+  raisePyro(game);
+}
+
+void VoltageFang::recruitNext(PackGame& game) {
+  const auto next = std::ranges::find(recruited_, false);
+  if (next != recruited_.end()) {
+    recruit(game, static_cast<Mate>(next - recruited_.begin()));
   }
 }
 
@@ -521,8 +622,17 @@ void VoltageFang::resetBand(PackGame& game) {
     }
   }
   recruited_.fill(false);
-  progress_.fill(0);
+  rampCounts_.fill(0);
+  ampHits_ = 0;
+  kaijuHits_ = 0;
   fullBandDue_ = false;
+  recruitIn_ = 0.0;
+}
+
+void VoltageFang::reserve(PackGame& game) {
+  award(game, "bonus:encore_reserve", kReserve);
+  // The reserve's spoken line.
+  game.raiseMoment("extra_ball:reserve_points");
 }
 
 void VoltageFang::milestone(PackGame& game, int which) {
@@ -532,8 +642,8 @@ void VoltageFang::milestone(PackGame& game, int which) {
   milestones_ |= 1 << which;
   const int earned = std::popcount(static_cast<unsigned>(milestones_));
   if (earned == 2) {
-    if (extraDone_) {
-      award(game, "bonus:encore_reserve", 2'500'000);
+    if (extraBallsAwarded_ > 0) {
+      reserve(game);
     } else {
       extraLit_ = true;
       game.raiseMoment("extra_ball:lit");
@@ -551,112 +661,92 @@ void VoltageFang::addGroove(PackGame& game) {
   }
 }
 
+void VoltageFang::strobe(PackGame& game, double seconds) {
+  strobe_ = std::min(kStrobeMax, strobe_ + seconds);
+  tellSeconds(game, "mode:amp_strobe", strobe_);
+}
+
 void VoltageFang::raisePyro(PackGame& game) {
-  // A strict fuse: one already up is left as it is.
-  if (pyroLive_) {
+  if (pyroLive_ || encoreBall_) {
     return;
   }
   pyroLive_ = true;
-  pyroHits_ = 0;
-  pyroUntil_ = 0.0;
-  pyroWarned_ = false;
+  pyroBank_ = kPyroBase;
   game.raise(kPyro);
-  game.setValue("left", std::int64_t{3});
-  tellSeconds(game, "tower_rise", kPyroSeconds);
+  tell(game, "tower_rise");
 }
 
 void VoltageFang::lowerPyro(PackGame& game) {
   game.lower(kPyro);
   pyroLive_ = false;
-  pyroHits_ = 0;
-  pyroUntil_ = 0.0;
+  pyroBank_ = 0;
 }
 
-void VoltageFang::pyroHit(PackGame& game) {
+void VoltageFang::detonate(PackGame& game) {
   if (!pyroLive_) {
     return;
   }
   ++slams_;
-  hit(game, 0);
-  if (pyroHits_ + 1 < static_cast<int>(kPyroHits.size())) {
-    flat(game, kPyroHits[static_cast<std::size_t>(pyroHits_)]);
-    ++pyroHits_;
-    return;
-  }
-  // The curtain blast: the sweep of both banks, a groove step, a milestone.
+  const std::int64_t blast = pyroBank_;
   lowerPyro(game);
-  addGroove(game);
-  award(game, "bonus:tower_super", kPyroHits.back());
-  for (std::size_t i = 0; i < kRok.size(); ++i) {
-    if (!game.isDown(kRok[i])) {
-      game.setDown(kRok[i], true);
-      if (std::ranges::all_of(kRok, [&game](const char* id) { return game.isDown(id); })) {
-        rok(game);
-      }
-      break;
-    }
-  }
-  if (const auto unhit = std::ranges::find(ampHit_, false); unhit != ampHit_.end()) {
-    *unhit = true;
-    if (count(ampHit_) == 3) {
-      amp(game);
-    }
+  award(game, "bonus:tower_super", blast);
+  if (game.multiball()) {
+    game.startMultiball(static_cast<int>(game.ballCount()) + game.ballsQueued() + 1);
+    game.raiseMoment("add_ball");
+  } else {
+    game.saveBall(std::max(kPyroSave, game.ballSaveSecondsLeft()));
   }
   milestone(game, 2);
 }
 
-void VoltageFang::rok(PackGame& game) {
-  base(game, 220'000);
-  addBonusX();
-  game.setValue("points", std::int64_t{220'000});
-  tell(game, "bank:rok");
-  lightRider(game);
-  if (!encoreBall_) {
-    recruit(game, Guitar);
-  }
-  rokResetAt_ = game.seconds() + 0.6;
-}
-
-void VoltageFang::amp(PackGame& game) {
-  ampHit_.fill(false);
-  base(game, 300'000);
-  game.setValue("points", std::int64_t{300'000});
-  tell(game, "bank:amp");
-  if (!encoreBall_) {
-    recruit(game, Bass);
-  }
-}
-
-void VoltageFang::rokDrop(PackGame& game, std::size_t) {
+void VoltageFang::rokDrop(PackGame& game) {
   ++drops_;
-  hit(game, 20'000);
-  pump(game, 0.0, 4.0);
-  if (std::ranges::all_of(kRok, [&game](const char* id) { return game.isDown(id); }) &&
-      rokResetAt_ == 0.0) {
-    rok(game);
+  charge(game);
+  hit(game, kDrop, GuitarRamp);
+  pump(game, 0.0);
+  for (std::size_t i = 0; i < kRok.size(); ++i) {
+    rokDown_[i] = game.isDown(kRok[i]);
+  }
+  if (count(rokDown_) == 3 && rokResetAt_ == 0.0) {
+    bank(game, "bank:rok", kRokBank);
+    addBonusX();
+    lightRider(game);
+    recruit(game, Guitar);
+    rokResetAt_ = game.seconds() + 0.6;
   }
 }
 
 void VoltageFang::ampTarget(PackGame& game, std::size_t which) {
   ++standups_;
-  hit(game, 14'000);
-  pump(game, 0.0, 4.0);
+  charge(game);
+  hit(game, kAmpEach, BassRamp);
+  pump(game, 0.0);
   ampHit_[which] = true;
-  if (count(ampHit_) == 3) {
-    amp(game);
+  if (!recruited_[Bass] && !encoreBall_ && !finale_) {
+    ++ampHits_;
+  }
+  const bool spelled = count(ampHit_) == 3;
+  if (spelled) {
+    ampHit_.fill(false);
+    bank(game, "bank:amp", kAmpBank);
+  }
+  if (spelled || ampHits_ >= (bandCycle_ > 0 ? 5 : 4)) {
+    recruit(game, Bass);
+  }
+  if (spelled) {
+    raisePyro(game);
   }
 }
 
 void VoltageFang::soloTarget(PackGame& game, std::size_t which) {
   ++standups_;
-  hit(game, 14'000);
-  pump(game, 0.0, 4.0);
+  charge(game);
+  hit(game, kSoloEach);
+  pump(game, 0.0);
   soloHit_[which] = true;
   if (count(soloHit_) == 3) {
     soloHit_.fill(false);
-    base(game, 340'000);
-    game.setValue("points", std::int64_t{340'000});
-    tell(game, "bank:solo");
+    bank(game, "bank:solo", kSoloBank);
     armKickback(game);
     lightRider(game);
   }
@@ -664,31 +754,25 @@ void VoltageFang::soloTarget(PackGame& game, std::size_t which) {
 
 void VoltageFang::speaker(PackGame& game, std::size_t which) {
   ++standups_;
-  hit(game, 16'000);
-  pump(game, 14.0, 4.0);
+  charge(game);
+  hit(game, kSpeakerEach, Drums);
+  pump(game, 14.0);
   speakerHit_[which] = true;
   if (count(speakerHit_) == 2) {
     speakerHit_.fill(false);
-    base(game, 360'000);
-    game.setValue("points", std::int64_t{360'000});
-    tell(game, "bank:speakers");
+    // Paid before the spotlight moves on.
+    bank(game, "bank:speakers", kSpeakerPair);
     rotateSpotlight(game);
   }
 }
 
-// Round the stations of those who are in the band. GAP: what its "3X"
-// triples (a station's base, its recruit, its solo or all its scoring), so it
-// is shown and nothing is tripled.
 void VoltageFang::rotateSpotlight(PackGame& game) {
-  int next = spotlight_;
-  for (int i = 0; i < kStations; ++i) {
-    next = (next + 1) % kStations;
-    if (next == Drums || recruited_[static_cast<std::size_t>(next - 1)]) {
-      break;
-    }
+  if (finale_ || encoreBall_) {
+    return;
   }
-  spotlight_ = next;
-  game.setWords("station", kStationNames[static_cast<std::size_t>(next)]);
+  spotlight_ = (spotlight_ + 1) % kStations;
+  game.setWords("station", kStationNames[static_cast<std::size_t>(spotlight_)]);
+  game.setWords("station_short", kStationShort[static_cast<std::size_t>(spotlight_)]);
   tell(game, "mode:spotlight_shift");
 }
 
@@ -706,9 +790,6 @@ void VoltageFang::postDown(PackGame& game) {
   }
 }
 
-// GAP: the design also opens it for a spotlight "on the Vinyl
-// Turntable", which is none of the spotlight's four stations. Only the duel
-// opens it here.
 void VoltageFang::divert(PackGame& game, bool open) {
   if (open == diverterOpen_) {
     return;
@@ -719,6 +800,20 @@ void VoltageFang::divert(PackGame& game, bool open) {
   if (open) {
     tell(game, "mode:diverter_open");
   }
+}
+
+void VoltageFang::mouth(PackGame& game) {
+  fed_ = true;
+  game.raiseMoment("lock:kaiju_fed");
+  if (finaleLit_ && !game.multiball() && !encoreBall_ && !fullBandDue_) {
+    startFinale(game);
+    return;
+  }
+  hit(game, kMouthShot, KaijuVinyl, SpotKaiju);
+  station(game, 3);
+  progress(game, Vocals);
+  pump(game, 0.0, 14.0);
+  combo(game, ShotKaiju);
 }
 
 void VoltageFang::backstage(PackGame& game) {
@@ -739,29 +834,29 @@ void VoltageFang::backstage(PackGame& game) {
   }
   bag_ |= 1 << perk;
   std::int64_t points = kPerkPoints[static_cast<std::size_t>(perk)];
-  if (perk == InstantBandmate && fullBand_) {
-    points = 1'200'000;
-  } else if (perk == PyroRig && pyroLive_) {
-    points = 900'000;
+  const bool wholeBand = fullBand_ || count(recruited_) == 3;
+  if (perk == InstantBandmate && wholeBand) {
+    points = 2'000'000;
   }
   game.setWords("perk", kPerkNames[static_cast<std::size_t>(perk)]);
   award(game, "mode_start:backstage_rider", points);
   switch (perk) {
     case InstantBandmate:
-      // GAP: whether the recruit's 750,000 is paid beside the perk's; it is not.
-      if (!fullBand_) {
-        const auto next = std::ranges::find(recruited_, false);
-        if (next != recruited_.end()) {
-          recruit(game, static_cast<Mate>(next - recruited_.begin()), false);
-        }
+      // The perk's points are the recruit's: paid once.
+      if (const auto next = std::ranges::find(recruited_, false);
+          !wholeBand && next != recruited_.end()) {
+        recruit(game, static_cast<Mate>(next - recruited_.begin()), false);
       }
       break;
     case AmpStrobe:
-      strobeUntil_ = game.seconds() + 18.0;
-      tellSeconds(game, "mode:amp_strobe", 18.0);
+      strobe(game, kStrobeRider);
       break;
     case PyroRig:
-      raisePyro(game);
+      if (pyroLive_) {
+        pyroBank_ = std::min(kPyroMax, pyroBank_ + kPyroBase);
+      } else {
+        raisePyro(game);
+      }
       break;
     case ShieldGroove:
       post(game, 16.0);
@@ -774,42 +869,51 @@ void VoltageFang::backstage(PackGame& game) {
   }
 }
 
+// The design's order: the finale, the extra ball, a perk, the plain scoop.
 void VoltageFang::scoop(PackGame& game) {
-  if (finaleLit_ && !game.multiball() && !encoreBall_) {
+  charge(game);
+  if (finaleLit_ && !game.multiball() && !encoreBall_ && !fullBandDue_) {
     startFinale(game);
-    return;
-  }
-  if (finale_) {
+  } else if (finale_) {
     hit(game, 0);
   } else if (extraLit_) {
     extraLit_ = false;
-    extraDone_ = true;
-    game.awardExtraBall();
-  } else if (riderLit_) {
+    if (encoreBall_) {
+      reserve(game);
+    } else {
+      ++extraBallsAwarded_;
+      game.awardExtraBall();
+    }
+  } else if (riderLit_ && !encoreBall_) {
     backstage(game);
   } else {
-    base(game, 60'000);
-    pump(game, 10.0, 4.0);
+    hit(game, kScoop);
+    pump(game, 10.0);
   }
 }
 
 void VoltageFang::startFullBand(PackGame& game) {
   fullBandDue_ = false;
+  afterDuel_ = false;
   fullBand_ = true;
   ++bandCycle_;
   solo_ = 0;
   drumSolo_ = 0;
+  supers_ = 0;
+  soloDone_ = false;
+  rampCounts_.fill(0);
+  ampHits_ = 0;
+  kaijuHits_ = 0;
   fullBandFrom_ = game.score();
   common(game);
   game.startMultiball(3, "full_band");
   game.saveBall(14.0);
   armKickback(game);
-  raisePyro(game);
 }
 
 void VoltageFang::endFullBand(PackGame& game, bool finished) {
   fullBand_ = false;
-  if (finished) {
+  if (finished && soloDone_) {
     game.setValue("total", static_cast<std::int64_t>(game.score() - fullBandFrom_));
     tell(game, "mode_complete:full_band");
     milestone(game, 0);
@@ -821,23 +925,24 @@ void VoltageFang::startDuel(PackGame& game) {
   duel_ = true;
   duelFrom_ = game.score();
   duelUntil_ = game.seconds() + kDuelSeconds;
-  hype_ = 75.0;
+  hype_ = 50.0;
   common(game);
   game.setValue("seconds", static_cast<std::int64_t>(kDuelSeconds));
   game.startMultiball(2, "hype_duel");
   game.saveBall(10.0);
-  divert(game, true);
 }
 
-void VoltageFang::endDuel(PackGame& game, bool won) {
+void VoltageFang::endDuel(PackGame& game, std::int64_t won) {
   duel_ = false;
-  divert(game, false);
-  if (won) {
-    // GAP: where the meter stands after a win; it is left as it was.
-    award(game, "mode_complete:hype_duel", 4'200'000);
+  afterDuel_ = fullBandDue_;
+  // A second duel cannot chain: the meter starts over, and after a win it
+  // stays there until one ball is left.
+  hype_ = 0.0;
+  if (won > 0) {
+    hypeHeld_ = true;
+    award(game, "mode_complete:hype_duel", won);
     milestone(game, 1);
   } else {
-    hype_ = 25.0;
     game.setValue("total", static_cast<std::int64_t>(game.score() - duelFrom_));
     tell(game, "mode:hype_duel_fade");
   }
@@ -849,7 +954,7 @@ void VoltageFang::startFinale(PackGame& game) {
   finaleUntil_ = game.seconds() + kFinaleSeconds;
   finaleFrom_ = game.score();
   finaleHits_ = 0;
-  spot_ = GuitarRamp;
+  spot_ = SpotGuitar;
   spotUntil_ = game.seconds() + kSpotSeconds;
   common(game);
   game.setValue("seconds", static_cast<std::int64_t>(kFinaleSeconds));
@@ -870,16 +975,33 @@ void VoltageFang::endFinale(PackGame& game, bool finished) {
   resetBand(game);
 }
 
+void VoltageFang::multiballOver(PackGame& game) {
+  if (fullBand_) {
+    endFullBand(game, true);
+  }
+  if (duel_) {
+    endDuel(game, 0);
+  }
+  if (finale_) {
+    endFinale(game, true);
+  }
+}
+
 void VoltageFang::tilted(PackGame& game) {
   bonusLost_ = true;
-  strobeUntil_ = 0.0;
+  strobe_ = 0.0;
   combo_ = 0;
+  recruitIn_ = 0.0;
   if (fullBand_) {
     endFullBand(game, false);
   }
+  // A queued Full Band is forfeited like one in play.
+  if (fullBandDue_) {
+    resetBand(game);
+  }
   if (duel_) {
     duel_ = false;
-    hype_ = 25.0;
+    hype_ = 0.0;
   }
   if (finale_) {
     endFinale(game, false);
@@ -891,34 +1013,31 @@ void VoltageFang::tilted(PackGame& game) {
   lowerPyro(game);
   postUntil_ = 0.0;
   game.setDown(kPost, true);
+  game.playMusic("");
 }
 
 void VoltageFang::drained(PackGame& game) {
   // Balls lost together end a multiball without its own event.
-  if (fullBand_) {
-    endFullBand(game, true);
-  }
-  if (duel_) {
-    endDuel(game, false);
-  }
-  if (finale_) {
-    endFinale(game, true);
+  multiballOver(game);
+  // The overdrive's bandmate was earned.
+  if (recruitIn_ > 0.0) {
+    recruitIn_ = 0.0;
+    recruitNext(game);
   }
   const bool wasEncore = encoreBall_;
   encore_ = false;
   encoreBall_ = false;
   if (!wasEncore && !bonusLost_) {
-    const std::int64_t sum = ramps_ * 20'000 + count(recruited_) * 45'000 + drops_ * 6'500 +
-                             standups_ * 4'500 + rollovers_ * 3'000 + drums_ * 1'500 +
-                             slams_ * 45'000;
-    const int times = kBonusTimes[static_cast<std::size_t>(bonusStep_)];
-    flat(game, sum * times);
+    const std::int64_t sum = ramps_ * 40'000 + mates_ * 120'000 + drops_ * 15'000 +
+                             standups_ * 12'000 + rollovers_ * 8'000 + drums_ * 6'000 +
+                             slams_ * 250'000;
+    const int by = kBonusTimes[static_cast<std::size_t>(bonusStep_)];
+    flat(game, sum * by);
     game.setValue("base", sum);
-    game.setValue("total", sum * times);
-    tell(game, "bonus", static_cast<std::uint64_t>(sum * times));
-    // Once a game, the crowd calls a band of three or more back.
-    if (game.lastBallDrained() && !chantUsed_ &&
-        std::popcount(static_cast<unsigned>(recruitedEver_)) >= 2) {
+    game.setValue("total", sum * by);
+    tell(game, "bonus", static_cast<std::uint64_t>(sum * by));
+    // Once a game, the crowd calls the band back.
+    if (game.lastBallDrained() && !chantUsed_ && everCount() >= 2) {
       chantUsed_ = true;
       chantAt_ = game.seconds() + game.bonusCountSeconds();
       game.deferEnd();
@@ -928,10 +1047,12 @@ void VoltageFang::drained(PackGame& game) {
   groove_ = 0;
   drumHits_ = 0;
   bonusStep_ = 0;
-  strobeUntil_ = 0.0;
+  strobe_ = 0.0;
   combo_ = 0;
-  ramps_ = drops_ = standups_ = rollovers_ = drums_ = slams_ = 0;
+  ramps_ = mates_ = drops_ = standups_ = rollovers_ = drums_ = slams_ = 0;
   hype_ = std::min(hype_, 25.0);
+  hypeHeld_ = false;
+  spotlight_ = Drums;
   divert(game, false);
   lowerPyro(game);
   postDown(game);
@@ -939,7 +1060,7 @@ void VoltageFang::drained(PackGame& game) {
 
 void VoltageFang::event(PackGame& game, std::string_view name) {
   if (name == "start") {
-    game.playMusic("main");
+    game.playMusic(kSong);
     game.spinSprite("toy_vinyl_platter", 14.0F);
     game.spinSprite("toy_kaiju_throat", 14.0F);
     game.setDown(kDiverter, true);
@@ -959,15 +1080,7 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     return;
   }
   if (name == "multiballEnd") {
-    if (fullBand_) {
-      endFullBand(game, true);
-    }
-    if (duel_) {
-      endDuel(game, false);
-    }
-    if (finale_) {
-      endFinale(game, true);
-    }
+    multiballOver(game);
     return;
   }
   if (name == "launch") {
@@ -975,16 +1088,13 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     if (skillArmed_) {
       skillArmed_ = false;
       skillUntil_ = game.seconds() + kSkillSeconds;
-      skillTurns_ = 0;
+      skillSpins_ = 0;
     }
     return;
   }
   if (name.starts_with("flip:")) {
-    // "Cancels on first flipper", taken at its word: spins not yet paid are
-    // lost. GAP: whether 4 to 9 spins should be paid at the flip, without
-    // which the gold soundcheck asks for no flip in six seconds.
+    // "Cancels on first flipper": spins not yet paid are lost.
     skillUntil_ = 0.0;
-    skillTurns_ = 0;
     // Either flipper skips the bonus count, the last ball's too.
     if (chantAt_ > 0.0) {
       chantAt_ = game.seconds();
@@ -1001,18 +1111,19 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
   if (what == "hit") {
     if (id.starts_with("bumper_")) {
       ++drums_;
-      hit(game, 6'500, id == "bumper_drum_snare" ? Snare : -1);
+      charge(game);
+      hit(game, kBumper, Drums, id == "bumper_drum_snare" ? SpotSnare : NoSpot);
       if (++drumHits_ >= kDrumHitsPerStep) {
         drumHits_ = 0;
         addGroove(game);
       }
-      pump(game, 0.0, 4.0);
-      station(game, Drums);
+      pump(game, 0.0);
+      station(game, 0);
     } else if (id == "sling_amp_right") {
-      hit(game, 3'000);
-      pump(game, 0.0, 4.0);
-    } else if (const int rokAt = placeOf(kRok, id); rokAt >= 0) {
-      rokDrop(game, static_cast<std::size_t>(rokAt));
+      hit(game, kSling);
+      pump(game, 0.0);
+    } else if (placeOf(kRok, id) >= 0) {
+      rokDrop(game);
     } else if (const int ampAt = placeOf(kAmp, id); ampAt >= 0) {
       ampTarget(game, static_cast<std::size_t>(ampAt));
     } else if (const int soloAt = placeOf(kSolo, id); soloAt >= 0) {
@@ -1020,10 +1131,11 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
     } else if (const int speakerAt = placeOf(kSpeakers, id); speakerAt >= 0) {
       speaker(game, static_cast<std::size_t>(speakerAt));
     } else if (id == "captive_guitar_pick") {
-      hit(game, 45'000, Pick);
-      pump(game, 16.0, 4.0);
+      charge(game);
+      hit(game, kCaptive, NoStation, SpotPick);
+      pump(game, 16.0);
     } else if (id == kPyro) {
-      pyroHit(game);
+      detonate(game);
     }
     return;
   }
@@ -1034,12 +1146,13 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
       return;
     }
     ++ramps_;
-    hit(game, 90'000, guitar ? GuitarRamp : CrowdRamp);
+    charge(game);
+    hit(game, kRamp, guitar ? GuitarRamp : BassRamp, guitar ? SpotGuitar : SpotCrowd);
     // The truss return is the far end of the same path.
     game.raiseMoment(guitar ? "rail:rail_truss_left" : "rail:rail_truss_right");
-    station(game, guitar ? GuitarMan : BassMan);
+    station(game, guitar ? 2 : 1);
     progress(game, guitar ? Guitar : Bass);
-    pump(game, 10.0, 18.0);
+    pump(game, 10.0, 10.0);
     combo(game, guitar ? ShotGuitar : ShotCrowd);
     return;
   }
@@ -1047,32 +1160,30 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
   if (what == "enter") {
     if (const int arch = placeOf(kArch, id); arch >= 0) {
       ++rollovers_;
-      hit(game, 6'000);
-      pump(game, 0.0, 4.0);
+      hit(game, kRollover);
+      pump(game, 0.0);
       const int lit = static_cast<int>(game.seconds() * kArchHz) % 3;
       if (skillUntil_ > game.seconds() && arch == lit) {
         skillUntil_ = 0.0;
-        award(game, "skill_shot:arch_chord", 550'000);
+        award(game, "skill_shot:arch_chord", kChord);
         pump(game, 25.0, 0.0);
       }
     } else if (const int stage = placeOf(kStage, id); stage >= 0) {
       ++rollovers_;
-      hit(game, 6'000);
-      pump(game, 0.0, 4.0);
+      hit(game, kRollover);
+      pump(game, 0.0);
       if (!pyroLive_) {
         stageHit_[static_cast<std::size_t>(stage)] = true;
         if (count(stageHit_) == 3) {
           stageHit_.fill(false);
-          base(game, 160'000);
+          bank(game, "bank:stage_lights", kStageSet);
           addBonusX();
-          game.setValue("points", std::int64_t{160'000});
-          tell(game, "bank:stage_lights");
         }
       }
     } else if (const int lane = placeOf(kLower, id); lane >= 0) {
       ++rollovers_;
-      hit(game, 6'000);
-      pump(game, 0.0, 4.0);
+      hit(game, kRollover);
+      pump(game, 0.0);
       laneFlash_[static_cast<std::size_t>(lane)] = game.seconds() + 0.35;
     } else if (id == kKickback) {
       if (kickback_) {
@@ -1084,29 +1195,30 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
         game.muteEvent();  // Its sound and show are for a save.
       }
     } else if (placeOf(kSpinners, id) >= 0) {
+      charge(game);
       if (finale_) {
-        hit(game, 0);  // GAP: per pass or per half turn; per pass.
+        hit(game, 0);  // Its half turns pay nothing more.
       }
-      combo(game, id == kSpinners[0] ? ShotLeftSpin : ShotVinyl);
-    } else if (id == "hole_kaiju_mouth") {
-      fed_ = true;
-      game.raiseMoment("lock:kaiju_fed");
-      if (finaleLit_ && !game.multiball() && !encoreBall_) {
-        startFinale(game);
-        return;
+      const bool vinyl = id == kSpinners[1];
+      if (!vinyl || game.seconds() >= subwayUntil_) {
+        combo(game, vinyl ? ShotVinyl : ShotLeftSpin);
       }
-      hit(game, 80'000, Kaiju);
-      station(game, Singer);
-      progress(game, Vocals);
-      pump(game, 0.0, 22.0);
-      combo(game, ShotKaiju);
-    } else if (id == "hole_stage_vuk") {
+    } else if (id == kMouth) {
+      mouth(game);
+    } else if (id == kVuk) {
+      charge(game);
       if (fed_) {
-        fed_ = false;  // Only on its way out.
+        // Only on its way out of the mouth: the subway is no shot.
+        fed_ = false;
+        const int vuk = game.spec().findElement(kVuk);
+        const double held =
+            vuk >= 0 ? static_cast<double>(game.spec().elements[static_cast<std::size_t>(vuk)].holdSeconds)
+                     : 0.0;
+        subwayUntil_ = game.seconds() + held + kSubwaySeconds;
         return;
       }
-      hit(game, 45'000);
-      pump(game, 0.0, 4.0);
+      hit(game, kVukShot, KaijuVinyl);
+      pump(game, 0.0);
       combo(game, ShotVuk);
     } else if (id == "hole_soundboard_scoop") {
       scoop(game);
@@ -1114,34 +1226,51 @@ void VoltageFang::event(PackGame& game, std::string_view name) {
   }
 }
 
-// Spinners pay by the half turn, and their whole turns move the spotlight and
-// count for the soundcheck.
+void VoltageFang::skill(PackGame& game, bool overdrive) {
+  skillUntil_ = 0.0;
+  if (!overdrive) {
+    award(game, "skill_shot:soundcheck", kGold);
+    if (!recruited_[Bass]) {
+      ampHit_[0] = ampHit_[1] = true;
+    }
+    return;
+  }
+  game.setValue("seconds", static_cast<std::int64_t>(kStrobeSkill));
+  award(game, "skill_shot:super", kOverdrive);
+  strobe(game, kStrobeSkill);
+  if (count(recruited_) == 3) {
+    flat(game, kOverdriveFull);
+  } else {
+    recruitIn_ = kLineSeconds;
+  }
+}
+
+// Spinners pay by the half turn, which also move the spotlight; whole turns
+// pump the crowd and count for the soundcheck.
 void VoltageFang::spinners(PackGame& game) {
-  constexpr float kTurn = 6.2831853F;
+  constexpr float kHalf = 3.14159265F;
   for (std::size_t i = 0; i < kSpinners.size(); ++i) {
     const int element = game.spec().findElement(kSpinners[i]);
     if (element < 0) {
       continue;
     }
     const float angle = game.spinnerAngle(static_cast<std::size_t>(element));
-    // A turn is counted as its second half passes.
-    for (; halfTurns_[i] < static_cast<int>(angle / (kTurn / 2.0F)); ++halfTurns_[i]) {
+    for (; halfTurns_[i] < static_cast<int>(angle / kHalf); ++halfTurns_[i]) {
       if (game.tilted()) {
         continue;
       }
+      const bool vinyl = i == 1;
       if (!finale_) {
-        base(game, 3'500);
+        flat(game, kHalfTurn * times(vinyl ? KaijuVinyl : NoStation));
       }
-      pump(game, 3.0, 3.0);
-      if (halfTurns_[i] % 2 == 0) {
-        continue;
+      // A turn is counted as its second half passes.
+      if (halfTurns_[i] % 2 != 0) {
+        pump(game, 4.0);
+        if (vinyl && skillUntil_ > game.seconds() && ++skillSpins_ == 6) {
+          skill(game, true);
+        }
       }
-      // GAP: "every 8 spinner turns" (layout.json) or half-turns (design.md);
-      // turns, of either spinner.
-      if (i == 1 && skillUntil_ > game.seconds() && ++skillTurns_ == 10) {
-        skillUntil_ = game.seconds();
-      }
-      if (++turns_ >= 8) {
+      if (!finale_ && !encoreBall_ && ++turns_ >= 16) {
         turns_ = 0;
         rotateSpotlight(game);
       }
@@ -1153,50 +1282,39 @@ void VoltageFang::timers(PackGame& game) {
   const double now = game.seconds();
   if (skillUntil_ > 0.0 && now >= skillUntil_) {
     skillUntil_ = 0.0;
-    if (skillTurns_ >= 4) {
-      const bool super = skillTurns_ >= 10;
-      award(game, super ? "skill_shot:super" : "skill_shot:soundcheck",
-            super ? 1'750'000 : 950'000);
-      recruit(game, Bass);
-      if (super) {
-        strobeUntil_ = now + 15.0;
-        tellSeconds(game, "mode:amp_strobe", 15.0);
-      }
+    if (skillSpins_ >= 3) {
+      skill(game, false);
     }
-    skillTurns_ = 0;
+  }
+  strobe_ = std::max(0.0, strobe_ - PackGame::kStepSeconds);
+  fullBandWait_ = std::max(0.0, fullBandWait_ - PackGame::kStepSeconds);
+  if (recruitIn_ > 0.0) {
+    recruitIn_ -= PackGame::kStepSeconds;
+    if (recruitIn_ <= 0.0) {
+      recruitNext(game);
+    }
   }
   if (rokResetAt_ > 0.0 && now >= rokResetAt_) {
     rokResetAt_ = 0.0;
+    rokDown_.fill(false);
     for (const char* id : kRok) {
       game.setDown(id, false);
     }
   }
-  if (!duel_ && !game.ballAwaitingLaunch() && !encoreBall_) {
+  if (!game.multiball()) {
+    hypeHeld_ = false;
+  }
+  if (duel_) {
+    hype_ = std::max(0.0, hype_ - kDuelDrain * PackGame::kStepSeconds);
+    if (hype_ <= 0.0) {
+      endDuel(game, 0);
+    } else if (now >= duelUntil_) {
+      endDuel(game, hype_ >= 50.0 ? kDuelSurvive : 0);
+    }
+  } else if (!game.ballAwaitingLaunch() && !encoreBall_) {
     hypeIdle_ += PackGame::kStepSeconds;
     if (hypeIdle_ > kHypeIdle) {
       hype_ = std::max(0.0, hype_ - kHypeDecay * PackGame::kStepSeconds);
-    }
-  }
-  if (duel_) {
-    hype_ = std::max(0.0, hype_ - 8.0 * PackGame::kStepSeconds);
-    if (hype_ <= 0.0) {
-      endDuel(game, false);
-    } else if (now >= duelUntil_) {
-      endDuel(game, true);
-    }
-  }
-  if (pyroLive_) {
-    // The fuse burns from when the rig is up, multiball or not.
-    const int element = game.spec().findElement(kPyro);
-    if (pyroUntil_ == 0.0) {
-      if (element >= 0 && game.riserHeight(static_cast<std::size_t>(element)) >= 1.0F) {
-        pyroUntil_ = now + kPyroSeconds;
-      }
-    } else if (now >= pyroUntil_) {
-      lowerPyro(game);
-    } else if (!pyroWarned_ && now >= pyroUntil_ - kPyroEnding) {
-      pyroWarned_ = true;
-      tellSeconds(game, "tower_ending", kPyroEnding);
     }
   }
   if (postUntil_ > 0.0 && now >= postUntil_) {
@@ -1210,7 +1328,7 @@ void VoltageFang::timers(PackGame& game) {
       spotUntil_ = now + kSpotSeconds;
     }
   }
-  if (encore_ && now >= encoreUntil_ && launchAt_ == 0.0) {
+  if (encore_ && now >= encoreUntil_) {
     encore_ = false;
     tell(game, "mode:encore_expired");
   }
@@ -1220,8 +1338,7 @@ void VoltageFang::toys(PackGame& game) {
   const bool big = fullBand_ || duel_ || finale_;
   game.spinSprite("toy_vinyl_platter", big ? 48.0F : 14.0F);
   game.turnSprite("toy_vinyl_tonearm", big ? 22.0F : 0.0F);
-  const bool toggle = (fullBand_ || duel_ || finale_) &&
-                      static_cast<int>(game.seconds() * 1.8 * 2.0) % 2 == 0;
+  const bool toggle = big && static_cast<int>(game.seconds() * 1.8 * 2.0) % 2 == 0;
   if (toggle != cheering_) {
     cheering_ = toggle;
     for (const char* id : kCheering) {
@@ -1235,20 +1352,24 @@ void VoltageFang::toys(PackGame& game) {
 }
 
 void VoltageFang::step(PackGame& game) {
+  if (loaded_) {
+    restore(game);
+  }
   const double now = game.seconds();
+  // A tilt gives up the encore: the game is over.
+  if ((chantAt_ > 0.0 || launchAt_ > 0.0 || encoreBall_) && game.tilted()) {
+    chantAt_ = launchAt_ = 0.0;
+    encore_ = false;
+    game.finishGame();
+    return;
+  }
   if (chantAt_ > 0.0 && now >= chantAt_) {
     chantAt_ = 0.0;
     launchAt_ = now + kChantSeconds;
     common(game);
-    game.setValue("band", std::int64_t{1 + std::popcount(static_cast<unsigned>(recruitedEver_))});
+    game.setValue("band", std::int64_t{1 + everCount()});
     game.setValue("seconds", std::int64_t{3});
     game.raiseMoment("multiball_start:encore_chant");
-  }
-  // A tilt while the crowd chants ends the game: there is no ball to drain.
-  if ((chantAt_ > 0.0 || launchAt_ > 0.0) && game.tilted()) {
-    chantAt_ = launchAt_ = 0.0;
-    game.finishGame();
-    return;
   }
   if (launchAt_ > 0.0 && now >= launchAt_) {
     launchAt_ = 0.0;
@@ -1257,6 +1378,7 @@ void VoltageFang::step(PackGame& game) {
     encoreUntil_ = now + kEncoreSeconds;
     ovations_ = 0;
     game.serveLastBall();
+    game.saveBall(kEncoreSave);
     tellSeconds(game, "mode_start:encore_ball", kEncoreSeconds);
   }
   if (gateArmed_) {
@@ -1272,9 +1394,13 @@ void VoltageFang::step(PackGame& game) {
   if (!game.gameOver() && !game.tilted()) {
     spinners(game);
     timers(game);
-    if (fullBandDue_ && !game.multiball() && !finale_ && !encoreBall_) {
+    // A queued band waits for its recruit's line, a ball in play, and every
+    // other multiball but a duel just over.
+    if (fullBandDue_ && fullBandWait_ <= 0.0 && !duel_ && !finale_ && !encoreBall_ &&
+        (game.multiball() ? afterDuel_ : !game.ballAwaitingLaunch())) {
       startFullBand(game);
     }
+    divert(game, duel_ || spotting(KaijuVinyl));
   }
   toys(game);
   paint(game);
@@ -1288,22 +1414,25 @@ void VoltageFang::paint(PackGame& game) const {
     game.styleLamp(id, on && hz > 0.0 ? LampStyle{hz, smooth, false, {}} : LampStyle{});
   };
 
-  const auto wanted = [this](Mate m) { return !recruited_[m] && !encoreBall_; };
+  const bool locked = encoreBall_ || finale_;
+  const auto wanted = [this, locked](Mate m) { return !recruited_[m] && !locked; };
   const auto soloIs = [this](int step) { return fullBand_ && (solo_ == step || solo_ == 4); };
   const auto spotIs = [this](Spot s) { return finale_ && spot_ == s; };
   const auto arrow = [&](const char* id, bool pulse, bool steady) {
     lamp(id, pulse || steady, pulse ? 2.0 : 0.0);
   };
-  const auto ovation = [this](Station s) { return encore_ && (ovations_ >> s & 1) == 0; };
+  const auto ovation = [this](int s) { return encore_ && (ovations_ >> s & 1) == 0; };
 
   arrow("lamp_shot_crowd_ramp_arrow",
-        wanted(Bass) || soloIs(1) || spotIs(CrowdRamp) || ovation(BassMan), spotlight_ == BassMan);
+        wanted(Bass) || soloIs(1) || spotIs(SpotCrowd) || ovation(1), spotting(BassRamp));
   arrow("lamp_shot_guitar_ramp_arrow",
-        wanted(Guitar) || soloIs(2) || spotIs(GuitarRamp) || ovation(GuitarMan),
-        spotlight_ == GuitarMan);
-  const bool kaijuLit = wanted(Vocals) || soloIs(3) || spotIs(Kaiju) || ovation(Singer);
-  arrow("lamp_shot_kaiju_mouth_arrow", kaijuLit || finaleLit_, spotlight_ == Singer);
-  arrow("lamp_shot_soundboard_arrow", finaleLit_, false);
+        wanted(Guitar) || soloIs(2) || spotIs(SpotGuitar) || ovation(2), spotting(GuitarRamp));
+  const bool kaijuLit = wanted(Vocals) || soloIs(3) || spotIs(SpotKaiju) || ovation(3);
+  arrow("lamp_shot_kaiju_mouth_arrow", kaijuLit || finaleLit_, spotting(KaijuVinyl));
+  // The soundboard's arrow and pips are the finale's and the rider's.
+  lamp("lamp_shot_soundboard_arrow", finaleLit_ || riderLit_, 2.0);
+  lamp("lamp_shot_soundboard_pip_1", riderLit_, 2.0);
+  lamp("lamp_shot_soundboard_pip_2", riderLit_, 2.0);
   arrow("lamp_shot_rok_bank_arrow", wanted(Guitar), false);
   lamp("lamp_kaiju_open", kaijuLit, 2.0);
 
@@ -1311,33 +1440,35 @@ void VoltageFang::paint(PackGame& game) const {
     lamp(stem + "1", reached >= 1);
     lamp(stem + "2", reached >= 2);
   };
-  pips("lamp_shot_crowd_ramp_pip_", progress_[Bass]);
-  pips("lamp_shot_guitar_ramp_pip_", progress_[Guitar]);
-  pips("lamp_shot_kaiju_mouth_pip_", progress_[Vocals]);
-  const int down = static_cast<int>(
-      std::ranges::count_if(kRok, [&game](const char* id) { return game.isDown(id); }));
-  pips("lamp_shot_rok_bank_pip_", down);
-  // The soundboard's pips have nothing to count in the design.
-  pips("lamp_shot_soundboard_pip_", 0);
+  pips("lamp_shot_crowd_ramp_pip_", rampCounts_[Bass]);
+  pips("lamp_shot_guitar_ramp_pip_", rampCounts_[Guitar]);
+  pips("lamp_shot_kaiju_mouth_pip_", kaijuHits_);
+  pips("lamp_shot_rok_bank_pip_", count(rokDown_));
 
-  // GAP: which of the left column's five lamps is which milestone and which
-  // hype tier. None is lit until the design says.
+  // rules.milestoneLampMap
+  const auto reached = [this](int which) { return (milestones_ >> which & 1) != 0; };
+  lamp("lamp_mode_stage_dive", reached(0) || fullBand_, fullBand_ ? 2.0 : 0.0);
+  lamp("lamp_mode_guitar_shred", reached(1) || duel_, duel_ ? 2.0 : 0.0);
+  lamp("lamp_mode_drum_solo", reached(2) || pyroLive_, pyroLive_ ? 2.0 : 0.0);
+  lamp("lamp_mode_vinyl_scratch", hype_ >= 50.0, hype_ >= 75.0 ? 2.0 : 0.0);
+  lamp("lamp_mode_amp_overload", strobe_ > 0.0, 2.0);
   lamp("lamp_mult_2x", groove_ >= 1);
   lamp("lamp_mult_4x", groove_ >= 2);
   lamp("lamp_mult_6x", groove_ >= 3);
   lamp("lamp_mult_8x", groove_ >= 4);
-  lamp("lamp_mode_kaiju_roar",
-       !chantUsed_ && std::popcount(static_cast<unsigned>(recruitedEver_)) >= 2);
+  lamp("lamp_mode_kaiju_roar", !chantUsed_ && everCount() >= 2);
   lamp("lamp_wizard_encore", finaleLit_ || finale_, 2.0);
 
   lamp("lamp_lock_1", recruited_[Bass], fullBand_ ? 2.0 : 0.0);
   lamp("lamp_lock_2", recruited_[Guitar], fullBand_ ? 2.0 : 0.0);
   lamp("lamp_lock_3", recruited_[Vocals], fullBand_ ? 2.0 : 0.0);
-  const int charge = recruited_[Vocals] ? 0 : progress_[Vocals];
-  lamp("lamp_kaiju_charge_1", charge >= 1 || spotIs(Kaiju));
-  lamp("lamp_kaiju_charge_2", charge >= 2 || spotIs(Kaiju));
-  lamp("lamp_kaiju_charge_3", spotIs(Kaiju));
+  const int kaiju = recruited_[Vocals] ? 0 : kaijuHits_;
+  lamp("lamp_kaiju_charge_1", kaiju >= 1 || spotIs(SpotKaiju));
+  lamp("lamp_kaiju_charge_2", kaiju >= 2 || spotIs(SpotKaiju));
+  lamp("lamp_kaiju_charge_3", spotIs(SpotKaiju));
 
+  const bool drumSolo = fullBand_ && solo_ == 0;
+  const bool opening = !recruited_[Bass] && bandCycle_ == 0 && game.ball() == 1;
   for (std::size_t i = 0; i < 3; ++i) {
     static constexpr std::array<const char*, 3> kDropLamps{
         "lamp_drop_rok_r", "lamp_drop_rok_o", "lamp_drop_rok_k"};
@@ -1345,29 +1476,33 @@ void VoltageFang::paint(PackGame& game) const {
         "lamp_target_amp_a", "lamp_target_amp_m", "lamp_target_amp_p"};
     static constexpr std::array<const char*, 3> kSoloLamps{
         "lamp_target_solo_1", "lamp_target_solo_2", "lamp_target_solo_3"};
-    lamp(kDropLamps[i], !game.isDown(kRok[i]));
-    lamp(kAmpLamps[i], ampHit_[i], count(ampHit_) == 2 ? 2.0 : 0.0);
+    lamp(kDropLamps[i], !rokDown_[i]);
+    lamp(kAmpLamps[i], ampHit_[i] || opening, opening || count(ampHit_) == 2 ? 2.0 : 0.0);
     lamp(kSoloLamps[i], soloHit_[i], count(soloHit_) == 2 ? 2.0 : 0.0);
   }
-  lamp("lamp_target_speaker_hi", speakerHit_[0] || duel_, duel_ ? 2.0 : 0.0);
-  lamp("lamp_target_speaker_sub", speakerHit_[1] || duel_, duel_ ? 2.0 : 0.0);
+  lamp("lamp_target_speaker_hi", speakerHit_[0] || drumSolo, drumSolo ? 2.0 : 0.0);
+  lamp("lamp_target_speaker_sub", speakerHit_[1] || drumSolo, drumSolo ? 2.0 : 0.0);
+  lamp("lamp_vinyl_boost", hype_ >= 50.0 || drumSolo, drumSolo ? 2.0 : 0.0);
+  lamp("flasher_vuk_right", drumSolo, 2.0);
+  lamp("flasher_scoop_r", drumSolo, 2.0);
 
   const int archLit = static_cast<int>(now * kArchHz) % 3;
   lamp("lamp_roll_amp_skill_1", (waiting || skillUntil_ > now) && archLit == 0);
   lamp("lamp_roll_amp_skill_2", (waiting || skillUntil_ > now) && archLit == 1);
   lamp("lamp_roll_amp_skill_3", (waiting || skillUntil_ > now) && archLit == 2);
 
+  // Blue for the rollovers while the rig is down, gold for its charge while up.
+  const auto shots = static_cast<int>((pyroBank_ - kPyroBase) / kPyroCharge);
+  const int charged = shots >= 3 ? 3 : (shots + 1) / 2;
   const std::array<const char*, 3> stageLamps{"lamp_roll_stage_1", "lamp_roll_stage_2",
                                               "lamp_roll_stage_3"};
   for (std::size_t i = 0; i < 3; ++i) {
-    const bool armed = static_cast<int>(i) >= pyroHits_;
-    lamp(stageLamps[i], pyroLive_ ? armed : stageHit_[i]);
-    // Gold while they count canisters, blue while they count rollovers.
-    if (pyroLive_) {
-      game.styleLamp(stageLamps[i], LampStyle{0.0, false, true, {255, 232, 0}});
-    } else {
-      game.styleLamp(stageLamps[i], LampStyle{0.0, false, true, {0, 216, 255}});
-    }
+    const bool full = pyroLive_ && shots >= 5;
+    const bool on = pyroLive_ ? full || static_cast<int>(i) < charged : stageHit_[i];
+    const bool solo = drumSolo && i == 2;
+    game.setLamp(stageLamps[i], solo || full ? 2 : (on ? 1 : 0));
+    const Rgb colour = pyroLive_ || solo ? Rgb{255, 232, 0} : Rgb{0, 216, 255};
+    game.styleLamp(stageLamps[i], LampStyle{solo || full ? 2.0 : 0.0, true, true, colour});
   }
 
   const std::array<const char*, 3> lanes{"lamp_roll_left_outlane", "lamp_roll_left_inlane",
@@ -1384,10 +1519,9 @@ void VoltageFang::paint(PackGame& game) const {
   lamp("lamp_kickback_ready", kickback_);
   const bool saving = game.ballSaveLit();
   lamp("lamp_shoot_again", saving || game.extraBalls() > 0, saving ? 2.0 : 0.0);
-  lamp("lamp_extra_ball", extraLit_ || riderLit_, 2.0);
+  lamp("lamp_extra_ball", extraLit_, 2.0);
   lamp("lamp_super_jackpot", (fullBand_ && solo_ == 4) || (encore_ && ovations_ != 15), 2.0);
-  lamp("lamp_vinyl_boost", hype_ >= 50.0 || duel_, duel_ ? 2.0 : 0.0);
-  lamp("lamp_captive_boost", spotIs(Pick) || (!duel_ && !finale_ && hype_ + 16.0 >= 100.0));
+  lamp("lamp_captive_boost", spotIs(SpotPick) || (!duel_ && !finale_ && hype_ + 16.0 >= 100.0));
 
   // The chase up the lane while the ball waits on the plunger.
   const int chase = static_cast<int>(now / 0.11) % 4;

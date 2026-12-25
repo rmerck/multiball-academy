@@ -1,0 +1,668 @@
+// Voltage Fang Festival's rules (design 4.3), on a table of the test's own:
+// the design's table is not shipped yet.
+#include <array>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <string_view>
+
+#include "Check.hpp"
+#include "Suites.hpp"
+#include "core/pack/Archive.hpp"
+#include "core/pack/PackGame.hpp"
+#include "core/pack/TableScript.hpp"
+
+namespace pack = pinball::pack;
+
+namespace {
+
+// Walled, so that every ball comes down to the drain.
+pack::TableSpec table(bool scripted) {
+  const std::string text = std::string(R"json({"format": 1, "id": "voltage", "title": "Voltage",
+"width": 640, "height": 960, "ballDiameter": 22,
+)json") + (scripted ? R"("script": "voltage_fang_festival",)" : "") + R"json(
+"plunger": {"ball": [610, 900]},
+"art": {"background": "bg.png", "ball": "ball.png"},
+"elements": [
+ {"type": "flipper", "id": "left", "button": "left", "pivot": [180,860], "length": 80,
+  "baseRadius": 10, "tipRadius": 6, "restDeg": 30, "activeDeg": -30},
+ {"type": "drain", "center": [320,945], "size": [640,30]},
+ {"type": "wall", "points": [[2,958],[2,2],[638,2],[638,958]]},
+ {"type": "wall", "points": [[590,914],[636,914]]},
+ {"type": "hole", "id": "hole_kaiju_mouth", "center": [300,200], "radius": 20, "hold": 0.3,
+  "exit": [300,400], "exitVelocity": [0,200]},
+ {"type": "target", "id": "target_amp_a", "points": [[100,230],[100,270]]},
+ {"type": "target", "id": "target_amp_m", "points": [[100,330],[100,370]]},
+ {"type": "target", "id": "target_amp_p", "points": [[100,430],[100,470]]},
+ {"type": "drop", "id": "drop_rok_r", "points": [[40,500],[40,520]]},
+ {"type": "drop", "id": "drop_rok_o", "points": [[40,540],[40,560]]},
+ {"type": "drop", "id": "drop_rok_k", "points": [[40,580],[40,600]]},
+ {"type": "spinner", "id": "spinner_vinyl_record", "center": [500,500], "radius": 20},
+ {"type": "riser", "id": "rising_pyro_riser", "center": [200,600], "radius": 12, "seconds": 0.36}
+]})json";
+  std::string error;
+  auto spec = pack::loadTable(text, error);
+  CHECK(error.empty());
+  return spec ? std::move(*spec) : pack::TableSpec{};
+}
+
+// The rules, told what happened by hand.
+struct Voltage {
+  Voltage() : game(table(false)), script(pack::makeScript("voltage_fang_festival")) {
+    tell("start");
+    tell("ball");
+  }
+  // What the script paid for it.
+  std::uint64_t tell(std::string_view event) {
+    game.placeBall(0, {450, 600}, {});
+    game.step({});
+    note();
+    const std::uint64_t before = game.score();
+    script->event(game, event);
+    script->step(game);
+    note();
+    return game.score() - before;
+  }
+  void tell(std::string_view event, int times) {
+    for (int i = 0; i < times; ++i) {
+      tell(event);
+    }
+  }
+  void frame() {
+    game.placeBall(0, {450, 600}, {});
+    game.step({});
+    script->step(game);
+    note();
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds + 0.5); ++i) {
+      frame();
+    }
+  }
+  // Loses every ball but the first, and waits for the multiball to be over.
+  void oneBall() {
+    for (int i = 0; i < 6000 && (game.multiball() || game.ballCount() > 1); ++i) {
+      for (std::size_t slot = 1; slot < 8; ++slot) {
+        if (game.ballAt(slot)) {
+          game.placeBall(slot, {320, 945}, {0, 100});
+        }
+      }
+      frame();
+    }
+    CHECK(!game.multiball());
+    tell("multiballEnd");
+  }
+  void note() {
+    for (const pack::Moment& m : game.moments()) {
+      ++seen[m.name];
+      last[m.name] = m.points;
+      if (const pack::LiveValue* perk = m.values.find("perk")) {
+        perks.emplace(perk->text);
+      }
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  [[nodiscard]] int times(const std::string& name) const {
+    const auto it = seen.find(name);
+    return it == seen.end() ? 0 : it->second;
+  }
+  [[nodiscard]] std::uint64_t paid(const std::string& name) const {
+    const auto it = last.find(name);
+    return it == last.end() ? 0 : it->second;
+  }
+
+  // Ways to the band.
+  void bass() { tell("rail:ramp_crowd_surf", 2); }
+  void guitar() { tell("rail:ramp_guitar_fretboard", 2); }
+  void vocals() { tell("enter:hole_kaiju_mouth", 2); }
+  void fullBand() {
+    bass();
+    guitar();
+    vocals();
+    wait(2.1);
+  }
+  void drumSolo() { tell("hit:bumper_drum_snare", 4); }
+  // The three concert milestones.
+  void pyro() {
+    spell();
+    tell("hit:rising_pyro_riser");
+  }
+  void spell() {
+    tell("hit:target_amp_a");
+    tell("hit:target_amp_m");
+    tell("hit:target_amp_p");
+  }
+  void duel() {
+    for (int i = 0; i < 9 && !game.multiball(); ++i) {
+      tell("hit:captive_guitar_pick");
+    }
+  }
+  void winDuel() {
+    duel();
+    seen.erase("mode_complete:hype_duel");
+    for (int i = 0; i < 9 && !saw("mode_complete:hype_duel"); ++i) {
+      tell("rail:ramp_crowd_surf");
+    }
+    oneBall();
+  }
+  void band() {
+    fullBand();
+    drumSolo();
+    oneBall();
+  }
+  void drain() {
+    tell("drain");
+    tell("ball");
+  }
+
+  pack::PackGame game;
+  std::unique_ptr<pack::TableScript> script;
+  std::map<std::string, int> seen;
+  std::map<std::string, std::uint64_t> last;
+  std::set<std::string> perks;
+};
+
+void recruits() {
+  Voltage t;
+  CHECK(t.tell("rail:ramp_crowd_surf") == 200'000);
+  CHECK(!t.saw("mode_start:band_bass"));
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.saw("mode_start:band_bass"));
+  CHECK(t.paid("mode_start:band_bass") == 1'000'000);
+  CHECK(t.saw("tower_rise"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(!t.saw("mode_start:band_guitar"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.saw("mode_start:band_guitar"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(!t.saw("mode_start:band_vocals"));
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.saw("mode_start:band_vocals"));
+  // The third's line is heard before the band starts over it.
+  CHECK(!t.saw("multiball_start:full_band"));
+  t.wait(1.8);
+  CHECK(!t.saw("multiball_start:full_band"));
+  t.wait(0.3);
+  CHECK(t.saw("multiball_start:full_band"));
+  CHECK(t.game.multiball());
+
+  // Four hits on any of A, M, P; the letters and the bank.
+  Voltage a;
+  a.tell("hit:target_amp_p", 3);
+  CHECK(!a.saw("mode_start:band_bass"));
+  a.tell("hit:target_amp_p");
+  CHECK(a.saw("mode_start:band_bass") && !a.saw("bank:amp"));
+  a.tell("hit:target_amp_a");
+  a.tell("hit:target_amp_m");
+  CHECK(a.paid("bank:amp") == 600'000);
+  Voltage spelled;
+  spelled.spell();
+  CHECK(spelled.saw("mode_start:band_bass") && spelled.saw("tower_rise"));
+
+  // The R-O-K bank brings the guitar.
+  Voltage r;
+  for (const char* id : {"drop_rok_r", "drop_rok_o", "drop_rok_k"}) {
+    r.game.setDown(id, true);
+    r.tell(std::string("hit:") + id);
+  }
+  CHECK(r.paid("bank:rok") == 500'000);
+  CHECK(r.saw("mode_start:band_guitar") && r.saw("mode:backstage_lit"));
+
+  // Later sets ask for more.
+  Voltage later;
+  later.band();
+  later.seen.clear();
+  later.tell("rail:ramp_crowd_surf", 2);
+  later.tell("rail:ramp_guitar_fretboard", 2);
+  later.tell("enter:hole_kaiju_mouth", 2);
+  CHECK(!later.saw("mode_start:band_bass") && !later.saw("mode_start:band_guitar") &&
+        !later.saw("mode_start:band_vocals"));
+  later.tell("rail:ramp_crowd_surf");
+  later.tell("rail:ramp_guitar_fretboard");
+  later.tell("enter:hole_kaiju_mouth");
+  CHECK(later.saw("mode_start:band_bass") && later.saw("mode_start:band_guitar") &&
+        later.saw("mode_start:band_vocals"));
+  Voltage five;
+  five.band();
+  five.seen.clear();
+  five.tell("hit:target_amp_p", 4);
+  CHECK(!five.saw("mode_start:band_bass"));
+  five.tell("hit:target_amp_p");
+  CHECK(five.saw("mode_start:band_bass"));
+}
+
+void relay() {
+  Voltage t;
+  t.fullBand();
+  t.drumSolo();
+  CHECK(t.paid("jackpot:solo_drums") == 5'000'000);
+  t.tell("rail:ramp_crowd_surf");
+  CHECK(t.paid("jackpot:solo_bass") == 6'500'000);
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.paid("jackpot:solo_guitar") == 8'000'000);
+  t.tell("enter:hole_kaiju_mouth");
+  CHECK(t.paid("jackpot:solo_vocals") == 10'000'000);
+  CHECK(!t.saw("jackpot:band_super"));
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(t.paid("jackpot:band_super") == 20'000'000);
+  // And round again, the super worth more.
+  t.drumSolo();
+  CHECK(t.times("jackpot:solo_drums") == 2);
+  t.tell("rail:ramp_crowd_surf");
+  t.tell("rail:ramp_guitar_fretboard");
+  t.tell("enter:hole_kaiju_mouth");
+  t.tell("hit:bumper_drum_snare");
+  CHECK(t.paid("jackpot:band_super") == 25'000'000);
+  t.oneBall();
+  CHECK(t.saw("mode_complete:full_band"));
+
+  // No solo, no milestone.
+  Voltage none;
+  none.fullBand();
+  none.oneBall();
+  CHECK(!none.saw("mode_complete:full_band"));
+}
+
+void multipliers() {
+  Voltage t;
+  // The spotlight starts on the drums: three times.
+  CHECK(t.tell("hit:bumper_drum_snare") == 150'000);
+  CHECK(t.tell("hit:sling_amp_right") == 18'000);
+  t.tell("hit:bumper_drum_snare", 2);
+  CHECK(!t.saw("mode:groove_up"));
+  t.tell("hit:bumper_drum_snare");
+  CHECK(t.saw("mode:groove_up"));
+  CHECK(t.tell("hit:sling_amp_right") == 36'000);
+  t.tell("hit:bumper_drum_snare", 12);
+  CHECK(t.times("mode:groove_up") == 4);
+  CHECK(t.tell("hit:sling_amp_right") == 144'000);
+  // Eight times three is held to sixteen.
+  CHECK(t.tell("hit:bumper_drum_snare") == 800'000);
+  // A bank is neither: the pair is paid flat, then the spotlight moves on.
+  t.tell("hit:target_speaker_hi");
+  t.tell("hit:target_speaker_sub");
+  CHECK(t.paid("bank:speakers") == 700'000);
+  CHECK(t.saw("mode:spotlight_shift"));
+  CHECK(t.tell("rail:ramp_crowd_surf") == 200'000 * 16);
+  CHECK(t.tell("hit:bumper_drum_snare") == 400'000);
+  // All of it goes with the ball.
+  t.drain();
+  CHECK(t.tell("hit:sling_amp_right") == 18'000);
+  CHECK(t.tell("hit:bumper_drum_snare") == 150'000);
+}
+
+void combos() {
+  Voltage t;
+  t.tell("rail:ramp_crowd_surf");
+  const std::array<std::uint64_t, 4> steps{400'000, 900'000, 1'800'000, 3'000'000};
+  for (std::size_t i = 0; i < steps.size(); ++i) {
+    t.tell(i % 2 == 0 ? "rail:ramp_guitar_fretboard" : "rail:ramp_crowd_surf");
+    CHECK(t.paid(i == 3 ? "combo:grand" : "combo:step") == steps[i]);
+  }
+  CHECK(t.times("combo:step") == 3 && t.times("combo:grand") == 1);
+  // Too slow is no combo.
+  t.seen.clear();
+  t.tell("rail:ramp_crowd_surf");
+  t.wait(3.7);
+  t.tell("rail:ramp_guitar_fretboard");
+  CHECK(!t.saw("combo:step"));
+  // The way out of the mouth is no shot, nor the spinner just after.
+  Voltage s;
+  s.tell("enter:hole_kaiju_mouth");
+  s.tell("enter:hole_stage_vuk");
+  s.tell("enter:spinner_vinyl_record");
+  CHECK(!s.saw("combo:step"));
+  s.wait(3.0);
+  s.tell("rail:ramp_crowd_surf");
+  s.tell("enter:spinner_vinyl_record");
+  CHECK(s.saw("combo:step"));
+}
+
+void pyroRig() {
+  Voltage t;
+  t.spell();
+  // Untimed, and each shot charges it.
+  t.wait(60.0);
+  CHECK(t.game.isRaised("rising_pyro_riser"));
+  t.tell("rail:ramp_crowd_surf", 4);
+  CHECK(!t.saw("tower_ending"));
+  t.tell("enter:hole_soundboard_scoop");
+  CHECK(t.saw("tower_ending"));
+  t.tell("hit:rising_pyro_riser");
+  CHECK(t.paid("bonus:tower_super") == 3'000'000);
+  CHECK(!t.game.isRaised("rising_pyro_riser"));
+  CHECK(t.game.ballSaveLit());
+  // Never more than fifteen million; a ball more in a multiball.
+  Voltage m;
+  m.fullBand();
+  const std::size_t balls = m.game.ballCount() + static_cast<std::size_t>(m.game.ballsQueued());
+  m.tell("rail:ramp_crowd_surf", 60);
+  m.tell("hit:rising_pyro_riser");
+  CHECK(m.paid("bonus:tower_super") == 15'000'000);
+  CHECK(m.game.ballCount() + static_cast<std::size_t>(m.game.ballsQueued()) == balls + 1);
+  CHECK(m.saw("add_ball"));
+  // A drain gives the charge up.
+  Voltage d;
+  d.spell();
+  d.drain();
+  d.tell("hit:rising_pyro_riser");
+  CHECK(!d.saw("bonus:tower_super"));
+}
+
+void hypeDuel() {
+  Voltage t;
+  t.duel();
+  CHECK(t.saw("multiball_start:hype_duel"));
+  t.tell("rail:ramp_crowd_surf", 6);
+  CHECK(t.paid("mode_complete:hype_duel") == 5'000'000);
+  // Held at nothing until one ball: it cannot chain.
+  t.tell("hit:captive_guitar_pick", 9);
+  CHECK(t.times("multiball_start:hype_duel") == 1);
+
+  // Half way when the clock runs out is a win of its own.
+  Voltage h;
+  h.duel();
+  for (int i = 0; i < 24; ++i) {
+    h.wait(1.0);
+    h.tell("enter:hole_kaiju_mouth");
+    h.tell("hit:sling_amp_right", i < 20 ? 0 : 1);
+    if (h.saw("mode_complete:hype_duel") || h.saw("mode:hype_duel_fade")) {
+      break;
+    }
+    // Six a second goes, fourteen a mouth: hold it level.
+    if (i % 2 == 1) {
+      h.wait(0.0);
+    }
+  }
+  CHECK(h.saw("mode_complete:hype_duel"));
+
+  Voltage lost;
+  lost.duel();
+  lost.wait(9.0);
+  CHECK(lost.saw("mode:hype_duel_fade"));
+
+  // The third bandmate in a duel waits for its end.
+  Voltage q;
+  q.bass();
+  q.guitar();
+  q.duel();
+  q.vocals();
+  CHECK(q.saw("mode_start:band_vocals"));
+  q.wait(3.0);
+  CHECK(!q.saw("multiball_start:full_band"));
+  q.wait(14.0);
+  CHECK(q.saw("mode:hype_duel_fade") || q.saw("mode_complete:hype_duel"));
+  CHECK(q.saw("multiball_start:full_band"));
+
+  // A tilt gives the queued band up.
+  Voltage gone;
+  gone.bass();
+  gone.guitar();
+  gone.duel();
+  gone.vocals();
+  gone.tell("tilt");
+  gone.oneBall();
+  gone.tell("drain");
+  gone.tell("ball");
+  gone.wait(3.0);
+  CHECK(!gone.saw("multiball_start:full_band"));
+  gone.seen.clear();
+  gone.tell("rail:ramp_crowd_surf");
+  CHECK(!gone.saw("mode_start:band_bass"));
+}
+
+void finale() {
+  Voltage t;
+  t.pyro();
+  t.winDuel();
+  CHECK(t.saw("extra_ball:lit"));
+  t.tell("enter:hole_soundboard_scoop");
+  CHECK(t.saw("extra_ball") && t.game.extraBalls() == 1);
+  t.band();
+  CHECK(t.saw("mode_complete:finale_lit"));
+  t.tell("enter:hole_soundboard_scoop");
+  CHECK(t.saw("mode_start:encore_finale"));
+  // Round the five spots, each hit worth more.
+  const std::array<const char*, 5> spots{"rail:ramp_guitar_fretboard", "rail:ramp_crowd_surf",
+                                         "enter:hole_kaiju_mouth", "hit:bumper_drum_snare",
+                                         "hit:captive_guitar_pick"};
+  const std::array<std::uint64_t, 3> worth{6'000'000, 10'000'000, 16'000'000};
+  for (std::size_t i = 0; i < worth.size(); ++i) {
+    CHECK(t.tell(spots[i]) >= worth[i]);
+    CHECK(t.paid("jackpot:encore_spotlight") == worth[i]);
+  }
+  CHECK(t.tell("hit:sling_amp_right") == 150'000);
+  t.tell(spots[3]);
+  CHECK(t.paid("jackpot:super") == 25'000'000);
+  t.wait(46.0);
+  CHECK(t.saw("mode_complete:encore_finale"));
+  t.oneBall();
+  // Another set of milestones: the extra ball was the only one.
+  t.pyro();
+  t.winDuel();
+  CHECK(t.paid("bonus:encore_reserve") == 3'500'000);
+  CHECK(t.saw("extra_ball:reserve_points"));
+}
+
+void backstage() {
+  Voltage t;
+  for (int i = 0; i < 5; ++i) {
+    for (const char* id : {"hit:target_solo_1", "hit:target_solo_2", "hit:target_solo_3"}) {
+      t.tell(id);
+    }
+    t.wait(1.0 + i);
+    t.tell("enter:hole_soundboard_scoop");
+    t.oneBall();
+  }
+  CHECK(t.times("mode_start:backstage_rider") == 5);
+  CHECK(t.perks.size() == 5);
+  CHECK(t.paid("bank:solo") == 650'000 || t.paid("bank:solo") == 1'300'000);
+}
+
+void endOfBall() {
+  Voltage t;
+  t.tell("rail:ramp_guitar_fretboard");
+  t.tell("hit:target_solo_1");
+  t.tell("enter:roll_left_inlane");
+  t.tell("hit:bumper_drum_snare");
+  t.tell("drain");
+  CHECK(t.paid("bonus") == 40'000 + 12'000 + 8'000 + 6'000);
+  Voltage lost;
+  lost.tell("rail:ramp_guitar_fretboard");
+  lost.tell("tilt");
+  lost.tell("drain");
+  CHECK(!lost.saw("bonus"));
+}
+
+// The script running as the table's own, the ball put where it has to go.
+struct Played {
+  Played() : game(table(true)) { step(); }
+  void step() {
+    game.step({});
+    for (const pack::Moment& m : game.moments()) {
+      ++seen[m.name];
+    }
+  }
+  [[nodiscard]] bool saw(const std::string& name) const { return seen.contains(name); }
+  void shoot(pinball::Vec2 from, pinball::Vec2 velocity) {
+    game.placeBall(0, from, velocity);
+    for (int i = 0; i < 60; ++i) {
+      step();
+    }
+  }
+  void wait(double seconds) {
+    for (int i = 0; i < static_cast<int>(seconds / pack::PackGame::kStepSeconds); ++i) {
+      game.placeBall(0, {450, 600}, {});
+      step();
+    }
+  }
+  void launch() {
+    for (int i = 0; i < 90; ++i) {
+      game.step({.plunger = true});
+    }
+    step();
+  }
+  void lose() {
+    wait(25.0);  // Past any ball save.
+    seen.erase("drain");
+    for (int i = 0; i < 600 && !saw("drain"); ++i) {
+      game.placeBall(0, {320, 945}, {0, 100});
+      step();
+    }
+    CHECK(saw("drain"));
+  }
+  // Two bandmates, and the last ball lost: the crowd calls them back.
+  void toEncore() {
+    lose();
+    wait(6.0);
+    lose();
+    wait(6.0);
+    for (const float y : {250.0F, 350.0F, 450.0F}) {
+      shoot({120, y}, {-600, 0});
+    }
+    CHECK(saw("mode_start:band_bass"));
+    shoot({300, 215}, {0, -200});
+    shoot({300, 215}, {0, -200});
+    CHECK(saw("mode_start:band_vocals"));
+    lose();
+    for (int i = 0; i < 2400 && !saw("mode_start:encore_ball"); ++i) {
+      step();
+    }
+  }
+  pack::PackGame game;
+  std::map<std::string, int> seen;
+};
+
+void encore() {
+  Played t;
+  t.toEncore();
+  CHECK(t.saw("multiball_start:encore_chant"));
+  CHECK(t.saw("mode_start:encore_ball"));
+  CHECK(!t.game.gameOver());
+  CHECK(t.game.ballSaveLit());
+  t.shoot({300, 215}, {0, -200});
+  CHECK(t.saw("bonus:standing_ovation"));
+  t.lose();
+  t.wait(8.0);
+  CHECK(t.game.gameOver());
+
+  Played tilt;
+  tilt.toEncore();
+  for (int i = 0; i < 3; ++i) {
+    tilt.game.step({.nudgeUp = true});
+    tilt.step();
+  }
+  CHECK(tilt.game.gameOver());
+}
+
+// Left while the crowd chants, with no ball in play: the encore still comes.
+void savedInTheChant() {
+  Played t;
+  t.lose();
+  t.wait(6.0);
+  t.lose();
+  t.wait(6.0);
+  for (const float y : {250.0F, 350.0F, 450.0F}) {
+    t.shoot({120, y}, {-600, 0});
+  }
+  t.shoot({300, 215}, {0, -200});
+  t.shoot({300, 215}, {0, -200});
+  t.lose();
+  CHECK(t.game.ballCount() == 0 && !t.game.gameOver());
+  const auto file = t.game.save();
+  Played again;
+  CHECK(again.game.load(file));
+  for (int i = 0; i < 2400 && !again.saw("mode_start:encore_ball"); ++i) {
+    again.step();
+  }
+  CHECK(again.saw("mode_start:encore_ball"));
+}
+
+// Spins of the record after the plunge: a few are gold, six are overdrive.
+void soundcheck() {
+  Played gold;
+  gold.launch();
+  for (int i = 0; i < 40 && gold.game.spinnerAngle(11) < 3.2F * 6.2831853F; ++i) {
+    gold.shoot({500, 525}, {0, -500});
+  }
+  gold.wait(7.0);
+  CHECK(gold.saw("skill_shot:soundcheck"));
+  CHECK(!gold.saw("mode_start:band_bass"));
+  // A and M are lit: the P alone brings the bass.
+  gold.shoot({120, 450}, {-600, 0});
+  CHECK(gold.saw("mode_start:band_bass"));
+
+  Played big;
+  big.launch();
+  for (int i = 0; i < 80 && !big.saw("skill_shot:super"); ++i) {
+    big.shoot({500, 525}, {0, -2000});
+  }
+  CHECK(big.saw("skill_shot:super"));
+  CHECK(big.saw("mode:amp_strobe"));
+  // The overdrive's line is heard before the bassist's.
+  CHECK(!big.saw("mode_start:band_bass"));
+  big.wait(2.1);
+  CHECK(big.saw("mode_start:band_bass"));
+}
+
+// The design's saved fields come back; a multiball in play goes on as one.
+void saved() {
+  Voltage t;
+  t.fullBand();
+  t.tell("hit:bumper_drum_snare", 6);
+  pack::Archive out;
+  t.script->archive(out);
+  const auto bytes = out.bytes();
+  auto again = pack::makeScript("voltage_fang_festival");
+  pack::Archive in(bytes);
+  again->archive(in);
+  CHECK(in.finished());
+  pack::Archive twice;
+  again->archive(twice);
+  CHECK(twice.bytes() == bytes);
+  t.script = std::move(again);
+  t.seen.clear();
+  t.frame();
+  t.drumSolo();
+  CHECK(t.saw("jackpot:solo_drums"));
+
+  pack::PackGame game(table(true));
+  const auto play = [](pack::PackGame& g, int from, int to) {
+    for (int i = from; i < to; ++i) {
+      pinball::InputState in2;
+      in2.plunger = i % 600 < 90;
+      in2.leftFlipper = i % 170 < 20;
+      g.step(in2);
+    }
+  };
+  play(game, 0, 6000);
+  const auto file = game.save();
+  CHECK(!file.empty());
+  pack::PackGame loaded(table(true));
+  CHECK(loaded.load(file));
+  CHECK(loaded.score() == game.score());
+  play(game, 6000, 7200);
+  play(loaded, 6000, 7200);
+  CHECK(loaded.score() == game.score());
+  CHECK(loaded.ball() == game.ball());
+}
+
+}  // namespace
+
+void testVoltage() {
+  recruits();
+  relay();
+  multipliers();
+  combos();
+  pyroRig();
+  hypeDuel();
+  finale();
+  backstage();
+  endOfBall();
+  encore();
+  savedInTheChant();
+  soundcheck();
+  saved();
+}
