@@ -85,6 +85,8 @@ class PackShell {
   // The table the list is turned to, and whether it has a saved game.
   [[nodiscard]] const std::string& selected() const noexcept { return menus_->selected(); }
   [[nodiscard]] bool saved() const;
+  // The loaded table's game, or null. For tests to watch the ball.
+  [[nodiscard]] const pack::PackGame* game() const noexcept { return game_.get(); }
   // The menus' pictures and sounds are in.
   [[nodiscard]] bool menusReady() const noexcept { return !menuJob_; }
 
@@ -284,6 +286,7 @@ class PackShell {
   std::vector<Touch> touches_;
   InputState keys_;
   InputState latched_;  // Presses the game has not stepped on yet.
+  int activationDraw_ = 0;  // Steps left of an accessibility activation's draw.
   std::string music_;
   std::string problem_;  // Why the last table chosen did not load.
   // The screen as last seen, to notice a fold or a turn.
