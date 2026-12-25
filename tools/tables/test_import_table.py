@@ -126,6 +126,25 @@ def main() -> int:
     assert len(shared["sameFrameCoalescing"]["rules"]) == 1
     assert renamed == [{"trigger": "wizard_lit", "until": ["wizard_lit"]},
                        {"triggers": ["wizard_lit", "a"]}]
+    # The drain spans the whole opening, between whatever walls end there: an
+    # apron on one side may face the outer shell on the other.
+    b = builder({})
+    walls = [{"id": "wall_apron_left", "points": [[76, 830], [322, 956]]},
+             {"id": "wall_outer_shell", "points": [[30, 956], [30, 300], [586, 868], [444, 956]]},
+             {"id": "wall_plunger_inner", "points": [[76, 956], [76, 300]]}]
+    b.layout.update(walls=walls, units={"ballDiameter": 27},
+                    flippers=[{"id": "flip_left", "pivot": [280, 868]},
+                              {"id": "flip_right", "pivot": [502, 848]},
+                              {"id": "flip_upper", "pivot": [90, 470]}])
+    b.drain()
+    assert b.elements == [{"type": "drain", "center": [383.0, 950], "size": [146, 24]}]
+    # A sensor at the apron's end alone leaves the rest of the opening open.
+    try:
+        import_table.check_drain(walls, 391, 13.5, [322, 950], [24, 24])
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("a drain narrower than the opening was taken")
     print("import_table: ok")
     return 0
 

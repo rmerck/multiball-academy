@@ -1715,6 +1715,52 @@ void packCheckAbyssArrowCollar() {
   CHECK(p.arrowCollarAlpha == 0.78F);
 }
 
+// A ball falling anywhere across the opening under the flippers is noticed at
+// once, on every table (the sensor spans the whole opening).
+void packCheckDrainSpansTheOpening() {
+  struct Opening {
+    const char* table;
+    float left;  // The walls that end each side of it (layout.json).
+    float right;
+    float floor;
+  };
+  for (const Opening& o : {Opening{"abyss_carnival", 254, 344, 954},
+                           Opening{"molten_sugar_kingdom", 322, 444, 956},
+                           Opening{"neon_monster_jam", 216, 312, 977}}) {
+    std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/" + o.table + "/table.json");
+    const std::string json{std::istreambuf_iterator<char>(file), {}};
+    std::string error;
+    const auto spec = pack::loadTable(json, error);
+    CHECK(spec.has_value());
+    if (!spec) {
+      continue;
+    }
+    const float edge = spec->ballRadius + 1.0F;
+    const float span = o.right - o.left - 2.0F * edge;
+    constexpr int kDrops = 17;
+    for (int i = 0; i < kDrops; ++i) {
+      const float x = o.left + edge + span * static_cast<float>(i) / (kDrops - 1);
+      pack::PackGame game(*spec);
+      game.step({});
+      game.placeBall(0, {x, o.floor - 40.0F}, {0, 100});
+      int steps = 0;
+      const auto lost = [&game] {
+        return std::ranges::any_of(game.moments(), [](const pack::Moment& m) {
+          return m.name == "drain" || m.name == "ball_save";
+        });
+      };
+      for (; steps < static_cast<int>(0.4 / pack::PackGame::kStepSeconds) && !lost(); ++steps) {
+        game.step({});
+      }
+      if (!lost()) {
+        std::fprintf(stderr, "%s: ball dropped at x %.1f not noticed\n", o.table,
+                     static_cast<double>(x));
+      }
+      CHECK(lost());
+    }
+  }
+}
+
 // The chime greets a new table, once; the attract show on Game Over is silent.
 void packCheckAbyssChimeAndAttract() {
   pack::PackGame game(EndOfBall::shipped());
@@ -4587,6 +4633,7 @@ void testPack() {
   packCheckAbyssLockAndPodFocus();
   packCheckAbyssArrowCollar();
   packCheckAbyssChimeAndAttract();
+  packCheckDrainSpansTheOpening();
   packCheckAbyssLampStyles();
   packCheckStyledLampLooks();
   packCheckAbyssDesignerAnswers();

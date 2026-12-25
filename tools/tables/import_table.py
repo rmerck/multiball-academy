@@ -121,6 +121,22 @@ def flipper_radii(flipper):
             flipper.get("tipRadius", round(6.0 * scale, 2)))
 
 
+def check_drain(walls, middle, radius, center, size):
+    """Refuses a drain that a ball could pass beside: at the sensor's height it
+    must reach as near each wall of the opening as a ball's middle can."""
+    y = center[1]
+    crossed = [x0 + (x1 - x0) * (y - y0) / (y1 - y0)
+               for w in walls
+               for (x0, y0), (x1, y1) in zip(w["points"], w["points"][1:])
+               if y0 != y1 and min(y0, y1) <= y <= max(y0, y1)]
+    left = max((x for x in crossed if x < middle), default=None)
+    right = min((x for x in crossed if x > middle), default=None)
+    if (left is None or right is None or center[0] - size[0] / 2 > left + radius
+            or center[0] + size[0] / 2 < right - radius):
+        raise SystemExit(f"drain: {size[0]} wide at {center} does not span the opening "
+                         f"from {left} to {right}")
+
+
 class Builder:
     def __init__(self, design: Path):
         self.design = design
@@ -673,12 +689,25 @@ class Builder:
                         frame=self.frame(f["sheet"], rest), scale=p["scale"],
                         anchor=sheet["pivotsNorm"][rest], angle=p["angle"], follow=f["id"],
                         pressedFrame=self.frame(f["sheet"], f["frame"] + "_flash"))
-        # The floor of the drain, between the two halves of the apron.
-        aprons = [w["points"][-1] for w in self.layout["walls"] if "apron" in w["id"]]
-        xs = [p[0] for p in aprons]
-        y = max(p[1] for p in aprons)
-        self.element(type="drain", center=[sum(xs) / len(xs), y - 6],
-                     size=[max(xs) - min(xs) + 24, 24])
+        self.drain()
+
+    def drain(self):
+        """The floor of the drain: the whole opening under the two lower
+        flippers, between the walls that end there."""
+        walls = self.layout["walls"]
+        y = max(w["points"][-1][1] for w in walls if "apron" in w["id"])
+        pivots = [f["pivot"][0] for f in self.layout["flippers"]
+                  if f["id"] in ("flip_left", "flip_right")]
+        middle = sum(pivots) / len(pivots)
+        ends = [p[0] for w in walls for p in (w["points"][0], w["points"][-1])
+                if p[1] >= y - 4]
+        left = max((x for x in ends if x < middle), default=None)
+        right = min((x for x in ends if x > middle), default=None)
+        if left is None or right is None:
+            raise SystemExit("drain: no wall ends on both sides of the opening")
+        center, size = [(left + right) / 2, y - 6], [right - left + 24, 24]
+        check_drain(walls, middle, self.layout["units"]["ballDiameter"] / 2.0, center, size)
+        self.element(type="drain", center=center, size=size)
 
     def ramps(self):
         by_id = {r["id"]: r for r in self.layout["ramps"]}
