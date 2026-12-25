@@ -2954,6 +2954,14 @@ void packCheckShowRoomAndRising() {
   CHECK(shows.playing("room") && !shows.tint().has_value());
 }
 
+// The design's tint_fx_rgba: by brightness, whites kept.
+void packCheckFxTint() {
+  const pack::Tone cyan{0, 200, 255};
+  CHECK(pack::tintedFx(cyan, {0, 0, 0}) == (pack::Tone{0, 0, 0}));
+  CHECK(pack::tintedFx(cyan, {128, 128, 128}) == (pack::Tone{0, 135, 172}));
+  CHECK(pack::tintedFx(cyan, {255, 255, 255}) == (pack::Tone{165, 255, 255}));
+}
+
 void packCheckShowNamesAndTime() {
   pack::PackGame game(showSpec(kShows));
   pack::PackShows shows;
@@ -4066,6 +4074,7 @@ void testPack() {
   packCheckSavedGames();
   packCheckShowLoading();
   packCheckShowEaseNames();
+  packCheckFxTint();
   packCheckShowEffectDefaults();
   packCheckShowRoomAndRising();
   packCheckShowNamesAndTime();

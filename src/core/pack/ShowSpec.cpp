@@ -13,6 +13,20 @@
 
 namespace pinball::pack {
 
+Tone tintedFx(Tone colour, Tone pixel) noexcept {
+  const float light = (0.299F * static_cast<float>(pixel.red) +
+                       0.587F * static_cast<float>(pixel.green) +
+                       0.114F * static_cast<float>(pixel.blue)) /
+                      255.0F;
+  const float hot = std::clamp((light - 0.72F) / 0.28F, 0.0F, 1.0F);
+  const auto one = [&](std::uint8_t c) {
+    const float v = light * static_cast<float>(c) * 1.35F * (1.0F - hot * 0.65F) +
+                    255.0F * hot * 0.65F;
+    return static_cast<std::uint8_t>(std::clamp(v, 0.0F, 255.0F));
+  };
+  return {one(colour.red), one(colour.green), one(colour.blue)};
+}
+
 float eased(Ease ease, float u) noexcept {
   u = std::clamp(u, 0.0F, 1.0F);
   const float left = 1.0F - u;

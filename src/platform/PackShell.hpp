@@ -266,6 +266,8 @@ class PackShell {
   pack::PackTrail trail_;
   TexturePtr softGlow_;
   TexturePtr starGlow_;
+  TexturePtr flashCore_;
+  std::map<FxTint, TexturePtr> fxTints_;
   float tintAlpha_ = 0.0F;  // A show's wash over the table, eased.
   pack::Tone tint_{};
   bool showMusic_ = false;  // A show has set the music.

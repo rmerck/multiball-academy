@@ -46,6 +46,7 @@ class PackShows {
     Tone colour{};
     bool additive = false;
     bool underBalls = false;
+    bool coloured = false;  // The track names `colour` (tintedFx); else as it is.
   };
   struct PopupView {
     std::string_view text;

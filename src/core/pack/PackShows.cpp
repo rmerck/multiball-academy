@@ -848,7 +848,8 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
                              mix(t.rotate, at),
                              t.coloured ? t.colour : Tone{},
                              t.additive,
-                             t.underBalls};
+                             t.underBalls,
+                             t.coloured};
         }
         break;
       }

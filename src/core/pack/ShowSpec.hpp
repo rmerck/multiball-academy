@@ -30,6 +30,11 @@ struct Tone {
   friend bool operator==(const Tone&, const Tone&) = default;
 };
 
+// A pixel of an effect's picture in a track's colour, as the design's renderer
+// has it: as bright as the pixel was (and a third more) in that colour, its
+// near-white middle kept toward white.
+[[nodiscard]] Tone tintedFx(Tone colour, Tone pixel) noexcept;
+
 // How a value goes from one key to the next.
 enum class Ease : std::uint8_t {
   Linear,
