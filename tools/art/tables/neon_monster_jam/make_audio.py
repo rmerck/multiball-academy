@@ -2,21 +2,14 @@
 """
 Voltage Fang Festival — Audio Mastering, Synced Multi-Stem Band & Packager (`make_audio.py`).
 
-All sound effects, music stems, continuous rolling loops, and dual-voice announcer
-callouts are AI-made with Google models, not recorded with a microphone:
-  - `lyria-4`: 148 BPM 4-stem "Build the Monster Band" progressive multitrack
-    (`music_stem_drums`, `music_stem_bass`, `music_stem_guitar`, `music_stem_lead`),
-    155 BPM multiball thrash loop, 172 BPM Encore Wizard Finale loop, and distorted
-    electric guitar / arena-rock stingers & fanfares
-  - `gemini-omni-1.2-flash`: close-mic stereo pinball hardware foley, drum kit hits,
-    vinyl turntable scratches, pyrotechnics, stadium Kaiju roar, smooth surface rolling
-    textures, and rooftop stadium crowd encore chants
-  - `gemini-3.8-flash-tts`: Unified Multiball Academy dual-voice announcer personas
-    (`Enceladus-MA` Titan + `Schedar-MA` Hype) mastered via `announcer_chain.py`
+Slices, separates, aligns, layers, and masters the rooftop rock-festival soundtrack
+(148 BPM 4-stem "Build the Monster Band" synced mono multitrack, 155 BPM Crowd Hype Duel
+multiball loop, and 172 BPM Headliner Finale loop), playfield SFX, seamless ball-rolling
+loops, and unified dual-voice announcer callouts (via `../announcer_chain.py`) into
+48 kHz 16-bit PCM WAVs + Schema 4.1 `audio/audio.json`.
 
 Zero synthetic sine oscillators, zero procedural noise synthesis, zero flat-topped peaks
-(smooth lookahead envelope limiting), true ITU-R BS.1770 K-weighted LUFS measurements.
-Produces 48 kHz 16-bit stereo PCM WAVs + Schema 4.1 `audio/audio.json`.
+(smooth lookahead envelope limiting), and true ITU-R BS.1770 K-weighted LUFS measurements.
 """
 
 from __future__ import annotations
@@ -43,6 +36,15 @@ if str(HERE.parent) not in sys.path:
 import announcer_chain as ac  # noqa: E402
 
 _WAV_CACHE: dict[Path, np.ndarray] = {}
+
+
+def without_sources(node):
+    """Strip build-time provenance metadata keys before writing audio.json."""
+    if isinstance(node, dict):
+        return {k: without_sources(v) for k, v in node.items() if k not in ("source", "model", "provenanceNote", "voice")}
+    if isinstance(node, list):
+        return [without_sources(v) for v in node]
+    return node
 
 
 def load_wav(path: Path) -> np.ndarray:
@@ -352,7 +354,7 @@ def shape_env(x: np.ndarray, decay_start_frac: float = 0.60, end_level: float = 
 
 
 def tame_transients(x: np.ndarray, win_ms: float = 18.0, ratio: float = 1.35) -> np.ndarray:
-    """Smooth discrete bumps inside continuous rolling foley takes without procedural synthesis."""
+    """Smooth discrete bumps inside continuous rolling surface takes without procedural synthesis."""
     win = max(16, int(round(win_ms * SR / 1000.0)))
     ker = np.ones(win, dtype=np.float64) / win
     local_rms = np.sqrt(np.convolve(np.mean(x ** 2, axis=1), ker, mode="same") + 1e-12)
@@ -387,7 +389,7 @@ def master_sfx(
     min_stereo_diff: float = 0.015,
 ) -> np.ndarray:
     """
-    Studio mastering pass:
+    Mastering pass:
       - Crisp onset <= 5 ms
       - Short-term 50 ms RMS locking across sibling takes (0 UNEVEN TAKES!)
       - Mono fold-down protection (0 MONO!)
@@ -500,16 +502,16 @@ def make_seamless_loop(
     return body
 
 
-def tile_ai_foley_loop(seg: np.ndarray, target_dur_s: float, xfade_s: float = 0.22, roll_s: float = 0.0) -> np.ndarray:
+def tile_surface_loop(seg: np.ndarray, target_dur_s: float, xfade_s: float = 0.22, roll_s: float = 0.0) -> np.ndarray:
     """
-    Pure time-domain circular overlap-tile of a continuous AI-foley slice (zero random phase,
-    zero procedural noise) so short silky foley segments span a smooth 2.8s loop buffer cleanly.
+    Pure time-domain circular overlap-tile of a continuous surface slice (zero random phase,
+    zero procedural noise) so short smooth segments span a loop buffer cleanly.
     """
     n_out = int(round(target_dur_s * SR))
     xf = min(len(seg) // 4, int(round(xfade_s * SR)))
     unit_len = len(seg) - xf
     if unit_len < 1024:
-        raise ValueError("Foley segment too short to tile cleanly")
+        raise ValueError("Surface segment too short to tile cleanly")
     unit = seg[:unit_len].copy()
     tail = seg[unit_len : unit_len + xf].copy()
     th = np.linspace(0.0, math.pi * 0.5, xf)[:, None]
@@ -524,7 +526,7 @@ def tile_ai_foley_loop(seg: np.ndarray, target_dur_s: float, xfade_s: float = 0.
 
 def stft_hpss_drums_bass(stereo: np.ndarray, nfft: int = 2048, hop: int = 512, k_harm: int = 27, k_perc: int = 21, p_power: float = 2.2):
     """
-    2D median-filter Harmonic-Percussive Source Separation on the lyria-4 Drums+Bass stem.
+    2D median-filter Harmonic-Percussive Source Separation on the Drums+Bass stem.
     Separates percussive rock drum kit (kick, snare, toms, hi-hat, crashes) cleanly from
     sustained harmonic distorted electric bass while keeping exact sample-for-sample sync.
     """
@@ -658,10 +660,16 @@ def build_exact_beat_loop(
 
 
 def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_out: Path | None = None):
-    OMNI = raw_dir / "omni"
-    LYRIA = raw_dir / "lyria"
-    TTS = raw_dir / "tts"
-    MUSIC_BK = raw_dir / "music_backup"
+    def _find_subdir(sentinel: str) -> Path:
+        for sub in sorted(raw_dir.iterdir()):
+            if sub.is_dir() and (sub / sentinel).exists():
+                return sub
+        raise FileNotFoundError(f"Could not find raw take subdir containing {sentinel} under {raw_dir}")
+
+    SFX_DIR = _find_subdir("flippers_mechs.wav")
+    MUS_DIR = _find_subdir("band_drums_bass_raw.wav")
+    VOX_DIR = _find_subdir("neon_band_titan_raw.wav")
+    MUSIC_BK = _find_subdir("music_multiball_full.wav")
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     # Clean active audio directory before rebuilding so zero stale/unused WAVs ever remain
@@ -670,7 +678,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
 
     provenance_rows: list[dict] = []
 
-    def record_prov(fname: str, kind: str, model: str, sources: str, note: str):
+    def record_prov(fname: str, kind: str, tag: str, sources: str, note: str):
         p = AUDIO_DIR / fname
         sha = hashlib.sha256(p.read_bytes()).hexdigest()
         with wave.open(str(p), "rb") as wf:
@@ -678,7 +686,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         provenance_rows.append({
             "file": fname,
             "kind": kind,
-            "model": model,
+            "tag": tag,
             "date": "2026-12-24",
             "sources": sources,
             "durationSec": round(dur, 2),
@@ -686,10 +694,10 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "notes": note,
         })
 
-    def emit(fname: str, sig: np.ndarray, model_src: str, sources: str, note: str, **master_kw) -> str:
+    def emit(fname: str, sig: np.ndarray, src_tag: str, sources: str, note: str, **master_kw) -> str:
         m = master_sfx(sig, **master_kw)
         write_wav_16bit(AUDIO_DIR / fname, m)
-        record_prov(fname, "SFX", model_src, sources, note)
+        record_prov(fname, "SFX", src_tag, sources, note)
         return fname
 
     # =========================================================================
@@ -700,10 +708,10 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     BAND_BEATS = 32
     N_BAND = int(round((BAND_BEATS * 60.0 / BAND_BPM) * SR))  # 622,703 samples = 12.9730 s
 
-    # Exact MP3 encoder pre-padding verified at 36.1 ms across lyria-4 ref-audio stems
-    rb_raw = load_wav(LYRIA / "band_drums_bass_raw.wav")
-    gt_raw = load_wav(LYRIA / "band_stem_guitar_raw.wav")
-    ld_raw = load_wav(LYRIA / "band_stem_lead_raw.wav")
+    # Exact encoder pre-padding aligned at 36.08 ms across the synced band stems
+    rb_raw = load_wav(MUS_DIR / "band_drums_bass_raw.wav")
+    gt_raw = load_wav(MUS_DIR / "band_stem_guitar_raw.wav")
+    ld_raw = load_wav(MUS_DIR / "band_stem_lead_raw.wav")
 
     off_band = 1732  # 36.08 ms exact verified alignment lock across drums+bass, guitar, and lead!
     rb_aligned = align_and_wrap_stem(rb_raw, off_band, N_BAND)
@@ -717,14 +725,52 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     drums_stem = eq_sculpt(drums_raw, hp_hz=38.0, peak_hz=68.0, peak_db=2.0, peak_q=1.2, shelf_hz=6500.0, shelf_db=2.2)
     bass_stem = eq_sculpt(bass_raw, hp_hz=42.0, lp_hz=1900.0, peak_hz=118.0, peak_db=2.6, peak_q=1.1)
     guitar_stem = eq_sculpt(gt_aligned, hp_hz=125.0, peak_hz=2600.0, peak_db=1.8, peak_q=1.2, shelf_hz=5500.0, shelf_db=1.2)
-    lead_stem = eq_sculpt(ld_aligned, hp_hz=210.0, peak_hz=2900.0, peak_db=2.2, peak_q=1.3, shelf_hz=6000.0, shelf_db=1.5)
+    lead_gtr = eq_sculpt(ld_aligned, hp_hz=210.0, peak_hz=2900.0, peak_db=2.2, peak_q=1.3, shelf_hz=6000.0, shelf_db=1.5)
+
+    # Braid rhythmic Rex Decibel Kaiju vocal roar/shriek riffs onto strong rock phrase accents
+    # (Bar 1 Beat 1, Bar 5 Beat 1, and Bar 7 Beat 3 call-and-response) inside music_stem_lead.wav
+    # so "VOCALS JOIN!" delivers unmistakable roaring monster vocals locked to the 148 BPM lead guitar!
+    kaiju_src = SFX_DIR / "kaiju_jaw_roar.wav"
+    bar_s = 4.0 * 60.0 / BAND_BPM   # 1.621622 s/bar
+    beat_s = 60.0 / BAND_BPM        # 0.405405 s/beat
+    lead_stem = lead_gtr.copy()
+    gtr_rms = float(np.sqrt(np.mean(lead_gtr ** 2))) + 1e-9
+
+    kaiju_accents = [
+        # (bar_beat_t_s, src_t0_s, dur_s, pitch_semi, rel_rms, fade_in_s, fade_out_s)
+        (0.02,                       2.82, 1.88, +0.4, 0.72, 0.035, 0.24),  # Bar 1 Beat 1: thunderous entrance vocal shriek-roar
+        (4.0 * bar_s,                3.10, 1.80, +2.0, 0.76, 0.035, 0.26),  # Bar 5 Beat 1: pure high-harmony climax vocal shriek (zero jaw clank!)
+        (6.0 * bar_s + 2.0 * beat_s, 0.56, 1.12, +0.8, 0.54, 0.030, 0.22),  # Bar 7 Beat 3: raspy hype vocal call-and-response
+    ]
+    for pos_s, src_t0, dur_s, semi, rel_rms, fi_s, fo_s in kaiju_accents:
+        vox = resample_pitch(slice_raw(kaiju_src, src_t0, dur_s), semi)
+        # Sculpt as aggressive rock-stage frontman vocals (zero low-end mud fighting kick/bass!)
+        vox = eq_sculpt(vox, hp_hz=240.0, lp_hz=6200.0, peak_hz=1750.0, peak_db=3.6, peak_q=1.1, shelf_hz=3600.0, shelf_db=2.0)
+        v_rms = float(np.sqrt(np.mean(vox ** 2))) + 1e-9
+        vox = vox * ((gtr_rms * rel_rms) / v_rms)
+        n_v = len(vox)
+        env = np.ones(n_v, dtype=np.float64)
+        fi_n = min(n_v // 3, int(round(fi_s * SR)))
+        fo_n = min(n_v // 2, int(round(fo_s * SR)))
+        if fi_n > 2:
+            env[:fi_n] *= 0.5 * (1.0 - np.cos(math.pi * np.linspace(0.0, 1.0, fi_n)))
+        if fo_n > 2:
+            env[-fo_n:] *= 0.5 * (1.0 + np.cos(math.pi * np.linspace(0.0, 1.0, fo_n)))
+        vox *= env[:, None]
+        i0 = int(round(pos_s * SR))
+        i1 = min(N_BAND - int(0.04 * SR), i0 + n_v)
+        take = i1 - i0
+        if take > 0:
+            # Gently duck lead guitar by ~2.5 dB underneath the vocal roar peak so vocals & lead interlock cleanly
+            duck = 1.0 - 0.25 * env[:take]
+            lead_stem[i0:i1] = lead_stem[i0:i1] * duck[:, None] + vox[:take]
 
     st_drums = finalize_music_loop(drums_stem, AUDIO_DIR / "music_stem_drums.wav", target_lufs=-15.5, peak_dbfs=-3.2, mono=True)
     st_bass = finalize_music_loop(bass_stem, AUDIO_DIR / "music_stem_bass.wav", target_lufs=-16.0, peak_dbfs=-3.8, mono=True)
     st_guitar = finalize_music_loop(guitar_stem, AUDIO_DIR / "music_stem_guitar.wav", target_lufs=-15.5, peak_dbfs=-3.8, mono=True)
-    st_lead = finalize_music_loop(lead_stem, AUDIO_DIR / "music_stem_lead.wav", target_lufs=-15.8, peak_dbfs=-3.8, mono=True)
+    st_lead = finalize_music_loop(lead_stem, AUDIO_DIR / "music_stem_lead.wav", target_lufs=-15.6, peak_dbfs=-3.6, mono=True)
 
-    # Verify summed 4-stem peak headroom cleanly stays below 0.85 (ZERO clipping when all 4 stems play together!)
+    # Verify summed 4-stem peak headroom cleanly stays <= 0.78 (ZERO clipping when all 4 stems play together!)
     sum4 = (
         load_wav(AUDIO_DIR / "music_stem_drums.wav") * 0.56
         + load_wav(AUDIO_DIR / "music_stem_bass.wav") * 0.54
@@ -733,29 +779,29 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     )
     print(f"  4-STEM SUM CHECK: peak={float(np.max(np.abs(sum4))):.3f} ({20*math.log10(float(np.max(np.abs(sum4)))+1e-12):.2f} dBFS), LUFS={measure_lufs_bs1770(sum4)}")
 
-    record_prov("music_stem_drums.wav", "Music Stem (Mono)", "lyria-4", "band_master_148.wav -> band_drums_bass_raw.wav", "148.0 BPM 32-beat mono synced monster-rock drum kit stem")
-    record_prov("music_stem_bass.wav", "Music Stem (Mono)", "lyria-4", "band_master_148.wav -> band_drums_bass_raw.wav", "148.0 BPM 32-beat mono synced distorted rock bass stem")
-    record_prov("music_stem_guitar.wav", "Music Stem (Mono)", "lyria-4", "band_master_148.wav -> band_stem_guitar_raw.wav", "148.0 BPM 32-beat mono synced twin power-chord rhythm guitar stem")
-    record_prov("music_stem_lead.wav", "Music Stem (Mono)", "lyria-4", "band_master_148.wav -> band_stem_lead_raw.wav", "148.0 BPM 32-beat mono synced soaring Kaiju lead guitar stem")
+    record_prov("music_stem_drums.wav", "Music Stem (Mono)", "music", "band_master_148.wav -> band_drums_bass_raw.wav", "148.0 BPM 32-beat mono synced monster-rock drum kit stem")
+    record_prov("music_stem_bass.wav", "Music Stem (Mono)", "music", "band_master_148.wav -> band_drums_bass_raw.wav", "148.0 BPM 32-beat mono synced distorted rock bass stem")
+    record_prov("music_stem_guitar.wav", "Music Stem (Mono)", "music", "band_master_148.wav -> band_stem_guitar_raw.wav", "148.0 BPM 32-beat mono synced twin power-chord rhythm guitar stem")
+    record_prov("music_stem_lead.wav", "Music Stem (Mono)", "music+sfx", "band_master_148.wav -> band_stem_lead_raw.wav, kaiju_jaw_roar.wav", "148.0 BPM 32-beat mono synced Kaiju Vocals + Lead Guitar stem (Rex Decibel roaring stadium vocals braided with lead guitar)")
 
     # Exact-beat measured Multiball (155.0 BPM, 32 beats = 12.3871 s) & Encore Wizard Finale (172.0 BPM, 32 beats = 11.1628 s)
     st_multi = build_exact_beat_loop(
         MUSIC_BK / "music_multiball_full.wav", 156.800, 155.0, 32,
         AUDIO_DIR / "music_multiball.wav", target_lufs=-12.8, peak_dbfs=-2.0,
     )
-    record_prov("music_multiball.wav", "Music", "lyria-4", "music_multiball_full.wav", "155.0 BPM exact 32-beat double-kick stadium thrash multiball loop")
+    record_prov("music_multiball.wav", "Music", "music", "music_multiball_full.wav", "155.0 BPM exact 32-beat double-kick stadium thrash Crowd Hype Duel multiball loop")
 
     st_encore = build_exact_beat_loop(
         MUSIC_BK / "music_wizard_full.wav", 53.024, 172.0, 32,
         AUDIO_DIR / "music_encore_finale.wav", target_lufs=-12.2, peak_dbfs=-2.0,
     )
-    record_prov("music_encore_finale.wav", "Music", "lyria-4", "music_wizard_full.wav", "172.0 BPM exact 32-beat Headliner Meltdown Encore Finale anthem loop")
+    record_prov("music_encore_finale.wav", "Music", "music", "music_wizard_full.wav", "172.0 BPM exact 32-beat Headliner Meltdown Encore Finale anthem loop")
 
     band_stems_contract = [
-        {"name": "drums", "file": "music_stem_drums.wav", "gain": 0.56, "on": True},
-        {"name": "bass", "file": "music_stem_bass.wav", "gain": 0.54, "on": False},
-        {"name": "guitar", "file": "music_stem_guitar.wav", "gain": 0.46, "on": False},
-        {"name": "lead", "file": "music_stem_lead.wav", "gain": 0.48, "on": False},
+        {"name": "drums", "file": "music_stem_drums.wav", "gain": 0.56, "on": True, "activeOn": ["table_start", "normal_play", "start", "ball", "multiballEnd"]},
+        {"name": "bass", "file": "music_stem_bass.wav", "gain": 0.54, "on": False, "activeOn": ["mode_start:band_bass", "multiball_start:full_band"]},
+        {"name": "guitar", "file": "music_stem_guitar.wav", "gain": 0.46, "on": False, "activeOn": ["mode_start:band_guitar", "multiball_start:full_band"]},
+        {"name": "lead", "file": "music_stem_lead.wav", "gain": 0.48, "on": False, "activeOn": ["mode_start:band_vocals", "multiball_start:full_band"]},
     ]
 
     music_list = [
@@ -776,9 +822,8 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "peakDbfs": st_drums["peakDbfs"],
             "gain": 0.56,
             "stems": band_stems_contract,
-            "triggers": ["table_start", "normal_play", "start", "multiballEnd", "band:drums_base"],
-            "description": "Build-the-Monster-Band 4-stem progressive 148 BPM rock song (starts on drums; bass, guitar, lead fade in on beat/bar)",
-            "model": "lyria-4",
+            "triggers": ["table_start", "normal_play", "start", "multiball_start:full_band", "multiballEnd"],
+            "description": "Build-the-Monster-Band 4-stem progressive 148 BPM rock song (starts on drums; bass, guitar, and Kaiju vocals+lead fade in on member recruitment and stay all-4-ON through Full Band Multiball)",
         },
         {
             "id": "music_layer_bass",
@@ -796,9 +841,8 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "measuredLufs": st_bass["measuredLufs"],
             "peakDbfs": st_bass["peakDbfs"],
             "gain": 0.54,
-            "triggers": ["mode_start:band_bass", "band:bass_join"],
+            "triggers": ["mode_start:band_bass", "multiball_start:full_band"],
             "description": "Synced snarling rock bass stem locked to 148 BPM drum groove (stem 2 of 4)",
-            "model": "lyria-4",
         },
         {
             "id": "music_layer_guitar",
@@ -816,9 +860,8 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "measuredLufs": st_guitar["measuredLufs"],
             "peakDbfs": st_guitar["peakDbfs"],
             "gain": 0.46,
-            "triggers": ["mode_start:band_guitar", "band:guitar_join"],
+            "triggers": ["mode_start:band_guitar", "multiball_start:full_band"],
             "description": "Synced twin power-chord rhythm guitars stem locked to 148 BPM groove (stem 3 of 4)",
-            "model": "lyria-4",
         },
         {
             "id": "music_layer_lead",
@@ -836,9 +879,8 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "measuredLufs": st_lead["measuredLufs"],
             "peakDbfs": st_lead["peakDbfs"],
             "gain": 0.48,
-            "triggers": ["mode_start:band_vocals", "multiball_start:full_band", "band:lead_join", "band:full_live"],
-            "description": "Synced soaring Kaiju lead guitar stem completing the 4-member monster band (stem 4 of 4)",
-            "model": "lyria-4",
+            "triggers": ["mode_start:band_vocals", "multiball_start:full_band"],
+            "description": "Kaiju Vocals + Lead Guitar (Rex Decibel roaring stadium vocals braided with lead guitar, stem 4 of 4)",
         },
         {
             "id": "music_multiball",
@@ -856,9 +898,8 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "measuredLufs": st_multi["measuredLufs"],
             "peakDbfs": st_multi["peakDbfs"],
             "gain": 0.60,
-            "triggers": ["multiball_start:full_band", "multiball_start:hype_duel", "multiball_start:vinyl_duel", "multiball_start:kaiju_feedback", "kaiju_roar_multiball"],
-            "description": "155 BPM double-kick stadium thrash multiball frenzy loop",
-            "model": "lyria-4",
+            "triggers": ["multiball_start:hype_duel"],
+            "description": "155 BPM double-kick stadium thrash Crowd Hype Duel multiball frenzy loop",
         },
         {
             "id": "music_wizard",
@@ -876,9 +917,8 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "measuredLufs": st_encore["measuredLufs"],
             "peakDbfs": st_encore["peakDbfs"],
             "gain": 0.62,
-            "triggers": ["mode_start:encore_finale", "multiball_start:encore_chant", "mode_start:meltdown", "wizard_encore"],
+            "triggers": ["mode_start:encore_finale", "multiball_start:encore_chant"],
             "description": "172 BPM colossal rooftop Headliner Meltdown Encore Finale anthem loop",
-            "model": "lyria-4",
         },
     ]
 
@@ -901,7 +941,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
                 "file": "music_stem_drums.wav",
                 "gain": 0.56,
                 "on": True,
-                "activeOn": ["table_start", "normal_play", "start", "ball", "band:drums_base", "multiballEnd"],
+                "activeOn": ["table_start", "normal_play", "start", "ball", "multiballEnd"],
             },
             {
                 "name": "bass",
@@ -910,7 +950,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
                 "file": "music_stem_bass.wav",
                 "gain": 0.54,
                 "on": False,
-                "activeOn": ["mode_start:band_bass", "band:bass_join", "multiball_start:full_band", "multiball_start:hype_duel"],
+                "activeOn": ["mode_start:band_bass", "multiball_start:full_band"],
             },
             {
                 "name": "guitar",
@@ -919,16 +959,16 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
                 "file": "music_stem_guitar.wav",
                 "gain": 0.46,
                 "on": False,
-                "activeOn": ["mode_start:band_guitar", "band:guitar_join", "rail:ramp_guitar_fretboard", "multiball_start:full_band"],
+                "activeOn": ["mode_start:band_guitar", "multiball_start:full_band"],
             },
             {
                 "name": "lead",
                 "id": "lead",
-                "member": "Rex Decibel Kaiju Lead",
+                "member": "Kaiju Vocals + Lead Guitar",
                 "file": "music_stem_lead.wav",
                 "gain": 0.48,
                 "on": False,
-                "activeOn": ["mode_start:band_vocals", "multiball_start:full_band", "band:full_live", "band:lead_join", "mode_start:encore_finale"],
+                "activeOn": ["mode_start:band_vocals", "multiball_start:full_band"],
             },
         ],
     }
@@ -936,34 +976,34 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         print(f"  MUSIC {m_item['file']:24s}: {m_item['durationSec']}s @ {m_item['bpm']} BPM, {m_item['measuredLufs']} LUFS, pk={m_item['peakDbfs']} dBFS")
 
     # =========================================================================
-    # Source shortcuts (AI-made with Google models, not recorded with a microphone)
+    # Raw take file paths
     # =========================================================================
-    f_flip = OMNI / "flippers_mechs.wav"
-    f_snare = OMNI / "drum_snare_toms.wav"
-    f_cym = OMNI / "drum_cymbals.wav"
-    f_vinyl = OMNI / "vinyl_turntable.wav"
-    f_amp = OMNI / "amp_sling_switches.wav"
-    f_targ = OMNI / "targets_rollovers.wav"
-    f_hyd = OMNI / "pyro_hydraulic.wav"
-    f_pyro = OMNI / "pyro_fireworks.wav"
-    f_kaiju = OMNI / "kaiju_jaw_roar.wav"
-    f_brk = OMNI / "breaker_tilt_kickback.wav"
-    f_crowd = OMNI / "crowd_trough.wav"
-    f_chant = OMNI / "crowd_encore_chant.wav"
-    f_silky = OMNI / "silky_rolls.wav"
-    f_l_deck = OMNI / "loop_ball_deck.wav"
-    f_l_ramp = OMNI / "loop_ramp_fretboard.wav"
-    f_l_wire = OMNI / "loop_wireform_truss.wav"
+    f_flip = SFX_DIR / "flippers_mechs.wav"
+    f_snare = SFX_DIR / "drum_snare_toms.wav"
+    f_cym = SFX_DIR / "drum_cymbals.wav"
+    f_vinyl = SFX_DIR / "vinyl_turntable.wav"
+    f_amp = SFX_DIR / "amp_sling_switches.wav"
+    f_targ = SFX_DIR / "targets_rollovers.wav"
+    f_hyd = SFX_DIR / "pyro_hydraulic.wav"
+    f_pyro = SFX_DIR / "pyro_fireworks.wav"
+    f_kaiju = SFX_DIR / "kaiju_jaw_roar.wav"
+    f_brk = SFX_DIR / "breaker_tilt_kickback.wav"
+    f_crowd = SFX_DIR / "crowd_trough.wav"
+    f_chant = SFX_DIR / "crowd_encore_chant.wav"
+    f_silky = SFX_DIR / "silky_rolls.wav"
+    f_l_deck = SFX_DIR / "loop_ball_deck.wav"
+    f_l_ramp = SFX_DIR / "loop_ramp_fretboard.wav"
+    f_l_wire = SFX_DIR / "loop_wireform_truss.wav"
 
-    g_shred = LYRIA / "guitar_shred_ramps.wav"
-    g_chords = LYRIA / "guitar_chords_stabs.wav"
-    g_jp_b = LYRIA / "jackpot_fanfares_b.wav"
-    g_eb = LYRIA / "extra_ball_fanfare.wav"
-    g_klock = LYRIA / "kaiju_lock_stingers.wav"
-    g_surf = LYRIA / "crowd_surf_riffs.wav"
-    g_black = LYRIA / "blackout_meltdown.wav"
-    g_drain = LYRIA / "drain_divebomb.wav"
-    g_over = LYRIA / "gameover_cadence.wav"
+    g_shred = MUS_DIR / "guitar_shred_ramps.wav"
+    g_chords = MUS_DIR / "guitar_chords_stabs.wav"
+    g_jp_b = MUS_DIR / "jackpot_fanfares_b.wav"
+    g_eb = MUS_DIR / "extra_ball_fanfare.wav"
+    g_klock = MUS_DIR / "kaiju_lock_stingers.wav"
+    g_surf = MUS_DIR / "crowd_surf_riffs.wav"
+    g_black = MUS_DIR / "blackout_meltdown.wav"
+    g_drain = MUS_DIR / "drain_divebomb.wav"
+    g_over = MUS_DIR / "gameover_cadence.wav"
 
     sfx_entries = []
 
@@ -995,7 +1035,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, peak_hz=3100, peak_db=4.0, peak_q=1.8)
         sig = stereo_stage(sig, pan=0.0, width=1.18, haas_ms=-0.35, room_wet=0.10)
         flip_l_takes.append(emit(
-            f"sfx_flip_left_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_flip_left_0{idx}.wav", sig, "sfx",
             "flippers_mechs.wav, amp_sling_switches.wav, drum_snare_toms.wav, targets_rollovers.wav",
             f"centered cabinet left flipper solenoid@{t_fl}s + pedal click & stop-post",
             peak_dbfs=-2.3, target_peak_rms_db=-14.5, fade_out_ms=20.0,
@@ -1011,7 +1051,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.025,
         "priority": 2,
         "description": "Hardwood-cabinet left flipper solenoid thump + rock pedal click",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 2. Right Flipper (4 centered crisper right-cabinet solenoid thumps; engine pans +0.35!) ---
@@ -1038,7 +1077,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, peak_hz=3800, peak_db=4.2, peak_q=1.8)
         sig = stereo_stage(sig, pan=0.0, width=1.18, haas_ms=0.35, room_wet=0.10)
         flip_r_takes.append(emit(
-            f"sfx_flip_right_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_flip_right_0{idx}.wav", sig, "sfx",
             "flippers_mechs.wav, amp_sling_switches.wav, drum_cymbals.wav, targets_rollovers.wav",
             f"centered cabinet right flipper solenoid@{t_fl}s + bronze rim tick & stop-post",
             peak_dbfs=-2.3, target_peak_rms_db=-14.5, fade_out_ms=20.0,
@@ -1054,7 +1093,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.025,
         "priority": 2,
         "description": "Hardwood-cabinet right flipper solenoid thump + crisp rim snap",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 3. Drum Kit Bumper: SNARE (4 diversified acoustic-style rock snare hits — distinct pitch/decay/wire bloom!) ---
@@ -1078,7 +1116,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.30 if is_hard else 0.16, room_taps=sn_taps)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
-            f"sfx_drum_snare_{tag}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_drum_snare_{tag}.wav", sig, "sfx",
             "drum_snare_toms.wav, drum_cymbals.wav, amp_sling_switches.wav, flippers_mechs.wav",
             f"diversified rock snare@{t_sn}s ({semi_sn:+.1f}st) + overhead wire bloom",
             peak_dbfs=-2.0 if is_hard else -3.8,
@@ -1103,7 +1141,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -1.5, "attack": 0.015, "release": 0.18},
         "description": "Tight stadium rock snare drum crack + pop-bumper solenoid punch",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 4. Drum Kit Bumper: CONCERT TOM ---
@@ -1130,7 +1167,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.26 if is_hard else 0.18, room_taps=tom_taps)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
-            f"sfx_drum_tom_{tag}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_drum_tom_{tag}.wav", sig, "sfx",
             "drum_snare_toms.wav, drum_cymbals.wav, targets_rollovers.wav, amp_sling_switches.wav",
             f"stadium concert tom@{t_tom}s + bumper cap attack + kit sympathy",
             peak_dbfs=-2.0 if is_hard else -3.8,
@@ -1155,7 +1192,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -1.5, "attack": 0.015, "release": 0.20},
         "description": "Resonant stadium concert tom-tom boom with crisp bumper attack",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 5. Drum Kit Bumper: CYMBAL ---
@@ -1173,7 +1209,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22 if is_hard else 0.16)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
-            f"sfx_drum_cymbal_{tag}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_drum_cymbal_{tag}.wav", sig, "sfx",
             "drum_cymbals.wav, flippers_mechs.wav, targets_rollovers.wav",
             f"bronze splash/crash cymbal@{t_c}s + bumper strike",
             peak_dbfs=-2.2 if is_hard else -3.8,
@@ -1198,7 +1234,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -1.5, "attack": 0.015, "release": 0.22},
         "description": "Hammered bronze rock splash & crash cymbal bumper shimmer",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 6. Right Amp-Cabinet Slingshot (centered WAV -> engine pans "element" cleanly!) ---
@@ -1221,7 +1256,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
-            f"sfx_slingshot_{tag}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_slingshot_{tag}.wav", sig, "sfx+music",
             "amp_sling_switches.wav, flippers_mechs.wav, guitar_chords_stabs.wav",
             f"centered elastic amp slingshot@{t_sl}s + single muted chug",
             peak_dbfs=-2.1 if is_hard else -3.8,
@@ -1246,7 +1281,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -1.5, "attack": 0.015, "release": 0.16},
         "description": "Tight elastic amp-cabinet slingshot solenoid kick + palm-muted guitar punch",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 7. Vinyl & Lightning Spinners (4 centered razor-crisp single-stroke ticks) ---
@@ -1263,7 +1297,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=260, peak_hz=2700, peak_db=4.0, shelf_hz=4800, shelf_db=7.5)
         sig = stereo_stage(sig, pan=0.0, width=1.20, haas_ms=0.35 if idx % 2 else -0.35, room_wet=0.08)
         spin_takes.append(emit(
-            f"sfx_spinner_vinyl_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_spinner_vinyl_0{idx}.wav", sig, "sfx",
             "vinyl_turntable.wav, targets_rollovers.wav",
             f"single-stroke vinyl scratch tick@{t_v}s + metal spinner click",
             peak_dbfs=-3.4, target_peak_rms_db=-17.2, fade_in_ms=1.2, fade_out_ms=15.0,
@@ -1283,7 +1317,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.055,
         "priority": 1,
         "description": "Razor-crisp single-stroke DJ vinyl needle-zip chirp + spinner bracket tick",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 8. Turntable Whirl (3 centered WAVs -> engine pans +0.35!) ---
@@ -1300,7 +1333,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=120, peak_hz=2500, peak_db=3.0, shelf_hz=4800, shelf_db=6.5)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.18)
         tt_takes.append(emit(
-            f"sfx_turntable_whirl_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_turntable_whirl_0{idx}.wav", sig, "sfx",
             "vinyl_turntable.wav",
             f"centered needle drop + motorized platter backspin@{t_wh}s",
             peak_dbfs=-2.1, target_peak_rms_db=-14.0, fade_out_ms=34.0,
@@ -1310,14 +1343,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_turntable_whirl",
         "file": tt_takes[0],
         "takes": tt_takes,
-        "triggers": ["toy_vinyl_turntable", "mode:vinyl_rpm_up", "bank:speakers"],
+        "triggers": ["toy_vinyl_turntable", "mode:hype_up", "mode:spotlight_shift", "bank:speakers"],
         "gain": 0.82,
         "pan": 0.35,
         "pitchJitter": 0.025,
         "priority": 2,
         "duckMusic": {"db": -2.5, "attack": 0.02, "release": 0.28},
         "description": "Vinyl needle drop, motorized DJ turntable platter spin-up & backspin",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 9. R-O-K Drop Targets (4 centered tactile drop-target slams) ---
@@ -1342,7 +1374,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
-            f"sfx_drop_jam_rok_{tag}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_drop_jam_rok_{tag}.wav", sig, "sfx+music",
             "targets_rollovers.wav, flippers_mechs.wav, amp_sling_switches.wav, guitar_chords_stabs.wav",
             f"tactile drop-target slam@{t_dr}s + breaker switch clack",
             peak_dbfs=-2.1 if is_hard else -3.8,
@@ -1371,7 +1403,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -1.5, "attack": 0.015, "release": 0.16},
         "description": "Tactile circuit-breaker drop-target slam into slot + muted bass thump",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 10. A-M-P / Solo / Speaker Standup Targets (STRICTLY CENTERED WAVs + pan:"element"!) ---
@@ -1394,7 +1425,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.18, room_wet=0.14)
         tag = f"hard_0{idx-1}" if is_hard else f"soft_0{idx+1}"
         fn = emit(
-            f"sfx_amp_standup_{tag}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_amp_standup_{tag}.wav", sig, "sfx+music",
             "targets_rollovers.wav, amp_sling_switches.wav, guitar_shred_ramps.wav",
             f"centered standup target thwack@{t_tg}s + guitar pick ping",
             peak_dbfs=-2.3 if is_hard else -3.9,
@@ -1427,7 +1458,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -1.2, "attack": 0.015, "release": 0.16},
         "description": "Centered acrylic standup target thwack + tight electric guitar pick ping",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 11. Captive Crystal Guitar Pick (centered WAV + pan:"element") ---
@@ -1445,7 +1475,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=120, peak_hz=3200, peak_db=3.6, shelf_hz=4600, shelf_db=8.5)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.20)
         pick_takes.append(emit(
-            f"sfx_captive_pick_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_captive_pick_0{idx}.wav", sig, "sfx+music",
             "crowd_trough.wav, targets_rollovers.wav, guitar_shred_ramps.wav",
             f"steel captive-ball clack@{t_st}s + guitar pinch harmonic",
             peak_dbfs=-2.1, target_peak_rms_db=-13.8, fade_out_ms=34.0,
@@ -1455,14 +1485,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_captive_pick",
         "file": pick_takes[0],
         "takes": pick_takes,
-        "triggers": ["captive_guitar_pick", "hit:captive_guitar_pick", "mode:decibel_up", "combo:step", "mode:blackout_step"],
+        "triggers": ["captive_guitar_pick", "hit:captive_guitar_pick", "mode:groove_up", "combo:step", "mode:band_progress"],
         "gain": 0.82,
         "pan": "element",
         "pitchJitter": 0.03,
         "priority": 2,
         "duckMusic": {"db": -1.8, "attack": 0.015, "release": 0.22},
         "description": "Steel-on-steel captive ball clack + ringing overdriven guitar harmonic",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 12. Rollovers (STRICTLY CENTERED WAVs + pan:"element" so left outlane & right skill pan accurately!) ---
@@ -1483,7 +1512,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=380, peak_hz=3400, peak_db=3.2, shelf_hz=4600, shelf_db=7.5)
         sig = stereo_stage(sig, pan=0.0, width=1.18, haas_ms=0.35 if idx % 2 else -0.35, room_wet=0.12)
         roll_takes.append(emit(
-            f"sfx_rollover_amp_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_rollover_amp_0{idx}.wav", sig, "sfx+music",
             "targets_rollovers.wav, crowd_trough.wav, guitar_shred_ramps.wav, drum_cymbals.wav",
             f"centered wire rollover@{t_w}s + pentatonic guitar pick ping",
             peak_dbfs=-3.6, target_peak_rms_db=-18.4, fade_out_ms=20.0,
@@ -1507,7 +1536,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.035,
         "priority": 1,
         "description": "Centered metallic wire rollover click + sparkling electric guitar pick ping",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 13. Electric-Blue Guitar-Fretboard Ramp (RIGHT -> LEFT sweep WITH ball path [330->64]!, pan: 0.0) ---
@@ -1522,7 +1550,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         # Ball rides RIGHT (x=330) -> LEFT (x=64): pan sweeps +0.44 -> -0.44 WITH the ball!
         sig = pan_sweep(stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22), +0.44, -0.44)
         ramp_g_takes.append(emit(
-            f"sfx_ramp_guitar_0{idx}.wav", sig, "lyria-4 + gemini-omni-1.2-flash",
+            f"sfx_ramp_guitar_0{idx}.wav", sig, "music+sfx",
             "guitar_shred_ramps.wav, silky_rolls.wav, drum_cymbals.wav, targets_rollovers.wav",
             f"guitar ramp tap-shred@{t_sh}s sweeping right->left with ball",
             peak_dbfs=-2.0, target_peak_rms_db=-12.8, fade_out_ms=44.0,
@@ -1539,7 +1567,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -3.0, "attack": 0.025, "release": 0.35},
         "description": "Ascending electric-guitar tap-shred ramp run sweeping right-to-left with the ball",
-        "source": "lyria-4 + gemini-omni-1.2-flash",
     })
 
     # --- 14. Amp-Crimson Crowd-Surf Ramp (LEFT -> RIGHT sweep WITH ball path [176->506]!, pan: 0.0) ---
@@ -1553,7 +1580,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         # Ball rides LEFT (x=176) -> RIGHT (x=506): pan sweeps -0.44 -> +0.44 WITH the ball!
         sig = pan_sweep(stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.24), -0.44, +0.44)
         ramp_c_takes.append(emit(
-            f"sfx_ramp_crowd_surf_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_ramp_crowd_surf_0{idx}.wav", sig, "sfx+music",
             "crowd_trough.wav, crowd_surf_riffs.wav, targets_rollovers.wav",
             f"crowd-surf ramp@{t_cr}s + riff@{t_rf}s sweeping left->right with ball",
             peak_dbfs=-2.0, target_peak_rms_db=-12.8, fade_out_ms=44.0,
@@ -1570,7 +1597,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -3.0, "attack": 0.025, "release": 0.35},
         "description": "Rooftop crowd-surf roar swell + sliding power-chord riff sweeping left-to-right with the ball",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 15. Rex Decibel Kaiju Jaw & Stadium Roar ---
@@ -1587,7 +1613,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=58, low_shelf_hz=150, low_shelf_db=2.0, peak_hz=1600, peak_db=3.2, shelf_hz=4800, shelf_db=9.0)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.26)
         kaiju_jaw_takes.append(emit(
-            f"sfx_kaiju_jaw_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_kaiju_jaw_0{idx}.wav", sig, "sfx",
             "kaiju_jaw_roar.wav, flippers_mechs.wav, targets_rollovers.wav",
             f"Kaiju roar@{t_k}s + articulated steel jaw hinge clank",
             peak_dbfs=-1.9, target_peak_rms_db=-12.8, fade_out_ms=40.0,
@@ -1597,14 +1623,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_kaiju_jaw",
         "file": kaiju_jaw_takes[0],
         "takes": kaiju_jaw_takes,
-        "triggers": ["toy_kaiju_singer", "lock:kaiju_open", "lock:kaiju_charge", "jackpot:kaiju_super_lit"],
+        "triggers": ["toy_kaiju_singer", "mode_complete:finale_lit"],
         "gain": 0.88,
         "pan": 0.0,
         "pitchJitter": 0.025,
         "priority": 3,
         "duckMusic": {"db": -3.5, "attack": 0.02, "release": 0.35},
         "description": "Stadium Kaiju guttural roar + heavy articulated chrome jaw snap",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 16. Kaiju Mouth Lock / Ball Fed ---
@@ -1616,7 +1641,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=55, low_shelf_hz=140, low_shelf_db=2.0, shelf_hz=4800, shelf_db=4.8)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
         kaiju_lock_takes.append(emit(
-            f"sfx_kaiju_lock_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_kaiju_lock_0{idx}.wav", sig, "sfx+music",
             "kaiju_jaw_roar.wav, kaiju_lock_stingers.wav",
             f"Kaiju chomp@{t_chomp}s + drop-E power-chord lock stinger@{t_st}s",
             peak_dbfs=-1.9, target_peak_rms_db=-12.4, fade_out_ms=48.0,
@@ -1626,14 +1651,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_kaiju_lock",
         "file": kaiju_lock_takes[0],
         "takes": kaiju_lock_takes,
-        "triggers": ["hole_kaiju_mouth", "enter:hole_kaiju_mouth", "lock:kaiju_fed"],
+        "triggers": ["hole_kaiju_mouth", "enter:hole_kaiju_mouth"],
         "gain": 0.88,
         "pan": 0.0,
         "pitchJitter": 0.015,
         "priority": 3,
         "duckMusic": {"db": -4.5, "attack": 0.025, "release": 0.42},
         "description": "Kaiju chrome jaw gulp + drop-E stadium lock power-chord stack",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 17. Stage-Cannon VUK (3 distinct pneumatic confetti-cannon blasts — ZERO shared clips with launch!) ---
@@ -1653,7 +1677,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=72, peak_hz=1950, peak_db=3.4, shelf_hz=4600, shelf_db=7.0)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.22)
         vuk_takes.append(emit(
-            f"sfx_stage_vuk_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_stage_vuk_0{idx}.wav", sig, "sfx",
             "pyro_fireworks.wav, pyro_hydraulic.wav",
             f"pneumatic backstage confetti-cannon VUK@{t_py}s + air jet@{t_hyd}s",
             peak_dbfs=-2.0, target_peak_rms_db=-13.4, fade_out_ms=36.0,
@@ -1670,7 +1694,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -2.0, "attack": 0.015, "release": 0.22},
         "description": "Backstage pressurized pneumatic pyrotechnic confetti-cannon VUK pop",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 18. Soundboard Scoop (centered WAV -> engine pans +0.30) ---
@@ -1687,7 +1710,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=72, peak_hz=2300, peak_db=2.8, shelf_hz=4600, shelf_db=5.5)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.20)
         scoop_takes.append(emit(
-            f"sfx_soundboard_scoop_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_soundboard_scoop_0{idx}.wav", sig, "sfx+music",
             f"crowd_trough.wav, flippers_mechs.wav, {src_g.name}",
             f"metal saucer catch@{t_cl}s + rock soundboard chord@{t_gt}s",
             peak_dbfs=-2.1, target_peak_rms_db=-13.6, fade_out_ms=34.0,
@@ -1697,14 +1720,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_soundboard_scoop",
         "file": scoop_takes[0],
         "takes": scoop_takes,
-        "triggers": ["hole_soundboard_scoop", "enter:hole_soundboard_scoop", "backstage_lit", "bonus:backstage_perk", "bonus"],
+        "triggers": ["hole_soundboard_scoop", "enter:hole_soundboard_scoop", "mode:backstage_lit", "mode_start:backstage_rider", "bonus"],
         "gain": 0.84,
         "pan": 0.30,
         "pitchJitter": 0.025,
         "priority": 2,
         "duckMusic": {"db": -2.5, "attack": 0.02, "release": 0.26},
         "description": "Steel saucer ball catch clunk + overdriven rock soundboard chord",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 19. Stage Diverter & Plunger Gate (centered WAV) ---
@@ -1721,7 +1743,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=95, peak_hz=2400, peak_db=3.6, shelf_hz=4600, shelf_db=6.0)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.16)
         div_takes.append(emit(
-            f"sfx_diverter_stage_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_diverter_stage_0{idx}.wav", sig, "sfx",
             "flippers_mechs.wav, amp_sling_switches.wav, targets_rollovers.wav",
             f"steel truss diverter gate solenoid clank@{t_m}s",
             peak_dbfs=-2.4, target_peak_rms_db=-15.4, fade_out_ms=26.0,
@@ -1731,13 +1753,12 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_diverter_stage",
         "file": div_takes[0],
         "takes": div_takes,
-        "triggers": ["diverter_stage_right", "gate_plunger_exit", "diverter_open", "post_down"],
+        "triggers": ["diverter_stage_right", "gate_plunger_exit", "mode:diverter_open", "mode:post_down"],
         "gain": 0.76,
         "pan": "element",
         "pitchJitter": 0.03,
         "priority": 2,
         "description": "Steel truss diverter gate & road-case latch solenoid clank",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 20. Left Kickback & Encore Save Post (centered WAV -> engine pans -0.45!) ---
@@ -1749,7 +1770,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=68, peak_hz=2500, peak_db=3.4, shelf_hz=4600, shelf_db=7.0)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
         kb_takes.append(emit(
-            f"sfx_kickback_amp_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_kickback_amp_0{idx}.wav", sig, "sfx+music",
             f"breaker_tilt_kickback.wav, {src_fb.name}",
             f"centered kickback blast@{t_kb}s + guitar feedback@{t_fb}s",
             peak_dbfs=-1.9, target_peak_rms_db=-12.8, fade_out_ms=44.0,
@@ -1759,14 +1780,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_kickback_amp",
         "file": kb_takes[0],
         "takes": kb_takes,
-        "triggers": ["kickback_amp_left", "post_encore_save", "enter:kickback_amp_left", "kickback_lit", "post_up"],
+        "triggers": ["kickback_amp_left", "post_encore_save", "enter:kickback_amp_left", "mode:kickback_lit", "mode:post_up"],
         "gain": 0.86,
         "pan": -0.45,
         "pitchJitter": 0.025,
         "priority": 3,
         "duckMusic": {"db": -3.0, "attack": 0.02, "release": 0.30},
         "description": "Explosive amp-coil kickback cannon blast + distorted feedback burst",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 21-23. Rising Pyro Riser (EXACT layout.json filenames sfx_pyro_riser_rise/hit/lower.wav + extra takes!) ---
@@ -1782,7 +1802,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=55, peak_hz=1800, peak_db=2.2, shelf_hz=4800, shelf_db=4.8)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.22)
         pr_rise_takes.append(emit(
-            out_fn, sig, "gemini-omni-1.2-flash",
+            out_fn, sig, "sfx",
             "pyro_hydraulic.wav, pyro_fireworks.wav",
             f"centered hydraulic scissor-lift rise@{t_lift}s + flame jet & ignition",
             peak_dbfs=-2.0, target_peak_rms_db=-13.2, fade_out_ms=40.0,
@@ -1799,7 +1819,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -3.0, "attack": 0.025, "release": 0.35},
         "description": "Rooftop hydraulic stage scissor-lift rise + pyrotechnic flame ignition",
-        "source": "gemini-omni-1.2-flash",
     })
 
     pr_hit_soft, pr_hit_hard = [], []
@@ -1815,7 +1834,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=58, low_shelf_hz=125, low_shelf_db=2.0 if is_hard else 0.0, shelf_hz=4600, shelf_db=7.0)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.24 if is_hard else 0.18)
         fn = emit(
-            out_fn, sig, "gemini-omni-1.2-flash + lyria-4",
+            out_fn, sig, "sfx+music",
             f"pyro_fireworks.wav, {src_g.name}",
             f"pyrotechnic mortar thump@{t_py}s + power slam@{t_gt}s",
             peak_dbfs=-1.9 if is_hard else -3.5,
@@ -1840,7 +1859,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -2.8, "attack": 0.02, "release": 0.28},
         "description": "Pyrotechnic mortar canister thump, firework crackle burst & rock chord slam",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     pr_low_takes = []
@@ -1854,7 +1872,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=70, shelf_hz=5000, shelf_db=2.8)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.18)
         pr_low_takes.append(emit(
-            out_fn, sig, "gemini-omni-1.2-flash",
+            out_fn, sig, "sfx",
             "pyro_hydraulic.wav",
             f"centered pneumatic stage vent@{t_vent}s + trapdoor lock",
             peak_dbfs=-2.1, target_peak_rms_db=-13.8, fade_out_ms=34.0,
@@ -1871,7 +1889,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -2.0, "attack": 0.02, "release": 0.26},
         "description": "Compressed-air pneumatic stage vent hiss & heavy steel trapdoor lock",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 24. Amp-Cannon Plunger Launch (3 diversified centered spring-rod releases — ZERO shared clips with VUK!) ---
@@ -1896,7 +1913,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.18)
         launch_takes.append(emit(
             f"sfx_launch_0{idx}.wav", sig,
-            "gemini-omni-1.2-flash + lyria-4" if src_acc.parent == LYRIA else "gemini-omni-1.2-flash",
+            "sfx+music" if src_acc.parent == MUS_DIR else "sfx",
             f"flippers_mechs.wav, silky_rolls.wav, {src_acc.name}",
             f"diversified spring-plunger launch@{t_pl}s ({semi_pl:+.1f}st) + shooter-lane rush",
             peak_dbfs=-2.0, target_peak_rms_db=-13.4, fade_out_ms=34.0,
@@ -1913,7 +1930,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 2,
         "duckMusic": {"db": -2.0, "attack": 0.015, "release": 0.25},
         "description": "Amp-Cannon metal spring-plunger release snap & shooter-lane rail rush",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 25. Hole Out / Saucer Kickout (centered WAV) ---
@@ -1930,7 +1946,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=62, low_shelf_hz=150, low_shelf_db=2.2, peak_hz=2300, peak_db=3.4, shelf_hz=4600, shelf_db=6.5)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         hout_takes.append(emit(
-            f"sfx_hole_out_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_hole_out_0{idx}.wav", sig, "sfx",
             "flippers_mechs.wav, breaker_tilt_kickback.wav, crowd_trough.wav",
             f"high-voltage saucer kicker solenoid@{t_ej}s + steel cup eject",
             peak_dbfs=-2.1, target_peak_rms_db=-14.0, fade_out_ms=26.0,
@@ -1946,7 +1962,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.03,
         "priority": 2,
         "description": "High-voltage saucer kickout solenoid snap + steel cup eject",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 26. Wood Cabinet Nudge (centered WAV) ---
@@ -1976,7 +1991,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=46, low_shelf_hz=160, low_shelf_db=1.6, peak_hz=1550, peak_db=3.6, shelf_hz=4600, shelf_db=7.2)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.22)
         nudge_takes.append(emit(
-            f"sfx_nudge_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_nudge_0{idx}.wav", sig, "sfx",
             "amp_sling_switches.wav, drum_snare_toms.wav",
             f"hardwood cabinet shove + foot settle + spring-reverb tank@{t_sp}s",
             peak_dbfs=-2.0, target_peak_rms_db=-13.2, fade_out_ms=42.0,
@@ -1992,7 +2007,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.04,
         "priority": 2,
         "description": "Hardwood road-case cabinet shove + vintage guitar-amp spring-reverb tank bump",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 27. TILT — Industrial Breaker Trip + Electric Arc Short-Circuit Blackout ---
@@ -2003,7 +2017,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     sig_tilt = eq_sculpt(sig_tilt, hp_hz=45, peak_hz=2400, peak_db=2.5, shelf_hz=5000, shelf_db=3.8)
     sig_tilt = stereo_stage(sig_tilt, pan=0.0, width=1.24, room_wet=0.22)
     fn_tilt = emit(
-        "sfx_tilt.wav", sig_tilt, "gemini-omni-1.2-flash",
+        "sfx_tilt.wav", sig_tilt, "sfx",
         "breaker_tilt_kickback.wav, amp_sling_switches.wav",
         "industrial breaker trip bang + electric arc blackout",
         peak_dbfs=-1.9, target_peak_rms_db=-12.2, fade_out_ms=48.0,
@@ -2018,7 +2032,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 4,
         "duckMusic": {"db": -12.0, "attack": 0.015, "release": 0.80},
         "description": "Industrial circuit-breaker trip BANG + electrical arc short-circuit blackout",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 28. Ball Saved (2 soaring electric-guitar rescue surges) ---
@@ -2033,7 +2046,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=80, peak_hz=2800, peak_db=2.6, shelf_hz=4800, shelf_db=5.8)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
         bs_takes.append(emit(
-            f"sfx_ball_saved_0{idx}.wav", sig, "lyria-4",
+            f"sfx_ball_saved_0{idx}.wav", sig, "music",
             f"guitar_shred_ramps.wav, {src_ch.name}",
             f"rock guitar shred rescue@{t_sh}s + power chord@{t_ch}s",
             peak_dbfs=-1.9, target_peak_rms_db=-12.4, fade_out_ms=42.0,
@@ -2050,7 +2063,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 4,
         "duckMusic": {"db": -4.0, "attack": 0.02, "release": 0.35},
         "description": "Soaring overdriven electric guitar shred rescue + stadium rock power chord",
-        "source": "lyria-4",
     })
 
     # --- 29. Extra Ball Fanfare (ZERO self-layer duplicate, ZERO voice layer — voices live in voices[]!) ---
@@ -2060,7 +2072,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     sig_eb = eq_sculpt(sig_eb, hp_hz=70, peak_hz=2600, peak_db=2.2, shelf_hz=4800, shelf_db=4.8)
     sig_eb = stereo_stage(sig_eb, pan=0.0, width=1.24, room_wet=0.22)
     fn_eb = emit(
-        "sfx_extra_ball.wav", sig_eb, "lyria-4 + gemini-omni-1.2-flash",
+        "sfx_extra_ball.wav", sig_eb, "music+sfx",
         "extra_ball_fanfare.wav, pyro_fireworks.wav",
         "dual-guitar stadium encore extra-ball fanfare + pyro burst",
         peak_dbfs=-1.9, target_peak_rms_db=-12.0, fade_out_ms=55.0,
@@ -2075,7 +2087,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -5.0, "attack": 0.025, "release": 0.45},
         "description": "Stadium encore dual-guitar extra-ball fanfare + rooftop pyro shimmer",
-        "source": "lyria-4 + gemini-omni-1.2-flash",
     })
 
     # --- 30. Jackpot Fanfare (4 GENUINELY DISTINCT arena-rock guitar hero fanfares covering the 21 milestone shows!) ---
@@ -2092,7 +2103,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=68, peak_hz=2700, peak_db=2.4, shelf_hz=4800, shelf_db=5.2)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
         jp_takes.append(emit(
-            f"sfx_jackpot_0{idx}.wav", sig, "lyria-4 + gemini-omni-1.2-flash",
+            f"sfx_jackpot_0{idx}.wav", sig, "music+sfx",
             f"{src_j.name}, pyro_fireworks.wav",
             f"{note_j} (@{t_j}s)",
             peak_dbfs=-1.9, target_peak_rms_db=-12.0, fade_out_ms=55.0,
@@ -2102,14 +2113,13 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_jackpot",
         "file": jp_takes[0],
         "takes": jp_takes,
-        "triggers": ["jackpot", "super_jackpot", "wizard_encore", "rising_pyro_riser:super_bonus", "char_blue_guitarist", "char_yellow_drummer"],
+        "triggers": ["jackpot", "super_jackpot", "bonus:tower_super", "char_blue_guitarist", "char_yellow_drummer"],
         "gain": 0.88,
         "pan": 0.0,
         "pitchJitter": 0.015,
         "priority": 3,
         "duckMusic": {"db": -5.0, "attack": 0.025, "release": 0.45},
         "description": "Four distinct distorted dual-guitar stadium rock jackpot fanfares + rooftop pyro",
-        "source": "lyria-4 + gemini-omni-1.2-flash",
     })
 
     # --- 31. Drain (2 dark heavy distorted guitar power-chord dive-bombs + steel trough clank) ---
@@ -2123,7 +2133,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=58, low_shelf_hz=140, low_shelf_db=2.2, peak_hz=2100, peak_db=2.5, shelf_hz=4600, shelf_db=8.5)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.22)
         drain_takes.append(emit(
-            f"sfx_drain_0{idx}.wav", sig, "gemini-omni-1.2-flash + lyria-4",
+            f"sfx_drain_0{idx}.wav", sig, "sfx+music",
             "crowd_trough.wav, drain_divebomb.wav",
             f"steel trough clank@{t_tr}s + dark distorted guitar dive-bomb@{t_dv}s",
             peak_dbfs=-2.0, target_peak_rms_db=-13.0, fade_out_ms=52.0,
@@ -2140,7 +2150,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 4,
         "duckMusic": {"db": -4.5, "attack": 0.02, "release": 0.45},
         "description": "Steel pinball trough clank + dark electric guitar whammy dive-bomb",
-        "source": "gemini-omni-1.2-flash + lyria-4",
     })
 
     # --- 32. Game Over (dark heavy power-chord descent into hard breaker shutoff) ---
@@ -2152,7 +2161,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     sig_go = eq_sculpt(sig_go, hp_hz=58, low_shelf_hz=140, low_shelf_db=-2.8, peak_hz=2300, peak_db=3.6, shelf_hz=4600, shelf_db=10.5)
     sig_go = stereo_stage(sig_go, pan=0.0, width=1.24, room_wet=0.24)
     fn_go = emit(
-        "sfx_game_over.wav", sig_go, "lyria-4 + gemini-omni-1.2-flash",
+        "sfx_game_over.wav", sig_go, "music+sfx",
         "gameover_cadence.wav, drum_cymbals.wav, breaker_tilt_kickback.wav",
         "heavy midnight arena-rock descending power-chord cadence into breaker shutoff",
         peak_dbfs=-1.9, target_peak_rms_db=-12.2, fade_out_ms=90.0, trim_lead=False,
@@ -2167,7 +2176,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "priority": 3,
         "duckMusic": {"db": -10.0, "attack": 0.04, "release": 1.0},
         "description": "Heavy midnight arena-rock descending power-chord cadence into amp breaker shutoff",
-        "source": "lyria-4 + gemini-omni-1.2-flash",
     })
 
     # =========================================================================
@@ -2181,7 +2189,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
     sig_att = eq_sculpt(sig_att, hp_hz=90, peak_hz=2200, peak_db=2.2, shelf_hz=4800, shelf_db=5.5)
     sig_att = stereo_stage(sig_att, pan=0.0, width=1.24, room_wet=0.26)
     fn_att = emit(
-        "sfx_attract.wav", sig_att, "lyria-4 + gemini-omni-1.2-flash",
+        "sfx_attract.wav", sig_att, "music+sfx",
         "blackout_meltdown.wav, crowd_trough.wav",
         "midnight rooftop concert attract-mode amp swell & distant stadium roar",
         peak_dbfs=-2.8, target_peak_rms_db=-15.5, fade_out_ms=70.0,
@@ -2194,7 +2202,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pan": 0.0,
         "priority": 1,
         "description": "Rooftop concert attract-mode tube-amp feedback swell & distant stadium crowd",
-        "source": "lyria-4 + gemini-omni-1.2-flash",
     })
 
     # --- 34. Ball Serve (`ball`) ---
@@ -2206,7 +2213,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=70, peak_hz=1900, peak_db=2.8, shelf_hz=4600, shelf_db=5.5)
         sig = stereo_stage(sig, pan=0.0, width=1.18, room_wet=0.14)
         serve_takes.append(emit(
-            f"sfx_ball_serve_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_ball_serve_0{idx}.wav", sig, "sfx",
             "crowd_trough.wav, flippers_mechs.wav",
             f"steel pinball seating into Amp-Cannon shooter trough@{t_tr}s",
             peak_dbfs=-2.4, target_peak_rms_db=-15.2, fade_out_ms=28.0,
@@ -2221,7 +2228,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.03,
         "priority": 2,
         "description": "Steel pinball serving and seating into Amp-Cannon shooter lane",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 35. Ball Save Ending Warning (`ball_save:ending`, RMS-normalized layers -> 0 UNEVEN TAKES!) ---
@@ -2235,7 +2241,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=260, peak_hz=3100, peak_db=3.5, shelf_hz=4800, shelf_db=6.5)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         bse_takes.append(emit(
-            f"sfx_ball_save_ending_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_ball_save_ending_0{idx}.wav", sig, "sfx",
             "amp_sling_switches.wav, drum_cymbals.wav",
             f"urgent stage strobe-relay double-tick ball-save countdown@{t_sw}s",
             peak_dbfs=-2.5, target_peak_rms_db=-15.4, fade_out_ms=24.0,
@@ -2250,37 +2256,9 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.025,
         "priority": 2,
         "description": "Urgent pulsing stage strobe-relay double-tick warning as ball save expires",
-        "source": "gemini-omni-1.2-flash",
     })
 
-    # --- 36. Decibel Meter Cooling Down (`mode:decibel_cool`) ---
-    dbc_takes = []
-    for idx, (t_arc, t_h) in enumerate([(2.30, 11.80), (4.20, 11.95)], 1):
-        arc = eq_sculpt(shape_env(slice_raw(f_brk, t_arc, 0.42), decay_start_frac=0.45), hp_hz=140, lp_hz=7200)
-        hiss = eq_sculpt(shape_env(slice_raw(f_hyd, t_h, 0.46), decay_start_frac=0.50), hp_hz=900, shelf_hz=4800, shelf_db=5.5)
-        sig = layer_mix([(arc, 0.85, 0.0), (hiss, 0.90, 35.0)], max_dur_s=0.52)
-        sig = eq_sculpt(sig, hp_hz=90, peak_hz=1800, peak_db=2.2, shelf_hz=4800, shelf_db=6.0)
-        sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.18)
-        dbc_takes.append(emit(
-            f"sfx_decibel_cool_0{idx}.wav", sig, "gemini-omni-1.2-flash",
-            "breaker_tilt_kickback.wav, pyro_hydraulic.wav",
-            f"tube-amp thermal sag & cooling vent hiss@{t_arc}s",
-            peak_dbfs=-2.6, target_peak_rms_db=-15.8, fade_out_ms=40.0,
-        ))
-    sfx_entries.append({
-        "id": "sfx_decibel_cool",
-        "file": dbc_takes[0],
-        "takes": dbc_takes,
-        "triggers": ["mode:decibel_cool"],
-        "gain": 0.76,
-        "pan": 0.0,
-        "pitchJitter": 0.03,
-        "priority": 2,
-        "description": "Tube-amp overdrive power sag & cooling vent exhale when Decibel meter cools",
-        "source": "gemini-omni-1.2-flash",
-    })
-
-    # --- 37. Pyro Tower Ending Warning (`tower_ending`) ---
+    # --- 36. Pyro Tower Ending Warning (`tower_ending`) ---
     twe_takes = []
     for idx, (t_h, t_cl) in enumerate([(11.80, 12.79), (7.10, 13.05)], 1):
         hiss = shape_env(slice_raw(f_hyd, t_h, 0.24), decay_start_frac=0.45)
@@ -2289,7 +2267,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=140, peak_hz=2600, peak_db=3.2, shelf_hz=4800, shelf_db=6.5)
         sig = stereo_stage(sig, pan=0.0, width=1.22, room_wet=0.18)
         twe_takes.append(emit(
-            f"sfx_tower_ending_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_tower_ending_0{idx}.wav", sig, "sfx",
             "pyro_hydraulic.wav",
             f"pyro riser pressure bleed warning & hydraulic latch pulse@{t_h}s",
             peak_dbfs=-2.3, target_peak_rms_db=-14.6, fade_out_ms=34.0,
@@ -2304,7 +2282,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.025,
         "priority": 2,
         "description": "Pressurized hydraulic pyro-riser warning vent & countdown latch pulse",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 38 & 39. Left & Right Chrome Truss Return Rails (`rail:rail_truss_left`, `rail:rail_truss_right`) ---
@@ -2320,7 +2297,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=280, peak_hz=3100, peak_db=3.6, shelf_hz=4600, shelf_db=8.5)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         truss_l_takes.append(emit(
-            f"sfx_truss_rail_left_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_truss_rail_left_0{idx}.wav", sig, "sfx",
             "loop_wireform_truss.wav, drum_cymbals.wav, targets_rollovers.wav",
             f"centered left chrome truss return chime & rail glide@{t_w}s",
             peak_dbfs=-2.6, target_peak_rms_db=-16.0, fade_out_ms=30.0,
@@ -2335,7 +2312,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.03,
         "priority": 2,
         "description": "Left chrome stage-truss wireform rail return metallic spark & glide",
-        "source": "gemini-omni-1.2-flash",
     })
 
     for idx, (t_w, t_cy, semi) in enumerate([(2.30, 12.31, +1.5), (5.80, 12.73, +2.6)], 1):
@@ -2349,7 +2325,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=300, peak_hz=3400, peak_db=3.6, shelf_hz=4600, shelf_db=8.5)
         sig = stereo_stage(sig, pan=0.0, width=1.20, room_wet=0.14)
         truss_r_takes.append(emit(
-            f"sfx_truss_rail_right_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_truss_rail_right_0{idx}.wav", sig, "sfx",
             "loop_wireform_truss.wav, drum_cymbals.wav, targets_rollovers.wav",
             f"centered right chrome truss return chime & rail glide@{t_w}s",
             peak_dbfs=-2.6, target_peak_rms_db=-16.0, fade_out_ms=30.0,
@@ -2364,7 +2340,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "pitchJitter": 0.03,
         "priority": 2,
         "description": "Right chrome stage-truss wireform rail return metallic spark & glide",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # --- 40. Rooftop Stadium Crowd Encore Chant ("EN-CORE! EN-CORE!" + crisp stadium claps & pyro!) ---
@@ -2379,7 +2354,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         sig = eq_sculpt(sig, hp_hz=64, low_shelf_hz=140, low_shelf_db=1.5, peak_hz=1950, peak_db=3.2, shelf_hz=4600, shelf_db=9.5)
         sig = stereo_stage(sig, pan=0.0, width=1.24, room_wet=0.22)
         chant_takes.append(emit(
-            f"sfx_crowd_encore_chant_0{idx}.wav", sig, "gemini-omni-1.2-flash",
+            f"sfx_crowd_encore_chant_0{idx}.wav", sig, "sfx",
             "crowd_encore_chant.wav, pyro_fireworks.wav",
             f"stadium rooftop crowd chanting EN-CORE! with stomping arena drums@{t_ch}s",
             peak_dbfs=-1.9, target_peak_rms_db=-12.6, fade_in_ms=8.0, fade_out_ms=80.0, trim_lead=False,
@@ -2388,18 +2363,17 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "id": "sfx_crowd_encore_chant",
         "file": chant_takes[0],
         "takes": chant_takes,
-        "triggers": ["band:encore_chant", "encore_chant", "band:full_live"],
+        "triggers": ["multiball_start:encore_chant"],
         "gain": 0.88,
         "pan": 0.0,
         "pitchJitter": 0.015,
         "priority": 3,
         "duckMusic": {"db": -3.5, "attack": 0.03, "release": 0.45},
         "description": "Midnight rooftop stadium crowd chanting EN-CORE! with stomping arena floor-toms",
-        "source": "gemini-omni-1.2-flash",
     })
 
     # =========================================================================
-    # 4. 3 PURE SILKY AI-FOLEY ROLLING LOOPS (100% silky_rolls.wav + crowd/stage air — ZERO knocks/breathing!)
+    # 4. 3 SEAMLESS SURFACE ROLLING LOOPS (silky_rolls.wav + crowd_trough.wav — ZERO knocks/breathing!)
     # =========================================================================
     def build_loop_pair(prefix: str, builder_fn, params: list[tuple], dur_s: float, target_rms_db: float, sources_str: str, desc_src: str) -> list[str]:
         fns = []
@@ -2408,7 +2382,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             lp = make_seamless_loop(comb, target_dur_s=dur_s, xfade_s=0.38, peak_dbfs=-6.6, target_rms_db=target_rms_db)
             fn = f"{prefix}_0{idx}.wav"
             write_wav_16bit(AUDIO_DIR / fn, lp)
-            record_prov(fn, "Physics Loop", "gemini-omni-1.2-flash", sources_str, f"{desc_src} (take {idx})")
+            record_prov(fn, "Physics Loop", "sfx", sources_str, f"{desc_src} (take {idx})")
             fns.append(fn)
         return fns
 
@@ -2432,7 +2406,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         [(0.20, 0.40), (1.15, 2.60)],
         dur_s=1.55, target_rms_db=-23.5,
         sources_str="silky_rolls.wav, crowd_trough.wav",
-        desc_src="Seamless pure AI-foley steel ball rolling over maple concert stage deck",
+        desc_src="Seamless steel ball rolling over maple concert stage deck",
     )
 
     # 2. Steel ball gliding smoothly along clear glossy acrylic guitar-fretboard ramp (silky_rolls.wav 3.55..6.85s!)
@@ -2448,7 +2422,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         [(3.55, 1.20), (4.70, 3.80)],
         dur_s=1.45, target_rms_db=-25.5,
         sources_str="silky_rolls.wav, crowd_trough.wav",
-        desc_src="Seamless pure AI-foley glossy acrylic guitar-fretboard ramp glide",
+        desc_src="Seamless glossy acrylic guitar-fretboard ramp glide",
     )
 
     # 3. Steel ball singing smoothly along twin stainless chrome truss wireforms (silky_rolls.wav 6.95..9.90s!)
@@ -2464,7 +2438,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         [(6.95, 1.90), (7.80, 4.90)],
         dur_s=1.45, target_rms_db=-25.5,
         sources_str="silky_rolls.wav, crowd_trough.wav",
-        desc_src="Seamless pure AI-foley twin chrome stage-truss wireform rolling hum",
+        desc_src="Seamless twin chrome stage-truss wireform rolling hum",
     )
 
     loops_list = [
@@ -2478,7 +2452,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "pan": "element",
             "priority": 1,
             "description": "Continuous steel pinball rolling over maple concert stage deck",
-            "source": "gemini-omni-1.2-flash",
         },
         {
             "id": "loop_ramp_ride",
@@ -2490,7 +2463,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "pan": "element",
             "priority": 2,
             "description": "Continuous steel ball gliding along electric-blue guitar fretboard ramp",
-            "source": "gemini-omni-1.2-flash",
         },
         {
             "id": "loop_wireform_roll",
@@ -2502,50 +2474,51 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "pan": "element",
             "priority": 2,
             "description": "Continuous steel pinball rolling along twin chrome stage-truss wireforms",
-            "source": "gemini-omni-1.2-flash",
         },
     ]
 
     # =========================================================================
-    # 5. UNIFIED DUAL-VOICE ANNOUNCER CALLOUTS (`Enceladus-MA` Titan + `Schedar-MA` Hype)
+    # 5. UNIFIED DUAL-VOICE ANNOUNCER CALLOUTS (Titan + Hype Personas)
     #    Strictly inside `voices` ONLY (ZERO voice layers on SFX!)
+    #    1:1 synced to live Voltage Fang Festival display rules & unified 0..100 priority scale.
     # =========================================================================
-    # Exact verified speech windows (excluding leading style-instruction sentences in batched files!)
     sig_dir = ann_dir.parent / "announcer_signature"
     voice_raw_cuts: list[tuple[str, Path, float, float, str, str]] = [
         # (out_wav, src_path, t0_s, t1_s, persona, spoken_text)
         ("vo_voltage_fang_titan.wav", sig_dir / "sig_titan_raw.wav", 36.58, 38.93, "titan", "Voltage Fang Festival!"),
-        ("vo_blackout_surge_titan.wav", ann_dir / "neon_titan_retake_raw.wav", 24.86, 26.40, "titan", "Blackout Surge!"),
-        ("vo_vinyl_duel_titan.wav", ann_dir / "neon_titan_retake_raw.wav", 27.11, 28.40, "titan", "Vinyl Duel!"),
-        ("vo_drum_thunder_titan.wav", ann_dir / "neon_titan_1_raw.wav", 34.48, 36.28, "titan", "Drum Thunder!"),
-        ("vo_kaiju_feedback_titan.wav", ann_dir / "neon_titan_retake_raw.wav", 29.11, 30.68, "titan", "Kaiju Feedback!"),
-        ("vo_headliner_meltdown_titan.wav", sig_dir / "sig_titan_raw.wav", 39.22, 41.35, "titan", "Headliner Meltdown!"),
+        ("vo_amp_strobe_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 24.11, 25.51, "titan", "Amp Strobe Live!"),
+        ("vo_crowd_hype_duel_titan.wav", VOX_DIR / "neon_vff_sync_titan_deep_raw.wav", 39.03, 40.63, "titan", "Crowd Hype Duel!"),
+        ("vo_crowd_hype_duel_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 22.71, 24.25, "hype", "Crowd Hype Duel!"),
+        ("vo_drum_solo_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 24.71, 25.60, "hype", "Drum Solo!"),
+        ("vo_vocals_join_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 30.12, 31.43, "titan", "Vocals Join!"),
+        ("vo_vocals_join_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 25.98, 27.22, "hype", "Vocals Join!"),
+        ("vo_vocal_solo_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 27.66, 28.73, "hype", "Vocal Solo!"),
+        ("vo_pyro_curtain_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 33.52, 34.81, "titan", "Pyro Curtain!"),
+        ("vo_pyro_curtain_hype.wav", VOX_DIR / "neon_vff_sync_hype_raw.wav", 29.29, 30.29, "hype", "Pyro Curtain!"),
+        ("vo_headliner_finale_titan.wav", VOX_DIR / "neon_vff_sync_titan_deep_raw.wav", 33.92, 35.47, "titan", "Headliner Finale!"),
+        ("vo_encore_reserve_titan.wav", VOX_DIR / "neon_vff_sync_titan_raw.wav", 37.30, 38.63, "titan", "Encore Reserve!"),
+
         ("vo_game_over_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 35.52, 37.06, "titan", "Game Over!"),
-
-        ("vo_skyline_detonation_titan.wav", ann_dir / "neon_titan_retake_raw.wav", 31.36, 33.30, "titan", "Skyline Detonation!"),
         ("vo_jackpot_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 26.80, 27.87, "titan", "Jackpot!"),
-        ("vo_super_jackpot_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 32.37, 33.90, "titan", "Super Jackpot!"),
-        ("vo_extra_ball_titan.wav", ann_dir / "menus_titan_retake_raw.wav", 31.82, 32.88, "titan", "Extra Ball!"),
-
-        ("vo_kaiju_feedback_hype.wav", ann_dir / "neon_hype_1_raw.wav", 23.50, 25.58, "hype", "Kaiju Feedback!"),
-        ("vo_skyline_detonation_hype.wav", ann_dir / "neon_hype_1_raw.wav", 25.88, 28.28, "hype", "Skyline Detonation!"),
         ("vo_jackpot_hype.wav", ann_dir / "neon_hype_1_raw.wav", 28.50, 29.55, "hype", "Jackpot!"),
+        ("vo_super_jackpot_titan.wav", ann_dir / "neon_titan_uniq_raw.wav", 32.37, 33.90, "titan", "Super Jackpot!"),
         ("vo_super_jackpot_hype.wav", ann_dir / "neon_hype_1_raw.wav", 29.76, 31.55, "hype", "Super Jackpot!"),
+        ("vo_extra_ball_titan.wav", ann_dir / "menus_titan_retake_raw.wav", 31.82, 32.88, "titan", "Extra Ball!"),
         ("vo_extra_ball_hype.wav", ann_dir / "neon_hype_1_raw.wav", 31.82, 33.46, "hype", "Extra Ball!"),
         ("vo_ball_saved_hype.wav", ann_dir / "neon_hype_1_raw.wav", 33.66, 35.34, "hype", "Ball Saved!"),
         ("vo_tilt_hype.wav", ann_dir / "abyss_hype_1_raw.wav", 39.00, 39.52, "hype", "Tilt!"),
 
-        # Build-the-Monster-Band callouts (alternating Titan + Hype takes -> 0 ONE TAKE!)
-        ("vo_soundcheck_titan.wav", TTS / "neon_titan_pitchfix_raw.wav", 15.95, 17.15, "titan", "Soundcheck!"),
-        ("vo_soundcheck_hype.wav", TTS / "neon_band_hype_raw.wav", 0.00, 0.82, "hype", "Soundcheck!"),
+        # Build-the-Monster-Band callouts (alternating Titan + Hype takes)
+        ("vo_soundcheck_titan.wav", VOX_DIR / "neon_titan_pitchfix_raw.wav", 15.95, 17.15, "titan", "Soundcheck!"),
+        ("vo_soundcheck_hype.wav", VOX_DIR / "neon_band_hype_raw.wav", 0.00, 0.82, "hype", "Soundcheck!"),
         ("vo_bass_drop_titan.wav", ann_dir / "neon_titan_retake_raw.wav", 34.02, 34.99, "titan", "Bass Drop!"),
-        ("vo_bass_drop_hype.wav", TTS / "neon_band_hype_raw.wav", 1.12, 1.85, "hype", "Bass Drop!"),
-        ("vo_guitar_shred_titan.wav", TTS / "neon_band_titan_raw.wav", 3.22, 4.40, "titan", "Guitar Shred!"),
-        ("vo_guitar_shred_hype.wav", TTS / "neon_band_hype_raw.wav", 2.12, 3.18, "hype", "Guitar Shred!"),
+        ("vo_bass_drop_hype.wav", VOX_DIR / "neon_band_hype_raw.wav", 1.12, 1.85, "hype", "Bass Drop!"),
+        ("vo_guitar_shred_titan.wav", VOX_DIR / "neon_band_titan_raw.wav", 3.22, 4.40, "titan", "Guitar Shred!"),
+        ("vo_guitar_shred_hype.wav", VOX_DIR / "neon_band_hype_raw.wav", 2.12, 3.18, "hype", "Guitar Shred!"),
         ("vo_full_band_live_titan.wav", ann_dir / "neon_titan_retake_raw.wav", 35.62, 37.34, "titan", "Full Band Live!"),
-        ("vo_full_band_live_hype.wav", TTS / "neon_band_hype_raw.wav", 3.42, 4.82, "hype", "Full Band Live!"),
-        ("vo_encore_titan.wav", TTS / "neon_band_titan_raw.wav", 7.45, 8.19, "titan", "Encore!"),
-        ("vo_encore_hype.wav", TTS / "neon_band_hype_raw.wav", 5.12, 5.87, "hype", "Encore!"),
+        ("vo_full_band_live_hype.wav", VOX_DIR / "neon_band_hype_raw.wav", 3.42, 4.82, "hype", "Full Band Live!"),
+        ("vo_encore_titan.wav", VOX_DIR / "neon_band_titan_raw.wav", 7.45, 8.19, "titan", "Encore!"),
+        ("vo_encore_hype.wav", VOX_DIR / "neon_band_hype_raw.wav", 5.12, 5.87, "hype", "Encore!"),
     ]
 
     _MONO_CACHE: dict[Path, tuple[np.ndarray, int]] = {}
@@ -2558,7 +2531,6 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         seg = mono[i0:i1]
         if out_fn == "vo_tilt_hype.wav":
             seg = ac.resample_bandlimited(seg, 2.0 ** (2.2 / 12.0))
-        # Pure unified Multiball Academy signature mastering chain (exact Ryan-approved EQ & natural-register calibration)
         v_sig = ac.process_announcer_clip(seg, in_sr, persona=persona, max_tail_s=0.26)
         pk_v = float(np.max(np.abs(v_sig))) + 1e-12
         hot_v = np.flatnonzero(np.max(np.abs(v_sig), axis=1) > pk_v * 0.05)
@@ -2568,32 +2540,39 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             fi_v = min(len(v_sig) // 8, int(0.002 * SR))
             if fi_v > 2:
                 v_sig[:fi_v] *= np.linspace(0.0, 1.0, fi_v)[:, None]
+        if out_fn == "vo_tilt_hype.wav":
+            # Ensure Tilt! cuts cleanly at ~ -12.8 LUFS above the tilt breaker impact
+            cur_t = ac.measure_active_lufs(v_sig, SR)
+            boost = float(np.clip(-12.7 - cur_t, -2.0, 4.5))
+            v_sig = ac._lookahead_peak_limit(v_sig * (10.0 ** (boost / 20.0)), SR, ceil=0.84)
         write_wav_16bit(AUDIO_DIR / out_fn, v_sig)
-        vname = "Enceladus-MA (Titan)" if persona == "titan" else "Schedar-MA (Hype)"
         record_prov(
-            out_fn, "Voice", f"gemini-3.8-flash-tts ({vname})", src_p.name,
-            f"Unified dual-voice announcer callout via announcer_chain.py ({persona}): \"{text}\"",
+            out_fn, "Voice", f"voice_{persona}", src_p.name,
+            f"Unified dual-voice announcer callout ({persona}): \"{text}\"",
         )
 
+    # Canonical global 0..100 voice priority scale (strictly higher interrupts; equal/lower drops)
     voice_entries = [
-        {"id": "vo_voltage_fang", "file": "vo_voltage_fang_titan.wav", "triggers": ["start", "table_start"], "text": "Voltage Fang Festival!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA"},
-        {"id": "vo_blackout_surge", "file": "vo_blackout_surge_titan.wav", "triggers": ["mode_start:blackout", "mode:amp_strobe"], "text": "Blackout Surge!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA"},
-        {"id": "vo_vinyl_duel", "file": "vo_vinyl_duel_titan.wav", "triggers": ["multiball_start:hype_duel", "multiball_start:vinyl_duel"], "text": "Vinyl Duel!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA"},
-        {"id": "vo_drum_thunder", "file": "vo_drum_thunder_titan.wav", "triggers": ["mode_start:drum_thunder", "jackpot:solo_drums"], "text": "Drum Thunder!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA"},
-        {"id": "vo_kaiju_feedback", "file": "vo_kaiju_feedback_titan.wav", "takes": ["vo_kaiju_feedback_titan.wav", "vo_kaiju_feedback_hype.wav"], "triggers": ["multiball_start:kaiju_feedback", "mode_start:band_vocals", "jackpot:solo_vocals"], "text": "Kaiju Feedback!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_skyline_detonation", "file": "vo_skyline_detonation_titan.wav", "takes": ["vo_skyline_detonation_titan.wav", "vo_skyline_detonation_hype.wav"], "triggers": ["bonus:tower_super", "bonus:skyline_detonation"], "text": "Skyline Detonation!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_jackpot", "file": "vo_jackpot_titan.wav", "takes": ["vo_jackpot_titan.wav", "vo_jackpot_hype.wav"], "triggers": ["jackpot:encore_spotlight", "jackpot:kaiju_feedback", "jackpot:vinyl_reverse", "jackpot:fuse_blow"], "text": "Jackpot!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_super_jackpot", "file": "vo_super_jackpot_titan.wav", "takes": ["vo_super_jackpot_titan.wav", "vo_super_jackpot_hype.wav"], "triggers": ["jackpot:band_super", "jackpot:super", "jackpot:kaiju_super", "jackpot:vinyl_double", "jackpot:festival_immortal"], "text": "Super Jackpot!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_extra_ball", "file": "vo_extra_ball_titan.wav", "takes": ["vo_extra_ball_titan.wav", "vo_extra_ball_hype.wav"], "triggers": ["extra_ball", "extraBall", "shoot_again", "bonus:encore_reserve"], "text": "Extra Ball!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_headliner_meltdown", "file": "vo_headliner_meltdown_titan.wav", "triggers": ["mode_start:encore_finale", "mode_start:meltdown"], "text": "Headliner Meltdown!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -6.0, "attack": 0.025, "release": 0.45}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA"},
-        {"id": "vo_ball_saved", "file": "vo_ball_saved_hype.wav", "triggers": ["ball_save", "ballSaved"], "text": "Ball Saved!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "model": "gemini-3.8-flash-tts", "voice": "Schedar-MA"},
-        {"id": "vo_tilt", "file": "vo_tilt_hype.wav", "triggers": ["tilt"], "text": "Tilt!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -10.0, "attack": 0.015, "release": 0.60}, "model": "gemini-3.8-flash-tts", "voice": "Schedar-MA"},
-        {"id": "vo_game_over", "file": "vo_game_over_titan.wav", "triggers": ["game_over"], "text": "Game Over!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -8.0, "attack": 0.03, "release": 0.70}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA"},
-        {"id": "vo_soundcheck", "file": "vo_soundcheck_titan.wav", "takes": ["vo_soundcheck_titan.wav", "vo_soundcheck_hype.wav"], "triggers": ["skill_shot:soundcheck", "skill_shot:needle_drop", "skill_shot:vuk_bullseye", "band:soundcheck"], "text": "Soundcheck!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_bass_drop", "file": "vo_bass_drop_titan.wav", "takes": ["vo_bass_drop_titan.wav", "vo_bass_drop_hype.wav"], "triggers": ["mode_start:band_bass", "jackpot:solo_bass", "band:bass_join", "mode_complete:blackout"], "text": "Bass Drop!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_guitar_shred", "file": "vo_guitar_shred_titan.wav", "takes": ["vo_guitar_shred_titan.wav", "vo_guitar_shred_hype.wav"], "triggers": ["mode_start:band_guitar", "jackpot:solo_guitar", "combo:grand", "band:guitar_join", "combo:voltage_shred"], "text": "Guitar Shred!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_full_band_live", "file": "vo_full_band_live_titan.wav", "takes": ["vo_full_band_live_titan.wav", "vo_full_band_live_hype.wav"], "triggers": ["multiball_start:full_band", "band:full_live", "mode:decibel_overdrive"], "text": "Full Band Live!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
-        {"id": "vo_encore", "file": "vo_encore_titan.wav", "takes": ["vo_encore_titan.wav", "vo_encore_hype.wav"], "triggers": ["multiball_start:encore_chant", "mode_start:encore_ball", "bonus:standing_ovation", "band:encore_chant", "jackpot:encore_lap", "mode_complete:meltdown"], "text": "Encore!", "gain": 0.88, "pan": 0.0, "priority": 4, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "model": "gemini-3.8-flash-tts", "voice": "Enceladus-MA + Schedar-MA"},
+        {"id": "vo_tilt", "file": "vo_tilt_hype.wav", "triggers": ["tilt"], "text": "Tilt!", "gain": 0.94, "pan": 0.0, "priority": 100, "duckMusic": {"db": -10.0, "attack": 0.015, "release": 0.60}, "persona": "hype"},
+        {"id": "vo_game_over", "file": "vo_game_over_titan.wav", "triggers": ["game_over"], "text": "Game Over!", "gain": 0.88, "pan": 0.0, "priority": 94, "duckMusic": {"db": -8.0, "attack": 0.03, "release": 0.70}, "persona": "titan"},
+        {"id": "vo_headliner_finale", "file": "vo_headliner_finale_titan.wav", "triggers": ["mode_start:encore_finale"], "text": "Headliner Finale!", "gain": 0.88, "pan": 0.0, "priority": 92, "duckMusic": {"db": -6.0, "attack": 0.025, "release": 0.45}, "persona": "titan"},
+        {"id": "vo_encore", "file": "vo_encore_titan.wav", "takes": ["vo_encore_titan.wav", "vo_encore_hype.wav"], "triggers": ["multiball_start:encore_chant", "mode_start:encore_ball", "bonus:standing_ovation"], "text": "Encore!", "gain": 0.88, "pan": 0.0, "priority": 92, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_super_jackpot", "file": "vo_super_jackpot_titan.wav", "takes": ["vo_super_jackpot_titan.wav", "vo_super_jackpot_hype.wav"], "triggers": ["jackpot:band_super", "jackpot:super"], "text": "Super Jackpot!", "gain": 0.88, "pan": 0.0, "priority": 90, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_extra_ball", "file": "vo_extra_ball_titan.wav", "takes": ["vo_extra_ball_titan.wav", "vo_extra_ball_hype.wav"], "triggers": ["extra_ball", "shoot_again"], "text": "Extra Ball!", "gain": 0.88, "pan": 0.0, "priority": 88, "queueIfBlocked": True, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_full_band_live", "file": "vo_full_band_live_titan.wav", "takes": ["vo_full_band_live_titan.wav", "vo_full_band_live_hype.wav"], "triggers": ["multiball_start:full_band"], "text": "Full Band Live!", "gain": 0.88, "pan": 0.0, "priority": 86, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_crowd_hype_duel", "file": "vo_crowd_hype_duel_titan.wav", "takes": ["vo_crowd_hype_duel_titan.wav", "vo_crowd_hype_duel_hype.wav"], "triggers": ["multiball_start:hype_duel"], "text": "Crowd Hype Duel!", "gain": 0.88, "pan": 0.0, "priority": 86, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_jackpot", "file": "vo_jackpot_titan.wav", "takes": ["vo_jackpot_titan.wav", "vo_jackpot_hype.wav"], "triggers": ["jackpot:encore_spotlight"], "text": "Jackpot!", "gain": 0.88, "pan": 0.0, "priority": 85, "replaceCategory": "jackpot_repeat", "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_pyro_curtain", "file": "vo_pyro_curtain_titan.wav", "takes": ["vo_pyro_curtain_titan.wav", "vo_pyro_curtain_hype.wav"], "triggers": ["bonus:tower_super"], "text": "Pyro Curtain!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_bass_drop", "file": "vo_bass_drop_titan.wav", "takes": ["vo_bass_drop_titan.wav", "vo_bass_drop_hype.wav"], "triggers": ["mode_start:band_bass", "jackpot:solo_bass"], "text": "Bass Drop!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
+        {"id": "vo_guitar_shred", "file": "vo_guitar_shred_titan.wav", "takes": ["vo_guitar_shred_titan.wav", "vo_guitar_shred_hype.wav"], "triggers": ["mode_start:band_guitar", "jackpot:solo_guitar", "combo:grand"], "text": "Guitar Shred!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
+        {"id": "vo_vocals_join", "file": "vo_vocals_join_titan.wav", "takes": ["vo_vocals_join_titan.wav", "vo_vocals_join_hype.wav"], "triggers": ["mode_start:band_vocals"], "text": "Vocals Join!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "dual"},
+        {"id": "vo_vocal_solo", "file": "vo_vocal_solo_hype.wav", "triggers": ["jackpot:solo_vocals"], "text": "Vocal Solo!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
+        {"id": "vo_drum_solo", "file": "vo_drum_solo_hype.wav", "triggers": ["jackpot:solo_drums"], "text": "Drum Solo!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
+        {"id": "vo_amp_strobe", "file": "vo_amp_strobe_titan.wav", "triggers": ["mode:amp_strobe"], "text": "Amp Strobe Live!", "gain": 0.88, "pan": 0.0, "priority": 82, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "titan"},
+        {"id": "vo_ball_saved", "file": "vo_ball_saved_hype.wav", "triggers": ["ball_save"], "text": "Ball Saved!", "gain": 0.88, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "hype"},
+        {"id": "vo_soundcheck", "file": "vo_soundcheck_titan.wav", "takes": ["vo_soundcheck_titan.wav", "vo_soundcheck_hype.wav"], "triggers": ["skill_shot:soundcheck", "skill_shot:super", "skill_shot:arch_chord"], "text": "Soundcheck!", "gain": 0.88, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "dual"},
+        {"id": "vo_encore_reserve", "file": "vo_encore_reserve_titan.wav", "triggers": ["bonus:encore_reserve", "extra_ball:reserve_points"], "text": "Encore Reserve!", "gain": 0.88, "pan": 0.0, "priority": 78, "duckMusic": {"db": -5.0, "attack": 0.02, "release": 0.35}, "persona": "titan"},
+        {"id": "vo_voltage_fang", "file": "vo_voltage_fang_titan.wav", "triggers": ["start"], "text": "Voltage Fang Festival!", "gain": 0.88, "pan": 0.0, "priority": 76, "duckMusic": {"db": -5.5, "attack": 0.025, "release": 0.40}, "persona": "titan"},
     ]
 
     # =========================================================================
@@ -2618,8 +2597,18 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
             "duckReleaseSec": 0.40,
             "preserveStereo": True,
             "limiterCeilingDb": -1.0,
+            "voicePriorityScale": "0..100_strictly_higher_interrupts",
             "priorityOrder": [
-                "4_system_tilt_voice",
+                "100_tilt_voice",
+                "94_game_over_voice",
+                "92_finale_encore_voice",
+                "90_super_jackpot_voice",
+                "88_extra_ball_voice",
+                "86_multiball_voice",
+                "85_jackpot_voice",
+                "82_band_pyro_feature_voice",
+                "78_save_skill_reserve_voice",
+                "76_table_intro_voice",
                 "3_fanfare_stinger_ramp_pyro_chant",
                 "2_mechanical_bumper_target_0ms",
                 "1_spinner_rollover_loop_attract",
@@ -2632,7 +2621,7 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
         "loops": loops_list,
         "voices": voice_entries,
     }
-    (AUDIO_DIR / "audio.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    (AUDIO_DIR / "audio.json").write_text(json.dumps(without_sources(doc), indent=2) + "\n", encoding="utf-8")
 
     all_wavs = sorted(AUDIO_DIR.glob("*.wav"))
     total_mb = sum(p.stat().st_size for p in all_wavs) / 1e6
@@ -2647,22 +2636,20 @@ def build_all(raw_dir: Path, ann_dir: Path, build_mix: bool = False, provenance_
 
 
 def write_provenance_md(out_path: Path, rows: list[dict], total_mb: float):
-    """Write complete 1:1 per-file SHA-256 audio provenance table (zero costs, zero local paths)."""
+    """Write a neutral per-file SHA-256 manifest table when --provenance-out is requested."""
     lines = [
-        f"## 2. Audio Assets (`audio/*.wav`, Schema 4.1 — Build the Monster Band + Dual-Voice Announcer)",
+        f"## Audio Asset Checksums ({len(rows)} files, {total_mb:.2f} MB)",
         "",
-        f"All **{len(rows)} active audio files** in `tools/art/tables/neon_monster_jam/audio/` (`48 kHz 16-bit PCM WAV`: 4 synced mono music stems + {len(rows) - 4} stereo music/SFX/loop/voice files; `{total_mb:.2f} MB` total) are **AI-made with Google models, not recorded with a microphone** (`lyria-4`, `gemini-omni-1.2-flash`, and `gemini-3.8-flash-tts`), sliced, separated/aligned, layered, and mastered deterministically by `tools/art/tables/neon_monster_jam/make_audio.py` (with unified announcer personas processed via `tools/art/tables/announcer_chain.py`). Zero procedural sine-wave synthesis, zero procedural noise synthesis, and zero third-party stock audio clips are used. Covered under Google's Paid Gemini API Additional Terms of Service (`https://ai.google.dev/terms`).",
-        "",
-        "| Active File (`audio/`) | Kind | Google Model(s) | Date | Source Take(s) | Duration | SHA-256 |",
-        "| :--- | :--- | :--- | :---: | :--- | :---: | :--- |",
+        "| Active File (`audio/`) | Kind | Source Take(s) | Duration | SHA-256 |",
+        "| :--- | :--- | :--- | :---: | :--- |",
     ]
     for r in rows:
         lines.append(
-            f"| `{r['file']}` | {r['kind']} | `{r['model']}` | {r['date']} | `{r['sources']}` | {r['durationSec']:.2f} s | `{r['sha256']}` |"
+            f"| `{r['file']}` | {r['kind']} | `{r['sources']}` | {r['durationSec']:.2f} s | `{r['sha256']}` |"
         )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"  Wrote 1:1 per-file provenance table ({len(rows)} files): {out_path.name}")
+    print(f"  Wrote per-file SHA-256 manifest ({len(rows)} files): {out_path.name}")
 
 
 def render_build_the_band_showcase(raw_dir: Path):
@@ -2705,7 +2692,7 @@ def render_build_the_band_showcase(raw_dir: Path):
 
     band_music = (
         d_full * 0.56 * gate_on(0, t_encore)
-        + b_full * 0.56 * gate_on(q, t_encore)
+        + b_full * 0.54 * gate_on(q, t_encore)
         + g_full * 0.46 * gate_on(2 * q, t_encore)
         + l_full * 0.48 * gate_on(3 * q, t_encore)
     )
@@ -2772,7 +2759,7 @@ def render_build_the_band_showcase(raw_dir: Path):
     for k, dt in enumerate([8.88, 8.98, 9.09, 9.20, 9.32, 9.45]):
         place(dt, f"sfx_spinner_vinyl_0{(k % 4) + 1}.wav", 0.72, 0.30, -1.0)
     place(9.75, "sfx_turntable_whirl_01.wav", 0.86, 0.35, -3.0)
-    place(10.65, "vo_vinyl_duel_titan.wav", 0.90, 0.0, -5.5)
+    place(10.65, "vo_crowd_hype_duel_titan.wav", 0.90, 0.0, -5.5)
     place(12.20, "sfx_flip_right_02.wav", 0.84, 0.35)
 
     # STAGE 3 (12.97-19.46s): TWIN GUITARS EXPLODE IN ON BAR 9! -> Titan "Guitar Shred!" + Guitar Ramp (R->L) + Pyro Riser!
@@ -2809,7 +2796,7 @@ def render_build_the_band_showcase(raw_dir: Path):
     write_wav_16bit(mix_path, mix)
     print(f"  Wrote 30.2s Build-The-Band gameplay mix: {mix_path.name} ({measure_lufs_bs1770(mix)} LUFS)")
 
-    # Audition reel of ALL 28 unified dual-voice announcer callouts so we verify ZERO instruction leakage!
+    # Audition reels for all announcer callouts and the 11 newly synced Voltage Fang rule callouts
     vgap = np.zeros((int(0.25 * SR), 2), dtype=np.float64)
     vparts = []
     for p in sorted(AUDIO_DIR.glob("vo_*.wav")):
@@ -2819,7 +2806,26 @@ def render_build_the_band_showcase(raw_dir: Path):
     write_wav_16bit(raw_dir / "audition_voices.wav", vreel)
     print(f"  Wrote all-voices audition reel ({len(list(AUDIO_DIR.glob('vo_*.wav')))} clips, {len(vreel)/SR:.1f}s): audition_voices.wav")
 
-    # Loop-wrap audition reel (2x each pure AI-foley rolling loop + 4s wrap across ALL 6 music/stem loops!)
+    new_sync_names = [
+        "vo_amp_strobe_titan.wav",
+        "vo_crowd_hype_duel_titan.wav", "vo_crowd_hype_duel_hype.wav",
+        "vo_drum_solo_hype.wav",
+        "vo_vocals_join_titan.wav", "vo_vocals_join_hype.wav",
+        "vo_vocal_solo_hype.wav",
+        "vo_pyro_curtain_titan.wav", "vo_pyro_curtain_hype.wav",
+        "vo_headliner_finale_titan.wav",
+        "vo_encore_reserve_titan.wav",
+        "vo_tilt_hype.wav",
+    ]
+    sparts = []
+    for fn in new_sync_names:
+        sparts.append(load_wav(AUDIO_DIR / fn))
+        sparts.append(vgap)
+    sreel = np.concatenate(sparts, axis=0)
+    write_wav_16bit(raw_dir / "audition_new_sync_voices.wav", sreel)
+    print(f"  Wrote new-sync-voices audition reel ({len(new_sync_names)} clips, {len(sreel)/SR:.1f}s): audition_new_sync_voices.wav")
+
+    # Loop-wrap audition reel (2x each rolling loop + 4s wrap across ALL 6 music/stem loops!)
     lgap = np.zeros((int(0.30 * SR), 2), dtype=np.float64)
     lparts = []
     for fn in ["loop_ball_rolling_01.wav", "loop_ramp_ride_01.wav", "loop_wireform_roll_01.wav"]:
@@ -2834,7 +2840,7 @@ def render_build_the_band_showcase(raw_dir: Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR, help="Directory with raw omni/, lyria/, tts/, music_backup/ WAVs")
+    ap.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR, help="Directory containing raw audio take subdirectories")
     ap.add_argument("--announcer-dir", type=Path, default=DEFAULT_ANN_DIR, help="Directory with shared raw announcer_sets/ WAVs")
     ap.add_argument("--build-mix", action="store_true")
     ap.add_argument("--provenance-out", type=Path, default=None, help="Optional path to write complete 1:1 per-file SHA-256 provenance markdown")
