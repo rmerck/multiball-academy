@@ -29,6 +29,10 @@ namespace pinball {
 void tintChrome(SDL_Surface& s, SDL_Color to) noexcept;
 // Half the size, each pixel the average of four, weighted by how solid.
 [[nodiscard]] SurfacePtr halveSurface(const SDL_Surface& s);
+// The outline of a rounded rectangle, `line` wide, inside r: one filled ring,
+// so that its corners have no holes.
+void drawRing(SDL_Renderer* renderer, const SDL_FRect& r, float line, float radius,
+              const SDL_FColor& colour) noexcept;
 
 class PackSkin {
  public:
@@ -53,8 +57,7 @@ class PackSkin {
     // A table with an LED board (else rules is null and message says it all).
     const pack::BoardRules* rules = nullptr;
     pack::LedBoard::View board{};
-    SDL_Texture* boardFx = nullptr;  // The callout's burst, and its frame.
-    SDL_FRect boardFxFrom{};
+    SDL_Texture* boardFx = nullptr;  // The callout's burst, in its colour.
     bool reduceMotion = false;
   };
 
@@ -155,9 +158,10 @@ class PackSkin {
     Line sub;
   };
   [[nodiscard]] static Line layOut(const Font& font, std::string_view words) noexcept;
-  // squash: its height only, for a flip.
+  // squash: its height only, for a flip. squeeze: its width only.
   static void write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
-                    float width, const Style& style, float alpha, float squash = 1.0F);
+                    float width, const Style& style, float alpha, float squash = 1.0F,
+                    float squeeze = 1.0F);
   // Centred on (x, y), this tall, narrowed to fit width.
   void text(SDL_Renderer* renderer, std::string_view words, float x, float y, float height,
             float width, const Style& style, float alpha = 1.0F, float squash = 1.0F) const;
@@ -186,9 +190,16 @@ class PackSkin {
                          const pack::BoardRules& rules, float age) noexcept;
   [[nodiscard]] static Phrase phrase(const Font& font, std::string_view words) noexcept;
   // Centred in the window, at this height if it fits, else in two lines if
-  // that reads larger.
+  // that reads larger; `apart`: each of the two as large as it can be.
   static void say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
-                  float height, const Style& style, float alpha, float squash);
+                  float height, const Style& style, float alpha, float squash,
+                  bool apart = false);
+  // A phone's window holds one line (stripSingleLinePerBayOnly): narrowed to
+  // 0.84 of its shape, then smaller down to 10 point letters, then scrolled
+  // (textOverflowRule). `age`: how long these words have been up.
+  static void sayLine(SDL_Renderer* renderer, const Line& words, const screen::Rect& window,
+                      float height, const Style& style, float alpha, float squash, float age,
+                      bool still);
   [[nodiscard]] const Font& fontOf(pack::Tone tone) const noexcept;
 
   pack::InterfaceDesign design_;

@@ -82,19 +82,28 @@ void decodeFxTints(const AssetLoader& assets, const std::string& folder,
   std::map<int, SurfacePtr> sheets;
   for (const pack::Show& show : spec.shows) {
     for (const pack::Track& track : show.tracks) {
-      if (track.kind != pack::Track::Kind::Fx || !track.coloured) {
+      // And the burst a message puts on the board, in the message's colour.
+      const pack::Message* const said =
+          track.kind == pack::Track::Kind::Message && track.message >= 0
+              ? &spec.messages[static_cast<std::size_t>(track.message)]
+              : nullptr;
+      const bool burst = said != nullptr && said->fxSheet >= 0;
+      if (!burst && (track.kind != pack::Track::Kind::Fx || !track.coloured)) {
         continue;
       }
-      const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(track.sheet)];
-      for (const std::uint16_t frame : track.frames) {
+      const int which = burst ? said->fxSheet : track.sheet;
+      const pack::Tone colour = burst ? said->tube : track.colour;
+      const std::vector<std::uint16_t> one(1, static_cast<std::uint16_t>(burst ? said->fxFrame : 0));
+      const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(which)];
+      for (const std::uint16_t frame : burst ? one : track.frames) {
         if (cancelled.load(std::memory_order_relaxed)) {
           return;
         }
-        const FxTint key{track.sheet, frame, packedTone(track.colour)};
+        const FxTint key{which, frame, packedTone(colour)};
         if (out.fxTints.contains(key)) {
           continue;
         }
-        SurfacePtr& whole = sheets[track.sheet];
+        SurfacePtr& whole = sheets[which];
         if (!whole) {
           SurfacePtr in = assets.loadSurface(folder + sheet.image);
           whole.reset(in ? SDL_ConvertSurface(in.get(), SDL_PIXELFORMAT_RGBA32) : nullptr);
@@ -117,7 +126,7 @@ void decodeFxTints(const AssetLoader& assets, const std::string& folder,
                        static_cast<std::ptrdiff_t>(y) * cell->pitch;
             for (int x = 0; x < w; ++x, from += 4, to += 4) {
               const pack::Tone tone =
-                  pack::tintedFx(track.colour, {from[0], from[1], from[2]});
+                  pack::tintedFx(colour, {from[0], from[1], from[2]});
               to[0] = tone.red;
               to[1] = tone.green;
               to[2] = tone.blue;

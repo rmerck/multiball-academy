@@ -28,6 +28,44 @@ void tintChrome(SDL_Surface& s, SDL_Color to) noexcept {
   }
 }
 
+void drawRing(SDL_Renderer* renderer, const SDL_FRect& r, float line, float radius,
+              const SDL_FColor& colour) noexcept {
+  constexpr int kSteps = 8;  // Of each corner.
+  constexpr int kPoints = 4 * (kSteps + 1);
+  radius = std::max(0.0F, std::min({radius, r.w * 0.5F, r.h * 0.5F}));
+  line = std::min(line, std::min(r.w, r.h) * 0.5F);
+  const float inner = std::max(0.0F, radius - line);
+  std::array<SDL_Vertex, std::size_t{2} * kPoints> at{};
+  std::array<int, std::size_t{6} * kPoints> order{};
+  // Where each corner's arcs are centred: the outer one and the inner one.
+  const auto centre = [&r](int corner, float inset, float round) {
+    const bool right = corner == 0 || corner == 1;
+    const bool low = corner == 1 || corner == 2;
+    return SDL_FPoint{right ? r.x + r.w - inset - round : r.x + inset + round,
+                      low ? r.y + r.h - inset - round : r.y + inset + round};
+  };
+  for (int corner = 0; corner < 4; ++corner) {
+    const SDL_FPoint out = centre(corner, 0.0F, radius);
+    const SDL_FPoint in = centre(corner, line, inner);
+    for (int i = 0; i <= kSteps; ++i) {
+      const float a = 1.5707963F * (static_cast<float>(corner - 1) +
+                                    static_cast<float>(i) / static_cast<float>(kSteps));
+      const float cs = std::cos(a);
+      const float sn = std::sin(a);
+      const int n = corner * (kSteps + 1) + i;
+      const auto v = static_cast<std::size_t>(2 * n);
+      at[v] = {{out.x + radius * cs, out.y + radius * sn}, colour, {0.0F, 0.0F}};
+      at[v + 1] = {{in.x + inner * cs, in.y + inner * sn}, colour, {0.0F, 0.0F}};
+      const int next = 2 * ((n + 1) % kPoints);
+      const std::array<int, 6> two{2 * n, next, 2 * n + 1, 2 * n + 1, next, next + 1};
+      std::ranges::copy(two, order.begin() + std::ptrdiff_t{6} * n);
+    }
+  }
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(renderer, nullptr, at.data(), static_cast<int>(at.size()), order.data(),
+                     static_cast<int>(order.size()));
+}
+
 // Half the size, each pixel the average of four, weighted by how solid.
 SurfacePtr halveSurface(const SDL_Surface& s) {
   SurfacePtr out(
@@ -367,12 +405,14 @@ PackSkin::Line PackSkin::layOut(const Font& font, std::string_view words) noexce
 }
 
 void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y, float height,
-                     float width, const Style& style, float alpha, float squash) {
+                     float width, const Style& style, float alpha, float squash,
+                     float squeeze) {
   const Font& font = *style.font;
   if (line.natural <= 0.0F || alpha <= 0.0F || squash <= 0.0F) {
     return;
   }
-  const float scale = std::min(height / font.lineHeight, width / line.natural);
+  const float scale = std::min(height / font.lineHeight, width / (line.natural * squeeze));
+  const float across = scale * squeeze;
   float dx = 0.0F;
   float dy = 0.0F;
   SDL_GetRenderScale(renderer, &dx, &dy);
@@ -383,20 +423,20 @@ void PackSkin::write(SDL_Renderer* renderer, const Line& line, float x, float y,
   const float shrink = 1.0F / static_cast<float>(1 << level);
 
   const auto draw = [&](float ox, float oy) {
-    float at = x - line.natural * scale * 0.5F + ox;
+    float at = x - line.natural * across * 0.5F + ox;
     const float top = y - font.lineHeight * scale * squash * 0.5F + oy;
     for (std::size_t i = 0; i < line.count; ++i) {
       const Glyph* g = line.glyphs[i];
       if (g == nullptr) {
-        at += font.space * scale;
+        at += font.space * across;
         continue;
       }
       const SDL_FRect from{g->from.x * shrink, g->from.y * shrink, g->from.w * shrink,
                            g->from.h * shrink};
-      const SDL_FRect to{at, top + g->drop * scale * squash, g->from.w * scale,
+      const SDL_FRect to{at, top + g->drop * scale * squash, g->from.w * across,
                          g->from.h * scale * squash};
       renderPicture(renderer, atlas, &from, &to);
-      at += (g->advance + font.tracking) * scale;
+      at += (g->advance + font.tracking) * across;
     }
   };
   // A drop shadow, a neon glow around, then the letters.
@@ -546,7 +586,7 @@ const PackSkin::Callout& PackSkin::callout(const pack::BoardItem& item, bool str
     const std::string_view sub = !strip   ? std::string_view(item.subtitle.data())
                                  : ticker ? first(item.stripSubtitle, item.subtitle)
                                           : bays.right;
-    const pack::Tone one = ticker ? rules.ticker : rules.title;
+    const pack::Tone one = ticker ? rules.ticker : second ? rules.subtitle : rules.title;
     const pack::Tone two = ticker ? rules.ticker : rules.subtitle;
     callout_ = {item.serial, strip, second, phrase(fontOf(one), title), phrase(fontOf(two), sub)};
   }
@@ -554,7 +594,7 @@ const PackSkin::Callout& PackSkin::callout(const pack::BoardItem& item, bool str
 }
 
 void PackSkin::say(SDL_Renderer* renderer, const Phrase& words, const screen::Rect& window,
-                   float height, const Style& style, float alpha, float squash) {
+                   float height, const Style& style, float alpha, float squash, bool apart) {
   const float lineHeight = style.font->lineHeight;
   const float width = window.w * 0.94F;
   const auto tall = [&](const Line& line, float most) {
@@ -563,14 +603,64 @@ void PackSkin::say(SDL_Renderer* renderer, const Phrase& words, const screen::Re
   const float x = window.x + window.w * 0.5F;
   const float y = window.y + window.h * 0.5F;
   const float one = tall(words.whole, height);
-  const float each = std::min(height, window.h * 0.46F);
-  const float two = std::min(tall(words.upper, each), tall(words.lower, each));
+  const float each = std::min(height, window.h * 0.42F);  // Inside the rim.
+  const float upper = tall(words.upper, each);
+  const float lower = tall(words.lower, each);
+  const float two = std::min(upper, lower);
   if (one >= 0.7F * height || two <= one) {
     write(renderer, words.whole, x, y, one, width, style, alpha, squash);
     return;
   }
-  write(renderer, words.upper, x, y - two * 0.52F * squash, two, width, style, alpha, squash);
-  write(renderer, words.lower, x, y + two * 0.52F * squash, two, width, style, alpha, squash);
+  const float off = (apart ? std::max(upper, lower) : two) * 0.52F * squash;
+  write(renderer, words.upper, x, y - off, apart ? upper : two, width, style, alpha, squash);
+  write(renderer, words.lower, x, y + off, apart ? lower : two, width, style, alpha, squash);
+}
+
+void PackSkin::sayLine(SDL_Renderer* renderer, const Line& words, const screen::Rect& window,
+                       float height, const Style& style, float alpha, float squash, float age,
+                       bool still) {
+  constexpr float kNarrowest = 0.84F;  // minHorizontalScale.
+  constexpr float kLetters = 10.0F;    // minStripGlyphHeightPt.
+  constexpr float kPointsASecond = 48.0F;
+  constexpr float kLeadIn = 0.35F;
+  const Font& font = *style.font;
+  if (words.natural <= 0.0F) {
+    return;
+  }
+  const auto capital = font.glyphs.find('H');
+  const float least = capital != font.glyphs.end() && capital->second.from.h > 0.0F
+                          ? kLetters * font.lineHeight / capital->second.from.h
+                          : kLetters;
+  const float width = window.w * 0.94F;
+  const float wanted = std::max(height, least);
+  const float perPoint = words.natural / font.lineHeight;
+  float tall = std::clamp(width / (perPoint * kNarrowest), least, wanted);
+  if (still) {  // No scrolling with reduced motion: as small as it takes.
+    tall = std::min(wanted, width / (perPoint * kNarrowest));
+  }
+  const float squeeze = std::clamp(width / (perPoint * tall), kNarrowest, 1.0F);
+  const float wide = perPoint * tall * squeeze;
+  const float over = std::max(0.0F, wide - width);
+  const float shift =
+      over > 0.0F ? over * 0.5F - std::clamp((age - kLeadIn) * kPointsASecond, 0.0F, over) : 0.0F;
+  // Scrolling words stay inside the frame.
+  SDL_Rect was{};
+  const bool clipped = SDL_RenderClipEnabled(renderer) && SDL_GetRenderClipRect(renderer, &was);
+  if (over > 0.5F) {
+    const float edge = (window.w - width) * 0.5F;
+    SDL_Rect inner{static_cast<int>(std::floor(window.x + edge)),
+                   static_cast<int>(std::floor(window.y)), static_cast<int>(std::ceil(width)),
+                   static_cast<int>(std::ceil(window.h))};
+    if (clipped) {
+      SDL_GetRectIntersection(&inner, &was, &inner);
+    }
+    SDL_SetRenderClipRect(renderer, &inner);
+  }
+  write(renderer, words, window.x + window.w * 0.5F + shift, window.y + window.h * 0.5F, tall,
+        wide + 1.0F, style, alpha, squash, squeeze);
+  if (over > 0.5F) {
+    SDL_SetRenderClipRect(renderer, clipped ? &was : nullptr);
+  }
 }
 
 namespace {
@@ -686,29 +776,6 @@ void fillRounded(SDL_Renderer* renderer, const screen::Rect& r, float radius) no
   SDL_RenderFillRects(renderer, rows.data(), 2 * half);
 }
 
-// Its outline.
-void strokeRounded(SDL_Renderer* renderer, const screen::Rect& r, float radius) noexcept {
-  radius = std::max(0.0F, std::min({radius, r.w * 0.5F, r.h * 0.5F}));
-  constexpr int kSteps = 6;
-  constexpr float kQuarter = 1.5707963F;
-  std::array<SDL_FPoint, 4 * (kSteps + 1) + 1> points{};
-  const std::array<SDL_FPoint, 4> centres{{{r.x + r.w - 1.0F - radius, r.y + radius},
-                                           {r.x + r.w - 1.0F - radius, r.y + r.h - 1.0F - radius},
-                                           {r.x + radius, r.y + r.h - 1.0F - radius},
-                                           {r.x + radius, r.y + radius}}};
-  std::size_t n = 0;
-  for (std::size_t corner = 0; corner < centres.size(); ++corner) {
-    for (int i = 0; i <= kSteps; ++i) {
-      const float a = kQuarter * (static_cast<float>(corner) - 1.0F +
-                                  static_cast<float>(i) / static_cast<float>(kSteps));
-      points[n++] = {centres[corner].x + radius * std::cos(a),
-                     centres[corner].y + radius * std::sin(a)};
-    }
-  }
-  points[n++] = points[0];
-  SDL_RenderLines(renderer, points.data(), static_cast<int>(n));
-}
-
 // A lit window: dark glass with faint scanlines, and a rim in the callout's
 // colour. Nothing bright is put behind the letters.
 void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules& rules,
@@ -729,13 +796,18 @@ void glass(SDL_Renderer* renderer, const screen::Rect& r, const pack::BoardRules
   }
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, level(60.0F));
   SDL_RenderFillRects(renderer, lines.data(), count);
-  for (int i = 0; i < 3; ++i) {
-    const auto in = static_cast<float>(i);
-    const screen::Rect edge{r.x + in, r.y + in, r.w - 2.0F * in, r.h - 2.0F * in};
-    SDL_SetRenderDrawColor(renderer, rim.red, rim.green, rim.blue,
-                           level(glow * (255.0F - 80.0F * in)));
-    strokeRounded(renderer, edge, radius - in);
-  }
+  // The design's rim (draw_led_window): 3 points at full strength, and
+  // inside them 2 more at 0.35 of it.
+  const auto ring = [&](float in, float line, float strength) {
+    const SDL_FColor colour{static_cast<float>(rim.red) / 255.0F,
+                            static_cast<float>(rim.green) / 255.0F,
+                            static_cast<float>(rim.blue) / 255.0F,
+                            std::clamp(strength * glow * alpha * 230.0F / 255.0F, 0.0F, 1.0F)};
+    drawRing(renderer, {r.x + in, r.y + in, r.w - 2.0F * in, r.h - 2.0F * in}, line, radius - in,
+             colour);
+  };
+  ring(1.0F, 3.0F, 1.0F);
+  ring(4.0F, 2.0F, 0.35F);
 }
 
 // One window: what is there as ever, or a callout coming over it or going.
@@ -754,31 +826,28 @@ void window(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::
   }
   if (look.clip.w >= 1.0F && look.clip.h >= 1.0F) {
     clipTo(renderer, look.clip);
-    const float rim = item.mode == pack::BoardMode::Takeover
-                          ? 0.55F + 0.45F * pulse(item, now.board.age, now.reduceMotion)
-                          : 0.8F;
+    // Every message's frame pulses, between 0.65 and 1.
+    const float rim = 0.65F + 0.35F * pulse(item, now.board.age, now.reduceMotion);
     glass(renderer, r, *now.rules, item.tube, look.alpha, rim, radius);
     over(look);
   }
   SDL_SetRenderClipRect(renderer, nullptr);
 }
 
-// The design's burst sprite, faint enough to leave the letters clear.
+// The design's burst sprite behind the title, in the message's colour, faint
+// enough to leave the letters clear: 0.62 of the window wide, turning.
 void burst(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::Rect& r,
            float alpha) noexcept {
   if (now.boardFx == nullptr) {
     return;
   }
-  const float most = std::max(r.w, r.h);
-  const float side =
-      now.reduceMotion ? most : most * (0.6F + 0.4F * std::min(1.0F, now.board.age / 0.5F));
+  const float side = r.w * 0.62F;
   const SDL_FRect to{r.x + (r.w - side) * 0.5F, r.y + (r.h - side) * 0.5F, side, side};
-  SDL_SetTextureBlendMode(now.boardFx, SDL_BLENDMODE_ADD);
-  SDL_SetTextureColorMod(now.boardFx, 255, 255, 255);
-  SDL_SetTextureAlphaModFloat(now.boardFx, std::clamp(0.3F * alpha, 0.0F, 1.0F));
-  renderPicture(renderer, now.boardFx, &now.boardFxFrom, &to);
+  const double angle =
+      now.reduceMotion ? 0.0 : std::fmod(static_cast<double>(now.board.age) * 50.0, 360.0);
+  SDL_SetTextureAlphaModFloat(now.boardFx, std::clamp(0.24F * alpha, 0.0F, 1.0F));
+  renderPictureRotated(renderer, now.boardFx, nullptr, &to, angle, nullptr, SDL_FLIP_NONE);
   SDL_SetTextureAlphaModFloat(now.boardFx, 1.0F);
-  SDL_SetTextureBlendMode(now.boardFx, SDL_BLENDMODE_BLEND);
 }
 
 SDL_Color halo(pack::Tone tone) noexcept { return {tone.red, tone.green, tone.blue, 255}; }
@@ -827,6 +896,15 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       item != nullptr ? std::clamp(presence(now.board), 0.0F, 1.0F) : 0.0F;
   const Callout* const words = item != nullptr ? &callout(*item, true, *now.rules, now.board.age) : nullptr;
 
+  // The second text of a two-phase takeover has its own colour, and its own
+  // time for scrolling.
+  const bool second = both && words->second;
+  const float age = now.board.age - (second ? item->stripHold * 0.5F : 0.0F);
+  const auto oneLine = [&](const Line& line, const screen::Rect& in, float height,
+                           const Style& style, float alpha, float squash, float since) {
+    sayLine(renderer, line, in, height, style, alpha, squash, since, now.reduceMotion);
+  };
+
   window(
       renderer, now, where.score, where.corner, both,
       [&](float alpha, float squash) {
@@ -836,10 +914,10 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         if (takeover) {
           burst(renderer, now, where.score, shown);
         }
-        say(renderer, words->title, where.score,
-            where.score.h * (takeover ? 0.95F : 0.75F) * look.scale,
-            {&fontOf(now.rules->title), halo(item->tube)},
-            look.alpha, look.squash);
+        oneLine(words->title.whole, where.score,
+                where.score.h * (takeover ? 0.95F : 0.75F) * look.scale,
+                {&fontOf(second ? now.rules->subtitle : now.rules->title), halo(item->tube)},
+                look.alpha, look.squash, age);
       });
 
   window(
@@ -870,24 +948,21 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
           }
           return;
         }
-        say(renderer, phrase(magenta_, now.message), where.status, ball.height, magenta, alpha,
-            squash);
+        oneLine(layOut(magenta_, now.message), where.status, ball.height, magenta, alpha, squash,
+                0.0F);
       },
       [&](const Look& look) {
         if (both) {
-          say(renderer, words->sub, where.status, where.status.h * 0.62F * look.scale,
-              {&fontOf(now.rules->subtitle), halo(item->tube)}, look.alpha, look.squash);
+          oneLine(words->sub.whole, where.status, where.status.h * 0.62F * look.scale,
+                  {&fontOf(now.rules->subtitle), halo(item->tube)}, look.alpha, look.squash,
+                  now.board.age);
           return;
         }
-        // The ticker: both lines, the score untouched.
-        const Style style{&fontOf(now.rules->ticker), halo(item->tube)};
-        screen::Rect half = where.status;
-        half.h *= words->sub.whole.count > 0 ? 0.5F : 1.0F;
-        say(renderer, words->title, half, half.h * 0.85F, style, look.alpha, look.squash);
-        if (words->sub.whole.count > 0) {
-          half.y += half.h;
-          say(renderer, words->sub, half, half.h * 0.85F, style, look.alpha, look.squash);
-        }
+        // The ticker: its title, the score untouched.
+        const Line& line = words->title.whole.count > 0 ? words->title.whole : words->sub.whole;
+        oneLine(line, where.status, where.status.h * 0.62F * look.scale,
+                {&fontOf(now.rules->ticker), halo(item->tube)}, look.alpha, look.squash,
+                now.board.age);
       });
 }
 
@@ -931,7 +1006,7 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       [&](const Look& look) {
         burst(renderer, now, where.score, shown);
         say(renderer, words->title, where.score, r.h * 0.069F * look.scale,
-            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash);
+            {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash, all);
       });
 
   window(
@@ -945,9 +1020,7 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       });
 
   const auto [first, second] = halves(now.message);
-  window(
-      renderer, now, upper, where.corner, item != nullptr,
-      [&](float alpha, float squash) {
+  const auto upperUnder = [&](float alpha, float squash) {
         // With nothing to say, the table's status.
         if (now.message.empty()) {
           if (const float share = statusShare(now); share > 0.0F) {
@@ -966,8 +1039,8 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
           line(first, rules.line1Y - 0.73F * high / r.h, high, wide, said, alpha, squash);
           line(second, rules.line1Y + 0.73F * high / r.h, high, wide, said, alpha, squash);
         }
-      },
-      [&](const Look& look) {
+  };
+  const auto upperOver = [&](const Look& look) {
         if (all) {
           line(grouped(now.score), rules.line1Y, 0.8F * where.scoreText.height * now.scoreScale,
                wide, gold, look.alpha, look.squash);
@@ -975,12 +1048,10 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         }
         say(renderer, words->title, upper, r.h * 0.032F * look.scale,
             {&fontOf(rules.title), halo(item->tube)}, look.alpha, look.squash);
-      });
+  };
 
   const bool below = item != nullptr && (all || words->sub.whole.count > 0);
-  window(
-      renderer, now, lower, where.corner, below,
-      [&](float alpha, float squash) {
+  const auto lowerUnder = [&](float alpha, float squash) {
         const float share = statusShare(now);
         // The table's status readout owns this window in play; the best score
         // is not shown here (design 5.11b, showBestDuringActivePlay).
@@ -996,8 +1067,11 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
           line(layer->words.bottom, rules.line2Y, where.missionText.height, where.missionText.width,
                {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
         }
-      },
-      [&](const Look& look) {
+  };
+  const auto lowerOver = [&](const Look& look) {
+        if (!below) {
+          return;
+        }
         if (all) {
           const Style ticker{&fontOf(rules.ticker), halo(item->tube)};
           say(renderer, phrase(*ticker.font, ball), lower, r.h * 0.032F, ticker, look.alpha,
@@ -1006,7 +1080,26 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
         }
         say(renderer, words->sub, lower, r.h * 0.030F * look.scale,
             {&fontOf(rules.subtitle), halo(item->tube)}, look.alpha, look.squash);
-      });
+  };
+
+  // Every message frames the third window: one frame round all of it where
+  // the panel has no ornament across it, else one each side of the ornament.
+  if (item != nullptr && rules.keepBottom <= rules.keepTop) {
+    const screen::Rect whole{upper.x, upper.y, upper.w, lower.y + lower.h - upper.y};
+    window(
+        renderer, now, whole, where.corner, true,
+        [&](float alpha, float squash) {
+          upperUnder(alpha, squash);
+          lowerUnder(alpha, squash);
+        },
+        [&](const Look& look) {
+          upperOver(look);
+          lowerOver(look);
+        });
+    return;
+  }
+  window(renderer, now, upper, where.corner, item != nullptr, upperUnder, upperOver);
+  window(renderer, now, lower, where.corner, item != nullptr, lowerUnder, lowerOver);
 }
 
 void PackSkin::drawFront(SDL_Renderer* renderer, const pack::DesignScreen& where,

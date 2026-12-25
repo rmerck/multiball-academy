@@ -781,17 +781,8 @@ PackSkin::Readout PackShell::readout() const {
                        std::to_string(times->number) + "X";
     }
     if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
-      const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(item->fxSheet)];
-      float w = 0.0F;
-      float h = 0.0F;
-      if (SDL_Texture* const art = texture(sheet.image);
-          art != nullptr && SDL_GetTextureSize(art, &w, &h)) {
-        const float cellW = w / static_cast<float>(sheet.columns);
-        const float cellH = h / static_cast<float>(sheet.rows);
-        now.boardFx = art;
-        now.boardFxFrom = {cellW * static_cast<float>(item->fxFrame % sheet.columns),
-                           cellH * static_cast<float>(item->fxFrame / sheet.columns), cellW, cellH};
-      }
+      const auto art = fxTints_.find({item->fxSheet, item->fxFrame, packedTone(item->tube)});
+      now.boardFx = art != fxTints_.end() ? art->second.get() : nullptr;
     }
   }
   if (const pack::Message* said = shows_.message(); said != nullptr) {
