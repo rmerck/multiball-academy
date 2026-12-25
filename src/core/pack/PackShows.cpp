@@ -134,6 +134,7 @@ void PackShows::reset() noexcept {
   }
   spec_ = nullptr;
   fxCount_ = popupCount_ = soundCount_ = 0;
+  largeCount_ = 0;
   music_.reset();
   tint_.reset();
   message_ = nullptr;
@@ -562,6 +563,7 @@ void PackShows::observe(const PackGame& game) {
     s.share = 1.0F;
   }
   fxCount_ = popupCount_ = soundCount_ = 0;
+  largeCount_ = 0;
   music_.reset();
   tint_.reset();
   message_ = nullptr;
@@ -618,6 +620,33 @@ void PackShows::observe(const PackGame& game) {
   }
   banner(game);
   board_.step(step, policy.board, reduceMotion_);
+}
+
+void PackShows::limitFlashes(FlashPlaces& places, std::uint64_t step,
+                             std::uint64_t apart) noexcept {
+  for (std::size_t i = 0; i < largeCount_; ++i) {
+    const LargeFx& large = large_[i];
+    float& shown = running_[large.running].alpha[large.track];
+    bool& rising = running_[large.running].rising[large.track];
+    float alpha = large.wanted;
+    if (alpha > shown + 1.0e-4F && !rising) {
+      if (places.allows(large.at, step, apart)) {
+        places.note(large.at, step, true);
+        rising = true;
+      } else {
+        alpha = shown;
+      }
+    } else if (alpha < shown - 1.0e-4F) {
+      rising = false;
+    }
+    shown = alpha;
+    fx_[large.view].alpha = alpha;
+  }
+  largeCount_ = 0;
+  // What was not let is not drawn.
+  const auto end = std::remove_if(fx_.begin(), fx_.begin() + static_cast<std::ptrdiff_t>(fxCount_),
+                                  [](const FxView& view) { return view.alpha <= 0.0F; });
+  fxCount_ = static_cast<std::size_t>(end - fx_.begin());
 }
 
 // Within a show the brighter wins; a show that matters more wins outright.
@@ -769,26 +798,44 @@ void PackShows::play(const PackGame& game, Running& running, std::size_t index) 
           const float out = static_cast<float>(to - age) * kSoftRise;
           alpha = std::min({alpha, in, out});
         }
-        // A large one is a flash of the table: no oftener than the limit.
+        // A large one is a flash: with less motion no oftener than the limit
+        // for the whole table, and otherwise as its places allow
+        // (limitFlashes, which keeps `shown` and `rising` then).
         float& shown = running.alpha[n];
-        if (alpha > shown + 1.0e-4F && !running.rising[n]) {
-          if (t.large && step_ < nextLargeFx_ && largeFxAt_ != step_ + 1) {
+        const bool waits = t.large && !reduceMotion_;
+        if (waits) {
+        } else if (alpha > shown + 1.0e-4F && !running.rising[n]) {
+          if (t.large && reduceMotion_ && step_ < nextLargeFx_ && largeFxAt_ != step_ + 1) {
             alpha = shown;
           } else {
             running.rising[n] = true;
-            if (t.large) {
+            if (t.large && reduceMotion_) {
               largeFxAt_ = step_ + 1;
-              nextLargeFx_ = step_ + (reduceMotion_ ? fx::kMinLargeFadeSteps
-                                                    : fx::kMinLargeFlashSteps);
+              nextLargeFx_ = step_ + fx::kMinLargeFadeSteps;
             }
           }
         } else if (alpha < shown - 1.0e-4F) {
           running.rising[n] = false;
         }
-        shown = alpha;
+        if (!waits) {
+          shown = alpha;
+        }
         const int most = spec.presentation.policy.particles;
+        if (alpha <= 0.0F && waits) {
+          shown = 0.0F;
+          running.rising[n] = false;
+        }
         if (alpha > 0.0F && fxCount_ < fx_.size() &&
             (most <= 0 || fxCount_ < static_cast<std::size_t>(most))) {
+          if (waits && largeCount_ < large_.size()) {
+            const float widest = std::max(t.scale.t, t.scale.v);
+            large_[largeCount_++] = {
+                fxCount_, index, n,
+                FlashPlaces::box(t.atEvent ? *running.at : t.at,
+                                 {sheet.cellWidth * widest * 0.5F, sheet.cellHeight * widest * 0.5F},
+                                 spec.width, spec.height),
+                alpha};
+          }
           // With reduce motion it neither grows nor turns.
           const float at = reduceMotion_ ? 1.0F : share;
           const float scale = mix(t.scale, eased(t.eases ? t.ease : Ease::OutQuad, at));

@@ -3657,6 +3657,127 @@ void packCheckToyTracks() {
 
 }  // namespace
 
+namespace {
+
+// Flashes of one light as WCAG has them: it brightens by `by` from the darkest
+// it has been since it last dimmed by as much. Counted here on what is shown.
+struct Flashes {
+  float by = 0.1F;
+  float low = 0.0F;
+  float high = 0.0F;
+  bool up = false;
+  std::vector<int> at;
+  void see(int step, float level) {
+    if (up) {
+      high = std::max(high, level);
+      if (level <= high - by) {
+        up = false;
+        low = level;
+      }
+      return;
+    }
+    low = std::min(low, level);
+    if (level >= low + by - 1.0e-4F) {
+      up = true;
+      high = level;
+      at.push_back(step);
+    }
+  }
+};
+
+// The most steps in one second at which any of these began a flash.
+int inASecond(std::initializer_list<const Flashes*> lights) {
+  std::vector<int> at;
+  for (const Flashes* light : lights) {
+    at.insert(at.end(), light->at.begin(), light->at.end());
+  }
+  std::ranges::sort(at);
+  at.erase(std::unique(at.begin(), at.end()), at.end());
+  int most = 0;
+  for (std::size_t i = 0, first = 0; i < at.size(); ++i) {
+    while (at[i] - at[first] >= 120) {
+      ++first;
+    }
+    most = std::max(most, static_cast<int>(i - first + 1));
+  }
+  return most;
+}
+
+}  // namespace
+
+// Without reduce motion each place of the table brightens at most twice a
+// second, whatever makes it, and places apart do not wait for each other.
+void packCheckFlashPlaces() {
+  using pack::FlashPlaces;
+  FlashPlaces places;
+  const auto top = FlashPlaces::round({50, 50}, 40, 600, 1000);
+  const auto bottom = FlashPlaces::round({550, 950}, 40, 600, 1000);
+  CHECK(places.allows(top, 0, 0));
+  places.note(top, 0, false);
+  places.note(top, 0, false);  // The same step is one flash.
+  places.note(top, 10, false);
+  CHECK(!places.allows(top, 119, 0));
+  CHECK(!places.allows(FlashPlaces::all(), 119, 0));
+  CHECK(places.allows(bottom, 119, 0));
+  CHECK(places.allows(top, 120, 0));
+  places.note(bottom, 200, true);
+  CHECK(!places.allows(bottom, 249, 50) || places.allows(bottom, 250, 50));
+  CHECK(!places.allows(bottom, 249, 50));
+
+  // A slow rise is one flash however small its steps; a wavering none.
+  pack::Swing swing;
+  int asked = 0;
+  for (int i = 0; i <= 100; ++i) {
+    CHECK(swing.gate(static_cast<float>(i) * 0.01F, 0.1F, [&] { return ++asked > 0; }));
+  }
+  CHECK(asked == 1);
+  swing.start(0.5F);
+  CHECK(swing.gate(0.56F, 0.1F, [] { return false; }));
+  CHECK(!swing.gate(0.61F, 0.1F, [] { return false; }));
+
+  // The room light and two flashers far apart, switched at random.
+  std::string json = showTable("");
+  const std::size_t at = json.find(R"({"id": "word_a")");
+  json.insert(at, R"({"id": "flasher_a", "image": "a.png", "x": 0, "y": 40, "w": 20, "h": 20},
+ {"id": "flasher_b", "image": "a.png", "x": 580, "y": 940, "w": 20, "h": 20},
+ )");
+  std::string error;
+  const auto spec = pack::loadTable(json, error);
+  CHECK(error.empty() && spec);
+  if (!spec) {
+    return;
+  }
+  const auto a = static_cast<std::size_t>(spec->findLamp("flasher_a"));
+  const auto b = static_cast<std::size_t>(spec->findLamp("flasher_b"));
+  for (const bool room : {false, true}) {
+    pack::PackGame game(*spec);
+    pack::PackLights lights;
+    Flashes deck;
+    Flashes one{.by = 0.05F};
+    Flashes two{.by = 0.05F};
+    std::uint32_t noise = 12345;
+    for (int i = 0; i < 6000; ++i) {
+      noise = noise * 1103515245U + 12345U;
+      if (room) {
+        game.setDeckLight(static_cast<float>((noise >> 16) % 11) / 10.0F);
+      }
+      // Both on and off together, often.
+      game.setLamp("flasher_a", i % 12 < 6 ? 1 : 0);
+      game.setLamp("flasher_b", i % 12 < 6 ? 1 : 0);
+      game.step({});
+      lights.observe(game);
+      deck.see(i, lights.deck());
+      one.see(i, lights.look(a).level);
+      two.see(i, lights.look(b).level);
+    }
+    CHECK(inASecond({&deck, &one}) <= 2);
+    CHECK(inASecond({&deck, &two}) <= 2);
+    // Neither waits for the other: each has its own flashes.
+    CHECK(room || (inASecond({&one}) == 1 || inASecond({&one}) == 2));
+    CHECK(room || (one.at.size() >= 40 && two.at.size() >= 40));
+  }
+}
+
 // A riser drawn by points sounds from their middle, a gi key may carry its own
 // colour, and a clear background keeps a wash to what is painted.
 void packCheckPointsRiserAndWash() {
@@ -3713,6 +3834,18 @@ struct Rises {
   float before = 0.0F;
   bool rising = false;
   int last = -1;
+  std::vector<int> at;  // The steps the rises began.
+  // The most rises in any second.
+  [[nodiscard]] int inASecond() const {
+    int most = 0;
+    for (std::size_t i = 0, first = 0; i < at.size(); ++i) {
+      while (at[i] - at[first] >= 120) {
+        ++first;
+      }
+      most = std::max(most, static_cast<int>(i - first + 1));
+    }
+    return most;
+  }
   void see(int step, float level) {
     if (level > before + 1.0e-4F && !rising) {
       if (last >= 0) {
@@ -3720,6 +3853,7 @@ struct Rises {
       }
       last = step;
       ++count;
+      at.push_back(step);
     }
     rising = level > before + 1.0e-4F || (rising && level >= before - 1.0e-4F);
     up = std::max(up, level - before);
@@ -3767,7 +3901,7 @@ void packCheckFlashLimits() {
     Rises deck;
     play(limiterSpec(kFlashing, kBoom), "deck",
          [&](int i, auto&, auto&, pack::PackLights& lights) { deck.see(i, lights.deck()); });
-    CHECK(deck.count > 1 && deck.apart >= large);
+    CHECK(deck.count > 1 && (soft ? deck.apart >= large : deck.inASecond() == 2));
     CHECK(!soft || (deck.up <= 1.0F / 24.0F + 0.001F && deck.down <= 1.0F / 60.0F + 0.001F));
     // A table that asks for a slower fade with less motion gets it.
     Rises faded;
@@ -3783,7 +3917,7 @@ void packCheckFlashLimits() {
     play(lamps, "lamps", [&](int i, auto&, auto&, pack::PackLights& lights) {
       great.see(i, lights.look(big).level);
     });
-    CHECK(great.count > 1 && great.apart >= large);
+    CHECK(great.count > 1 && (soft ? great.apart >= large : great.inASecond() == 2));
 
     // A flasher the rules switch far too often.
     Rises flasher;
@@ -3817,9 +3951,10 @@ void packCheckFlashLimits() {
            if (firstAlpha < 0.0F && alpha > 0.0F) {
              firstAlpha = alpha;
            }
-           burst.see(i, alpha > 0.0F ? 1.0F : 0.0F);
+           // A burst that was not let stays as faint as it had become.
+           burst.see(i, alpha > (soft ? 0.0F : 0.5F) ? 1.0F : 0.0F);
          });
-    CHECK(burst.count > 1 && burst.apart >= large);
+    CHECK(burst.count > 1 && (soft ? burst.apart >= large : burst.inASecond() == 2));
     // With less motion it fades in, and neither grows nor shrinks.
     CHECK(soft ? firstAlpha <= 1.0F / 24.0F + 0.001F : firstAlpha == 1.0F);
     CHECK(soft ? widest == narrowest : widest > narrowest);
@@ -3947,6 +4082,7 @@ void testPack() {
   packCheckTiltForfeitsBonus();
   packCheckShippedTables();
   packCheckPointsRiserAndWash();
+  packCheckFlashPlaces();
   packCheckAbyssEndOfBall();
   packCheckAbyssBonusSkipAndPost();
   packCheckReducedToySpin();
