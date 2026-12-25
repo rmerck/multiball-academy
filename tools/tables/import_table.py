@@ -287,7 +287,8 @@ class Builder:
         music = {m["id"]: m for m in audio["music"]}
         for name, ident in MUSIC.items():
             m = music[ident]
-            wanted(m)
+            for part in [m] + m.get("stems", []):
+                wanted(part)
             out.append({**{k: v for k, v in m.items() if k != "loop"},
                         "name": name, "music": True,
                         "loopStart": m.get("loopStartSample") or 0,

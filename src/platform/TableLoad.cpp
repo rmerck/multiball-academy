@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+#include "core/pack/SoundBoard.hpp"
+
 namespace pinball {
 
 namespace {
@@ -126,6 +128,10 @@ void decodeTable(const AssetLoader& assets, const std::string& id, PackSkin::Scr
       return;
     }
     out.clips.emplace(file, std::move(*clip));
+  }
+  if (const std::string problem = pack::stemProblem(*out.spec, out.clips); !problem.empty()) {
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Table %s: %s", id.c_str(), problem.c_str());
+    return;
   }
   on.tableWidth = out.spec->width;
   on.tableHeight = out.spec->height;

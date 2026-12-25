@@ -281,6 +281,32 @@ void PackGame::build() {
   }
 }
 
+std::size_t PackGame::track(std::string_view song, std::string_view stem) const noexcept {
+  for (const SoundFile& sound : spec_.sounds) {
+    if (sound.name != song) {
+      continue;
+    }
+    for (std::size_t i = 0; i < sound.stems.size(); ++i) {
+      if (sound.stems[i].name == stem) {
+        return sound.firstStem + i;
+      }
+    }
+  }
+  return tracks_.size();
+}
+
+void PackGame::setTrack(std::string_view song, std::string_view stem, bool on, At at,
+                        float fadeSeconds) {
+  if (const std::size_t i = track(song, stem); i < tracks_.size()) {
+    tracks_[i] = {on, at, fadeSeconds};
+  }
+}
+
+bool PackGame::trackOn(std::string_view song, std::string_view stem) const noexcept {
+  const std::size_t i = track(song, stem);
+  return i < tracks_.size() && tracks_[i].on;
+}
+
 void PackGame::newGame() {
   for (Slot& ball : slots_) {
     if (ball.active) {
@@ -318,6 +344,12 @@ void PackGame::newGame() {
   }
   steps_ = 0;
   previous_ = {};
+  tracks_.clear();
+  for (const SoundFile& sound : spec_.sounds) {
+    for (const Stem& stem : sound.stems) {
+      tracks_.push_back({stem.on});
+    }
+  }
   script_ = spec_.script.empty() ? nullptr : makeScript(spec_.script);
   counts_.clear();
   pending_.clear();

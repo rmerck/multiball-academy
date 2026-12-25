@@ -1,6 +1,7 @@
 #include "core/pack/SoundBoard.hpp"
 
 #include <algorithm>
+#include <array>
 
 namespace pinball::pack {
 
@@ -19,6 +20,26 @@ float across(const Element& e) noexcept {
 }
 
 }  // namespace
+
+std::string stemProblem(const TableSpec& spec, const std::map<std::string, Clip>& clips) {
+  for (const SoundFile& sound : spec.sounds) {
+    const Clip* first = nullptr;
+    for (const Stem& stem : sound.stems) {
+      const auto it = clips.find(stem.file);
+      if (it == clips.end() || it->second.samples.empty()) {
+        return "song '" + sound.name + "': no sound in " + stem.file;
+      }
+      const Clip& clip = it->second;
+      if (first == nullptr) {
+        first = &clip;
+      } else if (clip.sourceRate != first->sourceRate || clip.frames() != first->frames()) {
+        return "song '" + sound.name + "': " + stem.file +
+               " differs in rate or length from the first stem";
+      }
+    }
+  }
+  return {};
+}
 
 void SoundBoard::load(const TableSpec& spec, const std::map<std::string, Clip>& clips) noexcept {
   // What the mixer is playing goes on: the clips of a table before this one
@@ -39,6 +60,8 @@ void SoundBoard::unload() noexcept {
 void SoundBoard::forget() noexcept {
   spec_ = nullptr;
   clips_ = nullptr;
+  song_ = nullptr;
+  tracks_.clear();
   last_.clear();
   spoken_.clear();
   played_.clear();
@@ -289,7 +312,10 @@ void SoundBoard::music(std::string_view name) {
 void SoundBoard::music(int sound) {
   const SoundFile* const file =
       spec_ == nullptr || sound < 0 ? nullptr : &spec_->sounds[static_cast<std::size_t>(sound)];
-  const Clip* const found = file == nullptr ? nullptr : clip(file->file);
+  song_ = file;
+  const bool inTracks = file != nullptr && !file->stems.empty();
+  const Clip* const found =
+      file == nullptr ? nullptr : clip(inTracks ? file->stems.front().file : file->file);
   if (found == nullptr) {
     mixer_.setMusic(nullptr, 0.0F);
     return;
@@ -298,8 +324,36 @@ void SoundBoard::music(int sound) {
   const auto at = [found](std::uint32_t frames) {
     return static_cast<std::size_t>(std::uint64_t{frames} * kClipRate / found->sourceRate);
   };
-  mixer_.setMusic(found, file->gain * spec_->mix.musicGain, at(file->loopStart),
-                  at(file->loopEnd));
+  const float gain = file->gain * spec_->mix.musicGain;
+  if (!inTracks) {
+    mixer_.setMusic(found, gain, at(file->loopStart), at(file->loopEnd));
+    return;
+  }
+  std::array<SongLayer, ClipMixer::kTracks> layers{};
+  for (std::size_t i = 0; i < file->stems.size(); ++i) {
+    const Stem& stem = file->stems[i];
+    const std::size_t place = file->firstStem + i;
+    layers[i] = {clip(stem.file), stem.gain,
+                 place < tracks_.size() ? tracks_[place].on : stem.on};
+  }
+  mixer_.setSong(std::span(layers).first(file->stems.size()), gain, at(file->loopStart),
+                 at(file->loopEnd), file->bpm, file->beatsPerBar);
+  // For a song that was already going.
+  applyTracks();
+}
+
+void SoundBoard::tracks(std::span<const TrackSet> tracks) {
+  tracks_.assign(tracks.begin(), tracks.end());
+  applyTracks();
+}
+
+void SoundBoard::applyTracks() noexcept {
+  if (song_ == nullptr) {
+    return;
+  }
+  for (std::size_t i = 0; i < song_->stems.size() && song_->firstStem + i < tracks_.size(); ++i) {
+    mixer_.setTrack(i, tracks_[song_->firstStem + i]);
+  }
 }
 
 void SoundBoard::loop(std::size_t slot, const SoundFile* sound, float part, float x) {

@@ -140,7 +140,31 @@ SoundFile readSound(Reader& r, const Json& v) {
               r.number(d["attack"], "duckMusic.attack", 0.001, 5.0),
               r.number(d["release"], "duckMusic.release", 0.001, 5.0)};
   }
-  if (!v["file"].isNull()) {
+  if (const Json& stems = v["stems"]; !stems.isNull()) {
+    for (const Json& t : stems.items()) {
+      s.stems.push_back({r.text(t["name"], "stem.name"), r.text(t["file"], "stem.file"),
+                         r.optional(t["gain"], "gain", 1.0, 0.0, 4.0),
+                         t["on"].isNull() || t["on"].boolean()});
+    }
+    if (!s.music || !v["file"].isNull() || !s.takes.empty()) {
+      r.fail("sound '" + s.name + "': stems are for music, in place of its file");
+    }
+    if (s.stems.empty() || s.stems.size() > ClipMixer::kTracks) {
+      r.fail("sound '" + s.name + "': a song has one to eight stems");
+    }
+    for (auto it = s.stems.begin(); it != s.stems.end(); ++it) {
+      if (std::ranges::find(s.stems.begin(), it, it->name, &Stem::name) != it) {
+        r.fail("sound '" + s.name + "': two stems of one name");
+      }
+    }
+    if (!v["bpm"].isNull()) {
+      s.bpm = r.number(v["bpm"], "bpm", 20.0, 400.0);
+    }
+    s.beatsPerBar = r.integer(v["beatsPerBar"], "beatsPerBar", 4, 1, 16);
+    if (!s.stems.empty()) {
+      s.file = s.stems.front().file;  // Light shows know it by this.
+    }
+  } else if (!v["file"].isNull()) {
     s.file = r.text(v["file"], "sound.file");  // Light shows know it by this.
   } else if (!s.takes.empty()) {
     s.file = s.takes.front();
@@ -544,6 +568,8 @@ std::optional<TableSpec> loadTable(std::string_view json, std::string& error) {
   }
   for (const Json& v : doc["sounds"].items()) {
     t.sounds.push_back(readSound(r, v));
+    t.sounds.back().firstStem = t.stemCount;
+    t.stemCount += t.sounds.back().stems.size();
   }
   t.mix = readMix(r, doc["mix"]);
   for (const Json& v : doc["rules"].items()) {
@@ -642,6 +668,9 @@ std::vector<std::string> tableFiles(const TableSpec& spec) {
   for (const SoundFile& s : spec.sounds) {
     files.push_back(s.file);
     files.insert(files.end(), s.takes.begin(), s.takes.end());
+    for (const Stem& stem : s.stems) {
+      files.push_back(stem.file);
+    }
     for (const SoundBand& b : s.bands) {
       files.insert(files.end(), b.takes.begin(), b.takes.end());
     }

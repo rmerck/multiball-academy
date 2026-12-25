@@ -33,6 +33,7 @@ void testScreenLayout();
 void testSha256();
 void testMusic();
 void testSound();
+void testStems();
 void testTableGeometry();
 void testTargets();
 void testTouchControls();

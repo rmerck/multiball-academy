@@ -16,6 +16,11 @@
 // loops. Its chance is its own: nothing here reaches the game.
 namespace pinball::pack {
 
+// What is wrong with a song in tracks, or nothing: its loops must all be
+// there, at one rate and of one length.
+[[nodiscard]] std::string stemProblem(const TableSpec& spec,
+                                      const std::map<std::string, Clip>& clips);
+
 class SoundBoard {
  public:
   // The clips are by file name; both must outlive the board or be let go by
@@ -40,6 +45,9 @@ class SoundBoard {
   // The music of that name, or at that place; none, silence.
   void music(std::string_view name);
   void music(int sound);
+  // PackGame::tracks(): taken up by the song playing, and by any started
+  // later.
+  void tracks(std::span<const TrackSet> tracks);
   void roll(const Rolling& rolling);
   [[nodiscard]] ClipMixer& mixer() noexcept { return mixer_; }
 
@@ -58,8 +66,11 @@ class SoundBoard {
   void effect(const SoundFile& sound, float speed, float x);
   void line(const SoundFile& sound);
   void loop(std::size_t slot, const SoundFile* sound, float part, float x);
+  void applyTracks() noexcept;
 
   const TableSpec* spec_ = nullptr;
+  const SoundFile* song_ = nullptr;  // The music last asked for.
+  std::vector<TrackSet> tracks_;
   const std::map<std::string, Clip>* clips_ = nullptr;
   std::map<std::string, std::size_t> last_;      // By a list's first file.
   std::map<std::string, std::uint64_t> spoken_;  // When each line was last said.

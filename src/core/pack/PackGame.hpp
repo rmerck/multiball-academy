@@ -165,6 +165,8 @@ class PackGame {
   // Sound names asked for by the latest step, and the music last asked for.
   [[nodiscard]] std::span<const std::string> sounds() const noexcept { return sounds_; }
   [[nodiscard]] const std::string& music() const noexcept { return music_; }
+  // Every song's tracks, in the order of the table's sounds and their stems.
+  [[nodiscard]] std::span<const TrackSet> tracks() const noexcept { return tracks_; }
   // For each of sounds(): the ball's speed (table units a second) and where
   // across the table; below zero when not known.
   struct CueAt {
@@ -226,6 +228,12 @@ class PackGame {
   void say(std::string text);
   void playSound(std::string_view name);
   void playMusic(std::string_view name) { music_ = name; }
+  // Which tracks of a song in tracks are to be heard, by the song's name and
+  // the stem's; see docs/TABLES.md, "Songs in tracks". The song need not be
+  // the one playing. A new game starts as the table file says.
+  void setTrack(std::string_view song, std::string_view stem, bool on, At at = At::Now,
+                float fadeSeconds = TrackSet{}.fadeSeconds);
+  [[nodiscard]] bool trackOn(std::string_view song, std::string_view stem) const noexcept;
   void saveBall(double seconds);
   // Names the moment "multiball_start:<detail>", or with no detail
   // "multiball_start" when this is what begins a multiball.
@@ -357,6 +365,9 @@ class PackGame {
   std::vector<CueAt> cuesAt_;
   std::vector<std::string> pending_;  // Events waiting to be run.
   std::string music_;
+  std::vector<TrackSet> tracks_;
+  // Where that stem is in tracks_, or its size.
+  [[nodiscard]] std::size_t track(std::string_view song, std::string_view stem) const noexcept;
   std::string message_;
   InputState previous_;
   std::uint64_t steps_ = 0;
