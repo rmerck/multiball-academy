@@ -116,7 +116,9 @@ void decodeArt(const AssetLoader& assets, const std::string& id, const pack::Tab
   }
   // And the LED board's.
   const pack::BoardRules& board = spec.presentation.policy.board;
-  for (const pack::Tone tone : {board.title, board.subtitle, board.ticker}) {
+  const pack::StatusStyle& status = board.status;
+  for (const pack::Tone tone : {board.title, board.subtitle, board.ticker, status.line1,
+                                status.line2, status.strip, status.idle, status.hurry}) {
     if (std::ranges::find(tints, tone) == tints.end()) {
       tints.push_back(tone);
     }

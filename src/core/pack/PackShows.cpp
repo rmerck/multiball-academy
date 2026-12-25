@@ -160,12 +160,26 @@ void PackShows::fill(const PackGame& game, const Running& running, std::string_v
     const std::string_view key = text.substr(open + 1, close - open - 1);
     text.remove_prefix(close + 1);
     const bool sum = key == "points" || key == "base" || key == "total" || key == "best" ||
-                     key == "pot";
+                     key == "pot" || key == "hurry_value";
     if (const LiveValue* value = running.values.find(key)) {
       if (!value->text.empty()) {
         into += value->text;
       } else {
         number(static_cast<std::uint64_t>(std::max<std::int64_t>(0, value->number)), sum, into);
+      }
+    } else if (key == "hurry_value_short") {
+      // Seven characters at most: 3.4M! or 800K!
+      if (const LiveValue* full = running.values.find("hurry_value")) {
+        const std::int64_t v = std::max<std::int64_t>(0, full->number);
+        if (v >= 1'000'000) {
+          number(static_cast<std::uint64_t>(v / 1'000'000), false, into);
+          into += '.';
+          number(static_cast<std::uint64_t>(v / 100'000 % 10), false, into);
+          into += "M!";
+        } else {
+          number(static_cast<std::uint64_t>(v / 1000), false, into);
+          into += "K!";
+        }
       }
     } else if (key == "points") {
       number(running.points, true, into);
@@ -187,15 +201,53 @@ void PackShows::fill(const PackGame& game, const Running& running, std::string_v
 bool PackShows::status(const PackGame& game, StatusWords& into) const {
   Running now;
   const std::string_view state = game.status(now.values);
-  for (const StatusLines& lines : game.spec().presentation.status) {
-    if (lines.state == state) {
-      fill(game, now, lines.top, into.top);
-      fill(game, now, lines.bottom, into.bottom);
-      fill(game, now, lines.strip, into.strip);
-      return true;
+  // The table's own words for the state, else the shared policy's.
+  for (const auto* from :
+       {&game.spec().presentation.status, &game.spec().presentation.policy.status}) {
+    for (const StatusLines& lines : *from) {
+      if (lines.state == state) {
+        fill(game, now, lines.top, into.top);
+        fill(game, now, lines.bottom, into.bottom);
+        fill(game, now, lines.strip, into.strip);
+        into.state = lines.state;
+        return true;
+      }
     }
   }
   return false;
+}
+
+void StatusBoard::advance(const PackGame& game, const PackShows& shows, double seconds,
+                          bool reduceMotion) {
+  const StatusStyle& style = game.spec().presentation.policy.board.status;
+  if (!shows.status(game, next_)) {
+    next_.state.clear();
+    next_.top.clear();
+    next_.bottom.clear();
+    next_.strip.clear();
+  }
+  if (next_.state != now_.words.state) {
+    // What stood goes out as the new comes in.
+    const bool had = !now_.words.state.empty();
+    const bool has = !next_.state.empty();
+    std::swap(was_.words, now_.words);
+    was_.alpha = had ? now_.alpha : 0.0F;
+    now_.alpha = 0.0F;
+    seconds_ = reduceMotion ? style.reduced
+               : !had      ? style.appear
+               : !has      ? style.leave
+                           : style.change;
+    from_ = was_.alpha;
+    time_ = 0.0;
+  }
+  std::swap(now_.words, next_);
+  time_ += std::max(0.0, seconds);
+  const float u = seconds_ > 0.0F
+                      ? std::clamp(static_cast<float>(time_) / seconds_, 0.0F, 1.0F)
+                      : 1.0F;
+  const float in = u * (2.0F - u);  // easeOutQuad.
+  now_.alpha = now_.words.state.empty() ? 0.0F : in;
+  was_.alpha = from_ * (1.0F - in);
 }
 
 bool PackShows::replaces(const PackGame& game, std::size_t cue) const noexcept {

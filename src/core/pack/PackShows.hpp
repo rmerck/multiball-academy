@@ -121,6 +121,7 @@ class PackShows {
   // The script's status readout, its values said: false if it has nothing to
   // say now. The strings keep their room for the next call.
   struct StatusWords {
+    std::string state;
     std::string top;
     std::string bottom;
     std::string strip;
@@ -266,6 +267,27 @@ class PackTrail {
   std::array<Dot, kMaxBalls * 32> dots_{};
   std::size_t count_ = 0;
   bool reduceMotion_ = false;
+};
+
+// The status readout as it is drawn: what stands now, and what it took over
+// from while that fades out. A value that ticks changes in place.
+class StatusBoard {
+ public:
+  struct Layer {
+    PackShows::StatusWords words;
+    float alpha = 0.0F;
+  };
+  void advance(const PackGame& game, const PackShows& shows, double seconds, bool reduceMotion);
+  [[nodiscard]] const Layer& now() const noexcept { return now_; }
+  [[nodiscard]] const Layer& was() const noexcept { return was_; }
+
+ private:
+  Layer now_;
+  Layer was_;
+  PackShows::StatusWords next_;
+  double time_ = 0.0;
+  float seconds_ = 0.0F;
+  float from_ = 0.0F;
 };
 
 }  // namespace pinball::pack

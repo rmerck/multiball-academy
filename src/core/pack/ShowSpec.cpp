@@ -958,6 +958,7 @@ struct ShowReader {
     p.popupsOff = (!v["playfieldPopupsEnabled"].isNull() && !v["playfieldPopupsEnabled"].boolean()) ||
                   (!popup["enabled"].isNull() && !popup["enabled"].boolean());
     hud(channels["hud"], p.board);
+    statusStyle(channels["hud"]["baselineStatusDisplay"], p);
     const Json& same = v["sameFrameCoalescing"];
     p.window = field(same, "windowSec", 0.0F, 0.0, 10.0);
     for (const Json& entry : same["rules"].items()) {
@@ -1084,18 +1085,68 @@ struct ShowReader {
     p.jewelHz = field(hud, "jewelChaseHz", p.jewelHz, 0.0, 30.0);
     p.jewelFastHz = field(hud, "jewelChaseFastHz", p.jewelFastHz, 0.0, 30.0);
     trail(v["ballTrail"]);
+    const Json& arrow = v["lampRendering"]["shotArrowLitHalo"];
+    p.collarPx = field(arrow, "darkCollarPx", -1.0F, 0.0, 32.0);
     const Json& readout = v["baselineStatusDisplay"];
     if (!readout["enabled"].boolean()) {
       return;
     }
+    statusLines(readout, p.status);
+    const auto words = [&](const Json& from, std::string_view group) {
+      for (const auto& [name, word] : from.members()) {
+        if (p.statusWords.size() < 128) {
+          p.statusWords.emplace_back(std::string(group) + "." + std::string(name),
+                                     r.text(word, "status word", false));
+        }
+      }
+    };
+    const Json& names = readout["shortNames"];
+    words(names["modes"], "modes");
+    words(names["multiballsWide"], "multiballsWide");
+    words(names["multiballsStrip"], "multiballsStrip");
+    words(readout["modeGoals"], "goals");
+    if (!names["wizardWide"].isNull()) {
+      p.statusWords.emplace_back("wizardWide", r.text(names["wizardWide"], "status word", false));
+    }
+  }
+
+  void statusLines(const Json& readout, std::vector<StatusLines>& into) {
     for (const auto& [state, lines] : readout["widePanelLines"].members()) {
-      if (p.status.size() >= 32 || lines.items().size() != 2) {
+      if (into.size() >= 32 || lines.items().size() != 2) {
         continue;
       }
-      p.status.push_back({std::string(state), r.text(lines.items()[0], "status line", false),
-                          r.text(lines.items()[1], "status line", false),
-                          r.text(readout["portraitStripRightBay"][state], "status strip", false)});
+      into.push_back({std::string(state), r.text(lines.items()[0], "status line", false),
+                      r.text(lines.items()[1], "status line", false),
+                      r.text(readout["portraitStripRightBay"][state], "status strip", false)});
     }
+  }
+
+  void statusStyle(const Json& readout, Policy& p) {
+    if (!readout["enabled"].boolean()) {
+      return;
+    }
+    statusLines(readout, p.status);
+    StatusStyle& s = p.board.status;
+    std::uint8_t unused = 255;
+    const Json& style = readout["style"];
+    const Json& wide = style["widePanel"];
+    hexColour(wide["line1Color"], s.line1, unused);
+    hexColour(wide["line2Color"], s.line2, unused);
+    hexColour(wide["hurryUpValueColor"], s.hurry, unused);
+    hexColour(wide["backdropFill"], s.glass, s.wideAlpha);
+    const Json& bay = style["portraitStripRightBay"];
+    hexColour(bay["textColor"], s.strip, unused);
+    hexColour(bay["idleTelemetryColor"], s.idle, unused);
+    hexColour(bay["backdropFill"], s.glass, s.stripAlpha);
+    const Json& moves = style["transitions"];
+    s.appear = field(moves["appear"], "seconds", s.appear, 0.0, 2.0);
+    s.change = field(moves["stateChange"], "seconds", s.change, 0.0, 2.0);
+    s.leave = field(moves["leave"], "seconds", s.leave, 0.0, 2.0);
+    s.reduced = field(moves["reduceMotion"], "seconds", s.reduced, 0.0, 2.0);
+    const Json& collar = readout["shotArrowLitHaloDefaults"];
+    p.collarPx = field(collar, "darkCollarPx", 0.0F, 0.0, 32.0);
+    hexColour(collar["darkCollarColor"], p.collar, unused);
+    p.collarAlpha = field(collar, "darkCollarOpacity", 0.0F, 0.0, 1.0);
   }
 
   void transition(const Json& v, Transition& into) {

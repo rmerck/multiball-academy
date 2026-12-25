@@ -511,11 +511,7 @@ PackSkin::Readout PackShell::readout() const {
     if (now.board.item != nullptr || now.message == covered_) {
       now.message.clear();
     }
-    if (pack::PackShows::StatusWords said; shows_.status(*game_, said)) {
-      now.statusTop = std::move(said.top);
-      now.statusBottom = std::move(said.bottom);
-      now.statusShort = std::move(said.strip);
-    }
+    now.statusBoard = &statusBoard_;
     if (const pack::BoardItem* item = now.board.item; item != nullptr && item->fxSheet >= 0) {
       const pack::Sheet& sheet = spec.sheets[static_cast<std::size_t>(item->fxSheet)];
       float w = 0.0F;
@@ -959,6 +955,7 @@ PackShell::Cues PackShell::frame(double seconds, bool reduceMotion) {
     }
     stepShows();
   }
+  statusBoard_.advance(*game_, shows_, simulated, reduceMotion);
   if (count > 0) {
     sound_.roll(game_->rolling());
   }
@@ -1168,6 +1165,18 @@ void PackShell::drawTable(const SDL_FRect& where) {
     const SDL_FRect from{cellW * static_cast<float>(lamp.frame % lamp.columns),
                          cellH * static_cast<float>(lamp.frame / lamp.columns), cellW, cellH};
     const SDL_FRect to = place(lamp.x, lamp.y, lamp.w, lamp.h);
+    // A dark edge round a lit shot arrow keeps it clear of the art.
+    const pack::Policy& policy = pres.policy;
+    const float collar = pres.collarPx >= 0.0F ? pres.collarPx : policy.collarPx;
+    if (collar > 0.0F && look.level > 0.0F && lamp.id.starts_with("lamp_shot_") &&
+        lamp.id.ends_with("_arrow")) {
+      const SDL_FRect edge = place(lamp.x - collar, lamp.y - collar, lamp.w + 2.0F * collar,
+                                   lamp.h + 2.0F * collar);
+      SDL_SetTextureColorMod(art, policy.collar.red, policy.collar.green, policy.collar.blue);
+      SDL_SetTextureAlphaModFloat(art, policy.collarAlpha * look.level);
+      SDL_RenderTextureRotated(renderer_, art, &from, &edge, static_cast<double>(lamp.angle),
+                               nullptr, SDL_FLIP_NONE);
+    }
     const float shade = offShade + (1.0F - offShade) * look.level;
     const auto shaded = [shade](std::uint8_t c) {
       return static_cast<std::uint8_t>(static_cast<float>(c) * shade + 0.5F);

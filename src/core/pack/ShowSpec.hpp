@@ -91,6 +91,32 @@ enum class BoardMode : std::uint8_t { None, MessageBay, StripBanner, Takeover };
 enum class BoardTransition : std::uint8_t { WipeLeft, ZoomSlam, IrisBurst, VerticalFlip, Fade };
 inline constexpr std::size_t kBoardTransitions = 5;
 
+// The readout that stands between callouts while one of the script's states
+// holds (baselineStatusDisplay): the wide panel's two lines and the portrait
+// strip's narrow bay, with {values} to be filled in.
+struct StatusLines {
+  std::string state;
+  std::string top;
+  std::string bottom;
+  std::string strip;
+};
+
+// How that readout is drawn ("style").
+struct StatusStyle {
+  Tone line1{214, 252, 255};
+  Tone line2{255, 244, 166};
+  Tone strip{255, 244, 166};
+  Tone idle{214, 252, 255};
+  Tone hurry{184, 255, 0};
+  Tone glass{3, 6, 16};
+  std::uint8_t wideAlpha = 184;
+  std::uint8_t stripAlpha = 204;
+  float appear = 0.18F;  // Seconds: in, from one state to another, and out,
+  float change = 0.14F;
+  float leave = 0.16F;
+  float reduced = 0.08F;  // and any of them with less motion.
+};
+
 struct BoardRules {
   struct Motion {
     float enter = 0.16F;
@@ -122,6 +148,7 @@ struct BoardRules {
   Tone ticker{214, 252, 255};
   Tone glass{3, 6, 16};
   std::uint8_t glassAlpha = 217;
+  StatusStyle status;
 };
 
 // A line or two for the score display.
@@ -193,6 +220,12 @@ struct Policy {
   // Nothing is written over the playfield.
   bool popupsOff = false;
   BoardRules board;
+  // Status lines for states a table's own readout does not word.
+  std::vector<StatusLines> status;
+  // The dark edge round a lit shot arrow, in table units; 0: none.
+  float collarPx = 0.0F;
+  Tone collar{3, 7, 20};
+  float collarAlpha = 0.0F;
   // Of two things within `window` seconds, the winner silences the others'
   // light, popups and display lines. '*' stands for any run of characters.
   struct Rule {
@@ -201,16 +234,6 @@ struct Policy {
   };
   std::vector<Rule> rules;
   float window = 0.0F;
-};
-
-// The readout that stands between callouts while one of the script's states
-// holds (presentation.baselineStatusDisplay): the wide panel's two lines and
-// the portrait strip's narrow bay, with {values} to be filled in.
-struct StatusLines {
-  std::string state;
-  std::string top;
-  std::string bottom;
-  std::string strip;
 };
 
 struct Presentation {
@@ -248,6 +271,18 @@ struct Presentation {
   float jewelFastHz = 9.0F;
   Trail trail;
   std::vector<StatusLines> status;
+  // Names the script's states are told by ("shortNames", "modeGoals"), as
+  // {"modes.jelly_rave", "JELLY"}.
+  std::vector<std::pair<std::string, std::string>> statusWords;
+  float collarPx = -1.0F;  // The table's own, over the policy's.
+  [[nodiscard]] std::string_view statusWord(std::string_view key) const noexcept {
+    for (const auto& [name, word] : statusWords) {
+      if (name == key) {
+        return word;
+      }
+    }
+    return {};
+  }
   Vec2 ringCenter{-1.0F, -1.0F};  // What "clockwise" goes round; below 0: the default.
   Policy policy;
 };

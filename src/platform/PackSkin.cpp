@@ -709,6 +709,27 @@ void burst(SDL_Renderer* renderer, const PackSkin::Readout& now, const screen::R
 
 SDL_Color halo(pack::Tone tone) noexcept { return {tone.red, tone.green, tone.blue, 255}; }
 
+// The dark glass behind the status readout.
+void backdrop(SDL_Renderer* renderer, const screen::Rect& r, const pack::Tone& tone,
+              std::uint8_t most, float alpha) noexcept {
+  if (alpha <= 0.0F) {
+    return;
+  }
+  const SDL_FRect area{r.x, r.y, r.w, r.h};
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, tone.red, tone.green, tone.blue,
+                         static_cast<Uint8>(static_cast<float>(most) * alpha));
+  SDL_RenderFillRect(renderer, &area);
+}
+
+// How much of the window the status readout has: all of it once it is in,
+// less while it comes or goes.
+float statusShare(const PackSkin::Readout& now) noexcept {
+  return now.statusBoard == nullptr
+             ? 0.0F
+             : std::min(1.0F, now.statusBoard->now().alpha + now.statusBoard->was().alpha);
+}
+
 }  // namespace
 
 // The upright bar. A callout that replaces the score takes both windows: its
@@ -750,8 +771,22 @@ void PackSkin::drawStripBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       [&](float alpha, float squash) {
         // A plain message (a hint, a rule's word) takes this window.
         if (now.message.empty()) {
-          text(renderer, now.statusShort.empty() ? now.status : now.statusShort,
-               r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta, alpha, squash);
+          const float share = statusShare(now);
+          text(renderer, now.status, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F, magenta,
+               alpha * (1.0F - share), squash);
+          if (share <= 0.0F) {
+            return;
+          }
+          const pack::StatusStyle& style = now.rules->status;
+          backdrop(renderer, where.status, style.glass, style.stripAlpha, alpha * share);
+          for (const pack::StatusBoard::Layer* layer :
+               {&now.statusBoard->was(), &now.statusBoard->now()}) {
+            const pack::Tone tone = layer->words.state == "hurryUpActive" ? style.hurry
+                                    : layer->words.state == "idleTableTelemetry" ? style.idle
+                                                                                 : style.strip;
+            text(renderer, layer->words.strip, r.x + r.w * 0.733F, y, r.h * 0.25F, r.w * 0.21F,
+                 {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
+          }
           return;
         }
         say(renderer, phrase(magenta_, now.message), where.status, r.h * 0.25F, magenta, alpha,
@@ -832,7 +867,15 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
       [&](float alpha, float squash) {
         // With nothing to say, the table's status.
         if (now.message.empty()) {
-          line(now.statusTop, rules.line1Y, 0.028F, 0.48F, lime, alpha, squash);
+          if (const float share = statusShare(now); share > 0.0F) {
+            backdrop(renderer, upper, rules.status.glass, rules.status.wideAlpha, alpha * share);
+            for (const pack::StatusBoard::Layer* layer :
+                 {&now.statusBoard->was(), &now.statusBoard->now()}) {
+              line(layer->words.top, rules.line1Y, 0.028F, 0.48F,
+                   {&fontOf(rules.status.line1), halo(rules.status.line1)}, alpha * layer->alpha,
+                   squash);
+            }
+          }
         } else if (second.empty()) {
           line(first, rules.line1Y, 0.028F, 0.48F, lime, alpha, squash);
         } else {
@@ -854,12 +897,21 @@ void PackSkin::drawPanelBoard(SDL_Renderer* renderer, const pack::DesignScreen& 
   window(
       renderer, now, lower, below,
       [&](float alpha, float squash) {
-        if (!now.statusBottom.empty()) {
-          line(now.statusBottom, rules.line2Y, 0.028F, 0.48F, cyan, alpha, squash);
+        const float share = statusShare(now);
+        line("BEST", rules.line2Y - 0.035F, 0.020F, 0.44F, cyan, alpha * (1.0F - share), squash);
+        line(grouped(now.best), rules.line2Y, 0.023F, 0.48F, gold, alpha * (1.0F - share), squash);
+        if (share <= 0.0F) {
           return;
         }
-        line("BEST", rules.line2Y - 0.035F, 0.020F, 0.44F, cyan, alpha, squash);
-        line(grouped(now.best), rules.line2Y, 0.023F, 0.48F, gold, alpha, squash);
+        backdrop(renderer, lower, rules.status.glass, rules.status.wideAlpha, alpha * share);
+        for (const pack::StatusBoard::Layer* layer :
+             {&now.statusBoard->was(), &now.statusBoard->now()}) {
+          const pack::Tone tone = layer->words.state == "hurryUpActive" ? rules.status.hurry
+                                                                        : rules.status.line2;
+          // 11.5 points to the first line's 13.
+          line(layer->words.bottom, rules.line2Y, 0.028F * 11.5F / 13.0F, 0.48F,
+               {&fontOf(tone), halo(tone)}, alpha * layer->alpha, squash);
+        }
       },
       [&](const Look& look) {
         if (all) {

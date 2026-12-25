@@ -658,11 +658,10 @@ void MoltenSugar::golem(PackGame& game, std::size_t which) {
   } else if (finale_ != Finale::None) {
     everyday(game, 120'000);
   } else if (golemOpen()) {
-    const std::int64_t points = 3'600'000 + 1'000'000 * std::int64_t{wave_ - 1};
     doubled_ = true;
     ++coreHits_;
     game.setValue("left", std::int64_t{3 - coreHits_ % 3});
-    award(game, "jackpot:core", points);
+    award(game, "jackpot:core", 3'600'000);
     if (coreHits_ % 3 == 0) {
       // GAP: after a new wave the core is shut until the plates are cracked
       // again, as "regenerates Armor Wave N+1" reads.
@@ -1153,7 +1152,9 @@ void MoltenSugar::bossHit(PackGame& game) {
   finale_ = Finale::Frenzy;
   frenzyUntil_ = game.seconds() + kFrenzySeconds;
   frenzy_ = 1;
-  game.setValue("points", 75'000'000);
+  // What the Cataclysm's card says a switch is worth, and how often over.
+  game.setValue("points", 250'000);
+  game.setValue("frenzy_x", std::int64_t{1});
   game.setValue("seconds", std::int64_t{45});
   tell(game, "mode_complete:eruption_victory");
 }

@@ -1084,6 +1084,50 @@ struct Scripted {
   std::unique_ptr<pack::TableScript> script;
 };
 
+// What the board reads between callouts: the script's state and the values its
+// words ask for.
+void packCheckAbyssStatus() {
+  std::ifstream file(std::string(PINBALL_TABLES_DIR) + "/abyss_carnival/table.json");
+  std::string error;
+  auto spec = pack::loadTable(std::string{std::istreambuf_iterator<char>(file), {}}, error);
+  CHECK(spec.has_value());
+  if (!spec) {
+    return;
+  }
+  spec->script.clear();  // The test tells the script itself.
+  struct {
+    pack::PackGame game;
+    std::unique_ptr<pack::TableScript> script;
+    void tell(std::string_view event) {
+      script->event(game, event);
+      script->step(game);
+    }
+  } t{pack::PackGame(std::move(*spec)), pack::makeScript("abyss_carnival")};
+  t.tell("start");
+  t.tell("ball");
+  pack::LiveValues values;
+  const auto said = [&values](std::string_view key) {
+    const pack::LiveValue* v = values.find(key);
+    return v != nullptr ? v->text : std::string_view();
+  };
+  CHECK(t.script->status(t.game, values) == "idleTableTelemetry");
+  for (int i = 0; i < 3; ++i) {
+    t.tell("enter:loop_ferris");
+    t.tell("enter:spinner_ferris_orbit");
+  }
+  values = {};
+  CHECK(t.script->status(t.game, values) == "multiballActive");
+  CHECK(said("multiball_name") == "FERRIS MB");
+  CHECK(said("multiball_short") == "FERRIS");
+  CHECK(said("mode_goal") == "FERRIS + RAMPS");
+  // The table's words, else the policy's.
+  const auto& pres = t.game.spec().presentation;
+  CHECK(!pres.status.empty());
+  CHECK(std::ranges::any_of(pres.policy.status, [](const pack::StatusLines& l) {
+    return l.state == "idleTableTelemetry";
+  }));
+}
+
 void packCheckAbyssCombos() {
   Scripted t;
   CHECK(t.tell("rail:ramp_abyss_drop") == 100'000);
@@ -3036,6 +3080,7 @@ void testPack() {
   packCheckSpireScore();
   packCheckSpireTimeAndMultiball();
   packCheckSpireSaved();
+  packCheckAbyssStatus();
   packCheckAbyssCombos();
   packCheckAbyssVoltageAndSkill();
   packCheckAbyssTicketsAndMystery();

@@ -254,7 +254,7 @@ Other keys are ignored.
 
 Flashers (lamps named `flasher_...`) are drawn over both levels.
 
-`baselineStatusDisplay` (when `enabled`) is what the board says between callouts: `widePanelLines` {state: [line, line]} and `portraitStripRightBay` {state: words}, with `{values}`. The states are the script's (`TableScript::status`). On the wide panel the two lines take the place of the best score; on the portrait strip the short one takes the place of the ball number.
+`baselineStatusDisplay` (when `enabled`) is what the board says between callouts: `widePanelLines` {state: [line, line]} and `portraitStripRightBay` {state: words}, with `{values}`. The states are the script's (`TableScript::status`). On the wide panel the two lines take the place of the best score; on the portrait strip the short one takes the place of the ball number. States the table does not word take the show policy's lines (`channels.hud.baselineStatusDisplay`), which also gives the readout's `style` (colours, backdrop, fades; its point sizes are kept as proportions of the two lines, not converted) and `shotArrowLitHaloDefaults`, the dark edge round lit `lamp_shot_*_arrow` lamps (a table's `lampRendering.shotArrowLitHalo.darkCollarPx` overrides the width).
 
 ### Show policy
 

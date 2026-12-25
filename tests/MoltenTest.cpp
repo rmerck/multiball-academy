@@ -348,12 +348,12 @@ void shatter() {
   t.tell("hit:target_golem_left_fist");
   CHECK(t.tell("hit:target_golem_left_fist") == 3'600'000 + 2'500'000);
   CHECK(t.value("golem_wave_regen", "wave") == 2);
-  // The new wave is cracked again before the core opens, and pays a million more.
+  // The new wave is cracked again before the core opens; it pays the same.
   CHECK(t.tell("hit:target_golem_left_fist") == 120'000);
   t.tell("hit:target_golem_chest_core");
   t.tell("hit:target_golem_right_fist");
   CHECK(!t.said("multiball_start:shatter"));
-  CHECK(t.tell("hit:target_golem_right_fist") == 4'600'000);
+  CHECK(t.tell("hit:target_golem_right_fist") == 3'600'000);
   t.tell("multiballEnd");
   CHECK(!t.on("lamp_golem_shattered"));
   CHECK(t.on("lamp_target_golem_left_fist"));
@@ -656,6 +656,54 @@ void tiltAndDrain() {
   CHECK(keep.value("golem_armor_crack", "count") == 2);
 }
 
+// A game saved in the middle of a ball goes on to pay what it would have.
+void resumedBonus() {
+  Molten t;
+  t.times("rail:ramp_cauldron_jump", 2);
+  t.times("hit:bumper_lava_orange", 3);
+  t.caramel();
+  t.tell("enter:hole_cauldron_pour");
+  t.tell("hit:target_bake_b");
+  t.tell("hit:target_bake_a");
+  t.game.setDown("drop_fud_f", true);
+  t.tell("hit:drop_fud_f");
+  t.tell("hit:rising_lava_anvil");
+  t.tell("enter:roll_lava_arch");
+  t.golem();
+  t.tell("multiballEnd");
+  t.drainBalls();
+  pack::Archive out;
+  t.script->archive(out);
+  Molten other;
+  CHECK(other.game.load(t.game.save()));
+  pack::Archive in(out.bytes());
+  other.script->archive(in);
+  CHECK(in.finished());
+  other.script->resumed(other.game);
+  CHECK(other.game.isDown("drop_fud_f"));
+  // The letters already hit stay hit: the other two finish the bank.
+  Molten same;
+  CHECK(same.game.load(t.game.save()));
+  pack::Archive again(out.bytes());
+  same.script->archive(again);
+  for (Molten* m : {&other, &same}) {
+    m->tell("hit:target_bake_k");
+    m->tell("hit:target_bake_e");
+    CHECK(m->saw("bank:bake"));
+  }
+  const std::uint64_t whole = [&] {
+    t.tell("hit:target_bake_k");
+    t.tell("hit:target_bake_e");
+    return t.tell("drain");
+  }();
+  CHECK(whole > 100'000);
+  CHECK(other.tell("drain") == whole);
+  // Batches poured and Shatters started still count toward the extra balls.
+  other.tell("ball");
+  other.golem();
+  CHECK(other.saw("extra_ball:lit"));
+}
+
 void wizard() {
   Molten t;
   t.caramel();
@@ -756,6 +804,42 @@ void statusReadout() {
   CHECK(t.script->status(t.game, values) == "shatterActive");
 }
 
+// The readout fades in, crosses over, keeps a ticking value in place, and
+// goes; less motion only shortens it.
+void statusFades() {
+  pack::PackGame game(shipped(true));
+  pack::PackShows shows;
+  pack::StatusBoard board;
+  game.step({});
+  board.advance(game, shows, 0.09, false);
+  CHECK(board.now().words.state == "idleTableTelemetry");
+  CHECK(board.now().alpha > 0.7F && board.now().alpha < 0.8F);  // Half of 0.18 s.
+  CHECK(board.was().alpha == 0.0F);
+  board.advance(game, shows, 0.09, false);
+  CHECK(board.now().alpha == 1.0F);
+  // A game with no script says nothing: what stood leaves, in the 0.08 s of
+  // less motion.
+  pack::PackGame other(shipped());
+  other.step({});
+  board.advance(other, shows, 0.02, true);
+  CHECK(board.now().words.state.empty());
+  CHECK(board.was().alpha > 0.0F && board.was().alpha < 1.0F);
+  board.advance(other, shows, 0.1, true);
+  CHECK(board.was().alpha == 0.0F);
+}
+
+// The shared policy's style.
+void statusStyle() {
+  const pack::TableSpec spec = shipped(true);
+  const pack::StatusStyle& style = spec.presentation.policy.board.status;
+  CHECK(style.line1 == pack::Tone({214, 252, 255}));
+  CHECK(style.hurry == pack::Tone({184, 255, 0}));
+  CHECK(style.wideAlpha == 0xB8);
+  CHECK(style.stripAlpha == 0xCC);
+  CHECK(spec.presentation.policy.collarPx == 2.5F);
+  CHECK(std::abs(spec.presentation.policy.collarAlpha - 0.78F) < 0.001F);
+}
+
 // What the table as built says to the game.
 void builtTable() {
   const pack::TableSpec spec = shipped(true);
@@ -842,6 +926,8 @@ void playedAndSaved() {
 
 void testMolten() {
   builtTable();
+  statusStyle();
+  statusFades();
   everydayPoints();
   batches();
   pours();
@@ -856,6 +942,7 @@ void testMolten() {
   banksAndKicker();
   skillShots();
   extraBalls();
+  resumedBonus();
   tiltAndDrain();
   wizard();
   statusReadout();

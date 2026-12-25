@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/pack/PackShows.hpp"
 #include "core/ScreenLayout.hpp"
 #include "core/pack/Interface.hpp"
 #include "core/pack/LedBoard.hpp"
@@ -38,11 +39,9 @@ class PackSkin {
     std::string status;   // Ball, multiplier.
     std::string message;  // What the table is saying, if anything.
     std::string subtitle;  // A light show's second line.
-    // The table's status readout between callouts; empty: none. Two lines
-    // for the panel's third window and a short one for the strip's narrow bay.
-    std::string statusTop;
-    std::string statusBottom;
-    std::string statusShort;
+    // The table's status readout between callouts, or null: two lines for the
+    // panel's third window and a short one for the strip's narrow bay.
+    const pack::StatusBoard* statusBoard = nullptr;
     float scoreScale = 1.0F;
     int jewelShift = 0;  // A light show's chase along the jewels.
     std::array<bool, pack::kJewels> jewels{};
